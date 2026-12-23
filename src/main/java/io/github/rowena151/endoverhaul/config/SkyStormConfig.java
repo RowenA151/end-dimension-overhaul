@@ -12,8 +12,8 @@ public final class SkyStormConfig {
     private SkyStormConfig() {}
 
     private static ModConfigSpec.BooleanValue ON, SEA;
-    private static ModConfigSpec.IntValue CELL, WINDS, BOTTOM, TOP, CLIMB, LIFE, LOBES_MIN, LOBES_MAX, FOG, VIEW, MOST, SEA_CELL, SEA_LOW, SEA_HIGH, SEA_MOST;
-    private static ModConfigSpec.DoubleValue CHANCE, SPEED, STRENGTH, OPACITY, TOWERS, GREEN, TALL, SEA_CHANCE, SEA_STRENGTH, SEA_TALL, SEA_DETAIL;
+    private static ModConfigSpec.IntValue CELL, WINDS, BOTTOM, TOP, CLIMB, LIFE, LOBES_MIN, LOBES_MAX, FOG, CLEAR, SHOWS, VIEW, MOST, SEA_CELL, SEA_LOW, SEA_HIGH, SEA_MOST;
+    private static ModConfigSpec.DoubleValue CHANCE, SPEED, STRENGTH, OPACITY, TOWERS, GREEN, LAND_LEFT, TALL, SEA_CHANCE, SEA_STRENGTH, SEA_TALL, SEA_DETAIL;
 
     static void define(ModConfigSpec.Builder b) {
         SkyBanks.Params p = SkyBanks.Params.DEFAULT;
@@ -35,7 +35,10 @@ public final class SkyStormConfig {
         OPACITY = b.comment("Client: how solid the banks are over what is behind them.").defineInRange("bankOpacity", 0.86, 0.0, 1.0);
         TOWERS = b.comment("Client: share of a full storm's cells in a bank that raise a tower (the domain's deck: deckTowerShare).").defineInRange("bankTowerShare", 0.6, 0.0, 1.0);
         GREEN = b.comment("Client: how green a bank's green boxes are, as a share of the domain deck's (deckGreenTint; in between, violet and green mix to grey).").defineInRange("bankGreen", 1.0, 0.0, 2.0);
-        FOG = b.comment("Client: how far you see from deep inside a bank, blocks (0: no fog in them; kill.breathStormFog off turns it off too).").defineInRange("bankFogDistance", 40, 0, 1024);
+        FOG = b.comment("Client: how far you see from deep inside a bank, blocks (0: no fog in them; kill.breathStormFog off turns it off too).").defineInRange("bankFogDistance", 88, 0, 1024);
+        CLEAR = b.comment("Client: a bank's boxes this far from the eye or farther are whole, nearer ones shrink and those within a quarter of it are gone, so no cloud stands", "as a flat wall before the islands (blocks; 0: only the box you are in thins).").defineInRange("bankClearing", 64, 0, 512);
+        SHOWS = b.comment("Client: islands and creatures up to half this many blocks off show through the banks before them, and less so out to the whole of it", "(0: only those look.clouds.nearLand shows; needs look.clouds.light 1).").defineInRange("bankLandShows", 280, 0, 2048);
+        LAND_LEFT = b.comment("Client: how much of a bank is left before such an island.").defineInRange("bankLandLeft", 0.4, 0.0, 1.0);
         VIEW = b.comment("Client: the banks are drawn this far out, or to the far plane if that is nearer, blocks.").defineInRange("bankDrawDistance", 1024, 64, 4096);
         MOST = b.comment("Client: at most this many banks are drawn, the nearest.").defineInRange("bankDrawMax", 24, 0, 256);
         SkyBanks.Params s = SkyBanks.Params.SEA;
@@ -63,7 +66,10 @@ public final class SkyStormConfig {
     public static double opacity() { return get(OPACITY, 0.86); }
     public static double towerShare() { return get(TOWERS, 0.6); }
     public static double green() { return get(GREEN, 1.0); }
-    public static int fogDistance() { return get(FOG, 40); }
+    public static int fogDistance() { return get(FOG, 88); }
+    public static int clearing() { return get(CLEAR, 64); }
+    public static int landShows() { return get(SHOWS, 280); }
+    public static double landLeft() { return get(LAND_LEFT, 0.4); }
     public static int drawDistance() { return get(VIEW, 1024); }
     public static int drawMax() { return get(MOST, 24); }
     public static float seaDetail() { return get(SEA_DETAIL, 0.35).floatValue(); }

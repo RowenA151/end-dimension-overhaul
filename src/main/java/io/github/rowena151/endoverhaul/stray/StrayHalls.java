@@ -1,7 +1,6 @@
 package io.github.rowena151.endoverhaul.stray;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
-import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.config.StrayHallConfig;
 import io.github.rowena151.endoverhaul.deadlattice.DeadLattice;
 import io.github.rowena151.endoverhaul.deadlattice.PocketEntry;
@@ -42,10 +41,14 @@ public final class StrayHalls {
     /** Floor level of a hall's first platform. */
     public static final int FLOOR = 128;
 
-    /** One hall: its doorway, the place in front of that, its look, seed and arena size (fixed when it was made). */
-    public record Hall(String dimension, BlockPos door, Vec3 back, StraySkin skin, long seed, int arena) {
+    /** One hall: its doorway, the place in front of that, its look, seed and shape (fixed when it was made), and whether it stands yet. */
+    public record Hall(String dimension, BlockPos door, Vec3 back, StraySkin skin, long seed, StrayLayout.Shape shape, boolean built) {
         public StrayLayout.Plan plan() {
-            return StrayLayout.plan(seed, arena);
+            return StrayLayout.plan(seed, shape);
+        }
+
+        Hall standing() {
+            return new Hall(dimension, door, back, skin, seed, shape, true);
         }
     }
 
@@ -55,14 +58,15 @@ public final class StrayHalls {
         /** From config when the world's first hall is made, then never changed: halls do not move. */
         int spacing;
 
-        static Halls load(CompoundTag tag, HolderLookup.Provider p) {
+        public static Halls load(CompoundTag tag, HolderLookup.Provider p) {
             Halls h = new Halls();
             h.spacing = tag.getInt("spacing");
             for (Tag t : tag.getList("halls", Tag.TAG_COMPOUND)) {
                 CompoundTag c = (CompoundTag) t;
                 StraySkin skin = StraySkin.of(c.getString("cave"));
                 h.list.add(new Hall(c.getString("dimension"), BlockPos.of(c.getLong("door")), new Vec3(c.getDouble("x"), c.getDouble("y"), c.getDouble("z")),
-                        skin == null ? StraySkin.GROTTO : skin, c.getLong("seed"), c.getInt("arena")));
+                        skin == null ? StraySkin.GROTTO : skin, c.getLong("seed"),
+                        new StrayLayout.Shape(c.getInt("arena"), c.getInt("ways"), c.getInt("sides"), c.getInt("arenas")), c.getBoolean("built")));
             }
             return h;
         }
@@ -80,7 +84,11 @@ public final class StrayHalls {
                 c.putDouble("z", h.back.z);
                 c.putString("cave", h.skin.biome);
                 c.putLong("seed", h.seed);
-                c.putInt("arena", h.arena);
+                c.putInt("arena", h.shape.arena());
+                c.putInt("ways", h.shape.ways());
+                c.putInt("sides", h.shape.sides());
+                c.putInt("arenas", h.shape.arenas());
+                c.putBoolean("built", h.built);
                 out.add(c);
             }
             tag.put("halls", out);
@@ -97,15 +105,26 @@ public final class StrayHalls {
 
         /** The hall behind a doorway, made on first ask. */
         int indexOf(ServerLevel level, BlockPos door) {
+            return indexOf(level, door, null);
+        }
+
+        /** As above; a new hall takes {@code shape} instead of one rolled for it, when there is one (the smoke test's). */
+        public int indexOf(ServerLevel level, BlockPos door, @Nullable StrayLayout.Shape shape) {
             String dim = level.dimension().location().toString();
             for (int i = 0; i < list.size(); i++) if (list.get(i).door.equals(door) && list.get(i).dimension.equals(dim)) return i;
             long seed = level.getSeed() ^ door.asLong() * 0x9E3779B97F4A7C15L;
             StraySkin skin = StrayDoors.skinAt(level, door);
             if (skin == null) skin = StraySkin.of(level.getBiome(door).unwrapKey().map(k -> k.location().toString()).orElse(""));
             if (skin == null) skin = StraySkin.values()[(int) Math.floorMod(seed >>> 17, (long) StraySkin.values().length)];
-            list.add(new Hall(dim, door, DeadLattice.besidePortal(level, door), skin, seed, DungeonConfig.islandRadius()));
+            list.add(new Hall(dim, door, DeadLattice.besidePortal(level, door), skin, seed, shape == null ? StrayHallConfig.shape(seed) : shape, false));
             setDirty();
             return list.size() - 1;
+        }
+
+        /** The hall behind doorway {@code i} stands: it is never built again, whatever is broken or looted in it. */
+        void standing(int i) {
+            list.set(i, list.get(i).standing());
+            setDirty();
         }
 
         public int count() {
@@ -173,14 +192,17 @@ public final class StrayHalls {
         int i = halls.indexOf(level, foot(level, portal));
         Hall hall = halls.hall(i);
         BlockPos middle = halls.middle(i);
-        if (!dl.getWorldBorder().isWithinBounds(middle.offset(40, 0, StrayLayout.LENGTH)) || !dl.getWorldBorder().isWithinBounds(middle.offset(-40, 0, -12))) {
+        if (!dl.getWorldBorder().isWithinBounds(middle.offset(StrayLayout.WIDTH, 0, StrayLayout.LENGTH)) || !dl.getWorldBorder().isWithinBounds(middle.offset(-StrayLayout.WIDTH, 0, -12))) {
             player.displayClientMessage(Component.translatable("message.endoverhaul.rift.refused.no_room"), true);
             return null;
         }
         StrayLayout.Plan plan = hall.plan();
-        if (!StrayHallBuilder.built(dl, middle, plan)) {
+        // its way out can't be broken: without it the hall is gone, whatever was saved (its dimension was reset, or never written)
+        StrayLayout.Door out = plan.doors().stream().filter(d -> d.to() == StrayLayout.To.OUT && d.room() == 0).findFirst().orElseThrow();
+        if (!hall.built || !dl.getBlockState(middle.offset(out.x(), out.y(), out.z())).is(ModStray.STRAY_DOOR.get())) {
             long t = System.nanoTime();
             StrayHallBuilder.build(dl, middle, plan, hall.skin, hall.seed);
+            halls.standing(i);
             EndOverhaul.LOGGER.debug("Strayed Hall {} built in {} ms", i, (System.nanoTime() - t) / 1000000);
         }
         player.setData(ModDeadLattice.ENTRY, new PocketEntry(hall.dimension, hall.back.x, hall.back.y, hall.back.z));

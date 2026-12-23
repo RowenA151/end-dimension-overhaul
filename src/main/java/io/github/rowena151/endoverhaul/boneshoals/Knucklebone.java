@@ -11,6 +11,7 @@ import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.KnuckleboneConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.prey.HoldStillGoal;
+import io.github.rowena151.endoverhaul.fray.Feuds;
 import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
@@ -243,6 +244,12 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         playSound(ModSounds.KNUCKLEBONE_OUT.get(), 0.7F, getVoicePitch());
     }
 
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        if (target != null && target != getTarget()) angerLeft = Math.max(angerLeft, KnuckleboneConfig.angerTicks()); // whoever set it on somebody
+        super.setTarget(target);
+    }
+
     /** Comes for {@code who}, knocking on its own house to wake the rest. */
     private void rouse(LivingEntity who) {
         if (moving() || !canAttack(who)) return;
@@ -347,6 +354,10 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         boolean solid = shut() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
         boolean hit = super.hurt(source, solid ? (float) (amount * KnuckleboneConfig.shutDamage()) : amount);
         if (!hit || level().isClientSide || !(source.getEntity() instanceof LivingEntity who) || who == this) return hit;
+        if (Feuds.between(this, who)) { // a quarrel is between two: it doesn't knock for the rest
+            if (isAlive() && !moving() && !WindUp.of(this)) triggerAnim(Anims.ACTION, "hurt");
+            return true;
+        }
         int r = KnuckleboneConfig.rouseRange();
         boolean alone = true;
         if (r > 0)

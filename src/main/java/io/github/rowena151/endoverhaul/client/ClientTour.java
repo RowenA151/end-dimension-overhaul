@@ -1376,6 +1376,7 @@ public final class ClientTour {
         if (has(onlys, "halls")) HallsTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "stray")) StrayTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "cvf")) CaveFixTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-relay")) StructTourRelay.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "waypost")) StructTourWaypost.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "causeway")) StructTourCauseway.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // w6 A
         if (has(onlys, "well-ages")) StructTourWellAges.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));

@@ -66,16 +66,27 @@ final class StrayTour {
                 for (int i = 0; i < halls.count(); i++) if (halls.hall(i).door().equals(foot)) {
                     middle = halls.middle(i);
                     plan = halls.hall(i).plan();
+                    EndOverhaul.LOGGER.info("TOUR stray {} hall {}", kind, plan.rooms());
                 }
                 StrayLayout.Spot s = plan.arrival(0);
                 eye(server, dl, s.x(), s.y() + 1.62, s.z() - 0.5, 0.5, 1.8, 6);
             });
-            sink.add(n + "-room", List.of(), 60, () -> room(server, dl, 1, 3));
-            sink.add(n + "-over", List.of(), 100, () -> eye(server, dl, -34, 22, -26, 4, -4, 38));
-            sink.add(n + "-arena", List.of(), 100, () -> room(server, dl, StrayLayout.ARENA, 6));
+            for (int i = 1; i <= 2; i++) {
+                int way = i;
+                sink.add(n + "-room" + i, List.of(), 60, () -> {
+                    if (foot != null && way < plan.arena()) room(server, dl, way, 3);
+                });
+                sink.add(n + "-store" + i, List.of(), 60, () -> {
+                    if (foot != null && plan.lastArena() + way < plan.rooms().size()) inside(server, dl, plan.rooms().get(plan.lastArena() + way));
+                });
+            }
+            sink.add(n + "-over", List.of(), 100, () -> eye(server, dl, -40, 34, -30, 4, -6, 48));
+            sink.add(n + "-arena", List.of(), 100, () -> {
+                if (foot != null) room(server, dl, plan.arena(), 6);
+            });
             sink.add(n + "-fight", List.of(), DungeonConfig.arriveWarnTicks() + 70, () -> {
                 if (foot == null) return;
-                StrayLayout.Room a = plan.rooms().get(StrayLayout.ARENA);
+                StrayLayout.Room a = plan.rooms().get(plan.arena());
                 player(server).setGameMode(GameType.CREATIVE);
                 player(server).getAbilities().flying = true;
                 player(server).onUpdateAbilities();
@@ -85,7 +96,7 @@ final class StrayTour {
             });
             sink.add(n + "-done", List.of("gamemode spectator @s"), 5, () -> {
                 if (foot == null) return;
-                StrayLayout.Room a = plan.rooms().get(StrayLayout.ARENA);
+                StrayLayout.Room a = plan.rooms().get(plan.arena());
                 if (dl.getBlockEntity(middle.offset(a.x(), a.y() + 1, a.z())) instanceof TrialCoreBlockEntity be) be.liveMobs().forEach(net.minecraft.world.entity.Entity::discard);
             });
         }
@@ -106,7 +117,12 @@ final class StrayTour {
     private static void room(MinecraftServer server, ServerLevel dl, int i, double back) {
         if (foot == null) return;
         StrayLayout.Room r = plan.rooms().get(i);
-        eye(server, dl, r.x() + 2.5, r.y() + 4.5, r.z() - r.r() - back, r.x() + 0.5, r.y() + 1, r.z() + 2);
+        eye(server, dl, r.x() + 2.5, r.y() + (r.kind() == StrayLayout.Kind.ARENA ? 4.5 : 7), r.z() - r.r() - back, r.x() + 0.5, r.y() + 1, r.z() + 2);
+    }
+
+    /** A side room, from beside the door it is entered by. */
+    private static void inside(MinecraftServer server, ServerLevel dl, StrayLayout.Room r) {
+        eye(server, dl, r.x() - 3.5, r.y() + 5, r.z() - 6.5, r.x() + 1, r.y() + 1, r.z() + 2);
     }
 
     /** As {@link #aim}, from the hall's middle. */

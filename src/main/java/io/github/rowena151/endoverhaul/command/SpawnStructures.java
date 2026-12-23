@@ -174,7 +174,7 @@ public final class SpawnStructures {
                     int variant = List.of("ring", "chapel", "henge").indexOf(v);
                     return new Plan(List.of(new XpAltarPiece(j.pos, j.seed, variant, j.random.nextInt(4))), v);
                 });
-        add("ender_relay", "ender_relay", "An Ender Relay shrine, the Relay where you stand (its columns' form comes from the spot).", List.of(),
+        add("ender_relay", "ender_relay", "An Ender Relay shrine, the Relay where you stand (its shape, a needle, a claw or a fallen needle, comes from the spot).", List.of(),
                 j -> new Plan(List.of(new EnderRelayPiece(j.pos, j.seed)), ""));
         add("first_well", "first_well", "A First well (the First's portal) centred where you stand, level with your feet; "
                 + "its age from the spot unless given, or raised on an islet.", List.of("border", "common", "old", "islet"), j -> {

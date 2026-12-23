@@ -482,7 +482,7 @@ public class DungeonGameTests {
         p.getAbilities().invulnerable = false; // the core sends its creatures at no one they can't hurt
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 2000, 4));
         TrialCoreBlockEntity core = core(h);
-        int reach = io.github.rowena151.endoverhaul.structure.CityUndercroftPiece.REACH;
+        int reach = io.github.rowena151.endoverhaul.dungeon.TrialHalls.Chamber.HALL.reach;
         core.setGround(io.github.rowena151.endoverhaul.structure.CityUndercroftPiece.GROUND);
         core.setReach(reach);
         core.setWild();

@@ -25,7 +25,7 @@ public final class Clinging {
     private static final String UNTIL = "endoverhaul_clings_until", THROWER = "endoverhaul_clings_for";
 
     /** {@code m} takes hold of {@code host}. Never of a player, or of a mob too big to notice. */
-    static boolean hold(Mob m, LivingEntity host, @Nullable Entity thrower) {
+    public static boolean hold(Mob m, LivingEntity host, @Nullable Entity thrower) {
         if (SlingConfig.clingShakeOffTicks() <= 0 || host instanceof Player || io.github.rowena151.endoverhaul.effect.Grounding.boss(host) || !host.getPassengers().isEmpty()) return false;
         if (!m.startRiding(host, true)) return false;
         m.getPersistentData().putLong(UNTIL, m.level().getGameTime() + SlingConfig.clingShakeOffTicks());

@@ -31,6 +31,16 @@ public final class FrayRules {
         return a ? one : b ? other : null;
     }
 
+    /** What of a blow of {@code hurt} lands on one with {@code health} left in a quarrel nobody dies of. */
+    public static float spared(float hurt, float health) {
+        return Math.max(0, Math.min(hurt, health - 1));
+    }
+
+    /** Whether one with {@code health} of {@code most} left gives way, at the share {@code yield} or its last two points. */
+    public static boolean yields(float health, float most, double yield) {
+        return health <= Math.max(2, most * yield);
+    }
+
     /** What two creatures take when one is flung into the other at {@code speed} blocks a tick; 0 below {@code least}. */
     public static double crash(double speed, double least, double base, double perSpeed, double most) {
         return speed < least ? 0 : Math.min(most, base + (speed - least) * perSpeed);

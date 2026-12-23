@@ -34,8 +34,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * the shaft on corbels under a wide eave with a finial at each corner. Inside, a stair of
  * End Stone Brick winds round a middle column lit by Pale Void Froglights, a Teal one in the wall at every turn (they show
  * outside as lit windows up the tower), from the bottom door, through a door onto
- * the upper strip, to the lantern: an open cupola (corner posts, a slab sill) holding an End Respawn Anchor that drops nothing, soul lanterns hung round it, roofed with
- * a Pale Void Froglight lamp and an End Rod. A rod juts from under the lantern toward the nearest First well. The plan is
+ * the upper strip, to the lantern: an open cupola (corner posts, a slab sill) holding an End Respawn Anchor that drops nothing, soul lanterns hung round it, under a hipped
+ * purpur roof with a Pale Void Froglight lamp and End Rods on top. A rod juts from under the lantern toward the nearest First well. The plan is
  * {@link WaypostLayout}; heights come from the seed ({@link WaypostSites}), so nothing is read from the level.
  */
 public class WaypostPiece extends BuildPiece {
@@ -70,7 +70,7 @@ public class WaypostPiece extends BuildPiece {
     }
 
     private static BoundingBox box(BlockPos o, int upper, int lift) {
-        int top = new WaypostLayout(0, upper, lift).lantern + 6;
+        int top = new WaypostLayout(0, upper, lift).lantern + 9;
         return new BoundingBox(o.getX() - 4, o.getY() - 6, o.getZ() - 4, o.getX() + 4, o.getY() + top, o.getZ() + 4);
     }
 
@@ -151,9 +151,14 @@ public class WaypostPiece extends BuildPiece {
         for (int x = -2; x <= 2; x++)
             for (int z = -2; z <= 2; z++) {
                 boolean ring = Math.abs(x) == 2 || Math.abs(z) == 2, post = Math.abs(x) == 2 && Math.abs(z) == 2;
-                for (int y = top; y <= top + 2; y++) set(x, y, z, post ? wall : y == top && ring ? b(ModGround.VOID_SLATE_BRICK_SLAB.get()).setValue(SlabBlock.TYPE, SlabType.BOTTOM) : air);
-                set(x, top + 3, z, ring ? b(ModGround.VOID_SLATE_BRICK_SLAB.get()).setValue(SlabBlock.TYPE, SlabType.BOTTOM) : polished);
-                for (int y = top + 4; y <= top + 6; y++) if (x != 0 || z != 0) set(x, y, z, air);
+                for (int y = top; y <= top + 2; y++) set(x, y, z, post ? brick : y == top && ring ? b(Blocks.END_STONE_BRICK_SLAB).setValue(SlabBlock.TYPE, SlabType.BOTTOM) : air);
+                set(x, top + 3, z, b(Blocks.PURPUR_BLOCK));
+                for (int y = top + 4; y <= top + 9; y++) set(x, y, z, air);
+                // a hipped purpur roof over it, two steps up to the lamp: what shows the Waypost from the next strip
+                int out = Math.max(Math.abs(x), Math.abs(z));
+                if (out == 2) set(x, top + 4, z, hip(x, z));
+                else set(x, top + 4, z, b(Blocks.PURPUR_BLOCK));
+                if (out == 1) set(x, top + 5, z, hip(x, z));
             }
         set(0, top - 1, 0, polished);
         set(0, top, 0, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState().setValue(EndRespawnAnchorBlock.FIXED, true));
@@ -161,8 +166,10 @@ public class WaypostPiece extends BuildPiece {
         set(0, top + 3, 0, b(ModTearPond.TEAL_FROGLIGHT.get()));
         for (int x = -1; x <= 1; x += 2)
             for (int z = -1; z <= 1; z += 2) set(x, top + 2, z, b(Blocks.SOUL_LANTERN).setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
-        set(0, top + 4, 0, lamp);
-        for (int y = top + 5; y <= top + 6; y++) set(0, y, 0, b(Blocks.END_ROD).setValue(EndRodBlock.FACING, Direction.UP));
+        set(0, top + 5, 0, band);
+        set(0, top + 6, 0, lamp);
+        set(0, top + 7, 0, b(Blocks.PURPUR_PILLAR));
+        for (int y = top + 8; y <= top + 9; y++) set(0, y, 0, b(Blocks.END_ROD).setValue(EndRodBlock.FACING, Direction.UP));
         exterior(plan);
         // The rod toward the nearest First well, jutting from the band under the lantern.
         int[] p = pointer();
@@ -176,6 +183,12 @@ public class WaypostPiece extends BuildPiece {
 
     private static BlockState stair(Block block, int dx, int dz, boolean top) {
         return b(block).setValue(StairBlock.FACING, Direction.getNearest(dx, 0, dz)).setValue(StairBlock.HALF, top ? Half.TOP : Half.BOTTOM);
+    }
+
+    /** A roof step at (x, z), sloping up toward the middle; a slab at the corners, where two slopes meet. */
+    private static BlockState hip(int x, int z) {
+        if (Math.abs(x) == Math.abs(z)) return b(Blocks.PURPUR_SLAB);
+        return Math.abs(x) > Math.abs(z) ? stair(Blocks.PURPUR_STAIRS, -Integer.signum(x), 0, false) : stair(Blocks.PURPUR_STAIRS, 0, -Integer.signum(z), false);
     }
 
     /** Sets a piece of trim one block out from the wall, only where the air is open: never into a strip's rock or a door's landing. */
@@ -193,8 +206,8 @@ public class WaypostPiece extends BuildPiece {
     /** Everything that stands proud of the shaft: buttresses, string courses, lamp hoods, the lantern's corbels, eave and finials. */
     private void exterior(WaypostLayout plan) {
         int top = plan.lantern;
-        // Pale End Stone Brick for what stands out of the dark shaft, so its lines show from afar; Void Slate for the roof.
-        Block slateStairs = ModGround.VOID_SLATE_BRICK_STAIRS.get(), paleStairs = Blocks.END_STONE_BRICK_STAIRS;
+        // Pale End Stone Brick for what stands out of the dark shaft, so its lines show from afar; purpur for the roof.
+        Block roofStairs = Blocks.PURPUR_STAIRS, paleStairs = Blocks.END_STONE_BRICK_STAIRS;
         // Buttresses at the corners, at the foot and again where the tower comes up through the upper strip.
         for (int base : new int[] {0, plan.upper})
             for (int sx = -1; sx <= 1; sx += 2)
@@ -209,21 +222,17 @@ public class WaypostPiece extends BuildPiece {
                 for (int y = 4; y < top - 2; y += 6) trim(x, y, z, plan, stair(paleStairs, -s[0], -s[1], true));
                 trim(x, top - 1, z, plan, stair(paleStairs, -s[0], -s[1], true));
                 // The eave, sloping up to the roof.
-                trim(x, top + 3, z, plan, stair(slateStairs, -s[0], -s[1], false));
+                trim(x, top + 3, z, plan, stair(roofStairs, -s[0], -s[1], false));
             }
-        for (int x = -2; x <= 2; x++)
-            for (int z = -2; z <= 2; z++)
-                if (Math.abs(x) == 2 || Math.abs(z) == 2) set(x, top + 3, z, b(ModGround.VOID_SLATE_BRICKS.get()));
         for (int sx = -1; sx <= 1; sx += 2)
             for (int sz = -1; sz <= 1; sz += 2) {
-                trim(sx * 3, top + 3, sz * 3, plan, b(ModGround.VOID_SLATE_BRICK_SLAB.get()));
-                set(sx * 2, top + 4, sz * 2, b(ModGround.VOID_SLATE_BRICK_WALL.get()));
-                set(sx * 2, top + 5, sz * 2, b(Blocks.END_ROD).setValue(EndRodBlock.FACING, Direction.UP));
+                trim(sx * 3, top + 3, sz * 3, plan, b(Blocks.END_STONE_BRICK_WALL));
+                trim(sx * 3, top + 4, sz * 3, plan, b(Blocks.END_ROD).setValue(EndRodBlock.FACING, Direction.UP));
             }
         // The lantern's openings are arched: a stair springing in from each post under the roof.
         for (int[] s : SIDES)
             for (int a = -1; a <= 1; a += 2)
-                set(s[0] * 2 + s[1] * a, top + 2, s[1] * 2 + s[0] * a, stair(slateStairs, s[1] * a, s[0] * a, true));
+                set(s[0] * 2 + s[1] * a, top + 2, s[1] * 2 + s[0] * a, stair(paleStairs, s[1] * a, s[0] * a, true));
         // The wall lamps are windows: a hood over each.
         for (int[] c : plan.lamps(io.github.rowena151.endoverhaul.config.WaypostConfig.lampEvery())) {
             int ox = Integer.signum(c[0]), oz = Integer.signum(c[2]);

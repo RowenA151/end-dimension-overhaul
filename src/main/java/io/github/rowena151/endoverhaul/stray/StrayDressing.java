@@ -1,6 +1,5 @@
 package io.github.rowena151.endoverhaul.stray;
 
-import io.github.rowena151.endoverhaul.config.StrayHallConfig;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
@@ -29,23 +28,27 @@ final class StrayDressing {
 
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
-    /** After a platform's floor, rock and pillars stand; {@code c} is the middle of its floor. */
-    static void dress(ServerLevel level, BlockPos c, StrayLayout.Room r, boolean arena, StraySkin skin, long seed) {
+    /** After a platform's floor, rock, pillars and walls stand. */
+    static void dress(ServerLevel level, BlockPos middle, StrayLayout.Plan plan, int room, StraySkin skin, long seed) {
+        StrayLayout.Room r = plan.rooms().get(room);
+        StrayLayout.Kind kind = r.kind();
+        BlockPos c = middle.offset(r.x(), r.y(), r.z());
         int reach = r.r() + 3;
+        double thick = StrayLayout.thick(kind, r.r()), wide = thick < 7 ? 1.7 : 3.3;
         int[][] lies = new int[2 * reach + 1][2 * reach + 1];
-        if (arena) for (int x = -reach; x <= reach; x++) for (int z = -reach; z <= reach; z++) lies[x + reach][z + reach] = StrayGround.at(skin.lie, x, z, r.r(), StrayHallConfig.relief(), seed);
+        for (int x = -reach; x <= reach; x++) for (int z = -reach; z <= reach; z++) lies[x + reach][z + reach] = StrayHallBuilder.lie(r, skin, x, z, seed);
         boolean[][] basins = basins(lies);
-        for (int x = -r.r() - 3; x <= r.r() + 3; x++)
-            for (int z = -r.r() - 3; z <= r.r() + 3; z++) {
-                double d = Math.hypot(x, z), roll = StrayHallBuilder.hash(seed, x, 101, z);
+        for (int x = -reach; x <= reach; x++)
+            for (int z = -reach; z <= reach; z++) {
+                double d = Math.hypot(x, z), in = StrayLayout.in(kind, r.r(), x, z), roll = StrayHallBuilder.hash(seed, x, 101, z);
                 int lie = lies[x + reach][z + reach];
                 BlockPos floor = c.offset(x, lie, z);
                 if (level.getBlockState(floor).isAir()) continue;
-                boolean open = !nearDoor(x, z, r.r()) && level.getBlockState(floor.above()).isAir(), rim = open && d > r.r() - 2.5;
+                boolean open = !kept(plan, room, x, z) && level.getBlockState(floor.above()).isAir(), rim = open && in < wide;
                 switch (skin) {
                     case GROTTO -> {
                         if (basins[x + reach][z + reach]) level.setBlock(floor.above(), tears(), QUIET); // over the lamps down there
-                        else if (!arena && pool(x, z, r.r(), seed) && level.getBlockState(floor.above()).isAir()) level.setBlock(floor, tears(), QUIET);
+                        else if (kind == StrayLayout.Kind.ROUND && pool(x, z, r.r(), seed) && level.getBlockState(floor.above()).isAir()) level.setBlock(floor, tears(), QUIET);
                     }
                     case CRYSTAL -> {
                         if (rim && roll < 0.22) crystal(level, floor, roll < 0.05 ? 3 : roll < 0.1 ? 2 : 0, StrayHallBuilder.hash(seed, x, 102, z));
@@ -53,7 +56,7 @@ final class StrayDressing {
                         if (roll > 0.8) level.setBlock(root.below(), cluster(Direction.DOWN), QUIET);
                     }
                     case LANTERN -> {
-                        if (roll < 0.9 || d < r.r() * 0.35) continue;
+                        if (roll < 0.9 || in > thick * 0.7) continue;
                         BlockPos root = under(level, floor);
                         int n = 1 + (int) (StrayHallBuilder.hash(seed, x, 103, z) * 4);
                         for (int i = 1; i <= n; i++) level.setBlock(root.below(i), ModChorusWood.CHORUS_FENCE.get().defaultBlockState(), QUIET);
@@ -68,7 +71,7 @@ final class StrayDressing {
                     case BREACH -> {
                         if (level.getBlockState(floor).is(skin.lamp().getBlock())) continue;
                         if (lie < -1 && roll < 0.35) level.setBlock(floor, ModUnder.BREATHING_SLATE.get().defaultBlockState(), QUIET);
-                        else if (open && d > r.r() * 0.45 && StrayHallBuilder.patch(seed + 23, x, 0, z, 4) > 0.6) level.setBlock(floor, ModUnder.ABYSS_MOSS.get().defaultBlockState(), QUIET);
+                        else if (open && in < thick * 0.6 && StrayHallBuilder.patch(seed + 23, x, 0, z, 4) > 0.6) level.setBlock(floor, ModUnder.ABYSS_MOSS.get().defaultBlockState(), QUIET);
                     }
                 }
             }
@@ -84,8 +87,16 @@ final class StrayDressing {
         level.setBlock(twig.below(), ModUnder.MOTH_ROOST.get().defaultBlockState().setValue(MothRoostBlock.MOTHS, 1), QUIET);
     }
 
-    private static boolean nearDoor(int x, int z, int r) {
-        return Math.abs(x) <= 3 && Math.abs(z) > r - 6 || Math.abs(z) <= 3 && Math.abs(x) > r - 6;
+    /** Ground that stays bare: where travellers arrive, before every door, on the neck between two lumps and the way to a side room's vault. */
+    private static boolean kept(StrayLayout.Plan plan, int room, int x, int z) {
+        StrayLayout.Room r = plan.rooms().get(room);
+        if (Math.abs(x) <= 3 && z < 6 - r.r() || StrayLayout.neck(r.kind(), x, z) || r.kind() == StrayLayout.Kind.STORE && Math.abs(x) <= 2) return true;
+        for (StrayLayout.Door d : plan.doors()) {
+            if (d.room() != room) continue;
+            int dx = x - (d.x() - r.x()), dz = z - (d.z() - r.z()), out = dx * d.fx() + dz * d.fz();
+            if (out < 5 && Math.abs(dx * d.fz() + dz * d.fx()) <= 3) return true;
+        }
+        return false;
     }
 
     /** Whether a small platform's puddle lies here: one deep, round one of its lamps, off the ways between the doors and well in from the ragged edge. */

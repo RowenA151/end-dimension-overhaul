@@ -23,7 +23,7 @@ public final class SkyRoutes {
 
     /** Blocks between a loop's points; the Lith's half-width with room to turn; its height. */
     static final double STEP = 3, HALF = 4.2, BODY = 2;
-    private static final int SECTORS = 14, TRIES = 48;
+    private static final int SECTORS = 14, TRIES = 72;
 
     /** The loop of square (i, j), or null if it has none (its chance failed, or no two islands to call at). */
     @Nullable
@@ -33,7 +33,7 @@ public final class SkyRoutes {
         SkySolid solid = new SkySolid(lattice, sky);
         for (int t = 0; t < TRIES; t++) {
             double x = (i + 0.3 + r.nextDouble() * 0.4) * p.cell(), z = (j + 0.3 + r.nextDouble() * 0.4) * p.cell();
-            LithRoute route = loop(lattice, sky, p, solid, r, x, z);
+            LithRoute route = loop(lattice, sky, p, solid, r, x, z, t % 2 == 0);
             if (route != null) return route;
         }
         return null;
@@ -49,9 +49,10 @@ public final class SkyRoutes {
     private record Berth(double x, double y, double z, double ox, double oz, double lx, double ly, double lz) {}
 
     @Nullable
-    private static LithRoute loop(ClusterLattice lattice, SkyLayout.Params sky, Params p, SkySolid solid, SplittableRandom r, double cx, double cz) {
-        // Which islands it calls at: one in a sector at most, none in the sectors beside it.
-        List<Land> lands = lands(lattice, sky, cx, cz, p.radiusMax());
+    private static LithRoute loop(ClusterLattice lattice, SkyLayout.Params sky, Params p, SkySolid solid, SplittableRandom r, double cx, double cz, boolean nests) {
+        // Which islands it calls at: one in a sector at most, none in the sectors beside it. Every other try leaves the
+        // Cradle's nests out: the ways between them bar much of their sky, and a loop among the islets passes under.
+        List<Land> lands = lands(lattice, sky, cx, cz, p.radiusMax(), nests);
         Berth[] berths = new Berth[SECTORS];
         int stops = 0, first = r.nextInt(SECTORS);
         for (int k = 0; k < SECTORS && stops < p.stopsMax(); k++) {
@@ -89,14 +90,14 @@ public final class SkyRoutes {
         return (int) ((a - Math.floor(a)) * SECTORS) % SECTORS;
     }
 
-    /** The islands big enough to call at near (cx, cz). */
-    private static List<Land> lands(ClusterLattice lattice, SkyLayout.Params sky, double cx, double cz, int range) {
+    /** The islands big enough to call at near (cx, cz), the Cradle's only with {@code nests}. */
+    private static List<Land> lands(ClusterLattice lattice, SkyLayout.Params sky, double cx, double cz, int range, boolean nests) {
         List<Land> out = new ArrayList<>();
         int sc = sky.shoalCell(), cc = sky.cradleCell();
         for (int i = Math.floorDiv((int) cx - range, sc); i <= Math.floorDiv((int) cx + range, sc); i++)
             for (int j = Math.floorDiv((int) cz - range, sc); j <= Math.floorDiv((int) cz + range, sc); j++)
                 for (SkyLayout.Rock k : SkyLayout.shoals(lattice, sky, i, j)) if (k.radius() >= 5) out.add(new Land(k.x(), k.z(), k.radius(), k.top()));
-        for (int i = Math.floorDiv((int) cx - range, cc); i <= Math.floorDiv((int) cx + range, cc); i++)
+        if (nests) for (int i = Math.floorDiv((int) cx - range, cc); i <= Math.floorDiv((int) cx + range, cc); i++)
             for (int j = Math.floorDiv((int) cz - range, cc); j <= Math.floorDiv((int) cz + range, cc); j++) {
                 SkyLayout.Rock k = SkyLayout.cradleRock(lattice, sky, i, j);
                 if (k != null) out.add(new Land(k.x(), k.z(), k.radius(), Integer.MIN_VALUE));

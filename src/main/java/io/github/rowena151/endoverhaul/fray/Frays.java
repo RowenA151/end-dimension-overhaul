@@ -4,18 +4,20 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.ModAdvancements;
 import io.github.rowena151.endoverhaul.aberrant.Aberrant;
 import io.github.rowena151.endoverhaul.advancement.Moment;
+import io.github.rowena151.endoverhaul.alive.Minds;
 import io.github.rowena151.endoverhaul.combat.Effort;
 import io.github.rowena151.endoverhaul.config.AberrantConfig;
 import io.github.rowena151.endoverhaul.config.FrayConfig;
 import io.github.rowena151.endoverhaul.crawler.ChainboundCrawler;
 import io.github.rowena151.endoverhaul.custodian.Custodian;
+import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.entity.BreathGrazer;
 import io.github.rowena151.endoverhaul.entity.Wyrm;
-import io.github.rowena151.endoverhaul.entity.WyrmShadow;
 import io.github.rowena151.endoverhaul.mixin.EnderManTeleportInvoker;
 import io.github.rowena151.endoverhaul.mixin.LastHurtByPlayerAccessor;
 import io.github.rowena151.endoverhaul.pinstone.Dodge;
 import io.github.rowena151.endoverhaul.pond.TearCube;
+import io.github.rowena151.endoverhaul.sling.Clinging;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -65,12 +67,14 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * dies of it is theirs. The creatures' own attacks look for who else is in their way through {@link Strays}.
  *
  * <p>Who does what is in three tags: {@link #FIGHTS}, {@link #TIMID} (struck, they flee or call as they always do) and
- * {@link #APART} (the dragons and the Threshold Keeper, who neither turn on anyone here nor are turned on).
+ * {@link #APART} (the dragons and the Threshold Keeper, who neither turn on anyone here nor are turned on). The tags
+ * {@code fray/side/*} say who stands together: one side's creatures never fight each other, and help each other.
  */
 public final class Frays {
     private Frays() {}
 
     public static final TagKey<EntityType<?>> FIGHTS = tag("fights"), TIMID = tag("timid"), APART = tag("apart");
+    private static final String SIDE = "fray/side/";
     /** A fight in which its own ways make it drop its foe this often without a blow between is over. */
     private static final int LET_GO = 4;
 
@@ -88,6 +92,8 @@ public final class Frays {
 
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Feuds::onHurt);
+        NeoForge.EVENT_BUS.addListener(Feuds::onJoin);
         NeoForge.EVENT_BUS.addListener(Frays::onDamage);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Frays::onImpact);
         NeoForge.EVENT_BUS.addListener(Frays::onTarget);
@@ -113,17 +119,22 @@ public final class Frays {
         return e instanceof Mob && (e.getType().is(FIGHTS) || e.getType().is(TIMID) || e.getType().is(APART) || e instanceof EnderMan);
     }
 
-    /** Of one kind, who forgive each other: a Wyrm and the shadows it casts are too. */
-    static boolean kin(Entity a, Entity b) {
-        return a.getType() == b.getType() || (a instanceof Wyrm || a instanceof WyrmShadow) && (b instanceof Wyrm || b instanceof WyrmShadow);
+    /** Of one kind or one side, who forgive each other. */
+    public static boolean kin(Entity a, Entity b) {
+        return kin(a.getType(), b.getType());
+    }
+
+    /** The same for kinds: do they share one of the tags {@code fray/side/*}? A kind may be on several sides, or on none. */
+    public static boolean kin(EntityType<?> a, EntityType<?> b) {
+        return a == b || a.getTags().anyMatch(t -> t.location().getPath().startsWith(SIDE) && b.is(t));
     }
 
     @Nullable
-    private static Grudge peek(@Nullable Entity e) {
+    static Grudge peek(@Nullable Entity e) {
         return e != null && e.hasData(GRUDGE) ? e.getData(GRUDGE) : null;
     }
 
-    private static Grudge of(Mob m) {
+    static Grudge of(Mob m) {
         return m.getData(GRUDGE);
     }
 
@@ -139,7 +150,7 @@ public final class Frays {
         return g != null && m.level().getGameTime() < g.dazzledUntil;
     }
 
-    private static void busy(Mob m) {
+    static void busy(Mob m) {
         if (m.level() instanceof ServerLevel l) BUSY.computeIfAbsent(l, x -> Collections.newSetFromMap(new WeakHashMap<>())).add(m);
     }
 
@@ -174,6 +185,7 @@ public final class Frays {
         Grudge g = of(m);
         g.hand = by.getUUID();
         g.handAt = m.level().getGameTime();
+        Feuds.off(m);
     }
 
     /** {@code who} was thrown (its speed is set already): whoever it hits on the way is hurt, and so is it. */
@@ -202,7 +214,10 @@ public final class Frays {
                 g.foe = null;
                 if (fights(v) && v.canAttack(p)) v.setTarget(p);
             }
-        } else if (by instanceof Mob a && a != v) blow(v, a);
+        } else if (by instanceof Mob a && a != v) {
+            blow(v, a);
+            Feuds.struck(v, a);
+        }
     }
 
     /** An Enderman is gone before a shot arrives, and a Chainbound Crawler turns it aside: unhurt, they still saw who shot. */
@@ -215,6 +230,7 @@ public final class Frays {
     private static void blow(Mob v, Mob a) {
         if (!FrayConfig.enabled() || apart(a) || apart(v)) return;
         if (v.getType() == EntityType.ENDERMAN && !known(a)) return; // in the Overworld it stays as vanilla has it
+        if (Feuds.settled(v, a)) return; // a blow that was on its way when one gave way
         long now = v.level().getGameTime();
         Grudge his = peek(a);
         if (his != null && his.foe == v) {
@@ -229,23 +245,58 @@ public final class Frays {
             return;
         }
         if (!takesUp(v, a) || g != null && !FrayRules.turns(g.foe != null && !g.blind, now, g.lastBlow, FrayConfig.holdTicks())) return;
+        boolean calm = g == null || g.foe == null;
         begin(v, a);
+        if (calm && of(v).feud != a && !Clinging.clings(a)) { // one on its back is its own trouble: it shakes that off
+            aid(v, a);
+            Minds.commotion((ServerLevel) v.level(), v.position(), FrayConfig.witnessRange());
+        }
+    }
+
+    /** Those of {@code v}'s side near it who have nobody to fight come to its help. */
+    private static void aid(Mob v, Mob a) {
+        double r = FrayConfig.aidRange();
+        int most = FrayConfig.aidMost();
+        if (r <= 0 || most <= 0 || v instanceof Wyrm || v instanceof BreathGrazer) return; // those two see to it themselves
+        if (!fights(a) || Strays.kept(a) || trial(a) != trial(v)) return; // not on the First, a player's own or the Overworld's creatures
+        Grudge his = of(v);
+        v.level().getEntitiesOfClass(Mob.class, v.getBoundingBox().inflate(r), m -> m != v && m != a && kin(m, v) && trial(m) == trial(v) && !m.isNoAi() && !(m instanceof Wyrm) && !Strays.kept(m)
+                        && m.getTarget() == null && !dazzled(m) && (peek(m) == null || of(m).foe == null && of(m).feud == null && !(of(m).shunned == a && m.level().getGameTime() < of(m).shunUntil))
+                        && m.distanceToSqr(v) <= r * r && takesUp(m, a) && m.hasLineOfSight(v))
+                .stream().sorted(Comparator.comparingDouble(v::distanceToSqr)).limit(most).forEach(m -> {
+                    begin(m, a);
+                    Grudge g = of(m);
+                    if (g.foe == null || g.handAt >= his.handAt) return;
+                    g.hand = his.hand; // whoever had a hand in the one had a hand in this
+                    g.handAt = his.handAt;
+                });
+    }
+
+    /** Is it one of a trial's wave? Those and the creatures outside stay out of each other's fights. */
+    private static boolean trial(Mob m) {
+        return m.getTags().contains(TrialCoreBlockEntity.MOB_TAG);
+    }
+
+    /** What a wait of {@code ticks} between two blows at {@code t} comes to: shorter when two creatures have it out. */
+    public static int pace(Mob m, @Nullable LivingEntity t, int ticks) {
+        return t != null && foe(m) == t ? (int) (ticks * FrayConfig.pace()) : ticks;
     }
 
     /** Would {@code v} fight {@code a} at all? Its own kind only if that was dazzled, or is. */
-    private static boolean takesUp(Mob v, Mob a) {
+    static boolean takesUp(Mob v, Mob a) {
         return FrayConfig.enabled() && fights(v) && !apart(a) && v.isAlive() && a.isAlive() && a.level() == v.level() && v.level().getDifficulty() != Difficulty.PEACEFUL
                 && (!kin(v, a) || dazzled(a) || dazzled(v)) && !v.isAlliedTo(a) && v.canAttack(a) && !v.isPassengerOfSameVehicle(a)
                 && !(v.getControllingPassenger() instanceof Player);
     }
 
-    private static void begin(Mob v, Mob a) {
+    static void begin(Mob v, Mob a) {
         Grudge g = of(v);
         if (g.foe == null && g.restUntil == 0) g.before = v.getTarget() instanceof Player p ? p : null;
         long now = v.level().getGameTime();
         g.foe = a;
         g.shunned = null;
         g.blinkAt = 0;
+        g.nearest = v.distanceTo(a);
         g.lastBlow = now;
         g.letGo = 0;
         g.restUntil = 0;
@@ -311,8 +362,8 @@ public final class Frays {
     /** One tick of {@code m}'s fight. False once there is nothing left to keep up. */
     private static boolean keepUp(ServerLevel level, Mob m, Grudge g) {
         long now = level.getGameTime();
-        boolean on = false;
-        if (now <= g.flungUntil) on = !crash(level, m, g);
+        boolean on = Feuds.after(m, g, now);
+        if (now <= g.flungUntil) on |= !crash(level, m, g);
         if (!m.isAlive()) return false;
         if (now < g.dazzledUntil) {
             on = true;
@@ -328,9 +379,14 @@ public final class Frays {
                 return true;
             }
             if (m.hasEffect(MobEffects.LEVITATION) || foe.hasEffect(MobEffects.LEVITATION)) g.lastBlow++; // it can't help hanging there
+            double off = m.distanceTo(foe);
+            if (off < g.nearest - 0.5) { // a slow one on its way there
+                g.nearest = off;
+                g.lastBlow = Math.max(g.lastBlow, now - FrayConfig.patience() / 2);
+            }
             if (m.hasPassenger(foe) // it clings to its back, out of reach
                     || foe.isRemoved() || foe.level() != level || level.getDifficulty() == Difficulty.PEACEFUL || !m.canAttack(foe)
-                    || m.distanceTo(foe) > Math.max(FrayConfig.range(), sight(m)) || FrayRules.tired(now, g.lastBlow, FrayConfig.patience())) end(m, g);
+                    || off > Math.max(FrayConfig.range(), sight(m)) || FrayRules.tired(now, g.lastBlow, FrayConfig.patience())) end(m, g);
             else if (m.getTarget() != foe) {
                 if (++g.letGo > LET_GO) end(m, g);
                 else m.setTarget(foe);
@@ -376,9 +432,15 @@ public final class Frays {
     }
 
     /** It is done with its foe, and takes up what it was at before. */
-    private static void end(Mob m, Grudge g) {
+    static void end(Mob m, Grudge g) {
         Mob foe = g.foe;
         g.foe = null;
+        Mob rival = g.feud;
+        g.feud = null;
+        if (rival != null && peek(rival) instanceof Grudge o && o.feud == m) { // a quarrel is over for both or for neither
+            if (o.foe == m) end(rival, o);
+            else o.feud = null;
+        }
         if (foe != null) {
             g.shunned = foe;
             g.shunUntil = m.level().getGameTime() + FrayConfig.patience();
@@ -413,6 +475,10 @@ public final class Frays {
 
     private static void onKnockBack(LivingKnockBackEvent e) {
         if (crashing || !(e.getEntity() instanceof Mob m) || m.level().isClientSide || !FrayConfig.enabled() || !known(m)) return;
+        if (Feuds.quarrelsome(m)) { // no one falls to their death over a quarrel, and no third is drawn into it
+            if (!Feuds.groundBehind(m, e.getRatioX(), e.getRatioZ())) e.setCanceled(true);
+            return;
+        }
         Vec3 v = m.getDeltaMovement();
         flung(m, FrayRules.flung(v.x, v.z, e.getStrength() * (1 - m.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)), e.getRatioX(), e.getRatioZ()));
     }

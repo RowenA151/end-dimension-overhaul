@@ -33,7 +33,7 @@ final class StrayHallChecks {
         require(p.level() != level || !p.blockPosition().equals(door), "the doorway at " + door + " took nobody");
     }
 
-    /** In by {@code door}, astray by a still door, back from a fall, on to the arena, across it, a run begun there, and out. Returns the hall's index. */
+    /** In by {@code door}, astray by a still door, back from a fall, into the side rooms, on to each arena, across it, a run begun there, and out. Returns the hall's index. */
     static int walk(ServerLevel from, BlockPos door, ServerPlayer p) {
         var server = from.getServer();
         ServerLevel dl = server.getLevel(ModDeadLattice.DEAD_LATTICE);
@@ -52,35 +52,36 @@ final class StrayHallChecks {
                         "a doorway of the hall is wrong at " + foot.above(up) + ": " + dl.getBlockState(foot.above(up)));
         }
         stands(p, dl, m, plan, 0);
-        for (int room = 0; room < StrayLayout.ARENA; room++) {
+        for (int room = 0; room < plan.arena(); room++) {
             int r = room;
             for (StrayLayout.Door d : plan.doors()) if (d.room() == r && d.to() == StrayLayout.To.BACK) {
                 through(p, dl, m.offset(d.x(), d.y(), d.z()));
                 stands(p, dl, m, plan, 0);
             }
+            for (StrayLayout.Door d : plan.doors()) if (d.room() == r && d.to() == StrayLayout.To.ASIDE) {
+                through(p, dl, m.offset(d.x(), d.y(), d.z()));
+                stands(p, dl, m, plan, d.into());
+                int[] v = plan.vault(d.into());
+                require(dl.getBlockEntity(m.offset(v[0], v[1], v[2])) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity, "a side room has no vault");
+                StrayLayout.Door back = plan.doors().stream().filter(o -> o.room() == d.into()).findFirst().orElseThrow();
+                through(p, dl, m.offset(back.x(), back.y(), back.z()));
+                before(p, m, d, "a side room's door");
+            }
             StrayLayout.Door on = plan.doors().stream().filter(d -> d.room() == r && d.to() == StrayLayout.To.ON).findFirst().orElseThrow();
             through(p, dl, m.offset(on.x(), on.y(), on.z()));
             stands(p, dl, m, plan, room + 1);
         }
-        StrayLayout.Door side = plan.doors().stream().filter(d -> d.to() == StrayLayout.To.ACROSS).findFirst().orElseThrow();
-        through(p, dl, m.offset(side.x(), side.y(), side.z()));
-        StrayLayout.Spot other = StrayLayout.Plan.before(plan.across(side));
-        require(p.position().distanceTo(new Vec3(m.getX() + other.x(), m.getY() + other.y(), m.getZ() + other.z())) < 1.5, "the arena's side door led to " + p.position());
-        // the fight
-        StrayLayout.Room a = plan.rooms().get(StrayLayout.ARENA);
-        BlockPos core = m.offset(a.x(), a.y() + 1, a.z());
-        require(dl.getBlockEntity(core) instanceof TrialCoreBlockEntity, "no Trial Core at " + core);
-        TrialCoreBlockEntity be = (TrialCoreBlockEntity) dl.getBlockEntity(core);
-        require(be.nearestVault(dl) != null, "the arena has no vault");
-        p.teleportTo(dl, core.getX() + 2.5, core.getY(), core.getZ() + 0.5, 0, 0);
-        require(be.tryStart(p, ItemStack.EMPTY), "the hall's core did not start");
-        be.arriveNow(dl);
-        String theme = be.theme();
-        require(theme.contains("strayed_" + halls.hall(i).skin().ground().replaceAll(".*/", "")), "the hall runs the theme " + theme);
-        require(be.run().phase() == TrialRun.Phase.ACTIVE && !be.liveMobs().isEmpty(), "the hall's first wave brought nothing in");
-        for (var e : be.liveMobs()) require(Math.abs(e.getY() - core.getY()) < 4, "a creature came in off the arena: " + e);
-        be.liveMobs().forEach(net.minecraft.world.entity.Entity::discard);
-        be.run().restore(TrialRun.Phase.IDLE, 0, 0, 0, 0, false, java.util.Set.of(), java.util.Map.of());
+        for (int room = plan.arena(); room <= plan.lastArena(); room++) {
+            int r = room;
+            StrayLayout.Door side = plan.doors().stream().filter(d -> d.room() == r && d.to() == StrayLayout.To.ACROSS).findFirst().orElseThrow();
+            through(p, dl, m.offset(side.x(), side.y(), side.z()));
+            before(p, m, plan.across(side), "the arena's side door");
+            fight(p, dl, m, plan, room, halls.hall(i));
+            if (room == plan.lastArena()) break;
+            StrayLayout.Door on = plan.doors().stream().filter(d -> d.room() == r && d.to() == StrayLayout.To.ON).findFirst().orElseThrow();
+            through(p, dl, m.offset(on.x(), on.y(), on.z()));
+            stands(p, dl, m, plan, room + 1);
+        }
         // a fall ends on the first platform
         p.teleportTo(dl, m.getX() + 60, StrayHalls.FLOOR - 20, m.getZ() + 0.5, 0, 0);
         require(!StrayHalls.caught(p), "a player was put back before they had fallen far");
@@ -90,9 +91,10 @@ final class StrayHallChecks {
         stands(p, dl, m, plan, 0);
         require(p.fallDistance == 0, "a caught player still falls");
         // so does a glide past the hall's ground, but never up where the pockets are
-        p.teleportTo(dl, m.getX() - 600, 64, m.getZ() + 0.5, 0, 0);
+        BlockPos off = java.util.stream.Stream.of(m.offset(-600, 0, 0), m.offset(600, 0, 0), m.offset(0, 0, -600), m.offset(0, 0, 900)).filter(q -> halls.indexAt(q) < 0).findFirst().orElseThrow();
+        p.teleportTo(dl, off.getX(), 64, off.getZ() + 0.5, 0, 0);
         require(!StrayHalls.caught(p), "a player at the pockets' height was taken to a hall");
-        p.teleportTo(dl, m.getX() - 600, 20, m.getZ() + 0.5, 0, 0);
+        p.teleportTo(dl, off.getX(), 20, off.getZ() + 0.5, 0, 0);
         require(StrayHalls.caught(p), "a player far off the hall fell on into the void");
         stands(p, dl, m, plan, 0);
         // out again, in front of the doorway
@@ -101,10 +103,45 @@ final class StrayHallChecks {
             require(p.level() == from && p.position().distanceTo(Vec3.atBottomCenterOf(door)) < 3.5, "the way out led to " + p.position() + " in " + p.level().dimension().location() + ", not by " + door);
             require(!from.getBlockState(p.blockPosition()).is(ModStray.STRAY_DOOR.get()), "the way out ends inside the doorway");
             int count = halls.count();
+            // what was broken in it stays broken: a core that came back would pay again
+            StrayLayout.Room a = plan.rooms().get(plan.arena());
+            BlockPos core = m.offset(a.x(), a.y() + 1, a.z());
+            var was = dl.getBlockState(core);
+            var held = dl.getBlockEntity(core).saveWithoutMetadata(dl.registryAccess());
+            dl.removeBlock(core, false);
             through(p, from, door);
+            require(dl.getBlockState(core).isAir(), "the hall was built again round a broken core");
+            dl.setBlockAndUpdate(core, was);
+            dl.getBlockEntity(core).loadWithComponents(held, dl.registryAccess());
             require(halls.count() == count && halls.indexAt(p.blockPosition()) == i, "the same doorway opened another hall");
         }
+        var saved = StrayHalls.Halls.load(halls.save(new net.minecraft.nbt.CompoundTag(), dl.registryAccess()), dl.registryAccess());
+        require(saved.count() == halls.count() && saved.hall(i).equals(halls.hall(i)) && saved.hall(i).built(), "the hall was saved as " + saved.hall(i) + ", not " + halls.hall(i));
         return i;
+    }
+
+    /** A trial begun at an arena's core, and called off. */
+    private static void fight(ServerPlayer p, ServerLevel dl, BlockPos m, StrayLayout.Plan plan, int room, StrayHalls.Hall hall) {
+        StrayLayout.Room a = plan.rooms().get(room);
+        BlockPos core = m.offset(a.x(), a.y() + 1, a.z());
+        require(dl.getBlockEntity(core) instanceof TrialCoreBlockEntity, "no Trial Core at " + core);
+        TrialCoreBlockEntity be = (TrialCoreBlockEntity) dl.getBlockEntity(core);
+        int[] v = plan.vault(room);
+        require(be.nearestVault(dl) != null && be.nearestVault(dl).getBlockPos().equals(m.offset(v[0], v[1], v[2])), "the arena has no vault of its own");
+        p.teleportTo(dl, core.getX() + 2.5, core.getY(), core.getZ() + 0.5, 0, 0);
+        require(be.tryStart(p, ItemStack.EMPTY), "the hall's core did not start");
+        be.arriveNow(dl);
+        String theme = be.theme();
+        require(theme.contains("strayed_" + hall.skin().ground().replaceAll(".*/", "")), "the hall runs the theme " + theme);
+        require(be.run().phase() == TrialRun.Phase.ACTIVE && !be.liveMobs().isEmpty(), "the hall's first wave brought nothing in");
+        for (var e : be.liveMobs()) require(Math.abs(e.getY() - core.getY()) < 4, "a creature came in off the arena: " + e);
+        be.liveMobs().forEach(net.minecraft.world.entity.Entity::discard);
+        be.run().restore(TrialRun.Phase.IDLE, 0, 0, 0, 0, false, java.util.Set.of(), java.util.Map.of());
+    }
+
+    private static void before(ServerPlayer p, BlockPos m, StrayLayout.Door d, String what) {
+        StrayLayout.Spot s = StrayLayout.Plan.before(d);
+        require(p.position().distanceTo(new Vec3(m.getX() + s.x(), m.getY() + s.y(), m.getZ() + s.z())) < 1.5, what + " led to " + p.position());
     }
 
     private static void stands(ServerPlayer p, ServerLevel dl, BlockPos m, StrayLayout.Plan plan, int room) {

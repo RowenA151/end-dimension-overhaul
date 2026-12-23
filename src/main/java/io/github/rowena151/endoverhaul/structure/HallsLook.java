@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
+import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
@@ -40,6 +41,14 @@ record HallsLook(BlockState floor, BlockState worn, BlockState accent, BlockStat
     /** What hangs from a ceiling, or null for nothing. */
     BlockState hang(double u) {
         return hangs.length == 0 ? null : hangs[(int) (u * hangs.length)];
+    }
+
+    /** What lies under an End City: the city's own purpur and amethyst over dark slate, worn under a Decaying one. */
+    static HallsLook city(boolean worn) {
+        BlockState crumbled = b(ModCities.CRUMBLED_PURPUR.get()), slate = b(ModGround.VOID_SLATE_BRICKS.get()), chain = b(Blocks.CHAIN).setValue(ChainBlock.AXIS, Direction.Axis.Y);
+        return new HallsLook(b(Blocks.PURPUR_BLOCK), worn ? crumbled : b(Blocks.END_STONE_BRICKS), b(ModGround.POLISHED_VOID_SLATE.get()),
+                worn ? b(Blocks.PURPUR_PILLAR) : b(Blocks.AMETHYST_BLOCK), slate, Blocks.PURPUR_STAIRS, Blocks.PURPUR_SLAB, Blocks.END_STONE_BRICK_WALL,
+                b(ModTearPond.PALE_FROGLIGHT.get()), worn ? new BlockState[] {b(ModGround.BREATH_MOSS_CARPET.get())} : NONE, new BlockState[] {chain});
     }
 
     static HallsLook of(ArenaStyle style) {
