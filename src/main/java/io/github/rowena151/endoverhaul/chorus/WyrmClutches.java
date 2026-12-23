@@ -33,7 +33,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * the clutch holds {@code chorusGrove.clutchLife} out to {@code clutchRadius} blocks ({@link io.github.rowena151.endoverhaul.domain.LifeSpots}),
  * so after the dragon dies that patch stays alive: its Grove keeps its chorus, its blooms and moss stay lit, its creatures
  * still come. Taking the eggs (Silk Touch, or breaking them) ends it. The feature reads only the seed and the region it
- * decorates (a bed reaches 16 blocks from a nest in the middle of its own chunk), so it is safe on any world-gen thread.
+ * decorates (a bed reaches 19 blocks from a nest in the middle of its own chunk), so it is safe on any world-gen thread.
  */
 public final class WyrmClutches {
     private WyrmClutches() {}
@@ -53,7 +53,9 @@ public final class WyrmClutches {
             if (site == null) return false;
             EndZones.Zone zone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, site.x() + 0.5, site.z() + 0.5);
             if (zone == EndZones.Zone.MARGIN || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), site.x(), site.z())
-                    || io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(level.getSeed(), site.x(), site.z(), 6)) return false;
+                    || io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(level.getSeed(), site.x(), site.z(), 6)
+                    // a Crystal Cathedral is a feature, so no structure box tells of it; the nest may move 8 blocks from its spot
+                    || io.github.rowena151.endoverhaul.shelf.CathedralSites.near(l, site.x(), site.z(), io.github.rowena151.endoverhaul.shelf.CrystalCathedralFeature.REACH + ClutchBed.reach(GroveConfig.clutchTrail()) + 8)) return false;
             // The nest goes where there is most land for her bed about it, of those nearest its spot (columns 4..11, so it stays in the chunk's reach).
             BlockPos best = null;
             double bestD = Double.MAX_VALUE;
@@ -151,7 +153,7 @@ public final class WyrmClutches {
                 BlockPos under = top.below(2);
                 if (part == ClutchBed.Part.BANK) {
                     if (r.nextDouble() < GroveConfig.clutchBank()) level.setBlock(top, r.nextInt(5) == 0 ? cracked : level.getBlockState(top.below()), 2);
-                } else if (ground(level.getBlockState(under)) && dry(level, top.below())) {
+                } else if (ground(level.getBlockState(under)) && !level.getBlockState(under.below()).isAir() && dry(level, top.below())) {
                     level.setBlock(top, air, 2); // what lay or grew there
                     level.setBlock(top.below(), air, 2);
                     level.setBlock(under, r.nextInt(4) == 0 ? worn : cracked, 2);
@@ -205,7 +207,7 @@ public final class WyrmClutches {
     }
 
     private static boolean open(BlockState s) {
-        return s.isAir() || s.canBeReplaced() || ChorusType.isLitter(s);
+        return s.isAir() || s.canBeReplaced() && !s.is(io.github.rowena151.endoverhaul.registry.ModUnder.TEARSPOUT.get()) || ChorusType.isLitter(s);
     }
 
     // ---- the life a clutch holds (server) ----
