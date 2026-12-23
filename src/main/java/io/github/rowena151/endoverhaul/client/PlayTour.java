@@ -126,6 +126,7 @@ final class PlayTour {
     private static ServerLevel where;
     /** A block the bot goes to between blows: to break it ({@link #dig}), else to use it. */
     private static volatile BlockPos errand;
+    private static long choreSince;
     private static volatile boolean dig;
     private static boolean breakCore, breakVault;
     /** WALK: where it is going; SEEK: what it last flew to, and when. */
@@ -945,6 +946,13 @@ final class PlayTour {
             route = null;
             bot = Bot.TREK;
         }
+        if (!java.util.Objects.equals(was, errand)) choreSince = end.getGameTime();
+        else if (errand != null && route == null && p.onGround() && (end.getGameTime() - choreSince) % 100 == 99) { // up on a gallery, or round a wall: the way there on foot
+            BlockPos from = TourRoute.footing(l, BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
+            leg = 0;
+            route = from == null ? null : TourRoute.find(l, from, errand, 3);
+            note("ROUTE", route == null ? "NO WAY to it on foot" : "to it, " + route.size() + " steps");
+        }
         if (!java.util.Objects.equals(was, errand)) note("CHORE", errand == null ? "done" : (dig ? "break " : "use ") + BuiltInRegistries.BLOCK.getKey(l.getBlockState(errand).getBlock()) + " at " + errand.toShortString());
     }
 
@@ -1392,6 +1400,10 @@ final class PlayTour {
         BlockPos job = errand;
         if (job != null) {
             mc.options.keyUse.setDown(false);
+            if (route != null) {
+                if (along(mc, me)) route = null;
+                return;
+            }
             if (reach(mc, me, job)) {
                 var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(job), net.minecraft.core.Direction.UP, job, false);
                 if (dig) {
