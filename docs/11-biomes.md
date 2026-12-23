@@ -290,6 +290,12 @@ Fourteenth round (Dec 23): the Chorus Grove, whose trees were all of one age ove
 - **Fallen Parasols** (`fallenChance` 0.35 of the chunks deep in a grove, where the ground is level and clear): the torn stump with the geode open in it, the trunk with the geode's other half in its broken end, the crown stove in, and more young trees in the light it left.
 - All lie whole in their own chunk. Checks: game tests `aYoungParasolHoldsTogether` and `aFallenParasolShowsItsGeode`, smoke "Chorus Grove floor" (`gametest/GroveFloorSmoke`). Tour: `grow-grove` (`-fallen-N`, `-young-N`).
 
+Fifteenth round (Dec 23): the floor of the Void Kelp Forest, bare End Stone between the stalks.
+
+- **Runners** (`worldgen/KelpFloor`, `kelpBell.runnersPerChunk` 0.6 tried): the stems the kelp spreads by, each one wide arch of Tendril Mat four or five high going downwind, in the ground at both ends, with a curtain of tendrils to walk through.
+- **Young kelp** (`youngPerChunk` 0.6 clumps, more in the clearings): stalks three or four blocks high in twos and threes, hung round with tendrils.
+- All lie whole in their own chunk. Checks: game test `kelpOnTheFloorHoldsTogether`, smoke "kelp groves". Tour: `grow-kelp` (`-runner-N`).
+
 ## The air comes from blocks (2026-12-23, Rowen: "making the effects less based on the biome and more based on the things in the biome")
 - `air/BlockSpots` looks through the 125 chunk sections round the camera, `blockAir.sectionsPerTick` 4 a tick, passing over those whose palette holds nothing of interest; `client/BlockAir` names the kinds (kelp, Duskcaps, Upfall Crystals, fen pools, fen ash, moth roosts, amethyst, Breathing Slate, Shelf Crystals). An effect asks how much of its kind is near (`blockAir.*`: the number for the whole effect, a block counting less with distance) and which block to come from.
 - Dust over the ground comes off loose ground only (tag `sheds_dust`; the dust up a wall shows where a glider is lifted, whatever the wall is made of), as dark ash where obsidian or scorched stone (tag `sheds_ash`) lies upwind (`gustAshReach` 24). Natural Drift Crystals show their field wherever they stand.

@@ -25,7 +25,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * The Void Kelp Forest from above (2026-12-22): its kelp hung only under the islands, so the tops read as bare Wastes.
  * Three things, a chunk at a time. <b>Tall kelp</b> (Dec 23), in groves with clearings between them: stalks two to four
  * times a Crown's height, all bent the way the wind blows ({@link KelpTower}). <b>Kelp Crowns</b>, thick under them and few
- * in the clearings: a leaning stalk of Tendril Mat with a ragged crown and tendrils weeping off its edge, mat creeping
+ * in the clearings, with runners and young kelp between them ({@link KelpFloor}): a leaning stalk of Tendril Mat with a ragged crown and tendrils weeping off its edge, mat creeping
  * over the ground at its foot. <b>The fringe</b>: along runs of an island's rim the
  * kelp grows out over the edge and hangs down the side. Everything comes from hashes of the seed and place, and only
  * the frozen world-gen heights are read. Every block lands in this chunk: kelp reaching into one
@@ -74,7 +74,7 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
             BlockPos foot = foot(level, x0 + REACH + (int) (unit(seed ^ CROWN, x0, i + 10, z0) * (16 - 2 * REACH)), z0 + REACH + (int) (unit(seed ^ CROWN, x0, i + 20, z0) * (16 - 2 * REACH)));
             if (foot != null) any |= crown(level, seed, foot, ways) > 0;
         }
-        return any;
+        return KelpFloor.grow(level, seed, x0, z0, grove) || any;
     }
 
     /** Whether (x, z) lies in one of the forest's groves, where the tall kelp stands. */
@@ -83,7 +83,7 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** The End Stone top of column (x, z), or null where kelp has no footing or it isn't the forest. */
-    private static BlockPos foot(WorldGenLevel level, int x, int z) {
+    static BlockPos foot(WorldGenLevel level, int x, int z) {
         int top = SkyGround.height(level, Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
         BlockPos foot = new BlockPos(x, top, z);
         return top <= level.getMinBuildHeight() + 2 || !level.getBiome(foot).is(FOREST) || !level.getBlockState(foot).is(Blocks.END_STONE) ? null : foot;
@@ -124,7 +124,7 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         return GroundMath.unit(salt, x, y, z);
     }
 
-    private static BlockState mat() {
+    static BlockState mat() {
         return ModWorldgen.TENDRIL_MAT.get().defaultBlockState();
     }
 
@@ -277,7 +277,7 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Hangs up to {@code len} of tendril down from {@code top} (which must have something to hang from). */
-    private static int strand(LevelAccessor level, long salt, BlockPos top, int len, double pods) {
+    static int strand(LevelAccessor level, long salt, BlockPos top, int len, double pods) {
         BlockState t = ModWorldgen.VOID_TENDRIL.get().defaultBlockState();
         int n = 0;
         for (; n < len; n++) {

@@ -128,6 +128,21 @@ final class GrowthTour {
             }
         if (best == null) return;
         double bx = best[0] + 0.5, by = best[1] + 0.1, bz = best[2] + 0.5;
+        // two runners: mat with a man's height of open air under it, and nothing over it
+        var mat = io.github.rowena151.endoverhaul.registry.ModWorldgen.TENDRIL_MAT.get();
+        List<BlockPos> runners = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(x - 48, y - 6, z - 48, x + 48, y + 14, z + 48)) {
+            if (runners.size() == 2) break;
+            if (!end.getBlockState(p).is(mat) || !end.getBlockState(p.below(4)).isAir() || !end.getBlockState(p.below(5)).is(net.minecraft.world.level.block.Blocks.END_STONE)) continue;
+            boolean open = true;
+            for (int k = 1; k < 7; k++) open &= end.getBlockState(p.above(k)).isAir();
+            if (open && runners.stream().noneMatch(q -> q.closerThan(p, 14))) runners.add(p.immutable());
+        }
+        double w = Math.toRadians(io.github.rowena151.endoverhaul.config.OpenLandConfig.windDegrees());
+        for (int k = 0; k < runners.size(); k++) {
+            BlockPos p = runners.get(k);
+            sink.add(name + "runner-" + (k + 1), List.of(tp(p.getX() + 0.5 - Math.sin(w) * 11, p.getY() - 2, p.getZ() + 0.5 + Math.cos(w) * 11, p.getX() + 0.5, p.getY() - 1.5, p.getZ() + 0.5)), 100, null);
+        }
         for (int k = 0; k < 4; k++) sink.add(name + "grove-" + (k + 1), List.of(tp(bx, by, bz, bx + (k == 0 ? 16 : k == 2 ? -16 : 3), by + 6, bz + (k == 1 ? 16 : k == 3 ? -16 : 3))), 60, null);
         sink.add(name + "grove-up", List.of(tp(bx, by, bz, bx + 8, by + 16, bz + 4)), 40, null);
         sink.add(name + "grove-over", List.of(tp(bx - 30, by + 26, bz - 26, bx, by + 6, bz)), 100, null);
