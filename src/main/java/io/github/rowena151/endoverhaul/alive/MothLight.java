@@ -2,8 +2,10 @@ package io.github.rowena151.endoverhaul.alive;
 
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
+import io.github.rowena151.endoverhaul.under.MothLead;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -12,12 +14,13 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
-/** A moth comes to the light a player carries, or to the fruit it is fed, and flutters round it for as long as it is held out. */
+/** A moth comes to the light a player carries, or to the fruit it is fed, and flutters round it for as long as it is held out; a few together lead the way ({@link MothLead}). */
 final class MothLight extends Goal {
     private final PathfinderMob moth;
     @Nullable private Player bearer;
     private final float phase, height;
     private double angle;
+    private boolean leading;
 
     MothLight(PathfinderMob moth) {
         this.moth = moth;
@@ -48,12 +51,13 @@ final class MothLight extends Goal {
         if (r <= 0 || moth.getRandom().nextInt(reducedTickDelay(20)) != 0 || busy()) return false;
         bearer = moth.level().getNearestPlayer(moth.getX(), moth.getY(), moth.getZ(), r, e -> e instanceof Player p && draws(p));
         return bearer != null && moth.hasLineOfSight(bearer)
-                && moth.level().getEntitiesOfClass(ChorusMoth.class, bearer.getBoundingBox().inflate(4), m -> m != moth).size() < MobLifeConfig.mothLightCap();
+                && (bearer instanceof ServerPlayer p && MothLead.leadsTo(p) != null ? MothLead.joins(p)
+                : moth.level().getEntitiesOfClass(ChorusMoth.class, bearer.getBoundingBox().inflate(4), m -> m != moth).size() < MobLifeConfig.mothLightCap());
     }
 
     @Override
     public boolean canContinueToUse() {
-        double r = MobLifeConfig.mothLightRange() + 4;
+        double r = (MobLifeConfig.mothLightRange() + 4) * (leading ? 2 : 1); // whoever they lead may run ahead of them
         return bearer != null && draws(bearer) && bearer.level() == moth.level() && !busy() && moth.distanceToSqr(bearer) < r * r;
     }
 
@@ -70,6 +74,13 @@ final class MothLight extends Goal {
     @Override
     public void tick() {
         if (bearer == null) return;
+        Vec3 ahead = moth instanceof ChorusMoth m && bearer instanceof ServerPlayer p && (lit(p.getMainHandItem()) || lit(p.getOffhandItem())) ? MothLead.spot(p, m) : null;
+        if (ahead != null) {
+            leading = true;
+            MothLead.fly((ChorusMoth) moth, (ServerPlayer) bearer, ahead);
+            return;
+        }
+        if (leading) moth.noPhysics = leading = false;
         // Round and round, in and out, so no two of them keep the same ring.
         float t = moth.tickCount * 0.05F + phase;
         angle += 0.07 + 0.03 * Mth.sin(t * 0.7F);
@@ -82,6 +93,7 @@ final class MothLight extends Goal {
 
     @Override
     public void stop() {
+        if (leading) moth.noPhysics = leading = false;
         bearer = null;
     }
 }

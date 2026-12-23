@@ -1,0 +1,29 @@
+{
+  "parent": "endoverhaul:under_the_islands",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:moth_dust"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.moths_followed.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.moths_followed.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "followed": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "moths_followed"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

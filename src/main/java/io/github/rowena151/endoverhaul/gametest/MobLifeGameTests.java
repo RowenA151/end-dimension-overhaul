@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.alive.Minds;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
 import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
+import io.github.rowena151.endoverhaul.under.MothLead;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -282,6 +283,43 @@ public class MobLifeGameTests {
             roof(h, 5, Blocks.AIR);
             clear(h);
             h.succeed();
+        });
+    }
+
+    /** A few moths round a light fly ahead toward what they know; with it put away they stop. */
+    @GameTest(template = "empty5", batch = "moblife_moth_lead", timeoutTicks = 400)
+    public static void mothsLeadTheirLightBearer(GameTestHelper h) {
+        pen(h, 6);
+        roof(h, 6, Blocks.GLASS);
+        List<io.github.rowena151.endoverhaul.prey.ChorusMoth> moths = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++) moths.add(put(h, ModPrey.CHORUS_MOTH.get(), -1.5 + i, -1.5));
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 at = h.absoluteVec(new Vec3(-1.5, 1, 0.5)), there = h.absoluteVec(new Vec3(7.5, 2.5, 7.5));
+        p.moveTo(at.x, at.y, at.z);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH));
+        int[] step = {0};
+        h.succeedWhen(() -> {
+            if (step[0] == 0) {
+                h.assertTrue(moths.stream().allMatch(m -> doing(m, "MothLight")), "they don't come to the torch");
+                h.assertTrue(MothLead.leadsTo(p) == null, "they lead somewhere outside the End");
+                MothLead.lead(p, List.of(there));
+                step[0] = 1;
+            }
+            if (step[0] == 1) {
+                Vec3 way = there.subtract(p.position()).normalize();
+                for (var m : moths) h.assertTrue(m.position().subtract(p.position()).dot(way) > 2.5, "a moth is not ahead: " + m.position().subtract(p.position()));
+                p.moveTo(there.x - 1, at.y, there.z - 1);
+                step[0] = 2;
+            }
+            if (step[0] == 2) {
+                for (var m : moths) h.assertTrue(m.position().distanceTo(there) < 2.5, "a moth is not at the place: " + m.position().distanceTo(there));
+                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                step[0] = 3;
+            }
+            for (var m : moths) h.assertFalse(doing(m, "MothLight") || m.noPhysics, "it still leads a dark hand");
+            roof(h, 6, Blocks.AIR);
+            clear(h);
         });
     }
 

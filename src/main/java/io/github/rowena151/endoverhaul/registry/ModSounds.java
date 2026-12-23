@@ -223,6 +223,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_AMBIENT = reg("entity.chorus_moth.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_HURT = reg("entity.chorus_moth.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_EAT = reg("entity.chorus_moth.eat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_LEAD = reg("entity.chorus_moth.lead");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_DEATH = reg("entity.chorus_moth.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_AMBIENT = reg("entity.shardmole.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_HURT = reg("entity.shardmole.hurt");

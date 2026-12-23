@@ -114,6 +114,13 @@ the site's seed; each chunk sets only its own columns.
   (`roomTendrils`, all the cave biomes).
 - **Lantern Hollow** (`under.lanternHollow`): great chorus roots arch from the roof to the foot of the walls (`rootsMin`-`rootsMax`),
   rootlets between them, never in a Moth Roost's column; the walls are calmer.
+  **Moths lead** (2026-12-23, `under/MothLead`, from the goal that brings them to a light, `alive/MothLight`): `leadMoths` 3 moths
+  that have circled a light in a hand for `leadAfter` ticks stream ahead of it with sparks off their wings, others joining up to
+  `leadMost`, and wait for its bearer. In a hollow they show its niche while that is sealed; opened, or passed by, they go up
+  the flue and over the land to the nearest cave of a kind the bearer has not stood in (counted by the advancement "every dark
+  room"), within `leadRange`. Wild moths lead to a Lantern Hollow first. The light put away, they only flutter.
+  **The niche** is planned in the wall itself (`nichePoint`), whichever chunk that is: until 2026-12-23 it was only looked for in
+  the middle's own chunk, and most hollows had none. The Weeping Grotto's Cistern had the same fault (`cisternSpot`).
 - **Deep Breach** (`under.deepBreach`): the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip
   standing round the pool (`fallenFangs*`), clear of the Reliquary's door. Down the shaft a rib of Void Slate winds from ledge to
   ledge (`ribWidth`, `ribMoss`) and Abyss Moss lights the wall round each vent (`ventMossRadius`), so the next ledge can be seen.

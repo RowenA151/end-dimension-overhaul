@@ -2049,6 +2049,12 @@ def _(R, v):
     return mix((hits(R, "celery_chew", 4, 0.09, 0.08, 1.7), 0, 0.7), (rec("moth_wings", (0.6, 1.15, 3.1)[v], 0.4, 1.1, fade=(0.05, 0.2)), 0.05, 0.4))
 
 
+@sound("chorus_moth.lead", -27, 3, "Chorus Moths lead the way")
+def _(R, v):  # many wings going up together, and the dust on them ringing a little
+    wings = [(rec("moth_wings", (0.02, 0.6, 1.15, 3.1, 3.85)[(k + v) % 5], 0.55, R.uniform(0.85, 1.2), fade=(0.05, 0.25)), 0.13 * k, 0.6) for k in range(6)]
+    return mix(*wings, (rec("tiny_chimes_a", 0.3 * v, 1.1, (1.25, 1.12, 1.4)[v], fade=(0.02, 0.5)), 0.1, 0.35))
+
+
 @sound("chorus_moth.hurt", -24, 4, "Chorus Moth hurts")
 def _(R, v):
     p = R.uniform(0.94, 1.08)

@@ -40,7 +40,7 @@ public final class TearPondSpawner {
     }
 
     /**
-     * One attempt near {@code p}: looks at up to {@code spawnTries} columns for a pool. Returns what spawned (empty if
+     * One attempt near {@code p}: looks at up to {@code spawnTries} columns for a pool (in a grotto, whose pools are few, {@code spawnTries} of its own). Returns what spawned (empty if
      * nothing). {@code tickingOnly} false lets a test that runs before the server ticks use merely loaded chunks.
      */
     public static List<Mob> trySpawnNear(ServerLevel level, ServerPlayer p, boolean tickingOnly) {
@@ -54,7 +54,7 @@ public final class TearPondSpawner {
         RandomSource r = level.random;
         int near = UnderConfig.grottoSpawnMin(), far = UnderConfig.grottoSpawnMax();
         if (grotto) around = new AABB(p.blockPosition()).inflate(far + 8, 2 * ROOFED, far + 8);
-        for (int t = 0; t < EndOverhaulConfig.pondTries(); t++) {
+        for (int t = 0; t < (grotto ? UnderConfig.grottoSpawnTries() : EndOverhaulConfig.pondTries()); t++) {
             double angle = r.nextDouble() * Math.PI * 2, dist = grotto ? near + r.nextDouble() * (far - near) : range / 4.0 + r.nextDouble() * range * 0.75;
             int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
             BlockPos column = new BlockPos(x, 0, z);
@@ -65,8 +65,7 @@ public final class TearPondSpawner {
                 pool = roofedPool(level, new BlockPos(x, p.getBlockY() + ROOFED, z));
                 if (pool == null || !grotto(level, pool)) continue;
                 Mob one = inGrotto(level, pool, around);
-                if (one == null) continue;
-                out.add(one);
+                if (one != null) out.add(one);
                 return out;
             }
             String biome = level.getBiome(pool).unwrapKey().map(k -> k.location().toString()).orElse("");
