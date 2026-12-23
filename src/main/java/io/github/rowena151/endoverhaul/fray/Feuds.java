@@ -15,6 +15,7 @@ import java.util.EnumSet;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
@@ -69,6 +70,7 @@ public final class Feuds {
         his.mend = hers.mend = 0;
         his.feudAt = hers.feudAt = a.level().getGameTime() + FrayConfig.feudRest();
         Frays.begin(a, b);
+        Frays.busy(b); // it may never be struck, and must not hold on to this
         if (his.foe == b) return true;
         his.feud = hers.feud = null;
         return false;
@@ -81,9 +83,36 @@ public final class Feuds {
     }
 
     /** A player broke in: from here it is a fight like any other, for both. */
-    static void off(Grudge g) {
-        if (g.feud != null && Frays.peek(g.feud) instanceof Grudge o) o.feud = null;
-        g.feud = null;
+    static void off(Mob m) {
+        Grudge g = Frays.of(m);
+        for (Mob o : new Mob[] {g.feud, g.shunned}) if (Frays.peek(o) instanceof Grudge his) {
+            if (his.feud == m) his.feud = null;
+            if (his.fled == m) his.fled = null;
+        }
+        g.feud = g.fled = null;
+        g.mend = 0; // no getting well again while you fight it
+    }
+
+    /** Do these two quarrel, or has one only just given way? Whoever else is about stays out of it. */
+    public static boolean between(Mob a, Entity b) {
+        return b instanceof Mob o && (Frays.peek(a) instanceof Grudge g && g.feud == o || settled(a, o));
+    }
+
+    /** Is it in a quarrel, or running from one? */
+    static boolean quarrelsome(Mob m) {
+        return Frays.peek(m) instanceof Grudge g && (g.feud != null || g.fled != null);
+    }
+
+    /** Is there ground to land on where a knock from ({@code x}, {@code z}) would carry it? */
+    static boolean groundBehind(Mob m, double x, double z) {
+        Vec3 way = new Vec3(-x, 0, -z).normalize();
+        for (int i = 1; i <= 3; i++) {
+            BlockPos p = BlockPos.containing(m.getX() + way.x * i, m.getY(), m.getZ() + way.z * i);
+            boolean ground = false;
+            for (int down = 0; down <= 4 && !ground; down++) ground = m.level().getBlockState(p.below(down)).blocksMotion();
+            if (!ground) return false;
+        }
+        return true;
     }
 
     /** Has one of the two only just given way to the other? */
@@ -122,7 +151,7 @@ public final class Feuds {
 
     /** What is left to do after a quarrel: run, and get over it. False once it has. */
     static boolean after(Mob m, Grudge g, long now) {
-        if (g.feud != null && (g.foe == null && (Frays.peek(g.feud) == null || Frays.of(g.feud).foe != m) || g.feud.isRemoved())) g.feud = null; // it came to nothing
+        if (g.feud != null && (g.foe == null && (Frays.peek(g.feud) == null || Frays.of(g.feud).foe != m) || !g.feud.isAlive() || g.feud.isRemoved())) g.feud = null; // it came to nothing
         if (g.feud != null) return true;
         if (g.fled != null && now < g.fleeUntil && m.getTarget() == null) {
             if (m instanceof TearCube c && c.onGround() && now % 12 == 0 && c.distanceToSqr(g.fled) < 12 * 12) hopOff(c, g.fled);
@@ -184,7 +213,8 @@ public final class Feuds {
                 return true;
             }
             int every = FrayConfig.feudEvery();
-            if (every <= 0 || mob.getRandom().nextInt(reducedTickDelay(every)) != 0 || mob.level().getDifficulty() == Difficulty.PEACEFUL || !calm(mob)
+            if (every <= 0 || mob.getServer() instanceof GameTestServer || // the tests set them on each other themselves
+                     mob.getRandom().nextInt(reducedTickDelay(every)) != 0 || mob.level().getDifficulty() == Difficulty.PEACEFUL || !calm(mob)
                     || !mob.level().hasNearbyAlivePlayer(mob.getX(), mob.getY(), mob.getZ(), FrayConfig.feudWatched())) return false;
             other = mob.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(row.range, 3, row.range), o -> o.getType() == row.whom && calm(o)
                     && Frays.fights(o) && Frays.takesUp(mob, o) && mob.hasLineOfSight(o)).stream().min(java.util.Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);

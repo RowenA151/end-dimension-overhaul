@@ -2,6 +2,7 @@
   "values": [
     "minecraft:enderman",
     "endoverhaul:aberrant_enderman",
-    "endoverhaul:peeled"
+    "endoverhaul:peeled",
+    {"id": "#endoverhaul:enderman_overhaul/end_variants", "required": false}
   ]
 }

@@ -24,7 +24,8 @@ public final class Strays {
 
     /** Could a blow of {@code by}'s that wasn't meant for {@code e} hurt it? */
     public static boolean fair(Mob by, @Nullable Entity e) {
-        return FrayConfig.strayBlows() && other(by, e) && !Frays.kin(by, e) && by.canAttack((LivingEntity) e);
+        return FrayConfig.strayBlows() && other(by, e) && !Frays.kin(by, e) && by.canAttack((LivingEntity) e)
+                && (!Feuds.feuding(by) || Frays.foe(by) == e); // a quarrel is between two
     }
 
     private static boolean other(Mob by, @Nullable Entity e) {

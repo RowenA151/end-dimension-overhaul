@@ -897,6 +897,10 @@ public final class FrayGameTests {
 
     /** Two that can't stand each other face off and fight; one gives way and runs, and both live. */
     private static void quarrel(GameTestHelper h, EntityType<? extends net.minecraft.world.entity.PathfinderMob> one, EntityType<? extends Mob> other) {
+        quarrel(h, one, other, () -> {}, () -> {});
+    }
+
+    private static void quarrel(GameTestHelper h, EntityType<? extends net.minecraft.world.entity.PathfinderMob> one, EntityType<? extends Mob> other, Runnable also, Runnable always) {
         Mob[] m = new Mob[2];
         boolean[] fought = {false};
         float[] low = {1};
@@ -905,8 +909,10 @@ public final class FrayGameTests {
             m[0] = put(h, one, 6.5, 1, 8.5);
             m[1] = put(h, other, 9.5, 1, 8.5);
             if (m[1] instanceof TearCube c) c.setSize(3, true);
+            also.run();
             h.assertTrue(Feuds.square((net.minecraft.world.entity.PathfinderMob) m[0], m[1]), "they have no quarrel");
         }, t -> {
+            always.run();
             for (Mob x : m) low[0] = Math.min(low[0], x.getHealth() / Math.max(x.getMaxHealth(), 5)); // it mends again
             if (fought[0] && !Feuds.feuding(m[0]) && over[0] == 0) over[0] = t;
             fought[0] |= Feuds.feuding(m[0]) && m[0].getTarget() == m[1];
@@ -940,7 +946,44 @@ public final class FrayGameTests {
 
     @GameTest(template = "empty27", batch = "frays25", timeoutTicks = 1200)
     public static void aKnuckleboneAndAnEndermanQuarrel(GameTestHelper h) {
-        quarrel(h, ModBoneShoals.KNUCKLEBONE.get(), EntityType.ENDERMAN);
+        Mob[] rest = new Mob[2];
+        quarrel(h, ModBoneShoals.KNUCKLEBONE.get(), EntityType.ENDERMAN, () -> {
+            for (int i = 0; i < 2; i++) rest[i] = put(h, ModBoneShoals.KNUCKLEBONE.get(), 4.5, 1, 6.5 + 4 * i);
+        }, () -> {
+            for (Mob k : rest) if (k.getTarget() != null) h.fail("another Knucklebone took a hand in it");
+        });
+    }
+
+    /** A quarrel that comes to nothing is over for both, also for one that was never struck. */
+    @GameTest(template = "empty27", batch = "frays27", timeoutTicks = 200)
+    public static void aQuarrelThatFizzlesIsOverForBoth(GameTestHelper h) {
+        Mob[] m = new Mob[2];
+        dark(h, () -> {
+            m[0] = put(h, ModPeeled.PEELED.get(), 6.5, 1, 8.5);
+            m[1] = put(h, ModTearPond.TEAR_CUBE.get(), 12.5, 1, 8.5);
+            ((TearCube) m[1]).setSize(3, true);
+            h.assertTrue(Feuds.begin(m[0], m[1]), "they won't quarrel");
+            m[0].discard();
+        }, t -> h.assertTrue(!Feuds.feuding(m[1]), "it still quarrels with one that is gone"));
+    }
+
+    /** Nobody helps against the First, who don't fight back, nor against one that clings to a back. */
+    @GameTest(template = "empty27", batch = "frays28", timeoutTicks = 200)
+    public static void helpersKnowWhomToLeaveBe(GameTestHelper h) {
+        dark(h, () -> {
+            Mob a = sturdy(put(h, ModPeeled.PEELED.get(), 6.5, 1, 8.5)), b = sturdy(put(h, ModPeeled.PEELED.get(), 5.5, 1, 6.5));
+            Mob first = put(h, io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get(), 9.5, 1, 8.5);
+            strike(first, a, 1);
+            h.assertTrue(Frays.foe(b) == null, "it went for one of the First");
+            Mob mite = put(h, EntityType.ENDERMITE, 8.5, 1, 6.5);
+            h.assertTrue(io.github.rowena151.endoverhaul.sling.Clinging.hold(mite, a, null), "it won't cling");
+            strike(mite, a, 1);
+            h.assertTrue(Frays.foe(b) == null, "it went for one on another's back");
+            Mob crawler = put(h, ModCaves.SEAM_CRAWLER.get(), 9.5, 1, 6.5);
+            crawler.addTag(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG);
+            strike(crawler, a, 1);
+            h.assertTrue(Frays.foe(b) == null, "it took a hand in a trial");
+        }, t -> {});
     }
 
     /** Hit one of two that quarrel and it is a fight like any other: they can die of it. */
