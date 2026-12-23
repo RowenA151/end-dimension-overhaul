@@ -331,6 +331,9 @@ ${tb(['',''],[
 ${tb(['',''],[
 ['Hushed Scutter','Blind, with very good ears. When a monster comes near it rolls up and rattles, and for 14 blocks round you are warned. A Sculk Sensor hears the rattle as well, so one led home makes an alarm for your base.'],
 ['Hushed Peeled','It has no eyes to meet, so stare all you like. The first noise you make turns its head and it comes to look. Make a second and it attacks. Sneak or stand still and it forgets, or throw something far away and it goes there. Led to a well the First still keep, it supercharges the well.']], 'facts')}`},
+{ch:'bestiary', title:'Out of their depth', html:`
+<h2>Out of their depth</h2>${show('swimming')}
+<p>Eighteen creatures that were made for dry ground, in water. None of them sinks. The Crawlers pull two legs and two legs in turn, the First keep their chins up, and a Brewer bobs like the bottle it is. So a lake between you and home is no reason to leave a creature behind.</p>`},
 {ch:'bestiary', title:'Worth taking along', html:`
 <h2>Worth taking along</h2>
 <p>Many of these creatures are of use far from home. Once you have led a peaceful one on a Lead, or carried it in a Boat or a Minecart, it stays where you let it go.</p>
