@@ -145,7 +145,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                     if (!bed && Math.hypot(x - p[0], z - p[1]) <= p[2] - ((h >>> 6) & 1) * 0.6) bed = true;
                 if (!bed && !fringe) continue;
                 int y = floorAt(level, m, x, s.floor(), z);
-                if (y == Integer.MIN_VALUE) continue;
+                if (y == Integer.MIN_VALUE || ofNiche(level.getBlockState(m.set(x, y, z)))) continue;
                 level.setBlock(m.set(x, y, z), litterBlock, Block.UPDATE_CLIENTS);
                 any = true;
                 if (((h >>> 10) & 1023) / 1024.0 < strew && level.getBlockState(m.set(x, y + 1, z)).isAir() && litter.canSurvive(level, m))
@@ -433,7 +433,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                     continue;
                 }
                 BlockState b = level.getBlockState(m.set(x, y, z));
-                if (b.is(ModCaves.CRAWLER_SAC.get())) break;
+                if (b.is(ModCaves.CRAWLER_SAC.get()) || ofNiche(b)) break;
                 if (!b.isSolidRender(level, m) || b.is(ModChorusWood.CHORUS_WOOD.get())) { // past a great root: a neighbour's may not be there yet
                     open = true;
                     continue;
@@ -506,6 +506,11 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         MothFlights.setHome(moth, roost);
         moth.setPersistenceRequired();
         level.addFreshEntityWithPassengers(moth);
+    }
+
+    /** The niche's mark or urn, which a neighbouring chunk may have set already. */
+    private static boolean ofNiche(BlockState b) {
+        return b.is(ModChorus.PLAIN_LITTER_SET.bricks().get()) || b.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get());
     }
 
     /** Where the wall of the hollow stands that its niche is planned in (pure: every chunk agrees), at the site's seeded angle. */

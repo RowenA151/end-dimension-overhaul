@@ -21,6 +21,8 @@ final class MothLight extends Goal {
     private final float phase, height;
     private double angle;
     private boolean leading;
+    /** Where it last had room, while it leads: it may cut through a corner, and must not be left in one. */
+    private Vec3 free = Vec3.ZERO;
 
     MothLight(PathfinderMob moth) {
         this.moth = moth;
@@ -31,6 +33,11 @@ final class MothLight extends Goal {
 
     static boolean lit(ItemStack s) {
         return s.getItem() instanceof BlockItem b && b.getBlock().defaultBlockState().getLightEmission() >= MobLifeConfig.mothLightLevel();
+    }
+
+    /** Whether {@code p} holds a light, not only a moth's food. */
+    private static boolean lights(Player p) {
+        return lit(p.getMainHandItem()) || lit(p.getOffhandItem());
     }
 
     static boolean draws(Player p) {
@@ -51,7 +58,7 @@ final class MothLight extends Goal {
         if (r <= 0 || moth.getRandom().nextInt(reducedTickDelay(20)) != 0 || busy()) return false;
         bearer = moth.level().getNearestPlayer(moth.getX(), moth.getY(), moth.getZ(), r, e -> e instanceof Player p && draws(p));
         return bearer != null && moth.hasLineOfSight(bearer)
-                && (bearer instanceof ServerPlayer p && MothLead.leadsTo(p) != null ? MothLead.joins(p)
+                && (bearer instanceof ServerPlayer p && lights(p) && MothLead.leadsTo(p) != null ? MothLead.joins(p)
                 : moth.level().getEntitiesOfClass(ChorusMoth.class, bearer.getBoundingBox().inflate(4), m -> m != moth).size() < MobLifeConfig.mothLightCap());
     }
 
@@ -74,13 +81,14 @@ final class MothLight extends Goal {
     @Override
     public void tick() {
         if (bearer == null) return;
-        Vec3 ahead = moth instanceof ChorusMoth m && bearer instanceof ServerPlayer p && (lit(p.getMainHandItem()) || lit(p.getOffhandItem())) ? MothLead.spot(p, m) : null;
+        Vec3 ahead = moth instanceof ChorusMoth m && bearer instanceof ServerPlayer p && lights(p) ? MothLead.spot(p, m) : null;
         if (ahead != null) {
+            if (!leading || moth.level().noCollision(moth)) free = moth.position();
             leading = true;
             MothLead.fly((ChorusMoth) moth, (ServerPlayer) bearer, ahead);
             return;
         }
-        if (leading) moth.noPhysics = leading = false;
+        settle();
         // Round and round, in and out, so no two of them keep the same ring.
         float t = moth.tickCount * 0.05F + phase;
         angle += 0.07 + 0.03 * Mth.sin(t * 0.7F);
@@ -93,7 +101,14 @@ final class MothLight extends Goal {
 
     @Override
     public void stop() {
-        if (leading) moth.noPhysics = leading = false;
+        settle();
         bearer = null;
+    }
+
+    /** Done leading: solid again, out of any rock it was passing through. */
+    private void settle() {
+        if (!leading) return;
+        moth.noPhysics = leading = false;
+        if (moth.isAlive() && !moth.level().noCollision(moth)) moth.setPos(free);
     }
 }

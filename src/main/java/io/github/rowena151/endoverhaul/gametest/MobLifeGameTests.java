@@ -317,7 +317,13 @@ public class MobLifeGameTests {
                 p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 step[0] = 3;
             }
-            for (var m : moths) h.assertFalse(doing(m, "MothLight") || m.noPhysics, "it still leads a dark hand");
+            if (step[0] == 3) {
+                for (var m : moths) h.assertFalse(doing(m, "MothLight") || m.noPhysics, "it still leads a dark hand");
+                h.assertTrue(MothLead.leadsTo(p) == null, "the lead outlives its moths");
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH));
+                step[0] = 4;
+            }
+            for (var m : moths) h.assertTrue(doing(m, "MothLight") && !m.noPhysics, "it doesn't come back to the light");
             roof(h, 6, Blocks.AIR);
             clear(h);
         });

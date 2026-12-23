@@ -66,7 +66,8 @@ public final class TearPondSpawner {
                 if (pool == null || !grotto(level, pool)) continue;
                 Mob one = inGrotto(level, pool, around);
                 if (one != null) out.add(one);
-                return out;
+                if (one != null || grotto) return out;
+                continue;
             }
             String biome = level.getBiome(pool).unwrapKey().map(k -> k.location().toString()).orElse("");
             if (cubes < cubeCap && level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL && EndOverhaulConfig.pondCubeBiomes().contains(biome) && r.nextDouble() < EndOverhaulConfig.pondCubeChance()) {

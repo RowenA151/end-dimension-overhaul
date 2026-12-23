@@ -66,15 +66,11 @@ public final class MothLead {
     /** Where {@code moth} should fly to lead {@code p}, or null while it only circles. */
     @Nullable
     public static Vec3 spot(ServerPlayer p, ChorusMoth moth) {
-        if (UnderConfig.leadMoths() <= 0 || moth.fed()) return null;
+        if (UnderConfig.leadMoths() <= 0 || moth.fed() || moth.isLeashed()) return null; // it would snap its lead
         long now = p.level().getGameTime();
         Lead l = LEADS.computeIfAbsent(p, k -> new Lead());
         if (l.tick != now) {
-            l.moths.values().removeIf(t -> now - t > LOST || t > now);
-            if (l.moths.isEmpty()) {
-                l.since = Math.max(l.since, now);
-                l.way = null;
-            }
+            forget(l, now);
             l.tick = now;
             update(p, l, now);
         }
@@ -88,17 +84,33 @@ public final class MothLead {
         return place(p, l, j, now);
     }
 
+    /** Drops the moths not heard from; with none left, nobody leads. */
+    private static void forget(Lead l, long now) {
+        l.moths.values().removeIf(t -> now - t > LOST || t > now);
+        if (!l.moths.isEmpty()) return;
+        l.since = Math.max(l.since, now);
+        l.way = null;
+    }
+
+    /** What leads {@code p} now, or null. Asked by moths that are not of the stream too, so it forgets those that left. */
+    @Nullable
+    private static Lead leading(ServerPlayer p) {
+        Lead l = LEADS.get(p);
+        if (l != null) forget(l, p.level().getGameTime());
+        return l == null || l.way == null ? null : l;
+    }
+
     /** Whether one more moth may join the light of {@code p}: while they lead, more than would circle it. */
     public static boolean joins(ServerPlayer p) {
-        Lead l = LEADS.get(p);
-        return l != null && l.way != null && l.moths.size() < UnderConfig.leadMost();
+        Lead l = leading(p);
+        return l != null && l.moths.size() < UnderConfig.leadMost();
     }
 
     /** Whether moths are leading {@code p}, and to where; null if not. For tests and the tour. */
     @Nullable
     public static Vec3 leadsTo(ServerPlayer p) {
-        Lead l = LEADS.get(p);
-        return l == null || l.way == null ? null : l.way.points.getLast();
+        Lead l = leading(p);
+        return l == null ? null : l.way.points.getLast();
     }
 
     /** Leads {@code p} along {@code points}, whatever is there. For tests. */
@@ -160,7 +172,7 @@ public final class MothLead {
         List<Vec3> points = new ArrayList<>();
         if (in != null) {
             BlockPos niche = at.getY() <= in.top() ? niche(level, in) : null;
-            if (niche != null) return new Way(List.of(Vec3.atCenterOf(niche)), null, niche);
+            if (niche != null) return new Way(List.of(Vec3.atCenterOf(niche).add(Vec3.atLowerCornerOf(urn(level, niche).getOpposite().getNormal()).scale(1.7))), null, niche); // before it, not in the wall
             for (Vec3 q : MothFlights.outward(level, in)) if (q.y > at.getY() + 1) points.add(q);
         }
         CaveSites.Site to = next(sites, at.getX(), at.getZ(), in, kind -> unseen(p, kind));
@@ -182,7 +194,10 @@ public final class MothLead {
             if (k != home || unseen.test(s.kind())) return null; // already at a cave: nothing to show
             in = s; // just out of a hollow
         }
-        if (in == null && home >= 0 && unseen.test(sites.kinds().get(home))) return sites.nearest(home, x, z, UnderConfig.leadRange());
+        if (in == null && home >= 0 && unseen.test(sites.kinds().get(home))) {
+            CaveSites.Site s = sites.nearest(home, x, z, UnderConfig.leadRange());
+            if (s != null) return s;
+        }
         CaveSites.Site best = null, seen = null;
         for (int k = 0; k < sites.kinds().size(); k++) {
             boolean fresh = unseen.test(sites.kinds().get(k));
@@ -218,9 +233,14 @@ public final class MothLead {
 
     /** Whether {@code p} is such a mark, with its urn still behind it. */
     private static boolean marked(ServerLevel level, BlockPos p) {
-        if (!level.isLoaded(p) || !level.getBlockState(p).is(ModChorus.PLAIN_LITTER_SET.bricks().get())) return false;
-        for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockState(p.relative(d)).is(ModEndStone.FIRST_URN.get())) return true;
-        return false;
+        return level.isLoaded(p) && level.getBlockState(p).is(ModChorus.PLAIN_LITTER_SET.bricks().get()) && urn(level, p) != null;
+    }
+
+    /** Which side of {@code p} an urn stands on, or null. */
+    @Nullable
+    private static Direction urn(ServerLevel level, BlockPos p) {
+        for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockState(p.relative(d)).is(ModEndStone.FIRST_URN.get())) return d;
+        return null;
     }
 
     /** Where the {@code j}th moth of the stream flies now: ahead of the bearer, weaving; round the last point once that is near. */
