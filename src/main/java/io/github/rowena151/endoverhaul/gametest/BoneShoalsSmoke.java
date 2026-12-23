@@ -2,6 +2,8 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.boneshoals.BoneBreath;
+import io.github.rowena151.endoverhaul.boneshoals.BoneShoals;
+import io.github.rowena151.endoverhaul.boneshoals.BreathBoneBlock;
 import io.github.rowena151.endoverhaul.boneshoals.MarrowBoneBlock;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.boneshoals.KnuckleboneSpawner;
@@ -83,7 +85,7 @@ public final class BoneShoalsSmoke {
                             if (what != DragonBones.NONE) {
                                 want++;
                                 boolean isMarrow = (what & DragonBones.MARROW) != 0;
-                                if (s.is(isMarrow ? ModBoneShoals.MARROW_BONE.get() : Blocks.BONE_BLOCK)) stand++;
+                                if (s.is(BoneShoals.block(what).getBlock())) stand++;
                                 if (isMarrow) marrow++;
                             } else if (!s.isAir() && !s.is(ModBoneShoals.BONE_PLUME.get())) {
                                 others.merge(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath(), 1, Integer::sum);
@@ -130,6 +132,26 @@ public final class BoneShoalsSmoke {
         int[] after = count(end, bones);
         require(after[1] == 0, after[1] + " marrow still lit after the breath has gone");
         require(after[2] > 0 && after[2] <= 2 * BoneShoalsConfig.fullMost(), after[2] + " marrow left full by one breath");
+        var lungs = bones.lungs();
+        require(lungs.size() >= 4, "only " + lungs.size() + " Breath Bones in the dragon at " + x0 + " " + z0);
+        int open = 0;
+        for (DragonBones.Lung b : lungs) {
+            BlockPos p = new BlockPos(b.x(), b.y(), b.z());
+            require(end.getBlockState(p).is(ModBoneShoals.BREATH_BONE.get()) && !end.getBlockState(p).getValue(BreathBoneBlock.BREATHING), "no Breath Bone at rest at " + p + " but " + end.getBlockState(p));
+            if (!end.getBlockState(p.above()).isCollisionShapeFullBlock(end, p.above())) open++;
+        }
+        require(open >= lungs.size() - 1, "only " + open + " of " + lungs.size() + " Breath Bones lie open");
+        // take them all and it never breathes again; put one back and it does, weaker
+        for (DragonBones.Lung b : lungs) end.removeBlock(new BlockPos(b.x(), b.y(), b.z()), false);
+        BoneBreath.runForTests(end, bones, 0, Math.min(travel, glow) / 2);
+        require(count(end, bones)[1] == 0, "a dragon with no Breath Bone left still breathes");
+        BlockPos back = new BlockPos(lungs.get(0).x(), lungs.get(0).y(), lungs.get(0).z());
+        end.setBlockAndUpdate(back, ModBoneShoals.BREATH_BONE.get().defaultBlockState());
+        BoneBreath.runForTests(end, bones, 0, Math.min(travel, glow) / 2);
+        require(count(end, bones)[1] > marrow / 5, "with a Breath Bone put back it does not breathe");
+        BoneBreath.runForTests(end, bones, Math.min(travel, glow) / 2, travel + glow + 1);
+        for (DragonBones.Lung b : lungs) end.setBlockAndUpdate(new BlockPos(b.x(), b.y(), b.z()), ModBoneShoals.BREATH_BONE.get().defaultBlockState());
+        EndOverhaul.LOGGER.info("SMOKE Breath Bones at {}", lungs);
         EndOverhaul.LOGGER.info("SMOKE round the fallen dragon: {}", others);
         EndOverhaul.LOGGER.info("SMOKE fallen dragon at {} {} ({} bones, {} marrow, {} full after a breath, {} plumes, chest {})", x0, z0, want, marrow, after[2], plumes, java.util.Arrays.toString(room));
     }

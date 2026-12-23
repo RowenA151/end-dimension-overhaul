@@ -34,7 +34,7 @@ import snownee.jade.api.config.IPluginConfig;
 public class JadeCompat implements IWailaPlugin {
     private static final ResourceLocation BREWER = EndOverhaul.id("brewer"), GRAZER = EndOverhaul.id("grazer"), DRIFT = EndOverhaul.id("drift_crystal"),
             BUD = EndOverhaul.id("shelf_crystal_bud"),
-            BLOOM = EndOverhaul.id("breathbloom"), POD = EndOverhaul.id("pulse_pod"), MARROW = EndOverhaul.id("marrow_bone");
+            BLOOM = EndOverhaul.id("breathbloom"), POD = EndOverhaul.id("pulse_pod"), MARROW = EndOverhaul.id("marrow_bone"), BREATH_BONE = EndOverhaul.id("breath_bone");
 
     @Override
     public void register(IWailaCommonRegistration r) {
@@ -68,6 +68,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockComponent(BloomInfo.INSTANCE, io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.class);
         r.registerBlockComponent(PodInfo.INSTANCE, io.github.rowena151.endoverhaul.under.PulsePodBlock.class);
         r.registerBlockComponent(MarrowInfo.INSTANCE, MarrowBoneBlock.class);
+        r.registerBlockComponent(BreathBoneInfo.INSTANCE, io.github.rowena151.endoverhaul.boneshoals.BreathBoneBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.RIFT_GATE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
         r.registerBlockComponent(JadeLines.RiftInfo.INSTANCE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.VOID_WELL, io.github.rowena151.endoverhaul.block.VoidWellBlock.class);
@@ -329,6 +330,25 @@ public class JadeCompat implements IWailaPlugin {
         @Override
         public ResourceLocation getUid() {
             return MARROW;
+        }
+    }
+
+    /** A Breath Bone: breathing out, holding its breath on a redstone signal, or between breaths. From its block state. */
+    enum BreathBoneInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            var s = a.getBlockState();
+            if (!s.hasProperty(io.github.rowena151.endoverhaul.boneshoals.BreathBoneBlock.BREATHING)) return;
+            String key = s.getValue(io.github.rowena151.endoverhaul.boneshoals.BreathBoneBlock.BREATHING) ? "breathing"
+                    : s.getValue(io.github.rowena151.endoverhaul.boneshoals.BreathBoneBlock.POWERED) ? "held" : "idle";
+            t.add(Component.translatable("jade.endoverhaul.breath_bone." + key).withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return BREATH_BONE;
         }
     }
 

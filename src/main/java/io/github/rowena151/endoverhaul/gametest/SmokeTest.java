@@ -2074,8 +2074,11 @@ public final class SmokeTest {
                                         "the top vault at " + q + " stands in no domain its Custodian could come loose with");
                                 EndOverhaul.LOGGER.info("SMOKE custodian at {} keeps the top vault at {}", keeper.blockPosition(), q);
                             }
-                        } else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get())) cracked++;
-                        else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()) && st.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT)) {
+                        } else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get())) {
+                            // a storeroom of the undercroft holds one under a living city too
+                            BlockPos v = q.immutable();
+                            if (start.getPieces().stream().noneMatch(p -> p instanceof io.github.rowena151.endoverhaul.structure.CityUndercroftPiece && p.getBoundingBox().isInside(v))) cracked++;
+                        } else if (st.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()) && st.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT)) {
                             // A room's spent altar (Overcharge's point of interest, T16): beside a vault, whole in a Domain City.
                             roomAltars++;
                             boolean byVault = false;

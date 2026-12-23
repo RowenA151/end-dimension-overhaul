@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "endoverhaul:drifter_fillet"
+    "endoverhaul:drifter_fillet",
+    "endoverhaul:voidfish"
   ]
 }
