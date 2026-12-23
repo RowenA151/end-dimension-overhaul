@@ -6,7 +6,7 @@ import net.minecraft.world.level.entity.PersistentEntitySectionManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** The level's entity manager, so the smoke test (which runs before the server ticks) can finish loading entity sections. */
+/** Where a level keeps its entities. Null under mods that keep them their own way. */
 @Mixin(ServerLevel.class)
 public interface ServerLevelEntitiesAccessor {
     @Accessor("entityManager")

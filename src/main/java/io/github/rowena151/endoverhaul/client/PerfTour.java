@@ -33,7 +33,7 @@ final class PerfTour {
     private PerfTour() {}
 
     /** Ticks to let a place load and settle, then to measure it. */
-    private static final int SETTLE = 400, MEASURE = 400;
+    private static final int SETTLE = 400, MEASURE = 400, ROUNDS = 6;
 
     private static MinecraftServer server;
     private static long frames, frames0, nanos0;
@@ -94,6 +94,55 @@ final class PerfTour {
             });
         });
         if (!skipped("fly")) sink.add("perf-fly-done", List.of(), 5, PerfTour::report);
+        if (only.contains("perf-long")) rounds(sink, c, end, cell, new int[] {cx, cz}, perch);
+    }
+
+    /**
+     * {@code perf-long} (only when asked for by name): {@link #ROUNDS} rounds of the dragon in its storm, a crowd, a flight over fresh land, the sky and
+     * the Overworld, and after each, back in the same quiet place, what the client still holds ({@code TOUR LONG} lines): particles, heap, and at the end every
+     * list, map and class that kept growing.
+     */
+    private static void rounds(VisualPassTour.Sink sink, Cluster c, String end, String cell, int[] mid, int[] perch) {
+        List<java.util.Map<String, Long>> piles = new java.util.ArrayList<>(), classes = new java.util.ArrayList<>();
+        for (int r = 0; r < ROUNDS; r++) {
+            int round = r;
+            sink.add("perf-long-dragon-" + r, List.of("effect give @s minecraft:resistance infinite 4 true", "effect give @s minecraft:night_vision infinite 0 true", "gamemode creative @s",
+                    "endoverhaul domain set " + cell + "active", "endoverhaul weather " + cell + "dragon_storm 60", end + "tp @s " + (perch[0] - 60) + " 130 " + (perch[1] - 60) + " facing " + perch[0] + " 120 " + perch[1],
+                    "endoverhaul dragon " + cell + "spawn", "endoverhaul starfall start 40"), 700, PerfTour::hover);
+            sink.add("perf-long-kill-" + r, List.of("endoverhaul dragon " + cell + "kill"), 500, null);
+            sink.add("perf-long-crowd-" + r, List.of(end + "tp @s " + (perch[0] + 390) + " 120 " + (perch[1] - 30) + " -45 30"), 400, () -> {
+                hover();
+                crowd(perch[0] + 420, perch[1]);
+            });
+            sink.add("perf-long-fly-" + r, List.of("execute as @e[type=!player,distance=..200] run kill @s", end + "tp @s " + (mid[0] + 2650) + " 110 " + (mid[1] - 1450 - 900 * r) + " 30 25"), 700, () -> {
+                hover();
+                ClientTour.eachTick(() -> {
+                    var p = server.getPlayerList().getPlayers().get(0);
+                    p.teleportTo(server.getLevel(Level.END), p.getX() + 4, 110, p.getZ(), 30, 25);
+                });
+            });
+            sink.add("perf-long-overworld-" + r, List.of("execute in minecraft:overworld run tp @s 500 150 500"), 200, PerfTour::hover);
+            sink.add("perf-long-back-" + r, List.of(end + "tp @s " + (mid[0] + 2650) + " 110 " + (mid[1] - 1450)), 900, PerfTour::hover);
+            sink.add("perf-long-count-" + r, List.of(), 5, () -> {
+                piles.add(io.github.rowena151.endoverhaul.gametest.Piles.count(server));
+                classes.add(io.github.rowena151.endoverhaul.gametest.Piles.classes());
+                Runtime run = Runtime.getRuntime();
+                Minecraft mc = Minecraft.getInstance();
+                int there = 0;
+                for (var x : mc.level.entitiesForRendering()) there++;
+                EndOverhaul.LOGGER.info("TOUR LONG round {}: heap {} MB, {} particles, {} creatures and things on the client, sounds {}", round, run.totalMemory() - run.freeMemory() >> 20,
+                        mc.particleEngine.countParticles(), there, mc.getSoundManager().getDebugString());
+                if (round < ROUNDS - 1) return;
+                io.github.rowena151.endoverhaul.gametest.Piles.logGrown("TOUR LONG", "piles", piles.subList(1, piles.size()));
+                io.github.rowena151.endoverhaul.gametest.Piles.logGrown("TOUR LONG", "kilobytes of classes", classes.subList(1, classes.size()));
+            });
+        }
+    }
+
+    private static void hover() {
+        var p = server.getPlayerList().getPlayers().get(0);
+        p.getAbilities().flying = p.getAbilities().mayfly = true;
+        p.onUpdateAbilities();
     }
 
     /** One place: go there and hover ({@code at}: x, y, z and the point to look at), let it settle, then measure. */

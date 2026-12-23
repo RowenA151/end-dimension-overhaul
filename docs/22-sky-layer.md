@@ -368,7 +368,8 @@ the second is where the watchers stood, a niche each round a dry well, with a fr
 that fell through its outer wall, Hoard Crystal in its rock. Why: [docs/23](23-dungeon-makers.md). Where they open varies a little.
 The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair. One theme,
 `starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shellless Shulkers (not Shulkers: their bullets float a player out of the open bowl and the trial fails) and the Stilled who kept its watch,
-a Shellward last; crystal falls from the sphere. It pays no
+a Shellward last; crystal falls from the sphere. Its Glare can only be hidden from, so four sighting stones stand on the map, each notched
+where a star was lined up, a few steps from nearly anywhere in the fight (`SkyObservatoryTest`). It pays no
 Threshold Keys. `SkyObservatoryTest` walks from the landing to the core, vault and urns and back up. Tour: `skyx-observatory`.
 
 ## Not built yet
