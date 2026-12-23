@@ -133,9 +133,9 @@ final class CloudLight {
 
     /**
      * Lays {@code layer} over the bound target at {@code opacity}, lit, with the blending {@link BreathSky#layLayer} has set and the
-     * world's matrices still in place. False if there is no light to lay it with: nothing is drawn then.
+     * world's matrices still in place. Land up to half {@code shows} blocks off is seen through it, with {@code left} of the cloud before it (0: none). False if there is no light to lay it with: nothing is drawn then.
      */
-    static boolean lay(RenderTarget layer, float opacity) {
+    static boolean lay(RenderTarget layer, float opacity, float shows, float left) {
         ShaderInstance s = shader;
         if (!on() || s == null) return false;
         Matrix4f projection = RenderSystem.getProjectionMatrix();
@@ -156,6 +156,7 @@ final class CloudLight {
         s.safeGetUniform("Air").set(LookConfig.CLOUD_AIR.f());
         s.safeGetUniform("Contact").set(!kept ? 0 : contact);
         s.safeGetUniform("Near").set(!kept ? 0 : LookConfig.CLOUD_NEAR_LAND.f(), LookConfig.CLOUD_NEAR_LEFT.f());
+        s.safeGetUniform("Shows").set(!kept ? 0 : shows, left);
         lost(s, kept);
         RenderSystem.setShader(() -> s);
         frame();

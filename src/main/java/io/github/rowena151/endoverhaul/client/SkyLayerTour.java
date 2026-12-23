@@ -12,6 +12,7 @@ import io.github.rowena151.endoverhaul.migration.MigrationMap;
 import io.github.rowena151.endoverhaul.migration.MigrationRoute;
 import io.github.rowena151.endoverhaul.migration.Migrations;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylayer.SkyWays;
 import io.github.rowena151.endoverhaul.skylayer.SkyMoult;
 import io.github.rowena151.endoverhaul.skylayer.SkyObservatory;
 import io.github.rowena151.endoverhaul.skylayer.SkyRuins;
@@ -1278,6 +1279,36 @@ final class SkyLayerTour {
             SkyLayout.Rock k = find(true);
             if (k != null) best(new Vec3(k.x() + 0.5, k.top() - 1.5, k.z() + 0.5), 6.5, 6.5);
         });
+        // the way from a nest to its neighbour: whole from beside it, from the nest's lip, and along its back
+        sink.add("skyx-cradle-way", List.of(), 420, () -> {
+            SkyWays.Way w = way();
+            if (w == null) return;
+            load(w.cot()[0], w.cot()[2], 96);
+            double a = Math.atan2(w.b().z() - w.a().z(), w.b().x() - w.a().x()) + Math.PI / 2;
+            eye(w.cot()[0] + Math.cos(a) * 62, w.cot()[1] + 26, w.cot()[2] + Math.sin(a) * 62, w.cot()[0], w.cot()[1] - 4, w.cot()[2]);
+        });
+        sink.add("skyx-cradle-way-lip", List.of(), 160, () -> way(w -> w.path().get(0), 4, 30));
+        sink.add("skyx-cradle-way-back", List.of(), 160, () -> way(w -> w.path().get(w.path().size() / 4), 2, 30));
+    }
+
+    /** The longest way from a brood rock near the one {@link #find} shows. */
+    private static SkyWays.Way way() {
+        SkyLayout.Rock k = find(true);
+        SkyWays.Way best = null;
+        if (k != null)
+            for (int i = -3; i <= 3; i++)
+                for (int j = -3; j <= 3; j++)
+                    for (SkyWays.Way w : SkyWays.from(lat, p, Math.floorDiv(k.x(), p.cradleCell()) + i, Math.floorDiv(k.z(), p.cradleCell()) + j))
+                        if (best == null || w.path().size() > best.path().size()) best = w;
+        return best;
+    }
+
+    /** Stands {@code up} blocks over a spot of {@link #way}, looking {@code on} blocks along it. */
+    private static void way(java.util.function.Function<SkyWays.Way, SkyWays.Spot> at, double up, int on) {
+        SkyWays.Way w = way();
+        if (w == null) return;
+        SkyWays.Spot s = at.apply(w), to = w.path().get(Math.min(w.path().size() - 1, w.path().indexOf(s) + on));
+        eye(s.x() + 0.5, s.y() + 1 + up, s.z() + 0.5, to.x() + 0.5, to.y() + 1, to.z() + 0.5);
     }
 
     private static void shoal(VisualPassTour.Sink sink) {

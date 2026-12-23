@@ -14,6 +14,7 @@ uniform mat4 ProjMat;
 uniform vec3 DeckOffset;
 uniform vec3 WallOffset;
 uniform vec3 Churn; // churn, heave phase, swell phase
+uniform float Clearing; // blocks: a box this far from the eye or farther is whole, nearer it shrinks, within a quarter of it it is gone (0: only the box the eye is in thins)
 uniform float Foot; // the light left at the foot of a side
 
 out vec2 texCoord0;
@@ -29,6 +30,13 @@ void main() {
     // A box the camera is in (or nearly) thins away.
     float d = length(c);
     float a = Box.w * clamp((d - hx * 0.5) / (hx * 1.2), 0.0, 1.0);
+    // It shrinks as the eye comes near: faded instead, it would still hide the boxes behind it that are drawn after it.
+    if (Clearing > 0.0) {
+        float whole = smoothstep(0.25, 1.0, length(max(abs(c) - vec3(hx, hy, hx), 0.0)) / Clearing);
+        hx *= whole;
+        hy *= whole;
+        a *= min(1.0, whole * 4.0);
+    }
     float code = Corner.w + 0.5;
     float face = mod(floor(code), 8.0), sprite = mod(floor(code / 8.0), 4.0), k = floor(code / 32.0);
     // The camera is at the origin: a face shows when the camera is on its outer side.

@@ -146,6 +146,50 @@ class SkyLayoutTest {
         assertTrue(found > 20, "Halos over the wild Wastes: " + found);
     }
 
+    /** The Cradle's ways join most nests to a neighbour, can be walked but for leaps of a few blocks, and hold a hollow a Wyrm fits. */
+    @Test
+    void waysWindFromNestToNest() {
+        int rocks = 0, joined = 0, ways = 0, nooks = 0, breaks = 0;
+        for (long seed : new long[] {1, 4, 77, 20261214L}) {
+            ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+            Cluster c = l.cluster(0, 0);
+            int e = l.settings().endScale(), ci = Math.floorDiv(c.centerX() * e, P.cradleCell()), cj = Math.floorDiv(c.centerZ() * e, P.cradleCell());
+            java.util.Set<SkyLayout.Rock> all = new java.util.HashSet<>(), met = new java.util.HashSet<>();
+            for (int i = ci - 9; i <= ci + 9; i++)
+                for (int j = cj - 9; j <= cj + 9; j++) {
+                    SkyLayout.Rock r = SkyLayout.cradleRock(l, P, i, j);
+                    if (r != null) all.add(r);
+                    for (SkyWays.Way w : SkyWays.from(l, P, i, j)) {
+                        ways++;
+                        met.add(w.a());
+                        met.add(w.b());
+                        SkyWays.Spot last = null, edge = null;
+                        for (SkyWays.Spot s : w.path()) {
+                            assertTrue(s.y() >= P.cradleBottom() + 4, "a way sinks out of the Cradle at " + s);
+                            if (last != null) assertTrue(Math.abs(Math.round(s.y()) - Math.round(last.y())) <= 1, "a step too high at " + s);
+                            if (!s.gap() && last != null && last.gap()) {
+                                breaks++;
+                                assertTrue(edge != null && Math.hypot(s.x() - edge.x(), s.z() - edge.z()) <= 5, "a break too wide at " + s);
+                            }
+                            if (!s.gap()) edge = s;
+                            last = s;
+                        }
+                        if (ways % 4 != 0) continue;
+                        var world = world(l, w.cot()[0], w.cot()[2], 1);
+                        int[] a = w.cot();
+                        if (io.github.rowena151.endoverhaul.entity.WyrmNook.size((dx, dy, dz) -> world.containsKey(List.of(a[0] + dx, a[1] + dy, a[2] + dz))) == 1) nooks++;
+                    }
+                }
+            rocks += all.size();
+            all.retainAll(met);
+            joined += all.size();
+        }
+        System.out.println("ways " + ways + ", " + joined + " of " + rocks + " nests joined, " + breaks + " breaks, nooks " + nooks);
+        assertTrue(joined >= rocks * 0.6, joined + " of " + rocks + " nests have a way");
+        assertTrue(breaks >= ways, breaks + " breaks in " + ways + " ways");
+        assertTrue(nooks >= ways / 4 * 0.9, nooks + " hollows a Wyrm fits in " + ways / 4 + " ways");
+    }
+
     @Test
     void openSkyHasShoalsAndCradleRocks() {
         ClusterLattice l = lattice(20261214L);

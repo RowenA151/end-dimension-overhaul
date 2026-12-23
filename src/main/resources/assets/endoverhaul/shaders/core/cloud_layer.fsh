@@ -17,6 +17,7 @@ uniform vec4 Billow;            // how much lighter and darker patches of a clou
 uniform vec3 Crest;             // the crests' light
 uniform float Air;              // blocks to where a third of a cloud is left; 0: no haze
 uniform float Contact;          // blocks before the land over which it thins; 0: cut off sharply
+uniform vec2 Shows;            // the same for land farther off, in the sky biomes: islands stay in sight through the storm
 uniform vec2 Near;             // what stands nearer than half of this shows through (0: nothing does); how much cloud is left before it
 
 in vec2 texCoord;
@@ -128,7 +129,7 @@ void main() {
 
     float a = smoothstep(0.0, Body, cloud.a);
     if (Air > 0.0) a *= exp(-pow(dist / Air, 1.6));
-    float solid = Contact > 0.0 || Near.x > 0.0 || Lost.w > 0.0 ? texture(SolidDepth, texCoord).r : 1.0;
+    float solid = Contact > 0.0 || Near.x > 0.0 || Shows.x > 0.0 || Lost.w > 0.0 ? texture(SolidDepth, texCoord).r : 1.0;
     if (solid < 0.9999999) {
         float land = distanceAt(texCoord, solid);
         // Land the fog has hidden hides no cloud: it stood before them as a hole of the sky's colour.
@@ -136,6 +137,7 @@ void main() {
         if (Contact > 0.0) a *= mix(smoothstep(0.0, Contact, land - dist), 1.0, lost);
         else if (dist > land) a *= lost;
         if (Near.x > 0.0) a *= mix(Near.y, 1.0, smoothstep(0.5, 1.0, land / Near.x));
+        if (Shows.x > 0.0) a *= mix(Shows.y, 1.0, smoothstep(0.5, 1.0, land / Shows.x));
     }
     fragColor = vec4(colour * a, a) * Opacity;
 }
