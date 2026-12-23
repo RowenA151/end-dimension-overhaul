@@ -2287,6 +2287,7 @@ public final class EndOverhaulConfig {
         TearCubeConfig.define(b);
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         MobUsesConfig.define(b); // 2026-12-22: mobUses
+        EndFolkConfig.define(b); // 2026-12-23: endFolk
         CocoonConfig.define(b); // docs/12 (2026-12-22): cocoon
         MobLifeConfig.define(b); // docs/12 (2026-12-22): mobLife
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife

@@ -250,43 +250,50 @@ final class DeepLayerTour {
         });
     }
 
-    /** The Drowned Reliquary at the nearest Deep Breach's landing: from the catch pool through its door, inside, overhead, the dais. */
+    /** The nearest Drowned Reliquary, room by room, the way someone walks it: {from u, y, v, to u, y, v} of its plan. */
     private static void reliquary(VisualPassTour.Sink sink) {
-        sink.add("deepx-rel-door", List.of(), 320, () -> {
-            var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(lat, 24);
+        relStop(sink, "pool", 320, p -> new double[] {1, p.sink() + 2.6, -9, 0, 2, 12});
+        relStop(sink, "side", 80, p -> new double[] {-34, 17, -4, 0, 3, p.hall() - 8});
+        relStop(sink, "end", 80, p -> new double[] {0, 4.6, -1, 0, 2.4, 14});
+        relStop(sink, "new", 80, p -> new double[] {1.4, 2.6, 6, -3, 2.4, 13});
+        relStop(sink, "carvers", 80, p -> new double[] {7.4, 3.4, p.carvers() + 1.5, 11, 1.6, p.carvers() + 8});
+        relStop(sink, "carvers2", 80, p -> new double[] {7.4, 3.6, p.carvers() + 8, 10.5, 1, p.carvers() + 1});
+        relStop(sink, "old", 80, p -> new double[] {-1, 2.6, p.bays() * 4 - 10, 3, 2.6, p.bays() * 4 - 2});
+        relStop(sink, "hall", 80, p -> new double[] {0, 2.8, p.hall() - p.r() - 1, 0, 4, p.hall()});
+        relStop(sink, "hallhigh", 80, p -> new double[] {7, 8, p.hall() - 6, -2, 1, p.hall() + 2});
+        relStop(sink, "elder", 80, p -> new double[] {-2, 2.8, p.hall() - 1, -8, 3.4, p.hall() - 8});
+        relStop(sink, "vault", 80, p -> new double[] {0.5, 3, p.hall() + 6, 0, 2.6, p.hall() + p.r() + 3});
+        relStop(sink, "last", 80, p -> new double[] {p.last() + 5, 1.2, p.hall(), p.last() - 2, -1, p.hall()});
+        relStop(sink, "door", 80, p -> new double[] {p.r() + 4, 3, p.hall() + 1, p.r() + 14, 6, p.hall()});
+        relStop(sink, "nowhere", 80, p -> new double[] {p.r() + 30, 12, p.hall() + 16, p.r() + 2, 2, p.hall() - 2});
+        relStop(sink, "under", 80, p -> new double[] {-32, -12, p.hall() + 26, 0, -5, p.hall() - 6});
+        relStop(sink, "above", 80, p -> new double[] {-24, 19, p.hall() - 16, -4, 2, p.hall() - 2});
+        for (var g : io.github.rowena151.endoverhaul.under.ReliquaryPlan.Ground.values()) {
+            String n = g.name().toLowerCase(java.util.Locale.ROOT);
+            relStop(sink, "floor-" + n, 260, g, p -> new double[] {7, 8, p.hall() - 6, -2, 0, p.hall() + 2});
+            relStop(sink, "floor-" + n + "-door", 60, g, p -> new double[] {0, 2.8, p.hall() - p.r() - 1, 0, 1, p.hall()});
+        }
+    }
+
+    private static void relStop(VisualPassTour.Sink sink, String name, int wait, java.util.function.Function<io.github.rowena151.endoverhaul.under.ReliquaryPlan, double[]> view) {
+        relStop(sink, name, wait, null, view);
+    }
+
+    private static void relStop(VisualPassTour.Sink sink, String name, int wait, io.github.rowena151.endoverhaul.under.ReliquaryPlan.Ground ground, java.util.function.Function<io.github.rowena151.endoverhaul.under.ReliquaryPlan, double[]> view) {
+        sink.add("deepx-rel-" + name, List.of(), wait, () -> {
+            var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(lat, 24, q -> ground == null || io.github.rowena151.endoverhaul.under.DrownedReliquary.plan(q).ground() == ground);
             if (s == null) return;
-            int[] c = io.github.rowena151.endoverhaul.under.DrownedReliquary.centre(s);
-            int R = io.github.rowena151.endoverhaul.config.UnderConfig.reliquaryRadius();
-            load(c[0], c[1], R + 24);
-            double door = s.ph(), d = R + 9;
-            eye(c[0] + 0.5 + Math.cos(door) * d, c[2] + 6, c[1] + 0.5 + Math.sin(door) * d, c[0] + 0.5, c[2] + 1, c[1] + 0.5);
+            var p = io.github.rowena151.endoverhaul.under.DrownedReliquary.plan(s);
+            if (name.equals("pool") || name.startsWith("floor")) load(p.wx(0, p.hall()), p.wz(0, p.hall()), 72);
+            double[] e = view.apply(p);
+            eye(across(p, e[0], e[2], true), p.floor() + e[1], across(p, e[0], e[2], false), across(p, e[3], e[5], true), p.floor() + e[4], across(p, e[3], e[5], false));
         });
-        sink.add("deepx-rel-inside", List.of(), 140, () -> {
-            var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(lat, 24);
-            if (s == null) return;
-            int[] c = io.github.rowena151.endoverhaul.under.DrownedReliquary.centre(s);
-            int R = io.github.rowena151.endoverhaul.config.UnderConfig.reliquaryRadius();
-            double door = s.ph(), d = R - 2;
-            eye(c[0] + 0.5 + Math.cos(door) * d, c[2] + 3, c[1] + 0.5 + Math.sin(door) * d, c[0] + 0.5, c[2] + 1, c[1] + 0.5);
-        });
-        sink.add("deepx-rel-high", List.of(), 140, () -> {
-            var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(lat, 24);
-            if (s == null) return;
-            int[] c = io.github.rowena151.endoverhaul.under.DrownedReliquary.centre(s);
-            int R = io.github.rowena151.endoverhaul.config.UnderConfig.reliquaryRadius();
-            load(c[0], c[1], R + 24);
-            double side = s.ph() + Math.PI / 2;
-            // kept under the fog veil's lower face, which would wash the view out
-            eye(c[0] + 0.5 + Math.cos(side) * R * 0.45, Math.min(c[2] + R + 6, io.github.rowena151.endoverhaul.config.UnderConfig.veilBottom() - 4), c[1] + 0.5 + Math.sin(side) * R * 0.45, c[0] + 0.5, c[2], c[1] + 0.5);
-        });
-        sink.add("deepx-rel-dais", List.of(), 140, () -> {
-            var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(lat, 24);
-            if (s == null) return;
-            var core = io.github.rowena151.endoverhaul.under.DrownedReliquary.core(s);
-            double door = s.ph();
-            eye(core.getX() + 0.5 + Math.cos(door) * 5, core.getY() + 2.5, core.getZ() + 0.5 + Math.sin(door) * 5, core.getX() + 0.5, core.getY() + 0.5,
-                    core.getZ() + 0.5);
-        });
+    }
+
+    /** The world x or z of a point of the plan's frame, in the middle of its block. */
+    private static double across(io.github.rowena151.endoverhaul.under.ReliquaryPlan p, double u, double v, boolean x) {
+        int o = x ? p.wx(0, 0) : p.wz(0, 0), du = (x ? p.wx(1, 0) : p.wz(1, 0)) - o, dv = (x ? p.wx(0, 1) : p.wz(0, 1)) - o;
+        return o + 0.5 + du * u + dv * v;
     }
 
     private static void nightVision(VisualPassTour.Sink sink) {

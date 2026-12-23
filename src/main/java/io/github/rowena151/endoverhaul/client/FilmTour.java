@@ -120,6 +120,7 @@ final class FilmTour {
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
         FilmCity.stops(end, onlys, sink);
+        FilmVariants.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
         if (onlys.stream().anyMatch(o -> "film-grazerpack-".startsWith(o))) grazerPack(end, sink);
         if (onlys.stream().anyMatch(o -> "film-blink-".startsWith(o))) blink(end, sink);
@@ -132,7 +133,7 @@ final class FilmTour {
         FilmHerds.stops(end, onlys, sink);
         FilmFish.stops(end, onlys, sink);
         FilmFrays.stops(end, onlys, sink);
-        FilmVariants.stops(end, onlys, sink);
+        FilmEndFolk.stops(end, onlys, sink);
         FilmFightBack.stops(end, onlys, sink);
         FilmFooting.stops(end, onlys, sink);
         FilmDragon.stops(end, onlys, sink);

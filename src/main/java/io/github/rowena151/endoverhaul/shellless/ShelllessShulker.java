@@ -46,6 +46,7 @@ import net.minecraft.world.phys.Vec3;
  * and then waits {@code relodgeCooldown} before making for a Lith again.
  */
 public class ShelllessShulker extends Monster implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+    public static final double HEALTH = 12.0;
     /** Sunk this far into the Lith's back. */
     private static final double SINK = 0.25;
     /** Ticks it keeps its pit while its Lith isn't there (taken away with the chunk, put back by LithManager). */
@@ -83,7 +84,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 12.0)
+                .add(Attributes.MAX_HEALTH, HEALTH)
                 .add(Attributes.MOVEMENT_SPEED, EndOverhaulConfig.shelllessSpeed())
                 .add(Attributes.ATTACK_DAMAGE, 4.0)
                 .add(Attributes.FOLLOW_RANGE, 24.0);
@@ -447,6 +448,12 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         made.setPersistenceRequired();
         made.addTag(RESHELLED);
         sl.playSound(null, made.getX(), made.getY(), made.getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.SHELL_SHED.get(), net.minecraft.sounds.SoundSource.HOSTILE, 1.0F, 0.75F);
+    }
+
+    /** A little hop against what it knocks at. */
+    public void bump() {
+        leapAnim();
+        playSound(sound("splat").get(), 0.5F, 1.4F);
     }
 
     /** Just shed: it squeezes out of the shell it left. */

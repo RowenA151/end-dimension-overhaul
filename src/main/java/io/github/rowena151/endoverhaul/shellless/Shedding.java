@@ -25,6 +25,7 @@ public final class Shedding {
     public static ShelllessShulker shed(ServerLevel level, Shulker s) {
         boolean body = EndOverhaulConfig.shelllessFromShed();
         if (body && !net.neoforged.neoforge.event.EventHooks.canLivingConvert(s, ModShellless.SHELLLESS.get(), t -> {})) return null;
+        io.github.rowena151.endoverhaul.endfolk.ShulkerKin.letOut(s); // whoever was mending in it
         if (level.random.nextDouble() < EndOverhaulConfig.shelllessShellChance()) s.spawnAtLocation(new ItemStack(Items.SHULKER_SHELL));
         level.playSound(null, s.getX(), s.getY(), s.getZ(), ModSounds.SHELL_SHED.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         ShelllessShulker made = null;

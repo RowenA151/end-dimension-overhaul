@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "endoverhaul:hurled_block",
     "endoverhaul:dragon_lightning",
     "endoverhaul:swingline_hook",
     "endoverhaul:chain_shot",
