@@ -3997,6 +3997,7 @@ public final class SmokeTest {
         add.accept(new Check("stray tendrils (2026-12-22): a few Void Tendrils hang under ordinary End islands, and only a few", () -> StrayTendrilsSmoke.check(end, l)));
         add.accept(new Check("Deep: Bone Shoals (2026-12-22): a dragon's skeleton lies whole on its broken ground, with its find, plumes and breath", () -> BoneShoalsSmoke.check(end, l)));
         add.accept(new Check("Deep: Hushed Shoals (2026-12-22): sculk covers a shoal in their biome", () -> HushedShoalsSmoke.check(end, l)));
+        add.accept(new Check("crystal beds (2026-12-23): the Onlookers find room for one beside most First wells, and sculk to feed on", () -> CrystalBedSmoke.check(end)));
         add.accept(new Check("Deep: fallen crags lie on the shoals, whole, with chorus, urns or crystal", () -> DeepLayerSmoke.crags(end, l)));
         add.accept(new Check("Deep: the Peeled and Tear Frogs come to the shoals", () -> DeepLayerSmoke.life(end, l)));
         add.accept(new Check("Deep layer (plan Dec 21): a Void Slate slab stands where the maths puts it, in a biome of the deep, and a spout rises through its hole", () -> DeepLayerSmoke.check(end, l)));

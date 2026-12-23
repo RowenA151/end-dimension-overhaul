@@ -2026,19 +2026,40 @@ def _(R, v):
     return space(R, mix((slurp, 0, 0.8), (beads, 0.0, 0.75), (rec("swallow", [4.05, 3.0, 1.6][v], 0.4, 0.75 * p), 0.6, 1)), 0.5, 0.2, 4500)
 
 
-@sound("onlooker.pay", -23, 3, "Onlooker pays XP")
+@sound("onlooker.pay", -23, 3, "Onlooker pours XP")
 def _(R, v):
     p = [1, 0.94, 1.07][v]
     return space(R, mix((rec("wet_shake_b", 0.08, 0.35, 0.8 * p), 0, 0.9), (rec("chime_run", [4.4, 3.7, 3.0][v], 1.0, 1.0 * p, fade=(0.01, 0.6)), 0.08, 1), (rec("dying_breath", 0.3, 0.6, 1.4 * p), 0, 0.3)), 0.6, 0.25, 5000)
 
 
-@sound("onlooker.keep", -20, 1, "Onlooker keeps a fallen player's XP")
+@sound("onlooker.keep", -20, 1, "Onlooker sets a fallen player's XP in stone")
 def _(R, v):
     pull = rec("dying_breath", 1.2, 1.9, [(0, 0.75), (1, 1.15)], fade=(0.6, 0.05))
     beads = rec("chime_run", 3.0, 2.0, [(0, 0.65), (1, 1.1)], back=True, fade=(0.9, 0.05))
     gulp = mix((rec("swallow", 3.69, 0.7, 0.6), 0, 1.3), (rec("squelch", 0.1, 0.5, 0.6), 0.1, 0.5))
     after = rec("chime_run", 4.5, 1.2, 0.5, fade=(0.05, 1.2))  # still ringing, inside
     return space(R, mix((pull, 0, 0.8), (beads, 0, 0.7), (gulp, 1.95, 1.2), (after, 2.4, 0.3)), 1.0, 0.25, 2800)
+
+
+@sound("onlooker.aim", -19, 1, "Onlooker's pupil closes")
+def _(R, v):
+    # charges to 1.5 s, when it fires
+    air = rec("dying_breath", 0.4, 1.7, [(0, 0.55), (1, 1.35)], fade=(0.5, 0.03))
+    glass = rec("bowed_glass", 1.2, 1.7, [(0, 0.5), (1, 1.15)], fade=(0.5, 0.03))
+    wet = mix(*[(rec("lips_a", 0.12, 0.12, 0.7 + 0.12 * i), 0.5 + 0.25 * i * (1 - 0.06 * i), 0.4 + 0.1 * i) for i in range(4)])  # the lids, drawing together
+    x = mix((air, 0, 0.8), (glass, 0, 0.8), (wet, 0, 0.6))[: n_of(1.5)]
+    return space(R, shape(x, [(0, 0.1), (0.7, 0.45), (0.97, 1), (1, 0.5)]), 0.3, 0.12, 4000)
+
+
+@sound("onlooker.beam", -17, 2, "Onlooker fires")
+def _(R, v):
+    # fires at 0 s, holds for 2 s
+    p = [1, 0.94][v]
+    snap = mix((rec("ice_a", 0.2, 0.4, 0.8 * p), 0, 1), (rec("torch", 1.15, 0.5, 0.8 * p), 0, 0.8))
+    howl = rec("bowed_glass", 0.3 + 0.4 * v, 2.2, [(0, 1.25 * p), (0.1, 0.95 * p), (1, 0.85 * p)], fade=(0.01, 0.35))
+    burn = rec("torch", 1.15, 2.2, 0.6 * p, fade=(0.01, 0.4))
+    low = rec("blown_bottle", 0.5, 2.2, 0.45 * p, fade=(0.02, 0.4))
+    return space(R, mix((snap, 0, 1.1), (howl, 0, 0.7), (burn, 0, 0.6), (low, 0, 0.7)), 0.6, 0.2, 4000)
 
 
 # ---------------------------------------------------------------- Small life and the Vaulter
