@@ -146,10 +146,67 @@ class SkyLayoutTest {
         assertTrue(found > 20, "Halos over the wild Wastes: " + found);
     }
 
+    /** Whether a player gets from one end of a way to the other over its blocks: steps of one, leaps over three blocks, drops of four. */
+    private static boolean crosses(java.util.Set<List<Integer>> world, SkyWays.Way w) {
+        SkyWays.Spot from = w.path().get(0), to = w.path().get(w.path().size() - 1);
+        java.util.ArrayDeque<List<Integer>> open = new java.util.ArrayDeque<>();
+        java.util.Set<List<Integer>> seen = new java.util.HashSet<>();
+        open.add(List.of((int) Math.round(from.x()), (int) Math.round(from.y()), (int) Math.round(from.z())));
+        while (!open.isEmpty()) {
+            List<Integer> at = open.poll();
+            if (Math.hypot(at.get(0) - to.x(), at.get(2) - to.z()) < 2) return true;
+            for (int dx = -4; dx <= 4; dx++)
+                for (int dz = -4; dz <= 4; dz++) {
+                    double far = Math.hypot(dx, dz);
+                    if (far == 0 || far > 4.5) continue;
+                    for (int dy = -4; dy <= (far < 4.2 ? 1 : 0); dy++) {
+                        List<Integer> next = List.of(at.get(0) + dx, at.get(1) + dy, at.get(2) + dz);
+                        if (!world.contains(next) || world.contains(up(next, 1)) || world.contains(up(next, 2)) || !seen.add(next)) continue;
+                        open.add(next);
+                    }
+                }
+        }
+        return false;
+    }
+
+    private static List<Integer> up(List<Integer> at, int by) {
+        return List.of(at.get(0), at.get(1) + by, at.get(2));
+    }
+
+    /** Bones along a way's middle stretch that hang on to no stone, however far they are followed. */
+    private static int loose(Map<List<Integer>, SkyShapes.Mat> world, SkyWays.Way w) {
+        java.util.Set<List<Integer>> done = new java.util.HashSet<>();
+        int out = 0;
+        for (SkyWays.Spot s : w.path().subList(w.path().size() / 5, w.path().size() * 4 / 5))
+            for (int dx = -5; dx <= 5; dx++)
+                for (int dz = -5; dz <= 5; dz++)
+                    for (int dy = 0; dy <= 8; dy++) {
+                        List<Integer> first = List.of((int) Math.round(s.x()) + dx, (int) Math.round(s.y()) + dy, (int) Math.round(s.z()) + dz);
+                        if (!bone(world.get(first)) || !done.add(first)) continue;
+                        boolean held = false;
+                        java.util.ArrayDeque<List<Integer>> open = new java.util.ArrayDeque<>(List.of(first));
+                        while (!open.isEmpty()) {
+                            List<Integer> at = open.poll();
+                            for (int c = 0; c < 27; c++) {
+                                List<Integer> next = List.of(at.get(0) + c % 3 - 1, at.get(1) + c / 3 % 3 - 1, at.get(2) + c / 9 - 1);
+                                SkyShapes.Mat m = world.get(next);
+                                if (bone(m) && done.add(next)) open.add(next);
+                                held |= m == SkyShapes.Mat.END_STONE || m == SkyShapes.Mat.BREATH_MOSS || m == SkyShapes.Mat.END_STONE_BRICKS;
+                            }
+                        }
+                        if (!held) out++;
+                    }
+        return out;
+    }
+
+    private static boolean bone(SkyShapes.Mat m) {
+        return m == SkyShapes.Mat.BONE || m == SkyShapes.Mat.BONE_X || m == SkyShapes.Mat.BONE_Z;
+    }
+
     /** The Cradle's ways join most nests to a neighbour, can be walked but for leaps of a few blocks, and hold a hollow a Wyrm fits. */
     @Test
     void waysWindFromNestToNest() {
-        int rocks = 0, joined = 0, ways = 0, nooks = 0, breaks = 0;
+        int rocks = 0, joined = 0, ways = 0, nooks = 0, breaks = 0, crossed = 0, hanging = 0;
         for (long seed : new long[] {1, 4, 77, 20261214L}) {
             ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
             Cluster c = l.cluster(0, 0);
@@ -175,8 +232,13 @@ class SkyLayoutTest {
                             last = s;
                         }
                         if (ways % 4 != 0) continue;
-                        var world = world(l, w.cot()[0], w.cot()[2], 1);
                         int[] a = w.cot();
+                        var world = world(l, a[0], a[2], 7);
+                        hanging += loose(world, w);
+                        java.util.Set<List<Integer>> solid = new java.util.HashSet<>(world.keySet());
+                        solid.removeIf(at -> world.get(at) == SkyShapes.Mat.BREATHBLOOM || VINES.contains(world.get(at)));
+                        if (crosses(solid, w)) crossed++;
+                        else System.out.println("not crossed: seed " + seed + " " + w.a() + " to " + w.b());
                         if (io.github.rowena151.endoverhaul.entity.WyrmNook.size((dx, dy, dz) -> world.containsKey(List.of(a[0] + dx, a[1] + dy, a[2] + dz))) == 1) nooks++;
                     }
                 }
@@ -184,9 +246,11 @@ class SkyLayoutTest {
             all.retainAll(met);
             joined += all.size();
         }
-        System.out.println("ways " + ways + ", " + joined + " of " + rocks + " nests joined, " + breaks + " breaks, nooks " + nooks);
+        System.out.println("ways " + ways + ", " + joined + " of " + rocks + " nests joined, " + breaks + " breaks, nooks " + nooks + ", crossed " + crossed + ", loose ribs " + hanging);
         assertTrue(joined >= rocks * 0.6, joined + " of " + rocks + " nests have a way");
         assertTrue(breaks >= ways, breaks + " breaks in " + ways + " ways");
+        assertEquals(ways / 4, crossed, "ways that can be walked from nest to nest");
+        assertEquals(0, hanging, "ribs over nothing");
         assertTrue(nooks >= ways / 4 * 0.9, nooks + " hollows a Wyrm fits in " + ways / 4 + " ways");
     }
 

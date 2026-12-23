@@ -137,7 +137,7 @@ void main() {
         if (Contact > 0.0) a *= mix(smoothstep(0.0, Contact, land - dist), 1.0, lost);
         else if (dist > land) a *= lost;
         if (Near.x > 0.0) a *= mix(Near.y, 1.0, smoothstep(0.5, 1.0, land / Near.x));
-        if (Shows.x > 0.0) a *= mix(Shows.y, 1.0, smoothstep(0.5, 1.0, land / Shows.x));
+        if (Shows.x > 0.0) a *= mix(mix(Shows.y, 1.0, smoothstep(0.5, 1.0, land / Shows.x)), 1.0, lost);
     }
     fragColor = vec4(colour * a, a) * Opacity;
 }
