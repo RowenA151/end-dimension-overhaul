@@ -6,6 +6,7 @@
     "minecraft:small_fireball",
     "minecraft:wither_skull",
     "minecraft:llama_spit",
-    "minecraft:snowball"
+    "minecraft:snowball",
+    "endoverhaul:sling_pellet"
   ]
 }
