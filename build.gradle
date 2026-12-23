@@ -418,6 +418,12 @@ def buildId = tasks.register('buildId') {
         f.setText(commit.get() + '-' + digest.substring(0, 10) + '\n', 'UTF-8')
     }
 }
+// The optional 3D item pack ships inside the mod (compat/EtfPack offers it), so a build always carries the current one.
+tasks.named('processResources', ProcessResources).configure {
+    def pack3d = file('packs/endoverhaul3d/pack')
+    from(pack3d) { into 'resourcepacks/endoverhaul3d' }
+    doFirst { if (!new File(pack3d, 'pack.mcmeta').exists()) throw new GradleException("${pack3d} is missing: check out packs/ too") }
+}
 tasks.named('jar', Jar).configure {
     from(buildId) { into 'META-INF' }
 }
