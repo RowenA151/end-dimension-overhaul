@@ -44,6 +44,8 @@ public final class LampPick {
     private static final double FAINT = 0.3;
     /** Ground that has lost all its light counts as having this share left, so that it doesn't outweigh everything else. */
     private static final double LEFT = 0.05;
+    /** More crying obsidian than this in a section (a build; the land has at most some hundreds) is thinned out evenly first, to stay quick. */
+    static final int MOST = 400;
     private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
     public static int at(int x, int y, int z) {
@@ -63,8 +65,8 @@ public final class LampPick {
     /**
      * Which {@link #LAMP}s of the section in the middle of {@code box} should shine, so that every bit of ground keeps as much
      * as it can of the light it would have from them all: whichever gives most to ground that has lost most is next, until the
-     * next would give less than {@code least}. Light on {@link #DARK} rock counts {@code dark} of that on ground. Returns
-     * places in the box ({@link #at}).
+     * next would give less than {@code least}. The best one always shines if it lights anything, so a room of obsidian doesn't
+     * go dark. Light on {@link #DARK} rock counts {@code dark} of that on ground. Returns places in the box ({@link #at}).
      */
     public static Set<Integer> light(byte[] box, double least, double dark) {
         List<double[]> lamps = new ArrayList<>();
@@ -81,6 +83,11 @@ public final class LampPick {
             if (open > 0) lamps.add(new double[] {x + 0.5 + 0.495 * dx / open, y + 0.5 + 0.495 * dy / open, z + 0.5 + 0.495 * dz / open, at(x, y, z)});
         }
         if (lamps.isEmpty()) return Set.of();
+        if (lamps.size() > MOST) {
+            List<double[]> some = new ArrayList<>();
+            for (int i = 0; i < MOST; i++) some.add(lamps.get((int) ((long) i * lamps.size() / MOST)));
+            lamps = some;
+        }
         int faces = 0;
         int[] face = new int[1024]; // place * 6 + side
         for (int x = 1; x < EDGE - 1; x++) for (int y = 1; y < EDGE - 1; y++) for (int z = 1; z < EDGE - 1; z++) {
@@ -126,7 +133,7 @@ public final class LampPick {
             Gain best = next.poll();
             Beam beam = beams.get(best.beam);
             double worth = worth(beam, whole, now, weight);
-            if (worth < least) continue;
+            if (worth < least && !(lit.isEmpty() && worth > 0)) continue;
             if (worth < best.worth) { // others lit its ground meanwhile
                 next.add(new Gain(best.beam, worth));
                 continue;

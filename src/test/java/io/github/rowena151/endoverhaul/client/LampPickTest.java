@@ -33,8 +33,16 @@ class LampPickTest {
         assertEquals(Set.of(lamp(standing)), LampPick.light(floor(LampPick.GROUND, standing), 1, 0));
         assertEquals(Set.of(), LampPick.light(floor(LampPick.OPEN, standing), 1, 0), "over nothing");
         assertEquals(Set.of(), LampPick.light(floor(LampPick.DARK, standing), 1, 0), "over rock that shows no light");
-        assertEquals(Set.of(lamp(standing)), LampPick.light(floor(LampPick.DARK, standing), 0.1, 0.1), "a room of obsidian keeps its lamps");
+        assertEquals(Set.of(lamp(standing)), LampPick.light(floor(LampPick.DARK, standing), 40, 0.03), "the only light over obsidian");
         assertEquals(Set.of(), LampPick.light(floor(LampPick.GROUND, new int[] {8, -3, 8}), 0, 0), "walled in");
+    }
+
+    @Test
+    void aSectionFullOfItIsThinnedOut() {
+        List<int[]> all = new ArrayList<>();
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = 1; y < 6; y += 2) all.add(new int[] {x, y, z});
+        Set<Integer> lit = LampPick.light(floor(LampPick.GROUND, all.toArray(int[][]::new)), 0, 0);
+        assertTrue(!lit.isEmpty() && lit.size() <= LampPick.MOST, lit.size() + " of " + all.size());
     }
 
     @Test
