@@ -140,8 +140,13 @@ def is_flat(name, m, models):
     if p in FLAT_PARENTS or p in EGG_PARENTS:
         return True
     ns, path = split(p)
-    if path.startswith('block/'):  # a block's own model
-        return False
+    if path.startswith('block/'):  # a block's own model, unless that one is a sprite in turn
+        own = os.path.join(MOD_ASSETS, ns, 'models', path + '.json')
+        if not os.path.exists(own):  # vanilla's
+            return False
+        with open(own) as f:
+            block = json.load(f)
+        return 'parent' in block and is_flat(name, block, models)
     if ns == 'endoverhaul' and path.startswith('item/') and path[5:] in models:
         return is_flat(path[5:], models[path[5:]], models)
     raise SystemExit(f'{name}: is {p or "a model without a parent"} flat or 3D? Add it to FLAT_PARENTS or SOLID_PARENTS in {__file__}')

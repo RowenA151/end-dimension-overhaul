@@ -27,6 +27,6 @@ It must always match the mod (Rowen, 2026-12-23). The `build` check on every pus
 - `gen/mc.py` has the model helpers (boxes, faces, display presets, validation), `gen/render.py` the preview renderer.
 - Two items reuse vanilla textures (phantom membrane); the build reads them from Mojang's 1.21.1 client jar, downloaded
   once to `~/.cache/endoverhaul3d/`. Nothing vanilla is committed or shipped.
-- In game: put `resourcePacks:["vanilla","mod_resources","mod/endoverhaul:resourcepacks/endoverhaul3d"]` in
-  `run-tour/options.txt` (any tour, film or play scene then has it), then `scripts/tour.sh pack3d`: every mod item in the inventory, a dozen held in first
+- In game: add `resourcePacks:["vanilla","mod_resources","mod/endoverhaul:resourcepacks/endoverhaul3d"]` to
+  `run-tour/options.txt`, with `onboardAccessibility:false` if the file is new (any tour, film or play scene then has it), then `scripts/tour.sh pack3d`: every mod item in the inventory, a dozen held in first
   person, and vanilla items held the same way to compare sizes (`client/Pack3dTour`).
