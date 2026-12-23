@@ -1778,7 +1778,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     }
 
     /** Its heading (vanilla's dragon yaw) when it flies toward (dx, dz). */
-    private static float headingTo(double dx, double dz) {
+    static float headingTo(double dx, double dz) {
         return Mth.wrapDegrees(180.0F - (float) Math.toDegrees(Math.atan2(dx, dz)));
     }
 

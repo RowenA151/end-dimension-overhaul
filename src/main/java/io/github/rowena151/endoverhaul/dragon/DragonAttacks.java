@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.dragon;
 
+import io.github.rowena151.endoverhaul.config.DragonCollisionConfig;
 import static io.github.rowena151.endoverhaul.config.DragonAttackConfig.*;
 
 import io.github.rowena151.endoverhaul.chain.ChainShot;
@@ -82,6 +83,9 @@ public final class DragonAttacks {
     private static final int SWIPE_LEAD = 18, BEAT_LEAD = 10, THRASH_LEAD = 10, SPIT_LEAD = 8, TALONS_LEAD = 26;
     /** Close enough to its place for a telegraph to begin. */
     private static final double IN_PLACE = 8.0;
+    /** Degrees off its straight way a rake looks for open air at, the nearest first, and the steps of a pass it looks at. */
+    private static final int[] RAKE_TURNS = {0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180};
+    private static final int RAKE_LOOKS = 6;
     /** The five notes that count to the Last Breath, each higher than the one before. */
     private static final float[] TOLL = {0.8F, 0.9F, 1.0F, 1.2F, 1.35F};
 
@@ -663,7 +667,9 @@ public final class DragonAttacks {
             }
             case TALON_RAKE -> {
                 tele = telegraph(RAKE_TELE.i());
-                rakeAt(p, flat(p.position().subtract(d.position())));
+                Vec3 way = rakeWay(p, flat(p.position().subtract(d.position())));
+                if (way == null) return false; // rock wherever it could begin
+                rakeAt(p, way);
             }
             case DOWNDRAFT -> {
                 tele = telegraph(DD_TELE.i());
@@ -724,6 +730,32 @@ public final class DragonAttacks {
             by.add(m);
             orbs.set(i, m.position());
         }
+    }
+
+    /**
+     * The way for a rake over {@code p}: its start in open air for the whole body, or it would hang over the rock and never
+     * begin, and the least rock along the pass (it lifts over what there is); of those the nearest to {@code want}. Null if
+     * rock is at every start.
+     */
+    @Nullable
+    private Vec3 rakeWay(ServerPlayer p, Vec3 want) {
+        if (d.isNoAi() || !DragonCollisionConfig.enabled()) return want; // nothing stops it
+        double half = RAKE_LENGTH.get() / 2.0;
+        Vec3 over = new Vec3(p.getX(), groundY + RAKE_HEIGHT.get() * d.renderScale(), p.getZ()), best = null;
+        int least = Integer.MAX_VALUE;
+        for (int turned : RAKE_TURNS) {
+            Vec3 dir = want.yRot((float) Math.toRadians(turned));
+            float yaw = ClusterDragon.headingTo(dir.x, dir.z);
+            if (DragonCollision.embeddedAt(d, over.subtract(dir.scale(half)), yaw)) continue;
+            int rock = 0;
+            for (int i = 1; i <= RAKE_LOOKS && rock < least; i++)
+                if (DragonCollision.embeddedAt(d, over.add(dir.scale(half * (2.0 * i / RAKE_LOOKS - 1))), yaw)) rock++;
+            if (rock >= least) continue;
+            least = rock;
+            best = dir;
+            if (rock == 0) break;
+        }
+        return best;
     }
 
     /** Lays a rake's pass over {@code p} along {@code dir}. */
@@ -1121,11 +1153,13 @@ public final class DragonAttacks {
         if (++passes > 1 || d.getHealth() > RAKE_SECOND.get() * d.getMaxHealth() || !stillThere(level)) return false;
         Vec3 f = flat(b.subtract(a)), across = new Vec3(-f.z, 0, f.x);
         if (across.dot(victim.position().subtract(d.position())) < 0) across = across.scale(-1); // from its own side of them
+        groundY = ground(level, victim.position());
+        across = rakeWay(victim, across);
+        if (across == null) return false;
         stage = 0;
         stageT = -1;
         tele = telegraph(RAKE_SECOND_TELE.i());
         hit.clear();
-        groundY = ground(level, victim.position());
         rakeAt(victim, across);
         pose(POSE_HOVER);
         return true;
