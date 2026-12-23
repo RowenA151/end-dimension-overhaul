@@ -185,6 +185,14 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     ordering="AFTER"
     side="BOTH"
 
+# Optional: Easy Anvils. A Dragonwing Elytra is mended there at that mod's own prices (compat/workstations).
+[[dependencies.${mod_id}]]
+    modId="easyanvils"
+    type="optional"
+    versionRange="[21.1,)"
+    ordering="NONE"
+    side="BOTH"
+
 # Optional: Sparse Structures. The End's terrain and biomes follow the spacing and salt it gives the structure sets.
 [[dependencies.${mod_id}]]
     modId="sparsestructures"

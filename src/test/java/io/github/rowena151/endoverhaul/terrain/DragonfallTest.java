@@ -156,6 +156,21 @@ class DragonfallTest {
         assertTrue(shut == 0, shut + " of 80 skulls have no way in on foot, seeds" + which);
     }
 
+    /** Six Breath Bones to a dragon, whatever its size: each a bone, open above it, clear of the ground, and near the jaws or under the ribs. */
+    @Test
+    void itsBreathBonesCanBeReached() {
+        for (long seed = -40; seed < 40; seed++) {
+            Dragonfall f = falls(seed);
+            Dragonfall.Site s = any(f);
+            DragonBones b = DragonBones.of(s, S, 0.07);
+            assertEquals(6, b.lungs().size(), "seed " + seed);
+            for (DragonBones.Lung l : b.lungs()) {
+                assertEquals(DragonBones.BREATH, b.at(l.x(), l.y(), l.z()) & ~3, "seed " + seed);
+                assertTrue(clear(f, s, b, l.x(), l.y() + 1, l.z()) && clear(f, s, b, l.x(), l.y() + 2, l.z()), "buried at " + l + ", seed " + seed);
+            }
+        }
+    }
+
     private static boolean out(Dragonfall f, Dragonfall.Site s, DragonBones b) {
         double[] m = b.mouth(), w = b.facing();
         ArrayDeque<int[]> open = new ArrayDeque<>();
