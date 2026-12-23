@@ -36,7 +36,19 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> impl
                     dragon.renderScale(), dragon.tickCount + partialTick);
             pose.popPose();
         }
-        super.render(dragon, yaw, partialTick, pose, buffers, light);
+        DragonShade.cast(dragon, pose, partialTick);
+        try {
+            super.render(dragon, yaw, partialTick, pose, buffers, light);
+        } finally {
+            DragonShade.taken(dragon, partialTick);
+        }
+    }
+
+    @Override
+    public void applyRenderLayers(PoseStack pose, ClusterDragon dragon, software.bernie.geckolib.cache.object.BakedGeoModel model, @javax.annotation.Nullable net.minecraft.client.renderer.RenderType type,
+            MultiBufferSource buffers, @javax.annotation.Nullable com.mojang.blaze3d.vertex.VertexConsumer buffer, float partialTick, int light, int overlay) {
+        DragonShade.taken(dragon, partialTick);
+        super.applyRenderLayers(pose, dragon, model, type, buffers, buffer, partialTick, light, overlay);
     }
 
     @Override

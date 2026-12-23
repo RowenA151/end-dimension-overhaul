@@ -198,6 +198,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYLANCE_AMBIENT = reg("entity.skylance.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYLANCE_HURT = reg("entity.skylance.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYLANCE_DEATH = reg("entity.skylance.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYLANCE_POISE = reg("entity.skylance.poise");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYLANCE_THRUST = reg("entity.skylance.thrust");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYLANCE_STICK = reg("entity.skylance.stick");
     public static final DeferredHolder<SoundEvent, SoundEvent> GLOAMFISH_AMBIENT = reg("entity.gloamfish.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> GLOAMFISH_HURT = reg("entity.gloamfish.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> GLOAMFISH_DEATH = reg("entity.gloamfish.death");
@@ -205,6 +208,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TIDERAY_HURT = reg("entity.tideray.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> TIDERAY_DEATH = reg("entity.tideray.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> TIDERAY_STIR = reg("entity.tideray.stir");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDERAY_RAISE = reg("entity.tideray.raise");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDERAY_LASH = reg("entity.tideray.lash");
     public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_AMBIENT = reg("entity.bellfish.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_HURT = reg("entity.bellfish.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_DEATH = reg("entity.bellfish.death");
@@ -220,6 +225,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> REEDLANCE_DEATH = reg("entity.reedlance.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> REEDLANCE_STRIKE = reg("entity.reedlance.strike");
     public static final DeferredHolder<SoundEvent, SoundEvent> REEDLANCE_SNAP = reg("entity.reedlance.snap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REEDLANCE_COIL = reg("entity.reedlance.coil");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_AMBIENT = reg("entity.chorus_moth.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_HURT = reg("entity.chorus_moth.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_EAT = reg("entity.chorus_moth.eat");
@@ -250,6 +256,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_EAT = reg("entity.vaulter.eat");
     public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_REFUSE = reg("entity.vaulter.refuse");
     public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_CHARGE = reg("entity.vaulter.charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_BUTT = reg("entity.vaulter.butt");
     // The Elder Wyrm (docs/19): deeper, slower takes on the Wyrm's voice.
     public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_AMBIENT = reg("entity.elder_wyrm.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_HURT = reg("entity.elder_wyrm.hurt");

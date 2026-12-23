@@ -16,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /** Smoke check: the Void Kelp Forest grows tall kelp in its groves, whole where it crosses from chunk to chunk (Dec 23). */
 final class KelpGroveSmoke {
@@ -39,6 +40,9 @@ final class KelpGroveSmoke {
                 int gx = (int) x + (k % 3 - 1) * 16, gz = (int) z + (k / 3 - 1) * 16;
                 if (!io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(l.seed(), gx, gz) || !KelpCrownFeature.grove(l.seed(), gx, gz) || Double.isNaN(CaveBiomeDensity.ground(l, gx, gz))) return false;
             }
+            // kelp keeps off a structure's ground: the grove by an End City is bare, as it should be
+            for (int k = 0; k < 9; k++)
+                if (end.getChunk(((int) x >> 4) + k % 3 - 1, ((int) z >> 4) + k / 3 - 1, ChunkStatus.STRUCTURE_REFERENCES, true).hasAnyStructureReferences()) return false;
             return true;
         });
         SmokeTest.require(at != null, "no grove of the Void Kelp Forest lies on land " + where + " within 80,000 blocks");

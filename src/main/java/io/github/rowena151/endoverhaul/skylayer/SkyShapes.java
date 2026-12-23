@@ -17,7 +17,13 @@ public final class SkyShapes {
         SLOUGH, TATTERS, TATTERS_TIP, MOULT_URN,
         PURPUR, CRUMBLED_PURPUR, PURPUR_PILLAR, PURPUR_SLAB, MAGENTA_GLASS, CRACKED_BRICKS, RUIN_URN, SHULKER, OBSERVATORY_CORE, STAR_URN,
         CITY_CHEST_NORTH, CITY_CHEST_EAST, CITY_CHEST_SOUTH, CITY_CHEST_WEST,
-        CRACKED_VAULT_NORTH, CRACKED_VAULT_EAST, CRACKED_VAULT_SOUTH, CRACKED_VAULT_WEST
+        CRACKED_VAULT_NORTH, CRACKED_VAULT_EAST, CRACKED_VAULT_SOUTH, CRACKED_VAULT_WEST,
+        END_COBBLE, CHISELED_BRICKS, SCULK, YOKED, STILLED, WICK;
+
+        /** Whether it is somebody who stands there, not a block. */
+        public boolean living() {
+            return this == SHULKER || this == YOKED || this == STILLED || this == WICK;
+        }
     }
 
     /** Where a shape writes. */

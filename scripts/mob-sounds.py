@@ -1762,6 +1762,26 @@ def _(R, v):  # the note it sang slides off, and the sail falls slack
     return space(R, mix((fall, 0, 0.5), (rim, 0, 0.6), (rec("pigeon_wings", 1.0 + 0.4 * v, 0.6, 1.2), 0.05, 0.7), (rec("cloth_flap", 1.2 + 3 * v, 0.9, 0.9, fade=(0.05, 0.6)), 0.3, 0.6)), 0.9, 0.3)
 
 
+@sound("skylance.poise", -20, 3, "Skylance takes aim")
+def _(R, v):  # a second: the sail runs up, and the rim of it is rubbed higher and higher till it all but breaks
+    p = [1, 1.07, 0.94][v]
+    edge = shape(rec("sing_glass", 1.0 + 3.2 * v, 1.0, [(0, 1.0 * p), (1, 1.9 * p)], fade=(0.08, 0.04)), [(0, 0.25), (1, 1)])
+    return space(R, mix((rec("cloth_flap", 1.2 + 1.5 * v, 0.35, 1.3 * p, fade=(0.005, 0.15)), 0, 0.9), (edge, 0.05, 0.9), (rec("pigeon_wings", 1.0 + 0.4 * v, 0.7, 1.6 * p, fade=(0.1, 0.1)), 0.2, 0.5)), 0.5, 0.2, 5200)
+
+
+@sound("skylance.thrust", -18, 3, "Skylance charges")
+def _(R, v):  # a thrown blade
+    p = [1, 1.08, 0.93][v]
+    return space(R, mix((rec("swish_b", 0.0, 0.4, 1.1 * p, fade=(0.002, 0.2)), 0, 1), (rec("whoosh_long", 0.6 + 0.6 * v, 0.6, 1.7 * p, fade=(0.01, 0.35)), 0, 0.8), (rec("sing_glass", 1.0 + 3.2 * v, 0.35, [(0, 1.9 * p), (1, 1.1 * p)], fade=(0.002, 0.25)), 0, 0.4)), 0.5, 0.2, 5200)
+
+
+@sound("skylance.stick", -17, 3, "Skylance gets stuck")
+def _(R, v):  # the bill goes in to the hilt at 0 s and hums there
+    p = [1, 0.93, 1.08][v]
+    hum = rec("bowl_high", 0.02, 0.7, [(0, 1.5 * p), (1, 1.4 * p)], fade=(0.002, 0.5))
+    return space(R, mix((hits(R, "rocks", 2, 0.02, 0.12, 1.1 * p), 0, 1), (hit("branch", v, 0.15, 0.8 * p), 0, 0.8), (hum, 0.01, 0.45), (rec("cloth_flap", 1.2 + 1.5 * v, 0.4, 1.5 * p, fade=(0.02, 0.2)), 0.08, 0.5)), 0.4, 0.18, 4200)
+
+
 @sound("gloamfish.ambient", -34, 5, "Gloamfish hums")
 def _(R, v):  # deep water with a lamp in it: a slow gulp, and a glass note that swells and goes out
     p = R.uniform(0.92, 1.07)
@@ -1805,6 +1825,19 @@ def _(R, v):
     # sand sliding off a wide back, then the water it pushes
     p = [1, 0.92, 1.07][v]
     return space(R, mix((rec("wet_shake_a", 0.0, 0.5, 0.7 * p, fade=(0.01, 0.2)), 0, 0.9), (rec("water_basin", 9.9 + v, 0.8, [(0, 0.5 * p), (0.4, 0.9 * p), (1, 0.6 * p)], fade=(0.05, 0.4)), 0.08, 0.9), (rec("bubble_a", 0.2, 0.6, 1.2 * p), 0.2, 0.4)), 0.7, 0.25, 2600)
+
+
+@sound("tideray.raise", -20, 3, "Tideray raises its tail")
+def _(R, v):  # 0.8 s: the tail drags water up over its back, and the spine at the end of it rattles
+    p = [1, 0.92, 1.07][v]
+    drag = shape(rec("water_basin", 9.9 + v, 0.75, [(0, 0.6 * p), (1, 1.25 * p)], fade=(0.05, 0.08)), [(0, 0.4), (1, 1)])
+    return space(R, mix((drag, 0, 1), (hits(R, "pencils", 9, 0.045, 0.05, 1.3 * p), 0.3, 0.5), (rec("bubble_b", 0.1, 0.5, 1.2 * p), 0.1, 0.4)), 0.5, 0.2, 3200)
+
+
+@sound("tideray.lash", -17, 3, "Tideray stings")
+def _(R, v):  # a whip under water, at 0 s
+    p = [1, 0.93, 1.08][v]
+    return space(R, mix((rec(["swish_b", "swish_c", "swish_b"][v], 0.0, 0.3, 0.8 * p, fade=(0.002, 0.12)), 0, 1), (rec("wave_slap", 0.0, 0.4, 1.4 * p, fade=(0.002, 0.2)), 0, 0.9), (hit("celery", 0, 0.12, 1.2 * p), 0, 0.6)), 0.5, 0.22, 3200)
 
 
 @sound("bellfish.ambient", -31, 4, "Bellfish burbles")
@@ -1897,6 +1930,13 @@ def _(R, v):
 def _(R, v):
     p = [1, 0.92, 1.07][v]
     return space(R, mix((rec("cork", 0.6, 0.2, 0.8 * p, fade=(0.002, 0.08)), 0, 1), (rec("lips_a", 0.02, 0.25, 0.8 * p), 0, 0.8), (rec("bubble_a", 0.2, 0.5, 1.3 * p), 0.06, 0.5)), 0.5, 0.22, 3200)
+
+
+@sound("reedlance.coil", -20, 3, "Reedlance coils")
+def _(R, v):  # 0.9 s: a green stalk bent farther than it should be
+    p = [1, 0.93, 1.07][v]
+    strain = shape(rec("creak_b", [0.2, 1.0, 0.5][v], 0.85, [(0, 0.55 * p), (1, 1.1 * p)], fade=(0.03, 0.05)), [(0, 0.4), (1, 1)])
+    return space(R, mix((strain, 0, 1), (rec("water_basin", 9.6 + v, 0.8, [(0, 0.5 * p), (1, 0.9 * p)], fade=(0.1, 0.1)), 0, 0.7), (rec("celery", 0.02, 0.2, 0.7 * p), 0.6, 0.4)), 0.5, 0.2, 2800)
 
 
 @sound("the_first.recoil", -19, 3, "The First recoil")
@@ -2157,6 +2197,12 @@ def _(R, v):
 @sound("vaulter.charge", -27, 3, "Vaulter charges")
 def _(R, v):
     return mix((hit("celery", 0, 0.12, 1.3), 0, 0.6), (rec("chime_one", 0, 0.7, [1.5, 1.47, 1.53][v], fade=(0.004, 0.4)), 0.005, 1))
+
+
+@sound("vaulter.butt", -15, 3, "Vaulter butts")
+def _(R, v):  # its blunt front end meets you at 0 s: a hollow log swung
+    p = [1, 0.93, 1.07][v]
+    return mix((hit("branch", v, 0.3, 0.6 * p), 0, 1), (hit("celery", 0, 0.3, 0.45 * p), 0, 0.9), (hit("step_dirt", 3 * v, 0.3, 0.5 * p), 0, 0.9), (rec("pig_grunt", 0.18, 0.3, 1.0 * p), 0.03, 0.6))
 
 
 # ---------------------------------------------------------------- Blows: a wind-up you can hear coming, then the strike

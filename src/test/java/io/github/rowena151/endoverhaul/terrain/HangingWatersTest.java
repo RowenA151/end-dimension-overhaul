@@ -55,7 +55,7 @@ class HangingWatersTest {
     @Test
     void neverOverItsRoof() {
         HangingWaters.Settings s = new HangingWaters.Settings(true, 1, S.scale(), -20, 10, S.lakeShare(), S.lakeScale(), S.lakeDepth(), S.laneScale(), S.laneWidth(), S.laneDepth(), 1, 12, 0,
-                S.upperWidth(), S.upperDepth(), S.fallCell(), 1, 1, S.reefs(), S.cairnCell(), S.bottomMin(), S.seaLevel());
+                S.upperWidth(), S.upperDepth(), S.fallCell(), 1, 1, S.reefs(), S.cairnCell(), S.bellCell(), S.bellChance(), S.bellRadius(), S.bottomMin(), S.seaLevel());
         HangingWaters w = new HangingWaters(7, s, free(1e9));
         HangingWaters.Column c = new HangingWaters.Column();
         int most = -99;
@@ -121,6 +121,7 @@ class HangingWatersTest {
                 w.column(x, z, c);
                 for (int y = -60; y < w.ceiling(); y++) {
                     if (!w.rock(c, x, y, z)) continue;
+                    if (c.bell != null) continue;
                     rock++;
                     assertTrue(c.held(y) && y > c.bottom && y < c.top - 1, "a reef breaks the face at y " + y + " of " + c.bottom + ".." + c.top);
                 }
@@ -140,6 +141,49 @@ class HangingWatersTest {
                     }
             }
         assertTrue(cairns > 10, "only " + cairns + " cairns in 625 cells");
+    }
+
+    /** A bell holds air over its own water, water lies all round and under it, its crown closes over the air, and its door is open. */
+    @Test
+    void bellsHoldAir() {
+        for (long seed : SEEDS) {
+            HangingWaters w = waters(seed);
+            HangingWaters.Column c = new HangingWaters.Column(), n = new HangingWaters.Column();
+            int bells = 0;
+            for (int i = -20; i <= 20; i++)
+                for (int j = -20; j <= 20; j++) {
+                    HangingWaters.Bell b = w.bell(i, j);
+                    if (b == null) continue;
+                    bells++;
+                    int air = 0, ledge = 0, reach = (int) b.r() + 4;
+                    for (int dx = -reach; dx <= reach; dx++)
+                        for (int dz = -reach; dz <= reach; dz++) {
+                            int x = b.x() + dx, z = b.z() + dz;
+                            w.column(x, z, c);
+                            for (int y = c.airBottom; y < c.airTop; y++) {
+                                air++;
+                                assertFalse(c.held(y) || w.rock(c, x, y, z), "the air of " + b + " is filled at y " + y);
+                                assertTrue(c.air(y + 1) || w.rock(c, x, y + 1, z), "no roof over the air of " + b + " at " + dx + " " + y + " " + dz);
+                                for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                                    w.column(x + d[0], z + d[1], n);
+                                    assertTrue(n.air(y) || w.rock(n, x + d[0], y, z + d[1]), "a hole in the wall of " + b + " at " + dx + " " + y + " " + dz);
+                                }
+                            }
+                            if (c.airTop - c.airBottom >= 2 && w.rock(c, x, c.airBottom - 1, z)) ledge++;
+                        }
+                    assertTrue(air > 40, "only " + air + " blocks of air in " + b);
+                    assertTrue(ledge >= 6, "only " + ledge + " blocks to stand on in " + b);
+                    w.column(b.x(), b.z(), c);
+                    for (int y = c.bottom; y < b.air(); y++) assertTrue(c.held(y) && !w.rock(c, b.x(), y, b.z()), "no way up into " + b + " at y " + y);
+                    // the door: water from the middle straight out through the wall
+                    for (int k = 0; k <= b.r() + 1; k++) {
+                        int x = b.x() + (int) Math.round(Math.cos(b.door()) * k), z = b.z() + (int) Math.round(Math.sin(b.door()) * k);
+                        w.column(x, z, c);
+                        assertTrue(c.held(b.air() - 2) && !w.rock(c, x, b.air() - 2, z), "the door of " + b + " is shut " + k + " blocks out");
+                    }
+                }
+            assertTrue(bells > 15, "seed " + seed + ": only " + bells + " bells in 1681 cells");
+        }
     }
 
     /** Nothing where something else needs the room; off is off; and the maths answers the same twice. */

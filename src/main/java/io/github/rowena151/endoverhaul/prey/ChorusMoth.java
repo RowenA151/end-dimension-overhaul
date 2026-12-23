@@ -137,6 +137,17 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         return entityData.get(RESTING);
     }
 
+    /** It weighs nothing: at rest on somebody it doesn't push them along, nor they it. */
+    @Override
+    public boolean isPushable() {
+        return !resting() && super.isPushable();
+    }
+
+    @Override
+    protected void pushEntities() {
+        if (!resting()) super.pushEntities();
+    }
+
     public void setResting(boolean r) {
         entityData.set(RESTING, r);
         if (r) setDeltaMovement(Vec3.ZERO);
@@ -297,7 +308,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
 
         @Override
         public boolean canUse() {
-            if (random.nextInt(60) != 0) return false;
+            if (random.nextInt(60) != 0 || io.github.rowena151.endoverhaul.alive.Encounters.busy(ChorusMoth.this)) return false;
             int less = EndOverhaulConfig.mothCaveSettle();
             if (less > 1 && random.nextInt(less) != 0 && io.github.rowena151.endoverhaul.under.MothFlights.hollowAt(level(), blockPosition()) != null) return false;
             perch = perchInReach();

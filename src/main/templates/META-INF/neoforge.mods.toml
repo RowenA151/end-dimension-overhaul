@@ -185,6 +185,21 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     ordering="AFTER"
     side="BOTH"
 
+# Its standalone End Castle and Stronghold Overhaul: the same for the castle and ship, and our stronghold set wins, so the
+# overhaul's stronghold stands at the clusters' centres. The other standalone overhauls touch nothing of ours.
+[[dependencies.${mod_id}]]
+    modId="mr_dungeons_andtavernsendcastlestandalone"
+    type="optional"
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+[[dependencies.${mod_id}]]
+    modId="mr_dungeons_andtavernsstrongholdoverhaul"
+    type="optional"
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+
 # Optional: Easy Anvils. A Dragonwing Elytra is mended there at that mod's own prices (compat/workstations).
 [[dependencies.${mod_id}]]
     modId="easyanvils"

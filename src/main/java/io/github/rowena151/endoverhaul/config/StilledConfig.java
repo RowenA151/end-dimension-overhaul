@@ -10,7 +10,7 @@ public final class StilledConfig {
     private StilledConfig() {}
 
     private static ModConfigSpec.DoubleValue ROOM_CHANCE, DECAYED_CHANCE, HEALTH, SPEED, DAMAGE, KNOCKBACK, LEASH, REACH;
-    private static ModConfigSpec.IntValue XP, HOME, HOME_HEIGHT, ROUSE, REST_MIN, REST_MAX, MEND_RADIUS, CAST_OFF, MEND_DELAY, MEND_MOST, CHECK, FREE_MEND_RADIUS, FREE_RETRY, MEND_DAILY;
+    private static ModConfigSpec.IntValue XP, HOME, WATCHER, HOME_HEIGHT, ROUSE, REST_MIN, REST_MAX, MEND_RADIUS, CAST_OFF, MEND_DELAY, MEND_MOST, CHECK, FREE_MEND_RADIUS, FREE_RETRY, MEND_DAILY;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -24,6 +24,7 @@ public final class StilledConfig {
         KNOCKBACK = b.comment("Knockback of its blows.").defineInRange("attackKnockback", 0.8, 0.0, 5.0);
         XP = b.comment("Experience it drops.").defineInRange("xp", 5, 0, 1000);
         HOME = b.comment("Blocks from its place it keeps to as it works.").defineInRange("homeRadius", 9, 2, 64);
+        WATCHER = b.comment("The same for one still standing in the watchers' room of a Starward Observatory, so it stays out of the fight below.").defineInRange("watcherRadius", 3, 1, 64);
         HOME_HEIGHT = b.comment("Blocks above or below its place it looks for walls to keep.").defineInRange("homeHeight", 5, 1, 32);
         LEASH = b.comment("Blocks beyond that it follows whoever struck it before it goes back to work.").defineInRange("chaseBeyond", 10.0, 0.0, 128.0);
         ROUSE = b.comment("Blocks round one that is struck within which the others turn on whoever did it (0: none do).").defineInRange("rouseRange", 16, 0, 64);
@@ -59,6 +60,7 @@ public final class StilledConfig {
     public static double attackKnockback() { return get(KNOCKBACK, 0.8); }
     public static int xp() { return get(XP, 5); }
     public static int homeRadius() { return get(HOME, 9); }
+    public static int watcherRadius() { return get(WATCHER, 3); }
     public static int homeHeight() { return get(HOME_HEIGHT, 5); }
     public static double chaseBeyond() { return get(LEASH, 10.0); }
     public static int rouseRange() { return get(ROUSE, 16); }

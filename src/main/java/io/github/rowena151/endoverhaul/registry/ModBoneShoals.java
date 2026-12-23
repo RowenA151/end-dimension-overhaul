@@ -76,6 +76,7 @@ public final class ModBoneShoals {
         ENTITIES.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(KNUCKLEBONE.get(), Knucklebone.createAttributes().build()));
         NeoForge.EVENT_BUS.addListener(KnuckleboneSpawner::onLevelTick);
+        io.github.rowena151.endoverhaul.boneshoals.SkyCrabs.register();
         NeoForge.EVENT_BUS.addListener(BonePlumeBlock::onLevelTick);
         NeoForge.EVENT_BUS.addListener(BoneBreath::onLevelTick);
         NeoForge.EVENT_BUS.addListener(BoneBreath::onStopped);

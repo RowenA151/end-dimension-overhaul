@@ -130,6 +130,11 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         return inTrial() || trialPiece;
     }
 
+    /** One that belongs to a dungeon without being part of its trial. */
+    public void setOfDungeon() {
+        trialPiece = true;
+    }
+
     /** Blocks of Void Tears it has drunk and holds (both sides). */
     public int heldTears() {
         return entityData.get(DATA_TEARS);

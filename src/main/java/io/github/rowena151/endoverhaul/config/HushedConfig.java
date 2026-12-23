@@ -6,7 +6,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class HushedConfig {
     private HushedConfig() {}
 
-    private static ModConfigSpec.IntValue DRIFTER_CAP, CHARGE_REACH, CHARGE_PACE, CHARGE_WAIT;
+    private static ModConfigSpec.IntValue DRIFTER_CAP, PEELED_CAP, PEELED_INTERVAL, PEELED_APART, FROG_CAP, FROG_INTERVAL, LIFE_TRIES, CHARGE_REACH, CHARGE_PACE, CHARGE_WAIT;
     private static ModConfigSpec.DoubleValue SHARE, SCALE, COVER, PATCH, CATALYST, SENSOR, SHRIEKER, VEIN, RING, RING_SHOAL;
 
     static void define(ModConfigSpec.Builder b) {
@@ -27,6 +27,12 @@ public final class HushedConfig {
         b.pop();
         b.comment("Creatures of the deep layer.").push("life");
         DRIFTER_CAP = b.comment("Most Void Drifters near a player who is down in the deep layer (elsewhere voidDrifter's own caps; the higher counts, and a cap of 0 there stays 0).").defineInRange("drifterCap", 12, 0, 64);
+        PEELED_CAP = b.comment("Most Peeled round a player who is down in the deep layer (0: none come there).").defineInRange("peeledCap", 5, 0, 64);
+        PEELED_INTERVAL = b.comment("Ticks between tries to bring one out.").defineInRange("peeledInterval", 300, 20, 72000);
+        PEELED_APART = b.comment("They keep at least this far apart as they appear, blocks: figures on far shoals, not a crowd.").defineInRange("peeledApart", 18, 0, 128);
+        FROG_CAP = b.comment("Most Tear Frogs round such a player before no more come to the shoals' tear pools (0: none do).").defineInRange("frogCap", 3, 0, 64);
+        FROG_INTERVAL = b.comment("Ticks between tries to bring one to a pool.").defineInRange("frogInterval", 200, 20, 72000);
+        LIFE_TRIES = b.comment("Spots looked at in one try for a Peeled.").defineInRange("lifeTries", 6, 1, 64);
         b.pop();
     }
 
@@ -51,5 +57,11 @@ public final class HushedConfig {
     public static int chargeReach() { return get(CHARGE_REACH, 72); }
     public static int chargePace() { return get(CHARGE_PACE, 2); }
     public static int chargeWait() { return get(CHARGE_WAIT, 60); }
+    public static int peeledCap() { return get(PEELED_CAP, 5); }
+    public static int peeledInterval() { return get(PEELED_INTERVAL, 300); }
+    public static int peeledApart() { return get(PEELED_APART, 18); }
+    public static int frogCap() { return get(FROG_CAP, 3); }
+    public static int frogInterval() { return get(FROG_INTERVAL, 200); }
+    public static int lifeTries() { return get(LIFE_TRIES, 6); }
     public static int drifterCap() { return get(DRIFTER_CAP, 12); }
 }

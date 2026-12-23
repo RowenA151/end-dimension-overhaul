@@ -13,7 +13,7 @@ public final class KeeperCombatConfig {
     private static ModConfigSpec.DoubleValue SPREAD, LIFT, LAST_FLOOR, PULL, PULL_LIFT, SWEEP_KB, SWEEP_LIFT, SLAM_KB, SLAM_LIFT, PER_FIGHTER, COOP_RANGE,
             KEY_RANGE, VAULT_REACH, SURVEY_CHANCE, PULL_WIDTH;
     private static ModConfigSpec.IntValue XP, SHELLWARD_XP, CHAINBOUND_XP, MAX_FIGHTERS, MAX_KEYS, SURVEY_SEARCH, SURVEY_CHECKS, SURVEY_SCALE, SURVEY_SKIP, PULL_WINDUP, PULL_LOCK, PUNCH_WINDUP, PUNCH_REST, REST_GUARD, REST_UNBOUND, REST_BARED;
-    private static ModConfigSpec.BooleanValue SHELLWARD_PEACEFUL, KEY_PER_FIGHTER, GATE_NEEDS_FIGHT, SURVEY_PREVIEW;
+    private static ModConfigSpec.BooleanValue SHELLWARD_PEACEFUL, KEY_PER_FIGHTER, GATE_NEEDS_FIGHT, SURVEY_PREVIEW, TAVERN_LIBRARY_KEY;
 
     /** Defines the sections; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -60,6 +60,8 @@ public final class KeeperCombatConfig {
                 "to every player who opens it (each once).").define("gateNeedsFight", true);
         VAULT_REACH = b.comment("A vault counts the fight of a Keeper whose post is within this many blocks of it.").defineInRange("vaultReach", 48.0, 4.0, 256.0);
         SURVEY_CHANCE = b.comment("Chance a Threshold Stronghold's chest holds a Keeper's Survey.").defineInRange("strongholdSurveyChance", 1.0, 0.0, 1.0);
+        TAVERN_LIBRARY_KEY = b.comment("With the Dungeons and Taverns Stronghold Overhaul: one chest on the top gallery of each main",
+                "stronghold's great library holds a Threshold Key. Off: the first key comes from a dungeon.").define("tavernLibraryKey", false);
         SURVEY_SEARCH = b.comment("How far from where it is found (in End blocks; an Overworld chest counts from its End position) a Keeper's Survey",
                 "looks for a dungeon. Nothing found: the chest's survey is a Cluster Chart instead.").defineInRange("surveySearch", 12288, 512, 100000);
         SURVEY_CHECKS = b.comment("Most dungeon sites (nearest first, thinned from the seed alone) whose ground a survey checks from the noise;",
@@ -124,6 +126,7 @@ public final class KeeperCombatConfig {
     public static double keyRange() { return safeD(KEY_RANGE, 48.0); }
     public static boolean gateNeedsFight() { return safeB(GATE_NEEDS_FIGHT, true); }
     public static double vaultReach() { return safeD(VAULT_REACH, 48.0); }
+    public static boolean tavernLibraryKey() { return safeB(TAVERN_LIBRARY_KEY, false); }
     public static double strongholdSurveyChance() { return safeD(SURVEY_CHANCE, 1.0); }
     public static int surveySearch() { return safe(SURVEY_SEARCH, 12288); }
     public static int surveyChecks() { return safe(SURVEY_CHECKS, 8); }
