@@ -508,16 +508,24 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     public void strike(ServerLevel level, ServerPlayer p) {
         DamageSource beam = damageSources().mobAttack(this);
         long have = KeptXp.points(p), take = XpMath.levelStep(have);
+        CrystalBeds beds = CrystalBeds.get(level);
+        CrystalBeds.Bed b = beds.bedIfAny(bed);
+        if (b != null) takenTo = b.stones.stream().filter(s -> level.isLoaded(s) && KeptXp.kept(level, s)).findFirst().orElse(null); // one for the whole bed
         if (take <= 0 || have > Integer.MAX_VALUE || p.isDamageSourceBlocked(beam)) {
             p.hurt(beam, (float) OnlookerConfig.beamDamage());
             return;
         }
         if (takenTo == null || !KeptXp.add(level, takenTo, take)) {
-            CrystalBeds beds = CrystalBeds.get(level);
-            CrystalBeds.Bed b = beds.bedIfAny(bed);
             takenTo = KeptXp.keep(level, b != null && b.centre != null ? b.centre : p.blockPosition(), take);
-            if (takenTo == null) setStray((int) Math.min(OnlookerConfig.strayMax(), stray + take)); // over the void: it carries it
-            else if (b != null) {
+            if (takenTo == null) { // over the void: it carries what it can, and stays in the world with it
+                take = Math.min(take, OnlookerConfig.strayMax() - stray);
+                if (take <= 0) {
+                    p.hurt(beam, (float) OnlookerConfig.beamDamage());
+                    return;
+                }
+                setStray(stray + (int) take);
+                setPersistenceRequired();
+            } else if (b != null) {
                 b.stones.add(takenTo);
                 beds.setDirty();
             }
@@ -606,6 +614,8 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
 
     /** One tick of its work: drawing on sculk, filling a stone, or finding its way to a well. */
     private void work(ServerLevel level) {
+        if (bed != null && (tickCount + getId()) % 100 == 0 && level.isLoaded(bed)
+                && !level.getBlockState(bed).is(io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get())) CrystalBeds.forget(level, bed);
         CrystalBeds.Bed b = CrystalBeds.get(level).bedIfAny(bed);
         if (bed != null && (b == null || !b.eyes.contains(getUUID()))) { // a bed that forgot it, or never was
             bed = null;
@@ -761,6 +771,12 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     public void remove(RemovalReason reason) {
         if (reason.shouldDestroy() && bed != null && level() instanceof ServerLevel sl) CrystalBeds.left(sl, bed, getUUID());
         super.remove(reason);
+    }
+
+    /** One of a bed stays by it: through a portal it would be lost to it. */
+    @Override
+    public boolean canChangeDimensions(Level from, Level to) {
+        return bed == null && super.canChangeDimensions(from, to);
     }
 
     /** Ethereal: a wild eye is not saved; one of a crystal bed, one named, leashed or made to persist, is. */
@@ -939,7 +955,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         if (!(level() instanceof ServerLevel sl)) return;
         if (!fight(sl)) work(sl);
         // Never inside a living domain: a wild eye caught in one (a dragon called back round it) fades.
-        if (skyHome == null && bed == null && sl.dimension() == Level.END && (tickCount + getId()) % 40 == 0 && !isPersistenceRequired() && !hasCustomName()
+        if (skyHome == null && bed == null && seeking == null && sl.dimension() == Level.END && (tickCount + getId()) % 40 == 0 && !isPersistenceRequired() && !hasCustomName()
                 && Domains.isActive(sl, getX(), getZ()) && !inShoals(sl)) {
             discard();
             return;

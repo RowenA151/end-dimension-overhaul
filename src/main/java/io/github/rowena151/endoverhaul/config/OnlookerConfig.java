@@ -40,12 +40,12 @@ public final class OnlookerConfig {
         SPAWN_RANGE = b.comment("Blocks round a player within which Onlookers count toward the cap.").defineInRange("spawnRange", 128, 16, 256);
         SPAWN_MIN = b.comment("Nearest (sideways) to a player an Onlooker spawns.").defineInRange("spawnMin", 48, 8, 200);
         SPAWN_MAX = b.comment("Farthest (sideways) from a player an Onlooker spawns.").defineInRange("spawnMax", 112, 8, 240);
-        WELL_DISTANCE = b.comment("Blocks from a First well's Void Well an Onlooker keeps away (it never spawns or drifts nearer).").defineInRange("wellDistance", 96, 0, 512);
+        WELL_DISTANCE = b.comment("Blocks from a First well's Void Well an Onlooker keeps away (it never spawns nearer, and only drifts there full, to join a crystal bed).").defineInRange("wellDistance", 96, 0, 512);
         DEEP_GROUP_MIN = b.comment("Fewest Onlookers that drift in together in the deep Wastes.").defineInRange("deepGroupMin", 2, 1, 8);
         DEEP_GROUP_MAX = b.comment("Most Onlookers that drift in together in the deep Wastes.").defineInRange("deepGroupMax", 3, 1, 8);
         ENDERMAN_RANGE = b.comment("Blocks round an Onlooker within which an Enderman it sees turns and walks away (0: off).").defineInRange("endermanRange", 16, 0, 64);
         ENDERMAN_CHECK = b.comment("Ticks between an Onlooker's looks for Endermen.").defineInRange("endermanCheckTicks", 20, 1, 400);
-        DESPAWN_RANGE = b.comment("A wild Onlooker (not lingering, not named) farther than this from every player fades away.").defineInRange("despawnRange", 160, 32, 512);
+        DESPAWN_RANGE = b.comment("A wild Onlooker (not of a crystal bed, not named) farther than this from every player fades away.").defineInRange("despawnRange", 160, 32, 512);
         HEALTH = b.comment("An Onlooker's health.").defineInRange("health", 20.0, 1.0, 1024.0);
         SPEED = b.comment("An Onlooker's cruising speed, blocks a tick (twice this when far behind what it watches).").defineInRange("flyingSpeed", 0.12, 0.005, 1.0);
         MAKERS = b.comment("Onlookers that belong to each First well's crystal bed (0: no beds).").defineInRange("makers", 3, 0, 8);

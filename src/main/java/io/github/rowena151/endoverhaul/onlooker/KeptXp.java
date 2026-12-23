@@ -47,7 +47,6 @@ public final class KeptXp {
             BlockPos at = FALLEN.remove(e.getEntity().getUUID());
             if (at != null) e.getEntity().displayClientMessage(Component.translatable("message.endoverhaul.onlooker.death", at.getX(), at.getY(), at.getZ()), false);
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> FALLEN.remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> FALLEN.clear());
     }
 

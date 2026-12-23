@@ -204,6 +204,39 @@ public class OnlookerGameTests {
         done(h, p);
     }
 
+    @GameTest(template = "empty27", batch = "onlooker_swallow", timeoutTicks = 100)
+    public static void aStoneThatKeepsXpIsNeverPouredIntoACrystal(GameTestHelper h) {
+        CrystalBeds.Bed bed = bed(h, 1);
+        BlockPos at = h.absolutePos(new BlockPos(20, 0, 20));
+        h.assertTrue(at.equals(KeptXp.keep(h.getLevel(), at, 5000)), "no stone was set on open End Stone");
+        bed.phase = CrystalBeds.Phase.FILL;
+        bed.filling = at;
+        h.assertTrue(CrystalBeds.pour(h.getLevel(), bed, 100) == 0 && points(h, at) == 5000, "an eye poured into a fallen player's stone: " + points(h, at));
+        h.getLevel().destroyBlock(at, true);
+        h.assertTrue(orbs(h, at) == 5000, "the stone did not give all of it back");
+        clear(h, bed);
+        h.succeed();
+    }
+
+    /** With no ground for a stone it carries what fits and takes no more: nothing is lost. */
+    @GameTest(template = "empty27", batch = "onlooker_void", timeoutTicks = 200)
+    public static void overTheVoidTheBeamTakesOnlyWhatTheEyeCanCarry(GameTestHelper h) {
+        Onlooker o = eye(h, new Vec3(13.5, 80, 13.5));
+        ServerPlayer p = player(h, new Vec3(13.5, 78, 9.5));
+        h.runAfterDelay(70, () -> {
+            Vec3 up = h.absoluteVec(new Vec3(13.5, 78, 9.5));
+            p.moveTo(up.x, up.y, up.z);
+            long start = XpMath.pointsAtLevel(50);
+            KeptXp.setPoints(p, start);
+            for (int i = 0; i < 12; i++) o.strike(h.getLevel(), p);
+            h.assertTrue(o.stray() == OnlookerConfig.strayMax(), "it carries " + o.stray());
+            h.assertTrue(KeptXp.points(p) + o.stray() == start, "XP was lost: " + KeptXp.points(p) + " + " + o.stray() + " of " + start);
+            h.assertTrue(o.shouldBeSaved(), "an eye carrying a player's XP is not saved");
+            o.discard();
+            done(h, p);
+        });
+    }
+
     @GameTest(template = "empty27", batch = "onlooker_make", timeoutTicks = 4000)
     public static void theyDrawOnSculkAndFillACrystal(GameTestHelper h) {
         CrystalBeds.Bed bed = bed(h, 6);
@@ -260,6 +293,10 @@ public class OnlookerGameTests {
         for (int x = 0; x < 5; x++) for (int y = 0; y < 5; y++) h.setBlock(new BlockPos(x, y, 2), Blocks.STONE);
         h.assertTrue(!o.sees(p), "the eye sees through stone");
         h.assertTrue(KeptXp.witness(h.getLevel(), p) != o, "the walled-off eye counts as a witness");
+        KeptXp.setPoints(p, XpMath.pointsAtLevel(10));
+        p.die(h.getLevel().damageSources().generic());
+        h.assertTrue(kept(h, p.blockPosition(), 4).isEmpty(), "a death out of sight was set into a stone");
+        h.getLevel().getEntitiesOfClass(ExperienceOrb.class, new AABB(p.blockPosition()).inflate(4)).forEach(ExperienceOrb::discard);
         o.discard();
         done(h, p);
     }

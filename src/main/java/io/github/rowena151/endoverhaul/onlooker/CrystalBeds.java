@@ -316,6 +316,12 @@ public final class CrystalBeds extends SavedData {
         get(level).setDirty();
     }
 
+    /** Its Heart is gone: no bed any more, and its eyes go wild. */
+    static void forget(ServerLevel level, BlockPos well) {
+        CrystalBeds all = get(level);
+        if (all.beds.remove(well.asLong()) != null) all.setDirty();
+    }
+
     /** One of its eyes is gone for good: another comes in time. */
     static void left(ServerLevel level, BlockPos well, UUID id) {
         Bed bed = get(level).bedIfAny(well);
@@ -380,6 +386,7 @@ public final class CrystalBeds extends SavedData {
 
     /** A stone is picked and a First goes to it; false when the bed is full. */
     private static boolean fill(ServerLevel level, Bed bed, List<Onlooker> eyes) {
+        if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return false;
         BlockPos at = bed.stones.stream().filter(s -> level.getBlockState(s).is(ModHoard.STEEPED_END_STONE.get()) && !KeptXp.kept(level, s)).findFirst().orElse(null);
         if (at == null) {
             long crystals = bed.stones.stream().filter(s -> level.getBlockState(s).is(ModHoard.HOARD_CRYSTAL.get())).count();
@@ -411,9 +418,13 @@ public final class CrystalBeds extends SavedData {
     }
 
     /** Pours {@code points} into the stone being filled; once it holds enough it sets. Returns the points it took. */
-    static int pour(ServerLevel level, Bed bed, int points) {
+    public static int pour(ServerLevel level, Bed bed, int points) {
         BlockPos at = bed.filling;
         if (at == null || points <= 0) return 0;
+        if (KeptXp.kept(level, at)) { // a player fell here meanwhile, and the stone keeps their XP now
+            bed.filling = null;
+            return 0;
+        }
         BlockState s = level.getBlockState(at);
         boolean steeped = s.is(ModHoard.STEEPED_END_STONE.get());
         if (!steeped && !s.is(Blocks.END_STONE)) {
