@@ -15,8 +15,8 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 public final class CityGround {
     private CityGround() {}
 
-    /** Chunks from its start that a city's furthest piece may lie. */
-    private static final int REACH = 10;
+    /** Chunks from its start chunk to look for a city: its furthest pieces lie about 163 blocks out (406 cities laid out), plus the asker's own half width. */
+    private static final int REACH = 12;
 
     /**
      * Whether a piece of a nearby End City meets {@code box}. Lays those cities out from the seed as the world will, without
