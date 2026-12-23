@@ -268,6 +268,14 @@ Eleventh round (Dec 23, after filming all nine again; the Ribbons were the plain
 - **Scutters** live there at `ribbons.scutterShare` 0.5 of the Wastes' rate; the worn track was already their best digging ground, but none came.
 - Checks: smoke "wind fins" (eyes open, drifts there) and "Ribbon chorus" (every plant holds, and leans); `-PsmokeOnly=lifewatch` also stands on two Ribbons. Tour: `open-ribbons` (`-fin -fin-near -lee -fin-far`).
 
+Twelfth round (Dec 23): the Duskcap Forest, whose giants were all one shape on straight square stems over a flat, even floor.
+
+- **Stems** of tall wild giants bow on the way up and stand on ribs that run up their sides to uneven heights. Every giant's stem (the Elder's too) now runs up into its cap; before, the cap hung up to three blocks clear of it.
+- **Caps**: besides the broad dome, `duskcapForest.bellShare` 0.25 of the wild giants hang down as a bell and `cupShare` 0.2 have turned up into a shallow cup. They bounce like any cap. Giants grown with Bone Meal keep the dome, whose room is checked.
+- **Fallen giants** (`patchbiome/DuskcapFloor`, `fallenChance` 0.14 of the grove chunks, where the ground is level enough): a torn stump, a hollow stem two blocks wide and high inside to walk into, its roof fallen in here and there, the cap on its edge at the end, and sprouts all over it.
+- **Fairy rings** (`fairyRingChance` 0.14): sprouts in a circle on mycelium, Spore Puffs in the middle.
+- Both take the place of their chunk's giants, so light falls between the caps there, and lie whole in their own chunk. Checks: game tests `everyShapeOfGiantHoldsTogether` and `aFallenDuskcapIsHollow`, smoke "Duskcap Forest floor" (`gametest/DuskcapFloorSmoke`). Tour: `grow-duskcap` (`-fallen-N`, `-ring-N`).
+
 ## The air comes from blocks (2026-12-23, Rowen: "making the effects less based on the biome and more based on the things in the biome")
 - `air/BlockSpots` looks through the 125 chunk sections round the camera, `blockAir.sectionsPerTick` 4 a tick, passing over those whose palette holds nothing of interest; `client/BlockAir` names the kinds (kelp, Duskcaps, Upfall Crystals, fen pools, fen ash, moth roosts, amethyst, Breathing Slate, Shelf Crystals). An effect asks how much of its kind is near (`blockAir.*`: the number for the whole effect, a block counting less with distance) and which block to come from.
 - Dust over the ground comes off loose ground only (tag `sheds_dust`; the dust up a wall shows where a glider is lifted, whatever the wall is made of), as dark ash where obsidian or scorched stone (tag `sheds_ash`) lies upwind (`gustAshReach` 24). Natural Drift Crystals show their field wherever they stand.

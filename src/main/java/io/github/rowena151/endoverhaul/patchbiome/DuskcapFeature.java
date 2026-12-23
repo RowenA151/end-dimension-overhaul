@@ -72,6 +72,10 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                 feet.add(foot);
             }
         }
+        // a fallen giant or a fairy ring, in place of this chunk's giants, so the caps open over it
+        double low = r.nextDouble(), fallen = DuskcapConfig.fallenChance();
+        boolean open = !elder && depth[136] >= DuskcapConfig.groveMinDepth()
+                && (low < fallen ? DuskcapFloor.fallen(level, r, land) : low < fallen + DuskcapConfig.fairyRingChance() && DuskcapFloor.ring(level, r, land));
         // the rolls keep their draws whatever the depth, then thin by the patch's fade at the foot: the forest's middle stays dense
         if (r.nextDouble() < EndOverhaulConfig.mushroomGiantChance()) {
             java.util.List<Integer> mid = land.inner(5);
@@ -80,23 +84,23 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                 int min = EndOverhaulConfig.mushroomGiantMinHeight(), max = EndOverhaulConfig.mushroomGiantMaxHeight();
                 int h = min + r.nextInt(max - min + 1);
                 BlockPos foot = new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4));
-                if (!elder && r.nextDouble() < EndZones.patchFade(depth[i], ramp) && !CaveBiomeDensity.roofsMouth(l, foot.getX(), foot.getZ(), GIANT_REACH)) {
+                if (!elder && !open && r.nextDouble() < EndZones.patchFade(depth[i], ramp) && !CaveBiomeDensity.roofsMouth(l, foot.getX(), foot.getZ(), GIANT_REACH)) {
                     changed |= giant(level, r, foot, h);
                     feet.add(foot);
                 }
             }
         }
-        if (!elder) changed |= grove(level, l, r, land, depth, feet);
+        if (!elder && !open) changed |= grove(level, l, r, land, depth, feet);
         java.util.List<Integer> stalkFeet = land.inner(2);
-        int stalks = r.nextInt(EndOverhaulConfig.mushroomStalks() + 1);
+        int stalks = open ? 0 : r.nextInt(EndOverhaulConfig.mushroomStalks() + 1);
         for (int n = 0; n < stalks && !stalkFeet.isEmpty(); n++) {
             int i = stalkFeet.remove(r.nextInt(stalkFeet.size()));
             if (r.nextDouble() < EndZones.patchFade(depth[i], ramp))
                 changed |= stalk(level, r, new BlockPos(land.x0 + (i & 15), land.tops[i] + 1, land.z0 + (i >> 4)));
         }
         changed |= puffs(level, r, land);
-        changed |= sprouts(level, r, land, depth, ramp);
-        return changed;
+        if (!open) changed |= sprouts(level, r, land, depth, ramp);
+        return changed || open;
     }
 
     /** The Elder's foot: the land column nearest its aim, at least 4 inside the chunk with room over it, or null. */
@@ -205,7 +209,7 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Whether the top at (x, y, z) has a lower neighbour in its own chunk (the next chunk's heights depend on which was grown first): mycelium there shows its brown side as a band along the step. */
-    private static boolean stepped(WorldGenLevel level, int x, int y, int z) {
+    static boolean stepped(WorldGenLevel level, int x, int y, int z) {
         for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
             if ((x + d.getStepX()) >> 4 == x >> 4 && (z + d.getStepZ()) >> 4 == z >> 4
                     && io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, x + d.getStepX(), z + d.getStepZ()) - 1 < y)
@@ -250,8 +254,8 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
 
     /**
      * A giant Duskcap rooted at {@code foot} (the air block over the ground), its stalk {@code h} blocks high: 2x2 when
-     * tall, flared at the foot, leaning up to 3 blocks over its upper half; then a broad, shallow cap (radius 5..9) with
-     * a drooping rim. Public for game tests. Writes within 3 + 10 blocks of the foot sideways and h + 4 up.
+     * tall, flared at the foot, leaning up to 3 blocks over its upper half, a wild one bowed on the way; then its cap: broad and
+     * shallow (radius 5..9) with a drooping rim, or, on some wild ones, a bell or a cup. Public for game tests. Writes within 3 + 10 blocks of the foot sideways and h + 4 up.
      */
     public static boolean giant(WorldGenLevel level, RandomSource r, BlockPos foot, int h) {
         return giant(level, r, foot, h, true);
@@ -286,50 +290,108 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
         int thick = h >= 16 ? 2 : 1;
         double a = r.nextDouble() * Math.PI * 2, lean = r.nextDouble() * (wild ? 3.0 : GROWN_LEAN);
         double lx = Math.cos(a) * lean, lz = Math.sin(a) * lean;
+        double bow = wild && thick == 2 ? (r.nextDouble() - 0.5) * 3.6 : 0;
+        Bow way = new Bow(lx, lz, -Math.sin(a) * bow, Math.cos(a) * bow);
         boolean placed = false;
         int tx = foot.getX(), tz = foot.getZ();
         for (int k = 0; k < h; k++) {
             double t = k / (double) h;
-            tx = foot.getX() + (int) Math.round(lx * t * t);
-            tz = foot.getZ() + (int) Math.round(lz * t * t);
+            tx = foot.getX() + way.x(t);
+            tz = foot.getZ() + way.z(t);
             for (int dx = 0; dx < thick; dx++)
                 for (int dz = 0; dz < thick; dz++) placed |= put(level, new BlockPos(tx + dx, foot.getY() + k, tz + dz), stem());
             // keep the stalk joined face to face where the lean steps over
             if (k > 0) {
-                int px = foot.getX() + (int) Math.round(lx * ((k - 1) / (double) h) * ((k - 1) / (double) h));
-                int pz = foot.getZ() + (int) Math.round(lz * ((k - 1) / (double) h) * ((k - 1) / (double) h));
+                int px = foot.getX() + way.x((k - 1) / (double) h), pz = foot.getZ() + way.z((k - 1) / (double) h);
                 if (px != tx || pz != tz) placed |= put(level, new BlockPos(px, foot.getY() + k, tz), stem());
             }
         }
-        // the foot flares: a ring of stem round the base, two blocks high at the corners' sides
+        // the foot flares: a ring of stem round the base, on a tall wild one in ribs that run up its sides to uneven heights
         for (int dx = -1; dx <= thick; dx++)
             for (int dz = -1; dz <= thick; dz++) {
                 boolean corner = (dx == -1 || dx == thick) && (dz == -1 || dz == thick);
                 if (corner) continue;
-                for (int k = 0; k < (thick == 2 ? 2 : 1); k++) placed |= put(level, foot.offset(dx, k, dz), stem());
+                int rib = thick == 1 ? 1 : wild ? 1 + r.nextInt(Math.max(2, h / 4)) : 2;
+                for (int k = 0; k < rib; k++) placed |= put(level, foot.offset(dx, k, dz), stem());
                 if (wild || level.getLevel().dimension() == net.minecraft.world.level.Level.END) root(level, foot.offset(dx, 0, dz)); // a player's ground elsewhere is left alone
             }
-        if (thick == 2) dress(level, r, foot, h, lx, lz);
+        if (thick == 2) dress(level, r, foot, h, way);
         cluster(level, r, foot, wild);
         double rad = capRadius(h, r.nextDouble());
-        placed |= dome(level, r, tx + (thick - 1) / 2.0, tz + (thick - 1) / 2.0, foot.getY() + h, rad) != Integer.MIN_VALUE;
+        double mx = tx + (thick - 1) / 2.0, mz = tz + (thick - 1) / 2.0, look = wild ? r.nextDouble() : 1;
+        if (look < DuskcapConfig.bellShare()) placed |= bell(level, r, mx, mz, foot.getY() + h, rad, Math.min(h / 3, 5));
+        else if (look < DuskcapConfig.bellShare() + DuskcapConfig.cupShare()) placed |= cup(level, mx, mz, foot.getY() + h, rad);
+        else placed |= dome(level, r, mx, mz, foot.getY() + h, rad) != Integer.MIN_VALUE;
+        for (int dx = 0; dx < thick; dx++) for (int dz = 0; dz < thick; dz++) meet(level, tx + dx, foot.getY() + h, tz + dz);
+        return placed;
+    }
+
+    /** Carries a stem's column on from {@code y} up into the hollow of its cap, until it meets it. */
+    static void meet(WorldGenLevel level, int x, int y, int z) {
+        BlockPos p = new BlockPos(x, y, z);
+        int gap = 0;
+        while (gap < 6 && !level.getBlockState(p.above(gap)).is(ModPatchBiomes.DUSKCAP.get())) gap++;
+        if (gap < 6) for (int k = 0; k < gap; k++) put(level, p.above(k), stem());
+    }
+
+    /** How a stem strays from upright over its height's share t: leaning ({@code lx, lz}) toward its top, bowed ({@code bx, bz}) in its middle. */
+    private record Bow(double lx, double lz, double bx, double bz) {
+        int x(double t) {
+            return (int) Math.round(lx * t * t + bx * Math.sin(Math.PI * t));
+        }
+
+        int z(double t) {
+            return (int) Math.round(lz * t * t + bz * Math.sin(Math.PI * t));
+        }
+    }
+
+    /** A bell: a narrow dome whose sides hang {@code hang} blocks down round the stem and flare at the hem. */
+    private static boolean bell(WorldGenLevel level, RandomSource r, double cxm, double czm, int top, double rad, int hang) {
+        double side = Math.max(2.6, rad * 0.62);
+        boolean placed = dome(level, r, cxm, czm, top, side) != Integer.MIN_VALUE;
+        int span = (int) Math.ceil(side) + 2;
+        for (int dx = -span; dx <= span; dx++)
+            for (int dz = -span; dz <= span; dz++) {
+                double px = Math.floor(cxm) + dx, pz = Math.floor(czm) + dz, d = Math.hypot(px - cxm, pz - czm);
+                for (int k = 1; k <= hang; k++) {
+                    double out = d - side - (k == hang ? 0.9 : 0);
+                    if (out > 0.3 || out < -0.9 || k == hang && r.nextInt(5) == 0) continue;
+                    placed |= put(level, BlockPos.containing(px, top - k, pz), cap());
+                }
+            }
+        return placed;
+    }
+
+    /** A cup: the cap turned up into a shallow bowl. */
+    private static boolean cup(WorldGenLevel level, double cxm, double czm, int top, double rad) {
+        boolean placed = false;
+        double wide = rad * 0.85;
+        int span = (int) Math.ceil(wide) + 1;
+        for (int dx = -span; dx <= span; dx++)
+            for (int dz = -span; dz <= span; dz++) {
+                double px = Math.floor(cxm) + dx, pz = Math.floor(czm) + dz, d = Math.hypot(px - cxm, pz - czm);
+                if (d > wide + 0.3) continue;
+                double f = Math.min(1, d / wide), in = Math.max(0, d - 1) / wide;
+                int y = (int) Math.round(CAP_RISE * f * f), low = (int) Math.round(CAP_RISE * in * in);
+                for (int k = low; k <= y; k++) placed |= put(level, BlockPos.containing(px, top + k, pz), cap());
+            }
         return placed;
     }
 
     /** What a tall giant's 2x2 stem wears (2026-12-22): small bracket caps up its sides and often a ragged pale veil under its cap. */
-    private static void dress(WorldGenLevel level, RandomSource r, BlockPos foot, int h, double lx, double lz) {
+    private static void dress(WorldGenLevel level, RandomSource r, BlockPos foot, int h, Bow way) {
         int n = r.nextInt(DuskcapConfig.giantBrackets() + 1), side = r.nextInt(4);
         for (int b = 0; b < n; b++) {
             int k = 4 + (int) ((h - 9) * (b + r.nextDouble()) / n);
             double t = k / (double) h;
             var d = net.minecraft.core.Direction.from2DDataValue(side + b * 2 + r.nextInt(2));
             int out = d.getAxisDirection() == net.minecraft.core.Direction.AxisDirection.POSITIVE ? 2 : 1;
-            ElderDuskcap.bracket(level, foot.getX() + (int) Math.round(lx * t * t), foot.getY() + k, foot.getZ() + (int) Math.round(lz * t * t), d, out, 1 + r.nextInt(2));
+            ElderDuskcap.bracket(level, foot.getX() + way.x(t), foot.getY() + k, foot.getZ() + way.z(t), d, out, 1 + r.nextInt(2));
         }
         if (r.nextDouble() >= DuskcapConfig.giantVeil()) return;
         int k = h - 4 - r.nextInt(2);
         double t = k / (double) h;
-        int x = foot.getX() + (int) Math.round(lx * t * t), z = foot.getZ() + (int) Math.round(lz * t * t);
+        int x = foot.getX() + way.x(t), z = foot.getZ() + way.z(t);
         for (int dx = -1; dx <= 2; dx++)
             for (int dz = -1; dz <= 2; dz++) {
                 boolean cx = dx == -1 || dx == 2, cz = dz == -1 || dz == 2;
@@ -371,7 +433,7 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
         return level.getBlockState(at).isAir() && (ground.is(Blocks.END_STONE) || ground.is(Blocks.MYCELIUM)) ? at : null;
     }
 
-    private static BlockState sprout(int n) {
+    static BlockState sprout(int n) {
         return ModPatchBiomes.DUSKCAP_SPROUTS.get().defaultBlockState().setValue(DuskcapSproutBlock.SPROUTS, n).setValue(DuskcapSproutBlock.LIT, LIT_NOW.get());
     }
 
