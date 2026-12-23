@@ -114,9 +114,10 @@ final class OnlookerTour {
         for (int i = 0; i < 12; i++) {
             int k = i;
             sink.add("onlooker-bed-beam-" + i, List.of(), 12, () -> server.execute(() -> {
+                var p = server.getPlayerList().getPlayers().get(0);
+                p.setHealth(p.getMaxHealth());
                 if (k != 0) return;
                 look(server, centre[0], 13, 0, "survival");
-                var p = server.getPlayerList().getPlayers().get(0);
                 p.setExperienceLevels(12);
                 var bed = io.github.rowena151.endoverhaul.onlooker.CrystalBeds.get(end).bed(well);
                 bed.live(end).forEach(o -> o.provoke(p));

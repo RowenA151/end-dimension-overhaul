@@ -88,6 +88,7 @@ public final class ClientTour {
         float fog = lastFog, yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
         int renderDist = mc.options.getEffectiveRenderDistance() * 16;
         var camera = mc.gameRenderer.getMainCamera().getPosition();
+        LampCount.log(s.name(), 8);
         String near = BlockAir.report();
         Screenshot.grab(mc.gameDirectory, "tour-" + (index + 1) + "-" + s.name() + ".png", mc.getMainRenderTarget(),
                 c -> EndOverhaul.LOGGER.info("TOUR {} (fog far plane {}, render distance {}, camera {} yaw {} pitch {}) near{}", c.getString(), fog,
