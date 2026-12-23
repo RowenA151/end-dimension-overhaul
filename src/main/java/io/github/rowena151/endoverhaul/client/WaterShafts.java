@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.config.HangingWatersConfig;
+import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
@@ -10,13 +11,18 @@ import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -26,12 +32,13 @@ import net.neoforged.neoforge.common.NeoForge;
  * and "caused by some sort of block ... instead of being biome specific"). A Void Froglight with deep water under it casts
  * them, in its own colour, in any world: mine it and they are gone, set one over a pool and it has its own. The lamps are
  * looked for in the chunks near the camera, two chunks a tick; {@link LightShafts} draws them.
+ * One in a ceiling, or hung over a drop, casts one through the dry air to the floor in the same way ({@code look.airShafts}).
  */
 public final class WaterShafts {
     private WaterShafts() {}
 
-    /** A lamp that casts shafts: its block, its colour, how far down they reach. */
-    private record Lamp(int x, int y, int z, int color, float length) {}
+    /** A lamp that casts shafts: its block, its colour, how far down they reach, and whether that is through air alone. */
+    private record Lamp(int x, int y, int z, int color, float length, boolean dry) {}
 
     /** Chunks round the camera that are looked through, and sections over and under it. */
     private static final int REACH = 4, TALL = 3, SIDE = 2 * REACH + 1;
@@ -39,6 +46,8 @@ public final class WaterShafts {
     private static final int SHAFTS = 5, LEAST = 3, AIR = 6;
     /** How far a shaft leans at most, blocks per block down. */
     private static final double LEAN = 0.27;
+    /** How much of a dry shaft's light is left where it meets the floor. */
+    private static final float FLOOR = 0.3F;
     private static final Long2ObjectOpenHashMap<List<Lamp>> LAMPS = new Long2ObjectOpenHashMap<>();
     /** The lamps that cast now: the nearest of {@link #LAMPS}. */
     private static List<Lamp> lit = List.of();
@@ -52,15 +61,34 @@ public final class WaterShafts {
     }
 
     private static void cast(Consumer<LightShafts.Shaft> out) {
-        float glow = (float) HangingWatersConfig.shaftGlow();
+        float glow = (float) HangingWatersConfig.shaftGlow(), air = LookConfig.AIR_SHAFTS.f();
         for (Lamp l : lit) {
             long h = BlockPos.asLong(l.x, l.y, l.z) * 0x9E3779B97F4A7C15L;
             h ^= h >>> 29;
+            if (l.dry) {
+                dry(out, l, air, h);
+                continue;
+            }
             for (int k = 0; k < SHAFTS; k++) {
                 double turn = (k + (h >>> k * 8 & 255) / 255.0) * Math.PI * 2 / SHAFTS, lean = LEAN * (0.25 + 0.75 * (h >>> k * 7 + 5 & 255) / 255.0);
                 Vec3 dir = new Vec3(Math.cos(turn) * lean, -1, Math.sin(turn) * lean).normalize();
                 out.accept(new LightShafts.Shaft(new Vec3(l.x + 0.5 + Math.cos(turn) * 0.3, l.y, l.z + 0.5 + Math.sin(turn) * 0.3), dir, l.length, 0.3, 1.7, l.color, glow, h >>> k * 9));
             }
+        }
+    }
+
+    /** Through air it falls nearly upright, one broad shaft and two thin ones that lean out of it, and still lights the floor a little. */
+    private static void dry(Consumer<LightShafts.Shaft> out, Lamp l, float glow, long h) {
+        if (glow <= 0) return;
+        Vec3 foot = new Vec3(l.x + 0.5, l.y, l.z + 0.5);
+        double wide = 0.6 + 0.09 * l.length;
+        // near its full length there may be no floor: it has faded out by then
+        float left = FLOOR * Mth.clamp((LookConfig.AIR_SHAFT_LENGTH.i() - l.length) / 4F, 0, 1);
+        out.accept(new LightShafts.Shaft(foot, new Vec3(0, -1, 0), l.length, 0.5, wide, l.color, glow, h, left));
+        for (int k = 0; k < 2; k++) {
+            double turn = (h >>> k * 8 + 8 & 255) / 255.0 * Math.PI + k * Math.PI, lean = 0.04 + 0.05 * (h >>> k * 7 + 5 & 255) / 255.0;
+            out.accept(new LightShafts.Shaft(foot.add(Math.cos(turn) * 0.25, 0, Math.sin(turn) * 0.25), new Vec3(Math.cos(turn) * lean, -1, Math.sin(turn) * lean).normalize(),
+                    l.length, 0.18, wide * 0.4, l.color, glow * 0.8F, h >>> k * 9 + 9, left));
         }
     }
 
@@ -70,7 +98,7 @@ public final class WaterShafts {
 
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || HangingWatersConfig.shaftGlow() <= 0) {
+        if (mc.level == null || HangingWatersConfig.shaftGlow() <= 0 && LookConfig.AIR_SHAFTS.get() <= 0) {
             forget(null);
             return;
         }
@@ -105,7 +133,8 @@ public final class WaterShafts {
 
     private static void scan(Minecraft mc, int x, int z, int cy) {
         LevelChunk chunk = mc.level.getChunkSource().getChunk(x, z, false);
-        List<Lamp> found = null;
+        // those over water, and those that hang in the dry
+        List<Lamp> found = new ArrayList<>(), high = new ArrayList<>();
         for (int sy = cy - TALL; chunk != null && sy <= cy + TALL; sy++) {
             int at = chunk.getSectionIndexFromSectionY(sy);
             if (at < 0 || at >= chunk.getSectionsCount()) continue;
@@ -116,19 +145,46 @@ public final class WaterShafts {
                 if (color == 0) continue;
                 int bx = chunk.getPos().getMinBlockX() + (i & 15), by = (sy << 4) + (i >> 8), bz = chunk.getPos().getMinBlockZ() + (i >> 4 & 15);
                 float length = length(chunk, bx, by, bz);
-                if (length <= 0) continue;
-                if (found == null) found = new ArrayList<>();
+                boolean dry = length <= 0;
+                if (dry && (length = drop(chunk, bx, by, bz)) <= 0) continue;
                 // lamps side by side cast as one, or a cluster would blind
-                if (found.stream().noneMatch(l -> Math.abs(l.x - bx) <= 3 && Math.abs(l.z - bz) <= 3 && Math.abs(l.y - by) <= 3)) found.add(new Lamp(bx, by, bz, color, length));
+                List<Lamp> kind = dry ? high : found;
+                if (clear(kind, bx, by, bz)) kind.add(new Lamp(bx, by, bz, color, length, dry));
             }
         }
         long key = ChunkPos.asLong(x, z);
-        if (found == null) LAMPS.remove(key);
+        // a dry one next to one over water would only blur it
+        for (Lamp l : high) if (clear(found, l.x, l.y, l.z)) found.add(l);
+        if (found.isEmpty()) LAMPS.remove(key);
         else LAMPS.put(key, found);
+    }
+
+    private static boolean clear(List<Lamp> lamps, int x, int y, int z) {
+        for (Lamp l : lamps) if (Math.abs(l.x - x) <= 3 && Math.abs(l.z - z) <= 3 && Math.abs(l.y - y) <= 3) return false;
+        return true;
+    }
+
+    /** How far it is through open air, and what light passes, to the floor under a lamp, or as far as the light shows over a deep drop (0: too little of it). */
+    private static float drop(LevelChunk chunk, int x, int y, int z) {
+        if (LookConfig.AIR_SHAFTS.get() <= 0) return 0;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        int air = 0, most = LookConfig.AIR_SHAFT_LENGTH.i(), least = LookConfig.AIR_SHAFT_LEAST.i();
+        while (air < Math.max(most, least) && !stops(chunk.getBlockState(m.set(x, y - 1 - air, z)), chunk, m)) air++;
+        return air < least ? 0 : Math.min(air, most);
+    }
+
+    /** What ends a shaft through air: a fluid, leaves, or a block that fills its top or bottom. Rods, chains, webs and glass let it by. */
+    private static boolean stops(BlockState s, LevelChunk chunk, BlockPos at) {
+        if (s.isAir()) return false;
+        if (s.canOcclude() || !s.getFluidState().isEmpty() || s.is(BlockTags.LEAVES)) return true;
+        if (s.getBlock() instanceof TransparentBlock) return false;
+        VoxelShape shape = s.getCollisionShape(chunk, at);
+        return Block.isFaceFull(shape, Direction.UP) || Block.isFaceFull(shape, Direction.DOWN);
     }
 
     /** How far down a lamp's light shows: through a little air and then the water under it (0: no water there, or too little). */
     private static float length(LevelChunk chunk, int x, int y, int z) {
+        if (HangingWatersConfig.shaftGlow() <= 0) return 0;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int air = 0, water = 0, most = HangingWatersConfig.shaftLength();
         while (air + water < most) {
