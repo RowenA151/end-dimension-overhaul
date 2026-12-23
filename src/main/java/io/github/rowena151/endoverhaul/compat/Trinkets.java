@@ -35,7 +35,7 @@ public final class Trinkets {
      * Improvements zooms from a spyglass worn there (its hotkey, Z), so the sky asks this for the glass looked through.
      */
     public static java.util.List<ItemStack> worn(LivingEntity e, java.util.function.Predicate<ItemStack> test) {
-        return OptionalMod.get(CURIOS, "a worn spyglass", () -> CuriosBridge.worn(e, test), java.util.List.of());
+        return OptionalMod.get(CURIOS, "finding what is worn", () -> CuriosBridge.worn(e), java.util.List.<ItemStack>of()).stream().filter(test).toList();
     }
 
     /** The Dragonwing Elytra {@code e} wears in a Curios back slot (only Elytra Slot flies one from there), or empty. */

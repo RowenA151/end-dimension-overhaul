@@ -28,8 +28,17 @@ public interface AnvilRules {
     /** The prior work the mended item carries on. */
     int workAfter(int before);
 
-    static AnvilRules current() {
-        return OptionalMod.get("easyanvils", "its own repair prices", () -> new EasyAnvilsRules(), VANILLA);
+    /** What a repair costs ({@link #cost}) and the prior work the mended item then carries. */
+    record Price(int cost, int workAfter) {}
+
+    /** The price by the rules of the anvil mod in the game; {@code before} is the prior work of the item mended. */
+    static Price price(Player player, ItemStack left, int prior, int units, boolean renamed, int before) {
+        Price theirs = OptionalMod.get("easyanvils", "its own repair prices", () -> new EasyAnvilsRules().of(player, left, prior, units, renamed, before), null);
+        return theirs != null ? theirs : VANILLA.of(player, left, prior, units, renamed, before);
+    }
+
+    default Price of(Player player, ItemStack left, int prior, int units, boolean renamed, int before) {
+        return new Price(cost(player, left, prior, units, renamed), workAfter(before));
     }
 
     AnvilRules VANILLA = new AnvilRules() {
