@@ -71,7 +71,7 @@ public final class HoardSteeping {
     public static boolean pour(Level level, BlockPos pos, Player player) {
         BlockState state = level.getBlockState(pos);
         boolean steeped = state.is(ModHoard.STEEPED_END_STONE.get());
-        if (!steeped && !state.is(Blocks.END_STONE)) return false;
+        if (!steeped && !state.is(Blocks.END_STONE) || steeped && state.getValue(SteepedEndStoneBlock.STAGE) == SteepedEndStoneBlock.KEPT) return false;
         if (!mayPour(level, pos, player)) return false;
         int need = EndOverhaulConfig.hoardCrystalSteepXp();
         int held = steeped && level.getBlockEntity(pos) instanceof SteepedEndStoneBlockEntity be ? be.points() : 0;

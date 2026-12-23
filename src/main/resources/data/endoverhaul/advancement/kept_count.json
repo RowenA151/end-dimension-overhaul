@@ -19,7 +19,7 @@
     "kept_count": {
       "trigger": "endoverhaul:end_moment",
       "conditions": {
-        "moment": "onlooker_ledger"
+        "moment": "onlooker_stone"
       }
     }
   }
