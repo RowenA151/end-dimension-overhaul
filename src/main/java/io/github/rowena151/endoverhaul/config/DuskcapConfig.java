@@ -16,7 +16,7 @@ public final class DuskcapConfig {
     private static ModConfigSpec.DoubleValue BOUNCE_FACTOR, DIM_FACTOR, DIM_DAMAGE, GLIDE_LIFT, GLIDE_MIN, GLIDE_BACK, BOUNCE_MIN, ELDER_DEPTH, ELDER_LAND, GROVE_DEPTH, GROVE_CHANCE, PUFF_REACH;
 
     private static ModConfigSpec.IntValue GIANT_BRACKETS, CLUSTER, SPROUT_PATCHES, SPROUT_PATCH, SPROUT_MIN_H, SPROUT_MAX_H;
-    private static ModConfigSpec.DoubleValue VEIL, RING, RING_GROWN, SPROUT_GROW;
+    private static ModConfigSpec.DoubleValue FALLEN, FAIRY_RING, BELL, CUP, VEIL, RING, RING_GROWN, SPROUT_GROW;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -56,6 +56,10 @@ public final class DuskcapConfig {
         GROVE_MAX_H = b.comment("Tallest grove giant, blocks.").defineInRange("groveHeightMax", 22, 6, 30);
         GIANT_BRACKETS = b.comment("Most small bracket caps up a tall giant's stem (2026-12-22; steps to climb, lit like the cap).").defineInRange("giantBrackets", 2, 0, 4);
         VEIL = b.comment("Chance a tall giant wears a veil: a pale ring round its stem under the cap.").defineInRange("giantVeilChance", 0.6, 0.0, 1.0);
+        BELL = b.comment("Share of the wild giants whose cap hangs down as a bell.").defineInRange("bellShare", 0.25, 0.0, 1.0);
+        CUP = b.comment("Share of the wild giants whose cap has turned up into a cup.").defineInRange("cupShare", 0.2, 0.0, 1.0);
+        FALLEN = b.comment("Chance a chunk inside the groves holds a fallen giant instead of standing ones, its hollow stem open to walk through (level ground only).").defineInRange("fallenChance", 0.14, 0.0, 1.0);
+        FAIRY_RING = b.comment("The same for a fairy ring of Duskcap Sprouts round a few Spore Puffs.").defineInRange("fairyRingChance", 0.14, 0.0, 1.0);
         CLUSTER = b.comment("Most young Duskcaps, waist high, round a giant's foot.").defineInRange("giantCluster", 2, 0, 16);
         RING = b.comment("How closed the ring of Duskcap Sprouts round a giant's foot is (0: none, 1: no gap).").defineInRange("sproutRing", 0.7, 0.0, 1.0);
         RING_GROWN = b.comment("The same for a Duskcap grown with Bone Meal (0.15 gives back about the three sprouts it took, now and then more).").defineInRange("sproutRingGrown", 0.15, 0.0, 1.0);
@@ -116,6 +120,10 @@ public final class DuskcapConfig {
     public static int groveHeightMin() { return Math.min(get(GROVE_MIN_H, 10), get(GROVE_MAX_H, 22)); }
     public static int groveHeightMax() { return Math.max(get(GROVE_MIN_H, 10), get(GROVE_MAX_H, 22)); }
     public static int giantBrackets() { return get(GIANT_BRACKETS, 2); }
+    public static double bellShare() { return get(BELL, 0.25); }
+    public static double cupShare() { return get(CUP, 0.2); }
+    public static double fallenChance() { return get(FALLEN, 0.14); }
+    public static double fairyRingChance() { return get(FAIRY_RING, 0.14); }
     public static double giantVeil() { return get(VEIL, 0.6); }
     public static int giantCluster() { return get(CLUSTER, 2); }
     public static int puffsMin() { return Math.min(get(PUFFS_MIN, 2), get(PUFFS_MAX, 4)); }

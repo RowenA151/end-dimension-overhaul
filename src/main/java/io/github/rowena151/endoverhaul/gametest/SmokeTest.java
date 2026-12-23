@@ -61,6 +61,11 @@ public final class SmokeTest {
             LifeWatch.start(server, () -> failed = !(finished = true));
             return;
         }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("angrycrowd")) { // and this
+            failed = true;
+            AngryCrowd.start(server, () -> failed = !(finished = true));
+            return;
+        }
         List<Check> checks = new ArrayList<>();
         Consumer<Check> add = checks::add;
         ServerLevel end = server.getLevel(Level.END);
@@ -71,6 +76,7 @@ public final class SmokeTest {
         BlockPos[] post = new BlockPos[1];
 
         add.accept(new Check("no vanilla dragon fight", () -> require(end.getDragonFight() == null, "EndDragonFight exists")));
+        add.accept(new Check("dead ends: a creature that remembers there is no way is never wrong", () -> DeadEndsSmoke.run(end)));
         add.accept(new Check("no exit portal or pillars at the End origin", () -> {
             // Debris may sit at the origin (it can lie in the spawn cluster's domain); vanilla's fight setup may not.
             for (int[] p : new int[][] {{0, 0}, {42, 0}, {0, 42}, {-42, 0}, {0, -42}, {30, 30}}) {
@@ -1932,10 +1938,15 @@ public final class SmokeTest {
                     return n;
                 };
                 int wings = cocoons.getAsInt();
+                java.util.List<BlockPos> bales = new java.util.ArrayList<>();
+                for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
+                    if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModWorldgen.TENDRIL_MAT.get()) && !end.getBlockState(q.below()).isAir()) bales.add(q.immutable());
                 for (var ch : chunks) changed += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
                 altarOnTop(end, start.getPieces(), found.getFirst()); // its tower outlives the city's decay, steps and all
                 for (var ch : chunks) again += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
                 require(cocoons.getAsInt() == wings, "a ship's cocoon fell as its city decayed");
+                for (BlockPos q : bales) require(end.getBlockState(q).isAir() || !end.getBlockState(q.below()).isAir(), "a bale at " + q + " hangs in the air after its city decayed");
+                EndOverhaul.LOGGER.info("SMOKE runtime decay: {} bales in the city, none left hanging", bales.size());
                 for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
                     if (io.github.rowena151.endoverhaul.registry.ModCities.isCrumbled(end.getBlockState(q))) crumbled++;
                 EndOverhaul.LOGGER.info("SMOKE runtime decay of the city at {}: {} blocks changed, {} crumbled", found.getFirst(), changed, crumbled);
@@ -3748,6 +3759,7 @@ public final class SmokeTest {
             require(elders > 0, "no Elder Duskcap stood in any of " + holders + " Elder chunks near " + java.util.Arrays.toString(mush));
             require(puffs > 0, "no Spore Puffs within 2 chunks of the Duskcap Forest at " + java.util.Arrays.toString(mush));
         }));
+        add.accept(new Check("Duskcap Forest floor (Dec 23): fallen giants and fairy rings lie in the groves", () -> DuskcapFloorSmoke.check(end, l)));
         add.accept(new Check("The Crystal Shelf grows crystal spires, and a Drift Crystal there holds a low-gravity field", () -> {
             var rnd = new java.util.Random(17);
             int crystals = 0, tried = 0;

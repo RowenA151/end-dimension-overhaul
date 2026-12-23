@@ -110,6 +110,7 @@ public final class ElderDuskcap {
         int top = foot.getY() + h;
         int rad = DuskcapConfig.elderCapRadius();
         int apex = DuskcapFeature.dome(level, r, x, z, top, rad);
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) DuskcapFeature.meet(level, x + dx, top, z + dz);
         // the urn and its End Rod on the crown
         BlockPos pot = new BlockPos(x, apex + 1, z);
         if (!level.getBlockState(pot).isAir()) return null;

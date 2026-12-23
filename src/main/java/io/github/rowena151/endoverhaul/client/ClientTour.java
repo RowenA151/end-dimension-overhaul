@@ -281,6 +281,11 @@ public final class ClientTour {
         perTick = r;
     }
 
+    /** The stop has shown all it has to: on to the next within {@code ticks}. */
+    static void soon(int ticks) {
+        Minecraft.getInstance().execute(() -> timer = Math.min(timer, ticks));
+    }
+
     private static void run(Minecraft mc, Stop s) {
         perTick = null;
         EndOverhaul.LOGGER.info("TOUR stop {}: {}", s.name(), s.commands());
@@ -1366,6 +1371,7 @@ public final class ClientTour {
         if (has(onlys, "st-lean")) StructTourLean.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-under")) StructTourUndercroft.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-cityrooms")) StructTourCities.stops(server, l, c, true, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-ship")) StructTourCities.ships(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-cities")) StructTourCities.stops(server, l, c, false, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-strong")) StructTourKeeper.strongholdStops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-main")) StructTourKeeper.mainStrongholdStops(server, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
@@ -1388,6 +1394,7 @@ public final class ClientTour {
         if (has(onlys, "st-relay")) StructTourRelay.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "waypost")) StructTourWaypost.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-waystone")) StructTourWaystones.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-arrival")) StructTourArrival.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "causeway")) StructTourCauseway.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // w6 A
         if (has(onlys, "well-ages")) StructTourWellAges.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if ((has(onlys, "st-extra") || has(onlys, "st-heart")))

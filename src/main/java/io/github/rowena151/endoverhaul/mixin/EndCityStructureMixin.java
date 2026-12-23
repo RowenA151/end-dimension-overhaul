@@ -1,5 +1,7 @@
 package io.github.rowena151.endoverhaul.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.rowena151.endoverhaul.city.EndCities;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import net.minecraft.core.BlockPos;
@@ -38,6 +40,21 @@ public abstract class EndCityStructureMixin {
     @Inject(method = "generatePieces", at = @At("HEAD"))
     private void endoverhaul$decide(StructurePiecesBuilder builder, BlockPos start, Rotation rotation, Structure.GenerationContext context, CallbackInfo ci) {
         EndCities.LAYING_OUT.set(EndCities.stateAt(context.seed(), start.getX(), start.getZ(), EndCities.gameTime()));
+    }
+
+    /**
+     * World gen builds a structure in the chunks within eight of its start and no further: a city that reaches past them is
+     * cut off there, often through its ship. Such a one is laid out anew.
+     */
+    @WrapOperation(method = "generatePieces", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/levelgen/structure/structures/EndCityPieces;startHouseTower(Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Rotation;Ljava/util/List;Lnet/minecraft/util/RandomSource;)V"))
+    private void endoverhaul$withinReach(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates, BlockPos start, Rotation rotation,
+            java.util.List<net.minecraft.world.level.levelgen.structure.StructurePiece> pieces, net.minecraft.util.RandomSource random, Operation<Void> original) {
+        for (int tries = EndOverhaulConfig.cityLayoutTries(); tries > 0; tries--) {
+            pieces.clear();
+            original.call(templates, start, rotation, pieces, random);
+            if (EndCities.withinReach(new net.minecraft.world.level.ChunkPos(start), pieces)) return;
+        }
     }
 
     @Inject(method = "generatePieces", at = @At("RETURN"))

@@ -34,7 +34,7 @@ public final class WaypostConfig {
         MAX_GAP = b.comment("Most blocks from the lower strip's walk to the upper strip's walk at a Waypost (a taller tower is not built).")
                 .defineInRange("maxRise", 44, 8, 96);
         MAX_STEP = b.comment("Most either strip's walk may rise or fall across the tower's footprint, in blocks.").defineInRange("maxStep", 3, 0, 8);
-        LIFT = b.comment("Blocks the lantern's floor stands over the upper strip's walk.").defineInRange("lanternLift", 5, 2, 12);
+        LIFT = b.comment("Blocks the lantern's floor stands over the upper strip's walk.").defineInRange("lanternLift", 5, 4, 12);
         LAMP_EVERY = b.comment("Stair steps between the Teal Void Froglights set in the tower's walls, lighting the stair and glowing outside (an even number;",
                 "6 puts one in each wall in turn; 0: none).").defineInRange("lampEvery", 6, 0, 32);
         DARK = b.comment("Share of Wayposts whose light has gone out and whose roof has fallen in.").defineInRange("darkShare", 0.35, 0.0, 1.0);

@@ -99,6 +99,11 @@ public class CityUndercroftPiece extends TrialHallsPiece implements CityPiece {
 
     // ---- the city's own stone ----
 
+    @Override
+    protected void set(int x, int y, int z, BlockState s) {
+        super.set(x, y, z, io.github.rowena151.endoverhaul.city.CityStone.of(state, s));
+    }
+
     private boolean worn() {
         return !alive;
     }

@@ -1,4 +1,4 @@
-// Zoom viewer: tap any picture (or the magnifier in the bar for the open pages) to see it full screen,
+// Zoom viewer: tap any picture to see it full screen,
 // then pinch, double-tap, drag, scroll-wheel or use the + / − buttons. Works on phones inside the artifact frame,
 // where the browser's own pinch-zoom doesn't reach the page.
 {
@@ -25,14 +25,13 @@ const zoomAt = (ns, cx, cy) => {
 };
 const toFit = () => {
   const vw = view.clientWidth, vh = view.clientHeight, cw = con.offsetWidth, ch = con.offsetHeight;
-  // A picture fits whole; a tall page starts at full width, at its top, rather than shrunk to an unreadable strip.
-  fit = con.dataset.kind === 'img' ? Math.min(vw / cw, vh / ch) : Math.min(vw / cw, 1.4);
+  fit = Math.min(vw / cw, vh / ch);
   s = fit; x = 0; y = 0; clamp(); apply();
 };
 
-function open(node, kind){
+function open(node){
   opener = document.activeElement; $('#bar').inert = true; $('#stage').inert = true;
-  con.replaceChildren(node); con.dataset.kind = kind; ov.hidden = false; document.body.classList.add('zooming');
+  con.replaceChildren(node); ov.hidden = false; document.body.classList.add('zooming');
   const go = () => requestAnimationFrame(toFit);
   if (node.tagName === 'IMG' && !node.complete){ node.addEventListener('load', go, {once:true}); node.addEventListener('error', go, {once:true}); } else go();
   ov.querySelector('[data-z="close"]').focus({preventScroll:true});
@@ -44,31 +43,8 @@ $('#book').addEventListener('click', e => {
   const img = e.target.closest('.pg img'); if (!img) return;
   e.preventDefault(); e.stopPropagation(); img.tabIndex = -1; img.focus({preventScroll:true});
   const big = new Image(); big.src = img.currentSrc || img.src; big.alt = img.alt; big.draggable = false;
-  open(big, 'img');
+  open(big);
 }, true);
-
-// Pages: the magnifier copies the open page (or both open pages) into the viewer. 3D views stay in the book.
-const zb = document.createElement('button');
-zb.type = 'button'; zb.id = 'zoompg'; zb.setAttribute('aria-label', 'Zoom the open pages'); zb.title = 'Zoom the open pages'; zb.textContent = '🔍';
-$('#cnt').before(zb);
-zb.addEventListener('click', () => {
-  const pcs = [...document.querySelectorAll('#book .pg:not(.empty) .pc')]; if (!pcs.length) return;
-  const wrap = document.createElement('div'); wrap.className = 'zpages';
-  for (const pc of pcs){
-    const pg = pc.closest('.pg'), d = document.createElement('article'); d.className = 'pg zpage ' + (pg.className.replace(/\b(l|r|pg)\b/g, '').trim());
-    const h = pg.querySelector('header'); if (h) d.appendChild(h.cloneNode(true));
-    const c = pc.cloneNode(true); c.classList.remove('more');
-    c.querySelectorAll('figure.f3').forEach(f => { const n = document.createElement('p'); n.className = 'small z3'; n.textContent = '3D view: close this to turn it in the book. ' + (f.querySelector('figcaption')?.textContent || ''); f.replaceWith(n); });
-    const src = [...pc.querySelectorAll('canvas[data-thumb]')];
-    c.querySelectorAll('canvas[data-thumb]').forEach((cv, i) => { try { cv.getContext('2d').drawImage(src[i], 0, 0); } catch (_) {} });
-    c.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-    d.appendChild(c); wrap.appendChild(d);
-  }
-  open(wrap, 'page');
-});
-
-// Contents links in a copied page still work: close the viewer and go there in the book.
-con.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; const key = g.dataset.go; close(); const sel = $('#chap'); sel.value = key; sel.dispatchEvent(new Event('change')); });
 
 // Gestures.
 const pts = new Map(); let pinch = null, tap = 0, tapAt = null;

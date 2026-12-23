@@ -10,12 +10,12 @@
       { "entity": "endoverhaul:aberrant_enderman", "count": 2, "from": "flanks" }
     ],
     [
-      { "entity": "endoverhaul:peeled", "count": 1, "from": "back" },
-      { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "flanks", "after": 120 }
+      { "entity": "endoverhaul:peeled", "count": 1, "from": "back", "fixed": true },
+      { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "flanks", "after": 120, "fixed": true }
     ],
     [
       { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "back", "lead": true },
-      { "entity": "minecraft:enderman", "count": 1, "from": "gate", "after": 100 },
+      { "entity": "minecraft:enderman", "count": 1, "from": "gate", "after": 100, "fixed": true },
       { "entity": "endoverhaul:peeled", "count": 1, "from": "flanks", "after": 260 }
     ]
   ],

@@ -28,10 +28,12 @@ public class RelayShrineGameTests {
         BlockPos lo = o.offset(-16, -4, -16), hi = o.offset(16, 30, 16);
         boolean[] seen = new boolean[EnderRelayPiece.FORMS];
         int urns = 0;
+        boolean wantsUrn = RelayShrineConfig.urnChance() >= 0.3;
         try {
-            for (long seed = 1, built = 0; seed < 400 && (built < 6 || !(seen[0] && seen[1] && seen[2])); seed++) {
+            // what a shrine is like also hangs on where the test stands, so six in a row may well have no urn: build on until one has
+            for (long seed = 1, built = 0; seed < 400 && (built < 6 || !(seen[0] && seen[1] && seen[2]) || wantsUrn && urns == 0); seed++) {
                 EnderRelayPiece piece = new EnderRelayPiece(o, seed);
-                if (built >= 6 && seen[piece.form()]) continue;
+                if (built >= 6 && seen[piece.form()] && (!wantsUrn || urns > 0)) continue;
                 built++;
                 seen[piece.form()] = true;
                 for (BlockPos p : BlockPos.betweenClosed(lo, hi)) level.setBlock(p, (p.getY() < o.getY() ? Blocks.END_STONE : Blocks.AIR).defaultBlockState(), 2 | 16);
@@ -69,7 +71,7 @@ public class RelayShrineGameTests {
                 }
             }
             h.assertTrue(seen[0] && seen[1] && seen[2], "not every shape came up");
-            h.assertTrue(urns > 0 || RelayShrineConfig.urnChance() < 0.3, "no urn by any of the shrines");
+            h.assertTrue(urns > 0 || !wantsUrn, "no urn by any of the shrines");
         } finally {
             for (BlockPos p : BlockPos.betweenClosed(lo, hi)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
         }

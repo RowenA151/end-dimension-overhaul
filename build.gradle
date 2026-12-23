@@ -110,7 +110,7 @@ neoForge {
             systemProperty 'java.awt.headless', 'true'
             // A fixed heap (-PsmokeHeap=N), not the JVM's quarter of the machine: the checks keep a few thousand End
             // chunks of a 512-high world loaded, and the stop saves them all at once.
-            jvmArgument "-Xmx${project.findProperty('smokeHeap') ?: '5g'}"
+            jvmArgument "-Xmx${project.findProperty('smokeHeap') ?: '6g'}"
             // -PsmokeJvmArgs='-XX:StartFlightRecording=filename=bench.jfr' profiles a run (the perf benchmark: -PsmokeOnly=benchmark).
             if (project.findProperty('smokeJvmArgs')) jvmArguments.addAll(project.findProperty('smokeJvmArgs').toString().split(' '))
             gameDirectory = project.file('run-smoke')

@@ -577,6 +577,27 @@ def _(R, v):
     return rake_call(R, 0.8)
 
 
+def dragon_slam(R, k, v):  # a tail, a foot or the whole beast: hits at 0, a deep blow, stone cracking under it, bits coming down after
+    p = [1, 0.92, 1.07][v] * k
+    blow = mix((unit(thump(R, 40 * p, 0.7, 1.2, 0.6)), 0, 1), (rec("pipe_thump", 0.05, 0.8, 0.42 * p), 0, 0.6), (hit("rocks", 3 * v, 0.45, 0.45 * p), 0, 1), (rec("thunder_a", 0.45, 1.4, 0.6 * p, fade=(0.002, 1.0)), 0, 0.45))
+    return space(R, mix((blow, 0, 1), (hits(R, "rocks", 8, 0.06, 0.3, 0.75 * p, slow=1.15), 0.07, 0.6), (rec("debris", 0.4 + 0.5 * v, 1.2, 0.8 * p, fade=(0.02, 0.8)), 0.1, 0.5)), 1.1, 0.24, 2200)
+
+
+def dragon_gouge(R, k, v):  # claws dragged through stone
+    p = [1, 0.92, 1.07][v] * k
+    return space(R, shape(mix((rec("rock_scrape", 0.05 + 0.25 * v, 0.75, [(0, 0.75 * p), (0.5, 0.95 * p), (1, 0.65 * p)], fade=(0.01, 0.3)), 0, 1), (hits(R, "rocks", 7, 0.08, 0.2, 0.7 * p), 0, 0.7), (rec("ground", 0.1 + 0.2 * v, 0.7, 0.6 * p, fade=(0.02, 0.3)), 0, 0.5)), [(0, 0.8), (0.2, 1), (0.6, 0.7), (1, 0)]), 0.5, 0.16, 2600)
+
+
+@sound("cluster_dragon.slam", -9, 3, "Dragon's blow lands")
+def _(R, v):
+    return dragon_slam(R, 0.9, v)
+
+
+@sound("cluster_dragon.gouge", -12, 3, "Dragon's claws tear the ground")
+def _(R, v):
+    return dragon_gouge(R, 0.85, v)
+
+
 @sound("cluster_dragon.sweep", -9, 2, "Dragon breathes in")
 def _(R, v):
     return sweep_call(R, 0.8)
@@ -703,6 +724,16 @@ def _(R, v):
 @sound("wild_dragon.rake", -10, 2, "Ragwing spreads its talons")
 def _(R, v):
     return rake_call(R, 1.15, 0.6)
+
+
+@sound("wild_dragon.slam", -10, 3, "Ragwing's blow lands")
+def _(R, v):
+    return dragon_slam(R, 1.12, v)
+
+
+@sound("wild_dragon.gouge", -13, 3, "Ragwing's claws tear the ground")
+def _(R, v):
+    return dragon_gouge(R, 1.12, v)
 
 
 @sound("wild_dragon.sweep", -10, 2, "Ragwing breathes in")
@@ -1644,6 +1675,11 @@ def _(R, v):
 def _(R, v):
     p = R.uniform(0.93, 1.07)
     return mix((rec("flap_a", 0.12, 0.5, 0.78 * p), 0, 1), (rec("low_woosh", 0, 0.58, 0.8 * p), 0.02, 0.8), (rec("swish_a", 0.05, 0.5, 0.8 * p), 0.05, 0.3))
+
+
+@sound("sky_dragon.slam", -11, 3, "Veilwing's claws land")
+def _(R, v):
+    return dragon_slam(R, 1.2, v)
 
 
 @sound("sky_dragon.moult", -20, 3, "Veilwing rubs its skin off")

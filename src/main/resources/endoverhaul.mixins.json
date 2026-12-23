@@ -42,6 +42,8 @@
     "DragonPerchHeightMixin",
     "NaturalSpawnerSkyCapMixin",
     "NaturalSpawnerIdleMixin",
+    "PathNavigationDeadEndMixin",
+    "LevelChunkShapeChangeMixin",
     "ChunkGenSpawnBiomeMixin",
     "DragonBreathAgeMixin",
     "DragonLandingApproachMixin",

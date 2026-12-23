@@ -96,6 +96,68 @@ public final class PatchBiomeGameTests {
         }
         h.succeed();
     }
+    /** Every wild giant, dome, bell or cup, is one joined piece with a cap over its stalk. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void everyShapeOfGiantHoldsTogether(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos base = h.absolutePos(new BlockPos(2, 110, 2)); // over the other tests' plots
+        for (int seed = 0; seed < 24; seed++) {
+            for (BlockPos q : BlockPos.betweenClosed(base.offset(-4, -1, -4), base.offset(4, -1, 4))) level.setBlock(q, Blocks.END_STONE.defaultBlockState(), 2);
+            try {
+                int height = 10 + seed % 14;
+                DuskcapFeature.giant(level, RandomSource.create(seed), base, height);
+                java.util.Set<BlockPos> grown = new java.util.HashSet<>();
+                for (BlockPos q : BlockPos.betweenClosed(base.offset(-14, 0, -14), base.offset(14, height + 6, 14))) {
+                    var s = level.getBlockState(q);
+                    if (s.is(ModPatchBiomes.DUSKCAP_STEM.get()) || s.is(ModPatchBiomes.DUSKCAP.get())) grown.add(q.immutable());
+                }
+                java.util.ArrayDeque<BlockPos> next = new java.util.ArrayDeque<>(java.util.List.of(base));
+                grown.remove(base);
+                while (!next.isEmpty()) {
+                    BlockPos p = next.poll();
+                    for (BlockPos n : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 1, 1))) if (grown.remove(n)) next.add(n.immutable());
+                }
+                grown.removeIf(q -> q.getY() < base.getY() + 3); // the young ones round its foot
+                h.assertTrue(grown.isEmpty(), "giant " + seed + ", " + height + " high, has " + grown.size() + " loose blocks");
+            } finally {
+                for (BlockPos q : BlockPos.betweenClosed(base.offset(-14, -1, -14), base.offset(14, 34, 14))) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        h.succeed();
+    }
+
+    /** A fallen giant can be walked into, from its broken end to its cap, whichever way it lies. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aFallenDuskcapIsHollow(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos base = h.absolutePos(new BlockPos(2, 160, 2)); // over the other tests' plots
+        for (net.minecraft.core.Direction way : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            for (BlockPos q : BlockPos.betweenClosed(base.offset(-18, -1, -18), base.offset(18, -1, 18))) level.setBlock(q, Blocks.END_STONE.defaultBlockState(), 2);
+            try {
+                io.github.rowena151.endoverhaul.patchbiome.DuskcapFloor.lay(level, RandomSource.create(way.get2DDataValue()), base, way);
+                var across = way.getAxis() == net.minecraft.core.Direction.Axis.X ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.EAST;
+                int roof = 0, caps = 0;
+                for (int a = 4; a < 13; a++)
+                    for (int b = 1; b <= 2; b++) {
+                        BlockPos p = base.relative(way, a).relative(across, b);
+                        for (int k = 0; k < 2; k++) h.assertTrue(level.getBlockState(p.above(k)).getCollisionShape(level, p.above(k)).isEmpty(), "the stem is blocked at " + a + ", lying " + way);
+                        if (level.getBlockState(p.above(2)).is(ModPatchBiomes.DUSKCAP_STEM.get())) roof++;
+                    }
+                for (BlockPos q : BlockPos.betweenClosed(base.offset(-18, 0, -18), base.offset(18, 12, 18))) {
+                    if (!level.getBlockState(q).is(ModPatchBiomes.DUSKCAP.get())) continue;
+                    caps++;
+                    int along = (q.getX() - base.getX()) * way.getStepX() + (q.getZ() - base.getZ()) * way.getStepZ();
+                    h.assertTrue(along >= 13 && along <= 15, "cap " + along + " blocks along");
+                }
+                h.assertTrue(roof >= 9, "only " + roof + " of 18 roof blocks");
+                h.assertTrue(caps >= 60, "only " + caps + " cap blocks");
+            } finally {
+                for (BlockPos q : BlockPos.betweenClosed(base.offset(-18, -1, -18), base.offset(18, 12, 18))) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        h.succeed();
+    }
+
     /**
      * A biome source built without the Inverted Shelf (an older data pack) still encodes (level.dat is written from it)
      * and comes back without one; with it, the biome survives the round trip.

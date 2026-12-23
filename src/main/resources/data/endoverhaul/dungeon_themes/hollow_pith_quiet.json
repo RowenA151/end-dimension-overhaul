@@ -10,8 +10,8 @@
       { "entity": "minecraft:enderman", "count": 2, "from": "back" }
     ],
     [
-      { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "back" },
-      { "entity": "minecraft:enderman", "count": 1, "from": "gate", "after": 100 }
+      { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "back", "fixed": true },
+      { "entity": "minecraft:enderman", "count": 1, "from": "gate", "after": 100, "fixed": true }
     ],
     [
       { "entity": "endoverhaul:peeled", "count": 1, "from": "back", "lead": true },
