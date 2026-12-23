@@ -29,6 +29,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  * its warning and again as it strikes, each seen from the ground beside it and from a little way up. {@code fx-far}: the
  * dragon's body against the sky, the land and the void at 40, 80 and 120 blocks. {@code fx-mob[-name]}: the
  * creatures' attacks, as the wind-up starts, just before the hit and at the hit. {@code fx-glow}: the void's blocks and bursts.
+ * {@code fx-tr}: what the films show round dragons, End Crystals and creatures that go ({@link DragonShade}, {@link CrystalHalo}, {@link PartingView}).
  * {@code fx-air}: what creatures do to the world round them ({@link CreatureAir}), and the light over a well that answers.
  */
 final class FxTour {
@@ -95,6 +96,7 @@ final class FxTour {
         if (onlys.stream().anyMatch("fx-far"::startsWith)) far(sink);
         if (onlys.stream().anyMatch("fx-glow"::startsWith)) glows(sink);
         if (onlys.stream().anyMatch("fx-air"::startsWith)) air(sink);
+        if (onlys.stream().anyMatch(o -> "fx-tr".startsWith(o) || o.startsWith("fx-tr"))) films(sink);
         sink.add("fx-done", List.of("tick unfreeze", END + "kill @e[tag=fx]"), 5, null);
     }
 
@@ -456,6 +458,68 @@ final class FxTour {
         for (int[] at : new int[][] {{22, 0}, {34, 1}, {52, 2}})
             sink.add("fx-air-drifter-" + new String[] {"wake", "breach", "splash"}[at[1]], List.of(), at[0], () -> swim = 0);
         sink.add("fx-air-end", List.of(), 5, FxTour::clear);
+    }
+
+    private static void films(VisualPassTour.Sink sink) {
+        for (int[] at : new int[][] {{6, 0}, {16, 1}, {34, 2}})
+            sink.add("fx-tr-shade-" + at[0], List.of("tick unfreeze", "difficulty normal"), 50, () -> {
+                clear();
+                cast(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(), SPOT.add(8, at[0] + ClusterDragon.DROP, 8), true);
+                see(SPOT.add(-24, 15, -22), SPOT.add(2, 1 + at[1] * 3, 2));
+            });
+        sink.add("fx-tr-shade-sky", List.of(), 50, () -> {
+            clear();
+            cast(io.github.rowena151.endoverhaul.registry.ModSkyLife.SKY_DRAGON.get(), SPOT.add(8, 16, 8), true);
+            see(SPOT.add(-24, 15, -22), SPOT.add(2, 3, 2));
+        });
+        sink.add("fx-tr-shade-steep", List.of(), 50, () -> { // over a cliff twelve high
+            clear();
+            for (BlockPos p : BlockPos.betweenClosed(X - 20, Y + 1, Z - 14, X + 4, Y + 12, Z - 2)) end().setBlock(p, Blocks.END_STONE.defaultBlockState(), 2);
+            cast(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(), SPOT.add(4, 22 + ClusterDragon.DROP, 8), true);
+            see(SPOT.add(24, 24, 24), SPOT.add(-4, 6, -2));
+        });
+        sink.add("fx-tr-shade-down", List.of(), 30, () -> { // the dragon itself is out of the picture
+            for (BlockPos p : BlockPos.betweenClosed(X - 20, Y + 1, Z - 14, X + 4, Y + 12, Z - 2)) end().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            see(SPOT.add(0, 1.62, -14), SPOT.add(1, 0, 1));
+        });
+        sink.add("fx-tr-halo", List.of(), 30, () -> {
+            clear();
+            for (int i = 0; i < 3; i++) {
+                var c = new net.minecraft.world.entity.boss.enderdragon.EndCrystal(end(), SPOT.x - 8 + i * 14, SPOT.y + 1 + i * 5, SPOT.z - 6 + i * 12);
+                c.addTag("fx");
+                end().addFreshEntity(c);
+            }
+            see(SPOT.add(-20, 1.62, -20), SPOT.add(2, 4, 4));
+        });
+        sink.add("fx-tr-halo-far", List.of(), 20, () -> see(SPOT.add(-60, 20, -70), SPOT.add(2, 4, 4)));
+        parts(sink, "custodian", io.github.rowena151.endoverhaul.registry.ModCustodian.CUSTODIAN.get(), "blink_out", 9, 10, 12, 14);
+        parts(sink, "first", io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get(), "phase_out", 14, 12, 15, 18);
+        parts(sink, "peeled", io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), "step_in", 57, 16, 34, 44, 56);
+        parts(sink, "mote", io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get(), "bottled", 19, 12, 18, 22);
+        sink.add("fx-tr-end", List.of(), 5, FxTour::clear);
+    }
+
+    /** A creature goes ({@link io.github.rowena151.endoverhaul.anim.Parting}), seen some ticks into it and once it is over. */
+    private static void parts(VisualPassTour.Sink sink, String name, net.minecraft.world.entity.EntityType<?> type, String clip, int ticks, int... at) {
+        for (int k = 0; k <= at.length; k++) {
+            int wait = k < at.length ? at[k] : ticks + 20;
+            sink.add("fx-tr-" + name + "-set", List.of("tick unfreeze"), 25, () -> {
+                clear();
+                if (name.equals("peeled")) end().setBlock(BlockPos.containing(SPOT.add(-2, -1, 2)), io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get().defaultBlockState(), 2);
+                Entity e = cast(type, SPOT, true);
+                e.setYRot(150);
+                e.setYBodyRot(150);
+                e.setYHeadRot(150);
+                see(SPOT.add(-3, 1.62, -4), SPOT.add(0, 1.2, 0));
+            });
+            sink.add("fx-tr-" + name + "-" + (k < at.length ? k : "gone"), List.of(), wait, () -> {
+                for (Entity e : end().getAllEntities())
+                    if (e.getType() == type && e.getTags().contains("fx")) {
+                        io.github.rowena151.endoverhaul.anim.Parting.leave(e, clip, ticks, name.equals("peeled") ? SPOT.add(-2, 0, 2) : name.equals("mote") ? SPOT.add(-2.4, 1, -3.2) : e.position(), name.equals("peeled") ? 26 : 19);
+                        e.discard();
+                    }
+            });
+        }
     }
 
     private static void swimOn() {

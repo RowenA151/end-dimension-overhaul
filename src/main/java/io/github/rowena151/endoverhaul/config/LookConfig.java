@@ -210,6 +210,17 @@ public final class LookConfig {
     public static final Num KEEPER_STONES = d("creatureAir", "keeperStones", 3.0, 0.0, 20.0, "Loose stones that fly to a Threshold Keeper each tick as it wakes (0: none).");
     public static final Num KEEPER_STONE_TICKS = t("creatureAir", "keeperStoneTicks", 45, 0, 400, "How long they do, ticks.");
 
+    // ---- a dragon's shadow on the land (client/DragonShade) ----
+    public static final Num SHADE = d("dragonShade", "strength", 0.42, 0.0, 1.0, "How dark a dragon's shadow on the land is (0: none). None under a shader pack.");
+    public static final Num SHADE_REACH = d("dragonShade", "height", 70.0, 1.0, 256.0, "A dragon this high over the land throws none; lower, it grows darker and sharper.");
+    public static final Num SHADE_SLANT = d("dragonShade", "slant", 0.5, 0.0, 2.0, "How far to the side it falls, as a share of the End light's own slant (0: straight under the dragon).");
+    public static final Num SHADE_SIGHT = d("dragonShade", "sight", 160.0, 16.0, 512.0, "It is seen from this far, blocks.");
+
+    // ---- the light round End Crystals (client/CrystalHalo) ----
+    public static final Num HALO = d("crystalHalo", "strength", 0.6, 0.0, 2.0, "Strength of the light in the air round an End Crystal (0: none).");
+    public static final Num HALO_SIZE = d("crystalHalo", "size", 3.6, 0.5, 16.0, "How far out from it that reaches, blocks (from afar a little more).");
+    public static final Num HALO_PACK = d("crystalHalo", "underPack", 0.6, 0.0, 2.0, "The strength times this under a shader pack, which has a glow of its own.");
+
     // ---- the crystals' chain to the dragon (client) ----
     public static final Num TETHER_WIDTH = d("tether", "width", 0.6, 0.1, 4.0, "Width of the void crystal chain that heals the dragon, blocks.");
     public static final Num TETHER_SPEED = d("tether", "speed", 1.6, 0.0, 16.0, "How fast its links run toward the dragon, blocks a second.");

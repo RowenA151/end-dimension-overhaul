@@ -396,7 +396,7 @@ public final class UnderConfig {
     private static ModConfigSpec.DoubleValue L_LEAD_AHEAD, L_LEAD_SPEED, L_LEAD_THERE;
     private static ModConfigSpec.DoubleValue L_FLUE_SPEED, L_CAPS, L_FLUTTER, L_ALIVE_POTENTIAL, L_QUIET_SHARE, L_MOUTH_LITTER, L_GARDEN_SHARE, L_GARDEN_LEAVES;
 
-    private static ModConfigSpec.BooleanValue L_OPEN_FLOWERS;
+    private static ModConfigSpec.BooleanValue L_OPEN_FLOWERS, L_FLUE_VINE;
 
     private static ModConfigSpec.IntValue L_ROOTS_MIN, L_ROOTS_MAX, L_ROOTLETS;
     private static ModConfigSpec.DoubleValue L_ROOT_THICK;
@@ -442,6 +442,7 @@ public final class UnderConfig {
         L_MOUTH_RANGE = b.comment("Blocks round the flue's mouth the moths' extra chorus grows.").defineInRange("mouthChorusRange", 10, 0, 32);
         L_MOUTH_PLANTS = b.comment("Extra chorus plants round the mouth (the moths' work by day).").defineInRange("mouthChorusPlants", 5, 0, 32);
         L_MOUTH_LITTER = b.comment("Share of the mouth's lip edged with Chorus Litter (or Duskcaps in the Duskcap Forest): a ragged, overgrown rim.").defineInRange("mouthLitterShare", 0.7, 0.0, 1.0);
+        L_FLUE_VINE = b.comment("Whether a Driftvine hangs down the flue to the garden, from a chorus root over the mouth: the way out on foot.").define("flueVine", true);
         L_VINE_MAX = b.comment("Longest vine hanging down the flue's walls from the lip.").defineInRange("flueVineLength", 6, 0, 24);
         L_ALIVE_POTENTIAL = b.comment("The life at or above which a hollow is alive: by the world-gen potential when it is dressed (full lit roosts, a flowering garden), by the life there now when its roosts fill up again.").defineInRange("alivePotential", 0.25, 0.0, 1.0);
         L_QUIET_SHARE = b.comment("Share of roosts in a quiet hollow that hold a single moth; the rest are empty and dark.").defineInRange("quietRoostShare", 0.33, 0.0, 1.0);
@@ -505,6 +506,7 @@ public final class UnderConfig {
     public static int mouthChorusRange() { return get(L_MOUTH_RANGE, 10); }
     public static int mouthChorusPlants() { return get(L_MOUTH_PLANTS, 5); }
     public static double mouthLitterShare() { return get(L_MOUTH_LITTER, 0.7); }
+    public static boolean flueVine() { return get(L_FLUE_VINE, true); }
     public static int flueVineLength() { return get(L_VINE_MAX, 6); }
     public static double lanternAlivePotential() { return get(L_ALIVE_POTENTIAL, 0.25); }
     public static double lanternQuietShare() { return get(L_QUIET_SHARE, 0.33); }
@@ -750,7 +752,7 @@ public final class UnderConfig {
         B_FROGS = b.comment("Most Tear Frogs at the catch pool of an alive breach.").defineInRange("aliveFrogs", 2, 0, 8);
         B_ALIVE = b.comment("The world-gen life potential at or above which a breach is dressed alive.").defineInRange("alivePotential", 0.25, 0.0, 1.0);
         B_VENT_REACH = b.comment("Breathing Slate: how high a natural vent's draft reaches, blocks (the next ledge up + 2).").defineInRange("ventReach", 12, 1, 32);
-        B_PLACED_REACH = b.comment("Breathing Slate: how high a placed vent's draft reaches (it works only in the Deep Breach and the deep layer;",
+        B_PLACED_REACH = b.comment("Breathing Slate: how high a placed vent's draft reaches (anywhere in the End;",
                 "slate stacked on slate adds nothing).").defineInRange("placedReach", 10, 1, 32);
         B_LIFT = b.comment("Breathing Slate: speed a draft lifts you while you hold jump, blocks a tick (players, mounts, items and Drifters).").defineInRange("ventLift", 0.35, 0.05, 2.0);
         B_LIFT_QUIET = b.comment("The lift where the dragons above are gone (the drafts never stop).").defineInRange("ventLiftQuiet", 0.25, 0.05, 2.0);
@@ -881,9 +883,9 @@ public final class UnderConfig {
 
     private static void air(ModConfigSpec.Builder b) {
         b.comment("The cave biomes' air: particles round the player, visual only.").push("caveAir");
-        AIR_MOTES = b.comment("Light motes tried a tick in a Lantern Hollow at full life.").defineInRange("lanternMotes", 1.2, 0.0, 32.0);
-        AIR_GLINTS = b.comment("Glints tried a tick on a Crystal Hollow's amethyst at full life.").defineInRange("crystalGlints", 3.0, 0.0, 64.0);
-        AIR_DRAFT = b.comment("Pale flecks a tick that a Deep Breach's draft carries up.").defineInRange("breachDraft", 1.5, 0.0, 32.0);
+        AIR_MOTES = b.comment("Light motes tried a tick round Moth Roosts with moths in them, at full life.").defineInRange("lanternMotes", 1.2, 0.0, 32.0);
+        AIR_GLINTS = b.comment("Glints tried a tick on Amethyst Blocks near you in the End, at full life.").defineInRange("crystalGlints", 3.0, 0.0, 64.0);
+        AIR_DRAFT = b.comment("Pale flecks a tick that the draft of Breathing Slate near you carries up.").defineInRange("breachDraft", 1.5, 0.0, 32.0);
         b.pop();
     }
 

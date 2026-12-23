@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.city.EndCities;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.config.UndercroftConfig;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
+import io.github.rowena151.endoverhaul.dungeon.HallsPurpose;
 import io.github.rowena151.endoverhaul.dungeon.TrialHalls;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
@@ -115,7 +116,7 @@ final class TrialHallsPlan {
         Rock rock = new Rock(ctx);
         ClusterLattice l = EndLattice.forSeed(seed);
         Around around = Around.of(l, x, z, gate);
-        TrialHalls.Rules rules = new TrialHalls.Rules(DungeonConfig.secondChamberChance(), DungeonConfig.minSideRooms(), DungeonConfig.maxSideRooms());
+        TrialHalls.Rules rules = new TrialHalls.Rules(DungeonConfig.secondChamberChance(), DungeonConfig.minSideRooms(), DungeonConfig.maxSideRooms(), HallsPurpose.of(style));
         int first = r.nextInt(4), tries = DungeonConfig.hallTries();
         Fit best = null;
         // a gate stands where its pair leads; a free-standing court may look round for better ground
@@ -158,7 +159,7 @@ final class TrialHallsPlan {
         Rock rock = new Rock(ctx);
         ClusterLattice l = EndLattice.forSeed(ctx.seed());
         Around around = Around.under(l, post.getX(), post.getZ(), ctx.chunkPos());
-        TrialHalls.Rules rules = new TrialHalls.Rules(UndercroftConfig.secondChamberChance(), UndercroftConfig.minSideRooms(), UndercroftConfig.maxSideRooms(), true);
+        TrialHalls.Rules rules = new TrialHalls.Rules(UndercroftConfig.secondChamberChance(), UndercroftConfig.minSideRooms(), UndercroftConfig.maxSideRooms(), HallsPurpose.YARDS);
         int first = r.nextInt(4);
         Fit best = null;
         for (int t = 0; t < UndercroftConfig.tries(); t++)

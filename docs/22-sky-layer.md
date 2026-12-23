@@ -260,14 +260,19 @@ Creatures that need no land, each group in its own patch of air (`SkyHome`). `Sk
 veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder Perch. Every number is in `SkyFlyersConfig`.
 - **Skyray** (`Skyfish`, `School`): a small manta, in packs of 12 to 16 that fly as one V, `skyraySpacing` apart: each follows the path the first one took, so a turn runs back through the pack; the V narrows where islands crowd it and closes up when one is lost. **Moonfish**: a see-through bubble with a small
   fish in it, in round clouds. A school swims a loop of its patch, turns from islands, and scatters from anything in
-  `#endoverhaul:skyfish_flee` (dragons, Wyrms) or when one is hit. These and the Skylance are in `#endoverhaul:sky_prey`. Phantom Membrane, sometimes.
+  `#endoverhaul:skyfish_flee` (dragons, Wyrms) or when one is hit. These and the Skylance are in `#endoverhaul:sky_prey`. Raw Voidfish (not the Moonfish, which is all air); Bone Meal or a Phantom Membrane, sometimes.
 - **The Moonfish plays** (Rowen 2026-12-22: "a more whimsical death effect and probably idle"): between swims it blows a
   bubble of its own, rolls belly up, chases its streamers dizzy, or the small fish in it swims laps. Hurt past holding, it
   hiccups up until it pops into a ring of little bubbles (`sky_bubble`); the small fish blinks, swims up and is a star.
   Clips: `scripts/models/skyfish_moods.py`; film: `scripts/film.sh moonfish`.
 - **Skylance** (Rowen 2026-12-22: "maybe one more high and low fish type"): the high one. A silver blade with a long bill and a tall sail,
   in ranks, commonest at the High Roost and the Wyrm Cradle.
-- **Gloamfish**: the low one. Small, near-black, with a pale lamp on a stalk; only in the deep void, only along its undertows. Glow Ink Sac, sometimes.
+- **Gloamfish**: the low one. Small, near-black, with a pale lamp on a stalk; only in the deep void, only along its undertows. Raw Voidfish; Bone Meal or a Glow Ink Sac, sometimes.
+- **Knucklebone** (`boneshoals/SkyCrabs`, config `knucklebone.sky`; Rowen 2026-12-23: "the sky biomes should have those little crab guys"): the Bone
+  Shoals' crab, on the islands. The one kind here that needs ground, and the one that may live by an Elder Perch: `groundTries` 40 spots round its patch of air, and one with bone in the same
+  16-block cube wins, since its house is a dragon's bone. So most live by the Old Bones and the meals of the High Roost and among the Wyrm Cradle's
+  nests (`capRoost`, `capCradle` 6), fewer elsewhere (Moult and Shoals 3, Halo 2). Its hoard is of the sky (`gameplay/knucklebone_hoard_sky`:
+  slough, membranes, Stormglass, a Dragon Scale one time in five). It looks up at each dragon that goes over, then shuts itself in.
 - **Company** (`alive/FishCompany`, Rowen 2026-12-22: "i want these mobs to feel ALIVE"): a skyfish starts when you come near without
   sneaking, looks up at what passes over it, greets one beside it, and now and then starts a game that those round it join.
   It only shows, and never steers. Numbers: `mobLife.fish*`. Clips: `scripts/models/skyfish_moods.py`, `fish_moods.py`; films:

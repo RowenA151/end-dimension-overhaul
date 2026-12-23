@@ -1,9 +1,9 @@
 package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.InvertedShelfConfig;
 import io.github.rowena151.endoverhaul.domain.DomainSync;
 import io.github.rowena151.endoverhaul.domain.StormFogCurve;
-import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -17,11 +17,12 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * The Duskcap Forest's air (docs/11, V1-I), on the client. A low lilac mist lies among the stalks (thinning to nothing
- * {@code mushroom.mistClear} blocks above the ground, a little closer and dimmer where life is 0). Where living dragons
- * give the spot life, spores drift down and soft light motes rise ({@code mushroom.spores} a tick at full life); where
- * there is none the air is still. Everything follows the live life value, never the biome alone. The Inverted Shelf's
- * upfall (1.0.0) lives here too: particles falling upward under its hanging rock, motes alive, dust quiet.
+ * The air Duskcaps make (docs/11, V1-I), on the client. A low lilac mist lies under the caps, as thick as there are caps
+ * near (thinning to nothing {@code mushroom.mistClear} blocks above the ground, a little closer and dimmer where life is
+ * 0). Where living dragons give the spot life, the caps let spores fall and soft light motes rise under them ({@code
+ * mushroom.spores} a tick at full life); where there is none the air is still. Fell the forest and it clears; build with
+ * caps and it follows ({@link BlockAir}). The Upfall Crystals' own air lives here too: particles falling upward to them,
+ * motes alive, dust quiet.
  */
 public final class PatchBiomeAmbience {
     private PatchBiomeAmbience() {}
@@ -82,11 +83,7 @@ public final class PatchBiomeAmbience {
         ClientLevel level = Minecraft.getInstance().level;
         float want = 0.0F, far = easedFar;
         if (level != null && level.dimension() == Level.END) {
-            BlockPos at = BlockPos.containing(eye);
-            float in = 0;
-            int[][] ring = {{0, 0}, {8, 0}, {-8, 0}, {0, 8}, {0, -8}};
-            for (int[] o : ring) if (level.getBiome(at.offset(o[0], 0, o[1])).is(ModPatchBiomes.DUSKCAP_FOREST)) in += 1;
-            in /= ring.length;
+            float in = BlockAir.Kind.DUSKCAP.here();
             if (in > 0) {
                 float clear = EndOverhaulConfig.mushroomMistClear();
                 float up = Mth.clamp(groundBelow(level, eye, clear) / clear, 0.0F, 1.0F);
@@ -112,34 +109,29 @@ public final class PatchBiomeAmbience {
     }
 
     /**
-     * The Inverted Shelf's upfall (1.0.0): under its hanging rock, particles fall upward toward the undersides. Where
-     * living dragons give life, glowing motes ({@code invertedShelf.upfallMotes} a tick at full life); where there is
-     * none, a slow grey dust ({@code upfallDust}), giving way to the motes as the live life rises. Only in air with rock
-     * overhead, so it gathers under the spires and shelves, not over the island tops. Visual only: gravity is unchanged.
+     * The upfall (1.0.0): particles that fall upward to the Upfall Crystals and Clusters hanging over you. Where living
+     * dragons give life, glowing motes ({@code invertedShelf.upfallMotes} a tick at full life); where there is none, a slow
+     * grey dust ({@code upfallDust}), giving way to the motes as the live life rises. Looks only: a cluster's field is its own.
      */
     private static void upfall(ClientLevel level, double px, double py, double pz) {
+        float share = BlockAir.Kind.UPFALL.here();
+        if (share <= 0) return;
         double life = DomainSync.clientLife(level.dimension(), px, pz);
-        double motes = io.github.rowena151.endoverhaul.config.InvertedShelfConfig.upfallMotes() * life;
-        double dust = io.github.rowena151.endoverhaul.config.InvertedShelfConfig.upfallDust() * (1 - life);
-        if (motes + dust <= 0 || !level.getBiome(BlockPos.containing(px, py, pz)).is(ModPatchBiomes.INVERTED_SHELF)) return;
+        double motes = InvertedShelfConfig.upfallMotes() * life * share, dust = InvertedShelfConfig.upfallDust() * (1 - life) * share;
         var r = level.random;
-        int range = io.github.rowena151.endoverhaul.config.InvertedShelfConfig.upfallRange();
-        int count = (int) (motes + dust) + (r.nextDouble() < (motes + dust) % 1 ? 1 : 0);
+        int range = InvertedShelfConfig.upfallRange();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < count; i++) {
-            double x = px + (r.nextDouble() - 0.5) * 2 * range, y = py + (r.nextDouble() - 0.6) * range, z = pz + (r.nextDouble() - 0.5) * 2 * range;
-            m.set(Mth.floor(x), Mth.floor(y), Mth.floor(z));
-            if (!level.getBlockState(m).isAir() || !level.getBiome(m).is(ModPatchBiomes.INVERTED_SHELF)) continue;
-            boolean roof = false;
-            for (int k = 1; k <= 24 && !roof; k++) roof = !level.getBlockState(m.move(0, 1, 0)).isAir();
-            if (!roof) continue;
+        for (int i = 0, count = (int) (motes + dust) + (r.nextDouble() < (motes + dust) % 1 ? 1 : 0); i < count; i++) {
+            if (!BlockAir.Kind.UPFALL.pick(level, r, px, py, pz, range, m)) continue;
+            double x = m.getX() + 0.5 + (r.nextDouble() - 0.5) * 7, z = m.getZ() + 0.5 + (r.nextDouble() - 0.5) * 7, y = m.getY() - r.nextDouble() * BlockAir.Kind.UPFALL.under(level, m, 16);
+            if (!level.getBlockState(m.set(x, y, z)).isAir()) continue;
             if (r.nextDouble() * (motes + dust) < motes)
                 level.addParticle(ParticleTypes.END_ROD, x, y, z, (r.nextDouble() - 0.5) * 0.01, 0.03 + r.nextDouble() * 0.04, (r.nextDouble() - 0.5) * 0.01);
             else level.addParticle(ParticleTypes.MYCELIUM, x, y, z, 0, 0.02 + r.nextDouble() * 0.02, 0);
         }
     }
 
-    /** Spores and light motes round the player in the Duskcap Forest, as many as the live life there allows. */
+    /** Spores and light motes under the caps round the player, as many as the caps and the live life there allow. */
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
@@ -155,12 +147,13 @@ public final class PatchBiomeAmbience {
         double px = mc.player.getX(), py = mc.player.getY(), pz = mc.player.getZ();
         double life = DomainSync.clientLife(level.dimension(), px, pz);
         if (life <= 0) return; // a quiet patch: still air
-        double n = rate * life;
+        double n = rate * life * BlockAir.Kind.DUSKCAP.here();
         int count = (int) n + (r.nextDouble() < n - (int) n ? 1 : 0);
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int i = 0; i < count; i++) {
-            double x = px + (r.nextDouble() - 0.5) * 28, y = py + (r.nextDouble() - 0.3) * 14, z = pz + (r.nextDouble() - 0.5) * 28;
-            BlockPos at = BlockPos.containing(x, y, z);
-            if (!level.getBlockState(at).isAir() || !level.getBiome(at).is(ModPatchBiomes.DUSKCAP_FOREST)) continue;
+            if (!BlockAir.Kind.DUSKCAP.pick(level, r, px, py, pz, 24, m)) continue;
+            double x = m.getX() + 0.5 + (r.nextDouble() - 0.5) * 7, y = m.getY() - r.nextDouble() * BlockAir.Kind.DUSKCAP.under(level, m, 14), z = m.getZ() + 0.5 + (r.nextDouble() - 0.5) * 7;
+            if (!level.getBlockState(m.set(x, y, z)).isAir()) continue;
             if (r.nextInt(3) == 0) level.addParticle(ModWeather.SWARM_MOTE.get(), x, y, z, 0, 0, 0); // a soft light mote, rising
             else level.addParticle(ParticleTypes.WHITE_ASH, x, y, z, (r.nextDouble() - 0.5) * 0.02, -0.01, (r.nextDouble() - 0.5) * 0.02); // a spore
         }
