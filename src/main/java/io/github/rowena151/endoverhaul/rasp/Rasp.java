@@ -262,9 +262,16 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         }
     }
 
+    /** A blow is carrying it off: it does not steer. */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || io.github.rowena151.endoverhaul.anim.Floored.carried(this);
+    }
+
     /** It moves itself, by {@link #customServerAiStep}. */
     @Override
     public void travel(Vec3 input) {
+        if (isImmobile() && isAlive()) move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement()); // knocked off
         setDeltaMovement(Vec3.ZERO);
         calculateEntityAnimation(false);
     }
@@ -559,6 +566,11 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     }
 
     /** Nothing under its feet any more: into the air, to look for a place from there. */
+    /** A hard blow has thrown it off whatever it clung to, or out of its glide: it looks for a new place when it has come round. */
+    public void knockedOff() {
+        if (mode() != CARRIED) drop();
+    }
+
     private void drop() {
         setMode(GLIDING);
         toFace = null;

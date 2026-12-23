@@ -94,6 +94,31 @@ public final class CityLoadSmoke {
         return out;
     }
 
+    /** Cities laid out on many threads at once are the ones laid out one after another: the same pieces, the same ships. */
+    static void sideBySide(ServerLevel end, ClusterLattice l) {
+        Cluster c = l.cluster(2, 1);
+        List<String> alone = laidOut(end, l, c, 100).stream().map(CityLoadSmoke::plan).toList();
+        long ships = alone.stream().filter(p -> p.contains("ship")).count();
+        require(ships > 0 && ships < alone.size(), ships + " of " + alone.size() + " cities have a ship: too few or too many to tell");
+        var together = java.util.stream.IntStream.range(0, 24).parallel().mapToObj(i -> laidOut(end, l, c, 100).stream().map(CityLoadSmoke::plan).toList()).toList();
+        int wrong = 0;
+        for (List<String> some : together) {
+            require(some.size() == alone.size(), some.size() + " cities laid out at once, " + alone.size() + " one by one");
+            for (int i = 0; i < some.size(); i++) if (!some.get(i).equals(alone.get(i))) wrong++;
+        }
+        EndOverhaul.LOGGER.info("SMOKE cities: {} laid out side by side, {} unlike themselves alone, {} of {} with a ship", alone.size() * together.size(), wrong, ships, alone.size());
+        require(wrong == 0, wrong + " of " + alone.size() * together.size() + " cities laid out side by side differ from the same city laid out alone");
+    }
+
+    private static String plan(StructureStart s) {
+        StringBuilder b = new StringBuilder();
+        for (var p : s.getPieces()) {
+            if (p instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t) b.append(((io.github.rowena151.endoverhaul.mixin.TemplateStructurePieceAccessor) t).endoverhaul$templateName());
+            b.append(p.getBoundingBox()).append(';');
+        }
+        return b.toString();
+    }
+
     private static void load(ServerLevel end, List<StructureStart> cities) {
         Set<ChunkPos> all = new LinkedHashSet<>();
         for (StructureStart s : cities) {

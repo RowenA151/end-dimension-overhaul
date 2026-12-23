@@ -948,7 +948,7 @@ public final class SmokeTest {
             require(a != null, "the target gate's waystone is missing at " + t.nearX() + "," + t.nearZ());
             // The Keeper's waystone reads apart (soul lanterns, no end rods) and says where it leads.
             int lanterns = 0, rods = 0;
-            for (BlockPos q : BlockPos.betweenClosed(a.offset(-2, -2, -2), a.offset(2, 1, 2))) {
+            for (BlockPos q : BlockPos.betweenClosed(a.offset(-4, -2, -4), a.offset(4, 7, 4))) {
                 if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.SOUL_LANTERN)) lanterns++;
                 if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.END_ROD)) rods++;
             }
@@ -1977,6 +1977,7 @@ public final class SmokeTest {
             require(whole > 0, "no Domain City ship among " + seen.size() + " cities");
         }));
         add.accept(new Check("End Cities made all at once have whole lifts and altars, and a way up to them on foot", () -> CityLoadSmoke.check(end, l)));
+        add.accept(new Check("End Cities laid out side by side keep their own ships", () -> CityLoadSmoke.sideBySide(end, l)));
         add.accept(new Check("End Cities take their state from the domain registry when laid out: Domain in a living domain, Decaying in a long-dead one, kept after", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var city = structures.getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
@@ -2371,6 +2372,51 @@ public final class SmokeTest {
                 p.getInventory().clearContent();
                 p.setData(io.github.rowena151.endoverhaul.registry.ModFirst.CLOUD_GATHERED, 0);
             }
+        }));
+        add.accept(new Check("the land round the wells: the three standing wells nearest the origin have an island under them, rings worn into it and chorus on their crest", () -> {
+            var cl = io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(end.getSeed());
+            int reach = io.github.rowena151.endoverhaul.config.MarginConfig.wellIslandRadius() * 3 / 4;
+            if (reach < 30 || io.github.rowena151.endoverhaul.config.MarginConfig.ripples().rings() < 3) return;
+            int wells = 0, plants = 0;
+            for (var site : io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed()).near(0, 0, 12000)) {
+                if (wells == 3) break;
+                if (!io.github.rowena151.endoverhaul.first.Wells.stands(end, site)) continue;
+                wells++;
+                for (int cx = site.x() - reach >> 4; cx <= site.x() + reach >> 4; cx++) for (int cz = site.z() - reach >> 4; cz <= site.z() + reach >> 4; cz++) end.getChunk(cx, cz);
+                var rings = io.github.rowena151.endoverhaul.worldgen.WellLandFeature.ripples(cl, site);
+                var start = end.structureManager().getAllStructuresAt(new BlockPos(site.x(), 64, site.z()));
+                require(!start.isEmpty(), "no structure at the well " + site.x() + ", " + site.z());
+                int land = 0, all = 0, slabs = 0, here = 0, onCrest = 0, loose = 0;
+                for (int dx = -reach; dx <= reach; dx++)
+                    for (int dz = -reach; dz <= reach; dz++) {
+                        if (dx * dx + dz * dz > reach * reach) continue;
+                        all++;
+                        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, site.x() + dx, site.z() + dz) - 1;
+                        if (y <= end.getMinBuildHeight() + 30) continue;
+                        land++;
+                        BlockPos p = new BlockPos(site.x() + dx, y, site.z() + dz);
+                        if (rings.halves(dx, dz) % 2 == 1 && end.getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModEndStone.END_STONE_SLAB.get())) slabs++;
+                        for (int k = 0; k < 24; k++)
+                            if (end.getBlockState(p.below(k)).is(net.minecraft.world.level.block.Blocks.CHORUS_PLANT) && !end.getBlockState(p.below(k)).canSurvive(end, p.below(k))) {
+                                loose++;
+                                EndOverhaul.LOGGER.info("SMOKE well land: loose chorus at {} (ring {})", p.below(k), String.format("%.2f", rings.ring(dx, dz)));
+                            }
+                        for (int k = 0; k < 24; k++)
+                            if (end.getBlockState(p.below(k)).is(net.minecraft.world.level.block.Blocks.CHORUS_PLANT) && end.getBlockState(p.below(k + 1)).is(net.minecraft.world.level.block.Blocks.END_STONE)) {
+                                here++;
+                                if (Math.abs(rings.ring(dx, dz) - 1.5) < 0.15) onCrest++;
+                                break;
+                            }
+                    }
+                EndOverhaul.LOGGER.info("SMOKE well land: well {},{} land {}% of {} columns, {} ring slabs, {} chorus plants, {} on the crest, {} loose blocks", site.x(), site.z(), 100 * land / all, all, slabs, here, onCrest, loose);
+                require(land > 0.75 * all, "the well at " + site.x() + ", " + site.z() + " has land under only " + 100 * land / all + "% of the ground round it");
+                require(slabs > 40, "the well at " + site.x() + ", " + site.z() + " has " + slabs + " slabs in the rings round it");
+                int slots = io.github.rowena151.endoverhaul.worldgen.WellLandFeature.chorusSlots();
+                require(onCrest <= slots + 4, "the well at " + site.x() + ", " + site.z() + " has " + onCrest + " chorus plants on its ring, which has places for " + slots); // a stray one of the biome's own may stand there too
+                plants += onCrest;
+            }
+            require(wells > 0, "no standing well within 12000 of the origin");
+            require(plants > 0 || io.github.rowena151.endoverhaul.config.MarginConfig.ringChorusShare() < 0.4, "no chorus round " + wells + " wells");
         }));
         add.accept(new Check("the First's causeways: the standing well nearest the origin has a chain of stepping stones, End Stone at a stone's centre near the islet's height", () -> {
             var cl = io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(end.getSeed());
@@ -4029,6 +4075,7 @@ public final class SmokeTest {
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
         add.accept(new Check("dragon domains (Rowen, Dec 21): Endermen, Grazers and Wyrms spawn in a living domain, Endermen in a quiet one, none in the breath zone", () -> DomainSpawnSmoke.check(end, l)));
         add.accept(new Check("terrain stack (perf, Dec 22): the End's shapes laid over whole noise cells give what they give block by block", () -> TerrainStackSmoke.check(end, l)));
+        add.accept(new Check("idle spawns (perf, Dec 23): only what no biome or structure of the End spawns is left out, and a mod that adds some brings it back", () -> IdleSpawnsSmoke.check(end)));
         add.accept(new Check("world-gen timing (logged only)", () -> {
             int[] rib = VerticalTerrainSmoke.ribbonSpot(l), lift = VerticalTerrainSmoke.liftedSpot(l);
             // fresh chunks beside (not on) the spots the checks above generated

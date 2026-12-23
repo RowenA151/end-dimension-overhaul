@@ -91,8 +91,8 @@ final class FarMeetings {
         int n = ++g.there;
         if (n < 300) return perch(moth, o, STOOP, 0.2);
         if (n == 300) moth.takeFright(o.position().add(o.getLookAngle().scale(-1)));
-        if (n == 312) Encounters.answer(o, "greet", me);
-        return n < 330;
+        if (n >= 312 && g.times == 0 && Encounters.answer(o, "greet", me)) g.times = n; // as soon as its hands are free
+        return g.times == 0 ? n < 400 : n < g.times + 18;
     }
 
     /** A bee and a moth, one of the day and one of the night, go up round each other. */
@@ -228,7 +228,7 @@ final class FarMeetings {
         g.hold(o, 20);
         me.getLookControl().setLookAt(o, 20, 40);
         if (n == 8) golem.offerFlower(true);
-        if (n == 70) Encounters.answer(o, "greet", me);
+        if (n >= 70 && n < 150 && g.times == 0 && Encounters.answer(o, "greet", me)) g.times = 1;
         if (n == 170) golem.offerFlower(false);
         return n < 180;
     }
@@ -242,7 +242,7 @@ final class FarMeetings {
         me.getNavigation().stop();
         me.getLookControl().setLookAt(o, 20, 40);
         if (n == 25) first.playAction("bow");
-        if (n == 95) Encounters.answer(o, "greet", me);
+        if (n >= 95 && n < 160 && g.times == 0 && Encounters.answer(o, "greet", me)) g.times = 1;
         if (n == 170) first.playAction("nod");
         return n < 220;
     }
@@ -280,7 +280,7 @@ final class FarMeetings {
     static boolean lean(Meet g, PathfinderMob me, LivingEntity o, int t) {
         if (!Encounters.reach(me, o, 0.25, 0.8, t)) return t < 300;
         if (g.there++ < 30) return true;
-        if (Minds.of(me) instanceof Mind m) m.settle();
+        if (Minds.of(me) instanceof Mind m) m.settleHere();
         return false;
     }
 
@@ -326,20 +326,31 @@ final class FarMeetings {
     /** A Tear Frog and a frog from here croak at each other, turn and turn about. */
     static boolean duet(Meet g, PathfinderMob me, LivingEntity o, int t) {
         Frog other = (Frog) o;
+        if (((TearFrog) me).chorus().hushed()) { // somebody walked up: both fall silent
+            quiet(me);
+            quiet(other);
+            return false;
+        }
         me.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         g.hold(o, 20);
-        if (g.there == 0 && !Encounters.reach(me, o, 1.2, 1.0, t)) return t < 300;
+        if (g.there == 0 && !Encounters.reach(me, o, 1.6, 1.6, t)) {
+            quiet(me); // one that croaks stands still: they come together first
+            quiet(other);
+            return t < 300;
+        }
         int n = g.there++, beat = n % 90;
         me.getLookControl().setLookAt(o, 30, 40);
-        if (beat == 0) {
-            ((TearFrog) me).croak();
-            ((TearFrog) me).chorus().swell();
-        }
-        if (beat == 45 && other.getPose() == Pose.STANDING) {
-            other.setPose(Pose.CROAKING);
-            other.playSound(SoundEvents.FROG_AMBIENT, 1.0F, 1.0F);
-        }
-        if (beat == 80 && other.getPose() == Pose.CROAKING) other.setPose(Pose.STANDING);
+        // a frog's brain croaks as it likes, over the other, and stops when it likes: here each keeps to its turn
+        quiet(beat < 45 ? other : me);
+        if (beat == 0) ((TearFrog) me).croak();
+        if (beat < FrogChorus.CROAK_TICKS - 1) ((TearFrog) me).chorus().swell();
+        if (beat == 45) other.playSound(SoundEvents.FROG_AMBIENT, 1.0F, 1.0F);
+        if (beat >= 45 && beat < 80 && other.getPose() == Pose.STANDING) other.setPose(Pose.CROAKING);
+        if (beat == 80) quiet(other);
         return n < 350;
+    }
+
+    private static void quiet(LivingEntity frog) {
+        if (frog.getPose() == Pose.CROAKING) frog.setPose(Pose.STANDING);
     }
 }

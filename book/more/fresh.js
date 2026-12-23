@@ -86,7 +86,7 @@ RIG.player = (P, X) => {
   const mv = mover(), st = P.rig = {F, ls:0, L:0, D:0, run:0, hurt:0, sw:0, seat:0}; let own = null;
   // P.walk gives the arms the game's own swing, in step with the pack's legs; the legs are left to the pack
   g.userData.walk = () => { const c = Math.cos(st.ls*.6662 + Math.PI)*st.Lf*(P.sneaking ? .7 : 1); pt.right_arm.rotation.set(c, 0, 0); pt.left_arm.rotation.set(-c, 0, 0); pt.right_leg.rotation.set(0,0,0); pt.left_leg.rotation.set(0,0,0); pt.body.rotation.y = 0; };
-  st.Lf = 0; P.walk = () => { g.userData.walk(); const b = .05 + Math.cos(X.t*1.8)*.05, z = Math.sin(X.t*1.34)*.05; pt.right_arm.rotation.z = b; pt.left_arm.rotation.z = -b; pt.right_arm.rotation.x += z; pt.left_arm.rotation.x -= z; };
+  st.Lf = 0; P.walk = () => { g.userData.walk(); const b = .05 + Math.cos(X.t*1.8)*.05, z = Math.sin(X.t*1.34)*.05; P.carry(); pt.right_arm.rotation.z = b; pt.left_arm.rotation.z = -b; pt.right_arm.rotation.x += z; pt.left_arm.rotation.x -= z; };
   { const hu = P.hurt; P.hurt = k => { if (k > .5 && !st.sore) st.hurt = 10; st.sore = k > .5; hu(k); }; const sw = P.swing; P.swing = (t, t0, k) => { const u = (t - t0)/.34; if (u > 0 && u < 1) st.sw = u; sw(t, t0, k); }; }
   const elytra = () => P.glide ?? (P.glide = g.children.some(c => c.userData.mob === 'elytra'));
   X.fresh.push({
@@ -106,6 +106,8 @@ RIG.player = (P, X) => {
       // the trailer's crouch: the body leant about .5 and lowered. How far lowered says how far down he is
       const body = pt.body, sn = P.sneak !== undefined ? +P.sneak : body.rotation.x > .02 ? cl((HOME.body.y - body.position.y)/.2, 0, 1.1) : 0, k = sn < .02 ? 0 : sn; P.sneaking = k > .5;
       if (!w) return;
+      // a body turns after its head: past some 30 degrees the rest comes from the shoulders and the feet, as in the game
+      const hy = pt.head.rotation.y, turn = seat > .5 || glide ? 0 : Math.sign(hy)*Math.max(0, Math.abs(hy) - .5)*up*(1 - Math.min(1, lspd*1.4)); if (turn){ pt.head.rotation.y -= turn; pt.hat.rotation.y = pt.head.rotation.y; }
       const drop = {body:[-.2,0], head:[-.26,0], hat:[-.26,0], right_arm:[-.2,0], left_arm:[-.2,0], right_leg:[0,-.25], left_leg:[0,-.25]};
       const pose = () => { const o = {}; for (const n of VAN.concat(Object.keys(TWIN))){ const m = TWIN[n] || n, h = HOME[m], q = o[n] = {tx:h.x*16, ty:24 - h.y*16, tz:-h.z*16, rx:0, ry:0, rz:0}; if (!/leg|pants/.test(n)) conv(pt[m].rotation, q); } return o; };
       const base = pose(), yaw = base.head.ry/D, pitch = base.head.rx/D;
@@ -119,10 +121,11 @@ RIG.player = (P, X) => {
         const r = [o[0].x - H.x, o[0].y - H.y - e[0]*k, o[0].z - H.z - e[1]*k]; if (k < .02 && Math.hypot(...r) > .01) p.position.add(V3(...r));
         if (leg){ conv(o[1], E0L); if (seat > .5) p.rotation.set(E0L.rx, -E0L.ry, -E0L.rz, 'ZYX'); else { p.rotation.x += E0L.rx; p.rotation.y -= E0L.ry; p.rotation.z -= E0L.rz; } }
         if (n === 'body'){ const lean = o[1].x*(1 - Math.min(1, k)); p.rotation.x += lean; p.rotation.z += o[1].z; } }
+      if (turn) for (const n of VAN){ pt[n].position.applyAxisAngle(YY, turn); pt[n].quaternion.premultiply(Q0.setFromAxisAngle(YY, turn)); }
       pt.hat.position.copy(pt.head.position); pt.hat.rotation.copy(pt.head.rotation);
     }});
 };
-const E0L = {};
+const E0L = {}, YY = V3(0,1,0);
 
 // ---------- vanilla mobs ----------
 // The trailer's clips still run on the hidden vanilla model. What the trailer (or the stage's own glances) adds on top of a

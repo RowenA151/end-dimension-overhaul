@@ -185,9 +185,35 @@ public final class CaveGameTests {
         SeamCrawler[] c = {null};
         stepped(h, () -> lit(h, new BlockPos(3, 1, 3), true), () -> {
             c[0] = crawler(h, new BlockPos(3, 1, 3));
+            c[0].setHatchling(true); // one block wide: a grown one has no room to pass the pillar in the 3x3 cave
             h.assertTrue(c[0].isBright(c[0].blockPosition()), "it doesn't start in light");
         }, t -> {
             h.assertFalse(c[0].isBright(c[0].blockPosition()), "still in light at " + c[0].blockPosition() + " (" + c[0].level().getMaxLocalRawBrightness(c[0].blockPosition()) + ")");
+            c[0].discard();
+        });
+    }
+
+    /**
+     * A grown crawler is two blocks wide to a path. In a corridor that is dark only towards -x it must end up whole in the
+     * dark and stay there, not stop with its middle on the bright side of the edge.
+     */
+    @GameTest(template = "empty5", batch = "caves_grown", timeoutTicks = 300)
+    public static void aGrownSeamCrawlerGetsRightOutOfTheLightAndStaysOut(GameTestHelper h) {
+        for (int x = -7; x <= 5; x++)
+            for (int z = 0; z < 5; z++)
+                for (int y = 0; y <= 3; y++) {
+                    boolean shell = y == 0 || y == 3 || x == -7 || x == 5 || z == 0 || z == 4;
+                    h.setBlock(new BlockPos(x, y, z), shell ? Blocks.STONE : Blocks.AIR);
+                }
+        for (int z = 1; z < 4; z++) h.setBlock(new BlockPos(4, 1, z), Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 13));
+        SeamCrawler[] c = {null};
+        int[] dark = {0};
+        stepped(h, () -> lit(h, new BlockPos(3, 1, 2), true) && lit(h, new BlockPos(-2, 1, 2), false), () -> {
+            c[0] = crawler(h, new BlockPos(3, 1, 2));
+            h.assertTrue(c[0].isBright(c[0].blockPosition()), "it doesn't start in light");
+        }, t -> {
+            dark[0] = c[0].isBright(c[0].blockPosition()) ? 0 : dark[0] + 1;
+            h.assertTrue(dark[0] >= 60, "in light at " + h.relativePos(c[0].blockPosition()) + ", dark for " + dark[0] + " ticks");
             c[0].discard();
         });
     }

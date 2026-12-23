@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.anim;
 import io.github.rowena151.endoverhaul.config.ThrownConfig;
 import java.util.Set;
 import java.util.function.Function;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
@@ -37,6 +38,9 @@ public class GaitController<T extends GeoAnimatable> extends AnimationController
             "overfull", "vaulter", "tear_frog");
     /** Too heavy to throw: a real blow ({@link ThrownConfig#rockFromHealth}) goes through them where they stand ({@code rock}), and what does lift them has one {@code reel}. */
     public static final Set<String> HEAVY = Set.of("yoked", "custodian", "ingestor", "shellward");
+    /** Those that fly, swim or cling: struck, they have one clip for each kind of blow and come round in it ({@link Tossed}, scripts/models/tossed.py). */
+    public static final Set<String> FLYERS = Set.of("breath_grazer", "chorus_moth", "puffwisp", "deepwisp", "onlooker", "rasp", "skylance", "skyray", "moonfish",
+            "bellfish", "gloamfish", "reedlance", "tideray", "void_drifter");
     /** Swims already, by its own rule. */
     public static final Set<String> SWIMMERS = Set.of("tear_frog");
     /**
@@ -67,6 +71,9 @@ public class GaitController<T extends GeoAnimatable> extends AnimationController
     /** The clip it is thrown in, and the one that puts it back on its feet; null when neither. */
     private String thrown, rise;
     private int riseAt, downFor = 16;
+    /** The tick it was struck, one of {@link #FLYERS}; under 0: long since. */
+    private int tossedAt = -1;
+    private String tossed;
     /** It went up or down since it left the ground. The client hears of a mob's ground only when it moves, so one just loaded, or drawn in a book, stands. */
     private boolean dropped;
     private Function<T, Double> pace;
@@ -81,7 +88,7 @@ public class GaitController<T extends GeoAnimatable> extends AnimationController
                 RawAnimation there = where(e, clip(wanted));
                 if (there != null) {
                     wanted = there;
-                    setAnimationSpeed(clip(there).endsWith(".recover") ? Math.max(0.1, length("recover") / downFor) : 1);
+                    setAnimationSpeed(clip(there).endsWith(".recover") ? pace("recover") : tossedAt >= 0 && clip(there).endsWith(".reel") ? pace("reel") : 1);
                 }
                 if (!hold.change(currentRawAnimation == null ? null : clip(currentRawAnimation), clip(wanted), e.tickCount)) {
                     if (pace != null) animationSpeedModifier = pace; // the handler set the speed of the clip it asked for, not of the one still playing
@@ -140,7 +147,7 @@ public class GaitController<T extends GeoAnimatable> extends AnimationController
                 lookedAt = now;
                 falling = e.hurtTime > 0 || airBelow(e);
             }
-            Floored.Told told = Floored.told(e);
+            Floored.Told told = flies(e) ? null : Floored.told(e);
             if (told != null) {
                 thrown = told.how().air;
                 downFor = told.down();
@@ -177,9 +184,10 @@ public class GaitController<T extends GeoAnimatable> extends AnimationController
     private RawAnimation where(LivingEntity e, String clip) {
         int dot = clip.indexOf('.');
         if (dot < 0 || clip.lastIndexOf('.') <= dot ) return null;
+        String model = clip.substring(dot + 1, clip.lastIndexOf('.'));
+        if (FLYERS.contains(model)) return clip.endsWith(".death") ? null : tossed(e, model);
         boolean gait = ClipHold.gait(clip);
         if (!gait && !BROKEN_OFF.contains(clip.substring(clip.lastIndexOf('.') + 1))) return null;
-        String model = clip.substring(dot + 1, clip.lastIndexOf('.'));
         if (!EDGES.contains(model)) return null;
         if (e.isPassenger()) return ClipHold.moving(clip) ? Anims.loop(model, "idle") : null; // carried along, not walking
         if (gait && !SWIMMERS.contains(model) && e.tickCount - wetAt < (e.onGround() ? WET_ON_GROUND : WET_FOR)) return Anims.loop(model, "paddle");
@@ -198,12 +206,40 @@ public class GaitController<T extends GeoAnimatable> extends AnimationController
         return gait && falling && e.tickCount - groundedAt >= FALLS_AFTER ? Anims.loop(model, "fall") : null;
     }
 
+    private static boolean flies(LivingEntity e) {
+        return FLYERS.contains(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath());
+    }
+
+    /** The speed at which the clip takes as long as the server said. */
+    private double pace(String last) {
+        return Math.max(0.1, length(last) / downFor);
+    }
+
+    /** Struck in the air or the water: the whole of it, tumble and coming round, is one clip. */
+    private RawAnimation tossed(LivingEntity e, String model) {
+        Floored.Told told = Floored.told(e);
+        if (told != null) {
+            tossed = told.how().air;
+            if (currentRawAnimation != null && clip(currentRawAnimation).endsWith("." + tossed)) forceAnimationReset(); // struck again: from the start
+            downFor = told.down();
+            tossedAt = e.tickCount;
+        }
+        if (tossedAt < 0) return null;
+        int ticks = e.tickCount - tossedAt;
+        if (ticks < 0 || ticks > 2 && ticks >= (tossed.equals("reel") ? downFor : length(tossed)) + SUDDEN_BLEND) {
+            tossedAt = -1;
+            return null;
+        }
+        unflinch();
+        return Anims.hold(model, tossed);
+    }
+
     /** Its flinch moves the same bones, over these: away with it. */
     private void unflinch() {
         var manager = animatable.getAnimatableInstanceCache().getManagerForId(((LivingEntity) animatable).getId());
         AnimationController<?> action = manager.getAnimationControllers().get(Anims.ACTION);
         RawAnimation now = action == null ? null : action.getTriggeredAnimation();
-        if (now != null && clip(now).contains(".hurt")) manager.stopTriggeredAnimation(Anims.ACTION, null);
+        if (now != null && (clip(now).contains(".hurt") || clip(now).contains(".startle"))) manager.stopTriggeredAnimation(Anims.ACTION, null);
     }
 
     private static String clip(RawAnimation a) {

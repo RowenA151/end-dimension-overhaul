@@ -308,7 +308,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue EXTRA_DISTANCE, EXTRA_STEP, EXTRA_RING, EXTRA_CLEARANCE, EXTRA_TRIES, EXTRA_TARGET_SEARCH, EXTRA_SHULKERS,
             EXTRA_MITES, EXTRA_TARGET_BEYOND, EXTRA_WELL_CLEARANCE, EXTRA_ARRIVAL_SPOTS, EXTRA_TARGET_CHECKS, EXTRA_TARGET_RETRY,
             EXTRA_HANG_Y, EXTRA_CRYPT_COVER, EXTRA_WELL_BEYOND, EXTRA_WELL_SEARCH, HEART_CLOUD_JOBS, DECK_JOBS, HEART_CLOUD_RADIUS, HEART_CLOUD_CELLS, HEART_CLOUD_HEIGHT, HEART_CLOUD_MAX, HEART_CLOUD_CYCLE;
-    private static final ModConfigSpec.DoubleValue EXTRA_SPREAD, EXTRA_TARGET_CHANCE, EXTRA_LAND_SOLID, HEART_CLOUD_DENSITY, HEART_CLOUD_FEED, EXTRA_SHRINE_ALTAR, EXTRA_WELL_CHANCE;
+    private static final ModConfigSpec.DoubleValue EXTRA_SPREAD, EXTRA_TARGET_CHANCE, EXTRA_LAND_SOLID, HEART_CLOUD_DENSITY, HEART_CLOUD_FEED, EXTRA_SHRINE_ALTAR, EXTRA_WELL_CHANCE, WAYSTONE_URN, WAYSTONE_RUIN;
     private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP, PIN_TICKS;
     private static final ModConfigSpec.IntValue PW_AURA_TICKS, PW_AURA_AMP, PW_LEASH_AMP, PW_PULSE, PW_INTERVAL, PW_CAP, PW_RANGE,
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
@@ -678,6 +678,9 @@ public final class EndOverhaulConfig {
         EXTRA_MITES = b.comment("Endermites lurking in each extra gate's crypt (world gen).").defineInRange("cryptEndermites", 3, 0, 8);
         EXTRA_SHRINE_ALTAR = b.comment("Chance an extra gate's far shrine keeps a spent Void Altar on its plinth beside its builders' urn (world gen).")
                 .defineInRange("shrineAltarChance", 0.3, 0.0, 1.0);
+        WAYSTONE_URN = b.comment("Chance a waystone by an arrival room keeps an urn with a few Ender Pearls (world gen).").defineInRange("waystoneUrnChance", 0.35, 0.0, 1.0);
+        WAYSTONE_RUIN = b.comment("Share of waystones that have partly come down: a fallen lintel, a snapped pier, a broken rib (world gen).")
+                .defineInRange("waystoneRuinShare", 0.45, 0.0, 1.0);
         b.pop();
 
         b.comment("The arrival court (docs/03): beside each satellite's arrival room, the First's old landing, built from the cut Lattice Gates'",
@@ -2334,6 +2337,7 @@ public final class EndOverhaulConfig {
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
         SkyConfig.define(b); // docs/22: skyLayer
         SkySpawnConfig.define(b);
+        IdleSpawnConfig.define(b); // 2026-12-23: idleSpawns
         SkyFlyersConfig.define(b); // docs/22: skySpawns
         MigrationConfig.define(b); // docs/22: migration
         StrayHallConfig.define(b); // docs/21: strayedHalls
@@ -4083,6 +4087,8 @@ public final class EndOverhaulConfig {
     public static int arrivalCourtDistance() { return safe(COURT_DISTANCE, 30); }
     public static int arrivalCourtStep() { return safe(COURT_STEP, 6); }
     public static int arrivalCourtWellSearch() { return safe(COURT_WELL_SEARCH, 12288); }
+    public static double waystoneUrnChance() { return safeD(WAYSTONE_URN, 0.35); }
+    public static double waystoneRuinShare() { return safeD(WAYSTONE_RUIN, 0.45); }
     public static double riftExtraShrineAltarChance() { return safeD(EXTRA_SHRINE_ALTAR, 0.3); }
     public static io.github.rowena151.endoverhaul.rift.RiftExtras.Settings riftExtraSettings() {
         io.github.rowena151.endoverhaul.rift.RiftExtras.Settings d = io.github.rowena151.endoverhaul.rift.RiftExtras.Settings.DEFAULT;

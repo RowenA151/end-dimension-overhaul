@@ -889,6 +889,19 @@ def _(R, v):
     return space(R, mix((a, 0, 1), (b, 0.15, 0.7), (rec("lion_breath", 2.6, 1.1, 0.6), 1.2, 0.35)), 1.2, 0.28, 2200)
 
 
+@sound("elder_wyrm.inhale", -17, 2, "Elder Wyrm draws breath")
+def _(R, v):  # 1.8 s: an old bellows filling, slower and higher as it is full
+    p = [1, 0.93][v]
+    air = shape(rec("long_breath", 0.3, 1.75, [(0, 0.5 * p), (1, 0.85 * p)], fade=(0.3, 0.06)), [(0, 0.3), (1, 1)])
+    return space(R, mix((air, 0, 1), (shape(rec("whoosh_long", 0.4, 1.7, [(0, 0.5 * p), (1, 0.95 * p)], fade=(0.4, 0.06)), [(0, 0.2), (1, 1)]), 0, 0.7), (rec("low_growl", 0.4 + v, 1.6, 0.6 * p, fade=(0.4, 0.3)), 0, 0.35)), 0.7, 0.2, 2600)
+
+
+@sound("elder_wyrm.blow", -13, 3, "Elder Wyrm blows")
+def _(R, v):  # all of it let go, at 0 s
+    p = [1, 0.93, 1.06][v]
+    return space(R, mix((rec("lion_breath", 2.6, 1.4, 0.5 * p, fade=(0.005, 0.8)), 0, 1), (rec("low_woosh", 0.0, 0.58, 0.8 * p, fade=(0.005, 0.4)), 0, 1), (rec("gale", 1.0 + v, 1.5, 0.9 * p, fade=(0.02, 1.0)), 0, 0.7), (rec("horse_blow", 0.05, 0.6, 0.5 * p), 0, 0.5)), 1.2, 0.25, 2600)
+
+
 @sound("elder_wyrm.boost", -17, 3, "Elder Wyrm surges")
 def _(R, v):
     p = [1, 0.93, 1.07][v]
@@ -1000,6 +1013,13 @@ def _(R, v):
 @sound("threshold_keeper.glare_miss", -22, 2, "Threshold Keeper's glare dies")
 def _(R, v):
     return mix((rec("long_breath", 1.0, 0.8, [(0, 1.1), (1, 0.7)]), 0, 1), (rec("chime_run", [1.0, 2.5][v], 0.6, [(0, 0.9), (1, 0.6)], fade=(0.01, 0.4)), 0, 0.6))
+
+
+@sound("threshold_keeper.knock", -24, 4, "Something knocks under the floor")
+def _(R, v):  # its crew shifting about in there (entity/KeeperCrew), heard through stone
+    p, second = R.uniform(0.9, 1.1), R.uniform(0.16, 0.3)
+    return space(R, mix((rec("pipe_thump", 0.05, 0.25, 0.8 * p), 0, 0.5), (hit("stone_taps", 3 * v, 0.12, 0.5 * p), 0, 1), (hit("stone_taps", 3 * v + 1, 0.12, 0.55 * p), second, 0.7),
+                        (rec("rock_scrape", 0.1 + 0.25 * v, 0.4, 0.8 * p, fade=(0.1, 0.2)), second + 0.1, 0.35)), 0.6, 0.25, 1300)
 
 
 @sound("shellward.ambient", -22, 4, "Shellward grinds")
@@ -1465,6 +1485,19 @@ def _(R, v):
 def _(R, v):
     p = [1, 0.93, 1.07][v]
     return mix((rec("splash_b", 0.15, 1.2, 0.75 * p), 0, 1), (rec("wave_slap", 0.1, 0.6, 0.6 * p), 0, 0.8), (rec("bubble_a", 0.2, 0.8, 0.7), 0.35, 0.4), (unit(thump(R, 65, 0.25)), 0, 0.3))
+
+
+@sound("void_drifter.rear", -17, 3, "Void Drifter rears up")
+def _(R, v):  # 1.1 s: a rising moan, with tears running off it
+    p = [1, 0.93, 1.07][v]
+    call = shape(rec(["cow_a", "howler", "cow_b"][v], [0.4, 0.8, 0.3][v], 1.05, [(0, 0.5 * p), (1, 1.05 * p)], fade=(0.08, 0.08)), [(0, 0.5), (1, 1)])
+    return space(R, mix((call, 0, 1), (rec("water_basin", 9.8 + 0.8 * v, 1.0, 0.8 * p, fade=(0.05, 0.1)), 0, 0.7)), 0.9, 0.3, 2600)
+
+
+@sound("void_drifter.slam", -13, 3, "Void Drifter slams down")
+def _(R, v):  # its whole length, flat, at 0 s, and the wave of it going out
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((rec("wave_slap", 0.0, 0.6, 0.5 * p, fade=(0.002, 0.3)), 0, 1), (rec("splash_b", 0.15, 1.2, 0.6 * p), 0, 1), (unit(thump(R, 50, 0.35)), 0, 0.6), (rec("water_shore", 0.5 + v, 1.3, 0.8 * p, fade=(0.2, 0.7)), 0.1, 0.6)), 0.9, 0.25, 3000)
 
 
 @sound("void_drifter.eat", -22, 3, "Void Drifter eats")

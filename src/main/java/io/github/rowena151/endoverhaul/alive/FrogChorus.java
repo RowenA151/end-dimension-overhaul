@@ -13,9 +13,10 @@ import net.minecraft.world.entity.player.Player;
  * fall silent, the wild ones making for the pool, when somebody walks up without sneaking.
  */
 public final class FrogChorus {
-    private static final int CROAK_TICKS = 40;
+    static final int CROAK_TICKS = 40;
     private final TearFrog self;
     private int answerIn, croaking, hushed, rested;
+    private boolean toPool;
 
     public FrogChorus(TearFrog self) {
         this.self = self;
@@ -53,6 +54,7 @@ public final class FrogChorus {
     }
 
     public void tick() {
+        if (toPool) makeForPool();
         if (rested > 0) rested--;
         if (hushed > 0) hushed--;
         if (croaking > 0 && --croaking == 0 && self.getPose() == Pose.CROAKING) self.setPose(Pose.STANDING);
@@ -79,6 +81,14 @@ public final class FrogChorus {
         if (croaking > 0) croaking = 1;
         if (fresh) self.triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.MOOD, "perk");
         if (!fresh || self.isPersistenceRequired() || self.hasCustomName() || self.isLeashed() || self.inTears()) return;
+        toPool = true;
+        makeForPool();
+    }
+
+    /** Once it is out of any meeting, whose end would stop it on its way. */
+    private void makeForPool() {
+        if (Encounters.busy(self)) return;
+        toPool = false;
         BlockPos.findClosestMatch(self.blockPosition(), 7, 3, b -> io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(self.level().getFluidState(b)))
                 .ifPresent(b -> self.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET, new WalkTarget(b, 1.6F, 0), 80));
     }

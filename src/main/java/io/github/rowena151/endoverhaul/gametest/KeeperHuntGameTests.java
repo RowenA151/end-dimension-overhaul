@@ -62,6 +62,7 @@ public final class KeeperHuntGameTests {
     @GameTest(template = "empty5", timeoutTicks = 100)
     public static void meleeLandsInsideItsSpread(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        k.setCrew(0); // or they run off into other tests
         k.setNoAi(true);
         Pig pig = sandbag(h, new BlockPos(3, 1, 2));
         double atk = k.getAttributeValue(Attributes.ATTACK_DAMAGE), s = KeeperCombatConfig.meleeSpread();
@@ -82,6 +83,7 @@ public final class KeeperHuntGameTests {
     @GameTest(template = "empty5", timeoutTicks = 120)
     public static void noBlowSkipsTheBaredEye(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        k.setCrew(0); // or they run off into other tests
         k.setNoAi(true);
         k.awaken();
         h.runAfterDelay(risen(), () -> {
@@ -108,6 +110,7 @@ public final class KeeperHuntGameTests {
     @SuppressWarnings("deprecation")
     public static void healthGrowsWithFightersAndEachWinsAKey(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        k.setCrew(0); // or they run off into other tests
         k.setNoAi(true);
         k.setHome(k.blockPosition());
         k.awaken();

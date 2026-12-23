@@ -12762,6 +12762,37 @@
       "endoverhaul:entity/stilled/hurl3"
     ]
   },
+  "entity.elder_wyrm.inhale": {
+    "subtitle": "subtitles.endoverhaul.entity.elder_wyrm.inhale",
+    "sounds": [
+      "endoverhaul:entity/elder_wyrm/inhale1",
+      "endoverhaul:entity/elder_wyrm/inhale2"
+    ]
+  },
+  "entity.elder_wyrm.blow": {
+    "subtitle": "subtitles.endoverhaul.entity.elder_wyrm.blow",
+    "sounds": [
+      "endoverhaul:entity/elder_wyrm/blow1",
+      "endoverhaul:entity/elder_wyrm/blow2",
+      "endoverhaul:entity/elder_wyrm/blow3"
+    ]
+  },
+  "entity.void_drifter.rear": {
+    "subtitle": "subtitles.endoverhaul.entity.void_drifter.rear",
+    "sounds": [
+      "endoverhaul:entity/void_drifter/rear1",
+      "endoverhaul:entity/void_drifter/rear2",
+      "endoverhaul:entity/void_drifter/rear3"
+    ]
+  },
+  "entity.void_drifter.slam": {
+    "subtitle": "subtitles.endoverhaul.entity.void_drifter.slam",
+    "sounds": [
+      "endoverhaul:entity/void_drifter/slam1",
+      "endoverhaul:entity/void_drifter/slam2",
+      "endoverhaul:entity/void_drifter/slam3"
+    ]
+  },
   "entity.onlooker.aim": {
     "subtitle": "subtitles.endoverhaul.entity.onlooker.aim",
     "sounds": [
@@ -13766,6 +13797,15 @@
       "endoverhaul:entity/hushed_scutter/alarm2",
       "endoverhaul:entity/hushed_scutter/alarm3",
       "endoverhaul:entity/hushed_scutter/alarm4"
+    ]
+  },
+  "entity.threshold_keeper.knock": {
+    "subtitle": "subtitles.endoverhaul.entity.threshold_keeper.knock",
+    "sounds": [
+      "endoverhaul:entity/threshold_keeper/knock1",
+      "endoverhaul:entity/threshold_keeper/knock2",
+      "endoverhaul:entity/threshold_keeper/knock3",
+      "endoverhaul:entity/threshold_keeper/knock4"
     ]
   }
 }
