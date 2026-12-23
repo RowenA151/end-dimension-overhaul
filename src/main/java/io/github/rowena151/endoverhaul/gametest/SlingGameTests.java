@@ -192,6 +192,43 @@ public final class SlingGameTests {
         });
     }
 
+    /** An Enderman can't step aside from a shot that pins, a clump's any more than an arrow's; from any other clump it does. */
+    @GameTest(template = "empty27", batch = "slingPinning", timeoutTicks = 100)
+    public static void aClumpOfPinningPinsAnEnderman(GameTestHelper h) {
+        ServerPlayer p = shooter(h, ModSling.SLINGSHOT.get());
+        ItemStack clump = new ItemStack(ModBrewer.POTION_CLUMP.get());
+        clump.set(DataComponents.POTION_CONTENTS, new PotionContents(io.github.rowena151.endoverhaul.registry.ModPotions.PINNING));
+        p.setItemInHand(InteractionHand.OFF_HAND, clump);
+        EnderMan man = dummy(h, EntityType.ENDERMAN, 11.5);
+        Vec3 was = man.position();
+        aim(p, man.getBoundingBox().getCenter());
+        shoot(h, p);
+        h.runAfterDelay(12, () -> {
+            h.assertTrue(man.hasEffect(io.github.rowena151.endoverhaul.registry.ModOvercharge.PINNED) && man.position().distanceTo(was) < 2, "it stepped aside, " + man.position().distanceTo(was) + " blocks");
+            man.discard();
+            done(h, p);
+            h.succeed();
+        });
+    }
+
+    /** Slung, a Chorus Fruit settles an Overfull Brewer from afar, as one fed to it does; it isn't sent off to burst elsewhere. */
+    @GameTest(template = "empty27", batch = "slingSettles", timeoutTicks = 100)
+    public static void aSlungChorusFruitSettlesAnOverfullBrewer(GameTestHelper h) {
+        ServerPlayer p = shooter(h, ModSling.SLINGSHOT.get());
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.CHORUS_FRUIT));
+        var b = dummy(h, ModBrewer.END_BREWER.get(), 11.5);
+        h.assertTrue(io.github.rowena151.endoverhaul.brewer.Overfull.wild(b, b.getRandom()), "it is not Overfull");
+        Vec3 was = b.position();
+        aim(p, b.getBoundingBox().getCenter());
+        shoot(h, p);
+        h.runAfterDelay(12, () -> {
+            h.assertTrue(!b.overfull() && !b.isRemoved() && b.position().distanceTo(was) < 2, "it did not settle");
+            b.discard();
+            done(h, p);
+            h.succeed();
+        });
+    }
+
     /** One creature, the whole potion; and a clump that hits nothing is not lost. */
     @GameTest(template = "empty27")
     public static void aPotionClumpWorksOnTheOneItHits(GameTestHelper h) {

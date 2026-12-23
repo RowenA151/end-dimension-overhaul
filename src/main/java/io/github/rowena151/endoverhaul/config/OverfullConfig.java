@@ -18,7 +18,7 @@ public final class OverfullConfig {
         RANGE = b.comment("Blocks at which it sees whom to run at.").defineInRange("range", 16.0, 1.0, 64.0);
         SPEED = b.comment("How fast it runs, times a Brewer's own speed (2.1 is about a player's walk; you can sprint away from it).").defineInRange("speed", 2.1, 0.1, 8.0);
         SWELL_AT = b.comment("Blocks away at which it stops and swells...").defineInRange("swellDistance", 3.0, 0.5, 16.0);
-        CALL_OFF = b.comment("...and past which it lets go again and runs on.").defineInRange("callOffDistance", 6.0, 0.5, 32.0);
+        CALL_OFF = b.comment("...and past which it lets go again and runs on (one a player filled: past what its burst reaches, if that is less).").defineInRange("callOffDistance", 6.0, 0.5, 32.0);
         FUSE = b.comment("Ticks it swells before it bursts.").defineInRange("fuseTicks", 30, 1, 400);
         RADIUS = b.comment("Blocks its potion and its shove reach; both are weaker further out, and a wall stops them.").defineInRange("radius", 4.0, 0.5, 16.0);
         SHOVE = b.comment("How hard the burst shoves (0.4 is a plain blow). Players are not thrown off an edge.").defineInRange("shove", 1.1, 0.0, 8.0);
