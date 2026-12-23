@@ -51,12 +51,12 @@ beast('hollow', 'The Hollow', 'Drifting across the Wastes', ['One of the First t
  ['Drops','Nothing, if you kill it']]),
 beast('void-mote', 'Void Mote', 'Near wells, tears and Void Froglights', ['A small bright core in a turning lattice. It drifts, and it goes into a glass bottle.', 'A Bottled Void Mote is a gift the First understand. It pays a Wayfinder, steadies a Hollow, points at First Liquid when you shake it, and burns in a Respawn Anchor.'], [
  ['Light','They gather round a Void Froglight and stay a while.']]),
-beast('onlooker', 'The Onlooker', 'High over most islands; in flocks up in the sky biomes', ['A great eye that keeps your experience. Crouch and hold its gaze for three seconds to pay levels in. Stand and hold it to take them back, from this one or any other.', 'Die in its sight and your whole XP bar goes to the bank. If it is staring past you, turn round.'], [
+beast('onlooker', 'The Onlooker', 'Over a crystal bed by every First\'s well, high over the Wastes, and in flocks up in the sky biomes', ['A great eye that draws the experience out of sculk and, with a First, sets it into Hoard Crystals. The sculk stays, and fills again. One that glows green is full: follow it to a well.', 'Mine a bed in its sight and its pupil shrinks to a point. Then it fires, and pulls your levels out before it hurts you. Go in while they are down at the sculk, or keep rock or a shield between you.'], [
  ['Health','10 hearts'],
- ['It keeps','Up to 50 levels, yours alone'],
- ['Left alone','It starts at a noise or a stranger, looks up when a dragon goes over, and greets another Onlooker beside it.'],
- ['Pay one','It stays near for a day and turns Endermen away.'],
- ['Hit one','It blinks 16 blocks off and spills some of the stray XP it has drunk.']]),
+ ['Die in its sight','All your XP waits in a glowing stone where you fell. Break it to have it back.'],
+ ['What a beam takes','Lies in a glowing stone in the bed.'],
+ ['Left alone','If it is staring past you, turn round: something hostile is near. Endermen walk away from it.'],
+ ['Hit one','It blinks 16 blocks off, spills a quarter of its XP, and it and its kin fire on you.']]),
 beast('peeled', 'The Peeled', 'Deep in the Wastes, rarely in a domain, and now and then among Overworld Endermen', ['An Enderman unwinding toward what the First are. It minds its own business until you hold its eyes. Then it freezes, looks back, and comes for you.', 'Put it on a lead instead and take it to a Void Well. It steps in, the well runs over for five minutes, and one of the First steps out.'], [
  ['Health','15 hearts'],
  ['Left alone','It starts at a noise or a stranger, and looks up when a dragon goes over.'],
