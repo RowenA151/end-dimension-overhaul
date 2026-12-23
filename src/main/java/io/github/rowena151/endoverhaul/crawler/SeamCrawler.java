@@ -11,6 +11,8 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
@@ -259,9 +261,16 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         }
     }
 
-    /** Caught in bright light, it runs for the nearest dark spot it can find. */
+    /**
+     * Caught in bright light, it runs for the nearest dark spot it can reach. Where none is near, any dark spot it can set
+     * out for will do; with none at all it looks again after {@link #LOOK_AGAIN} ticks.
+     */
     static final class FleeLightGoal extends Goal {
+        /** Dark floors nearest to it that one path search weighs against each other. */
+        private static final int SPOTS = 12;
+        private static final int LOOK_AGAIN = 10;
         private final SeamCrawler crawler;
+        private int nextLook;
 
         FleeLightGoal(SeamCrawler crawler) {
             this.crawler = crawler;
@@ -270,19 +279,33 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
 
         @Override
         public boolean canUse() {
-            return crawler.isBright(crawler.blockPosition());
+            return crawler.tickCount >= nextLook && crawler.isBright(crawler.blockPosition());
         }
 
         @Override
         public void start() {
             int range = EndOverhaulConfig.crawlerFleeRange();
+            crawler.getNavigation().stop(); // forget whatever it was heading for
+            Path way = crawler.getNavigation().createPath(darkFloors(range), 0);
+            if (way != null && way.canReach() && crawler.getNavigation().moveTo(way, 1.3)) return;
             for (int i = 0; i < 16; i++) {
                 Vec3 v = DefaultRandomPos.getPos(crawler, range, 4);
-                if (v != null && !crawler.isBright(BlockPos.containing(v))) {
-                    crawler.getNavigation().moveTo(v.x, v.y, v.z, 1.3);
-                    return;
-                }
+                if (v != null && !crawler.isBright(BlockPos.containing(v)) && crawler.getNavigation().moveTo(v.x, v.y, v.z, 1.3)) return;
             }
+            nextLook = crawler.tickCount + LOOK_AGAIN;
+        }
+
+        /** The dark floors nearest to it, at most {@link #SPOTS} of them. */
+        private Set<BlockPos> darkFloors(int range) {
+            Set<BlockPos> spots = new HashSet<>();
+            for (BlockPos p : BlockPos.withinManhattan(crawler.blockPosition(), range, 4, range)) {
+                if (!crawler.level().getBlockState(p).getCollisionShape(crawler.level(), p).isEmpty() || crawler.isBright(p)) continue;
+                BlockPos below = p.below();
+                if (!crawler.level().getBlockState(below).isFaceSturdy(crawler.level(), below, Direction.UP)) continue;
+                spots.add(p.immutable());
+                if (spots.size() >= SPOTS) break;
+            }
+            return spots;
         }
 
         @Override

@@ -185,6 +185,7 @@ public final class CaveGameTests {
         SeamCrawler[] c = {null};
         stepped(h, () -> lit(h, new BlockPos(3, 1, 3), true), () -> {
             c[0] = crawler(h, new BlockPos(3, 1, 3));
+            c[0].setHatchling(true); // one block wide: a grown one has no room to pass the pillar in the 3x3 cave
             h.assertTrue(c[0].isBright(c[0].blockPosition()), "it doesn't start in light");
         }, t -> {
             h.assertFalse(c[0].isBright(c[0].blockPosition()), "still in light at " + c[0].blockPosition() + " (" + c[0].level().getMaxLocalRawBrightness(c[0].blockPosition()) + ")");
