@@ -571,7 +571,7 @@ final class PlayCombat {
     private static Act hitOnce() {
         return (me, m, t) -> {
             if (m instanceof LivingEntity l && l.hurtTime > 0) fired = true;
-            if (!fired) strike(me, m, t);
+            if (!fired && m != null) PlayTour.swing(Minecraft.getInstance(), me, m);
             else {
                 PlayTour.sneak = false;
                 PlayTour.jump = me.isInFluidType(); // stays up at the top of the water

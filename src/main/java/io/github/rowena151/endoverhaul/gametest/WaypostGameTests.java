@@ -35,7 +35,7 @@ public class WaypostGameTests {
 
     /**
      * Built between two slabs of End Stone (a lower strip and an upper one 14 over it): the shaft is open through the
-     * upper strip, every step is a stair with two blocks of air over it, both doors open onto a landing, and the lantern
+     * upper strip, every step is a stair with two blocks of air over it (three where another follows), both doors open onto a landing, and the lantern
      * holds a fixed End Respawn Anchor under a lamp and an End Rod; the rod points toward the given well.
      */
     @GameTest(template = "empty5", timeoutTicks = 100)

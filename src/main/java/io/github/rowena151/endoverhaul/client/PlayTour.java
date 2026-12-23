@@ -290,7 +290,7 @@ final class PlayTour {
                 "item replace entity @s armor.feet with diamond_boots[enchantments={levels:{'minecraft:protection':3,'minecraft:feather_falling':4}}]",
                 "item replace entity @s hotbar.0 with diamond_sword[enchantments={levels:{'minecraft:sharpness':4}}]",
                 "item replace entity @s hotbar.1 with bow[enchantments={levels:{'minecraft:power':4,'minecraft:infinity':1}}]",
-                "give @s arrow 64", "effect give @s instant_health 1 4", "effect give @s saturation 1 10"));
+                "give @s arrow 64", "xp set @s 0 levels", "effect give @s instant_health 1 4", "effect give @s saturation 1 10"));
         if (scene.contains(IRON)) gear.replaceAll(g -> g.startsWith("item replace") && g.contains("diamond_") ? g.replaceAll("\\[enchantments.*", "").replace("diamond_", "iron_") : g);
         if (scene.startsWith(BREAK_CORE)) gear.addAll(List.of("effect give @s resistance 600 4", "effect give @s haste 600 19")); // or six creatures kill it long before the Core gives
         if (how == Bot.SEEK || how == Bot.TREK) gear.add("advancement grant @s only minecraft:end/kill_dragon"); // or the dragon's chain pulls it down from the sky
@@ -951,7 +951,10 @@ final class PlayTour {
             bot = Bot.TREK;
         }
         if (!java.util.Objects.equals(was, errand)) choreSince = end.getGameTime();
-        else if (errand != null && route == null && p.onGround() && (end.getGameTime() - choreSince) % 100 == 99) { // up on a gallery, or round a wall: the way there on foot
+        else if (errand != null && route != null && end.getGameTime() - choreSince > 600) { // it fell off the way, or something holds it: found anew
+            route = null;
+            choreSince = end.getGameTime();
+        } else if (errand != null && route == null && p.onGround() && (end.getGameTime() - choreSince) % 100 == 99) { // up on a gallery, or round a wall: the way there on foot
             BlockPos from = TourRoute.footing(l, BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
             leg = 0;
             route = from == null ? null : TourRoute.find(l, from, errand, 3);
@@ -1481,7 +1484,8 @@ final class PlayTour {
         if (me.isInFluidType()) { // under water it swims at the height of what it is after
             jump = foe.getY() > me.getY() + 0.4;
             sneak = foe.getY() < me.getY() - 0.4;
-        }
+            forward |= foe.distanceTo(me) > 2.5; // walk sees no floor there
+        } else sneak = false;
         if (foe.distanceTo(me) < 3 + foe.getBbWidth() / 2 && me.getAttackStrengthScale(0) >= 1) {
             mc.gameMode.attack(me, foe);
             me.swing(net.minecraft.world.InteractionHand.MAIN_HAND);

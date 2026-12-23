@@ -23,12 +23,12 @@ public final class WaypostLayout {
     /**
      * @param start  0..3: which wall the bottom door is in (north, east, south, west)
      * @param upper  height of the upper strip's walk over the lower one (at least 4)
-     * @param lift   blocks the lantern's floor stands over the upper walk (at least 2)
+     * @param lift   blocks the lantern's floor stands over the upper walk (at least 4: the upper door stands under it)
      */
     public WaypostLayout(int start, int upper, int lift) {
         this.start = Math.floorMod(start, 4) * 2;
         this.upper = Math.max(4, upper);
-        this.lantern = this.upper + Math.max(2, lift);
+        this.lantern = this.upper + Math.max(4, lift);
         // the step whose top is nearest the upper walk, on an edge cell (index parity of start + k even)
         int k = this.upper - 1;
         if ((k & 1) != 0) k++;
