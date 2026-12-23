@@ -71,6 +71,7 @@
     "LastHurtByPlayerAccessor",
     "ClingPlaceMixin",
     "EnderManDodgeMixin",
+    "EnderManTeleportInvoker",
     "ArrowHitsPinnedMixin",
     "AxeShieldMixin",
     "CrossbowShotMixin",
