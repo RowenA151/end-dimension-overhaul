@@ -130,6 +130,11 @@ public abstract class BuildPiece extends StructurePiece {
         fill(x0 + 1, y0 + 1, z0 + 1, x1 - 1, y1 - 1, z1 - 1, air);
     }
 
+    /** A Threshold frame's socket with its eye in: one of End Remastered's, or an Eye of Ender if {@code other} is null. */
+    protected void frameEye(int x, int y, int z, BlockState socket, @javax.annotation.Nullable net.minecraft.world.item.Item other) {
+        if (inClip(x, y, z)) io.github.rowena151.endoverhaul.block.ThresholdFrameBlock.putEye(level(), at(x, y, z), socket, other, 2);
+    }
+
     /** Deterministic per-piece randomness, independent of chunk processing order. */
     protected double rand(int salt) {
         long h = seed ^ (salt * 0x9E3779B97F4A7C15L) ^ origin.asLong();

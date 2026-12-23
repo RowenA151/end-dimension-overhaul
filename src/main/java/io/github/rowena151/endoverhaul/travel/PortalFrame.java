@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.travel;
 
 import io.github.rowena151.endoverhaul.block.ThresholdFrameBlock;
+import io.github.rowena151.endoverhaul.compat.EndRemastered;
 import io.github.rowena151.endoverhaul.registry.ModBlocks;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
@@ -66,7 +67,12 @@ public record PortalFrame(BlockPos corner, int size) {
     }
 
     private boolean isFrame(BlockState s) {
-        return threshold() ? s.is(ModBlocks.THRESHOLD_FRAME.get()) : s.is(Blocks.END_PORTAL_FRAME);
+        return threshold() ? s.is(ModBlocks.THRESHOLD_FRAME.get()) : vanillaFrame(s);
+    }
+
+    /** Vanilla's frame block, or the one End Remastered swaps in when it takes one of that mod's eyes. */
+    private static boolean vanillaFrame(BlockState s) {
+        return s.is(Blocks.END_PORTAL_FRAME) || EndRemastered.isPortalFrame(s);
     }
 
     /** A vanilla frame block for ring position {@code r}, its Eye in and facing the opening (vanilla's pattern needs that). */
@@ -99,11 +105,23 @@ public record PortalFrame(BlockPos corner, int size) {
             if (!isPortal(s) && !s.canBeReplaced()) return false;
         }
         boolean changed = false;
+        // With End Remastered an empty socket of ours fills with one of its eyes, never an Eye of Ender.
+        List<net.minecraft.world.item.Item> others = new ArrayList<>();
+        if (threshold() && EndRemastered.active()) {
+            var held = ThresholdFrameBlock.otherEyes(level, ring());
+            others.addAll(EndRemastered.pick(EndRemastered.kinds(), corner.asLong()));
+            others.removeIf(i -> held.contains(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i)));
+        }
+        int next = 0;
         for (BlockPos r : ring()) {
             BlockState s = level.getBlockState(r);
-            BlockState eyed = threshold()
-                    ? (s.getValue(ThresholdFrameBlock.SOCKET) ? s.setValue(ThresholdFrameBlock.EYE, true) : s)
-                    : s.setValue(EndPortalFrameBlock.HAS_EYE, true);
+            if (threshold()) {
+                if (!s.getValue(ThresholdFrameBlock.SOCKET) || s.getValue(ThresholdFrameBlock.EYE)) continue;
+                ThresholdFrameBlock.putEye(level, r, s, next < others.size() ? others.get(next++) : null, Block.UPDATE_CLIENTS);
+                changed = true;
+                continue;
+            }
+            BlockState eyed = s.setValue(EndPortalFrameBlock.HAS_EYE, true);
             if (eyed != s) {
                 level.setBlock(r, eyed, Block.UPDATE_CLIENTS);
                 changed = true;
@@ -154,7 +172,7 @@ public record PortalFrame(BlockPos corner, int size) {
         BlockState s = level.getBlockState(p);
         int size;
         if (s.is(ModBlocks.THRESHOLD_FRAME.get()) || s.is(ModBlocks.THRESHOLD_PORTAL.get())) size = 2;
-        else if (s.is(Blocks.END_PORTAL_FRAME) || s.is(Blocks.END_PORTAL)) size = 3;
+        else if (vanillaFrame(s) || s.is(Blocks.END_PORTAL)) size = 3;
         else return null;
         if (s.getBlock() instanceof net.minecraft.world.level.block.EndPortalBlock) {
             BlockPos.MutableBlockPos c = p.mutable();
@@ -210,6 +228,6 @@ public record PortalFrame(BlockPos corner, int size) {
     }
 
     public static boolean frameBlock(BlockState s) {
-        return s.is(ModBlocks.THRESHOLD_FRAME.get()) || s.is(Blocks.END_PORTAL_FRAME);
+        return s.is(ModBlocks.THRESHOLD_FRAME.get()) || vanillaFrame(s);
     }
 }

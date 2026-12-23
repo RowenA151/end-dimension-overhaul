@@ -235,6 +235,14 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     ordering="AFTER"
     side="BOTH"
 
+# Optional: End Remastered. The 2x2 End frame takes that mod's eyes instead of Eyes of Ender (compat/EndRemastered).
+[[dependencies.${mod_id}]]
+    modId="endrem"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
 # Optional: any of Metal Bundles' empty bundles crafts into an Ender Bundle with an Echo Shard and a fragment.
 [[dependencies.${mod_id}]]
     modId="metalbundles"
