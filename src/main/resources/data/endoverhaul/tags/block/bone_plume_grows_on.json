@@ -1,6 +1,7 @@
 {
   "values": [
     "minecraft:bone_block",
-    "endoverhaul:marrow_bone"
+    "endoverhaul:marrow_bone",
+    "endoverhaul:breath_bone"
   ]
 }

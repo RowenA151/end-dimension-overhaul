@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -57,6 +58,12 @@ public class MarrowBoneBlock extends RotatedPillarBlock {
             case LIT -> BoneShoalsConfig.litLight();
             default -> BoneShoalsConfig.dimLight();
         };
+    }
+
+    /** Lit by a Breath Bone set down somewhere: it goes dim again by itself. */
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
+        if (state.getValue(MARROW) == LIT) level.setBlock(pos, state.setValue(MARROW, DIM), Block.UPDATE_CLIENTS);
     }
 
     @Override
