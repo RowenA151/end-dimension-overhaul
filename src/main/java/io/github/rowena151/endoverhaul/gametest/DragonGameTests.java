@@ -136,6 +136,33 @@ public final class DragonGameTests {
         h.succeed();
     }
 
+    /** Sent to charge straight off its perch, it takes off first where rock stands over it: it would push at that rock and never get away. */
+    @GameTest(template = "empty5")
+    public static void aChargeOffAShutInPerchTakesOffFirst(GameTestHelper h) {
+        ClusterDragon d = still(h, new BlockPos(2, 20, 2));
+        var phases = d.getPhaseManager();
+        var charge = net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER;
+        net.minecraft.world.phys.Vec3 target = h.absoluteVec(new net.minecraft.world.phys.Vec3(30, 26, 2));
+        BlockPos over = new BlockPos(2, 27, 2);
+        for (boolean shut : new boolean[] {false, true}) {
+            h.setBlock(over, shut ? net.minecraft.world.level.block.Blocks.OBSIDIAN : net.minecraft.world.level.block.Blocks.AIR);
+            phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING);
+            d.flightTick();
+            phases.setPhase(charge);
+            phases.getPhase(charge).setTarget(target);
+            d.flightTick();
+            var now = phases.getCurrentPhase().getPhase();
+            h.assertTrue(now == (shut ? net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF : net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING), (shut ? "under rock" : "in the open") + " it went from its perch to " + now);
+            h.assertTrue(d.isWindingUp() != shut, "winding up " + d.isWindingUp() + " with rock over it " + shut);
+            for (int i = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragonChargeWindup(); !shut && i >= 0; i--) d.flightTick();
+            phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+            d.flightTick();
+        }
+        h.setBlock(over, net.minecraft.world.level.block.Blocks.AIR);
+        d.discard();
+        h.succeed();
+    }
+
     /** A dragon saved mid wind-up picks it up again on load; one saved hovering with no wind-up flies on. */
     @GameTest(template = "empty5")
     public static void aWindupSurvivesASave(GameTestHelper h) {

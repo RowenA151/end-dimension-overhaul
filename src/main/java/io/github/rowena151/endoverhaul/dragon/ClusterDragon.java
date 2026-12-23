@@ -292,6 +292,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     /** Server: its height when the wind-up began; it rises {@link #WINDUP_RISE} above it. */
     private double windupFloor;
     private static final double WINDUP_RISE = 8.0;
+    /** Server: the last tick it sat on its perch. */
+    private int satAt = Integer.MIN_VALUE / 2;
     /** Server: game time its perch cycle next brings it down (0 = not yet scheduled). */
     private long nextPerchAt;
     /** Curled up on its perch while no one is near (synced; the client plays lie_down then rest_curled). */
@@ -864,6 +866,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         var phases = getPhaseManager();
         var phase = phases.getCurrentPhase().getPhase();
         int windup = EndOverhaulConfig.dragonChargeWindup();
+        if (phases.getCurrentPhase().isSitting() && phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) satAt = tickCount;
         if (windupLeft > 0) {
             if (phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING || windupTarget == null) {
                 endWindup(); // knocked out of it (landed, died, a crystal reset the fight)
@@ -887,7 +890,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             }
         } else if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER && !chargeWound && windup > 0) {
             net.minecraft.world.phys.Vec3 at = phases.getPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER).getFlyTargetLocation();
-            if (at != null) {
+            if (at != null && tickCount - satAt <= 2 && !roomToRear()) {
+                phases.setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF); // up out of its nest first, or it would push at the rock round it
+            } else if (at != null) {
                 windupTarget = at;
                 windupLeft = windup;
                 windupFloor = getY();
@@ -906,6 +911,14 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 replantTriedAt = server.getGameTime(); // nothing to replant here: it looks again a while later
         }
         perchCycle();
+    }
+
+    /** Whether its body has open air all the way up a charge's wind-up from where it is. */
+    private boolean roomToRear() {
+        if (!io.github.rowena151.endoverhaul.config.DragonCollisionConfig.enabled()) return true;
+        for (int up = 2; up <= WINDUP_RISE; up += 2)
+            if (DragonCollision.embeddedAfter(this, new Vec3(0, up, 0))) return false;
+        return true;
     }
 
     private void endWindup() {
