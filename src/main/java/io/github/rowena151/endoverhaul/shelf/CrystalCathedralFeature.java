@@ -70,7 +70,10 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
         for (int dx = -10; dx <= 10; dx++)
             for (int dz = -10; dz <= 10; dz++)
                 if (SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x + dx, z + dz) > top + ROOF + CUT) return false;
-        build(level, RandomSource.create(seed ^ BlockPos.asLong(x, top, z)), new BlockPos(x, top, z));
+        // nor where every side falls away: nobody could walk in
+        BlockPos at = new BlockPos(x, top, z);
+        if (cliff(level, at, doorSide(level, at))) return false;
+        build(level, RandomSource.create(seed ^ at.asLong()), at);
         return true;
     }
 
@@ -86,22 +89,28 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
 
     /** Builds the Cathedral with its hall's floor level with {@code at} (the island's top block). Public for tests. */
     public static void build(WorldGenLevel level, RandomSource r, BlockPos at) {
-        // the door faces the way the ground falls away soonest (the open side), but never a cliff its steps would end over
+        new Work(level, r, at, doorSide(level, at)).build();
+    }
+
+    /** The side for the door: the way the ground falls away soonest (the open side), but a cliff its steps would end over only if every side is one. */
+    private static Direction doorSide(WorldGenLevel level, BlockPos at) {
         Direction door = Direction.NORTH;
         int lowest = Integer.MAX_VALUE;
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            int g = SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, at.getX() + d.getStepX() * 11, at.getZ() + d.getStepZ() * 11);
-            for (int out = 12; out <= REACH + 1; out++)
-                if (SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, at.getX() + d.getStepX() * out, at.getZ() + d.getStepZ() * out) < at.getY() - 5) {
-                    g += 1000;
-                    break;
-                }
+            int g = SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, at.getX() + d.getStepX() * 11, at.getZ() + d.getStepZ() * 11) + (cliff(level, at, d) ? 1000 : 0);
             if (g < lowest) {
                 lowest = g;
                 door = d;
             }
         }
-        new Work(level, r, at, door).build();
+        return door;
+    }
+
+    /** Whether the ground just past the steps on side {@code d} lies too far down to step onto. */
+    private static boolean cliff(WorldGenLevel level, BlockPos at, Direction d) {
+        for (int out = 12; out <= REACH + 1; out++)
+            if (SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, at.getX() + d.getStepX() * out, at.getZ() + d.getStepZ() * out) < at.getY() - 5) return true;
+        return false;
     }
 
     /** One Cathedral being built; angles are measured from the door, {@code hand} the way round the stair goes. */
