@@ -14,9 +14,9 @@ public final class GroveConfig {
     private static ModConfigSpec.BooleanValue CANOPY, ELDER, WITHER, CLUTCH;
     private static ModConfigSpec.IntValue SPACING, JITTER, SLIM_MIN, SLIM_MAX, LIMBS_MIN, LIMBS_MAX, LIMB_MIN, LIMB_MAX, CROWN_MIN, CROWN_MAX, ELDER_SPACING, ELDER_MIN_H, ELDER_MAX_H,
             ELDER_LIMBS, ELDER_LIMB_MIN, ELDER_LIMB_MAX, ELDER_CROWN_MIN, ELDER_CROWN_MAX, ELDER_TOP, ELDER_CLEAR, WITHER_INTERVAL, WITHER_TRIES, WITHER_RADIUS,
-            WITHER_MAX, CLUTCH_SPACING, CLUTCH_EGGS_MIN, CLUTCH_EGGS_MAX, CLUTCH_RADIUS, CLUTCH_RECHECK;
+            WITHER_MAX, CLUTCH_SPACING, CLUTCH_EGGS_MIN, CLUTCH_EGGS_MAX, CLUTCH_RADIUS, CLUTCH_RECHECK, CLUTCH_TRAIL;
     private static ModConfigSpec.DoubleValue CANOPY_DEPTH, GAP, YOUNG, FALLEN, SLIM_SHARE, LEAN, BLOOM, TOP_BLOOM, RIM, VINE, ELDER_DEPTH, ELDER_ISLAND, ELDER_PREFERENCE, WITHER_LIFE,
-            CLUTCH_CHANCE, CLUTCH_INNER, CLUTCH_OUTER, CLUTCH_LIFE;
+            CLUTCH_CHANCE, CLUTCH_INNER, CLUTCH_OUTER, CLUTCH_LIFE, CLUTCH_BANK;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -79,6 +79,8 @@ public final class GroveConfig {
                 .defineInRange("clutchOuter", 1.2, 0.0, 4.0);
         CLUTCH_EGGS_MIN = b.comment("Fewest brood eggs in a clutch.").defineInRange("clutchEggsMin", 3, 1, 9);
         CLUTCH_EGGS_MAX = b.comment("Most brood eggs in a clutch.").defineInRange("clutchEggsMax", 5, 1, 9);
+        CLUTCH_TRAIL = b.comment("How far the trail a brood Wyrm left runs from the coil she wore round her clutch, blocks. 0: no trail.").defineInRange("clutchTrail", 13, 0, 13);
+        CLUTCH_BANK = b.comment("How much of the bank she shouldered up round that coil still stands.").defineInRange("clutchBank", 0.75, 0.0, 1.0);
         CLUTCH_LIFE = b.comment("Life a clutch gives round it while at least one brood egg lies in it (the dragons' life counts where it is more).")
                 .defineInRange("clutchLife", 0.5, 0.0, 1.0);
         CLUTCH_RADIUS = b.comment("Blocks round a clutch its life reaches (fixed, no creeping).").defineInRange("clutchRadius", 40, 1, 256);
@@ -146,6 +148,8 @@ public final class GroveConfig {
 
     public static int clutchEggsMin() { return Math.min(get(CLUTCH_EGGS_MIN, 3), get(CLUTCH_EGGS_MAX, 5)); }
     public static int clutchEggsMax() { return Math.max(get(CLUTCH_EGGS_MIN, 3), get(CLUTCH_EGGS_MAX, 5)); }
+    public static int clutchTrail() { return get(CLUTCH_TRAIL, 13); }
+    public static double clutchBank() { return get(CLUTCH_BANK, 0.75); }
     public static double clutchLife() { return get(CLUTCH_LIFE, 0.5); }
     public static int clutchRadius() { return get(CLUTCH_RADIUS, 40); }
     public static int clutchRecheckTicks() { return get(CLUTCH_RECHECK, 600); }

@@ -28,12 +28,12 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * Wyrm Clutches (change plan Dec 20, Chorus Grove: "random-gen egg structures that keep part of a domain alive on their
- * own, not only through the dragon"): a low nest of Chorus Pith logs on Breath Moss round a few brood Wyrm Eggs, at the
- * seeded sites of {@link ClutchSites} in a domain's rim band. Brood eggs never hatch; while at least one lies in its nest
+ * own, not only through the dragon"): a low nest of Chorus Pith logs on Breath Moss round a few brood Wyrm Eggs, in the bed
+ * its Wyrm wore into the ground ({@link ClutchBed}), at the seeded sites of {@link ClutchSites} in a domain's rim band. Brood eggs never hatch; while at least one lies in its nest
  * the clutch holds {@code chorusGrove.clutchLife} out to {@code clutchRadius} blocks ({@link io.github.rowena151.endoverhaul.domain.LifeSpots}),
  * so after the dragon dies that patch stays alive: its Grove keeps its chorus, its blooms and moss stay lit, its creatures
  * still come. Taking the eggs (Silk Touch, or breaking them) ends it. The feature reads only the seed and the region it
- * decorates (a nest reaches 5 blocks from a site inside its own chunk), so it is safe on any world-gen thread.
+ * decorates (a bed reaches 16 blocks from a nest in the middle of its own chunk), so it is safe on any world-gen thread.
  */
 public final class WyrmClutches {
     private WyrmClutches() {}
@@ -54,7 +54,7 @@ public final class WyrmClutches {
             EndZones.Zone zone = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, site.x() + 0.5, site.z() + 0.5);
             if (zone == EndZones.Zone.MARGIN || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), site.x(), site.z())
                     || io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(level.getSeed(), site.x(), site.z(), 6)) return false;
-            // The nest goes on the land in the site's chunk nearest its spot (columns 4..11, so it stays in the chunk's reach).
+            // The nest goes where there is most land for her bed about it, of those nearest its spot (columns 4..11, so it stays in the chunk's reach).
             BlockPos best = null;
             double bestD = Double.MAX_VALUE;
             int bx = (o.getX() >> 4) << 4, bz = (o.getZ() >> 4) << 4;
@@ -65,12 +65,20 @@ public final class WyrmClutches {
                     BlockPos at = new BlockPos(x, y, z);
                     if (!ground(level.getBlockState(at.below())) || !level.getFluidState(at).isEmpty()) continue;
                     double d = (x - site.x()) * (x - site.x()) + (z - site.z()) * (z - site.z());
+                    for (int i = 0; i < 12; i++) {
+                        double a = i * Math.PI / 6;
+                        int far = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + (int) Math.round(8 * Math.cos(a)), z + (int) Math.round(8 * Math.sin(a)));
+                        if (Math.abs(far - y) > 3) d += 200; // a cliff, or a slope too steep to lie on
+                    }
                     if (d < bestD) {
                         bestD = d;
                         best = at;
                     }
                 }
-            return best != null && build(level, best, ctx.random());
+            if (best == null || !build(level, best, ctx.random())) return false;
+            var built = io.github.rowena151.endoverhaul.patchbiome.PatchLand.built(level, o.getX() >> 4, o.getZ() >> 4);
+            if (built != null) bed(level, best, ctx.random(), GroveConfig.clutchTrail(), built);
+            return true;
         }
     }
 
@@ -108,6 +116,80 @@ public final class WyrmClutches {
             laid++;
         }
         return laid > 0;
+    }
+
+    /** How far up or down the ground may lie from the nest's for her bed to go on over it. */
+    private static final int BED_DROP = 4;
+
+    /**
+     * The bed the Wyrm wore round the clutch at {@code base} ({@link ClutchBed}): a trough of dark, cracked stone and the
+     * bank beside it, running out on the side with the most land. Nothing within 2 blocks of a box of {@code built} is touched.
+     */
+    public static void bed(net.minecraft.world.level.LevelAccessor level, BlockPos base, RandomSource r, int trail, java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> built) {
+        int hand = r.nextBoolean() ? 1 : -1, first = r.nextInt(16), most = -1, reach = ClutchBed.reach(trail);
+        double way = 0;
+        for (int i = 0; i < 16; i++) {
+            double a = (first + i) * Math.PI / 8;
+            int land = 0;
+            for (int along = 0; along <= trail; along += 2) {
+                double u = ClutchBed.INNER + ClutchBed.TURN, v = along * hand;
+                if (floor(level, base.getX() + (int) Math.floor(u * Math.cos(a) - v * Math.sin(a) + 0.5), base.getY(), base.getZ() + (int) Math.floor(u * Math.sin(a) + v * Math.cos(a) + 0.5), built) != null) land++;
+            }
+            if (land > most) {
+                most = land;
+                way = a;
+            }
+        }
+        BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), cracked = ModGround.CRUSTED_END_STONE.get().defaultBlockState(),
+                worn = io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get().defaultBlockState();
+        for (int dx = -reach; dx <= reach; dx++)
+            for (int dz = -reach; dz <= reach; dz++) {
+                ClutchBed.Part part = ClutchBed.at(dx, dz, way, hand, trail);
+                if (part == ClutchBed.Part.NONE) continue;
+                BlockPos top = floor(level, base.getX() + dx, base.getY(), base.getZ() + dz, built); // the first open block
+                if (top == null) continue;
+                BlockPos under = top.below(2);
+                if (part == ClutchBed.Part.BANK) {
+                    if (r.nextDouble() < GroveConfig.clutchBank()) level.setBlock(top, r.nextInt(5) == 0 ? cracked : level.getBlockState(top.below()), 2);
+                } else if (ground(level.getBlockState(under)) && dry(level, top.below())) {
+                    level.setBlock(top, air, 2); // what lay or grew there
+                    level.setBlock(top.below(), air, 2);
+                    level.setBlock(under, r.nextInt(4) == 0 ? worn : cracked, 2);
+                }
+            }
+    }
+
+    /** The first open block over natural ground in column (x, z) that her bed may cross, or null. */
+    private static BlockPos floor(net.minecraft.world.level.LevelAccessor level, int x, int y, int z, java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> built) {
+        for (var b : built) if (x >= b.minX() - 2 && x <= b.maxX() + 2 && z >= b.minZ() - 2 && z <= b.maxZ() + 2) return null;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y + BED_DROP, z);
+        if (!open(level.getBlockState(p))) return null;
+        for (int i = 0; i <= BED_DROP * 2; i++, p.move(Direction.DOWN)) {
+            if (!open(level.getBlockState(p))) return null;
+            BlockState s = level.getBlockState(p.below());
+            if (ground(s)) return level.getBlockState(p).getFluidState().isEmpty() ? p.immutable() : null;
+        }
+        return null;
+    }
+
+    /** Whether no fluid would run into {@code p} once it is dug out. */
+    private static boolean dry(net.minecraft.world.level.LevelAccessor level, BlockPos p) {
+        for (Direction d : Direction.Plane.HORIZONTAL) if (!level.getFluidState(p.relative(d)).isEmpty()) return false;
+        return true;
+    }
+
+    /** The middle of the clutch at {@code s}, as it lies in the world now: the lowest of its brood eggs; null without any (tests, tours). */
+    @org.jetbrains.annotations.Nullable
+    public static BlockPos find(ServerLevel level, ClutchSites.Site s) {
+        int bx = (s.x() >> 4) << 4, bz = (s.z() >> 4) << 4, n = 0, x = 0, z = 0, y = Integer.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(bx + 3, level.getMinBuildHeight(), bz + 3, bx + 12, level.getMaxBuildHeight() - 1, bz + 12))
+            if (level.getBlockState(p).getBlock() instanceof WyrmEggBlock && level.getBlockState(p).getValue(WyrmEggBlock.BROOD)) {
+                n++;
+                x += p.getX();
+                z += p.getZ();
+                y = Math.min(y, p.getY());
+            }
+        return n == 0 ? null : new BlockPos(Math.round(x / (float) n), y, Math.round(z / (float) n));
     }
 
     /** The first open block over natural ground in column (x, z) within 2 of {@code y}, or null. */

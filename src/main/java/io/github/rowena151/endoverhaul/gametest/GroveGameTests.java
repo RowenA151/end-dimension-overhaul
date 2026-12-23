@@ -77,6 +77,29 @@ public final class GroveGameTests {
         h.succeed();
     }
 
+    /** The Wyrm that laid a clutch lay round it: her bed is dug into its ground, with a bank beside it, and keeps off built ground. */
+    @GameTest(template = "empty27", timeoutTicks = 40)
+    public static void aClutchLiesInItsWyrmsBed(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos base = ground(h, 11, 6);
+        for (BlockPos q : BlockPos.betweenClosed(base.offset(-11, -2, -11), base.offset(11, -2, 11))) level.setBlock(q, Blocks.END_STONE.defaultBlockState(), 2);
+        h.assertTrue(WyrmClutches.build(level, base, level.random), "no clutch was built");
+        var hall = new net.minecraft.world.level.levelgen.structure.BoundingBox(base.getX() + 7, base.getY(), base.getZ() - 11, base.getX() + 11, base.getY() + 5, base.getZ() + 11);
+        WyrmClutches.bed(level, base, level.random, 0, java.util.List.of(hall));
+        int dug = 0, heaped = 0;
+        for (BlockPos q : BlockPos.betweenClosed(base.offset(-11, 0, -11), base.offset(11, 0, 11))) {
+            boolean deep = level.getBlockState(q.below()).isAir(), high = q.distManhattan(base) > 5 && level.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND);
+            if (deep) dug++;
+            if (high) heaped++;
+            h.assertFalse((deep || high) && q.getX() >= base.getX() + 5, "her bed runs into a building at " + q);
+            if (deep) h.assertFalse(level.getBlockState(q.below(2)).isAir(), "a hole through the ground at " + q);
+        }
+        h.assertTrue(dug > 40 && heaped > 15, "the bed is " + dug + " blocks dug and " + heaped + " heaped");
+        clear(h, base, 11, 6);
+        for (BlockPos q : BlockPos.betweenClosed(base.offset(-11, -2, -11), base.offset(11, -2, 11))) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+        h.succeed();
+    }
+
     @GameTest(template = "empty27", timeoutTicks = 40)
     public static void aClutchLaysBroodEggsThatNeverHatchAndAreGoodFood(GameTestHelper h) {
         var level = h.getLevel();
