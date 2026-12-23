@@ -29,6 +29,18 @@ import net.minecraft.world.level.block.state.BlockState;
 public class UnstableChorusFlowerBlock extends ChorusFlowerBlock {
     public UnstableChorusFlowerBlock(Block plant, Properties p) {
         super(plant, p);
+        registerDefaultState(defaultBlockState().setValue(ChargedChorus.CHARGED, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+        super.createBlockStateDefinition(b);
+        b.add(ChargedChorus.CHARGED);
+    }
+
+    @Override
+    public void animateTick(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, RandomSource r) {
+        ChargedChorus.sparks(state, level, pos, r);
     }
 
     @Override
@@ -54,7 +66,7 @@ public class UnstableChorusFlowerBlock extends ChorusFlowerBlock {
     }
 
     private static boolean chorus(BlockState s) {
-        return s.is(ModChorus.UNSTABLE_CHORUS_PLANT.get()) || s.is(ModChorus.UNSTABLE_CHORUS_FLOWER.get());
+        return io.github.rowena151.endoverhaul.crawler.Tending.isChorus(s); // plain too: a plant Crawlers are part way through turning
     }
 
     /** Every chorus block within one block of {@code a} or {@code b} can still stand. */

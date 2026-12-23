@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.block.ThresholdFrameBlock;
+import io.github.rowena151.endoverhaul.compat.EndRemastered;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModBlocks;
 import io.github.rowena151.endoverhaul.registry.ModStructures;
@@ -461,7 +462,10 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         set(12, 1, 39, stair(Blocks.STONE_BRICK_STAIRS, Direction.SOUTH, false));
         BlockPos corner = new BlockPos(FRAME_X, 1, FRAME_Z);
         List<BlockPos> ring = ThresholdFrameBlock.ring(corner);
+        // With End Remastered: random eyes of its in every socket but one (or as many as the config says), each a different one.
+        boolean others = EndRemastered.active();
         int sockets = 2 + (int) (rand(1) * 3);
+        if (others) sockets = Math.min(sockets, EndRemastered.kinds());
         List<Integer> sides = new ArrayList<>(List.of(0, 2, 4, 6));
         for (int i = sides.size() - 1; i > 0; i--) {
             int j = (int) (rand(100 + i) * (i + 1));
@@ -470,12 +474,15 @@ public class ThresholdStrongholdPiece extends RuinBuild {
             sides.set(j, t);
         }
         List<Integer> chosen = sides.subList(0, sockets);
-        int prefilled = sockets - 2;
+        int prefilled = Math.max(0, sockets - (others ? io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdEndRemasteredEmpty() : 2));
+        List<net.minecraft.world.item.Item> eyes = EndRemastered.pick(prefilled, seed ^ origin.asLong());
         BlockState frame = ModBlocks.THRESHOLD_FRAME.get().defaultBlockState();
         for (int i = 0; i < ring.size(); i++) {
             BlockPos r = ring.get(i);
             int idx = chosen.indexOf(i);
-            set(r.getX(), r.getY(), r.getZ(), frame.setValue(ThresholdFrameBlock.SOCKET, idx >= 0).setValue(ThresholdFrameBlock.EYE, idx >= 0 && idx < prefilled));
+            BlockState block = frame.setValue(ThresholdFrameBlock.SOCKET, idx >= 0);
+            if (idx >= 0 && idx < prefilled) frameEye(r.getX(), r.getY(), r.getZ(), block, idx < eyes.size() ? eyes.get(idx) : null);
+            else set(r.getX(), r.getY(), r.getZ(), block);
         }
         for (BlockPos o : ThresholdFrameBlock.opening(corner)) set(o.getX(), 0, o.getZ(), Blocks.OBSIDIAN.defaultBlockState());
         // Columns at the corners, the builders' End-stone mural over the far wall, iron-barred windows.

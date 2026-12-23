@@ -86,6 +86,10 @@ public final class ModCrawlers {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> STABLE_DEPOSITS = COMPONENTS.registerComponentType("stable_deposits",
             b -> b.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** The same for deposits fed on unstable chorus. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> UNSTABLE_DEPOSITS = COMPONENTS.registerComponentType("unstable_deposits",
+            b -> b.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);
         BLOCKS.register(bus);

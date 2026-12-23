@@ -143,7 +143,7 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   and its standalone overhauls (its End structures stay out of our End, its stronghold stands in as our main one), Sparse Structures, YUNG's Better Strongholds, Map Atlases and Antique Atlas (each kind of portal has its own icon; a new
   kind of portal or End biome needs its art in `scripts/map-icons.py`), the better and extra crafting table, furnace and anvil
   mods (Rowen 2026-12-23; which ones: docs/14, "Crafting tables, furnaces and anvils"). Compat is optional at runtime; GeckoLib is the only required
-  library. End Remastered and Nullscape are not supported.
+  library. End Remastered is supported too (Rowen 2026-12-23): our 2x2 frame then takes that mod's eyes, never Eyes of Ender. Nullscape is not supported.
 - Never touch the Ancient City's central frame (reserved for the Sift).
 - Names are final (docs/14); keep "Rift Gate". Don't use "First" as a modifier in compounds: name the
   First's things after what they are.

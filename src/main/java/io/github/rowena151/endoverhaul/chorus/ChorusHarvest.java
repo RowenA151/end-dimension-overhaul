@@ -42,10 +42,11 @@ public final class ChorusHarvest {
         return s.getBlock() instanceof ChorusFlowerBlock && ChorusType.of(s) != null && s.getValue(ChorusFlowerBlock.AGE) >= ChorusFlowerBlock.DEAD_AGE;
     }
 
-    /** The fruit a bud gives: its type's, except a Crawler-tended stabilised bud, which gives plain fruit. */
+    /** The fruit a bud gives: its type's, charged if Crawlers charged it, except an uncharged Crawler-tended stabilised bud, which gives plain fruit. */
     public static ItemStack fruit(BlockState s, int count) {
         ChorusType t = ChorusType.of(s);
         if (t == null) return ItemStack.EMPTY;
+        if (ChargedChorus.charged(s)) return new ItemStack(ChargedChorus.fruit(t), count);
         if (t == ChorusType.STABLE && s.hasProperty(StabilisedChorusFlowerBlock.TENDED) && s.getValue(StabilisedChorusFlowerBlock.TENDED))
             return new ItemStack(Items.CHORUS_FRUIT, count);
         return new ItemStack(t.fruit(), count);
@@ -58,6 +59,7 @@ public final class ChorusHarvest {
         int n = min + level.random.nextInt(max - min + 1);
         if (n > 0) Block.popResourceFromFace(level, pos, face == null ? net.minecraft.core.Direction.UP : face, fruit(s, n));
         BlockState reset = s.setValue(ChorusFlowerBlock.AGE, Math.min(ChorusFlowerBlock.DEAD_AGE - 1, EndOverhaulConfig.harvestResetAge()));
+        if (reset.hasProperty(ChargedChorus.CHARGED)) reset = reset.setValue(ChargedChorus.CHARGED, false);
         level.setBlock(pos, reset, Block.UPDATE_ALL);
         level.playSound(null, pos, ModSounds.CHORUS_PICK.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.playSound(null, pos, ModSounds.CHORUS_GROW.get(), SoundSource.BLOCKS, 0.6F, 1.4F);

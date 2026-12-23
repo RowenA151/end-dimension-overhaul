@@ -14,7 +14,8 @@
               "source": "block_entity",
               "include": [
                 "minecraft:bees",
-                "endoverhaul:stable_deposits"
+                "endoverhaul:stable_deposits",
+                "endoverhaul:unstable_deposits"
               ]
             },
             {

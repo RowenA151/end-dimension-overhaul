@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.compat.EndRemastered;
 import java.io.Reader;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -145,12 +146,18 @@ public final class GuideScreen extends Screen {
         return out;
     }
 
+    /** A chapter's text key: with End Remastered, the one that speaks of its eyes, where the chapter has one. */
+    private static String chapterText(String id) {
+        String key = "guide.endoverhaul.chapter." + id, other = key + "." + EndRemastered.MODID;
+        return !EndRemastered.enderEyesFit() && net.minecraft.client.resources.language.I18n.exists(other) ? other : key;
+    }
+
     private static Entry entry(JsonObject o) {
         if (o.has("chapter")) {
             String id = o.get("chapter").getAsString();
             ItemStack icon = o.has("icon") ? stack(o.get("icon").getAsString()) : new ItemStack(BuiltInRegistries.ITEM.get(EndOverhaul.id("end_guide")));
             return new Entry(true, icon, Component.translatable("guide.endoverhaul.chapter." + id + ".title"),
-                    Component.translatable("guide.endoverhaul.chapter." + id), "chapter/" + id, picture(o), zoom(o));
+                    Component.translatable(chapterText(id)), "chapter/" + id, picture(o), zoom(o));
         }
         String page = o.get("page").getAsString();
         ItemStack icon;

@@ -652,16 +652,28 @@ def breath_gel(ctx):
     return model({'t': tex, 'p': tt, 'particle': tex}, els, D_ROUND)
 
 
-def chorus(ctx, seed):
-    """A lumpy round fruit (colours of the sprite's fruit) and the sprite's own sprout, extruded and crossed."""
+def chorus(ctx, seed, glow=None):
+    """A lumpy round fruit (colours of the sprite's fruit) and the sprite's own sprout, extruded and crossed. `glow`
+    (deep, bright, core): a charged one, its skin split all round by light."""
     import voxel
     c = sprite_px(ctx)
     darks, brights = body_colours(ctx, (3, 8, 15, 14), dark=0)
     cols = darks + brights  # every fruit colour, darkest first
+    if glow:
+        cols = [k for k in cols if tuple(k[:3]) not in glow]
     n = len(cols)
     im = blank()
     gradient(im, (0, 0, 16, 16), [cols[n * 2 // 3:], cols[n // 3:], cols[n // 4: n * 3 // 4], cols[:n // 2]],
              seed)
+    if glow:
+        for x in range(16):  # a jagged seam round the side, forked every few pixels
+            y = 7 + (0, 1, 1, 0, -1, -1, 0, 1)[x % 8]
+            im.putpixel((x, y), (*glow[2 if x % 3 else 1], 255))
+            im.putpixel((x, y + 1), (*glow[1 if x % 2 else 0], 255))
+            if x % 4 == 1:
+                for k in (1, 2, 3):
+                    im.putpixel((x, y - k), (*glow[2 - k if k < 3 else 0], 255))
+                    im.putpixel(((x + 2) % 16, y + 1 + k), (*glow[2 - k if k < 3 else 0], 255))
     tex = ctx.save_texture(ctx.name + '_fruit', im)
     prof = [(0.8, 1.6, 3.4), (1.6, 2.8, 4.8), (2.8, 6.8, 5.8), (6.8, 8.6, 5.3), (8.6, 9.8, 4.2), (9.8, 10.6, 2.6)]
     els = turn('t', 8, 7.5, prof, side=band(0, 16, 10.6, 0.8, 0, 16), top=cap_rows(prof, 0, 16),
@@ -838,6 +850,8 @@ MODELS = {
     'golden_chorus_fruit': lambda ctx: chorus(ctx, 75),
     'stabilised_chorus_fruit': lambda ctx: chorus(ctx, 76),
     'unstable_chorus_fruit': lambda ctx: chorus(ctx, 77),
+    'charged_stabilised_chorus_fruit': lambda ctx: chorus(ctx, 76, glow=((24, 138, 142), (63, 230, 210), (226, 255, 250))),
+    'charged_unstable_chorus_fruit': lambda ctx: chorus(ctx, 77, glow=((214, 44, 150), (255, 120, 205), (255, 232, 248))),
     'driftberries': driftberries,
     'moth_dust': moth_dust,
     'coral_dust': coral_dust,

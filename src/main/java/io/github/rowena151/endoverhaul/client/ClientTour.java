@@ -381,6 +381,8 @@ public final class ClientTour {
         STOPS.add(new Stop("stronghold-entrance", cat(base, ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 28) + " " + (oz - 24.5) + " 0 40"), 160));
         STOPS.add(new Stop("stronghold-library", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 3) + " " + (oz + 22.5) + " 0 15"), 100));
         STOPS.add(new Stop("stronghold-storeroom", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 80));
+        STOPS.add(new Stop("stronghold-frame", List.of(ow1 + "tp @s " + (ox + 12) + " " + (oy + 3.2) + " " + (oz + 39.8) + " facing "
+                + (ox + 12) + " " + (oy + 1.5) + " " + (oz + 43)), 80));
         // Nothing generated is empty (structure audit ticket D): the lectern's survey book, the map room, what its barrels hold, the book open.
         STOPS.add(new Stop("stronghold-lectern", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.4) + " " + (oz + 24.2) + " facing "
                 + (ox + 11.5) + " " + (oy + 1.6) + " " + (oz + 26.5)), 60));

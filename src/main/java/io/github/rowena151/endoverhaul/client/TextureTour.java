@@ -62,7 +62,28 @@ final class TextureTour {
         sink.add("textures-workstations-row", List.of(at(X + made.size() - 0.5, Y + 1.2, Z - 5.5, 0, 20)), 25, null);
     }
 
+    /** Prefix "textures-chorus": stable and unstable chorus, a ripe bud beside a charged one, with the fruits in the bar. */
+    private static void chorus(VisualPassTour.Sink sink) {
+        sink.add("textures-chorus-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", END + "tp @s " + (X + 4) + " " + (Y + 4) + " " + (Z - 9) + " 0 10"), 200, null);
+        List<String> build = new ArrayList<>(List.of(
+                END + "fill " + (X - 4) + " " + Y + " " + (Z - 8) + " " + (X + 12) + " " + Y + " " + (Z + 6) + " minecraft:end_stone",
+                END + "kill @e[type=!minecraft:player,x=" + X + ",y=" + Y + ",z=" + Z + ",distance=..40]"));
+        String[] types = {"stabilised", "unstable"};
+        for (int i = 0; i < 4; i++) {
+            String at = (X + i * 2) + " ", type = "endoverhaul:" + types[i / 2] + "_chorus_";
+            build.add(END + "setblock " + at + (Y + 1) + " " + Z + " " + type + "plant[down=true,up=true]");
+            build.add(END + "setblock " + at + (Y + 2) + " " + Z + " " + type + "flower[age=5,charged=" + (i % 2 == 1) + "]");
+        }
+        String[] fruits = {"stabilised", "charged_stabilised", "unstable", "charged_unstable"};
+        for (int i = 0; i < 4; i++) build.add("item replace entity @s hotbar." + i + " with endoverhaul:" + fruits[i] + "_chorus_fruit");
+        sink.add("textures-chorus-build", build, 30, null);
+        sink.add("textures-chorus-near", List.of("gamemode creative @s", at(X + 3.5, Y + 1.0, Z - 3.2, 0, 14)), 30, null);
+        sink.add("textures-chorus-far", List.of("gamemode spectator @s", at(X + 3.5, Y + 3, Z - 14, 0, 12)), 30, null);
+        sink.add("textures-chorus-end", List.of("clear @s"), 5, null);
+    }
+
     static void stops(VisualPassTour.Sink sink) {
+        chorus(sink);
         sink.add("textures-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "effect clear @s", "clear @s",
                 END + "tp @s " + (X + 14) + " " + (Y + 4) + " " + (Z - 9) + " 0 10"), 200, () -> Minecraft.getInstance().options.hideGui = true);
         for (int w = 0; w < WALLS.size(); w++) {
