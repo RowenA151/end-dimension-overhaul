@@ -76,6 +76,7 @@ public final class TourRoute {
         if (gap && (climbs(l, p) || climbs(l, q))) return false;
         double rise = feet(l, q).y - feet(l, p).y - (climbs(l, p) ? 0.5 : 0); // off a ladder's top the feet are higher
         if (rise > 1.2 || (rise > 0.6 || gap) && !free(l, p.above(2))) return false;
+        if (dy > 0 && climbs(l, p) && !(free(l, p.above()) && free(l, p.above(2)))) return false; // under a ledge: its head is stopped before its feet are up
         // the body's way across, at the height of the higher end
         int high = Math.max(p.getY(), q.getY());
         for (int y = q.getY() + 1; y <= high + 1; y++) if (!free(l, q.atY(y))) return false;

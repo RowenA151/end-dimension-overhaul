@@ -1,8 +1,17 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:mod_loaded",
-      "modid": "mr_dungeons_andtaverns"
+      "type": "neoforge:or",
+      "values": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "mr_dungeons_andtaverns"
+        },
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "mr_dungeons_andtavernsendcastlestandalone"
+        }
+      ]
     }
   ],
   "type": "minecraft:jigsaw",

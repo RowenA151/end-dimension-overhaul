@@ -2269,8 +2269,8 @@ public final class EndOverhaulConfig {
         MUSH_MIN_H = b.comment("Shortest giant Duskcap stalk, blocks.").defineInRange("giantMinHeight", 15, 4, 48);
         MUSH_MAX_H = b.comment("Tallest giant Duskcap stalk, blocks.").defineInRange("giantMaxHeight", 28, 4, 48);
         MUSH_GLOW = b.comment("Live life at or above which a Duskcap's cap glows. Caps grow dim; a whole cap switches at once when its chunk loads and at each check.").defineInRange("glowLife", 0.2, 0.0, 1.0);
-        MUSH_SPORES = b.comment("Drifting spores and light motes made round you per tick at full live life in the biome (client); none where life is 0.").defineInRange("spores", 3.0, 0.0, 50.0);
-        MUSH_MIST = b.comment("How far you can see through the Mushroom biome's ground mist, blocks (client); it thins to nothing mistClear blocks up.").defineInRange("mistDistance", 72, 8, 1024);
+        MUSH_SPORES = b.comment("Drifting spores and light motes the Duskcaps round you let go per tick at full live life (client); none where life is 0.").defineInRange("spores", 3.0, 0.0, 50.0);
+        MUSH_MIST = b.comment("How far you can see through the ground mist under Duskcaps, blocks (client); it thins to nothing mistClear blocks up.").defineInRange("mistDistance", 72, 8, 1024);
         MUSH_MIST_QUIET = b.comment("The mist's distance where life is 0, blocks: a quiet patch is dimmer and a little closer.").defineInRange("mistDistanceQuiet", 56, 8, 1024);
         MUSH_MIST_CLEAR = b.comment("Blocks above the ground beneath you at which the Mushroom mist is gone.").defineInRange("mistClear", 20, 1, 256);
         b.pop();
@@ -2338,6 +2338,7 @@ public final class EndOverhaulConfig {
         GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
         GrowthConfig.define(b); // 2026-12-22: growth (petals, motes, plants that stir)
+        BlockAirConfig.define(b); // 2026-12-23: blockAir (which blocks make a place's air)
         DuskcapConfig.define(b); // change plan Dec 20: duskcapForest
         SpawnConfig.define(b); // admin command: spawnCommand
         LocateConfig.define(b); // admin command: locateCommand

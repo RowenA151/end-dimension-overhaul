@@ -16,11 +16,13 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -58,6 +60,15 @@ public final class FightBackGameTests {
         m.moveTo(at.x, at.y, at.z, 0, 0);
         h.getLevel().addFreshEntity(m);
         return m;
+    }
+
+    /** A school over the middle of the room, and no Wyrm left over from another test in sight of it (they'd scatter). */
+    private static List<Skyfish> school(GameTestHelper h, int n) {
+        Vec3 at = h.absoluteVec(new Vec3(13.5, 8, 13.5));
+        h.getLevel().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, 160, 160, 160), e -> e.getType().is(Skyfish.FLEE)).forEach(Entity::discard);
+        List<Skyfish> all = Skyfish.place(h.getLevel(), ModSkyfish.SKYLANCE.get(), Skyfish.Species.SKYLANCE, at, n);
+        all.forEach(Skyfish::setPersistenceRequired); // other tests' mock players stand far off, and wild ones would be gone at once
+        return all;
     }
 
     private static void strike(LivingEntity who, LivingEntity by) {
@@ -163,7 +174,7 @@ public final class FightBackGameTests {
     public static void aSchoolOfSkylancesChargesOneByOneThenScatters(GameTestHelper h) {
         floor(h);
         Mob cow = you(h, EntityType.COW, 13.5, 1, 13.5);
-        List<Skyfish> all = Skyfish.place(h.getLevel(), ModSkyfish.SKYLANCE.get(), Skyfish.Species.SKYLANCE, h.absoluteVec(new Vec3(13.5, 8, 13.5)), 5);
+        List<Skyfish> all = school(h, 5);
         int[] warned = {1000}, blows = {0}, quiet = {0};
         int[] wound = new int[all.size()]; // two can be at it at once, their blows a little apart
         float[] was = {1000};
@@ -199,7 +210,7 @@ public final class FightBackGameTests {
     public static void twoSkylancesOnlyFlee(GameTestHelper h) {
         floor(h);
         Mob cow = you(h, EntityType.COW, 13.5, 1, 13.5);
-        List<Skyfish> all = Skyfish.place(h.getLevel(), ModSkyfish.SKYLANCE.get(), Skyfish.Species.SKYLANCE, h.absoluteVec(new Vec3(13.5, 8, 13.5)), 2);
+        List<Skyfish> all = school(h, 2);
         h.runAfterDelay(5, () -> strike(all.get(0), cow));
         h.onEachTick(() -> h.assertTrue(all.stream().noneMatch(Skyfish::windingUp), "it took aim"));
         h.runAfterDelay(120, () -> {
@@ -214,7 +225,7 @@ public final class FightBackGameTests {
         floor(h);
         Mob cow = you(h, EntityType.COW, 13.5, 1, 13.5);
         for (int x = 9; x <= 18; x++) for (int z = 9; z <= 18; z++) if (x == 9 || x == 18 || z == 9 || z == 18) for (int y = 1; y <= 2; y++) h.setBlock(new BlockPos(x, y, z), Blocks.END_STONE);
-        List<Skyfish> all = Skyfish.place(h.getLevel(), ModSkyfish.SKYLANCE.get(), Skyfish.Species.SKYLANCE, h.absoluteVec(new Vec3(13.5, 8, 13.5)), 8);
+        List<Skyfish> all = school(h, 8);
         boolean[] side = {false};
         int[] up = new int[all.size()];
         h.runAfterDelay(5, () -> strike(all.get(0), cow));

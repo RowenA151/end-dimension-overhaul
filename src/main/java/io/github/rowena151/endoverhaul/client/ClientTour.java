@@ -88,9 +88,10 @@ public final class ClientTour {
         float fog = lastFog, yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
         int renderDist = mc.options.getEffectiveRenderDistance() * 16;
         var camera = mc.gameRenderer.getMainCamera().getPosition();
+        String near = BlockAir.report();
         Screenshot.grab(mc.gameDirectory, "tour-" + (index + 1) + "-" + s.name() + ".png", mc.getMainRenderTarget(),
-                c -> EndOverhaul.LOGGER.info("TOUR {} (fog far plane {}, render distance {}, camera {} yaw {} pitch {})", c.getString(), fog,
-                        renderDist, camera, yaw, pitch));
+                c -> EndOverhaul.LOGGER.info("TOUR {} (fog far plane {}, render distance {}, camera {} yaw {} pitch {}) near{}", c.getString(), fog,
+                        renderDist, camera, yaw, pitch, near));
         if (++index >= STOPS.size()) {
             EndOverhaul.LOGGER.info("TOUR DONE");
             mc.stop();
@@ -1360,6 +1361,7 @@ public final class ClientTour {
         if (has(onlys, "st-under")) StructTourUndercroft.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-cities")) StructTourCities.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-strong")) StructTourKeeper.strongholdStops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-main")) StructTourKeeper.mainStrongholdStops(server, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-keeper")) StructTourKeeper.keeperStops(server, "st-keeper", (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-well")) StructTourWell.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-xp")) StructTourXpAltar.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));

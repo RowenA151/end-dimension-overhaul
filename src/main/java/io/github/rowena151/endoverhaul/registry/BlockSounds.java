@@ -69,7 +69,7 @@ public final class BlockSounds {
         set(ModSounds.WELL_SCULK, "seeped_sculk", "void_well", "well_heart");
         set(ModSounds.ALTAR, "xp_altar", "void_altar", "end_respawn_anchor");
         set(ModSounds.WYRM_EGG, "wyrm_egg");
-        set(ModSounds.MARROW_BONE, "marrow_bone");
+        set(ModSounds.MARROW_BONE, "marrow_bone", "breath_bone");
         set(ModSounds.BONE_PLUME, "bone_plume");
     }
 

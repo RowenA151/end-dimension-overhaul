@@ -28,7 +28,9 @@ def halves(a, l):
     k = min(q, key=lambda v: abs(v - len(t)/2)); f = d*k/len(t); return [(a, f - .25, t[:k].strip()), (a + f, d - f, t[k:])]
 said = [h for a, l in said for h in halves(a, l)]
 for i, (a, d, t) in enumerate(said): b = a + d + .25; b = min(b, max(said[i+1][0] - .02, a + d)) if i+1 < len(said) else b; ass += f"Dialogue: 0,{T(a)},{T(b)},F,,0,0,0,,{{\\fad(80,120)}}{t}\n"
-for a, b, t in M.get('caps') or [[at+a, at+b, t] for n, at, *_ in M.get('vo', []) for a, b, t in VL[n]]: ass += f'Dialogue: 0,{T(a+.25)},{T(b+.4)},C,,0,0,0,,{{\\fad(180,260)}}{t}\n'
+# a person's words stand upright (a line kept as {"human": [...]}, see audio/say.py); the First's and the creatures' are translated, in italics
+def lines(n): v = VL[n]; return [(*l, 'F') for l in v['human']] if isinstance(v, dict) else [(*l, 'C') for l in v]
+for a, b, t, k in [(*c, 'C') for c in M.get('caps') or []] or [(at+a, at+b, t, k) for n, at, *_ in M.get('vo', []) for a, b, t, k in lines(n)]: ass += f'Dialogue: 0,{T(a+(.25 if k == "C" else 0))},{T(b+.4)},{k},,0,0,0,,{{\\fad({180 if k == "C" else 80},260)}}{t}\n'
 for a, b, t, *u in M.get('titles', []):
     ass += f'Dialogue: 1,{T(a)},{T(b)},T,,0,0,0,,{{\\pos(640,250)\\fad(1100,900)}}{t}\n'
     if u: ass += f'Dialogue: 1,{T(a+.9)},{T(b)},S,,0,0,0,,{{\\pos(640,312)\\fad(1000,900)}}{u[0]}\n'
