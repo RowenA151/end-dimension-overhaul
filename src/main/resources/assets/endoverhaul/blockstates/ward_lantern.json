@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "hanging=false,powered=false": {
+      "model": "endoverhaul:block/ward_lantern"
+    },
+    "hanging=true,powered=false": {
+      "model": "endoverhaul:block/ward_lantern_hanging"
+    },
+    "hanging=false,powered=true": {
+      "model": "endoverhaul:block/ward_lantern_off"
+    },
+    "hanging=true,powered=true": {
+      "model": "endoverhaul:block/ward_lantern_hanging_off"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PEP",
+    "EDE",
+    "PEP"
+  ],
+  "key": {
+    "P": {
+      "item": "endoverhaul:polished_void_slate"
+    },
+    "E": {
+      "item": "minecraft:ender_pearl"
+    },
+    "D": {
+      "item": "endoverhaul:drift_crystal"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:void_anchor"
+  }
+}

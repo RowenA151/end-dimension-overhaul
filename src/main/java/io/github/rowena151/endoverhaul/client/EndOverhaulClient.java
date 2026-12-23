@@ -354,6 +354,7 @@ public final class EndOverhaulClient {
         EndLight.register(); // Dec 22: the light on the land
         CreatureAir.register(); // Dec 22: grit, wakes and wing dust
         SmallSounds.register(); // Dec 22: breath, stirs and murmurs between a creature's calls
+        LongSounds.register(); // Dec 23: the long sound under them, for a creature that has one
         ClipFalls.register(); // Dec 23: the thud and dust of a dragon's tail and feet
         AbyssSky.register(); // polish Dec 21: the End's abyss-cyan sky and fog
         BreathSky.register();

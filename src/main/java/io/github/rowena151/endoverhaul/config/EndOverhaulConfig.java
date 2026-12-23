@@ -2312,6 +2312,7 @@ public final class EndOverhaulConfig {
         YoungDragonConfig.define(b); // docs/20: youngDragons, dragonAge
         SkyLifeConfig.define(b); // docs/22: skyLife
         ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
+        HomeConfig.define(b); // docs/08 (2026-12-23): home
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
         AlexsMobsConfig.define(b); // compat (2026-12-22): alexsMobs
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops

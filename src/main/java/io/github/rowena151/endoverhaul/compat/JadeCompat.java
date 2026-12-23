@@ -72,6 +72,8 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockComponent(JadeLines.Blocks.RIFT_GATE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
         r.registerBlockComponent(JadeLines.RiftInfo.INSTANCE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.VOID_WELL, io.github.rowena151.endoverhaul.block.VoidWellBlock.class);
+        r.registerBlockComponent(JadeLines.HomeInfo.INSTANCE, io.github.rowena151.endoverhaul.home.VoidAnchorBlock.class);
+        r.registerBlockComponent(JadeLines.HomeInfo.INSTANCE, io.github.rowena151.endoverhaul.home.WardLanternBlock.class);
         r.registerBlockComponent(JadeLines.AnchorInfo.INSTANCE, io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock.class);
         r.registerBlockComponent(JadeLines.TrialInfo.INSTANCE, io.github.rowena151.endoverhaul.dungeon.TrialCoreBlock.class);
         r.registerBlockComponent(JadeLines.TrialInfo.INSTANCE, io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock.class);

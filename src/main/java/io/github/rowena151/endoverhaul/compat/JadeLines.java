@@ -295,6 +295,25 @@ final class JadeLines {
         }
     }
 
+    /** How many Ender Pearls a Void Anchor holds, or that a signal has put a Ward Lantern out. */
+    enum HomeInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            BlockState s = a.getBlockState();
+            if (s.getBlock() instanceof io.github.rowena151.endoverhaul.home.VoidAnchorBlock)
+                grey(t, "void_anchor.pearls", s.getValue(io.github.rowena151.endoverhaul.home.VoidAnchorBlock.PEARLS), io.github.rowena151.endoverhaul.home.VoidAnchorBlock.MOST);
+            else if (s.getBlock() instanceof io.github.rowena151.endoverhaul.home.WardLanternBlock && !io.github.rowena151.endoverhaul.home.WardLanternBlock.lit(s))
+                grey(t, "ward_lantern.out");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("home");
+        }
+    }
+
     /** A Dragon Heart in a slain domain: how much life a Dragon Egg on it has seeded back (docs/04). */
     enum HeartInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;

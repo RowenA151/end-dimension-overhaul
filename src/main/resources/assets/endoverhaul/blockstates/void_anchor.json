@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "charges=0": {
+      "model": "endoverhaul:block/void_anchor_0"
+    },
+    "charges=1": {
+      "model": "endoverhaul:block/void_anchor_1"
+    },
+    "charges=2": {
+      "model": "endoverhaul:block/void_anchor_2"
+    },
+    "charges=3": {
+      "model": "endoverhaul:block/void_anchor_3"
+    },
+    "charges=4": {
+      "model": "endoverhaul:block/void_anchor_4"
+    }
+  }
+}
