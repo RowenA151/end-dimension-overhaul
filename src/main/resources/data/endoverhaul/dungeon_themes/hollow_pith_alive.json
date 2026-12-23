@@ -7,44 +7,16 @@
   "loot": "endoverhaul:dungeon/hollow_pith_alive",
   "waves": [
     [
-      {
-        "entity": "endoverhaul:seam_crawler",
-        "count": 4,
-        "from": "ring"
-      }
+      { "entity": "endoverhaul:seam_crawler", "count": 4, "from": "ring" }
     ],
     [
-      {
-        "entity": "endoverhaul:seam_crawler",
-        "count": 3,
-        "from": "flanks"
-      },
-      {
-        "entity": "minecraft:endermite",
-        "count": 3,
-        "from": "gate",
-        "after": 120
-      }
+      { "entity": "endoverhaul:seam_crawler", "count": 3, "from": "flanks" },
+      { "entity": "minecraft:endermite", "count": 3, "from": "gate", "after": 120 }
     ],
     [
-      {
-        "entity": "endoverhaul:seam_crawler",
-        "count": 1,
-        "from": "back",
-        "lead": true
-      },
-      {
-        "entity": "endoverhaul:seam_crawler",
-        "count": 2,
-        "from": "flanks",
-        "after": 60
-      },
-      {
-        "entity": "endoverhaul:aberrant_enderman",
-        "count": 1,
-        "from": "gate",
-        "after": 200
-      }
+      { "entity": "endoverhaul:seam_crawler", "count": 1, "from": "back", "lead": true },
+      { "entity": "endoverhaul:seam_crawler", "count": 2, "from": "flanks", "after": 60 },
+      { "entity": "minecraft:endermite", "count": 4, "from": "gate", "after": 200 }
     ]
   ]
 }
