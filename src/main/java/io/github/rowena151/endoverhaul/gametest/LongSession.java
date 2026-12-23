@@ -281,7 +281,7 @@ final class LongSession {
         Piles.logGrown("LONGRUN", "kilobytes of classes", counted.stream().map(Tally::classes).toList());
         String wrong = null;
         if (b.chunks > a.chunks * 1.3 + 200) wrong = "chunks pile up: " + a.chunks + " to " + b.chunks;
-        else if (b.stranded > a.stranded + 300) wrong = "creatures whose land is gone pile up: " + a.stranded + " to " + b.stranded;
+        else if (b.stranded > 100) wrong = "creatures whose land is gone pile up: " + b.stranded;
         else if (b.heap > a.heap * 1.3 + 100) wrong = "memory grows: " + a.heap + " to " + b.heap + " MB";
         else if (Math.min(b.ms, tallies.get(tallies.size() - 2).ms) > a.ms * 1.5 + 2) wrong = "ticks get slower: " + a.ms + " to " + b.ms + " ms";
         finish(wrong);
