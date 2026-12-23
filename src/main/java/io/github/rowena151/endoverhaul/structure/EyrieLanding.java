@@ -16,8 +16,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * The Eyrie's landing (eyrie_landing, an {@link ArrivalRoomPiece} with {@code eyrie: true}): the hub round the Eyrie
  * centre where the portal stands. Its shrines ({@link EyrieShrine}) hold the chained halves in a ring (every satellite's
  * link arrives here keyless; the chains hold only the way back), and the paths lead to the portal home; this lays the
- * worn paving that ties them together: a broken ring walk through the shrines and a path in from each shrine toward the
- * portal, both only over open ground, never over the Spire's forecourt. One or two shrines are grand arches
+ * court that ties them together ({@link #paving}): a broken round walk through the shrines with a purpur kerb, a path in from
+ * each toward the portal, and the furrows the dragon's claws left across it, only over open ground, never over the Spire's forecourt. One or two shrines are grand arches
  * ({@link #grand}); the rest are light posts, so up to eleven halves round the portal stay a calm ring.
  */
 public final class EyrieLanding {
@@ -100,33 +100,80 @@ public final class EyrieLanding {
         return ((h ^ (h >>> 31)) >>> 11) * 0x1.0p-53;
     }
 
+    /** The paving's half widths: of the ring walk with its purpur kerb outside, and of a path in from a shrine. */
+    private static final double WALK = 1.5, PATH = 1.5;
+    /** The dragon's rake across the court: how long each claw's furrow is to either side of the ring, and how far apart they run. */
+    private static final double RAKE = 4.5, CLAWS = 2.5;
+
+    /** What the court has at a place. */
+    enum Paving { NONE, BRICK, KERB, FURROW }
+
     /**
-     * Lays the paving: the ring walk at the shrines' radius and a path in from each shrine to the portal's plaza, in
-     * worn End Stone bricks with a void slate tile here and there, broken where the ground shows through (all void slate
-     * read as holes in the pale ground, 2026-12-22). Replaces only the top block.
+     * The landing's court at (x, z) from the centre, pure in the seed and the halves: the First's round walk by which every
+     * gate was reached, kerbed in purpur (which is what shows on End Stone from afar), a path in from each half to the
+     * portal, both worn through in patches, and three furrows where the dragon came down across it, on the side away from the
+     * Spire.
+     */
+    static Paving paving(long seed, int ring, int[] halves, int x, int z) {
+        double d = Math.sqrt(x * x + z * z);
+        // the furrows run across the ring, a little aslant, on a bearing within 50 degrees of straight out from the Spire
+        double bearing = -Math.PI / 2 + (hash(seed, 0, 0, 5) - 0.5) * 1.75, lean = bearing + (hash(seed, 0, 0, 6) < 0.5 ? 0.45 : -0.45);
+        double rx = x - Math.cos(bearing) * ring, rz = z - Math.sin(bearing) * ring;
+        double along = rx * Math.cos(lean) + rz * Math.sin(lean), across = -rx * Math.sin(lean) + rz * Math.cos(lean);
+        for (int claw = -1; claw <= 1; claw++)
+            if (Math.abs(across - claw * CLAWS) <= 0.55 && Math.abs(along - claw * 0.8) <= RAKE - Math.abs(claw)) return Paving.FURROW;
+        double off = d - ring;
+        boolean onRing = Math.abs(off) <= WALK + 0.5;
+        if (!onRing) {
+            if (d >= ring || d < 3) return Paving.NONE;
+            boolean onPath = false;
+            for (int i = 0; i + 1 < halves.length && !onPath; i += 2) {
+                double hx = halves[i], hz = halves[i + 1], len = Math.sqrt(hx * hx + hz * hz);
+                onPath = len >= 1 && x * hx + z * hz > 0 && Math.abs(x * hz - z * hx) / len <= PATH;
+            }
+            if (!onPath) return Paving.NONE;
+        }
+        boolean kerb = onRing && off > WALK - 0.5;
+        // worn through in patches, and torn wider round the furrows
+        double worn = patch(seed, x, z) + (Math.abs(across) < CLAWS + 2 && Math.abs(along) < RAKE ? 0.2 : 0) - (kerb ? 0.08 : 0);
+        return worn > 0.68 ? Paving.NONE : kerb ? Paving.KERB : Paving.BRICK;
+    }
+
+    /** Smooth noise in [0, 1) in patches about four blocks across. */
+    private static double patch(long seed, int x, int z) {
+        int s = 4, i = Math.floorDiv(x, s), j = Math.floorDiv(z, s);
+        double u = (Math.floorMod(x, s) + 0.5) / s, v = (Math.floorMod(z, s) + 0.5) / s;
+        u = u * u * (3 - 2 * u);
+        v = v * v * (3 - 2 * v);
+        double a = hash(seed, i, j, 7) * (1 - u) + hash(seed, i + 1, j, 7) * u, b = hash(seed, i, j + 1, 7) * (1 - u) + hash(seed, i + 1, j + 1, 7) * u;
+        return a * (1 - v) + b * v;
+    }
+
+    /**
+     * Lays the court ({@link #paving}) on the ground as it lies, a step up or down where that steps: End Stone Brick, some
+     * cracked or worn, a purpur kerb, and scorched End Stone in the furrows. Replaces only the top block, or opens it.
      */
     public static void ring(EyriePortal.Setter set, Ground ground, long seed, Cluster c, int endScale, int cx, int cz) {
-        int ring = RiftLattice.eyrieRing(c), reach = ring + 1;
+        int ring = RiftLattice.eyrieRing(c), reach = ring + 5, n = 0;
+        int[] halves = new int[c.satellites().size() * 2];
+        for (Satellite s : c.satellites()) {
+            int[] h = RiftLattice.eyrieHalf(c, s, endScale);
+            halves[n++] = h[0] - cx;
+            halves[n++] = h[1] - cz;
+        }
         for (int x = -reach; x <= reach; x++)
             for (int z = -reach; z <= reach; z++) {
-                double d = Math.sqrt(x * x + z * z);
-                boolean onRing = Math.abs(d - ring) <= 0.9;
-                boolean onPath = false;
-                if (!onRing && d >= 3 && d < ring)
-                    for (Satellite s : c.satellites()) {
-                        int[] h = RiftLattice.eyrieHalf(c, s, endScale);
-                        double hx = h[0] - cx, hz = h[1] - cz, len = Math.sqrt(hx * hx + hz * hz);
-                        if (len < 1) continue;
-                        double along = (x * hx + z * hz) / len, across = Math.abs(x * hz - z * hx) / len;
-                        if (along > 0 && across <= 0.7) onPath = true;
-                    }
-                if (!onRing && !onPath || court(x, z)) continue;
-                double k = hash(seed, cx + x, cz + z, 1);
-                if (k < 0.18) continue; // the ground shows through
+                Paving p = paving(seed, ring, halves, x, z);
+                if (p == Paving.NONE || court(x, z)) continue;
                 Integer y = ground.top(x, z);
                 if (y == null || y > 2 || y < -4) continue;
-                set.set(x, y, z, (k < 0.45 ? Blocks.END_STONE_BRICKS : k < 0.7 ? ModEndStone.CRACKED_END_STONE_BRICKS.get() : k < 0.86 ? ModLith.WORN_END_STONE.get()
-                        : ModGround.VOID_SLATE_TILES.get()).defaultBlockState());
+                if (p == Paving.FURROW) {
+                    set.set(x, y, z, Blocks.AIR.defaultBlockState());
+                    set.set(x, y - 1, z, ModGround.SCORCHED_END_STONE.get().defaultBlockState());
+                    continue;
+                }
+                double k = hash(seed, cx + x, cz + z, 1);
+                set.set(x, y, z, (p == Paving.KERB ? Blocks.PURPUR_BLOCK : k < 0.62 ? Blocks.END_STONE_BRICKS : k < 0.88 ? ModEndStone.CRACKED_END_STONE_BRICKS.get() : ModLith.WORN_END_STONE.get()).defaultBlockState());
             }
     }
 }
