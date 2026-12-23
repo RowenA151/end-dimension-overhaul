@@ -221,7 +221,7 @@ final class PlayTour {
                     for (ArenaStyle a : ArenaStyle.values()) if (name.equals("halls_" + a.name().toLowerCase(java.util.Locale.ROOT))) deep = a;
                     ArenaStyle under = deep;
                     if (arena != null) scene(sink, scene, () -> trial(arena, c), 1900, Bot.HUNT);
-                    // the same dungeon from its court: on foot past its urns and lesser vaults to the core, then its trial: halls_chain_forge ...
+                    // the same dungeon from open ground outside: on foot past its urns and lesser vaults to the core, then its trial: halls_chain_forge ...
                     else if (under != null) scene(sink, scene, () -> halls(under, c), 7200, Bot.TREK);
                     else scene(sink, scene, () -> {
                         if (!structure(name)) biome(name);
@@ -498,7 +498,7 @@ final class PlayTour {
         EndOverhaul.LOGGER.warn("PLAY no {} arena", style);
     }
 
-    /** At the head of the stair of the nearest dungeon of this kind that has halls: its side rooms' vaults and its cores are what the bot goes to see. */
+    /** On open ground outside the nearest dungeon of this kind that has halls: its side rooms' vaults and its cores are what the bot goes to see. */
     private static void halls(ArenaStyle style, Cluster c) {
         var lat = EndLattice.get(server);
         double e = lat.settings().endScale();
@@ -515,8 +515,8 @@ final class PlayTour {
                 if (room.core() != null && end.getBlockEntity(room.core()) instanceof TrialCoreBlockEntity t) {
                     if (trialAhead == null) {
                         sights.add(room.core());
-                        trialAhead = t;
-                    } else trialsLeft.add(t);
+                        trialAhead = room.core();
+                    } else trialsLeft.add(room.core());
                 }
             home = Vec3.atBottomCenterOf(outside(rooms.get(0).court()));
             outside = home;
@@ -546,10 +546,10 @@ final class PlayTour {
 
     /** Where a halls_ scene set out from, to walk back to once every trial is done; and its trials after the first. */
     private static Vec3 outside;
-    private static final List<TrialCoreBlockEntity> trialsLeft = new ArrayList<>();
+    private static final List<BlockPos> trialsLeft = new ArrayList<>();
 
     /** The Trial Core a TREK ends at, started when the bot gets there. */
-    private static TrialCoreBlockEntity trialAhead;
+    private static BlockPos trialAhead;
 
     /** Beside the Trial Core of the hall under the End City nearest the spawn cluster. */
     private static void undercroft(Cluster c) {
@@ -915,7 +915,7 @@ final class PlayTour {
             if (trialsLeft.isEmpty()) note("TREK", "back out");
             else {
                 trialAhead = trialsLeft.remove(0);
-                sights.add(trialAhead.getBlockPos());
+                sights.add(trialAhead);
                 note("TREK", "to the next chamber");
             }
             route = null;
@@ -1032,7 +1032,8 @@ final class PlayTour {
         }
         if (!p.onGround() || end.getGameTime() % 10 != 0) return;
         if (sight == null && trialAhead != null) {
-            core = trialAhead;
+            if (!(end.getBlockEntity(trialAhead) instanceof TrialCoreBlockEntity t)) return;
+            core = t;
             trialAhead = null;
             home = Vec3.atBottomCenterOf(core.getBlockPos());
             note("TREK", "at the core: " + core.tryStart(p, net.minecraft.world.item.ItemStack.EMPTY));

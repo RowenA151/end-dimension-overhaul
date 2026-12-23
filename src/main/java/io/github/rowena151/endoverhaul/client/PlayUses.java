@@ -67,7 +67,7 @@ final class PlayUses {
     /** The fields are left alone by monsters; the next scene's are back. */
     private static boolean peaceful;
     /** A Creeper is wanted: it is not struck down. */
-    private static boolean lure;
+    private static volatile boolean lure;
 
     static void reset() {
         steps.clear();
@@ -707,11 +707,12 @@ final class PlayUses {
         };
     }
 
-    /** What stood round the hut and doesn't now, by kind; grass gone to dirt is no loss. */
+    /** What stood round the hut and doesn't now, by kind; grass gone to dirt is no loss, nor what a Stilled leaves alone: torch, door, chest. */
     private static Map<String, Integer> missing() {
         Map<String, Integer> n = new TreeMap<>();
         built.forEach((p, was) -> {
             BlockState is = level.getBlockState(p);
+            if (!was.isAir() && (!was.blocksMotion() || was.hasBlockEntity() || was.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF))) return;
             if (is.getBlock() == was.getBlock() || was.isAir() && !is.isSolid() || was.is(Blocks.GRASS_BLOCK) && is.is(Blocks.DIRT) || was.is(Blocks.DIRT) && is.is(Blocks.GRASS_BLOCK)) return;
             n.merge(BuiltInRegistries.BLOCK.getKey(was.getBlock()).getPath() + (is.isAir() ? "" : ">" + BuiltInRegistries.BLOCK.getKey(is.getBlock()).getPath()), 1, Integer::sum);
         });
@@ -741,7 +742,10 @@ final class PlayUses {
         server("two Chorus Crawlers are let go", () -> {
             for (int i = 0; i < 2; i++) bring(PlayUses.<ChorusCrawler>type("chorus_crawler"), Vec3.atBottomCenterOf(mid.offset(4 + i, 0, -1)));
         });
-        step("go and stand aside", 100, () -> go(Vec3.atBottomCenterOf(mid.offset(-7, 0, 0)), 0.8));
+        step("go and stand aside", 100, () -> {
+            PlayTour.sneak = false;
+            return go(Vec3.atBottomCenterOf(mid.offset(-7, 0, 0)), 0.8);
+        });
         step("watch them work", 5000, () -> {
             ChorusCrawler c = nearest(ChorusCrawler.class);
             PlayTour.look(me(), c == null ? Vec3.atCenterOf(barrel) : c.position(), 0.1F);
@@ -794,6 +798,7 @@ final class PlayUses {
             return r != null && r.mode() != Rasp.CARRIED;
         });
         step("watch it work", 5000, () -> {
+            PlayTour.sneak = false;
             if (since < 40) go(Vec3.atBottomCenterOf(mid.offset(-3, 0, -7)), 0.6);
             Rasp r = nearest(Rasp.class);
             if (r != null) PlayTour.look(me(), r.position(), 0.1F);
