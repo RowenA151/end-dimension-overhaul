@@ -336,6 +336,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MARROW_FILL = reg("block.marrow_bone.fill");
     public static final DeferredHolder<SoundEvent, SoundEvent> MARROW_FED = reg("item.dragon_marrow.fed");
     public static final DeferredHolder<SoundEvent, SoundEvent> HANGING_WATERS_POUR = reg("block.hanging_waters.pour");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREACH_INHALE = reg("block.deep_breach.inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREACH_EXHALE = reg("block.deep_breach.exhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREACH_HISS = reg("block.deep_breach.hiss");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREACH_STRAIN = reg("block.deep_breach.strain");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREACH_BLOW = reg("block.deep_breach.blow");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_TEARS_POUR = reg("block.void_tears.pour");
 
     // 2026-12-22: a bed and far-off sounds for every biome that had none of its own (scripts/world-sounds.py).

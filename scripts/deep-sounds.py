@@ -203,6 +203,55 @@ def _(R, v):  # a thin, clear stream into a still pool under a stone roof, each 
     return space(R, wet, 1.4, 0.35, 3200)
 
 
+# ---------------------------------------------------------------- a Deep Breach breathing (under/BreachBreath)
+
+@sound("block.deep_breach.inhale", -21, 2, "Deep Breach draws breath")
+def _(R, v):  # the whole shaft drawing in, over stone, and small stones going with it
+    d = 2.6
+    up = curve(((0, 0), (0.8, 1), (0.96, 0.7), (1, 0)), n_of(d))
+    pull = lowpass(fit(unit(rec("long_breath", at=0.4 * v, dur=1.5, pitch=0.5, back=True)), d), 1500)
+    return space(R, mix((pull * up, 0, 1.0), (lowpass(fit(unit(rec("gale", at=1.2 * v, dur=1.8, pitch=0.6, back=True)), d), 1000) * up, 0, 0.7),
+                        (rumble(R, d, 30, 110, ((0, 0), (0.9, 1), (1, 0))), 0, 0.5), (lowpass(fit(unit(rec("pebbles", dur=0.6, pitch=0.7)), d), 2200) * up, 0.2, 0.12)), 1.8, 0.4, 1400)
+
+
+@sound("block.deep_breach.exhale", -18, 2, "Deep Breach breathes out")
+def _(R, v):  # let go through a long stone throat: air, and the low note a big bottle gives
+    d = 4.2
+    down = curve(((0, 0), (0.08, 1), (0.5, 0.8), (1, 0)), n_of(d))
+    note = lowpass(fit(unit(rec("blown_bottle", at=0.4 * v, dur=2.0, pitch=(0.36, 0.32)[v])), d), 700)
+    return space(R, mix((lowpass(fit(unit(rec("gale", at=1.0 * v, dur=2.4, pitch=0.6)), d), 1500) * down, 0, 1.0), (note * down, 0, 0.55),
+                        (rumble(R, d, 30, 130, ((0, 0), (0.1, 1), (1, 0))), 0, 0.6)), 2.4, 0.45, 1500)
+
+
+@sound("block.deep_breach.hiss", -22, 3, "Stopped vent hisses")
+def _(R, v):  # breath squeezed out round the foot of a block
+    d = 0.95
+    jet = highpass(fit(unit(rec(("spray_a", "hiss", "spray_b")[v], dur=0.8, pitch=0.8)), d), 700)
+    down = curve(((0, 0), (0.06, 1), (0.4, 0.6), (1, 0)), n_of(d))
+    return mix((lowpass(jet, 5200) * down, 0, 0.9), (hit("stones_a", v, 0.2, 0.8), 0, 0.5))
+
+
+@sound("block.deep_breach.strain", -17, 1, "Deep Breach holds its breath")
+def _(R, v):  # the rock taking the strain: a groan that climbs, stones knocking faster and faster
+    d = 5.4
+    up = curve(((0, 0.15), (0.9, 1), (0.98, 1), (1, 0)), n_of(d))
+    knocks, at, gap = [], 0.3, 0.55
+    while at < d - 0.3:
+        knocks.append((hit("stones_a", len(knocks), 0.25, 0.6), at, 0.2 + 0.5 * at / d))
+        at, gap = at + gap, max(0.09, gap * 0.88)
+    return space(R, mix((lowpass(fit(unit(rec("groan", dur=2.4, pitch=0.5)), d), 900) * up, 0, 0.8), (rumble(R, d, 28, 140, ((0, 0.1), (0.95, 1), (1, 0)), 14), 0, 1.0),
+                        (whoosh(R, d, [(0, 160), (1, 620)], 1.0, ((0, 0.1), (0.95, 1), (1, 0))), 0, 0.4), *knocks), 1.6, 0.35, 1500)
+
+
+@sound("block.deep_breach.blow", -10, 1, "Deep Breach blows")
+def _(R, v):  # the crack of it, then everything it held rushing out, and stones coming down after
+    d = 4.6
+    down = curve(((0, 1), (0.35, 0.9), (0.6, 0.6), (1, 0)), n_of(d))
+    return space(R, mix((lowpass(unit(rec("blast", pitch=0.55)), 2200), 0, 1.0), (thump(R, 44, 0.9, 1.0, 0.1), 0, 0.9), (lowpass(fit(unit(rec("gale", dur=3.0, pitch=0.8)), d), 2400) * down, 0, 1.0),
+                        (lowpass(fit(unit(rec("tube_roar", pitch=0.6)), d), 1200) * down, 0, 0.6), (rumble(R, d, 26, 140, ((0, 1), (0.5, 0.8), (1, 0)), 10), 0, 0.8),
+                        (lowpass(unit(rec("rocks", dur=1.7, pitch=0.8)), 2600), 2.2, 0.3)), 2.4, 0.4, 1800)
+
+
 def closed(x):
     """Fades the last SEAM seconds into the first: the join is as even as the rest."""
     n, s = n_of(BED), n_of(SEAM)

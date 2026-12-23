@@ -313,6 +313,7 @@ public final class EndOverhaulClient {
         KelpAmbience.register();
         FenAmbience.register(); // docs/20: the Breath Fen's air
         CaveAir.register(); // docs/21: the cave biomes' air
+        BreachAir.register(); // docs/21: a Deep Breach breathing
         CrystalSong.register(); // docs/21: a Crystal Hollow's giant crystals ringing
         HeartPulse.register(); // docs/21: a cradled Heart's beat running through its Heartvein
         EndMusic.register();
