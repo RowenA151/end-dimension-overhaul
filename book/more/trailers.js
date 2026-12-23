@@ -26,7 +26,7 @@ const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => {
 // (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets the film and never their files:
 // uploaded beside the book (/_blob/<id>, a version of the book holds only 256 MiB), or films/<id>.mp4 where no address is given.
 // The film lies over the live scene and takes its clock, so the timeline, keys, sound and full screen work alike; if it can't load, the live scene plays.
-const FILMS = {peeled:'/_blob/52e7bdbf0c43314b3c7de9f0423e40d0', onlooker:'/_blob/4a91e2e3ddca35a1465561c7f63ec61d', custodian:'/_blob/d1afd7fa08f06d91a1438b9a6e23b525', lith:'/_blob/5d322fe1579c321cbc2b2aaf8fe69b7f', 'shellless-shulker':'/_blob/0a6148360c789000569b907a5035e658', 'wyrm-shadow':'/_blob/671ace242c21b193dcf9e67a5881f9f7'}; // the ones with an Enderman, a shulker or a cat in them
+const FILMS = {peeled:'/_blob/52e7bdbf0c43314b3c7de9f0423e40d0', onlooker:'/_blob/eea14ded16d39cb700b42f8c3caf5348', custodian:'/_blob/d1afd7fa08f06d91a1438b9a6e23b525', lith:'/_blob/5d322fe1579c321cbc2b2aaf8fe69b7f', 'shellless-shulker':'/_blob/0a6148360c789000569b907a5035e658', 'wyrm-shadow':'/_blob/671ace242c21b193dcf9e67a5881f9f7'}; // the ones with an Enderman, a shulker or a cat in them
 const REELS = new Map(); // whole films in memory, the last two: many hosts can't start a film from its middle, so the slider needs all of it
 async function reel(id, e){
   if (REELS.has(id)) return REELS.get(id); const ctl = new AbortController(), gone = setInterval(() => { if (!e.isConnected) ctl.abort(); }, 700);
@@ -386,7 +386,7 @@ function stage(id, o){
   // a creature, and a player; both cast shadows
   X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); A.kind = mid; X.mobs.push(A); A.seq2 = seqOf(A); A.fly = flyOf(A);
     A.jolt = (k=1) => { const w = A.wt; if (!w) return; w.j = k; w.jt = X.t; w.vx += 5*k; w.vz += (hn(X.t*9|0, 3, 3) - .5)*8*k; };
-    A.hurt = k => { if (k > .5 && !A.sore) A.jolt(1); A.sore = k > .5; if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; if (FILM()) window.FRESHRIG.mob(A, mid, q, X); return A; };
+    A.hurt = k => { if (k > .5 && !A.sore) A.jolt(1); A.sore = k > .5; if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; A.tone = c => { if (A.mats) A.mats.forEach(m => m.color.copy(c)); }; if (FILM()) window.FRESHRIG.mob(A, mid, q, X); return A; };
   // a player's own sounds, quieter with distance: a step for every block and a half on solid ground, the swing, the knock of a blow
   const foley = (n, P, v) => { if (!X.mute) X.play(n, v/(1 + EYE.distanceTo(P.g.position)/14), .94 + hn(X.t*20|0, 5, 2)*.12); };
   const steps = (P, step) => { const p = P.g.position, was = P.was, sore = P.pain > .5; if (sore && !P.sore && step) foley('player/knock', P, .7); P.sore = sore; // once a frame, by the last word on it: some parts say 0 first and then 1
