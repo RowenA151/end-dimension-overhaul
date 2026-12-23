@@ -62,6 +62,7 @@ public class WaypostGameTests {
                 int[] hd = l.heading(k);
                 h.assertTrue(st.getValue(StairBlock.FACING).getStepX() == hd[0] && st.getValue(StairBlock.FACING).getStepZ() == hd[1], "step " + k + " faces the wrong way");
                 h.assertTrue(level.getBlockState(s.above()).isAir() && level.getBlockState(s.above(2)).isAir(), "no headroom over step " + k);
+                h.assertTrue(k + 1 == l.steps() || level.getBlockState(s.above(3)).isAir(), "whoever goes on from step " + k + " hits their head");
             }
             // the shaft is open where it passes through the upper strip
             for (int y = UPPER - 4; y < UPPER; y++) {
@@ -172,7 +173,7 @@ public class WaypostGameTests {
                     }
                     for (int k = 0; k < l.steps(); k++) {
                         int[] c = l.cell(k);
-                        for (int up = 1; up <= 2; up++) h.assertTrue(level.getBlockState(o.offset(c[0], l.stepY(k) + up, c[1])).isAir(), what + ": no headroom over step " + k);
+                        for (int up = 1; up <= (k + 1 < l.steps() ? 3 : 2); up++) h.assertTrue(level.getBlockState(o.offset(c[0], l.stepY(k) + up, c[1])).isAir(), what + ": no headroom over step " + k);
                     }
                     h.assertTrue(level.getBlockState(piece.anchorPos()).is(ModFirst.END_RESPAWN_ANCHOR.get()), what + ": no anchor");
                     int[] s = piece.haltSide();

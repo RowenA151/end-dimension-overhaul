@@ -204,8 +204,8 @@ final class PlayTour {
                 case "moult", "boneshoals", "waters", "cliffglide", "cityaltar", "journey", "eyriebow", "eyriesword" -> PlayPlaces.scene(sink, scene, name, ax, az, perch, c);
                 // creatures put to use as a player would, mostly at home in the Overworld (PlayUses)
                 case "uses_lith", "uses_chime", "uses_shadow", "uses_mole", "uses_moth", "uses_stilled", "uses_hive", "uses_rasp" -> PlayUses.scene(sink, scene, name);
-                case "combat_bench", "combat_sling", "combat_gear", "combat_brew", "combat_fray" -> PlayCombat.scene(sink, scene, name);
-                case "relays", "kelpclimb", "cradleway", "mothlead", "quarrels" -> PlayTreks.scene(sink, scene, name, perch);
+                case "combat_bench", "combat_sling", "combat_gear", "combat_brew", "combat_fray", "combat_struck", "combat_duels" -> PlayCombat.scene(sink, scene, name);
+                case "relays", "kelpclimb", "cradleway", "mothlead", "quarrels", "wayposts", "wellbed" -> PlayTreks.scene(sink, scene, name, perch);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 // the sky's dungeons, their Trial Cores started as the bot comes in
                 case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
@@ -1073,8 +1073,10 @@ final class PlayTour {
         var way = from == null ? null : TourRoute.find(end, from, to, sight == null ? 2 : 4, PlayPlaces.level);
         note("ROUTE", (sight == null ? "back to " : "to ") + to.toShortString() + (way == null ? ": NO WAY" + (from == null ? "" : " past " + TourRoute.nearest.toShortString()) : ": " + way.size() + " steps"));
         if (way == null) {
-            if (sight == null) bot = Bot.STAND;
-            else sights.remove(0);
+            if (sight == null) {
+                bot = Bot.STAND;
+                ClientTour.soon(100);
+            } else sights.remove(0);
             return;
         }
         leg = 0;
@@ -1103,6 +1105,7 @@ final class PlayTour {
         if (along(mc, me)) {
             if (sights.isEmpty()) {
                 note("TREK", "back where it began");
+                ClientTour.soon(100);
                 bot = Bot.STAND;
                 return;
             }

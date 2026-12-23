@@ -29,13 +29,15 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Dev-only: the {@link PlayTour} scenes that try the combat gear on a platform over the End's void, case after case with the real
  * keys: {@code combat_bench} (damage against a target that stands still), {@code combat_sling}, {@code combat_gear},
- * {@code combat_brew} and {@code combat_fray}. Each case logs one CASE line: how long, what each creature lost, how far it was moved, what it had on it,
+ * {@code combat_brew}, {@code combat_fray}, {@code combat_struck} (peaceful creatures hit once, or fought to the end) and
+ * {@code combat_duels} (everything that attacks, one on one). Each case logs one CASE line: how long, what each creature lost, how far it was moved, what it had on it,
  * what the player lost and what lay about after.
  */
 final class PlayCombat {
@@ -94,6 +96,8 @@ final class PlayCombat {
             case "combat_sling" -> PlayCombat::sling;
             case "combat_gear" -> PlayCombat::gear;
             case "combat_brew" -> PlayCombat::brew;
+            case "combat_struck" -> PlayCombat::struck;
+            case "combat_duels" -> PlayCombat::duels;
             default -> PlayCombat::fray;
         };
         list.run();
@@ -197,6 +201,42 @@ final class PlayCombat {
         }
         String pith = "endoverhaul:pith_slingshot";
         add("a Mote among five, stand back", pith, "endoverhaul:bottled_void_mote 4", 900, PlayCombat::five, once(draw(12, 1.26, 0.05), 30));
+    }
+
+    /** Those that strike back ({@code combat/FightBack}): hit once and stood before, then fought to the end. */
+    private static void struck() {
+        Object[][] sets = {{"endoverhaul:vaulter", 5, 0}, {"endoverhaul:vaulter", 5, 0, "endoverhaul:vaulter", 7, 2, "endoverhaul:vaulter", 7, -2},
+                {"endoverhaul:skylance", 7, 0, "endoverhaul:skylance", 8, 2, "endoverhaul:skylance", 8, -2, "endoverhaul:skylance", 10, 0}, {"endoverhaul:elder_wyrm", 14, 0}};
+        for (Object[] who : sets) {
+            boolean flies = !who[0].equals("endoverhaul:vaulter");
+            String name = who.length / 3 + " " + ((String) who[0]).substring(12);
+            Act blow = flies ? once(draw(20, 3.0, 0.05), 20) : hitOnce();
+            add(name + ", struck once", flies ? "minecraft:bow" : "minecraft:diamond_sword", flies ? "minecraft:arrow 16" : "", 700, () -> come(who), blow);
+            add(name + ", fought", flies ? "minecraft:bow" : "minecraft:diamond_sword", flies ? "minecraft:arrow 64" : "", 900, () -> come(who), flies ? draw(20, 3.0, 0.05) : PlayCombat::strike);
+        }
+        Object[][] swims = {{"endoverhaul:reedlance", 5, 0}, {"endoverhaul:tideray", 5, 0}, {"endoverhaul:void_drifter", 8, 0, "endoverhaul:void_drifter", 10, 5, "endoverhaul:void_drifter", 10, -5}};
+        for (Object[] who : swims)
+            for (boolean once : new boolean[] {true, false})
+                add(who.length / 3 + " " + ((String) who[0]).substring(12) + (once ? ", struck once" : ", fought"), "minecraft:diamond_sword", "", 600, () -> {
+                    pool(who.length > 3 ? io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState() : Blocks.WATER.defaultBlockState());
+                    come(who);
+                }, once ? hitOnce() : PlayCombat::strike);
+    }
+
+    /** Fills a basin on the platform, five deep, with the player in it; {@link #stand} is on its floor. Air empties it. */
+    private static void pool(BlockState of) {
+        for (BlockPos p : BlockPos.betweenClosed(MID.offset(-11, 0, -14), MID.offset(20, 5, 14))) {
+            boolean wall = p.getX() == MID.getX() - 11 || p.getX() == MID.getX() + 20 || Math.abs(p.getZ()) == 14;
+            level().setBlock(p, of.isAir() ? of : wall ? Blocks.END_STONE.defaultBlockState() : p.getY() < MID.getY() + 5 ? of : Blocks.AIR.defaultBlockState(), 2 | 16);
+        }
+    }
+
+    /** Everything on foot that attacks a player, alone against the sword. */
+    private static void duels() {
+        for (String who : new String[] {"minecraft:enderman", "minecraft:endermite", "minecraft:shulker", "endoverhaul:aberrant_enderman", "endoverhaul:peeled", "endoverhaul:hushed_peeled",
+                "endoverhaul:seam_crawler", "endoverhaul:chime_crawler", "endoverhaul:chorus_crawler", "endoverhaul:chainbound_crawler", "endoverhaul:shellward", "endoverhaul:shellless_shulker",
+                "endoverhaul:custodian", "endoverhaul:yoked", "endoverhaul:stilled", "endoverhaul:ingestor", "endoverhaul:tear_cube", "endoverhaul:wyrm_shadow", "minecraft:phantom"})
+            add("duel: " + who.replaceAll(".*:", ""), "minecraft:diamond_sword", "", 900, () -> foe(who), PlayCombat::strike);
     }
 
     /** The Overfull Brewer: a wild one let come, shot, held, settled; one's own among monsters. */
@@ -304,6 +344,7 @@ final class PlayCombat {
             if (next >= cases.size()) return;
             if (ticks++ == 0) {
                 for (Entity e : level().getEntities((Entity) null, new AABB(MID).inflate(90), e -> !(e instanceof ServerPlayer))) e.discard();
+                if (!level().getBlockState(MID.offset(20, 0, 0)).isAir()) pool(Blocks.AIR.defaultBlockState());
                 tallies.clear();
                 own = -1;
                 run("gamerule doMobSpawning false"); // nobody else on the platform
@@ -361,6 +402,7 @@ final class PlayCombat {
         next++;
         if (next >= cases.size()) {
             PlayTour.note("CASE", "all done");
+            ClientTour.soon(40);
             run("gamerule doMobSpawning true");
         }
     }
@@ -515,6 +557,15 @@ final class PlayCombat {
         Minecraft mc = Minecraft.getInstance();
         Entity near = another(mc, me);
         if (near != null) PlayTour.swing(mc, me, near);
+    }
+
+    /** Walks up and strikes until one blow has landed; then stands and looks on. */
+    private static Act hitOnce() {
+        return (me, m, t) -> {
+            if (m instanceof LivingEntity l && l.hurtTime > 0) fired = true;
+            if (!fired) strike(me, m, t);
+            else if (m != null) PlayTour.look(me, m.getBoundingBox().getCenter(), 0.3F);
+        };
     }
 
     /** Strikes nobody while both live: keeps one of the two between itself and the other, and out of reach. */

@@ -78,11 +78,11 @@ public final class WaypostLayout {
 
     /**
      * Whether the core cell (x, z) at height y holds the lantern's floor: everywhere at {@code lantern - 1} but over the
-     * last three steps (whose walkers need the headroom).
+     * last four steps (whose walkers need the headroom, also while they rise onto the next step).
      */
     public boolean lanternFloor(int x, int z, int y) {
         if (y != lantern - 1 || x == 0 && z == 0) return false;
-        for (int k = steps() - 3; k < steps(); k++) {
+        for (int k = steps() - 4; k < steps(); k++) {
             int[] c = cell(k);
             if (c[0] == x && c[1] == z) return false;
         }
@@ -108,14 +108,18 @@ public final class WaypostLayout {
         return out;
     }
 
-    /** Whether step {@code k} at (x, y, z) leaves a walker two blocks of air: no later step or floor in the way. */
+    /**
+     * Whether step {@code k} leaves a walker room: two blocks of air on it, and a third while there is a step after it, because
+     * they rise onto that one before they are out from under what hangs over this one.
+     */
     public boolean headroom(int k) {
         int[] c = cell(k);
-        int feet = stepY(k) + 1;
+        int feet = stepY(k) + 1, high = k + 1 < steps() ? 3 : 2;
         for (int j = k + 1; j < steps(); j++) {
             int[] d = cell(j);
-            if (d[0] == c[0] && d[1] == c[1] && (stepY(j) == feet || stepY(j) == feet + 1)) return false;
+            if (d[0] == c[0] && d[1] == c[1] && stepY(j) >= feet && stepY(j) < feet + high) return false;
         }
-        return !lanternFloor(c[0], c[1], feet) && !lanternFloor(c[0], c[1], feet + 1);
+        for (int up = 0; up < high; up++) if (lanternFloor(c[0], c[1], feet + up)) return false;
+        return true;
     }
 }
