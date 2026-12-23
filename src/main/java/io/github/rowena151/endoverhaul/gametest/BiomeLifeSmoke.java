@@ -100,7 +100,7 @@ final class BiomeLifeSmoke {
             StringBuilder looked = new StringBuilder();
             for (int spot = 0; spot < URN_SPOTS && placed == null; spot++) {
                 int[] at = column(end, l, (EndZones.Zone) u[1], b, 31 + b.hashCode() + spot, (Integer) u[2]);
-                if (at == null) continue;
+                if (at == null) break; // each vain search loads thousands of chunks
                 looked.append(' ').append(at[0]).append(',').append(at[1]);
                 // natural urns on the 3x3 chunks round the spot (logged: they are rare)
                 for (int cx = -1; cx <= 1; cx++)
@@ -123,7 +123,7 @@ final class BiomeLifeSmoke {
                     && pot.getLootTable().equals(WayfarerUrnFeature.lootTable(id)), "the urn at " + placed + " has no " + b + " loot table");
             require(end.getServer().reloadableRegistries().get().registryOrThrow(Registries.LOOT_TABLE).containsKey(WayfarerUrnFeature.lootTable(id).location()),
                     "no loot table " + WayfarerUrnFeature.lootTable(id).location());
-            log.append(b).append(" urn at ").append(placed.toShortString()).append("; ");
+            log.append(b).append(" urn at ").append(placed.toShortString()).append(" (spots tried:").append(looked).append("); ");
         }
         EndOverhaul.LOGGER.info("SMOKE wayfarers' urns: {}{} natural urns on the chunks looked at", log, natural);
 
