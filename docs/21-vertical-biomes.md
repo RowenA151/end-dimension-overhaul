@@ -165,6 +165,11 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
   Driftvine (thicker with seeded life) and now and then an Upfall Cluster on undersides; Hoard veins and tear pools as before.
   Moss creeps over `keelMossCover` 0.2 of the undersides too, up to `keelMossClimb` 4 blocks up a drip spike, so a keel's shape
   shows from below (2026-12-22: they were plain black).
+- **Fallen crags** (2026-12-23, Claude's design; the tops had nothing to find; `under/FallenCrags`, shape `terrain/Crag`, config
+  `deepLayer.crags`): pale pieces of the islands above on `chance` 0.6 of the ordinary shoals at least `shoalMin` 12 in radius, up to
+  `greatShoalMost` 3 on a great one. Each lies tipped over at the end of the furrow it ploughed, in slate it broke, and carries what
+  it had up there: chorus (food, and End Stone for more), a stump of the First's wall with up to three urns (`pots/fallen_crag`, Ender Pearls
+  most often: a way back up), or a split you can walk into, lined with Hoard Crystal. Never in the Hushed Shoals, a lake or a spout.
 - **Tearspouts** glow while the dragons above live: ribbons of light climb them and the top blocks (`crown`) break into foam and
   spray, highest in the middle (`spoutCrownDome` 2, light `spoutCrownLight` 12). A quiet one is dark and has no spray.
 - **Sound** (`scripts/deep-sounds.py`): each of the three biomes has its own bed and far-off noises; Tearspouts rush and the
