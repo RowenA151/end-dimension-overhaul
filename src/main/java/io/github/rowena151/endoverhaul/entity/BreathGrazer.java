@@ -364,6 +364,12 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         if (swoopCooldown > 0) swoopCooldown--;
     }
 
+    /** A blow is carrying it off: it does not steer. */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || io.github.rowena151.endoverhaul.anim.Floored.carried(this);
+    }
+
     /** Client: breath puffs from its mouth while it cruises, swoops and grazes. */
     @Override
     public void aiStep() {

@@ -49,6 +49,7 @@ public class AnimationClipsGameTests {
             for (Class<?> k = e.getClass(); k != null && k != Entity.class; k = k.getSuperclass()) names.addAll(staticClips(k));
         }
         names.addAll(Anims.NAMED);
+        for (String model : GaitController.FLYERS) for (String clip : new String[] {"stagger", "reel", "pitch"}) names.add(Anims.name(model, clip));
         for (String model : GaitController.EDGES)
             for (String clip : new String[] {"idle", "fall", "reel", "land", "paddle", "stagger", "regain", "recover", "pitch", "rock"})
                 if (GaitController.HEAVY.contains(model) ? !Set.of("stagger", "regain", "recover", "pitch").contains(clip) : !clip.equals("rock") && (!clip.equals("paddle") || !GaitController.SWIMMERS.contains(model))) names.add(Anims.name(model, clip));
