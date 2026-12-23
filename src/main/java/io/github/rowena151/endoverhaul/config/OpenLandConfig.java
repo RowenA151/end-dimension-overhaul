@@ -82,7 +82,7 @@ public final class OpenLandConfig {
         FIN = b.comment("Chance that a chunk tries a wind fin, a tall blade of rock edge-on to the wind (one stands only where its spot lies on a strip).").defineInRange("finChance", 0.17, 0.0, 1.0);
         FIN_MIN_H = b.comment("Shortest a fin stands on a wide strip, blocks.").defineInRange("finMinHeight", 9, 4, 18);
         FIN_MAX_H = b.comment("Tallest a fin stands, blocks.").defineInRange("finMaxHeight", 17, 4, 18);
-        FIN_EYES = b.comment("Share of the fins 12 blocks tall and over that the wind has bored an eye through.").defineInRange("finEyes", 0.65, 0.0, 1.0);
+        FIN_EYES = b.comment("Share of the fins 10 blocks tall and over that the wind has bored an eye through.").defineInRange("finEyes", 0.65, 0.0, 1.0);
         FIN_DRIFTS = b.comment("Whether a drift of dropped stone lies in the lee of each fin.").define("finDrifts", true);
         DRIFT_LITTER = b.comment("Share of a drift's open ground that chorus litter has blown onto.").defineInRange("driftLitter", 0.3, 0.0, 1.0);
         CHORUS_COVER = b.comment("Share of the Ribbons that lies in a stand of chorus, every plant of it combed over downwind.").defineInRange("chorusCover", 0.45, 0.0, 1.0);

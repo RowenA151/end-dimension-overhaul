@@ -11,7 +11,7 @@ public final class WindFin {
     /** Most blocks a fin's foot reaches down to find its ground, and the most it may be from its middle. */
     public static final int ROOT = 4, MAX_HEIGHT = 18, MAX_REACH = 16;
     /** Shortest fin with room for an eye. */
-    public static final int EYE_HEIGHT = 12;
+    public static final int EYE_HEIGHT = 10;
 
     public final int height;
     /** Whether the wind has bored through it. */
@@ -33,7 +33,7 @@ public final class WindFin {
         eye = this.height >= EYE_HEIGHT && r.nextDouble() < eyeShare;
         eyeUp = (this.height - 1) * (0.36 + 0.06 * r.nextDouble());
         double t = eyeUp / (this.height - 1);
-        eyeWide = (back(t) - front(t)) * 0.25;
+        eyeWide = Math.min((back(t) - front(t)) * 0.25, (back(t) - front(t)) / 2 - 1.6); // a rim two blocks thick at least
         eyeTall = this.height * (0.15 + 0.03 * r.nextDouble());
     }
 
@@ -60,7 +60,7 @@ public final class WindFin {
     /** How far out from the eye's middle a spot on the blade lies: under 1 in the open eye, a little over it on its rim. */
     private double eye(double along, double up) {
         if (!eye) return 9;
-        double t = eyeUp / (height - 1), middle = (front(t) + back(t)) / 2;
+        double t = eyeUp / (height - 1), middle = (front(t) + back(t)) / 2 + 0.5;
         return Math.hypot((along - middle) / eyeWide, (up - eyeUp) / eyeTall);
     }
 
@@ -71,7 +71,7 @@ public final class WindFin {
 
     /** The {dx, k, dz} of its eye's middle. */
     public int[] eyeMiddle() {
-        double t = eyeUp / (height - 1), middle = (front(t) + back(t)) / 2;
+        double t = eyeUp / (height - 1), middle = (front(t) + back(t)) / 2 + 0.5;
         return new int[] {(int) Math.round(middle * wx), (int) Math.round(eyeUp), (int) Math.round(middle * wz)};
     }
 

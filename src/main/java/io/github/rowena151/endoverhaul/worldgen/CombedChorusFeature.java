@@ -60,6 +60,8 @@ public class CombedChorusFeature extends Feature<NoneFeatureConfiguration> {
         for (CombedChorus.Cell c : plant.stems()) {
             BlockPos p = root.offset(c.x(), c.y(), c.z());
             if (!level.getBlockState(p).isAir() || crowds(level, p)) return false;
+            // and free above each arm and turn, for the same reason: a fin's swept top may hang there
+            if (!level.getBlockState(p.above()).isAir()) return false;
             // two blocks free under an arm: chorus with something both over and under it lets go, and litter still falls there
             if (c.y() > 0 && !plant.stems().contains(new CombedChorus.Cell(c.x(), c.y() - 1, c.z()))
                     && !(level.getBlockState(p.below()).isAir() && level.getBlockState(p.below(2)).isAir())) return false;
