@@ -89,7 +89,7 @@ public final class FenConfig {
         HAZE_DISTANCE = b.comment("How far you can see through an alive fen's haze down in its hollows, blocks (client).").defineInRange("hazeDistance", 36, 8, 1024);
         ASH_DISTANCE = b.comment("How far you can see through a dead fen's grey ash, blocks (client).").defineInRange("ashDistance", 64, 8, 1024);
         HAZE_CLEAR = b.comment("Blocks above the ground beneath you at which a fen's haze or ash air is gone (client).").defineInRange("hazeClear", 14, 1, 64);
-        HAZE_MOTES = b.comment("Drifting breath motes and spores made round you per tick in an alive fen at full life (client).").defineInRange("hazeMotes", 4.0, 0.0, 50.0);
+        HAZE_MOTES = b.comment("Drifting breath motes and spores lifting off the moss and pools round you per tick in an alive fen at full life (client).").defineInRange("hazeMotes", 4.0, 0.0, 50.0);
         ASH_FALL = b.comment("Grey ash flakes falling round you per tick in a dead fen (client).").defineInRange("ashFall", 3.0, 0.0, 50.0);
         PARTICLE_RANGE = b.comment("Blocks round you (sideways) the fen's particles appear in (client).").defineInRange("particleRange", 20, 4, 64);
         SOUND_CHANCE = b.comment("Chance per tick of a soft fen sound (pools, far wings) at full life (client); a dead fen is silent.").defineInRange("soundChance", 0.02, 0.0, 1.0);

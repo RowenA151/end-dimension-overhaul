@@ -1,23 +1,17 @@
 package io.github.rowena151.endoverhaul.client;
 
-import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.GrowthConfig;
 import io.github.rowena151.endoverhaul.registry.ModGrowth;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** The Void Kelp Forest's air (docs/11): motes of cyan light drifting up through it like plankton. The forest is always alive, so they never stop. */
+/** The light in a Void Kelp Forest's air (docs/11): cyan motes that the Void Tendrils and Tendril Mats let go, drifting up like plankton. Cut the kelp and they stop. */
 public final class KelpAmbience {
     private KelpAmbience() {}
-
-    private static final ResourceKey<Biome> FOREST = ResourceKey.create(Registries.BIOME, EndOverhaul.id("void_kelp_forest"));
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
@@ -28,13 +22,12 @@ public final class KelpAmbience {
         ClientLevel level = mc.level;
         if (level == null || level.dimension() != Level.END || mc.player == null || mc.isPaused()) return;
         var r = level.random;
-        double n = GrowthConfig.kelpMotes();
-        int range = GrowthConfig.kelpRange(), count = (int) n + (r.nextDouble() < n % 1 ? 1 : 0);
-        for (int i = 0; i < count; i++) {
-            double x = mc.player.getX() + (r.nextDouble() - 0.5) * 2 * range, y = mc.player.getY() + (r.nextDouble() - 0.5) * range, z = mc.player.getZ() + (r.nextDouble() - 0.5) * 2 * range;
-            BlockPos at = BlockPos.containing(x, y, z);
-            if (!level.getBlockState(at).isAir() || !level.getBiome(at).is(FOREST)) continue;
-            level.addParticle(ModGrowth.mote(ModGrowth.CYAN), x, y, z, 0, 0.012, 0);
+        double n = GrowthConfig.kelpMotes() * BlockAir.Kind.KELP.here();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int i = 0, count = (int) n + (r.nextDouble() < n % 1 ? 1 : 0); i < count; i++) {
+            if (!BlockAir.Kind.KELP.pick(level, r, mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), GrowthConfig.kelpRange(), m)) continue;
+            double x = m.getX() + 0.5 + (r.nextDouble() - 0.5) * 8, y = m.getY() + 0.5 + (r.nextDouble() - 0.5) * 5, z = m.getZ() + 0.5 + (r.nextDouble() - 0.5) * 8;
+            if (level.getBlockState(m.set(x, y, z)).isAir()) level.addParticle(ModGrowth.mote(ModGrowth.CYAN), x, y, z, 0, 0.012, 0);
         }
     }
 }

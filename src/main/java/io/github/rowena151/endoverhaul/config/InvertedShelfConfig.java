@@ -112,8 +112,8 @@ public final class InvertedShelfConfig {
         PRISMS_MAX = b.comment("Most pearl prisms in an Upfall Chandelier.").defineInRange("chandelierPrismsMax", 9, 1, 16);
         PRISM_MIN_LEN = b.comment("Shortest chandelier prism, blocks.").defineInRange("prismMinLength", 10, 1, 48);
         PRISM_MAX_LEN = b.comment("Longest chandelier prism (the core), blocks.").defineInRange("prismMaxLength", 24, 1, 48);
-        MOTES = b.comment("Glowing motes falling upward toward the undersides made round you per tick at full live life in the biome (client).").defineInRange("upfallMotes", MOTES_DEFAULT, 0.0, 50.0);
-        DUST = b.comment("Grey dust drifting slowly up toward the undersides round you per tick where life is 0 (client); it gives way to motes as life rises.")
+        MOTES = b.comment("Glowing motes falling upward to the Upfall Crystals hanging over you per tick at full live life (client).").defineInRange("upfallMotes", MOTES_DEFAULT, 0.0, 50.0);
+        DUST = b.comment("Grey dust drifting slowly up to them per tick where life is 0 (client); it gives way to motes as life rises.")
                 .defineInRange("upfallDust", DUST_DEFAULT, 0.0, 50.0);
         MOTE_RANGE = b.comment("Blocks round you (sideways) the upfall particles appear in (client).").defineInRange("upfallRange", MOTE_RANGE_DEFAULT, 4, 64);
         b.pop();
