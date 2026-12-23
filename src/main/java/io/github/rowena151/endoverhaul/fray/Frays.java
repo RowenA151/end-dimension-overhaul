@@ -10,7 +10,9 @@ import io.github.rowena151.endoverhaul.custodian.Custodian;
 import io.github.rowena151.endoverhaul.entity.BreathGrazer;
 import io.github.rowena151.endoverhaul.entity.Wyrm;
 import io.github.rowena151.endoverhaul.entity.WyrmShadow;
+import io.github.rowena151.endoverhaul.mixin.EnderManTeleportInvoker;
 import io.github.rowena151.endoverhaul.mixin.LastHurtByPlayerAccessor;
+import io.github.rowena151.endoverhaul.pinstone.Dodge;
 import io.github.rowena151.endoverhaul.pond.TearCube;
 import java.util.Collections;
 import java.util.Comparator;
@@ -20,6 +22,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -326,12 +329,35 @@ public final class Frays {
             else if (m.getTarget() != foe) {
                 if (++g.letGo > LET_GO) end(m, g);
                 else m.setTarget(foe);
-            }
+            } else if (m instanceof EnderMan man) blinkBack(man, foe, g, now);
             return true;
         }
         if (g.restUntil > now) return true;
         if (g.restUntil != 0) end(m, g);
         return on;
+    }
+
+    /**
+     * A shot sends an Enderman off as far as 32 blocks, often to where it can't walk back from: a moment later it is beside
+     * its foe again, if it can teleport at all. (Vanilla has it do that for a player it is after, and for no one else.)
+     */
+    private static void blinkBack(EnderMan m, Mob foe, Grudge g, long now) {
+        double far = FrayConfig.blinkRange();
+        if (m.distanceToSqr(foe) <= far * far || m.isPassenger() || m.isNoAi() || !Dodge.can(m, null)) {
+            g.blinkAt = 0;
+            return;
+        }
+        if (g.blinkAt == 0) g.blinkAt = now + FrayConfig.blinkTicks();
+        if (now < g.blinkAt) return;
+        g.blinkAt = 0;
+        for (int i = 0; i < 16; i++) {
+            double turn = m.getRandom().nextDouble() * Math.PI * 2, out = foe.getBbWidth() / 2 + 1 + m.getRandom().nextDouble() * 2;
+            BlockPos at = BlockPos.containing(foe.getX() + Math.cos(turn) * out, foe.getY() + 1, foe.getZ() + Math.sin(turn) * out);
+            // on its foe's own ground: its teleport goes down to whatever is there, and under an island's edge that is another island
+            boolean ground = false;
+            for (int down = 0; down <= 4 && !ground; down++) ground = m.level().getBlockState(at.below(down)).blocksMotion();
+            if (ground && ((EnderManTeleportInvoker) m).endoverhaul$teleport(at.getX() + 0.5, at.getY(), at.getZ() + 0.5)) return;
+        }
     }
 
     /** It is done with its foe, and takes up what it was at before. */
