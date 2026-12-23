@@ -26,7 +26,8 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 /**
  * Onlookers are common in the Wastes (docs/19): most of the time one is within about 128 blocks of a player there,
  * high up, up to {@code onlooker.cap} near one player; in the deep Wastes they drift in twos and threes, up to
- * {@code deepCap}. Never inside a living domain, never near a First well, never over a Chorus Grove or a First
+ * {@code deepCap}, and so they do low over the sculk of the Hushed Shoals. Some come full of XP, on their way to a
+ * well ({@code onlooker.carrierChance}). Never inside a living domain, never near a First well, never over a Chorus Grove or a First
  * Margin.
  */
 public final class OnlookerSpawner {
@@ -71,15 +72,17 @@ public final class OnlookerSpawner {
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
         BlockPos col = new BlockPos(x, Mth.floor(p.getY()), z);
         if (!level.isPositionEntityTicking(col)) return out;
-        boolean deep = level.getBiome(col).is(DEEP);
+        boolean shoals = Onlooker.shoals(level, p.blockPosition()), deep = shoals || level.getBiome(col).is(DEEP);
         int cap = deep ? OnlookerConfig.deepCap() : OnlookerConfig.cap();
         if (near >= cap) return out;
         int group = deep ? OnlookerConfig.deepGroupMin() + r.nextInt(OnlookerConfig.deepGroupMax() - OnlookerConfig.deepGroupMin() + 1) : 1;
         group = Math.min(group, cap - near);
-        double y = Onlooker.cruiseY(level, x, z, p.getY() + 16, r.nextDouble());
+        double y = shoals ? p.getY() + 4 + r.nextInt(12) : Onlooker.cruiseY(level, x, z, p.getY() + 16, r.nextDouble());
         for (int i = 0; i < group; i++) {
             Onlooker o = spawnAt(level, x + r.nextInt(13) - 6, y + r.nextInt(7) - 3, z + r.nextInt(13) - 6);
-            if (o != null) out.add(o);
+            if (o == null) continue;
+            if (!shoals && r.nextDouble() < OnlookerConfig.carrierChance()) o.setStray(OnlookerConfig.fullXp());
+            out.add(o);
         }
         return out;
     }
@@ -100,6 +103,7 @@ public final class OnlookerSpawner {
 
     /** The Wastes (any of their biomes), outside every living domain, far from every First well's well. */
     public static boolean fits(ServerLevel level, BlockPos at) {
+        if (level.isLoaded(at) && Onlooker.shoals(level, at)) return true; // under everything, whatever lives above
         if (!level.isLoaded(at) || !wastes(level.getBiome(at))) return false;
         if (Domains.isActive(level, at.getX(), at.getZ())) return false;
         int d = OnlookerConfig.wellDistance();

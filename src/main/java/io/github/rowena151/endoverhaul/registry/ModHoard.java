@@ -40,7 +40,7 @@ public final class ModHoard {
     /** End Stone part way to a Hoard Crystal; no item. */
     public static final DeferredBlock<SteepedEndStoneBlock> STEEPED_END_STONE = BLOCKS.register("steeped_end_stone",
             () -> new SteepedEndStoneBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.END_STONE)
-                    .lightLevel(s -> s.getValue(SteepedEndStoneBlock.STAGE))));
+                    .lightLevel(s -> s.getValue(SteepedEndStoneBlock.STAGE) == SteepedEndStoneBlock.KEPT ? 9 : s.getValue(SteepedEndStoneBlock.STAGE))));
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SteepedEndStoneBlockEntity>> STEEPED_END_STONE_BE =
             BLOCK_ENTITIES.register("steeped_end_stone", () -> BlockEntityType.Builder.of(SteepedEndStoneBlockEntity::new, STEEPED_END_STONE.get()).build(null));
