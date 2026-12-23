@@ -33,6 +33,8 @@ final class StructTourCauseway {
         sink.add("causeway-side", List.of(), 200, () -> look(server, 0.5, 60, 70, 0.5, 0));
         // straight down over the middle: the chain's shape
         sink.add("causeway-above", List.of(), 200, () -> look(server, 0.5, 95, 1, 0.5, 0));
+        // from beside the chain, level with it: the pylons in a row and the broken arches between
+        sink.add("causeway-beside", List.of(), 200, () -> look(server, 0.1, 16, 30, 0.3, 4));
         // the road close by: over the stones the link's milestones stand on, then along the road of the first
         sink.add("causeway-milestone", List.of(), 200, () -> stone(server, 0, 16, 9));
         sink.add("causeway-road", List.of(), 140, () -> stone(server, 2, 13, 20));

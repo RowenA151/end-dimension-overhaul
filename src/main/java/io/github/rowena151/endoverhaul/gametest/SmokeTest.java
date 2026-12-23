@@ -2325,6 +2325,15 @@ public final class SmokeTest {
                             + pots + " urns, " + ground + " solid under");
                 EndOverhaul.LOGGER.info("SMOKE arrival court {} at {} (form {})", s.index(), o.toShortString(), court.formForTest());
             }
+            // and no Crystal Cathedral is laid out over any (seed 5 had one built into a court)
+            int cathedrals = 0;
+            for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) for (Satellite s : l.cluster(spawn.cell().i() + i, spawn.cell().j() + j).satellites()) {
+                var start = end.getChunk(s.x() * e >> 4, s.z() * e >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(room.value());
+                if (start == null || !start.isValid()) continue;
+                cathedrals++;
+                if (io.github.rowena151.endoverhaul.shelf.CathedralSites.meets(end.getSeed(), start.getPieces())) bad.add("a Crystal Cathedral in the arrival room at " + s.x() * e + ", " + s.z() * e);
+            }
+            EndOverhaul.LOGGER.info("SMOKE arrival rooms checked for a Cathedral: {}", cathedrals);
             require(courts >= 1, "no spawn-cluster arrival room has an arrival court");
             require(bad.isEmpty(), "bad courts: " + bad);
         }));
