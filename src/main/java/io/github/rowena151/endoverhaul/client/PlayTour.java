@@ -208,6 +208,7 @@ final class PlayTour {
                 case "uses_lith", "uses_chime", "uses_shadow", "uses_mole", "uses_moth", "uses_stilled", "uses_hive", "uses_rasp" -> PlayUses.scene(sink, scene, name);
                 case "combat_bench", "combat_sling", "combat_gear", "combat_brew", "combat_fray", "combat_struck", "combat_duels" -> PlayCombat.scene(sink, scene, name);
                 case "relays", "kelpclimb", "cradleway", "mothlead", "quarrels", "wayposts", "wellbed", "waystones" -> PlayTreks.scene(sink, scene, name, perch);
+                case "voidworm" -> scene(sink, scene, () -> PlayWorm.place(perch[0] - 160.5, perch[1] - 160.5), 6000, Bot.USES); // Alex's Mobs' Void Worm (PlayWorm)
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 // the sky's dungeons, their Trial Cores started as the bot comes in
                 case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
@@ -271,6 +272,7 @@ final class PlayTour {
             PlayUses.reset();
             PlayCombat.reset();
             PlayTreks.reset();
+            PlayWorm.reset();
             breaks.clear();
             atRest = false;
             TourRoute.avoid.clear();
@@ -893,6 +895,7 @@ final class PlayTour {
         PlayUses.serverTick();
         PlayCombat.serverTick();
         PlayTreks.serverTick(player());
+        PlayWorm.serverTick();
         if (bot == Bot.SEEK || bot == Bot.GLIDE && perched != null) flight(player());
         // its chunk may have been away while the bot was dead: the one that stands there now
         if (core != null && where.isLoaded(core.getBlockPos()) && where.getBlockEntity(core.getBlockPos()) instanceof TrialCoreBlockEntity t) core = t;
@@ -1006,7 +1009,7 @@ final class PlayTour {
     /** Whether it is fighting something on its way. */
     private static volatile boolean busy;
 
-    /** On the islet the nearest ruin of this kind lies off, before its stepping stones, with its chest or urns to visit. */
+    /** On the islet the nearest ruin of this kind lies off, before its stepping stones, with its vault or urns to visit. */
     private static void ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind kind, Cluster c) {
         var lat = EndLattice.get(server);
         double e = lat.settings().endScale(), cx = c.centerX() * e, cz = c.centerZ() * e;
@@ -1023,7 +1026,7 @@ final class PlayTour {
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) end.getChunk((r.x() >> 4) + x, (r.z() >> 4) + z);
         for (BlockPos p : BlockPos.betweenClosed(r.x() - 14, r.ground() - 64, r.z() - 14, r.x() + 14, r.ground() + 26, r.z() + 14)) {
             var s = end.getBlockState(p);
-            if (s.is(net.minecraft.world.level.block.Blocks.CHEST) || s.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) sights.add(p.immutable());
+            if (s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) sights.add(p.immutable());
         }
         BlockPos from = TourRoute.footing(end, new BlockPos(r.x() + (int) Math.round(Math.cos(r.toward()) * 19), r.ground(), r.z() + (int) Math.round(Math.sin(r.toward()) * 19)), 5);
         EndOverhaul.LOGGER.info("PLAY {}: from {} to {}", r, from, sights);
@@ -1092,7 +1095,7 @@ final class PlayTour {
         route = way;
     }
 
-    /** TREK on the client: along the way found, shooting the Shulkers it can see, and at its end the chest is opened and emptied or the urn broken. */
+    /** TREK on the client: along the way found, shooting the Shulkers it can see, and at its end the Cracked Vault is opened or the urn broken. */
     private static void follow(Minecraft mc, LocalPlayer me) {
         if (PlayTreks.pitching(mc, me)) return;
         Mob foe = null;
@@ -1277,6 +1280,7 @@ final class PlayTour {
             server.execute(() -> {
                 if (PlayWhole.on()) PlayWhole.back();
                 else if (PlayCombat.on()) PlayCombat.stand();
+                else if (PlayWorm.on()) stand(home.x, home.z);
                 else if (bot == Bot.USES) PlayUses.back();
                 else if (inside) beside(BlockPos.containing(home), 8);
                 else stand(at.x, at.z);
@@ -1320,6 +1324,7 @@ final class PlayTour {
             case MARK -> PlayWhole.shoot(mc, me);
             case USES -> {
                 if (PlayCombat.on()) PlayCombat.tick(mc, me);
+                else if (PlayWorm.on()) PlayWorm.tick(mc, me);
                 else PlayUses.tick(mc, me);
             }
             case LISTEN -> {

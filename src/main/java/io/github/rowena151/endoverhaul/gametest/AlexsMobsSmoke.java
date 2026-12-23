@@ -61,6 +61,7 @@ final class AlexsMobsSmoke {
                 }
             }
         if (worm == null) throw new AssertionError("no open tear sea within 42 blocks of " + x + "," + z);
+        grounds(end, (net.minecraft.world.entity.Mob) worm);
         EndOverhaul.LOGGER.info("SMOKE {} Mysterious Worms thrown into the tears, each called a Void Worm", thrown);
 
         List<Entity> all = new ArrayList<>(List.of(worm));
@@ -72,9 +73,22 @@ final class AlexsMobsSmoke {
         }
         for (int i = 0; i < TICKS; i++)
             for (Entity e : all) if (!e.isRemoved()) end.tickNonPassenger(e);
+        if (!worm.isRemoved() && worm.getY() < 0) throw new AssertionError("the Void Worm still keeps under the islands, at " + worm.position());
         EndOverhaul.LOGGER.info("SMOKE Alex's End creatures after {} ticks: {}", TICKS, all);
         for (Entity e : end.getEntities((Entity) null, new AABB(new BlockPos(x, 60, z)).inflate(400), e -> AlexsMobsCompat.isTheirs(e.getType()))) e.discard();
         for (Entity e : all) e.discard();
+    }
+
+    /** The worm flies over the islands and not under them, unless whom it hunts is down there. */
+    private static void grounds(ServerLevel end, net.minecraft.world.entity.Mob worm) {
+        BlockPos floor = worm.blockPosition().atY(-62), over = AlexsMobsCompat.wormGround(worm, floor), high = floor.atY(90);
+        if (over.getY() < 0) throw new AssertionError("the Void Worm still takes the sea floor for its ground: " + over);
+        if (!AlexsMobsCompat.wormGround(worm, high).equals(high)) throw new AssertionError("the Void Worm lost its own ground at " + high);
+        var prey = EntityType.PIG.create(end);
+        prey.moveTo(worm.getX(), -40, worm.getZ());
+        worm.setTarget(prey);
+        if (worm.getTarget() != prey || !AlexsMobsCompat.wormGround(worm, floor).equals(floor)) throw new AssertionError("the Void Worm won't follow its prey down: " + worm.getTarget());
+        worm.setTarget(null);
     }
 
     /** A Cosmaw takes its owner for lost over open tears, not over a ledge of the deep layer. */

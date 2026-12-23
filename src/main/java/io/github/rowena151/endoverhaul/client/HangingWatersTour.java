@@ -43,6 +43,7 @@ final class HangingWatersTour {
         sink.add("waters-near", List.of(), 200, () -> look(server, end, cairn.x(), cairn.floor() + 9, cairn.z(), 22, -15));
         sink.add("waters-below", List.of(), 200, () -> look(server, end, cairn.x(), cairn.floor() - 2, cairn.z(), 34, -53));
         sink.add("waters-cairn", List.of(), 200, () -> look(server, end, cairn.x(), cairn.floor() + 2, cairn.z(), 11, cairn.floor() + 6));
+        sink.add("waters-cairn-urns", List.of(), 120, () -> look(server, end, cairn.x(), cairn.floor() + 1, cairn.z(), 3.5, cairn.floor() + 4));
         sink.add("waters-swim", List.of(), 200, () -> look(server, end, cairn.x() + 8, cairn.floor() + 3, cairn.z() + 8, 24, cairn.floor() + 4));
         sink.add("waters-life", List.of(), 40, () -> {
             count(end, "after the lake's stops");

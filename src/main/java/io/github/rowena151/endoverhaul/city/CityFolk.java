@@ -57,9 +57,8 @@ public final class CityFolk {
         boolean decaying = state == CityState.DECAYING;
         boolean stilled = CityState.roll(seed, x, y, z, CHANCE) < (decaying ? StilledConfig.decayedRoomChance() : StilledConfig.roomChance());
         if (!stilled && CityState.roll(seed, x, y, z, WICK) >= (decaying ? WickConfig.decayedRoomChance() : WickConfig.roomChance())) return;
-        List<BlockPos> floor = FLOORS.computeIfAbsent(template, t -> floor(t, name));
-        if (floor.isEmpty()) return;
-        BlockPos local = floor.get((int) (CityState.roll(seed, x, y, z, SPOT) * floor.size()));
+        BlockPos local = standing(seed, name, template, at);
+        if (local == null) return;
         BlockPos spot = at.offset(StructureTemplate.calculateRelativePosition(settings, local));
         if (settings.getBoundingBox() != null && !settings.getBoundingBox().isInside(spot)) return;
         // The template's own floor can be gone (a decayed city) or something can have been put on it (a vault, an altar).
@@ -87,6 +86,14 @@ public final class CityFolk {
         }
         who.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, (float) (CityState.roll(seed, x, y, z, TURN) * 360), 0);
         level.addFreshEntity(who);
+    }
+
+    /** The one spot (local to its template) where a room's keeper or Wick stands, if it has one; null: nobody can stand there. */
+    @Nullable
+    public static BlockPos standing(long seed, String name, StructureTemplate template, BlockPos at) {
+        if (!ROOMS.contains(name)) return null;
+        List<BlockPos> floor = FLOORS.computeIfAbsent(template, t -> floor(t, name));
+        return floor.isEmpty() ? null : floor.get((int) (CityState.roll(seed, at.getX(), at.getY(), at.getZ(), SPOT) * floor.size()));
     }
 
     /**

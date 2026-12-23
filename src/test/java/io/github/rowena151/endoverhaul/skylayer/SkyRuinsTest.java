@@ -97,7 +97,7 @@ class SkyRuinsTest {
             int prizes = 0;
             for (var b : w.land.blocks().entrySet()) {
                 if (b.getValue() == Mat.WICK) assertTrue(on.contains(b.getKey()), "no way to the Wick at " + b.getKey() + " of " + w.r);
-                if (b.getValue() != Mat.RUIN_URN && !b.getValue().name().startsWith("CITY_CHEST")) continue;
+                if (b.getValue() != Mat.RUIN_URN && !b.getValue().name().startsWith("CITY_VAULT")) continue;
                 prizes++;
                 SkyWalk.At p = b.getKey();
                 SkyWalk.At by = on.stream().filter(q -> Math.abs(q.x() - p.x()) <= 1 && Math.abs(q.z() - p.z()) <= 1 && Math.abs(q.y() - p.y()) <= 1).findAny().orElse(null);

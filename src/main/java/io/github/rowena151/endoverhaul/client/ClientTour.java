@@ -88,6 +88,7 @@ public final class ClientTour {
         float fog = lastFog, yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
         int renderDist = mc.options.getEffectiveRenderDistance() * 16;
         var camera = mc.gameRenderer.getMainCamera().getPosition();
+        LampCount.log(s.name(), 8);
         String near = BlockAir.report();
         Screenshot.grab(mc.gameDirectory, "tour-" + (index + 1) + "-" + s.name() + ".png", mc.getMainRenderTarget(),
                 c -> EndOverhaul.LOGGER.info("TOUR {} (fog far plane {}, render distance {}, camera {} yaw {} pitch {}) near{}", c.getString(), fog,
@@ -1369,7 +1370,8 @@ public final class ClientTour {
         }
         if (has(onlys, "st-lean")) StructTourLean.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-under")) StructTourUndercroft.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (has(onlys, "st-cities")) StructTourCities.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-cityrooms")) StructTourCities.stops(server, l, c, true, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-cities")) StructTourCities.stops(server, l, c, false, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-strong")) StructTourKeeper.strongholdStops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-main")) StructTourKeeper.mainStrongholdStops(server, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-keeper")) StructTourKeeper.keeperStops(server, "st-keeper", (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
@@ -1435,6 +1437,7 @@ public final class ClientTour {
         if (has(onlys, "trial")) TrialTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Trial Core and Vault looks
         if (has(onlys, "cocoon")) CocoonTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the Moth Cocoon and a ship's wings
         if (has(onlys, "textures")) TextureTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // redrawn block and item textures
+        if (has(onlys, "viewer")) ViewerTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // our recipes in JEI, EMI or REI
         if (has(onlys, "guide")) GuideTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the guide book and creative tabs
         if (has(onlys, "maps")) MapTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: portal icons in the map mods
         if (has(onlys, "play")) PlayTour.stops(server, onlys, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a survival bot plays the End

@@ -29,6 +29,14 @@ public interface CityPiece {
 
     default void endoverhaul$setBuiltOn(CityPiece onto) {}
 
+    /** Where one steps off the stair of the undercroft below, in the city's first room; null: it has none ({@link CityRooms}). */
+    @javax.annotation.Nullable
+    default net.minecraft.core.BlockPos endoverhaul$stairHead() {
+        return null;
+    }
+
+    default void endoverhaul$setStairHead(net.minecraft.core.BlockPos head) {}
+
     /** No lean cut: the piece's tower stands, or breaks only where its quarter's ruin breaks it ({@link CityRuin}). */
     int NO_CUT = Integer.MIN_VALUE;
 

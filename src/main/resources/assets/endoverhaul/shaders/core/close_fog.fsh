@@ -10,6 +10,7 @@ uniform vec2 AirFog;              // the fog's start and end
 uniform float Amount;             // how much of it shows, over the land as over the sky
 
 uniform float Water;               // eyes under water: how far its colour turns to AirColor; else -1
+uniform float Hush;                // in the deep under Bliss: how far its hot pink light turns to AirColor, near by too
 
 in vec2 texCoord;
 
@@ -34,6 +35,10 @@ void main() {
         light *= smoothstep(0.08, 0.3, shine(c) - round / 8.0);
     }
     vec3 hazed = AirColor * min(1.0, dot(c, LUMA) / max(dot(AirColor, LUMA), 0.001));
+    // Bliss's sky flashes magenta, and its light lies on near water and rock in the deep, where no such sky is seen
+    // (crying obsidian and violet lights are bluer, so they stay)
+    float pink = smoothstep(0.2, 0.45, (min(c.r, c.b) - c.g) / max(shine(c), 0.001)) * smoothstep(0.7, 0.85, c.r / max(c.b, 0.001));
+    c = mix(c, hazed, Hush * pink);
     if (Water >= 0.0) {
         // the pack's water has its own fog, and looks through its own faces: only its colour becomes the End's, evenly
         fragColor = vec4(mix(c, hazed, Amount * Water * (1.0 - light)), 1.0);

@@ -22,6 +22,7 @@
 # after case on a platform over the void; a CASE line in log.tsv says what each did.
 # wayposts (a Waypost of each ending from the walk outside to its anchor) and wellbed (a well's crystal bed robbed under its Onlookers); waystones (each gate by an
 # arrival room, walked up to and gone through by a thrown pearl).
+# voidworm (with TOUR_GRADLE_ARGS=-PwithAlexsMobs: its Void Worm called out of the tear sea and fought).
 # Each scene lands in run-tour/play/<scene>/: log.tsv (game time, kind, what), five frames a second, and sheet.jpg (one frame
 # every 5 seconds). Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
 # PLAY_AUDIO=1 also keeps what the game sounded like, as play/audio.wav for the whole run.

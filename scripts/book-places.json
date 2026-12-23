@@ -4,5 +4,9 @@
  "keeper": {"box": [11080, 38, 6266, 11118, 76, 6320], "at": [11099, 42, 6299]},
  "eyrie": {"box": [3936, 40, 3596, 4064, 118, 3742], "at": [4000, 72, 3672]},
  "well": {"box": [-1276, 46, -1228, -1204, 90, -1156], "at": [-1240, 58, -1192]},
- "column": {"box": [192, -60, 4402, 304, 384, 4482], "at": [248, 0, 4402]}
+ "column": {"box": [192, -60, 4402, 304, 384, 4482], "at": [248, 0, 4402]},
+ "city": {"box": [3900, 50, 2950, 4024, 150, 3048], "at": [3960, 60, 3000]},
+ "main": {"dim": "overworld", "box": [411, -20, 346, 580, 16, 472], "at": [495, -10, 409]},
+ "relay": {"box": [3984, 30, 3270, 4056, 86, 3334], "at": [4024, 60, 3304], "also": ["minecraft:ender_chest[facing=south]", "endoverhaul:rift_gate[chained=false,cracks=0]", "endoverhaul:rift_gate[chained=false,cracks=1]", "endoverhaul:rift_gate[chained=false,cracks=2]", "endoverhaul:rift_gate[chained=false,cracks=3]", "endoverhaul:pinstone[powered=false]", "endoverhaul:pinstone[powered=true]", "endoverhaul:chorus_bale", "minecraft:chorus_plant[down=true,east=false,north=false,south=false,up=true,west=false]", "minecraft:chorus_plant[down=true,east=true,north=false,south=false,up=true,west=false]", "minecraft:chorus_plant[down=false,east=false,north=false,south=false,up=true,west=true]", "endoverhaul:chorus_stairs[facing=east,half=bottom,shape=straight]", "endoverhaul:chorus_stairs[facing=west,half=bottom,shape=straight]", "endoverhaul:chorus_door[facing=south,half=lower,hinge=left,open=false]", "endoverhaul:chorus_door[facing=south,half=upper,hinge=left,open=false]", "minecraft:lever[face=floor,facing=north,powered=false]", "minecraft:lever[face=floor,facing=north,powered=true]"]},
+ "shelf": {"box": [4750, 30, 7090, 4850, 130, 7200], "at": [4800, 60, 7144]}
 }

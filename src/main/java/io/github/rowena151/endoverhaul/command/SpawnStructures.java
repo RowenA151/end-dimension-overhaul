@@ -206,7 +206,7 @@ public final class SpawnStructures {
         add("arrival_court", "arrival_room", "An arrival court (the First's old landing and its Wayfinder stone) centred where you stand, "
                 + "its avenue running back north.", List.of(), j -> new Plan(List.of(new ArrivalCourtPiece(j.pos, j.seed, 0)), ""));
         add("eyrie_spire", "eyrie_spire", "The Eyrie Spire with its vault, its centre on the ground where you stand (no Rift Gate shrines).",
-                List.of(), j -> new Plan(List.of(new EyrieSpirePiece(j.pos, j.seed, new int[0], 0)), ""));
+                List.of(), j -> new Plan(List.of(new EyrieSpirePiece(j.pos, j.seed, new int[0], 0, 0)), ""));
         add("rift_waystone", "rift_outpost", "An extra Rift Gate's waystone (near half), its floor under your feet: plain, keeper, well or "
                 + "dungeon. Its gate leads nowhere.", List.of("plain", "keeper", "well", "dungeon"), j -> {
                     String v = j.variant == null ? "plain" : j.variant;
