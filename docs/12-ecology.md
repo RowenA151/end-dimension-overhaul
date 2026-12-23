@@ -312,11 +312,13 @@ Rowen, 2026-12-23: some of the creatures that do nothing when attacked "probably
 | Skylance | A school of three or more wheels round you; one after another hangs still with its sail up and its bill on you, then comes in a straight line. Each comes once, then they scatter | Step aside; before a wall it sticks there by the bill. A blow on a poised one spoils its aim, a shield bounces it, and nobody follows you indoors |
 | Reedlance | Slips off a little, draws into an S and lunges with the bite it hunts with, once | Leave the water, or its line |
 | Tideray | Its tail comes up over its back and lashes forward: a sting with a little Poison | Its reach is short, and only in front of it: back off or get behind it |
+| Elder Wyrm (wild, in the air) | Too old to bite: it comes over in its own time, hangs before you, draws one long breath with its throat swelling, and blows you 10 blocks away. Little harm, a long throw, once in a while | It stops turning before it blows: get out of its line or behind something |
+| Void Drifter (its pod) | Strike one and the pod makes off, but the nearest large grown one turns on you, rears up out of the tears with its fins spread and slams down flat. The wave throws you up and hurts. Then it goes after its pod. One on its own only flees | Be more than 5 blocks from its side, or behind it; well back from the shore it can't reach you |
 
 - **Mercy.** Tame, named, leashed, ridden and bucket-kept ones never do it, and nobody strikes back at a creative player or on Peaceful. The shove never carries you over an edge.
 - **They stay `fray/timid`**: struck by another creature they answer once, as with you, and don't stay for a fight.
 - **Who stays peaceful, and why.** Scutters, Chorus Moths, Tear Frogs, Shardmoles and Rasps are small prey, and hiding, curling up and digging in are their answers. Moonfish, Gloamfish, Skyrays and Bellfish have nothing to strike with. A Deepwisp stings whoever touches it already, and a Puffwisp is a bag of gas. A Lith hardly notices a blow. Onlookers blink away. Yoked and Wicks are servants who never learned to, the Hollow notices nothing. The First step away. Brewers have their Overfull burst, the Chorus Crawler its colony.
-- Tests: `FightBackGameTests`. Films: `scripts/film.sh back-vaulter back-dodge back-calf back-lances back-stuck back-reed back-ray`.
+- Tests: `FightBackGameTests`. Films: `scripts/film.sh back-vaulter back-dodge back-calf back-lances back-stuck back-reed back-ray back-elder back-pod`.
 
 ## Off their feet (2026-12-22)
 

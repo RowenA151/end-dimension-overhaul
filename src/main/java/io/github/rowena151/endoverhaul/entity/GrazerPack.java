@@ -208,6 +208,16 @@ public final class GrazerPack {
         return best.scale(speed * Math.max(0, most - 1.5) / (far - 1.5));
     }
 
+    /** Blocks a shove of strength 1 throws somebody, about (vanilla's drag and gravity, off the ground). */
+    private static final double THROWN = 6;
+
+    /** Throws {@code e} along {@code way} (flat, unit) with {@code strength} (as knockback), but never over an edge: no harder than there is ground behind them to land on, with a block to spare. */
+    public static void shove(net.minecraft.world.entity.LivingEntity e, Vec3 way, double strength) {
+        double room = footing(e.level(), e.position(), way, strength * THROWN + 1) - 1;
+        e.knockback(Math.min(strength, room / THROWN), -way.x, -way.z);
+        e.hurtMarked = true;
+    }
+
     /** How far from {@code from} along {@code way} (flat, unit) there is ground under every step, up to {@code far} blocks. */
     public static double footing(net.minecraft.world.level.Level level, Vec3 from, Vec3 way, double far) {
         for (double d = 0; d < far; d += 0.5) if (!ground(level, from.x + way.x * d, from.y, from.z + way.z * d)) return Math.max(0, d - 0.5);

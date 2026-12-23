@@ -28,6 +28,7 @@ public final class Pod {
 
     public Pod(VoidDrifter self) {
         this.self = self;
+        guard = new PodGuard(self);
         companyReady = 200 + self.getRandom().nextInt(400);
     }
 
@@ -58,6 +59,8 @@ public final class Pod {
     public void tick() {
         if ((self.tickCount + self.getId()) % 20 == 0) look();
         if (boltTicks > 0) boltTicks--;
+        guard.tick();
+        if (guard.busy()) return;
         cower();
         company();
         if (still()) return;
@@ -82,7 +85,7 @@ public final class Pod {
 
     /** It lies where it is: folded up under a dragon, or face to face with another. */
     public boolean still() {
-        return low > 0 || friend != null && met > 0;
+        return guard.windingUp() || low > 0 || friend != null && met > 0;
     }
 
     /** Lying low under a dragon. */
@@ -223,6 +226,7 @@ public final class Pod {
 
     /** The heading that keeps it with its pod; NaN when it leads, is alone, or is in its place. */
     public float heading() {
+        if (guard.busy()) return guard.heading();
         if (friend != null) return toward(friend.position().subtract(self.position()));
         VoidDrifter lead = leader();
         if (lead == null || self.isLeashed()) return Float.NaN;
@@ -234,8 +238,26 @@ public final class Pod {
         return lead.distanceToSqr(self) > keep * keep ? toward(lead.position().subtract(self.position())) : lead.getYRot();
     }
 
-    private static float toward(Vec3 to) {
+    static float toward(Vec3 to) {
         return (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90;
+    }
+
+    private final PodGuard guard;
+
+    /** Who stands up for the pod: this one, when it does. */
+    public PodGuard guard() {
+        return guard;
+    }
+
+    /** {@code by} struck it: the nearest large one of the pod that dares stands up to them, while the rest make off. */
+    public void struck(net.minecraft.world.entity.LivingEntity by) {
+        look();
+        VoidDrifter d = PodGuard.of(self, near, by);
+        if (d == null) return;
+        d.pod().drop();
+        d.pod().boltTicks = 0;
+        d.pod().breachIn = 0;
+        d.pod().guard.stand(by);
     }
 
     /** One of the pod was hurt from {@code from}: all of them turn away and go. */
@@ -245,12 +267,17 @@ public final class Pod {
         for (VoidDrifter d : near) if (!d.isVehicle() && !d.isLeashed()) d.pod().flee(from);
     }
 
-    private void flee(Vec3 from) {
-        if (!MobLifeConfig.enabled()) return;
+    void flee(Vec3 from) {
+        if (!MobLifeConfig.enabled() || guard.busy()) return;
         drop();
         boltTicks = MobLifeConfig.podBoltTicks();
         self.forgetShore();
         self.swimTo(toward(self.position().subtract(from)), boltTicks);
+    }
+
+    /** In a hurry: making off from something, or at it. */
+    public boolean hurrying() {
+        return bolting() || guard.busy();
     }
 
     /** Making off from something: it swims harder. */

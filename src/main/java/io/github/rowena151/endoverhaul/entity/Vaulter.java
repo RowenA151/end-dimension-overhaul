@@ -877,8 +877,6 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
 
     /** What {@link #butting} says: nothing, drawn into its arch, in the air at whoever struck it. */
     private static final int ARCHES = 1, BUTTS = 2;
-    /** Blocks a shove of strength 1 throws somebody, about (vanilla's drag and gravity, off the ground). */
-    private static final double THROWN = 6;
     /** Server: how far it is with a butt; the tick it dares one again, the one its anger ends, the ones it runs and lies flat until. */
     private int butting, buttAt, angryUntil, boltUntil, flatUntil;
     /** Where it runs from. */
@@ -995,10 +993,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             Vec3 motion = t.getDeltaMovement();
             if (t.hurt(damageSources().mobAttack(Vaulter.this), (float) FightBackConfig.vaulterDamage())) {
                 t.setDeltaMovement(motion); // harm knocks back too, and knows nothing of edges: only the shove below moves anyone
-                // Never over an edge: no harder than there is ground behind them to land on, with a block to spare.
-                double most = FightBackConfig.vaulterKnockback(), room = GrazerPack.footing(level(), t.position(), way, most * THROWN + 1) - 1;
-                t.knockback(Math.min(most, room / THROWN), -way.x, -way.z);
-                t.hurtMarked = true;
+                GrazerPack.shove(t, way, FightBackConfig.vaulterKnockback());
             }
             playSound(ModSounds.VAULTER_BUTT.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
             setDeltaMovement(way.x * -0.3, 0.34, way.z * -0.3);

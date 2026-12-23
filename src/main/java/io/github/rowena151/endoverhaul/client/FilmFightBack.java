@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Peaceful creatures that strike back (combat/FightBack), with a villager who hits them in the player's place:
- * {@code scripts/film.sh back-vaulter back-dodge back-calf back-lances back-stuck back-reed back-ray}.
+ * {@code scripts/film.sh back-vaulter back-dodge back-calf back-lances back-stuck back-reed back-ray back-elder back-pod}.
  */
 final class FilmFightBack {
     private FilmFightBack() {}
@@ -40,7 +40,14 @@ final class FilmFightBack {
                     m.addAll(school(end));
                 }, new Vec3(0, 0, 1), true, 460),
                 new Scene("reed", true, 6.3, 1.4, m -> m.add(at(end, "reedlance", "", 0, 2, 0, -90)), new Vec3(3.0, 1.6, 0), false, 200),
-                new Scene("ray", true, 5.8, 1.4, m -> m.add(at(end, "tideray", "", -1.2, 2, 0, -90)), new Vec3(1.2, 1.4, 0), false, 200));
+                new Scene("ray", true, 5.8, 1.4, m -> m.add(at(end, "tideray", "", -1.2, 2, 0, -90)), new Vec3(1.2, 1.4, 0), false, 200),
+                new Scene("elder", false, 15, 3.4, m -> m.add(at(end, "elder_wyrm", "", -7, 3, 1, -90)), new Vec3(3, 0, 0), false, 330),
+                new Scene("pod", false, 16, 4.5, m -> {
+                    m.add(at(end, "void_drifter", "", 0, -0.6, 4, -90));
+                    m.add(at(end, "void_drifter", "", -9, -0.6, 1, -90));
+                    m.add(at(end, "void_drifter", ",Age:-24000", -3, -0.6, 7, -90));
+                    ((io.github.rowena151.endoverhaul.entity.VoidDrifter) m.get(1)).setLarge(true);
+                }, new Vec3(4.5, 0, 0), false, 300));
         for (Scene s : scenes) if (onlys.stream().anyMatch(o -> ("film-back-" + s.name() + "-").startsWith(o))) scene(end, s, sink);
     }
 
@@ -61,7 +68,12 @@ final class FilmFightBack {
         sink.add(n + "set", List.of("tick rate 20", "difficulty normal", "effect give @s night_vision infinite 0 true",
                 FilmTour.END + "tp @s " + (X + 0.5) + " " + (Y + s.eye() - 1.62 + (s.wet() ? 1.6 : 1)) + " " + (Z + 2.5 - s.dist()) + " 0 0"), 30, () -> {
             if (s.wet()) FilmFish.tank(end);
-            else FilmHerds.stage(end, 9);
+            else FilmHerds.stage(end, s.name().equals("elder") ? 16 : 9);
+            if (s.name().equals("pod")) for (BlockPos p : BlockPos.betweenClosed(X - 18, Y - 3, Z - 3, X + 18, Y + 6, Z + 18)) { // a pool, and a jetty "you" stand on
+                boolean rim = Math.abs(p.getX() - X) == 18 || p.getZ() == Z - 3 || p.getZ() == Z + 18 || p.getX() >= X + 4 && Math.abs(p.getZ() - Z - 2) <= 2;
+                end.setBlock(p, p.getY() >= Y ? Blocks.AIR.defaultBlockState() : rim || p.getY() < Y - 2 ? Blocks.END_STONE.defaultBlockState()
+                        : io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), 2);
+            }
         });
         sink.add(n + "roll", List.of("tick rate 10"), 12, () -> {
             cast.clear();

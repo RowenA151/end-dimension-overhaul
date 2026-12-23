@@ -568,6 +568,39 @@ def play(r):
     return pk.clip(L, f, loop=False, fps=40)
 
 
+LANDS = 1.15  # slam: down flat (alive/PodGuard.LANDS)
+
+
+def slam(r):
+    """Standing up for its pod: it sinks, heaves its front half up out of the tears with every fin thrown wide and its jaw hanging,
+    shivers there, and comes down flat; the blow runs down it and whips its filaments up."""
+    L = 2.0
+
+    def f(t):
+        out = 1 - sst(1.7, L, t)
+        dip = window(t, 0.0, 0.16, 0.2, 0.42)
+        up = sst(0.2, 0.72, t) * (1 - sst(1.03, LANDS, t))
+        sh = math.sin(TAU * 11 * t) * window(t, 0.6, 0.75, 1.0, 1.08)
+        hit = settle(t, LANDS, 1.0, 2.2, 4.5) * out
+        p = pk.merge(r)
+        rot(p, "root", 8 * dip - 40 * up + 7 * hit, 0, 1.2 * sh)
+        pos(p, "root", 0, -2.0 * dip + 8.0 * up - 2.2 * hit, 3.0 * up)
+        rot(p, "head", 6 * dip - 4 * up + 22 * window(t, 1.0, 1.1, 1.16, 1.4) * out - 7 * hit, 0, 1.5 * sh)
+        rot(p, "jaw", 30 * up + 12 * hit, 0, 0)
+        # its tail stays down on the tears as the front of it rises
+        spine(p, lambda i: 9.5 * up * (1.25 - 0.15 * i) - 8 * settle(t, LANDS + 0.05 * i, 1.0, 2.3, 4.5) * out)
+        for i in range(4):
+            late = 0.04 * i
+            wide = sst(0.25 + late, 0.75 + late, t) * (1 - sst(1.0, LANDS, t))
+            flap = -34 * window(t, 1.02, LANDS, LANDS + 0.05, 1.45) + 16 * settle(t, LANDS + 0.08 + late, 1.0, 2.2, 4.5) * out
+            fins(p, i, 46 * wide + flap + 3 * sh, -14 * wide)
+        for k, (fa, fb) in enumerate(FILS):
+            rot(p, fa, 10 * up - 22 * settle(t, LANDS + 0.18 + 0.02 * k, 1.0, 2.2, 4.0) * out, 0, 0)
+            rot(p, fb, 12 * up - 28 * settle(t, LANDS + 0.26 + 0.02 * k, 1.0, 2.2, 4.0) * out, 0, 0)
+        return p
+    return pk.clip(L, f, loop=False, fps=40)
+
+
 def end_turn(clip, bone, at):
     """A whole turn is over at `at`: from there on the turn is taken off (the same pose), so nothing has it to unwind."""
     keys = clip["bones"][bone]["rotation"]
@@ -592,7 +625,7 @@ def moods(main_idle):
     c = {"doze": pk.clip(DL, lambda t: asleep(r, t), fps=15), "cower": cower(r)}
     c["doze_in"] = pin(doze_in(r), main_idle, c["doze"])
     c["wake"] = pin(wake(r), c["doze"], main_idle)
-    for name, fn in (("perk", perk), ("look_up", look_up), ("greet", greet), ("play", play)):
+    for name, fn in (("perk", perk), ("look_up", look_up), ("greet", greet), ("play", play), ("slam", slam)):
         c[name] = pin(fn(r), main_idle, main_idle)
     end_turn(c["play"], "root", DOWN)
     report({**c, "idle": main_idle})
