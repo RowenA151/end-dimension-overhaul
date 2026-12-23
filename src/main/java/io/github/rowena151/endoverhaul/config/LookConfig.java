@@ -172,6 +172,14 @@ public final class LookConfig {
     public static final Num SMALL_PER_KIND = t("smallSounds", "ofOneKind", 3, 0, 64, "And only this many of one kind, so a herd never becomes a wall of noise.");
     public static final Num SMALL_HERD = d("smallSounds", "herdFade", 0.65, 0.0, 1.0, "The second of a kind is this much as loud as the nearest, the third this much again.");
     public static final Num SMALL_QUIET = t("smallSounds", "quietTicks", 30, 0, 400, "Ticks a creature doesn't breathe out loud or murmur after a call.");
+
+    // ---- the long sound under them (client/LongSounds) ----
+    public static final Num LONG_VOLUME = d("longSounds", "volume", 1.0, 0.0, 1.0, "How loud the long sound under some creatures' calls is: a dragon's furnace, a Drifter's water (0: not at all).");
+    public static final Num LONG_VOICES = t("longSounds", "creatures", 5, 0, 32, "Only this many creatures have it at once, the nearest.");
+    public static final Num LONG_PER_KIND = t("longSounds", "ofOneKind", 2, 0, 32, "And only this many of one kind.");
+    public static final Num LONG_HERD = d("longSounds", "herdFade", 0.6, 0.0, 1.0, "The second of a kind is this much as loud as the nearest, the third this much again.");
+    public static final Num LONG_UNDER_CALLS = d("longSounds", "underCalls", 0.6, 0.0, 1.0, "How much of it is left while the creature calls.");
+    public static final Num LONG_FADE = d("longSounds", "fadeSeconds", 2.0, 0.1, 20.0, "Seconds it takes to come up from nothing, and to go.");
     public static final Num CALL_GAP = t("smallSounds", "callGapTicks", 8, 0, 200, "Creatures of one kind call at least this many ticks apart; one that would call at the same time waits its turn (0: all at once if they like).");
 
     // ---- the dragon's ground marks (server) ----

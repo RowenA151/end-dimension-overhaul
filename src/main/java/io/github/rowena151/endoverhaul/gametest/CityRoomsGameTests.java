@@ -120,6 +120,7 @@ public final class CityRoomsGameTests {
 
     private static void clear(ServerLevel level, BoundingBox all) {
         for (BlockPos p : BlockPos.betweenClosed(all.minX(), all.minY(), all.minZ(), all.maxX(), all.maxY(), all.maxZ())) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+        level.getEntitiesOfClass(io.github.rowena151.endoverhaul.brewer.EndBrewer.class, net.minecraft.world.phys.AABB.of(all).inflate(2)).forEach(net.minecraft.world.entity.Entity::discard); // the loft's
     }
 
     private static Map<BlockPos, BlockState> read(ServerLevel level, BoundingBox all) {

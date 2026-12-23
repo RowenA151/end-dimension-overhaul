@@ -642,6 +642,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> END_ANCHOR_CHARGE = reg("block.end_anchor.charge");
     public static final DeferredHolder<SoundEvent, SoundEvent> END_ANCHOR_AMBIENT = reg("block.end_anchor.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> END_ANCHOR_DEPLETE = reg("block.end_anchor.deplete");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOID_ANCHOR_CHARGE = reg("block.void_anchor.charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOID_ANCHOR_CATCH = reg("block.void_anchor.catch");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_FRAME_LIGHT = reg("block.threshold_frame.light");
     public static final DeferredHolder<SoundEvent, SoundEvent> SPORE_PUFF_BURST = reg("block.spore_puff.burst");
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFT_TUNE = reg("rift.tune");

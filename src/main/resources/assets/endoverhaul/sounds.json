@@ -13840,6 +13840,497 @@
       "endoverhaul:entity/sky_dragon/slam3"
     ]
   },
+  "entity.cluster_dragon.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/cluster_dragon/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 44
+      },
+      {
+        "name": "endoverhaul:entity/cluster_dragon/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "entity.wild_dragon.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/wild_dragon/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 44
+      },
+      {
+        "name": "endoverhaul:entity/wild_dragon/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "entity.sky_dragon.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/sky_dragon/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "endoverhaul:entity/sky_dragon/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "entity.young_dragon.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/young_dragon/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "endoverhaul:entity/young_dragon/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "entity.wyrm.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/wyrm/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "endoverhaul:entity/wyrm/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "entity.elder_wyrm.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/elder_wyrm/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/elder_wyrm/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "entity.wyrm_shadow.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/wyrm_shadow/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "endoverhaul:entity/wyrm_shadow/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "entity.void_drifter.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/void_drifter/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "endoverhaul:entity/void_drifter/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "entity.threshold_keeper.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/threshold_keeper/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "endoverhaul:entity/threshold_keeper/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.custodian.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/custodian/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 22
+      },
+      {
+        "name": "endoverhaul:entity/custodian/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "entity.lith.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/lith/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "endoverhaul:entity/lith/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.chime_crawler.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/chime_crawler/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 10
+      },
+      {
+        "name": "endoverhaul:entity/chime_crawler/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "entity.onlooker.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/onlooker/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "endoverhaul:entity/onlooker/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "entity.void_mote.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/void_mote/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "endoverhaul:entity/void_mote/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "entity.storm_shardmole.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/storm_shardmole/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 10
+      },
+      {
+        "name": "endoverhaul:entity/storm_shardmole/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "entity.ingestor.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/ingestor/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "endoverhaul:entity/ingestor/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "entity.end_brewer.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/end_brewer/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 10
+      },
+      {
+        "name": "endoverhaul:entity/end_brewer/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "entity.breath_grazer.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/breath_grazer/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 15
+      },
+      {
+        "name": "endoverhaul:entity/breath_grazer/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "entity.tear_cube.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/tear_cube/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 10
+      },
+      {
+        "name": "endoverhaul:entity/tear_cube/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "entity.skyray.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/skyray/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 18
+      },
+      {
+        "name": "endoverhaul:entity/skyray/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "entity.tideray.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/tideray/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "endoverhaul:entity/tideray/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "entity.moonfish.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/moonfish/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 13
+      },
+      {
+        "name": "endoverhaul:entity/moonfish/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "entity.bellfish.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/bellfish/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "endoverhaul:entity/bellfish/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "entity.puffwisp.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/puffwisp/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "endoverhaul:entity/puffwisp/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "entity.deepwisp.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/deepwisp/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 13
+      },
+      {
+        "name": "endoverhaul:entity/deepwisp/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "entity.chorus_moth.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/chorus_moth/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/chorus_moth/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 9
+      }
+    ]
+  },
+  "entity.the_first.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/the_first/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 11
+      },
+      {
+        "name": "endoverhaul:entity/the_first/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 11
+      }
+    ]
+  },
+  "entity.hollow.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/hollow/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 13
+      },
+      {
+        "name": "endoverhaul:entity/hollow/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "entity.peeled.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/peeled/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 13
+      },
+      {
+        "name": "endoverhaul:entity/peeled/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "entity.hushed_peeled.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/hushed_peeled/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 13
+      },
+      {
+        "name": "endoverhaul:entity/hushed_peeled/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "entity.aberrant.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/aberrant/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 14
+      },
+      {
+        "name": "endoverhaul:entity/aberrant/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "entity.stilled.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/stilled/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 13
+      },
+      {
+        "name": "endoverhaul:entity/stilled/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "entity.wick.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/wick/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "endoverhaul:entity/wick/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "entity.yoked.bed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/yoked/bed1",
+        "volume": 0.447,
+        "attenuation_distance": 15
+      },
+      {
+        "name": "endoverhaul:entity/yoked/bed2",
+        "volume": 0.447,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "block.void_anchor.charge": {
+    "subtitle": "subtitles.endoverhaul.block.void_anchor.charge",
+    "sounds": [
+      "endoverhaul:block/void_anchor/charge1",
+      "endoverhaul:block/void_anchor/charge2",
+      "endoverhaul:block/void_anchor/charge3"
+    ]
+  },
+  "block.void_anchor.catch": {
+    "subtitle": "subtitles.endoverhaul.block.void_anchor.catch",
+    "sounds": [
+      "endoverhaul:block/void_anchor/catch1",
+      "endoverhaul:block/void_anchor/catch2"
+    ]
+  },
   "item.gear_chain.reel": {
     "subtitle": "subtitles.endoverhaul.item.gear_chain.reel",
     "sounds": [

@@ -15,7 +15,7 @@
     },
     {
       "entries": ["endoverhaul:end_brewer"],
-      "values": ["endoverhaul:chorus_grove", "endoverhaul:end_wastes"]
+      "values": ["endoverhaul:chorus_grove", "endoverhaul:duskcap_forest", "endoverhaul:breath_fen", "endoverhaul:end_wastes"]
     },
     {
       "entries": ["endoverhaul:sky_dragon", "endoverhaul:wyrm", "endoverhaul:wyrm_shadow"],
@@ -30,7 +30,11 @@
       "values": ["endoverhaul:end_wastes", "endoverhaul:chorus_grove"]
     },
     {
-      "entries": ["endoverhaul:ingestor", "endoverhaul:vaulter", "endoverhaul:cluster_dragon"],
+      "entries": ["endoverhaul:ingestor"],
+      "values": ["endoverhaul:breath_fen", "endoverhaul:chorus_grove"]
+    },
+    {
+      "entries": ["endoverhaul:vaulter", "endoverhaul:cluster_dragon"],
       "values": ["endoverhaul:chorus_grove"]
     },
     {
