@@ -194,11 +194,17 @@ public final class KeeperGameTests {
     public static void onePutDownByHandGetsUp(GameTestHelper h) {
         ThresholdKeeper egg = ModEntities.THRESHOLD_KEEPER.get().spawn(h.getLevel(), h.absolutePos(new BlockPos(1, 1, 1)), net.minecraft.world.entity.MobSpawnType.SPAWN_EGG);
         ThresholdKeeper hall = ModEntities.THRESHOLD_KEEPER.get().spawn(h.getLevel(), h.absolutePos(new BlockPos(3, 1, 3)), net.minecraft.world.entity.MobSpawnType.STRUCTURE);
+        BlockPos by = h.absolutePos(new BlockPos(1, 1, 3));
+        h.getLevel().getServer().getCommands().performPrefixedCommand(h.getLevel().getServer().createCommandSourceStack().withLevel(h.getLevel()).withSuppressedOutput(),
+                "summon endoverhaul:threshold_keeper " + by.getX() + " " + by.getY() + " " + by.getZ() + " {Tags:[\"byhand\"],Crew:0}");
+        ThresholdKeeper named = h.getEntities(ModEntities.THRESHOLD_KEEPER.get()).stream().filter(k -> k.getTags().contains("byhand")).findFirst().orElseThrow();
         egg.setCrew(0); // or they run off into other tests
         h.runAfterDelay(30, () -> {
             h.assertTrue(egg.syncedPhase() == ThresholdKeeper.GUARD, "the one from an egg still lies under the floor");
             h.assertTrue(hall.syncedPhase() == ThresholdKeeper.DORMANT, "the one in its hall got up with nobody there");
+            h.assertTrue(named.syncedPhase() == ThresholdKeeper.GUARD, "the one summoned with data still lies under the floor");
             egg.discard();
+            named.discard();
             hall.discard();
             h.succeed();
         });

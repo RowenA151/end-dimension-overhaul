@@ -372,6 +372,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             if (isDeadOrDying()) return state.setAndContinue(DEATH);
             String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this); // dev only: null outside the tour
             if (tour != null) return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, tour));
+            state.getController().transitionLength(syncedPhase() == DORMANT ? 0 : 6); // first seen asleep, it must not sink through the floor from standing
             if (syncedPhase() == DORMANT) return state.setAndContinue(DORMANT_POSE);
             boolean fighting = isAggressive();
             if (state.isMoving()) {
@@ -630,8 +631,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         if (phase == DORMANT) {
             getNavigation().stop();
             if (level() instanceof ServerLevel sl) KeeperCrew.stirBelow(this, sl);
-            // tickCount: by its second tick the players about know of it, and see it climb out
-            if (placedByHand && tickCount > 1 || t instanceof Player && distanceTo(t) <= EndOverhaulConfig.keeperAwakenRange()) awaken();
+            // a few ticks in, the players about know of it and see it climb out
+            if (placedByHand && tickCount > 4 || t instanceof Player && distanceTo(t) <= EndOverhaulConfig.keeperAwakenRange()) awaken();
         }
         if (shifting > 0) {
             getNavigation().stop();
@@ -758,6 +759,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         phase = tag.getInt("Phase");
+        if (!tag.contains("Phase")) placedByHand = true; // summoned with data of its own: finalizeSpawn is not asked then
         fighters.load(tag);
         readUuids(tag.getList("Contributors", net.minecraft.nbt.Tag.TAG_INT_ARRAY), contributors);
         readUuids(tag.getList("Counted", net.minecraft.nbt.Tag.TAG_INT_ARRAY), counted);
