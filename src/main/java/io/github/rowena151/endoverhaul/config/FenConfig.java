@@ -52,7 +52,7 @@ public final class FenConfig {
         SOLID_BELOW = b.comment("Least solid rock left under a hollow's floor; thinner rock (a ribbon, an arch, a stacked island) is not hollowed.")
                 .defineInRange("solidBelow", t.solidBelow(), 1, 32);
         MOSS_SHARE = b.comment("How much of a fen's floor is moss deep in a patch, in whole patches; thinner toward",
-                "the edge. Plain End Stone stays the dominant ground, so keep it low.").defineInRange("mossShare", 0.36, 0.0, 1.0);
+                "the edge. Plain End Stone stays the dominant ground, so keep it low.").defineInRange("mossShare", 0.31, 0.0, 1.0);
         MOSS_NOISE = b.comment("Size of the moss's ragged patches, blocks.").defineInRange("mossNoiseScale", 11, 1, 128);
         ALIVE_POTENTIAL = b.comment("Seeded life (dragons alive, as world gen sees them) at or above which a fen is generated alive (green moss, wet pools, blooms);",
                 "below it grey moss, dry pools and ash. The live life value then greys or revives it either way.").defineInRange("aliveGenLife", 0.2, 0.0, 1.0);
@@ -159,7 +159,7 @@ public final class FenConfig {
         return c;
     }
 
-    public static double mossShare() { return v(MOSS_SHARE, 0.36); }
+    public static double mossShare() { return v(MOSS_SHARE, 0.31); }
     public static int mossNoiseScale() { return i(MOSS_NOISE, 11); }
     public static double aliveGenLife() { return v(ALIVE_POTENTIAL, 0.2); }
     public static double crumbleShare() { return v(CRUMBLE_SHARE, 0.35); }
