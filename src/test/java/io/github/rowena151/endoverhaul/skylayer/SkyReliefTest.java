@@ -24,11 +24,11 @@ class SkyReliefTest {
         for (int most = 0; most <= 3; most++)
             for (int k = 0; k < 6; k++) {
                 for (SkyAerie.Form f : SkyAerie.Form.values()) {
-                    SkyAerie.Aerie flat = new SkyAerie.Aerie(0, 0, 0, f, k * 1.1, 3, 2, 0, 77 + k), a = new SkyAerie.Aerie(0, 0, 0, f, k * 1.1, 3, 2, most, 77 + k);
+                    SkyAerie.Aerie flat = new SkyAerie.Aerie(0, 0, 0, f, k * 1.1, 3, 2, 0, true, 77 + k), a = new SkyAerie.Aerie(0, 0, 0, f, k * 1.1, 3, 2, most, true, 77 + k);
                     keeps(new SkyAerie.AerieShape(flat), new SkyAerie.AerieShape(a), a.core()[1] - 1, most, f + " " + k);
                 }
-                var flat = new SkyObservatory.Observatory(0, 0, 0, k, 0, 1, 3, 0, 77 + k);
-                var o = new SkyObservatory.Observatory(0, 0, 0, k, 0, 1, 3, most, 77 + k);
+                var flat = new SkyObservatory.Observatory(0, 0, 0, k, 0, 1, 3, 0, 2, 77 + k);
+                var o = new SkyObservatory.Observatory(0, 0, 0, k, 0, 1, 3, most, 2, 77 + k);
                 keeps(new SkyObservatory.ObservatoryShape(flat), new SkyObservatory.ObservatoryShape(o), o.core()[1] - 1, most, "observatory " + k);
             }
     }

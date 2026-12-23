@@ -1,0 +1,73 @@
+package io.github.rowena151.endoverhaul.mixin;
+
+import io.github.rowena151.endoverhaul.client.SharedLamps;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * Has glowing blocks name a neighbour's middle as their own ({@link SharedLamps}). Iris adds {@code beginBlock} to Sodium's
+ * block renderer and calls it before each block; this keeps what it was told and tells it again with the other place. Neither
+ * is compiled against: without them, or if they work some other way, this does nothing. Applied after Iris's own mixin.
+ */
+@Pseudo
+@Mixin(targets = "net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer", remap = false, priority = 2000)
+public abstract class SodiumSharedLampsMixin {
+    /** The renderer's {@code level} and Iris's {@code beginBlock}, both taking the renderer as a plain Object; null if they are not as we know them. */
+    @Unique private static MethodHandle endoverhaul$level, endoverhaul$begin;
+    @Unique private static volatile boolean endoverhaul$sought;
+
+    @Unique private int endoverhaul$id, endoverhaul$x, endoverhaul$y, endoverhaul$z;
+    @Unique private byte endoverhaul$type, endoverhaul$light;
+
+    @Unique
+    private static synchronized void endoverhaul$find(Class<?> renderer) {
+        if (endoverhaul$sought) return;
+        try {
+            MethodHandles.Lookup in = MethodHandles.lookup(); // the renderer's own, as this is merged into it
+            MethodHandle begin = in.findVirtual(renderer, "beginBlock", MethodType.methodType(void.class, int.class, byte.class, byte.class, int.class, int.class, int.class));
+            endoverhaul$level = in.findGetter(renderer, "level", BlockAndTintGetter.class).asType(MethodType.methodType(BlockAndTintGetter.class, Object.class));
+            endoverhaul$begin = begin.asType(begin.type().changeParameterType(0, Object.class));
+        } catch (ReflectiveOperationException | LinkageError e) {
+            endoverhaul$begin = null;
+        }
+        endoverhaul$sought = true;
+    }
+
+    @Inject(method = "beginBlock(IBBIII)V", at = @At("HEAD"), require = 0, remap = false)
+    private void endoverhaul$told(int id, byte type, byte light, int x, int y, int z, CallbackInfo ci) {
+        endoverhaul$id = id;
+        endoverhaul$type = type;
+        endoverhaul$light = light;
+        endoverhaul$x = x;
+        endoverhaul$y = y;
+        endoverhaul$z = z;
+    }
+
+    @Inject(method = "renderModel(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)V",
+            at = @At("HEAD"), require = 0, remap = false)
+    private void endoverhaul$share(BakedModel model, BlockState state, BlockPos pos, BlockPos origin, CallbackInfo ci) {
+        if (!SharedLamps.on()) return;
+        if (!endoverhaul$sought) endoverhaul$find(getClass());
+        if (endoverhaul$begin == null) return;
+        try {
+            BlockPos lamp = SharedLamps.lamp((BlockAndTintGetter) endoverhaul$level.invokeExact((Object) this), state, pos);
+            if (lamp.equals(pos)) return;
+            endoverhaul$begin.invokeExact((Object) this, endoverhaul$id, endoverhaul$type, endoverhaul$light, endoverhaul$x + lamp.getX() - pos.getX(),
+                    endoverhaul$y + lamp.getY() - pos.getY(), endoverhaul$z + lamp.getZ() - pos.getZ());
+            SharedLamps.shared();
+        } catch (Throwable e) {
+            endoverhaul$begin = null; // blocks keep their own lamps
+        }
+    }
+}
