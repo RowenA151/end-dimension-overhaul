@@ -67,6 +67,11 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction, C
             }
 
             @Override
+            public boolean breach(int x, int z, double r) {
+                return breachNear(l, x, z, r);
+            }
+
+            @Override
             public double underTop(int x, int z, double r, double fallback) {
                 // only the Inverted Shelf's hanging range reaches below the ordinary keels: look across the whole shoal for it
                 if (inverted(x, z)) return fallback;

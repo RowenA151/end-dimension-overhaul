@@ -95,7 +95,7 @@ public final class HangingWatersSource {
             if (k >= 0) {
                 CaveSites.Kind kind = sites.kinds().get(k);
                 double keep = kind.reach() + 4;
-                int c = kind.cell(), far = (int) keep + REACH + io.github.rowena151.endoverhaul.under.DrownedReliquary.REACH;
+                int c = kind.cell(), far = (int) keep + REACH + io.github.rowena151.endoverhaul.under.DrownedReliquary.reach();
                 for (int i = Math.floorDiv(x0 - far, c); i <= Math.floorDiv(x0 + 16 + far, c); i++)
                     for (int j = Math.floorDiv(z0 - far, c); j <= Math.floorDiv(z0 + 16 + far, c); j++) {
                         CaveSites.Site site = sites.site(k, i, j);

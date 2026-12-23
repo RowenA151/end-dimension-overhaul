@@ -369,7 +369,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
 
     /**
      * {@code fallenFangsMin..Max} fangs that dropped from the lip and stuck in the landing slab: slate spikes standing round
-     * the catch pool, a few snapped short, moss on some of their tips. They keep clear of the way to the Reliquary's door.
+     * the catch pool, a few snapped short, moss on some of their tips. They keep clear of the way into the Reliquary.
      */
     private static boolean fallen(WorldGenLevel level, CaveSites.Site s, int x0, int z0, int top, double[] c, BlockPos.MutableBlockPos m) {
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0xFA11E4L));

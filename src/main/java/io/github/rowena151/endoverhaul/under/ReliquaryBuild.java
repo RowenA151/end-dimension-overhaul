@@ -2,7 +2,9 @@ package io.github.rowena151.endoverhaul.under;
 
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlock;
 import io.github.rowena151.endoverhaul.config.ReliquaryConfig;
+import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock;
+import io.github.rowena151.endoverhaul.life.LifeRules;
 import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
@@ -13,6 +15,7 @@ import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.terrain.Fang;
+import java.util.ArrayDeque;
 import java.util.BitSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -53,13 +56,14 @@ final class ReliquaryBuild {
             polished = b(ModGround.POLISHED_VOID_SLATE.get()), bricks = b(ModGround.VOID_SLATE_BRICKS.get()), pale = b(Blocks.END_STONE_BRICKS),
             crackedPale = b(ModEndStone.CRACKED_END_STONE_BRICKS.get()), mossyPale = b(ModEndStone.MOSSY_END_STONE_BRICKS.get()), chiseled = b(ModEndStone.CHISELED_END_STONE_BRICKS.get()),
             pillar = b(Blocks.PURPUR_PILLAR), sculk = b(Blocks.SCULK), tears = b(ModFluids.VOID_TEARS_BLOCK.get()), lamp = b(ModTearPond.TEAL_FROGLIGHT.get()),
-            urn = b(ModEndStone.FIRST_URN.get()), moss = b(ModUnder.ABYSS_MOSS.get());
+            urn = b(ModEndStone.FIRST_URN.get()), moss;
     private int sacs;
 
-    ReliquaryBuild(CaveSites.Site site, ReliquaryPlan p, boolean alive) {
+    ReliquaryBuild(CaveSites.Site site, ReliquaryPlan p, double potential) {
         this.site = site;
         this.p = p;
-        this.alive = alive;
+        alive = potential >= UnderConfig.breachAlivePotential();
+        moss = LifeRules.deepLook(b(ModUnder.ABYSS_MOSS.get()), potential);
         wide = p.left() + p.right() + 1;
         deep = p.front() - ReliquaryPlan.BACK + 1;
         blocks = new BlockState[wide * deep * high];
@@ -197,6 +201,8 @@ final class ReliquaryBuild {
         int[] edge = new int[wide * deep];
         java.util.Arrays.fill(edge, Integer.MAX_VALUE / 2);
         int grown = 5;
+        // the noise's level that leaves about that share of the skin over it
+        double share = ReliquaryConfig.moss(), bare = share <= 0 ? 9 : 0.3 * Math.log((1.0001 - share) / share);
         // chamfer distances (3 straight, 4 across) from the built columns outward, then from the shelf's rim inward
         for (int a = 0; a < wide; a++) for (int c = 0; c < deep; c++) if (built(a - p.left(), c + ReliquaryPlan.BACK)) edge[a * deep + c] = 0;
         spread(edge);
@@ -224,7 +230,7 @@ final class ReliquaryBuild {
                 for (int y = bottom; y <= top; y++) {
                     int k = index(u, y, v);
                     boolean skin = y == top || y == bottom;
-                    boolean mossy = skin && noise(u, y == top ? 0 : 50, v, 6, 4) > 1 - 2.4 * ReliquaryConfig.moss() - 0.25;
+                    boolean mossy = skin && noise(u, y == top ? 0 : 50, v, 6, 4) > bare;
                     blocks[k] = mossy ? moss : y == top && n > 0.35 ? cobbled : slate;
                     soft.set(k);
                 }
@@ -260,16 +266,16 @@ final class ReliquaryBuild {
                 set(u, 0, v, a <= 3 ? floor(u, v) : wall(u, 0, v));
                 for (int y = 1; y <= 9; y++) {
                     BlockState s;
-                    if (a >= 4) s = y <= 7 ? wall(u, y, v) : y == 8 && a == 4 ? wall(u, y, v) : y == 8 ? stair(roofStair(v), in, false) : AIR;
+                    if (a >= 4) s = y <= 7 ? wall(u, y, v) : y == 8 && a == 4 ? wall(u, y, v) : y == 8 ? stair(ModGround.VOID_SLATE_TILE_STAIRS.get(), in, false) : AIR;
                     else if (y <= 5) s = pier && a == 3 ? pilaster(u, y, v) : AIR;
                     else if (y == 6) s = a == 3 ? stair(pale(u, y, v) ? Blocks.END_STONE_BRICK_STAIRS : ModGround.VOID_SLATE_BRICK_STAIRS.get(), out, true) : AIR;
                     else if (y == 7) s = a == 3 ? wall(u, y, v) : a == 2 && pier ? trim(u, y, v) : AIR;
                     else if (y == 8) s = wall(u, y, v);
-                    else s = a == 3 ? stair(roofStair(v), in, false) : bricks;
+                    else s = a == 3 ? stair(ModGround.VOID_SLATE_TILE_STAIRS.get(), in, false) : bricks;
                     set(u, y, v, s);
                 }
-                if (a <= 2) set(u, 10, v, a == 2 ? stair(roofStair(v), in, false) : a == 1 ? bricks : bricks);
-                if (a <= 1) set(u, 11, v, a == 1 ? stair(roofStair(v), in, false) : slab(ModGround.VOID_SLATE_TILE_SLAB.get(), false));
+                if (a <= 2) set(u, 10, v, a == 2 ? stair(ModGround.VOID_SLATE_TILE_STAIRS.get(), in, false) : bricks);
+                if (a <= 1) set(u, 11, v, a == 1 ? stair(ModGround.VOID_SLATE_TILE_STAIRS.get(), in, false) : slab(ModGround.VOID_SLATE_TILE_SLAB.get(), false));
             }
             // the outer skin behind the niches, under a sloped course, and a buttress at every pier
             for (int s = -1; s <= 1; s += 2) {
@@ -288,10 +294,6 @@ final class ReliquaryBuild {
         roofFall();
         sac(3, 7, p.bays() * 2 + 1);
         sac(-3, 7, p.bays() * 3 - 1);
-    }
-
-    private Block roofStair(int v) {
-        return ModGround.VOID_SLATE_TILE_STAIRS.get();
     }
 
     private BlockState pilaster(int u, int y, int v) {
@@ -407,6 +409,13 @@ final class ReliquaryBuild {
     private void dome() {
         int c = p.hall(), r = p.r(), top = 16;
         double left = ReliquaryConfig.domeLeft();
+        // the room under it, whatever rock hangs there
+        for (int u = -r - 2; u <= r + 2; u++)
+            for (int w = -r - 2; w <= r + 2; w++)
+                for (int y = 8; y < top; y++) {
+                    double q = (y - 7) / (double) (top - 6);
+                    if (Math.hypot(u, w) <= (r + 1.3) * Math.sqrt(1 - q * q) + 0.75) set(u, y, c + w, AIR);
+                }
         // the shell, thinner and more broken the higher
         for (int u = -r - 2; u <= r + 2; u++)
             for (int w = -r - 2; w <= r + 2; w++)
@@ -424,7 +433,7 @@ final class ReliquaryBuild {
                 double y = 7 + q * (top - 7), at = (r + 1.2) * Math.sqrt(1 - q * q * 0.94);
                 rib(t, at, (int) Math.round(y), y);
             }
-            for (int y = 0; y <= 7; y++) rib(t, r + 0.6, y, y);
+            for (int y = p.ground() == ReliquaryPlan.Ground.SUNK ? -1 : 0; y <= 7; y++) rib(t, r + 0.6, y, y);
         }
         // the ring they all leaned on, a beam across it and the lamp over the well
         for (int u = -5; u <= 5; u++)
@@ -432,10 +441,40 @@ final class ReliquaryBuild {
                 double d = Math.hypot(u, w);
                 if (d > 1.9 && d < 3.7) set(u, top, c + w, chiseled);
             }
+        dropLoose(top);
         for (int u = -2; u <= 2; u++) set(u, top, c, pillar.setValue(RotatedPillarBlock.AXIS, world(Way.RIGHT).getAxis()));
         for (int y = top - 1; y > top - 5; y--) set(0, y, c, b(Blocks.CHAIN).setValue(ChainBlock.AXIS, Direction.Axis.Y));
         set(0, top - 5, c, alive ? lamp : tiles);
         set(0, top - 6, c, slab(ModGround.POLISHED_VOID_SLATE_SLAB.get(), true));
+    }
+
+    /** Takes out the pieces of the shell that no longer hold on to the wall, a rib or the ring. */
+    private void dropLoose(int top) {
+        int c = p.hall(), n = p.r() + 2, side = 2 * n + 1;
+        BitSet held = new BitSet(side * side * (top + 1));
+        ArrayDeque<int[]> open = new ArrayDeque<>();
+        for (int u = -n; u <= n; u++) for (int w = -n; w <= n; w++) for (int y = 7; y <= top; y++) if (solid(u, y, c + w) && (y == 7 || !shell(u, y, c + w))) {
+            held.set(((u + n) * side + w + n) * (top + 1) + y);
+            open.add(new int[] {u, y, w});
+        }
+        while (!open.isEmpty()) {
+            int[] at = open.poll();
+            for (Direction d : Direction.values()) {
+                int u = at[0] + d.getStepX(), y = at[1] + d.getStepY(), w = at[2] + d.getStepZ();
+                if (Math.abs(u) > n || Math.abs(w) > n || y < 7 || y > top || !solid(u, y, c + w)) continue;
+                int i = ((u + n) * side + w + n) * (top + 1) + y;
+                if (held.get(i)) continue;
+                held.set(i);
+                open.add(new int[] {u, y, w});
+            }
+        }
+        for (int u = -n; u <= n; u++) for (int w = -n; w <= n; w++) for (int y = 8; y <= top; y++)
+            if (shell(u, y, c + w) && !held.get(((u + n) * side + w + n) * (top + 1) + y)) set(u, y, c + w, AIR);
+    }
+
+    private boolean shell(int u, int y, int v) {
+        BlockState s = get(u, y, v);
+        return s == pale || s == crackedPale;
     }
 
     private void rib(double t, double at, int y, double exact) {
@@ -467,7 +506,7 @@ final class ReliquaryBuild {
         double at = (p.r() + 1.2) * Math.sqrt(0.5);
         int m = (int) Math.round(at);
         for (int k = -1; k <= 1; k++) { // across the diagonal
-            int u = su * (m + k), w = sw * (m - k), floor = Math.max(0, p.hallFloor(su * (m - 2), sw * (m - 2)) == Integer.MIN_VALUE ? 0 : 0);
+            int u = su * (m + k), w = sw * (m - k), floor = p.ground() == ReliquaryPlan.Ground.SUNK ? -2 : 0;
             for (int y = floor; y <= 5; y++) {
                 boolean mid = k == 0;
                 set(u, y, c + w, y <= 2 ? chiseled : mid && y <= 5 ? sculk : y == 3 ? candles(3 + (int) (2 * roll(u, y, w, 28)), roll(u, y, w, 29) < ReliquaryConfig.lit()) : AIR);
@@ -546,7 +585,7 @@ final class ReliquaryBuild {
     /**
      * A round room cut out of the bare rock, since by then nobody built. Seven of them sat down in a ring in it: seven low
      * seats, and on six of them sculk as high as one of the First sitting. Nobody was left to carry these to a niche. The
-     * seventh seat is empty, and one line of sculk leads from it to the gallery's candles.
+     * seventh seat is empty.
      */
     private void last() {
         int c = p.hall(), m = p.last(), r = p.r();
@@ -675,7 +714,7 @@ final class ReliquaryBuild {
                 int under = Math.max(1, u <= to + 1 ? 1 : h - 1 + (Math.abs(w) == 2 ? 0 : -1) - (u - to <= 3 ? 3 - (u - to) : 0));
                 for (int y = under; y <= h; y++) set(u, y, c + w, wall(u, y, c + w));
                 set(u, h + 1, c + w, Math.abs(w) == 2 ? h % 3 == 0 ? pillar : chiseled : stair(Blocks.END_STONE_BRICK_STAIRS, Way.RIGHT, false));
-                for (int y = h + 2; y <= h + 5; y++) if (!open(u, y, c + w) && !rock(u, y, c + w)) set(u, y, c + w, AIR);
+                for (int y = h + 2; y <= h + 6; y++) set(u, y, c + w, AIR);
             }
         // the pylons, taller than anything here but the ribs, a light on the one that is whole
         int broken = roll(0, 0, 0, 39) < 0.5 ? -1 : 1;
@@ -689,6 +728,6 @@ final class ReliquaryBuild {
         set(from + 1, 0, c - 2, tears);
         urn(from, 1, c + 3);
         urn(from + 1, 1, c + 3);
-        sac(from, 0, c + 2);
+        sac(from, 3, c + 4);
     }
 }

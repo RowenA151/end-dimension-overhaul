@@ -37,7 +37,9 @@ public final class DrownedReliquary {
     private static final ResourceKey<LootTable> URNS = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/drowned_reliquary"));
     public static final ResourceKey<LootTable> VAULTS = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("vault/drowned_reliquary"));
     /** Blocks from a breach's middle its reliquary may reach. */
-    public static final int REACH = 104;
+    public static int reach() {
+        return 104 + Math.max(0, UnderConfig.breachShape().slabRMax() - 20);
+    }
 
     private static final ConcurrentHashMap<CaveSites.Site, ReliquaryBuild> BUILDS = new ConcurrentHashMap<>();
 
@@ -50,11 +52,11 @@ public final class DrownedReliquary {
         return ReliquaryPlan.of(s, ReliquaryConfig.sink(), ReliquaryConfig.baysMin(), ReliquaryConfig.baysMax(), ReliquaryConfig.hallRadius());
     }
 
-    private static ReliquaryBuild layout(CaveSites.Site s, boolean alive) {
+    private static ReliquaryBuild layout(CaveSites.Site s, double potential) {
         ReliquaryBuild b = BUILDS.get(s);
         if (b != null) return b;
         if (BUILDS.size() >= 6) BUILDS.clear();
-        b = new ReliquaryBuild(s, plan(s), alive); // worked out outside the map's lock: the same whoever is first
+        b = new ReliquaryBuild(s, plan(s), potential); // worked out outside the map's lock: the same whoever is first
         BUILDS.put(s, b);
         return b;
     }
@@ -98,7 +100,7 @@ public final class DrownedReliquary {
         CaveSites sites = CaveBiomeDensity.sites(l);
         int k = CaveBiomeDensity.kindIndex(sites, UnderBiomes.DEEP_BREACH);
         if (k < 0) return false;
-        int cell = sites.kinds().get(k).cell(), far = REACH + (int) Math.ceil(wide);
+        int cell = sites.kinds().get(k).cell(), far = reach() + (int) Math.ceil(wide);
         for (int i = Math.floorDiv(x - far, cell); i <= Math.floorDiv(x + far, cell); i++)
             for (int j = Math.floorDiv(z - far, cell); j <= Math.floorDiv(z + far, cell); j++) {
                 CaveSites.Site s = sites.site(k, i, j);
@@ -133,20 +135,20 @@ public final class DrownedReliquary {
         if (k < 0) return false;
         int cell = sites.kinds().get(k).cell();
         boolean any = false;
-        for (int i = Math.floorDiv(x0 - REACH, cell); i <= Math.floorDiv(x0 + 15 + REACH, cell); i++)
-            for (int j = Math.floorDiv(z0 - REACH, cell); j <= Math.floorDiv(z0 + 15 + REACH, cell); j++) {
+        for (int i = Math.floorDiv(x0 - reach(), cell); i <= Math.floorDiv(x0 + 15 + reach(), cell); i++)
+            for (int j = Math.floorDiv(z0 - reach(), cell); j <= Math.floorDiv(z0 + 15 + reach(), cell); j++) {
                 CaveSites.Site s = sites.site(k, i, j);
-                if (s == null || s.kind().breach() == null || Math.hypot(s.x() - x0 - 8, s.z() - z0 - 8) > REACH + 12) continue;
-                any |= build(level, s, x0, z0, EndBiomes.potential(l, s.x(), s.z()) >= UnderConfig.breachAlivePotential());
+                if (s == null || s.kind().breach() == null || Math.hypot(s.x() - x0 - 8, s.z() - z0 - 8) > reach() + 12) continue;
+                any |= build(level, s, x0, z0, EndBiomes.potential(l, s.x(), s.z()));
             }
         return any;
     }
 
-    private static boolean build(WorldGenLevel level, CaveSites.Site s, int x0, int z0, boolean alive) {
+    private static boolean build(WorldGenLevel level, CaveSites.Site s, int x0, int z0, double potential) {
         ReliquaryPlan p = plan(s);
         int u0 = Math.min(p.u(x0, z0), p.u(x0 + 15, z0 + 15)), v0 = Math.min(p.v(x0, z0), p.v(x0 + 15, z0 + 15));
         if (u0 > p.right() || u0 + 15 < -p.left() || v0 > p.front() || v0 + 15 < ReliquaryPlan.BACK) return false;
-        ReliquaryBuild b = layout(s, alive);
+        ReliquaryBuild b = layout(s, potential);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = false;
         for (int u = u0; u < u0 + 16; u++)
