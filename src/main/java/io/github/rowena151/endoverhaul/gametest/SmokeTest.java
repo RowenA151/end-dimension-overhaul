@@ -3948,6 +3948,7 @@ public final class SmokeTest {
             Cluster next = l.cluster(1, 0);
             AlexsMobsSmoke.check(end, (spawn.centerX() + next.centerX()) / 2 * e, (spawn.centerZ() + next.centerZ()) / 2 * e);
         }));
+        add.accept(new Check("kelp groves (Dec 23): the Void Kelp Forest nearest spawn has tall kelp in its groves, each with a way up", () -> KelpGroveSmoke.check(end, l)));
         add.accept(new Check("wind ridges (Dec 22): the End Wastes' ridges nearest spawn are carved whole over every chunk they cross", () -> WindRidgeSmoke.check(end, l)));
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
         add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));
