@@ -285,7 +285,7 @@ Thirteenth round (Dec 23): the Breath Fen, whose moss lay in single blocks like 
 
 Fourteenth round (Dec 23): the Chorus Grove, whose trees were all of one age over a floor of scattered single tiles.
 
-- **Moss beds**: each patch of Breath Moss, each group of Grove Sprouts (two to four together) and each patch of Breathblooms has one joined bed of moss, a little carpet off its rim (`GroveCoverFeature.bed`), not a block of moss under each plant.
+- **Moss beds**: each patch of Breath Moss, each group of Grove Sprouts (two to four together) and each patch of Breathblooms has one joined bed of moss (`GroveCoverFeature.bed`), not a block of moss under each plant.
 - **Young Parasols** (`chorus/GroveUndergrowth`, `chorusGrove.youngPerChunk` 1.6): three to six blocks to one small crown on a thin, bent stem.
 - **Fallen Parasols** (`fallenChance` 0.35 of the chunks deep in a grove, where the ground is level and clear): the torn stump with the geode open in it, the trunk with the geode's other half in its broken end, the crown stove in, and more young trees in the light it left.
 - All lie whole in their own chunk. Checks: game tests `aYoungParasolHoldsTogether` and `aFallenParasolShowsItsGeode`, smoke "Chorus Grove floor" (`gametest/GroveFloorSmoke`). Tour: `grow-grove` (`-fallen-N`, `-young-N`).

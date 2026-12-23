@@ -81,25 +81,23 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /**
-     * One joined bed of about {@code size} blocks of Breath Moss round column (cx, cz) of the chunk at (x0, z0), a little
-     * carpet creeping off its rim; returns its moss blocks. Whole beds read as moss, single blocks as noise (Dec 23).
+     * One joined bed of about {@code size} blocks of Breath Moss round column (cx, cz) of the chunk at (x0, z0);
+     * returns its moss blocks. Whole beds read as moss, single blocks as noise (Dec 23).
      */
     static java.util.List<BlockPos> bed(WorldGenLevel level, RandomSource r, int x0, int z0, int cx, int cz, int size, java.util.function.IntPredicate inside) {
-        BlockState moss = ModBloom.BREATH_MOSS.get().defaultBlockState(), carpet = ModGround.BREATH_MOSS_CARPET.get().defaultBlockState();
+        BlockState moss = ModBloom.BREATH_MOSS.get().defaultBlockState();
         java.util.List<BlockPos> bed = new java.util.ArrayList<>();
         double rad = Math.sqrt(size / Math.PI), turn = r.nextDouble() * Math.PI, flat = 0.65 + 0.35 * r.nextDouble();
-        int reach = (int) Math.ceil(rad / Math.sqrt(flat) + 1);
+        int reach = (int) Math.ceil(rad / Math.sqrt(flat));
         for (int bx = Math.max(x0, cx - reach); bx <= Math.min(x0 + 15, cx + reach); bx++)
             for (int bz = Math.max(z0, cz - reach); bz <= Math.min(z0 + 15, cz + reach); bz++) {
                 double u = (bx - cx) * Math.cos(turn) + (bz - cz) * Math.sin(turn), v = (bz - cz) * Math.cos(turn) - (bx - cx) * Math.sin(turn);
                 double d = Math.hypot(u * Math.sqrt(flat), v / Math.sqrt(flat));
-                if (d > rad + 1 || !inside.test((bx - x0) | (bz - z0) << 4)) continue;
+                if (d > rad || !inside.test((bx - x0) | (bz - z0) << 4)) continue;
                 BlockPos g = ground(level, bx, bz);
                 if (g == null) continue;
-                if (d <= rad) {
-                    level.setBlock(g, moss, 2);
-                    bed.add(g);
-                } else if (r.nextInt(4) == 0) level.setBlock(g.above(), carpet, 2);
+                level.setBlock(g, moss, 2);
+                bed.add(g);
             }
         return bed;
     }
