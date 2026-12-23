@@ -120,7 +120,7 @@ public final class HangingWatersSmoke {
             require(!above.is(FluidTags.WATER) || end.getFluidState(first).is(Fluids.FLOWING_WATER) || !end.getBlockState(first).isAir(), "no fall at " + first + ": " + end.getBlockState(first));
             fallMsg = first + " to y " + c.fallBottom;
         }
-        load(end, cairn.x(), cairn.z(), 72);
+        load(end, cairn.x(), cairn.z(), Integer.getInteger("endoverhaul.lakeReach", 72)); // 190 saves enough round the lake for a film set (film/world.py)
         for (boolean squid : new boolean[] {false, true}) {
             int got = 0;
             for (int i = 0; i < 80 && got == 0; i++) {
