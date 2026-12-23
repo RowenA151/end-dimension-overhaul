@@ -94,4 +94,39 @@ class LampPickTest {
         assertEquals(Map.of(low, between, high, between), lamp);
         assertEquals(Map.of(low, low, high, high), LampPick.share(Map.of(low, 1, high, 2), between::equals), "closed to each other");
     }
+
+    /** A cap: a round sheet one block thick, {@code r} across from its middle, its underside open and its top too. */
+    private static Map<Spot, Integer> cap(int r, int y, int sides) {
+        Map<Spot, Integer> open = new HashMap<>();
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) if (x * x + z * z <= r * r) open.put(new Spot(x, y, z), sides);
+        return open;
+    }
+
+    @Test
+    void aCapsLampsAreGatheredIntoAFewStrongerOnes() {
+        Map<Spot, Integer> open = cap(7, 0, 3);
+        Map<Spot, Spot> lamp = LampPick.share(open, p -> false);
+        int before = new HashSet<>(lamp.values()).size();
+        Map<Spot, Integer> kept = LampPick.gather(lamp, open, 3, LampPick.most(11));
+        assertTrue(kept.size() * 3 <= before, kept.size() + " of " + before);
+        assertTrue(lamp.values().containsAll(kept.keySet()), "only lamps that blocks name");
+        assertEquals(before, kept.values().stream().mapToInt(i -> i).sum(), "each stands for some, together for all");
+        assertEquals(kept, LampPick.gather(new HashMap<>(lamp), new HashMap<>(open), 3, LampPick.most(11)));
+    }
+
+    @Test
+    void lampsOverAndUnderACapStayApart() {
+        Map<Spot, Integer> open = cap(4, 0, 1);
+        open.putAll(cap(4, 2, 2));
+        Map<Spot, Integer> kept = LampPick.gather(LampPick.share(open, p -> false), open, 3, 10);
+        assertTrue(kept.keySet().stream().anyMatch(p -> p.y() == 0) && kept.keySet().stream().anyMatch(p -> p.y() == 2), kept.toString());
+    }
+
+    @Test
+    void oneLampShinesLikeThoseItStandsFor() {
+        assertEquals(11, LampPick.asOne(11, 1));
+        assertEquals(16, LampPick.asOne(11, 4));
+        assertEquals(20, LampPick.asOne(11, 100), "never more than the packs know");
+        for (int light = 7; light <= 15; light++) assertTrue(LampPick.asOne(light, LampPick.most(light)) <= 20 && LampPick.most(light) >= 1);
+    }
 }

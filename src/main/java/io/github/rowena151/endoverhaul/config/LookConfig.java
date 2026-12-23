@@ -163,6 +163,7 @@ public final class LookConfig {
     public static final Num LAMPS_SHARED = t("lamps", "shared", 1, 0, 1, "Under a shader pack that traces the light of every glowing block (Better Voxels, Rethinking Voxels): 1 lets one lamp stand for several of the End's crying obsidian or of this mod's glowing blocks, 0 gives each its own: a slightly stronger glow, and as little as a third of the frames where there are many. Reload the chunks (F3+A) after a change.");
     public static final Num LAMPS_LEAST = d("lamps", "groundLight", 40.0, 0.0, 1000.0, "With shared: how much a crying obsidian block must add to the light on the ground round it to shine. Lower: more of them shine, a stronger glow and fewer frames (0: every one that lights anything). Reload the chunks after a change of this or of obsidianCounts.");
     public static final Num LAMPS_DARK = d("lamps", "obsidianCounts", 0.03, 0.0, 1.0, "With shared: how much light on obsidian, which is almost too dark to show it, counts next to light on other ground.");
+    public static final Num LAMPS_GATHER = t("lamps", "gatherCaps", 3, 0, 6, "With shared: one stronger lamp stands for those of a Duskcap's cap this many blocks round it (0: caps only share like other blocks, which costs many frames in a Duskcap Forest). Reload the chunks after a change.");
 
     // ---- the small sounds between a creature's calls (client/SmallSounds) ----
     public static final Num SMALL_VOLUME = d("smallSounds", "volume", 1.0, 0.0, 1.0, "How loud creatures breathe, stir and murmur between their calls (0: not at all).");
