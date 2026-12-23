@@ -260,14 +260,19 @@ Creatures that need no land, each group in its own patch of air (`SkyHome`). `Sk
 veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder Perch. Every number is in `SkyFlyersConfig`.
 - **Skyray** (`Skyfish`, `School`): a small manta, in packs of 12 to 16 that fly as one V, `skyraySpacing` apart: each follows the path the first one took, so a turn runs back through the pack; the V narrows where islands crowd it and closes up when one is lost. **Moonfish**: a see-through bubble with a small
   fish in it, in round clouds. A school swims a loop of its patch, turns from islands, and scatters from anything in
-  `#endoverhaul:skyfish_flee` (dragons, Wyrms) or when one is hit. These and the Skylance are in `#endoverhaul:sky_prey`. Phantom Membrane, sometimes.
+  `#endoverhaul:skyfish_flee` (dragons, Wyrms) or when one is hit. These and the Skylance are in `#endoverhaul:sky_prey`. Raw Voidfish (not the Moonfish, which is all air); Bone Meal or a Phantom Membrane, sometimes.
 - **The Moonfish plays** (Rowen 2026-12-22: "a more whimsical death effect and probably idle"): between swims it blows a
   bubble of its own, rolls belly up, chases its streamers dizzy, or the small fish in it swims laps. Hurt past holding, it
   hiccups up until it pops into a ring of little bubbles (`sky_bubble`); the small fish blinks, swims up and is a star.
   Clips: `scripts/models/skyfish_moods.py`; film: `scripts/film.sh moonfish`.
 - **Skylance** (Rowen 2026-12-22: "maybe one more high and low fish type"): the high one. A silver blade with a long bill and a tall sail,
   in ranks, commonest at the High Roost and the Wyrm Cradle.
-- **Gloamfish**: the low one. Small, near-black, with a pale lamp on a stalk; only in the deep void, only along its undertows. Glow Ink Sac, sometimes.
+- **Gloamfish**: the low one. Small, near-black, with a pale lamp on a stalk; only in the deep void, only along its undertows. Raw Voidfish; Bone Meal or a Glow Ink Sac, sometimes.
+- **Knucklebone** (`boneshoals/SkyCrabs`, config `knucklebone.sky`; Rowen 2026-12-23: "the sky biomes should have those little crab guys"): the Bone
+  Shoals' crab, on the islands. The one kind here that needs ground, and the one that may live by an Elder Perch: `groundTries` 40 spots round its patch of air, and one with bone in the same
+  16-block cube wins, since its house is a dragon's bone. So most live by the Old Bones and the meals of the High Roost and among the Wyrm Cradle's
+  nests (`capRoost`, `capCradle` 6), fewer elsewhere (Moult and Shoals 3, Halo 2). Its hoard is of the sky (`gameplay/knucklebone_hoard_sky`:
+  slough, membranes, Stormglass, a Dragon Scale one time in five). It looks up at each dragon that goes over, then shuts itself in.
 - **Company** (`alive/FishCompany`, Rowen 2026-12-22: "i want these mobs to feel ALIVE"): a skyfish starts when you come near without
   sneaking, looks up at what passes over it, greets one beside it, and now and then starts a game that those round it join.
   It only shows, and never steers. Numbers: `mobLife.fish*`. Clips: `scripts/models/skyfish_moods.py`, `fish_moods.py`; films:
@@ -311,20 +316,25 @@ The High Roost's dungeon (Rowen 2026-12-22: "some structures or dungeons up in t
 shapes "maybe all of those"). `skylayer/SkyAerie`, config `skyLayer.elderAerie`; one beside the main crag of every Roost by
 default, over a broken causeway, clear of the other crags, the thermals and the Eyrie. `/endoverhaul locate aerie`.
 - **Hanging Ribcage**: an elder's ribs hung under a crag. Its backbone is the stair: from tusks on the crag's top, or from
-  the causeway halfway down, past an urn nest and an egg nest to the great nest, whose vault stands in the elder's jaws.
-- **Hollow Crag**: a hall behind a mouth of teeth, ribs along its walls, eggs and urns in the back corners. A Driftvine
-  hangs down a shaft in the roof, under an arch of bone.
-- **Claw Crown**: an open nest in nine great claws, some broken, with bone bridges to six perches; two hold eggs and urns.
+  the causeway halfway down, past two smaller nests (one with the urns, one with the eggs) to the great nest, whose vault stands in the elder's jaws.
+- **Hollow Crag**: a hall behind a mouth of teeth, ribs along its walls and two dens dug out of its
+  sides, one with the eggs and one with the urns. A Driftvine hangs down a shaft in the roof, on either side, under an arch of bone.
+- **Claw Crown**: an open nest in nine great claws, three broken, with bone bridges to six perches; which hold
+  the eggs, the urns and the hoard changes, and the bridge to an empty one has sometimes fallen.
 
-The arena floor of each lies its own way (`SkyVolume.relief`, up to `aerieRelief` 3 blocks, a block a step): wallows worn either
-side of the jaws (Ribcage), furrows raked in from the mouth and past the core (Crag), the ridge an elder pushed up lying coiled
-(Crown). A gust passes over a hollow two deep.
+No two of a form are laid out alike (Rowen 2026-12-22: "vary it up"): the seed picks which nest or den holds what. Three in
+four (`aerieHoardChance` 0.75) keep a hoard, a cracked vault with the trial halls' modest loot, in the den or nest with the urns, or on a perch of its own in the Claw Crown.
+
+The arena floor lies one of three ways in any form (`SkyVolume.relief`, up to `aerieRelief` 3 blocks, a block a step): wallows
+worn either side of the core, furrows raked in from the way in and past it, or the ridge an elder pushed up lying coiled. A
+gust passes over a hollow two deep.
 
 The Trial Core stands in the great nest and the Trial Vault across from the way in. Themes `elder_aerie_alive` (Wyrms, gusts
 and updrafts) and `elder_aerie_quiet` (Crawlers and Endermites, falling bone); the Stormglass there is bright or dim with the domain. A
 Wyrm in a wave is provoked by the core (a calm one has a target and does nothing). It pays no Threshold Keys.
 The whole Aerie is worked out once as a small block volume and cached; each chunk writes its share. Everything in it stays
-above y 325, out of the storm's foot. `SkyAerieTest` walks each form from the main crag to its core, vault, eggs and urns.
+above y 325, out of the storm's foot. `SkyAerieTest` walks each form from the main crag to its core, vault, hoard, eggs and urns.
+A causeway of the Roosts never misses a slab where the leap over it would be up or down more than a block.
 
 ## Ruins in the Shoals
 `skylayer/SkyRuins`, config `skyLayer.ruins`; `/endoverhaul locate skyruin`. A chain of islets has a ruin a few stepping stones
@@ -344,7 +354,11 @@ the islet to each chest and urn and back. Tour: `skyx-ruins`.
 blocks under the platform: its floor is a star map (constellations of Shelf Crystal joined by slate), twelve pillars stand round
 the rim for the hours, one side has broken away. Two broken bands of an armillary sphere and four worlds stand round the star
 overhead. A stair winds down from the spoke, so a trip to a Fixed Star lands a player on the way in.
-The floor is a dial too: each hour stands a step higher (up to `observatoryRelief`, 3), from the glass round both sides and down again.
+The floor lies one of three ways (up to `observatoryRelief`, 3): a dial, each hour a step higher from the glass round both sides
+and down again; orbits, a ring of raised floor and one of sunken round the core; or benches that climb toward the glass.
+One or two side rooms (`observatoryMinRooms`, `observatoryMaxRooms`) are cut into the bowl's tiers behind arches. The first is
+the chart room, with a map in crystal and a cracked vault (the trial halls' modest loot); in the second lies a star that fell
+through its outer wall, Hoard Crystal in its rock. Where they open varies a little.
 The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair. One theme,
 `starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shellless Shulkers (not Shulkers: their bullets float a player out of the open bowl and the trial fails) and the Stilled who kept its watch,
 a Shellward last; crystal falls from the sphere. It pays no

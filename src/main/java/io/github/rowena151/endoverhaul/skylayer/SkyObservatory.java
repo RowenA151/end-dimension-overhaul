@@ -16,12 +16,12 @@ public final class SkyObservatory {
     private SkyObservatory() {}
 
     /** What the layout is told of Observatories (config {@code skyLayer.observatory}). */
-    public record Params(double chance, int urns, int relief) {
-        public static final Params DEFAULT = new Params(1.0, 3, 3);
+    public record Params(double chance, int urns, int relief, int minCells, int maxCells) {
+        public static final Params DEFAULT = new Params(1.0, 3, 3, 1, 2);
     }
 
-    /** One Observatory: the Halo's middle and platform height, its spoke's bearing, how high the spoke is where the stair leaves it, and which way round the stair goes. */
-    public record Observatory(int x, int y, int z, double spoke, int from, int turn, int urns, int relief, long seed) {
+    /** One Observatory: the Halo's middle and platform height, its spoke's bearing, how high the spoke is where the stair leaves it, which way round the stair goes, and how many side rooms are cut into the bowl. */
+    public record Observatory(int x, int y, int z, double spoke, int from, int turn, int urns, int relief, int cells, long seed) {
         /** The Trial Core's block, {x, y, z}. */
         public int[] core() {
             return new int[] {x, y + FLOOR + 1, z};
@@ -41,6 +41,12 @@ public final class SkyObservatory {
         /** Radians the stair goes round for each block down, and in all. */
         private double sweep() {
             return (from - RIM) * PACE;
+        }
+
+        /** The bearing of side room {@code k}: the first faces the bowl's broken side, the second lies near the foot of the stair. */
+        public double cell(int k) {
+            double sway = 0.24 * (SkyLayout.unit(SkyLayout.mix(seed + 60 + k)) - 0.5);
+            return glass() + turn * (k == 0 ? -1.52 + sway : Math.PI - 0.24 + sway * 0.5);
         }
 
         /** The bearing of the great glass and the vault under it: across from where the stair comes in. */
@@ -65,7 +71,8 @@ public final class SkyObservatory {
         if (SkyLayout.unit(s) >= p.chance()) return null;
         double spoke = SkyShapes.spoke(h);
         int from = (int) Math.round(SkyShapes.tilt(h, 0, spoke) * STAIR / SkyShapes.innerRing(h));
-        return new Observatory(h.x(), h.y(), h.z(), spoke, from, SkyLayout.unit(SkyLayout.mix(s + 1)) < 0.5 ? 1 : -1, p.urns(), p.relief(), SkyLayout.mix(s + 2));
+        return new Observatory(h.x(), h.y(), h.z(), spoke, from, SkyLayout.unit(SkyLayout.mix(s + 1)) < 0.5 ? 1 : -1, p.urns(), p.relief(),
+                p.minCells() + (int) (SkyLayout.unit(SkyLayout.mix(s + 3)) * (Math.max(p.minCells(), p.maxCells()) - p.minCells() + 1)), SkyLayout.mix(s + 2));
     }
 
     /** An Observatory as the feature draws it, a chunk at a time. */
@@ -107,14 +114,78 @@ public final class SkyObservatory {
             pillars();
             stair();
             greatGlass();
+            for (int k = 0; k < o.cells(); k++) cell(k);
             things();
             for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) v.set(x, FLOOR, z, Mat.CRACKED_BRICKS);
             v.set(0, FLOOR, 0, Mat.END_STONE_BRICKS);
             v.set(0, FLOOR + 1, 0, Mat.OBSERVATORY_CORE);
             spheres();
-            // the floor is a dial: each hour a step higher, up from the glass on both sides and down again across from it
-            v.relief(FLOOR, INNER, o.relief(), Mat.END_STONE_BRICKS, (x, z) -> 3 - Math.abs(3 - Math.round(off(Math.atan2(z, x), o.glass()) / (Math.PI / 6))));
+            v.relief(FLOOR, INNER, o.relief(), Mat.END_STONE_BRICKS, floor());
             return v.pack(o.x(), o.z(), o.y());
+        }
+
+        /** The lie of the star map's floor: one of three. */
+        private SkyVolume.Lie floor() {
+            double c = Math.cos(o.glass()), sn = Math.sin(o.glass()), start = 2.6 + u(171);
+            return switch ((int) (u(170) * 3)) {
+                // a dial: each hour a step higher, up from the glass on both sides and down again across from it
+                case 0 -> (x, z) -> 3 - Math.abs(3 - Math.round(off(Math.atan2(z, x), o.glass()) / (Math.PI / 6)));
+                // orbits: rings of raised and sunken floor round the core
+                case 1 -> (x, z) -> 3.4 * Math.sin((Math.hypot(x, z) - start) * Math.PI / 5.2);
+                // benches: it climbs toward the glass, a broad step at a time, as if to look up through it
+                default -> (x, z) -> (x * c + z * sn) * 0.36;
+            };
+        }
+
+        /**
+         * A side room behind an arch in the bowl's tiers. The first is the chart room, its cracked vault at the back under a map
+         * in crystal; in the second lies a star that fell, Hoard Crystal in its rock, and the wall it came through stands open.
+         */
+        private void cell(int k) {
+            double b = o.cell(k), c = Math.cos(b), sn = Math.sin(b);
+            boolean fallen = k == 1;
+            for (int x = -R; x <= R; x++)
+                for (int z = -R; z <= R; z++) {
+                    double d = x * c + z * sn, w = Math.abs(-x * sn + z * c);
+                    if (d < 10.5 || d > 21.4 || w > 4.5) continue;
+                    boolean in = d > 14.4 && d < 20.4 && w < 3.5, way = d <= 14.4 && w < 1.5;
+                    if (!in && !way && d < 13.4) continue;
+                    boolean hole = fallen && d >= 20.4 && w < 2.2 + n(9, x / 2.0, z / 2.0);
+                    for (int h = FLOOR - 3; h <= FLOOR + 6; h++) {
+                        boolean room = h > FLOOR && (in || way) && h <= FLOOR + 4 || hole && h > FLOOR && h <= FLOOR + 3;
+                        if (room) v.set(x, h, z, null);
+                        else if (h == FLOOR && (in || way)) v.set(x, h, z, w < 0.6 ? Mat.VOID_SLATE : brick(x, h, z));
+                        else if (d >= 13.4 && v.get(x, h, z) == null && (h < FLOOR + 6 || d < 14.4 && w < 2.5)) v.set(x, h, z, h < FLOOR - 1 ? Mat.VOID_SLATE : h == FLOOR + 5 || h > FLOOR + 2 && d < 14.4 ? Mat.END_STONE_BRICKS : brick(x, h, z));
+                    }
+                }
+            for (int side = -1; side <= 1; side += 2) { // light in the corners by the way in, posts at the arch
+                spot(b, 15.2, 2.8 * side, 1, Mat.STORMGLASS);
+                spot(b, 15.2, 2.8 * side, 2, Mat.STORMGLASS_TIP);
+            }
+            spot(b, 17.5, 0, 5, Mat.SHELF_CRYSTAL);
+            if (fallen) {
+                for (int i = -2; i <= 2; i++)
+                    for (int j = -2; j <= 2; j++)
+                        for (int h = 0; h <= 2; h++) {
+                            double r = Math.sqrt(i * i + j * j + h * h * 1.3);
+                            if (r > 2.1 + 0.5 * (SkyLayout.unit(SkyLayout.hash(s + 7, i, j, h)) - 0.5)) continue;
+                            int x = px(b, 18) + i, z = pz(b, 18) + j;
+                            v.set(x, FLOOR + h, z, SkyLayout.unit(SkyLayout.hash(s + 8, i, j, h)) < 0.22 && h > 0 ? Mat.HOARD : r < 1.3 ? Mat.SHELF_CRYSTAL : Mat.VOID_SLATE);
+                        }
+                spot(b, 16.2, 0, 0, Mat.HOARD); // one always looks out at the way in
+                spot(b, 16.2, 0, 1, Mat.HOARD);
+                return;
+            }
+            for (double[] q : new double[][] {{16.4, -2}, {17.6, -1.2}, {18.4, 1}, {17, 2.2}}) spot(b, q[0], q[1], 0, Mat.SHELF_CRYSTAL);
+            for (int side = -1; side <= 1; side += 2) // what is left of the chart cases
+                for (int h = 1; h <= (side == 1 ? 3 : 2); h++) spot(b, 19.8, 2.6 * side, h, h == 3 ? Mat.PURPUR_SLAB : Mat.PURPUR_PILLAR);
+            spot(b, 19.8, 0, 0, Mat.END_STONE_BRICKS);
+            spot(b, 19.8, 0, 1, SkyVolume.cracked(-c, -sn));
+        }
+
+        /** One block, {@code d} out at bearing {@code b}, {@code w} across that and {@code h} over the floor. */
+        private void spot(double b, double d, double w, int h, Mat m) {
+            v.set((int) Math.round(Math.cos(b) * d - Math.sin(b) * w), FLOOR + h, (int) Math.round(Math.sin(b) * d + Math.cos(b) * w), m);
         }
 
         private double n(int k, double x, double z) {

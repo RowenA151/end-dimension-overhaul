@@ -50,7 +50,7 @@ final class PlayPlaces {
     private PlayPlaces() {}
 
     /** What comes once the sights are seen, in order; run on the server. */
-    private static final ArrayDeque<Runnable> then = new ArrayDeque<>();
+    static final ArrayDeque<Runnable> then = new ArrayDeque<>();
     /** How far above or below a sight the bot may stand to have reached it. */
     static int level = 1;
     /** CHASE: what kind it goes up to with the item in {@link #hand}, and the one it goes for. */
@@ -132,11 +132,11 @@ final class PlayPlaces {
         return true;
     }
 
-    private static void load(double x, double z, int chunks) {
+    static void load(double x, double z, int chunks) {
         for (int i = -chunks; i <= chunks; i++) for (int j = -chunks; j <= chunks; j++) PlayTour.end.getChunk(((int) Math.floor(x) >> 4) + i, ((int) Math.floor(z) >> 4) + j);
     }
 
-    private static boolean put(BlockPos near, int round) {
+    static boolean put(BlockPos near, int round) {
         BlockPos at = TourRoute.footing(PlayTour.end, near, round);
         EndOverhaul.LOGGER.info("PLAY starts at {} (asked for {}), sights {}", at, near, PlayTour.sights);
         if (at == null) return false;

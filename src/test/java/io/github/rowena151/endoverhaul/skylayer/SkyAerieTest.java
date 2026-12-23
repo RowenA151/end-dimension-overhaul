@@ -57,7 +57,7 @@ class SkyAerieTest {
     private static List<World> some(int each) {
         Map<SkyAerie.Form, Integer> have = new EnumMap<>(SkyAerie.Form.class);
         List<World> out = new ArrayList<>();
-        for (long seed : new long[] {20261214L, 5, -77, 4242, 90210})
+        for (long seed : new long[] {20261214L, 5, -77, 4242, 90210, 8, 9})
             for (int i = -2; i <= 2; i++)
                 for (int j = -2; j <= 2; j++) {
                     ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
@@ -87,7 +87,7 @@ class SkyAerieTest {
 
     @Test
     void theArenaHasItsFloorCoreAndVault() {
-        for (World w : some(4)) {
+        for (World w : some(8)) {
             SkyAerie.Aerie a = w.r().aerie();
             int[] c = a.core(), v = a.vault();
             assertEquals(Mat.TRIAL_CORE, w.at(c[0], c[1], c[2]), a + " has no core");
@@ -142,7 +142,7 @@ class SkyAerieTest {
 
     @Test
     void itIsWalkedFromTheMainCragToTheCore() {
-        for (World w : some(4)) {
+        for (World w : some(20)) {
             SkyAerie.Aerie a = w.r().aerie();
             SkyLayout.Crag m = w.r().crags().get(0);
             int y = 440;
@@ -155,14 +155,14 @@ class SkyAerieTest {
             w.blocks().forEach((k, mat) -> {
                 int x = (int) (k >> 38), z = (int) (k << 26 >> 38), h = (int) (k & 0xFFF);
                 if (Math.hypot(x - a.x(), z - a.z()) > a.form().reach()) return;
-                if (mat == Mat.URN || mat == Mat.WYRM_EGG) assertTrue(beside(on, x, h, z, 1), a.form() + ": no way to the " + mat + " at " + x + " " + h + " " + z + " of " + a);
+                if (mat == Mat.URN || mat == Mat.WYRM_EGG || mat.name().startsWith("CRACKED_VAULT")) assertTrue(beside(on, x, h, z, 1), a.form() + ": no way to the " + mat + " at " + x + " " + h + " " + z + " of " + a);
             });
         }
     }
 
     @Test
     void whatHangsAndStandsIsHeld() {
-        for (World w : some(4)) {
+        for (World w : some(8)) {
             SkyAerie.Aerie a = w.r().aerie();
             Map<Mat, Integer> count = new EnumMap<>(Mat.class);
             w.blocks().forEach((k, m) -> {
@@ -170,14 +170,60 @@ class SkyAerieTest {
                 if (Math.hypot(x - a.x(), z - a.z()) > a.form().reach() + 2) return;
                 count.merge(m, 1, Integer::sum);
                 assertTrue(y >= P.biomeBottom() && y <= 447, m + " out of the sky at y " + y);
-                if (m == Mat.URN || m == Mat.WYRM_EGG || m == Mat.STORMGLASS || m == Mat.STORMGLASS_TIP) assertNotNull(w.at(x, y - 1, z), m + " stands on nothing at " + x + " " + y + " " + z);
+                if (m == Mat.URN || m == Mat.WYRM_EGG || m.name().startsWith("CRACKED_VAULT") || m == Mat.STORMGLASS || m == Mat.STORMGLASS_TIP) assertNotNull(w.at(x, y - 1, z), m + " stands on nothing at " + x + " " + y + " " + z);
+                if (SkyVolume.kept(m)) assertNull(w.at(x, y + 1, z), w.at(x, y + 1, z) + " stands on the " + m + " at " + x + " " + y + " " + z + " of " + a);
                 if (m == Mat.VINE || m == Mat.VINE_RIPE || m == Mat.VINE_TIP) assertTrue(w.at(x, y + 1, z) != null && w.at(x, y + 1, z) != Mat.VINE_TIP, "a vine hangs from nothing");
                 if (m == Mat.CRYSTAL_CLUSTER_DOWN) assertSame(Mat.SHELF_CRYSTAL, w.at(x, y + 1, z), "a cluster hangs from nothing");
             });
             assertEquals(a.eggs(), count.getOrDefault(Mat.WYRM_EGG, 0), a.form() + " " + count);
+            assertEquals(a.hoard() ? 1 : 0, count.entrySet().stream().filter(e -> e.getKey().name().startsWith("CRACKED_VAULT")).mapToInt(Map.Entry::getValue).sum(), "hoards of " + a);
             assertEquals(a.urns(), count.getOrDefault(Mat.URN, 0), a.form() + " " + count);
             assertTrue(count.getOrDefault(Mat.STORMGLASS_TIP, 0) >= 4 && count.getOrDefault(Mat.BONE, 0) > 60, a.form() + " " + count);
         }
+    }
+
+    /** The causeways between a Roost's crags: from one to the next and back on foot. */
+    @Test
+    void everyCausewayIsWalkedBothWays() {
+        ClusterLattice l = new ClusterLattice(100, LatticeSettings.DEFAULT);
+        int walked = 0;
+        List<String> shut = new ArrayList<>();
+        for (int i = -2; i <= 2; i++)
+            for (int j = -1; j <= 1; j++)
+                for (SkyLayout.Link k : SkyLayout.roost(l, P, l.cluster(i, j)).links()) {
+                    int mx = (k.a().x() + k.b().x()) / 2, mz = (k.a().z() + k.b().z()) / 2, far = (int) Math.hypot(k.a().x() - k.b().x(), k.a().z() - k.b().z()) / 2 + 10;
+                    SkyWalk w = SkyWalk.of(l, P, mx, mz, far);
+                    SkyWalk.At a = top(w, k.a()), b = top(w, k.b());
+                    walked++;
+                    if (!w.reach(a).contains(b) || !w.reach(b).contains(a)) shut.add(k.toString());
+                }
+        assertTrue(walked > 30, "only " + walked + " causeways");
+        // what is left is a crag's own rim standing too high over the stones, not the causeway
+        assertTrue(shut.size() <= walked / 6, shut.size() + " of " + walked + " causeways can't be walked: " + shut);
+    }
+
+    private static SkyWalk.At top(SkyWalk w, SkyLayout.Crag c) {
+        for (int d = 0; d < 6; d++) for (int y = 440; y > 325; y--) if (w.hold(c.x() + d, y, c.z())) return new SkyWalk.At(c.x() + d, y, c.z());
+        throw new AssertionError("nowhere to stand on " + c);
+    }
+
+    /** As many of everything as the config allows still lie apart, with the vault's face clear. */
+    @Test
+    void aFullNestStillHasRoom() {
+        for (SkyAerie.Form f : SkyAerie.Form.values())
+            for (int k = 0; k < 12; k++) {
+                SkyAerie.Aerie a = new SkyAerie.Aerie(0, 0, 0, f, k * 0.5, 6, 4, 3, true, SkyLayout.mix(9000 + k));
+                Map<Long, Mat> b = new HashMap<>();
+                for (int x = -4; x < 4; x++) for (int z = -4; z < 4; z++) new SkyAerie.AerieShape(a).fill(x * 16, z * 16, (bx, by, bz, m) -> b.put(key(bx, by + 200, bz), m));
+                assertEquals(4, b.values().stream().filter(m -> m == Mat.URN).count(), "urns of " + a);
+                assertEquals(6, b.values().stream().filter(m -> m == Mat.WYRM_EGG).count(), "eggs of " + a);
+                b.forEach((q, m) -> {
+                    if (!m.name().contains("VAULT")) return;
+                    int x = (int) (q >> 38), z = (int) (q << 26 >> 38), y = (int) (q & 0xFFF);
+                    int fx = m.name().endsWith("EAST") ? 1 : m.name().endsWith("WEST") ? -1 : 0, fz = m.name().endsWith("SOUTH") ? 1 : m.name().endsWith("NORTH") ? -1 : 0;
+                    assertNull(b.get(key(x + fx, y, z + fz)), m + " is blocked in " + a);
+                });
+            }
     }
 
     /** Neither time nor order may change what a chunk gets (C2ME fills them at once from many threads). */

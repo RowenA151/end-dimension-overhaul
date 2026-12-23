@@ -839,6 +839,9 @@
           "page": "marrow_bone"
         },
         {
+          "page": "breath_bone"
+        },
+        {
           "page": "dragon_marrow"
         },
         {
@@ -956,6 +959,18 @@
         },
         {
           "page": "cooked_drifter_fillet"
+        },
+        {
+          "page": "voidfish"
+        },
+        {
+          "page": "cooked_voidfish"
+        },
+        {
+          "page": "shellmeat"
+        },
+        {
+          "page": "cooked_shellmeat"
         },
         {
           "page": "driftberries"

@@ -103,6 +103,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         any |= cocoons(level, s, x0, z0, alive);
         BlockPos niche = nichePoint(s);
         if (in(niche.getX(), niche.getZ(), x0, z0)) any |= niche(level, s, r);
+        if (UnderConfig.flueVine() && in(s.sx(), s.sz(), x0, z0)) any |= FlueVine.place(level, s, r);
         if (in(s.x(), s.z(), x0, z0)) {
             DRESSED.addFirst(new BlockPos(s.x(), s.floor(), s.z()));
             while (DRESSED.size() > 16) DRESSED.pollLast();
@@ -168,10 +169,13 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             if (clear) spots.add(new int[] {x, z});
         }
         for (int[] p : patches) spots.add(new int[] {p[0], p[1]});
+        int fx = gx; // the Grove's own flower, in the middle but beside the vine
+        while (FlueVine.near(s, fx, gz)) fx += fx < s.sx() ? -1 : 1;
+        if (host == EndZones.Zone.GROVE) for (int[] q : java.util.List.copyOf(spots)) if (Math.abs(q[0] - fx) <= 1 && Math.abs(q[1] - gz) <= 1) spots.remove(q);
         java.util.Map<BlockPos, BlockState> hung = hung(level, s, x0, z0, m);
         for (int[] q : spots) {
             int x = q[0], z = q[1];
-            if (!in(x, z, x0, z0)) continue;
+            if (!in(x, z, x0, z0) || FlueVine.near(s, x, z)) continue;
             int y = floorAt(level, m, x, s.floor(), z);
             if (y == Integer.MIN_VALUE) continue;
             level.setBlock(m.set(x, y, z), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -182,12 +186,12 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             });
             if (UnderConfig.gardenOpenFlowers()) open(level, x, y + 1, z, m);
         }
-        if (host == EndZones.Zone.GROVE && in(gx, gz, x0, z0)) {
-            int y = floorAt(level, m, gx, s.floor(), gz);
+        if (host == EndZones.Zone.GROVE && in(fx, gz, x0, z0)) {
+            int y = floorAt(level, m, fx, s.floor(), gz);
             BlockState f = ModChorus.UNSTABLE_CHORUS_FLOWER.get().defaultBlockState();
             if (y != Integer.MIN_VALUE) {
-                level.setBlock(m.set(gx, y, gz), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-                if (f.canSurvive(level, m.set(gx, y + 1, gz))) level.setBlock(m, f, Block.UPDATE_CLIENTS);
+                level.setBlock(m.set(fx, y, gz), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                if (f.canSurvive(level, m.set(fx, y + 1, gz))) level.setBlock(m, f, Block.UPDATE_CLIENTS);
             }
         }
         return true;
