@@ -47,6 +47,16 @@ final class SkyVolume {
         if (in(x, h, z)) vol[at(x, h, z)] = (byte) (m == null ? 0 : m.ordinal() + 1);
     }
 
+    /** The cracked vault that faces along (dx, dz), whichever of the four ways is nearest. */
+    static Mat cracked(double dx, double dz) {
+        return Math.abs(dx) >= Math.abs(dz) ? dx > 0 ? Mat.CRACKED_VAULT_EAST : Mat.CRACKED_VAULT_WEST : dz > 0 ? Mat.CRACKED_VAULT_SOUTH : Mat.CRACKED_VAULT_NORTH;
+    }
+
+    /** Whether it is something kept there for whoever comes: nothing may stand on it. */
+    static boolean kept(Mat m) {
+        return m == Mat.URN || m == Mat.STAR_URN || m == Mat.WYRM_EGG || m != null && m.name().contains("VAULT");
+    }
+
     /** How far a fight's floor should rise or sink at (x, z) from the middle. */
     @FunctionalInterface
     interface Lie {
@@ -68,6 +78,8 @@ final class SkyVolume {
                 double d = Math.hypot(x, z);
                 boolean bare = d <= reach && d > 2.3 && get(x, floor, z) != null;
                 for (int y = 1; y <= most + 3 && bare; y++) bare = get(x, floor + y, z) == null;
+                // whoever opens a vault stands level with it
+                for (int j = 0; j < 9 && bare; j++) bare = !(get(x + j / 3 - 1, floor + 1, z + j % 3 - 1) instanceof Mat m && m.name().contains("VAULT"));
                 int i = (x + q + 1) * n + z + q + 1;
                 free[i] = bare;
                 if (bare) rise[i] = (int) Math.max(-most, Math.min(most, Math.round(lie.at(x, z))));

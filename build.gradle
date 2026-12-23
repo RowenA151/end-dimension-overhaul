@@ -246,6 +246,32 @@ dependencies {
         localRuntime "maven.modrinth:yungs-better-strongholds:8U0dIfSM"
         localRuntime "maven.modrinth:yungs-api:2prKITKh"
     }
+    // -PwithWorkstations: the better and extra crafting tables, furnaces, anvils and chests in the dev runs, a set at a time
+    // (compat/workstations). variants: LieOnLion's tables, furnaces and chests. compat: those with Every Compat and Sawmill.
+    // tables: More Crafting Tables!, FastWorkbench, Visual Workbench. tables2: the first with Every Compat.
+    // furnaces: Iron Furnaces, Better Furnaces, FastFurnace.
+    // anvils: Easy Anvils, Easy Magic, Enchanting Infuser, Grind Enchantments. costs: Anvil Never Too Expensive.
+    // fixed: Fixed Anvil Repair Cost. apothic: Apothic Enchanting. Pinned by Modrinth version id.
+    compileOnly "maven.modrinth:easy-anvils:fSQSKhdF" // 21.1.0
+    compileOnly "maven.modrinth:puzzles-lib:kmN5PWk9"
+    if (project.hasProperty('withWorkstations')) {
+        def variants = ["more-crafting-tables-lieonlion:btNg7Xzi", "more-furnace-variants-lieonlion:tu1eUSyX",
+                        "more-chest-variants-lieonlion:LS1lV2L7", "quad:sTJ6hLWf"]
+        def sets = [
+            variants: variants,
+            compat  : variants + ["every-compat:nXLlio7p", "universal-sawmill:XctMT753", "moonlight:RPo9xKin"],
+            tables  : ["more-crafting-tables:ueMHlQUz", "fastworkbench:IwciHwPN", "placebo:B5zbSVlT", "visual-workbench:3646RfLS", "puzzles-lib:kmN5PWk9"],
+            tables2 : ["more-crafting-tables:ueMHlQUz", "every-compat:nXLlio7p", "moonlight:RPo9xKin"],
+            furnaces: ["iron-furnaces:WZ25JeYB", "better-furnaces-reforged:YUwxtJ8j", "factory-api:Shu42hae", "fastfurnace:pqj92Yco", "placebo:B5zbSVlT"],
+            anvils  : ["easy-anvils:fSQSKhdF", "easy-magic:MxbfrOEv", "enchanting-infuser:AoOYPAOZ", "grind-enchantments:jUOOQMmy", "puzzles-lib:kmN5PWk9"],
+            costs   : ["ante:wV654RfI"],
+            fixed   : ["fixed-anvil-repair-cost:4fZOLpl4", "collective:U8IXsFNj"],
+            apothic : ["apothic-enchanting:JAQJkLJ1", "apothic-attributes:64fZbLnj", "placebo:B5zbSVlT"],
+        ]
+        def set = sets[project.property('withWorkstations')]
+        if (set == null) throw new GradleException("-PwithWorkstations is one of ${sets.keySet()}, not ${project.property('withWorkstations')}")
+        set.each { localRuntime "maven.modrinth:${it}" }
+    }
     // -PwithMetalBundles: Metal Bundles (with its Puzzles Lib; Item Interactions is jar-in-jar) in the dev runs, to check
     // the Ender Bundle's bundle recipe and that its click handling leaves the Ender Bundle alone. Data only: no API use.
     if (project.hasProperty('withMetalBundles')) {

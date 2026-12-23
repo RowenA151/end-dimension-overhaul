@@ -9,18 +9,20 @@ final class SkyObservatoryConfig {
 
     private static final SkyObservatory.Params D = SkyObservatory.Params.DEFAULT;
     private static ModConfigSpec.DoubleValue CHANCE;
-    private static ModConfigSpec.IntValue URNS, RELIEF;
+    private static ModConfigSpec.IntValue URNS, RELIEF, CELLS_MIN, CELLS_MAX;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The Starward Observatory (docs/22): a Trial Core dungeon hanging under a Halo's Fixed Star.").push("observatory");
         CHANCE = b.comment("Chance a Halo has a Starward Observatory.").defineInRange("observatoryChance", D.chance(), 0.0, 1.0);
         URNS = b.comment("The First's Urns with loot in an Observatory.").defineInRange("observatoryUrns", D.urns(), 0, 6);
         RELIEF = b.comment("Most blocks the arena floor of an Observatory rises or sinks (0: flat).").defineInRange("observatoryRelief", D.relief(), 0, 3);
+        CELLS_MIN = b.comment("Fewest side rooms cut into an Observatory's bowl: the first holds a cracked vault, the second a fallen star with Hoard Crystal.").defineInRange("observatoryMinRooms", D.minCells(), 0, 2);
+        CELLS_MAX = b.comment("Most of them.").defineInRange("observatoryMaxRooms", D.maxCells(), 0, 2);
         b.pop();
     }
 
     static SkyObservatory.Params params() {
-        return new SkyObservatory.Params(d(CHANCE, D.chance()), i(URNS, D.urns()), i(RELIEF, D.relief()));
+        return new SkyObservatory.Params(d(CHANCE, D.chance()), i(URNS, D.urns()), i(RELIEF, D.relief()), i(CELLS_MIN, D.minCells()), i(CELLS_MAX, D.maxCells()));
     }
 
     private static int i(ModConfigSpec.IntValue v, int d) {

@@ -43,6 +43,20 @@ public class DungeonGameTests {
         h.succeed();
     }
 
+    /** Rowen, 2026-12-23: a trial must "not spawn mobs that are going to fight each other". Over all its waves, not only within one. */
+    @GameTest(template = "empty5")
+    public static void everyTrialIsOnOneSide(GameTestHelper h) {
+        for (var t : DungeonThemes.all()) {
+            var kinds = t.waves().stream().flatMap(java.util.List::stream).map(s -> net.minecraft.resources.ResourceLocation.parse(s.entity())).distinct()
+                    .filter(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE::containsKey).map(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE::get).toList();
+            h.assertTrue(!kinds.isEmpty(), t.id() + " brings nobody");
+            for (var a : kinds)
+                for (var b : kinds)
+                    h.assertTrue(io.github.rowena151.endoverhaul.fray.Frays.kin(a, b), t.id() + " sets " + a.toShortString() + " beside " + b.toShortString() + ", who would fight each other");
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void theThemeTableLoadsWithHooksForLaterBiomes(GameTestHelper h) {
         h.assertTrue(DungeonThemes.all().size() >= 26, "only " + DungeonThemes.all().size() + " dungeon themes loaded");
