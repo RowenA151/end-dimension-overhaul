@@ -494,15 +494,15 @@ public class DrifterGameTests {
                 .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY);
         boolean sawTwo = false;
         for (long seed = 0; seed < 200; seed++) {
-            var drops = table.getRandomItems(params.apply(small), seed);
+            var drops = meat(table.getRandomItems(params.apply(small), seed));
             h.assertTrue(drops.size() == 1 && drops.get(0).is(ModDrifters.DRIFTER_FILLET.get()) && drops.get(0).getCount() == 1, "a small Drifter dropped " + drops);
-            drops = table.getRandomItems(params.apply(large), seed);
+            drops = meat(table.getRandomItems(params.apply(large), seed));
             h.assertTrue(drops.size() == 1 && drops.get(0).is(ModDrifters.DRIFTER_FILLET.get()) && drops.get(0).getCount() <= 2, "a large Drifter dropped " + drops);
             sawTwo |= drops.get(0).getCount() == 2;
         }
         h.assertTrue(sawTwo, "a large Drifter never dropped two fillets in 200 kills");
         small.setRemainingFireTicks(100);
-        var burnt = table.getRandomItems(params.apply(small), 7L);
+        var burnt = meat(table.getRandomItems(params.apply(small), 7L));
         h.assertTrue(burnt.size() == 1 && burnt.get(0).is(ModDrifters.COOKED_DRIFTER_FILLET.get()), "a burning Drifter dropped " + burnt);
         h.assertTrue(new ItemStack(ModDrifters.DRIFTER_FILLET.get()).getFoodProperties(null).nutrition() == 2, "a raw fillet is not cod's food");
         h.assertTrue(new ItemStack(ModDrifters.COOKED_DRIFTER_FILLET.get()).getFoodProperties(null).nutrition() == 6, "a cooked fillet is not cooked salmon's food");
@@ -626,5 +626,10 @@ public class DrifterGameTests {
         boolean aileron = net.neoforged.fml.ModList.get().isLoaded("aileron");
         h.assertTrue(none == 0 && (aileron ? lit > 0.3 && lit <= 1 : lit == 0), "a campfire lifts it by " + lit + ", no campfire by " + none + ", Aileron " + aileron);
         h.succeed();
+    }
+
+    /** A creature's drops without the Bone Meal it leaves now and then. */
+    private static java.util.List<ItemStack> meat(java.util.List<ItemStack> drops) {
+        return drops.stream().filter(s -> !s.is(net.minecraft.world.item.Items.BONE_MEAL)).toList();
     }
 }

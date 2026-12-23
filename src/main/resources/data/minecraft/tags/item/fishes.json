@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "endoverhaul:voidfish",
+    "endoverhaul:cooked_voidfish",
+    "endoverhaul:drifter_fillet",
+    "endoverhaul:cooked_drifter_fillet"
+  ]
+}
