@@ -123,7 +123,8 @@ the site's seed; each chunk sets only its own columns.
   (`blowLeastVents` at least), it holds its breath for `blowStrainTicks`, shaking, and **blows**: the stoppers fly off as drops,
   everyone in the shaft is thrown out of the mouth and let down with Slow Falling, and what it had swallowed (loot table
   `gameplay/breach_swallowed`) rains round the rim. Clearing a vent in time ends it in a sigh. Then it is spent for `blowRest`
-  (kept over a restart) and breathes faintly. Containers and more slate don't stop a vent.
+  (kept over a restart) and breathes faintly. Containers and more slate don't stop a vent. A vent broken off is gone: the rest are enough
+  while `blowLeastVents` are left. Whoever rides a breath or a blow lands softly (`Upfall.soften`), riders and mounts too.
 - **Air** (`client/CaveAir`, `under.caveAir`): motes lift in the Lantern Hollow and glints run over the Crystal Hollow, both by the
   live life value; the Breach's draft carries flecks up the shaft.
 - Tests: `CaveShapesTest`, `HeartHollowGameTests.theBeatRunsOutAlongLivingVeinsOnly`, the caves' smoke checks. Tour `cvf-<cave>`, `cvf-choir`, `cvf-breach`.

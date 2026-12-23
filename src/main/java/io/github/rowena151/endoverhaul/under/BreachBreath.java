@@ -40,6 +40,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -99,8 +100,8 @@ public final class BreachBreath {
         }
     }
 
-    /** One phase of a breach's breath, {@code ticks} long; {@code power} 1 is an ordinary breath. */
-    public record Breath(Shape shape, Phase phase, int ticks, float power) implements CustomPacketPayload {
+    /** One phase of a breach's breath, {@code ticks} long; {@code power} 1 is an ordinary breath. It lifts at {@code speed}, up to {@code over} blocks over the mouth: the server's numbers, whatever this client's config says. */
+    public record Breath(Shape shape, Phase phase, int ticks, float power, float speed, float over) implements CustomPacketPayload {
         public static final Type<Breath> TYPE = new Type<>(EndOverhaul.id("breach_breath"));
         private static final int MOST_ROWS = 1024;
         public static final StreamCodec<FriendlyByteBuf, Breath> STREAM_CODEC = StreamCodec.of((buf, b) -> {
@@ -111,12 +112,14 @@ public final class BreachBreath {
             buf.writeEnum(b.phase);
             buf.writeVarInt(b.ticks);
             buf.writeFloat(b.power);
+            buf.writeFloat(b.speed);
+            buf.writeFloat(b.over);
         }, buf -> {
             int bottom = buf.readVarInt(), n = buf.readVarInt();
             if (n < 3 || n > MOST_ROWS * 3 || n % 3 != 0) throw new io.netty.handler.codec.DecoderException("a shaft of " + n + " numbers");
             float[] rows = new float[n];
             for (int i = 0; i < n; i++) rows[i] = buf.readFloat();
-            return new Breath(new Shape(bottom, rows, buf.readVarInt()), buf.readEnum(Phase.class), buf.readVarInt(), buf.readFloat());
+            return new Breath(new Shape(bottom, rows, buf.readVarInt()), buf.readEnum(Phase.class), buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readFloat());
         });
 
         @Override
@@ -158,6 +161,11 @@ public final class BreachBreath {
 
         public Shape shape() {
             return shape;
+        }
+
+        /** What the last blow threw out, for tests. */
+        public List<ItemStack> thrownOut() {
+            return swallowed.subList(0, thrown);
         }
 
         /** The vents, for tests and the tour. */
@@ -287,6 +295,7 @@ public final class BreachBreath {
     }
 
     private static boolean vent(ServerLevel level, BlockPos pos) {
+        if (!level.isLoaded(pos)) return false;
         BlockState b = level.getBlockState(pos);
         return b.is(ModUnder.BREATHING_SLATE.get()) && b.getValue(BreathingSlateBlock.NATURAL);
     }
@@ -338,7 +347,7 @@ public final class BreachBreath {
     }
 
     private static void send(ServerPlayer p, Breach b, int ticks, float power) {
-        if (ticks > 0 && p.connection != null && p.connection.hasChannel(Breath.TYPE)) PacketDistributor.sendToPlayer(p, new Breath(b.shape, b.phase, ticks, power));
+        if (ticks > 0 && p.connection != null && p.connection.hasChannel(Breath.TYPE)) PacketDistributor.sendToPlayer(p, new Breath(b.shape, b.phase, ticks, power, (float) speed(b.phase, power), (float) over(b.phase)));
     }
 
     /** How hard it breathes: harder with each stopped vent, faintly while it is spent. */
@@ -362,7 +371,7 @@ public final class BreachBreath {
         }
         b.stopped = stopped;
         boolean full = open == 0 && stopped >= UnderConfig.blowLeastVents() && !Spent.get(level).is(b, now);
-        if (full && !b.blows && b.phase == Phase.STILL) b.until = Math.min(b.until, now + 20);
+        if (full && b.phase == Phase.STILL) b.until = Math.min(b.until, now + 20);
         if (!full && b.phase == Phase.STRAIN) enter(level, b, Phase.OUT, now); // let go: it only sighs
         b.blows = full;
     }
@@ -406,7 +415,7 @@ public final class BreachBreath {
     private static void strain(ServerLevel level, Breach b, long now) {
         double grown = 1 - (b.until - now) / (double) Math.max(1, UnderConfig.blowStrainTicks());
         for (BlockPos v : b.vents) {
-            if (!stopped(level, v)) continue;
+            if (!vent(level, v) || !stopped(level, v)) continue;
             hiss(level, v, 2);
             Stir.shake(level, Vec3.atBottomCenterOf(v.above(2)), 1.5, 0.3 + 0.7 * grown);
         }
@@ -418,7 +427,7 @@ public final class BreachBreath {
         Spent.get(level).blown(b, now);
         b.blows = false;
         b.stopped = 0;
-        for (BlockPos v : b.vents) if (vent(level, v) && stopped(level, v)) level.destroyBlock(v.above(), true);
+        for (BlockPos v : b.vents) if (vent(level, v) && stopped(level, v)) flyOff(level, v.above());
         Vec3 a = b.shape.axis(b.shape.mouth);
         double r = b.shape.radius(b.shape.mouth);
         Stir.burst(level, a, r, r + 3, 1);
@@ -427,6 +436,17 @@ public final class BreachBreath {
         b.swallowed = table.getRandomItems(new LootParams.Builder(level).create(LootContextParamSets.EMPTY), level.random.nextLong());
         b.thrown = 0;
         for (ServerPlayer p : level.players()) if (Math.hypot(p.getX() - a.x, p.getZ() - a.z) <= r + 32) ModAdvancements.moment(p, Moment.BREACH_BLOWN);
+    }
+
+    /** Knocks a stopper off its vent whole, whatever it is made of (glass too). */
+    private static void flyOff(ServerLevel level, BlockPos pos) {
+        ItemStack tool = new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
+        tool.enchant(level.registryAccess().holderOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+        BlockState b = level.getBlockState(pos);
+        List<ItemStack> drops = Block.getDrops(b, level, pos, null, null, tool);
+        level.destroyBlock(pos, false);
+        if (drops.isEmpty()) drops = List.of(new ItemStack(b.getBlock()));
+        for (ItemStack d : drops) Block.popResource(level, pos, d);
     }
 
     /** Throws out what the breach had swallowed, up to the first {@code to} things of it: they come down round the rim. */
@@ -444,13 +464,13 @@ public final class BreachBreath {
     /** One tick of a breath let go, on the server: items ride a blow out, and nobody in it is hurt by the height it takes them to. */
     private static void carry(ServerLevel level, Breach b, long now) {
         boolean blow = b.phase == Phase.BLOW;
-        double over = blow ? UnderConfig.blowOver() : 0;
+        double over = over(b.phase);
         if (blow) {
             throwOut(level, b, (int) ((UnderConfig.blowTicks() - (b.until - now)) / 2));
             Vec3 lo = b.shape.axis(b.shape.bottom);
             double wide = b.shape.radius(b.shape.bottom) + 8;
             for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(lo.x - wide, b.shape.bottom, lo.z - wide, lo.x + wide, b.shape.mouth + over, lo.z + wide), e -> b.shape.holds(e.position(), over))) {
-                push(e, b.shape, Phase.BLOW, 1);
+                push(e, b.shape, Phase.BLOW, speed(Phase.BLOW, 1), over);
                 if (e.getY() > b.shape.mouth + 3) { // over the rim it goes to the ground round it, not back down
                     Vec3 out = e.position().subtract(b.shape.axis(e.getY())).multiply(1, 0, 1);
                     double t = out.lengthSqr() < 0.01 ? level.random.nextDouble() * Math.PI * 2 : Math.atan2(out.z, out.x);
@@ -461,11 +481,17 @@ public final class BreachBreath {
         }
         for (ServerPlayer p : level.players()) {
             Entity e = p.getRootVehicle();
-            if (p.isSpectator() || p.getAbilities().flying || !b.shape.holds(e.position(), over) || !blow && e.onGround()) continue;
+            if (p.isSpectator() || p.getAbilities().flying || !b.shape.holds(e.position(), over) || !blow && (e.onGround() || crouching(e))) continue;
             e.resetFallDistance();
             p.resetFallDistance();
-            if (p.connection != null) ((io.github.rowena151.endoverhaul.mixin.ServerGamePacketListenerAccessor) p.connection).endoverhaul$setAboveGroundTickCount(0);
-            if (blow) Upfall.soften(level, e, UnderConfig.blowSlowFall());
+            if (p.connection != null) {
+                var c = (io.github.rowena151.endoverhaul.mixin.ServerGamePacketListenerAccessor) p.connection;
+                c.endoverhaul$setAboveGroundTickCount(0);
+                c.endoverhaul$setAboveGroundVehicleTickCount(0);
+            }
+            // a breath only guards a rider's next landing; a mount's own fall asks nobody, so it always comes down slowly
+            Upfall.soften(level, p, blow ? UnderConfig.blowSlowFall() : 0);
+            if (e != p) Upfall.soften(level, e, UnderConfig.blowSlowFall());
         }
     }
 
@@ -473,14 +499,23 @@ public final class BreachBreath {
      * One tick of a breath on something in the shaft, on the side that moves it. An ordinary breath lifts only what is in the
      * air already and doesn't crouch; a blow takes everything. Both draw toward the middle, past the ledges.
      */
-    public static void push(Entity e, Shape s, Phase phase, double power) {
+    public static void push(Entity e, Shape s, Phase phase, double fast, double over) {
         boolean blow = phase == Phase.BLOW;
-        if (!blow && (phase != Phase.OUT || e.onGround() || crouching(e)) || !s.holds(e.position(), blow ? UnderConfig.blowOver() : 0)) return;
-        double fast = blow ? UnderConfig.blowSpeed() : UnderConfig.breathLift() * power, step = blow ? 0.4 : 0.12, in = blow ? 0.12 : 0.03;
+        if (fast <= 0 || !blow && (phase != Phase.OUT || e.onGround() || crouching(e)) || !s.holds(e.position(), over)) return;
+        double step = blow ? 0.4 : 0.12, in = blow ? 0.12 : 0.03;
         Vec3 v = e.getDeltaMovement(), a = s.axis(e.getY() + 2 * fast).subtract(e.position());
         boolean inside = e.getY() < s.mouth;
         e.setDeltaMovement(inside ? v.x * 0.9 + a.x * in : v.x, Math.max(v.y, Math.min(fast, v.y + step)), inside ? v.z * 0.9 + a.z * in : v.z);
         e.hasImpulse = true;
+    }
+
+    /** How fast a phase carries you up, blocks a tick. */
+    public static double speed(Phase phase, double power) {
+        return phase == Phase.BLOW ? UnderConfig.blowSpeed() : phase == Phase.OUT ? UnderConfig.breathLift() * power : 0;
+    }
+
+    private static double over(Phase phase) {
+        return phase == Phase.BLOW ? UnderConfig.blowOver() : 0;
     }
 
     private static boolean crouching(Entity e) {

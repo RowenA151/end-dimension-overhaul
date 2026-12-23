@@ -456,7 +456,6 @@ final class CaveFixTour {
         }
     }
 
-    /** The way down a Deep Breach: its mouth, the shaft from the lip, a rest ledge, the Throat and the landing slab under it. */
     /** Sets obsidian on every vent of the toured breach and looks up its shaft. */
     private static void stopVents(String p) {
         CaveSites.Site s = SITES.get("breach");
@@ -470,6 +469,7 @@ final class CaveFixTour {
         eye(a[0], s.top() + 8, a[1], t[0], 60, t[1]);
     }
 
+    /** The way down a Deep Breach: its mouth, the shaft from the lip, a rest ledge, the Throat and the landing slab under it. */
     private static void breach(VisualPassTour.Sink sink) {
         String p = "cvf-breach";
         sink.add(p + "-mouth", List.of(), 360, () -> {

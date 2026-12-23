@@ -96,7 +96,7 @@ public final class BreachAir {
             }
             show(mc.level, n.breath, mc.gameRenderer.getMainCamera().getPosition());
             Entity e = me.getRootVehicle();
-            if (!me.isSpectator() && !me.getAbilities().flying && e.isControlledByLocalInstance()) BreachBreath.push(e, n.breath.shape(), n.breath.phase(), n.breath.power());
+            if (!me.isSpectator() && !me.getAbilities().flying && e.isControlledByLocalInstance()) BreachBreath.push(e, n.breath.shape(), n.breath.phase(), n.breath.speed(), n.breath.over());
         }
     }
 
@@ -107,7 +107,7 @@ public final class BreachAir {
         RandomSource r = level.random;
         var s = b.shape();
         boolean blow = b.phase() == Phase.BLOW;
-        double top = s.mouth() + (blow ? UnderConfig.blowOver() : 6), lo = Math.max(s.bottom(), eye.y - SEEN), hi = Math.min(top, eye.y + (blow ? 2 * SEEN : SEEN));
+        double top = s.mouth() + (blow ? b.over() : 6), lo = Math.max(s.bottom(), eye.y - SEEN), hi = Math.min(top, eye.y + (blow ? 2 * SEEN : SEEN));
         if (hi <= lo) { // seen from under or over it
             lo = Mth.clamp(eye.y, s.bottom(), top - 8);
             hi = lo + 8;

@@ -86,11 +86,11 @@ public final class DeepBreachGameTests {
         return BreachBreath.open(h.getLevel(), new BreachBreath.Breach(new BreachBreath.Shape(foot.getY(), rows, foot.getY() + 3), vents, h.getLevel().getGameTime()));
     }
 
-    @GameTest(template = "empty5", timeoutTicks = 500)
+    @GameTest(template = "empty5", timeoutTicks = 500, batch = "breach_breath")
     public static void stoppingEveryVentMakesTheBreachBlow(GameTestHelper h) {
         var level = h.getLevel();
         var b = breach(h);
-        h.setBlock(VENTS[0].above(), Blocks.OBSIDIAN);
+        h.setBlock(VENTS[0].above(), Blocks.GLASS);
         h.setBlock(VENTS[1].above(), Blocks.OBSIDIAN);
         h.setBlock(VENTS[2].above(), Blocks.CHEST); // holds things: it stops nothing and is never blown off
         var p = h.makeMockServerPlayerInLevel();
@@ -104,7 +104,9 @@ public final class DeepBreachGameTests {
             h.assertTrue(b.phase() == BreachBreath.Phase.STILL, "still blowing");
             for (BlockPos v : VENTS) h.assertBlockPresent(Blocks.AIR, v.above());
             var drops = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(h.absolutePos(VENTS[0])).inflate(24, 60, 24));
-            h.assertTrue(drops.stream().anyMatch(e -> !e.getItem().is(Items.OBSIDIAN)), "it threw out nothing it had swallowed");
+            h.assertTrue(b.thrownOut().size() >= 4, "it threw out only " + b.thrownOut());
+            for (ItemStack t : b.thrownOut()) h.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(t.getItem())), "nowhere to be found: " + t);
+            h.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(Items.GLASS)), "the glass stopper is lost");
             h.assertTrue(p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING), "it doesn't let the player down softly");
             var done = level.getServer().getAdvancements().get(io.github.rowena151.endoverhaul.EndOverhaul.id("breach_blown"));
             h.assertTrue(p.getAdvancements().getOrStartProgress(done).isDone(), "no advancement");
@@ -116,7 +118,7 @@ public final class DeepBreachGameTests {
         });
     }
 
-    @GameTest(template = "empty5", timeoutTicks = 500)
+    @GameTest(template = "empty5", timeoutTicks = 500, batch = "breach_breath")
     public static void clearingAVentInTimeLetsTheBreachSigh(GameTestHelper h) {
         var level = h.getLevel();
         var b = breach(h);
@@ -135,24 +137,43 @@ public final class DeepBreachGameTests {
         });
     }
 
+    @GameTest(template = "empty5", timeoutTicks = 900, batch = "breach_ride")
+    public static void whoRidesABreathLandsSoftly(GameTestHelper h) {
+        var level = h.getLevel();
+        var b = breach(h);
+        var p = h.makeMockServerPlayerInLevel();
+        h.succeedWhen(() -> {
+            if (b.phase() != BreachBreath.Phase.OUT) p.moveTo(h.absoluteVec(new Vec3(2.5, 2.5, 2.5)));
+            h.assertTrue(b.phase() == BreachBreath.Phase.OUT, "no breath yet");
+            h.assertTrue(BreachBreath.speed(b.phase(), 1) > 0, "it lifts nobody");
+            p.setHealth(20);
+            p.invulnerableTime = 0;
+            p.setOnGround(false);
+            p.causeFallDamage(40, 1, level.damageSources().fall());
+            h.assertTrue(p.getHealth() > 15, "a fall of 40 after a breath cost " + (20 - p.getHealth()));
+            BreachBreath.close(level, b);
+            level.getServer().getPlayerList().remove(p);
+        });
+    }
+
     @GameTest(template = "empty5")
     public static void aBreathLiftsOnlyWhatIsInTheAir(GameTestHelper h) {
         var b = breach(h);
         ItemEntity e = item(h, 2.5, 3.0, 2.5);
-        BreachBreath.push(e, b.shape(), BreachBreath.Phase.IN, 1);
+        BreachBreath.push(e, b.shape(), BreachBreath.Phase.IN, 0.5, 0);
         h.assertTrue(e.getDeltaMovement().y == 0, "drawing breath lifted it");
-        BreachBreath.push(e, b.shape(), BreachBreath.Phase.OUT, 1);
+        BreachBreath.push(e, b.shape(), BreachBreath.Phase.OUT, 0.5, 0);
         h.assertTrue(e.getDeltaMovement().y > 0, "a breath let go did not lift it");
         e.setDeltaMovement(Vec3.ZERO);
         e.setOnGround(true);
-        BreachBreath.push(e, b.shape(), BreachBreath.Phase.OUT, 1);
+        BreachBreath.push(e, b.shape(), BreachBreath.Phase.OUT, 0.5, 0);
         h.assertTrue(e.getDeltaMovement().y == 0, "a breath plucked it off the ground");
-        BreachBreath.push(e, b.shape(), BreachBreath.Phase.BLOW, 1);
+        BreachBreath.push(e, b.shape(), BreachBreath.Phase.BLOW, 1.7, 36);
         h.assertTrue(e.getDeltaMovement().y > 0, "a blow left it on the ground");
         e.setOnGround(false);
         e.setDeltaMovement(Vec3.ZERO);
         e.setShiftKeyDown(true);
-        BreachBreath.push(e, b.shape(), BreachBreath.Phase.OUT, 1);
+        BreachBreath.push(e, b.shape(), BreachBreath.Phase.OUT, 0.5, 0);
         h.assertTrue(e.getDeltaMovement().y == 0, "a breath lifted what crouched");
         e.discard();
         BreachBreath.close(h.getLevel(), b);
