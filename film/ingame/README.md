@@ -9,6 +9,7 @@ sees: each stands exactly on its curve in every picture while the game (GeckoLib
   It needs a world at `run-film/saves/film` (a smoke-test world with the place generated) and `run-film/film/traveler.png` (the traveler's skin).
 - Film: `./gradlew directorJar`, put `build/libs/endfilm-*.jar` in a pack's mods and `film/` (`GO`, `scene.json`, skin) in its folder. With `film/GO` there,
   filming starts by itself 3 s after a world opens and the game closes at the end.
+- Cut: `python3 film/ingame/cut.py PICTURES FPS OUT.mp4` joins the pictures and adds the film's voices, music and sounds (`film/mixes/g05.json`).
 
 A scene file: `origin`, `fps`, `samples` (pictures averaged into one: motion blur, and rest for a shader's temporal passes), `shutter`, `preroll`, `width`,
 `height`, `firstWait` and `wait` (ticks for land to load), `firstShot`, `lastShot`, `setup` (commands), `events` (`[time, command]`), then:
