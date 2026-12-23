@@ -38,6 +38,7 @@ public final class LongSounds {
 
     private static final Map<Entity, Loop> LOOPS = new IdentityHashMap<>();
     private static ClientLevel in;
+    private static int ticks;
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
@@ -51,7 +52,7 @@ public final class LongSounds {
             LOOPS.clear();
             in = level;
         }
-        if (level == null || mc.isPaused() || level.getGameTime() % 10 != 0) return;
+        if (level == null || mc.isPaused() || ++ticks % 10 != 0) return; // its own count: the world's stands still in a /tick freeze
         choose(mc, level, mc.gameRenderer.getMainCamera().getPosition());
     }
 
@@ -61,21 +62,34 @@ public final class LongSounds {
             for (Entity e : level.entitiesForRendering()) {
                 String name = SmallSounds.name(e);
                 LongTable.Bed bed = name == null ? null : LongTable.of(name);
-                if (bed == null || SmallSounds.silent(e)) continue;
+                if (bed == null || SmallSounds.silent(e) || muted(mc, e) || bed.asleep() == 0 && e.getPose() == Mind.DOZING) continue;
                 double d = Math.sqrt(e.getBoundingBox().distanceToSqr(ear));
                 if (d < bed.reach()) near.add(new SmallTable.Near<>(e, name, LOOPS.containsKey(e) ? d * KEEP : d));
             }
         Map<Entity, Float> now = SmallTable.heard(near, LookConfig.LONG_VOICES.i(), LookConfig.LONG_PER_KIND.i(), LookConfig.LONG_HERD.f());
-        LOOPS.forEach((e, loop) -> loop.share = now.getOrDefault(e, 0F));
-        LOOPS.values().removeIf(loop -> loop.isStopped() || loop.age > RETRY && !mc.getSoundManager().isActive(loop));
+        LOOPS.entrySet().removeIf(l -> {
+            Loop loop = l.getValue();
+            loop.share = now.getOrDefault(l.getKey(), 0F);
+            if (!loop.isStopped() && !muted(mc, l.getKey()) && (loop.age <= RETRY || mc.getSoundManager().isActive(loop))) return false;
+            loop.end();
+            return true;
+        });
         now.forEach((e, share) -> {
-            if (LOOPS.containsKey(e)) return;
+            if (share <= 0 || LOOPS.containsKey(e)) return;
             Loop loop = new Loop(e, SmallSounds.name(e));
             loop.share = share;
             LOOPS.put(e, loop);
             mc.getSoundManager().play(loop);
         });
         LOOPS.values().forEach(loop -> loop.age += 10);
+    }
+
+    /**
+     * Whether its slider is at 0. The engine then takes a sound's channel away but goes on calling it active, so a loop would
+     * stay silent after the slider comes up again: none is kept or started until then.
+     */
+    private static boolean muted(Minecraft mc, Entity e) {
+        return mc.options.getSoundSourceVolume(e.getSoundSource()) <= 0;
     }
 
     private static final class Loop extends AbstractTickableSoundInstance {

@@ -98,11 +98,17 @@ def long(mob, db, secs, ground, *now_and_then):
     LONG[f"{mob}.bed"] = (db, TAKES, fn)
 
 
+def halved(x):
+    """The loop at half the sample rate, and that rate: the game keeps it whole in memory, and there is nothing up there."""
+    n = len(x) // 2
+    return np.fft.irfft(np.fft.rfft(x)[: n // 2 + 1], n) / 2, SR // 2
+
+
 def loop(x, target):
     """To its level and to clean ends, without a cut or a fade: finish() would spoil the seam."""
     X = np.fft.rfft(x)  # round the whole loop, so the filter joins up too
     f = np.fft.rfftfreq(len(x), 1 / SR)
-    x = np.fft.irfft(X * (f**4 / (f**4 + 38**4)) / (1 + (f / 14000) ** 6), len(x))
+    x = np.fft.irfft(X * (f**4 / (f**4 + 38**4)) / (1 + (f / 9500) ** 8), len(x))
     levels = heard(x)
     down = np.minimum(1, 10 ** ((np.median(levels) + 11 - levels) / 20))  # no one moment jumps out of it
     down = np.minimum(np.minimum(down, np.roll(down, 1)), np.roll(down, -1))

@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sound_synth import *  # noqa: E402,F403
 from sound_samples import cry, hit, hits, prompt, rec, shape  # noqa: E402
 from small_sounds import KINDS, MORE, SMALL, part, reach  # noqa: E402
-from long_sounds import HEADROOM, LONG, heard, loop  # noqa: E402
+from long_sounds import HEADROOM, LONG, halved, heard, loop  # noqa: E402
 from long_sounds import reach as far_beds  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/endoverhaul"
@@ -2890,7 +2890,7 @@ def render(job):
         x = prompt(x)
     up = HEADROOM if name in LONG else 0
     x = loop(x, db + up) if name in LONG else finish(x, db)
-    write(path(name, take), x)
+    write(path(name, take), *(halved(x) if up else (x,)))
     return name, take, len(x) / SR, float(np.median(heard(x))) - up if up else loudness(x), float(np.abs(x).max())
 
 

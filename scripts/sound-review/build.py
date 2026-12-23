@@ -74,6 +74,11 @@ def mp3(x, path, rate, sr=SR, channels=1):
                    input=np.asarray(x, "float32").tobytes(), check=True)
 
 
+def digest(*of):
+    """Eight hex digits that change when any of these does: bytes, or the keys of takes."""
+    return hashlib.sha256(b"|".join(x if isinstance(x, bytes) else x.encode() for x in of)).hexdigest()[:8]
+
+
 def group(out, gid, name, sounds, rate="80k", **more):
     """sounds: (event, label, subtitle, loops, [(key, samples)]). All takes go in one file, a gap between them."""
     parts, at, rows, seen = [], 0.0, [], set()
@@ -87,7 +92,7 @@ def group(out, gid, name, sounds, rate="80k", **more):
             gap = np.zeros(int(0.12 * SR), "float32")
             parts += [x, gap]
             at += (len(x) + len(gap)) / SR
-        rows.append(dict(e=event, label=label, sub=sub, takes=row, **(dict(loop=True) if loop else {})))
+        rows.append(dict(h=digest(*(k for k, _ in takes)), e=event, label=label, sub=sub, takes=row, **(dict(loop=True) if loop else {})))
     mp3(np.concatenate(parts), out / "a" / f"{gid}.mp3", rate)
     return dict(id=gid, name=name, **{k: v for k, v in more.items() if v}, sounds=rows)
 
@@ -156,7 +161,8 @@ def beside(out, sources, keep):
         else:
             got = {b["id"]: {k: v for k, v in b.items() if k != "label"} for g in old["groups"] for b in g.get("beside", [])}
         for k in got:
-            shutil.copy(Path(keep) / "a" / f"beside-{k}.mp3", out / "a")
+            if Path(keep).resolve() != out.resolve():
+                shutil.copy(Path(keep) / "a" / f"beside-{k}.mp3", out / "a")
     for src in sources:
         for scene, (a, ev) in recordings(src).items():
             kind, mob = scene.split("_", 1)
@@ -169,6 +175,7 @@ def beside(out, sources, keep):
                               ev=[[t, LABELS.get(e, e.replace("_", " ").capitalize())] for t, m, e in ev if m == mob])
     for v in got.values():
         v["ev"] = [[t, LABELS.get(e, e.replace("_", " ").capitalize())] for t, e in v["ev"]]
+        v["h"] = digest((out / "a" / f"beside-{v['id']}.mp3").read_bytes())
         v["label"] = ("Eight of them together" if v["id"].startswith("herd") else "Beside one")
     return got
 
@@ -181,6 +188,9 @@ def creatures(out, args):
             mobs.setdefault(m, []).append(e)
     assert set(FAMILIES) == set(mobs), set(FAMILIES) ^ set(mobs)
     near = beside(out, args.beside, args.keep)
+    redone = {re.sub(r"[^a-z0-9/]+", "_", x) for x in args.redone}
+    unknown = redone - {f"{m}/{re.sub(r'[^a-z0-9]+', '_', e)}" for m in mobs for e in mobs[m]}
+    assert not unknown, f"--redone names no such sound: {sorted(unknown)}"
 
     def one(m):
         evs = sorted(mobs[m], key=lambda e: FIRST.index(e) if e in FIRST else 99)
@@ -189,7 +199,7 @@ def creatures(out, args):
         g = group(out, m, NAMES.get(m) or LANG.get("entity.endoverhaul." + m) or m.replace("_", " ").title(), rows,
                   tag="New" if m in VARIANTS else None, beside=[near[k] for k in (f"mob_{m}", f"herd_{m}") if k in near])
         for s in g["sounds"]:
-            if f"{m}/{s['e'].replace('_', ' ')}" in args.redone:
+            if f"{m}/{s['e']}" in redone:
                 s["redone"] = True
         return g
 

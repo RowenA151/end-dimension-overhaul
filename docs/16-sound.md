@@ -126,7 +126,7 @@ variants come round by themselves.
 
 ## Built (2026-12-23): a long sound under the short ones
 
-Rowen: "longer ambient sounds that get layered over others for some of these creatures". Until now only biomes, storms and the wind had sounds that go on; a creature was a string of short ones with silence between. 34 creatures now have a long one of their own (`entity.<creature>.bed`, 12 to 20 seconds, looped without a seam, two takes; a creature keeps its take and its pitch for life):
+Rowen: "longer ambient sounds that get layered over others for some of these creatures". Until now only biomes, storms and the wind had sounds that go on; a creature was a string of short ones with silence between. 34 creatures now have a long one of their own (`entity.<creature>.bed`, 12 to 20 seconds, looped without a seam, two takes, stored at 22 kHz because the game keeps them whole in memory; a creature keeps its take and its pitch for life):
 
 - **Dragons and Wyrms:** the furnace in a dragon's chest, the storm in a Veilwing's, the scales and the hum of a Wyrm. The Void Drifter's hollow hull and its water.
 - **Stone, iron and crystal:** Threshold Keeper, Custodian, Lith, Chime Crawler, Onlooker, Void Mote, Storm Shardmole.
@@ -136,7 +136,7 @@ Rowen: "longer ambient sounds that get layered over others for some of these cre
 
 Small dry animals (Scutters, most Crawlers, Knucklebones, the Shardmole, the frog) have none on purpose: the quiet between their steps is what they sound like.
 
-- **How it sits:** by the ear's own measure (A-weighted) a bed is at -36 to -55 dB, 5 to 12 dB under the same creature's small sounds. It swells as the creature gets going, halves while it listens, gives way while it calls, and is softer asleep. It fades in and out over two seconds.
+- **How it sits:** by the ear's own measure (A-weighted) a bed is at -36 to -55 dB, 5 to 12 dB under the same creature's small sounds. It swells as the creature gets going (only the First's murmur sinks when they walk), halves while it listens, gives way while it calls, and is softer asleep. It fades in and out over two seconds.
 - **How many:** the five nearest creatures, two of a kind, the second softer. One that sounds already is preferred, so a herd doesn't swap about.
 - **Where:** `sound/LongTable` (who, how far, how it follows their moving), `client/LongSounds` (plays it, client only), `scripts/long_sounds.py` (how each is made: grains of the recordings woven together, with a few small things now and then). Settings: `look.longSounds`.
 
