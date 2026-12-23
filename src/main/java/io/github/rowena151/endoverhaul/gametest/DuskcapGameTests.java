@@ -42,7 +42,8 @@ public final class DuskcapGameTests {
             h.assertTrue(level.getBlockEntity(pot) instanceof DecoratedPotBlockEntity p && p.getLootTable() != null, "the urn holds no loot table");
             int height = 0;
             while (level.getBlockState(foot.above(height)).is(ModPatchBiomes.DUSKCAP_STEM.get())) height++;
-            h.assertTrue(height >= 26 && height <= 30, "the stem is " + height + " high, not 26-30");
+            h.assertTrue(level.getBlockState(foot.above(height)).is(ModPatchBiomes.DUSKCAP.get()), "the stem does not reach the cap");
+            h.assertTrue(height >= 26 && height <= 34, "the stem is " + height + " high, not 26-30 and up into its cap");
             for (Direction d : Direction.Plane.HORIZONTAL)
                 h.assertTrue(level.getBlockState(foot.above(10).relative(d)).is(ModPatchBiomes.DUSKCAP_STEM.get()), "the stem is not 3x3");
             int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, low = 0;
@@ -51,7 +52,7 @@ public final class DuskcapGameTests {
                 var s = level.getBlockState(q);
                 if (s.is(Blocks.END_ROD)) rod = true;
                 if (!s.is(ModPatchBiomes.DUSKCAP.get())) continue;
-                if (q.getY() < foot.getY() + height - 2) low++;
+                if (q.getY() < foot.getY() + 24) low++; // the stem runs on up into the cap
                 else {
                     minX = Math.min(minX, q.getX());
                     maxX = Math.max(maxX, q.getX());

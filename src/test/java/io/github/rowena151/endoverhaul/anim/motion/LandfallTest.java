@@ -31,7 +31,10 @@ class LandfallTest {
             for (var b : JsonParser.parseReader(in).getAsJsonObject().getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones"))
                 geo.put(b.getAsJsonObject().get("name").getAsString(), b.getAsJsonObject());
         }
-        d = new DragonMotion(new MotionRig(bones, 0.13F, DragonMotion.feel(1)), clips::get, new DragonMotion.Nature(2, 1.45F, 16, 2, List.of(), 1000));
+    }
+
+    private DragonMotion fresh() {
+        return new DragonMotion(new MotionRig(bones, 0.13F, DragonMotion.feel(1)), clips::get, new DragonMotion.Nature(2, 1.45F, 16, 2, List.of(), 1000));
     }
 
     private static Vector3f vec(JsonObject o, String key) {
@@ -75,6 +78,7 @@ class LandfallTest {
     void itComesDownWhenItIsHeard(String model) throws Exception {
         read(model);
         for (var e : Landfall.all().entrySet()) for (float phase : new float[] {3, 4.3F, 5.7F}) for (Landfall.Fall f : e.getValue()) {
+            d = fresh(); // or how it stands depends on the move before, and Landfall's map gives the moves in another order every run
             boolean lands = e.getKey().equals("land");
             float t = 0, start = phase;
             for (; t < start; t += 1 / 60F) d.update(now(t + 100 * phase, lands ? Stance.HANG : Stance.WARN));

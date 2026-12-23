@@ -2,27 +2,39 @@ package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.client.PlayTour.Bot;
+import io.github.rowena151.endoverhaul.command.LocateStructures;
 import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.fray.Feuds;
 import io.github.rowena151.endoverhaul.gametest.TourRoute;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.onlooker.CrystalBeds;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
+import io.github.rowena151.endoverhaul.registry.ModFirst;
+import io.github.rowena151.endoverhaul.registry.ModRift;
+import io.github.rowena151.endoverhaul.rift.RiftExtraGates;
+import io.github.rowena151.endoverhaul.rift.RiftExtras;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import io.github.rowena151.endoverhaul.skylayer.SkyWays;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.structure.EnderRelayPiece;
+import io.github.rowena151.endoverhaul.structure.WaypostPiece;
+import io.github.rowena151.endoverhaul.structure.WaypostStructure;
 import io.github.rowena151.endoverhaul.under.MothLead;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
+import io.github.rowena151.endoverhaul.worldgen.WaypostSites;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -32,8 +44,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Dev-only: {@link PlayTour} scenes of places met on foot: Ender Relay shrines, the tall kelp climbed, a Wyrm Cradle's ridges walked from
- * nest to nest, Chorus Moths followed out of their hollow, and creatures quarrelling where a player stands by. In every scene a quarrel
- * that breaks out near the bot is written down as a FEUD line.
+ * nest to nest, Chorus Moths followed out of their hollow, Wayposts from the walk outside up to the lantern, a well's crystal bed robbed
+ * under its Onlookers, and creatures quarrelling where a player stands by. In every scene a quarrel that breaks out near the bot is
+ * written down as a FEUD line.
  */
 final class PlayTreks {
     private PlayTreks() {}
@@ -48,9 +61,16 @@ final class PlayTreks {
     /** quarrels: how many pairs have been set down, and the two of the last. */
     private static int pairs;
     private static final List<Mob> set = new ArrayList<>();
+    /** wellbed: the bed it robs, the levels it had and what the eyes were at when last written down. */
+    private static CrystalBeds.Bed bed;
+    private static int levels;
+    private static String doing;
 
     static void reset() {
         stage = pairs = 0;
+        bed = null;
+        levels = -1;
+        gate = null;
         hollow = null;
         led = null;
         feuds.clear();
@@ -63,6 +83,9 @@ final class PlayTreks {
             case "relays" -> PlayTour.scene(sink, scene, PlayTreks::relays, 4800, Bot.TREK, "item replace entity @s hotbar.3 with ender_pearl 16");
             case "kelpclimb" -> PlayTour.scene(sink, scene, PlayTreks::kelp, 3600, Bot.TREK);
             case "cradleway" -> PlayTour.scene(sink, scene, () -> ways(perch), 4800, Bot.TREK);
+            case "wayposts" -> PlayTour.scene(sink, scene, PlayTreks::wayposts, 4800, Bot.TREK);
+            case "waystones" -> PlayTour.scene(sink, scene, PlayTreks::waystones, 4800, Bot.TREK, "item replace entity @s hotbar.3 with ender_pearl 16");
+            case "wellbed" -> PlayTour.scene(sink, scene, PlayTreks::bed, 2400, Bot.TREK, "item replace entity @s hotbar.0 with diamond_pickaxe", "xp set @s 30 levels");
             case "mothlead" -> PlayTour.scene(sink, scene, PlayTreks::moths, 5200, Bot.STAND, torch);
             default -> PlayTour.scene(sink, scene, PlayTreks::quarrels, 5200, Bot.STAND);
         }
@@ -79,7 +102,7 @@ final class PlayTreks {
         var end = PlayTour.end;
         var holder = end.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(EndOverhaul.id("ender_relay")).orElseThrow();
         boolean first = true;
-        for (var hit : io.github.rowena151.endoverhaul.command.LocateStructures.nearest(end, holder, new BlockPos(1500, 64, 1500), 8, 16000)) {
+        for (var hit : LocateStructures.nearest(end, holder, new BlockPos(1500, 64, 1500), 8, 16000)) {
             var chunk = end.getChunk(hit.pos().getX() >> 4, hit.pos().getZ() >> 4, ChunkStatus.STRUCTURE_STARTS);
             var start = end.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), holder.value(), chunk);
             if (start == null || !start.isValid() || !(start.getPieces().get(0) instanceof EnderRelayPiece piece)) continue;
@@ -108,6 +131,165 @@ final class PlayTreks {
         }
         PlayTour.note("SHRINE", "NO WAY to it on foot from any side");
         PlayPlaces.put(mid, 8);
+    }
+
+    /** The nearest Waypost of each ending, from the lower walk outside to its urns and up its stair to the anchor under the lantern. */
+    private static void wayposts() {
+        var end = PlayTour.end;
+        var holder = end.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(WaypostStructure.KEY).orElseThrow();
+        Map<Integer, WaypostPiece> each = new java.util.TreeMap<>();
+        for (var site : WaypostSites.near(EndLattice.get(end.getServer()), 1500, 1500, 14000)) {
+            var chunk = end.getChunk(site.chunkX(), site.chunkZ(), ChunkStatus.STRUCTURE_STARTS);
+            var start = end.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), holder.value(), chunk);
+            if (start != null && start.isValid() && start.getPieces().get(0) instanceof WaypostPiece piece) each.putIfAbsent(piece.form(), piece);
+        }
+        PlayTour.note("WAYPOST", "endings within reach " + each.keySet());
+        boolean first = true;
+        for (WaypostPiece piece : each.values()) {
+            if (first) waypost(piece);
+            else PlayPlaces.then.add(() -> waypost(piece));
+            first = false;
+        }
+    }
+
+    private static void waypost(WaypostPiece piece) {
+        var end = PlayTour.end;
+        BlockPos at = piece.origin(), top = piece.anchorPos();
+        PlayPlaces.load(at.getX(), at.getZ(), 5);
+        PlayTour.note("WAYPOST", List.of("lit", "dark", "unfinished").get(piece.form()) + " at " + at.toShortString() + ", anchor " + top.toShortString());
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-7, -3, -7), at.offset(7, 6, 7)))
+            if (end.getBlockState(p).is(ModEndStone.FIRST_URN.get())) PlayTour.sights.add(p.immutable());
+        PlayTour.sights.add(top);
+        for (int off = 26; off >= 8; off -= 3) // the walks are narrow: whichever way one comes along them
+            for (int k = 0; k < 24; k++) {
+                double a = k * Math.PI / 12;
+                BlockPos from = TourRoute.footing(end, at.offset((int) (Math.cos(a) * off), 1, (int) (Math.sin(a) * off)), 2, 6);
+                if (from == null || TourRoute.find(end, from, top, 3) == null) continue;
+                PlayTour.note("WAYPOST", "on foot from " + off + " blocks off");
+                PlayPlaces.put(from, 1);
+                return;
+            }
+        PlayTour.note("WAYPOST", "NO WAY up to the anchor on foot from outside");
+        PlayPlaces.put(at, 6);
+    }
+
+    /** Up to each waystone of the first two satellites from open ground, and through its gate by a pearl thrown by hand. */
+    private static void waystones() {
+        var end = PlayTour.end;
+        var l = EndLattice.get(end.getServer());
+        boolean first = true;
+        for (var s : l.cluster(0, 0).satellites().stream().limit(2).toList())
+            for (var x : RiftExtraGates.plan(l, s)) {
+                Runnable go = () -> waystone(x);
+                if (first) go.run();
+                else PlayPlaces.then.add(go);
+                first = false;
+            }
+    }
+
+    private static void waystone(RiftExtras.Extra x) {
+        var end = PlayTour.end;
+        PlayPlaces.load(x.nearX(), x.nearZ(), 4);
+        BlockPos at = null;
+        for (int y = end.getMaxBuildHeight() - 1; y > end.getMinBuildHeight() && at == null; y--) {
+            BlockPos q = new BlockPos(x.nearX(), y, x.nearZ());
+            if (end.getBlockState(q).is(ModRift.RIFT_GATE.get())) at = q;
+        }
+        PlayTour.note("WAYSTONE", x.ref() + " " + x.kind() + " at " + at + ", far half planned " + (int) Math.hypot(x.farX() - x.nearX(), x.farZ() - x.nearZ()) + " blocks off");
+        if (at == null) return;
+        PlayTour.sights.add(at);
+        for (int off = 18; off >= 6; off -= 4)
+            for (int k = 0; k < 16; k++) {
+                double a = k * Math.PI / 8;
+                int px = at.getX() + (int) (Math.cos(a) * off), pz = at.getZ() + (int) (Math.sin(a) * off);
+                BlockPos from = TourRoute.footing(end, new BlockPos(px, SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz), pz), 2);
+                if (from == null || Math.abs(from.getY() - at.getY()) > 12 || TourRoute.find(end, from, at, 4) == null) continue;
+                PlayPlaces.put(from, 1);
+                return;
+            }
+        PlayTour.note("WAYSTONE", "NO WAY to it on foot");
+        PlayPlaces.put(at, 6);
+    }
+
+    /** The gate a pearl is being thrown into, for how many ticks, and where from. */
+    private static volatile BlockPos gate;
+    private static int thrown;
+    private static Vec3 threwFrom;
+
+    static void pitch(BlockPos at) {
+        gate = at;
+        thrown = 0;
+    }
+
+    /** Whether a pearl is still to land. */
+    static boolean pitching() {
+        return gate != null;
+    }
+
+    /** One client tick of it: takes aim, throws, waits, and says where it stands then. False when there is none to throw. */
+    static boolean pitching(Minecraft mc, LocalPlayer me) {
+        BlockPos at = gate;
+        if (at == null) return false;
+        if (++thrown < 25) {
+            me.getInventory().selected = 3;
+            threwFrom = me.position();
+            PlayTour.look(me, Vec3.atCenterOf(at), 0.5F);
+        } else if (thrown == 25) PlayTour.note("PEARL", mc.gameMode.useItem(me, InteractionHand.MAIN_HAND).toString());
+        else if (thrown == 140) {
+            PlayTour.note("PEARL", String.format("%.0f blocks from there, at %s in %s, health %.0f", me.position().distanceTo(threwFrom), me.blockPosition().toShortString(),
+                    me.level().getBiome(me.blockPosition()).getRegisteredName(), me.getHealth()));
+            gate = null;
+        }
+        return true;
+    }
+
+    /** By the nearest well with a crystal bed, thirty levels in the bar: three of its stones mined under the eyes that made them. */
+    private static void bed() {
+        var end = PlayTour.end;
+        var holder = end.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(EndOverhaul.id("first_well")).orElseThrow();
+        for (var hit : LocateStructures.nearest(end, holder, new BlockPos(1500, 64, 1500), 6, 16000)) {
+            PlayPlaces.load(hit.pos().getX(), hit.pos().getZ(), 4);
+            var chunk = end.getChunk(hit.pos().getX() >> 4, hit.pos().getZ() >> 4);
+            var start = end.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), holder.value(), chunk);
+            if (start == null || !start.isValid()) continue;
+            var box = start.getBoundingBox();
+            BlockPos heart = null;
+            for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
+                if (end.getBlockState(p).is(ModFirst.WELL_HEART.get())) heart = p.immutable();
+            if (heart != null) { // the smoke test that made the world laid this bed out, and took its eyes away again
+                var old = CrystalBeds.get(end).bed(heart);
+                old.centre = null;
+                old.stones.clear();
+                old.eyes.clear();
+            }
+            if (heart == null || !CrystalBeds.found(end, heart)) {
+                PlayTour.note("BED", "no room for one by the well at " + hit.pos().toShortString());
+                continue;
+            }
+            bed = CrystalBeds.get(end).bed(heart);
+            List<BlockPos> stones = bed.stones.stream().sorted(java.util.Comparator.comparingDouble(s -> s.distSqr(bed.centre))).limit(3).toList();
+            PlayTour.note("BED", bed.stones.size() + " stones at " + bed.centre.toShortString() + ", well at " + heart.toShortString());
+            for (int k = 0; k < 16; k++) {
+                double a = k * Math.PI * 5 / 8;
+                BlockPos from = TourRoute.footing(end, bed.centre.offset((int) (Math.cos(a) * 14), 1, (int) (Math.sin(a) * 14)), 2, 5);
+                if (from == null || TourRoute.find(end, from, stones.get(0), 4) == null) continue;
+                PlayTour.sights.addAll(stones);
+                PlayTour.breaks.addAll(stones);
+                PlayPlaces.put(from, 1);
+                return;
+            }
+            PlayTour.note("BED", "no way to it on foot");
+        }
+    }
+
+    /** What the eyes do and what the bar holds, as it changes. */
+    private static void watched(ServerPlayer p) {
+        var eyes = bed.live(PlayTour.end);
+        String now = eyes.stream().map(o -> List.of("idle", "watching", "warning", "drawing", "paying", "shadowing", "AIMING", "BEAM").get(o.state()) + (o.feeding() ? " feeding" : "")).toList().toString();
+        if (p.experienceLevel == levels && now.equals(doing)) return;
+        levels = p.experienceLevel;
+        doing = now;
+        PlayTour.note("BED", String.format("eyes %s; %d levels, health %.0f, %d stones", now, levels, p.getHealth(), bed.stones.size()));
     }
 
     /** Up the climbing tendril of up to four tall kelps in a grove, to their crowns, and down again. */
@@ -207,6 +389,7 @@ final class PlayTreks {
         if (PlayTour.bot == Bot.OFF || p == null || p.level() != PlayTour.end) return;
         long now = PlayTour.end.getGameTime();
         if (now % 10 == 0) feuds(p);
+        if (bed != null) watched(p);
         if (stage == 9) pair(p, now);
         else if (stage > 0) follow(p, now);
     }
