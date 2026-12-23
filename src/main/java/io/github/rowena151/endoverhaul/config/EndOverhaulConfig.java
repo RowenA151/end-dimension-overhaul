@@ -20,7 +20,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue POST_ANIMATE, POST_STIR, POST_STRAIN, POST_MOTES;
     private static final ModConfigSpec.DoubleValue POST_SWAY, POST_CLINK;
     private static final ModConfigSpec.IntValue POST_STIR_RANGE, POST_RENDER_DISTANCE;
-    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS, DECK_CHIP_SIZE, DECK_CHIP_OPACITY, DECK_CHIP_HEIGHT, DECK_CHIP_DENSITY, DECK_GREEN_TINT, DECK_LAYER_OPACITY, PACK_WATER_TINT, PACK_DEEP_LIGHT;
+    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS, DECK_CHIP_SIZE, DECK_CHIP_OPACITY, DECK_CHIP_HEIGHT, DECK_CHIP_DENSITY, DECK_GREEN_TINT, DECK_LAYER_OPACITY, PACK_WATER_TINT, PACK_DEEP_HUSH, PACK_DEEP_LIGHT;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
     private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM, VOID_STAR_SIZE, VOID_STAR_BRIGHT, VOID_STAR_TWINKLE, VOID_STAR_TWINKLE_SPEED;
@@ -831,6 +831,7 @@ public final class EndOverhaulConfig {
         PACK_POST_EFFECTS = b.comment("With an Iris shader pack: draw the storm and breath deck, the void sea's shade, the deep layer's veil and the dome's edge after the pack has finished the frame, against its depth, as without a pack (inside its pipeline a real pack fogs and darkens them out of sight; false: leave them to the pack, and the deep veil is not drawn; client).")
                 .define("shaderPackPostEffects", true);
         PACK_WATER_TINT = b.comment("Under a shader pack: how far the deep layer's water, seen from in it, turns from the pack's colour to the End's teal (0: not at all; client).").defineInRange("shaderPackWaterTint", 0.8, 0.0, 1.0);
+        PACK_DEEP_HUSH = b.comment("Under the Bliss shader pack: how far the hot pink of its lightning on the deep layer's land and water turns to the End's own colour there (0: not at all; client).").defineInRange("shaderPackDeepHush", 0.9, 0.0, 1.0);
         PACK_DEEP_LIGHT = b.comment("Under a shader pack: how much night vision it is told of in the deep layer, so that land without light is dim there, as without a pack, and not wholly black (0: none; client).").defineInRange("shaderPackDeepLight", 0.6, 0.0, 1.0);
         DECK_GREEN_TINT = b.comment("How green the storm's green boxes are: about a quarter of them, more near the tops, lean from violet to the End's pale green (0: all violet; client).").defineInRange("deckGreenTint", 0.8, 0.0, 1.0);
         DECK_WALL_OPACITY = b.comment("Opacity of the storm's far wall: the storm past where its cells are drawn, seen from a domain's edge or from outside it (0: none; client).").defineInRange("deckWallOpacity", 0.9, 0.0, 1.0);
@@ -2039,6 +2040,7 @@ public final class EndOverhaulConfig {
         M_KNOB_REACH = b.comment("Blocks out from a knob's crown (sub-peak, shoulder, knoll) its own slope runs before it eases into a sloping bench and then drops on steeper (0: one slope all the way down).").defineInRange("massifKnobReach", mr.knobReach(), 0.0, 30.0);
         SPIRE = b.comment("Whether the Eyrie Spire (and its forecourt with the Eyrie portal) generates.").define("spire", true);
         SPIRE_OFFSET = b.comment("Blocks from the Eyrie centre toward the perch at which the Spire stands (its portal is at the centre).").defineInRange("spireOffset", 18, 12, 40);
+        SPIRE_YARD = b.comment("Each Eyrie Spire has a yard beside its forecourt that shows what the First did there for the dragon.").define("spireYard", true);
         SPIRE_DEBRIS = b.comment("Pieces of debris drifting round the Spire.").defineInRange("spireDebris", 14, 0, 64);
         SPIRE_CHORUS_MARGIN = b.comment("Extra blocks round the Spire's footprint where wild chorus does not root (a chorus plant sprawls up to 8 blocks), so the tower is not hidden in it (world gen).").defineInRange("spireChorusMargin", 8, 0, 32);
         GROVE_RADIUS = b.comment("Blocks past the Eyrie's vanilla Wastes clearing (biomes.eyrieWastesRadius) that are the Enhanced Grove: the Grove pockets nearest the Eyrie grow denser; the clearing itself stays plain End Stone but counts for its spawns, sound and weather.").defineInRange("enhancedGroveRadius", 180, 0, 1000);
@@ -2875,6 +2877,7 @@ public final class EndOverhaulConfig {
     public static boolean deck() { return safeB(DECK, true); }
     public static boolean deckCachedMesh() { return safeB(DECK_CACHED_MESH, true); }
     public static boolean deckTimingLog() { return safeB(DECK_TIMING_LOG, false); }
+    public static double packDeepHush() { return safeD(PACK_DEEP_HUSH, 0.9); }
     public static double packWaterTint() { return safeD(PACK_WATER_TINT, 0.8); }
     public static double packDeepLight() { return safeD(PACK_DEEP_LIGHT, 0.6); }
     public static boolean packPostEffects() { return safeB(PACK_POST_EFFECTS, true); }
@@ -3850,6 +3853,7 @@ public final class EndOverhaulConfig {
     public static double rodPuffwispRoostRadius() { return safeD(ROD_PUFF_RADIUS, 3.0); }
     public static double rodPuffwispRoostHeight() { return safeD(ROD_PUFF_HEIGHT, 4.0); }
 
+    private static final ModConfigSpec.BooleanValue SPIRE_YARD;
     private static final ModConfigSpec.IntValue NEST_RIBS, NEST_SPOILS, NEST_RADIUS, NEST_SHARDS, NEST_PILES, NEST_CRADLES, NEST_TERRACE, SPIRE_OFFSET, SPIRE_DEBRIS, SPIRE_CHORUS_MARGIN, GROVE_RADIUS, GROVE_NESTS,
             SIT_MIN, SIT_MAX, FLIGHT_MIN, FLIGHT_MAX, CALM_AFTER, TRESPASS;
     private static final ModConfigSpec.DoubleValue PILLAR_GAP, GROVE_FACTOR, GROVE_GRAZERS;
@@ -3906,6 +3910,7 @@ public final class EndOverhaulConfig {
     }
     public static boolean spire() { return safeB(SPIRE, true); }
     public static int spireOffset() { return safe(SPIRE_OFFSET, 18); }
+    public static boolean spireYard() { return safeB(SPIRE_YARD, true); }
     public static int spireDebris() { return safe(SPIRE_DEBRIS, 14); }
     public static int spireChorusMargin() { return safe(SPIRE_CHORUS_MARGIN, 8); }
     public static int enhancedGroveRadius() { return safe(GROVE_RADIUS, 180); }

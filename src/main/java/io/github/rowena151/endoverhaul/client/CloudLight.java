@@ -125,7 +125,7 @@ final class CloudLight {
     }
 
     /** Draws over the whole frame. */
-    private static void frame() {
+    static void frame() {
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
         b.addVertex(0, 0, 0);
         b.addVertex(1, 0, 0);
