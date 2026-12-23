@@ -7,8 +7,11 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
 
 /**
  * A small place nobody can walk to: the blocks one can stand on that are joined to each other, with no step up, jump or
@@ -20,14 +23,18 @@ final class Perch {
     /** A jump goes up one block and an eighth, from the top of a slab too. */
     private static final int JUMP = 2;
 
-    /** Creatures that look all round for a way up before the rest go by what they found. */
-    private static final int FEET = 8;
+    /** Creatures that look all round for a way up to a spot before the rest go by what they found, and how many finds are kept. */
+    private static final int ENOUGH = 4, FEET = 64;
+    /** Blocks further from its foe than need be that a creature may be sent. */
+    static final double SLACK = 0.5;
 
     final long made;
     private final LongOpenHashSet blocks;
     /** Where a changed block could open a way to it, or null if this is no perch: only the block asked about. */
     @Nullable private final BoundingBox watched;
     private final List<BlockPos> feet = new ArrayList<>();
+    /** How near to a foe on it one can come. */
+    private double gap = Double.MAX_VALUE;
     private boolean broken;
 
     private Perch(LongOpenHashSet blocks, @Nullable BoundingBox watched, long made) {
@@ -60,17 +67,35 @@ final class Perch {
         return BlockPos.of(blocks.iterator().nextLong()).closerThan(p, 8);
     }
 
-    /** Of the places found below it that are as near as one can come, the closest to {@code at}; null until {@link #FEET} are known. */
+    /**
+     * Of the places others found below it that are as near to {@code to} as one can come, the closest to {@code at}; null
+     * until {@link #ENOUGH} are known round that spot, so that a crowd follows a foe who walks along up there.
+     */
     @Nullable
-    BlockPos foot(BlockPos at) {
-        if (feet.size() < FEET) return null;
-        BlockPos best = feet.get(0);
-        for (BlockPos p : feet) if (p.distSqr(at) < best.distSqr(at)) best = p;
-        return best.closerThan(at, 48) ? best : null;
+    BlockPos foot(BlockPos at, BlockPos to) {
+        BlockPos best = null;
+        int near = 0;
+        for (BlockPos p : feet) {
+            if (Math.sqrt(p.distSqr(to)) > gap + SLACK) continue;
+            near++;
+            if (best == null || p.distSqr(at) < best.distSqr(at)) best = p;
+        }
+        return near >= ENOUGH && best.closerThan(at, 48) ? best : null;
     }
 
-    void addFoot(BlockPos p) {
-        if (feet.size() < FEET) feet.add(p);
+    void addFoot(BlockPos p, BlockPos to) {
+        gap = Math.min(gap, Math.sqrt(p.distSqr(to)));
+        if (feet.size() >= FEET) feet.remove(0);
+        feet.add(p);
+    }
+
+    /** Does {@code mob} stand on it, be it with one corner? */
+    boolean carries(Mob mob) {
+        AABB box = mob.getBoundingBox();
+        for (int y : new int[] {mob.getBlockY(), Mth.floor(mob.getY() + 0.5)})
+            for (double x : new double[] {box.minX, mob.getX(), box.maxX}) for (double z : new double[] {box.minZ, mob.getZ(), box.maxZ})
+                if (blocks.contains(BlockPos.asLong(Mth.floor(x), y, Mth.floor(z)))) return true;
+        return false;
     }
 
     void shatter() {

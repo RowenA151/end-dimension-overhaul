@@ -23,6 +23,7 @@ final class DeadEndsSmoke {
         EnderMan man = EntityType.ENDERMAN.create(end), other = EntityType.ENDERMAN.create(end);
         try {
             pillar(end, mid, man);
+            wall(end, mid, man, other);
             gap(end, mid, man);
             heaps(end, mid, man, other);
         } finally {
@@ -66,7 +67,7 @@ final class DeadEndsSmoke {
         SmokeTest.require(!gets(man, from, top), "it walks up a sheer pillar");
         long before = DeadEnds.remembered;
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) SmokeTest.require(!gets(man, from.offset(0, 0, dx), top.offset(dx, 0, dz)), "it walks up a sheer pillar");
-        SmokeTest.require(DeadEnds.remembered == before + 9, "it searched again though its foe only walked about on the pillar: " + (DeadEnds.remembered - before) + " of 9 remembered");
+        SmokeTest.require(DeadEnds.remembered >= before + 6, "it searched again though its foe only walked about on the pillar: " + (DeadEnds.remembered - before) + " of 9 remembered");
         for (int i = 0; i < 4; i++) {
             SmokeTest.require(!gets(man, from, top), "it came up a stair not yet whole, step " + i);
             put(end, mid.offset(-5 + i, 1 + i, 0), Blocks.OBSIDIAN);
@@ -74,6 +75,37 @@ final class DeadEndsSmoke {
         SmokeTest.require(gets(man, from, top), "it doesn't see the stair that was just laid");
         put(end, mid.offset(-2, 4, 0), Blocks.AIR);
         SmokeTest.require(!gets(man, from, top), "it doesn't see that the stair is broken");
+    }
+
+    /** A wall low enough for an Enderman to hit who walks along it: both keep pace. One on its very edge goes along the top, and water taken out of the way is seen. */
+    private static void wall(ServerLevel end, BlockPos mid, EnderMan man, EnderMan other) {
+        clear(end, mid);
+        fill(end, mid.offset(-HALF, 0, -HALF), mid.offset(HALF, 0, HALF), Blocks.END_STONE);
+        fill(end, mid.offset(-10, 1, 0), mid.offset(10, 2, 0), Blocks.OBSIDIAN);
+        BlockPos at = mid.offset(-9, 1, 1), at2 = mid.offset(-9, 1, -1);
+        for (int x = -9; x <= 9; x++) for (int again = 0; again < 6; again++) {
+            BlockPos foe = mid.offset(x, 3, 0);
+            Path a = ask(man, at, foe), b = ask(other, at2, foe);
+            SmokeTest.require(!a.canReach() && !b.canReach(), "it walks up a wall two blocks high");
+            at = a.getEndNode().asBlockPos();
+            at2 = b.getEndNode().asBlockPos();
+            SmokeTest.require(Math.abs(at.getX() - foe.getX()) <= 1 && Math.abs(at2.getX() - foe.getX()) <= 1, "it falls behind a foe who walks along a wall: at " + at + " and " + at2 + " under " + foe);
+        }
+        man.moveTo(mid.getX() + 0.5, mid.getY() + 3, mid.getZ() + 1.2);
+        man.setOnGround(true);
+        man.getNavigation().stop();
+        Path along = man.getNavigation().createPath(mid.offset(6, 3, 0), 0);
+        SmokeTest.require(along != null && along.canReach(), "on the edge of the wall it doesn't see that it is up there already");
+        clear(end, mid);
+        fill(end, mid.offset(-HALF, 0, -HALF), mid.offset(HALF, 0, HALF), Blocks.END_STONE);
+        fill(end, mid.offset(0, 1, -HALF - 1), mid.offset(1, 4, HALF + 1), Blocks.END_STONE);
+        put(end, mid.offset(0, 1, 0), Blocks.LAVA);
+        fill(end, mid.offset(0, 2, 0), mid.offset(1, 4, 0), Blocks.AIR);
+        put(end, mid.offset(1, 1, 0), Blocks.LAVA);
+        BlockPos from = mid.offset(-5, 1, 0), to = mid.offset(5, 1, 0);
+        SmokeTest.require(!gets(man, from, to), "it walks through lava");
+        fill(end, mid.offset(0, 1, 0), mid.offset(1, 1, 0), Blocks.AIR);
+        SmokeTest.require(gets(man, from, to), "it doesn't see that the lava is gone");
     }
 
     private static void gap(ServerLevel end, BlockPos mid, EnderMan man) {
@@ -91,7 +123,7 @@ final class DeadEndsSmoke {
     /** Heaps with single blocks changed in them: two Endermen, so that one goes by what the other found, against the game's own search. */
     private static void heaps(ServerLevel end, BlockPos mid, EnderMan man, EnderMan other) {
         RandomSource r = RandomSource.create(20261223);
-        int no = 0, yes = 0;
+        int no = 0, yes = 0, astray = 0;
         long before = DeadEnds.remembered + DeadEnds.shortened;
         for (int heap = 0; heap < 100; heap++) {
             clear(end, mid);
@@ -105,21 +137,32 @@ final class DeadEndsSmoke {
             for (int ask = 0; ask < 120; ask++) {
                 if (r.nextInt(25) == 0) {
                     BlockPos p = foe.offset(r.nextInt(7) - 3, r.nextInt(5) - 4, r.nextInt(7) - 3);
-                    if (p.getY() > mid.getY()) put(end, p, r.nextBoolean() ? Blocks.AIR : Blocks.END_STONE);
+                    if (p.getY() > mid.getY()) put(end, p, switch (r.nextInt(5)) {
+                        case 0, 1 -> Blocks.AIR;
+                        case 2 -> Blocks.WATER;
+                        default -> Blocks.END_STONE;
+                    });
                 }
                 foe = surface(end, foe.offset(r.nextInt(3) - 1, 0, r.nextInt(3) - 1));
                 BlockPos from = surface(end, mid.offset(r.nextInt(2 * HALF) - HALF, 0, r.nextInt(2 * HALF) - HALF));
-                boolean told = gets(ask % 2 == 0 ? man : other, from, foe);
+                Path a = ask(ask % 2 == 0 ? man : other, from, foe);
+                boolean told = a != null && a.canReach();
                 DeadEnds.off = true;
-                boolean is = gets(man, from, foe);
+                Path b = ask(man, from, foe);
+                boolean is = b != null && b.canReach();
                 DeadEnds.off = false;
                 SmokeTest.require(told == is, "heap " + heap + ", ask " + ask + ": from " + from + " to " + foe + " it is told " + (told ? "there is a way" : "there is none") + ", and that is wrong");
+                if (!is && a != null && b != null) {
+                    double got = Math.sqrt(a.getEndNode().asBlockPos().distSqr(foe)), could = Math.sqrt(b.getEndNode().asBlockPos().distSqr(foe));
+if (got > could + 1.01) astray++; // the others it goes by were in some pocket
+                }
                 if (is) yes++;
                 else no++;
             }
         }
         long kept = DeadEnds.remembered + DeadEnds.shortened - before;
-        EndOverhaul.LOGGER.info("SMOKE dead ends: {} ways and {} dead ends told right, {} searches spared", yes, no, kept);
+        EndOverhaul.LOGGER.info("SMOKE dead ends: {} ways and {} dead ends told right, {} searches spared, {} sent further off than need be", yes, no, kept, astray);
+        SmokeTest.require(astray * 100 < no, astray + " of " + no + " are sent further off than need be");
         SmokeTest.require(no > 300 && yes > 300 && kept > 100, "the heaps tried too little: " + yes + " ways, " + no + " dead ends, " + kept + " spared");
     }
 

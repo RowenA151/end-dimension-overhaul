@@ -20,7 +20,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * What a big crowd of angry Endermen costs, and how dangerous it is: {@code ./gradlew runSmokeTest -PsmokeOnly=angrycrowd}
- * (about 7 minutes). {@link #CROWD} of them are after a player on a pillar they can't climb, who first stands still, then
+ * (about 6 minutes). {@link #CROWD} of them are after a player on a pillar they can't climb, who first stands still, then
  * walks about up there; then a stair is laid to the player. Logs the server's tick, blocks thrown and blows landed for
  * each part. Fails if they don't throw, or don't come up the stair.
  */
@@ -96,7 +96,7 @@ final class AngryCrowd {
             EndOverhaul.LOGGER.info("ANGRYCROWD player {}: {} ms a tick, {} blocks thrown, {} hit, {} blows by hand; {} searches for a way, {} short ones, {} remembered; {} of {} Endermen there{}", PARTS[part],
                     String.format("%.2f", spent / 1e6 / PART), thrown, hit, bitten, DeadEnds.searched, DeadEnds.shortened, DeadEnds.remembered, there, CROWD, part == 2 && bitten > 0 ? "; first blow " + (firstBite - 2 * PART) + " ticks after the stair" : "");
             if (part < 2 && thrown + bitten == 0) finish(CROWD + " Endermen did nothing at all");
-            if (part == 2) finish(bitten == 0 ? "none came up the stair" : null);
+            if (part == 2) finish(bitten == 0 || firstBite - 2 * PART > 120 ? "they were slow to come up the stair" : null);
         }
         if (over) return;
         part = at;

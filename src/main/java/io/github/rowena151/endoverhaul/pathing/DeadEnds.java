@@ -25,8 +25,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * pillar took half of the server's time with nothing but that. Now an answer of "no way" holds for a while
  * ({@link DeadEndConfig}), and only as long as it must still be true:
  * <ul>
- * <li>its foe stands on a {@link Perch}, which nothing can walk onto, and no block near it has changed; or</li>
- * <li>it stands on the same block as when it asked, its foe too, and no block near either has changed.</li>
+ * <li>its foe stands on a {@link Perch}, which nothing can walk onto, and no block near it has changed, and it is still as near to them as it can come; or</li>
+ * <li>it stands on the same block as when it asked, its foe too, and no block near either has changed (for a quarter of that time: a boat may move away, land may load).</li>
  * </ul>
  * It gets the way it was given before, as near as it can come, so it moves, throws, blinks and strikes as ever, and goes
  * up as soon as there is a way up. A way that does lead there is never remembered. Server thread only.
@@ -44,12 +44,18 @@ public final class DeadEnds {
 
     /** The last search, which didn't get there. */
     public record NoWay(BlockPos from, BlockPos to, int accuracy, List<Node> nodes, Perch perch, long asked, long until, int change) {
+        /** Is where it leads as near to {@code now} as it was to where its foe stood then? */
+        private boolean asNear(BlockPos now) {
+            BlockPos end = nodes.get(nodes.size() - 1).asBlockPos();
+            return Math.sqrt(end.distSqr(now)) <= Math.sqrt(end.distSqr(to)) + Perch.SLACK;
+        }
+
         private Path from(int node, BlockPos target) {
             return new Path(new ArrayList<>(nodes.subList(node, nodes.size())), target, false);
         }
     }
 
-    private static final int CHANGES = 64, AROUND = 16, MOST_PERCHES = 128;
+    private static final int CHANGES = 64, AROUND = 48, MOST_PERCHES = 128;
     /** Searches answered from memory so far, made short, and made in full, for the tests. */
     public static long remembered, shortened, searched;
     /** Test hook: every search is made in full. */
@@ -58,7 +64,7 @@ public final class DeadEnds {
     @Nullable private static ServerLevel of;
     private static final Long2ObjectOpenHashMap<Perch> PERCHES = new Long2ObjectOpenHashMap<>();
     private static final List<Perch> ALL = new ArrayList<>();
-    /** The last blocks that changed their shape, the oldest overwritten first. */
+    /** The last blocks that changed to another, or their shape, the oldest overwritten first. */
     private static final long[] CHANGED = new long[CHANGES];
     private static int changes;
 
@@ -89,9 +95,9 @@ public final class DeadEnds {
             }
         }
         Perch perch = perch(level, mob, to, now, false);
-        boolean below = perch != null && perch.stands() && !perch.holds(mob.blockPosition());
+        boolean below = perch != null && perch.stands() && !perch.carries(mob);
         // others have found the places nearest to it: the way to the closest of those is a short search
-        BlockPos foot = below && accuracy <= 1 ? perch.foot(mob.blockPosition()) : null;
+        BlockPos foot = below && accuracy <= 1 ? perch.foot(mob.blockPosition(), to) : null;
         Path path = foot == null ? null : search.apply(Set.of(foot));
         if (path != null && path.canReach() && path.getNodeCount() > 0) {
             shortened++;
@@ -109,9 +115,9 @@ public final class DeadEnds {
         if (known != null && now < known.until && foe != null && foe.blockPosition().closerThan(known.to, 4) && !foe.blockPosition().closerThan(to, 4)) return path;
         if (perch == null) {
             perch = perch(level, mob, to, now, true);
-            below = perch != null && perch.stands() && !perch.holds(mob.blockPosition());
+            below = perch != null && perch.stands() && !perch.carries(mob);
         }
-        if (below && foot == null) perch.addFoot(path.getEndNode().asBlockPos());
+        if (below && foot == null) perch.addFoot(path.getEndNode().asBlockPos(), to);
         mind.endoverhaul$noWay(new NoWay(mob.blockPosition(), to.immutable(), accuracy, nodes(path), perch, now, now + DeadEndConfig.searchAgain(), changes));
         return path;
     }
@@ -125,9 +131,9 @@ public final class DeadEnds {
     /** Where on its old way it stands if that is still as near as it can come, else -1. */
     private static int still(NoWay w, Mob mob, BlockPos to, int accuracy) {
         BlockPos at = mob.blockPosition();
-        if (w.perch != null && w.perch.stands() && accuracy <= 1 && w.perch.holds(to) && !w.perch.holds(at)) {
+        if (w.perch != null && w.perch.stands() && accuracy <= 1 && w.perch.holds(to) && !w.perch.carries(mob) && w.asNear(to)) {
             int best = -1;
-            double least = 2 * 2 + 0.01;
+            double least = 2.01; // the next block, diagonally at most: from further off there may be a wall between
             for (int i = 0; i < w.nodes.size(); i++) {
                 Node n = w.nodes.get(i);
                 double dx = n.x - at.getX(), dy = n.y - at.getY(), dz = n.z - at.getZ(), d = dx * dx + dy * dy + dz * dz;
@@ -138,7 +144,7 @@ public final class DeadEnds {
             }
             if (best >= 0) return best;
         }
-        return accuracy <= w.accuracy && at.equals(w.from) && to.equals(w.to) && !changedSince(w.change, at, to) ? 0 : -1;
+        return mob.level().getGameTime() < w.asked + DeadEndConfig.searchAgain() / 4 && accuracy <= w.accuracy && at.equals(w.from) && to.equals(w.to) && !changedSince(w.change, at, to) ? 0 : -1;
     }
 
     /** The perch {@code to} is on, or what is known of it: that it is none. Null if not known yet (unless {@code look}) or if it means nothing to {@code mob}. */
@@ -178,7 +184,8 @@ public final class DeadEnds {
 
     /** A block has changed. Called for every one in the End, whatever changed it. */
     public static void changed(ServerLevel level, BlockPos pos, BlockState before, BlockState after) {
-        if (of != level || before == after || before.getCollisionShape(level, pos) == after.getCollisionShape(level, pos)) return;
+        if (of != level || before == after || before.getBlock() == after.getBlock() && before.getFluidState() == after.getFluidState()
+                && before.getCollisionShape(level, pos) == after.getCollisionShape(level, pos)) return;
         CHANGED[changes++ & CHANGES - 1] = pos.asLong();
         for (int i = ALL.size() - 1; i >= 0; i--) if (ALL.get(i).changed(pos)) {
             ALL.remove(i).blocks().forEach(PERCHES::remove);
