@@ -260,6 +260,14 @@ Tenth round (Dec 23): the First Margin again. The well, the heart of it, stood o
 - **Small life**: Chorus Moths and Scutters live in the Margin too, at `margin.preyShare` 0.6 of their rate at home.
 - Checks: `WellRipplesTest`, smoke "land round the wells", tour `village-wide`, `-over`, `-far`, `-ring`.
 
+Eleventh round (Dec 23, after filming all nine again; the Ribbons were the plainest). They stay sparse; what stands on them now shows the wind:
+
+- **Eyes in the fins** (`terrain/WindFin`): `ribbons.finEyes` 0.65 of the fins 12 blocks tall and over have been bored through, the rim worn smooth (Worn End Stone).
+- **Drifts** (`WindFin.drift`, `ribbons.finDrifts`): in the lee of every fin a tail of End Stone and its slabs, up to 2.5 blocks deep at the blade and running out downwind, with Chorus Litter blown onto its open ground (`driftLitter` 0.3).
+- **Combed chorus** (`terrain/CombedChorus`, `worldgen/CombedChorusFeature`, in place of vanilla's straight plants): a short stem, then a crown that climbs away downwind, now and then forked, dead flowers at the tips like vanilla's. It stands in loose groups (`chorusCover` 0.45 of the strips, `chorusStand` 3 tries a chunk) with open strip between (`chorusLone` 0.25). Every joint is one vanilla chorus holds, so nothing drops when a neighbour changes.
+- **Scutters** live there at `ribbons.scutterShare` 0.5 of the Wastes' rate; the worn track was already their best digging ground, but none came.
+- Checks: smoke "wind fins" (eyes open, drifts there) and "Ribbon chorus" (every plant holds, and leans); `-PsmokeOnly=lifewatch` also stands on two Ribbons. Tour: `open-ribbons` (`-fin -fin-near -lee -fin-far`).
+
 ## The air comes from blocks (2026-12-23, Rowen: "making the effects less based on the biome and more based on the things in the biome")
 - `air/BlockSpots` looks through the 125 chunk sections round the camera, `blockAir.sectionsPerTick` 4 a tick, passing over those whose palette holds nothing of interest; `client/BlockAir` names the kinds (kelp, Duskcaps, Upfall Crystals, fen pools, fen ash, moth roosts, amethyst, Breathing Slate, Shelf Crystals). An effect asks how much of its kind is near (`blockAir.*`: the number for the whole effect, a block counting less with distance) and which block to come from.
 - Dust over the ground comes off loose ground only (tag `sheds_dust`; the dust up a wall shows where a glider is lifted, whatever the wall is made of), as dark ash where obsidian or scorched stone (tag `sheds_ash`) lies upwind (`gustAshReach` 24). Natural Drift Crystals show their field wherever they stand.
