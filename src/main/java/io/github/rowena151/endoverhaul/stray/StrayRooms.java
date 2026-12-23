@@ -1,12 +1,11 @@
 package io.github.rowena151.endoverhaul.stray;
 
-import io.github.rowena151.endoverhaul.registry.ModEndStone;
+import io.github.rowena151.endoverhaul.registry.ModGround;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
@@ -17,6 +16,10 @@ import net.minecraft.world.level.block.state.properties.Half;
  * they heard one another from. All of it broken, and none of it before a door.
  */
 final class StrayRooms {
+    /** The front seats of the steps, and where a block of the broken arch lies: ground no door needs. */
+    static final int[][] SEATS = {{4, 3}, {4, 4}, {-4, 3}, {-4, 4}};
+    static final int[] FALLEN = {3, 4};
+
     private final ServerLevel level;
     private final BlockPos c;
     private final StrayLayout.Plan plan;
@@ -64,7 +67,7 @@ final class StrayRooms {
             for (int z = -5; z <= 5; z++) {
                 double d = Math.hypot(x, z);
                 if (d < 3.6 || d >= 4.7 || x == 0 || z == 0 || hash(x, 63, z) < 0.12) continue;
-                put(x, 1, z, hash(x, 64, z) < 0.25 ? slab() : Blocks.END_STONE_BRICKS.defaultBlockState());
+                put(x, 1, z, hash(x, 64, z) < 0.25 ? slab() : skin.pillar());
             }
     }
 
@@ -75,7 +78,7 @@ final class StrayRooms {
             boolean stump = broken && s == down;
             for (int y = 1; y <= (stump ? 2 : 4); y++) set(2 * s, y, z, skin.pillar());
             if (stump) {
-                put(3 * s, 1, z, skin.accent());
+                put(FALLEN[0] * s, 1, FALLEN[1], skin.accent());
                 continue;
             }
             set(s, 4, z, seat(s < 0 ? Direction.WEST : Direction.EAST).setValue(StairBlock.HALF, Half.TOP));
@@ -85,23 +88,33 @@ final class StrayRooms {
         if (!broken) set(0, 5, z, skin.accent());
     }
 
-    /** A row of seats along the brow of the steps, facing whoever stood below, the middle one with a back to it. */
+    /** Seats in two tiers down both sides of the steps, facing whoever stood between them. */
     private void seats() {
-        for (int x = -4; x <= 4; x += 2) {
-            if (x == 0) {
-                put(0, 1, 5, seat(Direction.SOUTH));
-                if (put(0, 1, 6, skin.accent())) set(0, 2, 6, skin.accent());
-            } else if (hash(x, 66, 0) < 0.7) put(x, 1, 5, seat(Direction.SOUTH));
-            else put(x, 1, 5, slab());
+        for (int[] at : SEATS) {
+            Direction back = at[0] > 0 ? Direction.EAST : Direction.WEST;
+            if (hash(at[0], 66, at[1]) < 0.85) put(at[0], 1, at[1], seat(back));
+            int x = at[0] + Integer.signum(at[0]);
+            if (hash(x, 67, at[1]) < 0.7 && put(x, 1, at[1], skin.pillar()) && hash(x, 68, at[1]) < 0.6) put(x, 2, at[1], seat(back));
         }
     }
 
-    private static BlockState seat(Direction back) {
-        return Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, back);
+    /** A stair of the hall's own stone. */
+    private BlockState seat(Direction back) {
+        Block b = switch (skin) {
+            case GROTTO, BREACH -> ModGround.POLISHED_VOID_SLATE_STAIRS.get();
+            case HEART -> Blocks.PURPUR_STAIRS;
+            case CRYSTAL, LANTERN -> Blocks.END_STONE_BRICK_STAIRS;
+        };
+        return b.defaultBlockState().setValue(StairBlock.FACING, back);
     }
 
-    private static BlockState slab() {
-        return ModEndStone.END_COBBLESTONE_SLAB.get().defaultBlockState().setValue(SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.BOTTOM);
+    private BlockState slab() {
+        Block b = switch (skin) {
+            case GROTTO, BREACH -> ModGround.POLISHED_VOID_SLATE_SLAB.get();
+            case HEART -> Blocks.PURPUR_SLAB;
+            case CRYSTAL, LANTERN -> Blocks.END_STONE_BRICK_SLAB;
+        };
+        return b.defaultBlockState();
     }
 
     private double hash(int x, int y, int z) {

@@ -676,13 +676,18 @@ public class TrialCoreBlockEntity extends BlockEntity {
         }
     }
 
-    /** The block a creature would stand in at column (x, z) of the arena (two blocks of air over a floor), or null. */
+    /** The block a creature would stand in at column (x, z) of the arena, or null. */
     private BlockPos standing(ServerLevel sl, int x, int z) {
         for (int y = worldPosition.getY() + 4; y >= worldPosition.getY() - 4; y--) {
             BlockPos p = new BlockPos(x, y, z);
-            if (sl.getBlockState(p).isAir() && sl.getBlockState(p.above()).isAir() && sl.getBlockState(p.below()).isFaceSturdy(sl, p.below(), Direction.UP)) return p;
+            if (open(sl, p)) return p;
         }
         return null;
+    }
+
+    /** Two blocks of air over a floor. */
+    private static boolean open(ServerLevel sl, BlockPos p) {
+        return sl.getBlockState(p).isAir() && sl.getBlockState(p.above()).isAir() && sl.getBlockState(p.below()).isFaceSturdy(sl, p.below(), Direction.UP);
     }
 
     /** Finds where in the arena one can walk to from the core, as it stands now. */
@@ -703,17 +708,22 @@ public class TrialCoreBlockEntity extends BlockEntity {
         if (footing.stream().filter(c -> c.x() * c.x() + c.z() * c.z() >= min * min).count() < LEAST_FOOTING) footing = java.util.Set.of();
     }
 
-    /** {@link #standing}, but only where one can walk to from the core. */
+    /** The highest spot in a column that is {@link #open} and that one can walk to from the core, or null. */
     private BlockPos reached(ServerLevel sl, int x, int z) {
         if (footing == null) look(sl);
-        BlockPos p = standing(sl, x, z);
-        return p == null || footing.isEmpty() || footing.contains(new ArenaFooting.Cell(x - worldPosition.getX(), p.getY() - 1 - worldPosition.getY(), z - worldPosition.getZ())) ? p : null;
+        if (footing.isEmpty()) return standing(sl, x, z);
+        for (int y = 4; y >= -4; y--) {
+            if (!footing.contains(new ArenaFooting.Cell(x - worldPosition.getX(), y - 1, z - worldPosition.getZ()))) continue;
+            BlockPos p = new BlockPos(x, worldPosition.getY() + y, z);
+            if (open(sl, p)) return p;
+        }
+        return null;
     }
 
     /** A standing spot in the arena ring round the core, or just over the core. */
     private BlockPos spawnSpot(ServerLevel sl) {
         int min = spawnMin(), max = spawnMax();
-        for (int tries = 0; tries < 16; tries++) {
+        for (int tries = 0; tries < 48; tries++) {
             double a = sl.random.nextDouble() * Math.PI * 2, r = min + sl.random.nextDouble() * (max - min);
             BlockPos p = reached(sl, worldPosition.getX() + (int) Math.round(Math.cos(a) * r), worldPosition.getZ() + (int) Math.round(Math.sin(a) * r));
             if (p != null) return p;
