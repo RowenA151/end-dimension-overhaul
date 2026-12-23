@@ -238,6 +238,8 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
         BlockState was = level.getBlockState(at);
         if (!open(was)) return false;
         level.setBlock(at, s, Block.UPDATE_CLIENTS);
+        // a cap or a fallen stem shades the wild ground as a stalk does; the mycelium round a giant somebody grew is theirs
+        if (s.canOcclude() && level instanceof net.minecraft.server.level.WorldGenRegion) root(level, at);
         return true;
     }
 

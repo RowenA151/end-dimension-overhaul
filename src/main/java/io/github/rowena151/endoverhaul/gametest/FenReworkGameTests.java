@@ -125,9 +125,8 @@ public final class FenReworkGameTests {
         io.github.rowena151.endoverhaul.fen.FenFeature.fill(level, x0, z0, shape, true);
         int[] none = new int[256];
         java.util.Arrays.fill(none, io.github.rowena151.endoverhaul.terrain.FenPool.NONE);
-        var r = net.minecraft.util.RandomSource.create(4);
-        h.assertFalse(io.github.rowena151.endoverhaul.fen.FenGrowth.trunk(level, r, x0, z0, shape, none, -1, true), "a trunk lies on a pool with no banks");
-        h.assertTrue(io.github.rowena151.endoverhaul.fen.FenGrowth.trunk(level, r, x0, z0, shape, ground, -1, true), "no trunk over a pool with level banks");
+        h.assertFalse(io.github.rowena151.endoverhaul.fen.FenGrowth.trunk(level, x0, z0, shape, none, -1), "a trunk lies on a pool with no banks");
+        h.assertTrue(io.github.rowena151.endoverhaul.fen.FenGrowth.trunk(level, x0, z0, shape, ground, -1), "no trunk over a pool with level banks");
         int dry = 0, over = 0;
         for (int k = 0; k < 256; k++) {
             BlockPos q = new BlockPos(x0 + k / 16, shape.level() + 1, z0 + k % 16);

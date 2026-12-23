@@ -279,7 +279,7 @@ Twelfth round (Dec 23): the Duskcap Forest, whose giants were all one shape on s
 Thirteenth round (Dec 23): the Breath Fen, whose moss lay in single blocks like a chequerboard on a flat floor with few pools.
 
 - **Moss** lies in whole patches with a slightly worn edge (`GroundMath.patchRank`), about as much of it as before.
-- **Hummocks** (`fen/FenGrowth`, up to `breathFen.hummocks` 4 tried a chunk): mounds a block or two high with moss on top and carpet creeping out round them, grey where the fen is dead. They keep to one terrace.
+- **Hummocks** (`fen/FenGrowth`, up to `breathFen.hummocks` 4 tried a chunk): mounds a block or two high with moss on top, carpet on the moss round them, grey where the fen is dead. They keep to one terrace.
 - **Pools** come more often (`poolChance` 0.7, was 0.5), and an old willow trunk lies across some (`trunkChance` 0.35), from bank to bank, a dry way over.
 - All lie whole in their own chunk. Checks: game test `anOldTrunkBridgesAPool`, smoke "Breath Fen". Tour: `fen`, `grow-fen` (`-trunk-N`).
 

@@ -57,6 +57,8 @@ public final class DuskcapFloorSmoke {
             for (int k = 0; k < 4096; k++) {
                 var b = ch.getSection(s).getBlockState(k & 15, k >> 8, k >> 4 & 15);
                 BlockPos p = ch.getPos().getBlockAt(k & 15, ch.getMinBuildHeight() + s * 16 + (k >> 8), k >> 4 & 15);
+                if (b.is(ModPatchBiomes.DUSKCAP_STEM.get()) && ch.getBlockState(p.below()).is(net.minecraft.world.level.block.Blocks.MYCELIUM))
+                    throw new AssertionError("mycelium under a Duskcap's stem, which will turn to dirt, at " + p.below().toShortString());
                 if (b.is(ModPatchBiomes.DUSKCAP_SPROUTS.get())) sprouts.add(p);
                 else if (!b.is(ModPatchBiomes.DUSKCAP_STEM.get())) continue;
                 else if (b.getValue(RotatedPillarBlock.AXIS).isHorizontal()) lying.add(p);

@@ -22,9 +22,9 @@ public final class FenGrowth {
     private FenGrowth() {}
 
     /**
-     * A hummock round column (cx, cz) of the chunk at (x0, z0), a block high or two, moss over End Stone, carpet creeping out
-     * round it. Only over columns on the middle one's own terrace, so it never climbs a step. {@code floors} (index dx * 16 + dz)
-     * is raised with it.
+     * A hummock round column (cx, cz) of the chunk at (x0, z0), a block high or two, moss over End Stone, carpet on the
+     * moss round it (never on bare ground: only moss takes its carpet with it when the fen dies). Only over columns on the
+     * middle one's own terrace, so it never climbs a step. {@code floors} (index dx * 16 + dz) is raised with it.
      */
     static boolean hummock(LevelAccessor level, RandomSource r, int x0, int z0, int[] floors, int cx, int cz, boolean alive) {
         int base = floors[cx * 16 + cz];
@@ -40,7 +40,7 @@ public final class FenGrowth {
                 if (!level.getBlockState(ground).isSolid()) continue;
                 int up = d > rad ? 0 : rad > 2.3 && d < rad * 0.4 ? 2 : 1;
                 if (up == 0) {
-                    if (alive && r.nextInt(3) > 0 && level.getBlockState(ground.above()).isAir()) level.setBlock(ground.above(), ModGround.BREATH_MOSS_CARPET.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                    if (alive && r.nextInt(3) > 0 && level.getBlockState(ground).is(ModBloom.BREATH_MOSS.get()) && level.getBlockState(ground.above()).isAir()) level.setBlock(ground.above(), ModGround.BREATH_MOSS_CARPET.get().defaultBlockState(), Block.UPDATE_CLIENTS);
                     continue;
                 }
                 for (int y = 0; y < up; y++) level.setBlock(ground.above(y), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -57,11 +57,10 @@ public final class FenGrowth {
     }
 
     /**
-     * An old trunk across the pool, from bank to bank over its widest reach, a block over the tears, with moss on it here
-     * and there while the fen lives. {@code ground} is each column's top block; false where no two banks lie level and
-     * near enough; {@code foot} is the column of the pool's willow (-1: none), which it keeps off. Public for game tests.
+     * An old trunk across the pool, from bank to bank over its widest reach, a block over the tears. {@code ground} is each
+     * column's top block; false where no two banks lie level and near enough; {@code foot} is the column of the pool's willow (-1: none), which it keeps off. Public for game tests.
      */
-    public static boolean trunk(LevelAccessor level, RandomSource r, int x0, int z0, FenPool.Shape pool, int[] ground, int foot, boolean alive) {
+    public static boolean trunk(LevelAccessor level, int x0, int z0, FenPool.Shape pool, int[] ground, int foot) {
         int best = 0, from = 0, row = 0;
         boolean alongX = false;
         for (int way = 0; way < 2; way++)
@@ -90,7 +89,6 @@ public final class FenGrowth {
         for (int a = from; a < from + best + 4; a++) {
             BlockPos p = new BlockPos(x0 + (alongX ? a : row), y, z0 + (alongX ? row : a));
             level.setBlock(p, log, Block.UPDATE_CLIENTS);
-            if (alive && r.nextInt(3) == 0 && level.getBlockState(p.above()).isAir()) level.setBlock(p.above(), ModGround.BREATH_MOSS_CARPET.get().defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         // the torn root end, a block up
         BlockPos root = new BlockPos(x0 + (alongX ? from : row), y + 1, z0 + (alongX ? row : from));
@@ -104,6 +102,6 @@ public final class FenGrowth {
 
     private static boolean open(LevelAccessor level, BlockPos p) {
         BlockState s = level.getBlockState(p);
-        return s.isAir() || s.is(ModGround.BREATH_MOSS_CARPET.get());
+        return s.isAir() || s.is(ModGround.BREATH_MOSS_CARPET.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModFen.FEN_ASH.get());
     }
 }

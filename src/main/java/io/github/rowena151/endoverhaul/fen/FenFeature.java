@@ -274,7 +274,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             taken.add(hollow[at]);
             fill(level, x0, z0, shape, alive);
             shore(level, seed, x0, z0, shape, ground, alive, blooms);
-            if (r.nextDouble() < FenConfig.trunkChance() && FenGrowth.trunk(level, r, x0, z0, shape, ground, foot, alive)) STATS.incrementAndGet(TRUNKS);
+            if (r.nextDouble() < FenConfig.trunkChance() && FenGrowth.trunk(level, x0, z0, shape, ground, foot)) STATS.incrementAndGet(TRUNKS);
             for (int k = 0; k < 256; k++) if (shape.wet(k / 16, k % 16) || shape.shore(k / 16, k % 16, 1)) ground[k] = FenPool.NONE; // no other pool cuts into it
             STATS.incrementAndGet(alive ? POOLS_ALIVE : POOLS_DEAD);
             made.add(new Pool(shape, foot));
