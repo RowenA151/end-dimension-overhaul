@@ -1,7 +1,9 @@
 package io.github.rowena151.endoverhaul.worldgen;
 
+import io.github.rowena151.endoverhaul.city.LiftBeams;
 import io.github.rowena151.endoverhaul.config.OpenLandConfig;
 import io.github.rowena151.endoverhaul.patchbiome.BladeFan;
+import io.github.rowena151.endoverhaul.patchbiome.PatchLand;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModHoard;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
@@ -26,6 +28,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public class IsletFeature extends Feature<NoneFeatureConfiguration> {
     /** Farthest an islet may reach from its middle column, blocks. */
     static final int REACH = 15;
+    /** Blocks above and below its middle that {@link #built} counts as an islet's. */
+    private static final int TALL = 16;
 
     public IsletFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -36,6 +40,7 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos o = ctx.origin();
+        if (built(level, o)) return false;
         boolean obsidian = level.getBiome(o).is(ModPatchBiomes.OBSIDIAN_WASTES);
         if (obsidian && r.nextDouble() < OpenLandConfig.isletSplitShare()) return split(level, r, o);
         double kind = r.nextDouble();
@@ -78,6 +83,14 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         return placed;
+    }
+
+    /** Whether an islet at {@code o} could stick into a structure (an End City's bridge, its ship) or hang in the beam of a city's gravity lift. */
+    private static boolean built(WorldGenLevel level, BlockPos o) {
+        int cx = o.getX() >> 4, cz = o.getZ() >> 4, low = o.getY() - TALL;
+        if (LiftBeams.meets(LiftBeams.near(level, cx, cz), o.getX(), low, o.getZ(), REACH, 2 * TALL)) return true;
+        var pieces = PatchLand.built(level, cx, cz);
+        return pieces != null && LiftBeams.meets(pieces, o.getX(), low, o.getZ(), REACH, 2 * TALL);
     }
 
     /**

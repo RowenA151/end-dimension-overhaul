@@ -90,6 +90,7 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
         if (io.github.rowena151.endoverhaul.config.GroveConfig.canopy()) grew |= ElderPith.canopy(level, l, cx, cz, r);
         if (grew) return true;
         if (!holdsTree(level.getSeed(), l, cx, cz)) return false;
+        var beams = io.github.rowena151.endoverhaul.city.LiftBeams.near(level, cx, cz);
         for (int t = 0; t < 8; t++) {
             // The centre four blocks inside the chunk, clear of the ones beside it.
             int x = (cx << 4) + 4 + r.nextInt(8), z = (cz << 4) + 4 + r.nextInt(8);
@@ -98,6 +99,7 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos base = new BlockPos(x, y, z);
+            if (io.github.rowena151.endoverhaul.city.LiftBeams.meets(beams, x, y, z, ParasolTree.REACH, ParasolTree.TALLEST)) continue; // a city's gravity lift
             // Not under the Spire, and no part of the crown in the breath zone (T13).
             if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.inSpire(level.getSeed(), x, z, ParasolTree.REACH) || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clearForChorus(level.getSeed(), x, z, ParasolTree.REACH)) continue;
             if (!level.getBlockState(base.below()).is(Blocks.END_STONE) || !footing(level, base)) continue;

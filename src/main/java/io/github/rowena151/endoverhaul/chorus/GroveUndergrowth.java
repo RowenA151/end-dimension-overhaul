@@ -41,14 +41,15 @@ public final class GroveUndergrowth {
         if (depth <= 0) return false;
         RandomSource r = RandomSource.create(seed ^ SALT ^ (cx * 341873128712L + cz * 132897987541L));
         ChorusType type = ChorusTreeFeature.typeAt(l, x0 + 8.5, z0 + 8.5, r.nextDouble());
-        boolean fell = r.nextDouble() < GroveConfig.fallenChance() && depth >= GroveConfig.canopyMinDepth() && ElderPith.site(l, cx, cz) == null && fallen(level, r, x0, z0, type);
+        var beams = io.github.rowena151.endoverhaul.city.LiftBeams.near(level, cx, cz);
+        boolean fell = r.nextDouble() < GroveConfig.fallenChance() && depth >= GroveConfig.canopyMinDepth() && ElderPith.site(l, cx, cz) == null && beams.isEmpty() && fallen(level, r, x0, z0, type);
         double share = GroveConfig.youngPerChunk() * (fell ? 2.5 : 1);
         int n = (int) (share * 2 * r.nextDouble() + 0.5), grown = 0;
         for (int k = 0; k < n; k++) {
             int x = x0 + 3 + r.nextInt(10), z = z0 + 3 + r.nextInt(10);
             if (EndBiomes.zone(l, x + 0.5, z + 0.5) != EndZones.Zone.GROVE) continue;
             BlockPos ground = ground(level, x, z);
-            if (ground != null && young(level, ground.above(), r, type)) grown++;
+            if (ground != null && !io.github.rowena151.endoverhaul.city.LiftBeams.meets(beams, x, ground.getY(), z, 4, 10) && young(level, ground.above(), r, type)) grown++;
         }
         return fell || grown > 0;
     }

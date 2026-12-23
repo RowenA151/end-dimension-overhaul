@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.chorus;
 
+import io.github.rowena151.endoverhaul.city.LiftBeams;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.GroveConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
@@ -91,6 +92,7 @@ public final class ElderPith {
         BlockPos base = new BlockPos(s[0], y, s[1]);
         if (y <= level.getMinBuildHeight() + 1 || !level.getBlockState(base.below()).is(Blocks.END_STONE) && !level.getBlockState(base.below()).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND))
             return false;
+        if (LiftBeams.meets(LiftBeams.near(level, cx, cz), s[0], y, s[1], ParasolTree.ELDER_REACH, ParasolTree.TALLEST)) return false;
         int lo = GroveConfig.elderHeightMin();
         ChorusType type = ChorusTreeFeature.typeAt(l, s[0] + 0.5, s[1] + 0.5, r.nextDouble());
         if (type == ChorusType.STABLE) type = ChorusType.PLAIN; // the landmark keeps the grove's own purple
@@ -141,6 +143,7 @@ public final class ElderPith {
         List<int[]> elders = eldersAround(l, cx, cz);
         int x0 = cx << 4, z0 = cz << 4;
         boolean any = false;
+        var beams = LiftBeams.near(level, cx, cz);
         for (int i = Math.floorDiv(x0, cell); i <= Math.floorDiv(x0 + 15, cell); i++)
             for (int j = Math.floorDiv(z0, cell); j <= Math.floorDiv(z0 + 15, cell); j++) {
                 int x = i * cell + cell / 2 - jitter + (int) (roll(seed, i, j, 95) * (2 * jitter + 1));
@@ -150,7 +153,7 @@ public final class ElderPith {
                 if (EyrieGen.inSpire(seed, x, z, ParasolTree.REACH) || !EyrieGen.clearForChorus(seed, x, z, ParasolTree.REACH)) continue;
                 if (io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.roofsMouth(l, x, z, ParasolTree.REACH)) continue;
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-                if (y <= level.getMinBuildHeight() + 1) continue;
+                if (y <= level.getMinBuildHeight() + 1 || LiftBeams.meets(beams, x, y, z, ParasolTree.REACH, ParasolTree.TALLEST)) continue;
                 BlockPos base = new BlockPos(x, y, z);
                 if (!level.getBlockState(base.below()).is(Blocks.END_STONE) || !ChorusTreeFeature.footing(level, base)) continue;
                 ChorusType type = ChorusTreeFeature.typeAt(l, x + 0.5, z + 0.5, r.nextDouble());

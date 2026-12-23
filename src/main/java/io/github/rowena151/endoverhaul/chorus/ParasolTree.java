@@ -31,6 +31,8 @@ public final class ParasolTree {
 
     /** Most blocks a slim or great tree (lean, limb and crown) and an Elder reach sideways. */
     public static final int REACH = 13, ELDER_REACH = 15;
+    /** No tree of any shape stands taller than this, whatever the config says. */
+    static final int TALLEST = 64;
 
     private static BlockState pith() {
         return ModChorusWood.CHORUS_PITH.get().defaultBlockState();

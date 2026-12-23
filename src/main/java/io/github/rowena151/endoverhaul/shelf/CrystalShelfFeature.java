@@ -102,6 +102,7 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
         }
         if (land == 0 && rimLand == 0) return false;
 
+        var beams = io.github.rowena151.endoverhaul.city.LiftBeams.near(level, cx, cz);
         // Spires first, with the feature's own random, so they do not hang on what the rim happened to hold.
         java.util.List<BlockPos> placed = new java.util.ArrayList<>();
         BlockPos tallestTop = null;
@@ -117,7 +118,7 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
                     OpenLandConfig.clusterMinSides(), OpenLandConfig.clusterMaxSides(), OpenLandConfig.clusterLean());
             int h = blades.get(0).height();
             BlockPos top = null;
-            if (BladeFan.reach(blades) <= 15) // stays inside the area a feature may write
+            if (BladeFan.reach(blades) <= 15 && !io.github.rowena151.endoverhaul.city.LiftBeams.meets(beams, x, y, z, (int) Math.ceil(BladeFan.reach(blades)), h + 2)) // stays inside the area a feature may write, and out of a city's gravity lift
                 for (ShardCrown.Blade b : blades) {
                     if (!BladeFan.grounded(b, x, y - 1, z, (gx, gy, gz) -> level.getBlockState(new BlockPos(gx, gy, gz)).isSolid())) continue;
                     int[] tip = new int[2];

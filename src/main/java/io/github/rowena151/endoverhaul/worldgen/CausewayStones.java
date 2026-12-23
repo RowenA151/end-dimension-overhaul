@@ -37,6 +37,26 @@ public final class CausewayStones {
         return false;
     }
 
+    /**
+     * The columns (index x + z * 16) of the chunk at (x0, z0) that lie on a stone of the First's road, or null for none: they
+     * built on level ground, so nothing breaks these up later.
+     */
+    static boolean[] levelled(ClusterLattice l, int x0, int z0) {
+        WellCauseways c = of(l);
+        if (c == null) return null;
+        boolean[] out = null;
+        for (WellCauseways.Span s : c.spans(x0 - 32, z0 - 32, x0 + 47, z0 + 47, 0)) {
+            double r = Math.max(CausewayWaymarkFeature.REACH + 2, s.stone().r() + 3);
+            for (int i = 0; i < 256; i++) {
+                double dx = x0 + (i & 15) + 0.5 - s.stone().x(), dz = z0 + (i >> 4) + 0.5 - s.stone().z();
+                if (dx * dx + dz * dz >= r * r) continue;
+                if (out == null) out = new boolean[256];
+                out[i] = true;
+            }
+        }
+        return out;
+    }
+
     private static WellCauseways make(ClusterLattice l) {
         FirstWellSites w = FirstSites.wells(l);
         double scale = l.settings().endScale();
