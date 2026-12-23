@@ -4,9 +4,11 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.FenConfig;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
-import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.domain.Destabilisation;
+import io.github.rowena151.endoverhaul.fen.FenLife;
 import io.github.rowena151.endoverhaul.lattice.DomainLife;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
+import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,8 +26,10 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -77,12 +81,13 @@ public final class WildBrewerSpawner {
             BlockPos at = ground(level, x, z, 0);
             if (at == null) continue;
             var biome = level.getBiome(at);
-            double share = share(biome, Domains.life(level, x + 0.5, z + 0.5));
+            double share = share(biome, FenLife.life(level, at)); // a placed Heart counts as life too
             if (share <= 0) continue;
             double boost = near == 0 ? MobLifeConfig.firstComerBoost() : 1; // none about: it is not long before some are
             if (roll && r.nextDouble() >= boost * share * EndOverhaulConfig.wildBrewerChance()) return out;
             int n = Math.min(cap - near, 1 + r.nextInt(EndOverhaulConfig.wildBrewerGroup()));
-            if (r.nextDouble() < ingestorChance(biome))
+            // none in a dead domain: it would shrink back at once (Destabilisation)
+            if (r.nextDouble() < ingestorChance(biome) && Destabilisation.sheltered(level, Vec3.atCenterOf(at)))
                 for (int j = 0; j < 12 && out.isEmpty(); j++) { // it needs level room, so not only the first spot
                     BlockPos own = ground(level, x + r.nextInt(17) - 8, z + r.nextInt(17) - 8, 1);
                     if (own != null && ingestorChance(level.getBiome(own)) > 0) add(level, own, r, true, out);
@@ -97,11 +102,24 @@ public final class WildBrewerSpawner {
         return out;
     }
 
+    /** The height of the land's top at (x, z), under any giant Duskcap: they live on the forest's floor, not up on its caps. */
+    public static int floor(ServerLevel level, int x, int z) {
+        int y = SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        var q = new BlockPos.MutableBlockPos(x, y - 1, z);
+        if (!duskcap(level.getBlockState(q))) return y;
+        while (q.getY() > level.getMinBuildHeight() && (duskcap(level.getBlockState(q)) || !level.getBlockState(q).blocksMotion() && level.getFluidState(q).isEmpty())) q.move(Direction.DOWN);
+        return q.getY() + 1;
+    }
+
+    private static boolean duskcap(BlockState s) {
+        return s.is(ModPatchBiomes.DUSKCAP.get()) || s.is(ModPatchBiomes.DUSKCAP_STEM.get());
+    }
+
     /** The spot on top of the land at (x, z) with sturdy ground for {@code reach} blocks to every corner, or null: the void, tears, an edge. */
     @Nullable
     private static BlockPos ground(ServerLevel level, int x, int z, int reach) {
         if (!level.isPositionEntityTicking(new BlockPos(x, 0, z))) return null;
-        int y = SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = floor(level, x, z);
         if (y <= Math.max(level.getMinBuildHeight(), 0) + 1) return null;
         BlockPos at = new BlockPos(x, y, z);
         return stands(level, at, reach) ? at : null;

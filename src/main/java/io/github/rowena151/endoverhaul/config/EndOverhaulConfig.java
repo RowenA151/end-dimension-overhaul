@@ -998,7 +998,7 @@ public final class EndOverhaulConfig {
         CITY_ELYTRA = b.comment("Chance a Decaying City ship still holds its (damaged) elytra.").defineInRange("elytraChance", 0.5, 0.0, 1.0);
         CITY_LAYOUT_TRIES = b.comment("Layouts tried for an End City until one keeps within 8 chunks of its start: the game builds no structure further out, and cuts it off there.").defineInRange("layoutTries", 12, 1, 100);
         CITY_ROOMS = b.comment("Chance a room of an End City still shows what the First were doing in it: stock for walls, standing places, a chorus bed, a ship's rigging.").defineInRange("roomsFurnished", 0.9, 0.0, 1.0);
-        CITY_STILLS = b.comment("Chance a furnished top room of an End City has a Brewer's cage on its table instead of a model of the next tower.").defineInRange("stillRooms", 0.6, 0.0, 1.0);
+        CITY_STILLS = b.comment("Chance a furnished top room of an End City has a Brewer's cage on its table instead of a model of the next tower (in a Decaying City some of those are gone).").defineInRange("stillRooms", 0.6, 0.0, 1.0);
         CITY_ROOFS = b.comment("Chance a house's roof in an End City shows what the First did up there: chorus beds, an unfinished storey under its crane, or a mooring mast.").defineInRange("roofsUsed", 0.85, 0.0, 1.0);
         CITY_BRIDGES_DRESSED = b.comment("Chance a level stretch of an End City's bridge carries an arch, whole or never closed.").defineInRange("bridgesDressed", 0.8, 0.0, 1.0);
         CITY_ROOM_URN = b.comment("Chance the urn in such a room holds something.").defineInRange("roomUrnChance", 0.5, 0.0, 1.0);
@@ -2121,7 +2121,7 @@ public final class EndOverhaulConfig {
         WB_GROUP = b.comment("Most Brewers in a group.").defineInRange("group", 3, 1, 16);
         WB_CAP = b.comment("Most Brewers (wild or not) within range of the player before no more come.").defineInRange("cap", 4, 0, 32);
         WB_RANGE = b.comment("Blocks round the player counted for the cap; a group comes between half of this and all of it away.").defineInRange("range", 48, 8, 256);
-        WB_STAY = b.comment("Blocks from every player within which a wild Brewer never leaves of itself (past 128 it always does).").defineInRange("stayWithin", 96, 32, 128);
+        WB_STAY = b.comment("Blocks from every player within which a wild Brewer never leaves of itself (past 128 it always does; less with a short simulation distance).").defineInRange("stayWithin", 96, 32, 128);
         WB_DUSKCAP = b.comment("How often they come to the Duskcap Forest, as a share of the Chorus Grove's rate.").defineInRange("duskcapShare", 0.6, 0.0, 1.0);
         WB_FEN = b.comment("How often they come to an alive Breath Fen, as a share of the Chorus Grove's rate (never to a dead one).").defineInRange("fenShare", 0.8, 0.0, 1.0);
         WB_GROVE_INGESTOR = b.comment("Chance a group in the Chorus Grove has an Ingestor with it.").defineInRange("groveIngestorChance", 0.1, 0.0, 1.0);

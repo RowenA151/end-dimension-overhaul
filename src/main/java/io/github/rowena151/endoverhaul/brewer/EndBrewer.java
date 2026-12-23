@@ -505,10 +505,10 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
 
     /**
      * What it turns into, set down where it stands as {@code convertTo} would, but already arriving: the clients that see
-     * it appear must never see it standing idle first.
+     * it appear must never see it standing idle first. One nobody has dealt with ({@code wild}) stays wild; any other is kept.
      */
     @Nullable
-    protected <T extends EndBrewer> T become(EntityType<T> type) {
+    protected <T extends EndBrewer> T become(EntityType<T> type, boolean wild) {
         if (isRemoved()) return null;
         if (!net.neoforged.neoforge.event.EventHooks.canLivingConvert(this, type, t -> {})) return null;
         T to = type.create(level());
@@ -522,7 +522,10 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             to.setCustomName(getCustomName());
             to.setCustomNameVisible(isCustomNameVisible());
         }
-        to.setPersistenceRequired();
+        if (wild) {
+            to.setLoose(true);
+            to.setFeral(true);
+        } else to.setPersistenceRequired();
         ((EndBrewer) to).setChange(ARRIVING);
         level().addFreshEntity(to);
         discard();
@@ -872,7 +875,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     /** Swollen with enough breath: it becomes an Ingestor where it stands. */
     private void growUp(ServerLevel sl) {
         if (!sl.noCollision(this, ModBrewer.INGESTOR.get().getDimensions().makeBoundingBox(position()))) return; // walled in meanwhile: it stays small, and the next gel tries again
-        Ingestor i = become(ModBrewer.INGESTOR.get());
+        Ingestor i = become(ModBrewer.INGESTOR.get(), false);
         if (i == null) return;
         sl.playSound(null, i.blockPosition(), ModSounds.END_BREWER_SWELL.get(), SoundSource.NEUTRAL, 1.4F, 1.0F);
         io.github.rowena151.endoverhaul.alive.Minds.duck(i);
@@ -914,7 +917,9 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        double stay = EndOverhaulConfig.wildBrewerStay(); // the distance comes squared
+        // Short of where the land stops ticking, or it would be saved there and never leave. The distance comes squared.
+        int ticks = level() instanceof ServerLevel sl ? sl.getServer().getPlayerList().getSimulationDistance() * 16 : 128;
+        double stay = Math.max(32, Math.min(EndOverhaulConfig.wildBrewerStay(), ticks - 32));
         return distance > stay * stay && looseWild(); // a wild one nobody has dealt with wanders off; every other is kept
     }
 

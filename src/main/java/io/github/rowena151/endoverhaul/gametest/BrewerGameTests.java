@@ -530,4 +530,22 @@ public class BrewerGameTests {
             });
         });
     }
+
+    /** A wild Ingestor nobody dealt with shrinks into a wild Brewer, which may leave again; one that was fed becomes a kept one. */
+    @GameTest(template = "empty5", timeoutTicks = 400, batch = "brewer_loose") // its own batch: another test's player far off would make it leave
+    public static void aWildIngestorShrinksIntoAWildBrewer(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(x, 0, z, net.minecraft.world.level.block.Blocks.END_STONE);
+        var i = ModBrewer.INGESTOR.get().create(h.getLevel());
+        i.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 2.5)));
+        i.setLoose(true);
+        h.getLevel().addFreshEntity(i);
+        h.assertTrue(i.looseWild(), "a wild Ingestor counts as kept");
+        i.shrink();
+        h.succeedWhen(() -> {
+            var b = h.getEntities(ModBrewer.END_BREWER.get());
+            h.assertTrue(b.size() == 1, "it has not shrunk yet");
+            h.assertTrue(b.get(0).looseWild() && !b.get(0).isPersistenceRequired(), "what it left is no wild Brewer");
+            h.assertTrue(b.get(0).removeWhenFarAway(200 * 200) && !b.get(0).removeWhenFarAway(30 * 30), "it leaves at the wrong distance");
+        });
+    }
 }

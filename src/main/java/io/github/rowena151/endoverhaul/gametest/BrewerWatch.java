@@ -8,7 +8,6 @@ import io.github.rowena151.endoverhaul.domain.Domains;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
-import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -29,7 +28,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
@@ -165,7 +163,7 @@ final class BrewerWatch {
         double a = t * WALK / RADIUS, x = s.x() + Math.cos(a) * RADIUS, z = s.z() + Math.sin(a) * RADIUS;
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
         end.getChunk(bx >> 4, bz >> 4);
-        int y = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+        int y = io.github.rowena151.endoverhaul.brewer.WildBrewerSpawner.floor(end, bx, bz);
         if (y < 20) y = Math.max(60, walker.getBlockY());
         if (t == 0) {
             walker.teleportTo(end, x, y, z, 0, 0);
