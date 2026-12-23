@@ -280,6 +280,7 @@ def dive(p, t, u):
     face(p, 8, 0.5)
 
 
+E.SHORT = 0.74  # it holds its tail higher, so it falls further
 HOVER, GLIDE, DIVE = E.hover, E.glide, E.dive
 for fn in (idle, alert, warn, look_about, snap, fly, hover, glide, dive):
     setattr(E, fn.__name__, fn)

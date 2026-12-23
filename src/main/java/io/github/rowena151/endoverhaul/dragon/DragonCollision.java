@@ -222,8 +222,9 @@ public final class DragonCollision {
             d.setYRot(d.hullYaw());
             d.yRotA = 0.0F;
         }
-        // the look-ahead first: it climbs, slows and turns before the wall (never in a charge: that is the players' bait)
-        else if (!d.isRamming()) want = steer(d, want, dims);
+        // the look-ahead first: it climbs, slows and turns before the wall (never in a charge: that is the players' bait;
+        // nor in front of a tower it means to strike, or it lifts itself off the climber)
+        else if (!d.isRamming() && !d.attacks().strikesTower()) want = steer(d, want, dims);
         float yaw = d.getYRot(), was = d.hullYaw();
         double reach = Math.max(dims.nose(), dims.length() - dims.nose()) + dims.width();
         AABB area = new AABB(d.getX() - reach, d.getY(), d.getZ() - reach, d.getX() + reach, d.getY() + dims.height(), d.getZ() + reach)

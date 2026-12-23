@@ -35,6 +35,12 @@ public class ThresholdKeeperRenderer extends GeoEntityRenderer<ThresholdKeeper> 
         return 0.0F;
     }
 
+    /** None on the floor it sleeps under. */
+    @Override
+    protected float getShadowRadius(ThresholdKeeper keeper) {
+        return keeper.syncedPhase() == ThresholdKeeper.DORMANT ? 0 : super.getShadowRadius(keeper);
+    }
+
     public static class Model extends GeoModel<ThresholdKeeper> {
         private static final ResourceLocation GEO = EndOverhaul.id("geo/threshold_keeper.geo.json"),
                 TEXTURE = EndOverhaul.id("textures/entity/threshold_keeper.png"),

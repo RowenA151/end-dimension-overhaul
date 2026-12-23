@@ -1031,6 +1031,7 @@ class View {
       else { this.az -= dx*.008; this.elv = Math.max(-.3, Math.min(1.45, this.elv + dy*.008)); }
       this.idle = 0; this.dirty = true;
     });
+    if (this.mode === 'film'){ this.woke = performance.now(); for (const n of ['pointerdown', 'pointermove', 'focusin', 'input']) el.addEventListener(n, () => { this.woke = performance.now(); el.classList.remove('quiet'); }); } // a film's buttons step aside while it plays
     const up = e => { pts.delete(e.pointerId); pd = 0; };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { if (this.mode === 'look') return; e.preventDefault(); this.zoom(Math.exp(e.deltaY*.0012)); this.idle = 0; }, {passive:false});
@@ -1052,6 +1053,7 @@ class View {
       if (this.cap.textContent !== cap) this.cap.textContent = cap;
       if (this.sk && document.activeElement !== this.sk) this.sk.value = Math.round(this.S.ft/F.dur*1000);
       if (this.tc) this.tc.textContent = `${clock(Math.min(this.S.ft,F.dur))} / ${clock(F.dur)}`;
+      const q = this.S.playing && performance.now() - this.woke > 3500; if (q !== this.quiet || q !== this.el.classList.contains('quiet')) this.el.classList.toggle('quiet', this.quiet = q);
       if (this.pb){ const l = this.S.playing ? 'Pause' : (this.S.ft >= F.dur ? 'Replay' : 'Play'); if (this.pb.textContent !== l) this.pb.textContent = l; }
     }
     else { const ce = Math.cos(this.elv); cam.position.set(this.tgt.x + this.dist*ce*Math.sin(this.az), this.tgt.y + this.dist*Math.sin(this.elv), this.tgt.z + this.dist*ce*Math.cos(this.az)); cam.lookAt(this.tgt); }
@@ -1128,9 +1130,12 @@ window.WORLD = {thumb,
     views = views.filter(v => document.contains(v.el));
     for (const el of root.querySelectorAll('.v3d')){
       if (el._v) { if (!views.includes(el._v)) views.push(el._v); continue; }
+      if (!SC[el.dataset.scene] && !window.BOOKALL){ el.classList.add('wait'); continue; } // boot.js is still fetching it, and mounts again
+      el.classList.remove('wait');
       const need = !scenes[el.dataset.scene] && window.WK.NEED[el.dataset.scene], wait = need && need(); // a film in a real place waits for that place
       if (wait){ el.classList.add('wait'); wait.then(() => { el.classList.remove('wait'); if (document.contains(el)) window.WORLD.mount(el.parentNode); }, e => { console.error(e); el.classList.add('fail'); }); continue; }
-      try { el._v = new View(el); views.push(el._v); } catch(e){ console.error(e); el.classList.add('fail'); }
+      // a film may lean on a script that boot.js has not fetched yet: then it waits for the next mount
+      try { el._v = new View(el); views.push(el._v); el.classList.remove('fail'); } catch(e){ if (window.BOOKALL){ console.error(e); el.classList.add('fail'); } else el.classList.add('wait'); }
     }
     for (const c of root.querySelectorAll('canvas[data-thumb]')){
       if (c._d) continue; c._d = 1;

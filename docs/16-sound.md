@@ -71,6 +71,7 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
   - A blow's sound hits in its first hundredths of a second and is played on the tick the damage lands. Hurt sounds answer at once.
   - A charge-up (Keeper sweep, chain, raise and Glare, Shellward Glare, Seam Crawler and Chainbound wind-ups, Chime hum, Chorus swell) lands at a set time, and `sound/ChargeSounds.pitch` plays it faster or slower so that it lands with the blow whatever the wind-up is set to.
   - Each of the dragon's scripted attacks but the Grounding Chain (a rattle of chain) has its own call: a voice at the start that says which one comes, then a build-up that is fullest as it goes off (`ChargeSounds`). A new phase has a bigger roar, and five rising notes count down to the Last Breath.
+  - A dragon's weight has its own two sounds (2026-12-23): a slam when a tail, foot or belly comes down, and a gouge for claws dragged through the ground, in place of vanilla's explosion and anvil.
   - Footsteps of the Keeper, Custodian, Peeled, First, Shellward and Ingestor, and the wingbeats of dragons and Wyrm-shadows, follow the model: `sound/MotionSounds` reads the legs and wings as drawn and sounds each as it comes down, in any clip at any speed; a glide is silent. For one behind you they go by ground covered and by the clock.
 - What each family is made of:
 

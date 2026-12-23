@@ -59,56 +59,56 @@ public final class CityClimb {
         // A ladder whose wall lies over a chunk's edge drops off as the template is placed.
         for (var rung : made.filterBlocks(pos, settings, Blocks.LADDER)) {
             BoundingBox box = settings.getBoundingBox();
-            if ((box == null || box.isInside(rung.pos())) && level.getBlockState(rung.pos()).isAir()) CityTops.set(level, rung.pos(), settings, ModChorusWood.CHORUS_LADDER.get().withPropertiesOf(rung.state()));
+            if ((box == null || box.isInside(rung.pos())) && level.getBlockState(rung.pos()).isAir()) CityTops.set(level, rung.pos(), settings, state, ModChorusWood.CHORUS_LADDER.get().withPropertiesOf(rung.state()));
         }
         switch (template) {
             case "tower_base" -> { // vanilla's first step is a leap from the ladder's last rung: one rung more, and a step beside it
-                put(level, pos, settings, 3, 3, 4, north);
-                put(level, pos, settings, 2, 3, 4, step);
+                put(level, pos, settings, state, 3, 3, 4, north);
+                put(level, pos, settings, state, 2, 3, 4, step);
             }
             case "tower_top" -> {
                 // its last step lies right over the third before it: on to where the next of the winding steps would be
-                put(level, pos, settings, 4, 0, 3, air);
-                put(level, pos, settings, 5, 0, 3, air); // headroom on the way round
-                put(level, pos, settings, 3, 0, 4, step);
+                put(level, pos, settings, state, 4, 0, 3, air);
+                put(level, pos, settings, state, 5, 0, 3, air); // headroom on the way round
+                put(level, pos, settings, state, 3, 0, 4, step);
             }
             case "fat_tower_base" -> {
-                for (int y = -2; y <= 0; y++) put(level, pos, settings, 6, y, 7, north);
-                for (int y = 1; y <= 3; y++) put(level, pos, settings, SHAFT.getX(), y, SHAFT.getZ(), east);
+                for (int y = -2; y <= 0; y++) put(level, pos, settings, state, 6, y, 7, north);
+                for (int y = 1; y <= 3; y++) put(level, pos, settings, state, SHAFT.getX(), y, SHAFT.getZ(), east);
             }
             case "fat_tower_middle" -> {
-                for (int x = 0; x < 13; x++) for (int z = 0; z < 13; z++) if (shaft(x, z) && rim(x, z)) put(level, pos, settings, x, 0, z, ledge);
-                put(level, pos, settings, 7, 1, 2, air); // vanilla's ledges at the doors, now in the gallery's way
-                put(level, pos, settings, 5, 1, 10, air);
+                for (int x = 0; x < 13; x++) for (int z = 0; z < 13; z++) if (shaft(x, z) && rim(x, z)) put(level, pos, settings, state, x, 0, z, ledge);
+                put(level, pos, settings, state, 7, 1, 2, air); // vanilla's ledges at the doors, now in the gallery's way
+                put(level, pos, settings, state, 5, 1, 10, air);
                 // two of its lamps would hang in the face of whoever walks round: one up, over their heads
-                put(level, pos, settings, 8, 2, 3, air);
-                put(level, pos, settings, 4, 2, 9, air);
+                put(level, pos, settings, state, 8, 2, 3, air);
+                put(level, pos, settings, state, 4, 2, 9, air);
                 if (state == CityState.DOMAIN) {
-                    put(level, pos, settings, 8, 3, 3, lamp(settings, Direction.SOUTH));
-                    put(level, pos, settings, 4, 3, 9, lamp(settings, Direction.NORTH));
+                    put(level, pos, settings, state, 8, 3, 3, lamp(settings, Direction.SOUTH));
+                    put(level, pos, settings, state, 4, 3, 9, lamp(settings, Direction.NORTH));
                 }
-                for (int y = 0; y <= 7; y++) put(level, pos, settings, SHAFT.getX(), y, SHAFT.getZ(), east);
+                for (int y = 0; y <= 7; y++) put(level, pos, settings, state, SHAFT.getX(), y, SHAFT.getZ(), east);
             }
-            case "fat_tower_top" -> put(level, pos, settings, SHAFT_TOP.getX(), 0, SHAFT_TOP.getZ(), east);
+            case "fat_tower_top" -> put(level, pos, settings, state, SHAFT_TOP.getX(), 0, SHAFT_TOP.getZ(), east);
             default -> {}
         }
         if (!house(template)) return;
         if (state == CityState.DECAYING) stairs(level, made, pos, settings);
         // The landings under a tower's ladder, wherever over the hole in the upper floor the tower came to stand.
-        if (template.equals("second_floor_2")) fill(level, pos, settings, ledge, 5, 8, 7, 7);
+        if (template.equals("second_floor_2")) fill(level, pos, settings, state, ledge, 5, 8, 7, 7);
         if (template.equals("third_floor_2")) {
-            fill(level, pos, settings, ledge, 4, 7, 5, 7);
-            fill(level, pos, settings, ledge, 7, 9, 9, 9); // from the head of the stairs to the arch before it
+            fill(level, pos, settings, state, ledge, 4, 7, 5, 7);
+            fill(level, pos, settings, state, ledge, 7, 9, 9, 9); // from the head of the stairs to the arch before it
         }
     }
 
     /** Lays {@code s} over what is open of an upper floor. */
-    private static void fill(WorldGenLevel level, BlockPos pos, StructurePlaceSettings settings, BlockState s, int x0, int x1, int z0, int z1) {
+    private static void fill(WorldGenLevel level, BlockPos pos, StructurePlaceSettings settings, CityState state, BlockState s, int x0, int x1, int z0, int z1) {
         BoundingBox box = settings.getBoundingBox();
         for (int x = x0; x <= x1; x++)
             for (int z = z0; z <= z1; z++) {
                 BlockPos q = CityTops.at(pos, settings, new BlockPos(x, 4, z));
-                if ((box == null || box.isInside(q)) && level.getBlockState(q).isAir()) CityTops.set(level, q, settings, s);
+                if ((box == null || box.isInside(q)) && level.getBlockState(q).isAir()) CityTops.set(level, q, settings, state, s);
             }
     }
 
@@ -118,7 +118,7 @@ public final class CityClimb {
         for (Block b : new Block[] {Blocks.PURPUR_BLOCK, Blocks.PURPUR_STAIRS, Blocks.PURPUR_SLAB})
             for (var part : made.filterBlocks(pos, settings, b))
                 if (in.isInside(part.pos()) && (settings.getBoundingBox() == null || settings.getBoundingBox().isInside(part.pos())) && gone(level.getBlockState(part.pos())))
-                    CityTops.set(level, part.pos(), settings, worn(part.state(), CityState.DECAYING));
+                    CityTops.set(level, part.pos(), settings, CityState.DECAYING, worn(part.state(), CityState.DECAYING));
     }
 
     /** Whether decay left nothing to stand on: not what it put in a floor's place on purpose (a pool, the First's stone, moss). */
@@ -135,7 +135,7 @@ public final class CityClimb {
         return w == null ? s : w;
     }
 
-    private static void put(WorldGenLevel level, BlockPos pos, StructurePlaceSettings settings, int x, int y, int z, BlockState s) {
-        CityTops.set(level, CityTops.at(pos, settings, new BlockPos(x, y, z)), settings, s);
+    private static void put(WorldGenLevel level, BlockPos pos, StructurePlaceSettings settings, CityState state, int x, int y, int z, BlockState s) {
+        CityTops.set(level, CityTops.at(pos, settings, new BlockPos(x, y, z)), settings, state, s);
     }
 }

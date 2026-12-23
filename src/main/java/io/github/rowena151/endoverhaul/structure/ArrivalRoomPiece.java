@@ -69,6 +69,20 @@ public class ArrivalRoomPiece extends BuildPiece {
         if (planned) tag.putBoolean("plan", true);
     }
 
+    /** What the room shows of the builders ({@link ArrivalStory}). */
+    public int story() {
+        return ArrivalStory.of(this);
+    }
+
+    /** An urn at (x, y, z) that holds what the arrival court's does. */
+    void urn(int x, int y, int z) {
+        if (!inClip(x, y, z)) return;
+        BlockPos at = at(x, y, z);
+        level().getChunk(at).removeBlockEntity(at);
+        set(x, y, z, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState());
+        net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ at.asLong()), at, ArrivalCourtPiece.POT_LOOT);
+    }
+
     private static BoundingBox box(BlockPos c, int r) {
         return new BoundingBox(c.getX() - r, c.getY() - 4 - ArrivalRoomRuin.FOUNDATION, c.getZ() - r, c.getX() + r, c.getY() + 8, c.getZ() + r);
     }

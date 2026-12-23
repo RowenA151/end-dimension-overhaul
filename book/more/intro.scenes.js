@@ -8,7 +8,7 @@ const eyeTrail = (X, e, k=26) => X.pour('eye', k, n => X.emit('portal', e.positi
 // a thrown Eye of Ender as it hangs in the air: turning, bobbing
 const eyeAt = (m, p, t, on=true) => { m.visible = on; m.position.copy(p).y += Math.sin(t*3.1)*.06; m.rotation.y = t*1.9; };
 
-const LY = 130, CAMK = t => [glide([[0,16,LY+374,-16],[8,2,LY+358,-24],[11.4,0,LY+302,-40],[14.5,0,LY+96,-52],[20,4,LY+72,-46],[27,-4,LY+20,-46],[33,2,LY-22,-44],[39,-4,LY-40,-36],[46,-4,LY-49,-26]], t), glide([[0,24,LY+372,30],[8,14,LY+352,30],[11.4,4,LY+296,30],[14.5,0,LY+66,30],[20,0,LY+58,30],[27,0,LY+18,30],[33,0,LY-34,30],[39,0,LY-48,24],[46,0,LY-58,30]], t)];
+const HOLE = [22.4, 27], LY = 130, CAMK = t => [glide([[0,16,LY+374,-16],[6.8,2,LY+358,-24],[10,0,LY+302,-40],[13,0,LY+96,-52],[19,4,LY+72,-46],[27,-4,LY+20,-46],[33,2,LY-22,-44],[39,-4,LY-40,-36],[46,-4,LY-49,-26]], t), glide([[0,24,LY+372,30],[6.8,14,LY+352,30],[10,4,LY+296,30],[13,0,LY+66,30],[19,0,LY+58,30],[27,0,LY+18,30],[33,0,LY-34,30],[39,0,LY-48,24],[46,0,LY-58,30]], t)];
 // ---------- the cover: a dragon over its island ----------
 const {air, banks} = window.TRSETS;
 film('cover', ['eyrie'], {...window.TRSETS.AIR, biome:'chorus_grove', title:'', haze:'#35637e', hazeK:.8, top:'#0a1b33', fog:[60,210], shadow:46, amb:.42, ambCol:'#dfe0ff', key:.5, keyCol:'#fff0e2', keyAt:[30,36,22], rim:.9, rimCol:'#8fd4ff', cave:true, dig:true, expo:1.14, motes:20, moteN:60, dur:36, still:7.5,
@@ -20,14 +20,19 @@ film('cover', ['eyrie'], {...window.TRSETS.AIR, biome:'chorus_grove', title:'', 
   cues:[[6.8,X => X.snd('cluster_dragon/growl', .5)]], caps:[]});
 
 // ---------- from the sky to the sea ----------
-const LAY = [[0,'#34589a'],[9.5,'#4a74a6'],[13,'#5f86a8'],[15.5,'#2b6472'],[21,'#1d4650'],[27,'#10242e'],[31,'#0b2233'],[37,'#0a1a2a'],[44,'#1a1238']].map(([t, c]) => [t, new TH.Color(c)]);
+const LAY = [[0,'#34589a'],[8,'#4a74a6'],[11.4,'#5f86a8'],[14,'#2b6472'],[21,'#1d4650'],[27,'#10242e'],[31,'#0b2233'],[37,'#0a1a2a'],[44,'#1a1238']].map(([t, c]) => [t, new TH.Color(c)]);
 film('layers', ['column'], {...window.TRSETS.AIR, biome:'hanging_waters', title:'From the sky to the sea', haze:'#22376b', hazeK:1, fog:[40,150], shadow:40, amb:.42, ambCol:'#dfe4ff', key:.46, keyCol:'#fff2e6', keyAt:[-24,34,-30], rim:.5, cave:true, dur:46, still:17.5, expo:1.16, motes:22, moteN:90, tint:'#f2f4ff',
   set(X){ place(X, 'column', {at:[0,LY,0], water:'2fa9bc'}); X.s.background = new TH.Color(); X.sea = window.WK.tearSea(500, '#4a2a86'); X.sea.rotation.x = -Math.PI/2; X.sea.position.set(0, LY - 56.2, 40); X.s.add(X.sea);
-    banks(X, [[-30,LY+306,60,22,16],[40,LY+300,50,22,16],[0,LY+296,100,26,16],[-70,LY+302,20,20,14],[70,LY+304,20,20,14],[10,LY+290,10,16,14],[0,LY+282,20,26,18],[-20,LY+270,40,28,18],[24,LY+258,10,24,16],[0,LY+240,30,30,18]], {col:'#dceaf8', op:.2, near:6}); X.sun = X.shaft(V3(-8,LY-6,20), V3(-8,LY-46,24), 9, '#7fd8e6', .12); X.glow = X.lamp(V3(0,LY-48,18), '#6fe0f0', .7, 40); },
-  upd(t, X){ let i = 0; while (i < LAY.length - 2 && LAY[i+1][0] <= t) i++; const c = LAY[i][1].clone().lerp(LAY[i+1][1], ss(seg(t, LAY[i][0], LAY[i+1][0]))); X.s.fog.color.copy(c); X.s.background.copy(c).multiplyScalar(.8);
-    X.focus = CAMK(t)[1]; X.sea.material.map.offset.set(t*.004, t*.006); },
-  shots:[[0,{on:(X, t) => CAMK(t)[1], at:(X, t) => CAMK(t)[0], fov:58, dy:0, hand:.5}]],
-  cues:[], caps:[[.8,'The sky: the dragons’ own islands.'],[8.6,''],[11,'The Starveil.'],[14.6,'The islands, where most of the End’s life is.'],[21.6,'Under them, caves.'],[28,'The deep: dark shoals, and lakes with nothing under them.'],[37.6,'And at the bottom, a sea of tears. Fall in, and you are home.'],[44.6,'']]});
+    banks(X, [[-30,LY+306,60,22,16],[40,LY+300,50,22,16],[0,LY+296,100,26,16],[-70,LY+302,20,20,14],[70,LY+304,20,20,14],[10,LY+290,10,16,14],[0,LY+282,20,26,18],[-20,LY+270,40,28,18],[24,LY+258,10,24,16],[0,LY+240,30,30,18]], {col:'#dceaf8', op:.2, near:6}); X.sun = X.shaft(V3(-8,LY-6,20), V3(-8,LY-46,24), 9, '#7fd8e6', .12); X.glow = X.lamp(V3(0,LY-48,18), '#6fe0f0', .7, 40);
+    X.V = X.mob('sky-dragon'); X.V.still = true; X.Q = [0,1].map(() => X.mob('chime-crawler')); X.cave = [[40,21,55,'#9fe8ff'],[30,20,60,'#c9a4ff']].map(([x, y, z, c]) => X.lamp(V3(x, LY+y, z), c, 0, 22)); },
+  upd(t, X){ { const c = t >= HOLE[0] && t < HOLE[1]; window.KIT.mood(X, c ? 'cave' : 'open', c ? {top:'#0a1a20', haze:'#16323c', fog:[12,60], key:.1, amb:.2, rim:.2} : {top:'#22376b', haze:'#22376b', fog:[40,150], key:.46, amb:.42, rim:.5}); } let i = 0; while (i < LAY.length - 2 && LAY[i+1][0] <= t) i++; const c = LAY[i][1].clone().lerp(LAY[i+1][1], ss(seg(t, LAY[i][0], LAY[i+1][0]))); X.s.fog.color.copy(c); X.s.background.copy(c).multiplyScalar(.8);
+    const in_ = t >= HOLE[0] && t < HOLE[1]; X.focus = in_ ? V3(36,LY+20,57) : CAMK(t)[1]; if (in_){ X.s.fog.color.set('#16323c'); X.s.background.set('#0a1a20'); } X.s.fog.near = in_ ? 12 : 40; X.s.fog.far = in_ ? 60 : 150; X.cave.forEach((l, k) => { l.intensity = in_ ? [.42,.34][k] : 0; });
+    X.V.g.visible = t < 12; if (t < 12) SV.fly(X.V, t, {id:'v', K:[[0,34,LY+368,3],[2.4,22,LY+368,5],[4.8,9,LY+359,9],[7,-3,LY+351,18],[9,-16,LY+338,34],[12,-50,LY+322,50]], st:[[0,'FLY']]});
+    X.Q.forEach((q, k) => { q.g.visible = in_; const p = glide([[HOLE[0],[36,41][k],LY+19,[58,56][k]],[HOLE[1],[33.4,38.6][k],LY+19,[57,57.6][k]]], t); p.y = window.KIT.ground(X, p.x, p.z, LY+19.4); q.at(p, -1.9 + k*.5); q.seq2([[0,'walk']], t); }); X.sea.material.map.offset.set(t*.004, t*.006); },
+  shots:[[0,{on:(X, t) => CAMK(t)[1], at:(X, t) => CAMK(t)[0], fov:58, dy:0, hand:.5}],
+    [HOLE[0],{on:() => V3(38,LY+19.6,56), at:(X, t, u) => V3(lerp(26.4,28.4,u), LY + lerp(21.8,21,u), lerp(61.6,60.6,u)), fov:64}],
+    [HOLE[1],{on:(X, t) => CAMK(t)[1], at:(X, t) => CAMK(t)[0], fov:58, dy:0, hand:.5}]],
+  cues:[[1.6,X => X.snd('sky_dragon/flap', .8)],[3,X => X.snd('sky_dragon/growl', .8)],[4.6,X => X.snd('sky_dragon/flap', .7)],[HOLE[0]+.8,X => X.snd('chime_crawler/ambient', .8)]], caps:[[.8,'The sky: the dragons’ own islands.'],[8,'The Starveil.'],[13,'The islands, where most of the End’s life is.'],[HOLE[0]+.2,'Under them, caves.'],[28,'The deep: dark shoals, and lakes with nothing under them.'],[37.6,'And at the bottom, a sea of tears. Fall in, and you are home.'],[44.6,'']]});
 
 // ---------- following the Eye ----------
 film('fs-eye', ['stronghold'], {...NIGHT, title:'Following the Eye', dur:28, still:13.4,
@@ -35,7 +40,7 @@ film('fs-eye', ['stronghold'], {...NIGHT, title:'Following the Eye', dur:28, sti
     X.P = X.player(); X.eye = thing(X, 'eye', .034); X.inHand = X.P.hold('eye', .03);
     X.pil = [[13.6,33,-10.6],[9.2,34,-10.4],[16,33,-5.4]].map(p => { const m = X.mob('pillager'); m.home = V3(...p); return m; }); X.fire = V3(11,33.4,-9); X.lampF = X.lamp(V3(11,34.6,-9), '#ff9a4c', .8, 13); X.air = 'meadow'; },
   upd(t, X){ const P = X.P, e = X.eye; X.air = 'meadow';
-    const K = [[0,14.6,30,-27.4],[3.6,14.6,30,-27.4],[5,14.8,30,-26],[10,15,31,-19.2],[10.8,15,31,-18.7],[18.4,15,31,-18.7],[18.5,14.4,32,-4.4],[19.4,14.4,32,-4.4],[21.6,11.3,33,-1.9],[28,11.3,33,-1.9]];
+    const K = [[0,14.6,30,-27.4],[3.6,14.6,30,-27.4],[5,14.8,30,-26],[10,15,31,-19.2],[10.8,15,31,-18.7],[18.4,15,31,-18.7],[18.5,14.4,32,-4.4],[19.4,14.4,32,-4.4],[21.6,11.3,33,-1.9],[24.2,11.3,33,-1.9],[25.4,11.2,33,-1.05],[28,11.2,33,-1]];
     const E = [[1.62,14.9,31.8,-26.8],[3,14.4,34.4,-22],[5.6,14.6,33.4,-20.4],[10,14.6,34.4,-13.6],[13,14,35.8,-11],[18,12.6,35,-4],[20.4,11.2,34.2,.2],[22.6,11,34,.3],[24.6,11,30.6,.4],[26.4,11,24,.4]], ep = glide(E, t);
     X.focus = walk(P, K, t, X, {look:t < 1.5 ? V3(14.6,34,-14) : t < 22.8 ? ep : V3(11,29,.4), face:t < 4 ? V3(14.6,0,-10) : t > 10.4 && t < 18.4 ? V3(12,0,-9) : t > 21.4 ? V3(11,0,.4) : null}); 
     const th = seg(t, .7, 1.3) - seg(t, 1.55, 1.9); if (t < 2.2) reach(P, th, lerp(2.4, 1.2, seg(t, 1.45, 1.7))); if (t < 1.62) P.swing(t, 1.5); X.inHand.visible = t < 1.6; P.sneak = t > 10.2 && t < 18.45 ? 1 : 0; if (P.sneak) P.g.position.y -= .12;
@@ -50,7 +55,7 @@ film('fs-eye', ['stronghold'], {...NIGHT, title:'Following the Eye', dur:28, sti
     [18.5,{on:X => V3(11.7,34,-1), at:(X, t, u) => V3(lerp(15.6,15,u), lerp(33.3,33.9,u), lerp(1.9,1.4,u)), fov:52}],
     [23.4,{on:() => V3(11.4,33.3,-.6), at:(X, t, u) => V3(11.35, lerp(28.6,25.6,u), .75), fov:62, hand:.6}]],
   cues:[[1.5,X => X.snd('player/swing')]],
-  caps:[[.8,'Throw an Eye of Ender, and follow it.'],[10.4,'It does not lead to a stronghold. It leads to something smaller, and pillagers got here first.'],[18.8,'Over the old stair, it drops.'],[24.4,'']]});
+  caps:[[.8,'Throw an Eye of Ender, and follow it.'],[10.4,'It does not lead to a stronghold. It leads to something smaller, and pillagers got here first.'],[18.8,'Over the old stair, it drops.'],[24.6,'And down you go.'],[27.4,'']]});
 const S = (t, X) => X.focus || V3(12,32,-12);
 let dot = null; const DOT = () => { if (dot) return dot; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16,16,0,16,16,16); r.addColorStop(0,'#fff'); r.addColorStop(.16,'rgba(255,255,255,.75)'); r.addColorStop(.4,'rgba(255,255,255,.16)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0,0,32,32); return dot = new TH.CanvasTexture(c); };
 
@@ -121,14 +126,14 @@ film('fs-keeper', ['keeper'], {...TOMB, title:'The Keeper', dur:36, still:9.7, s
   upd(t, X, dt){ const K = X.K, P = X.P;
     const PK = [[0,0,0,-13.4],[4.4,.1,0,-7.6],[6.2,.1,0,-7.2],[8.8,-.1,0,-7.2],[9.8,-.6,0,-7.6],[12.4,2.4,0,-4.8],[13.5,2.6,0,-4.4],[14,4.4,0,-1.2],[15.6,4.4,0,-.6],[16.6,2,0,3.6],[17.1,2,0,3.6],[17.75,3,0,6],[19.2,3,0,6],[19.95,1.2,0,2],[22,1.2,0,2],[22.8,2.2,0,4.4],[23.8,2.2,0,4.4],[24.5,1,0,1.9],[25.4,1.8,0,3.5],[29.8,1.8,0,3.5],[31.4,.7,0,2.2],[36,.7,0,2.2]];
     const kp = V3(0, 0, 0), pp = glide(PK, t), yawTo = p => Math.atan2(p.x - kp.x, p.z - kp.z), want = t < 9.6 ? Math.PI : yawTo(pp); K.fa = dt > 0 && K.fa !== undefined ? K.fa + Math.atan2(Math.sin(want-K.fa), Math.cos(want-K.fa))*(1 - Math.exp(-dt*(t > 13 && t < 14.6 || t > 16.8 && t < 18.4 ? .5 : 4.5))) : want;
-    K.at(kp, K.fa); if (K.ready && !X.lie){ X.lie = HP.rig(K, HP.HEAP); X.wreck = HP.rig(K, HP.HEAP.map(h => [h[0], h[1]*1.1, h[2]+.3, h[3]+.2, h[4]-.7, h[5]])); } K.seq2([[0,'emerge',1e-6],[9.3,'combat_stance'],[9.7,'glare',1.4],[11,'combat_stance'],[12.5,'sweep'],[14.9,'combat_stance'],[16.1,'slam'],[17.7,'combat_stance'],[18.6,'vulnerable'],[21.6,'phase_shift'],[22.8,'combat_stance'],[23.4,'vulnerable'],[24.6,'death']], t, .18);
+    K.at(kp, K.fa); if (K.ready && !X.lie){ X.lie = HP.rig(K, HP.HEAP); X.wreck = HP.rig(K, HP.HEAP.map(h => [h[0], h[1]*1.1, h[2]+.3, h[3]+.2, h[4]-.7, h[5]])); } K.seq2([[0,'emerge',1e-6],[9.3,'combat_stance'],[9.7,'glare',1.4],[11,'combat_stance'],[12.5,'slam'],[14.9,'combat_stance'],[16.1,'sweep'],[17.7,'combat_stance'],[18.6,'vulnerable'],[21.6,'phase_shift'],[22.8,'combat_stance'],[23.4,'vulnerable'],[24.6,'death']], t, .18);
     if (K.ready && (t < 9.3 || t > 24.6)){ K.M.bones.root.position.y = K.M.rest.root.p.y; K.g.position.y = 0;
       if (t < 9.3) HP.loose(K, X.lie, (n, p, q, L) => { const a = (HP.ASM[n] - 4.95) + 5.4, u = cl((t - a)/HP.AT), j = t > 4 && u < 1 ? seg(t,4,5.4)*.028 : 0; if (u >= 1) return null; const e = u*u*u; return {p:L.p.clone().lerp(p, e).add(V3(Math.sin(t*41+a*9)*j, Math.abs(Math.sin(t*37+a*5))*j + Math.sin(Math.PI*Math.sqrt(u))*.7*(1-u*.4), Math.sin(t*43+a*3)*j)), q:L.q.clone().slerp(q, Math.pow(u,1.4))}; });
       else HP.loose(K, X.wreck, (n, p, q, L) => { const u = t - 24.6 - HP.FALL[n]; if (u <= 0) return null; const h = Math.max(.1, p.y - L.p.y), D = Math.sqrt(2*h/13), v = u/D; if (v < 1) return {p:V3(lerp(p.x,L.p.x,v), p.y - h*v*v, lerp(p.z,L.p.z,v)), q:q.clone().slerp(L.q, v*v*.85)}; const w = u - D; return {p:L.p.clone().add(V3(0, Math.exp(-w*7)*Math.abs(Math.sin(w*13))*.16, 0)), q:q.clone().slerp(L.q, 1 - .15*Math.exp(-w*9)*Math.cos(w*20))}; });
       K.g.updateMatrixWorld(true); } K.hurt(HITS.some(h => t > h && t < h + .2) ? .6 : 0);
     const eye = K.ready ? K.wpos('head').add(V3(Math.sin(K.fa)*.6, .1, Math.cos(K.fa)*.6)) : V3(0,3,0), lit = t < 8.9 ? 0 : t < 9.3 ? (hn(t*18|0,2,2) > .5 ? 1 : .1) : t < 27 ? 1 : Math.max(0, 1 - (t-27)/1.4)*(hn(t*14|0,3,3) > .4 ? 1 : .3); X.eye.position.copy(eye); X.eye.intensity = lit*.8;
     X.focus = walk(P, PK, t, X, {look:t < 24.6 ? eye : t < 29.4 ? V3(0,lerp(2.4,.4,seg(t,25,27)),0) : X.key2.position, face:t > 8.2 && t < 29.4 ? kp : t > 31.2 ? V3(0,0,1) : null}); X.sw.visible = t > 9 && t < 29.6;
-    if (t > 13.55 && t < 14.05){ const u = seg(t,13.55,14.05); P.g.rotation.x = 6.283*ss(u); P.g.position.y += Math.sin(u*Math.PI)*.75; } // under the chain
+    if (t > 13.55 && t < 14.05){ const u = seg(t,13.55,14.05); P.g.rotation.x = 6.283*ss(u); P.g.position.y += Math.sin(u*Math.PI)*.75; } // out from under the fists
     if (t > 17.1 && t < 18.9){ const u = cl((t-17.1)/.65), w = cl((t-17.95)/.8); P.g.rotation.x = -1.35*(u < 1 ? ss(u) : 1 - ss(w)); P.g.position.y += Math.sin(u*Math.PI)*1.3 + (u < 1 ? 0 : .2*(1 - ss(w))); P.parts.right_arm.rotation.x = -2.2*(1 - ss(w)); P.parts.left_arm.rotation.x = -1.9*(1 - ss(w)); }
     for (const h of HITS){ const u = (t - h + .32)/.56; if (u > 0 && u < 1){ P.g.position.y += Math.sin(u*Math.PI)*(h > 24 ? 1.2 : .4); if (h > 24) P.parts.right_arm.rotation.x = -2.6*(1 - seg(t, h - .1, h + .02)) - .6; } if (h < 24) P.swing(t, h - .13); }
     X.lans.forEach((l, i) => { l.intensity = .55 + Math.sin(t*2.1 + i*2)*.05; });
@@ -147,9 +152,9 @@ film('fs-keeper', ['keeper'], {...TOMB, title:'The Keeper', dur:36, still:9.7, s
     [23.2,{on:X => V3(.5,2,.9), at:(X, t, u) => V3(lerp(4.6,4.2,u), lerp(1,.9,u), lerp(.4,0,u)), fov:62, hand:2.4}],
     [25,{on:() => V3(0,1.4,.4), at:(X, t, u) => V3(lerp(-2.6,-2,u), lerp(2.2,1.8,u), lerp(5.9,5.7,u)), fov:60}],
     [29.4,{on:X => V3(.3,1,1.6), at:(X, t, u) => V3(lerp(-2,-1.7,u), lerp(1.1,1.4,u), lerp(3.9,3.6,u)), fov:46, focus:X => X.key2.position}]],
-  cues:[[5.3,X => X.snd('threshold_keeper/awaken')],[8.9,X => { X.snd('threshold_keeper/eye_opens'); X.shake(.7); }],[13.5,X => { X.snd('threshold_keeper/attack'); X.shake(1.6); }],[17.1,X => { X.snd('threshold_keeper/slam'); X.shake(3); X.bits('end_stone_bricks', V3(0,.3,2.4), 26, {sp:7, up:6}); }],
+  cues:[[5.3,X => X.snd('threshold_keeper/awaken')],[8.9,X => { X.snd('threshold_keeper/eye_opens'); X.shake(.7); }],[13.5,X => { X.snd('threshold_keeper/slam'); X.shake(3); X.bits('end_stone_bricks', V3(1.1,.3,-2.1), 26, {sp:7, up:6}); }],[17.1,X => { X.snd('threshold_keeper/attack'); X.shake(1.6); }],
     ...HITS.map(h => [h, X => { X.snd('player/swing'); X.snd('threshold_keeper/hurt', .8); X.emit('crit', X.K.g.position.clone().add(V3(.3,2,.7)), {n:14, r:.3, sp:4, g:6, size:.14, life:.5, col:'#fff2c0'}); X.shake(.6); }]),[24.7,X => X.snd('threshold_keeper/death')],...[25.9,26.6,27.3].map(a => [a, X => { X.shake(1); X.emit('poof', V3(0,.4,0), {n:26, flat:true, r:1, v:[0,.6,0], sp:2.6, size:.6, life:1.1, add:false, op:.5, col:'#cfc6b4'}); }]),[28.4,X => { X.flash(V3(0,1,1.2), '#ffe9a8', .9, .6); X.snd('hoard_crystal/form', .6); }]],
-  caps:[[1,'At the bottom of the shaft, a tiled hall and a heap of stone.'],[6,'It gets up.'],[12.4,'It swings its chain low. Roll under.'],[16.2,'It slams. Get clear.'],[18.8,'Then its chest hangs open. Strike now.'],[25.2,''],[29.6,'What it kept: the key.']]});
+  caps:[[1,'At the bottom of the shaft, a tiled hall and a heap of stone.'],[6,'It gets up.'],[12.4,'It slams. Get clear.'],[16.2,'It swings its chain low. Keep back.'],[18.8,'After a sweep its Eye lies bare. Strike now.'],[25.2,''],[29.6,'What it kept: the key.']]});
 
 // ---------- the kill ----------
 const EYRIE = {...window.TRSETS.AIR, biome:'chorus_grove', haze:'#2f6f80', hazeK:.7, top:'#0a2233', fog:[50,170], shadow:34, amb:.42, ambCol:'#dfe0ff', key:.44, keyCol:'#fff0e2', keyAt:[22,34,16], rim:.7, rimCol:'#8fd4ff', cave:true, dig:true, expo:1.16, motes:3, moteN:16};

@@ -13,6 +13,8 @@ Usage (repo root): python3 scripts/models/eyrie_sovereign.py && python3 scripts/
 import math
 import random
 
+import numpy as np
+
 from dragon_stage import Leg, Pose, Stage, aim, bump, clamp, cycle, ease, keys, ring, strike, wave
 
 LEGS = {}
@@ -939,6 +941,114 @@ def stagger_air(p, t, u):
     face(p, 22 * bump(0.02, 0.2, 0.6, 1.4, t), 0.8 * k, -0.6 * k, 0.6 * k)
 
 
+# ---------------------------------------------------------------- blows from the air: whole poses, in place of its flight while they last
+def tail_swipe(p, t, u):
+    """1.7 s: coils, and spins right round where it hangs, so its tail comes across whatever is before it at 0.9."""
+    hover(p, t, (0.55 + 0.8 * t) % 1)
+    a, w = bump(0, 0.38, 0.45, 0.7, t), bump(0.42, 0.7, 1.15, 1.6, t)
+    p.rot("root", 0, keys(t, (0, 0), (0.42, -30), (0.9, 180), (1.2, 305), (1.7, 360)))
+    p.rot("body", 14 * w - 6 * a, 0, -20 * w + 8 * a)
+    p.both("wing_arm", 0, 0, 18 * w).both("wing_fore", 0, -10 * a + 24 * w, 0)
+    lag = -bump(0.45, 0.75, 0.84, 0.95, t) + 0.8 * bump(0.86, 1.0, 1.1, 1.6, t)  # the tail trails the spin, then whips through
+    tail(p, lambda i: ((5.5, 5, 4, 1, -2, -4, -6, -7)[i] * w, (9 + 1.5 * i) * lag + (5 + i) * a))
+    neck(p, *(v * w for v in (4, 2, -4, -8, -6)), y=[(10 * a - 11 * bump(0.45, 0.7, 0.95, 1.4, t))] * 5)  # and its head looks round first
+    face(p, 16 * bump(0.7, 0.88, 1.0, 1.4, t), 0.8 * w, -w)
+    spines(p, lambda i: 1.8 * w)
+
+
+def downbeat(p, t, u):
+    """1.0 s: both wings right up over its back, held, and thrown down together at 0.5; the blow lifts it."""
+    hover(p, t, 0.02)
+    a, h = bump(0, 0.3, 0.36, 0.5, t), strike(0.36, 0.5, 1.0, t, 0.05)
+    dn = ease(0.36, 0.52, t) - ease(0.62, 0.98, t)
+    p.both("wing_arm", -8 * a + 16 * h, 0, -24 * a + 74 * dn)
+    p.both("wing_fore", 10 * h, 10 * a - 12 * h, -8 * a + 14 * dn)
+    for i, (f, _) in enumerate(FINGERS):
+        late = ease(0.40, 0.56, t) - ease(0.66, 1.0, t)
+        p.both(f, 0, -10 * a + 5 * h, -14 * a + (18 - 40 * bump(0.38, 0.45, 0.48, 0.58, t)) * late)
+    p.pos("root", 0, -8 * a + 13 * h, 0)
+    p.rot("body", -7 * a + 12 * h)
+    neck(p, *(v * a for v in (-6, -6, 0, 6, 8)))
+    neck(p, *(v * h for v in (10, 8, 2, -8, -10)))
+    tail(p, lambda i: (4 * a - (6 - 0.4 * i) * bump(0.42 + 0.02 * i, 0.56 + 0.02 * i, 0.62 + 0.02 * i, 0.95, t), 0))
+    p.both("foreleg_upper", -12 * h).both("hindleg_upper", -14 * h).both("hindleg_lower", 12 * h)
+    face(p, 12 * h, 0.8 * (a + h), -a)
+    spines(p, lambda i: 1.6 * a + h)
+
+
+def thrash(p, t, u):
+    """1.3 s, on a chain: bunches up small, and bursts out of it at 0.5, throwing itself from side to side."""
+    hover(p, t, (0.1 + 1.4 * t) % 1)
+    a = bump(0, 0.36, 0.42, 0.52, t)
+    h = bump(0.42, 0.5, 0.62, 1.3, t)
+    s = math.sin(2 * math.pi * 2.6 * (t - 0.42)) * h
+    p.pos("root", 0, -9 * a + 7 * h, 0)
+    p.rot("body", -10 * a + 16 * h, 16 * s, 24 * s)
+    p.both("wing_arm", 0, 0, -30 * a + 26 * h).both("wing_fore", 0, 70 * a - 12 * h, 0)
+    for f, _ in FINGERS:
+        p.both(f, 0, -60 * a, 10 * h)
+    neck(p, *(v * a for v in (-16, -16, 4, 24, 26)))
+    neck(p, *(v * h for v in (12, 4, -8, -14, -10)), y=[-13 * math.sin(2 * math.pi * 2.6 * (t - 0.46 - 0.03 * i)) * h for i in range(5)], z=[4 * s] * 5)
+    tail(p, lambda i: (7 * a - 3 * h, (8 + 2.2 * i) * math.sin(2 * math.pi * 2.6 * (t - 0.44 - 0.035 * i)) * h))
+    for sx, side in SIDES:
+        p.side("foreleg_upper", sx, 20 * a - 26 * h + 12 * sx * s).side("foreleg_lower", sx, -30 * a + 22 * h)
+        p.side("hindleg_upper", sx, -16 * a + 22 * h - 14 * sx * s).side("hindleg_lower", sx, 26 * a - 16 * h)
+    for f in LEGS:
+        grip(p, f, 0.9 * a - 1.2 * h)
+    face(p, 34 * h, 0.8, -1)
+    spines(p, lambda i: 2 * (a + h))
+    frills(p, 1.8 * (a + h))
+
+
+def rake(p, t, u):
+    """Held while it goes low over the ground: wings high out of the way, every leg down and wide, claws through the stone."""
+    j = lambda k, a=0.0: wave(k * u, a)
+    p.rot("body", 3 + 0.8 * j(5))
+    p.pos("root", 0, -25 + 0.8 * j(6, 0.2), 0)
+    p.both("wing_arm", -6, 8, -36 + 3 * j(3)).both("wing_fore", 0, 14 + 3 * j(3, 0.2), 12)
+    for i, (f, _) in enumerate(FINGERS):
+        p.both(f, 0, -16 + 4 * i, 4 + 2.4 * j(6, 0.1 * i))
+    neck(p, 16, 12, 2, -14, -16, y=[1.2 * j(4, 0.08 * i) for i in range(5)])
+    tail(p, lambda i: ((3.5, 3, 2, 1, 0, -1, -2, -3)[i] + 0.8 * j(4, 0.1 * i), (0.8 + 0.4 * i) * j(2, 0.09 * i)))
+    for k, leg in enumerate(LEGS):  # each foot drags, catches and jumps in its furrow
+        c = abs(j(3, 0.13 + 0.27 * k))
+        p.plant(leg, 8, 2.5 * c, (0 if leg[0] == "f" else 9) + 4 * j(3, 0.27 * k), 12)
+        grip(p, leg, -0.5 + 0.5 * c, 1.1)
+    face(p, 20 + 3 * j(7), 0.9, -1)
+    spines(p, lambda i: 1.4 + 0.2 * j(7, 0.08 * i))
+    frills(p, 1.4)
+
+
+def talons(p, t, u):
+    """1.8 s, over any flight pose: legs dropped, toes spread, claws out, and drawn in again."""
+    k = bump(0, 0.4, 1.3, 1.8, t)
+    p.both("foreleg_upper", -34 * k).both("foreleg_lower", 58 * k).both("forefoot", -26 * k)
+    p.both("hindleg_upper", -40 * k).both("hindleg_lower", 26 * k).both("hindfoot", -18 * k)
+    for f in LEGS:
+        grip(p, f, -1.5 * k + 0.5 * k * wave(3 * t), 0.4 * k)
+
+
+def crash(p, t, u):
+    """2.0 s: it has come down on all fours like a rock: flat to the ground, wings slammed out, then its legs find their strength and it rears up."""
+    k, r = 1 - ease(0.55, 1.75, t), ring(0.0, 2.6, 4.5, t)
+    shift(p, 0, -23 * k + 6 * r, 6 * k, 7 * k + 3 * r, 0, 1.5 * wave(1.6 * t) * bump(0.4, 0.8, 1.2, 1.7, t))
+    for sx, s in SIDES:
+        p.plant("fore_" + s, 14 * k, 0, -8 * k, 0, 14 * k)
+        p.plant("hind_" + s, 9 * k, 0, 4 * k, 0, 10 * k)
+    for f in LEGS:
+        grip(p, f, -0.8 * bump(-1, -0.5, 0.05, 0.25, t) + 0.8 * bump(0.1, 0.3, 1.4, 1.9, t), 1)
+    folded(p, -(0.95 * k + 0.25))
+    p.both("wing_arm", 0, 0, 20 * k - 30 * bump(0.9, 1.5, 1.8, 2.2, t) - 10 * r)
+    for i, (f, _) in enumerate(FINGERS):
+        p.both(f, 0, 0, 5 * k - (6 + 3 * i) * ring(0.02 * i, 2.6, 4, t))
+    neck(p, *(v * k for v in (26, 14, -8, -18, -8)))
+    neck(p, *(v * bump(1.0, 1.6, 1.8, 2.3, t) for v in (-6, -8, -2, 4, 6)))
+    neck(p, 5 * r, 5 * r, 3 * r, 0, -5 * r)
+    tail(p, lambda i: ((-5.5, -4, -2, 1, 3, 4, 3, 2)[i] * k + 5 * ring(0.04 + 0.03 * i, 2.2, 4, t), 2.5 * wave(0.8 * t, 0.08 * i) * (1 - k)))
+    face(p, 26 * bump(-1, -0.5, 0.2, 0.7, t) + 8 * bump(0.9, 1.3, 1.6, 2.0, t), 0.8, -0.8)
+    spines(p, lambda i: 1.6 * k + 0.4 * r)
+
+
 # ---------------------------------------------------------------- blows on the ground
 def snap(p, t, u):
     """1.0 s: drawn back to 0.36, there at 0.48."""
@@ -952,17 +1062,57 @@ def snap(p, t, u):
     tail(p, lambda i: (2 * a - 2.6 * h, 0))
 
 
-def tail_slap(p, t, u):
-    """1.7 s: turns a shoulder, brings the mace up behind its back and down at 0.95."""
-    a, h = bump(0, 0.6, 0.72, 0.95, t), strike(0.70, 0.95, 1.7, t, 0.1)
-    tail(p, lambda i: ((7.5 - 0.1 * i) * a - (3.4 if i < 4 else 1.0) * h, (3.4 * a - 1.5 * h) * wave(0.25)))
-    shift(p, 2 * a, 1 * a - 5 * h, 2 * a, -3 * a + 3 * h, 7 * a, 0)
-    p.rot("hips", -7 * a + 6 * h, 6 * a, 0)
-    neck(p, *(v * a for v in (2, 2, 2, 4, 4)), y=[v * (a + 0.4 * h) for v in (9, 12, 13, 13, 12)])
-    p.pos("root", 0, 1.8 * ring(0.96, 3, 5, t), 0)
-    p.both("wing_arm", 0, 0, -12 * (a + h)).both("wing_fore", 0, -18 * (a + h), 0)
-    face(p, 8 * h, 0.8 * (a + 0.6 * h), -a - 0.5 * h)
-    spines(p, lambda i: 1.4 * (a + 0.7 * h))
+def slap_body(p, a, h, r=0.0):
+    """A tail slap without the tail: `a` wound up, `h` struck, `r` the jolt. It rocks onto its forefeet to lift the tail and sits back into the blow."""
+    shift(p, 2 * a, 3 * a - 6 * h, -4 * a + 3 * h, 6 * a - 5 * h, 7 * a + 2 * h, 0)
+    p.rot("hips", -9 * a + 7 * h, 6 * a, 0)
+    neck(p, *(v * a - 0.6 * v * h for v in (3, 3, 2, 1, 1)), y=[v * (a + 0.5 * h) for v in (9, 12, 13, 13, 12)])
+    p.pos("root", 0, 2.4 * r, 0)
+    p.both("wing_arm", 0, 0, -12 * a - 20 * h).both("wing_fore", 0, -18 * a - 26 * h, 0)
+    face(p, 14 * h, 0.8 * (a + 0.6 * h), -a - 0.5 * h)
+    spines(p, lambda i: 1.4 * (a + 0.7 * h) + 0.5 * r)
+
+
+def laid(st, base):
+    """What each link of the tail must add to `base` to lie along the ground after a slap: down over the first links, flat over
+    the last ones, whatever the dragon's build and however its warning holds the tail."""
+    def off(k, m):
+        p = Pose(base)
+        slap_body(p, 0, 1)
+        held = [base.r.get(n, (0,))[0] for n in ("tail_7", "tail_8", "tail_fin")]
+        add = [-k] * 3 + [-0.4 * k, m, m, 0.4 * m - 0.6 * held[0], -held[1], -held[2]]
+        for n, x in zip(TAIL + ["tail_fin"], add):
+            p.rot(n, x)
+        ends = [st.world(p, n) @ np.append(st.piv[n], 1) for n in TAIL]
+        low = min(st.lowest(p, n) for n in TAIL[5:] + ["tail_fin"])
+        return np.array([low, ends[7][1] - ends[5][1]]), add
+    cost = lambda q: (lambda e: 9 * e[0] ** 2 + e[1] ** 2)(off(*q)[0])
+    at, step = (18.0, 10.0), 6.0
+    while step > 0.02:
+        best = min(((at[0] + i * step, at[1] + j * step) for i in (-1, 0, 1) for j in (-1, 0, 1)), key=cost)
+        at, step = best, step if best != at else step / 2
+    e, add = off(*at)
+    if abs(e[0]) > 0.5:
+        print("  the tail ends %.1f px over the ground" % e[0])
+    return add
+
+
+SHORT = 0.84  # how much of the way down the tail is thrown: it carries on by itself
+
+
+def tail_slap(down):
+    """2.1 s, over the warning: turns a shoulder, swings the mace up high behind its back, and brings it down flat along the ground
+    at 0.95 (its springs carry the tail there; anim/motion/Landfall has the moment). It lies there a breath, then is drawn in again."""
+    def fn(p, t, u):
+        a, r = bump(0, 0.52, 0.66, 0.86, t), ring(0.95, 3, 5, t)
+        h = strike(0.70, 0.92, 2.1, t, 0) if t < 0.92 else 1 - ease(1.25, 2.05, t)
+        slap_body(p, a, h, r)
+        for i, n in enumerate(TAIL):
+            d = 0.012 * i  # the root goes first and the mace comes over last; short of the ground, which its springs then reach
+            up, dn = bump(0, 0.52, 0.66, 0.84, t - d), strike(0.68, 0.89, 2.1, t - d, 0) * SHORT if t - d < 0.89 else SHORT + (1 - SHORT) * ease(0.92, 1.08, t) - ease(1.25 + 0.03 * i, 1.85 + 0.03 * i, t)
+            p.rot(n, (11 - 0.4 * i) * up + down[i] * dn, 3 * up * wave(0.25))
+        p.rot("tail_fin", 8 * bump(0.1, 0.6, 0.7, 0.9, t) + down[8] * (strike(0.70, 0.92, 2.1, t, 0) if t < 0.92 else 1 - ease(1.4, 2.05, t)))
+    return fn
 
 
 def stamp(p, t, u):
@@ -970,7 +1120,7 @@ def stamp(p, t, u):
     a, h = bump(0, 0.5, 0.56, 0.72, t), strike(0.56, 0.72, 1.3, t)
     shift(p, 0, 7 * a - 10 * h, 7 * a - 3 * h, -17 * a + 6 * h)
     for sx, s in SIDES:
-        p.plant("fore_" + s, 2 * a, 21 * a, -5 * a, 22 * a)
+        p.step("fore_" + s, 2 * a, 21 * a, -5 * a, 22 * a)
         grip(p, "fore_" + s, -1.0 * a + h, h)
         grip(p, "hind_" + s, 0.8 * a, a)
     neck(p, *(v * a for v in (4, 5, 8, 8, 14)))
@@ -1186,18 +1336,29 @@ def clips(st):
     st.clip("fly_tired", 2.0, fly_tired, loop=True, base=AIR)
     st.clip("glide", 8.0, glide, loop=True, base=AIR)
     st.clip("dive", 3.0, dive, loop=True, base=AIR)
+    # blows, whole poses
+    st.clip("tail_swipe", 1.7, tail_swipe, base=AIR)
+    st.clip("downbeat", 1.0, downbeat, base=AIR)
+    st.clip("thrash", 1.3, thrash, base=AIR)
+    st.clip("rake", 1.0, rake, loop=True, base=AIR)
+    st.clip("crash", 2.0, crash, base=STAND)
     # overlays: standing
     for name, length, fn in (("roar", 2.0, roar), ("perch_roar", 3.0, perch_roar), ("breath", 3.6, breath), ("yawn", 4.2, yawn), ("preen", 5.4, preen),
                              ("scratch", 3.6, scratch), ("sniff", 3.4, sniff), ("shake", 1.9, shake), ("wing_stretch", 4.6, wing_stretch), ("tail_sweep", 4.0, tail_sweep),
                              ("look_about", 5.0, look_about), ("shift_feet", 2.4, shift_feet), ("notice", 1.6, notice), ("hesitate", 1.8, hesitate),
-                             ("stagger", 2.6, stagger), ("snap", 1.0, snap), ("tail_slap", 1.7, tail_slap), ("stamp", 1.3, stamp), ("shed_scale", 1.8, shed_scale)):
+                             ("stagger", 2.6, stagger), ("snap", 1.0, snap), ("shed_scale", 1.8, shed_scale)):
         st.clip(name, length, fn, base=STAND, over=STAND)
+    # overlays: over the warning
+    threat = Pose(STAND)
+    warn(threat, 0, 0)
+    st.clip("tail_slap", 2.1, tail_slap(laid(st, threat)), base=threat, over=threat)
+    st.clip("stamp", 1.3, stamp, base=threat, over=threat)
     st.clip("breath_hold", 2.0, breath_hold, loop=True, base=STAND, over=STAND)
     st.clip("dream", 3.0, dream, base=LYING, over=LYING)
     # overlays: anywhere or in the air
     for name, length, fn in (("flinch_left", 0.9, flinch(1)), ("flinch_right", 0.9, flinch(-1)), ("hurt", 0.55, hurt), ("spit", 0.9, spit),
                              ("replant", 2.6, replant), ("roar_air", 2.0, roar_air), ("breath_air", 3.6, breath_air), ("stagger_air", 2.0, stagger_air),
-                             ("look_back", 2.6, look_back), ("shake_off", 1.6, shake_off), ("brake", 1.4, brake), ("recoil", 1.1, recoil)):
+                             ("look_back", 2.6, look_back), ("shake_off", 1.6, shake_off), ("brake", 1.4, brake), ("talons", 1.8, talons), ("recoil", 1.1, recoil)):
         st.clip(name, length, fn, over=Pose())
     st.clip("gather", 3.0, gather, loop=True, over=Pose())
     st.clip("crystal_heal", 2.0, crystal_heal, loop=True, over=Pose())
