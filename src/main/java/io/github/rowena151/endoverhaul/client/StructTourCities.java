@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * check touches, so their chunks generate fresh with the current code), each from a wide angle, the far side, the
  * ground looking up, the base floor's interior and down onto the highest piece. Run with
  * {@code ENDOVERHAUL_TOUR_ONLY=st-cities} (see scripts/tour.sh). {@code st-cityrooms}: only the rooms, of three Domain
- * Cities and one Decaying one. {@code st-ship}: End Ships.
+ * Cities and one Decaying one. {@code st-ship}: End Ships. {@code st-roof}: roofs and bridges.
  */
 final class StructTourCities {
     private StructTourCities() {}
@@ -156,6 +156,45 @@ final class StructTourCities {
                 sink.add(name + "-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon",
                         "effect give @s minecraft:night_vision infinite 0 true", END + "tp @s " + mid.getX() + " " + (mid.getY() + 20) + " " + mid.getZ()), 300, null);
                 ship(t, name, sink);
+            }
+        }
+    }
+
+    /** One of each thing that can stand on a house's roof or a bridge ({@code city/CityTerraces}), in living cities and dead ones. */
+    static void roofs(MinecraftServer server, ClusterLattice l, Cluster spawn, VisualPassTour.Sink sink) {
+        ServerLevel the = server.getLevel(Level.END);
+        int e = l.settings().endScale();
+        var city = the.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
+        Set<BlockPos> seen = new HashSet<>();
+        Set<String> shown = new HashSet<>();
+        for (int k = 0; k < 24; k++) {
+            Cluster c = l.cluster(spawn.cell().i() + 3 + k % 6, spawn.cell().j() - 4 + k / 6);
+            if (k % 3 == 2) server.submit(() -> io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server).setState(c.cell(),
+                    io.github.rowena151.endoverhaul.domain.DomainState.SLAIN,
+                    the.getGameTime() - (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityDecayDays() + 1) * 24000L)).join();
+            var found = the.getChunkSource().getGenerator().findNearestMapStructure(the, net.minecraft.core.HolderSet.direct(city),
+                    new BlockPos(c.centerX() * e, 64, c.centerZ() * e), 32, false);
+            if (found == null || !seen.add(found.getFirst())) continue;
+            var start = the.structureManager().getStartForStructure(net.minecraft.core.SectionPos.of(found.getFirst()), city.value(),
+                    the.getChunk(found.getFirst().getX() >> 4, found.getFirst().getZ() >> 4, ChunkStatus.STRUCTURE_STARTS));
+            if (start == null || !start.isValid()) continue;
+            boolean there = false;
+            for (var p : start.getPieces()) {
+                if (!(p instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t)) continue;
+                String template = ((io.github.rowena151.endoverhaul.mixin.TemplateStructurePieceAccessor) t).endoverhaul$templateName();
+                int kind = io.github.rowena151.endoverhaul.city.CityTerraces.kind(the.getSeed(), template, t.templatePosition());
+                boolean living = ((io.github.rowena151.endoverhaul.city.CityPiece) p).endoverhaul$cityState() != io.github.rowena151.endoverhaul.city.CityState.DECAYING;
+                String name = "st-roof-" + (living ? "" : "dead-") + template + "-" + kind;
+                if (kind < 0 || !shown.add(name)) continue;
+                boolean bridge = template.equals("bridge_piece");
+                int n = p.getBoundingBox().getXSpan(), m = bridge ? 2 : n / 2;
+                BlockPos eye = local(t, bridge ? new BlockPos(9, 6, -5) : new BlockPos(n + 5, 9, n + 7)), at = local(t, new BlockPos(m, 3, m));
+                List<String> go = new ArrayList<>();
+                if (!there) go.addAll(List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "effect give @s minecraft:night_vision infinite 0 true"));
+                go.add(END + "tp @s " + (eye.getX() + 0.5) + " " + eye.getY() + " " + (eye.getZ() + 0.5) + " facing " + (at.getX() + 0.5) + " " + at.getY() + " " + (at.getZ() + 0.5));
+                sink.add(name, go, there ? 100 : 400, null);
+                there = true;
             }
         }
     }

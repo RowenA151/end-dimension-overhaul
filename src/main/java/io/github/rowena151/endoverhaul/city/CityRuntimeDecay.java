@@ -92,6 +92,7 @@ public final class CityRuntimeDecay {
                 if (!box.intersects(inChunk) || piece instanceof io.github.rowena151.endoverhaul.structure.CityUndercroftPiece) continue; // the hall below keeps standing
                 boolean ship = piece instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t && "ship".equals(templateOf(t));
                 changed += decayBox(end, intersection(box, inChunk), ship, standing, tower, held(end, intersection(box, inChunk)), start.getPieces().get(0).getBoundingBox().minY());
+                if (piece instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t && CityTerraces.has(templateOf(t))) changed += CityTerraces.fall(end, t, templateOf(t), inChunk, start.getPieces());
             }
         }
         if (!pending) chunk.setData(ModCities.CITY_DECAYED.get(), true);

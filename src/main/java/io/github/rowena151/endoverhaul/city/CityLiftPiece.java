@@ -161,7 +161,13 @@ public class CityLiftPiece extends StructurePiece implements CityPiece {
     }
 
     private static boolean blocked(List<StructurePiece> pieces, List<BoundingBox> taken, BoundingBox b) {
-        return pieces.stream().anyMatch(p -> p.getBoundingBox().intersects(b)) || taken.stream().anyMatch(b::intersects);
+        return pieces.stream().anyMatch(p -> filled(p).intersects(b)) || taken.stream().anyMatch(b::intersects);
+    }
+
+    /** A piece's box, a roof's with what may stand on it. */
+    private static BoundingBox filled(StructurePiece p) {
+        BoundingBox b = p.getBoundingBox();
+        return p instanceof TemplateStructurePiece t && CityTerraces.roof(name(t)) ? new BoundingBox(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY() + CityTerraces.HEIGHT, b.maxZ()) : b;
     }
 
     /** What its long beam fills. */

@@ -69,7 +69,8 @@ public final class CityRooms {
     }
 
     public static void place(WorldGenLevel level, String name, StructureTemplate template, BlockPos at, StructurePlaceSettings settings, CityState state, @Nullable BlockPos stairHead) {
-        if (ROOMS.contains(name) && (name.equals("ship") || CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), HAS) < EndOverhaulConfig.cityRoomsFurnished())) furnish(level, name, template, at, settings, state, stairHead);
+        if (CityTerraces.has(name)) CityTerraces.fit(new CityRooms(level, at, settings, state, null), level.getSeed(), name, at, settings);
+        else if (ROOMS.contains(name) && (name.equals("ship") || CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), HAS) < EndOverhaulConfig.cityRoomsFurnished())) furnish(level, name, template, at, settings, state, stairHead);
     }
 
     /** The same, whatever {@code cities.roomsFurnished} says. {@code stairHead}: where one steps off the stair of the undercroft below, if there is one. */
@@ -82,6 +83,11 @@ public final class CityRooms {
             case "ship" -> CityShip.fit(r);
             default -> r.riggingLoft();
         }
+    }
+
+    /** One of the things that can stand on a roof or a bridge ({@link CityTerraces}), whatever the seed has there. For tests. */
+    public static void terrace(WorldGenLevel level, String name, int kind, BlockPos at, StructurePlaceSettings settings, CityState state) {
+        CityTerraces.fit(new CityRooms(level, at, settings, state, null), level.getSeed(), name, at, settings, kind);
     }
 
     // ---- the rooms, each in its template's own coordinates ----
