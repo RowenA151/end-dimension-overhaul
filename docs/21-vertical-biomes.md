@@ -119,6 +119,8 @@ the site's seed; each chunk sets only its own columns.
   `leadMost`, and wait for its bearer. In a hollow they show its niche while that is sealed; opened, or passed by, they go up
   the flue and over the land to the nearest cave of a kind the bearer has not stood in (counted by the advancement "every dark
   room"), within `leadRange`. Wild moths lead to a Lantern Hollow first. The light put away, they only flutter.
+  **The way out on foot** (`flueVine`, `under/FlueVine`): a Driftvine hangs down the middle of the flue into the garden, from the
+  crook of a chorus root that lies over the mouth, level with the land. Climb it, step off onto the root and walk ashore.
   **The niche** is planned in the wall itself (`nichePoint`), whichever chunk that is: until 2026-12-23 it was only looked for in
   the middle's own chunk, and most hollows had none. The Weeping Grotto's Cistern had the same fault (`cisternSpot`).
 - **Deep Breach** (`under.deepBreach`): the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip
@@ -240,6 +242,11 @@ down, and the deep has been living off it since. The design is Claude's (Rowen l
 - **The breath still in it** (`boneshoals/BoneBreath`). While someone is there, every `breathTicks` 3600 a pale star-gold light runs through the Marrow
   Bones from the tail to the skull in `travelTicks` 260, creaking as it goes. The eyes light; the jaws draw air in and breathe out, `blowReach` 18
   blocks, and push whoever stands before them. A little of the marrow swells full (`fullMost` 10), and pistons do not move it. The time comes from the game's clock and the seed, so nothing is saved.
+- **Breath Bones** (`boneshoals/BreathBoneBlock`, Rowen 2026-12-23: "breath bones that produce that you could mine"). The breath comes from six of them in
+  each dragon (`DragonBones.lungs`): four along the breastbone, two on the tongue bone, their open ends up. The share that is left sets how hard the dragon breathes; with none it never does, and
+  one put back starts it again. Any pickaxe takes one. Set down anywhere it breathes by itself about every `breathBone.every` 1200 ticks, or on a redstone signal (which holds
+  its breath while it stays on), pushing whatever is within `reach` 8 blocks of its open end. The breath runs through up to `marrow` 64 bones that touch it and
+  lights the Marrow Bones; a breath of its own now and then (`fullChance` 0.15) fills one. No block entity and no steady tick (`boneshoals/BreathBones`).
 - **Dragon Marrow** (`boneshoals/DragonMarrow`), scooped by hand out of full Marrow Bone: fed to a beast of your own it heals 20 and adds 4 health for good, five
   times. Pets with an owner, tamed horses and `#endoverhaul:takes_dragon_marrow` (Void Drifter, Yoked, Wick, young dragon) take it; whatever has eaten it no longer despawns, and a Drifter keeps it in its bucket. A Marrow Bone taken
   home with Silk Touch is filled again by a bottle of Dragon's Breath.
@@ -287,15 +294,15 @@ is fed to it by `worldgen/HangingWatersSource`.
   - They notice you and one another (`alive/FishCompany`, shared with the sky's fish, docs/22): clips `scripts/models/fish_moods.py`.
   - **Tideray** (the Skyray's): a round, rippling disc instead of wings. A few trail one another low over the reefs and lie down on
     them; come close without sneaking and one lifts off in a cloud of silt. Its wake tows a swimmer (Dolphin's Grace), as the
-    Skyrays' slipstream carries a glider. Prismarine Shard, sometimes.
+    Skyrays' slipstream carries a glider. Raw Voidfish; Bone Meal or a Prismarine Shard, sometimes.
   - **Bellfish** (the Moonfish's): the clear skin is left only over the brow, a store of air round its gold heart, on a dark fish that
     tapers to two veils (a barreleye; Rowen sent a first, plated one back). It comes to a swimmer under `breathBelow` 0.6 of their
     air and gives it all, once; the brow hangs slack until it has gulped at the surface. It looks at the silt a Tideray stirs up,
-    flees a Reedlance's strike, and hides from what hurts it among a Deepwisp's threads, unstung. Pufferfish, sometimes.
+    flees a Reedlance's strike, and hides from what hurts it among a Deepwisp's threads, unstung. Raw Voidfish; Bone Meal, sometimes.
   - **Deepwisp** (the Puffwisp's): no gas to float on, so a bell that clenches to rise and sinks between strokes. It throws up what
     swims over it (sneak and it doesn't), and its long threads sting and slow what swims under it. Breath Gel.
   - **Reedlance** (the Skylance's): no room to race, so it waits upright and nose down among Void Tendrils, draws back into an S and
-    strikes at small fish (`#endoverhaul:reedlance_prey`; never a kept or named one). It never goes for a player. Raw Cod.
+    strikes at small fish (`#endoverhaul:reedlance_prey`; never a kept or named one). It never goes for a player. One or two Raw Voidfish; Bone Meal, sometimes.
 - **Look**: `client/WaterSheen` shades the open faces, runs slow light over them and bright streaks down the falls (`fallGlow`), with spray where they land; under water the fog is `waterFogColor`.
 - Tests: `HangingWatersTest`, `DeepLayerGameTests.hangingWaterNeverFlowsOutOfItsShape`, smoke `Deep: Hanging Waters`
   (stirs every open face of a lake), tour `waters` (`waters-kin` for the water kin), `WaterKinGameTests`.

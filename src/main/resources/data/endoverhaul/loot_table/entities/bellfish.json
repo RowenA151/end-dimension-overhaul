@@ -4,14 +4,49 @@
     {
       "rolls": 1.0,
       "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:voidfish",
+          "functions": [
+            {
+              "function": "minecraft:furnace_smelt",
+              "conditions": [
+                {
+                  "condition": "minecraft:entity_properties",
+                  "entity": "this",
+                  "predicate": {
+                    "flags": {
+                      "is_on_fire": true
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:enchanted_count_increase",
+              "enchantment": "minecraft:looting",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 0.0,
+                "max": 1.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
       "conditions": [
         {
           "condition": "minecraft:random_chance_with_enchanted_bonus",
           "enchantment": "minecraft:looting",
-          "unenchanted_chance": 0.35,
+          "unenchanted_chance": 0.25,
           "enchanted_chance": {
             "type": "minecraft:linear",
-            "base": 0.44999999999999996,
+            "base": 0.35,
             "per_level_above_first": 0.1
           }
         }
@@ -19,7 +54,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:pufferfish"
+          "name": "minecraft:bone_meal"
         }
       ]
     }
