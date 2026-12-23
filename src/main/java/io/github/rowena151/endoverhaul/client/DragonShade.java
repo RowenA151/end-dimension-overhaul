@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.client;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -46,8 +47,10 @@ final class DragonShade {
 
     /** Blocks a shadow falls to the west and north for each block down: the way of {@link EndLight#creatures()}' key light, times {@code look.dragonShade.slant}. */
     private static final float WEST = 0.46F / 0.65F, NORTH = 0.6F / 0.65F;
-    /** Steps down to the south or east deeper than this are not darkened further down. */
-    private static final int STEP = 4;
+    /** A cliff's side is laid in pieces this high, so that the shadow's edge runs down it as it should. */
+    private static final int PIECE = 2;
+    /** Land this much higher or lower than at the shadow's middle still takes its part of it. */
+    private static final int RELIEF = 24;
     private static final float FAINT = 0.008F;
 
     private static final class Shape {
@@ -60,6 +63,8 @@ final class DragonShade {
     private static final Int2ObjectOpenHashMap<Shape> SHAPES = new Int2ObjectOpenHashMap<>();
     /** The top of the land by column, for this second. NaN: nothing there. */
     private static final Long2FloatOpenHashMap TOPS = new Long2FloatOpenHashMap();
+    /** The same for where a column's rock under its top first ends, down to {@link #RELIEF} blocks: a side is no longer there. */
+    private static final Long2FloatOpenHashMap FEET = new Long2FloatOpenHashMap();
     @Nullable private static ClientLevel in;
 
     /** The one being taken, and where it is from the camera. */
@@ -81,11 +86,15 @@ final class DragonShade {
         if (level != in) {
             SHAPES.clear();
             TOPS.clear();
+            FEET.clear();
             in = level;
         }
         if (level == null || SHAPES.isEmpty()) return;
         long now = level.getGameTime();
-        if (now % 20 == 0) TOPS.clear(); // the land may have changed
+        if (now % 20 == 0) { // the land may have changed
+            TOPS.clear();
+            FEET.clear();
+        }
         SHAPES.int2ObjectEntrySet().removeIf(s -> level.getEntity(s.getIntKey()) == null);
     }
 
@@ -100,7 +109,7 @@ final class DragonShade {
         double far = LookConfig.SHADE_SIGHT.get() + LookConfig.SHADE_REACH.get();
         if (at.m30() * at.m30() + at.m31() * at.m31() + at.m32() * at.m32() > far * far) return;
         Shape s = SHAPES.computeIfAbsent(dragon.getId(), i -> new Shape());
-        if (s.taken == now || over(dragon, partial) > LookConfig.SHADE_REACH.get()) return;
+        if (s.taken == now || foot(dragon.level(), dragon.getPosition(partial)) == null) return;
         ShadeGrid old = s.before;
         s.before = s.now;
         s.now = old;
@@ -135,16 +144,16 @@ final class DragonShade {
     /** Its body has been drawn; what follows (its glow) is the same body again. */
     static void taken(LivingEntity dragon, float partial) {
         if (taking == null) return;
-        taking.now.soften(1 + (int) Math.min(5, over(dragon, partial) / 14)); // the higher, the softer
+        taking.now.soften(1 + (int) Math.min(5, down(dragon, partial) / 14)); // the higher, the softer
         taking = null;
     }
 
     // ---- laying it on the land ----
 
-    private static double over(Entity dragon, float partial) {
-        Vec3 p = dragon.getPosition(partial);
-        double top = top(dragon.level(), Mth.floor(p.x), Mth.floor(p.z), p.y > SkyConfig.groundCeiling());
-        return Double.isNaN(top) ? 0 : p.y - top;
+    /** How far down its shadow falls. */
+    private static double down(Entity dragon, float partial) {
+        Vec3 p = dragon.getPosition(partial), foot = foot(dragon.level(), p);
+        return foot == null ? 0 : p.y - foot.y;
     }
 
     /** The top of the land in a column, or NaN. {@code sky}: a sky island's too. */
@@ -162,6 +171,19 @@ final class DragonShade {
         }
         TOPS.put(key, top);
         return top;
+    }
+
+    /** Where the rock under a column's top ({@code top}) ends. */
+    private static float under(Level level, int x, int z, float top, boolean sky) {
+        long key = BlockPos.asLong(x, sky ? 1 : 0, z);
+        float known = FEET.getOrDefault(key, Float.NEGATIVE_INFINITY);
+        if (known != Float.NEGATIVE_INFINITY) return known;
+        int y = Mth.ceil(top) - 1;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y, z);
+        for (int n = 0; n < RELIEF && level.getBlockState(p).canOcclude(); n++) p.move(0, -1, 0);
+        float under = Math.min(top, p.getY() + 1);
+        FEET.put(key, under);
+        return under;
     }
 
     /** Where its shadow's middle falls, or null over the void. */
@@ -185,7 +207,13 @@ final class DragonShade {
     static boolean inSight(LivingEntity dragon, Frustum frustum) {
         if (!on(dragon.level())) return false;
         Vec3 foot = foot(dragon.level(), dragon.position());
-        return foot != null && frustum.isVisible(AABB.ofSize(foot, ShadeGrid.REACH * 1.5, 8, ShadeGrid.REACH * 1.5));
+        double sight = LookConfig.SHADE_SIGHT.get();
+        return foot != null && foot.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < sight * sight && frustum.isVisible(round(foot));
+    }
+
+    /** What a shadow with its middle there may cover, on land that rises and falls. */
+    private static AABB round(Vec3 foot) {
+        return AABB.ofSize(foot, ShadeGrid.REACH * 2, RELIEF * 2, ShadeGrid.REACH * 2);
     }
 
     private static void draw(RenderLevelStageEvent e) {
@@ -202,7 +230,7 @@ final class DragonShade {
             Shape shape = s.getValue();
             if (shape.now.empty() || !(level.getEntity(s.getIntKey()) instanceof LivingEntity dragon) || dragon.isInvisible()) continue;
             Vec3 at = dragon.getPosition(partial), foot = foot(level, at);
-            if (foot == null || foot.distanceToSqr(cam) > sight * sight) continue;
+            if (foot == null || foot.distanceToSqr(cam) > sight * sight || !e.getFrustum().isVisible(round(foot))) continue;
             double down = Math.max(0, at.y - foot.y);
             float dark = (float) (LookConfig.SHADE.get() * (1 - down / LookConfig.SHADE_REACH.get()) * (1 - gone(dragon, partial)));
             if (dark < FAINT) continue;
@@ -212,7 +240,7 @@ final class DragonShade {
         var mesh = b == null ? null : b.build();
         if (mesh == null) return;
         RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.depthMask(false);
         RenderSystem.enableDepthTest();
         RenderSystem.enablePolygonOffset();
@@ -222,6 +250,7 @@ final class DragonShade {
         RenderSystem.polygonOffset(0, 0);
         RenderSystem.disablePolygonOffset();
         RenderSystem.depthMask(true);
+        RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
     }
 
@@ -235,10 +264,20 @@ final class DragonShade {
         void lay(Vec3 foot) {
             boolean sky = at.y > SkyConfig.groundCeiling();
             float kx = WEST * LookConfig.SHADE_SLANT.f(), kz = NORTH * LookConfig.SHADE_SLANT.f();
-            // land that lies higher or lower than at its middle moves its edge by the slant
             ShadeGrid g = shape.now, w = shape.before;
-            int x0 = Mth.floor(foot.x - 3 + (Math.min(g.minX, w.minX) - ShadeGrid.SIZE / 2F) * ShadeGrid.CELL), x1 = Mth.ceil(foot.x + 3 + (Math.max(g.maxX, w.maxX) + 1 - ShadeGrid.SIZE / 2F) * ShadeGrid.CELL),
-                    z0 = Mth.floor(foot.z - 3 + (Math.min(g.minZ, w.minZ) - ShadeGrid.SIZE / 2F) * ShadeGrid.CELL), z1 = Mth.ceil(foot.z + 3 + (Math.max(g.maxZ, w.maxZ) + 1 - ShadeGrid.SIZE / 2F) * ShadeGrid.CELL);
+            float u0 = (Math.min(g.minX, w.minX) - ShadeGrid.SIZE / 2F) * ShadeGrid.CELL, u1 = (Math.max(g.maxX, w.maxX) + 1 - ShadeGrid.SIZE / 2F) * ShadeGrid.CELL,
+                    v0 = (Math.min(g.minZ, w.minZ) - ShadeGrid.SIZE / 2F) * ShadeGrid.CELL, v1 = (Math.max(g.maxZ, w.maxZ) + 1 - ShadeGrid.SIZE / 2F) * ShadeGrid.CELL;
+            // land higher or lower than at its middle takes it further on or further back: how much of that is there?
+            float low = (float) foot.y, high = low;
+            for (double z = foot.z + v0 - RELIEF / 2; z <= foot.z + v1 + RELIEF / 2; z += 3)
+                for (double x = foot.x + u0 - RELIEF / 2; x <= foot.x + u1 + RELIEF / 2; x += 3) {
+                    float y = top(level, Mth.floor(x), Mth.floor(z), sky);
+                    if (Float.isNaN(y) || Math.abs(y - foot.y) > RELIEF) continue;
+                    low = Math.min(low, y);
+                    high = Math.max(high, y);
+                }
+            float under = (float) foot.y - low + 1, over = high - (float) foot.y + 1;
+            int x0 = Mth.floor(foot.x + u0 - under * kx), x1 = Mth.ceil(foot.x + u1 + over * kx), z0 = Mth.floor(foot.z + v0 - under * kz), z1 = Mth.ceil(foot.z + v1 + over * kz);
             for (int z = z0; z <= z1; z++)
                 for (int x = x0; x <= x1; x++) {
                     float y = top(level, x, z, sky);
@@ -251,32 +290,29 @@ final class DragonShade {
                         put(x + 1, y, z, c);
                     }
                     // the two sides the light falls on
-                    float low = foot(top(level, x + 1, z, sky), y);
-                    if (low < y - 0.05F) {
-                        float p = shade(x + 1, low, z, kx, kz), q = shade(x + 1, low, z + 1, kx, kz);
-                        if (Math.max(Math.max(c, d), Math.max(p, q)) > FAINT) {
-                            put(x + 1, y, z + 1, d);
-                            put(x + 1, low, z + 1, q);
-                            put(x + 1, low, z, p);
-                            put(x + 1, y, z, c);
-                        }
-                    }
-                    low = foot(top(level, x, z + 1, sky), y);
-                    if (low < y - 0.05F) {
-                        float p = shade(x, low, z + 1, kx, kz), q = shade(x + 1, low, z + 1, kx, kz);
-                        if (Math.max(Math.max(f, d), Math.max(p, q)) > FAINT) {
-                            put(x, y, z + 1, f);
-                            put(x, low, z + 1, p);
-                            put(x + 1, low, z + 1, q);
-                            put(x + 1, y, z + 1, d);
-                        }
-                    }
+                    side(x, y, z, x + 1, z, x + 1, z + 1, x + 1, z, sky, kx, kz);
+                    side(x, y, z, x, z + 1, x, z + 1, x + 1, z + 1, sky, kx, kz);
                 }
         }
 
-        /** How far down a side is darkened: to the land beside it, or {@link #STEP}. */
-        private static float foot(float beside, float y) {
-            return Float.isNaN(beside) ? y - STEP : Math.max(beside, y - STEP);
+        /** One of the two sides of a column that the light falls on, where the land beside ({@code nx}, {@code nz}) is lower: from corner a to corner b, down to it. */
+        private void side(int x, float y, int z, int nx, int nz, int ax, int az, int bx, int bz, boolean sky, float kx, float kz) {
+            float beside = top(level, nx, nz, sky);
+            if (beside > y - 0.05F) return; // NaN goes on: the void
+            float end = Math.max(Float.isNaN(beside) ? y - RELIEF : beside, under(level, x, z, y, sky));
+            float a = shade(ax, y, az, kx, kz), b = shade(bx, y, bz, kx, kz);
+            for (float high = y; high > end + 0.01F; ) {
+                float low = Math.max(end, high - PIECE), c = shade(ax, low, az, kx, kz), d = shade(bx, low, bz, kx, kz);
+                if (Math.max(Math.max(a, b), Math.max(c, d)) > FAINT) {
+                    put(ax, high, az, a);
+                    put(ax, low, az, c);
+                    put(bx, low, bz, d);
+                    put(bx, high, bz, b);
+                }
+                high = low;
+                a = c;
+                b = d;
+            }
         }
 
         private float shade(float x, float y, float z, float kx, float kz) {

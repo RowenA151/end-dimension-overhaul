@@ -23,9 +23,11 @@ import software.bernie.geckolib.animatable.GeoEntity;
 final class PartingView {
     private PartingView() {}
 
-    private record Going(Entity picture, Vec3 from, Vec3 by, int travel, int since, int until) {}
+    private record Going(Entity picture, Vec3 from, Vec3 by, int travel, int since, int until, long latest) {}
 
     private static final Int2ObjectOpenHashMap<Going> GOING = new Int2ObjectOpenHashMap<>();
+    /** Client ticks so far: a picture whose chunk is gone stops ticking, but not this. */
+    private static long clock;
     /** The server counts up from 1 and vanilla's own client-side entities use small negative ids. */
     private static int nextId = Integer.MIN_VALUE / 2;
 
@@ -38,7 +40,7 @@ final class PartingView {
             e.setCanceled(true);
             if (g.travel <= 0) return;
             double t = Math.clamp((double) (g.picture.tickCount - g.since) / g.travel, 0, 1);
-            g.picture.setPos(g.from.add(g.by.scale(t * t * (3 - 2 * t))));
+            place(g.picture, g.from.add(g.by.scale(t * t * (3 - 2 * t))));
             if (g.by.horizontalDistance() > 0.3 && g.picture instanceof LivingEntity walker) { // it turns the way it goes
                 float turned = Mth.approachDegrees(walker.yBodyRot, (float) Math.toDegrees(Math.atan2(g.by.z, g.by.x)) - 90, 24);
                 walker.yBodyRotO = walker.yBodyRot;
@@ -46,12 +48,28 @@ final class PartingView {
                 walker.yBodyRot = walker.yHeadRot = turned;
             }
         });
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> GOING.values().removeIf(g -> {
-            if (g.picture.level() == Minecraft.getInstance().level && g.picture.tickCount < g.until && !g.picture.isRemoved()) return false;
-            if (!g.picture.isRemoved() && g.picture.level() instanceof ClientLevel l) l.removeEntity(g.picture.getId(), Entity.RemovalReason.DISCARDED);
-            return true;
-        }));
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
+            if (!Minecraft.getInstance().isPaused()) clock++;
+            GOING.values().removeIf(PartingView::over);
+        });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> GOING.clear());
+    }
+
+    private static boolean over(Going g) {
+        if (g.picture.level() == Minecraft.getInstance().level && g.picture.tickCount < g.until && clock < g.latest && !g.picture.isRemoved()) return false;
+        if (!g.picture.isRemoved() && g.picture.level() instanceof ClientLevel l) l.removeEntity(g.picture.getId(), Entity.RemovalReason.DISCARDED);
+        return true;
+    }
+
+    /** Whether {@code e} is only such a picture. */
+    static boolean is(Entity e) {
+        return !GOING.isEmpty() && GOING.containsKey(e.getId());
+    }
+
+    /** Puts it there with no body to click, hit or build against: its box, whose size says from how far it is drawn, lies out of reach. */
+    private static void place(Entity picture, Vec3 at) {
+        picture.setPos(at);
+        picture.setBoundingBox(picture.getDimensions(picture.getPose()).makeBoundingBox(at.subtract(0, 10_000, 0)));
     }
 
     private static void start(Parting.Leaves p) {
@@ -63,7 +81,9 @@ final class PartingView {
         if (looks != null) picture.getEntityData().assignValues(looks);
         picture.setId(nextId++);
         picture.moveTo(was.getX(), was.getY(), was.getZ(), was.getYRot(), was.getXRot());
-        picture.setNoGravity(true);
+        picture.noCulling = true; // it is looked for by its box, which place() puts away
+        picture.blocksBuilding = false;
+        place(picture, picture.position());
         picture.tickCount = was.tickCount;
         if (was instanceof LivingEntity a && picture instanceof LivingEntity b) {
             b.yBodyRot = b.yBodyRotO = a.yBodyRot;
@@ -71,7 +91,7 @@ final class PartingView {
             for (EquipmentSlot slot : EquipmentSlot.values()) b.setItemSlot(slot, a.getItemBySlot(slot).copy());
         }
         level.addEntity(picture);
-        GOING.put(picture.getId(), new Going(picture, picture.position(), new Vec3(p.x(), p.y(), p.z()), p.travel(), picture.tickCount, picture.tickCount + p.ticks()));
+        GOING.put(picture.getId(), new Going(picture, picture.position(), new Vec3(p.x(), p.y(), p.z()), p.travel(), picture.tickCount, picture.tickCount + p.ticks(), clock + 2L * p.ticks() + 20));
         geo.triggerAnim(Anims.ACTION, p.clip());
     }
 }

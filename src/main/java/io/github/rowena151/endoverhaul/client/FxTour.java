@@ -472,7 +472,16 @@ final class FxTour {
             cast(io.github.rowena151.endoverhaul.registry.ModSkyLife.SKY_DRAGON.get(), SPOT.add(8, 16, 8), true);
             see(SPOT.add(-24, 15, -22), SPOT.add(2, 3, 2));
         });
-        sink.add("fx-tr-shade-down", List.of(), 30, () -> see(SPOT.add(0, 1.62, -14), SPOT.add(1, 0, 1))); // the dragon itself is out of the picture
+        sink.add("fx-tr-shade-steep", List.of(), 50, () -> { // over a cliff twelve high
+            clear();
+            for (BlockPos p : BlockPos.betweenClosed(X - 20, Y + 1, Z - 14, X + 4, Y + 12, Z - 2)) end().setBlock(p, Blocks.END_STONE.defaultBlockState(), 2);
+            cast(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(), SPOT.add(4, 22 + ClusterDragon.DROP, 8), true);
+            see(SPOT.add(24, 24, 24), SPOT.add(-4, 6, -2));
+        });
+        sink.add("fx-tr-shade-down", List.of(), 30, () -> { // the dragon itself is out of the picture
+            for (BlockPos p : BlockPos.betweenClosed(X - 20, Y + 1, Z - 14, X + 4, Y + 12, Z - 2)) end().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            see(SPOT.add(0, 1.62, -14), SPOT.add(1, 0, 1));
+        });
         sink.add("fx-tr-halo", List.of(), 30, () -> {
             clear();
             for (int i = 0; i < 3; i++) {

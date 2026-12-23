@@ -24,7 +24,11 @@ public class SkyDragonRenderer extends GeoEntityRenderer<SkyDragon> implements Q
     @Override
     public void render(SkyDragon dragon, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         DragonShade.cast(dragon, pose, partialTick);
-        super.render(dragon, yaw, partialTick, pose, buffers, light);
+        try {
+            super.render(dragon, yaw, partialTick, pose, buffers, light);
+        } finally {
+            DragonShade.taken(dragon, partialTick);
+        }
     }
 
     @Override
