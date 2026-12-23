@@ -50,6 +50,13 @@ base {
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// The film director (src/director, scripts/director.sh): its own small mod, built apart from ours by `directorJar`.
+sourceSets { director { compileClasspath += main.compileClasspath; runtimeClasspath += main.runtimeClasspath } }
+tasks.register('directorJar', Jar) {
+    from sourceSets.director.output
+    archiveBaseName = 'endfilm'
+}
+
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
@@ -119,6 +126,15 @@ neoForge {
             gameDirectory = project.file(project.findProperty('tourDir') ?: 'run-tour')
         }
 
+        // The film director's client (-PwithDirector, scripts/director.sh): plays run-film/film/scene.json in the world "film".
+        if (project.hasProperty('withDirector')) filmClient {
+            client()
+            systemProperty 'endfilm.scene', 'film/scene.json'
+            programArguments.addAll '--quickPlaySingleplayer', 'film', '--width', '640', '--height', '360'
+            jvmArgument '-Xmx3g'
+            gameDirectory = project.file('run-film')
+        }
+
         data {
             data()
             // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
@@ -145,6 +161,8 @@ neoForge {
     }
 
     mods {
+        // -PwithDirector: the film director (src/director), a dev-only client mod that plays scene files; never in our jar.
+        if (project.hasProperty('withDirector')) endfilm { sourceSet(sourceSets.director) }
         // define mod <-> source bindings
         // these are used to tell the game which sources are for which mod
         // multi mod projects should define one per mod
