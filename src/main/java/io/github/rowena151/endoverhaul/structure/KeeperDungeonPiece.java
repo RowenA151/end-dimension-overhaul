@@ -12,6 +12,7 @@ import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModKeeperCompanions;
 import io.github.rowena151.endoverhaul.registry.ModLith;
 import io.github.rowena151.endoverhaul.registry.ModStructures;
+import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -409,6 +410,8 @@ public class KeeperDungeonPiece extends RuinBuild {
         // Ribs across the ceiling, a crying-obsidian boss where they cross.
         for (int x = 3; x <= 19; x++) set(x, capital, 23, x == 11 ? CRYING : x % 4 == 3 ? purpur(x, capital, 23) : slab(Blocks.PURPUR_SLAB, true));
         for (int z = 17; z <= 29; z++) if (z != 23) set(11, capital, z, z % 4 == 3 ? purpur(11, capital, z) : slab(Blocks.PURPUR_SLAB, true));
+        // Four lights let into the ceiling round its post, each a shaft down to the floor.
+        for (int x = 8; x <= 14; x += 6) for (int z = 20; z <= 26; z += 6) set(x, CEILING, z, ModTearPond.VIOLET_FROGLIGHT.get().defaultBlockState());
         // The Keeper's binding: chains slung from column to column, meeting over its post and snapped there.
         BlockState across = Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.X), along = Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Z);
         for (int z : new int[] {20, 27}) {
