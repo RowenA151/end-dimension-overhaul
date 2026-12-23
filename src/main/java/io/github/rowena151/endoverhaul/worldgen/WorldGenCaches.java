@@ -21,6 +21,7 @@ public final class WorldGenCaches {
     public static void clear() {
         FirstSites.clearCaches();
         CausewayStones.clearCaches();
+        CausewayWaymarkFeature.clearCaches();
         TallTerrainDensity.clearCaches();
         BigSpireDensity.clearCaches();
         CaveBiomeDensity.clearCaches();

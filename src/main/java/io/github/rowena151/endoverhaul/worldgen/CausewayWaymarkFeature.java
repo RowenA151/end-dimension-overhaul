@@ -3,19 +3,28 @@ package io.github.rowena151.endoverhaul.worldgen;
 import io.github.rowena151.endoverhaul.config.MarginConfig;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.WellCauseways;
+import io.github.rowena151.endoverhaul.patchbiome.PatchLand;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
+import io.github.rowena151.endoverhaul.registry.ModGround;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * What is left of the First's road along their causeways (Dec 21, rebuilt Dec 22): once one bridge ran from well to well;
@@ -23,8 +32,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * once sprang to the next stone, snapped off over the void. A pair of pylons stands by the road on each stone, tops level,
  * some broken: from the side they are what makes one line of the chain. Every
  * {@code margin.causewayWaymarkEvery}-th has a milestone instead, with an End Rod on its top. The stones come from
- * {@link CausewayStones} (seed maths); a span is laid from the chunk its stone's middle is in and reaches at most
- * {@link #REACH} blocks from there along the road, so every read and write stays within a chunk of it (C2ME safe).
+ * {@link CausewayStones} (seed maths); a span reaches at most {@link #REACH} blocks from its stone's middle, and each chunk
+ * lays the part of it in its own columns, so it comes out alike in whatever order they are made (C2ME safe).
  */
 public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
     /** Farthest a span reaches from its stone's middle: with its width it stays inside the next chunk. */
@@ -43,129 +52,205 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         var cw = CausewayStones.of(EndLattice.forSeed(level.getSeed()));
         if (cw == null) return false;
-        int x0 = ctx.origin().getX() >> 4 << 4, z0 = ctx.origin().getZ() >> 4 << 4;
-        boolean any = false;
-        for (var s : cw.spans(x0, z0, x0 + 15, z0 + 15, MarginConfig.causewayWaymarkEvery())) {
+        int cx = ctx.origin().getX() >> 4, cz = ctx.origin().getZ() >> 4, x0 = cx << 4, z0 = cz << 4;
+        var spans = cw.spans(x0 - REACH, z0 - REACH, x0 + 15 + REACH, z0 + 15 + REACH, MarginConfig.causewayWaymarkEvery());
+        if (spans.isEmpty()) return false;
+        var built = PatchLand.built(level, cx, cz);
+        if (LANDS.size() > 4096) LANDS.clear();
+        Lay lay = new Lay(level, ctx.chunkGenerator(), cx, cz, built == null ? List.of() : built);
+        for (var s : spans) {
             int x = (int) Math.floor(s.stone().x()), z = (int) Math.floor(s.stone().z());
-            int y = top(level, x, z);
-            if (y == Integer.MIN_VALUE || EyrieGen.onWildNest(level.getSeed(), x, z, REACH)) continue;
+            int y = lay.land(x, z);
+            if (y == NONE || EyrieGen.onWildNest(level.getSeed(), x, z, REACH)) continue;
             Roll roll = new Roll(level.getSeed() ^ BlockPos.asLong(x, s.k(), z));
-            if (s.milestone() || roll.of(1, 0) < MarginConfig.causewayRoadShare()) any |= road(level, s, x, y, z, roll);
-            any |= s.milestone() ? milestone(level, s, x, z, roll) : roll.of(1, 0) < MarginConfig.causewayRoadShare() && pylons(level, s, x, y, z, roll);
+            boolean paved = s.milestone() || roll.of(1, 0) < MarginConfig.causewayRoadShare();
+            if (paved) road(lay, s, x, y, z, roll);
+            if (s.milestone()) milestone(lay, s, x, z, roll);
+            else if (paved) pylons(lay, s, x, y, z, roll);
         }
-        return any;
+        return lay.any;
     }
 
-    /** The y of the End Stone ground at (x, z), or MIN_VALUE where there is none under open air. */
-    private static int top(WorldGenLevel level, int x, int z) {
-        int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
-        if (y <= level.getMinBuildHeight() + 1) return Integer.MIN_VALUE;
-        BlockPos p = new BlockPos(x, y, z);
-        BlockState ground = level.getBlockState(p);
-        return (ground.is(Blocks.END_STONE) || ground.is(io.github.rowena151.endoverhaul.registry.ModGround.SCORCHED_END_STONE.get())) && level.getBlockState(p.above()).isAir() ? y : Integer.MIN_VALUE;
+    /** No ground. */
+    private static final int NONE = Integer.MIN_VALUE;
+
+    private record Column(long seed, int x, int z) {}
+
+    /** {@link Lay#land} of the few columns a span asks for: each takes about half a millisecond to work out, and up to four chunks want the same ones. */
+    private static final ConcurrentHashMap<Column, Integer> LANDS = new ConcurrentHashMap<>();
+
+    /** Forgets the heights ({@link WorldGenCaches}). */
+    static void clearCaches() {
+        LANDS.clear();
+    }
+
+    /**
+     * One chunk's share of the spans. Where a span goes is worked out from the land as the noise made it ({@link #land}),
+     * the same from every chunk; its blocks are laid only in this chunk's own columns, on the ground as it now is
+     * ({@link #top}). So a span comes out alike whichever of its chunks is made first.
+     */
+    private static final class Lay {
+        final WorldGenLevel level;
+        final ChunkGenerator gen;
+        final RandomState noise;
+        final int cx, cz;
+        final List<BoundingBox> built;
+        boolean any;
+
+        Lay(WorldGenLevel level, ChunkGenerator gen, int cx, int cz, List<BoundingBox> built) {
+            this.level = level;
+            this.gen = gen;
+            noise = level.getLevel().getChunkSource().randomState(); // set once with the world, so any thread may read it
+            this.cx = cx;
+            this.cz = cz;
+            this.built = built;
+        }
+
+        boolean own(int x, int z) {
+            return x >> 4 == cx && z >> 4 == cz;
+        }
+
+        /**
+         * The y of the land's top block as the noise makes it, before anything is cut or built; NONE over the void. Asked of
+         * the generator, not the region: even the world-gen heightmap follows what a neighbour's features have cut by now.
+         */
+        int land(int x, int z) {
+            return LANDS.computeIfAbsent(new Column(level.getSeed(), x, z), k -> {
+                int y = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, noise);
+                return y <= level.getMinBuildHeight() + 1 ? NONE : y;
+            });
+        }
+
+        /** The y of the End Stone ground now in an own column, looked for down from the height the chunk remembers; NONE where something stands on it. */
+        int top(int x, int z) {
+            int high = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z), y = high - 1;
+            if (y <= level.getMinBuildHeight() + 1 || !level.getBlockState(new BlockPos(x, high, z)).isAir()) return NONE;
+            while (y > high - 8 && level.getBlockState(new BlockPos(x, y, z)).isAir()) y--;
+            BlockState ground = level.getBlockState(new BlockPos(x, y, z));
+            return ground.is(Blocks.END_STONE) || ground.is(ModGround.SCORCHED_END_STONE.get()) ? y : NONE;
+        }
+
+        /** Whether an own column's block is free, and no structure's. */
+        boolean open(int x, int y, int z) {
+            return level.getBlockState(new BlockPos(x, y, z)).isAir() && !in(x, y, z);
+        }
+
+        private boolean in(int x, int y, int z) {
+            for (BoundingBox b : built) if (b.isInside(x, y, z)) return true;
+            return false;
+        }
+
+        /** Lays {@code s} if the column is this chunk's own and no structure's. */
+        void set(int x, int y, int z, BlockState s) {
+            if (own(x, z) && !in(x, y, z)) any |= level.setBlock(new BlockPos(x, y, z), s, Block.UPDATE_CLIENTS);
+        }
+
+        /** {@link #set}, into air only. */
+        void fill(int x, int y, int z, BlockState s) {
+            if (own(x, z) && open(x, y, z)) set(x, y, z, s);
+        }
+
+        /** The footing of a post at (x, y, z): brick down to the ground, where that was cut lower since. */
+        void footing(int x, int y, int z) {
+            set(x, y, z, Blocks.END_STONE_BRICKS.defaultBlockState());
+            for (int k = 1; k <= 4; k++) fill(x, y - k, z, Blocks.END_STONE_BRICKS.defaultBlockState());
+        }
     }
 
     /** The paved span over one stone, level with its middle, and its two snapped ends out over the void. */
-    private static boolean road(WorldGenLevel level, WellCauseways.Span s, int cx, int cy, int cz, Roll roll) {
-        boolean any = false;
+    private static void road(Lay lay, WellCauseways.Span s, int cx, int cy, int cz, Roll roll) {
         for (int way = -1; way <= 1; way += 2) {
             int over = (int) Math.round((0.5 + 0.5 * roll.of(2, way)) * MarginConfig.causewayRoadOverhang()), out = 0;
             // its own half of the way to the next stone and no more, so two spans never meet, whichever chunk comes first
             int cap = (int) Math.max(0, Math.min(REACH - 2, (way < 0 ? s.back() : s.ahead()) / 2 - GAP));
             // where the ground stops along the middle of the road, this way
-            for (int t = 0; t <= cap; t++) {
+            for (int t = cap; t > 0 && out == 0; t--) {
                 int x = cx + (int) Math.round(s.ux() * t * way), z = cz + (int) Math.round(s.uz() * t * way);
-                if (Math.abs(top(level, x, z) - (long) cy) <= 2) out = t;
+                if (Math.abs(lay.land(x, z) - (long) cy) <= 2) out = t;
             }
             int end = Math.min(cap, out + over);
             for (int dx = -REACH; dx <= REACH; dx++)
                 for (int dz = -REACH; dz <= REACH; dz++) {
-                    double along = (dx * s.ux() + dz * s.uz()) * way, side = Math.abs(-dx * s.uz() + dz * s.ux());
-                    if (along < (way < 0 ? 0.01 : 0) || side > HALF) continue;
-                    // the snapped end: ragged, each column of paving breaking off where it will
-                    if (along > end - roll.of(3 + dx * 31, dz) * 2) continue;
                     int x = cx + dx, z = cz + dz;
-                    int y = top(level, x, z);
+                    if (!lay.own(x, z)) continue;
+                    double along = (dx * s.ux() + dz * s.uz()) * way, side = Math.abs(-dx * s.uz() + dz * s.ux());
+                    if (along < (way < 0 ? 0.01 : 0) || !paved(s, dx, dz, way, end, roll)) continue;
+                    int y = lay.top(x, z);
                     boolean kerb = side > KERB;
                     BlockState brick = kerb ? Blocks.PURPUR_BLOCK.defaultBlockState() : roll.of(5 + dx * 37, dz) < 0.25 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState();
-                    if (y != Integer.MIN_VALUE && Math.abs(y - cy) <= 1) {
+                    if (y != NONE && Math.abs(y - cy) <= 1) {
                         // on the stone: laid flush with the ground, worn through to it in patches
-                        if (along > 2 && roll.patch(dx, dz) > 0.72) continue;
-                        any |= set(level, x, y, z, brick);
-                    } else if (along > out - 2 && open(level, x, cy, z)) {
+                        if (along <= 2 || roll.patch(dx, dz) <= 0.72) lay.set(x, y, z, brick);
+                    } else if (along > out - 2 && lay.open(x, cy, z)) {
                         // past the stone's edge: a deck on the level of its middle, thick by the stone and thin at the tip
                         boolean thin = along > out + 2;
-                        any |= set(level, x, cy, z, thin ? (kerb ? Blocks.PURPUR_SLAB : Blocks.END_STONE_BRICK_SLAB).defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP) : brick);
+                        lay.set(x, cy, z, thin ? (kerb ? Blocks.PURPUR_SLAB : Blocks.END_STONE_BRICK_SLAB).defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP) : brick);
                         // under it the foot of the arch, deep where it springs from the stone and thinning out to the break
                         double left = Math.min(1, Math.max(0, (end - along) / Math.max(1, end - out)));
                         int deep = (int) Math.round(MarginConfig.causewayArchDepth() * left * left);
-                        for (int k = 1; k <= deep && open(level, x, cy - k, z); k++) set(level, x, cy - k, z, Blocks.END_STONE_BRICKS.defaultBlockState());
+                        for (int k = 1; k <= deep && lay.open(x, cy - k, z); k++) lay.set(x, cy - k, z, Blocks.END_STONE_BRICKS.defaultBlockState());
                     }
                 }
             // a kerb stone or two still standing by the road
             for (int n = 0; n < 2; n++) {
                 double t = Math.min(cap, 2 + roll.of(7 + n, way) * Math.max(1, out - 3)), w = n == 0 ? 3.4 : -3.4;
                 int x = cx + (int) Math.round(s.ux() * t * way - s.uz() * w), z = cz + (int) Math.round(s.uz() * t * way + s.ux() * w);
-                int y = top(level, x, z);
-                if (y != Integer.MIN_VALUE && Math.abs(y - cy) <= 1 && roll.of(9 + n, way) < 0.7)
-                    any |= set(level, x, y + 1, z, n == 0 ? Blocks.END_STONE_BRICK_WALL.defaultBlockState() : Blocks.END_STONE_BRICK_SLAB.defaultBlockState());
+                if (!lay.own(x, z)) continue;
+                int y = lay.top(x, z);
+                if (y != NONE && Math.abs(y - cy) <= 1 && roll.of(9 + n, way) < 0.7)
+                    lay.fill(x, y + 1, z, n == 0 ? Blocks.END_STONE_BRICK_WALL.defaultBlockState() : Blocks.END_STONE_BRICK_SLAB.defaultBlockState());
             }
         }
-        return any;
+    }
+
+    /**
+     * Whether the road that ends at {@code end} still has the paving at (dx, dz) from its stone's middle. The snapped end is
+     * ragged: each of its last columns breaks off where it will, and one whose neighbours toward the stone are gone went with them.
+     */
+    private static boolean paved(WellCauseways.Span s, int dx, int dz, int way, int end, Roll roll) {
+        double along = (dx * s.ux() + dz * s.uz()) * way;
+        if (Math.abs(-dx * s.uz() + dz * s.ux()) > HALF || along > end - roll.of(3 + dx * 31, dz) * 2) return false;
+        if (along <= end - 2) return true;
+        int bx = (int) Math.signum(s.ux() * way), bz = (int) Math.signum(s.uz() * way);
+        return bx != 0 && paved(s, dx - bx, dz, way, end, roll) || bz != 0 && paved(s, dx, dz - bz, way, end, roll);
     }
 
     /** Two purpur pylons facing each other over the road, their caps at one height whatever the ground does. */
-    private static boolean pylons(WorldGenLevel level, WellCauseways.Span s, int cx, int cy, int cz, Roll roll) {
-        boolean any = false;
+    private static void pylons(Lay lay, WellCauseways.Span s, int cx, int cy, int cz, Roll roll) {
         int high = MarginConfig.causewayPylonHeight();
         for (int side = -1; side <= 1 && high > 0; side += 2) {
-            int x = cx + (int) Math.round(-s.uz() * 3.6 * side), z = cz + (int) Math.round(s.ux() * 3.6 * side), y = top(level, x, z);
-            if (y == Integer.MIN_VALUE || Math.abs(y - cy) > 3) continue;
+            int x = cx + (int) Math.round(-s.uz() * 3.6 * side), z = cz + (int) Math.round(s.ux() * 3.6 * side), y = lay.land(x, z);
+            if (y == NONE || Math.abs(y - cy) > 3) continue;
             boolean broken = roll.of(13, side) < 0.35;
             int to = broken ? y + 2 + (int) (roll.of(15, side) * 2) : cy + high;
-            set(level, x, y, z, Blocks.END_STONE_BRICKS.defaultBlockState());
-            set(level, x, y + 1, z, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
-            for (int k = y + 2; k <= to; k++) set(level, x, k, z, Blocks.PURPUR_PILLAR.defaultBlockState());
-            if (!broken) {
-                // a cap that reaches in over the road, where the pair once held something between them
-                set(level, x, to + 1, z, Blocks.PURPUR_BLOCK.defaultBlockState());
-                Direction in = Direction.getNearest(s.uz() * side, 0, -s.ux() * side);
-                if (open(level, x + in.getStepX(), to + 1, z + in.getStepZ()))
-                    set(level, x + in.getStepX(), to + 1, z + in.getStepZ(), Blocks.PURPUR_STAIRS.defaultBlockState()
-                            .setValue(net.minecraft.world.level.block.StairBlock.FACING, in.getOpposite()).setValue(net.minecraft.world.level.block.StairBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP));
-            }
-            any = true;
+            lay.footing(x, y, z);
+            lay.fill(x, y + 1, z, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
+            for (int k = y + 2; k <= to; k++) lay.fill(x, k, z, Blocks.PURPUR_PILLAR.defaultBlockState());
+            if (broken) continue;
+            // a cap that reaches in over the road, where the pair once held something between them
+            lay.fill(x, to + 1, z, Blocks.PURPUR_BLOCK.defaultBlockState());
+            Direction in = Direction.getNearest(s.uz() * side, 0, -s.ux() * side);
+            lay.fill(x + in.getStepX(), to + 1, z + in.getStepZ(), Blocks.PURPUR_STAIRS.defaultBlockState().setValue(StairBlock.FACING, in.getOpposite()).setValue(StairBlock.HALF, Half.TOP));
         }
-        return any;
     }
 
     /** A milestone beside the road: a carved block on a stepped foot, a purpur shaft and an End Rod on its top. */
-    private static boolean milestone(WorldGenLevel level, WellCauseways.Span s, int cx, int cz, Roll roll) {
+    private static void milestone(Lay lay, WellCauseways.Span s, int cx, int cz, Roll roll) {
         for (int side : roll.of(11, 0) < 0.5 ? new int[] {-1, 1} : new int[] {1, -1})
             for (double off = 4; off <= 5; off++) {
-                int x = cx + (int) Math.round(-s.uz() * off * side), z = cz + (int) Math.round(s.ux() * off * side), y = top(level, x, z);
-                if (y == Integer.MIN_VALUE) continue;
-                set(level, x, y, z, Blocks.END_STONE_BRICKS.defaultBlockState());
-                set(level, x, y + 1, z, Blocks.END_STONE_BRICKS.defaultBlockState());
+                int x = cx + (int) Math.round(-s.uz() * off * side), z = cz + (int) Math.round(s.ux() * off * side), y = lay.land(x, z);
+                if (y == NONE) continue;
+                lay.footing(x, y, z);
+                lay.set(x, y + 1, z, Blocks.END_STONE_BRICKS.defaultBlockState());
                 for (Direction d : Direction.Plane.HORIZONTAL) {
                     int fx = x + d.getStepX(), fz = z + d.getStepZ();
-                    if (top(level, fx, fz) == y)
-                        set(level, fx, y + 1, fz, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, d.getOpposite()));
+                    if (lay.own(fx, fz) && lay.top(fx, fz) == y) lay.fill(fx, y + 1, fz, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, d.getOpposite()));
                 }
-                for (int k = 2; k <= 4; k++) set(level, x, y + k, z, Blocks.PURPUR_PILLAR.defaultBlockState());
-                set(level, x, y + 5, z, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
-                set(level, x, y + 6, z, Blocks.END_ROD.defaultBlockState());
-                return true;
+                for (int k = 2; k <= 4; k++) lay.set(x, y + k, z, Blocks.PURPUR_PILLAR.defaultBlockState());
+                lay.set(x, y + 5, z, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
+                lay.set(x, y + 6, z, Blocks.END_ROD.defaultBlockState());
+                return;
             }
-        return false;
-    }
-
-    private static boolean open(WorldGenLevel level, int x, int y, int z) {
-        return level.getBlockState(new BlockPos(x, y, z)).isAir();
-    }
-
-    private static boolean set(WorldGenLevel level, int x, int y, int z, BlockState s) {
-        return level.setBlock(new BlockPos(x, y, z), s, Block.UPDATE_CLIENTS);
     }
 
     /** Seeded numbers of one span, the same whatever order its blocks are laid in. */
