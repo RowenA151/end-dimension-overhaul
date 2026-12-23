@@ -101,8 +101,9 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         any |= rootlets(level, s, x0, z0);
         any |= sacs(level, s, x0, z0, alive ? UnderConfig.lanternAliveSacs() : UnderConfig.lanternQuietSacs());
         any |= cocoons(level, s, x0, z0, alive);
+        BlockPos niche = nichePoint(s);
+        if (in(niche.getX(), niche.getZ(), x0, z0)) any |= niche(level, s, r);
         if (in(s.x(), s.z(), x0, z0)) {
-            niche(level, s, r);
             DRESSED.addFirst(new BlockPos(s.x(), s.floor(), s.z()));
             while (DRESSED.size() > 16) DRESSED.pollLast();
         }
@@ -144,7 +145,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                     if (!bed && Math.hypot(x - p[0], z - p[1]) <= p[2] - ((h >>> 6) & 1) * 0.6) bed = true;
                 if (!bed && !fringe) continue;
                 int y = floorAt(level, m, x, s.floor(), z);
-                if (y == Integer.MIN_VALUE) continue;
+                if (y == Integer.MIN_VALUE || ofNiche(level.getBlockState(m.set(x, y, z)))) continue;
                 level.setBlock(m.set(x, y, z), litterBlock, Block.UPDATE_CLIENTS);
                 any = true;
                 if (((h >>> 10) & 1023) / 1024.0 < strew && level.getBlockState(m.set(x, y + 1, z)).isAir() && litter.canSurvive(level, m))
@@ -432,7 +433,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                     continue;
                 }
                 BlockState b = level.getBlockState(m.set(x, y, z));
-                if (b.is(ModCaves.CRAWLER_SAC.get())) break;
+                if (b.is(ModCaves.CRAWLER_SAC.get()) || ofNiche(b)) break;
                 if (!b.isSolidRender(level, m) || b.is(ModChorusWood.CHORUS_WOOD.get())) { // past a great root: a neighbour's may not be there yet
                     open = true;
                     continue;
@@ -507,22 +508,60 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         level.addFreshEntityWithPassengers(moth);
     }
 
-    /** The niche cache: behind a Chorus Litter Bricks mark in the first rock outward from the middle at floor height, at the site's seeded angle. */
-    private static void niche(WorldGenLevel level, CaveSites.Site s, RandomSource r) {
-        double a = ((s.seed() >>> 16) & 0xFFFF) / 65536.0 * Math.PI * 2;
+    /** The niche's mark or urn, which a neighbouring chunk may have set already. */
+    private static boolean ofNiche(BlockState b) {
+        return b.is(ModChorus.PLAIN_LITTER_SET.bricks().get()) || b.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get());
+    }
+
+    /** Where the wall of the hollow stands that its niche is planned in (pure: every chunk agrees), at the site's seeded angle. */
+    public static BlockPos nichePoint(CaveSites.Site s) {
+        double a = nicheAngle(s);
+        int d = 1;
+        while (d < s.rx() * 1.3 && CaveSites.inChamber(s, nicheX(s, a, d), s.floor() + 2, nicheZ(s, a, d), 0)) d++;
+        return new BlockPos(nicheX(s, a, d), s.floor() + 1, nicheZ(s, a, d));
+    }
+
+    private static double nicheAngle(CaveSites.Site s) {
+        return ((s.seed() >>> 16) & 0xFFFF) / 65536.0 * Math.PI * 2;
+    }
+
+    private static int nicheX(CaveSites.Site s, double a, int d) {
+        return s.x() + (int) Math.round(Math.cos(a) * d);
+    }
+
+    private static int nicheZ(CaveSites.Site s, double a, int d) {
+        return s.z() + (int) Math.round(Math.sin(a) * d);
+    }
+
+    /** How far from its planned point the niche may lie: a feature may write no further than its neighbouring chunks. */
+    public static final int NICHE_REACH = 12;
+
+    /**
+     * The niche cache: behind a Chorus Litter Bricks mark in the wall, a block or two over the floor, in the first rock
+     * that takes it near the planned point (set by that point's chunk).
+     */
+    private static boolean niche(WorldGenLevel level, CaveSites.Site s, RandomSource r) {
+        BlockPos plan = nichePoint(s);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        int y = s.floor() + 1;
-        Direction out = Direction.getNearest(Math.cos(a), 0, Math.sin(a));
-        for (int d = 1; d < s.rx() * 1.3; d++) {
-            int x = s.x() + (int) Math.round(Math.cos(a) * d), z = s.z() + (int) Math.round(Math.sin(a) * d);
-            if ((x >> 4) != (s.x() >> 4) || (z >> 4) != (s.z() >> 4)) return;
-            if (level.getBlockState(m.set(x, y, z)).isAir() || level.getBlockState(m).is(ModChorusWood.CHORUS_WOOD.get())) continue;
-            BlockPos mark = m.immutable(), pot = mark.relative(out);
-            if ((pot.getX() >> 4) != (s.x() >> 4) || (pot.getZ() >> 4) != (s.z() >> 4) || !SeamCaches.sealable(level, pot, mark)) return;
-            level.setBlock(mark, ModChorus.PLAIN_LITTER_SET.bricks().get().defaultBlockState(), Block.UPDATE_CLIENTS);
-            SeamCaches.seal(level, pot, out.getOpposite(), r, NICHE);
-            return;
+        double wall = Math.hypot(plan.getX() - s.x(), plan.getZ() - s.z());
+        for (int i = 0; i < 9; i++) {
+            double a = nicheAngle(s) + (i + 1) / 2 * (i % 2 == 0 ? -0.08 : 0.08);
+            Direction out = Direction.getNearest(Math.cos(a), 0, Math.sin(a));
+            for (int d = (int) wall + 3; d > wall - NICHE_REACH && d > 3; d--) {
+                int x = nicheX(s, a, d), z = nicheZ(s, a, d);
+                if (Math.max(Math.abs(x - plan.getX()), Math.abs(z - plan.getZ())) > NICHE_REACH) continue;
+                int y = floorAt(level, m, x, s.floor(), z);
+                if (y == Integer.MIN_VALUE) continue;
+                for (int up = 2; up > 0; up--) {
+                    BlockPos mark = new BlockPos(x, y + up, z).relative(out), pot = mark.relative(out);
+                    if (!level.getBlockState(m.set(x, y + up, z)).isAir() || !SeamCaches.stone(level, mark) || !SeamCaches.sealable(level, pot, mark)) continue;
+                    level.setBlock(mark, ModChorus.PLAIN_LITTER_SET.bricks().get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                    SeamCaches.seal(level, pot, out.getOpposite(), r, NICHE);
+                    return true;
+                }
+            }
         }
+        return false;
     }
 
     /**

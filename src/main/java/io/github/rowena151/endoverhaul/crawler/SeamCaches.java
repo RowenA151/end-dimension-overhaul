@@ -55,7 +55,11 @@ public final class SeamCaches {
 
     /** Whether {@code pos} can hold a sealed pot: cave stone with solid stone on every side but the mark's. */
     public static boolean sealable(LevelReader level, BlockPos pos, BlockPos mark) {
-        if (!stone(level, pos)) return false;
+        return stone(level, pos) && closed(level, pos, mark);
+    }
+
+    /** Whether solid blocks stand on every side of {@code pos} but the mark's. */
+    public static boolean closed(LevelReader level, BlockPos pos, BlockPos mark) {
         for (Direction d : Direction.values()) {
             BlockPos q = pos.relative(d);
             if (q.equals(mark)) continue;

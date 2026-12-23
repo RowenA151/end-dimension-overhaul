@@ -19,6 +19,15 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 public final class WeepingGrottoSmoke {
     private WeepingGrottoSmoke() {}
 
+    /** Whether the grotto's Cistern lies sealed behind its mark. */
+    private static boolean cistern(ServerLevel end, CaveSites.Site s) {
+        BlockPos[] at = WeepingGrottoFeature.cisternSpot(s);
+        boolean there = at != null && end.getBlockState(at[1]).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get());
+        if (there) require(io.github.rowena151.endoverhaul.crawler.SeamCaches.closed(end, at[1], at[0]), "the Cistern at " + at[1] + " lies open");
+        else EndOverhaul.LOGGER.info("SMOKE weeping grotto at {} {}: no Cistern (planned {})", s.x(), s.z(), at == null ? null : at[0]);
+        return there;
+    }
+
     private static void require(boolean ok, String message) {
         if (!ok) throw new IllegalStateException(message);
     }
@@ -63,7 +72,12 @@ public final class WeepingGrottoSmoke {
         p.moveTo(s.x() + 0.5, s.floor() + 4, s.z() + 0.5);
         java.util.List<net.minecraft.world.entity.Mob> all = new java.util.ArrayList<>();
         int tries = 0;
-        for (; tries < 400; tries++) all.addAll(io.github.rowena151.endoverhaul.pond.TearPondSpawner.trySpawnNear(end, p, false));
+        // a cube comes up by chance: on until one does
+        for (boolean cube = false; tries < 20000 && !cube; tries++)
+            for (var m : io.github.rowena151.endoverhaul.pond.TearPondSpawner.trySpawnNear(end, p, false)) {
+                all.add(m);
+                cube |= m instanceof io.github.rowena151.endoverhaul.pond.TearCube;
+            }
         // the cap itself is tested on a ticking level (WeepingGrottoGameTests): before the server ticks, creatures in some of these chunks are hidden from it
         long cubes = all.stream().filter(m -> m instanceof io.github.rowena151.endoverhaul.pond.TearCube).count();
         EndOverhaul.LOGGER.info("SMOKE weeping grotto: {} came up in {} tries, {} of them cubes", all.size(), tries, cubes);
@@ -124,7 +138,7 @@ public final class WeepingGrottoSmoke {
         require(spill == null, "a pool spills sideways at " + spill + " in the grotto at " + mid);
         require(sealedPools == pools, sealedPools + " of " + pools + " pools are sealed at " + mid);
         comesAlive(end, s);
-        int falls = 0;
+        int falls = 0, cisterns = cistern(end, s) ? 1 : 0;
         if (weeps(end, s)) falls++;
         // and the next ones out: a grotto's floor rises where its island's underside does, and no pool may spill there
         int more = 0;
@@ -138,6 +152,7 @@ public final class WeepingGrottoSmoke {
                     for (int cx = (t.x() - 32) >> 4; cx <= (t.x() + 32) >> 4; cx++)
                         for (int cz = (t.z() - 32) >> 4; cz <= (t.z() + 32) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
                     if (weeps(end, t)) falls++;
+                    if (cistern(end, t)) cisterns++;
                     int raised = 0, held = 0;
                     for (int x = t.x() - 24; x <= t.x() + 24; x++)
                         for (int z = t.z() - 24; z <= t.z() + 24; z++) {
@@ -153,6 +168,8 @@ public final class WeepingGrottoSmoke {
                         }
                     EndOverhaul.LOGGER.info("SMOKE weeping grotto {} further at {} {} {}: {} sealed pools, {} left as rock", more, t.x(), t.floor(), t.z(), held, raised);
                 }
+        EndOverhaul.LOGGER.info("SMOKE weeping grotto: a sealed Cistern in {} of {}", cisterns, more + 1);
+        require(cisterns * 2 >= more + 1, "a Cistern in only " + cisterns + " of " + (more + 1) + " grottos");
         EndOverhaul.LOGGER.info("SMOKE weeping grotto: tears fall down the way in of {} of {}", falls, more + 1);
         require(!io.github.rowena151.endoverhaul.config.UnderConfig.grottoWeepFalls() || falls * 4 >= (more + 1) * 3, "tears fall down the way in of only " + falls + " of " + (more + 1) + " grottos");
         EndOverhaul.LOGGER.info("SMOKE weeping grotto at {} (r {}, floor {}, top {}): {} open columns, {} sealed pools, {} dressed so far",
