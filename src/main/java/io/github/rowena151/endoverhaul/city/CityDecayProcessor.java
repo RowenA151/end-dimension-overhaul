@@ -233,10 +233,8 @@ public class CityDecayProcessor extends StructureProcessor {
                 io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY.get().defaultBlockState()
                         .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, s.getValue(net.minecraft.world.level.block.EnderChestBlock.FACING)), null);
         if (amethyst) {
-            if (s.is(Blocks.PURPUR_PILLAR)) return new StructureTemplate.StructureBlockInfo(at, Blocks.AMETHYST_BLOCK.defaultBlockState(), null);
-            if (s.is(Blocks.MAGENTA_STAINED_GLASS)) return new StructureTemplate.StructureBlockInfo(at, Blocks.PURPLE_STAINED_GLASS.defaultBlockState(), null);
-            if (s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)) return new StructureTemplate.StructureBlockInfo(at,
-                    Blocks.PURPLE_STAINED_GLASS_PANE.withPropertiesOf(s), null);
+            BlockState living = CityStone.of(CityState.DOMAIN, s);
+            if (living != s) return new StructureTemplate.StructureBlockInfo(at, living, null);
         }
         int x = at.getX(), y = at.getY(), z = at.getZ();
         boolean stone = s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR), trim = s.is(Blocks.PURPUR_STAIRS) || s.is(Blocks.PURPUR_SLAB);
