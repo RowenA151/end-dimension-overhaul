@@ -74,7 +74,8 @@ public class BrewerCageBlock extends TooltipBlock {
         EndBrewer b = inside(level, pos);
         if (b == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         InteractionResult r = b.interact(player, hand);
-        return r.consumesAction() ? ItemInteractionResult.sidedSuccess(level.isClientSide) : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        // A mushroom it has no use for just now is not planted against the bars instead.
+        return r.consumesAction() || stack.is(io.github.rowena151.endoverhaul.registry.ModBrewer.BUD_FOOD) ? ItemInteractionResult.sidedSuccess(level.isClientSide) : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override

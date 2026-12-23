@@ -40,3 +40,15 @@ Water Bottle + Nether Wart, then Phantom Membrane (vanilla's Slow Falling), then
 - Wyrm Scale (T9) brews Slow Falling from an Awkward Potion as Phantom Membrane does; the Potion of Ascent still takes a Phantom Membrane (a scale crafts into one).
 - Golden Chorus Fruit (T16): with one in your inventory, sneak-use a spent Void Altar while holding a potion to overcharge it once (a level up by default, or longer, `overchargeMore.potionBoost`). The boosted potion keeps its name, in gold.
 - Every End potion has a name in all four forms (bottle, splash, lingering, arrow) and its brewing steps show in JEI, REI and EMI (they are vanilla brewing mixes).
+
+## Thrown in a fight (2026-12-22, Rowen: "do the potions or reuse existing")
+
+Three bottles turn a fight without a new brew (`effect.Grounding`, `effect.DazzledEffect`, `sling.ThrownMote`; config `slingshot`):
+
+| Bottle | What it does to mobs | Numbers |
+| --- | --- | --- |
+| Bottled Void Mote, thrown | Flares where it breaks. Every monster that sees it, and every angry neutral mob, is **Dazzled**: it drops the player it was after, gropes about, and can't pick a player again until it wears off. Endermen forgive. The mote drifts free and can be bottled again, except by a First well, where it pleases the First as before | `dazzleRange` 5 blocks, `dazzleTicks` 80 |
+| Splash or lingering Floating | A mob with it takes three times the knockback, from blows and blasts | `floatingKnockback` 3 |
+| Splash or lingering Weight | Whatever flies or hovers is dragged down and hurt by the landing, and can't rise again; leaping mobs can't leap | `weightSink` 0.55 blocks a tick, `weightCrashDamage` 1 a block past `weightCrashFree` 3 |
+
+Bosses, dragons, Wyrms and Liths (`#endoverhaul:slingshot_leaves_alone`) are left alone by all three, and a few harmless drifters by Weight (`#endoverhaul:weight_never_grounds`): bringing a dragon down is the Chain Anchors' job. `#endoverhaul:weight_also_grounds` adds mobs that hover without being flyers (Blazes); `#endoverhaul:never_dazzled` lists the blind (the Warden). A Bottled Void Mote used in the hand is now thrown, not let go; on a block it is still a light and crouched it is still a dowser.

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:flint",
+    "minecraft:chorus_fruit",
+    "endoverhaul:potion_clump",
+    "endoverhaul:unstable_chorus_fruit",
+    "endoverhaul:moth_dust"
+  ]
+}

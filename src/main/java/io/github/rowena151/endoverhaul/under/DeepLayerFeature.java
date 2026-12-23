@@ -13,6 +13,7 @@ import io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock;
 import io.github.rowena151.endoverhaul.patchbiome.InvertedShelfFeature;
 import io.github.rowena151.endoverhaul.registry.ModGravity;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
+import io.github.rowena151.endoverhaul.terrain.Fang;
 import io.github.rowena151.endoverhaul.terrain.MossPatches;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import java.util.ArrayList;
@@ -77,7 +78,9 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         int x0 = chunkX << 4, z0 = chunkZ << 4;
-        any |= dress(level, l, layer, x0, z0, r);
+        List<SunkRing.Site> rings = SunkRing.in(l, x0, z0, x0 + 15, z0 + 15);
+        any |= dress(level, l, layer, x0, z0, rings, r);
+        any |= SunkRing.build(level, rings, x0, z0);
         any |= HangingWatersDressing.dress(level, l, x0, z0, r);
         any |= io.github.rowena151.endoverhaul.boneshoals.BoneShoals.dress(level, l, x0, z0, r);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
@@ -125,7 +128,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
      * End Rods on drip tips, Driftvine and now and then an Upfall Cluster on open undersides, a mossy tide line on the sea
      * stacks, and a slate needle or two on the tops. Writes only this chunk's columns (a needle keeps a block inside it).
      */
-    private static boolean dress(WorldGenLevel level, ClusterLattice l, DeepLayer layer, int x0, int z0, RandomSource r) {
+    private static boolean dress(WorldGenLevel level, ClusterLattice l, DeepLayer layer, int x0, int z0, List<SunkRing.Site> rings, RandomSource r) {
         MossPatches patches = moss(l.seed()), keel = keelMoss(l.seed());
         BlockState mossState = ModUnder.ABYSS_MOSS.get().defaultBlockState();
         double reach = UnderConfig.sprayMossReach();
@@ -226,19 +229,19 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                     }
                 }
         }
-        any |= needles(level, x0, z0, tops, r);
+        any |= needles(level, l, x0, z0, tops, rings, r);
         return any;
     }
 
-    /** One or two Void Slate needles on the chunk's shoal tops, away from rims, kept a block inside the chunk. */
-    private static boolean needles(WorldGenLevel level, int x0, int z0, int[] tops, RandomSource r) {
+    /** One or two leaning Void Slate fangs on the chunk's shoal tops, away from rims, kept inside the chunk; sculk climbs those of the Hushed Shoals. */
+    private static boolean needles(WorldGenLevel level, ClusterLattice l, int x0, int z0, int[] tops, List<SunkRing.Site> rings, RandomSource r) {
         boolean any = false;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
         int hMin = UnderConfig.needleHeightMin(), hMax = UnderConfig.needleHeightMax();
         for (int t = 0; t < UnderConfig.needlesPerChunk(); t++) {
             if (r.nextDouble() >= UnderConfig.needleChance()) continue;
-            int lx = 2 + r.nextInt(12), lz = 2 + r.nextInt(12), top = tops[lx | (lz << 4)];
+            int lx = 5 + r.nextInt(6), lz = 5 + r.nextInt(6), top = tops[lx | (lz << 4)];
             if (top == Integer.MIN_VALUE) continue;
             boolean flat = true;
             for (int dx = -1; dx <= 1 && flat; dx++)
@@ -248,16 +251,19 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                         break;
                     }
             if (!flat) continue;
-            int h = hMin + r.nextInt(Math.max(1, hMax - hMin + 1));
-            int x = x0 + lx, z = z0 + lz;
-            // a stout foot (a plus round the core), then the core alone, leaning a block at most
-            int foot = Math.max(1, h * 2 / 5), lean = r.nextInt(3) - 1, leanZ = r.nextInt(3) - 1;
-            for (int y = 1; y <= h; y++) {
-                int ox = y > h * 2 / 3 ? lean : 0, oz = y > h * 2 / 3 ? leanZ : 0;
-                place(level, m.set(x + ox, top + y, z + oz), slate);
-                if (y <= foot)
-                    for (Direction d : Direction.Plane.HORIZONTAL) if (y < foot || r.nextBoolean()) place(level, m.set(x, top + y, z).move(d), slate);
-            }
+            int h = hMin + r.nextInt(Math.max(1, hMax - hMin + 1)), x = x0 + lx, z = z0 + lz;
+            double turn = r.nextDouble() * Math.PI * 2, lean = Math.min(3, h * (0.1 + 0.25 * r.nextDouble()));
+            Fang fang = new Fang(x + r.nextDouble(), z + r.nextDouble(), h, Math.min(2, 0.8 + h * 0.12), 0.72, Math.cos(turn) * lean, Math.sin(turn) * lean);
+            boolean crowded = false;
+            for (SunkRing.Site ring : rings) crowded |= Math.hypot(ring.x() - x, ring.z() - z) < SunkRing.REACH + 3;
+            if (crowded) continue;
+            boolean hushed = HushedShoals.in(l, x, z);
+            for (int dx = -5; dx <= 5; dx++)
+                for (int dz = -5; dz <= 5; dz++)
+                    // a block or two into the ground, where that falls away under its foot
+                    for (int y = -2; y < h; y++)
+                        if (fang.in(x + dx, Math.max(0, y), z + dz))
+                            place(level, m.set(x + dx, top + 1 + y, z + dz), hushed && r.nextInt(h) > y ? Blocks.SCULK.defaultBlockState() : slate);
             any = true;
         }
         return any;

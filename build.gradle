@@ -402,6 +402,7 @@ idea {
 def junitConfig = layout.buildDirectory.dir('minecraft-junit/config').get().asFile
 tasks.named('test', Test).configure {
     useJUnitPlatform()
+    maxHeapSize = '1g' // Gradle's 512m ran out in StrayGroundTest once everything else was loaded
     // Test classes run side by side on -PtestThreads=N threads in the one FML-booted JVM (CI: 4; locally 1, the box is
     // shared). A class that changes global state or times itself is @Isolated: it runs alone.
     def testThreads = (project.findProperty('testThreads') ?: '1').toString()

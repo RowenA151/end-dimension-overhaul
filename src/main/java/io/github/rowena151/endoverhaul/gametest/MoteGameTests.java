@@ -82,19 +82,23 @@ public class MoteGameTests {
         long now = h.getLevel().getGameTime();
         h.assertTrue(heart.moteGenerosity(now) == 0, "receptive before any mote");
         ServerPlayer p = survivor(h);
-        // The last bottle in the hand, through the real use path: the empty bottle must come back.
+        // Through the real use path: it is thrown at the ground by the well, and what comes of it happens where it breaks.
+        p.setXRot(80);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModMotes.BOTTLED_VOID_MOTE.get()));
         p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
-        h.assertTrue(p.getMainHandItem().is(Items.GLASS_BOTTLE), "the empty bottle did not come back: " + p.getMainHandItem());
-        var freed = h.getLevel().getEntitiesOfClass(VoidMote.class, p.getBoundingBox().inflate(3), VoidMote::released);
-        h.assertTrue(freed.size() == 1, "expected one released mote by the player, saw " + freed.size());
-        // A released mote can't be caught again.
-        p.interactOn(freed.get(0), InteractionHand.MAIN_HAND);
-        h.assertTrue(freed.get(0).isAlive() && p.getMainHandItem().is(Items.GLASS_BOTTLE), "a released mote was caught again");
-        h.assertTrue(heart.moteGenerosity(now) == EndOverhaulConfig.moteGenerosity(), "the well is not receptive after a release");
-        h.assertTrue(heart.moteGenerosity(now + EndOverhaulConfig.moteReceptiveTicks()) == 0, "receptivity does not wear off");
-        freed.forEach(VoidMote::discard);
-        h.succeed();
+        h.assertTrue(p.getMainHandItem().isEmpty(), "the thrown bottle is still in the hand: " + p.getMainHandItem());
+        h.succeedWhen(() -> {
+            var freed = h.getLevel().getEntitiesOfClass(VoidMote.class, p.getBoundingBox().inflate(4), VoidMote::released);
+            h.assertTrue(freed.size() == 1, "expected one released mote by the player, saw " + freed.size());
+            // A mote a well was given can't be caught again.
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE));
+            p.interactOn(freed.get(0), InteractionHand.MAIN_HAND);
+            h.assertTrue(freed.get(0).isAlive() && p.getMainHandItem().is(Items.GLASS_BOTTLE), "a mote given to a well was caught again");
+            long then = h.getLevel().getGameTime();
+            h.assertTrue(heart.moteGenerosity(then) == EndOverhaulConfig.moteGenerosity(), "the well is not receptive after a release");
+            h.assertTrue(heart.moteGenerosity(then + EndOverhaulConfig.moteReceptiveTicks()) == 0, "receptivity does not wear off");
+            freed.forEach(VoidMote::discard);
+        });
     }
 
     // Alone in its batch: the sense range would reach the wells the other mote tests place.
