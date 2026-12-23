@@ -33,7 +33,7 @@ public final class SkyCrabs {
                 .in(SkyLayout.Biome.STARWARD_SHOALS, KnuckleboneConfig::capShoals).in(SkyLayout.Biome.HALO, KnuckleboneConfig::capHalo)
                 .every(KnuckleboneConfig::skyInterval, KnuckleboneConfig::skyChance).distance(KnuckleboneConfig::skyNear, KnuckleboneConfig::skyFar, false)
                 .count(() -> 1, KnuckleboneConfig::skyGroup).air(() -> 0.5, () -> 0.5)
-                .placedBy((level, near, at, n) -> place(level, at, n, SkyConfig.biomeBottom(), p -> level.isPositionEntityTicking(p) && SkySpawner.skyBiome(level, p) != null
+                .placedBy((level, near, at, n) -> place(level, at, n, SkyConfig.biomeBottom(), p -> level.isPositionEntityTicking(p) && SkySpawner.skyBiome(level, p) == SkySpawner.skyBiome(level, BlockPos.containing(at))
                         && level.getNearestPlayer(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, KnuckleboneConfig.skyNear(), false) == null)));
     }
 

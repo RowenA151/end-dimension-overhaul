@@ -87,8 +87,8 @@ public final class KnuckleboneConfig {
     public static int curiousCooldown() { return get(CURIOUS_COOLDOWN, 900); }
     public static int seamRange() { return get(SEAM, 5); }
     public static int drumRange() { return get(DRUM, 10); }
-    public static double skyChance() { return get(SKY_CHANCE, 0.5); }
-    public static int skyInterval() { return get(SKY_INTERVAL, 300); }
+    public static double skyChance() { return get(SKY_CHANCE, 0.7); }
+    public static int skyInterval() { return get(SKY_INTERVAL, 200); }
     public static int capRoost() { return get(CAP_ROOST, 6); }
     public static int capCradle() { return get(CAP_CRADLE, 6); }
     public static int capMoult() { return get(CAP_MOULT, 3); }
