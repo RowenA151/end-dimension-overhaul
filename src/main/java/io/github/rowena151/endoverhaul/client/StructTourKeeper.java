@@ -14,6 +14,7 @@ import io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
@@ -26,7 +27,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
  * strongholds under satellites of clusters no smoke check touches (fresh with the current code): the pillagers' camp
  * from above and on the ground, the stair, corridor, library, storeroom and portal room. {@code st-keeper}: the
  * nearest dungeons past the spawn domain: the shaft's mouth on the island, the corridor and spawner alcove, the hall
- * with its Keeper (lit and as it is), the reward room.
+ * with its Keeper (lit and as it is), the reward room. {@code st-main}: the spawn cluster's main stronghold.
  */
 final class StructTourKeeper {
     private StructTourKeeper() {}
@@ -82,6 +83,32 @@ final class StructTourKeeper {
             sink.add(name + "-nv", List.of("effect give @s minecraft:night_vision infinite 0 true"), 5, null);
             if (n >= 2) break;
         }
+    }
+
+    /** {@code st-main}: the main stronghold's portal room (ours, or an overhaul mod's in its place) from its corners, and its Rift Gate chest. */
+    static void mainStrongholdStops(MinecraftServer server, Cluster c, VisualPassTour.Sink sink) {
+        ServerLevel ow = server.overworld();
+        var box = io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, c);
+        if (box == null) return;
+        for (int cx = (box.minX() >> 4) - 1; cx <= (box.maxX() >> 4) + 1; cx++)
+            for (int cz = (box.minZ() >> 4) - 1; cz <= (box.maxZ() >> 4) + 1; cz++) ow.getChunk(cx, cz, ChunkStatus.FULL, true);
+        BlockPos chest = null, mid = box.getCenter();
+        // By chunk: a level gives no block entity off the server thread.
+        for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
+            if (ow.getChunk(p).getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity r
+                    && io.github.rowena151.endoverhaul.structure.MainStronghold.PORTAL_ROOM_LOOT.equals(r.getLootTable())) chest = p.immutable();
+        EndOverhaul.LOGGER.info("TOUR st-main: portal room {}, Rift Gate chest {}", box, chest);
+        String at = " facing " + mid.getX() + " " + (box.minY() + 6) + " " + mid.getZ();
+        int in = Math.max(2, box.getXSpan() / 3);
+        sink.add("st-main-corner", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true",
+                OW + "tp @s " + (box.minX() + in) + " " + (box.maxY() - 5) + " " + (box.minZ() + in) + at), 400, null);
+        sink.add("st-main-corner2", List.of(OW + "tp @s " + (box.maxX() - in) + " " + (box.maxY() - 5) + " " + (box.maxZ() - in) + at), 60, null);
+        if (chest == null) return;
+        Direction front = ow.getBlockState(chest).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+        BlockPos eye = chest.relative(front, 5).relative(front.getClockWise(), 2);
+        sink.add("st-main-chest", List.of(OW + "tp @s " + (eye.getX() + 0.5) + " " + (chest.getY() + 1) + " " + (eye.getZ() + 0.5)
+                + " facing " + chest.getX() + " " + chest.getY() + " " + chest.getZ()), 60, null);
+        sink.add("st-main-chest-dark", List.of("effect clear @s minecraft:night_vision"), 60, null);
     }
 
     /** The nearest dungeons past the spawn domain, {@code prefix}-N-... for each. */

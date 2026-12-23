@@ -121,7 +121,7 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   the End.
 - **Committed compat:** Aileron, Quark, Curios/Accessories, Farmer's Delight, Create, ETF/EMF, Spyglass
   Improvements, Iris shader packs, Enderman Overhaul, Alex's Mobs, Field Guide, Spelunkery, Metal Bundles, Dungeons and Taverns
-  (its End structures stay out of our End), Sparse Structures, YUNG's Better Strongholds, Map Atlases and Antique Atlas (each kind of portal has its own icon; a new
+  and its standalone overhauls (its End structures stay out of our End, its stronghold stands in as our main one), Sparse Structures, YUNG's Better Strongholds, Map Atlases and Antique Atlas (each kind of portal has its own icon; a new
   kind of portal or End biome needs its art in `scripts/map-icons.py`). Compat is optional at runtime; GeckoLib is the only required
   library. End Remastered and Nullscape are not supported.
 - Never touch the Ancient City's central frame (reserved for the Sift).

@@ -1032,6 +1032,10 @@ public final class SmokeTest {
                     Cluster c = l.cluster(i, j);
                     all++;
                     require(io.github.rowena151.endoverhaul.structure.MainStronghold.start(ow, c) != null, "no stronghold start at the center of cluster " + i + "," + j);
+                    // However big a mod makes it, it keeps off its satellites (half a Threshold Stronghold is about 40 blocks).
+                    var whole = io.github.rowena151.endoverhaul.structure.MainStronghold.start(ow, c).getBoundingBox();
+                    for (var s : c.satellites())
+                        require(!whole.intersects(s.x() - 40, s.z() - 40, s.x() + 40, s.z() + 40), "the main stronghold " + whole + " of cluster " + i + "," + j + " reaches its satellite at " + s.x() + "," + s.z());
                     if (io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, c) != null) continue;
                     without++;
                     where.append(' ').append(i).append(',').append(j);
