@@ -2,7 +2,10 @@
   "values": [
     "endoverhaul:chorus_crawler",
     "endoverhaul:scutter",
+    "endoverhaul:hushed_scutter",
+    "endoverhaul:gale_scutter",
     "endoverhaul:shardmole",
+    "endoverhaul:storm_shardmole",
     "endoverhaul:chorus_moth",
     "endoverhaul:vaulter",
     "endoverhaul:puffwisp",
