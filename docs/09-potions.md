@@ -45,7 +45,7 @@ Water Bottle + Nether Wart, then Phantom Membrane (vanilla's Slow Falling), then
 
 Awkward Potion and Pinstone (Rowen, 2026-12-22): 1:30 of Pinned, 4:00 with Redstone. Whoever has it cannot teleport, by any means. Gunpowder and Dragon's Breath make the splash and lingering forms as usual, and the lingering one makes Arrows of Pinning.
 
-An Enderman slips every shot because it teleports. One that can't teleport can't dodge: Pinned, in a Pinstone field (docs/19), a Peeled, or hit by a shot that pins (an Arrow of Pinning, or a bow, crossbow or trident with Pinning), it takes the arrow like anything else (`pinstone/Dodge`).
+An Enderman slips every shot because it teleports. One that can't teleport can't dodge: Pinned, in a Pinstone field (docs/19), a Peeled, or hit by a shot that pins (an Arrow of Pinning, or a Pinned bow, crossbow or trident, docs/24), it takes the arrow like anything else (`pinstone/Dodge`).
 
 ## Thrown in a fight (2026-12-22, Rowen: "do the potions or reuse existing")
 

@@ -3,13 +3,13 @@ package io.github.rowena151.endoverhaul.config;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Chained Arrows, the Chain Crossbow, the Rebound enchantment and the Shell Shield (Rowen, 2026-12-22), in
+ * Chained Arrows, the chain a Chained weapon shoots on, and Rebound (Rowen, 2026-12-22), in
  * {@link EndOverhaulConfig}'s STARTUP spec under {@code gear}. Kept in its own class so the big config file only gains a line.
  */
 public final class GearConfig {
     private GearConfig() {}
 
-    private static ModConfigSpec.IntValue HOLD, REEL_TICKS, XBOW_DURABILITY, WINDOW, SHELL_WINDOW, REST, REBOUND_WEAR, SHELL_DURABILITY;
+    private static ModConfigSpec.IntValue HOLD, REEL_TICKS, REST, REBOUND_WEAR;
     private static ModConfigSpec.DoubleValue SLACK, WIND_IN, STAKE_DEPTH, SNAP, DRAG, GRAVITY, TELEPORT, STRENGTH, REACH, REEL_SPEED, REEL_STOP, REBOUND_SPEED, REBOUND_FIREBALL;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -25,24 +25,20 @@ public final class GearConfig {
         SNAP = b.comment("Blocks past the chain's length at which it snaps.").defineInRange("snapAt", 8.0, 1.0, 128.0);
         GRAVITY = b.comment("How fast the arrow drops (a plain arrow: 0.05).").defineInRange("gravity", 0.08, 0.0, 1.0);
         STRENGTH = b.comment("Most blocks a tick the chain moves what strains against it.").defineInRange("strength", 0.9, 0.05, 4.0);
-        TELEPORT = b.comment("Blocks in one tick that count as a teleport, which slips this chain and the crossbow's.").defineInRange("teleportAt", 5.0, 1.0, 64.0);
+        TELEPORT = b.comment("Blocks in one tick that count as a teleport, which slips this chain and a shot's.").defineInRange("teleportAt", 5.0, 1.0, 64.0);
         b.pop();
-        b.comment("The Chain Crossbow: a creature its arrow hits is reeled in to you.").push("chainCrossbow");
-        REACH = b.comment("Blocks of chain on the crossbow. An arrow that flies further goes on without it.").defineInRange("reach", 20.0, 1.0, 64.0);
+        b.comment("A shot from a Chained weapon: a creature it hits is reeled in to you.").push("shotChain");
+        REACH = b.comment("Blocks of chain on the weapon. A shot that flies further goes on without it.").defineInRange("reach", 20.0, 1.0, 64.0);
         REEL_SPEED = b.comment("Blocks a tick it reels in (less the target's knockback resistance).").defineInRange("reelSpeed", 0.7, 0.05, 4.0);
         REEL_STOP = b.comment("Blocks in front of you it lets go.").defineInRange("reelStop", 1.5, 0.0, 16.0);
         REEL_TICKS = b.comment("Most ticks it pulls before it lets go.").defineInRange("reelTicks", 60, 1, 1200);
-        XBOW_DURABILITY = b.comment("Durability (a crossbow: 465).").defineInRange("durability", 620, 1, 100000);
         b.pop();
-        b.comment("Rebound, on any shield, and the Shell Shield, which does it unenchanted: a shot met just in time goes back.").push("rebound");
-        WINDOW = b.comment("Ticks from starting to raise the shield in which a shot goes back (a shield blocks from the fifth on).").defineInRange("windowTicks", 10, 1, 200);
-        SHELL_WINDOW = b.comment("The same for a Shell Shield with Rebound on it.").defineInRange("shellWithReboundTicks", 16, 1, 200);
+        b.comment("Rebound: a shot met just in time by a shield or a swing goes back (how long that is: enhancements.rebound).").push("rebound");
         REST = b.comment("Ticks the shield must have been down before a raise can send anything back, so tapping it blindly only blocks (0: no rest).")
                 .defineInRange("restTicks", 20, 0, 1200);
         REBOUND_FIREBALL = b.comment("Damage a small fireball sent back does to what fire can't hurt (a Blaze), as a plain blow.").defineInRange("fireballBlow", 4.0, 0.0, 100.0);
         REBOUND_SPEED = b.comment("Slowest a returned shot flies, blocks a tick.").defineInRange("minSpeed", 1.5, 0.1, 8.0);
-        REBOUND_WEAR = b.comment("Durability a returned shot costs the shield.").defineInRange("wear", 1, 0, 64);
-        SHELL_DURABILITY = b.comment("The Shell Shield's durability (a shield: 336).").defineInRange("shellShieldDurability", 504, 1, 100000);
+        REBOUND_WEAR = b.comment("Durability a returned shot costs the shield or blade.").defineInRange("wear", 1, 0, 64);
         b.pop();
         b.pop();
     }
@@ -76,12 +72,8 @@ public final class GearConfig {
     public static double reelSpeed() { return d(REEL_SPEED, 0.7); }
     public static double reelStop() { return d(REEL_STOP, 1.5); }
     public static int reelTicks() { return i(REEL_TICKS, 60); }
-    public static int crossbowDurability() { return i(XBOW_DURABILITY, 620); }
-    public static int reboundWindow() { return i(WINDOW, 10); }
-    public static int shellReboundWindow() { return i(SHELL_WINDOW, 16); }
     public static int reboundRest() { return i(REST, 20); }
     public static double reboundFireball() { return d(REBOUND_FIREBALL, 4.0); }
     public static double reboundSpeed() { return d(REBOUND_SPEED, 1.5); }
     public static int reboundWear() { return i(REBOUND_WEAR, 1); }
-    public static int shellShieldDurability() { return i(SHELL_DURABILITY, 504); }
 }

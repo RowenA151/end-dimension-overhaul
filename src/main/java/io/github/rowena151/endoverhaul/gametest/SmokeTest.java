@@ -3023,7 +3023,7 @@ public final class SmokeTest {
                     }
             end.getChunk(x >> 4, z >> 4);
             var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
-            stack.set(io.github.rowena151.endoverhaul.registry.ModAnchored.ANCHORED.get(), net.minecraft.util.Unit.INSTANCE);
+            stack = io.github.rowena151.endoverhaul.enhance.EnhanceRecipe.enhance(stack, io.github.rowena151.endoverhaul.enhance.Enhancement.ANCHORED);
             var item = new net.minecraft.world.entity.item.ItemEntity(end, x + 0.5, io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL - 2, z + 0.5, stack);
             end.addFreshEntity(item);
             var expire = new net.neoforged.neoforge.event.entity.item.ItemExpireEvent(item);

@@ -1,7 +1,7 @@
 # endoverhaul3d
 
 An optional resource pack for End Overhaul: every flat item (food, tools, gear, materials, plants, spawn eggs, every
-Draconic Compass frame and crossbow state) gets a 3D model in the inventory and in hand. Items that already place as a
+Draconic Compass frame) gets a 3D model in the inventory and in hand. Items that already place as a
 block keep their block model. It ships inside the mod's jar (`build.gradle` copies `pack/` in, `compat/EtfPack` offers it):
 players turn on "End Overhaul: 3D items" under Options, Resource Packs. It changes nothing else.
 

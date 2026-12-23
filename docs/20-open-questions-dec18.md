@@ -61,6 +61,8 @@ Rowen (2026-12-19): "First sight should be an effect and also an enchantment for
 
 Starsight folds into First-sight. One spyglass enchant now names stars, locks a star for Phase travel, and gives the violet view and the gate lines. The rare set is **Voidstep, Voidbane and First-sight**. Vault loot that rolled Starsight books rolls one of the other rare books instead, so First-sight only comes from the First.
 
+**Since 2026-12-23** Voidstep and Voidbane are gone and vaults hold no enchanted books (docs/24); First-sight stays the First's gift.
+
 **Built (2026-12-19).** The `starsight` enchantment is renamed `first_sight`: every Starsight check (names, scans, aiming, the worn-glass pick) is First-sight's now, and the Starsight game tests run on it. Starsight is not kept for old worlds: a spyglass enchanted with it in an older build loses it. Vaults roll their rare book from `#endoverhaul:void_rare_loot` (Voidstep, Voidbane); `#endoverhaul:void_rare` still names the three for tooltips and binding. "From the Void" now asks for a Voidstep or Voidbane book.
 
 ## End Crystal and the Drift Crystal

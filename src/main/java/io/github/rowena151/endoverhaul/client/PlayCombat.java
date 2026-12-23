@@ -121,7 +121,7 @@ final class PlayCombat {
         target("bow", "minecraft:bow", "minecraft:arrow 64", bow);
         target("bow Power IV", "minecraft:bow[enchantments={levels:{'minecraft:power':4}}]", "minecraft:arrow 64", bow);
         target("crossbow", "minecraft:crossbow", "minecraft:arrow 64", crossbow(3.15));
-        target("Chain Crossbow", "endoverhaul:chain_crossbow", "minecraft:arrow 64", crossbow(3.15));
+        target("Chained crossbow", "minecraft:crossbow[endoverhaul:enhancements=[\"chained\"]]", "minecraft:arrow 64", crossbow(3.15));
         target("sling, flint", "endoverhaul:slingshot", "minecraft:flint 64", sling);
         target("sling, fire charge", "endoverhaul:slingshot", "minecraft:fire_charge 64", draw(12, 2.2, 0));
         target("sling, wind charge", "endoverhaul:slingshot", "minecraft:wind_charge 64", draw(12, 2.2, 0));
@@ -169,16 +169,16 @@ final class PlayCombat {
     }
 
     private static void gear() {
-        String chain = "endoverhaul:chain_crossbow", iron = "minecraft:arrow 64";
+        String chain = "minecraft:crossbow[endoverhaul:enhancements=[\"chained\"]]", iron = "minecraft:arrow 64";
         for (String who : new String[] {"minecraft:enderman", "endoverhaul:aberrant_enderman", "endoverhaul:peeled", "endoverhaul:seam_crawler", "endoverhaul:shellward", "endoverhaul:yoked", "endoverhaul:chime_crawler", "endoverhaul:wyrm", "endoverhaul:skyray", "minecraft:phantom"})
-            add("Chain Crossbow at " + who.replaceAll(".*:", ""), chain, iron, 300, () -> come(who, 15, 0), then(crossbow(3.15)));
+            add("Chained crossbow at " + who.replaceAll(".*:", ""), chain, iron, 300, () -> come(who, 15, 0), then(crossbow(3.15)));
         for (String who : new String[] {"minecraft:enderman", "endoverhaul:aberrant_enderman", "endoverhaul:vaulter", "endoverhaul:wyrm_shadow", "endoverhaul:skyray", "minecraft:phantom", "endoverhaul:peeled", "endoverhaul:wyrm"})
             add("Chained Arrow at " + who.replaceAll(".*:", ""), "minecraft:bow", "endoverhaul:chained_arrow 16", 300, () -> come(who, 12, 0), then(draw(20, 3.0, 0.08)));
         add("Pinning arrows at an Enderman", "minecraft:bow", potion("tipped_arrow", "endoverhaul:pinning") + " 32", 500, () -> come("minecraft:enderman", 12, 0), draw(20, 3.0, 0.05));
         add("plain arrows at an Enderman", "minecraft:bow", iron, 400, () -> come("minecraft:enderman", 12, 0), draw(20, 3.0, 0.05));
         for (String who : new String[] {"minecraft:skeleton", "minecraft:shulker", "minecraft:blaze", "minecraft:ghast", "endoverhaul:shellward", "endoverhaul:peeled"}) {
-            add("Shell Shield against " + who.replaceAll(".*:", ""), "minecraft:diamond_sword", "endoverhaul:shell_shield", 700, () -> foe(who), shield(true));
-            if (!who.contains("overhaul")) add("Shell Shield, tapped all the time, against " + who.replaceAll(".*:", ""), "minecraft:diamond_sword", "endoverhaul:shell_shield", 500, () -> foe(who), shield(false));
+            add("Rebound shield against " + who.replaceAll(".*:", ""), "minecraft:diamond_sword", "minecraft:shield[endoverhaul:enhancements=[\"rebound\"]]", 700, () -> foe(who), shield(true));
+            if (!who.contains("overhaul")) add("Rebound shield, tapped all the time, against " + who.replaceAll(".*:", ""), "minecraft:diamond_sword", "minecraft:shield[endoverhaul:enhancements=[\"rebound\"]]", 500, () -> foe(who), shield(false));
         }
     }
 
@@ -258,7 +258,7 @@ final class PlayCombat {
         add("a wild one, flint", pith, "minecraft:flint 64", 300, () -> foe(brewer), flint);
         add("a wild one, chorus fruit", pith, "minecraft:chorus_fruit 16", 300, () -> foe(brewer), once(flint, 10));
         add("a wild one, Chained Arrow", "minecraft:bow", "endoverhaul:chained_arrow 16", 400, () -> foe(brewer), draw(20, 3.0, 0.08));
-        add("a wild one reeled in", "endoverhaul:chain_crossbow", "minecraft:arrow 64", 300, () -> foe(brewer), once(crossbow(3.15), 0));
+        add("a wild one reeled in", "minecraft:crossbow[endoverhaul:enhancements=[\"chained\"]]", "minecraft:arrow 64", 300, () -> foe(brewer), once(crossbow(3.15), 0));
         add("a wild one among five, shot", pith, "minecraft:flint 64", 500, () -> {
             foe(brewer);
             five();

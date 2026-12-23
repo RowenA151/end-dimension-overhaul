@@ -45,7 +45,17 @@
         },
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:anchored_upgrade_smithing_template"
+          "name": "endoverhaul:dragon_scale",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
         }
       ]
     }

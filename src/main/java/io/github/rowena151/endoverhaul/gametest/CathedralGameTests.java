@@ -1,7 +1,7 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
-import io.github.rowena151.endoverhaul.enchant.RareVoidEnchants;
+import io.github.rowena151.endoverhaul.enchant.SightGlass;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
 import io.github.rowena151.endoverhaul.shelf.CrystalCathedralFeature;
 import io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock;
@@ -83,7 +83,7 @@ if (way.path() == null) bad.add("no way on foot to " + goal.subtract(c).toShortS
     public static void theCathedralUrnAlwaysHoldsFirstSight(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         var table = level.getServer().reloadableRegistries().getLootTable(CrystalCathedralFeature.URN_LOOT);
-        var sight = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(RareVoidEnchants.FIRST_SIGHT);
+        var sight = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(SightGlass.KEY);
         for (int i = 0; i < 20; i++) {
             List<ItemStack> all = new ArrayList<>(table.getRandomItems(new LootParams.Builder(level)
                     .withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST)));

@@ -14,7 +14,7 @@ Nothing in the design is open. The last open items (young dragons, First-sight a
 | Well Heart retaliation | A warden-like shriek: Darkness, the attacker phased about 32 blocks away, the village's First gone for a day; no damage |
 | Offering responses | A fixed table of usual and occasional responses, shifted by horn, time and draining; non-energy items float back |
 | Dragonwing Elytra numbers | 864 durability, 4× drain in an active domain, membrane repairs 50%, a scale 25% |
-| Dragon Scale upgrade | Anchored: items cannot be lost to the void or void tears; no combat stats |
+| Dragon Scale upgrade | Anchored: items cannot be lost to the void or void tears; no combat stats. Since 2026-12-23 one of seven enhancements (docs/24) |
 | Eyrie Vault loot | Always a Rift Gate pair and a Drifting Ender Eye, plus two rolls from Void Enchantments, the trim template and scales |
 | Destabilised timers | Grazers 5 minutes, Wyrms 1 day, coral 2 days, shulkers 7 days, cities 10 days (in-game), all computed from the clear tick |
 | Spatial Anchoring extended tier | Dropped |

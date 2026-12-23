@@ -1,6 +1,9 @@
 package io.github.rowena151.endoverhaul.gear;
 
 import io.github.rowena151.endoverhaul.config.GearConfig;
+import io.github.rowena151.endoverhaul.enhance.Enhancement;
+import io.github.rowena151.endoverhaul.enhance.Enhancements;
+import io.github.rowena151.endoverhaul.enhance.WornEffects;
 import io.github.rowena151.endoverhaul.registry.ModGear;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
@@ -18,8 +21,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -27,14 +32,14 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 /**
- * The chain a player's own gear puts on something: a Chained Arrow's stake, or the chain a Chain Crossbow shoots its arrow
+ * The chain a player's own gear puts on something: a Chained Arrow's or blade's stake, or the chain a Chained weapon shoots
  * on. It moves nothing by itself on the client; the server pulls, and every client draws the links between its two ends
  * ({@code client/GearChainRenderer}). Never saved: a chain in play at a reload is gone.
  */
 public class GearChain extends Entity {
     /** What the chain is doing. */
     public enum State {
-        /** Running out behind the crossbow's arrow. */
+        /** Running out behind the shot. */
         SHOT,
         /** Pulling what the arrow hit back to the shooter. */
         REEL,
@@ -52,13 +57,16 @@ public class GearChain extends Entity {
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(GearChain.class, EntityDataSerializers.BYTE);
     /** What hangs on it: the arrow while it flies, then what it hit. */
     private static final EntityDataAccessor<Integer> TARGET = SynchedEntityData.defineId(GearChain.class, EntityDataSerializers.INT);
-    /** Who holds the crossbow it runs from (-1: a stake). */
+    /** Who holds the weapon it runs from (-1: a stake). */
     private static final EntityDataAccessor<Integer> HOLDER = SynchedEntityData.defineId(GearChain.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3f> PEG = SynchedEntityData.defineId(GearChain.class, EntityDataSerializers.VECTOR3);
     /** How much chain there is to a stake, so its slack can be drawn. */
     private static final EntityDataAccessor<Float> LENGTH = SynchedEntityData.defineId(GearChain.class, EntityDataSerializers.FLOAT);
 
     private int left, stuck;
+    /** How fast it pulls, times the usual, and whether what it ran from left the hand with it (a trident). */
+    private double times = 1;
+    private boolean thrown;
     /** Where the arrow on it was a tick ago. */
     @Nullable
     private Vec3 arrowWas;
@@ -74,38 +82,42 @@ public class GearChain extends Entity {
     /** Whether a chain can get a hold on it at all: not the great ones, nor a creature shut in a shell. */
     public static boolean holds(Entity e) {
         return e instanceof LivingEntity l && l.isAlive() && !e.getType().is(ModGear.SHRUGS_OFF_CHAINS) && !e.isSpectator()
-                && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand);
+                && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && !WornEffects.rooted(l);
     }
 
-    /** The chain runs out of {@code shooter}'s crossbow behind {@code arrow}. */
-    public static void shoot(ServerLevel level, LivingEntity shooter, AbstractArrow arrow) {
+    /** The chain runs out of {@code shooter}'s weapon behind {@code arrow}, to pull {@code times} as fast. Of a volley only the first is on it. */
+    public static void shoot(ServerLevel level, LivingEntity shooter, Projectile arrow, double times) {
+        for (GearChain other : level.getEntitiesOfClass(GearChain.class, shooter.getBoundingBox().inflate(4)))
+            if (other.state() == State.SHOT && other.tickCount == 0 && other.holder() == shooter) return;
         GearChain c = new GearChain(ModGear.GEAR_CHAIN.get(), level);
         c.entityData.set(STATE, (byte) State.SHOT.ordinal());
         c.entityData.set(TARGET, arrow.getId());
         c.entityData.set(HOLDER, shooter.getId());
+        c.times = times;
+        c.thrown = arrow instanceof ThrownTrident;
         c.setPos(arrow.position());
         level.addFreshEntity(c);
     }
 
     /** {@code arrow}, still on its chain, has hurt {@code hit}: the chain starts to pull. False if there is no chain on it now. */
-    static boolean hook(ServerLevel level, AbstractArrow arrow, LivingEntity hit) {
+    public static boolean hook(ServerLevel level, Projectile arrow, LivingEntity hit) {
         if (!(arrow.getOwner() instanceof LivingEntity shooter)) return false;
         double r = GearConfig.reach();
         for (GearChain c : level.getEntitiesOfClass(GearChain.class, shooter.getBoundingBox().inflate(r + 8))) {
             if (c.state() != State.SHOT || c.target() != arrow) continue;
-            // an arrow sent back by a shield is no longer the crossbow's
+            // an arrow sent back by a shield is no longer the shooter's
             if (c.holder() != shooter || !holds(hit) || hit == shooter || hit.distanceTo(shooter) > r) {
                 c.letGo();
                 return false;
             }
-            for (GearChain other : on(hit)) other.discard(); // one chain at a time: the crossbow's wins
+            for (GearChain other : on(hit)) other.discard(); // one chain at a time: the one that pulls wins
             hit.stopRiding();
             unseat(hit);
             c.left = GearConfig.reelTicks();
             c.entityData.set(TARGET, hit.getId());
             c.entityData.set(STATE, (byte) State.REEL.ordinal());
             c.setPos(mid(hit));
-            c.sound(ModSounds.CHAIN_CROSSBOW_REEL.get());
+            c.sound(ModSounds.GEAR_CHAIN_REEL.get());
             return true;
         }
         return false;
@@ -113,9 +125,14 @@ public class GearChain extends Entity {
 
     /** Stakes {@code hit} to the ground under it. A second arrow only starts the hold again. */
     public static void stake(ServerLevel level, LivingEntity hit) {
+        stake(level, hit, GearConfig.holdTicks());
+    }
+
+    /** As {@link #stake(ServerLevel, LivingEntity)}, for {@code ticks}. */
+    public static void stake(ServerLevel level, LivingEntity hit, int ticks) {
         if (!holds(hit)) return;
         for (GearChain c : on(hit)) {
-            if (c.state() != State.REEL) c.left = GearConfig.holdTicks();
+            if (c.state() != State.REEL) c.left = Math.max(c.left, ticks);
             return;
         }
         hit.stopRiding();
@@ -123,11 +140,16 @@ public class GearChain extends Entity {
         GearChain c = new GearChain(ModGear.GEAR_CHAIN.get(), level);
         c.entityData.set(STATE, (byte) State.HANG.ordinal());
         c.entityData.set(TARGET, hit.getId());
-        c.left = GearConfig.holdTicks();
+        c.left = ticks;
         c.setPos(mid(hit));
         c.findGround(level, hit);
         level.addFreshEntity(c);
         c.sound(ModSounds.CHAINED_ARROW_HOLD.get());
+    }
+
+    /** Whether {@code stack} is a weapon that shoots on a chain. */
+    public static boolean chained(ItemStack stack) {
+        return Enhancements.on(stack).level(Enhancement.CHAINED) > 0;
     }
 
     /** The gear chains that have hold of {@code e}. */
@@ -206,7 +228,7 @@ public class GearChain extends Entity {
             unseat(t);
         }
         switch (state()) {
-            case SHOT -> run((AbstractArrow) t);
+            case SHOT -> run((Projectile) t);
             case REEL -> reel((LivingEntity) t);
             case STAKE -> strain((LivingEntity) t);
             case HANG -> {
@@ -221,7 +243,7 @@ public class GearChain extends Entity {
         if (!isRemoved()) setPos(mid(t));
     }
 
-    private void run(AbstractArrow arrow) {
+    private void run(Projectile arrow) {
         Entity h = holder();
         // a landed arrow lies still, whatever speed it keeps; one that flew past the end of the chain goes on without it
         boolean landed = arrow.position().equals(arrowWas);
@@ -231,13 +253,13 @@ public class GearChain extends Entity {
 
     private void reel(LivingEntity t) {
         if (!(holder() instanceof LivingEntity h) || !h.isAlive() || h.level() != t.level() || --left <= 0
-                || !h.getMainHandItem().is(ModGear.CHAIN_CROSSBOW.get()) && !h.getOffhandItem().is(ModGear.CHAIN_CROSSBOW.get())) {
+                || !thrown && !chained(h.getMainHandItem()) && !chained(h.getOffhandItem())) {
             letGo();
             return;
         }
         Vec3 to = h.position().add(0, 0.2, 0).subtract(t.position());
         double gap = to.length() - GearConfig.reelStop() - (t.getBbWidth() + h.getBbWidth()) * 0.5;
-        double speed = GearConfig.reelSpeed() * (1 - Math.min(1, t.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
+        double speed = GearConfig.reelSpeed() * times * (1 - Math.min(1, t.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
         if (gap <= 0.1 || speed < 0.02 || to.length() > GearConfig.reach() + GearConfig.snapAt()) {
             letGo();
             return;

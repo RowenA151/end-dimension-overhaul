@@ -10,7 +10,6 @@
     "minecraft:power",
     "minecraft:looting",
     "minecraft:fortune",
-    "minecraft:piercing",
-    "endoverhaul:pinning"
+    "minecraft:piercing"
   ]
 }

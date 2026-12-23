@@ -312,7 +312,7 @@ public final class EndOverhaulConfig {
             EXTRA_MITES, EXTRA_TARGET_BEYOND, EXTRA_WELL_CLEARANCE, EXTRA_ARRIVAL_SPOTS, EXTRA_TARGET_CHECKS, EXTRA_TARGET_RETRY,
             EXTRA_HANG_Y, EXTRA_CRYPT_COVER, EXTRA_WELL_BEYOND, EXTRA_WELL_SEARCH, HEART_CLOUD_JOBS, DECK_JOBS, HEART_CLOUD_RADIUS, HEART_CLOUD_CELLS, HEART_CLOUD_HEIGHT, HEART_CLOUD_MAX, HEART_CLOUD_CYCLE;
     private static final ModConfigSpec.DoubleValue EXTRA_SPREAD, EXTRA_TARGET_CHANCE, EXTRA_LAND_SOLID, HEART_CLOUD_DENSITY, HEART_CLOUD_FEED, EXTRA_SHRINE_ALTAR, EXTRA_WELL_CHANCE, WAYSTONE_URN, WAYSTONE_RUIN;
-    private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP, PIN_TICKS;
+    private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP;
     private static final ModConfigSpec.IntValue PW_AURA_TICKS, PW_AURA_AMP, PW_LEASH_AMP, PW_PULSE, PW_INTERVAL, PW_CAP, PW_RANGE,
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
     private static final ModConfigSpec.DoubleValue PW_AURA_RADIUS, PW_LIFT, PW_LIFT_WIDTH, PW_CHANCE, PW_SPEED;
@@ -321,8 +321,6 @@ public final class EndOverhaulConfig {
             MOLE_EMERGE;
     private static final ModConfigSpec.DoubleValue PREY_LIFE_FULL, PREY_LIFE_HALF, PREY_LIFE_CUTOFF, SC_CHANCE, SC_WILD, SC_CURL_DAMAGE, MOTH_CHANCE,
             MOTH_WILD, MOTH_POLLINATE, MOTH_STARTLE_RANGE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE, MOLE_OBSIDIAN;
-    private static final ModConfigSpec.IntValue VE_BIND_LEVELS, VE_STEP_BELOW, VE_STEP_COOLDOWN, VE_STEP_RANGE, VE_STEP_LIFT, VE_STEP_SLOW_FALL,
-            VE_STEP_DURABILITY;
     // First-sight (docs/20): the spyglass enchant the First give.
     private static final ModConfigSpec.IntValue FS_SCAN_TICKS, FS_GATE_RANGE, FS_SYNC_TICKS, FS_MAX_LINES, FS_LINE_LENGTH, FS_UP_LENGTH;
     private static final ModConfigSpec.DoubleValue FS_LINE_WIDTH, FS_WIDTH_PER_BLOCK, FS_GRADE, FS_FOG_TINT, FS_WASH, FS_LINE_ALPHA, FS_PULSE_SPEED;
@@ -1034,16 +1032,6 @@ public final class EndOverhaulConfig {
         OC_MODE = b.comment("TEMPORARY: the boost lasts the charge. PERMANENT: a charge used up in full leaves one allow-listed enchantment (the altar's rune, or the item's highest) one level higher, up to permanentCap above its max.")
                 .defineEnum("overchargeMode", OverchargeMode.TEMPORARY);
         OC_PERMANENT_CAP = b.comment("In PERMANENT mode, the most levels above an enchantment's max it can reach (Void Enchantments count toward it).").defineInRange("permanentCap", 2, 1, 5);
-        PIN_TICKS = b.comment("Ticks a hit with Pinning stops the target teleporting, per level.").defineInRange("pinningTicksPerLevel", 40, 1, 1200);
-        b.pop();
-        b.comment("Void enchantments (T18): the End enchantments (the rare Voidstep and Voidbane from vault loot, First-sight only from the First; Homing and Pinning count too), bound at any Void Altar.").push("voidEnchantments");
-        VE_BIND_LEVELS = b.comment("XP levels binding a Void enchantment book onto an item at a Void Altar costs (no anvil penalty; creative is free).").defineInRange("bindLevels", 3, 0, 50);
-        VE_STEP_BELOW = b.comment("Voidstep: blocks below the world's floor a falling wearer drops before the blink (the void hurts from 64 below).").defineInRange("voidstepBelow", 8, 0, 60);
-        VE_STEP_COOLDOWN = b.comment("Voidstep: ticks before the boots can blink again.").defineInRange("voidstepCooldownTicks", 3600, 20, 72000);
-        VE_STEP_RANGE = b.comment("Voidstep: the most blocks away the last ground stood on may be for the blink to go back to it.").defineInRange("voidstepRange", 64, 0, 512);
-        VE_STEP_LIFT = b.comment("Voidstep: with no ground in range, the height above the world's floor the wearer is lifted to instead (with Slow Falling; the boots rest only while it lasts).").defineInRange("voidstepLift", 48, 0, 384);
-        VE_STEP_SLOW_FALL = b.comment("Voidstep: ticks of Slow Falling after an upward blink (none after a blink back to ground).").defineInRange("voidstepSlowFallTicks", 300, 0, 6000);
-        VE_STEP_DURABILITY = b.comment("Voidstep: durability each blink costs the boots.").defineInRange("voidstepDurability", 20, 0, 1000);
         b.pop();
         b.comment("First-sight (docs/20): the spyglass enchant only the First give (a First Trinket handed over with a spyglass in the other hand). "
                 + "Looking through it: the violet grade, a line from every gate in view toward its pair (straight up when the pair is in another dimension), and the Overworld sky's lights named and aimed at.").push("firstSight");
@@ -2353,6 +2341,7 @@ public final class EndOverhaulConfig {
         DragonPortalConfig.define(b); // change plan 2026-12-20 (dragon track): dragonPortal
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
+        EnhanceConfig.define(b); // 2026-12-23: enhancements
         GearConfig.define(b); // 2026-12-22: chained arrows, chain crossbow, rebound
         ThrownConfig.define(b);
         SlingConfig.define(b); // 2026-12-22: slingshot
@@ -2723,7 +2712,6 @@ public final class EndOverhaulConfig {
     public static double overchargeBoost() { return safeD(OC_BOOST, 0.2); }
     public static double overchargeDecayingShare() { return safeD(OC_DECAYING, 0.5); }
     public static int permanentCap() { return safe(OC_PERMANENT_CAP, 2); }
-    public static int pinningTicksPerLevel() { return safe(PIN_TICKS, 40); }
     public static double puffwispAuraRadius() { return safeD(PW_AURA_RADIUS, 4.0); }
     public static int puffwispAuraTicks() { return safe(PW_AURA_TICKS, 40); }
     public static int puffwispAuraAmplifier() { return safe(PW_AURA_AMP, 0); }
@@ -2782,13 +2770,6 @@ public final class EndOverhaulConfig {
     public static int shardmoleBurrowRange() { return safe(MOLE_RANGE, 7); }
     public static int shardmoleEmergeTicks() { return safe(MOLE_EMERGE, 120); }
     public static double shardmoleBurrowedDamage() { return safeD(MOLE_DAMAGE, 0.25); }
-    public static int voidBindLevels() { return safe(VE_BIND_LEVELS, 3); }
-    public static int voidstepBelow() { return safe(VE_STEP_BELOW, 8); }
-    public static int voidstepCooldownTicks() { return safe(VE_STEP_COOLDOWN, 3600); }
-    public static int voidstepRange() { return safe(VE_STEP_RANGE, 64); }
-    public static int voidstepLift() { return safe(VE_STEP_LIFT, 48); }
-    public static int voidstepSlowFallTicks() { return safe(VE_STEP_SLOW_FALL, 300); }
-    public static int voidstepDurability() { return safe(VE_STEP_DURABILITY, 20); }
     public static int firstSightScanTicks() { return safe(FS_SCAN_TICKS, 10); }
     public static boolean firstSightFromTrinket() { return safeB(FS_FROM_TRINKET, true); }
     public static int firstSightGateRange() { return safe(FS_GATE_RANGE, 160); }

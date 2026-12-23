@@ -26,10 +26,10 @@ MC_VERSION = '1.21.1'
 # Vanilla textures some items reuse (Dragon Scale is the phantom membrane): read from Mojang's client jar, which is
 # downloaded once into this cache and never committed or shipped.
 VANILLA_CACHE = os.path.expanduser(f'~/.cache/endoverhaul3d/minecraft-{MC_VERSION}')
-FLAT_PARENTS = {'minecraft:item/generated', 'item/generated', 'minecraft:item/handheld', 'item/handheld',
+FLAT_PARENTS = {'minecraft:item/goat_horn', 'minecraft:item/tooting_goat_horn', 'minecraft:item/generated', 'item/generated', 'minecraft:item/handheld', 'item/handheld',
                 'minecraft:item/handheld_rod', 'item/handheld_rod', 'minecraft:item/crossbow', 'item/crossbow',
                 'minecraft:item/bow', 'item/bow', 'minecraft:item/handheld_mace', 'item/handheld_mace'}
-# Drawn by a renderer in Java, in 3D already (the Shell Shield, client/ShellShieldRenderer).
+# Drawn by a renderer in Java, in 3D already.
 SOLID_PARENTS = {'minecraft:item/shield', 'minecraft:item/shield_blocking'}
 EGG_PARENTS = {'minecraft:item/template_spawn_egg', 'item/template_spawn_egg'}
 PACK_FORMAT = 34  # Minecraft 1.21 - 1.21.1

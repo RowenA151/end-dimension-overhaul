@@ -1,17 +1,16 @@
 package io.github.rowena151.endoverhaul.anchored;
 
-import io.github.rowena151.endoverhaul.registry.ModAnchored;
+import io.github.rowena151.endoverhaul.enhance.Enhancement;
+import io.github.rowena151.endoverhaul.enhance.Enhancements;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.item.ItemExpireEvent;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
@@ -22,7 +21,12 @@ public final class AnchoredItems {
     private AnchoredItems() {}
 
     public static boolean anchored(ItemStack stack) {
-        return stack.has(ModAnchored.ANCHORED.get());
+        return Enhancements.on(stack).level(Enhancement.ANCHORED) > 0;
+    }
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(AnchoredItems::onExpire);
+        NeoForge.EVENT_BUS.addListener(AnchoredItems::onTick);
     }
 
     /** Where an anchored item last lay safely (ground, or the tears' surface): the way back from a void with nothing below. */
@@ -69,9 +73,5 @@ public final class AnchoredItems {
         item.teleportTo(to.x, to.y, to.z);
         item.setDeltaMovement(Vec3.ZERO);
         item.resetFallDistance();
-    }
-
-    public static void onTooltip(ItemTooltipEvent e) {
-        if (anchored(e.getItemStack())) e.getToolTip().add(1, Component.translatable("tooltip.endoverhaul.anchored").withStyle(ChatFormatting.DARK_PURPLE));
     }
 }

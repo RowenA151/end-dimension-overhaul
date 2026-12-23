@@ -1,34 +1,9 @@
-"""Ranged gear: the Chain Crossbow in every state, the Chained Arrow and the slingshots."""
+"""Ranged gear: the Chained Arrow and the slingshots."""
 import copy
 import math
 
 import mc
 from items.gear import bar, cbox, disp, px
-
-# Vanilla's item/crossbow holds it flat, its top (south here) up.
-DISPLAY_CROSSBOW = disp(
-    mc.DISPLAY_ITEM,
-    gui={'rotation': [22, -32, 0], 'translation': [-0.6, 0.9, 0], 'scale': [0.82, 0.82, 0.82]},
-    thirdperson_righthand={'rotation': [-90, 0, -60], 'translation': [2, 0.1, -3], 'scale': [0.9, 0.9, 0.9]},
-    thirdperson_lefthand={'rotation': [-90, 0, 30], 'translation': [2, 0.1, -3], 'scale': [0.9, 0.9, 0.9]},
-    firstperson_righthand={'rotation': [-90, 0, -55], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68, 0.68, 0.68]},
-    firstperson_lefthand={'rotation': [-90, 0, 35], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68, 0.68, 0.68]})
-
-STANDBY = 'endoverhaul:item/chain_crossbow_standby'
-# The crossbow is laid out with its nose up (y) and its limbs along x, both from the middle, then turned 45 degrees
-# into the sprite's diagonal.
-TURN = ((8, 8, 8), 'z', 45)
-TIP = (7.6, 0.8)  # where the chain hangs from a limb
-
-
-def at(x, y):
-    s = math.sqrt(0.5)
-    return 8 + (x - y) * s, 8 + (x + y) * s
-
-
-def part(x0, y0, x1, y1, z0, z1, tex, uv, uvs=None):
-    return cbox((8 + x0, 8 + y0, z0), (8 + x1, 8 + y1, z1), tex, uv, rotation=TURN, uvs=uvs)
-
 
 def chain(points, tex, light, dark, z):
     """Links along a path, every other one on edge."""
@@ -43,71 +18,6 @@ def chain(points, tex, light, dark, z):
                        extra=0.12, round_=False)
             k += 1
     return els
-
-
-def string(steps):
-    """The chain from both limb tips to the middle; steps: (across, slope) from the tip in, slopes a model can turn to."""
-    out = []
-    for side in (-1, 1):
-        x, y = TIP
-        pts = [(x, y)]
-        for across, angle in steps:
-            x, y = x - across, y - across * math.tan(math.radians(angle))
-            pts.append((x, y))
-        out.append([at(side * a, b) for a, b in pts])
-    return out
-
-
-STRINGS = {'rest': [(7.6, 0)], 'pull0': [(7.6, 22.5)], 'pull1': [(3.8, 22.5), (3.8, 45)], 'drawn': [(7.6, 45)]}
-
-
-def crossbow(state, load=None):
-    def build(ctx):
-        T = 'layer0'
-        wood, pale, dark, black, nose = px(8, 6), px(7, 6), px(11, 10), px(9, 12), px(5, 4)
-        iron, iron2, light, deep = px(8, 2), px(3, 7), px(3, 2), px(8, 3)
-        top = {'south': pale, 'north': dark, 'down': dark}
-        els = [
-            part(-1.25, -5.2, 1.25, 5.4, 7.0, 8.9, T, wood, top),                     # tiller
-            part(-0.95, 5.4, 0.95, 6.5, 7.2, 8.7, T, nose),                           # its nose
-            part(-1.0, -7.4, 1.0, -5.2, 6.8, 8.6, T, dark, {'south': wood}),          # wrist
-            part(-1.45, -9.9, 1.45, -7.4, 6.2, 8.8, T, wood, {'south': dark, 'down': black}),  # butt
-            part(-1.6, -10.4, 1.6, -9.7, 6.0, 9.0, T, black),                         # butt plate
-            part(-1.5, 3.9, 1.5, 5.0, 6.7, 9.2, T, iron, {'south': light, 'north': deep}),     # iron that holds the limbs
-            part(-1.45, -4.6, 1.45, -3.5, 6.8, 9.1, T, iron, {'north': deep}),        # lock
-            part(-0.6, -6.6, 0.6, -5.4, 8.6, 9.5, T, light, {'south': iron}),         # catch
-            part(-0.35, -6.4, 0.35, -3.6, 5.3, 5.9, T, iron2),                        # trigger bar
-            part(-0.35, -4.2, 0.35, -3.6, 5.9, 7.0, T, iron2),
-        ]
-        for x in (-1.25, 0.75):  # rails either side of the groove
-            els.append(part(x, -5.0, x + 0.5, 5.2, 8.9, 9.3, T, dark, {'south': wood}))
-        faces = {'south': light, 'north': deep}
-        for s in (-1, 1):
-            els += bar(at(s * 0.6, 5.6), at(s * 4.4, 4.03), 1.7, T, iron, z=8.0, depth=1.7, extra=0.3, round_=False, uvs=faces)
-            els += bar(at(s * 4.4, 4.03), at(s * 7.6, 0.83), 1.3, T, iron, z=8.03, depth=1.4, extra=0.35, round_=False, uvs=faces)
-            x, y = at(s * TIP[0], TIP[1])
-            els.append(cbox((x - 0.75, y - 0.75, 7.2), (x + 0.75, y + 0.75, 9.9), T, iron2))  # stud the chain hangs from
-        for path in string(STRINGS[state]):
-            els += chain(path, T, light, iron, 9.45)
-        tex = {T: STANDBY, 'particle': STANDBY}
-        if load == 'arrow':
-            tex['load'] = ctx.layer0
-            shaft, shaft2, tip, tip2 = px(7, 6), px(8, 8), px(2, 2), px(3, 4)
-            els += [part(-0.4, -5.6, 0.4, 7.0, 9.5, 10.3, 'load', shaft, {'west': shaft2, 'east': shaft2}),
-                    part(-0.95, 6.6, 0.95, 7.9, 9.3, 10.5, 'load', tip, {'down': tip2, 'east': tip2}),
-                    part(-0.5, 7.9, 0.5, 8.9, 9.5, 10.3, 'load', tip),
-                    part(-1.2, -5.4, 1.2, -3.2, 9.75, 10.05, 'load', tip), part(-0.15, -5.4, 0.15, -3.2, 9.3, 11.1, 'load', tip)]
-        elif load == 'firework':
-            tex['load'] = ctx.layer0
-            red, red2, white, blue, stick = px(0, 0), px(0, 1), px(5, 3), px(3, 2), px(2, 1)
-            els += [part(-0.35, -5.6, 0.35, 2.4, 9.5, 10.2, 'load', px(10, 9)),
-                    part(-1.3, 2.2, 1.3, 3.6, 9.4, 12.0, 'load', red, {'east': red2, 'north': red2}),
-                    part(-1.3, 3.6, 1.3, 5.0, 9.4, 12.0, 'load', white, {'east': blue, 'north': blue}),
-                    part(-1.3, 5.0, 1.3, 7.2, 9.4, 12.0, 'load', red, {'east': red2, 'north': red2}),
-                    part(-1.7, 7.2, 1.7, 8.0, 9.0, 12.4, 'load', stick),
-                    part(-1.0, 8.0, 1.0, 9.0, 9.7, 11.7, 'load', red), part(-0.5, 9.0, 0.5, 9.8, 10.2, 11.2, 'load', red2)]
-        return mc.model(tex, els, display=DISPLAY_CROSSBOW)
-    return build
 
 
 def chained_arrow(ctx):
@@ -149,12 +59,6 @@ def slingshot(ctx):
 
 
 MODELS = {
-    'chain_crossbow': crossbow('rest'),
-    'chain_crossbow_pulling_0': crossbow('pull0'),
-    'chain_crossbow_pulling_1': crossbow('pull1'),
-    'chain_crossbow_pulling_2': crossbow('drawn'),
-    'chain_crossbow_arrow': crossbow('drawn', 'arrow'),
-    'chain_crossbow_firework': crossbow('drawn', 'firework'),
     'chained_arrow': chained_arrow,
 }
 for sling in ('slingshot', 'pith_slingshot'):

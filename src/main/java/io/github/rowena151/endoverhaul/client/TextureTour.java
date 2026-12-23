@@ -41,7 +41,7 @@ final class TextureTour {
     private static final List<String> ITEMS = List.of("drift_crystal", "shelf_crystal", "void_drifter_bucket", "upfall_shard", "architectural_fragment", "husk_segment", "first_trinket",
             "chorus_saddle", "dragonwing_elytra", "rift_tether", "severed_tether", "broken_rift_gate", "void_tears_bottle", "void_tears_bucket",
             "domain_coral", "shelf_crystal_cluster", "upfall_cluster", "tuning_fork", "tether_lead",
-            "driftberries", "tendril_pods", "grove_sprout", "stable_grove_sprout", "unstable_grove_sprout", "trial_key", "anchored_upgrade_smithing_template",
+            "driftberries", "tendril_pods", "grove_sprout", "stable_grove_sprout", "unstable_grove_sprout", "trial_key", "breath_horn",
             // the item command counts inventory slots to 26, so no more fit
             "dragon_marrow");
 

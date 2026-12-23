@@ -650,9 +650,22 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SWINGLINE_CATCH = reg("item.swingline.catch");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWINGLINE_REEL = reg("item.swingline.reel");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWINGLINE_THROW = reg("item.swingline.throw");
-    public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_CROSSBOW_REEL = reg("item.chain_crossbow.reel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GEAR_CHAIN_REEL = reg("item.gear_chain.reel");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAINED_ARROW_HOLD = reg("item.chained_arrow.hold");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHIELD_REBOUND = reg("item.shield.rebound");
+    // enhancements (2026-12-23)
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENHANCE_HANG = reg("item.enhancement.hang");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENHANCE_LOOSE = reg("item.enhancement.loose");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENHANCE_UPFALL = reg("item.enhancement.upfall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENHANCE_AIR_JUMP = reg("item.enhancement.air_jump");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENHANCE_HUSH = reg("item.enhancement.hush");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENHANCE_TAKE = reg("item.enhancement.take");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENHANCE_WORK = reg("item.enhancement.work");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENHANCE_KNOCK = reg("item.enhancement.knock");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENHANCE_PINNED = reg("item.enhancement.pinned");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENHANCE_CHARGED = reg("item.enhancement.charged");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_HORN_BLOW = reg("item.breath_horn.blow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_HORN_EMPTY = reg("item.breath_horn.empty");
     public static final DeferredHolder<SoundEvent, SoundEvent> SLINGSHOT_DRAW = reg("item.slingshot.draw");
     public static final DeferredHolder<SoundEvent, SoundEvent> SLINGSHOT_SHOOT = reg("item.slingshot.shoot");
     public static final DeferredHolder<SoundEvent, SoundEvent> SLINGSHOT_HIT = reg("item.slingshot.hit");

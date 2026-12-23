@@ -2,7 +2,7 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
-import io.github.rowena151.endoverhaul.enchant.RareVoidEnchants;
+import io.github.rowena151.endoverhaul.enchant.SightGlass;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.firstsight.FirstSight;
 import io.github.rowena151.endoverhaul.firstsight.GateLine;
@@ -75,7 +75,7 @@ public class FirstSightGameTests {
         h.assertTrue(TrinketOffer.offer(k, p, InteractionHand.MAIN_HAND, 0) == InteractionResult.SUCCESS, "a First refused a trinket");
         h.assertTrue(p.getInventory().countItem(gift.getItem()) == had + gift.getCount(), "a First-sight glass held out got no gift");
         h.assertTrue(p.getOffhandItem().getEnchantmentLevel(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT)
-                .getHolderOrThrow(RareVoidEnchants.FIRST_SIGHT)) == 1, "the glass changed");
+                .getHolderOrThrow(SightGlass.KEY)) == 1, "the glass changed");
         // The other way round: a spyglass in the main hand (asked first) and the trinket in the off hand.
         TheFirst m = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(1, 1, 3));
         m.setNoAi(true);
@@ -147,7 +147,7 @@ public class FirstSightGameTests {
         p.getInventory().add(new ItemStack(Items.SPYGLASS));
         h.assertFalse(FirstSight.carries(p), "a plain spyglass counts as First-sight");
         ItemStack sight = new ItemStack(Items.SPYGLASS);
-        sight.enchant(l.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(RareVoidEnchants.FIRST_SIGHT), 1);
+        sight.enchant(l.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(SightGlass.KEY), 1);
         p.getInventory().add(sight);
         h.assertTrue(FirstSight.carries(p), "a First-sight spyglass carried does not count");
         h.succeed();

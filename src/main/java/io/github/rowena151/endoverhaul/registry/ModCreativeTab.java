@@ -115,6 +115,7 @@ public final class ModCreativeTab {
         }
         items.forEach(out::accept);
         if (t != TabSort.Tab.MAGIC) return;
+        for (var e : io.github.rowena151.endoverhaul.enhance.Enhancement.values()) out.accept(io.github.rowena151.endoverhaul.enhance.Charged.of(e));
         io.github.rowena151.endoverhaul.brewer.Cultures.examples().forEach(out::accept);
         io.github.rowena151.endoverhaul.brewer.PotionClumpItem.examples().forEach(out::accept);
         params.holders().lookup(Registries.ENCHANTMENT).flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidEnchanting.ALLOWED))
@@ -123,10 +124,6 @@ public final class ModCreativeTab {
                     s.set(ModEnchanting.VOID_ENCHANTMENT.get(), h);
                     out.accept(s);
                 }));
-        // The End's own enchantments (Void enchantments, T18) on their books at their top level.
-        params.holders().lookup(Registries.ENCHANTMENT).flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidBinding.VOID))
-                .ifPresent(tag -> tag.forEach(h -> out.accept(net.minecraft.world.item.EnchantedBookItem.createForEnchantment(
-                        new net.minecraft.world.item.enchantment.EnchantmentInstance(h, h.value().getMaxLevel())))));
         params.holders().lookup(Registries.POTION).ifPresent(potions -> potions.listElements()
                 .filter(h -> h.key().location().getNamespace().equals(EndOverhaul.MODID))
                 .forEach(h -> {

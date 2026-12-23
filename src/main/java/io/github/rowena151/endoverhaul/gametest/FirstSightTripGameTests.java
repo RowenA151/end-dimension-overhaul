@@ -51,7 +51,7 @@ public final class FirstSightTripGameTests {
     private static void raise(GameTestHelper h, ServerPlayer p) {
         ItemStack glass = new ItemStack(Items.SPYGLASS);
         glass.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT)
-                .getHolderOrThrow(io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.FIRST_SIGHT), 1);
+                .getHolderOrThrow(io.github.rowena151.endoverhaul.enchant.SightGlass.KEY), 1);
         p.setItemInHand(InteractionHand.MAIN_HAND, glass);
         p.startUsingItem(InteractionHand.MAIN_HAND);
     }

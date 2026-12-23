@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 class InfoPagesTest {
     /** Item models that are not items of their own (a model override of another item). */
     private static final List<String> NOT_ITEMS = List.of("broken_dragonwing_elytra");
-    /** Frames of one item: the Draconic Compass's needle (like vanilla's compass_00..31), the Chain Crossbow drawn and loaded. */
-    private static final java.util.regex.Pattern FRAMES = java.util.regex.Pattern.compile("draconic_compass_\\d\\d|chain_crossbow_(pulling_\\d|arrow|firework)|shell_shield_blocking");
+    /** Frames of one item: the Draconic Compass's needle (like vanilla's compass_00..31). */
+    private static final java.util.regex.Pattern FRAMES = java.util.regex.Pattern.compile("draconic_compass_\\d\\d|breath_horn_blown");
 
     @Test
     void everyItemHasAnInfoPage() throws IOException {
@@ -33,14 +33,13 @@ class InfoPagesTest {
             }
         }
         for (String id : EndInfo.ids()) if (!lang.has("info.endoverhaul." + id)) bad.add("no info text: " + id);
-        // Every End enchantment has a page on its book (T18).
+        // Every End enchantment has its text (the guide shows it).
         try (Stream<Path> en = Files.list(root.resolve("src/main/resources/data/endoverhaul/enchantment"))) {
             for (Path e : en.toList()) {
                 String id = e.getFileName().toString().replace(".json", "");
-                if (!EndInfo.ENCHANTMENTS.contains(id)) bad.add("no info page for enchantment: " + id);
+                if (!lang.has("info.endoverhaul.enchantment." + id)) bad.add("no info page for enchantment: " + id);
             }
         }
-        for (String id : EndInfo.ENCHANTMENTS) if (!lang.has("info.endoverhaul.enchantment." + id)) bad.add("no info text: enchantment " + id);
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 }

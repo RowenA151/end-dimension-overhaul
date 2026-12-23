@@ -1,5 +1,11 @@
 package io.github.rowena151.endoverhaul.compat.jei;
 
+import io.github.rowena151.endoverhaul.enhance.EnhanceRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.SmithingRecipe;
+import net.minecraft.world.item.crafting.SmithingTransformRecipe;
+import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.client.RelayPanel;
 import io.github.rowena151.endoverhaul.compat.EndInfo;
@@ -62,13 +68,27 @@ public final class EndJeiPlugin implements IModPlugin {
                 return k == null ? "" : k;
             }
         });
+        // A charged material isn't the plain one: its uses are the enhancements.
+        for (var e : io.github.rowena151.endoverhaul.enhance.Enhancement.values())
+            r.registerSubtypeInterpreter(e.material(), new mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter<>() {
+                @Override
+                public Object getSubtypeData(net.minecraft.world.item.ItemStack s, mezz.jei.api.ingredients.subtypes.UidContext ctx) {
+                    return io.github.rowena151.endoverhaul.enhance.Charged.is(s) ? "charged" : null;
+                }
+
+                @Override
+                public String getLegacyStringSubtypeInfo(net.minecraft.world.item.ItemStack s, mezz.jei.api.ingredients.subtypes.UidContext ctx) {
+                    return io.github.rowena151.endoverhaul.enhance.Charged.is(s) ? "charged" : "";
+                }
+            });
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration r) {
         for (EndInfo.Page p : EndInfo.pages(net.minecraft.client.Minecraft.getInstance().level == null ? null : net.minecraft.client.Minecraft.getInstance().level.registryAccess())) r.addItemStackInfo(p.item(), p.text());
-        // The Anchored Upgrade is a custom smithing recipe JEI can't draw: show it on a few examples in the Smithing tab.
-        r.addRecipes(mezz.jei.api.constants.RecipeTypes.SMITHING, io.github.rowena151.endoverhaul.anchored.AnchoredRecipe.viewerRecipes());
+        // Enhancing is a custom smithing recipe JEI can't draw: show it on a few examples in the Smithing tab.
+        r.addRecipes(mezz.jei.api.constants.RecipeTypes.SMITHING, EnhanceRecipe.shown().stream().map(x -> new RecipeHolder<SmithingRecipe>(x.id(), new SmithingTransformRecipe(Ingredient.EMPTY,
+                DataComponentIngredient.of(false, x.gear()), DataComponentIngredient.of(false, x.material()), x.result()))).toList());
         r.addRecipes(mezz.jei.api.constants.RecipeTypes.CRAFTING, io.github.rowena151.endoverhaul.brewer.ClumpBottlingRecipe.viewerRecipes());
     }
 

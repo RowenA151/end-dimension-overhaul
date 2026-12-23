@@ -38,7 +38,7 @@ final class GuideTour {
         sink.add("guide-block", List.of(), 20, () -> open(8, "void_slate_bricks", 0, ""));
         sink.add("guide-creatures", List.of(), 20, () -> open(5, null, 0, ""));
         sink.add("guide-building-2", List.of(), 20, () -> open(8, null, 1, ""));
-        sink.add("guide-enchant", List.of(), 20, () -> open(4, "enchantment.voidstep", 0, ""));
+        sink.add("guide-enchant", List.of(), 20, () -> open(5, "enhancements", 0, ""));
         for (TabSort.Tab t : TabSort.Tab.values())
             sink.add("guide-tab-" + t.id, List.of(), 25, () -> creative(ModCreativeTab.TABS_BY_KIND.get(t).get()));
         sink.add("guide-done", List.of("gamemode spectator @s", "effect clear @s"), 5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null)));

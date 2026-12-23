@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "endoverhaul:breath_gel"
+  },
+  "base": {
+    "item": "minecraft:goat_horn"
+  },
+  "addition": {
+    "item": "endoverhaul:breath_bone"
+  },
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:breath_horn"
+  }
+}

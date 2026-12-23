@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/goat_horn",
+  "textures": {
+    "layer0": "endoverhaul:item/breath_horn"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "minecraft:tooting": 1
+      },
+      "model": "endoverhaul:item/breath_horn_blown"
+    }
+  ]
+}

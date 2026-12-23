@@ -53,7 +53,7 @@ public final class AimedTravelGameTests {
     private static ItemStack firstSightGlass(GameTestHelper h) {
         ItemStack glass = new ItemStack(Items.SPYGLASS);
         glass.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT)
-                .getHolderOrThrow(io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.FIRST_SIGHT), 1);
+                .getHolderOrThrow(io.github.rowena151.endoverhaul.enchant.SightGlass.KEY), 1);
         return glass;
     }
 
