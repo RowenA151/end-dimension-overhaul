@@ -168,6 +168,7 @@ public final class CloseFog {
         s.safeGetUniform("AirFog").set(planes.start(), planes.end());
         s.safeGetUniform("Amount").set(amount);
         s.safeGetUniform("Water").set(e.getCamera().getFluidInCamera() == FogType.WATER ? (float) EndOverhaulConfig.packWaterTint() : -1F);
+        s.safeGetUniform("Hush").set(PackGlow.bliss() ? deep * (float) EndOverhaulConfig.packDeepHush() : 0);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();

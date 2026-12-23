@@ -31,7 +31,7 @@ import net.neoforged.neoforge.common.NeoForge;
  * just the same but takes only the number itself for a lamp. So a few keep theirs, chosen so that the ground
  * keeps most of its light, and the others go by such a number ({@link LampPick#light}).
  * <li>This mod's glowing blocks look as bright as the light the pack is told, so they stay lamps. But it enters a lamp at
- * the middle of the block, which Iris tells it with every vertex: neighbours name the same middle and are one lamp
+ * the middle of the block, which Iris tells it with every vertex: neighbours name the same middle, of one of them or of the open place between them, and are one lamp
  * ({@link LampPick#share}).
  * </ul>
  * Read while sections are built, on their threads ({@code mixin/SodiumSharedLampsMixin}).
@@ -42,7 +42,7 @@ public final class SharedLamps {
     /** Packs whose name holds this trace every lamp. */
     private static final String TRACING = "voxel";
     /** Light from which on such a pack takes a block for a lamp. */
-    private static final int LAMP = 7;
+    static final int LAMP = 7;
 
     /** Crying obsidian's number in these packs (one family, one table), and one drawn like it that is no lamp. */
     private static final int CRYING = 10476, UNLIT = CRYING + 2;
@@ -98,9 +98,20 @@ public final class SharedLamps {
                 if (kept == null) kept = brightest(level, pos);
                 return kept.contains(here) ? pos : null;
             }
-            LampPick.Spot lamp = shared.computeIfAbsent(Glow.of(state), kind -> LampPick.share(glowing(level, pos, kind))).getOrDefault(here, here);
+            LampPick.Spot lamp = shared.computeIfAbsent(Glow.of(state), kind -> LampPick.share(glowing(level, pos, kind), p -> clear(level, new BlockPos(p.x(), p.y(), p.z()), kind))).getOrDefault(here, here);
             return lamp.equals(here) ? pos : new BlockPos(lamp.x(), lamp.y(), lamp.z());
         }
+    }
+
+    /** Whether a lamp may stand there between the blocks that share it: in the air, or on a vine without berries, but not where blocks of another glow could want theirs too: one place holds one lamp. */
+    private static boolean clear(BlockGetter level, BlockPos at, Glow kind) {
+        BlockState s = level.getBlockState(at);
+        if (!s.isAir() && (s.getLightEmission() != 0 || s.isSolidRender(level, at) || !s.getFluidState().isEmpty())) return false;
+        for (BlockPos by : BlockPos.betweenClosed(at.getX() - 1, at.getY() - 1, at.getZ() - 1, at.getX() + 1, at.getY() + 1, at.getZ() + 1)) {
+            BlockState there = level.getBlockState(by);
+            if (there.getLightEmission() >= LAMP && !there.is(Blocks.CRYING_OBSIDIAN) && ours(there) && !Glow.of(there).equals(kind)) return false;
+        }
+        return true;
     }
 
     /** The blocks of one glow in the section of {@code in}, each with its open sides. */
@@ -110,7 +121,7 @@ public final class SharedLamps {
         for (int i = 0; i < 4096; i++) {
             at.set((in.getX() & ~15) + (i & 15), (in.getY() & ~15) + (i >> 8), (in.getZ() & ~15) + (i >> 4 & 15));
             BlockState there = level.getBlockState(at);
-            if (there.is(kind.block) && there.getLightEmission() == kind.light) found.put(new LampPick.Spot(at.getX(), at.getY(), at.getZ()), open(level, at));
+            if (there.is(kind.block) && there.getLightEmission() == kind.light && ours(there)) found.put(new LampPick.Spot(at.getX(), at.getY(), at.getZ()), open(level, at));
         }
         return found;
     }
@@ -151,9 +162,9 @@ public final class SharedLamps {
     }
 
     private static boolean ours(BlockState state) {
-        // a Tearspout's spray stands so high over its block that a neighbour's middle is out of reach for Iris (two blocks)
+        // the spray on a Tearspout's top stands so high over its block that a neighbour's middle is out of reach for Iris (two blocks)
         return state.is(Blocks.CRYING_OBSIDIAN)
-                || BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals(EndOverhaul.MODID) && !(state.getBlock() instanceof TearspoutBlock);
+                || BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals(EndOverhaul.MODID) && !(state.getBlock() instanceof TearspoutBlock && state.getValue(TearspoutBlock.CROWN));
     }
 
     /** The faces of it that can be seen, a bit for each. */

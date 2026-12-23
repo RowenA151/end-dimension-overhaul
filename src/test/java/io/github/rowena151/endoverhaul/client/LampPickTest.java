@@ -68,7 +68,7 @@ class LampPickTest {
     void neighboursShareALampBesideThem() {
         Map<Spot, Integer> open = new HashMap<>();
         for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) open.put(new Spot(x, 0, z), 2);
-        var lamp = LampPick.share(open);
+        var lamp = LampPick.share(open, p -> false);
         assertEquals(open.keySet(), lamp.keySet());
         lamp.forEach((p, q) -> {
             assertTrue(p.far(q) <= 1, p + " uses " + q);
@@ -81,9 +81,17 @@ class LampPickTest {
     @Test
     void blocksOpenToOtherSidesKeepTheirOwn() {
         Spot a = new Spot(0, 0, 0), corner = new Spot(1, 1, 0), wall = new Spot(0, 0, 1);
-        var lamp = LampPick.share(Map.of(a, 1, corner, 2, wall, 0));
+        var lamp = LampPick.share(Map.of(a, 1, corner, 2, wall, 0), p -> false);
         assertEquals(a, lamp.get(a));
         assertEquals(corner, lamp.get(corner));
         assertTrue(!lamp.containsKey(wall), "one walled in is asked for nothing");
+    }
+
+    @Test
+    void berriesOnAVineShareTheirLampInTheAirBetweenThem() {
+        Spot low = new Spot(5, 1, 5), high = new Spot(5, 3, 5), between = new Spot(5, 2, 5);
+        var lamp = LampPick.share(Map.of(low, 63, high, 63), between::equals);
+        assertEquals(Map.of(low, between, high, between), lamp);
+        assertEquals(Map.of(low, low, high, high), LampPick.share(Map.of(low, 1, high, 2), between::equals), "closed to each other");
     }
 }
