@@ -432,9 +432,8 @@ final class HallsWork {
         if (!open && !plain && bay.deep()) candles(-1, 1, 1);
     }
 
-    /** Purpur being worked: courses stacked ready, a pillar half sawn on its trestles, a stub of the wall they were for. */
+    /** Purpur being worked: courses stacked ready, a beam (a pillar, in a Decaying City; a Domain City's are amethyst) half sawn on its trestles, a stub of the wall they were for. */
     private void yard() {
-        BlockState post = b(Blocks.PURPUR_PILLAR);
         switch (k % 3) {
             case 0 -> {
                 for (int i = -1; i <= 1; i++) {
@@ -445,7 +444,7 @@ final class HallsWork {
             }
             case 1 -> {
                 for (int s = -1; s <= 1; s += 2) set(s, 1, 0, b(ModChorusWood.CHORUS_FENCE.get()));
-                for (int i = -1; i <= 0; i++) set(i, 2, 0, lying(post));
+                for (int i = -1; i <= 0; i++) set(i, 2, 0, p.alive ? b(Blocks.PURPUR_BLOCK) : lying(b(Blocks.PURPUR_PILLAR)));
                 set(1, 2, 0, RuinBuild.stair(Blocks.PURPUR_STAIRS, along.getOpposite(), false));
                 if (bay.deep()) set(1, 1, 1, RuinBuild.slab(Blocks.PURPUR_SLAB, false));
             }
