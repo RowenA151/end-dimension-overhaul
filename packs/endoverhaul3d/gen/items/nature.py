@@ -1,5 +1,5 @@
 """End nature: corals, shelf and drift crystals, grove plants, chorus litter, tendrils, and the creature drops
-(husk segment, dragon and wyrm scales, wing membrane, architectural fragment).
+(vaulter husk, dragon and wyrm scales, wing membrane, architectural fragment).
 
 Most shapes are thin square bars (stems, branches, bones) and prisms (crystals) built with mc boxes, coloured from
 small gradient textures drawn here in each sprite's own palette. Thin flat parts (coral fan blades, the scales'

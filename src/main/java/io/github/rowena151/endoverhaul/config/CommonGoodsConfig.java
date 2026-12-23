@@ -9,7 +9,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class CommonGoodsConfig {
     private CommonGoodsConfig() {}
 
-    private static ModConfigSpec.IntValue HUSK_BURN, HUSK_FED, HUSK_DIGS, HUSK_CHEW, HUSK_WEAVE, CAKE_TICKS, CAKE_PLANTS, CAKE_RANGE, CAKE_DROP, SKEWER, BOIL, ROLL, SOUP, FILLET;
+    private static ModConfigSpec.IntValue HUSK_BURN, HUSK_FED, HUSK_DIGS, HUSK_CHEW, HUSK_WEAVE, HUSK_CALL, CAKE_TICKS, CAKE_PLANTS, CAKE_RANGE, CAKE_DROP, SKEWER, BOIL, ROLL, SOUP, FILLET;
     private static ModConfigSpec.DoubleValue LIFT_SPEED;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -22,6 +22,7 @@ public final class CommonGoodsConfig {
         HUSK_CHEW = b.comment("Ticks a Chorus Crawler chews on a Vaulter Husk given to its crafted hive.").defineInRange("huskCrawlerChewTicks", 40, 1, 1200);
         HUSK_WEAVE = b.comment("Times faster the hive's next weave goes once a Vaulter Husk is eaten (it is also due at once). 0: hives take no husks.")
                 .defineInRange("huskWeaveSpeed", 10, 0, 1000);
+        HUSK_CALL = b.comment("Blocks from its hive a Chorus Crawler comes for a Vaulter Husk when none is at home.").defineInRange("huskCallRange", 12, 1, 48);
         LIFT_SPEED = b.comment("Blocks per second an item climbs a hanging Void Tendril to the container it hangs from. 0 turns the item lift off.")
                 .defineInRange("tendrilLiftSpeed", 3.0, 0.0, 10.0);
         CAKE_TICKS = b.comment("Ticks between two layers a Dust Cake sheds.").defineInRange("dustCakeLayerTicks", 600, 1, 72000);
@@ -49,6 +50,7 @@ public final class CommonGoodsConfig {
     public static int huskScutterDigs() { return safe(HUSK_DIGS, 1); }
     public static int huskChewTicks() { return safe(HUSK_CHEW, 40); }
     public static int huskWeaveSpeed() { return safe(HUSK_WEAVE, 10); }
+    public static int huskCallRange() { return safe(HUSK_CALL, 12); }
     /** Blocks per tick. */
     public static double tendrilLift() { return safe(LIFT_SPEED, 3.0) / 20; }
     public static int cakeTicks() { return safe(CAKE_TICKS, 600); }

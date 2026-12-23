@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Dev-only films of what the common goods do ({@code scripts/film.sh goods-<scene>}): lift, scutter, hive, cake; {@code scripts/tour.sh film-go,goods-lineup} photographs them all. */
+/** Dev-only films of what the common goods do ({@code scripts/film.sh common-<scene>}): lift, scutter, hive, cake; {@code scripts/tour.sh film-go,goods-lineup} photographs them all. */
 final class FilmGoods {
     private FilmGoods() {}
 
@@ -45,7 +45,7 @@ final class FilmGoods {
     }
 
     private static boolean wanted(List<String> onlys, String scene) {
-        return onlys.stream().anyMatch(o -> ("film-goods-" + scene + "-").startsWith(o));
+        return onlys.stream().anyMatch(o -> ("film-common-" + scene + "-").startsWith(o));
     }
 
     /** Clears the stage, lays its floor and stands the camera; {@code dress} builds on it. */
@@ -74,14 +74,14 @@ final class FilmGoods {
     }
 
     private static void toss(ServerLevel end, String item, int count) {
-        ItemEntity e = new ItemEntity(end, X - 1.6, Y + 1.2, Z + 0.8, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(item)), count), 0.115, 0.12, 0.09);
+        ItemEntity e = new ItemEntity(end, X - 1.0, Y + 1.2, Z + 1.6, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(item)), count), 0.17, 0.12, 0.09);
         e.setPickUpDelay(400);
         end.addFreshEntity(e);
     }
 
     /** Things thrown into a strand of tendrils climb into the chest above; a redstone block lets one go, and it climbs again. */
     private static void lift(ServerLevel end, VisualPassTour.Sink sink) {
-        String n = "film-goods-lift-";
+        String n = "film-common-lift-";
         BlockPos chest = new BlockPos(X, Y + 4, Z + 2), signal = new BlockPos(X + 1, Y + 1, Z + 2);
         set(end, sink, n, 7.5, 2.6, () -> {
             for (BlockPos p : BlockPos.betweenClosed(X - 2, Y, Z + 4, X + 2, Y + 4, Z + 4)) end.setBlock(p, of("chorus_planks").defaultBlockState(), 2);
@@ -89,7 +89,7 @@ final class FilmGoods {
             end.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
             for (int i = 1; i <= 4; i++) end.setBlock(chest.below(i), of("void_tendril").defaultBlockState(), 3);
         });
-        roll(sink, n, "goods-lift", 2.2, 30, () -> toss(end, "minecraft:ender_pearl", 3));
+        roll(sink, n, "common-lift", 2.2, 30, () -> toss(end, "minecraft:ender_pearl", 3));
         for (String item : List.of("minecraft:chorus_fruit", "endoverhaul:vaulter_husk", "minecraft:diamond"))
             sink.add(n + item.substring(item.indexOf(':') + 1), List.of(), 60, () -> toss(end, item, 1));
         sink.add(n + "last", List.of(), 36, () -> toss(end, "minecraft:golden_apple", 1));
@@ -100,17 +100,16 @@ final class FilmGoods {
 
     /** A Scutter eats a husk out of the hand, then digs a find up. */
     private static void scutter(ServerLevel end, VisualPassTour.Sink sink) {
-        String n = "film-goods-scutter-";
-        Mob[] m = new Mob[2];
+        String n = "film-common-scutter-";
+        Mob[] m = new Mob[1];
         set(end, sink, n, 5.5, 1.5, () -> {
             m[0] = FilmTour.bring(end, "endoverhaul:scutter", "", X - 2.5, Z + 2.5, 150);
-            m[1] = FilmTour.bring(end, "endoverhaul:scutter", "", X - 4, Z + 5, 120);
         });
         guest(end, sink, n, 5.5, 1.5, X + 2.0, Z + 2.8, 90);
-        roll(sink, n, "goods-scutter", 0.8, 110, () -> {});
+        roll(sink, n, "common-scutter", 0.8, 110, () -> {});
         sink.add(n + "feed", List.of(), 120, () -> {
             ServerPlayer p = player(end);
-            (m[0].distanceToSqr(p) <= m[1].distanceToSqr(p) ? m[0] : m[1]).interact(p, InteractionHand.MAIN_HAND);
+            m[0].interact(p, InteractionHand.MAIN_HAND);
             p.swing(InteractionHand.MAIN_HAND, true);
         });
         // The husks away, so that it stops begging and goes digging.
@@ -121,22 +120,19 @@ final class FilmGoods {
 
     /** A husk fed to a hive: a Crawler comes out, eats it by the hive and weaves the nearest chorus at once. */
     private static void hive(ServerLevel end, VisualPassTour.Sink sink) {
-        String n = "film-goods-hive-";
-        BlockPos hive = new BlockPos(X - 2, Y, Z + 2), plant = new BlockPos(X + 2, Y, Z + 3);
-        set(end, sink, n, 6.5, 2.0, () -> {
+        String n = "film-common-hive-";
+        BlockPos hive = new BlockPos(X - 2, Y, Z + 2), plant = new BlockPos(X + 2, Y, Z + 2);
+        set(end, sink, n, 8.0, 2.2, () -> {
             end.setBlock(hive, of("chorus_hive").defaultBlockState(), 3);
-            for (int i = 0; i < 2; i++) {
-                BlockPos at = plant.offset(i * 2, 0, i);
-                BlockState stalk = Blocks.CHORUS_PLANT.defaultBlockState().setValue(BlockStateProperties.DOWN, true).setValue(BlockStateProperties.UP, true);
-                end.setBlock(at, stalk, 2);
-                end.setBlock(at.above(), stalk, 2);
-                end.setBlock(at.above(2), Blocks.CHORUS_FLOWER.defaultBlockState().setValue(BlockStateProperties.AGE_5, 5), 2);
-            }
+            BlockState stalk = Blocks.CHORUS_PLANT.defaultBlockState().setValue(BlockStateProperties.DOWN, true).setValue(BlockStateProperties.UP, true);
+            end.setBlock(plant, stalk, 2);
+            end.setBlock(plant.above(), stalk, 2);
+            end.setBlock(plant.above(2), Blocks.CHORUS_FLOWER.defaultBlockState().setValue(BlockStateProperties.AGE_5, 5), 2);
             ((ChorusHiveBlockEntity) end.getBlockEntity(hive)).storeNew(0);
         });
-        guest(end, sink, n, 6.5, 2.0, X - 3.3, Z + 2.0, -80);
-        roll(sink, n, "goods-hive", 0.9, 40, () -> {});
-        sink.add(n + "feed", List.of(), 340, () -> {
+        guest(end, sink, n, 8.0, 2.2, X - 3.3, Z + 2.0, -80);
+        roll(sink, n, "common-hive", 0.9, 40, () -> {});
+        sink.add(n + "feed", List.of(), 420, () -> {
             ServerPlayer p = player(end);
             p.gameMode.useItemOn(p, end, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(hive.getCenter(), Direction.NORTH, hive, false));
             p.swing(InteractionHand.MAIN_HAND, true);
@@ -147,7 +143,7 @@ final class FilmGoods {
 
     /** A Dust Cake over a small field: a layer at a time comes down on the wheat (a layer every 2 s here, every 30 s in play). */
     private static void cake(ServerLevel end, VisualPassTour.Sink sink) {
-        String n = "film-goods-cake-";
+        String n = "film-common-cake-";
         BlockPos cake = new BlockPos(X, Y + 3, Z + 2);
         set(end, sink, n, 9.0, 2.6, () -> {
             for (int dx = -2; dx <= 2; dx++) for (int dz = 0; dz <= 4; dz++) {
@@ -164,7 +160,7 @@ final class FilmGoods {
         sink.add(n + "sow", List.of(), 20, () -> {
             for (int dx = -2; dx <= 2; dx++) for (int dz = 0; dz <= 4; dz++) if (dx != 0 || dz != 2) end.setBlock(new BlockPos(X + dx, Y, Z + dz), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 0), 2);
         });
-        roll(sink, n, "goods-cake", 1.9, 30, () -> {});
+        roll(sink, n, "common-cake", 1.9, 30, () -> {});
         for (int i = 0; i < 7; i++) sink.add(n + "layer" + i, List.of(), 80, () -> {
             BlockState s = end.getBlockState(cake);
             if (s.getBlock() instanceof DustCakeBlock b) b.sift(s, end, cake, end.random);

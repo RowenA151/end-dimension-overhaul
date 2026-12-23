@@ -354,17 +354,20 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         setChanged();
     }
 
-    /** How far from the hive one of its Crawlers comes for a husk, blocks. */
-    private static final int HUSK_CALL = 12;
-
     /**
      * A husk held out to this crafted hive: one of its Crawlers comes out (or back, if none is in) and takes it. Refused
      * with no chorus in reach to weave, while another husk is still being eaten or worked off, or with nobody home or near.
+     *
+     * @return null once a Crawler has it, else which of these it is: chorus, busy or nobody
      */
-    public boolean feedHusk(ServerLevel level, ItemStack husk) {
-        if (natural() || husked || weaveTarget(level) == null) return false;
+    @Nullable
+    public String feedHusk(ServerLevel level, ItemStack husk) {
+        if (natural()) return "nobody";
+        if (husked) return "busy";
+        if (weaveTarget(level) == null) return "chorus";
         List<ChorusCrawler> out = level.getEntitiesOfClass(ChorusCrawler.class, new AABB(worldPosition).inflate(48), c -> worldPosition.equals(c.hive()));
-        if (out.stream().anyMatch(ChorusCrawler::hasHusk)) return false;
+        if (out.stream().anyMatch(ChorusCrawler::hasHusk)) return "busy";
+        double call = io.github.rowena151.endoverhaul.config.CommonGoodsConfig.huskCallRange();
         ChorusCrawler eater = null;
         for (Stay s : stored) {
             if (s.data.getInt("Age") < 0) continue; // a nymph
@@ -375,11 +378,11 @@ public class ChorusHiveBlockEntity extends BlockEntity {
             setChanged();
             break;
         }
-        if (eater == null) eater = out.stream().filter(c -> c.takesHusk() && c.distanceToSqr(worldPosition.getCenter()) < HUSK_CALL * HUSK_CALL)
+        if (eater == null) eater = out.stream().filter(c -> c.takesHusk() && c.distanceToSqr(worldPosition.getCenter()) < call * call)
                 .min(java.util.Comparator.comparingDouble(c -> c.distanceToSqr(worldPosition.getCenter()))).orElse(null);
-        if (eater == null) return false;
+        if (eater == null) return "nobody";
         eater.carry(husk);
-        return true;
+        return null;
     }
 
     /**

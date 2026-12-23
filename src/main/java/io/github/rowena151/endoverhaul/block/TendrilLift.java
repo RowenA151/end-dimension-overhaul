@@ -57,7 +57,7 @@ public final class TendrilLift {
             if (level.random.nextInt(4) == 0) level.addParticle(ModGrowth.mote(ModGrowth.CYAN), item.getX(), item.getY() + 0.1, item.getZ(), 0, 0.01, 0);
             return;
         }
-        if (under >= 0.06) return;
+        if (under >= 0.06 || (item.tickCount + item.getId()) % 4 != 0) return; // asks at a hopper's pace, not every tick
         ItemStack all = item.getItem(), left = ItemHandlerHelper.insertItemStacked(into, all.copy(), false);
         if (left.getCount() == all.getCount()) return; // full: it hangs there and waits
         level.playSound(null, pos, ModSounds.CHORUS_PICK.get(), SoundSource.BLOCKS, 0.35F, 1.3F + level.random.nextFloat() * 0.2F);

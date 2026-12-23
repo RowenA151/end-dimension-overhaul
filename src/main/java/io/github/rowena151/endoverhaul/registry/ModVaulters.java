@@ -19,7 +19,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** The Vaulter (T12, the Looper) and its husk segments. */
+/** The Vaulter (T12, the Looper) and its husks. */
 public final class ModVaulters {
     private ModVaulters() {}
 

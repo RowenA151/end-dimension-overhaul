@@ -679,7 +679,8 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     /** Bites a stalk off over its lowest block and takes up all of it that stood above. Public for tests. */
     public boolean cut(ServerLevel level, BlockPos pos) {
-        if (!mayCut(level) || laden() || !Tending.cuttable(level, pos)) return false;
+        if (!mayCut(level) || isFull() || !cut().isEmpty() || // nor over a husk in its jaws
+                 !Tending.cuttable(level, pos)) return false;
         BlockState stalk = level.getBlockState(pos);
         ItemStack got = ItemStack.EMPTY;
         BlockPos top = pos;
