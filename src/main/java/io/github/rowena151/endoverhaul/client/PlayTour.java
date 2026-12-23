@@ -1764,16 +1764,7 @@ final class PlayTour {
     static void walk(Minecraft mc, LocalPlayer me, float yaw) {
         for (int i = 0; i < 12 && !safe(mc, me, yaw); i++) yaw = heading = Mth.wrapDegrees(heading + 30);
         if (!safe(mc, me, yaw)) return;
-<<<<<<< Updated upstream
-        float off = Mth.wrapDegrees(yaw - me.getYRot());
-        forward = Math.abs(off) < 67;
-        back = Math.abs(off) > 113;
-        right = off > 22 && off < 158;
-        left = off < -22 && off > -158;
-        jump = me.horizontalCollision || me.isInFluidType();
-=======
         steer(me, yaw);
->>>>>>> Stashed changes
         stuck = me.position().distanceToSqr(lastPos) < 0.001 ? stuck + 1 : 0;
         lastPos = me.position();
         if (stuck > 25) {
@@ -1789,7 +1780,7 @@ final class PlayTour {
         back = Math.abs(off) > 113;
         right = off > 22 && off < 158;
         left = off < -22 && off > -158;
-        jump = me.horizontalCollision || me.isInWater();
+        jump = me.horizontalCollision || me.isInFluidType();
     }
 
     private static boolean safe(Minecraft mc, LocalPlayer me, float yaw) {

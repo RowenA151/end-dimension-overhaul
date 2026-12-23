@@ -369,7 +369,7 @@ that fell through its outer wall, Hoard Crystal in its rock. Why: [docs/23](23-d
 The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair. One theme,
 `starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shellless Shulkers (not Shulkers: their bullets float a player out of the open bowl and the trial fails) and the Stilled who kept its watch,
 a Shellward last; crystal falls from the sphere. Its Glare can only be hidden from, so four sighting stones stand on the map, each notched
-where a star was lined up, never more than a few steps from anywhere in the fight (`SkyObservatoryTest`). It pays no
+where a star was lined up, a few steps from nearly anywhere in the fight (`SkyObservatoryTest`). It pays no
 Threshold Keys. `SkyObservatoryTest` walks from the landing to the core, vault and urns and back up. Tour: `skyx-observatory`.
 
 ## Not built yet

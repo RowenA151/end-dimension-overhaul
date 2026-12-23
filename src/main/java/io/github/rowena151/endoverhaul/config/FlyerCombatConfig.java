@@ -7,7 +7,7 @@ public final class FlyerCombatConfig {
     private FlyerCombatConfig() {}
 
     private static ModConfigSpec.DoubleValue CIRCLE_RADIUS, CIRCLE_HEIGHT, CIRCLE_SPEED, DIVE_SPEED, DIVE_PAST, DIVE_REACH, DIVE_DAMAGE;
-    private static ModConfigSpec.IntValue CIRCLE_MIN, REAR, REAR_LOCK, CLIMB, REEL, DIVE_GAP;
+    private static ModConfigSpec.IntValue CIRCLE_MIN, REAR, REAR_LOCK, CLIMB, REEL, DIVE_GAP, DIVE_WAIT;
     private static ModConfigSpec.IntValue FLARE, FLARE_WAIT;
     private static ModConfigSpec.IntValue SLAM_SIZE, SLAM_WINDUP, SLAM_LOCK, SLAM_COOLDOWN, SLAM_SPLAT, CONTACT_GRACE;
     private static ModConfigSpec.DoubleValue SLAM_MIN, SLAM_MAX, SLAM_LIFT, SLAM_REACH, SLAM_DAMAGE, SLAM_KNOCKBACK;
@@ -21,7 +21,8 @@ public final class FlyerCombatConfig {
         CIRCLE_MIN = b.comment("Ticks it circles at least before each dive.").defineInRange("circleTicks", 24, 0, 1200);
         REAR = b.comment("Ticks it rears back, hissing, before it dives.").defineInRange("rearTicks", 16, 0, 40);
         REAR_LOCK = b.comment("Ticks before the dive at which it stops following you.").defineInRange("lockTicks", 5, 0, 40);
-        DIVE_GAP = b.comment("Ticks at least between two dives at the same target, and between a dive and another's blow before it: time to get out of the next one's way.").defineInRange("diveGapTicks", 30, 0, 200);
+        DIVE_GAP = b.comment("Ticks before a dive reaches you in which nobody else's blow lands: time to get out of its way. The blows after it keep only mobCombat.attackGap.").defineInRange("diveGapTicks", 30, 0, 200);
+        DIVE_WAIT = b.comment("Most ticks a Wyrm waits for that; then it dives between the others' blows like any attacker.").defineInRange("diveWaitTicks", 60, 0, 1200);
         DIVE_SPEED = b.comment("Speed of the dive, blocks per tick.").defineInRange("diveSpeed", 0.85, 0.1, 3.0);
         DIVE_PAST = b.comment("Blocks past your spot it dives before it pulls up.").defineInRange("divePast", 3.0, 0.0, 16.0);
         DIVE_REACH = b.comment("Blocks round its body its bite reaches as it passes.").defineInRange("biteReach", 0.2, 0.0, 8.0);
@@ -71,6 +72,7 @@ public final class FlyerCombatConfig {
     public static int circleTicks() { return i(CIRCLE_MIN, 24); }
     public static int rearTicks() { return i(REAR, 16); }
     public static int diveGap() { return i(DIVE_GAP, 30); }
+    public static int diveWait() { return i(DIVE_WAIT, 60); }
     public static int rearLock() { return i(REAR_LOCK, 5); }
     public static double diveSpeed() { return d(DIVE_SPEED, 0.85); }
     public static double divePast() { return d(DIVE_PAST, 3.0); }

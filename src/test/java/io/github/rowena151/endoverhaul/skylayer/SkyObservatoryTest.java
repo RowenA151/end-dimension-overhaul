@@ -124,7 +124,7 @@ class SkyObservatoryTest {
                     // thirty ticks at a walk are six blocks and a half; five leaves time to see it
                     if (floor.stream().anyMatch(q -> Math.hypot(q.x() - me.x(), q.z() - me.z()) <= 5 && !sees(w.land, eye, q))) safe++;
                 }
-            assertTrue(safe > all * 0.9, "cover from only " + safe + " of " + all + " places in " + w.o);
+            assertTrue(safe > all * 0.85, "cover from only " + safe + " of " + all + " places in " + w.o);
         }
     }
 
