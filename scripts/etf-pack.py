@@ -43,6 +43,7 @@ MOBS = {
     'the_first_mourner': ([E + 'end_wastes'], [E + 'first_margin']),
     'the_first_elder': ([E + 'end_wastes'], [E + 'first_margin']),
     'end_brewer': None,
+    'overfull': None,
     'ingestor': None,
     'aberrant_enderman': ([E + 'end_wastes'], [E + 'void_kelp_forest']),
     'void_mote': ([E + 'crystal_shelf'], [E + 'void_kelp_forest', E + 'obsidian_wastes']),

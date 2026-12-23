@@ -12505,6 +12505,41 @@
     ],
     "subtitle": "subtitles.endoverhaul.block.void_tears.pour"
   },
+  "entity.end_brewer.fill": {
+    "subtitle": "subtitles.endoverhaul.entity.end_brewer.fill",
+    "sounds": [
+      "endoverhaul:entity/end_brewer/fill1",
+      "endoverhaul:entity/end_brewer/fill2",
+      "endoverhaul:entity/end_brewer/fill3"
+    ]
+  },
+  "entity.end_brewer.overfill": {
+    "subtitle": "subtitles.endoverhaul.entity.end_brewer.overfill",
+    "sounds": [
+      "endoverhaul:entity/end_brewer/overfill1"
+    ]
+  },
+  "entity.end_brewer.fuse": {
+    "subtitle": "subtitles.endoverhaul.entity.end_brewer.fuse",
+    "sounds": [
+      "endoverhaul:entity/end_brewer/fuse1",
+      "endoverhaul:entity/end_brewer/fuse2"
+    ]
+  },
+  "entity.end_brewer.burst": {
+    "subtitle": "subtitles.endoverhaul.entity.end_brewer.burst",
+    "sounds": [
+      "endoverhaul:entity/end_brewer/burst1",
+      "endoverhaul:entity/end_brewer/burst2"
+    ]
+  },
+  "item.potion_clump.throw": {
+    "subtitle": "subtitles.endoverhaul.item.potion_clump.throw",
+    "sounds": [
+      "endoverhaul:item/potion_clump/throw1",
+      "endoverhaul:item/potion_clump/throw2"
+    ]
+  },
   "item.chain_crossbow.reel": {
     "subtitle": "subtitles.endoverhaul.item.chain_crossbow.reel",
     "sounds": [

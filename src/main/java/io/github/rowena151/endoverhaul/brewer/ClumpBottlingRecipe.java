@@ -19,7 +19,7 @@ import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
-/** A potion clump and a glass bottle: the potion, bottled, its effects lasting longer than a brewing stand's. */
+/** A potion clump and a glass bottle: the potion (a splash one from a splash clump), bottled, its effects lasting longer than a brewing stand's. */
 public class ClumpBottlingRecipe extends CustomRecipe {
     public ClumpBottlingRecipe(CraftingBookCategory category) {
         super(category);
@@ -46,6 +46,7 @@ public class ClumpBottlingRecipe extends CustomRecipe {
 
     /** The bottled potion of {@code contents}: every lasting effect stretched by the configured factor. */
     public static ItemStack bottle(PotionContents contents) {
+        if (contents.potion().isPresent() && !contents.hasEffects()) return PotionContents.createItemStack(Items.POTION, contents.potion().get()); // only a base: nothing to stretch, and a stand brews on from it
         double f = EndOverhaulConfig.brewerBottleFactor();
         List<MobEffectInstance> effects = new ArrayList<>();
         contents.forEachEffect(e -> effects.add(e.getEffect().value().isInstantenous() || e.isInfiniteDuration() ? e
@@ -54,6 +55,20 @@ public class ClumpBottlingRecipe extends CustomRecipe {
         out.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(contents.getColor()), effects));
         out.set(DataComponents.ITEM_NAME, Component.translatable("item.endoverhaul.bottled_clump",
                 Component.translatable(Potion.getName(contents.potion(), "item.minecraft.potion.effect."))));
+        return out;
+    }
+
+    /** The recipe spelled out for each clump there is: the viewers can't draw a custom one. */
+    public static List<net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe>> viewerRecipes() {
+        List<net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe>> out = new ArrayList<>();
+        for (ItemStack clump : PotionClumpItem.examples()) {
+            PotionContents c = clump.get(DataComponents.POTION_CONTENTS);
+            boolean splash = PotionClumpItem.splash(clump);
+            var id = io.github.rowena151.endoverhaul.EndOverhaul.id((splash ? "splash_clump_bottling/" : "clump_bottling/") + c.potion().orElseThrow().unwrapKey().orElseThrow().location().toString().replace(':', '/'));
+            out.add(new net.minecraft.world.item.crafting.RecipeHolder<>(id, new net.minecraft.world.item.crafting.ShapelessRecipe("", CraftingBookCategory.MISC, splash ? bottle(c).transmuteCopy(Items.SPLASH_POTION, 1) : bottle(c),
+                    net.minecraft.core.NonNullList.of(net.minecraft.world.item.crafting.Ingredient.EMPTY,
+                            net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(true, clump), net.minecraft.world.item.crafting.Ingredient.of(Items.GLASS_BOTTLE)))));
+        }
         return out;
     }
 
@@ -89,7 +104,8 @@ public class ClumpBottlingRecipe extends CustomRecipe {
 
     @Override
     public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
-        return bottle(clump(input).getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY));
+        ItemStack clump = clump(input), out = bottle(clump.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY));
+        return PotionClumpItem.splash(clump) ? out.transmuteCopy(Items.SPLASH_POTION, 1) : out;
     }
 
     @Override
