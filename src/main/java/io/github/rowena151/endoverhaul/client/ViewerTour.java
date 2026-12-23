@@ -37,6 +37,8 @@ final class ViewerTour {
         page(sink, "uses-awkward", PotionClumpItem.of(Potions.AWKWARD, 1), true);
         page(sink, "makes-potion", made(false), false);
         page(sink, "makes-splash", made(true), false);
+        page(sink, "void-enchantment", () -> io.github.rowena151.endoverhaul.compat.EndInfo.pages(Minecraft.getInstance().level.registryAccess()).stream()
+                .map(p -> p.item()).filter(s -> s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ENCHANTMENT_ITEM.get())).findFirst().orElse(ItemStack.EMPTY), true);
         sink.add("viewer-end", List.of("effect clear @s", "gamemode spectator @s"), 5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null)));
     }
 
@@ -52,9 +54,14 @@ final class ViewerTour {
     }
 
     private static void page(VisualPassTour.Sink sink, String name, ItemStack stack, boolean uses) {
+        page(sink, name, () -> stack, uses);
+    }
+
+    private static void page(VisualPassTour.Sink sink, String name, java.util.function.Supplier<ItemStack> of, boolean uses) {
         sink.add("viewer-" + name, List.of(), 30, () -> Minecraft.getInstance().execute(() -> {
             Minecraft mc = Minecraft.getInstance();
             Viewer v = viewer();
+            ItemStack stack = of.get();
             mc.setScreen(new InventoryScreen(mc.player));
             if (v == null) EndOverhaul.LOGGER.error("TOUR no recipe viewer here: add -PwithJei, -PwithEmi or -PwithRei");
             else v.show(stack, uses);

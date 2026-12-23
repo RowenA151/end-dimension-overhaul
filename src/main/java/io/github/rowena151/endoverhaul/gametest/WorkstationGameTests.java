@@ -140,7 +140,7 @@ public class WorkstationGameTests {
         h.succeed();
     }
 
-    /** A furnace upgrade used on a placed End Furnace works as on a plain one: nothing in the furnace is lost, and one that does nothing changes nothing. */
+    /** A furnace upgrade used on a placed End Furnace does just what it does to a plain one, and one that does nothing changes nothing. */
     @GameTest(template = "empty5", batch = "workstations")
     public static void workstationsUpgradeAPlacedEndFurnace(GameTestHelper h) {
         BlockPos at = new BlockPos(2, 1, 2), abs = h.absolutePos(at);
@@ -148,8 +148,6 @@ public class WorkstationGameTests {
         var placed = ModEndStone.END_FURNACE.get().defaultBlockState().setValue(AbstractFurnaceBlock.FACING, Direction.WEST).setValue(AbstractFurnaceBlock.LIT, true);
         List<Item> upgrades = new ArrayList<>();
         BuiltInRegistries.ITEM.getTagOrEmpty(FurnaceUpgrades.UPGRADES).forEach(i -> upgrades.add(i.value()));
-        // Reburn's tool needs its rule written on it; without one it does nothing.
-        upgrades.removeIf(i -> id(new ItemStack(i)).endsWith("upgrade_tool"));
         h.assertTrue(!ModList.get().isLoaded("ironfurnaces") || upgrades.contains(BuiltInRegistries.ITEM.get(ResourceLocation.parse("ironfurnaces:upgrade_iron"))), "Iron Furnaces' iron upgrade is not in the tag");
         h.assertTrue(!ModList.get().isLoaded("betterfurnacesreforged") || upgrades.contains(BuiltInRegistries.ITEM.get(ResourceLocation.parse("betterfurnacesreforged:iron_upgrade"))), "Better Furnaces' iron upgrade is not in the tag");
         for (Item upgrade : upgrades) {

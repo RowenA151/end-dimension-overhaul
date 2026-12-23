@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Dev-only: the {@link PlayTour} scene {@code voidworm}, with {@code -PwithAlexsMobs}: a Mysterious Worm thrown into the tear
  * sea by a player on a living domain's land, and the Void Worm that comes fought with bow and sword until it is dead and its
- * drops are picked up. A WORM line a second says where its heads are, how hurt they are, how many segments follow and whom they are after.
+ * drops are logged. A WORM line a second says where its heads are, how hurt they are, how many segments follow and whom they are after.
  */
 final class PlayWorm {
     private PlayWorm() {}

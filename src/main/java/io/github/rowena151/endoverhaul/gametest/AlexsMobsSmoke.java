@@ -73,6 +73,7 @@ final class AlexsMobsSmoke {
         }
         for (int i = 0; i < TICKS; i++)
             for (Entity e : all) if (!e.isRemoved()) end.tickNonPassenger(e);
+        if (!worm.isRemoved() && worm.getY() < 0) throw new AssertionError("the Void Worm still keeps under the islands, at " + worm.position());
         EndOverhaul.LOGGER.info("SMOKE Alex's End creatures after {} ticks: {}", TICKS, all);
         for (Entity e : end.getEntities((Entity) null, new AABB(new BlockPos(x, 60, z)).inflate(400), e -> AlexsMobsCompat.isTheirs(e.getType()))) e.discard();
         for (Entity e : all) e.discard();

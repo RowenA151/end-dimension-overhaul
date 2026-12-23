@@ -23,7 +23,7 @@ public abstract class AlexsMobsVoidWormMixin {
     @WrapOperation(method = {"createStuckPortal", "createPortalRandomDestination"}, remap = false, require = 0, at = @At(value = "INVOKE", remap = false,
             target = "Lnet/minecraft/world/level/Level;getHeightmapPos(Lnet/minecraft/world/level/levelgen/Heightmap$Types;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/BlockPos;"))
     private BlockPos endoverhaul$groundBelowSky(Level level, Heightmap.Types type, BlockPos pos, Operation<BlockPos> original) {
-        return level.dimension() == Level.END ? AlexsMobsCompat.wormPortal(level, type, pos) : original.call(level, type, pos);
+        return level.dimension() == Level.END ? AlexsMobsCompat.wormPortal((Mob) (Object) this, type, pos) : original.call(level, type, pos);
     }
 
     @ModifyReturnValue(method = "getGround", remap = false, require = 0, at = @At("RETURN"))

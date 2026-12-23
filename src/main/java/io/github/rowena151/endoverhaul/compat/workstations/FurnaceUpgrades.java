@@ -21,7 +21,7 @@ import net.neoforged.neoforge.event.entity.player.UseItemOnBlockEvent;
 /**
  * Other mods' upgrades for a plain furnace (tag {@code endoverhaul:furnace_upgrades}: Iron Furnaces, Better Furnaces)
  * also work on a placed End Furnace. They ask for vanilla's own block, so the End Furnace stands in as one, contents and
- * fire included, while the item does its work. An item that leaves it alone gets the End Furnace back as it was.
+ * fire included, while the item does its work. If the item leaves it alone, the End Furnace comes back with all it held.
  */
 @EventBusSubscriber(modid = EndOverhaul.MODID)
 public final class FurnaceUpgrades {
@@ -36,6 +36,8 @@ public final class FurnaceUpgrades {
         if (e.getUsePhase() != UseItemOnBlockEvent.UsePhase.ITEM_AFTER_BLOCK || !(e.getLevel() instanceof ServerLevel level)) return;
         BlockPos pos = e.getPos();
         if (!e.getItemStack().is(UPGRADES) || !level.getBlockState(pos).is(ModEndStone.END_FURNACE.get())) return;
+        // Adventure mode asks what an item may be used on: that would be answered for the stand-in.
+        if (e.getPlayer() != null && !e.getPlayer().mayBuild()) return;
         InteractionResult did = asFurnace(level, pos, () -> e.getItemStack().useOn(e.getUseOnContext()));
         e.cancelWithResult(switch (did) {
             case SUCCESS, SUCCESS_NO_ITEM_USED -> ItemInteractionResult.SUCCESS;

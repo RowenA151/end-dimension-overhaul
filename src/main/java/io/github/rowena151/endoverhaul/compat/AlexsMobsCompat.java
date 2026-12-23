@@ -153,17 +153,21 @@ public final class AlexsMobsCompat {
      */
     public static BlockPos wormGround(Mob worm, BlockPos found) {
         int from = AlexsMobsConfig.voidWormGroundFrom();
-        if (found.getY() >= from || worm.level().dimension() != Level.END) return found;
-        LivingEntity target = worm.getTarget();
-        if (target != null && target.getY() < from) return found;
-        BlockPos island = ground(worm.level(), Heightmap.Types.MOTION_BLOCKING, found);
+        if (found.getY() >= from || worm.level().dimension() != Level.END || huntsBelow(worm, from)) return found;
+        // never the raw heightmap: a sky island far over the sea is no ground to fly to
+        BlockPos island = SkyGround.heightmapPos(worm.level(), Heightmap.Types.MOTION_BLOCKING, found);
         return island.getY() > from ? island.below() : found.atY(AlexsMobsConfig.voidWormOpenHeight());
     }
 
     /** Where a Void Worm's portal leads: over open sea it comes out as if there were nothing below, as in the void it was made for. */
-    public static BlockPos wormPortal(Level level, Heightmap.Types type, BlockPos pos) {
-        BlockPos ground = ground(level, type, pos);
-        return ground.getY() < AlexsMobsConfig.voidWormGroundFrom() ? ground.atY(AlexsMobsConfig.voidWormGroundFrom()) : ground;
+    public static BlockPos wormPortal(Mob worm, Heightmap.Types type, BlockPos pos) {
+        BlockPos ground = ground(worm.level(), type, pos);
+        int from = AlexsMobsConfig.voidWormGroundFrom();
+        return ground.getY() < from && !huntsBelow(worm, from) ? ground.atY(from) : ground;
+    }
+
+    private static boolean huntsBelow(Mob worm, int y) {
+        return worm.getTarget() != null && worm.getTarget().getY() < y;
     }
 
     /**

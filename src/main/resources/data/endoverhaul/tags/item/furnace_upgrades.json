@@ -9,10 +9,6 @@
       "required": false
     },
     {
-      "id": "ironfurnaces:upgrade_tool",
-      "required": false
-    },
-    {
       "id": "betterfurnacesreforged:iron_upgrade",
       "required": false
     },
