@@ -23,7 +23,7 @@ Rowen, 2026-12-23: the voices, the dialogue and the framing of version 2 are "no
 version 1 of the mod is stable. The scene, the lines and the mix here are version 3, set up but never rendered or heard.
 
 What was wrong, and what version 3 does:
-- **Dialogue:** muttered quips about what we can already see. Now one person tells it later, plainly, in 44 words, with nothing said where the picture is enough.
+- **Dialogue:** muttered quips about what we can already see. Now one person tells it later, plainly, in under 50 words, with nothing said where the picture is enough.
 - **Voice:** one soft voice reading jokes. Now a warm northern English one (Philip); takes by Taylor and John North, with their cuts, are in the
   project files under `film-the-fall-remake-2026-12-23/version-3-unfinished/`, so Rowen can choose by ear.
 - **Framing:** the traveler tiny or on the bottom edge, half frames of flat black, a camera locked to the body so nothing seemed to move, four
