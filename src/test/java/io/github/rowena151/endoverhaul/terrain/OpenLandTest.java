@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.terrain;
 
+import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -96,7 +97,7 @@ class OpenLandTest {
     @Test
     void aWindFinIsOnePieceAndSweepsDownwind() {
         for (int i = 0; i < 300; i++) {
-            WindFin f = new WindFin(i * 104729L, 4 + i % 15, i * 0.2);
+            WindFin f = new WindFin(i * 104729L, 4 + i % 15, i * 0.2, 0.65);
             int reach = (int) Math.ceil(f.reach()) + 2;
             for (int k = 0; k < f.height; k++) {
                 boolean joined = false;
@@ -109,7 +110,7 @@ class OpenLandTest {
                 assertTrue(joined, "layer " + k + " hangs loose, fin " + i);
             }
         }
-        WindFin f = new WindFin(3, 8, 0); // the wind blows along +x
+        WindFin f = new WindFin(3, 8, 0, 0); // the wind blows along +x
         double foot = 0, tip = 0;
         int a = 0, b = 0;
         for (int x = -12; x <= 12; x++) {
@@ -117,6 +118,69 @@ class OpenLandTest {
             if (f.rock(x, 7, 0)) { tip += x; b++; }
         }
         assertTrue(tip / b > foot / a + 1, "not swept: " + foot / a + " to " + tip / b);
+    }
+
+    @Test
+    void anEyeLeavesItsFinWholeRoundIt() {
+        int eyes = 0;
+        for (int i = 0; i < 300; i++) {
+            WindFin f = new WindFin(i * 104729L, WindFin.EYE_HEIGHT + i % 7, 0.4, 0.65);
+            if (!f.eye) continue;
+            eyes++;
+            int[] m = f.eyeMiddle();
+            assertTrue(!f.rock(m[0], m[1], m[2]), "eye " + i + " is not open");
+            java.util.Set<List<Integer>> rock = new java.util.HashSet<>();
+            for (int x = -WindFin.MAX_REACH; x <= WindFin.MAX_REACH; x++)
+                for (int z = -WindFin.MAX_REACH; z <= WindFin.MAX_REACH; z++) for (int k = 0; k < f.height; k++) if (f.rock(x, k, z)) rock.add(List.of(x, k, z));
+            int all = rock.size();
+            java.util.ArrayDeque<List<Integer>> next = new java.util.ArrayDeque<>(List.of(rock.iterator().next()));
+            rock.remove(next.peek());
+            while (!next.isEmpty()) {
+                List<Integer> p = next.poll();
+                for (int s = 0; s < 6; s++) {
+                    List<Integer> n = List.of(p.get(0) + (s / 2 == 0 ? s % 2 * 2 - 1 : 0), p.get(1) + (s / 2 == 1 ? s % 2 * 2 - 1 : 0), p.get(2) + (s / 2 == 2 ? s % 2 * 2 - 1 : 0));
+                    if (rock.remove(n)) next.add(n);
+                }
+            }
+            assertTrue(rock.isEmpty(), rock.size() + " of " + all + " blocks came loose, eye " + i);
+        }
+        assertTrue(eyes > 120 && eyes < 270, "eyes " + eyes);
+    }
+
+    @Test
+    void aFinsDriftLiesDownwindAndRunsOut() {
+        for (int i = 0; i < 200; i++) {
+            WindFin f = new WindFin(i * 7919L, 6 + i % 13, 0, 0.5); // the wind blows along +x
+            int last = 9, most = 0;
+            for (int x = -WindFin.MAX_REACH - 2; x <= WindFin.MAX_REACH + 2; x++)
+                for (int z = -12; z <= 12; z++) {
+                    int d = f.drift(x, z);
+                    if (d < 0) continue;
+                    assertTrue(x > 0 && Math.max(x, Math.abs(z)) <= WindFin.MAX_REACH, "drift at " + x + "," + z);
+                    most = Math.max(most, d);
+                }
+            for (int x = 6; x <= WindFin.MAX_REACH; x++) {
+                int d = f.drift(x, 0);
+                assertTrue(d <= last, "the drift climbs downwind");
+                last = d;
+            }
+            assertTrue(most >= 2 && most <= 5, "deepest " + most);
+        }
+    }
+
+    @Test
+    void combedChorusHoldsAndLeansDownwind() {
+        int forked = 0;
+        for (int i = 0; i < 2000; i++) {
+            double wind = i * 0.37;
+            CombedChorus p = new CombedChorus(i * 7919L, wind);
+            int[] b = p.bounds();
+            assertTrue(p.holds(), "plant " + i + " would come loose");
+            assertTrue(b[1] - b[0] < CombedChorus.SPREAD && b[3] - b[2] < CombedChorus.SPREAD, "too wide");
+            for (var f : p.flowers()) assertTrue(f.x() * Math.cos(wind) + f.z() * Math.sin(wind) > 0.5, "a tip points upwind, plant " + i);
+            if (p.flowers().size() > 1) forked++;
+        }
+        assertTrue(forked > 300, "forked " + forked);
     }
 
     @Test

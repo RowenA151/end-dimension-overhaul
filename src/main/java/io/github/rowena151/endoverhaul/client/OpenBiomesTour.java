@@ -61,11 +61,13 @@ final class OpenBiomesTour {
                 sink.add(s + "-eye", List.of(tp(x, y + 0.2, z, x - 30, y + 4, z - 30)), 120, null);
                 if (b[1] == EndZones.Zone.RIBBON) { // a big wind fin from across the wind, and from up it
                     int big = 11 + 4 * k;
-                    var fin = io.github.rowena151.endoverhaul.worldgen.RibbonEdgeFeature.fins(l, at[0], at[2], 60 + 60 * k).stream().filter(f -> f.shape().height >= big).findFirst().orElse(null);
+                    var fin = io.github.rowena151.endoverhaul.worldgen.RibbonEdgeFeature.fins(l, at[0], at[2], 60 + 60 * k).stream().filter(f -> f.shape().height >= big && f.shape().eye).findFirst().orElse(null);
                     if (fin != null) {
                         double across = OpenLandConfig.windDegrees() + 90;
                         sink.add(s + "-fin", List.of(view(end, fin.x() + 0.5, fin.y() + 7, fin.z() + 0.5, 28, 4, across)), 320, null);
                         sink.add(s + "-fin-near", List.of(view(end, fin.x() + 0.5, fin.y() + 6, fin.z() + 0.5, 17, -2, across + 140)), 120, null);
+                        sink.add(s + "-lee", List.of(view(end, fin.x() + 0.5, fin.y() + 3, fin.z() + 0.5, 20, 5, OpenLandConfig.windDegrees() + 25)), 120, null); // its drift, from downwind
+                        sink.add(s + "-fin-far", List.of(view(end, fin.x() + 0.5, fin.y() + 8, fin.z() + 0.5, 60, 14, across + 30)), 320, null);
                     }
                 }
                 if (b[1] == EndZones.Zone.WASTES) { // the greatest wind ridge near by, from over it, beside it and before its nose
