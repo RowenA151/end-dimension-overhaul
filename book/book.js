@@ -32,7 +32,9 @@ function make(i, side){
   return el;
 }
 function blank(side){ const d = document.createElement('div'); d.className = `pg ${side} empty`; return d; }
-function mount(){ window.WORLD && window.WORLD.mount(book); book.querySelectorAll('.pg:not(.empty) .pc').forEach(pc => pc.classList.toggle('more', pc.scrollHeight > pc.clientHeight + 4)); book.querySelectorAll('.tw').forEach(w => w.classList.toggle('wide', w.scrollWidth > w.clientWidth + 2)); }
+const longer = pc => pc.classList.toggle('more', pc.scrollHeight > pc.clientHeight + 4);
+book.addEventListener('load', e => { const pc = e.target.closest('.pg:not(.empty) .pc'); if (pc) longer(pc); }, true); // a picture that comes late makes its page longer
+function mount(){ window.WORLD && window.WORLD.mount(book); book.querySelectorAll('.pg:not(.empty) .pc').forEach(longer); book.querySelectorAll('.tw').forEach(w => w.classList.toggle('wide', w.scrollWidth > w.clientWidth + 2)); }
 
 function layout(){
   const W = stage.clientWidth - 24, H = stage.clientHeight - 16, A = .72;
