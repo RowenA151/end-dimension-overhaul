@@ -286,15 +286,15 @@ is fed to it by `worldgen/HangingWatersSource`.
   - They notice you and one another (`alive/FishCompany`, shared with the sky's fish, docs/22): clips `scripts/models/fish_moods.py`.
   - **Tideray** (the Skyray's): a round, rippling disc instead of wings. A few trail one another low over the reefs and lie down on
     them; come close without sneaking and one lifts off in a cloud of silt. Its wake tows a swimmer (Dolphin's Grace), as the
-    Skyrays' slipstream carries a glider. Prismarine Shard, sometimes.
+    Skyrays' slipstream carries a glider. Raw Voidfish; Bone Meal or a Prismarine Shard, sometimes.
   - **Bellfish** (the Moonfish's): the clear skin is left only over the brow, a store of air round its gold heart, on a dark fish that
     tapers to two veils (a barreleye; Rowen sent a first, plated one back). It comes to a swimmer under `breathBelow` 0.6 of their
     air and gives it all, once; the brow hangs slack until it has gulped at the surface. It looks at the silt a Tideray stirs up,
-    flees a Reedlance's strike, and hides from what hurts it among a Deepwisp's threads, unstung. Pufferfish, sometimes.
+    flees a Reedlance's strike, and hides from what hurts it among a Deepwisp's threads, unstung. Raw Voidfish; Bone Meal, sometimes.
   - **Deepwisp** (the Puffwisp's): no gas to float on, so a bell that clenches to rise and sinks between strokes. It throws up what
     swims over it (sneak and it doesn't), and its long threads sting and slow what swims under it. Breath Gel.
   - **Reedlance** (the Skylance's): no room to race, so it waits upright and nose down among Void Tendrils, draws back into an S and
-    strikes at small fish (`#endoverhaul:reedlance_prey`; never a kept or named one). It never goes for a player. Raw Cod.
+    strikes at small fish (`#endoverhaul:reedlance_prey`; never a kept or named one). It never goes for a player. One or two Raw Voidfish; Bone Meal, sometimes.
 - **Look**: `client/WaterSheen` shades the open faces, runs slow light over them and bright streaks down the falls (`fallGlow`), with spray where they land; under water the fog is `waterFogColor`.
 - Tests: `HangingWatersTest`, `DeepLayerGameTests.hangingWaterNeverFlowsOutOfItsShape`, smoke `Deep: Hanging Waters`
   (stirs every open face of a lake), tour `waters` (`waters-kin` for the water kin), `WaterKinGameTests`.

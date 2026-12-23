@@ -9,6 +9,10 @@
     "endoverhaul:seared_grazer_flank",
     "endoverhaul:breath_glazed_grazer",
     "endoverhaul:drifter_fillet",
-    "endoverhaul:cooked_drifter_fillet"
+    "endoverhaul:cooked_drifter_fillet",
+    "endoverhaul:voidfish",
+    "endoverhaul:cooked_voidfish",
+    "endoverhaul:shellmeat",
+    "endoverhaul:cooked_shellmeat"
   ]
 }
