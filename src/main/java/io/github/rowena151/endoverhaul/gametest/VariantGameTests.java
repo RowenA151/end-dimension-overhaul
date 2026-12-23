@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.prey.Scutter;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
 import io.github.rowena151.endoverhaul.registry.ModSky;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.registry.ModVariants;
 import io.github.rowena151.endoverhaul.registry.ModWyrms;
 import io.github.rowena151.endoverhaul.variant.EggshellKnucklebone;
@@ -279,6 +280,18 @@ public class VariantGameTests {
             m.discard();
             h.succeed();
         });
+    }
+
+    @GameTest(template = "empty27", batch = "variants_gone", skyAccess = true, timeoutTicks = 100)
+    public static void aStormShardmoleComesBackUpThroughAPlant(GameTestHelper h) {
+        slab(h, 6, 12, 6, 16, 16);
+        h.setBlock(new BlockPos(11, 13, 11), ModPatchBiomes.SPORE_PUFF.get());
+        StormShardmole m = ModVariants.STORM_SHARDMOLE.get().create(h.getLevel());
+        m.moveTo(h.absoluteVec(new Vec3(11.5, 13, 11.5)));
+        h.assertTrue(m.down(h.getLevel()), "it found no way down");
+        h.assertTrue(m.up(h.getLevel()) && !m.hanging(), "it could not come up in a plant");
+        h.assertTrue(Math.abs(m.getY() - h.absoluteVec(new Vec3(0, 13, 0)).y) < 0.01, "it came up at " + h.relativeVec(m.position()));
+        h.succeed();
     }
 
     @GameTest(template = "empty27", batch = "variants_gone", skyAccess = true, timeoutTicks = 100)

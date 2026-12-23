@@ -78,7 +78,7 @@ ICONS = {
  'nw-spider-eye':'v:item/fermented_spider_eye', 'nw-star':'v:item/nether_star', 'nw-sugar':'v:item/sugar',
  'nw-trinket':'m:item/first_trinket', 'nw-wart':'v:item/nether_wart', 'nw-weight':'potion:4e3f66',
  'nw-xp':'v:item/experience_bottle', 'overcharged':'v:item/diamond_pickaxe', 'pearl':'v:item/ender_pearl',
- 'phantom-membrane':'v:item/phantom_membrane', 'pickaxe':'v:item/netherite_pickaxe', 'pinstone':'item:endoverhaul:pinstone',
+ 'phantom-membrane':'v:item/phantom_membrane', 'voidfish':'m:item/voidfish', 'shellmeat':'m:item/shellmeat', 'pickaxe':'v:item/netherite_pickaxe', 'pinstone':'item:endoverhaul:pinstone',
  'pith-joint':'item:endoverhaul:pith_joint', 'popped-chorus':'v:item/popped_chorus_fruit',
  'portal':'item:endoverhaul:rift_gate', 'potion-anchoring':'potion:3a1466', 'potion-ascent':'potion:9fb4d8',
  'potion-leaping':'potion:fdff84', 'potion-phase':'potion:3a1466', 'potion-shifting':'potion:385dc6',
