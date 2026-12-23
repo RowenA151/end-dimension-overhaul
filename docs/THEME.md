@@ -60,6 +60,15 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - Sky layer biomes (where dragons come from) are built, at Rowen's ask (2026-12-20): see `docs/22-sky-layer.md`. Same palette, same rules; the sky stays shut until a player's first dragon kill,
   or until they wear a Dragonwing Elytra (Rowen 2026-12-22). Everyone still in the fight when it dies has the kill (built that way, not Rowen's ruling).
 
+## Everything built was built by someone
+Rowen, 2026-12-23: "these are dungeons for a player with vaults. But these are not dungeons for the things that made and or lived in them ...
+These aren't just boxes to kill creatures. Something at some point in time must have made these and or still inhabits these." This holds for every structure, not only dungeons.
+- **Settle four things first**, from docs/13: who made it, what for, what happened, who is there now. Write them down (dungeons: docs/23) before building.
+- **The plan follows the use.** Rooms are the rooms its makers needed, in the order they needed them. A room whose only reason is a fight or a chest gets a reason or goes.
+- **The fight happens in the place, not the other way round.** The chamber is where the work was done, its creatures are who lives there now, and cover is what the makers left standing.
+- **Wear has a cause** (a drained tank leaves a line, a nest leaves webs), and whoever lives there has changed the place to suit itself.
+- **Show it, never tell it.** No sign, tooltip or guide page explains it. This is no way round "no villages": nothing in the End is a house or a street, and work rooms, stores, tombs and dens do the telling.
+
 ## Scale and travel
 - **The End is 8x the Overworld** (1 Nether : 8 Overworld : 64 End). Crossing it on foot is slow on purpose.
 - It is a shortcut only through infrastructure (Rift Gates, the First's wells and the Lattice, First-sight)
@@ -146,6 +155,6 @@ general guideline when designing, polishing and reviewing. Don't build hard lock
   new and already-generated chunks.
 
 ## For reviewers
-Check each PR for: anything that reads as a village (houses, streets, lamps, plots) in the End; a new item or mob with no clear use; a biome that applies an effect; vanilla kelp or seagrass in an End biome; whole-biome ground
+Check each PR for: anything that reads as a village (houses, streets, lamps, plots) in the End; a structure or room nobody would have made (no maker, no use, no sign of who is there now); a new item or mob with no clear use; a biome that applies an effect; vanilla kelp or seagrass in an End biome; whole-biome ground
 cover; red/orange in new art; a creature borrowing a vanilla sound; an attack marked by a drawn shape instead of by what the creature does; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
 worlds; a recipe missing from JEI/REI/EMI or a block missing a Jade line where it shows state.
