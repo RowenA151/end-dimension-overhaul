@@ -396,6 +396,29 @@ public final class SlingGameTests {
         }).thenSucceed();
     }
 
+    /** In a low, narrow place there is room only between the host's feet: not in the wall behind it, nor in the ceiling. */
+    @GameTest(template = "empty27", timeoutTicks = 300)
+    public static void itIsShakenOffUnhurtInATunnel(GameTestHelper h) {
+        ServerPlayer p = shooter(h, ModSling.PITH_SLINGSHOT.get());
+        Mob husk = dummy(h, EntityType.HUSK, 11.5);
+        sling(h, p, beside(h, EntityType.ENDERMITE));
+        Endermite[] on = new Endermite[1];
+        float[] full = {0};
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(husk.getFirstPassenger() instanceof Endermite, "no Endermite holds on to it")).thenExecute(() -> {
+            on[0] = (Endermite) husk.getFirstPassenger();
+            full[0] = on[0].getHealth();
+        }).thenExecuteAfter(SlingConfig.clingShakeOffTicks() - 10, () -> {
+            var at = husk.blockPosition();
+            for (var b : net.minecraft.core.BlockPos.betweenClosed(at.offset(-1, 0, -1), at.offset(1, 2, 1)))
+                if (b.getY() == at.getY() + 2 || b.getX() != at.getX() || b.getZ() != at.getZ()) h.getLevel().setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        }).thenWaitUntil(() -> h.assertTrue(on[0].getVehicle() == null, "it still holds on")).thenExecuteAfter(20, () -> {
+            h.assertTrue(on[0].getHealth() == full[0], "it lost " + (full[0] - on[0].getHealth()) + " in the wall");
+            on[0].discard();
+            husk.discard();
+            done(h, p);
+        }).thenSucceed();
+    }
+
     @GameTest(template = "empty27")
     public static void aScutterBowlsItsTargetOverUnhurt(GameTestHelper h) {
         ServerPlayer p = shooter(h, ModSling.PITH_SLINGSHOT.get());

@@ -69,8 +69,10 @@ public final class Clinging {
         Entity host = e.getEntity();
         Vec3 off = m.position().subtract(host.position()).multiply(1, 0, 1).normalize();
         m.stopRiding();
-        m.setPos(place(host, m) instanceof Vec3 back && m.level().noCollision(m, m.getDimensions(m.getPose()).makeBoundingBox(back)) ? back : m.position());
-        m.setDeltaMovement(off.x * 0.35, 0.3, off.z * 0.35);
+        Vec3 back = place(host, m);
+        boolean room = back != null && m.level().noCollision(m, m.getDimensions(m.getPose()).makeBoundingBox(back));
+        m.setPos(room ? back : host.position()); // its back to a wall: down between its feet, where there is room for sure
+        m.setDeltaMovement(room ? new Vec3(off.x * 0.35, 0.3, off.z * 0.35) : Vec3.ZERO);
         m.hasImpulse = true;
         m.playAmbientSound();
     }
