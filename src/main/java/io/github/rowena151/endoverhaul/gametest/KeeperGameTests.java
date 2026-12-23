@@ -189,6 +189,21 @@ public final class KeeperGameTests {
         h.succeedWhen(() -> h.assertTrue(open[0] >= 50 && !k.isVulnerable(), "open for " + open[0] + " ticks"));
     }
 
+    /** Asleep it lies under the floor, so one from an egg or a command gets up by itself; one in its hall waits for a player. */
+    @GameTest(template = "empty5", timeoutTicks = 60)
+    public static void onePutDownByHandGetsUp(GameTestHelper h) {
+        ThresholdKeeper egg = ModEntities.THRESHOLD_KEEPER.get().spawn(h.getLevel(), h.absolutePos(new BlockPos(1, 1, 1)), net.minecraft.world.entity.MobSpawnType.SPAWN_EGG);
+        ThresholdKeeper hall = ModEntities.THRESHOLD_KEEPER.get().spawn(h.getLevel(), h.absolutePos(new BlockPos(3, 1, 3)), net.minecraft.world.entity.MobSpawnType.STRUCTURE);
+        egg.setCrew(0); // or they run off into other tests
+        h.runAfterDelay(30, () -> {
+            h.assertTrue(egg.syncedPhase() == ThresholdKeeper.GUARD, "the one from an egg still lies under the floor");
+            h.assertTrue(hall.syncedPhase() == ThresholdKeeper.DORMANT, "the one in its hall got up with nobody there");
+            egg.discard();
+            hall.discard();
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty5", timeoutTicks = 200)
     public static void sweepHitsAndExposes(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));

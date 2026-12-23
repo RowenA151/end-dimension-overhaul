@@ -20,11 +20,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -37,6 +40,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
 
@@ -68,6 +72,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     private final ServerBossEvent bossBar = new ServerBossEvent(Component.translatable("entity.endoverhaul.threshold_keeper"),
             BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_6);
     { bossBar.setPlayBossMusic(true); } // its own piece (client/EndMusic)
+    private boolean placedByHand;
     private int phase = DORMANT, shifting, pullCooldown = 40, sweepCooldown = 60, sweepWindup = -1, sweepsLeft, vulnerable;
     private int slamCooldown = 40, slamWindup = -1, glareCooldown = 40, glareWindup = -1, idle, slamsLanded;
     /** Ticks left of the chain pull's wind-up and of a drawn-back fist (-1: neither), and before any chain move may start. */
@@ -411,6 +416,14 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         }
     }
 
+    /** Asleep it lies whole under the floor. One put down by an egg or a command would seem not to be there, so it gets up at once. */
+    @Override
+    @javax.annotation.Nullable
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType type, @javax.annotation.Nullable SpawnGroupData data) {
+        placedByHand = type == MobSpawnType.SPAWN_EGG || type == MobSpawnType.COMMAND || type == MobSpawnType.DISPENSER;
+        return super.finalizeSpawn(level, difficulty, type, data);
+    }
+
     /** Wake the Keeper: it rises at its post, invulnerable, then fights. */
     public void awaken() {
         if (phase != DORMANT) return;
@@ -617,7 +630,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         if (phase == DORMANT) {
             getNavigation().stop();
             if (level() instanceof ServerLevel sl) KeeperCrew.stirBelow(this, sl);
-            if (t instanceof Player && distanceTo(t) <= EndOverhaulConfig.keeperAwakenRange()) awaken();
+            // tickCount: by its second tick the players about know of it, and see it climb out
+            if (placedByHand && tickCount > 1 || t instanceof Player && distanceTo(t) <= EndOverhaulConfig.keeperAwakenRange()) awaken();
         }
         if (shifting > 0) {
             getNavigation().stop();
