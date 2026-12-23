@@ -371,6 +371,8 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         WindStack stack = new WindStack(roll, height, Math.toRadians(OpenLandConfig.windDegrees()));
         // never in or beside a cave biome's way in: the column's top there is the shaft's foot, and the stack would plug it (Dec 22)
         stands &= !CaveBiomeDensity.sites(EndLattice.activeOrNull()).nearMouth(sx, sz, stack.reach());
+        // nor on the First's road from well to well, which it would bury (Dec 23)
+        stands &= !CausewayStones.onRoad(EndLattice.activeOrNull(), sx, sz, stack.reach());
         boolean placed = stands && stack(level, stack, seed, sx, top, sz, x0, z0, minY, maxY);
         if (r.nextDouble() < EndOverhaulConfig.roughHangingChance()) {
             int hang = (int) Math.round((min + r.nextInt(max - min + 1)) * scale * 0.8);

@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.combat;
 
+import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.anim.Floored;
 import io.github.rowena151.endoverhaul.fray.Strays;
 import io.github.rowena151.endoverhaul.registry.ModPotions;
@@ -44,10 +45,13 @@ public abstract class LeapGoal extends Goal implements WindUp {
     /** Its wind-up begins: clip, sound, cooldown. */
     protected abstract void crouch();
 
-    /** Broken off before it sprang: drop the crouch pose. */
+    /** Broken off before it sprang: drop the crouch pose, or the leap's if it is pushing off. */
     protected abstract void uncrouch();
 
-    /** Up and away: clip and sound (its speed is set already). */
+    /** Its feet are about to push off ({@link Anims#SEEN_AFTER} ticks to go): the clip of its leap, so it is seen as it leaves the ground. */
+    protected void pushOff() {}
+
+    /** Up and away: its sound (its speed is set already). */
     protected abstract void sprung();
 
     /** Upward speed of the spring, blocks per tick. */
@@ -142,7 +146,8 @@ public abstract class LeapGoal extends Goal implements WindUp {
             if (mob.level() instanceof ServerLevel sl) brace(sl, way(), time - 1);
             mob.getLookControl().setLookAt(spot.x, spot.y + 0.5, spot.z, 60.0F, 30.0F);
         }
-        if (--time > 0) return;
+        if (--time == Math.min(Anims.SEEN_AFTER, windup() - 1)) pushOff();
+        if (time > 0) return;
         if (time == 0) {
             mob.setDeltaMovement(ballistic(mob, spot, lift()));
             mob.hasImpulse = true;

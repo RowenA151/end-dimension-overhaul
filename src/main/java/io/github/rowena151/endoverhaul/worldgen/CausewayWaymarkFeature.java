@@ -19,9 +19,10 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * What is left of the First's road along their causeways (Dec 21, rebuilt Dec 22): once one bridge ran from well to well;
- * now each stepping stone carries a paved span of it, worn through in places and snapped off a little way out over the
- * void at either end, all of them pointing on along the chain, so it reads as a way from far above. Every
- * {@code margin.causewayWaymarkEvery}-th has a milestone beside it with an End Rod on its top. The stones come from
+ * now each stepping stone carries a paved span of it, worn through in places, and at either end the foot of the arch that
+ * once sprang to the next stone, snapped off over the void. A pair of pylons stands by the road on each stone, tops level,
+ * some broken: from the side they are what makes one line of the chain. Every
+ * {@code margin.causewayWaymarkEvery}-th has a milestone instead, with an End Rod on its top. The stones come from
  * {@link CausewayStones} (seed maths); a span is laid from the chunk its stone's middle is in and reaches at most
  * {@link #REACH} blocks from there along the road, so every read and write stays within a chunk of it (C2ME safe).
  */
@@ -50,7 +51,7 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
             if (y == Integer.MIN_VALUE || EyrieGen.onWildNest(level.getSeed(), x, z, REACH)) continue;
             Roll roll = new Roll(level.getSeed() ^ BlockPos.asLong(x, s.k(), z));
             if (s.milestone() || roll.of(1, 0) < MarginConfig.causewayRoadShare()) any |= road(level, s, x, y, z, roll);
-            if (s.milestone()) any |= milestone(level, s, x, z, roll);
+            any |= s.milestone() ? milestone(level, s, x, z, roll) : roll.of(1, 0) < MarginConfig.causewayRoadShare() && pylons(level, s, x, y, z, roll);
         }
         return any;
     }
@@ -95,7 +96,10 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
                         // past the stone's edge: a deck on the level of its middle, thick by the stone and thin at the tip
                         boolean thin = along > out + 2;
                         any |= set(level, x, cy, z, thin ? (kerb ? Blocks.PURPUR_SLAB : Blocks.END_STONE_BRICK_SLAB).defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP) : brick);
-                        if (!thin && side < KERB && open(level, x, cy - 1, z)) set(level, x, cy - 1, z, Blocks.END_STONE_BRICKS.defaultBlockState());
+                        // under it the foot of the arch, deep where it springs from the stone and thinning out to the break
+                        double left = Math.min(1, Math.max(0, (end - along) / Math.max(1, end - out)));
+                        int deep = (int) Math.round(MarginConfig.causewayArchDepth() * left * left);
+                        for (int k = 1; k <= deep && open(level, x, cy - k, z); k++) set(level, x, cy - k, z, Blocks.END_STONE_BRICKS.defaultBlockState());
                     }
                 }
             // a kerb stone or two still standing by the road
@@ -106,6 +110,31 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
                 if (y != Integer.MIN_VALUE && Math.abs(y - cy) <= 1 && roll.of(9 + n, way) < 0.7)
                     any |= set(level, x, y + 1, z, n == 0 ? Blocks.END_STONE_BRICK_WALL.defaultBlockState() : Blocks.END_STONE_BRICK_SLAB.defaultBlockState());
             }
+        }
+        return any;
+    }
+
+    /** Two purpur pylons facing each other over the road, their caps at one height whatever the ground does. */
+    private static boolean pylons(WorldGenLevel level, WellCauseways.Span s, int cx, int cy, int cz, Roll roll) {
+        boolean any = false;
+        int high = MarginConfig.causewayPylonHeight();
+        for (int side = -1; side <= 1 && high > 0; side += 2) {
+            int x = cx + (int) Math.round(-s.uz() * 3.6 * side), z = cz + (int) Math.round(s.ux() * 3.6 * side), y = top(level, x, z);
+            if (y == Integer.MIN_VALUE || Math.abs(y - cy) > 3) continue;
+            boolean broken = roll.of(13, side) < 0.35;
+            int to = broken ? y + 2 + (int) (roll.of(15, side) * 2) : cy + high;
+            set(level, x, y, z, Blocks.END_STONE_BRICKS.defaultBlockState());
+            set(level, x, y + 1, z, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
+            for (int k = y + 2; k <= to; k++) set(level, x, k, z, Blocks.PURPUR_PILLAR.defaultBlockState());
+            if (!broken) {
+                // a cap that reaches in over the road, where the pair once held something between them
+                set(level, x, to + 1, z, Blocks.PURPUR_BLOCK.defaultBlockState());
+                Direction in = Direction.getNearest(s.uz() * side, 0, -s.ux() * side);
+                if (open(level, x + in.getStepX(), to + 1, z + in.getStepZ()))
+                    set(level, x + in.getStepX(), to + 1, z + in.getStepZ(), Blocks.PURPUR_STAIRS.defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.StairBlock.FACING, in.getOpposite()).setValue(net.minecraft.world.level.block.StairBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP));
+            }
+            any = true;
         }
         return any;
     }

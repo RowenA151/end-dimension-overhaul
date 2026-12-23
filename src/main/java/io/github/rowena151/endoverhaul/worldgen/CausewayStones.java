@@ -25,6 +25,18 @@ public final class CausewayStones {
         return BY_LATTICE.computeIfAbsent(l, CausewayStones::make);
     }
 
+    /** Whether something {@code reach} blocks wide round (x, z) would stand on what is left of the First's road, or on the pylons beside it. */
+    public static boolean onRoad(ClusterLattice l, int x, int z, double reach) {
+        WellCauseways c = of(l);
+        if (c == null) return false;
+        int far = (int) Math.ceil(CausewayWaymarkFeature.REACH + reach);
+        for (WellCauseways.Span s : c.spans(x - far, z - far, x + far, z + far, 0)) {
+            double dx = x - s.stone().x(), dz = z - s.stone().z();
+            if (Math.abs(dx * s.ux() + dz * s.uz()) < far && Math.abs(-dx * s.uz() + dz * s.ux()) < reach + 5) return true;
+        }
+        return false;
+    }
+
     private static WellCauseways make(ClusterLattice l) {
         FirstWellSites w = FirstSites.wells(l);
         double scale = l.settings().endScale();

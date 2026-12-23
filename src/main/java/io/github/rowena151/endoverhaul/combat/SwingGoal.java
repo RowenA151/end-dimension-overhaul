@@ -41,6 +41,8 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
     private final long[] readyAt;
     private Phase phase = Phase.CLOSE;
     private int time, now;
+    /** The strike clip of this attack has been sent off. */
+    private boolean swung;
     /** The attack that led to the follow-up it makes now. */
     private int opener;
     @Nullable
@@ -78,7 +80,12 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         if (mob instanceof GeoEntity g) g.triggerAnim(Anims.ACTION, name);
     }
 
-    /** Stops a clip of its attack (a wind-up broken off). */
+    /** Ticks after {@link #clip} before a player sees the clip move: a strike is sent off that much early. */
+    protected int seenAfter() {
+        return Anims.SEEN_AFTER;
+    }
+
+    /** Stops a clip of its attack (an attack broken off). */
     protected void stopClip(String name) {
         if (mob instanceof GeoEntity g) g.stopTriggeredAnim(Anims.ACTION, name);
     }
@@ -132,7 +139,8 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
     public void stop() {
         if (windingUp() && aim != null) {
             Swing s = swings.get(now);
-            if (phase == Phase.WINDUP && s.windupClip() != null) stopClip(s.windupClip());
+            if (phase == Phase.WINDUP && swung) stopClip(s.strikeClip());
+            else if (phase == Phase.WINDUP && s.windupClip() != null) stopClip(s.windupClip());
             AttackTurns.release(mob, aim);
         }
         phase = Phase.CLOSE;
@@ -254,7 +262,9 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         phase = Phase.WINDUP;
         time = s.blow().get().windup();
         hold();
-        if (s.windupClip() != null && time > 0) clip(s.windupClip());
+        swung = false;
+        if (time <= seenAfter()) swing(s);
+        else if (s.windupClip() != null) clip(s.windupClip());
         if (time > 0) sound(s.windupSound());
         if (time <= 0) commit();
     }
@@ -266,7 +276,15 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         face();
         Swing s = swings.get(now);
         mark(s, s.lead() + time);
-        if (--time <= 0) commit();
+        if (--time <= seenAfter()) swing(s);
+        if (time <= 0) commit();
+    }
+
+    /** Sends the strike clip off, early by the time a client needs to show it: until then it holds the wind-up. */
+    private void swing(Swing s) {
+        if (swung) return;
+        swung = true;
+        clip(s.strikeClip());
     }
 
     /** From here it goes where it is pointed. */
@@ -278,7 +296,6 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         heading = yawTo(aim);
         from = mob.getEyePosition();
         face();
-        clip(s.strikeClip());
         sound(s.strikeSound());
         double step = Math.min(b.step(), gap(mob, aim) + 0.2);
         Vec3 dir = ahead();

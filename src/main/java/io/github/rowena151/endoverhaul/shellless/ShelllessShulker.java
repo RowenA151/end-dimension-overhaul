@@ -185,12 +185,16 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
 
         @Override
         protected void uncrouch() {
-            stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "leap_windup");
+            stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, null);
+        }
+
+        @Override
+        protected void pushOff() {
+            leapAnim();
         }
 
         @Override
         protected void sprung() {
-            leapAnim();
             playSound(sound("leap").get(), 1.0F, 1.0F);
         }
 
@@ -555,6 +559,8 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         private int cooldown;
         /** Ticks left of its gape before the bite, and whom it gapes at. */
         private int gape;
+        /** Ticks before the bite at which its clip is sent off, to be seen shutting as it hurts. */
+        private int snap;
         @Nullable
         private LivingEntity prey;
 
@@ -565,7 +571,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
 
         @Override
         public void stop() {
-            if (gape > 0) stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "bite_windup");
+            if (gape > 0) stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, null);
             if (prey != null) AttackTurns.release(ShelllessShulker.this, prey);
             gape = 0;
             prey = null;
@@ -591,10 +597,8 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
             LivingEntity t = getTarget();
             if (gape > 0) {
                 if (prey != null) getLookControl().setLookAt(prey, 30.0F, 30.0F);
-                if (gape == 3) {
-                    play("bite");
-                    playSound(sound("bite").get(), 1.0F, 1.0F);
-                }
+                if (gape == snap) play("bite");
+                if (gape == 3) playSound(sound("bite").get(), 1.0F, 1.0F);
                 if (--gape > 0) return;
                 cooldown = MobCombatConfig.SHELLLESS_BITE.get().cooldown();
                 if (prey == null) return;
@@ -609,6 +613,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
             if (cooldown <= 0 && isWithinMeleeAttackRange(t) && getSensing().hasLineOfSight(t) && AttackTurns.claim(ShelllessShulker.this, t, windup)) {
                 prey = t;
                 gape = windup;
+                snap = Math.min(windup, 4 + io.github.rowena151.endoverhaul.anim.Anims.SEEN_AFTER);
                 play("bite_windup");
                 playSound(sound("windup").get(), 1.0F, 1.0F);
             }

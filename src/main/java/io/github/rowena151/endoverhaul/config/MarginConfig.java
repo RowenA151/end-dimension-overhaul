@@ -9,7 +9,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class MarginConfig {
     private MarginConfig() {}
 
-    private static ModConfigSpec.IntValue MAST, MAST_OLD, MAST_BORDER, MAST_OFFSET, WAYMARK_EVERY, ROAD_OVERHANG, TOTEM_ROLLS, SYNC_RANGE, ISLAND, RIPPLE_RINGS;
+    private static ModConfigSpec.IntValue MAST, MAST_OLD, MAST_BORDER, MAST_OFFSET, WAYMARK_EVERY, ROAD_OVERHANG, PYLONS, ARCH, TOTEM_ROLLS, SYNC_RANGE, ISLAND, RIPPLE_RINGS;
     private static ModConfigSpec.DoubleValue ROAD_SHARE, ISLAND_PEAK, RIPPLE_FROM, RIPPLE_WAVE, RIPPLE_HEIGHT, CHORUS_GAP, CHORUS_SHARE, PREY;
     private static ModConfigSpec.BooleanValue MAST_ON, TOTEM_GROWS;
 
@@ -24,7 +24,9 @@ public final class MarginConfig {
                 "cyan: you answered here today, dark: the well is dry or its First are gone).").defineInRange("waymastSyncRange", 160, 16, 512);
         WAYMARK_EVERY = b.comment("Every this many causeway stones carries a milestone beside the road, an End Rod on its top (0: none).").defineInRange("causewayWaymarkEvery", 5, 0, 64);
         ROAD_SHARE = b.comment("Share of a causeway's stones that still carry a span of the First's paved road (0: none).").defineInRange("causewayRoadShare", 0.8, 0.0, 1.0);
-        ROAD_OVERHANG = b.comment("Most blocks a broken span reaches out over the void past its stone's edge.").defineInRange("causewayRoadOverhang", 4, 0, 6);
+        ROAD_OVERHANG = b.comment("Most blocks a broken span reaches out over the void past its stone's edge.").defineInRange("causewayRoadOverhang", 7, 0, 10);
+        ARCH = b.comment("Blocks the foot of a broken arch is deep where it springs from its stone (0: none).").defineInRange("causewayArchDepth", 5, 0, 10);
+        PYLONS = b.comment("Height of the shafts of the two pylons by the road on each stone (0: none).").defineInRange("causewayPylonHeight", 6, 0, 12);
         TOTEM_GROWS = b.comment("Whether each ask answered at a well sets a block on its totem (the First build it up for the answers).").define("totemGrowsOnAnswer", true);
         TOTEM_ROLLS = b.comment("Extra reward rolls of an answered ask at a well whose totem stands at full height.").defineInRange("totemBonusRolls", 1, 0, 8);
         ISLAND = b.comment("Radius of the island every standing well has under it, blocks, before its ragged edge (0: none, a well over the void stands on a small islet).",
@@ -64,7 +66,9 @@ public final class MarginConfig {
     public static int waymastSyncRange() { return get(SYNC_RANGE, 160); }
     public static int causewayWaymarkEvery() { return get(WAYMARK_EVERY, 5); }
     public static double causewayRoadShare() { return get(ROAD_SHARE, 0.8); }
-    public static int causewayRoadOverhang() { return get(ROAD_OVERHANG, 4); }
+    public static int causewayRoadOverhang() { return get(ROAD_OVERHANG, 7); }
+    public static int causewayArchDepth() { return get(ARCH, 5); }
+    public static int causewayPylonHeight() { return get(PYLONS, 6); }
     public static boolean totemGrowsOnAnswer() { return get(TOTEM_GROWS, true); }
     public static int totemBonusRolls() { return get(TOTEM_ROLLS, 1); }
 }

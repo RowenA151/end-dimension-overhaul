@@ -251,7 +251,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.first.Gatherer.GatherGoal(this));
         // Their only hostility: an Aberrant, once mourned.
         goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.combat.SwingGoal(this, 1.2,
-                new io.github.rowena151.endoverhaul.combat.Swing(io.github.rowena151.endoverhaul.config.MobCombatConfig.FIRST_STRIKE, null, "attack", null, 10,
+                new io.github.rowena151.endoverhaul.combat.Swing(io.github.rowena151.endoverhaul.config.MobCombatConfig.FIRST_STRIKE, null, "attack", null, 11,
                         null, io.github.rowena151.endoverhaul.registry.ModSounds.FIRST_STRIKE, -1, false, false)));
         // Seen, not sensed through walls; never followed into an active domain.
         targetSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this,

@@ -161,7 +161,7 @@ public class Tideray extends WaterKin {
         int up = FightBackConfig.tiderayWindup();
         raised++;
         if (raised < up - LEAD && !FightBack.may(this, foe)) {
-            stopTriggeredAnim(Anims.ACTION, "tail_up");
+            stopTriggeredAnim(Anims.ACTION, null); // its tail up, or already on its way
             return off();
         }
         if (raised <= up - FightBackConfig.tiderayLock()) aim = foe.getBoundingBox().getCenter();
@@ -170,7 +170,7 @@ public class Tideray extends WaterKin {
             Vec3 tip = position().add(getLookAngle().scale(0.4)).add(0, 1.1, 0);
             if (raised % 2 == 0) level.sendParticles(ParticleTypes.BUBBLE, tip.x, tip.y, tip.z, 2, 0.1, 0.1, 0.1, 0.02);
         }
-        if (raised == up - LEAD) triggerAnim(Anims.ACTION, "lash");
+        if (raised == Math.max(1, up - LEAD - Anims.SEEN_AFTER)) triggerAnim(Anims.ACTION, "lash");
         if (raised < up) return Vec3.ZERO;
         if (raised == up) playSound(ModSounds.TIDERAY_LASH.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
         Vec3 way = Vec3.directionFromRotation(getXRot(), getYRot());
@@ -190,7 +190,7 @@ public class Tideray extends WaterKin {
     @Override
     protected void stranded() {
         if (foe != null) { // out of the water nothing comes of it
-            stopTriggeredAnim(Anims.ACTION, "tail_up");
+            stopTriggeredAnim(Anims.ACTION, null);
             off();
         }
         super.stranded();

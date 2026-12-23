@@ -16,7 +16,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
  * heightmap (it follows the rough terrain cut earlier in the chunk), the biome asked once per 4x4 quart column. Reads
  * only the chunk being decorated and the pieces of the structures round it, so it is safe on any world-gen thread.
  */
-final class PatchLand {
+public final class PatchLand {
     /** Island top y per column (index x + z * 16 in the chunk), or {@link Integer#MIN_VALUE} where there is none in the biome. */
     final int[] tops = new int[256];
     /**
@@ -157,7 +157,7 @@ final class PatchLand {
      * side. Reads the pieces from their start chunks, as vanilla's own decoration does (the features step may read
      * starts up to 8 chunks out); a start farther than that can't be known. Thread safe: reads the region only.
      */
-    private static java.util.List<BoundingBox> built(WorldGenLevel level, int cx, int cz) {
+    public static java.util.List<BoundingBox> built(WorldGenLevel level, int cx, int cz) {
         BoundingBox area = new BoundingBox((cx - 1) << 4, Integer.MIN_VALUE, (cz - 1) << 4, ((cx + 2) << 4) - 1, Integer.MAX_VALUE, ((cz + 2) << 4) - 1);
         java.util.Set<StructureStart> starts = new java.util.LinkedHashSet<>();
         for (int i = -1; i <= 1; i++)

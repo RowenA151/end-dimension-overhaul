@@ -26,6 +26,8 @@ Republish it with every file in this folder, `creatures/` included.
   (`TR.film(id, [places], {...})`, `TR.place` in `set()`) and holds `KIT`: people who walk the ground, chests that open, blocks
   that change. `more/intro.scenes.js` (cover, layers, first session) is made this way. In the published book the places are
   uploaded assets, not files: `window.PLACE_AT` in `more/places.js` maps a name to its `/_blob/<id>`; upload again after baking one anew.
+- The live book is full at 512 files, so new pictures go up as assets too: `SHOT_AT` in `more/guide.pages.js` names them. Upload a changed one again and
+  put its new id there.
 - `CK.show(id)` puts a film on a page; a page with `cls:'filmed'` opens on one, edge to edge. A chapter's first page (picture, line,
   list of its pages) is made by itself from `OPEN` in `more/guide.pages.js`. `<end-map view="cluster|far">` draws the maps (`content.js`).
 - `sounds.json` holds the creatures' sounds (`scripts/book-sounds.py`), `shots/beasts.png` the portraits (`scripts/book-portraits.js`).
