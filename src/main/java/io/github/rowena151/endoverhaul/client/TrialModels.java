@@ -109,9 +109,11 @@ final class TrialModels {
     /**
      * Light: the part's shape in the state's colour, added over what is behind it, never shaded. Under a pack its strength is its
      * alpha, not a darker colour: Iris adds such light by alpha, packs take its colour to a power, and Photon lays it over what
-     * is behind, where a dark colour covered the crystal.
+     * is behind, where a dark colour covered the crystal. Where a pack covers with any of it ({@link PackGlow#covers}) the halos
+     * are left out, and the time in the cage is drawn strong enough to shine.
      */
     static void glow(MultiBufferSource buffers, PoseStack pose, ModelResourceLocation model, TrialPose.State s, float k) {
+        if (PackGlow.covers()) k = model == CHARGE ? 2F * k : 0F;
         if (k <= 0.004F) return;
         VertexConsumer c = buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS));
         boolean pack = PackGlow.world() && DeckMesh.shaderPackInUse();

@@ -1,0 +1,29 @@
+{
+  "parent": "endoverhaul:under_the_islands",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:breathing_slate"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.breach_blown.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.breach_blown.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "blown": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "breach_blown"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

@@ -15,7 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class TrialHallsTest {
-    private static final TrialHalls.Rules RULES = new TrialHalls.Rules(0.25, 2, 4);
+    private static final TrialHalls.Rules RULES = new TrialHalls.Rules(0.25, 2, 4), CITY = new TrialHalls.Rules(0.2, 1, 3, true);
 
     @Test
     void theSameSeedGrowsTheSameHalls() {
@@ -48,8 +48,36 @@ class TrialHallsTest {
         assertTrue(two > n * 0.12 && two < n * 0.3, two + " of " + n + " have two chambers");
         assertTrue(plain < n * 0.01, plain + " of " + n + " have no lesser vault");
         assertTrue(rooms / (double) n > 7 && rooms / (double) n < 13, rooms / (double) n + " rooms on average");
-        assertEquals(EnumSet.allOf(Chamber.class), chambers);
-        assertEquals(EnumSet.allOf(Kind.class), kinds);
+        assertEquals(EnumSet.range(Chamber.PIT, Chamber.CAVERN), chambers);
+        assertEquals(EnumSet.complementOf(EnumSet.of(Kind.STAIR, Kind.ROOST, Kind.NURSERY)), kinds);
+    }
+
+    /** Under an End City: its own stair, rooms and chambers, one chamber as a rule, and nothing so high that it would reach the base floor or so far out that a neighbour could meet it. */
+    @Test
+    void cityUndercroftsLieUnderTheirCity() {
+        int two = 0, n = 2000, rooms = 0;
+        EnumSet<Chamber> chambers = EnumSet.noneOf(Chamber.class);
+        EnumSet<Kind> kinds = EnumSet.noneOf(Kind.class);
+        for (long s = 0; s < n; s++) {
+            List<Room> halls = TrialHalls.grow(s, (int) (s % 4), CITY);
+            assertEquals(Kind.STAIR, halls.get(0).kind());
+            long c = halls.stream().filter(r -> r.chamber() != null).count();
+            assertTrue(c == 1 || c == 2, "seed " + s + " has " + c + " chambers");
+            if (c == 2) two++;
+            assertTrue(halls.stream().anyMatch(r -> r.kind().vault()), "seed " + s + " has no lesser vault");
+            for (int i = 0; i < halls.size(); i++) {
+                Room r = halls.get(i);
+                kinds.add(r.kind());
+                if (r.chamber() != null) chambers.add(r.chamber());
+                if (i > 0) assertTrue(r.inside().y1() <= -5, "seed " + s + ": " + r + " reaches the base floor");
+                for (int j = 0; j < i; j++) assertTrue(!r.inside().near(halls.get(j).inside(), 0), "seed " + s + ": " + r + " cuts into " + halls.get(j));
+            }
+            rooms += halls.size();
+        }
+        assertTrue(two > n * 0.08 && two < n * 0.25, two + " of " + n + " have two chambers");
+        assertTrue(rooms / (double) n > 5 && rooms / (double) n < 9, rooms / (double) n + " rooms on average");
+        assertEquals(EnumSet.of(Chamber.HALL, Chamber.DRYDOCK, Chamber.GARDEN, Chamber.CROSSING, Chamber.PIT), chambers);
+        assertEquals(EnumSet.complementOf(EnumSet.of(Kind.FLIGHT, Kind.WELL, Kind.FALLEN)), kinds);
     }
 
     /** No room cuts into another, and none lies farther out than a structure may reach (eight chunks from its start). */
@@ -83,7 +111,7 @@ class TrialHallsTest {
     void everyFloorIsWalked() {
         for (Chamber c : Chamber.values())
             for (int salt = 0; salt < 200; salt++) walk(new Room(Kind.CHAMBER, c, 0, 0, 0, 0, 0, salt * 37, new ArrayList<>()));
-        for (Kind k : Kind.values()) if (k != Kind.CHAMBER && k != Kind.WELL) walk(new Room(k, null, 0, 0, 0, 0, 0, 5, new ArrayList<>()));
+        for (Kind k : Kind.values()) if (k != Kind.CHAMBER && k != Kind.WELL && k != Kind.STAIR) walk(new Room(k, null, 0, 0, 0, 0, 0, 5, new ArrayList<>()));
     }
 
     private static void walk(Room r) {

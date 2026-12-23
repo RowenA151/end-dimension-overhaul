@@ -7,50 +7,17 @@
   "loot": "endoverhaul:dungeon/strayed_hall",
   "waves": [
     [
-      {
-        "entity": "endoverhaul:chime_crawler",
-        "count": 2,
-        "from": "flanks"
-      },
-      {
-        "entity": "minecraft:endermite",
-        "count": 3,
-        "from": "back",
-        "after": 80
-      }
+      { "entity": "endoverhaul:chime_crawler", "count": 2, "from": "flanks" },
+      { "entity": "minecraft:endermite", "count": 3, "from": "back", "after": 80 }
     ],
     [
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 2,
-        "from": "back"
-      },
-      {
-        "entity": "endoverhaul:chime_crawler",
-        "count": 2,
-        "from": "gate",
-        "after": 120
-      }
+      { "entity": "endoverhaul:chime_crawler", "count": 2, "from": "back" },
+      { "entity": "endoverhaul:chime_crawler", "count": 2, "from": "gate", "after": 120 }
     ],
     [
-      {
-        "entity": "endoverhaul:chime_crawler",
-        "count": 1,
-        "from": "back",
-        "lead": true
-      },
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 2,
-        "from": "flanks",
-        "after": 80
-      },
-      {
-        "entity": "endoverhaul:chime_crawler",
-        "count": 2,
-        "from": "ring",
-        "after": 200
-      }
+      { "entity": "endoverhaul:chime_crawler", "count": 1, "from": "back", "lead": true },
+      { "entity": "minecraft:endermite", "count": 3, "from": "flanks", "after": 80 },
+      { "entity": "endoverhaul:chime_crawler", "count": 2, "from": "ring", "after": 200 }
     ]
   ],
   "hazards": {

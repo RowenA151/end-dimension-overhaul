@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.combat;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
+import io.github.rowena151.endoverhaul.fray.Frays;
 import io.github.rowena151.endoverhaul.fray.Strays;
 import java.util.List;
 import java.util.function.Supplier;
@@ -318,7 +319,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         time = hit ? b.recover() : b.miss();
         stumbling = !hit;
         int first = s.followUp() ? opener : now; // a follow-up leaves the cooldown to the blow that led to it
-        readyAt[first] = at + time + swings.get(first).blow().get().cooldown() + mob.getRandom().nextInt(6);
+        readyAt[first] = at + time + Frays.pace(mob, t, swings.get(first).blow().get().cooldown()) + mob.getRandom().nextInt(6);
         if (!hit && s.missClip() != null) clip(s.missClip());
         missedOrHit(hit);
     }

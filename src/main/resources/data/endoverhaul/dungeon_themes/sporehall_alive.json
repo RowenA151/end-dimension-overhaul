@@ -7,44 +7,16 @@
   "loot": "endoverhaul:dungeon/sporehall_alive",
   "waves": [
     [
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 4,
-        "from": "ring"
-      }
+      { "entity": "minecraft:endermite", "count": 5, "from": "ring" }
     ],
     [
-      {
-        "entity": "endoverhaul:seam_crawler",
-        "count": 2,
-        "from": "back"
-      },
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 2,
-        "from": "gate",
-        "after": 120
-      }
+      { "entity": "endoverhaul:seam_crawler", "count": 2, "from": "back" },
+      { "entity": "minecraft:endermite", "count": 4, "from": "gate", "after": 120 }
     ],
     [
-      {
-        "entity": "endoverhaul:seam_crawler",
-        "count": 1,
-        "from": "back",
-        "lead": true
-      },
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 3,
-        "from": "flanks",
-        "after": 80
-      },
-      {
-        "entity": "endoverhaul:aberrant_enderman",
-        "count": 1,
-        "from": "gate",
-        "after": 220
-      }
+      { "entity": "endoverhaul:seam_crawler", "count": 1, "from": "back", "lead": true },
+      { "entity": "endoverhaul:seam_crawler", "count": 2, "from": "flanks", "after": 80 },
+      { "entity": "minecraft:endermite", "count": 4, "from": "gate", "after": 220 }
     ]
   ],
   "hazards": {

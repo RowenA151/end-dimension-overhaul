@@ -11,7 +11,9 @@ import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.under.HeartHollows;
 import io.github.rowena151.endoverhaul.under.AmethystHush;
+import io.github.rowena151.endoverhaul.under.BreachBreath;
 import io.github.rowena151.endoverhaul.under.CrystalChoir;
+import io.github.rowena151.endoverhaul.under.MothLead;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
@@ -266,6 +268,29 @@ final class CaveFixTour {
         if (!chamberWide(s, 0.7, 0.35, 0.4, 3)) around(s.x() + 0.5, s.floor() + s.h() * 0.3, s.z() + 0.5, Math.min(s.rx(), s.rz()) * 0.7, 3, 0);
     }
 
+    /** Hovers at {@code at}. */
+    private static void fly(Vec3 at) {
+        player().getAbilities().flying = true;
+        player().onUpdateAbilities();
+        player().teleportTo(end, at.x, at.y, at.z, player().getYRot(), player().getXRot());
+    }
+
+    /** Goes {@code step} blocks on the way the moths lead, if they do, looks that way and logs where they are. */
+    private static void led(double step) {
+        Vec3 to = MothLead.leadsTo(player()), at = player().position();
+        var moths = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.prey.ChorusMoth.class, player().getBoundingBox().inflate(16));
+        EndOverhaul.LOGGER.info("TOUR cvf led to {} from {}, {} left, moths at {}", to, at, to == null ? -1 : (int) Math.hypot(to.x - at.x, to.z - at.z), moths.stream().map(m -> (int) m.distanceTo(player())).toList());
+        if (to == null) return;
+        Vec3 way = to.subtract(at).multiply(1, step > 0 ? 0 : 1, 1).normalize(), on = at.add(way.scale(step));
+        if (step > 0) {
+            int ground = end.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(on.x), (int) Math.floor(on.z));
+            if (ground > end.getMinBuildHeight() + 1) on = new Vec3(on.x, Math.clamp(ground + 0.5, Math.max(at.y - 3, 50), Math.max(at.y, 50) + 8), on.z);
+        }
+        player().setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+        player().setXRot((float) Math.toDegrees(-Math.asin(way.y)));
+        fly(on);
+    }
+
     // ---- the domed cave biomes ----
 
     private static final java.util.Map<String, CaveSites.Site> SITES = new java.util.HashMap<>();
@@ -371,6 +396,31 @@ final class CaveFixTour {
                     if (r.isEmpty()) return;
                     closeUp(r, 4, 0.5, "moth roost");
                 });
+                // moths round a torch lead to the niche, up the flue and off to another cave
+                sink.add(p + "-lead", List.of("gamerule doMobSpawning true", "time set noon", "gamemode creative @s", "item replace entity @s weapon.mainhand with torch"), 200, () -> {
+                    CaveSites.Site s = SITES.get(n);
+                    if (s == null) return;
+                    BlockPos niche = MothLead.niche(end, s);
+                    double a = niche == null ? 0 : Math.atan2(niche.getZ() - s.z(), niche.getX() - s.x()) + Math.PI;
+                    fly(new Vec3(s.x() + 0.5 + Math.cos(a) * 4, s.floor() + 3, s.z() + 0.5 + Math.sin(a) * 4));
+                });
+                for (int i = 0; i < 4; i++) sink.add(p + "-lead-in" + i, List.of(), 60, () -> led(0));
+                sink.add(p + "-lead-open", List.of(), 140, () -> {
+                    BlockPos niche = SITES.get(n) == null ? null : MothLead.niche(end, SITES.get(n));
+                    if (niche != null) end.removeBlock(niche, false);
+                });
+                for (int i = 0; i < 9; i++) {
+                    int k = i;
+                    sink.add(p + "-lead-up" + i, List.of(), 45, () -> {
+                        CaveSites.Site s = SITES.get(n);
+                        if (s == null) return;
+                        int y = s.top() - 3 + 4 * k;
+                        double[] a = CaveSites.axis(s, y);
+                        fly(new Vec3(a[0], y, a[1]));
+                        led(0);
+                    });
+                }
+                for (int i = 0; i < 80; i++) sink.add(p + "-lead-off" + i, List.of(), 14, () -> led(4));
                 // a day, a night and the next day in the hollow: each stop logs the moths left by the one before
                 sink.add(p + "-moths", List.of("gamerule doMobSpawning true", "time set noon"), 700, () -> moths(n, "arriving"));
                 sink.add(p + "-moths-night", List.of("time set midnight"), 1300, () -> moths(n, "by day"));
@@ -455,6 +505,19 @@ final class CaveFixTour {
         }
     }
 
+    /** Sets obsidian on every vent of the toured breach and looks up its shaft. */
+    private static void stopVents(String p) {
+        CaveSites.Site s = SITES.get("breach");
+        var b = s == null ? null : BreachBreath.at(end, new BlockPos(s.sx(), 40, s.sz()), 8);
+        if (b == null) return;
+        BreachBreath.close(end, b); // the tour world remembers the last tour's blow
+        b = BreachBreath.at(end, new BlockPos(s.sx(), 40, s.sz()), 8);
+        for (BlockPos v : b.ventSpots()) end.setBlockAndUpdate(v.above(), net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState());
+        EndOverhaul.LOGGER.info("TOUR {} stopped {} vents, mouth {}", p, b.vents(), b.shape().mouth());
+        double[] a = CaveSites.axis(s, s.top() + 8), t = CaveSites.axis(s, 60);
+        eye(a[0], s.top() + 8, a[1], t[0], 60, t[1]);
+    }
+
     /** The way down a Deep Breach: its mouth, the shaft from the lip, a rest ledge, the Throat and the landing slab under it. */
     private static void breach(VisualPassTour.Sink sink) {
         String p = "cvf-breach";
@@ -481,6 +544,34 @@ final class CaveFixTour {
             double t = CaveSites.ledgeAngle(s, y), r = s.kind().shaftR();
             eye(a[0] - Math.cos(t) * r * 0.6, y + 4, a[1] - Math.sin(t) * r * 0.6, a[0] + Math.cos(t) * r, y + 1, a[1] + Math.sin(t) * r);
         });
+        // every vent stopped, seen from the ledge as it strains and blows, then a survival player thrown out of it
+        sink.add(p + "-blow", List.of(), 60, () -> stopVents(p));
+        for (int i = 0; i < 12; i++) sink.add(p + "-blow" + i, List.of(), 18, () -> {
+            CaveSites.Site s = SITES.get("breach");
+            var b = s == null ? null : BreachBreath.at(end, new BlockPos(s.sx(), 40, s.sz()), 8);
+            EndOverhaul.LOGGER.info("TOUR cvf breach {} player {} {}", b == null ? "?" : b.phase(), player().gameMode.getGameModeForPlayer(), player().position());
+            if (b != null && b.phase() == BreachBreath.Phase.STRAIN && player().isSpectator()) {
+                BlockPos v = null; // standing room on the lowest ledge, by its vent
+                for (BlockPos q : BlockPos.withinManhattan(b.ventSpots().get(0).above(), 4, 2, 4))
+                    if (end.getBlockState(q).isAir() && end.getBlockState(q.above()).isAir() && end.getBlockState(q.below()).isSolidRender(end, q.below())) {
+                        v = q.immutable();
+                        break;
+                    }
+                if (v == null) return;
+                double[] a = CaveSites.axis(s, 60);
+                player().setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                eye(v.getX() + 0.5, v.getY() + 1.62, v.getZ() + 0.5, a[0], 60, a[1]);
+            }
+        });
+        sink.add(p + "-after", List.of("gamemode spectator"), 40, () -> {});
+        // and once more with its breath back, from over the rim
+        sink.add(p + "-rim", List.of(), 60, () -> {
+            CaveSites.Site s = SITES.get("breach");
+            if (s == null) return;
+            stopVents(p);
+            mouth(UnderBiomes.DEEP_BREACH, 24, 10);
+        });
+        for (int i = 0; i < 12; i++) sink.add(p + "-rim" + i, List.of(), 18, () -> {});
         sink.add(p + "-slab", List.of(), 160, () -> {
             CaveSites.Site s = SITES.get("breach");
             if (s == null) return;

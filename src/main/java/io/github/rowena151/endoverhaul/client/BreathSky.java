@@ -428,6 +428,11 @@ public final class BreathSky {
 
     /** Lays the clouds' layer over {@code target} at one opacity and puts the drawing state back. */
     static void layLayer(Minecraft mc, int target, float op) {
+        layLayer(mc, target, op, 0, 1);
+    }
+
+    /** {@link #layLayer} with land up to half {@code shows} blocks off seen through it ({@link CloudLight#lay}). */
+    static void layLayer(Minecraft mc, int target, float op, float shows, float left) {
         int w = mc.getMainRenderTarget().width, h = mc.getMainRenderTarget().height;
         // Lay the layer over the world: its colour already carries its coverage, so it adds in at the layer's opacity
         // and covers what is behind by that coverage. Coverage goes into the target's alpha too, as translucent blocks'
@@ -438,7 +443,7 @@ public final class BreathSky {
         RenderSystem.disableDepthTest();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
                 GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        if (op > 0 && CloudLight.lay(layer, op)) {
+        if (op > 0 && CloudLight.lay(layer, op, shows, left)) {
             afterLayer();
             return;
         }
@@ -472,6 +477,8 @@ public final class BreathSky {
 
     /** Every box's opacity is scaled by this as it is written ({@link #drawDirect}; 1 when drawn into the layer). */
     private static float alphaScale = 1.0F;
+    /** Boxes nearer to the eye than this many blocks shrink away, as in the {@code storm_deck} shader ({@link #drawBank}; 0 for the deck's own). */
+    private static float clearing;
 
     /** The shader-pack path: the same boxes, built this frame, drawn over the world at {@code deckLayerOpacity} each. */
     private static void drawDirect(Minecraft mc, float ox, float oy, float oz, float churn, float heavePhase, float swellPhase, Vec3 cam, Vec3 built) {
@@ -539,6 +546,14 @@ public final class BreathSky {
         // A box the camera is in (or nearly) thins away, so a body is never a wall in the face.
         float d = (float) Math.sqrt(x * x + y * y + z * z);
         float near = Mth.clamp((d - hx * 0.5F) / (hx * 1.2F), 0.0F, 1.0F);
+        if (clearing > 0) {
+            float ex = Math.max(Math.abs(x) - hx, 0), ey = Math.max(Math.abs(y) - hy, 0), ez = Math.max(Math.abs(z) - hx, 0);
+            float t = Mth.clamp((Mth.sqrt(ex * ex + ey * ey + ez * ez) / clearing - 0.25F) / 0.75F, 0.0F, 1.0F);
+            float whole = t * t * (3 - 2 * t);
+            hx *= whole;
+            hy *= whole;
+            near *= Math.min(1, whole * 4);
+        }
         float a = puffs[o + 7] * near * alphaScale;
         if (a < 0.01F) return;
         int sprite = (int) puffs[o + 9];
@@ -593,17 +608,19 @@ public final class BreathSky {
         return out;
     }
 
-    /** Draws a bank's boxes without a cached mesh, its middle at (x, y, z) from the camera, each at {@code alpha} of its opacity. */
-    static void drawBank(float[] boxes, float x, float y, float z, float churn, float heavePhase, float swellPhase, float alpha) {
+    /** Draws a bank's boxes without a cached mesh, its middle at (x, y, z) from the camera, each at {@code alpha} of its opacity and shrinking away within {@code clear} blocks of it. */
+    static void drawBank(float[] boxes, float x, float y, float z, float churn, float heavePhase, float swellPhase, float alpha, float clear) {
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         float[] deck = puffs;
         puffs = boxes;
         alphaScale = alpha;
+        clearing = clear;
         try {
             for (int o = 0; o < boxes.length; o += F) cube(b, o, x, y, z, churn, heavePhase, swellPhase);
         } finally {
             puffs = deck;
             alphaScale = 1.0F;
+            clearing = 0;
         }
         var mesh = b.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);

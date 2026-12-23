@@ -114,19 +114,42 @@ the site's seed; each chunk sets only its own columns.
   (`roomTendrils`, all the cave biomes).
 - **Lantern Hollow** (`under.lanternHollow`): great chorus roots arch from the roof to the foot of the walls (`rootsMin`-`rootsMax`),
   rootlets between them, never in a Moth Roost's column; the walls are calmer.
+  **Moths lead** (2026-12-23, `under/MothLead`, from the goal that brings them to a light, `alive/MothLight`): `leadMoths` 3 moths
+  that have circled a light in a hand for `leadAfter` ticks stream ahead of it with sparks off their wings, others joining up to
+  `leadMost`, and wait for its bearer. In a hollow they show its niche while that is sealed; opened, or passed by, they go up
+  the flue and over the land to the nearest cave of a kind the bearer has not stood in (counted by the advancement "every dark
+  room"), within `leadRange`. Wild moths lead to a Lantern Hollow first. The light put away, they only flutter.
+  **The niche** is planned in the wall itself (`nichePoint`), whichever chunk that is: until 2026-12-23 it was only looked for in
+  the middle's own chunk, and most hollows had none. The Weeping Grotto's Cistern had the same fault (`cisternSpot`).
 - **Deep Breach** (`under.deepBreach`): the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip
-  standing round the pool (`fallenFangs*`), clear of the Reliquary's door.
+  standing round the pool (`fallenFangs*`), clear of the Reliquary's door. Down the shaft a rib of Void Slate winds from ledge to
+  ledge (`ribWidth`, `ribMoss`) and Abyss Moss lights the wall round each vent (`ventMossRadius`), so the next ledge can be seen.
+  **It breathes** (2026-12-23, `under/BreachBreath`, `client/BreachAir`): every `breathEvery` ticks it draws breath, then lets it go
+  and carries up whoever is in the air in the shaft and doesn't crouch. A full block on a natural vent stops it: it hisses, higher
+  the more are stopped, and the breaths grow harder (`breathHarder`). With every vent stopped, on the ledges and the rim
+  (`blowLeastVents` at least), it holds its breath for `blowStrainTicks`, shaking, and **blows**: the stoppers fly off as drops,
+  everyone in the shaft is thrown out of the mouth and let down with Slow Falling, and what it had swallowed (loot table
+  `gameplay/breach_swallowed`) rains round the rim. Clearing a vent in time ends it in a sigh. Then it is spent for `blowRest`
+  (kept over a restart) and breathes faintly. Containers and more slate don't stop a vent. A vent broken off is gone: the rest are enough
+  while `blowLeastVents` are left. Whoever rides a breath or a blow lands softly (`Upfall.soften`), riders and mounts too.
 - **Air** (`client/CaveAir`, `under.caveAir`): motes lift in the Lantern Hollow and glints run over the Crystal Hollow, both by the
   live life value; the Breach's draft carries flecks up the shaft.
-- Tests: `CaveShapesTest`, `HeartHollowGameTests.theBeatRunsOutAlongLivingVeinsOnly`, the caves' smoke checks. Tour `cvf-<cave>`, `cvf-choir`.
+- Tests: `CaveShapesTest`, `HeartHollowGameTests.theBeatRunsOutAlongLivingVeinsOnly`, the caves' smoke checks. Tour `cvf-<cave>`, `cvf-choir`, `cvf-breach`.
 
 ## Strayed Halls (2026-12-22, Rowen: "some teleport dungeons in these cave biomes rarely as well")
 About one cave in ten holds a **stray doorway** (`strayedHalls.chance`, before the few caves with no level ground for it): a frame of
 the First with a lamp in its lintel, built of that cave's stone, whose air streams in. All five cave biomes can have one.
-- **Behind it** lies a hall torn out of the End: three platforms and an arena adrift in the dark of the Dead Lattice, joined only by
-  doors. A platform has three. One draws the air in and leads on; the still, dim ones lead back to the first platform, and so does a
-  fall (`fallDepth`). A way out stands at both ends. Which door is right comes from the hall's seed.
-- **The arena** has a Trial Core and Vault. Its two side doors lead to each other, blink traps throw a fighter about and gusts sweep them toward
+- **Behind it** lies a hall torn out of the End: platforms adrift in the dark of the Dead Lattice, joined only by doors. No two are laid out
+  alike (2026-12-23, after Rowen's "vary it up"; `stray/StrayLayout`): `minPlatforms` 2 to `maxPlatforms` 3 lie on the way to the arena,
+  after the round one you arrive on each a ring round a hole, two lumps with a neck between them, a floor that climbs three steps, or a round one,
+  and they hang left, right, high and low in no order. A platform has three doors. One draws the air in and leads on; the others are still and dim and
+  lead back to the first platform, and so does a fall (`fallDepth`). A way out stands at both ends.
+- **Side rooms**: `minSideRooms` 1 to `maxSideRooms` 2 of the still doors lead to a storeroom of the First instead: broken walls, urns and a cracked vault with the trial
+  dungeons' modest loot (`vault/trial_halls`). Its one door leads back to where you left the way. So a wrong door is worth trying.
+- **A second arena** stands behind the first in one hall in five (`secondArenaChance`), with a core and a vault of its own.
+  A hall's shape is rolled from its seed when its doorway is first used and saved with it, and a hall is built only once: what was
+  broken or looted in it stays so.
+- **An arena** has a Trial Core and Vault. Its two side doors lead to each other, blink traps throw a fighter about and gusts sweep them toward
   the edge. Each cave has its own three waves (`dungeon_themes/strayed_*.json`, ground `endoverhaul:strayed/<cave>`) and all share
   one loot table (`dungeon/strayed_hall`). Like a free-standing arena, a core here pays no Threshold Keys
   (`wildPaysKeys`).

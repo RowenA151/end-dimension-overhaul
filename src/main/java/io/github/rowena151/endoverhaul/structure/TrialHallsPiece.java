@@ -41,6 +41,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
@@ -61,17 +62,23 @@ public class TrialHallsPiece extends RuinBuild {
     /** Rock laid round a room where there is none, and how far it hangs under one that has nothing below. */
     private static final int SKIN = 3, KEEL = 11;
 
-    private final TrialHalls.Room room;
-    private final Rotation turn;
+    final TrialHalls.Room room;
+    final Rotation turn;
     private final ArenaStyle style;
-    private final boolean alive, keys;
-    private final List<BoundingBox> opens;
+    final boolean alive;
+    private final boolean keys;
+    final List<BoundingBox> opens;
     private final UUID pair;
     private final String ref;
-    private final HallsLook look;
+    final HallsLook look;
 
     TrialHallsPiece(BlockPos start, long seed, TrialHalls.Room room, List<BoundingBox> opens, ArenaStyle style, boolean alive, boolean keys, RiftExtras.Extra gate) {
-        super(ModDungeons.TRIAL_HALLS_PIECE.get(), start.offset(room.x(), room.y(), room.z()), seed, bounds(start, room));
+        this(ModDungeons.TRIAL_HALLS_PIECE.get(), start, seed, room, opens, style, HallsLook.of(style), alive, keys, gate);
+    }
+
+    /** {@code style} may be null for a piece that tells its core and its look itself. */
+    TrialHallsPiece(StructurePieceType type, BlockPos start, long seed, TrialHalls.Room room, List<BoundingBox> opens, ArenaStyle style, HallsLook look, boolean alive, boolean keys, RiftExtras.Extra gate) {
+        super(type, start.offset(room.x(), room.y(), room.z()), seed, bounds(start, room));
         this.room = room;
         this.turn = Rotation.values()[room.dir()];
         this.style = style;
@@ -80,11 +87,15 @@ public class TrialHallsPiece extends RuinBuild {
         this.opens = opens;
         this.pair = gate == null ? null : gate.pair(seed);
         this.ref = gate == null ? "" : gate.ref();
-        this.look = HallsLook.of(style);
+        this.look = look;
     }
 
     public TrialHallsPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
-        super(ModDungeons.TRIAL_HALLS_PIECE.get(), tag);
+        this(ModDungeons.TRIAL_HALLS_PIECE.get(), tag, ArenaStyle.of(tag.getString("style")), HallsLook.of(ArenaStyle.of(tag.getString("style"))));
+    }
+
+    TrialHallsPiece(StructurePieceType type, CompoundTag tag, ArenaStyle style, HallsLook look) {
+        super(type, tag);
         List<TrialHalls.Exit> exits = new ArrayList<>();
         int[] e = tag.getIntArray("exits");
         for (int i = 0; i + 3 < e.length; i += 4) exits.add(new TrialHalls.Exit(e[i], e[i + 1], e[i + 2], e[i + 3]));
@@ -92,7 +103,7 @@ public class TrialHallsPiece extends RuinBuild {
         this.room = new TrialHalls.Room(Kind.valueOf(tag.getString("kind")), chamber.isEmpty() ? null : Chamber.valueOf(chamber),
                 Math.floorMod(tag.getInt("dir"), 4), 0, 0, 0, tag.getInt("parent"), tag.getInt("salt"), exits);
         this.turn = Rotation.values()[room.dir()];
-        this.style = ArenaStyle.of(tag.getString("style"));
+        this.style = style;
         this.alive = tag.getBoolean("alive");
         this.keys = tag.getBoolean("keys");
         this.opens = new ArrayList<>();
@@ -100,7 +111,7 @@ public class TrialHallsPiece extends RuinBuild {
         for (int i = 0; i + 5 < o.length; i += 6) opens.add(new BoundingBox(o[i], o[i + 1], o[i + 2], o[i + 3], o[i + 4], o[i + 5]));
         this.pair = tag.hasUUID("pair") ? tag.getUUID("pair") : null;
         this.ref = tag.getString("ref");
-        this.look = HallsLook.of(style);
+        this.look = look;
     }
 
     @Override
@@ -112,7 +123,7 @@ public class TrialHallsPiece extends RuinBuild {
         tag.putInt("parent", room.parent());
         tag.putInt("salt", room.salt());
         tag.putIntArray("exits", room.exits().stream().flatMapToInt(x -> java.util.stream.IntStream.of(x.u(), x.v(), x.y(), x.turn())).toArray());
-        tag.putString("style", style.ground());
+        if (style != null) tag.putString("style", style.ground());
         tag.putBoolean("alive", alive);
         tag.putBoolean("keys", keys);
         tag.putIntArray("opens", opens.stream().flatMapToInt(b -> java.util.stream.IntStream.of(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())).toArray());
@@ -122,11 +133,7 @@ public class TrialHallsPiece extends RuinBuild {
 
     /** All rooms of a dungeon, whose court's way down starts at {@code start}. {@code gate}: the gate home's pair, null for a free-standing one. */
     public static List<TrialHallsPiece> of(BlockPos start, long seed, List<TrialHalls.Room> rooms, ArenaStyle style, boolean alive, RiftExtras.Extra gate) {
-        List<BoundingBox> opens = new ArrayList<>();
-        for (TrialHalls.Room r : rooms) {
-            opens.add(world(start, r.inside()));
-            if (r.parent() >= 0) opens.add(world(start, r.door()));
-        }
+        List<BoundingBox> opens = opens(start, rooms);
         List<TrialHallsPiece> out = new ArrayList<>();
         boolean first = true;
         for (TrialHalls.Room r : rooms) {
@@ -137,11 +144,22 @@ public class TrialHallsPiece extends RuinBuild {
         return out;
     }
 
+    /** The insides and doorways of {@code rooms}. */
+    static List<BoundingBox> opens(BlockPos start, List<TrialHalls.Room> rooms) {
+        List<BoundingBox> opens = new ArrayList<>();
+        for (TrialHalls.Room r : rooms) {
+            opens.add(world(start, r.inside()));
+            if (r.parent() >= 0) opens.add(world(start, r.door()));
+        }
+        return opens;
+    }
+
     private static BoundingBox world(BlockPos start, TrialHalls.Box b) {
         return new BoundingBox(start.getX() + b.x0(), start.getY() + b.y0(), start.getZ() + b.z0(), start.getX() + b.x1(), start.getY() + b.y1(), start.getZ() + b.z1());
     }
 
     static BoundingBox bounds(BlockPos start, TrialHalls.Room room) {
+        if (room.kind() == Kind.STAIR) return world(start, room.inside()).inflatedBy(3);
         BoundingBox in = world(start, room.inside()).inflatedBy(SKIN + 1);
         BoundingBox b = new BoundingBox(in.minX(), in.minY() - KEEL, in.minZ(), in.maxX(), in.maxY() + 1, in.maxZ());
         if (room.parent() >= 0) return b;
@@ -152,10 +170,11 @@ public class TrialHallsPiece extends RuinBuild {
 
     // ---------------------------------------------------------------- what others ask
 
-    /** Whether some dungeon's halls lie within {@code clear} blocks of {@code pos} (world gen: nothing that grows in the rock may reach into them). */
+    /** Whether some dungeon's halls, or a city's undercroft, lie within {@code clear} blocks of {@code pos} (world gen: nothing that grows in the rock may reach into them). */
     public static boolean near(WorldGenLevel level, BlockPos pos, int clear) {
         return CityUndercroftPiece.near(level, pos, clear, WildDungeonStructure.KEY, TrialHallsPiece.class)
-                || CityUndercroftPiece.near(level, pos, clear, RiftOutpostStructure.KEY, TrialHallsPiece.class);
+                || CityUndercroftPiece.near(level, pos, clear, RiftOutpostStructure.KEY, TrialHallsPiece.class)
+                || CityUndercroftPiece.near(level, pos, clear, net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY, CityUndercroftPiece.class);
     }
 
     /** The rooms of the dungeon that starts in chunk (cx, cz), its entrance first; empty when none does, or an open arena. */
@@ -168,6 +187,12 @@ public class TrialHallsPiece extends RuinBuild {
 
     public Kind kind() {
         return room.kind();
+    }
+
+    /** The room's open space: every cell of it lies in here. */
+    public BoundingBox inside() {
+        BlockPos a = at(-room.half(), 1 - room.low(), 0), b = at(room.half(), room.high(), room.len() - 1);
+        return BoundingBox.fromCorners(a, b);
     }
 
     /** The Trial chamber's kind; null for any other room. */
@@ -265,7 +290,7 @@ public class TrialHallsPiece extends RuinBuild {
     }
 
     /** A wall's block {@code up} courses over the floor in front of it: a dado of the look's own stone, End Stone bricks over it. */
-    private BlockState course(int x, int y, int z, int up) {
+    BlockState course(int x, int y, int z, int up) {
         if (room.chamber() == Chamber.CAVERN) return patch(x, y, z, 24) < 0.25 ? b(ModEndStone.END_COBBLESTONE.get()) : END_STONE;
         if (up <= 2 && patch(x, y, z, 25) > 0.12) return look.dado();
         if (room.chamber() != null && up == 6) return look.accent(); // a band round the tall rooms
@@ -308,24 +333,24 @@ public class TrialHallsPiece extends RuinBuild {
         return look.slab();
     }
 
-    private boolean lit(int x, int y, int z) {
+    boolean lit(int x, int y, int z) {
         return roll(x, y, z, 54) < DungeonConfig.arenaLights(alive);
     }
 
-    private BlockState chain() {
+    BlockState chain() {
         return b(Blocks.CHAIN).setValue(ChainBlock.AXIS, Direction.Axis.Y);
     }
 
-    private int floor(int u, int v) {
+    int floor(int u, int v) {
         return TrialHalls.floor(room, u, v);
     }
 
-    private boolean open(int u, int v) {
+    boolean open(int u, int v) {
         return floor(u, v) != TrialHalls.ROCK;
     }
 
     /** Whether (u, v) lies on the way between this room's doors, where nothing may stand. */
-    private boolean way(int u, int v) {
+    boolean way(int u, int v) {
         if (Math.abs(u) <= 1 && v <= room.len() / 2 + 1) return true;
         for (TrialHalls.Exit x : room.exits())
             if (x.turn() == 0 ? Math.abs(u) <= 1 : Math.abs(v - x.v()) <= 1 && (x.u() > 0 ? u >= -1 : u <= 1)) return true;
@@ -336,9 +361,9 @@ public class TrialHallsPiece extends RuinBuild {
 
     @Override
     protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        if (room.parent() < 0) paveCourt();
+        if (room.parent() < 0 && room.kind() != Kind.STAIR) paveCourt();
         if (room.kind() == Kind.WELL) well();
-        else rough();
+        else if (room.kind() != Kind.STAIR) rough();
         if (room.parent() >= 0) archway();
         switch (room.kind()) {
             case FLIGHT -> flight();
@@ -352,8 +377,19 @@ public class TrialHallsPiece extends RuinBuild {
             case CELLS -> cells();
             case FALLEN -> fallen();
             case CHAMBER -> furnish();
+            default -> more();
         }
+        dress();
     }
+
+    /** Builds a kind of room only some dungeons have. */
+    void more() {}
+
+    /** A last hand laid on any room. */
+    void dress() {}
+
+    /** Furnishes a chamber only some dungeons have. */
+    void moreFurnish(int m) {}
 
     /** The room as the plan has it: floors, open air, walls and ceiling, and rock round it all where there was none. */
     private void rough() {
@@ -423,7 +459,7 @@ public class TrialHallsPiece extends RuinBuild {
     }
 
     /** Rock here where there is none; never in a room. */
-    private void seal(int u, int y, int v) {
+    void seal(int u, int y, int v) {
         if (inside(u, y, v) || solid(u, y, v)) return;
         set(u, y, v, rock(u, y, v));
     }
@@ -434,7 +470,7 @@ public class TrialHallsPiece extends RuinBuild {
     }
 
     /** The floor: the look's stone, worn in patches, an accent strip down the halls and a ring round a chamber's core. */
-    private BlockState tread(int u, int y, int v) {
+    BlockState tread(int u, int y, int v) {
         Chamber c = room.chamber();
         double wear = patch(u, 0, v, 26);
         if (c == Chamber.CAVERN) return wear < 0.35 ? look.floor() : wear < 0.6 ? b(ModEndStone.END_COBBLESTONE.get()) : END_STONE;
@@ -450,17 +486,22 @@ public class TrialHallsPiece extends RuinBuild {
         return look.floor();
     }
 
+    int doorHigh() {
+        return TrialHalls.DOOR_HIGH;
+    }
+
     /** The way in through the shared wall: jambs and a lintel of the look's own stone. */
     private void archway() {
         boolean cave = room.chamber() == Chamber.CAVERN;
+        int high = doorHigh();
         for (int u = -2; u <= 2; u++)
-            for (int y = 0; y <= TrialHalls.DOOR_HIGH + 1; y++) {
-                boolean open = Math.abs(u) <= TrialHalls.DOOR_HALF && y > 0 && y <= TrialHalls.DOOR_HIGH;
+            for (int y = 0; y <= high + 1; y++) {
+                boolean open = Math.abs(u) <= TrialHalls.DOOR_HALF && y > 0 && y <= high;
                 if (open) set(u, y, -1, AIR);
                 else if (y == 0) set(u, y, -1, look.accent());
-                else if (!cave || roll(u, y, -1, 63) < 0.7) set(u, y, -1, y > TrialHalls.DOOR_HIGH ? look.accent() : look.pillar());
+                else if (!cave || roll(u, y, -1, 63) < 0.7) set(u, y, -1, y > high ? look.accent() : look.pillar());
             }
-        for (int s = -1; s <= 1; s += 2) set(s, TrialHalls.DOOR_HIGH, -1, stair(look.stairs(), s < 0 ? Direction.WEST : Direction.EAST, true));
+        for (int s = -1; s <= 1; s += 2) set(s, high, -1, stair(look.stairs(), s < 0 ? Direction.WEST : Direction.EAST, true));
     }
 
     // ---------------------------------------------------------------- the surface
@@ -595,19 +636,28 @@ public class TrialHallsPiece extends RuinBuild {
 
     // ---------------------------------------------------------------- halls
 
-    private BlockState lamp() {
+    BlockState lamp() {
         return look.lamp();
     }
 
     /** A lamp set in a wall, if this one burns. */
-    private void sconceLamp(int u, int y, int v, boolean here) {
-        if (here && lit(u, y, v)) set(u, y, v, lamp());
+    void sconceLamp(int u, int y, int v, boolean here) {
+        if (here && (lit(u, y, v) || lasting(v))) set(u, y, v, lamp());
+    }
+
+    /** A lamp that has outlasted the rest: with none left a hall is black under the darker shader packs. */
+    private boolean lasting(int v) {
+        return switch (room.kind()) {
+            case HALLWAY, STEPS -> v == 3;
+            case GALLERY -> v == 5;
+            default -> false;
+        };
     }
 
     /** A lamp on a chain from the ceiling, its rod hanging {@code drop} under it. */
-    private void hangLamp(int u, int v, int drop) {
+    void hangLamp(int u, int v, int drop) {
         int c = TrialHalls.ceiling(room, u, v);
-        if (!lit(u, 0, v)) {
+        if (!lit(u, 0, v) && !lasting(v)) {
             if (roll(u, 0, v, 75) < 0.5) for (int i = 1; i < drop; i++) set(u, c - i, v, chain());
             return;
         }
@@ -642,7 +692,7 @@ public class TrialHallsPiece extends RuinBuild {
     }
 
     /** Whether anything open lies behind this side wall's middle. */
-    private boolean busy(int u, int v) {
+    boolean busy(int u, int v) {
         for (int d = -3; d <= 3; d++) for (int y = 1; y <= 5; y++) if (inside(u, y, v + d)) return true;
         return false;
     }
@@ -677,11 +727,12 @@ public class TrialHallsPiece extends RuinBuild {
             case SHRINE -> new int[] {0, 2, 7};
             case STORE -> new int[] {2, 1, 5};
             case CELLS -> new int[] {3, 1, 7};
+            case ROOST -> new int[] {0, 1, 7};
             default -> null;
         };
     }
 
-    private void lesserVault(Direction face) {
+    void lesserVault(Direction face) {
         int[] p = lesser();
         set(p[0], p[1], p[2], ModEnchanting.CRACKED_VAULT.get().defaultBlockState().setValue(CrackedVaultBlock.FACING, face));
         if (inClip(p[0], p[1], p[2]) && level().getBlockEntity(at(p[0], p[1], p[2])) instanceof CrackedVaultBlockEntity v) v.setLoot(VAULT_LOOT);
@@ -764,7 +815,7 @@ public class TrialHallsPiece extends RuinBuild {
         cobwebs(-1, 0, 1, 3, room.high(), 0.15);
     }
 
-    private void urn(int x, int y, int z) {
+    void urn(int x, int y, int z) {
         if (!inClip(x, y, z)) return;
         set(x, y, z, b(ModEndStone.FIRST_URN.get()));
         BlockPos p = at(x, y, z);
@@ -772,7 +823,7 @@ public class TrialHallsPiece extends RuinBuild {
     }
 
     /** What grows here: along the foot of the walls and down from the ceiling, never on the way through. */
-    private void grow(double chance) {
+    void grow(double chance) {
         for (int u = -room.half(); u <= room.half(); u++)
             for (int v = 0; v < room.len(); v++) {
                 int f = floor(u, v);
@@ -789,13 +840,13 @@ public class TrialHallsPiece extends RuinBuild {
             }
     }
 
-    private boolean empty(int u, int y, int v) {
+    boolean empty(int u, int y, int v) {
         return inClip(u, y, v) && level().getBlockState(at(u, y, v)).isAir() && solid(u, y - 1, v) | solid(u, y + 1, v);
     }
 
     // ---------------------------------------------------------------- the chambers
 
-    private void column(int u, int v, boolean lamps) {
+    void column(int u, int v, boolean lamps) {
         int f = floor(u, v), c = TrialHalls.ceiling(room, u, v);
         if (f == TrialHalls.ROCK || !nearClip(u, v, 2)) return;
         set(u, f, v, look.accent());
@@ -807,19 +858,19 @@ public class TrialHallsPiece extends RuinBuild {
     }
 
     /** A pillar that broke: its stump, and what fell from it. */
-    private void stump(int u, int v) {
+    void stump(int u, int v) {
         int f = floor(u, v), h = 1 + (int) (roll(u, 0, v, 96) * 3);
         for (int y = f + 1; y <= f + h; y++) set(u, y, v, pillar(u, y, v));
         set(u, f + h + 1, v, slab(look.slab(), false));
     }
 
-    private void columnOrStump(int u, int v) {
+    void columnOrStump(int u, int v) {
         if (roll(u, 0, v, 97) < DungeonConfig.arenaBrokenPillars() * 0.7) stump(u, v);
         else column(u, v, true);
     }
 
     /** A parapet's block on a ledge, gaps worn in it. */
-    private void parapet(int u, int v) {
+    void parapet(int u, int v) {
         if (way(u, v) || roll(u, 0, v, 98) > 0.7) return;
         set(u, floor(u, v) + 1, v, roll(u, 0, v, 99) < 0.75 ? b(look.fence()) : slab(look.slab(), false));
     }
@@ -910,8 +961,9 @@ public class TrialHallsPiece extends RuinBuild {
                     if (open(t[0], m + t[1]) && lit(t[0], 0, t[1])) set(t[0], floor(t[0], m + t[1]), m + t[1], lamp());
                 }
             }
+            default -> moreFurnish(m);
         }
-        if (c != Chamber.ROTUNDA && c != Chamber.CAVERN) ribs(m);
+        if (c != Chamber.ROTUNDA && c != Chamber.CAVERN && c != Chamber.HALL) ribs(m);
         grow(0.16);
         // the way in stays clear whatever was set beside it
         for (int u = -1; u <= 1; u++) for (int y = 1; y <= 4; y++) set(u, y, 0, AIR);
@@ -941,12 +993,17 @@ public class TrialHallsPiece extends RuinBuild {
         for (int u = -1; u <= 1; u++) for (int w = -1; w <= 1; w++) set(u, f, m + w, look.accent());
         set(0, f + 1, m, ModDungeons.TRIAL_CORE.get().defaultBlockState());
         if (inClip(0, f + 1, m) && level().getBlockEntity(core()) instanceof TrialCoreBlockEntity core) {
-            core.setGround(style.ground());
             core.setReach(c.reach);
             core.setVault(vault());
-            if (!keys && pair != null) core.setSecond();
-            else if (!keys) core.setWild();
+            tell(core);
         }
+    }
+
+    /** Tells a new core whose themes it runs and what it pays. */
+    void tell(TrialCoreBlockEntity core) {
+        core.setGround(style.ground());
+        if (!keys && pair != null) core.setSecond();
+        else if (!keys) core.setWild();
     }
 
     /** The Trial Vault on the far side, between two lights, an urn or two by it. */

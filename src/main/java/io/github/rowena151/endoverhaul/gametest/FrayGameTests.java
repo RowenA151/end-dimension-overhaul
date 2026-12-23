@@ -11,6 +11,7 @@ import io.github.rowena151.endoverhaul.entity.Shellward;
 import io.github.rowena151.endoverhaul.entity.ThresholdKeeper;
 import io.github.rowena151.endoverhaul.effect.DazzledEffect;
 import io.github.rowena151.endoverhaul.entity.Wyrm;
+import io.github.rowena151.endoverhaul.fray.Feuds;
 import io.github.rowena151.endoverhaul.fray.Frays;
 import io.github.rowena151.endoverhaul.fray.Strays;
 import io.github.rowena151.endoverhaul.pond.TearCube;
@@ -45,6 +46,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.ShulkerBullet;
+import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.projectile.Arrow;
@@ -145,8 +147,18 @@ public final class FrayGameTests {
     }
 
     @GameTest(template = "empty27", batch = "frays1", timeoutTicks = 100)
-    public static void aChorusCrawlerTurnsOnAShelllessShulker(GameTestHelper h) {
-        turns(h, () -> put(h, ModCrawlers.CHORUS_CRAWLER.get(), 6.5, 1, 8.5), ModShellless.SHELLLESS.get());
+    public static void aChorusColonyPuffsAwayWhoStrikesIt(GameTestHelper h) {
+        Mob[] m = new Mob[2];
+        Vec3[] at = {null};
+        dark(h, () -> {
+            m[0] = sturdy(put(h, ModCrawlers.CHORUS_CRAWLER.get(), 6.5, 1, 8.5));
+            m[1] = post(h, ModShellless.SHELLLESS.get(), 7.5, 8.5);
+            at[0] = m[1].position();
+            strike(m[1], m[0], 1);
+        }, t -> {
+            h.assertTrue(m[0].getTarget() == null && Frays.foe(m[0]) == null, "it has nothing to fight with, and is after " + m[0].getTarget());
+            h.assertTrue(m[1].position().distanceTo(at[0]) > 2, "whoever struck it is still beside it");
+        });
     }
 
     @GameTest(template = "empty27", batch = "frays1", timeoutTicks = 100)
@@ -308,8 +320,11 @@ public final class FrayGameTests {
         }, t -> h.assertTrue(m[1].getHealth() < 1000, "its touch never hurt; it is after " + m[0].getTarget() + ", " + m[0].distanceTo(m[1]) + " off"));
     }
 
+    // The next two have a batch each: shot at, an Enderman lands up to 32 blocks off, and a test that ends clears its own room of
+    // every creature, a guest from next door too.
+
     /** An open Shulker shoots back, and one that never opened is beaten open. */
-    @GameTest(template = "empty27", batch = "frays7", timeoutTicks = 1600)
+    @GameTest(template = "empty27", batch = "frays16", timeoutTicks = 1600)
     public static void anEndermanBeatsAShulkerOpen(GameTestHelper h) {
         Mob[] m = new Mob[2];
         boolean[] opened = {false};
@@ -321,6 +336,48 @@ public final class FrayGameTests {
             opened[0] |= m[1].getAttributeValue(Attributes.ARMOR) == 0;
             h.assertTrue(m[1].getHealth() <= m[1].getMaxHealth() * 0.6, "the Shulker still has " + m[1].getHealth() + " (opened: " + opened[0] + ")"); // near half it blinks off, maybe out of the room
             h.assertTrue(opened[0], "it was beaten shut");
+        });
+    }
+
+    /** A shot sends it off, often to where it can't walk back from; it blinks back, and beats the Shulker all the same. */
+    @GameTest(template = "empty27", batch = "frays17", timeoutTicks = 1600)
+    public static void anEndermanShotAwayComesBack(GameTestHelper h) {
+        Mob[] m = new Mob[2];
+        boolean[] shot = {false};
+        dark(h, () -> {
+            m[0] = sturdy(put(h, EntityType.ENDERMAN, 6.5, 1, 8.5));
+            m[1] = put(h, EntityType.SHULKER, 9.5, 1, 8.5);
+            h.assertTrue(Frays.setOn(m[0], m[1], null), "it wouldn't go for the Shulker");
+        }, t -> {
+            if (!shot[0] && m[1].getHealth() < m[1].getMaxHealth()) {
+                shot[0] = true;
+                m[0].hurt(h.getLevel().damageSources().thrown(new Snowball(h.getLevel(), m[1]), m[1]), 1);
+            }
+            h.assertTrue(shot[0], "it never got a blow in");
+            h.assertTrue(m[1].getHealth() <= m[1].getMaxHealth() * 0.6, "the Shulker still has " + m[1].getHealth() + ", the Enderman is " + m[0].distanceTo(m[1]) + " off, after " + m[0].getTarget());
+        });
+    }
+
+    /** A wall between them is as good as far; and an Aberrant in reach of its own blink is never fetched there by this. */
+    @GameTest(template = "empty27", batch = "frays18", timeoutTicks = 200)
+    public static void anEndermanBlinksRoundAWall(GameTestHelper h) {
+        Mob[] m = new Mob[3];
+        boolean[] marked = {false};
+        dark(h, () -> {
+            for (int x = 1; x < 16; x++) for (int y = 1; y < 8; y++) h.setBlock(new BlockPos(x, y, 6), Blocks.STONE);
+            m[0] = sturdy(put(h, EntityType.ENDERMAN, 8.5, 1, 4.5));
+            m[1] = post(h, EntityType.PIG, 8.5, 9.0);
+            m[2] = sturdy(put(h, ModAberrant.ABERRANT.get(), 2.5, 1, 14.5)); // 8 blocks off
+            for (Mob o : new Mob[] {m[0], m[2]}) {
+                o.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                h.assertTrue(Frays.setOn(o, m[1], null), "it wouldn't go for the pig");
+            }
+        }, t -> {
+            Aberrant a = (Aberrant) m[2];
+            marked[0] |= a.mood() == Aberrant.MARKING;
+            if (!marked[0] && a.distanceTo(m[1]) < 6) h.fail("the Aberrant is there without its warning");
+            h.assertTrue(marked[0], "the Aberrant never wound up its blink");
+            h.assertTrue(m[0].hasLineOfSight(m[1]) && m[0].distanceTo(m[1]) < 6, "the Enderman is still behind the wall, " + m[0].distanceTo(m[1]) + " off");
         });
     }
 
@@ -638,7 +695,7 @@ public final class FrayGameTests {
     public static void aCalledStilledTurnsToYou(GameTestHelper h) {
         dark(h, () -> {
             ServerPlayer p = player(h, 6.5, 6.5);
-            Mob struck = put(h, ModCityFolk.STILLED.get(), 8.5, 1, 8.5), called = put(h, ModCityFolk.STILLED.get(), 11.5, 1, 8.5), by = post(h, ModShellless.SHELLLESS.get(), 8.5, 11.5);
+            Mob struck = put(h, ModCityFolk.STILLED.get(), 8.5, 1, 8.5), called = put(h, ModCityFolk.STILLED.get(), 11.5, 1, 8.5), by = post(h, ModPeeled.PEELED.get(), 8.5, 11.5);
             strike(by, struck, 1);
             h.assertTrue(called.getTarget() == by && Frays.foe(called) == by, "it did not come: it is after " + called.getTarget());
             called.hurt(p.damageSources().playerAttack(p), 1);
@@ -781,5 +838,180 @@ public final class FrayGameTests {
             h.assertTrue(h.getLevel().getEntitiesOfClass(Mob.class, h.getBounds(), o -> o.getType() == ModPeeled.PEELED.get()).stream().anyMatch(o -> o.getHealth() < 1000),
                     "none of those round its prey was bitten; that has " + m[1].getHealth());
         });
+    }
+
+    // ---- sides ----
+
+    /** One side's creatures forgive each other, and a kind may stand on two sides. */
+    @GameTest(template = "empty5")
+    public static void oneSideNeverFightsItself(GameTestHelper h) {
+        h.assertTrue(Frays.kin(ModCaves.SEAM_CRAWLER.get(), EntityType.ENDERMITE) && Frays.kin(EntityType.SHULKER, ModCityFolk.STILLED.get())
+                && Frays.kin(EntityType.ENDERMAN, ModAberrant.ABERRANT.get()) && Frays.kin(ModWyrms.WYRM.get(), ModWyrms.WYRM_SHADOW.get()), "a side falls out with itself");
+        h.assertTrue(Frays.kin(ModKeeperCompanions.CHAINBOUND_CRAWLER.get(), ModKeeperCompanions.SHELLWARD.get()) && Frays.kin(ModKeeperCompanions.SHELLWARD.get(), EntityType.SHULKER)
+                && Frays.kin(ModKeeperCompanions.CHAINBOUND_CRAWLER.get(), ModCaves.SEAM_CRAWLER.get()), "the Keeper's own stand on two sides");
+        h.assertTrue(!Frays.kin(ModCaves.SEAM_CRAWLER.get(), EntityType.SHULKER) && !Frays.kin(EntityType.ENDERMAN, EntityType.ENDERMITE) && !Frays.kin(ModTearPond.TEAR_CUBE.get(), ModPeeled.PEELED.get()), "two sides are at peace");
+        Mob a = post(h, ModCaves.SEAM_CRAWLER.get(), 1.5, 1.5), b = post(h, EntityType.ENDERMITE, 3.5, 3.5);
+        h.assertTrue(!Strays.fair(a, b), "a stray blow meets its own side");
+        h.succeed();
+    }
+
+    /** Struck, it has two of its side come to its help, not three, and none that is after a player or that somebody keeps. */
+    @GameTest(template = "empty27", batch = "frays19", timeoutTicks = 200)
+    public static void itsSideComesToItsHelp(GameTestHelper h) {
+        Mob[] m = new Mob[6];
+        dark(h, () -> {
+            m[0] = sturdy(put(h, ModCaves.SEAM_CRAWLER.get(), 6.5, 1, 8.5));
+            m[1] = sturdy(put(h, ModUnder.CHIME_CRAWLER.get(), 4.5, 1, 6.5));
+            m[2] = sturdy(put(h, ModCaves.SEAM_CRAWLER.get(), 4.5, 1, 10.5));
+            m[3] = sturdy(put(h, ModCaves.SEAM_CRAWLER.get(), 1.5, 1, 8.5));
+            m[4] = sturdy(put(h, ModCaves.SEAM_CRAWLER.get(), 6.5, 1, 6.5));
+            m[4].setCustomName(net.minecraft.network.chat.Component.literal("Kept"));
+            m[5] = post(h, ModPeeled.PEELED.get(), 11.5, 8.5);
+            strike(m[5], m[0], 1);
+            h.assertTrue(Frays.foe(m[1]) == m[5] && Frays.foe(m[2]) == m[5], "the two nearest are after " + m[1].getTarget() + " and " + m[2].getTarget());
+            h.assertTrue(Frays.foe(m[3]) == null, "a third came too");
+            h.assertTrue(Frays.foe(m[4]) == null, "somebody's own came too");
+        }, t -> h.assertTrue(m[5].getHealth() < 1000, "none of them has landed a blow"));
+    }
+
+    /** Whoever hit the one has the kill when its helper makes it. */
+    @GameTest(template = "empty27", batch = "frays20", timeoutTicks = 200)
+    public static void aHelpersKillIsYoursToo(GameTestHelper h) {
+        ServerPlayer[] p = new ServerPlayer[1];
+        dark(h, () -> {
+            p[0] = player(h, 2.5, 2.5);
+            try {
+                Mob a = sturdy(put(h, ModCaves.SEAM_CRAWLER.get(), 6.5, 1, 8.5)), b = sturdy(put(h, ModCaves.SEAM_CRAWLER.get(), 5.5, 1, 6.5)), c = post(h, ModPeeled.PEELED.get(), 9.5, 8.5);
+                Frays.stir(a, p[0]);
+                strike(c, a, 1);
+                h.assertTrue(Frays.foe(b) == c, "nobody came");
+                strike(b, c, 5000);
+                h.assertTrue(!c.isAlive() && c.getKillCredit() == p[0], "the kill went to nobody");
+            } finally {
+                gone(p[0]);
+            }
+        }, t -> {});
+    }
+
+    // ---- quarrels ----
+
+    /** Two that can't stand each other face off and fight; one gives way and runs, and both live. */
+    private static void quarrel(GameTestHelper h, EntityType<? extends net.minecraft.world.entity.PathfinderMob> one, EntityType<? extends Mob> other) {
+        quarrel(h, one, other, () -> {}, () -> {});
+    }
+
+    private static void quarrel(GameTestHelper h, EntityType<? extends net.minecraft.world.entity.PathfinderMob> one, EntityType<? extends Mob> other, Runnable also, Runnable always) {
+        Mob[] m = new Mob[2];
+        boolean[] fought = {false};
+        float[] low = {1};
+        int[] over = {0};
+        dark(h, () -> {
+            m[0] = put(h, one, 6.5, 1, 8.5);
+            m[1] = put(h, other, 9.5, 1, 8.5);
+            if (m[1] instanceof TearCube c) c.setSize(3, true);
+            also.run();
+            h.assertTrue(Feuds.square((net.minecraft.world.entity.PathfinderMob) m[0], m[1]), "they have no quarrel");
+        }, t -> {
+            always.run();
+            for (Mob x : m) low[0] = Math.min(low[0], x.getHealth() / Math.max(x.getMaxHealth(), 5)); // it mends again
+            if (fought[0] && !Feuds.feuding(m[0]) && over[0] == 0) over[0] = t;
+            fought[0] |= Feuds.feuding(m[0]) && m[0].getTarget() == m[1];
+            h.assertTrue(m[0].isAlive() && m[1].isAlive(), "one of them died of it");
+            h.assertTrue(fought[0], "they haven't come to blows");
+            h.assertTrue(!Feuds.feuding(m[0]) && !Feuds.feuding(m[1]) && Frays.foe(m[0]) == null && Frays.foe(m[1]) == null, "still at it: " + m[0].getHealth() + " and " + m[1].getHealth());
+            h.assertTrue(low[0] <= 0.4, "nobody gave way: " + m[0].getHealth() + " and " + m[1].getHealth());
+            h.assertTrue(t >= over[0] + 100, "waiting to see that it stays over");
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "frays21", timeoutTicks = 1200)
+    public static void anEndermanAndATearCubeQuarrel(GameTestHelper h) {
+        quarrel(h, EntityType.ENDERMAN, ModTearPond.TEAR_CUBE.get());
+    }
+
+    @GameTest(template = "empty27", batch = "frays22", timeoutTicks = 1200)
+    public static void aPeeledAndATearCubeQuarrel(GameTestHelper h) {
+        quarrel(h, ModPeeled.PEELED.get(), ModTearPond.TEAR_CUBE.get());
+    }
+
+    @GameTest(template = "empty27", batch = "frays23", timeoutTicks = 1200)
+    public static void aShelllessShulkerAndAnEndermanQuarrel(GameTestHelper h) {
+        quarrel(h, ModShellless.SHELLLESS.get(), EntityType.ENDERMAN);
+    }
+
+    @GameTest(template = "empty27", batch = "frays24", timeoutTicks = 1200)
+    public static void aSeamCrawlerAndAnEndermanQuarrel(GameTestHelper h) {
+        quarrel(h, ModCaves.SEAM_CRAWLER.get(), EntityType.ENDERMAN);
+    }
+
+    @GameTest(template = "empty27", batch = "frays25", timeoutTicks = 1200)
+    public static void aKnuckleboneAndAnEndermanQuarrel(GameTestHelper h) {
+        Mob[] rest = new Mob[2];
+        quarrel(h, ModBoneShoals.KNUCKLEBONE.get(), EntityType.ENDERMAN, () -> {
+            for (int i = 0; i < 2; i++) rest[i] = put(h, ModBoneShoals.KNUCKLEBONE.get(), 4.5, 1, 6.5 + 4 * i);
+        }, () -> {
+            for (Mob k : rest) if (k.getTarget() != null) h.fail("another Knucklebone took a hand in it");
+        });
+    }
+
+    /** A quarrel that comes to nothing is over for both, also for one that was never struck. */
+    @GameTest(template = "empty27", batch = "frays27", timeoutTicks = 200)
+    public static void aQuarrelThatFizzlesIsOverForBoth(GameTestHelper h) {
+        Mob[] m = new Mob[2];
+        dark(h, () -> {
+            m[0] = put(h, ModPeeled.PEELED.get(), 6.5, 1, 8.5);
+            m[1] = put(h, ModTearPond.TEAR_CUBE.get(), 12.5, 1, 8.5);
+            ((TearCube) m[1]).setSize(3, true);
+            h.assertTrue(Feuds.begin(m[0], m[1]), "they won't quarrel");
+            m[0].discard();
+        }, t -> h.assertTrue(!Feuds.feuding(m[1]), "it still quarrels with one that is gone"));
+    }
+
+    /** Nobody helps against the First, who don't fight back, nor against one that clings to a back. */
+    @GameTest(template = "empty27", batch = "frays28", timeoutTicks = 200)
+    public static void helpersKnowWhomToLeaveBe(GameTestHelper h) {
+        dark(h, () -> {
+            Mob a = sturdy(put(h, ModPeeled.PEELED.get(), 6.5, 1, 8.5)), b = sturdy(put(h, ModPeeled.PEELED.get(), 5.5, 1, 6.5));
+            Mob first = put(h, io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get(), 9.5, 1, 8.5);
+            strike(first, a, 1);
+            h.assertTrue(Frays.foe(b) == null, "it went for one of the First");
+            Mob mite = put(h, EntityType.ENDERMITE, 8.5, 1, 6.5);
+            h.assertTrue(io.github.rowena151.endoverhaul.sling.Clinging.hold(mite, a, null), "it won't cling");
+            strike(mite, a, 1);
+            h.assertTrue(Frays.foe(b) == null, "it went for one on another's back");
+            Mob crawler = put(h, ModCaves.SEAM_CRAWLER.get(), 9.5, 1, 6.5);
+            crawler.addTag(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG);
+            strike(crawler, a, 1);
+            h.assertTrue(Frays.foe(b) == null, "it took a hand in a trial");
+        }, t -> {});
+    }
+
+    /** Hit one of two that quarrel and it is a fight like any other: they can die of it. */
+    @GameTest(template = "empty27", batch = "frays26", timeoutTicks = 200)
+    public static void aQuarrelYouJoinIsInEarnest(GameTestHelper h) {
+        ServerPlayer[] p = new ServerPlayer[1];
+        dark(h, () -> {
+            p[0] = player(h, 2.5, 2.5);
+            try {
+                Mob a = put(h, ModPeeled.PEELED.get(), 6.5, 1, 8.5), b = put(h, ModTearPond.TEAR_CUBE.get(), 9.5, 1, 8.5);
+                ((TearCube) b).setSize(3, true);
+                h.assertTrue(Feuds.begin(a, b), "they won't quarrel");
+                strike(a, b, 500);
+                h.assertTrue(b.isAlive() && b.getHealth() == 1, "it died of a quarrel, or was spared too much: " + b.getHealth());
+                h.assertTrue(!Feuds.feuding(b), "at its last it still won't give way");
+                strike(b, a, 1); // a slam that was on its way
+                strike(a, b, 500);
+                h.assertTrue(b.isAlive() && Frays.foe(a) == null && Frays.foe(b) == null, "a last blow set them off again");
+                Mob c = put(h, ModTearPond.TEAR_CUBE.get(), 9.5, 1, 5.5);
+                ((TearCube) c).setSize(3, true);
+                h.assertTrue(Feuds.begin(a, c), "it won't quarrel with another");
+                c.hurt(c.damageSources().playerAttack(p[0]), 1);
+                h.assertTrue(!Feuds.feuding(a) && !Feuds.feuding(c), "you broke in and they still quarrel");
+                strike(a, c, 500);
+                h.assertTrue(!c.isAlive() && c.getKillCredit() == p[0], "it was spared, or isn't yours");
+            } finally {
+                gone(p[0]);
+            }
+        }, t -> {});
     }
 }

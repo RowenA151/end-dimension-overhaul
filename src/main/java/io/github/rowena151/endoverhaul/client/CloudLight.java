@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.LookConfig;
+import io.github.rowena151.endoverhaul.config.SkyStormConfig;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -60,7 +61,7 @@ final class CloudLight {
     static void keep(int target, int w, int h, boolean stencil) {
         kept = false;
         hidden();
-        if (!on() || LookConfig.CLOUD_CONTACT.get() <= 0 && LookConfig.CLOUD_NEAR_LAND.get() <= 0 && lost[3] <= 0) return;
+        if (!on() || LookConfig.CLOUD_CONTACT.get() <= 0 && LookConfig.CLOUD_NEAR_LAND.get() <= 0 && lost[3] <= 0 && SkyStormConfig.landShows() <= 0) return;
         kept = true;
         if (solid == null || solid.isStencilEnabled() != stencil) {
             if (solid != null) solid.destroyBuffers();
@@ -87,9 +88,8 @@ final class CloudLight {
             lost[0] = FarLand.airStart();
             lost[1] = FarLand.airEnd();
             lost[2] = 0;
-            lost[3] *= LookConfig.FAR_AIR.f();
         } else if (!(lost[1] < Minecraft.getInstance().gameRenderer.getDepthFar()) || lost[1] <= lost[0]) lost[3] = 0; // no fog
-        else if (PackPass.afterPack() && !CloseFog.closing()) lost[0] = Math.max(lost[0], lost[1] * 0.6F); // some packs' own air closes in later than ours
+        else if (PackPass.afterPack()) lost[0] = Math.max(lost[0], lost[1] * 0.6F * (1 - CloseFog.allRound())); // some packs' own air closes in later than ours
         if (openShader == null) lost[3] = 0;
     }
 
@@ -118,6 +118,9 @@ final class CloudLight {
         s.safeGetUniform("Lost").set(lost[0], lost[1], lost[2], counts ? lost[3] : 0);
         boolean air = FarLand.airy() && FarLand.place(s);
         s.safeGetUniform("AirCurve").set(air ? LookConfig.FAR_AIR_CURVE.f() : 0);
+        float[] shut = air ? FarLand.closeFog() : null; // a storm's or a grove's fog hides that land long before the air does
+        s.safeGetUniform("Shut").set(shut != null ? shut[0] : 0, shut != null ? shut[1] : 0, RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? 1F : 0F);
+        s.safeGetUniform("AirMost").set(LookConfig.FAR_AIR.f());
         if (!air && solid != null) s.setSampler("FarSampler", solid.getDepthTextureId());
     }
 
@@ -133,9 +136,9 @@ final class CloudLight {
 
     /**
      * Lays {@code layer} over the bound target at {@code opacity}, lit, with the blending {@link BreathSky#layLayer} has set and the
-     * world's matrices still in place. False if there is no light to lay it with: nothing is drawn then.
+     * world's matrices still in place. Land up to half {@code shows} blocks off is seen through it, with {@code left} of the cloud before it (0: none). False if there is no light to lay it with: nothing is drawn then.
      */
-    static boolean lay(RenderTarget layer, float opacity) {
+    static boolean lay(RenderTarget layer, float opacity, float shows, float left) {
         ShaderInstance s = shader;
         if (!on() || s == null) return false;
         Matrix4f projection = RenderSystem.getProjectionMatrix();
@@ -156,6 +159,7 @@ final class CloudLight {
         s.safeGetUniform("Air").set(LookConfig.CLOUD_AIR.f());
         s.safeGetUniform("Contact").set(!kept ? 0 : contact);
         s.safeGetUniform("Near").set(!kept ? 0 : LookConfig.CLOUD_NEAR_LAND.f(), LookConfig.CLOUD_NEAR_LEFT.f());
+        s.safeGetUniform("Shows").set(!kept ? 0 : shows, left);
         lost(s, kept);
         RenderSystem.setShader(() -> s);
         frame();

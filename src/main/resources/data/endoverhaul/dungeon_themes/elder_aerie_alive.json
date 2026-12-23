@@ -7,44 +7,16 @@
   "loot": "endoverhaul:dungeon/elder_aerie_alive",
   "waves": [
     [
-      {
-        "entity": "endoverhaul:wyrm",
-        "count": 2,
-        "from": "ring"
-      }
+      { "entity": "endoverhaul:wyrm", "count": 2, "from": "ring" }
     ],
     [
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 2,
-        "from": "back"
-      },
-      {
-        "entity": "endoverhaul:wyrm",
-        "count": 2,
-        "from": "flanks",
-        "after": 100
-      }
+      { "entity": "endoverhaul:wyrm_shadow", "count": 2, "from": "back" },
+      { "entity": "endoverhaul:wyrm", "count": 2, "from": "flanks", "after": 100 }
     ],
     [
-      {
-        "entity": "endoverhaul:wyrm",
-        "count": 1,
-        "from": "back",
-        "lead": true
-      },
-      {
-        "entity": "endoverhaul:wyrm",
-        "count": 2,
-        "from": "flanks",
-        "after": 80
-      },
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 2,
-        "from": "gate",
-        "after": 220
-      }
+      { "entity": "endoverhaul:wyrm", "count": 1, "from": "back", "lead": true },
+      { "entity": "endoverhaul:wyrm", "count": 2, "from": "flanks", "after": 80 },
+      { "entity": "endoverhaul:wyrm_shadow", "count": 2, "from": "ring", "after": 220 }
     ]
   ],
   "hazards": {

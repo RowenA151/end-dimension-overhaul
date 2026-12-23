@@ -6,6 +6,7 @@
   "mixins": [
     "BlockSoundAccessor",
     "PhantomAnchorAccessor",
+    "PhantomSweepAccessor",
     "LocateCommandMixin",
     "ChunkAccessPendingAccessor",
     "TearSeaNoLavaMixin",
@@ -71,6 +72,7 @@
     "LastHurtByPlayerAccessor",
     "ClingPlaceMixin",
     "EnderManDodgeMixin",
+    "EnderManTeleportInvoker",
     "ArrowHitsPinnedMixin",
     "AxeShieldMixin",
     "CrossbowShotMixin",
@@ -126,6 +128,7 @@
     "FrustumAccessor",
     "IrisNightVisionMixin",
     "SodiumSkyCullMixin",
+    "SodiumSharedLampsMixin",
     "LevelRendererRiderMixin"
   ]
 }

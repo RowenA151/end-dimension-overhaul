@@ -5,19 +5,24 @@ import io.github.rowena151.endoverhaul.city.CityState;
 import io.github.rowena151.endoverhaul.command.LocateUndercrofts;
 import io.github.rowena151.endoverhaul.config.UndercroftConfig;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
+import io.github.rowena151.endoverhaul.dungeon.TrialHalls;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.registry.ModEnchanting;
+import io.github.rowena151.endoverhaul.structure.CityUndercroft;
 import io.github.rowena151.endoverhaul.structure.CityUndercroftPiece;
-import java.util.EnumMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.block.Blocks;
 
-/** The trial halls under End Cities, in real terrain: about as many as asked for, and one of each city state built whole. */
+/** The small dungeons under End Cities, in real terrain: about as many as asked for, no two alike, and one of each city state and chamber built whole. */
 final class CityUndercroftSmoke {
     private CityUndercroftSmoke() {}
 
@@ -32,60 +37,71 @@ final class CityUndercroftSmoke {
         Cluster c = l.cluster(1, 1);
         int e = l.settings().endScale();
         long t0 = System.nanoTime();
-        List<CityUndercroftPiece> all = LocateUndercrofts.near(end, new BlockPos(c.centerX() * e, 64, c.centerZ() * e), CITIES);
-        EndOverhaul.LOGGER.info("SMOKE undercrofts: {} under {} cities, {} ms", all.size(), CITIES, (System.nanoTime() - t0) / 1_000_000);
+        List<CityUndercroft> all = LocateUndercrofts.near(end, new BlockPos(c.centerX() * e, 64, c.centerZ() * e), CITIES);
+        // and halfway to the next domain, where the cities have decayed
+        Cluster next = l.cluster(2, 2);
+        List<CityUndercroft> far = LocateUndercrofts.near(end, new BlockPos((c.centerX() + next.centerX()) / 2 * e, 64, (c.centerZ() + next.centerZ()) / 2 * e), CITIES);
+        Map<String, CityUndercroft> kinds = new TreeMap<>(), states = new TreeMap<>();
+        int two = 0;
+        List<CityUndercroft> both = new ArrayList<>(all);
+        both.addAll(far);
+        for (CityUndercroft u : both) {
+            states.putIfAbsent(u.state().name(), u);
+            kinds.putIfAbsent(u.chamber().chamber().name(), u);
+            if (u.rooms().stream().filter(r -> r.chamber() != null).count() > 1) two++;
+        }
+        EndOverhaul.LOGGER.info("SMOKE undercrofts: {} under {} cities of a domain, {} under as many outside, states {}, {} with two chambers, chambers {}, {} ms", all.size(), CITIES, far.size(), states.keySet(), two, kinds.keySet(), (System.nanoTime() - t0) / 1_000_000);
         require(all.size() >= CITIES * UndercroftConfig.chance() * 0.2, "only " + all.size() + " of " + CITIES + " End Cities have an undercroft");
         require(all.size() < CITIES * 0.8, all.size() + " of " + CITIES + " End Cities have an undercroft: they should be a sometimes thing");
-        Map<CityState, CityUndercroftPiece> one = new EnumMap<>(CityState.class);
-        for (CityUndercroftPiece u : all) one.putIfAbsent(u.endoverhaul$cityState(), u);
-        (Boolean.getBoolean("endoverhaul.allUndercrofts") ? all : one.values()).forEach(u -> whole(end, u));
+        require(kinds.size() > 1 || all.size() < 4, "all " + both.size() + " undercrofts lead to a " + kinds.keySet());
+        var some = new java.util.LinkedHashSet<>(states.values());
+        some.addAll(kinds.values());
+        List<String> bad = new ArrayList<>();
+        for (CityUndercroft u : Boolean.getBoolean("endoverhaul.allUndercrofts") ? both : some) {
+            String wrong = wrong(end, u);
+            if (wrong != null) bad.add(wrong);
+            EndOverhaul.LOGGER.info("SMOKE {} undercroft at {}: {}: {}", u.state(), u.head().toShortString(), u.rooms().stream().map(r -> r.chamber() == null ? r.kind().name() : r.chamber().name()).toList(), wrong == null ? "whole" : wrong);
+        }
+        require(bad.isEmpty(), bad.size() + " undercrofts are not whole: " + bad);
     }
 
-    private static void whole(ServerLevel end, CityUndercroftPiece u) {
-        var box = u.getBoundingBox();
-        String at = u.endoverhaul$cityState() + " undercroft at " + u.core();
-        // Its neighbours too: what they grow must not reach in.
-        for (int cx = (box.minX() >> 4) - 1; cx <= (box.maxX() >> 4) + 1; cx++)
-            for (int cz = (box.minZ() >> 4) - 1; cz <= (box.maxZ() >> 4) + 1; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
-        require(end.getBlockEntity(u.core()) instanceof TrialCoreBlockEntity, "no Trial Core in the " + at);
+    private static String wrong(ServerLevel end, CityUndercroft u) {
+        BlockPos head = u.head();
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) end.getChunk((head.getX() >> 4) + x, (head.getZ() >> 4) + z);
+        // down the stair, through every doorway, to every vault and core
+        String wrong = TrialHallsSmoke.wrong(end, u.state() + " undercroft", CityUndercroftPiece.GROUND, false, u.rooms(), head);
+        if (wrong != null) return wrong;
+        String at = u.state() + " undercroft at " + head.toShortString();
         var core = (TrialCoreBlockEntity) end.getBlockEntity(u.core());
-        require(CityUndercroftPiece.GROUND.equals(core.ground()) && !core.paysKeys(), "the core of the " + at + " has ground " + core.ground() + ", keys " + core.paysKeys());
-        require(core.nearestVault(end) != null && core.nearestVault(end).getBlockPos().equals(u.vault()), "no Trial Vault on the dais of the " + at);
         for (double r = 0.05; r < 1; r += 0.3) {
             var t = core.pickTheme(end, r);
-            require(t != null && t.biomes().contains(CityUndercroftPiece.GROUND), "the " + at + " picks " + (t == null ? "no theme" : t.id()));
+            if (t == null || !t.biomes().contains(CityUndercroftPiece.GROUND)) return "the " + at + " picks " + (t == null ? "no theme" : t.id());
         }
-        // The ring its waves stand in is open, and the hall round it is closed.
-        BlockPos c = u.core();
-        int open = 0, ring = 0, holes = 0, reach = CityUndercroftPiece.REACH, wall = CityUndercroftPiece.HALF + 2;
-        // The far end, behind the vault, lies two blocks farther off than the other walls.
-        int ix = Integer.signum(u.vault().getX() - c.getX()), iz = Integer.signum(u.vault().getZ() - c.getZ());
-        int x0 = -wall + Math.min(0, 2 * ix), x1 = wall + Math.max(0, 2 * ix), z0 = -wall + Math.min(0, 2 * iz), z1 = wall + Math.max(0, 2 * iz);
-        for (int dx = x0; dx <= x1; dx++)
-            for (int dz = z0; dz <= z1; dz++) {
-                double d = Math.hypot(dx, dz);
-                if (d >= 3 && d <= reach) {
-                    ring++;
-                    if (end.getBlockState(c.offset(dx, 0, dz)).isAir() && end.getBlockState(c.offset(dx, 1, dz)).isAir() && !end.getBlockState(c.offset(dx, -1, dz)).isAir()) open++;
+        // nothing reaches in from outside: every room's walls, floor and ceiling hold, but for its doorways
+        for (CityUndercroftPiece room : u.rooms()) {
+            if (room.kind() == TrialHalls.Kind.STAIR) continue;
+            var b = room.inside();
+            int holes = 0;
+            for (BlockPos p : BlockPos.betweenClosed(b.minX() - 1, b.minY() - 1, b.minZ() - 1, b.maxX() + 1, b.maxY() + 1, b.maxZ() + 1))
+                if (!b.isInside(p) && !u.open(p) && !end.getBlockState(p).isSolid()) {
+                    // a niche or a broken pane has its back wall behind it
+                    BlockPos behind = p.offset(Integer.signum(p.getX() - Mth.clamp(p.getX(), b.minX(), b.maxX())), Integer.signum(p.getY() - Mth.clamp(p.getY(), b.minY(), b.maxY())),
+                            Integer.signum(p.getZ() - Mth.clamp(p.getZ(), b.minZ(), b.maxZ())));
+                    if (!end.getBlockState(behind).isSolid()) holes++;
                 }
-                if (end.getBlockState(c.offset(dx, -2, dz)).isAir()) holes++;
-                if (dx == x0 || dx == x1 || dz == z0 || dz == z1)
-                    for (int y = 0; y < 7; y++) if (end.getBlockState(c.offset(dx, y, dz)).isAir()) holes++;
-            }
-        require(open >= ring * 0.8, "only " + open + " of " + ring + " spots round the core are open in the " + at);
-        require(holes <= 18, holes + " holes in the shell of the " + at); // the way in is fifteen
+            if (holes > 0) return at + ": " + holes + " holes round its " + (room.chamber() == null ? room.kind() : room.chamber());
+        }
         // The city keeps its altar: the stair winds round it.
         var post = end.getBlockState(u.post());
-        require(post.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()) || post.is(net.minecraft.world.level.block.Blocks.END_ROD), "on the stair's post of the " + at + " stands " + post);
-        // Up the stair on foot.
+        if (!post.is(ModEnchanting.VOID_ALTAR.get()) && !post.is(Blocks.END_ROD)) return "on the stair's post of the " + at + " stands " + post;
+        // A creature finds its way up the stair.
         var walker = EntityType.ZOMBIE.create(end);
-        BlockPos foot = u.foot(), head = u.head();
+        BlockPos foot = u.foot();
         walker.moveTo(foot.getX() + 0.5, foot.getY(), foot.getZ() + 0.5);
         walker.setOnGround(true);
         walker.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(128); // the stair winds farther than a zombie looks
         var path = walker.getNavigation().createPath(head, 0);
-        require(path != null && path.canReach(), "no way up the stair of the " + at + " from " + foot + " to " + head + ": " + (path == null ? null : path.getEndNode()));
         walker.discard();
-        EndOverhaul.LOGGER.info("SMOKE {}: base floor y {}, {} of {} spots open, {} holes, {} steps up, {} on the post", at, u.head().getY() - 1, open, ring, holes, path.getNodeCount(), post.getBlock());
+        return path != null && path.canReach() ? null : "no way up the stair of the " + at + " from " + foot + " to " + head + ": " + (path == null ? null : path.getEndNode());
     }
 }

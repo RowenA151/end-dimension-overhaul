@@ -5,127 +5,64 @@ import io.github.rowena151.endoverhaul.city.CityState;
 import io.github.rowena151.endoverhaul.city.EndCities;
 import io.github.rowena151.endoverhaul.config.UndercroftConfig;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
-import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock;
+import io.github.rowena151.endoverhaul.dungeon.TrialHalls;
+import io.github.rowena151.endoverhaul.dungeon.TrialHalls.Kind;
+import io.github.rowena151.endoverhaul.moth.MothCocoonBlock;
+import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import io.github.rowena151.endoverhaul.registry.ModCities;
-import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
-import io.github.rowena151.endoverhaul.registry.ModTearPond;
+import io.github.rowena151.endoverhaul.registry.ModUnder;
 import java.util.List;
-import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.NoiseColumn;
-import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChainBlock;
-import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.ChorusFlowerBlock;
+import net.minecraft.world.level.block.EndRodBlock;
+import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 
 /**
- * The undercroft some End Cities have (Rowen 2026-12-22: "one repeatable vault room with a trial chamber they can have
- * sometimes"): a stair winds down from the middle of the base floor into a hall cut in the island, with a Trial Core among
- * four pillars and a Trial Vault on a dais at its far end. The core runs the {@code city_undercroft_*} themes, again and
- * again as any other. In a Domain City it is whole and lit; under a Decaying City it is worn, dim and partly fallen in.
- *
- * <p>Laid out in its own coordinates and turned as a whole ({@link #at}, {@link #set}): the stair's middle is the origin, at
- * the base floor's height; the hall runs away from it along +z. Laid out last, so it is cut through the finished base floor.
+ * One room under an End City ({@link CityUndercroft}): built as a trial dungeon's room is, but of the city's own purpur,
+ * amethyst and dark slate, and with rooms only a city has: the stair through its base floor, a Shulkers' roost, a moth
+ * nursery, the pillared hall, the dry dock and the chorus garden. In a Domain City it is whole and lit; under a Decaying
+ * City it is worn, dim and partly fallen in. Its cores run the {@code city_undercroft_*} themes.
  */
-public class CityUndercroftPiece extends RuinBuild implements CityPiece {
+public class CityUndercroftPiece extends TrialHallsPiece implements CityPiece {
     /** The biome id its themes name in place of a real one: no other core ever takes them. */
     public static final String GROUND = "endoverhaul:end_city";
-    /** The hall's floor below the base floor. */
-    public static final int FLOOR = -13;
-    /** The core's middle, and how far from it creatures come in: the hall reaches {@link #HALF} each way. */
-    public static final int CORE_Z = 12, HALF = 7, REACH = 6;
-    private static final int CEILING = FLOOR + 8, NEAR = CORE_Z - HALF, FAR = CORE_Z + HALF + 2; // the dais lies beyond where creatures come in
-    /** The base floor's middle, where the stair comes up (local to its template). */
-    private static final BlockPos STAIR_LOCAL = new BlockPos(4, 0, 4);
-    /** Salts of the seed's rolls for this (CityState.roll). */
-    private static final int CHANCE = 90, TURN = 91;
-    private static final BlockState CHAIN = Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y);
+    private static final int FOOT = -TrialHalls.CITY_DEPTH;
 
-    private final Rotation turn;
     private CityState state;
 
-    CityUndercroftPiece(BlockPos origin, Rotation turn, long seed, CityState state) {
-        super(ModCities.UNDERCROFT_PIECE.get(), origin, seed, box(origin, turn));
-        this.turn = turn;
+    CityUndercroftPiece(BlockPos start, long seed, TrialHalls.Room room, List<BoundingBox> opens, CityState state) {
+        super(ModCities.UNDERCROFT_PIECE.get(), start, seed, room, opens, null, HallsLook.city(state == CityState.DECAYING), state != CityState.DECAYING, false, null);
         this.state = state;
     }
 
     public CityUndercroftPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
-        super(ModCities.UNDERCROFT_PIECE.get(), tag);
-        this.turn = Rotation.values()[Math.floorMod(tag.getInt("turn"), Rotation.values().length)];
+        super(ModCities.UNDERCROFT_PIECE.get(), tag, null, HallsLook.city(EndCities.read(tag) == CityState.DECAYING));
         this.state = EndCities.read(tag);
     }
 
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super.addAdditionalSaveData(ctx, tag);
-        tag.putInt("turn", turn.ordinal());
         EndCities.write(tag, state);
     }
 
-    private static BoundingBox box(BlockPos origin, Rotation turn) {
-        return BoundingBox.fromCorners(origin.offset(new BlockPos(-HALF - 2, FLOOR - 1, -3).rotate(turn)), origin.offset(new BlockPos(HALF + 2, 3, FAR + 2).rotate(turn)));
-    }
-
-    // ---- laying out ----
-
-    /** Adds the undercroft to a city being laid out at {@code start} if the seed gives it one and its island can hold it. */
-    public static void plan(BlockPos start, Rotation rotation, CityState state, Structure.GenerationContext context, Consumer<StructurePiece> add) {
-        if (!(context.chunkGenerator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource)) return; // a city placed elsewhere stays vanilla
-        long seed = context.seed();
-        if (CityState.roll(seed, start.getX(), start.getY(), start.getZ(), CHANCE) >= UndercroftConfig.chance()) return;
-        BlockPos origin = start.offset(STAIR_LOCAL.rotate(rotation));
-        int first = (int) (CityState.roll(seed, start.getX(), start.getY(), start.getZ(), TURN) * 4);
-        for (int i = 0; i < 4; i++) {
-            Rotation turn = Rotation.values()[(first + i) % 4];
-            if (solid(origin, turn, context) < UndercroftConfig.solidGround()) continue;
-            add.accept(new CityUndercroftPiece(origin, turn, seed, state));
-            return;
-        }
-    }
-
-    /**
-     * The share of solid ground round and in the hall's place, over a grid of columns, from under its floor to over its
-     * ceiling; none if any one column is more than half open, or a corner of the hall would stand out of a cliff.
-     */
-    private static double solid(BlockPos origin, Rotation turn, Structure.GenerationContext context) {
-        int all = 0, solid = 0;
-        for (int x = -HALF - 1; x <= HALF + 1; x += HALF + 1)
-            for (int z : new int[] {NEAR - 1, CORE_Z, FAR + 1}) {
-                BlockPos p = origin.offset(new BlockPos(x, 0, z).rotate(turn));
-                NoiseColumn column = context.chunkGenerator().getBaseColumn(p.getX(), p.getZ(), context.heightAccessor(), context.randomState());
-                int here = 0, height = CEILING + 1 - (FLOOR - 1) + 1;
-                for (int y = FLOOR - 1; y <= CEILING + 1; y++) if (column.getBlock(origin.getY() + y).isSolid()) here++;
-                if (here * 2 < height) return 0;
-                all += height;
-                solid += here;
-            }
-        return solid / (double) all;
-    }
-
-    /**
-     * Whether an undercroft lies within {@code clear} blocks of {@code pos}: what grows in the rock (a geode, from the next
-     * chunk) must not reach into it. Reads the region's own structure starts, as vanilla's decoration does: thread safe.
-     */
-    public static boolean near(WorldGenLevel level, BlockPos pos, int clear) {
-        return near(level, pos, clear, net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY, CityUndercroftPiece.class);
-    }
-
-    /** Whether a {@code kind} of piece of {@code structure} lies within {@code clear} blocks of {@code pos}. */
+    /** Whether a {@code kind} of piece of {@code structure} lies within {@code clear} blocks of {@code pos}. Reads the region's own structure starts, as vanilla's decoration does: thread safe. */
     static boolean near(WorldGenLevel level, BlockPos pos, int clear, net.minecraft.resources.ResourceKey<Structure> structure, Class<? extends StructurePiece> kind) {
         var of = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).get(structure);
         if (of == null) return false;
@@ -145,31 +82,6 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
         return false;
     }
 
-    /** Where the Trial Core stands. */
-    public BlockPos core() {
-        return at(0, FLOOR + 1, CORE_Z);
-    }
-
-    /** Where the Trial Vault stands. */
-    public BlockPos vault() {
-        return at(0, FLOOR + 2, FAR - 1);
-    }
-
-    /** The foot of the stair, just inside the hall's way in. */
-    public BlockPos foot() {
-        return at(0, FLOOR + 1, NEAR - 2);
-    }
-
-    /** On top of the stair's post, level with the base floor's room: a light, or the city's Void Altar. */
-    public BlockPos post() {
-        return at(0, 1, 0);
-    }
-
-    /** The base floor beside the stair's head. */
-    public BlockPos head() {
-        return at(2, 1, -1);
-    }
-
     @Override
     public CityState endoverhaul$cityState() {
         return state;
@@ -185,41 +97,21 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
         return false;
     }
 
-    // ---- turned as a whole ----
-
-    @Override
-    protected BlockPos at(int x, int y, int z) {
-        return origin.offset(new BlockPos(x, y, z).rotate(turn));
-    }
-
-    @Override
-    protected void set(int x, int y, int z, BlockState s) {
-        super.set(x, y, z, s.rotate(turn));
-    }
-
-    @Override
-    protected List<BoundingBox> interiors() {
-        return List.of(new BoundingBox(-1, FLOOR + 1, -1, 1, 3, 1), new BoundingBox(-1, FLOOR + 1, 2, 1, FLOOR + 5, NEAR - 1),
-                new BoundingBox(-HALF, FLOOR + 1, NEAR, HALF, CEILING - 1, FAR));
-    }
-
     // ---- the city's own stone ----
 
     private boolean worn() {
-        return state == CityState.DECAYING;
+        return !alive;
     }
 
-    /** A decision for the worn hall only: true in the whole one. */
-    private boolean kept(int x, int y, int z, int salt, double share) {
-        return !worn() || roll(x, y, z, salt) < share;
+    private static BlockState b(net.minecraft.world.level.block.Block block) {
+        return block.defaultBlockState();
     }
 
     @Override
     protected BlockState wall(int x, int y, int z) {
-        if (y == FLOOR + 1) return ModGround.VOID_SLATE_BRICKS.get().defaultBlockState();
         double r = patch(x, y, z, 23);
-        if (r < (worn() ? 0.22 : 0.08)) return ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState();
-        if (worn() && r > 0.8) return ModEndStone.MOSSY_END_STONE_BRICKS.get().defaultBlockState();
+        if (r < (worn() ? 0.22 : 0.08)) return b(ModEndStone.CRACKED_END_STONE_BRICKS.get());
+        if (worn() && r > 0.8) return b(ModEndStone.MOSSY_END_STONE_BRICKS.get());
         return BRICKS;
     }
 
@@ -231,201 +123,327 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
     /** Pillars are amethyst in a Domain City, like all of its pillars, and purpur in a Decaying one. */
     @Override
     protected BlockState pillar(int x, int y, int z) {
-        return worn() ? super.pillar(x, y, z) : Blocks.AMETHYST_BLOCK.defaultBlockState();
-    }
-
-    @Override
-    protected BlockState rock(int x, int y, int z) {
-        return END_STONE;
-    }
-
-    @Override
-    protected BlockState loose() {
-        return ModEndStone.END_COBBLESTONE.get().defaultBlockState();
+        return worn() && patch(x, y, z, 14) < 0.25 ? b(ModCities.CRUMBLED_PURPUR_PILLAR.get()) : look.pillar();
     }
 
     @Override
     protected BlockState debris(int x, int y, int z) {
         double r = roll(x, y, z, 41);
-        return r < 0.4 ? loose() : r < 0.7 ? ModCities.CRUMBLED_PURPUR.get().defaultBlockState() : wall(x, y, z);
+        return r < 0.4 ? loose() : r < 0.7 ? b(ModCities.CRUMBLED_PURPUR.get()) : wall(x, y, z);
     }
 
-    private static BlockState lamp() {
-        return ModTearPond.PALE_FROGLIGHT.get().defaultBlockState();
+    /** The main way is five high, so that a wave's leader (a Stilled, bigger than its kind) can follow anyone who backs into it. */
+    @Override
+    int doorHigh() {
+        return room.kind().side() ? super.doorHigh() : 5;
     }
 
-    // ---- building ----
+    /** Its way in, as high as it is really cut. */
+    BoundingBox door() {
+        return BoundingBox.fromCorners(at(-1, 1, -1), at(1, doorHigh(), -1));
+    }
+
+    /** Nothing has broken under a living city. */
+    @Override
+    void columnOrStump(int u, int v) {
+        if (worn()) super.columnOrStump(u, v);
+        else column(u, v, true);
+    }
 
     @Override
-    protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        encase(-HALF - 1, FLOOR, NEAR - 1, HALF + 1, CEILING, FAR + 1);
-        encase(-2, FLOOR, -2, 2, -2, NEAR - 1);
-        hall();
-        stairwell();
-        passage();
-        arena();
-        dais();
-        if (worn()) ruin();
+    BlockState tread(int u, int y, int v) {
+        if (room.chamber() == TrialHalls.Chamber.DRYDOCK) {
+            int along = Math.abs(v - room.chamber().coreV());
+            if (Math.abs(u) <= TrialHalls.hull(along)) // the deck, unplanked round the edge
+                return Math.abs(u) == TrialHalls.hull(along) && along <= 9 ? purpur(u, y, v) : b(ModChorusWood.CHORUS_PLANKS.get());
+            if (y < 0) return patch(u, y, v, 26) < 0.3 ? b(ModEndStone.END_COBBLESTONE.get()) : b(ModGround.VOID_SLATE_BRICKS.get());
+        }
+        if (room.chamber() == TrialHalls.Chamber.GARDEN && y == 1)
+            return bedEdge(u, v) ? purpur(u, y, v) : patch(u, y, v, 26) < 0.3 ? b(ModGround.CHORUS_LOAM.get()) : END_STONE;
+        return super.tread(u, y, v);
     }
 
-    private void hall() {
-        shell(-HALF - 1, FLOOR, NEAR - 1, HALF + 1, CEILING, FAR + 1);
-        for (int x = -HALF; x <= HALF; x++)
-            for (int z = NEAR; z <= FAR; z++) {
-                int edge = HALF - Math.min(HALF - Math.abs(x), Math.min(z - NEAR, FAR - z));
-                double d = Math.hypot(x, z - CORE_Z);
-                set(x, FLOOR, z, edge == HALF ? ModGround.VOID_SLATE_BRICKS.get().defaultBlockState()
-                        : d > 2.6 && d < 3.7 || x == 0 && z < CORE_Z ? ModGround.POLISHED_VOID_SLATE.get().defaultBlockState()
-                        : d <= 2.6 ? purpur(x, FLOOR, z)
-                        : edge == HALF - 1 ? purpur(x, FLOOR, z) : wall(x, FLOOR, z));
-                // The ceiling: purpur coffers between beams of brick.
-                if (Math.floorMod(x, 4) != 0 && Math.floorMod(z - CORE_Z, 4) != 0) set(x, CEILING, z, purpur(x, CEILING, z));
-            }
-        corbels(-HALF, NEAR, HALF, FAR, CEILING - 1);
-        // The side walls: tall purple panes with a light behind them, between pilasters.
-        for (int s = -1; s <= 1; s += 2) {
-            Direction in = s < 0 ? Direction.EAST : Direction.WEST;
-            for (int z : new int[] {CORE_Z - 6, CORE_Z - 2, CORE_Z + 2, CORE_Z + 6}) pilaster(HALF * s, z, FLOOR + 1, CEILING - 1, in);
-            for (int bay = -4; bay <= 4; bay += 4)
-                for (int y = FLOOR + 3; y <= FLOOR + 5; y++) {
-                    int x = (HALF + 1) * s, z = CORE_Z + bay;
-                    boolean pane = kept(x, y, z, 51, 0.6);
-                    set(x, y, z, pane ? Blocks.PURPLE_STAINED_GLASS.defaultBlockState() : AIR);
-                    set(x + s, y, z, y == FLOOR + 4 && kept(x, 0, z, 52, 0.4) ? lamp() : ModGround.VOID_SLATE_BRICKS.get().defaultBlockState());
-                }
-            for (int bay = -4; bay <= 4; bay += 4) {
-                set((HALF + 1) * s, FLOOR + 2, CORE_Z + bay, purpur((HALF + 1) * s, FLOOR + 2, CORE_Z + bay));
-                set((HALF + 1) * s, FLOOR + 6, CORE_Z + bay, purpur((HALF + 1) * s, FLOOR + 6, CORE_Z + bay));
-            }
+    @Override
+    void tell(TrialCoreBlockEntity core) {
+        core.setGround(GROUND);
+        core.setWild(); // a city is no satellite: the way to the dragon is not earned here
+    }
+
+    // ---- rooms ----
+
+    @Override
+    void more() {
+        switch (room.kind()) {
+            case STAIR -> stairwell();
+            case ROOST -> roost();
+            case NURSERY -> nursery();
+            default -> {}
         }
     }
 
-    /** Eight cells round a post, one step up on each side and a landing in each corner: four blocks a turn. */
+    /** Eight cells round a post, one step up on each side and a landing in each corner: four blocks a turn. Told from its middle, one in from the way in. */
     private void stairwell() {
-        for (int y = FLOOR; y <= -1; y++)
-            for (int x = -2; x <= 2; x++)
-                for (int z = -2; z <= 2; z++) {
-                    boolean wall = Math.max(Math.abs(x), Math.abs(z)) == 2;
-                    set(x, y, z, wall || y == FLOOR ? wall(x, y, z) : AIR);
+        for (int y = FOOT - 1; y <= -1; y++)
+            for (int x = -3; x <= 3; x++)
+                for (int z = -3; z <= 3; z++) {
+                    int far = Math.max(Math.abs(x), Math.abs(z));
+                    if (far == 3 || y == FOOT - 1) {
+                        if (y < -1) seal(x, y, z + 1);
+                    } else if (far == 2 || y == FOOT) {
+                        if (!inside(x, y, z + 1) || y == FOOT) set(x, y, z + 1, y == FOOT + 1 ? look.dado() : wall(x, y, z));
+                    } else set(x, y, z + 1, AIR);
                 }
         // The well's rim in the base floor, sound whatever has seeped or crumbled there, and open air over it.
         for (int x = -2; x <= 2; x++)
             for (int z = -2; z <= 2; z++) {
                 boolean rim = Math.max(Math.abs(x), Math.abs(z)) == 2;
-                set(x, 0, z, rim ? ModGround.POLISHED_VOID_SLATE.get().defaultBlockState() : AIR);
+                set(x, 0, z + 1, rim ? look.accent() : AIR);
                 if (!rim) for (int y = 1; y <= 3; y++) {
                     if (altarAt(x, y, z)) continue;
-                    if (inClip(x, y, z)) level().getChunk(at(x, y, z)).removeBlockEntity(at(x, y, z));
-                    set(x, y, z, AIR);
+                    if (inClip(x, y, z + 1)) level().getChunk(at(x, y, z + 1)).removeBlockEntity(at(x, y, z + 1));
+                    set(x, y, z + 1, AIR);
                 }
             }
         int[][] ring = {{1, 1}, {1, 0}, {1, -1}, {0, -1}, {-1, -1}, {-1, 0}, {-1, 1}, {0, 1}};
         Direction[] up = {null, Direction.NORTH, null, Direction.WEST, null, Direction.SOUTH, null, Direction.EAST};
-        int y = FLOOR;
+        int y = FOOT;
         for (int i = 1; y < 0 || up[i % 8] == null; i++) {
             int[] c = ring[i % 8];
             Direction d = up[i % 8];
-            if (d != null) set(c[0], ++y, c[1], stair(Blocks.PURPUR_STAIRS, d, false));
-            else set(c[0], y, c[1], y == 0 ? ModGround.POLISHED_VOID_SLATE.get().defaultBlockState() : purpur(c[0], y, c[1]));
+            if (d != null) set(c[0], ++y, c[1] + 1, stair(look.stairs(), d, false));
+            else set(c[0], y, c[1] + 1, y == 0 ? look.accent() : purpur(c[0], y, c[1]));
         }
         // The post in the middle carries the light down, and shows from the base floor that there is a way.
-        for (y = FLOOR + 1; y <= 0; y++) set(0, y, 0, Math.floorMod(y, 4) == 3 && kept(0, y, 0, 53, 0.6) ? lamp() : pillar(0, y, 0));
-        if (!altarAt(0, 1, 0)) set(0, 1, 0, Blocks.END_ROD.defaultBlockState());
+        for (y = FOOT + 1; y <= 0; y++) set(0, y, 1, Math.floorMod(y, 4) == 3 && lit(0, y, 1) ? lamp() : pillar(0, y, 1));
+        if (!altarAt(0, 1, 0)) set(0, 1, 1, b(Blocks.END_ROD));
     }
 
     /** The city's Void Altar, if it stands in the base floor's middle: it stays, on top of the post. */
     private boolean altarAt(int x, int y, int z) {
-        return x == 0 && y == 1 && z == 0 && inClip(x, y, z) && level().getBlockState(at(x, y, z)).is(ModEnchanting.VOID_ALTAR.get());
+        return x == 0 && y == 1 && z == 0 && inClip(x, y, z + 1) && level().getBlockState(at(x, y, z + 1)).is(ModEnchanting.VOID_ALTAR.get());
     }
 
-    /** Five high, so that a wave's leader (a Stilled, bigger than its kind) can follow anyone who backs into it. */
-    private void passage() {
-        for (int z = 2; z < NEAR; z++)
-            for (int x = -2; x <= 2; x++)
-                for (int y = FLOOR; y <= FLOOR + 6; y++) {
-                    boolean open = Math.abs(x) <= 1 && y > FLOOR && y < FLOOR + 6;
-                    if (open) set(x, y, z, AIR);
-                    else if (y == FLOOR && Math.abs(x) <= 1) set(x, y, z, ModGround.POLISHED_VOID_SLATE.get().defaultBlockState());
-                    else set(x, y, z, wall(x, y, z));
+    /** Niches a shell wide in both walls, some with a light left in them, and in a living city one of the high ones is slept in. */
+    private void roost() {
+        for (int s = -1; s <= 1; s += 2)
+            for (int v = 1; v <= 5; v += 2)
+                for (int y = 1; y <= 3; y += 2) {
+                    set(5 * s, y, v, look.dado());
+                    set(4 * s, y, v, AIR);
+                    set(4 * s, y + 1, v, purpur(4 * s, y + 1, v));
+                    if (y == 1 && roll(s, y, v, 110) < 0.4) candles(4 * s, y, v, 111);
                 }
-        // Shoulders under the lintel, on the hall's side.
-        set(-1, FLOOR + 5, NEAR - 1, stair(Blocks.PURPUR_STAIRS, Direction.WEST, true));
-        set(1, FLOOR + 5, NEAR - 1, stair(Blocks.PURPUR_STAIRS, Direction.EAST, true));
-        set(0, FLOOR + 6, NEAR - 1, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
+        for (int s = -1; s <= 1; s += 2) pilaster(3 * s, 7, 1, room.high(), s < 0 ? Direction.EAST : Direction.WEST);
+        corbels(-3, 0, 3, 7, room.high());
+        hangLamp(0, 3, 1);
+        set(0, 4, 8, lamp()); // a prize is never in the dark
+        for (int s = -1; s <= 1; s += 2) if (roll(s, 1, 7, 112) < 0.5) urn(s, 1, 7);
+        lesserVault(Direction.NORTH);
+        if (worn()) cobwebs(-3, 0, 3, 7, room.high() - 1, 0.1);
+        else for (int i = 0, k = Math.floorMod(room.salt(), 4); i < UndercroftConfig.roostShulkers(); i++, k = (k + 1) % 4) shulker(k % 2 == 0 ? -4 : 4, 3, k < 2 ? 5 : 3);
     }
 
-    private void arena() {
-        // Four pillars to fight round: cover from a shulker's bolts.
-        for (int sx = -1; sx <= 1; sx += 2)
-            for (int sz = -1; sz <= 1; sz += 2) {
-                int x = 4 * sx, z = CORE_Z + 4 * sz;
-                boolean broken = worn() && sx == brokenX() && sz < 0;
-                int top = broken ? FLOOR + 3 : CEILING - 1;
-                set(x, FLOOR, z, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
-                for (int y = FLOOR + 1; y <= top; y++) set(x, y, z, pillar(x, y, z));
-                if (broken) continue;
-                for (Direction d : Direction.Plane.HORIZONTAL)
-                    set(x + d.getStepX(), CEILING - 1, z + d.getStepZ(), stair(Blocks.PURPUR_STAIRS, d.getOpposite(), true));
-            }
-        // Lights hung over the floor between the pillars, clear of any head.
-        for (int[] c : new int[][] {{0, -4}, {0, 4}, {-4, 0}, {4, 0}}) {
-            int x = c[0], z = CORE_Z + c[1];
-            if (!kept(x, 0, z, 54, 0.5)) continue;
-            set(x, CEILING - 1, z, CHAIN);
-            set(x, CEILING - 2, z, lamp());
-            set(x, CEILING - 3, z, Blocks.END_ROD.defaultBlockState().setValue(net.minecraft.world.level.block.EndRodBlock.FACING, Direction.DOWN));
-        }
-        for (int x = -1; x <= 1; x++)
-            for (int z = -1; z <= 1; z++) set(x, FLOOR, CORE_Z + z, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
-        set(0, FLOOR + 1, CORE_Z, ModDungeons.TRIAL_CORE.get().defaultBlockState());
-        if (inClip(0, FLOOR + 1, CORE_Z) && level().getBlockEntity(core()) instanceof TrialCoreBlockEntity core) {
-            core.setGround(GROUND);
-            core.setReach(REACH);
-            core.setWild(); // a city is no satellite: the way to the dragon is not earned here
-        }
+    private void shulker(int u, int y, int v) {
+        if (!inClip(u, y, v)) return;
+        Shulker s = EntityType.SHULKER.create(level().getLevel());
+        if (s == null) return;
+        BlockPos p = at(u, y, v);
+        s.setPos(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+        s.setPersistenceRequired();
+        level().addFreshEntityWithPassengers(s);
     }
 
-    /** The far end: two steps up to the vault, a round window over it and an urn either side. */
-    private void dais() {
-        for (int x = -3; x <= 3; x++)
-            for (int z = FAR - 2; z <= FAR; z++) {
-                boolean step = z == FAR - 2;
-                if (Math.abs(x) == 3) set(x, FLOOR + 1, z, z == FAR ? pillar(x, FLOOR + 1, z) : stair(Blocks.PURPUR_STAIRS, x < 0 ? Direction.EAST : Direction.WEST, false));
-                else set(x, FLOOR + 1, z, step ? stair(Blocks.PURPUR_STAIRS, Direction.SOUTH, false) : purpur(x, FLOOR + 1, z));
-            }
-        // A round window over the vault, a light behind it like the side walls' panes, in a ring of purpur.
-        for (int x = -2; x <= 2; x++)
-            for (int y = FLOOR + 3; y <= FLOOR + 7; y++) {
-                int dx = Math.abs(x), dy = Math.abs(y - FLOOR - 5);
-                if (dx + dy > 3) continue;
-                boolean pane = dx <= 1 && dy <= 1;
-                set(x, y, FAR + 1, !pane ? purpur(x, y, FAR + 1) : kept(x, y, FAR + 1, 51, 0.6) ? Blocks.PURPLE_STAINED_GLASS.defaultBlockState() : AIR);
-                if (pane) set(x, y, FAR + 2, dx + dy == 0 ? lamp() : ModGround.VOID_SLATE_BRICKS.get().defaultBlockState());
-            }
-        set(0, FLOOR + 1, FAR - 1, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
-        set(0, FLOOR + 2, FAR - 1, ModDungeons.TRIAL_VAULT.get().defaultBlockState().setValue(TrialVaultBlock.FACING, Direction.NORTH));
+    /** Where a ship's wings begin: chorus in planters for a moth to feed on, and in a living city its cocoon on the far wall. */
+    private void nursery() {
         for (int s = -1; s <= 1; s += 2) {
-            urn(2 * s, FLOOR + 2, FAR);
-            for (int y = FLOOR + 2; y < CEILING; y++) set(3 * s, y, FAR, y == FLOOR + 5 && kept(3 * s, y, FAR, 55, 0.6) ? lamp() : pillar(3 * s, y, FAR));
+            for (int v = 1; v <= 5; v++) set(3 * s, 1, v, v == 1 || v == 5 ? purpur(3 * s, 1, v) : END_STONE);
+            for (int v = 2; v <= 4; v += 2) stalk(3 * s, 2, v, 1 + (int) (roll(s, 0, v, 113) * 2), null);
+            sconceLamp(4 * s, 3, 3, true);
+        }
+        // a round purple window, lit from behind, with the cocoon in its middle
+        for (int u = -2; u <= 2; u++)
+            for (int y = 1; y <= 5; y++) {
+                int d = Math.abs(u) + Math.abs(y - 3);
+                if (d <= 3) set(u, y, 7, d == 0 || d > 1 ? purpur(u, y, 7) : b(Blocks.PURPLE_STAINED_GLASS));
+                if (d == 1) set(u, y, 8, lamp());
+            }
+        if (alive) set(0, 3, 6, b(ModUnder.MOTH_COCOON.get()).setValue(MothCocoonBlock.FACING, Direction.NORTH).setValue(MothCocoonBlock.LIT, true));
+        else cobwebs(-3, 0, 3, 6, room.high(), 0.12);
+        if (roll(0, 1, 6, 114) < 0.6) urn(roll(0, 2, 6, 114) < 0.5 ? -2 : 2, 1, 6);
+        grow(0.1);
+    }
+
+    /** A stem of chorus {@code high} tall (two at least, with an arm) on (u, y - 1, v), an arm out of its top cell if {@code arm} is given, its flowers long opened. */
+    private void stalk(int u, int y, int v, int high, Direction arm) {
+        BlockState flower = b(Blocks.CHORUS_FLOWER).setValue(ChorusFlowerBlock.AGE, ChorusFlowerBlock.DEAD_AGE), stem = b(Blocks.CHORUS_PLANT).setValue(PipeBlock.UP, true).setValue(PipeBlock.DOWN, true);
+        for (int i = 0; i < high; i++) {
+            BlockState s = stem;
+            // the plant's links don't turn with the room: named as the world has them
+            if (arm != null && i == high - 1) s = s.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(turn.rotate(arm)), true);
+            set(u, y + i, v, s);
+        }
+        // a stem that branches keeps the cell over it empty, or the game takes the plant for one that can't stand
+        if (arm == null) {
+            set(u, y + high, v, flower);
+            return;
+        }
+        int x = u + arm.getStepX(), z = v + arm.getStepZ();
+        set(x, y + high - 1, z, b(Blocks.CHORUS_PLANT).setValue(PipeBlock.UP, true).setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(turn.rotate(arm.getOpposite())), true));
+        set(x, y + high, z, flower);
+    }
+
+    // ---- chambers ----
+
+    @Override
+    void moreFurnish(int m) {
+        switch (room.chamber()) {
+            case HALL -> hall(m);
+            case DRYDOCK -> drydock(m);
+            case GARDEN -> garden(m);
+            default -> {}
         }
     }
 
-    private void urn(int x, int y, int z) {
-        set(x, y, z, ModEndStone.FIRST_URN.get().defaultBlockState());
-        if (inClip(x, y, z)) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ at(x, y, z).asLong()), at(x, y, z), RiftCryptPiece.POT_LOOT);
+    /** What every chamber under a city has, the ones out in the End's kinds too. */
+    @Override
+    void dress() {
+        if (room.chamber() == null) return;
+        vaultWindow();
+        if (worn()) cobwebs(-room.half(), 0, room.half(), room.len() - 1, room.high(), 0.05);
     }
 
-    /** Which side's near pillar broke when its corner of the ceiling came down. */
-    private int brokenX() {
-        return rand(56) < 0.5 ? -1 : 1;
+    private void hall(int m) {
+        int half = room.half(), top = room.high();
+        // coffers of purpur between beams of brick
+        for (int u = -half; u <= half; u++) for (int v = 0; v < room.len(); v++) if (Math.floorMod(u, 4) != 0 && Math.floorMod(v - m, 4) != 0) set(u, top + 1, v, purpur(u, top + 1, v));
+        corbels(-half, 0, half, room.len() - 1, top);
+        for (int s = -1; s <= 1; s += 2) {
+            Direction in = s < 0 ? Direction.EAST : Direction.WEST;
+            for (int v : new int[] {m - 6, m - 2, m + 2, m + 6}) if (!way((half - 1) * s, v)) pilaster(half * s, v, 1, top, in);
+            for (int bay = -4; bay <= 4; bay += 4) if (bay != 0 || !busy((half + 1) * s, m)) window((half + 1) * s, 3, m + bay, s);
+            for (int w : new int[] {-4, 4}) columnOrStump(4 * s, m + w);
+            hangLamp(4 * s, m, 2);
+            hangLamp(0, m + 4 * s, 2);
+        }
     }
 
-    private void ruin() {
-        caveIn(5 * brokenX(), NEAR + 1, FLOOR, CEILING, 1);
-        cobwebs(-HALF, NEAR, HALF, FAR, CEILING - 2, 0.06);
-        candles(-2, FLOOR + 1, NEAR, 57);
-        candles(2, FLOOR + 1, NEAR, 58);
-        candles(-1, FLOOR + 2, FAR, 59);
-        candles(1, FLOOR + 2, FAR, 60);
+    /** A round window over a chamber's vault, in a ring of purpur, with a light behind it. */
+    private void vaultWindow() {
+        int far = room.len(), mid = TrialHalls.vaultFloor(room.chamber()) + 4;
+        for (int u = -2; u <= 2; u++)
+            for (int dy = -2; dy <= 2; dy++) {
+                int du = Math.abs(u), y = mid + dy;
+                if (du + Math.abs(dy) > 3) continue;
+                boolean pane = du <= 1 && Math.abs(dy) <= 1;
+                set(u, y, far, pane ? pane(u, y, far) : purpur(u, y, far));
+                if (pane) set(u, y, far + 1, du + Math.abs(dy) == 0 ? lamp() : look.dado());
+            }
+    }
+
+    private BlockState pane(int u, int y, int v) {
+        return worn() && roll(u, y, v, 51) > 0.6 ? AIR : b(Blocks.PURPLE_STAINED_GLASS);
+    }
+
+    /** A tall purple pane in a side wall with a light behind it, {@code s} the side. */
+    private void window(int u, int y, int v, int s) {
+        for (int i = 0; i < 3; i++) {
+            set(u, y + i, v, pane(u, y + i, v));
+            set(u + s, y + i, v, i == 1 && lit(u, y, v) ? lamp() : look.dado());
+        }
+        set(u, y - 1, v, purpur(u, y - 1, v));
+        set(u, y + 3, v, purpur(u, y + 3, v));
+    }
+
+    /** The hull on its props, frames standing over the half that was never planked in, a stump of a mast, and timber along the quays. */
+    private void drydock(int m) {
+        for (int w = -9; w <= 9; w++) {
+            int h = TrialHalls.hull(Math.abs(w)), v = m + w;
+            for (int u = -h; u <= h; u++) {
+                boolean side = Math.abs(u) == h, end = Math.abs(w) == 9;
+                set(u, -1, v, purpur(u, -1, v));
+                // the hull draws in towards its keel
+                set(u, -2, v, side ? stair(look.stairs(), end && Math.abs(u) < 1 ? w > 0 ? Direction.NORTH : Direction.SOUTH : u > 0 ? Direction.WEST : Direction.EAST, true) : BRICKS);
+            }
+            // her bulwarks, risen over the bow, a few planks along the half still in frame
+            for (int s = -1; s <= 1; s += 2) {
+                if (Math.abs(w) <= 1 || w == -9 || w > 0 && (w > 8 || roll(s, 1, v, 115) > 0.35)) continue;
+                boolean bow = w <= -7;
+                set(h * s, 1, v, bow || w > 0 ? purpur(h * s, 1, v) : stair(look.stairs(), s < 0 ? Direction.WEST : Direction.EAST, false));
+                if (bow) set(h * s, 2, v, w == -8 ? purpur(h * s, 2, v) : slab(look.slab(), false));
+            }
+        }
+        // planks out to either end, on a post
+        for (int s = -1; s <= 1; s += 2) {
+            for (int u = -1; u <= 1; u++) for (int y = -2; y <= -1; y++) set(u, y, m + 10 * s, u == 0 ? pillar(u, y, m + 10 * s) : AIR);
+            for (int u = -1; u <= 1; u++) set(u, 0, m + 10 * s, slab(ModChorusWood.CHORUS_SLAB.get(), true));
+            // props under the hull's sides
+            for (int w : new int[] {-5, 0, 5}) for (int y = -2; y <= -1; y++) set(4 * s, y, m + w, b(look.fence()));
+        }
+        // the frames, a pair of ribs and the beam they carry
+        for (int w : new int[] {3, 6}) {
+            for (int s = -1; s <= 1; s += 2) {
+                for (int y = 1; y <= 4; y++) set(3 * s, y, m + w, PILLAR);
+                set(2 * s, 5, m + w, stair(look.stairs(), s < 0 ? Direction.WEST : Direction.EAST, true));
+                set(3 * s, 5, m + w, purpur(3 * s, 5, m + w));
+            }
+            if (!worn() || w == 3) for (int u = -1; u <= 1; u++) set(u, 5, m + w, PURPUR_BEAM);
+        }
+        set(0, 4, m + 3, lamp());
+        // a mast stepped and never raised further
+        for (int y = 1; y <= 6; y++) set(0, y, m + 8, y == 6 ? lamp() : PILLAR);
+        // timbers slung from the ceiling over the basin
+        for (int s = -1; s <= 1; s += 2) {
+            int c = room.high() + 1, w = s * (room.salt() % 2 == 0 ? 4 : -4);
+            for (int k = -2; k <= 2; k++) set(5 * s, 4, m + w + k, PURPUR_BEAM_LONG);
+            for (int k = -1; k <= 1; k += 2) for (int y = 5; y < c; y++) set(5 * s, y, m + w + k, chain());
+            // more of it stacked on the quay, and lights along the wall and the basin's foot
+            for (int v : new int[] {0, 25}) for (int k = 0; k < 2; k++) if (roll(s, k, v, 116) < 0.75) {
+                set((9 + k) * s, 1, v, PURPUR_BEAM_LONG);
+                set((9 + k) * s, 1, v + 1, PURPUR_BEAM_LONG);
+                if (k == 1) set(10 * s, 2, v, PURPUR_BEAM_LONG);
+            }
+            for (int v : new int[] {4, 9, 17, 22}) sconceLamp((room.half() + 1) * s, 3, v, true);
+            for (int v : new int[] {6, 13, 20}) if (lit(8 * s, -2, v)) set(8 * s, -2, v, lamp());
+            for (int v : new int[] {8, 18}) hangLamp(9 * s, v, 3);
+        }
+    }
+
+    private static final BlockState PURPUR_BEAM = PILLAR.setValue(RotatedPillarBlock.AXIS, Direction.Axis.X), PURPUR_BEAM_LONG = PILLAR.setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z);
+
+    /** The rim of one of the GARDEN's four beds. */
+    private static boolean bedEdge(int u, int v) {
+        int au = Math.abs(u), aw = Math.abs(v - TrialHalls.Chamber.GARDEN.coreV());
+        return au == 3 || au == 7 || aw == 3 || aw == 8;
+    }
+
+    private void garden(int m) {
+        int c = room.high() + 1;
+        for (int su = -1; su <= 1; su += 2)
+            for (int sw = -1; sw <= 1; sw += 2) {
+                for (int au = 4; au <= 6; au++)
+                    for (int aw = 4; aw <= 7; aw++) {
+                        int u = au * su, v = m + aw * sw;
+                        // glass overhead, daylight of a kind behind it
+                        set(u, c, v, pane(u, c, v));
+                        set(u, c + 1, v, lit(u, c, v) ? lamp() : look.dado());
+                        if ((au + aw) % 2 == 0 && roll(u, 1, v, 117) < (worn() ? 0.75 : 0.6)) {
+                            Direction arm = au == 5 ? null : Direction.from2DDataValue((int) (roll(u, 2, v, 117) * 4));
+                            int high = 1 + (int) (roll(u, 3, v, 117) * 3);
+                            stalk(u, 2, v, high, high > 1 && arm != null && clearFor(u, v, arm) ? arm : null);
+                        } else if (roll(u, 4, v, 117) < 0.35 && empty(u, 2, v)) set(u, 2, v, b(ModGround.BREATH_MOSS_CARPET.get()));
+                    }
+                // a light on each bed's corner towards the core
+                set(3 * su, 2, m + 3 * sw, b(Blocks.END_ROD).setValue(EndRodBlock.FACING, Direction.UP));
+            }
+        for (int s = -1; s <= 1; s += 2) {
+            hangLamp(0, m + 7 * s, 3);
+            for (int w : new int[] {-6, 6}) window((room.half() + 1) * s, 3, m + w, s);
+        }
+    }
+
+    /** Whether an arm may reach out this way: over its own bed's rim or an odd cell, where no stem stands. */
+    private boolean clearFor(int u, int v, Direction arm) {
+        int x = u + arm.getStepX(), z = v + arm.getStepZ();
+        return !way(x, z) && bedEdge(x, z);
     }
 }

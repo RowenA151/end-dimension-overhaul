@@ -7,50 +7,16 @@
   "loot": "endoverhaul:dungeon/starward_observatory",
   "waves": [
     [
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 2,
-        "from": "flanks"
-      },
-      {
-        "entity": "minecraft:endermite",
-        "count": 3,
-        "from": "gate",
-        "after": 60
-      }
+      { "entity": "endoverhaul:shellless_shulker", "count": 3, "from": "flanks" }
     ],
     [
-      {
-        "entity": "endoverhaul:wyrm_shadow",
-        "count": 2,
-        "from": "ring"
-      },
-      {
-        "entity": "endoverhaul:aberrant_enderman",
-        "count": 2,
-        "from": "back",
-        "after": 80
-      }
+      { "entity": "endoverhaul:stilled", "count": 2, "from": "back" },
+      { "entity": "endoverhaul:shellless_shulker", "count": 2, "from": "gate", "after": 80 }
     ],
     [
-      {
-        "entity": "endoverhaul:shellward",
-        "count": 1,
-        "from": "back",
-        "lead": true
-      },
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 2,
-        "from": "flanks",
-        "after": 60
-      },
-      {
-        "entity": "endoverhaul:wyrm_shadow",
-        "count": 2,
-        "from": "ring",
-        "after": 200
-      }
+      { "entity": "endoverhaul:shellward", "count": 1, "from": "back", "lead": true },
+      { "entity": "endoverhaul:shellless_shulker", "count": 2, "from": "flanks", "after": 60 },
+      { "entity": "endoverhaul:stilled", "count": 1, "from": "ring", "after": 200 }
     ]
   ],
   "hazards": {

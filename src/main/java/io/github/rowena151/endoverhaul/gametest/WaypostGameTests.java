@@ -80,7 +80,7 @@ public class WaypostGameTests {
             BlockPos a = piece.anchorPos();
             BlockState anchor = level.getBlockState(a);
             h.assertTrue(anchor.is(ModFirst.END_RESPAWN_ANCHOR.get()) && anchor.getValue(EndRespawnAnchorBlock.FIXED), "no fixed anchor at " + a + ": " + anchor);
-            h.assertTrue(level.getBlockState(a.above(4)).is(ModTearPond.PALE_FROGLIGHT.get()) && level.getBlockState(a.above(5)).is(Blocks.END_ROD), "no lamp on the lantern");
+            h.assertTrue(level.getBlockState(a.above(6)).is(ModTearPond.PALE_FROGLIGHT.get()) && level.getBlockState(a.above(8)).is(Blocks.END_ROD), "no lamp on the lantern");
             int[] p = piece.pointer();
             h.assertTrue(p != null && p[0] == -1 && p[1] == 0, "the rod does not point toward the well (west)");
             h.assertTrue(level.getBlockState(o.offset(-3, l.lantern - 1, 0)).is(Blocks.END_ROD), "no rod under the lantern toward the well");

@@ -19,7 +19,8 @@ guide, lang = load('guide/guide.json'), load('lang/en_us.json')
 # what stands for the vanilla things the guide points at (a pot has no icon of its own to draw, so its cache's bricks do)
 SPECIAL = {'minecraft:trial_spawner': 'v:block/trial_spawner_top_inactive', 'minecraft:vault': 'v:block/vault_front_on',
            'minecraft:dragon_head': 'crop:v:entity/enderdragon/dragon:128,46,16,16', 'minecraft:ender_chest': 'chest:entity/chest/ender',
-           'minecraft:decorated_pot': 'item:minecraft:end_stone_bricks', 'minecraft:filled_map': 'map:46402e'}
+           'minecraft:decorated_pot': 'item:minecraft:end_stone_bricks', 'minecraft:filled_map': 'map:46402e',
+           'endoverhaul:shell_shield': 'crop:m:entity/shield/shell_shield:1,1,12,22'}
 
 def icon(item):
     ns, name = item.split(':')

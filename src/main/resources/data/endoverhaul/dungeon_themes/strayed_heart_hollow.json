@@ -7,50 +7,16 @@
   "loot": "endoverhaul:dungeon/strayed_hall",
   "waves": [
     [
-      {
-        "entity": "minecraft:endermite",
-        "count": 4,
-        "from": "ring"
-      },
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 1,
-        "from": "back",
-        "after": 80
-      }
+      { "entity": "endoverhaul:shellless_shulker", "count": 3, "from": "back" }
     ],
     [
-      {
-        "entity": "endoverhaul:shellward",
-        "count": 1,
-        "from": "back"
-      },
-      {
-        "entity": "minecraft:endermite",
-        "count": 3,
-        "from": "ring",
-        "after": 120
-      }
+      { "entity": "endoverhaul:shellward", "count": 1, "from": "back" },
+      { "entity": "endoverhaul:shellless_shulker", "count": 2, "from": "flanks", "after": 120 }
     ],
     [
-      {
-        "entity": "endoverhaul:peeled",
-        "count": 1,
-        "from": "back",
-        "lead": true
-      },
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 1,
-        "from": "flanks",
-        "after": 100
-      },
-      {
-        "entity": "minecraft:endermite",
-        "count": 3,
-        "from": "ring",
-        "after": 240
-      }
+      { "entity": "endoverhaul:shellward", "count": 1, "from": "back", "lead": true },
+      { "entity": "endoverhaul:shellless_shulker", "count": 2, "from": "flanks", "after": 100 },
+      { "entity": "endoverhaul:shellless_shulker", "count": 2, "from": "gate", "after": 220 }
     ]
   ],
   "hazards": {

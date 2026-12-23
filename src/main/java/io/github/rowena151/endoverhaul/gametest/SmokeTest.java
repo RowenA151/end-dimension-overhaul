@@ -2137,6 +2137,18 @@ public final class SmokeTest {
                 if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY.get())) shrine = q.immutable();
             require(shrine != null, "the shrine at " + f0 + " has no Relay");
             require(end.getBlockState(shrine.below()).is(net.minecraft.world.level.block.Blocks.OBSIDIAN), "the Relay at " + shrine + " is not on its dais");
+            // The way in stays open from the steps to the Relay, with floor under it all along, whatever its shape.
+            var in = end.getBlockState(shrine).getValue(io.github.rowena151.endoverhaul.block.EnderRelayBlock.FACING);
+            for (int k = 1; k <= io.github.rowena151.endoverhaul.config.RelayShrineConfig.floorRadius() + 1; k++) {
+                for (int a = -1; a <= 1; a++) {
+                    BlockPos under = shrine.relative(in, k).relative(in.getClockWise(), a).below();
+                    require(!end.getBlockState(under).getCollisionShape(end, under).isEmpty(), "a pit in the way in to the Relay at " + shrine + ", at " + under);
+                }
+                if (k > 4) continue; // ground may rise a little over the steps
+                for (int up = 0; up <= 1; up++)
+                    require(end.getBlockState(shrine.relative(in, k).above(up)).getCollisionShape(end, shrine.relative(in, k).above(up)).isEmpty(),
+                            "the way in to the Relay at " + shrine + " is blocked " + k + " out by " + end.getBlockState(shrine.relative(in, k).above(up)));
+            }
             EndOverhaul.LOGGER.info("SMOKE Relay shrine at {} ({} blocks from the Eyrie)", shrine, (int) Math.sqrt(shrine.distSqr(centre.atY(shrine.getY()))));
             // Two Relays in one living domain, far apart, share a pool.
             int r = c.domainRadius() * e / 2;
@@ -3936,6 +3948,7 @@ public final class SmokeTest {
             Cluster next = l.cluster(1, 0);
             AlexsMobsSmoke.check(end, (spawn.centerX() + next.centerX()) / 2 * e, (spawn.centerZ() + next.centerZ()) / 2 * e);
         }));
+        add.accept(new Check("kelp groves (Dec 23): the Void Kelp Forest nearest spawn has tall kelp in its groves, each with a way up", () -> KelpGroveSmoke.check(end, l)));
         add.accept(new Check("wind ridges (Dec 22): the End Wastes' ridges nearest spawn are carved whole over every chunk they cross", () -> WindRidgeSmoke.check(end, l)));
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
         add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));

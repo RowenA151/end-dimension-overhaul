@@ -39,6 +39,11 @@ final class PackGlow {
     private static LookConfig.Num share;
 
     private static float own() {
+        LookConfig.Num s = share();
+        return s == null ? 1 : s.f();
+    }
+
+    private static LookConfig.Num share() {
         String pack = PackScale.packName();
         if (!named.equals(pack)) {
             named = pack;
@@ -48,7 +53,15 @@ final class PackGlow {
                 if (low.startsWith(name)) share = much;
             });
         }
-        return share == null ? 1 : share.f();
+        return share;
+    }
+
+    /**
+     * Whether the pack lays added light over what is behind it instead of adding it: Bliss covers by the square root of its
+     * strength with a colour half as bright, so a soft halo round a lit thing blackens it.
+     */
+    static boolean covers() {
+        return world && DeckMesh.shaderPackInUse() && share() == LookConfig.GLOW_BLISS;
     }
 
     /** One colour (0..1) of light that fades: raised under a pack, so that it comes out of the pack's power about as it went in. */

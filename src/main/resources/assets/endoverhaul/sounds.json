@@ -12647,5 +12647,47 @@
       "endoverhaul:weather/starfall/take2",
       "endoverhaul:weather/starfall/take3"
     ]
+  },
+  "block.deep_breach.inhale": {
+    "sounds": [
+      "endoverhaul:ambient/deep/deep_breach_inhale1",
+      "endoverhaul:ambient/deep/deep_breach_inhale2"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.deep_breach.inhale"
+  },
+  "block.deep_breach.exhale": {
+    "sounds": [
+      "endoverhaul:ambient/deep/deep_breach_exhale1",
+      "endoverhaul:ambient/deep/deep_breach_exhale2"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.deep_breach.exhale"
+  },
+  "block.deep_breach.hiss": {
+    "sounds": [
+      "endoverhaul:ambient/deep/deep_breach_hiss1",
+      "endoverhaul:ambient/deep/deep_breach_hiss2",
+      "endoverhaul:ambient/deep/deep_breach_hiss3"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.deep_breach.hiss"
+  },
+  "block.deep_breach.strain": {
+    "sounds": [
+      "endoverhaul:ambient/deep/deep_breach_strain1"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.deep_breach.strain"
+  },
+  "block.deep_breach.blow": {
+    "sounds": [
+      "endoverhaul:ambient/deep/deep_breach_blow1"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.deep_breach.blow"
+  },
+  "entity.chorus_moth.lead": {
+    "subtitle": "subtitles.endoverhaul.entity.chorus_moth.lead",
+    "sounds": [
+      "endoverhaul:entity/chorus_moth/lead1",
+      "endoverhaul:entity/chorus_moth/lead2",
+      "endoverhaul:entity/chorus_moth/lead3"
+    ]
   }
 }

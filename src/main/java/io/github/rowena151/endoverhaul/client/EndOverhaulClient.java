@@ -313,6 +313,7 @@ public final class EndOverhaulClient {
         KelpAmbience.register();
         FenAmbience.register(); // docs/20: the Breath Fen's air
         CaveAir.register(); // docs/21: the cave biomes' air
+        BreachAir.register(); // docs/21: a Deep Breach breathing
         CrystalSong.register(); // docs/21: a Crystal Hollow's giant crystals ringing
         HeartPulse.register(); // docs/21: a cradled Heart's beat running through its Heartvein
         EndMusic.register();
@@ -332,6 +333,7 @@ public final class EndOverhaulClient {
         TearsView.register(); // eyes under Void Tears; before CloseFog, which keeps its fog under packs
         CloseFog.register(); // docs/14: our own fogs, kept under Distant Horizons and shader packs
         PackGlow.register();
+        SharedLamps.register(); // the End's many glowing blocks, under packs that trace each one
         MawLight.register(); // a Wyrm's lit jaws, under a shader pack: after the pack's fog is closed in, before the clouds that may hide them
         VoidSurface.register();
         TallCull.register();
