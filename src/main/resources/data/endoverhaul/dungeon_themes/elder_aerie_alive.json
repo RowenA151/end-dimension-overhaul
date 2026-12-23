@@ -11,12 +11,12 @@
     ],
     [
       { "entity": "endoverhaul:wyrm_shadow", "count": 2, "from": "back" },
-      { "entity": "endoverhaul:wyrm", "count": 2, "from": "flanks", "after": 100 }
+      { "entity": "endoverhaul:wyrm", "count": 2, "from": "flanks", "after": 100, "fixed": true }
     ],
     [
       { "entity": "endoverhaul:wyrm", "count": 1, "from": "back", "lead": true },
-      { "entity": "endoverhaul:wyrm", "count": 2, "from": "flanks", "after": 80 },
-      { "entity": "endoverhaul:wyrm_shadow", "count": 2, "from": "ring", "after": 220 }
+      { "entity": "endoverhaul:wyrm", "count": 2, "from": "flanks", "after": 80, "fixed": true },
+      { "entity": "endoverhaul:wyrm_shadow", "count": 2, "from": "ring", "after": 220, "fixed": true }
     ]
   ],
   "hazards": {

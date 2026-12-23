@@ -102,6 +102,43 @@ class SkyObservatoryTest {
         }
     }
 
+    /** A Glare can only be hidden from: wherever a fighter and the Shellward stand, there must be something to get behind before it fires. */
+    @Test
+    void aFighterFindsCoverFromAGlare() {
+        for (World w : some()) {
+            int[] c = w.o.core();
+            List<SkyWalk.At> floor = new java.util.ArrayList<>();
+            for (int x = -10; x <= 10; x++)
+                for (int z = -10; z <= 10; z++)
+                    for (int h = 3; h >= -3 && Math.hypot(x, z) <= 10; h--)
+                        if (w.land.hold(c[0] + x, c[1] + h, c[2] + z)) {
+                            floor.add(new SkyWalk.At(c[0] + x, c[1] + h, c[2] + z));
+                            break;
+                        }
+            int all = 0, safe = 0;
+            for (int i = 0; i < floor.size(); i += 7)
+                for (int j = 3; j < floor.size(); j += 5) {
+                    SkyWalk.At eye = floor.get(i), me = floor.get(j);
+                    if (Math.hypot(eye.x() - me.x(), eye.z() - me.z()) < 3) continue;
+                    all++;
+                    // thirty ticks at a walk are six blocks and a half; five leaves time to see it
+                    if (floor.stream().anyMatch(q -> Math.hypot(q.x() - me.x(), q.z() - me.z()) <= 5 && !sees(w.land, eye, q))) safe++;
+                }
+            assertTrue(safe > all * 0.85, "cover from only " + safe + " of " + all + " places in " + w.o);
+        }
+    }
+
+    /** Whether a leading Shellward's eye at {@code a} sees the eyes of a player at {@code b}. */
+    private static boolean sees(SkyWalk land, SkyWalk.At a, SkyWalk.At b) {
+        double dx = b.x() - a.x(), dy = b.y() + 1.62 - a.y() - 1.1, dz = b.z() - a.z();
+        int n = (int) Math.ceil(Math.hypot(dx, dz) * 8);
+        for (int k = 1; k < n; k++) {
+            double t = k / (double) n;
+            if (land.solid((int) Math.floor(a.x() + 0.5 + dx * t), (int) Math.floor(a.y() + 1.1 + dy * t), (int) Math.floor(a.z() + 0.5 + dz * t))) return false;
+        }
+        return true;
+    }
+
     @Test
     void itKeepsToTheSkyInsideTheRings() {
         for (World w : some())

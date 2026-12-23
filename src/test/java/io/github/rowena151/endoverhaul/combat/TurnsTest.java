@@ -62,4 +62,24 @@ class TurnsTest {
         assertFalse(t.claim(YOU, 1, 41, 10, 20, 3, 11), "a landed blow still counts");
         assertTrue(t.claim(YOU, 1, 41, 11, 20, 3, 11));
     }
+
+    @Test
+    void aDiveKeepsTheTimeBeforeItClear() {
+        Turns t = new Turns();
+        assertTrue(t.claim(YOU, 1, 0, 20, 30, 3, 11));
+        assertFalse(t.claim(YOU, 2, 24, 20, 30, 3, 11, 30), "a blow lands 24 ticks before the dive");
+        assertFalse(t.claim(YOU, 3, 34, -5, 1, 3, 11), "refused, and forgets nothing");
+        assertFalse(t.claim(YOU, 2, 29, 20, 30, 3, 11, 30));
+        assertTrue(t.claim(YOU, 2, 30, 20, 30, 3, 11, 30));
+        assertFalse(t.claim(YOU, 1, 31, 5, 30, 3, 11), "nor may a follow-up slip in before a dive that is coming");
+        assertTrue(t.claim(YOU, 3, 41, 20, 30, 3, 11), "others wait only the usual time to begin, and to land behind it");
+    }
+
+    @Test
+    void aBlowWithNoClearTimeOnlyKeepsTheGap() {
+        Turns t = new Turns();
+        assertTrue(t.claim(YOU, 1, 0, 10, 15, 3, 11));
+        assertFalse(t.claim(YOU, 2, 11, 9, 20, 3, 11, 0));
+        assertTrue(t.claim(YOU, 2, 11, 10, 20, 3, 11, 0));
+    }
 }
