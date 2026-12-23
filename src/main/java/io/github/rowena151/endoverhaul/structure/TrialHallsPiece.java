@@ -642,13 +642,22 @@ public class TrialHallsPiece extends RuinBuild {
 
     /** A lamp set in a wall, if this one burns. */
     void sconceLamp(int u, int y, int v, boolean here) {
-        if (here && lit(u, y, v)) set(u, y, v, lamp());
+        if (here && (lit(u, y, v) || lasting(v))) set(u, y, v, lamp());
+    }
+
+    /** A lamp that has outlasted the rest: with none left a hall is black under the darker shader packs. */
+    private boolean lasting(int v) {
+        return switch (room.kind()) {
+            case HALLWAY, STEPS -> v == 3;
+            case GALLERY -> v == 5;
+            default -> false;
+        };
     }
 
     /** A lamp on a chain from the ceiling, its rod hanging {@code drop} under it. */
     void hangLamp(int u, int v, int drop) {
         int c = TrialHalls.ceiling(room, u, v);
-        if (!lit(u, 0, v)) {
+        if (!lit(u, 0, v) && !lasting(v)) {
             if (roll(u, 0, v, 75) < 0.5) for (int i = 1; i < drop; i++) set(u, c - i, v, chain());
             return;
         }
