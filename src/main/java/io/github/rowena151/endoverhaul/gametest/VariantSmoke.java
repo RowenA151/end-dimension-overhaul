@@ -65,7 +65,7 @@ final class VariantSmoke {
             require(s != null, "no Gale Scutter came to " + at.toShortString());
             if (s.blowAway(end, null)) flights++;
             else EndOverhaul.LOGGER.info("SMOKE variants: no wind from {} on {}", at.toShortString(), rock);
-            s.discard(); // or it stands where the next rock's mole wants to come up
+            s.discard(); // or it stands where the next rock's mole is placed
         }
         EndOverhaul.LOGGER.info("SMOKE variants, Starward Shoals at {} {}: {} islets, ground on {}, the wind took {} on, {} moles dug through", chain.getFirst().x(), chain.getFirst().z(), chain.size(), found, flights, through);
         require(found * 2 >= chain.size(), "ground on only " + found + " of " + chain.size() + " islets");
@@ -91,7 +91,7 @@ final class VariantSmoke {
             }
             all.forEach(Mob::discard);
             EndOverhaul.LOGGER.info("SMOKE variants, Hushed Shoals at {} {}: {} of 20 tries brought a {}", x, z, came, type.getDescriptionId());
-            require(came >= 5, "only " + came + " of 20 tries brought a " + type.getDescriptionId());
+            require(came >= 12, "only " + came + " of 20 tries brought a " + type.getDescriptionId());
         }
     }
 }
