@@ -28,7 +28,7 @@ function M(c, o={}){
   const m = o.glow ? new TH.MeshBasicMaterial(p) : new TH.MeshLambertMaterial(p);
   if ((o.op||1) < 1){ m.transparent = true; m.opacity = o.op; m.depthWrite = false; }
   if (o.add) m.blending = TH.AdditiveBlending;
-  m.userData.base = p.color.clone();
+  m.userData.base = p.color.clone(); m.userData.pool = true;
   if (REG) REG.push(m);
   return MS[k] = m;
 }
@@ -59,8 +59,10 @@ function bcanvas(k){
   cv.userData = {cut: pal.includes(''), soft: pal.some(c => c.length > 6)};
   return BCV[k] = cv;
 }
-function texOf(cv, rep){
+function texOf(cv, rep, cut){
   const t = new TH.CanvasTexture(cv); t.magFilter = t.minFilter = TH.NearestFilter; t.generateMipmaps = false;
+  // solid blocks get the game's own mipmaps, so ground far off doesn't crawl; cut-out ones keep their edges
+  if (!(cv.userData && cv.userData.cut) && !cut){ t.minFilter = TH.NearestMipmapLinearFilter; t.generateMipmaps = true; }
   if (rep) t.wrapS = t.wrapT = TH.RepeatWrapping; return t;
 }
 function btex(k, rep){ const key = k + (rep ? '|r' : ''); return BTX[key] || (BTX[key] = texOf(bcanvas(k), rep)); }
@@ -77,24 +79,27 @@ function bmat(map, cut, soft, glow, o={}){
   if (soft || (o.op||1) < 1){ p.transparent = true; p.depthWrite = false; p.alphaTest = .02; }
   if (glow){ p.emissive = new TH.Color('#ffffff'); p.emissiveMap = map; p.emissiveIntensity = .3; }
   const m = new TH.MeshLambertMaterial(p); if ((o.op||1) < 1) m.opacity = o.op;
-  m.userData.base = m.color.clone();
+  m.userData.base = m.color.clone(); m.userData.pool = true; // shared by every scene on the page
   if (REG) REG.push(m);
   return m;
 }
 const BGEO = {}, BATL = {};
-// a block's textures side by side in one canvas (tinted faces get their own tinted copy), so the block is one material
+// a block's textures side by side in one canvas (tinted faces get their own tinted copy), so the block is one material. Each has
+// its own edge pixels repeated round it, or the smaller copies for far off and smoothed edges would mix in the picture next to it
+const RIM = 8;
 function batlas(name){
   if (BATL[name]) return BATL[name];
   const B = window.BLK.blocks[name], tiles = [], at = {};
   for (const e of B.e) for (const d in e.fc){ const f = e.fc[d], k = f.t + (f.tint && B.tint ? '|' + B.tint : ''); if (!(k in at)){ at[k] = tiles.length; tiles.push([f.t, f.tint && B.tint ? '#' + B.tint : '']); } }
   let W = 0, H = 0, cut = false, soft = false; const pos = [];
-  for (const [t] of tiles){ const cv = bcanvas(t); pos.push(W); W += cv.width; H = Math.max(H, cv.height); cut = cut || cv.userData.cut; soft = soft || cv.userData.soft; }
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  for (const [t] of tiles){ const cv = bcanvas(t); pos.push(W + RIM); W += cv.width + RIM*2; H = Math.max(H, cv.height + RIM*2); cut = cut || cv.userData.cut; soft = soft || cv.userData.soft; }
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
   tiles.forEach(([t, tint], i) => {
-    const src = bcanvas(t); x.drawImage(src, pos[i], 0);
-    if (tint){ x.save(); x.beginPath(); x.rect(pos[i], 0, src.width, src.height); x.clip(); x.globalCompositeOperation = 'multiply'; x.fillStyle = tint; x.fillRect(pos[i], 0, src.width, src.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(src, pos[i], 0); x.restore(); }
+    const src = bcanvas(t); x.drawImage(src, pos[i], RIM);
+    if (tint){ x.save(); x.beginPath(); x.rect(pos[i], RIM, src.width, src.height); x.clip(); x.globalCompositeOperation = 'multiply'; x.fillStyle = tint; x.fillRect(pos[i], RIM, src.width, src.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(src, pos[i], RIM); x.restore(); }
+    const l = pos[i], w = src.width, h = src.height, W2 = w + RIM*2; x.drawImage(cv, l, RIM, 1, h, l - RIM, RIM, RIM, h); x.drawImage(cv, l + w - 1, RIM, 1, h, l + w, RIM, RIM, h); x.drawImage(cv, l - RIM, RIM, W2, 1, l - RIM, 0, W2, RIM); x.drawImage(cv, l - RIM, RIM + h - 1, W2, 1, l - RIM, RIM + h, W2, RIM);
   });
-  return BATL[name] = {cv, at, pos, W, H, cut, soft, tiles, tex: texOf(cv)};
+  return BATL[name] = {cv, at, pos, W, H, cut, soft, tiles, tex: texOf(cv, 0, cut || soft)};
 }
 // one block's model as a geometry plus its material; centred on the origin, 1 unit per block
 function bgeo(name, o={}){
@@ -121,7 +126,7 @@ function bgeo(name, o={}){
       for (let i=0;i<4;i++){ pos.push(vs[i].x, vs[i].y, vs[i].z); nor.push(nv.x, nv.y, nv.z); const t = cu[(i + 4 - k) % 4];
         // pulled in by a hair from the tile's edge so the neighbouring tile in the atlas never bleeds in
         const eu = (t[0] === Math.min(u1,u2) ? .02 : t[0] === Math.max(u1,u2) ? -.02 : 0), ev = (t[1] === Math.min(v1,v2) ? .02 : t[1] === Math.max(v1,v2) ? -.02 : 0);
-        uv.push((A.pos[ti] + (t[0]+eu)/16*tw)/A.W, 1 - ((t[1]+ev)/16*th)/A.H); }
+        uv.push((A.pos[ti] + (t[0]+eu)/16*tw)/A.W, 1 - (RIM + (t[1]+ev)/16*th)/A.H); }
       vi += 4;
     }
   }
@@ -146,7 +151,7 @@ function tiledBox(name, w, h, d, o={}){
     TBG[gk] = geo; }
   if (!TBM[mk]){ const cv = bcanvas(fc.t); let src = cv;
     if (tint){ src = document.createElement('canvas'); src.width = cv.width; src.height = cv.height; const x = src.getContext('2d'); x.drawImage(cv,0,0); x.globalCompositeOperation = 'multiply'; x.fillStyle = tint; x.fillRect(0,0,cv.width,cv.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(cv,0,0); }
-    TBM[mk] = bmat(texOf(src, 1), cv.userData.cut, cv.userData.soft, !!B.glow, o); }
+    TBM[mk] = bmat(texOf(src, 1, cv.userData.cut || cv.userData.soft), cv.userData.cut, cv.userData.soft, !!B.glow, o); }
   return {geo: TBG[gk], mat: TBM[mk]};
 }
 // a real particle sprite field: n sprites of a vanilla or mod particle around the origin (spread r), tinted col
@@ -661,7 +666,21 @@ const BEASTS = {
   post:['Chain Post', postModel], tear:['Dimensional Tear', tearModel], wellheart:['Well Heart', wellHeartModel], coral:['Coral and Chorus', coralModel],
   tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter', vaulterModel], puffwisp:['Puffwisp', puffwispModel], custodian:['The Custodian', custodianModel], onlooker:['The Onlooker', onlookerModel], lith:['The Lith', () => lithModel()], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', ingestorModel]
 };
+// an item with a real model (items3d.js: our 3D item pack), its 16-pixel cube centred on the origin; s: the size of a pixel, as for itemModel
+const SIDES = [[[1,1,0],[0,1,0],[0,0,0],[1,0,0]], [[0,1,1],[1,1,1],[1,0,1],[0,0,1]], [[0,1,0],[0,1,1],[0,0,1],[0,0,0]], [[1,1,1],[1,1,0],[1,0,0],[1,0,1]], [[0,1,0],[1,1,0],[1,1,1],[0,1,1]], [[0,0,1],[1,0,1],[1,0,0],[0,0,0]]], itemGeo = {}, itemTex = {};
+const has3d = n => !!(window.ITEMS3D && window.ITEMS3D.items[n]);
+function item3d(name, s=.12){
+  const g = new TH.Group(), geos = itemGeo[name] = itemGeo[name] || (() => { const by = {};
+    for (const [from, to, faces, r] of window.ITEMS3D.items[name][0]){ const R = r && new TH.Matrix4().makeRotationAxis(V3(+(r[1] === 'x'), +(r[1] === 'y'), +(r[1] === 'z')), r[2]*Math.PI/180), o = r && V3(...r[0]), k = r && r[3] ? 1/Math.cos(Math.abs(r[2])*Math.PI/180) : 1;
+      for (const f in faces){ const [tx, [u0,v0,u1,v1], turn] = faces[f], b = by[tx] = by[tx] || {p:[], u:[], i:[]}, at = b.p.length/3, U = [[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+        SIDES[f].forEach((c, i) => { const v = V3(...c.map((q, j) => q ? to[j] : from[j])); if (r){ v.sub(o); if (k !== 1) for (const a of 'xyz') if (a !== r[1]) v[a] *= k; v.applyMatrix4(R).add(o); } b.p.push(v.x-8, v.y-8, v.z-8); const q = U[(i+4-(turn||0)/90)%4]; b.u.push(q[0]/16, 1-q[1]/16); }); b.i.push(at, at+2, at+1, at, at+3, at+2); } }
+    return Object.entries(by).map(([tx, b]) => { const G = new TH.BufferGeometry(); G.setAttribute('position', new TH.Float32BufferAttribute(b.p, 3)); G.setAttribute('uv', new TH.Float32BufferAttribute(b.u, 2)); G.setIndex(b.i); const N = G.toNonIndexed(); N.computeVertexNormals(); return [tx, N]; }); })();
+  for (const [tx, G] of geos){ const t = itemTex[tx] = itemTex[tx] || (() => { const im = new Image(), t = new TH.Texture(im); im.onload = () => { t.needsUpdate = true; }; im.src = window.ITEMS3D.tex[tx]; t.magFilter = t.minFilter = TH.NearestFilter; t.generateMipmaps = false; return t; })();
+    const m = new TH.Mesh(G, new TH.MeshLambertMaterial({map:t, alphaTest:.1, side:TH.DoubleSide})); m.scale.setScalar(s); g.add(m); }
+  return g;
+}
 function itemModel(name, s=.12){
+  if (has3d(name)) return item3d(name, s);
   const px = window.ICONPIX(name), g = new TH.Group(), vb = new VB();
   for (const [x,y,c] of px) vb.add(x-7.5, 7.5-y, 0, c);
   vb.build(g, s); return g;
@@ -1131,7 +1150,7 @@ window.WORLD = {thumb,
   }
 };
 // The scene kit for extension files in more/: they add scenes to WK.SC (and creatures to WK.BEASTS); boot.js mounts.
-window.WK = {relight, gl2:R.capabilities.isWebGL2, burstKind, isBlk, bcol, btex, bcanvas, bgeo, blk, tiledBox, pfx, TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, tearModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild, mobG, mobsReady, scutterModel, mothModel, shardmoleModel, ingestorModel, chainboundModel, shellwardModel, puffwispModel};
+window.WK = {relight, gl2:R.capabilities.isWebGL2, side3:R.capabilities.isWebGL2 ? R.getContext().getParameter(R.getContext().MAX_3D_TEXTURE_SIZE) : 0, burstKind, isBlk, bcol, btex, bcanvas, bgeo, blk, tiledBox, pfx, TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, tearModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild, mobG, mobsReady, scutterModel, mothModel, shardmoleModel, ingestorModel, chainboundModel, shellwardModel, puffwispModel};
 Object.assign(window.WK, {CVB, chorusGrow, pithTree, wellTop, voidWell, tearSea});
 document.documentElement.classList.add('w3d');
 }

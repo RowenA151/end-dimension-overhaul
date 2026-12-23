@@ -13,6 +13,8 @@
 const W = window.WK, {TH, C, V3, SC, RM, hn, rng, ss, seg, kf, M, bx, blk, isBlk, VB, atmos, skyBg, person, itemModel, btex} = W;
 const rad = TH.MathUtils.degToRad, cl = (x, a=0, b=1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a)*u;
 const OPEN = /plant|flower|_fan|coral$|breathbloom|carpet|cluster|_bud|rod$|chain|lantern|fronds|vine|sprout|limb|slab|stairs|wall|tendril$|sac$|nest$|cocoon|litter$|puff$|crystal$|crystal_(tip|drop)$|torch|ladder|egg|joint|well$|stormglass|star$|glass|heart$|kelp|web|vein|dripstone/;
+// a block that hides what is behind it: a whole cube, by its own model, whose six pictures have no holes; OPEN is for names without a model
+const WHOLE = {}, solid = b => WHOLE[b] ?? (WHOLE[b] = (() => { if (!isBlk(b)) return !OPEN.test(b); const on = new Set(); for (const e of window.BLK.blocks[b].e) if (!e.rot && e.f.every(v => v === 0) && e.to.every(v => v === 16)) for (const d in e.fc){ const u = W.bcanvas(e.fc[d].t).userData || {}; if (!u.cut && !u.soft) on.add(d); } return on.size === 6; })());
 
 // ---------- sound: off until the reader turns it on; one trailer plays at a time ----------
 let AC = null, live = null, on = false; const BUF = {};
@@ -24,7 +26,7 @@ const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => {
 // (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets the film and never their files:
 // uploaded beside the book (/_blob/<id>, a version of the book holds only 256 MiB), or films/<id>.mp4 where no address is given.
 // The film lies over the live scene and takes its clock, so the timeline, keys, sound and full screen work alike; if it can't load, the live scene plays.
-const FILMS = {peeled:'/_blob/0fe52d70abc43caf5cf211190da789e7', onlooker:'/_blob/4a91e2e3ddca35a1465561c7f63ec61d', custodian:'/_blob/c6dc2b28e5ea23a01b89b5015699af1e', lith:'/_blob/beb9145abdd94db431627d00d0953491', 'shellless-shulker':'/_blob/0a6148360c789000569b907a5035e658', 'wyrm-shadow':'/_blob/3f8994802bc0924a2383533c347d404c'}; // the ones with an Enderman, a shulker or a cat in them
+const FILMS = {peeled:'/_blob/52e7bdbf0c43314b3c7de9f0423e40d0', onlooker:'/_blob/4a91e2e3ddca35a1465561c7f63ec61d', custodian:'/_blob/d1afd7fa08f06d91a1438b9a6e23b525', lith:'/_blob/5d322fe1579c321cbc2b2aaf8fe69b7f', 'shellless-shulker':'/_blob/0a6148360c789000569b907a5035e658', 'wyrm-shadow':'/_blob/671ace242c21b193dcf9e67a5881f9f7'}; // the ones with an Enderman, a shulker or a cat in them
 const REELS = new Map(); // whole films in memory, the last two: many hosts can't start a film from its middle, so the slider needs all of it
 async function reel(id, e){
   if (REELS.has(id)) return REELS.get(id); const ctl = new AbortController(), gone = setInterval(() => { if (!e.isConnected) ctl.abort(); }, 700);
@@ -72,13 +74,24 @@ window.TRAILER = {
   sound(S){
     if (on && live === S){ on = false; marks(); return; }
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
-    on = true; live = S; if (S.tape) S.tape.muted = false; else (S.sounds || []).forEach(buf); marks();
+    on = true; live = S; if (S.tape) S.tape.muted = false; else (S.sounds || []).concat([1,2,3,4,5].map(k => 'player/step' + k)).forEach(buf); marks();
   }};
 function play(S, n, vol=1, rate=1){
   if (!on) return;
   if (live !== S){ if (window.WORLD.views().some(v => v.S === live)) return; live = S; marks(); } // the page was turned: the next trailer takes over
   buf(n).then(b => { if (!b || !on) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol*.8; s.connect(g); g.connect(AC.destination); s.start(); NOW.set(s, S); s.onended = () => NOW.delete(s); });
 }
+// the air of the place: each biome's own bed from the mod, looped under a trailer for as long as it plays (book/beds.json, scripts/book-sounds.py)
+const BEDS = {end_wastes:'wastes', chorus_grove:'domain', bone_shoals:'bones', crystal_shelf:'shelf', crystal_hollow:'crystal_hollow', deep_shelf:'deep', hanging_waters:'waters', void_kelp_forest:'kelp', first_margin:'margin', halo:'halo', high_roost:'roost', starward_shoals:'shoals', moult:'moult', wyrm_cradle:'cradle'}, BED = {};
+const air = {n:null, g:null, s:null, at:0}, bedOf = n => BED[n] || (BED[n] = pack('beds.json').then(p => new Promise((ok, no) => AC.decodeAudioData(bytes(p[n].d), b => ok({b, s:p[n].s}), no))).catch(() => null));
+const still = () => { if (air.g){ const g = air.g, s = air.s; g.gain.setTargetAtTime(0, AC.currentTime, .25); setTimeout(() => s.stop(), 1500); } air.n = air.g = air.s = null; };
+function breathe(S, n){
+  if (!on || live !== S) return; air.at = performance.now(); if (air.n === n) return; still(); air.n = n;
+  bedOf(n).then(q => { if (!q || air.n !== n || air.g || !on) return; const s = AC.createBufferSource(), g = AC.createGain(), pad = (q.b.duration - q.s)/2; s.buffer = q.b; s.loop = true; s.loopStart = pad; s.loopEnd = pad + q.s; g.gain.value = 0; g.gain.setTargetAtTime(.8, AC.currentTime, .5); s.connect(g); g.connect(AC.destination); s.start(0, pad); air.g = g; air.s = s; });
+}
+setInterval(() => { if (air.n && (!on || performance.now() - air.at > 450)) still(); }, 200); // paused, or the page was turned
+// what a creature sounds like when nothing happens: its ambient call, or for those without one the nearest thing
+const CALLS = {'enderman@aberrant':'aberrant/ambient', 'cluster-dragon':'cluster_dragon/murmur', 'wild-dragon':'wild_dragon/murmur', 'sky-dragon':'sky_dragon/murmur', lith:'lith/drift', 'tear-cube':'tear_cube/murmur'}, callOf = id => CALLS[id] || CALLS[id.split('@')[0]] || id.split('@')[0].replace(/-/g, '_') + '/ambient', VANILLA = /^(enderman|endermite|shulker|cat|fox|cod|creeper|armadillo|end-crystal)$/;
 const NOW = new Map(), hush = S => NOW.forEach((of, s) => { if (of === S){ s.stop(); NOW.delete(s); } }); // what each trailer is sounding right now, so a jump along its timeline can cut it off
 
 // ---------- the sky: the mod's own dome (shaders/core/abyss_sky.fsh), so it has the same cloudy grain ----------
@@ -136,15 +149,78 @@ function dome(s, top, haze){
   m.renderOrder = -10; m.frustumCulled = false; m.onBeforeRender = (r, sc, cam) => { m.position.copy(cam.position); m.updateMatrixWorld(); m.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, m.matrixWorld); }; s.add(m); return m;
 }
 W.dome = dome;
+// ---------- light, as the game has it ----------
+// three.js r128 multiplies every light by the shadow in its plain (Lambert) material, so in the key light's shade no lantern, no
+// flash and no fill light counted. Here each shadow takes away only the light that casts it. The edge of a shadow is soft.
+{
+  const L = TH.ShaderLib.lambert, SC = TH.ShaderChunk, cut = (s, a, b) => { if (!s.includes(a)) throw new Error('trailers: three.js has changed: ' + a.slice(0, 40)); return s.replace(a, b); };
+  const OWN = ['DIR', 'POINT'], per = f => OWN.map(k => `#if NUM_${k}_LIGHT_SHADOWS > 0\n${f(k)}\n#endif\n`).join(''), own = per(k => `varying vec3 vOwnF${k}, vOwnB${k};`);
+  L.vertexShader = cut(own + L.vertexShader, '#include <lights_lambert_vertex>', '#include <lights_lambert_vertex>\n' + per(k => `{ ${k === 'DIR' ? 'getDirectionalDirectLightIrradiance( directionalLights[ 0 ]' : 'getPointDirectLightIrradiance( pointLights[ 0 ]'}, geometry, directLight ); dotNL = dot( geometry.normal, directLight.direction ); vec3 q = PI*directLight.color; vOwnF${k} = saturate( dotNL )*q; vOwnB${k} = saturate( -dotNL )*q; vLightFront -= vOwnF${k};\n#ifdef DOUBLE_SIDED\nvLightBack -= vOwnB${k};\n#endif\n}`));
+  L.fragmentShader = cut(own + L.fragmentShader, 'reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * getShadowMask();', `reflectedLight.directDiffuse = max( reflectedLight.directDiffuse, vec3( 0. ) );
+#ifdef USE_SHADOWMAP
+#if NUM_DIR_LIGHT_SHADOWS > 0
+  { DirectionalLightShadow q = directionalLightShadows[ 0 ]; reflectedLight.directDiffuse += ( gl_FrontFacing ? vOwnFDIR : vOwnBDIR )*( receiveShadow ? getShadow( directionalShadowMap[ 0 ], q.shadowMapSize, q.shadowBias, q.shadowRadius, vDirectionalShadowCoord[ 0 ] ) : 1. ); }
+#endif
+#if NUM_POINT_LIGHT_SHADOWS > 0
+  { PointLightShadow q = pointLightShadows[ 0 ]; reflectedLight.directDiffuse += ( gl_FrontFacing ? vOwnFPOINT : vOwnBPOINT )*( receiveShadow ? getPointShadow( pointShadowMap[ 0 ], q.shadowMapSize, q.shadowBias, q.shadowRadius, vPointShadowCoord[ 0 ], q.shadowCameraNear, q.shadowCameraFar ) : 1. ); }
+#endif
+#endif
+  reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb );
+  // light adds up only so far, whatever stands in it: a block next to a lamp in full sun keeps its colours
+  { vec3 q = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; float l = max( q.r, max( q.g, q.b ) )/max( max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ), .02 ); if ( l > 1.1 ){ l = ( 1.1 + .45*( 1. - exp( ( 1.1 - l )/.45 ) ) )/l; reflectedLight.directDiffuse *= l; reflectedLight.indirectDiffuse *= l; } }`);
+  const F = SC.shadowmap_pars_fragment, a = F.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = F.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', a); if (a < 0 || b < 0) throw new Error('trailers: three.js has changed: soft shadows');
+  SC.shadowmap_pars_fragment = F.slice(0, a) + `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+      { vec2 r = shadowRadius/shadowMapSize; float g = fract( 52.9829189*fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) )*6.283; shadow = 0.;
+        for ( int i = 0; i < 12; i ++ ){ float k = float( i ); shadow += texture2DCompare( shadowMap, shadowCoord.xy + r*sqrt( ( k + .5 )/12. )*vec2( cos( g + k*2.39996 ), sin( g + k*2.39996 ) ), shadowCoord.z ); } shadow /= 12.; }
+    ` + F.slice(b);
+}
+// Blocks that glow light what stands round them, block by block and in their own colour, as the game's block light does: a
+// flood from each of them through the open cells of the set, kept in one small 3D picture that every solid material looks up.
+// [light level, colour]; a glowing block that isn't named here gets level 7 and the colour of its own bright pixels.
+const GLOW = {torch:[14,'#ffb870'], lantern:[15,'#ffc27c'], campfire:[15,'#ffb060'], soul_torch:[10,'#a9c8ff'], soul_lantern:[10,'#a9c8ff'], soul_campfire:[10,'#a9c8ff'], end_rod:[14,'#f4e9ff'], glowstone:[15,'#ffd89a'], sea_lantern:[15,'#d8f0ec'], shroomlight:[15,'#ffb274'], ochre_froglight:[15,'#ffe2a8'],
+  verdant_froglight:[15,'#d6f5cf'], pearlescent_froglight:[15,'#f3d9ee'], lava:[15,'#ff9a4a'], beacon:[15,'#d5f6f2'], redstone_lamp:[15,'#ffcb8c'], crying_obsidian:[8,'#9a5cff'], respawn_anchor:[10,'#b06cff'], amethyst_cluster:[5], large_amethyst_bud:[4], glow_lichen:[7], cave_vines_plant:[10,'#ffc070'], spore_blossom:[0], sculk_catalyst:[6],
+  end_portal_frame:[1], drift_crystal:[8], shelf_crystal:[7], hoard_crystal:[7], fixed_star:[15,'#e6f3ff'], mote_light:[12], breath_moss:[2], breath_moss_carpet:[2], veined_end_stone:[2], steeped_end_stone:[3], breathing_slate:[3], domain_coral_block:[4], void_tendril:[4], duskcap:[11], breathbloom:[8], stormglass:[8], upfall_crystal:[10], upfall_cluster:[11], wyrm_egg:[3], suspended_end_stone:[2]};
+const toneOf = b => { const [, c] = GLOW[b] || []; if (c) return new TH.Color(c).lerp(new TH.Color('#ffffff'), .25); const cv = bgeo(b).mat.map.image, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, L = []; for (let i=0;i<d.length;i+=4) if (d[i+3] > 100) L.push([d[i]*.3 + d[i+1]*.59 + d[i+2]*.11, d[i], d[i+1], d[i+2]]);
+  L.sort((p, q) => q[0] - p[0]); const n = Math.max(1, L.length*.25|0), q = [1,2,3].map(k => L.slice(0, n).reduce((a, p) => a + p[k], 0)/n), m = Math.max(...q, 1); return new TH.Color(...q.map(v => .25 + .75*Math.pow(v/m, 1.5))); }; // a quarter white: the game's own block light has hardly any colour
+function flood(cells, solid){
+  const src = []; for (const [x, y, z, b] of cells.values()) if (isBlk(b) && bgeo(b).mat.emissiveMap){ const l = (GLOW[b] || [7])[0]; if (l > 1) src.push([x, y, z, l, b]); } if (!src.length) return null;
+  // parts of a set stand far apart: only the stretches of x with light in them are kept, side by side
+  const xs = src.map(q => [q[0] - q[3], q[0] + q[3]]).sort((a, b) => a[0] - b[0]), runs = []; for (const [a, b] of xs){ const r = runs[runs.length-1]; if (r && a <= r[1] + 2) r[1] = Math.max(r[1], b); else runs.push([a, b]); }
+  while (runs.length > 8){ let k = 1; for (let i=2;i<runs.length;i++) if (runs[i][0] - runs[i-1][1] < runs[k][0] - runs[k-1][1]) k = i; runs[k-1][1] = runs[k][1]; runs.splice(k, 1); }
+  let w = 0; for (const r of runs){ r[0]--; r[1]++; r[2] = w; w += r[1] - r[0] + 1; } const lo = [1,2].map(k => Math.min(...src.map(q => q[k] - q[3])) - 1), h = Math.max(...src.map(q => q[1] + q[3])) + 2 - lo[0], d = Math.max(...src.map(q => q[2] + q[3])) + 2 - lo[1]; if (w*h*d > 6e6 || Math.max(w, h, d) > W.side3) return null;
+  const at = (x, y, z) => { const r = runs.find(r => x >= r[0] && x <= r[1]); return r ? x - r[0] + r[2] + w*(y - lo[0] + h*(z - lo[1])) : -1; }, full = new Uint8Array(w*h*d), V = [0,1,2].map(() => new Float32Array(w*h*d));
+  for (const [x, y, z] of cells.values()) if (y >= lo[0] && y < lo[0] + h && z >= lo[1] && z < lo[1] + d && solid(x, y, z)){ const i = at(x, y, z); if (i >= 0) full[i] = 1; }
+  const step = [1, -1, w, -w, w*h, -w*h], tones = {}; for (let c=0;c<3;c++){ const v = V[c], Q = []; for (const [x, y, z, l, b] of src){ const i = at(x, y, z), k = l*(tones[b] = tones[b] || toneOf(b)).toArray()[c]; if (k > v[i]){ v[i] = k; Q.push(i); } }
+    for (let n=0;n<Q.length;n++){ const i = Q[n], k = v[i] - 1; if (k > .5) for (const s of step){ const j = i + s; if (j >= 0 && j < v.length && !full[j] && v[j] < k){ v[j] = k; Q.push(j); } } } }
+  // a face looks into the open cell before it, and at an edge a little into the wall beside: walls take what is next to them
+  const out = new Uint8Array(w*h*d*4), f = v => Math.pow(v/15, 1.55)*255; for (let i=0;i<full.length;i++) for (let c=0;c<3;c++){ const v = V[c]; let k = v[i]; if (full[i]){ let s = 0, n = 0; for (const q of step){ const j = i + q; if (j >= 0 && j < v.length && v[j] > 0 && !full[j]){ s += v[j]; n++; } } k = Math.max(k*.0, n ? s/n : 0); } out[i*4+c] = f(k); }
+  const t = new TH.DataTexture3D(out, w, h, d); t.format = TH.RGBAFormat; t.type = TH.UnsignedByteType; t.minFilter = t.magFilter = TH.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
+  return {map:{value:t}, runs:{value:Array.from({length:8}, (_, i) => new TH.Vector3(...(runs[i] || [1e6, 1e6-1, 0])))}, lo:{value:new TH.Vector3(0, lo[0], lo[1])}, size:{value:new TH.Vector3(w, h, d)}, k:{value:1}};
+}
+// lets a solid material see that light. Materials the whole page shares get a copy of their own for this set.
+function glowlit(root, G, mine){
+  root.traverse(m => { let q = m.material; if (!m.isMesh || !q || !q.isMeshLambertMaterial || q.userData.lit === G) return;
+    if (q.userData.pool){ if (!mine.has(q)){ const c = q.clone(); c.onBeforeCompile = q.onBeforeCompile; c.userData = {...q.userData, pool:false}; mine.set(q, c); } q = m.material = mine.get(q); if (q.userData.lit === G) return; }
+    q.userData.lit = G; const was = q.onBeforeCompile; q.customProgramCacheKey = () => 'glowlit' + was; q.needsUpdate = true;
+    q.onBeforeCompile = (s, r) => { was.call(q, s, r); Object.assign(s.uniforms, {gMap:G.map, gRuns:G.runs, gLo:G.lo, gSize:G.size, gK:G.k});
+      s.vertexShader = 'uniform vec3 gRuns[8], gLo, gSize; varying vec4 vGlow;\n' + s.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
+        { mat4 gm = modelMatrix;
+        #ifdef USE_INSTANCING
+          gm = modelMatrix*instanceMatrix;
+        #endif
+          vec3 p = ( gm*vec4( transformed, 1. ) ).xyz + normalize( mat3( gm )*objectNormal )*.52; vGlow = vec4( 0. );
+          for ( int i = 0; i < 8; i ++ ) if ( p.x >= gRuns[i].x - .5 && p.x <= gRuns[i].y + .5 ){ vGlow = vec4( ( p.x - gRuns[i].x + gRuns[i].z + .5 )/gSize.x, ( p.y - gLo.y + 1. )/gSize.y, ( p.z - gLo.z + .5 )/gSize.z, 1. ); break; } }`);
+      s.fragmentShader = 'precision highp sampler3D; uniform sampler3D gMap; uniform float gK; varying vec4 vGlow;\n' + s.fragmentShader.replace('#include <lightmap_fragment>', '#include <lightmap_fragment>\nif ( vGlow.w > .99 && all( greaterThan( vGlow.yz, vec2( 0. ) ) ) && all( lessThan( vGlow.yz, vec2( 1. ) ) ) ) reflectedLight.indirectDiffuse += PI*gK*texture( gMap, vGlow.xyz ).rgb;'); }; });
+}
 // ---------- the lens: a trailer is drawn in high range, then developed like film ----------
 // Highlights roll off instead of clipping (a lamp on End Stone stays warm, never lime), what glows spills light, corners
 // and bellies are shaded, and what the camera isn't looking at falls out of focus. world.js calls S.paint for each frame;
-// where the browser can't (no WebGL 2 or no float targets) it draws the plain way.
+// where the browser can't (no WebGL 2) it draws the plain way.
 const QUAD_V = 'out vec2 uv0; void main(){ uv0 = position.xy*.5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
 const DEPTH_F = 'uniform sampler2D tD; uniform vec2 NF; float dist(vec2 u){ float z = texture(tD, u).r*2. - 1.; return 2.*NF.x*NF.y/(NF.y + NF.x - z*(NF.y - NF.x)); }\n';
 const FX = {
   // what is bright enough to glow, at a quarter of the size
-  pick:'in vec2 uv0; out vec4 o; uniform sampler2D tA; uniform vec2 px; void main(){ vec3 c = vec3(0.); for (int i=0;i<4;i++){ vec2 d = vec2(i&1, i>>1)*2. - 1.; vec3 q = min(texture(tA, uv0 + d*px).rgb, vec3(6.)); float m = max(q.r, max(q.g, q.b)); c += q*smoothstep(.72, 1.5, m); } o = vec4(c*.25, 1.); }',
+  pick:'in vec2 uv0; out vec4 o; uniform sampler2D tA; uniform vec2 px; void main(){ vec3 c = vec3(0.); for (int i=0;i<4;i++){ vec2 d = vec2(i&1, i>>1)*2. - 1.; vec3 q = min(texture(tA, uv0 + d*px).rgb, vec3(6.)); float m = max(q.r, max(q.g, q.b)); c += q*smoothstep(.95, 1.7, m); } o = vec4(c*.25, 1.); }',
   blur:'in vec2 uv0; out vec4 o; uniform sampler2D tA; uniform vec2 dir; void main(){ vec3 c = texture(tA, uv0).rgb*.2; float w = .2; for (int i=1;i<7;i++){ float g = exp(-float(i*i)*.07)*.2; c += (texture(tA, uv0 + dir*float(i)*1.5).rgb + texture(tA, uv0 - dir*float(i)*1.5).rgb)*g; w += 2.*g; } o = vec4(c/w, 1.); }',
   // shade where surfaces meet, from depth alone; half size
   ao:DEPTH_F + `in vec2 uv0; out vec4 o; uniform vec2 px; uniform float K;
@@ -165,41 +241,47 @@ const FX = {
   out:`in vec2 uv0; out vec4 o; uniform sampler2D tA, tB1, tB2, tO, tS; uniform vec2 px; uniform float bloom, grade, time, expo; uniform vec3 tint, lift;
     void main(){ vec2 e = px*2.; vec3 c = texture(tA, uv0).rgb; vec4 s = texture(tS, uv0);
       float ao = (texture(tO, uv0 + e*vec2(-1., -.5)).r + texture(tO, uv0 + e*vec2(.5, -1.)).r + texture(tO, uv0 + e*vec2(1., .5)).r + texture(tO, uv0 + e*vec2(-.5, 1.)).r)*.25;
-      c = mix(c, s.rgb, smoothstep(.06, .3, s.a)); float lum = dot(c, vec3(.3, .59, .11)); c *= mix(vec3(1.), mix(vec3(.62, .58, .78)*ao + ao*.2, vec3(1.), ao), 1. - smoothstep(.8, 1.4, lum));
+      c = mix(c, s.rgb, smoothstep(.12, .5, s.a)); float lum = dot(c, vec3(.3, .59, .11)); c *= mix(vec3(1.), mix(vec3(.62, .58, .78)*ao + ao*.2, vec3(1.), ao), 1. - smoothstep(.8, 1.4, lum));
       c += (texture(tB1, uv0).rgb*.5 + texture(tB2, uv0).rgb*.75)*bloom;
       c *= mix(vec3(1.), tint, grade)*expo;
-      float m = max(c.r, max(c.g, c.b)), k = .62, n = m < k ? m : k + (1. - k)*(1. - exp(-(m - k)/(1. - k)*.85)); c *= n/max(m, 1e-4); c = mix(c, vec3(n), smoothstep(1.3, 4., m)*.75);
+      float gr = c.g - c.r; if (gr > 0. && c.r > c.b) c.g -= gr*(1. - smoothstep(.17, .28, gr/c.g))*.85; // End Stone in blue shade stays stone; real greens are greener than this
+      float m = max(c.r, max(c.g, c.b)), k = .62, n = m < k ? m : k + (1. - k)*(1. - exp(-(m - k)/(1. - k)*.85)); c *= n/max(m, 1e-4); c = mix(c, vec3(n), smoothstep(.7, 1.5, m)*.34 + smoothstep(1.5, 4., m)*.41);
       lum = dot(c, vec3(.3, .59, .11)); vec3 cc = mix(c, c*c*(3. - 2.*c), .2*grade); c = mix(vec3(dot(cc, vec3(.3, .59, .11))), cc, 1. + .1*grade); c += lift*(1. - smoothstep(0., .35, lum))*grade;
-      vec2 v = (uv0 - vec2(.5, .52))*vec2(1.05, 1.); c *= mix(1., 1. - smoothstep(.3, .92, length(v))*.5, grade);
-      c += (fract(sin(dot(gl_FragCoord.xy + time*61., vec2(12.9898, 78.233)))*43758.5453) - .5)*.022*grade; o = vec4(clamp(c, 0., 1.), 1.); }`};
+      vec2 v = (uv0 - vec2(.5, .52))*vec2(1.05, 1.); c *= mix(1., 1. - smoothstep(.3, .92, length(v))*.26, grade);
+      c += (fract(sin(dot(gl_FragCoord.xy + time*61., vec2(12.9898, 78.233)))*43758.5453) - .5)*.007*grade; o = vec4(clamp(c, 0., 1.), 1.); }`};
 const MASK = new TH.MeshBasicMaterial({color:'#ffffff', fog:false, depthTest:false, depthWrite:false, side:TH.DoubleSide});
 let LENS, used = 0, idle = 0; const FR = new Map(), free = f => Object.values(f).forEach(t => { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); });
 // the lens's buffers are big: once no trailer has been drawn for a few seconds they are given back
 const rest = () => { if (performance.now() - used < 4000) idle = setTimeout(rest, 4000); else { idle = 0; FR.forEach(free); FR.clear(); } };
+function draws(gl){
+  const b = gl.createRenderbuffer(), f = gl.createFramebuffer(), n = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)); gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA16F, 8, 8);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, b); const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null); gl.deleteFramebuffer(f); gl.deleteRenderbuffer(b); return ok; }
 function lens(R){
   if (LENS !== undefined) return LENS; const gl = R.getContext();
-  if (!R.capabilities.isWebGL2 || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return LENS = null;
-  gl.getExtension('OES_texture_float_linear');
+  if (!R.capabilities.isWebGL2) return LENS = null;
+  // some phones can't draw into float pictures, or say they can and then don't: they get the same lens on plain ones, whose brightest lights clip
+  const type = (gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')) && draws(gl) ? TH.HalfFloatType : TH.UnsignedByteType; gl.getExtension('OES_texture_float_linear');
   const s = new TH.Scene(), m = new TH.Mesh(new TH.PlaneGeometry(2, 2)), cam = new TH.OrthographicCamera(-1, 1, 1, -1, 0, 1); m.frustumCulled = false; s.add(m); const M = {};
   for (const n in FX) M[n] = new TH.ShaderMaterial({glslVersion:TH.GLSL3, vertexShader:QUAD_V, fragmentShader:'precision highp float;\n' + FX[n], depthTest:false, depthWrite:false, blending:TH.NoBlending, toneMapped:false,
     uniforms:Object.fromEntries(['tA','tB1','tB2','tO','tS','tD'].map(k => [k, {value:null}]).concat([['px', {value:new TH.Vector2()}], ['dir', {value:new TH.Vector2()}], ['NF', {value:new TH.Vector2()}], ['foc', {value:new TH.Vector2()}], ['K', {value:1}], ['bloom', {value:1}], ['expo', {value:1}], ['grade', {value:1}], ['time', {value:0}], ['tint', {value:new TH.Color()}], ['lift', {value:new TH.Color()}]]))});
   M.edge.blending = TH.NormalBlending; M.edge.transparent = true;
-  const U = M; return LENS = {run(n, to, set){ const u = U[n].uniforms; for (const k in set) if (Array.isArray(set[k])) u[k].value.set(...set[k]); else if (set[k] && set[k].isColor) u[k].value.copy(set[k]); else u[k].value = set[k]; m.material = U[n]; R.setRenderTarget(to); R.render(s, cam); }};
+  const U = M; return LENS = {type, run(n, to, set){ const u = U[n].uniforms; for (const k in set) if (Array.isArray(set[k])) u[k].value.set(...set[k]); else if (set[k] && set[k].isColor) u[k].value.copy(set[k]); else u[k].value = set[k]; m.material = U[n]; R.setRenderTarget(to); R.render(s, cam); }};
 }
-function frames(w, h){
+function frames(w, h, type){
   used = performance.now(); if (!idle) idle = setTimeout(rest, 4000);
   const id = w + 'x' + h; let f = FR.get(id); if (f){ FR.delete(id); FR.set(id, f); return f; }
   if (FR.size > 2){ const [k, old] = FR.entries().next().value; free(old); FR.delete(k); }
-  const T = (k, o={}) => new TH.WebGLRenderTarget(Math.max(2, w/k|0), Math.max(2, h/k|0), {type:TH.HalfFloatType, format:TH.RGBAFormat, minFilter:TH.LinearFilter, magFilter:TH.LinearFilter, depthBuffer:false, stencilBuffer:false, ...o});
-  const main = new TH.WebGLMultisampleRenderTarget(w, h, {type:TH.HalfFloatType, format:TH.RGBAFormat, minFilter:TH.LinearFilter, magFilter:TH.LinearFilter, stencilBuffer:false}); main.samples = 4; main.depthTexture = new TH.DepthTexture(w, h, TH.UnsignedIntType);
+  const T = (k, o={}) => new TH.WebGLRenderTarget(Math.max(2, w/k|0), Math.max(2, h/k|0), {type, format:TH.RGBAFormat, minFilter:TH.LinearFilter, magFilter:TH.LinearFilter, depthBuffer:false, stencilBuffer:false, ...o});
+  const main = new TH.WebGLMultisampleRenderTarget(w, h, {type, format:TH.RGBAFormat, minFilter:TH.LinearFilter, magFilter:TH.LinearFilter, stencilBuffer:false}); main.samples = 4; main.depthTexture = new TH.DepthTexture(w, h, TH.UnsignedIntType);
   f = {main, ao:T(2), soft:T(2), a:T(4), b:T(4), c:T(12), d:T(12)}; FR.set(id, f); return f;
 }
 function develop(S, o, R, cam, w, h){
-  const L = lens(R); if (!L) return false; const f = frames(w, h), q = S.shot || {}, px = [1/w, 1/h], K = Math.tan(rad(cam.fov)/2), NF = [cam.near, cam.far], tD = f.main.depthTexture, at = q.focus || S.look || V3(), fd = Math.max(.6, cam.position.distanceTo(at));
+  const L = lens(R); if (!L) return false; const f = frames(w, h, L.type), q = S.shot || {}, px = [1/w, 1/h], K = Math.tan(rad(cam.fov)/2), NF = [cam.near, cam.far], tD = f.main.depthTexture, at = q.focus || S.look || V3(), fd = Math.max(.6, cam.position.distanceTo(at));
   R.setRenderTarget(f.main); R.clear(); R.render(S.scene, cam); const tA = f.main.texture;
   L.run('pick', f.a, {tA, px:[2/w, 2/h]}); const bl = (a, b, k) => { L.run('blur', b, {tA:a.texture, dir:[k/a.width, 0]}); L.run('blur', a, {tA:b.texture, dir:[0, k/a.height]}); };
   bl(f.a, f.b, 1); L.run('blur', f.c, {tA:f.a.texture, dir:[1/f.a.width, 0]}); bl(f.c, f.d, 1);
-  L.run('ao', f.ao, {tD, NF, px:[2/w, 2/h], K}); const blur = (q.dof ?? o.dof ?? 1)*cl(5.5/fd, .1, 1.4)*.46; // the closer the subject, the softer what's behind it
+  L.run('ao', f.ao, {tD, NF, px:[2/w, 2/h], K}); const blur = (q.dof ?? o.dof ?? 1)*cl(4/fd, .1, 1)*.17; // the closer the subject, the softer what's behind it; only a little: the blocks' own pixels are the look
   L.run('soft', f.soft, {tA, tD, NF, px:[1/w, 1/h], foc:[fd, blur]});
   L.run('out', null, {tA, tB1:f.a.texture, tB2:f.c.texture, tO:f.ao.texture, tS:f.soft.texture, px, bloom:o.bloom ?? 1, grade:o.grade ?? 1, expo:o.expo ?? 1.14, time:S.X.t % 10, tint:S.tint, lift:S.lift});
   const lit = S.X.mobs.filter(A => A.glowing && A.g.visible && A.ready); if (lit.length){ // A.glowing = true: it has the Glowing effect
@@ -246,6 +328,11 @@ function weight(A, i, t, dt, back){
   if (w.j > .005){ w.j *= Math.exp(-dt*7); const q = w.j*Math.cos((t - w.jt)*26); A.inner.scale.set(1 + q*.1, 1 - q*.13, 1 + q*.1); } else A.inner.scale.set(1,1,1);
 }
 // players wear Fresh Moves (more/fresh.js); vanilla mobs wear Fresh Animations only in films made on our own machine, never on the live page
+// where the game puts an item in a hand: item/handheld for tools, item/generated for the rest, unless the item's model says otherwise
+const HANDS = {tool:[[0,-90,55],[0,4,.5],.85], flat:[[0,0,0],[0,3,1],.55]};
+function grip(n, left){ const own = window.ITEMS3D && window.ITEMS3D.items[n], [r, t, k] = own && own[1] || HANDS.flat, m = left ? -1 : 1, i = itemModel(n, 1/16), h = new TH.Group();
+  new TH.Matrix4().makeRotationX(Math.PI).multiply(new TH.Matrix4().makeRotationX(-Math.PI/2)).multiply(new TH.Matrix4().makeRotationY(Math.PI)).multiply(new TH.Matrix4().makeTranslation(m*(1 + t[0])/16, .125 + t[1]/16, -.625 + t[2]/16))
+    .multiply(new TH.Matrix4().makeRotationFromEuler(new TH.Euler(rad(r[0]), m*rad(r[1]), m*rad(r[2]), 'XYZ'))).scale(V3(k, k, k)).decompose(h.position, h.quaternion, h.scale); h.add(i); return i; }
 const FILM = () => !!(window.FRESH && window.FRESHRIG);
 function stage(id, o){
   const s = new TH.Scene(), bi = window.BLK.biomes[o.biome] || {}, X = {s, mobs:[], people:[], fresh:[], wind:{value:0}, t:0, dt:0};
@@ -256,7 +343,7 @@ function stage(id, o){
   s.add(new TH.AmbientLight(o.ambCol || '#b9c4ff', (o.amb ?? .5)*.62));
   s.add(new TH.HemisphereLight(o.skyCol || '#8fb4e8', o.bounce || '#5a4a34', (o.amb ?? .5)*.42)); // sky from above, ground from below
   const key = new TH.DirectionalLight(o.keyCol || '#fff3e0', (o.key ?? .85)*1.42), S0 = o.shadow || 13; key.position.set(...(o.keyAt || [7,15,9])); key.castShadow = true;
-  Object.assign(key.shadow.camera, {left:-S0, right:S0, top:S0, bottom:-S0, near:1, far:o.far || 50}); key.shadow.mapSize.set(2048,2048); key.shadow.bias = -.0015; key.shadow.normalBias = .03; s.add(key, key.target);
+  Object.assign(key.shadow.camera, {left:-S0, right:S0, top:S0, bottom:-S0, near:1, far:o.far || 50}); key.shadow.mapSize.set(2048,2048); key.shadow.bias = -.0015; key.shadow.normalBias = .04; key.shadow.radius = (o.soft ?? .1)*1024/S0; s.add(key, key.target);
   const rim = new TH.DirectionalLight(o.rimCol || '#9d86ff', (o.rim ?? .5)*1.9); rim.position.set(-7,5,-9); s.add(rim); const fill = new TH.DirectionalLight(o.fillCol || '#c4b8ff', o.fill ?? .3); s.add(fill, fill.target); X.fill = fill; X.key = key; X.rim = rim; // it follows the camera: always from behind and to one side, so a dark creature keeps its outline
   // blocks: put(x,y,z,id) by cell; y 0 is the layer whose top is the floor. Buried ones are never drawn.
   const cells = new Map(), K = (x,y,z) => x + ',' + y + ',' + z;
@@ -271,7 +358,7 @@ function stage(id, o){
   // one mesh a block type: buried faces left out, corners shaded where blocks meet (as the game's smooth lighting does),
   // and small plants that sway
   X.build = () => {
-    const full = (x,y,z) => { const c = cells.get(K(x,y,z)); return !!c && !OPEN.test(c[3]); }, by = new Map(), rest = new VB();
+    const full = (x,y,z) => { const c = cells.get(K(x,y,z)); return !!c && solid(c[3]); }, by = new Map(), rest = new VB();
     for (const c of cells.values()){ const b = c[3]; if (!W.isBlk(b)){ rest.add(c[0], c[1]-.5, c[2], b); continue; } if (!by.has(b)) by.set(b, []); by.get(b).push(c); }
     rest.build(s).forEach(m => { m.castShadow = m.receiveShadow = true; });
     for (const [b, list] of by){
@@ -293,24 +380,44 @@ function stage(id, o){
       }
       if (!idx.length) continue;
       const g = new TH.BufferGeometry(), F = TH.Float32BufferAttribute; g.setAttribute('position', new F(pos,3)); g.setAttribute('normal', new F(nor,3)); g.setAttribute('uv', new F(uv,2)); g.setAttribute('color', new F(col,3)); g.setIndex(idx);
-      const m2 = mat.clone(); m2.vertexColors = true; if (sway) m2.onBeforeCompile = h => { h.uniforms.uT = X.wind; h.vertexShader = 'uniform float uT;\n' + h.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); float hk = fract(position.y + .5 + 100.); hk = hk < .01 ? 0. : hk; transformed.x += hk*(sin(uT*1.7 + position.x*.9 + position.z*.6)*.07 + sin(uT*3.1 + position.z*1.7)*.025); transformed.z += hk*cos(uT*1.3 + position.x*.7)*.05;'); };
+      const m2 = mat.clone(); m2.vertexColors = true; m2.shadowSide = TH.DoubleSide; /* or a wall lit from behind casts its shadow from its own dark face, and light seeps in along every joint */ if (sway) m2.onBeforeCompile = h => { h.uniforms.uT = X.wind; h.vertexShader = 'uniform float uT;\n' + h.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); float hk = fract(position.y + .5 + 100.); hk = hk < .01 ? 0. : hk; transformed.x += hk*(sin(uT*1.7 + position.x*.9 + position.z*.6)*.07 + sin(uT*3.1 + position.z*1.7)*.025); transformed.z += hk*cos(uT*1.3 + position.x*.7)*.05;'); };
       const m = new TH.Mesh(g, m2); m.castShadow = m.receiveShadow = true; s.add(m);
     } };
   // a creature, and a player; both cast shadows
-  X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); X.mobs.push(A); A.seq2 = seqOf(A); A.fly = flyOf(A);
+  X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); A.kind = mid; X.mobs.push(A); A.seq2 = seqOf(A); A.fly = flyOf(A);
     A.jolt = (k=1) => { const w = A.wt; if (!w) return; w.j = k; w.jt = X.t; w.vx += 5*k; w.vz += (hn(X.t*9|0, 3, 3) - .5)*8*k; };
     A.hurt = k => { if (k > .5 && !A.sore) A.jolt(1); A.sore = k > .5; if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; if (FILM()) window.FRESHRIG.mob(A, mid, q, X); return A; };
+  // a player's own sounds, quieter with distance: a step for every block and a half on solid ground, the swing, the knock of a blow
+  const foley = (n, P, v) => { if (!X.mute) X.play(n, v/(1 + EYE.distanceTo(P.g.position)/14), .94 + hn(X.t*20|0, 5, 2)*.12); };
+  const steps = (P, step) => { const p = P.g.position, was = P.was, sore = P.pain > .5; if (sore && !P.sore && step) foley('player/knock', P, .7); P.sore = sore; // once a frame, by the last word on it: some parts say 0 first and then 1
+    P.was = p.clone(); if (!was || !step || !P.g.visible || P.g.userData.away) return; const d = Math.hypot(p.x - was.x, p.z - was.z), v = d/step; if (v < .4 || v > 9 || Math.abs(p.y - was.y) > .3) return;
+    const y = Math.round(p.y); if (Math.abs(p.y - y) > .2) return; const b = X.cell(Math.round(p.x), y, Math.round(p.z)); if (!b || !solid(b) || X.cell(Math.round(p.x), y+1, Math.round(p.z)) === 'water') return;
+    P.trod = (P.trod || 0) + d; if (P.trod < 1.5) return; P.trod = 0; foley('player/step' + (/grass|moss|loam|leaves|fronds|dirt/.test(b) ? '_grass' : '') + (1 + (hn(X.t*30|0, 2, 8)*5|0)), P, .5); };
+  // and when nothing has sounded for a while, the nearest creature in the picture gives one of its idle calls
+  const LOOK = new TH.Frustum(), eye = new TH.PerspectiveCamera(48, 1.45, .1, 90); const idle = t => {
+    if (X.mute || t - (X.heard || 0) < 2.2 + hn(X.heard*10|0, 3, 9)*1.2 || cues.some(c => c[0] > t && c[0] < t + .9) || t > o.dur - 1.5) return; eye.position.copy(EYE); eye.lookAt(S.look || EYE); eye.updateMatrixWorld(); LOOK.setFromProjectionMatrix(new TH.Matrix4().multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse));
+    const A = X.mobs.filter(A => A.g.visible && !A.g.userData.away && !VANILLA.test(A.kind) && !/death|die|dead|sleep|doze/.test(A.cur || '') && LOOK.containsPoint(A.g.position)).map(A => [EYE.distanceTo(A.g.position), A]).filter(q => q[0] < 40).sort((a, b) => a[0] - b[0])[0]; if (!A){ X.heard = t - 1.6; return; }
+    const k = hn(t*10|0, 4, 7)*3|0; X.snd(callOf(A[1].kind) + (k ? k + 1 : ''), .6/(1 + A[0]/16), .95 + hn(t*10|0, 1, 6)*.1); };
   X.player = shirt => { const g = person(shirt), P = {g, parts:g.userData.parts}; X.people.push(P); s.add(g); g.traverse(m => { if (m.isMesh){ m.castShadow = true; } });
-    const mat = P.parts.body.material; P.hurt = k => mat.color.setRGB(1, 1-.62*k, 1-.62*k);
+    const mat = P.parts.body.material; P.hurt = k => { P.pain = k; mat.color.setRGB(1, 1-.62*k, 1-.62*k); };
     P.at = (x, y, z, yaw) => { g.position.set(x, y, z); if (yaw !== undefined) g.rotation.y = yaw; };
-    P.walk = (t, k=1) => { g.userData.walk(t, true); for (const n of ['right_leg','left_leg','right_arm','left_arm']) P.parts[n].rotation.x *= k; const b = .05 + Math.cos(t*1.8)*.05; P.parts.right_arm.rotation.z = b; P.parts.left_arm.rotation.z = -b; };
+    P.walk = (t, k=1) => { g.userData.walk(t, true); for (const n of ['right_leg','left_leg','right_arm','left_arm']) P.parts[n].rotation.x *= k; P.carry(); const b = .05 + Math.cos(t*1.8)*.05; P.parts.right_arm.rotation.z = b; P.parts.left_arm.rotation.z = -b; };
     P.path = (keys, t) => { const p = kf(keys, t), q = kf(keys, t+.12), b = kf(keys, t-.12), d = q.clone().sub(b); d.y = 0; g.position.copy(p); const sp = d.length()/.24; if (sp > .15) g.rotation.y = Math.atan2(d.x, d.z); P.walk(t, cl(sp/3)); return p; };
-    P.look = (p, k=1) => { const d = p.clone().sub(g.position), y = Math.atan2(d.x, d.z) - g.rotation.y; const h = P.parts.head, a = cl(Math.atan2(Math.sin(y), Math.cos(y)), -1.1, 1.1)*k, e = cl(-Math.atan2(d.y - 1.6, Math.hypot(d.x, d.z)), -1, 1)*k; h.rotation.set(e, a, 0, 'YXZ'); if (P.parts.hat) P.parts.hat.rotation.set(e, a, 0, 'YXZ'); };
+    P.look = (p, k=1) => { const d = p.clone().sub(g.position), y = Math.atan2(d.x, d.z) - g.rotation.y; const h = P.parts.head, a = cl(Math.atan2(Math.sin(y), Math.cos(y)), -1.1, 1.1)*k, e = cl(-Math.atan2(d.y - 1.6, Math.hypot(d.x, d.z)), -.75, .75)*k; h.rotation.set(e, a, 0, 'YXZ'); if (P.parts.hat) P.parts.hat.rotation.set(e, a, 0, 'YXZ'); };
     P.face = p => { g.rotation.y = Math.atan2(p.x - g.position.x, p.z - g.position.z); };
     // swing(t, t0): the game's own sword swing begun at t0, with the shoulders turning into it; k tones it down
-    P.swing = (t, t0, k=1) => { const u = (t - t0)/.34; if (u <= 0 || u >= 1) return; const b = P.parts, tw = Math.sin(Math.sqrt(u)*6.283)*.2*k, f = 1 - Math.pow(1 - u, 4), a = Math.sin(f*Math.PI), c = Math.sin(u*Math.PI)*.7*.75; b.body.rotation.y = tw; b.right_arm.rotation.x -= (a*1.2 + c)*k; b.right_arm.rotation.y += tw*2; b.right_arm.rotation.z += Math.sin(u*Math.PI)*-.4*k; b.left_arm.rotation.y += tw; };
+    P.swing = (t, t0, k=1) => { const u = (t - t0)/.34; if (u <= 0 || u >= 1) return; if (P.swung !== t0 && u < .5) foley('player/swing', P, .5*k); P.swung = t0; const b = P.parts, tw = Math.sin(Math.sqrt(u)*6.283)*.2*k, f = 1 - Math.pow(1 - u, 4), a = Math.sin(f*Math.PI), c = Math.sin(u*Math.PI)*.7*.75; b.body.rotation.y = tw; b.right_arm.rotation.x -= (a*1.2 + c)*k; b.right_arm.rotation.y += tw*2; b.right_arm.rotation.z += Math.sin(u*Math.PI)*-.4*k; b.left_arm.rotation.y += tw; };
     P.arm = (x, z=0) => { P.parts.right_arm.rotation.set(-x, 0, -z); };
-    P.hold = (n, sc=.045) => { const i = itemModel(n, sc); i.position.set(0, -.62, .22); i.rotation.set(Math.PI/2, Math.PI/2, 0); P.parts.right_arm.add(i); (X.held = X.held || []).push(i); i.traverse(m => { if (m.isMesh) m.castShadow = true; }); return i; };
+    // hold(icon, size, left): the item in the hand, where the game puts it (ItemInHandLayer, with the model's own hand position; the size is the model's too). What comes back can be turned about the item's own middle
+    P.hold = (n, sc, left) => { const i = grip(n, left); P.parts[left ? 'left_arm' : 'right_arm'].add(i.parent); (X.held = X.held || []).push(i); (P.held = P.held || [[],[]])[left ? 1 : 0].push(i); i.traverse(m => { if (m.isMesh) m.castShadow = true; }); return i; };
+    // spyglass(): the glass in the hand; .up(0..1) brings the arm up as the game does, and near the top the glass is at the eye, looking where he looks
+    P.spyglass = () => { const i = P.hold('spyglass'), g = new TH.Group(), m = W.itemModel('spyglass', .022); m.rotation.z = -Math.PI/4; g.rotation.y = -Math.PI/2; g.position.set(-.125, .25, .5); g.add(m); g.visible = false; P.parts.head.add(g); (X.held = X.held || []).push(g);
+      i.up = (k, on=true) => { g.visible = on && k > .8; i.visible = on && !g.visible; const h = P.parts.head.rotation, a = P.parts.right_arm.rotation; a.set(lerp(a.x, cl(h.x - 1.92, -2.4, 3.3), k), lerp(a.y, h.y - .26, k), lerp(a.z, 0, k)); }; return i; };
+    // archer(left): a bow in the hand, the game's own; pull(0..1) draws it
+    P.archer = left => { const b = new TH.Group(), f = ['bow','bow-0','bow-1','bow-2'].map(n => { const i = grip(n, left); b.add(i.parent); return i; }); b.pull = k => { const at = k < .03 ? 0 : k < .65 ? 1 : k < .9 ? 2 : 3; f.forEach((i, j) => { i.visible = j === at; }); }; b.pull(0);
+      b.traverse(m => { if (m.isMesh) m.castShadow = true; }); P.parts[left ? 'left_arm' : 'right_arm'].add(b); (P.held = P.held || [[],[]])[left ? 1 : 0].push(b); return b; };
+    // the game holds the arm out a little while there's something in the hand
+    P.carry = () => { [['right_arm',0],['left_arm',1]].forEach(([n, k]) => { if (P.held && P.held[k].some(i => i.visible)) P.parts[n].rotation.x = P.parts[n].rotation.x*.5 - Math.PI/10; }); };
     if (FILM()){ // Fresh Moves leans a sneaking player so far that his hips end a quarter block behind his legs; as in the game's own crouch, the legs go back under them
       const b = P.parts, y0 = b.body.position.y, hip = V3(); let k = 0; X.fresh.push({back(){}, draw(){ k = P.sneak !== undefined ? cl(+P.sneak) : b.body.rotation.x > .02 ? cl((y0 - b.body.position.y)/.2) : 0; }});
       window.FRESHRIG.player(P, X); X.fresh.push({back(){}, draw(){ if (!P.rig || k < .02) return; hip.set(0,-.75,.06).applyEuler(b.body.rotation).add(b.body.position); const L = [b.right_leg, b.left_leg], d = Math.min(0, hip.z - (L[0].position.z + L[1].position.z)/2)*k*(1 - P.rig.seat); for (const l of L) l.position.z += d; }}); }
@@ -326,7 +433,7 @@ function stage(id, o){
       p.m.material.color.set(q.col || '#ffffff'); p.m.material.blending = q.add === false ? TH.NormalBlending : TH.AdditiveBlending; p.m.material.map = btex(ks[0]); p.m.material.opacity = q.op ?? 1; p.op = q.op ?? 1; p.m.material.needsUpdate = true; } };
   // block bits flying off something
   X.bits = (b, at, n=14, q={}) => { for (let i=0;i<n;i++) chips.push(Object.assign(chip(b), {a:0, life:.7 + Math.random()*.5, v:V3((Math.random()-.5)*(q.sp||3), 1 + Math.random()*(q.up||2.4), (Math.random()-.5)*(q.sp||3)), at:at.clone().add(V3((Math.random()-.5)*.6, Math.random()*.3, (Math.random()-.5)*.6))})); };
-  const chips = [], free = {}; const chip = b => { const m = (free[b] = free[b] || []).pop() || blk(s, b, 0, 0, 0, {s:.12}); m.visible = true; return {m, b}; };
+  const chips = [], free = {}; const chip = b => { const m = (free[b] = free[b] || []).pop() || blk(s, b, 0, 0, 0, {s:.12}); m.visible = true; if (X.relight) X.relight(m); return {m, b}; };
   const lamps = []; X.lamp = (p, col, i, dist=9) => { const l = new TH.PointLight(col, i, dist, 1.6); l.position.copy(p); s.add(l); return l; };
   // shaft(from, to, r, col, op): light you can see in the air, wide at the far end
   X.shaft = (a, b, r, col, op=.25) => { const d = b.clone().sub(a), g = new TH.CylinderGeometry(r, r*.25, 1, 24, 1, true); g.translate(0, .5, 0);
@@ -345,11 +452,12 @@ function stage(id, o){
   // breath: a cone of the game's dragon breath from a mouth along dir
   X.breath = (k, at, dir, q={}) => X.pour(k, q.rate || 70, n => X.emit('dragon_breath', at, {n, r:.15, v:dir.clone().multiplyScalar(q.speed || 12).toArray(), sp:q.wide || 2, drag:q.drag ?? .6, g:q.g ?? 0, life:q.life || 1.1, size:q.size || .8, grow:1.4, col:q.col || '#4fc6d6', op:.42}));
   let shk = 0; X.shake = a => { shk = Math.max(shk, a); };
-  X.snd = (n, v, r) => { if (!X.mute) play(S, n, v, r); };
+  X.play = (n, v, r) => play(S, n, v, r); X.snd = (n, v, r) => { X.heard = X.t + (n.startsWith('voice/') ? 4 : 0); if (!X.mute) X.play(n, v, r); }; // X.play is where sounds leave the stage: the film script listens there
   o.set(X);
   if (X.noBuild !== true) X.build();
+  const G = W.gl2 && flood(cells, (x, y, z) => { const b = X.cell(x, y, z); return b && solid(b); }), mine = new Map(); if (G) G.k.value = o.glowK ?? .72; X.relight = r => { if (G) glowlit(r || s, G, mine); };
   s.traverse(m => { if (m.isInstancedMesh) m.frustumCulled = false; });
-  o.upd(0, X, 0); // places everything, so the camera has something to look at from the first frame
+  X.relight(); o.upd(0, X, 0); // places everything, so the camera has something to look at from the first frame
   // ---------- camera ----------
   const FO = V3(), EYE = V3(); let shot = -1, lastT = -1;
   const cam = t => {
@@ -375,7 +483,7 @@ function stage(id, o){
       if (this.tape) return roll(this);
       if (v && v.cap) v.cap.classList.toggle('tongue', tongue.has(v.cap.textContent));
       if (!X.mobs.every(m => m.ready)){ if (!RM) this.ft = 0; return; }
-      if (!X.lit){ X.lit = true; if (v) v.dirty = true; X.mobs.forEach(A => A.g.traverse(m => { if (m.isMesh && !m.material.transparent) m.castShadow = m.receiveShadow = true; })); }
+      if (!X.lit){ X.lit = true; if (v) v.dirty = true; X.mobs.forEach(A => A.g.traverse(m => { if (m.isMesh && !m.material.transparent) m.castShadow = m.receiveShadow = true; })); X.relight(); }
       let t = this.ft; if (t > o.dur){ t = this.ft = 0; }
       if (t <= .05 && X.t > .5 && (!this.playing || X.t < o.dur - .5)) hush(this); // dragged back to the very start
       if (this.redo || t < X.t - .01 && t > .05 || t > X.t + .4){ if (!window.REEL) return this.jump(t); this.redo = false; }
@@ -399,8 +507,10 @@ function stage(id, o){
       if (back) (X.held || []).forEach(i => { i.visible = X.hands.get(i) || false; }); // and with what they held then: a sword drawn in the last chapter isn't there in the first
       if (!X.cast) X.cast = X.mobs.concat(X.people).map(A => A.g.userData.away ? A.g.userData.was : A.g.visible); // who was on stage before the first frame: a loop or a jump back starts with the same cast, not with the last chapter's
       if (back){ X.mobs.concat(X.people).forEach((A, i) => { if (A.g.userData.away) A.g.userData.was = X.cast[i]; else A.g.visible = X.cast[i]; }); POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
+      if (back) for (const P of X.people){ P.was = null; P.swung = undefined; P.sore = false; P.pain = P.trod = 0; }
       const t0 = back ? -1 : X.t; X.t = t; X.dt = step; X.wind.value = t; X.fresh.forEach(f => f.back()); o.upd(t, X, step); X.mobs.forEach((A, i) => { alive(A, X, i, step); weight(A, i, t, step, back); }); X.fresh.forEach(f => f.draw(t, step, back));
       (X.crystals || []).forEach(c => c.tick(t)); for (const [a, f] of cues) if (a > t0 && a <= t) f(X);
+      if (back) X.heard = t; if (step) idle(t); X.people.forEach(P => steps(P, step)); S.air = X.air || o.air || BEDS[o.biome] || 'wastes'; X.air = null; if (!X.mute && this.playing) breathe(S, S.air);
       for (const p of POOL){ if (!p.on) continue; p.a += step; if (p.a >= p.life){ p.on = false; p.m.visible = false; continue; }
         const u = p.a/p.life, mt = p.m.material, k = btex(p.k[Math.min(p.k.length-1, u*p.k.length|0)]); if (mt.map !== k) mt.map = k;
         p.v.y -= p.g*step; p.v.multiplyScalar(Math.exp(-p.drag*step)); p.m.position.addScaledVector(p.v, step); mt.opacity = p.op*(p.fade ? Math.min(1, (1-u)*1.8) : 1)*cl((p.m.position.distanceTo(EYE) - .5)/1.6); /* nothing sticks to the lens */ p.m.scale.setScalar(p.s*(1 + p.grow*u)); }
@@ -488,10 +598,10 @@ const meadow = (X, cx, o={}) => {
     if (hn(x, z, 9) > (Math.hypot(x, z) < 6 ? .95 : .82) && !(o.bare && o.bare(x, z))) X.put(cx+x, h+1, z, 'short_grass'); }
   for (const [x, z, h] of o.trees || []){ const g = high(x, z); for (let y=h-1;y<=h+2;y++){ const r = y > h ? 1 : 2; for (let a=-r;a<=r;a++) for (let b=-r;b<=r;b++) if (!(Math.abs(a) === r && Math.abs(b) === r && (y === h+2 || hn(x+a, z+b, y) > .5))) X.put(cx+x+a, g+y, z+b, 'oak_leaves'); } for (let y=1;y<=h;y++) X.put(cx+x, g+y, z, 'oak_log'); }
   const hz = new TH.Color(o.haze || '#c79a86'), top = new TH.Color(o.sky || '#3d5f9c'), sky = dome(X.s, top, hz), fog = X.s.fog, was = {}, L = {key:X.key, fill:X.fill, rim:X.rim}, lit = {key:[o.keyCol || '#ffd9b0', o.key || 1.5], fill:['#c8d4f0', o.fill || .5], rim:['#ffcfa8', o.rim || .5]}; let on = 0; if (sky){ sky.renderOrder = -9; sky.visible = false; }
-  X.day = () => { if (on) return; on = 1; was.c = fog.color.clone(); was.n = fog.near; was.f = fog.far; fog.color.copy(hz); fog.near = 14; fog.far = R - 2; if (sky) sky.visible = true; if (X.stars) X.stars.visible = false; for (const k in L){ was[k] = [L[k].color.clone(), L[k].intensity]; L[k].color.set(lit[k][0]); L[k].intensity = lit[k][1]; } };
+  X.day = () => { X.air = 'meadow'; if (on) return; on = 1; was.c = fog.color.clone(); was.n = fog.near; was.f = fog.far; fog.color.copy(hz); fog.near = 14; fog.far = R - 2; if (sky) sky.visible = true; if (X.stars) X.stars.visible = false; for (const k in L){ was[k] = [L[k].color.clone(), L[k].intensity]; L[k].color.set(lit[k][0]); L[k].intensity = lit[k][1]; } };
   X.fresh.push({back(){ if (!on) return; on = 0; fog.color.copy(was.c); fog.near = was.n; fog.far = was.f; if (sky) sky.visible = false; if (X.stars) X.stars.visible = true; for (const k in L){ L[k].color.copy(was[k][0]); L[k].intensity = was[k][1]; } }, draw(){}});
 };
 const trailer = (id, o) => { SC['trailer_' + id] = () => stage(id, chapters(o)); };
 const cellAt = (X, x, y, z) => X.cell(x, y, z) || '';
-window.TR = Object.assign({trailer, SET, meadow, line, cl, lerp, rad, yaw:(a, b) => Math.atan2(b.x-a.x, b.z-a.z), arc:(a, b, u, h) => a.clone().lerp(b, u).add(V3(0, Math.sin(Math.PI*cl(u))*h, 0))}, W);
+window.TR = Object.assign({trailer, SET, solid, meadow, line, cl, lerp, rad, yaw:(a, b) => Math.atan2(b.x-a.x, b.z-a.z), arc:(a, b, u, h) => a.clone().lerp(b, u).add(V3(0, Math.sin(Math.PI*cl(u))*h, 0))}, W);
 }
