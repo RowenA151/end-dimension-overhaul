@@ -8,9 +8,9 @@ public final class BoneShoalsConfig {
     private BoneShoalsConfig() {}
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue CELL, TRIES, BREATH, TRAVEL, GLOW, FULL_MOST, FULL_LIGHT, LIT_LIGHT, DIM_LIGHT, PLUME_LIGHT, PLUME_SHUT, MARROW_MOST, CREAK, INHALE, BLOW, BLOW_REACH, FOG;
+    private static ModConfigSpec.IntValue CELL, TRIES, BREATH, TRAVEL, GLOW, FULL_MOST, FULL_LIGHT, LIT_LIGHT, DIM_LIGHT, PLUME_LIGHT, PLUME_SHUT, MARROW_MOST, CREAK, INHALE, BLOW, BLOW_REACH, FOG, BREATH_LIGHT, BREATH_IDLE_LIGHT, OWN_EVERY, OWN_REST, OWN_INHALE, OWN_BLOW, OWN_REACH, OWN_MARROW, OWN_GLOW;
     private static ModConfigSpec.DoubleValue CHANCE, SCALE_MIN, SCALE_MAX, HALF, REACH, TOP, TOP_VARY, PLATE, CRACK, TILT, TROUGH, HEAVE, THICK_MIN, THICK_MAX, KEEL, GONE, BOTTOM;
-    private static ModConfigSpec.DoubleValue MARROW_SHARE, FULL_CHANCE, DUST, BOULDER, BOULDER_MIN, BOULDER_MAX, SCRAP, PLUMES, PLUME_CHANCE, PLUME_NEAR, PLUME_SNEAK, MARROW_HEAL, MARROW_HEALTH, BLOW_PUSH;
+    private static ModConfigSpec.DoubleValue MARROW_SHARE, FULL_CHANCE, DUST, BOULDER, BOULDER_MIN, BOULDER_MAX, SCRAP, PLUMES, PLUME_CHANCE, PLUME_NEAR, PLUME_SNEAK, MARROW_HEAL, MARROW_HEALTH, BLOW_PUSH, OWN_PUSH, OWN_FULL;
 
     static void define(ModConfigSpec.Builder b) {
         Dragonfall.Settings d = Dragonfall.Settings.DEFAULT;
@@ -61,6 +61,19 @@ public final class BoneShoalsConfig {
         MARROW_HEAL = b.comment("Health Dragon Marrow gives back to the beast it is fed to.").defineInRange("heal", 20.0, 0.0, 1024.0);
         MARROW_HEALTH = b.comment("Greatest health each Dragon Marrow adds to a beast for good.").defineInRange("health", 4.0, 0.0, 1024.0);
         MARROW_MOST = b.comment("How many Dragon Marrow make one beast hardier; more only heal it.").defineInRange("most", 5, 0, 1024);
+        b.pop();
+        b.comment("Breath Bones: the dragon's breath comes from them. Set down anywhere, one breathes by itself out of its open end.").push("breathBone");
+        OWN_EVERY = b.comment("Ticks between the breaths of one set down by a player.").defineInRange("every", 1200, 100, 1728000);
+        OWN_REST = b.comment("Ticks it needs after a breath before a redstone signal gets another.").defineInRange("rest", 40, 0, 72000);
+        OWN_INHALE = b.comment("Ticks it draws air in before it blows.").defineInRange("inhale", 16, 0, 200);
+        OWN_BLOW = b.comment("Ticks it blows.").defineInRange("blow", 20, 1, 200);
+        OWN_REACH = b.comment("How far it blows, blocks; a full block in the way stops it (0: not at all).").defineInRange("reach", 8, 0, 32);
+        OWN_PUSH = b.comment("How hard it pushes: speed gained each tick, blocks a tick, at its strongest.").defineInRange("push", 0.12, 0.0, 1.0);
+        OWN_MARROW = b.comment("How many bones its breath runs through, block to block from it, lighting the Marrow Bones among them.").defineInRange("marrow", 64, 0, 512);
+        OWN_GLOW = b.comment("Ticks that marrow stays lit.").defineInRange("glow", 200, 1, 24000);
+        OWN_FULL = b.comment("Chance one Marrow Bone among them swells full from a breath it takes by itself (never from one a signal gets out of it).").defineInRange("fullChance", 0.15, 0.0, 1.0);
+        BREATH_IDLE_LIGHT = b.comment("Light of a Breath Bone.").defineInRange("light", 4, 0, 15);
+        BREATH_LIGHT = b.comment("Light of one that breathes.").defineInRange("breathingLight", 9, 0, 15);
         b.pop();
         b.comment("Bone Plumes: feathered worms that live in the bones and draw in when someone comes near.").push("plumes");
         PLUMES = b.comment("Share of the bones where they grow.").defineInRange("cover", 0.3, 0.0, 1.0);
@@ -120,6 +133,17 @@ public final class BoneShoalsConfig {
     public static double marrowHeal() { return get(MARROW_HEAL, 20.0); }
     public static double marrowHealth() { return get(MARROW_HEALTH, 4.0); }
     public static int marrowMost() { return get(MARROW_MOST, 5); }
+    public static int boneEvery() { return get(OWN_EVERY, 1200); }
+    public static int boneRest() { return get(OWN_REST, 40); }
+    public static int boneInhale() { return get(OWN_INHALE, 16); }
+    public static int boneBlow() { return get(OWN_BLOW, 20); }
+    public static int boneReach() { return get(OWN_REACH, 8); }
+    public static double bonePush() { return get(OWN_PUSH, 0.12); }
+    public static int boneMarrow() { return get(OWN_MARROW, 64); }
+    public static int boneGlow() { return get(OWN_GLOW, 200); }
+    public static double boneFullChance() { return get(OWN_FULL, 0.15); }
+    public static int boneLight() { return get(BREATH_IDLE_LIGHT, 4); }
+    public static int boneBreathingLight() { return get(BREATH_LIGHT, 9); }
     public static double plumeCover() { return get(PLUMES, 0.3); }
     public static double plumeChance() { return get(PLUME_CHANCE, 0.16); }
     public static double plumeNear() { return get(PLUME_NEAR, 4.5); }
