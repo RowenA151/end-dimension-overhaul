@@ -28,7 +28,7 @@ Vanilla's rooms are bare. Nine in ten (`cities.roomsFurnished`) now show what th
 
 ### Roofs and bridges
 
-What the First did on top of the houses shows from afar (`city/CityTerraces`, docs/23). On most roofs (`cities.roofsUsed`, 0.85) stands one of three things: chorus beds with grown plants; the first courses of a storey nobody finished, a window already glazed, and the crane with the next stone still on its chain; or a mooring mast with a small sail to know it by, bales, and seats that look out. Four in five level stretches of bridge (`cities.bridgesDressed`) carry an arch or a pair of lamps; one still walks through, three high. In a Decaying City the mast is a stump with its yard beside it, the crane's arm lies on the roof and the chorus has lost its crowns; a living city that dies later loses whatever no longer stands on anything. A lift's beam keeps clear of them. Tour: `scripts/tour.sh st-roof`.
+What the First did on top of the houses shows from afar (`city/CityTerraces`, docs/23). On most roofs (`cities.roofsUsed`, 0.85) stands one of three things: chorus beds with grown plants; the first courses of a storey nobody finished, a window already glazed, and the crane with the next stone still on its chain; or a mooring mast with a small sail to know it by, bales, and seats that look out. Four in five level stretches of bridge (`cities.bridgesDressed`) carry an arch, whole or begun and never closed; one still walks through, three high. In a Decaying City the mast is a stump with its yard beside it, the crane's arm lies on the roof and the chorus has lost its crowns; a living city that dies later loses whatever no longer stands on anything. A lift's beam keeps clear of them. Tour: `scripts/tour.sh st-roof`.
 
 ### The undercroft
 

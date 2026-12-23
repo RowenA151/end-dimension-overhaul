@@ -195,7 +195,7 @@ public class CityLiftPiece extends StructurePiece implements CityPiece {
             BoundingBox jetty = BoundingBox.fromCorners(at.relative(way, 2).relative(side, -r), at.relative(way, JETTY_END).relative(side, r).above(MAST + r));
             BoundingBox beam = BoundingBox.fromCorners(at.relative(way, 2).relative(side, -r).above(MAST - r), at.relative(way, 2 + span * UpfallClusterBlock.SPAN_STEP).relative(side, r).above(MAST + r));
             for (StructurePiece q : pieces)
-                if (q != s && q != e && (q.getBoundingBox().intersects(jetty) || q.getBoundingBox().intersects(beam))) return null;
+                if (q != s && q != e && (filled(q).intersects(jetty) || filled(q).intersects(beam))) return null;
             if (taken.stream().anyMatch(b -> b.intersects(jetty) || b.intersects(beam))) return null;
             return new CityLiftPiece(true, at, way, span, state);
         }

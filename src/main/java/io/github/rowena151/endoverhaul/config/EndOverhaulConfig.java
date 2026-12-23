@@ -991,7 +991,7 @@ public final class EndOverhaulConfig {
         CITY_LAYOUT_TRIES = b.comment("Layouts tried for an End City until one keeps within 8 chunks of its start: the game builds no structure further out, and cuts it off there.").defineInRange("layoutTries", 12, 1, 100);
         CITY_ROOMS = b.comment("Chance a room of an End City still shows what the First were doing in it: stock for walls, standing places, a chorus bed, a ship's rigging.").defineInRange("roomsFurnished", 0.9, 0.0, 1.0);
         CITY_ROOFS = b.comment("Chance a house's roof in an End City shows what the First did up there: chorus beds, an unfinished storey under its crane, or a mooring mast.").defineInRange("roofsUsed", 0.85, 0.0, 1.0);
-        CITY_BRIDGES_DRESSED = b.comment("Chance a level stretch of an End City's bridge carries an arch or lamps.").defineInRange("bridgesDressed", 0.8, 0.0, 1.0);
+        CITY_BRIDGES_DRESSED = b.comment("Chance a level stretch of an End City's bridge carries an arch, whole or never closed.").defineInRange("bridgesDressed", 0.8, 0.0, 1.0);
         CITY_ROOM_URN = b.comment("Chance the urn in such a room holds something.").defineInRange("roomUrnChance", 0.5, 0.0, 1.0);
         CITY_ELYTRA_LEFT = b.comment("Average durability left on a Decaying City elytra (0 to 1).").defineInRange("elytraDurability", 0.2, 0.01, 1.0);
         CITY_ALTARS = b.comment("Each End City holds a one-time enchanting altar on the roof of its tallest tower, which still stands in a Decaying City.").define("altars", true);

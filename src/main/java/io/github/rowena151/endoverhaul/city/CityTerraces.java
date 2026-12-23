@@ -28,7 +28,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 /**
  * What the First did on top of an End City's houses and along its bridges (docs/23): chorus beds, the first courses of a
  * storey nobody finished under the crane that was setting them, or a mast where ships were tied up, with seats for those
- * who waited. A bridge carries arches and lamps. In a Decaying City the mast is a stump, the yard lies beside it and the
+ * who waited. A bridge carries arches, whole or never closed. In a Decaying City the mast is a stump, the yard lies beside it and the
  * chorus has lost its crowns.
  *
  * <p>Laid out as a list of parts from the seed alone, in the template's own coordinates, so a city that dies later
@@ -71,7 +71,7 @@ public final class CityTerraces {
         return CityState.roll(seed, corner.getX(), corner.getY(), corner.getZ(), salt);
     }
 
-    /** What the seed has on the piece whose template lies at {@code corner}: for a bridge 0 is an arch, 1 lamps. -1: nothing. */
+    /** What the seed has on the piece whose template lies at {@code corner}: for a bridge 0 is an arch, 1 one that was never closed. -1: nothing. */
     public static int kind(long seed, String template, BlockPos corner) {
         if (!has(template) || roll(seed, corner, HAS) >= (roof(template) ? EndOverhaulConfig.cityRoofsUsed() : EndOverhaulConfig.cityBridgesDressed())) return -1;
         double k = roll(seed, corner, KIND);
@@ -303,8 +303,9 @@ public final class CityTerraces {
         void bridge(boolean arch) {
             for (int x = 0; x <= 4; x += 4) {
                 if (!arch) {
-                    column(x, 3, 2, Blocks.END_STONE_BRICK_WALL.defaultBlockState());
-                    if (!worn) column(x, 4, 2, CityRooms.rod());
+                    // begun and never closed: one side two courses up, the other one, a slab laid over it
+                    boolean tall = x == 0 == rolls[0] < 0.5;
+                    column(x, 3, 2, CityRooms.pillar(Direction.Axis.Y), tall ? CityRooms.pillar(Direction.Axis.Y) : CityRooms.slab(false));
                     continue;
                 }
                 column(x, 3, 2, CityRooms.pillar(Direction.Axis.Y), CityRooms.pillar(Direction.Axis.Y));
