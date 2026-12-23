@@ -29,16 +29,16 @@ class StrayGroundTest {
             }
         if (most == 0) assertEquals(0, moved, what);
         else if (r >= 12) assertTrue(moved > floor * 0.2, what + " is all but flat: " + moved + " of " + floor);
-        StrayLayout.Plan p = StrayLayout.plan(seed, r);
-        StrayLayout.Room a = p.rooms().get(StrayLayout.ARENA);
-        int[] v = p.vault();
+        StrayLayout.Plan p = StrayLayout.plan(seed, new StrayLayout.Shape(r, 3, 1, 1));
+        StrayLayout.Room a = p.rooms().get(p.arena());
+        int[] v = p.vault(p.arena());
         for (int x = -1; x <= 1; x++)
             for (int z = -1; z <= 1; z++) {
                 assertEquals(0, h[r + x][r + z], what + " moves the core");
                 assertEquals(0, h[r + v[0] - a.x() + x][r + v[2] - a.z() + z], what + " moves the vault");
             }
         for (int z = -r; z <= 0; z++) assertEquals(0, h[r][r + z], what + " moves the way in");
-        for (StrayLayout.Door d : p.doors()) if (d.room() == StrayLayout.ARENA)
+        for (StrayLayout.Door d : p.doors()) if (d.room() == p.arena())
             for (int side = -1; side <= 1; side++)
                 for (int out = 0; out <= 2; out++) assertEquals(0, h[r + d.x() - a.x() + d.fx() * out + d.fz() * side][r + d.z() - a.z() + d.fz() * out + d.fx() * side], what + " moves a door's ground");
         for (int i = 0; i < 8; i++) {

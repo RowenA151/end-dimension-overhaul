@@ -949,7 +949,7 @@ final class PlayTour {
         }
         int room = 0;
         for (int i = 1; i < hall.rooms().size(); i++) if (off(p, i) < off(p, room)) room = i;
-        if (room < io.github.rowena151.endoverhaul.stray.StrayLayout.ARENA) {
+        if (room < hall.arena()) {
             for (var d : hall.doors())
                 if (d.room() == room && d.to() == io.github.rowena151.endoverhaul.stray.StrayLayout.To.ON) goal = Vec3.atBottomCenterOf(middle.offset(d.x(), d.y(), d.z()));
             return;

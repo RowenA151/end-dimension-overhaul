@@ -139,10 +139,17 @@ the site's seed; each chunk sets only its own columns.
 ## Strayed Halls (2026-12-22, Rowen: "some teleport dungeons in these cave biomes rarely as well")
 About one cave in ten holds a **stray doorway** (`strayedHalls.chance`, before the few caves with no level ground for it): a frame of
 the First with a lamp in its lintel, built of that cave's stone, whose air streams in. All five cave biomes can have one.
-- **Behind it** lies a hall torn out of the End: three platforms and an arena adrift in the dark of the Dead Lattice, joined only by
-  doors. A platform has three. One draws the air in and leads on; the still, dim ones lead back to the first platform, and so does a
-  fall (`fallDepth`). A way out stands at both ends. Which door is right comes from the hall's seed.
-- **The arena** has a Trial Core and Vault. Its two side doors lead to each other, blink traps throw a fighter about and gusts sweep them toward
+- **Behind it** lies a hall torn out of the End: platforms adrift in the dark of the Dead Lattice, joined only by doors. No two are laid out
+  alike (2026-12-23, after Rowen's "vary it up"; `stray/StrayLayout`): `minPlatforms` 2 to `maxPlatforms` 3 lie on the way to the arena,
+  after the round one you arrive on each a ring round a hole, two lumps with a neck between them, a floor that climbs three steps, or a round one,
+  and they hang left, right, high and low in no order. A platform has three doors. One draws the air in and leads on; the others are still and dim and
+  lead back to the first platform, and so does a fall (`fallDepth`). A way out stands at both ends.
+- **Side rooms**: `minSideRooms` 1 to `maxSideRooms` 2 of the still doors lead to a storeroom of the First instead: broken walls, urns and a cracked vault with the trial
+  dungeons' modest loot (`vault/trial_halls`). Its one door leads back to where you left the way. So a wrong door is worth trying.
+- **A second arena** stands behind the first in one hall in five (`secondArenaChance`), with a core and a vault of its own.
+  A hall's shape is rolled from its seed when its doorway is first used and saved with it, and a hall is built only once: what was
+  broken or looted in it stays so.
+- **An arena** has a Trial Core and Vault. Its two side doors lead to each other, blink traps throw a fighter about and gusts sweep them toward
   the edge. Each cave has its own three waves (`dungeon_themes/strayed_*.json`, ground `endoverhaul:strayed/<cave>`) and all share
   one loot table (`dungeon/strayed_hall`). Like a free-standing arena, a core here pays no Threshold Keys
   (`wildPaysKeys`).
