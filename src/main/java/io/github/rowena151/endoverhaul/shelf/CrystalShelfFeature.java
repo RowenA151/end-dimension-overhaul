@@ -118,7 +118,8 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
                     OpenLandConfig.clusterMinSides(), OpenLandConfig.clusterMaxSides(), OpenLandConfig.clusterLean());
             int h = blades.get(0).height();
             BlockPos top = null;
-            if (BladeFan.reach(blades) <= 15 && !io.github.rowena151.endoverhaul.city.LiftBeams.meets(beams, x, y, z, (int) Math.ceil(BladeFan.reach(blades)), h + 2)) // stays inside the area a feature may write, and out of a city's gravity lift
+            if (BladeFan.reach(blades) <= 15 && !io.github.rowena151.endoverhaul.city.LiftBeams.meets(beams, x, y, z, (int) Math.ceil(BladeFan.reach(blades)), h + 2)
+                    && !CathedralSites.near(io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(world), x, z, CrystalCathedralFeature.REACH + 2 + (int) BladeFan.reach(blades))) // stays inside the area a feature may write, and out of a city's gravity lift
                 for (ShardCrown.Blade b : blades) {
                     if (!BladeFan.grounded(b, x, y - 1, z, (gx, gy, gz) -> level.getBlockState(new BlockPos(gx, gy, gz)).isSolid())) continue;
                     int[] tip = new int[2];

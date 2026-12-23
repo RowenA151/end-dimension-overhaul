@@ -72,6 +72,17 @@ public final class CathedralSites {
         return false;
     }
 
+    /** Whether End column (x, z) lies within {@code by} blocks of a Cathedral's middle: what grows on the Shelf keeps out of its hall. */
+    public static boolean near(ClusterLattice l, int x, int z, int by) {
+        int cell = CathedralConfig.cell();
+        for (int ci = Math.floorDiv(x - by, cell); ci <= Math.floorDiv(x + by, cell); ci++)
+            for (int cj = Math.floorDiv(z - by, cell); cj <= Math.floorDiv(z + by, cell); cj++) {
+                int[] s = site(l, ci, cj).orElse(null);
+                if (s != null && Math.abs(s[0] - x) <= by && Math.abs(s[1] - z) <= by) return true;
+            }
+        return false;
+    }
+
     /** Whether a Cathedral at (x, z) would be built into a satellite's arrival room or the court before it. */
     private static boolean atArrival(ClusterLattice l, int x, int z) {
         double scale = l.settings().endScale();
