@@ -36,7 +36,7 @@ PHOTOS = {
     'crystal_towers': ('after/ctower-caged-ladder-foot.png', 0.55, 0.62, 0.78, 1.45),
     'biomes': ('surface/06-duskcap-forest.png', 0.55, 0.50, 0.95, 1.2),
     'elder_duskcap': ('surface/06-duskcap-forest.png', 0.68, 0.32, 0.62, 1.25),
-    'waymark_arches': ('shots/gal-surface-end-wastes-low.png', 0.42, 0.72, 0.75, 1.3),
+    'waymark_arches': ('cathedral/arch.png', 0.52, 0.42, 0.80, 1.0),
     'crystal_cathedral': ('cathedral/door.png', 0.50, 0.55, 0.85, 1.25),
     'kelp_bell': ('surface/09-void-kelp-from-the-side.png', 0.35, 0.60, 0.80, 1.6),
     'waypost': ('waypost/lit-upper.png', 0.52, 0.40, 0.72, 1.3),
