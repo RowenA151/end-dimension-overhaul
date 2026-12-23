@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.compat.maps;
 
 import com.mojang.logging.LogUtils;
+import io.github.rowena151.endoverhaul.compat.OptionalMod;
 import io.github.rowena151.endoverhaul.config.MapMarksConfig;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,12 +33,12 @@ public final class PortalMarks {
     public static void register(IEventBus modBus) {
         if (ModList.get().isLoaded("moonlight")) {
             // Queued: mods are constructed in parallel, and Moonlight's tables are plain maps. Worlds read them later.
-            modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
+            modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> OptionalMod.run("moonlight", "portal icons on maps", () -> {
                 MoonlightIcons.register();
                 if (FMLEnvironment.dist.isClient()) MoonlightIcons.Client.register();
-            }));
+            })));
         }
-        if (ModList.get().isLoaded("map_atlases")) TARGETS.add(MapAtlasesMarks::update);
+        OptionalMod.run("map_atlases", "portal icons", () -> TARGETS.add(MapAtlasesMarks.find()));
         if (ModList.get().isLoaded("surveyor")) {
             SurveyorMarks surveyor = SurveyorMarks.find();
             if (surveyor != null) TARGETS.add(surveyor);

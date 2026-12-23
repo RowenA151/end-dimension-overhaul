@@ -179,8 +179,8 @@ public final class EndOverhaulClient {
         var stand = e.getRenderer(net.minecraft.world.entity.EntityType.ARMOR_STAND);
         if (stand instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer lr) lr.addLayer(new DragonwingLayer(lr, e.getEntityModels()));
         // With Entity Texture Features: its emissive layers on our GeckoLib mobs (it draws them on vanilla models only).
-        if (net.neoforged.fml.ModList.get().isLoaded(io.github.rowena151.endoverhaul.compat.EtfPack.MODID))
-            io.github.rowena151.endoverhaul.compat.EtfGlowLayer.addTo(e);
+        io.github.rowena151.endoverhaul.compat.OptionalMod.run(io.github.rowena151.endoverhaul.compat.EtfPack.MODID, "glow on its variants",
+                () -> io.github.rowena151.endoverhaul.compat.EtfGlowLayer.addTo(e));
     }
 
     @SubscribeEvent

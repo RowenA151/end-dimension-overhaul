@@ -1,11 +1,11 @@
 package io.github.rowena151.endoverhaul.compat.workstations;
 
+import io.github.rowena151.endoverhaul.compat.OptionalMod;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.fml.ModList;
 
 /**
  * What an anvil charges for a repair of ours, by the rules of whichever anvil mod is in the game (Rowen 2026-12-23: play
@@ -29,7 +29,7 @@ public interface AnvilRules {
     int workAfter(int before);
 
     static AnvilRules current() {
-        return ModList.get().isLoaded("easyanvils") ? new EasyAnvilsRules() : VANILLA;
+        return OptionalMod.get("easyanvils", "its own repair prices", () -> new EasyAnvilsRules(), VANILLA);
     }
 
     AnvilRules VANILLA = new AnvilRules() {
