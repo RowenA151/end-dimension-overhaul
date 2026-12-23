@@ -2,7 +2,7 @@
 // places/). A place is fetched the first time a film that stands in it is shown, then put on the stage's own grid, so it is
 // lit, shaded, walked on and broken like any other ground.
 //   TR.film(id, ['name', ...], {...})   a trailer that waits for its places
-//   TR.place(X, 'name', {at:[x,y,z], keep:(x,y,z,b) => bool})   in set(): lays it down, its marked block at that point
+//   TR.place(X, 'name', {at:[x,y,z], keep:(x,y,z,b) => bool, map:(x,y,z,b) => another block, or null})   in set(): lays it down, its marked block at that point
 //   TR.stars(X, at, w, h, 'up' | 'x' | 'z')   the End portal's own star field on a sheet; .k(0..1) lights it
 (() => {
 // textures/entity/end_portal.png, from the game
@@ -18,7 +18,8 @@ const load = n => wait[n] = wait[n] || fetch((window.PLACE_AT)[n] || `places/${n
   got[n] = cells; }).catch(e => { delete wait[n]; throw e; }); // the next look at the film tries again
 // water: 'rrggbb' where the land's own water isn't the plain blue
 window.TR.place = (X, n, o={}) => { const [a, b, c] = o.at || [0,0,0], w = o.water && 'water#' + o.water; if (w) window.BLK.blocks[w] = {...window.BLK.blocks.water, tint:o.water};
-  for (const [x, y, z, k] of got[n]) if (!o.keep || o.keep(x, y, z, k)) X.put(x + a, y + b, z + c, w && k === 'water' ? w : k); };
+  for (const [x, y, z, k0] of got[n]){ const k = o.map ? o.map(x, y, z, k0) : k0; if (k && (!o.keep || o.keep(x, y, z, k))) X.put(x + a, y + b, z + c, w && k === 'water' ? w : k); } };
+window.TR.cells = n => got[n]; // every block of a place that is here already: [x, y, z, name]
 // the game's own portal shader (rendertype_end_portal), layer by layer, a little brighter for the stage's film
 const COLORS = '.022087,.098399,.110818, .011892,.095924,.089485, .027636,.101689,.100326, .046564,.109883,.114838, .064901,.117696,.097189, .063761,.086895,.123646, .084817,.111994,.166380, .097489,.154120,.091064, .106152,.131144,.195191, .097721,.110188,.187229, .133516,.138278,.148582, .070006,.243332,.235792, .196766,.142899,.214696, .047281,.315338,.321970, .204675,.390010,.302066, .080955,.314821,.661491'.split(',').map(Number);
 let sheet = null; const mat = X => { if (!sheet){ const im = new Image(); sheet = new TH.Texture(im); im.onload = () => { sheet.needsUpdate = true; }; im.src = STARS; sheet.wrapS = sheet.wrapT = TH.RepeatWrapping; }
@@ -61,5 +62,15 @@ const chest = (X, x, y, z, ry, id) => { const g = new TH.Group(), B = window.BLK
 // an item in the air that others can take up: a picture of it at a point, turning
 const thing = (X, icon, s=.05) => { const m = window.WK.itemModel(icon, s); X.s.add(m); m.traverse(q => { q.castShadow = true; }); return m; };
 const keep = (...cells) => { const S = new Set(cells.map(c => c.join())); return (x, y, z) => !S.has([x, y, z].join()); };
-window.KIT = {ground, glide, walk, reach, swap, chest, thing, keep, face:(P, a) => { P.ya = a; P.g.rotation.y = a; }};
+// one film, two skies: mood(X, 'name', {top, haze, fog, key, keyCol, amb, ambCol, rim}) in upd; only a change does anything
+const mood = (X, n, o) => { if (X.moodIs === n) return; X.moodIs = n; const L = X.moodL = X.moodL || X.s.children.filter(c => c.isAmbientLight || c.isHemisphereLight), f = X.s.fog, c = new TH.Color(o.haze); f.color.copy(c); f.near = o.fog[0]; f.far = o.fog[1]; X.s.background = new TH.Color(o.top);
+  L[0].color.set(o.ambCol || '#dfe0ff'); L[0].intensity = o.amb*.62; L[1].intensity = o.amb*.42; X.key.intensity = o.key*1.42; X.key.color.set(o.keyCol || '#fff0e2'); X.rim.intensity = (o.rim ?? .5)*1.9; };
+// wings(P): Elytra on a player; .fold 0 spread .. 1 closed. soar(P, K, t, X): along keys with them open, lying on the air, banking into turns
+const wings = P => { const r = TH.MathUtils.degToRad, w = window.WK.mobG('elytra', {clip:'glide'}); w.fold = 1; w.userData.after = M => { for (const [n, s] of [['left_wing',-1],['right_wing',1]]){ const b = M.bones[n].rotation; b.set(lerp(b.x, -r(15), w.fold), lerp(b.y, 0, w.fold), lerp(b.z, s*r(15), w.fold)); } }; P.g.add(w); P.wings = w; P.glide = false; return w; };
+const soar = (P, K, t, X) => { const p = glide(K, t), v = glide(K, t + .15).sub(glide(K, t - .15)), v2 = glide(K, t + .5).sub(glide(K, t + .2)), h = Math.hypot(v.x, v.z), g = P.g, ya = Math.atan2(v.x, v.z), d = Math.atan2(v2.x, v2.z) - ya; if (P.wings){ P.wings.fold = 0; P.wings.userData.anim && P.wings.userData.anim(X.t); } P.glide = true;
+  g.rotation.order = 'YXZ'; g.position.copy(p); g.rotation.set(Math.PI/2 - Math.atan2(v.y, h)*.9 - .1, ya, cl(-Math.atan2(Math.sin(d), Math.cos(d))*1.6, -.6, .6)); P.ya = ya; P.walk(0, 0); P.parts.head.rotation.set(-1.1, 0, 0); return p; };
+const land = P => { if (P.wings) P.wings.fold = 1; P.glide = false; P.g.rotation.x = P.g.rotation.z = 0; };
+// a Chain Post as the game draws it, its chains swaying: a place holds only its stone
+const post = (X, x, y, z) => { const m = window.WK.postModel(); m.position.set(x, y - 1, z); m.traverse(q => { q.castShadow = true; }); X.s.add(m); X.fresh.push({back(){}, draw(){ m.userData.anim(X.t); }}); return m; };
+window.KIT = {mood, wings, soar, land, post, ground, glide, walk, reach, swap, chest, thing, keep, face:(P, a) => { P.ya = a; P.g.rotation.y = a; }};
 }
