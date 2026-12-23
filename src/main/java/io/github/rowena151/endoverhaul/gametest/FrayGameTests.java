@@ -155,6 +155,7 @@ public final class FrayGameTests {
             m[0].getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1); // the blow threw it just out of its puff's reach, now and then
             m[1] = post(h, ModShellless.SHELLLESS.get(), 7.5, 8.5);
             at[0] = m[1].position();
+            m[0].getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1); // the blow would carry it to the very edge of its puff's reach
             strike(m[1], m[0], 1);
         }, t -> {
             h.assertTrue(m[0].getTarget() == null && Frays.foe(m[0]) == null, "it has nothing to fight with, and is after " + m[0].getTarget());
