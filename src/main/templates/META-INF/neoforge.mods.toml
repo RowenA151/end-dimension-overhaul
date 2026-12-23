@@ -225,6 +225,14 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     ordering="NONE"
     side="CLIENT"
 
+# Entity Model Features (optional): Endermen's poses go on over the animations it plays (Fresh Animations; compat/EmfPoses).
+[[dependencies.${mod_id}]]
+    modId="entity_model_features"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="CLIENT"
+
 # Field Guide (optional): entries for every End creature are plain data; nothing loads without it.
 [[dependencies.${mod_id}]]
     modId="fieldguide"

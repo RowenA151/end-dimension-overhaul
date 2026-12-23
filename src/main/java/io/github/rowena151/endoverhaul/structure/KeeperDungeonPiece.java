@@ -446,13 +446,7 @@ public class KeeperDungeonPiece extends RuinBuild {
     }
 
     private void spawnShellward(BlockPos pos) {
-        Shellward ward = ModKeeperCompanions.SHELLWARD.get().create(level().getLevel());
-        if (ward == null) return;
-        ward.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 180, 0);
-        ward.setPost(pos);
-        ward.setPersistenceRequired();
-        ward.finalizeSpawn(level(), level().getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
-        level().addFreshEntityWithPassengers(ward);
+        Shellward.place(level(), pos, net.minecraft.core.Direction.NORTH);
     }
 
     private void spawnKeeper(BlockPos pos) {

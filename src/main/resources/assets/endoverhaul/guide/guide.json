@@ -444,6 +444,16 @@
           "title": "guide.endoverhaul.seam_cache.title"
         },
         {
+          "page": "end_endermen",
+          "icon": "minecraft:enderman_spawn_egg",
+          "title": "entity.minecraft.enderman"
+        },
+        {
+          "page": "end_shulkers",
+          "icon": "minecraft:shulker_spawn_egg",
+          "title": "entity.minecraft.shulker"
+        },
+        {
           "page": "aberrant_enderman_spawn_egg"
         },
         {

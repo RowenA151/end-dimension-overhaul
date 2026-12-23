@@ -208,7 +208,7 @@ Rowen, 2026-12-22: End City mobs, "another enderman that has been further and fu
 - What falls off it (`stilled/CastOff`, from its trailer; model `scripts/models/stilled_irons.py`): struck, it lets the block in its hands fall; freed, its collar, hod and shackles drop off one after another. They lie on the floor for a minute (`castOffTicks`) and crumble. Only to look at. Film: `scripts/film.sh stilled-irons`.
 - Struck, it puts its load down, and every other one within 16 blocks comes with it. They never follow far out of their rooms.
 - Freed: its domain's dragon dies, its irons fall, it stands up straight and looks at the sky. A free one can be led. Where you let it go it stays, makes crumbled purpur round it whole, and builds up again what monsters blow up ("Worth taking along").
-- It cannot blink any more, water does nothing to it, and staring at it does nothing. Vanilla Endermen are untouched.
+- It cannot blink any more, water does nothing to it, and staring at it does nothing. Vanilla Endermen can still do all of it (what they gained: "Endermen and Shulkers").
 - Numbers: STARTUP section `stilled` (`config/StilledConfig`), blows in `mobCombat`. Model and clips: `scripts/models/stilled.py`, `stilled_anims.py`, `city_moods.py`. Tests: `StilledGameTests`; the smoke test counts them in both kinds of city.
 
 The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept light: leads the way"):
@@ -305,3 +305,17 @@ Code in `sling/`, config `slingshot`, game tests `SlingGameTests`, art `scripts/
 | Tiny Tear Cube | Bursts and soaks everything within 4 blocks: hurts Endermen and Blazes, puts out fires |
 | Tiny Slime, tiny Magma Cube | Slows; burns |
 | Knucklebone | Bites on from where it lands |
+
+## Endermen and Shulkers (2026-12-23)
+
+Rowen, 2026-12-23: the vanilla Endermen and Shulkers in the End get "new interactions", compatible with packs like Fresh Animations; Shulkers, Shellless Shulkers and Shellwards are "kind of siblings of the same species, and some of their interactions should identify that". This replaces the older rule that vanilla Endermen are left alone. Only in the End, never in a Trial, no new mob. Code: `endfolk/`. Numbers: STARTUP section `endFolk` (`config/EndFolkConfig`).
+
+- **An Enderman throws the ground.** A foe it has no way to, 4 to 20 blocks off: it bends, tears out the block in front of it (`enderman_tears`), lifts it over its head and throws it (`hurlWindupTicks` 36, `hurlDamage` 6). A shield stops it. The block lies where it lands, so a pillar you hide on gets steps. With `mobGriefing` off the ground stays whole and it throws rubble.
+- **It bows back.** Stare until it looks back (`EndermanCalm`), then lower your eyes for `bowTicks`: it bows, and for `peaceTicks` your stare doesn't offend it. Hurting one ends that.
+- **It swaps.** A calm one takes a block it could carry out of your hand and gives what it held, or once a day something it found (loot table `gameplay/enderman_offering`).
+- **It cowers** while a dragon passes over: it was theirs once.
+- **A Shulker snaps shut** on whoever stands against it, after gaping and shivering for `snapWindupTicks`; then it stays shut a moment.
+- **One family.** A Shellless below `shelterHealth` runs for a Shulker, which opens for it; it heals inside and comes out when it is well, when its time is up or when the Shulker dies. A Shulker Shell a player throws down draws a Shellless off a fight, to put it on. A Shulker lifts its lid for kin passing by. A Shellless knocks on a sleeping Shellward's box and the lid opens. Hurt one, and those within `kinAlarmRange` turn on you.
+- **Shellwards beyond the Keeper's hall.** Some End City vaults have one (`shellwardCityChance`): the same housed guard, set to mind a store. Away from a Keeper it wakes when you come close, hurt it, or use a chest or vault near it (block tag `shellward_minds`). Other places put one with `Shellward.place`.
+- **Animation packs.** Poses are laid over whatever moves the model: at the end of `EndermanModel.setupAnim`, or with Entity Model Features and a pack (Fresh Animations) after the pack's own animation (`compat/EmfPoses`), so its walk, idle and face stay. The Shulker's snap uses vanilla's own lid value, which a pack reads too. No pack file is in the mod.
+- Tests: `EndermanPoseTest`, `EndFolkGameTests`. Films: `scripts/film.sh folk-hurl folk-bow folk-swap folk-cower folk-snap folk-shelter folk-shell folk-knock`, also with `TOUR_GRADLE_ARGS=-PwithEmf` and the pack in `run-tour/resourcepacks` (never commit it).

@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.domain;
 
 import io.github.rowena151.endoverhaul.aberrant.Aberrant;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.endfolk.EndermanArts;
 import io.github.rowena151.endoverhaul.peeled.Peeled;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -58,6 +59,12 @@ public final class EndermanCalm {
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> STARES.remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> STARES.clear());
+    }
+
+    /** The stare this player holds, or null. */
+    @Nullable
+    public static Stare stareOf(Player p) {
+        return STARES.get(p.getUUID());
     }
 
     public static boolean wearsDragonHead(Player p) {
@@ -136,7 +143,7 @@ public final class EndermanCalm {
      * still hides the gaze.
      */
     private static void anger(EnderMan e, Player p) {
-        if (!keepsStareRule(e) || e.getTarget() != null || e.isAngryAt(p) || !e.canAttack(p) || e.hasIndirectPassenger(p)
+        if (!keepsStareRule(e) || EndermanArts.atPeace(e, p) || e.getTarget() != null || e.isAngryAt(p) || !e.canAttack(p) || e.hasIndirectPassenger(p)
                 || CommonHooks.shouldSuppressEnderManAnger(e, p, p.getItemBySlot(EquipmentSlot.HEAD))) return;
         e.setPersistentAngerTarget(p.getUUID());
         e.startPersistentAngerTimer();
@@ -154,7 +161,7 @@ public final class EndermanCalm {
             // Through the grace too, so a slipping eye doesn't set it walking again.
             if (s == null || !s.enderman().equals(e.getUUID()) || now - s.last() > EndOverhaulConfig.stareGraceTicks() + 1) continue;
             long felt = s.last() - s.since() + 1;
-            if (felt >= EndOverhaulConfig.stareNoticeTicks() && felt <= EndOverhaulConfig.stareTicks() + 20 && !hidesGaze(p, e)) return p;
+            if (felt >= EndOverhaulConfig.stareNoticeTicks() && felt <= EndOverhaulConfig.stareTicks() + 20 && !hidesGaze(p, e) && !EndermanArts.atPeace(e, p)) return p;
         }
         return null;
     }
@@ -207,12 +214,14 @@ public final class EndermanCalm {
 
     /**
      * Whether this Enderman may react to this player's gaze now. The threshold only delays the first offence: one
-     * already hostile to the player freezes and dodges under a look at once, as in vanilla. A dragon head, like a
+     * already hostile to the player freezes and dodges under a look at once, as in vanilla; one at peace with them
+     * ({@link EndermanArts}) lets them look. A dragon head, like a
      * carved pumpkin, hides the gaze entirely.
      */
     public static boolean allowAnger(EnderMan e, Player p, long now) {
         if (wearsDragonHead(p)) return false;
         if (e.getTarget() == p || e.isAngryAt(p)) return true;
+        if (EndermanArts.atPeace(e, p)) return false;
         return stareTicks(p, e, now) >= EndOverhaulConfig.stareTicks();
     }
 }

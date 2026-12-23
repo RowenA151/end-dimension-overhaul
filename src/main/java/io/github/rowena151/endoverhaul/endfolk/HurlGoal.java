@@ -1,0 +1,227 @@
+package io.github.rowena151.endoverhaul.endfolk;
+
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
+import io.github.rowena151.endoverhaul.combat.WindUp;
+import io.github.rowena151.endoverhaul.config.EndFolkConfig;
+import io.github.rowena151.endoverhaul.endfolk.Gestures.Gesture;
+import io.github.rowena151.endoverhaul.fx.Stir;
+import java.util.EnumSet;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
+
+/**
+ * A foe it can't walk to (up on a pillar, across a gap, under a low roof) has a block thrown at them: it bends, tears one
+ * out of the ground, heaves it over its head and throws. One it already carries it throws once in a fight as it is. Step
+ * aside, raise a shield, or shoot at it: a dodge of its own breaks the throw off. The block lies where it lands.
+ */
+public final class HurlGoal extends Goal implements WindUp {
+    private static final int THROW_TICKS = 13, RELEASE = 1, LOOK_EVERY = 20;
+    private final EnderMan man;
+    private int cooldown = 30, stuck, ticks, windup;
+    private boolean lifting, thrown, rubble;
+    /** The foe it has thrown what it carried at. */
+    @Nullable private LivingEntity spent, prey;
+    @Nullable private BlockPos hole;
+    private Vec3 stood = Vec3.ZERO;
+
+    public HurlGoal(EnderMan man) {
+        this.man = man;
+        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    @Override
+    public boolean windingUp() {
+        return prey != null && ticks < windup + THROW_TICKS;
+    }
+
+    /** Test and film hook: it may throw at once. */
+    public void ready() {
+        cooldown = 0;
+        stuck = 2;
+        spent = null;
+    }
+
+    @Override
+    public boolean canUse() {
+        if (cooldown > 0) cooldown -= 2; // asked every other tick
+        LivingEntity t = man.getTarget();
+        if (t == null) {
+            stuck = 0;
+            spent = null;
+            return false;
+        }
+        if (EndFolkConfig.hurlWindup() <= 0 || !EndermanArts.ours(man) || man.level().getDifficulty() == Difficulty.PEACEFUL) return false;
+        boolean carries = man.getCarriedBlock() != null;
+        if ((man.tickCount + man.getId()) % LOOK_EVERY < 2) stuck = reachable(t) ? 0 : Math.min(2, stuck + 1);
+        if (cooldown > 0 || !man.onGround() || man.isInWater() || man.isPassenger() || !hits(t)) return false;
+        double d = man.distanceTo(t);
+        if (d < EndFolkConfig.hurlMin() || d > EndFolkConfig.hurlMax() || !man.hasLineOfSight(t)) return false;
+        if (stuck < 2 && !(carries && spent != t)) return false;
+        hole = carries ? null : ground(t);
+        if (!carries && hole == null || !clear(t)) return false;
+        return AttackTurns.claim(man, t, total(carries) + 10);
+    }
+
+    private static int total(boolean carries) {
+        return carries ? Math.max(12, EndFolkConfig.hurlWindup() * 3 / 5) : EndFolkConfig.hurlWindup();
+    }
+
+    private static boolean hits(LivingEntity t) {
+        return t.isAlive() && (!(t instanceof Player p) || !p.isSpectator() && !p.getAbilities().instabuild);
+    }
+
+    private boolean reachable(LivingEntity t) {
+        if (man.isWithinMeleeAttackRange(t)) return true;
+        Path path = man.getNavigation().createPath(t, 0);
+        return path != null && (path.canReach() || path.getEndNode() != null && path.getEndNode().asVec3().distanceToSqr(t.position()) < 6.25);
+    }
+
+    /** A block near its feet it can get its hands under: on the side of its foe if there is one. */
+    @Nullable
+    private BlockPos ground(LivingEntity t) {
+        BlockPos feet = BlockPos.containing(man.getX(), man.getY() - 0.1, man.getZ()), best = null;
+        double nearest = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(feet.offset(-1, 0, -1), feet.offset(1, 0, 1))) {
+            BlockState s = man.level().getBlockState(p);
+            if (p.equals(feet) || !s.is(EndermanArts.TEARS) || s.hasBlockEntity() || !s.isCollisionShapeFullBlock(man.level(), p) || !man.level().getBlockState(p.above()).isAir()) continue;
+            double d = p.distToCenterSqr(t.getX(), p.getY(), t.getZ());
+            if (d < nearest) {
+                nearest = d;
+                best = p.immutable();
+            }
+        }
+        return best;
+    }
+
+    /** Where the block leaves its hands: over its head, or before its face under a low roof. */
+    private Vec3 hands() {
+        Vec3 eye = man.getEyePosition(), up = man.position().add(0, 3.5 * man.getScale(), 0);
+        return sees(eye, up) ? up : eye;
+    }
+
+    private boolean sees(Vec3 from, Vec3 to) {
+        return man.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, man)).getType() == HitResult.Type.MISS;
+    }
+
+    private boolean clear(LivingEntity t) {
+        return sees(hands(), t.getBoundingBox().getCenter());
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        return prey != null && prey.isAlive() && ticks < windup + THROW_TICKS && man.position().distanceToSqr(stood) < 4 && (thrown || man.getTarget() == prey);
+    }
+
+    @Override
+    public boolean isInterruptable() {
+        return false;
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
+    public void start() {
+        prey = man.getTarget();
+        lifting = man.getCarriedBlock() != null;
+        ticks = 0;
+        thrown = rubble = false;
+        windup = total(lifting);
+        stood = man.position();
+        man.getNavigation().stop();
+        Gestures.play(man, lifting ? Gesture.LIFT : Gesture.TEAR, windup);
+        man.playSound(SoundEvents.ENDERMAN_STARE, 0.6F, 1.5F);
+    }
+
+    @Override
+    public void tick() {
+        if (prey == null || !(man.level() instanceof ServerLevel level)) return;
+        man.getNavigation().stop();
+        if (hole != null && ticks < windup * EndermanPose.OUT) man.getLookControl().setLookAt(Vec3.atCenterOf(hole));
+        else man.getLookControl().setLookAt(prey, 40, 40);
+        ticks++;
+        int out = Math.round(windup * EndermanPose.OUT);
+        if (hole != null) {
+            BlockState s = level.getBlockState(hole);
+            if (!s.is(EndermanArts.TEARS)) { // somebody was quicker
+                stood = new Vec3(0, -10000, 0);
+                return;
+            }
+            if (ticks > windup * EndermanPose.DOWN * 0.7F && ticks < out && ticks % 3 == 0) {
+                dust(level, hole, s, 5);
+                level.playSound(null, hole, s.getSoundType(level, hole, man).getHitSound(), SoundSource.HOSTILE, 0.8F, 0.6F);
+            }
+            if (ticks >= out) tear(level, s);
+        }
+        if (ticks == windup) Gestures.play(man, Gesture.THROW, THROW_TICKS);
+        if (ticks == windup + RELEASE && !thrown) hurl(level);
+    }
+
+    private void tear(ServerLevel level, BlockState s) {
+        rubble = !EventHooks.canEntityGrief(level, man);
+        if (!rubble) level.removeBlock(hole, false);
+        man.setCarriedBlock(s);
+        dust(level, hole, s, 26);
+        Stir.burst(level, Vec3.atBottomCenterOf(hole.above()), 0.2, 1.4, 0.5);
+        level.playSound(null, hole, s.getSoundType(level, hole, man).getBreakSound(), SoundSource.HOSTILE, 1.4F, 0.6F);
+        hole = null;
+    }
+
+    private static void dust(ServerLevel level, BlockPos p, BlockState s, int n) {
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s), p.getX() + 0.5, p.getY() + 1.05, p.getZ() + 0.5, n, 0.35, 0.1, 0.35, 0.15);
+    }
+
+    private void hurl(ServerLevel level) {
+        thrown = true;
+        BlockState s = man.getCarriedBlock();
+        if (s == null) return;
+        Vec3 from = hands();
+        HurledBlock b = new HurledBlock(level, man, s, rubble);
+        b.setPos(from.x, from.y - b.getBbHeight() / 2, from.z);
+        b.setDeltaMovement(aim(b.position(), prey.getBoundingBox().getCenter().subtract(0, b.getBbHeight() / 2, 0), EndFolkConfig.hurlSpeed(), HurledBlock.GRAVITY));
+        man.setCarriedBlock(null);
+        spent = prey;
+        level.addFreshEntity(b);
+        man.playSound(SoundEvents.ENDERMAN_SCREAM, 0.8F, 1.2F);
+        man.playSound(SoundEvents.SNOW_GOLEM_SHOOT, 1.2F, 0.4F);
+    }
+
+    /** The throw that comes down on {@code to}, {@code speed} blocks a tick over the ground. Pure. */
+    public static Vec3 aim(Vec3 from, Vec3 to, double speed, double gravity) {
+        Vec3 way = to.subtract(from);
+        double flat = way.horizontalDistance(), ticks = Math.max(3, Math.max(flat, Math.abs(way.y) * 0.8) / speed);
+        // it loses a hundredth of its speed a tick, as anything thrown does
+        double drag = 0.99, run = (1 - Math.pow(drag, ticks)) / (1 - drag);
+        double fall = gravity * (ticks - run) / (1 - drag);
+        return new Vec3(way.x / run, (way.y + fall) / run, way.z / run);
+    }
+
+    @Override
+    public void stop() {
+        if (prey != null) AttackTurns.release(man, prey);
+        if (ticks < windup + THROW_TICKS) Gestures.play(man, Gesture.NONE, 0);
+        if (rubble && !thrown) man.setCarriedBlock(null); // it tore nothing out: what it lifted only looked like a block
+        cooldown = thrown ? EndFolkConfig.hurlCooldown() : EndFolkConfig.hurlCooldown() / 3;
+        stuck = 0;
+        prey = null;
+        hole = null;
+    }
+}

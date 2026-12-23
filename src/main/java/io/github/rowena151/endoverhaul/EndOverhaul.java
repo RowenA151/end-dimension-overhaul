@@ -82,6 +82,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModSkyLife.register(modBus); // docs/22: the dragons' sky
         io.github.rowena151.endoverhaul.registry.ModAberrant.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModShellless.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModEndFolk.register(modBus); // 2026-12-23: vanilla Endermen and Shulkers in the End
         io.github.rowena151.endoverhaul.registry.ModTearPond.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCaves.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDragonwing.register(modBus);

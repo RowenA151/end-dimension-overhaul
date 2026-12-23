@@ -74,6 +74,7 @@
     "ClingPlaceMixin",
     "EnderManDodgeMixin",
     "EnderManTeleportInvoker",
+    "ShulkerLidAccess",
     "ArrowHitsPinnedMixin",
     "AxeShieldMixin",
     "CrossbowShotMixin",
@@ -108,6 +109,8 @@
     "defaultRequire": 1
   },
   "client": [
+    "EndermanModelPoseMixin",
+    "CarriedBlockLayerMixin",
     "UpfallMouseMixin",
     "ChainCrossbowHandsMixin",
     "WorldOpenFlowsMixin",
