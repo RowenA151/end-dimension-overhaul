@@ -43,15 +43,14 @@ public final class DragonwingRepair {
             out.remove(DataComponents.CUSTOM_NAME);
             renamed = true;
         }
-        AnvilRules rules = AnvilRules.current();
-        int cost = rules.cost(e.getPlayer(), left, prior, units, renamed);
-        if (cost < 0) {
+        AnvilRules.Price price = AnvilRules.price(e.getPlayer(), left, prior, units, renamed, left.getOrDefault(DataComponents.REPAIR_COST, 0));
+        if (price.cost() < 0) {
             e.setCanceled(true);
             return;
         }
-        out.set(DataComponents.REPAIR_COST, rules.workAfter(left.getOrDefault(DataComponents.REPAIR_COST, 0)));
+        out.set(DataComponents.REPAIR_COST, price.workAfter());
         e.setOutput(out);
         e.setMaterialCost(units);
-        e.setCost(cost);
+        e.setCost(price.cost());
     }
 }
