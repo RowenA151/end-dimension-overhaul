@@ -16,7 +16,7 @@ public final class SkyShapes {
         TRIAL_CORE, TRIAL_VAULT_NORTH, TRIAL_VAULT_EAST, TRIAL_VAULT_SOUTH, TRIAL_VAULT_WEST, URN, CHAIN,
         SLOUGH, TATTERS, TATTERS_TIP, MOULT_URN,
         PURPUR, CRUMBLED_PURPUR, PURPUR_PILLAR, PURPUR_SLAB, MAGENTA_GLASS, CRACKED_BRICKS, RUIN_URN, SHULKER, OBSERVATORY_CORE, STAR_URN,
-        CITY_CHEST_NORTH, CITY_CHEST_EAST, CITY_CHEST_SOUTH, CITY_CHEST_WEST,
+        CITY_VAULT_NORTH, CITY_VAULT_EAST, CITY_VAULT_SOUTH, CITY_VAULT_WEST,
         CRACKED_VAULT_NORTH, CRACKED_VAULT_EAST, CRACKED_VAULT_SOUTH, CRACKED_VAULT_WEST,
         END_COBBLE, CHISELED_BRICKS, SCULK, YOKED, STILLED, WICK;
 
@@ -107,18 +107,43 @@ public final class SkyShapes {
         public void fill(int x0, int z0, Sink sink) {
             var fans = SkyDressing.spots(c, dress.scorchFans(), 0.3, 0.6, 400);
             var veins = SkyDressing.spots(c, dress.hoardVeins(), 0.3, 0.75, 500);
+            var ways = ways();
             int reach = (int) Math.ceil(c.radius() * (1 + RIM)) + 1;
             for (int x = Math.max(x0, c.x() - reach); x <= Math.min(x0 + 15, c.x() + reach); x++)
-                for (int z = Math.max(z0, c.z() - reach); z <= Math.min(z0 + 15, c.z() + reach); z++) column(x, z, fans, veins, sink);
+                for (int z = Math.max(z0, c.z() - reach); z <= Math.min(z0 + 15, c.z() + reach); z++) column(x, z, fans, veins, ways, sink);
             SkyDressing.preyBones(dress, this, x0, z0, sink);
             if (c.main()) {
                 perch(x0, z0, sink);
-                bones(x0, z0, sink);
+                // where a causeway has worn through under the old bones, those lying in the way are long kicked aside
+                bones(x0, z0, (x, y, z, m) -> {
+                    if (worn(x, z, ways) > raw(x, z) || y > c.top() + 3) sink.set(x, y, z, m);
+                });
             }
+        }
+
+        /** The causeways that end on this crag. */
+        private java.util.List<LinkShape> ways() {
+            java.util.List<LinkShape> out = new java.util.ArrayList<>();
+            for (SkyLayout.Link k : roost.links()) if (k.a().equals(c) || k.b().equals(c)) out.add(new LinkShape(k));
+            if (roost.way() != null && roost.way().a().equals(c)) out.add(new LinkShape(roost.way()));
+            return out;
         }
 
         /** The crag's top at column (x, z), or Integer.MIN_VALUE off it. */
         int top(int x, int z) {
+            int top = raw(x, z);
+            return top == Integer.MIN_VALUE ? top : Math.min(top, worn(x, z, ways()));
+        }
+
+        /** How high the rock may stand at (x, z) for the causeways: each has worn its way down through the rim. */
+        private int worn(int x, int z, java.util.List<LinkShape> ways) {
+            int most = Integer.MAX_VALUE;
+            for (LinkShape w : ways) most = Math.min(most, w.worn(c, x, z));
+            return most;
+        }
+
+        /** The top as the storms left it, before anyone walked there. */
+        private int raw(int x, int z) {
             double dx = x - c.x(), dz = z - c.z(), d = Math.sqrt(dx * dx + dz * dz);
             double rw = rim(c, Math.atan2(dz, dx));
             if (d > rw) return Integer.MIN_VALUE;
@@ -141,16 +166,16 @@ public final class SkyShapes {
             return r;
         }
 
-        private void column(int x, int z, java.util.List<SkyDressing.Spot> fans, java.util.List<SkyDressing.Spot> veins, Sink sink) {
+        private void column(int x, int z, java.util.List<SkyDressing.Spot> fans, java.util.List<SkyDressing.Spot> veins, java.util.List<LinkShape> ways, Sink sink) {
             double dx = x - c.x(), dz = z - c.z(), d = Math.sqrt(dx * dx + dz * dz);
             double a = Math.atan2(dz, dx);
             double rw = rim(c, a);
             if (d > rw) return;
             double t = d / rw;
-            int top = top(x, z);
+            int raw = raw(x, z), worn = worn(x, z, ways), top = Math.min(raw, worn);
             // the keel: an inverted mountain, lumpy, deepest under the middle
             double keel = c.depth() * Math.pow(1 - t, 1.3) * (0.8 + 0.2 * wobble(SkyLayout.mix(c.seed() + 7), a * 2 + t * 3));
-            int bottom = top - Math.max(2, (int) Math.round(keel));
+            int bottom = Math.min(raw - Math.max(2, (int) Math.round(keel)), top - 1);
             for (int y = bottom; y <= top; y++) {
                 // wind grooves: every fourth layer cut back on the rim
                 if (t > 0.9 && Math.floorMod(y, 4) == 0 && y < top) continue;
@@ -164,6 +189,7 @@ public final class SkyShapes {
             // Breath Moss in the lee, small patches out of the wind
             if (t < 0.85 && t > (c.main() ? 0.55 : 0.0) && Math.cos(a - roost.wind()) < -0.1
                     && noise(c.seed() + 11, x / 5.0, z / 5.0) > 0.74) sink.set(x, top, z, Mat.BREATH_MOSS);
+            for (LinkShape w : ways) if (w.walked(c, x, z)) return; // nothing lies or grows where feet go
             // loose boulders on the flats: a block or two of obsidian or slate, here and there
             long bh = SkyLayout.hash(c.seed(), x, z, 0xB01D);
             if (t > (c.main() ? 0.72 : 0.2) && t < 0.85 && SkyLayout.unit(bh) < 0.012) {
@@ -368,9 +394,7 @@ public final class SkyShapes {
                 for (int z = z0; z <= z0 + 15; z++) {
                     double rx = x - a.x(), rz = z - a.z(), s = rx * ux + rz * uz, off = -rx * uz + rz * ux;
                     if (s < s0 || s > s1 || Math.abs(off) > 3) continue;
-                    double t = (s - s0) / (s1 - s0);
-                    double drift = (noise(k.seed(), s / 6.0, 0.5) - 0.5) * 3 * Math.min(1, Math.min(t, 1 - t) * 4);
-                    double half = 0.9 + 0.9 * noise(k.seed() + 1, s / 3.0, 0.5) + 1.2 * Math.pow(Math.abs(2 * t - 1), 4);
+                    double t = (s - s0) / (s1 - s0), drift = drift(s, t), half = half(s, t);
                     if (Math.abs(off - drift) > half) continue;
                     int step = (int) Math.floor(s / 2);
                     if (t > 0.1 && t < 0.9 && Math.floorMod(step, 2) == 0 && SkyLayout.unit(SkyLayout.hash(k.seed(), step, 0, 0x57E9)) < 0.45
@@ -380,6 +404,39 @@ public final class SkyShapes {
                     int under = (int) (2.6 * noise(k.seed() + 2, x / 2.0, z / 2.0) * (1 - Math.abs(off - drift) / (half + 0.5)) + 0.6);
                     for (int q = 1; q <= under; q++) sink.set(x, y - q, z, Mat.VOID_SLATE);
                 }
+        }
+
+        /** How far its middle strays from the straight line {@code s} along, {@code t} of the way over. */
+        private double drift(double s, double t) {
+            return (noise(k.seed(), s / 6.0, 0.5) - 0.5) * 3 * Math.min(1, Math.min(t, 1 - t) * 4);
+        }
+
+        /** Half its width there. */
+        private double half(double s, double t) {
+            return 0.9 + 0.9 * noise(k.seed() + 1, s / 3.0, 0.5) + 1.2 * Math.pow(Math.abs(2 * t - 1), 4);
+        }
+
+        /**
+         * How high the rock of crag {@code c}, at one of its ends, may stand at (x, z): no higher than the causeway where it
+         * comes over the rim, then up a step a block toward the middle, its sides sloping; Integer.MAX_VALUE away from it.
+         */
+        int worn(SkyLayout.Crag c, int x, int z) {
+            return worn(c, x, z, 3);
+        }
+
+        /** Whether feet go over (x, z) on crag {@code c}: the worn way and a step beside it, up to where it meets the crag's flat. */
+        boolean walked(SkyLayout.Crag c, int x, int z) {
+            return worn(c, x, z, 2) <= c.top() + 5; // the storms' relief never stands higher
+        }
+
+        private int worn(SkyLayout.Crag c, int x, int z, double most) {
+            SkyLayout.Crag a = k.a(), b = k.b();
+            double dx = b.x() - a.x(), dz = b.z() - a.z(), len = Math.sqrt(dx * dx + dz * dz), ux = dx / len, uz = dz / len;
+            double s0 = a.radius() * 0.8, s1 = len - b.radius() * 0.8, rx = x - a.x(), rz = z - a.z(), s = rx * ux + rz * uz, off = -rx * uz + rz * ux;
+            if (c.equals(a) ? s > s1 || s < 0 : s < s0 || s > len) return Integer.MAX_VALUE;
+            double at = Math.max(s0, Math.min(s1, s)), t = (at - s0) / (s1 - s0), aside = Math.abs(off - drift(at, t)) - half(at, t);
+            if (aside > most) return Integer.MAX_VALUE;
+            return height(at, s0, s1) + (int) Math.floor(Math.abs(s - at)) + (aside <= 0 ? 0 : (int) Math.ceil(aside * 1.5));
         }
 
         /** The steepest a causeway may climb, blocks to a block: two stones corner to corner are a step apart. */

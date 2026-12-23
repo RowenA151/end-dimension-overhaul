@@ -6,31 +6,8 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:dragon_marrow",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 2,
-                "max": 4
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "rolls": {
-        "type": "minecraft:uniform",
-        "min": 3,
-        "max": 5
-      },
-      "entries": [
-        {
-          "type": "minecraft:item",
           "name": "minecraft:bone_block",
-          "weight": 5,
+          "weight": 87,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -45,7 +22,7 @@
         {
           "type": "minecraft:item",
           "name": "endoverhaul:hoard_crystal",
-          "weight": 5,
+          "weight": 87,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -60,7 +37,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:dragon_breath",
-          "weight": 4,
+          "weight": 70,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -75,7 +52,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:ender_pearl",
-          "weight": 4,
+          "weight": 70,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -90,7 +67,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:experience_bottle",
-          "weight": 3,
+          "weight": 52,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -105,7 +82,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:diamond",
-          "weight": 2,
+          "weight": 35,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -116,21 +93,11 @@
               }
             }
           ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.6
-        }
-      ],
-      "entries": [
+        },
         {
           "type": "minecraft:item",
           "name": "endoverhaul:wing_membrane",
+          "weight": 60,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -141,24 +108,14 @@
               }
             }
           ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.25
-        }
-      ],
-      "entries": [
+        },
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:dragon_scale"
+          "name": "endoverhaul:dragon_scale",
+          "weight": 25
         }
       ]
     }
   ],
-  "random_sequence": "endoverhaul:chests/dragonfall"
+  "random_sequence": "endoverhaul:pots/dragonfall"
 }

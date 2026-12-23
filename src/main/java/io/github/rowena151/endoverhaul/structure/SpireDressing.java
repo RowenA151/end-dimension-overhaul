@@ -65,16 +65,27 @@ final class SpireDressing {
 
     /**
      * The stair: Void Slate brick slabs in half steps round the lower room's wall, from beside the door up to the mid
-     * floor, the floor cut away over the high steps for headroom.
+     * floor, the floor cut away over the high steps for headroom. Where the wall turns, two steps touch only at a corner:
+     * the lower one reaches round it on the inside, so nobody slips through.
      */
     static void stairs(SpireCanvas b) {
         for (int i = 0; i < STAIR_STEPS; i++) {
             int[] p = step(i);
-            int y = 4 + i / 2;
-            b.put(slateBrickSlab(i % 2 == 1), p[0], y, p[1]);
-            double surface = y + (i % 2 == 1 ? 1 : .5);
-            for (int k = y + 1; k <= 9 && k < surface + 1.8; k++) b.del(p[0], k, p[1]); // headroom
+            tread(b, p[0], p[1], i);
+            if (i == STAIR_STEPS - 1) break;
+            int[] q = step(i + 1);
+            if (p[0] == q[0] || p[1] == q[1]) continue;
+            // the last turn comes out on the mid floor itself
+            if (i < STAIR_STEPS - 2) tread(b, Math.abs(p[0]) < Math.abs(q[0]) ? p[0] : q[0], Math.abs(p[1]) < Math.abs(q[1]) ? p[1] : q[1], i);
         }
+    }
+
+    /** One tread of half step {@code i}, with room over it to stand and to take the next. */
+    private static void tread(SpireCanvas b, int x, int z, int i) {
+        int y = 4 + i / 2;
+        b.put(slateBrickSlab(i % 2 == 1), x, y, z);
+        double surface = y + (i % 2 == 1 ? 1 : .5);
+        for (int k = y + 1; k <= 9 && k < surface + 2.3; k++) b.del(x, k, z);
     }
 
     /** A mural of the First's story (top row first): B obsidian, C crying obsidian, T slate tiles, . polished slate. */
@@ -111,7 +122,7 @@ final class SpireDressing {
         b.put(scales(), -1, 10, 1);
         b.put(scales(), 0, 10, -1);
         b.put(rod(Direction.UP), 0, 10, 1);
-        b.put(rod(Direction.UP), 2, 10, -1);
+        b.put(rod(Direction.UP), 0, 10, -2);
         for (int[] c : new int[][] {{-2, 0}, {-2, -1}, {-1, -2}}) b.put(moss(), c[0], 10, c[1]);
         b.put(crusted(), -1, 9, 2);
         b.put(coralFan(), -1, 10, 2);

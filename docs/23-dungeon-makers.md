@@ -59,7 +59,10 @@ Overworld's builders made them, and left some in the cities.
 
 | Dungeon | Made by, for | What happened | Now | So |
 | --- | --- | --- | --- | --- |
+| **End City rooms** (no dungeon; docs/10) | The city builders, for as long as they could still work: a yard, a loft, and at the last a place to be stood in | They set one by one, and whoever still could stood the others in their places and walled some up | The Stilled, the Wicks, the Shulkers | Stock for walls nobody built; places between pillars, some closed, some empty with the irons left hanging; a chorus bed at the windows and a model of the next tower; a ship's spare masts and cable |
 | **City Undercroft** | The city builders: the yards under a city, where its ships, gardens and moths were raised | The last ship was never finished, and the last wings opened with nobody left to take them | Shulkers; the Stilled, who come down in the trial and still cannot stop | A masons' yard: purpur half sawn on its trestles, courses stacked ready for a wall nobody needs (docs/10) |
+| **Eyrie Spire** (no dungeon; docs/05) | The First, for the dragon that held them, and on its orders | It tore the tower in two; its upper half never came down | The dragon, on its nest behind it | A yard beside the forecourt and the two rooms tell one of three stories (`structure/SpireStory`), below |
+| its three stories | **The tenders** gathered what it shed. **The held** stood in irons at its door. **The builders** were still at work on the horn | They left the rows half sorted. One faded where they stood, one broke loose. The stone was never set | Nobody | Scales in rows by size, the best on a stand with an urn; three posts with an iron each, sculk at the second, the third chain broken; purpur in stacks, the horn's curve set out on the paving, one pylon three courses high |
 | **Waypost**, Ribbons (no dungeon; docs/11) | The First: a stair and a light where one strip of their road passed over another | Some they never finished; in others the light went out and nobody lit it again | Endermen, still walking the road, who carry off its stones | Careful at the foot, rough at the top; a bench and an urn for whoever came next; roof stones still stacked, or lying where they fell |
 | **Waystone, the way out** (no dungeon; docs/06) | The Overworld's builders: where they sent parties off to the trial grounds | The parties went, one stone set up for each; nobody came to take the stones down | Nobody. The lamps still burn | A stage under an arch, meant to be seen from the arrival room; stones along its front edge |
 | **Waystone, the Keeper's stand** | The Overworld's builders: where a Keeper stood chained until its post was ready | It went through the gate, one chain torn off and trailing | Nobody. The Keeper is at the other end | An empty niche of its size, one chain whole, one lying toward the gate |
@@ -79,7 +82,8 @@ history. What each place below adds to it is Claude's choice (2026-12-23), made 
 | --- | --- | --- | --- | --- |
 | **Drowned Reliquary**, at every Deep Breach's landing | The First who stayed on one sinking island: a niche for each of them that faded, with a patch of their sculk and a light | There were fewer hands for each niche, until one was cut that nobody was left to be put in. Long after, the Breach broke in at that end | Alive: Endermen, who made it and drift back; they set End Stone down before the empty niches. Quiet: Crawlers have moved in too | You walk in at the last day and on to the first |
 | **Sunk rings**, Hushed Shoals | The First: a stone each, round the well that had sunk with them | They stood by it until they faded. One went away | Sculk, which still carries every sound to the well | Seven places, six filled |
-| **Drowned cairns**, Hanging Waters | The First, to mark a well | The well's island sank and the water closed over it | Fish. The light still burns | Marker stones far out in the water, round no well |
+| **Drowned cairns**, Hanging Waters | The First, to mark a well | The well's island sank and the water closed over it | Fish. The light still burns, and their urns still stand in the well's mouth | Marker stones far out in the water, round no well |
+| **The skull**, Bone Shoals | The First who had served this dragon, who kept what was left of it as they keep their own dead | It fell, and they came down after it. They stopped coming long ago | Knucklebones, and the last breath in the bones | Six urns stand close together in the brain case, the middle one with what they took from the marrow |
 
 **The Drowned Reliquary, room by room** (`under/ReliquaryPlan` where things are, `under/ReliquaryBuild` what they are made of, `under/DrownedReliquary`
 placement; config `deepBreach.reliquary`):
@@ -95,6 +99,7 @@ placement; config `deepBreach.reliquary`):
 - **The last ones' room**, off the hall: cut from bare rock, since by then nobody built. Seven seats in a ring. Sculk sits on six. A Cracked Vault holds what they had with them.
 - **The old front door**, across from it: a court with two pylons, and the stair down from the island's top. The island is gone and the stair ends in the air.
 - `sink` 3 blocks under the landing slab it lies on its own keel of rock, so it hangs in the void like the shoals do.
+- The fight is for iron gear: most squads that name one creature keep to one (`"fixed"`), and the pairs come late in a wave. The bot, which never dodges, died 12 times in iron before that and 6 and 7 times after.
 - Checks: smoke `Deep: Drowned Reliquary` (one with each floor, every room on foot from the catch pool), tour `deepx-rel`, bot `scripts/play.sh reliquary`.
 
 ## The sky

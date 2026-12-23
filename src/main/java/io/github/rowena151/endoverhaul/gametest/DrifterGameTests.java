@@ -417,7 +417,9 @@ public class DrifterGameTests {
 
     @GameTest(template = "empty5")
     public static void chorusFruitOnAStickHasARecipe(GameTestHelper h) {
-        var recipe = h.getLevel().getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "chorus_fruit_on_a_stick"));
+        // Alex's Mobs makes its own chorus stick of the same two items: with it, ours takes a second fruit.
+        String id = net.neoforged.fml.ModList.get().isLoaded("alexsmobs") ? "compat/alexsmobs/chorus_fruit_on_a_stick" : "chorus_fruit_on_a_stick";
+        var recipe = h.getLevel().getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, id));
         h.assertTrue(recipe.isPresent() && recipe.get().value().getResultItem(h.getLevel().registryAccess()).is(ModDrifters.CHORUS_FRUIT_ON_A_STICK.get()), "no recipe");
         h.succeed();
     }

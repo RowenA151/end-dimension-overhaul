@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import io.github.rowena151.endoverhaul.config.LookConfig;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -65,9 +66,9 @@ public final class LightShafts {
         if (mc.level == null) return;
         Vec3 cam = e.getCamera().getPosition();
         double time = mc.level.getGameTime() + e.getPartialTick().getGameTimeDeltaPartialTick(false);
-        float fogEnd = FogReach.now().end();
+        float fogEnd = FogReach.now().end(), dim = PackPass.afterPack() ? LookConfig.SHAFTS_PACK.f() : 1;
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        for (Consumer<Consumer<Shaft>> source : SOURCES) source.accept(s -> shaft(b, s, cam, fogEnd, time));
+        for (Consumer<Consumer<Shaft>> source : SOURCES) source.accept(s -> shaft(b, s, cam, fogEnd, time, dim));
         MeshData mesh = b.build();
         if (mesh == null) return;
         RenderSystem.disableCull();
@@ -84,7 +85,7 @@ public final class LightShafts {
         RenderSystem.enableCull();
     }
 
-    private static void shaft(BufferBuilder b, Shaft s, Vec3 cam, float fogEnd, double time) {
+    private static void shaft(BufferBuilder b, Shaft s, Vec3 cam, float fogEnd, double time, float dim) {
         Vec3 at = s.start.subtract(cam), mid = at.add(s.dir.scale(s.length / 2));
         double far = mid.length();
         if (far - s.length / 2 >= fogEnd) return;
@@ -93,7 +94,7 @@ public final class LightShafts {
         double off = side.length();
         if (off < 1.0E-3) return;
         side = side.scale(1 / off);
-        double alpha = s.strength * Mth.clamp(1 - Math.max(0, far - s.length / 2) / fogEnd, 0, 1) * Mth.clamp(off / 1.5, 0, 1)
+        double alpha = s.strength * dim * Mth.clamp(1 - Math.max(0, far - s.length / 2) / fogEnd, 0, 1) * Mth.clamp(off / 1.5, 0, 1)
                 * (0.7 + 0.3 * Math.sin(time * (0.02 + (s.pulse & 7) * 0.003) + (s.pulse >>> 3 & 63)));
         int red = s.color >> 16 & 255, green = s.color >> 8 & 255, blue = s.color & 255;
         for (int k = 0; k < STEPS; k++) {
