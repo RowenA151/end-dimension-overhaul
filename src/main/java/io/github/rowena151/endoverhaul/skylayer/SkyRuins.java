@@ -15,9 +15,9 @@ public final class SkyRuins {
     private SkyRuins() {}
 
     public enum Kind {
-        /** The stump of an End City tower, torn loose with the ground it stood on. */
+        /** The stump of an End City tower that dragons tore loose with the ground it stood on: raked and burned, a bridge still sticking out of it, its lamp-keeper sometimes still at its lamp. */
         TORN_TOWER(13, 26),
-        /** An islet a great chain once held: the chain still hangs through it, clenched round a piece of what it was tied to. */
+        /** Where the First moored a stone below the way up, so that ships could find it. The land it was chained to went down; the chain came up with a piece of it, a well's rim and all. */
         SLIPPED_MOORING(13, 9);
 
         /** How far it reaches from its middle, and how high over its ground. */
@@ -30,12 +30,12 @@ public final class SkyRuins {
     }
 
     /** What the layout is told of ruins (config {@code skyLayer.ruins}). */
-    public record Params(double chance, double tornTower, double slippedMooring, int shulkers, int urns) {
-        public static final Params DEFAULT = new Params(0.33, 1, 1, 2, 2);
+    public record Params(double chance, double tornTower, double slippedMooring, int shulkers, int urns, double wick) {
+        public static final Params DEFAULT = new Params(0.33, 1, 1, 2, 2, 0.5);
     }
 
-    /** One ruin: its middle, the y of its ground, the way (radians) and distance to the islet it lies off, and what is in it. */
-    public record Ruin(Kind kind, int x, int z, int ground, double toward, int off, int links, int shulkers, int urns, long seed) {
+    /** One ruin: its middle, the y of its ground, the way (radians) and distance to the islet it lies off, the way to the nearest fixed star, and what is in it. */
+    public record Ruin(Kind kind, int x, int z, int ground, double toward, int off, double star, int links, int shulkers, int urns, boolean wick, long seed) {
         /** Where the way in stands, {x, y, z}: the ground on the side of its islet. */
         public int[] door() {
             int d = kind == Kind.SLIPPED_MOORING ? 9 : 7; // out past the mooring's leaning post
@@ -49,7 +49,7 @@ public final class SkyRuins {
     private static final int CHAIN_CLEAR = 9, LINK_PITCH = 8;
     /** Inside a domain a ruin's top stays this far under the Wyrm Cradle's rocks. */
     private static final int CRADLE_CLEAR = 8;
-    private static final Ruin NONE = new Ruin(Kind.TORN_TOWER, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    private static final Ruin NONE = new Ruin(Kind.TORN_TOWER, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0);
     private static final ConcurrentHashMap<Long, Ruin> SITES = new ConcurrentHashMap<>();
 
     /** The ruin of Starward Shoals cell (i, j), or null. */
@@ -94,7 +94,7 @@ public final class SkyRuins {
             if (SkyLayout.nearRoost(lattice, p, x, z, 24) || SkyLayout.haloAt(lattice, p, x, z, 24) != null || SkyMoult.at(lattice, p, x, z, kind.reach + 4) != null) continue;
             if (edge + 1 + kind.tall >= p.cradleBottom() - CRADLE_CLEAR && SkyLayout.inDomain(lattice, x, z)) continue;
             for (SkyLayout.Rock o : others) if (Math.hypot(o.x() - x, o.z() - z) < kind.reach + SkyShapes.farthest(o) + 2) continue next;
-            return new Ruin(kind, x, z, edge + 1, Math.atan2(by.z() - z, by.x() - x), off, links, q.shulkers(), q.urns(), SkyLayout.mix(h + 3));
+            return new Ruin(kind, x, z, edge + 1, Math.atan2(by.z() - z, by.x() - x), off, SkyLayout.starward(lattice, p, x, z), links, q.shulkers(), q.urns(), SkyLayout.unit(SkyLayout.mix(h + 4)) < q.wick(), SkyLayout.mix(h + 3));
         }
         return null;
     }
@@ -243,7 +243,10 @@ public final class SkyRuins {
             // what is left of the upper floors still joins one stair to the next, and the last to the chest
             for (int a = -2; a <= 0; a++) for (int c = 2; c <= 3; c++) floor(a, STOREY, c * side + slide);
             for (int a = -1; a <= 4; a++) for (int c = 0; c <= (a < 3 ? 2 : 0); c++) floor(a, 2 * STOREY, -c * side + slide);
+            raked(side, slide);
+            bridge(side, slide);
             tornDressing(side, slide);
+            use(side, slide);
         }
 
         /** Floor at (a, h, c) if there is none. */
@@ -253,6 +256,67 @@ public final class SkyRuins {
 
         private Mat brick(int a, int h, int c) {
             return n(13, (a + c) / 2.4 + 50, h / 2.4 + 50) > 0.62 ? Mat.CRACKED_BRICKS : Mat.END_STONE_BRICKS;
+        }
+
+        /** What tore it loose: four claws drawn slantwise down through the wall by the tear, and the ground under it burned. */
+        private void raked(int side, int slide) {
+            for (int k = 0; k < 4; k++)
+                for (int t = 0; t < 9 - k % 2 * 2; t++) {
+                    int a = 3 - k * 2 - t / 3, h = 12 - t - k % 2, o = h / STOREY * slide;
+                    if (Math.abs(a) > 3 || h % STOREY == 0) continue;
+                    put(a, h, 4 * side + o, null);
+                }
+            for (int a = -8; a <= 3; a++)
+                for (int c = -8; c <= 8; c++) {
+                    Mat m = look(a, 0, c);
+                    if ((m == Mat.END_STONE || m == Mat.BREATH_MOSS) && c * side - a > 5 && n(14, a / 2.4 + 50, c / 2.4 + 50) > 0.42) put(a, 0, c, Mat.SCORCHED);
+                }
+        }
+
+        /** The stub of a bridge from its middle floor to the next tower of its city, wherever that is now. */
+        private void bridge(int side, int slide) {
+            int from = -4 * side + slide, out = 4 + (int) (u(80) * 2);
+            for (int a = -1; a <= 1; a++) {
+                for (int h = 1; h <= 3; h++) put(a, STOREY + h, from, null);
+                int far = out - (int) (u(81 + a) * 2.5);
+                for (int t = 0; t <= far; t++) put(a, STOREY, from - t * side, a == 0 ? purpur(t, STOREY, 9) : brick(a, STOREY, from - t));
+                for (int t = 1; a != 0 && t <= far - 1; t++) put(a, STOREY + 1, from - t * side, t % 3 == 1 ? Mat.BRICK_POST : t == far - 1 ? null : Mat.PURPUR_SLAB);
+            }
+            put(0, STOREY + 4, from, Mat.END_STONE_BRICKS);
+        }
+
+        /** What the First used it for, still to be read off its middle floor, and who is left up at its lamp. */
+        private void use(int side, int slide) {
+            int f = STOREY, w = (int) (u(90) * 3);
+            if (w == 0) { // the masons': cut pillars stacked by the wall, rubble, one block they had begun to carve
+                stand(2, f, -2 * side + slide, Mat.PURPUR_PILLAR, 2);
+                stand(1, f, -2 * side + slide, Mat.PURPUR_PILLAR, 1);
+                stand(2, f, side + slide, Mat.CHISELED_BRICKS, 1);
+                stand(0, f, side + slide, Mat.END_COBBLE, 1);
+            } else if (w == 1) { // the loft: a frame with skins hung on it to dry for wings
+                int c = slide - side;
+                stand(0, f, c, Mat.BRICK_POST, 3);
+                stand(2, f, c, Mat.BRICK_POST, 3);
+                for (int a = 0; a <= 2; a++) put(a, f + 4, c, Mat.END_STONE_BRICKS);
+                put(1, f + 3, c, Mat.TATTERS);
+                put(1, f + 2, c, Mat.TATTERS_TIP);
+            } else { // the lamp room: lights for ships, trimmed here
+                stand(2, f, -2 * side + slide, Mat.END_STONE_BRICKS, 1);
+                put(2, f + 2, -2 * side + slide, Mat.END_ROD);
+                stand(2, f, side + slide, Mat.SHELF_CRYSTAL, 1);
+                stand(0, f, -2 * side + slide, Mat.MAGENTA_GLASS, 1);
+            }
+            int c = 2 * slide - side;
+            if (r.wick() && look(2, 2 * STOREY, c) != null) {
+                for (int h = 1; h <= 3; h++) put(2, 2 * STOREY + h, c, null);
+                put(2, 2 * STOREY + 1, c, Mat.WICK);
+            }
+        }
+
+        /** {@code tall} blocks on the floor at height {@code h}, if there is floor left there and nothing on it. */
+        private void stand(int a, int h, int c, Mat m, int tall) {
+            if (look(a, h, c) == null || look(a, h + 1, c) != null) return;
+            for (int y = 1; y <= tall; y++) put(a, h + y, c, m);
         }
 
         private void tornDressing(int side, int slide) {
@@ -284,6 +348,7 @@ public final class SkyRuins {
 
         private void slippedMooring() {
             ground(11, 9);
+            stage();
             // the shaft the chain runs through, its lip a course of brick
             for (int x = -7; x <= 7; x++)
                 for (int z = -7; z <= 7; z++) {
@@ -305,6 +370,7 @@ public final class SkyRuins {
                     int low = held - (int) Math.round(4 * Math.sqrt(1 - t) + 1.5 * n(21, x / 2.0 + 30, z / 2.0 + 30));
                     for (int h = low; h <= held; h++) v.set(x, h, z, h == held ? Mat.END_STONE : Mat.VOID_SLATE);
                 }
+            well(held);
             for (int k = 0; k < r.links(); k++) link(-k * LINK_PITCH, k % 2 == 0);
             // the First's urns lie there, and what a dragon's hoard left in the stone
             int[][] urns = {{3, -3}, {-3, 3}, {-3, -3}, {-2, 2}};
@@ -322,6 +388,43 @@ public final class SkyRuins {
             put(3, 3, 3, Mat.END_STONE_BRICKS);
             put(3, held, 3, Mat.END_STONE);
             for (int h = 2; h > held; h--) put(3, h, 3, h == held + 1 ? Mat.VINE_TIP : u(300 - h) < 0.12 ? Mat.VINE_RIPE : Mat.VINE);
+        }
+
+        /** The well the chain was made fast in, broken: some of its rim, its bed dry, and sculk where the ones who kept it stayed. */
+        private void well(int held) {
+            double gap = u(95) * Math.PI * 2;
+            for (int a = -5; a <= 5; a++)
+                for (int c = -5; c <= 5; c++) {
+                    double d = Math.hypot(a, c), b = Math.atan2(c, a);
+                    if (look(a, held, c) == null || d > 4.6) continue;
+                    if (d < 3.6) put(a, held, c, n(22, a / 2.0 + 30, c / 2.0 + 30) > 0.5 ? Mat.SCULK : Mat.VOID_SLATE);
+                    else {
+                        put(a, held, c, brick(a, held, c));
+                        if (Math.abs(Math.IEEEremainder(b - gap, Math.PI * 2)) > 1.1 && !(a > 1 && c > 1) && u(400 + a * 11 + c) < 0.85) put(a, held + 1, c, brick(a, held + 1, c));
+                    }
+                }
+        }
+
+        /** The landing stage, out toward the fixed star the ships came up by: posts to tie up to, and the lamp at its end. */
+        private void stage() {
+            double b = r.star(), off = Math.IEEEremainder(b - r.toward(), Math.PI * 2);
+            if (Math.abs(off) < 0.75) b = r.toward() + (off < 0 ? -0.75 : 0.75); // beside the stepping stones, not on them
+            double x = Math.cos(b), z = Math.sin(b);
+            for (double d = 8.8; d <= 13; d += 0.4)
+                for (double w = -1.4; w <= 1.4; w += 0.4) {
+                    int i = (int) Math.round(x * d - z * w), j = (int) Math.round(z * d + x * w);
+                    v.set(i, 0, j, Math.abs(w) < 0.7 ? Mat.PURPUR : brick(i, 0, j));
+                    if (d < 11.4 && v.get(i, -1, j) == null) v.set(i, -1, j, Mat.VOID_SLATE);
+                }
+            for (int k = 0; k < 4; k++) {
+                double d = k < 2 ? 10 : 12.6, w = k % 2 == 0 ? -1.3 : 1.3;
+                int i = (int) Math.round(x * d - z * w), j = (int) Math.round(z * d + x * w);
+                v.set(i, 0, j, Mat.END_STONE_BRICKS);
+                v.set(i, 1, j, Mat.BRICK_POST);
+                if (k != 3) continue;
+                v.set(i, 2, j, Mat.BRICK_POST);
+                v.set(i, 3, j, Mat.END_ROD);
+            }
         }
 
         /** One link of the great chain, its middle at height {@code mid}: a long ring lying in the plane across the pin, or along it. */
