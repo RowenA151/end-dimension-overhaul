@@ -34,7 +34,7 @@ public final class Strays {
 
     /** Does a player look after it? */
     public static boolean kept(Mob m) {
-        return m.hasCustomName() || m.isLeashed() || m instanceof OwnableEntity o && o.getOwnerUUID() != null || m.hasPassenger(p -> p instanceof Player)
+        return m.hasCustomName() || m.isLeashed() || m instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame() || m instanceof OwnableEntity o && o.getOwnerUUID() != null || m.hasPassenger(p -> p instanceof Player)
                 || m instanceof Wyrm w && w.isTended() || m instanceof WyrmShadow s && s.isGuard();
     }
 

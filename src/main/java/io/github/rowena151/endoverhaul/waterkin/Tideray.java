@@ -142,6 +142,7 @@ public class Tideray extends WaterKin {
     protected void provoked(LivingEntity by) {
         if (tickCount < dareAt || distanceTo(by) > FightBackConfig.tiderayRange() || !by.isInWater() || !AttackTurns.claim(this, by, FightBackConfig.tiderayWindup())) return;
         foe = by;
+        aim = by.getBoundingBox().getCenter();
         raised = 0;
         stung = false;
         settling = false;
@@ -184,6 +185,15 @@ public class Tideray extends WaterKin {
             return way.scale(0.08);
         }
         return raised > up + LASHES ? off() : way.scale(FightBackConfig.tideraySurge());
+    }
+
+    @Override
+    protected void stranded() {
+        if (foe != null) { // out of the water nothing comes of it
+            stopTriggeredAnim(Anims.ACTION, "tail_up");
+            off();
+        }
+        super.stranded();
     }
 
     /** It has stung or it hasn't: away from them. */

@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.skylife;
 
+import io.github.rowena151.endoverhaul.config.FightBackConfig;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
 import io.github.rowena151.endoverhaul.migration.MigrationRoute;
 import io.github.rowena151.endoverhaul.migration.Migrations;
@@ -32,7 +33,7 @@ final class School {
     private final double phase;
     private final List<Skyfish> members = new ArrayList<>();
     private Vec3 point, heading;
-    private long ticked = Long.MIN_VALUE, scaredUntil = Long.MIN_VALUE;
+    private long ticked = Long.MIN_VALUE, scaredUntil = Long.MIN_VALUE, daresAt = Long.MIN_VALUE;
     @Nullable
     private Vec3 threat;
     @Nullable
@@ -190,7 +191,10 @@ final class School {
     }
 
     void scare(Vec3 from, long now) {
-        if (lances != null) lances.end();
+        if (lances != null) {
+            lances.end();
+            daresAt = now + FightBackConfig.skylanceCooldown();
+        }
         lances = null;
         threat = from;
         scaredUntil = now + SkyFlyersConfig.scatterTicks();
@@ -199,7 +203,7 @@ final class School {
     /** One of them was struck by {@code by}: do they turn on them? They do if they are enough, and at home here. */
     boolean turnOn(Skyfish struck, LivingEntity by, long now) {
         if (lances != null) return lances.struck(struck, by);
-        if (track != null || !Lances.dare(this, struck, by)) return false;
+        if (track != null || now < daresAt || !Lances.dare(this, struck, by)) return false;
         lances = new Lances(this, by, now);
         scaredUntil = Long.MIN_VALUE;
         return true;

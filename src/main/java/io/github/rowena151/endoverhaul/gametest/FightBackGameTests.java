@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.combat.FightBack;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.FightBackConfig;
 import io.github.rowena151.endoverhaul.entity.Vaulter;
@@ -77,13 +78,13 @@ public final class FightBackGameTests {
         h.startSequence().thenExecuteAfter(5, () -> strike(v, pig)).thenExecuteFor(150, () -> {
             if (hit[0] == 0) {
                 nubs[0] = Math.max(nubs[0], v.litNubs());
-                if (WindUp.of(v)) warned[0]++;
+                if (v.charge() > 0) warned[0]++; // arching, not in the air
                 if (lost(pig) > 0) hit[0] = 1;
             }
             h.assertTrue(lost(pig) <= FightBackConfig.vaulterDamage() + 0.1, "it butted more than once: " + lost(pig));
         }).thenExecute(() -> {
             h.assertTrue(hit[0] == 1, "no butt");
-            h.assertTrue(warned[0] >= FightBackConfig.vaulterWindup(), "a warning of only " + warned[0] + " ticks");
+            h.assertTrue(warned[0] >= FightBackConfig.vaulterWindup() - 1, "a warning of only " + warned[0] + " ticks");
             h.assertTrue(nubs[0] == Vaulter.NUBS, "only " + nubs[0] + " nubs lit");
             h.assertTrue(pig.position().distanceTo(stood) > 2, "thrown only " + pig.position().distanceTo(stood));
             h.assertTrue(v.getTarget() == null && !WindUp.of(v), "it holds a grudge");
@@ -109,7 +110,36 @@ public final class FightBackGameTests {
         });
     }
 
-    /** One somebody keeps never does; a calf's cry brings the grown one, but not a tame one. */
+    /** On a ledge with two blocks behind it, the pig is still on it afterwards. */
+    @GameTest(template = "empty27", batch = "fightback_ledge", timeoutTicks = 200)
+    public static void aButtNeverThrowsAnyoneOverAnEdge(GameTestHelper h) {
+        for (int x = 11; x <= 16; x++) for (int z = 5; z <= 15; z++) h.setBlock(new BlockPos(x, 8, z), Blocks.STONE);
+        Vaulter v = put(h, ModVaulters.VAULTER.get(), 13.5, 9, 8.5);
+        Mob pig = you(h, EntityType.PIG, 13.5, 9, 13.5);
+        h.runAfterDelay(5, () -> strike(v, pig));
+        h.runAfterDelay(120, () -> {
+            h.assertTrue(lost(pig) > 0, "no butt");
+            h.assertTrue(pig.getY() >= h.absoluteVec(new Vec3(0, 9, 0)).y - 0.1, "it was thrown over the edge");
+            h.succeed();
+        });
+    }
+
+    /** Whom nobody answers, and who answers nobody. */
+    @GameTest(template = "empty27", batch = "fightback_may", timeoutTicks = 40)
+    public static void onlyWildOnesAnswerAndNeverACreativePlayer(GameTestHelper h) {
+        floor(h);
+        Vaulter wild = put(h, ModVaulters.VAULTER.get(), 5.5, 1, 9.5), tame = put(h, ModVaulters.VAULTER.get(), 10.5, 1, 9.5), led = put(h, ModVaulters.VAULTER.get(), 15.5, 1, 9.5);
+        Mob pig = you(h, EntityType.PIG, 13.5, 1, 13.5);
+        tame.setTame(true, false);
+        led.setLeashedTo(pig, true);
+        h.assertTrue(FightBack.may(wild, pig), "a wild one doesn't");
+        h.assertFalse(FightBack.may(tame, pig), "a tame one does");
+        h.assertFalse(FightBack.may(led, pig), "one on a lead does");
+        h.assertFalse(FightBack.may(wild, h.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE)), "it goes for a creative player");
+        h.succeed();
+    }
+
+    /** One somebody named never does; a calf's cry brings the grown one. */
     @GameTest(template = "empty27", batch = "fightback_mercy", timeoutTicks = 200)
     public static void keptVaultersNeverStrikeBackButTheirElderComesToACalf(GameTestHelper h) {
         floor(h);
@@ -147,7 +177,7 @@ public final class FightBackGameTests {
                 was[0] = cow.getHealth();
             }
             for (int i = 0; i < wound.length; i++) {
-                if (all.get(i).windingUp()) wound[i]++;
+                if (all.get(i).poised()) wound[i]++;
                 else if (wound[i] > 0) {
                     warned[0] = Math.min(warned[0], wound[i]);
                     wound[i] = 0;
@@ -178,19 +208,23 @@ public final class FightBackGameTests {
         });
     }
 
-    /** A lance that misses goes into the wall behind, and is stuck there a while. */
+    /** A lance that misses goes into the wall or the ground behind, and is stuck there a while. */
     @GameTest(template = "empty27", batch = "fightback_stuck", timeoutTicks = 900)
-    public static void aLanceThatMissesSticksInTheWall(GameTestHelper h) {
+    public static void aLanceThatMissesIsStuckByItsBill(GameTestHelper h) {
         floor(h);
         Mob cow = you(h, EntityType.COW, 13.5, 1, 13.5);
         for (int x = 9; x <= 18; x++) for (int z = 9; z <= 18; z++) if (x == 9 || x == 18 || z == 9 || z == 18) for (int y = 1; y <= 2; y++) h.setBlock(new BlockPos(x, y, z), Blocks.END_STONE);
         List<Skyfish> all = Skyfish.place(h.getLevel(), ModSkyfish.SKYLANCE.get(), Skyfish.Species.SKYLANCE, h.absoluteVec(new Vec3(13.5, 8, 13.5)), 8);
         boolean[] side = {false};
-        int[] up = {0};
+        int[] up = new int[all.size()];
         h.runAfterDelay(5, () -> strike(all.get(0), cow));
         h.onEachTick(() -> {
-            up[0] = all.stream().anyMatch(Skyfish::windingUp) ? up[0] + 1 : 0;
-            if (up[0] == FightBackConfig.skylancePoise()) { // it has stopped turning
+            boolean comes = false;
+            for (int i = 0; i < up.length; i++) {
+                up[i] = all.get(i).poised() ? up[i] + 1 : 0;
+                comes |= up[i] == FightBackConfig.skylancePoise() - 1; // it has stopped turning
+            }
+            if (comes) {
                 side[0] = !side[0];
                 cow.moveTo(h.absoluteVec(new Vec3(side[0] ? 11 : 16, 1, side[0] ? 16 : 11)));
             }

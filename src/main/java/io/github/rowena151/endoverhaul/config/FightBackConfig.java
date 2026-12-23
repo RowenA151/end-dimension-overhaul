@@ -7,7 +7,7 @@ public final class FightBackConfig {
     private FightBackConfig() {}
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue VAULTER_WINDUP, VAULTER_LOCK, VAULTER_WINDED, VAULTER_COOLDOWN, VAULTER_GUARD_COOLDOWN, VAULTER_ANGER_TICKS, SKYLANCE_FEWEST, SKYLANCE_POISE, SKYLANCE_LOCK, SKYLANCE_STUCK_TICKS, SKYLANCE_ANGER_TICKS, REEDLANCE_SLIP_TICKS, REEDLANCE_COIL, REEDLANCE_LOCK, REEDLANCE_COOLDOWN, TIDERAY_POISON_TICKS, TIDERAY_WINDUP, TIDERAY_LOCK, TIDERAY_COOLDOWN;
+    private static ModConfigSpec.IntValue VAULTER_WINDUP, VAULTER_LOCK, VAULTER_WINDED, VAULTER_COOLDOWN, VAULTER_GUARD_COOLDOWN, VAULTER_ANGER_TICKS, VAULTER_PATIENCE, VAULTER_RUN_TICKS, SKYLANCE_COOLDOWN, SKYLANCE_FEWEST, SKYLANCE_POISE, SKYLANCE_LOCK, SKYLANCE_STUCK_TICKS, SKYLANCE_ANGER_TICKS, REEDLANCE_SLIP_TICKS, REEDLANCE_COIL, REEDLANCE_LOCK, REEDLANCE_COOLDOWN, TIDERAY_POISON_TICKS, TIDERAY_WINDUP, TIDERAY_LOCK, TIDERAY_COOLDOWN;
     private static ModConfigSpec.DoubleValue VAULTER_DAMAGE, VAULTER_KNOCKBACK, VAULTER_RANGE, VAULTER_GUARD_RANGE, SKYLANCE_DAMAGE, SKYLANCE_RANGE, SKYLANCE_CIRCLE, SKYLANCE_SPEED, SKYLANCE_REACH, REEDLANCE_DAMAGE, REEDLANCE_RANGE, TIDERAY_DAMAGE, TIDERAY_RANGE, TIDERAY_REACH, TIDERAY_SURGE;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -26,6 +26,8 @@ public final class FightBackConfig {
         VAULTER_GUARD_RANGE = b.comment("Blocks within which the grown ones come to a struck calf, and a calf near keeps them from running.").defineInRange("guardRange", 10.0, 0.0, 32.0);
         VAULTER_GUARD_COOLDOWN = b.comment("Ticks between two butts of one with its young near.").defineInRange("guardCooldown", 45, 0, 72000);
         VAULTER_ANGER_TICKS = b.comment("Ticks one with its young near keeps at it after the last blow.").defineInRange("angerTicks", 200, 0, 72000);
+        VAULTER_PATIENCE = b.comment("Ticks after a blow in which one without young near still butts, if it can't at once.").defineInRange("patience", 40, 1, 72000);
+        VAULTER_RUN_TICKS = b.comment("Ticks it runs once it has.").defineInRange("runTicks", 80, 0, 72000);
         b.pop();
         b.comment("A school of Skylances one of which was struck: they wheel round you, and each comes at you once, bill first.").push("skylance");
         SKYLANCE_DAMAGE = b.comment("Damage of one lance.").defineInRange("damage", 3.0, 0.0, 1000.0);
@@ -38,6 +40,7 @@ public final class FightBackConfig {
         SKYLANCE_REACH = b.comment("How far it goes at most.").defineInRange("reach", 16.0, 2.0, 48.0);
         SKYLANCE_STUCK_TICKS = b.comment("Ticks its bill stays stuck in what it hit instead of you.").defineInRange("stuckTicks", 50, 0, 400);
         SKYLANCE_ANGER_TICKS = b.comment("Ticks after which they leave it at that.").defineInRange("angerTicks", 500, 0, 72000);
+        SKYLANCE_COOLDOWN = b.comment("Ticks before the same school turns on anyone again; until then it only scatters.").defineInRange("cooldown", 300, 0, 72000);
         b.pop();
         b.comment("A Reedlance struck by somebody in the water: it slips off a little, turns, coils and strikes once.").push("reedlance");
         REEDLANCE_DAMAGE = b.comment("Damage of its bite.").defineInRange("damage", 5.0, 0.0, 1000.0);
@@ -80,6 +83,8 @@ public final class FightBackConfig {
     public static double vaulterGuardRange() { return get(VAULTER_GUARD_RANGE, 10.0); }
     public static int vaulterGuardCooldown() { return get(VAULTER_GUARD_COOLDOWN, 45); }
     public static int vaulterAngerTicks() { return get(VAULTER_ANGER_TICKS, 200); }
+    public static int vaulterPatience() { return get(VAULTER_PATIENCE, 40); }
+    public static int vaulterRunTicks() { return get(VAULTER_RUN_TICKS, 80); }
 
     public static double skylanceDamage() { return get(SKYLANCE_DAMAGE, 3.0); }
     public static int skylanceFewest() { return get(SKYLANCE_FEWEST, 3); }
@@ -91,6 +96,7 @@ public final class FightBackConfig {
     public static double skylanceReach() { return get(SKYLANCE_REACH, 16.0); }
     public static int skylanceStuckTicks() { return get(SKYLANCE_STUCK_TICKS, 50); }
     public static int skylanceAngerTicks() { return get(SKYLANCE_ANGER_TICKS, 500); }
+    public static int skylanceCooldown() { return get(SKYLANCE_COOLDOWN, 300); }
 
     public static double reedlanceDamage() { return get(REEDLANCE_DAMAGE, 5.0); }
     public static double reedlanceRange() { return get(REEDLANCE_RANGE, 10.0); }

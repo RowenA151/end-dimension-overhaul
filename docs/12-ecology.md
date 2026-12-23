@@ -272,11 +272,11 @@ Rowen, 2026-12-22, on the mock-up page "Fighting in the End": a mob hit by anoth
 
 ## Struck, they strike back (2026-12-23)
 
-Rowen, 2026-12-23: some of the creatures that do nothing when attacked "probably could be hostile"; which ones was left open. Code: `combat/FightBack` (who may answer whom), `config/FightBackConfig` (STARTUP section `fightBack`). They stay peaceful until struck, answer in the way their body can, warn first, and then go back to fleeing. None of them hunts anybody.
+Rowen, 2026-12-23: some of the creatures that do nothing when attacked "probably could be hostile"; which ones was left open. Code: `combat/FightBack` (who may answer whom), `config/FightBackConfig` (STARTUP section `fightBack`). They stay peaceful until struck, answer once in the way their body can, warn first, and then go back to fleeing. None of them hunts anybody.
 
 | Creature | What it does | How to get out of it |
 | --- | --- | --- |
-| Vaulter | Draws into its arch, nubs lighting from tail to head, and springs at you with the leap it carries riders with: a hard shove, once, then it runs. A struck calf brings the grown ones near it | Step aside once every nub is lit: it lies flat for a moment, open to a blow |
+| Vaulter | Draws into its arch, nubs lighting from tail to head, and springs at you with the leap it carries riders with: a hard shove, once, then it runs. With a calf near it doesn't run: it comes to you and butts again every couple of seconds, until 10 s after the last blow, and a struck calf brings every grown one near it | Step aside once every nub is lit: it lies flat for a moment, open to a blow |
 | Skylance | A school of three or more wheels round you; one after another hangs still with its sail up and its bill on you, then comes in a straight line. Each comes once, then they scatter | Step aside; before a wall it sticks there by the bill. A blow on a poised one spoils its aim, a shield bounces it, and nobody follows you indoors |
 | Reedlance | Slips off a little, draws into an S and lunges with the bite it hunts with, once | Leave the water, or its line |
 | Tideray | Its tail comes up over its back and lashes forward: a sting with a little Poison | Its reach is short, and only in front of it: back off or get behind it |

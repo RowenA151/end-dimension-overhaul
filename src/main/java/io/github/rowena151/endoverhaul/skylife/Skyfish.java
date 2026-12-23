@@ -202,6 +202,11 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return lance() == Lances.POISED || lance() == Lances.THRUSTS;
     }
 
+    /** Hanging still, its bill on somebody. */
+    public boolean poised() {
+        return lance() == Lances.POISED;
+    }
+
     /** Stuck in a wall by its bill. */
     public boolean stuck() {
         return lance() == Lances.STUCK;

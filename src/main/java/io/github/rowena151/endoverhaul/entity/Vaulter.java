@@ -69,9 +69,9 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     private static final String MODEL = "vaulter";
     /** Nubs on its spine (the model's charge meter). */
     public static final int NUBS = 7;
-    public static final byte GROUND = 0, RISING = 1, GLIDING = 2;
+    public static final byte GROUND = 0, RISING = 1, GLIDING = 2, WINDED = 3;
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), CHARGE = Anims.loop(MODEL, "charge"),
-            LEAP = Anims.hold(MODEL, "leap"), GLIDE = Anims.loop(MODEL, "glide"), SIT = Anims.loop(MODEL, "sit"), DEATH = Anims.hold(MODEL, "death");
+            LEAP = Anims.hold(MODEL, "leap"), GLIDE = Anims.loop(MODEL, "glide"), SIT = Anims.loop(MODEL, "sit"), DEATH = Anims.hold(MODEL, "death"), LIES_FLAT = Anims.loop(MODEL, "cower");
 
     private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_rear", "idle_stretch", "idle_roll");
     /** The walk clip's ground at controller speed 1 (scripts/models/vaulter_anims.py prints it): its ends hold at this. */
@@ -206,6 +206,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
         goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
         goalSelector.addGoal(2, new ButtGoal());
         goalSelector.addGoal(2, new BoltGoal());
+        goalSelector.addGoal(3, new GuardGoal());
         // Shy: a wild one backs away from a player staring at its face.
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, 10.0F, 1.0, 1.3, e -> !isTame() && e instanceof Player p && isStaredAtBy(p)));
         goalSelector.addGoal(4, new BreedGoal(this, 1.0));
@@ -241,6 +242,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
         byte phase = phase();
         if (phase == RISING) return LEAP;
         if (phase == GLIDING) return GLIDE;
+        if (phase == WINDED) return LIES_FLAT;
         if (charge() > 0) return CHARGE;
         if (isInSittingPose()) return SIT;
         // By ground covered alone: pushing at a wall it must not inch on the spot (the loop slides its root).
@@ -725,7 +727,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             if (getY() != lastY) wentUp = getY() > lastY;
             lastY = getY();
             if (butting == 0 && getTarget() != null && (tickCount > angryUntil || !FightBack.may(this, getTarget()))) setTarget(null);
-            if (!leaping && butting != BUTTS && phase() != GROUND) entityData.set(DATA_PHASE, GROUND);
+            if (!leaping && butting != BUTTS) entityData.set(DATA_PHASE, isWinded() ? WINDED : GROUND);
             if (phase() == GLIDING && tickCount % 3 == 0)
                 sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.2, getZ(), 1, getBbWidth() * 0.4, 0.1, getBbWidth() * 0.4, 0.0);
             // A rider gone or the mount turned wild again: no charge left over.
@@ -875,6 +877,8 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
 
     /** What {@link #butting} says: nothing, drawn into its arch, in the air at whoever struck it. */
     private static final int ARCHES = 1, BUTTS = 2;
+    /** Blocks a shove of strength 1 throws somebody, about (vanilla's drag and gravity, off the ground). */
+    private static final double THROWN = 6;
     /** Server: how far it is with a butt; the tick it dares one again, the one its anger ends, the ones it runs and lies flat until. */
     private int butting, buttAt, angryUntil, boltUntil, flatUntil;
     /** Where it runs from. */
@@ -884,12 +888,17 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     private void provoke(LivingEntity by) {
         if (!isAlive() || !FightBack.may(this, by) || butting != 0) return;
         setTarget(by);
-        angryUntil = tickCount + (guards() ? FightBackConfig.vaulterAngerTicks() : 40);
+        angryUntil = tickCount + (guards() ? FightBackConfig.vaulterAngerTicks() : FightBackConfig.vaulterPatience());
     }
 
     /** Has it young near, which it won't leave? */
     private boolean guards() {
         return !level().getEntitiesOfClass(Vaulter.class, getBoundingBox().inflate(FightBackConfig.vaulterGuardRange()), v -> v.isBaby() && v.isAlive()).isEmpty();
+    }
+
+    /** Standing up for its young: it has no time for company and runs from nobody. */
+    public boolean guarding() {
+        return getTarget() != null && tickCount <= angryUntil && guards();
     }
 
     /** Flat on the ground after a butt that met nobody. */
@@ -913,7 +922,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
 
         @Override
         protected boolean canLeap(@Nullable LivingEntity t) {
-            return t != null && tickCount >= buttAt && tickCount <= angryUntil && !isBaby() && !isVehicle() && !leaping && onGround() && !isInWater() && !lost(t) && reaches(t);
+            return t != null && distanceTo(t) <= FightBackConfig.vaulterRange() && tickCount >= buttAt && tickCount <= angryUntil && !isBaby() && !isVehicle() && !leaping && onGround() && !isInWater() && !lost(t) && reaches(t);
         }
 
         /** Is there ground under the whole way to {@code t}, and are they on it? */
@@ -925,7 +934,8 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
 
         @Override
         protected boolean lost(LivingEntity t) {
-            return !FightBack.may(Vaulter.this, t) || distanceTo(t) > FightBackConfig.vaulterRange() + 2 || !hasLineOfSight(t);
+            return !FightBack.may(Vaulter.this, t) || distanceTo(t) > FightBackConfig.vaulterRange() + 2 || !hasLineOfSight(t)
+                    || butting == ARCHES && !reaches(t); // gone over an edge: it won't follow them
         }
 
         @Override
@@ -982,10 +992,12 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             Vec3 way = t.position().subtract(position()).multiply(1, 0, 1);
             way = way.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0, getYRot()) : way.normalize();
             done();
+            Vec3 motion = t.getDeltaMovement();
             if (t.hurt(damageSources().mobAttack(Vaulter.this), (float) FightBackConfig.vaulterDamage())) {
-                // Never over an edge: as hard as there is ground behind them to land on.
-                double room = GrazerPack.footing(level(), t.position(), way, 6) / 6;
-                t.knockback(FightBackConfig.vaulterKnockback() * room, -way.x, -way.z);
+                t.setDeltaMovement(motion); // harm knocks back too, and knows nothing of edges: only the shove below moves anyone
+                // Never over an edge: no harder than there is ground behind them to land on, with a block to spare.
+                double most = FightBackConfig.vaulterKnockback(), room = GrazerPack.footing(level(), t.position(), way, most * THROWN + 1) - 1;
+                t.knockback(Math.min(most, room / THROWN), -way.x, -way.z);
                 t.hurtMarked = true;
             }
             playSound(ModSounds.VAULTER_BUTT.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
@@ -1021,7 +1033,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             buttAt = tickCount + (stays ? FightBackConfig.vaulterGuardCooldown() : FightBackConfig.vaulterCooldown());
             if (stays) return;
             boltFrom = from;
-            boltUntil = Math.max(tickCount, flatUntil) + 80;
+            boltUntil = Math.max(tickCount, flatUntil) + FightBackConfig.vaulterRunTicks();
             setTarget(null);
         }
 
@@ -1029,6 +1041,29 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
         public void stop() {
             super.stop();
             if (butting != 0) done(); // broken off by something else
+        }
+    }
+
+    /** One with its young near goes to meet whoever struck it, and waits there for its turn. */
+    private class GuardGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        GuardGoal() {
+            setFlags(java.util.EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return !isBaby() && !isVehicle() && guarding() && distanceTo(getTarget()) > FightBackConfig.vaulterRange() * 0.75
+                    && distanceTo(getTarget()) < FightBackConfig.vaulterGuardRange() * 2;
+        }
+
+        @Override
+        public void tick() {
+            if (getTarget() != null && (tickCount % 10 == 0 || getNavigation().isDone())) getNavigation().moveTo(getTarget(), 1.3);
+        }
+
+        @Override
+        public void stop() {
+            getNavigation().stop();
         }
     }
 

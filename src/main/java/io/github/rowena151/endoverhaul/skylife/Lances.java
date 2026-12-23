@@ -45,7 +45,7 @@ final class Lances {
 
     /** Would the school of {@code struck} turn on {@code by}? */
     static boolean dare(School school, Skyfish struck, LivingEntity by) {
-        return struck.species() == Skyfish.Species.SKYLANCE && struck.distanceTo(by) <= FightBackConfig.skylanceRange() && home(school, by)
+        return struck.species() == Skyfish.Species.SKYLANCE && !by.getType().is(Skyfish.FLEE) && struck.distanceTo(by) <= FightBackConfig.skylanceRange() && home(school, by)
                 && school.members().stream().filter(f -> f.isAlive() && FightBack.may(f, by)).count() >= FightBackConfig.skylanceFewest();
     }
 

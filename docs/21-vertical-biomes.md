@@ -294,7 +294,7 @@ is fed to it by `worldgen/HangingWatersSource`.
   - **Deepwisp** (the Puffwisp's): no gas to float on, so a bell that clenches to rise and sinks between strokes. It throws up what
     swims over it (sneak and it doesn't), and its long threads sting and slow what swims under it. Breath Gel.
   - **Reedlance** (the Skylance's): no room to race, so it waits upright and nose down among Void Tendrils, draws back into an S and
-    strikes at small fish (`#endoverhaul:reedlance_prey`; never a kept or named one). It never goes for a player. Raw Cod.
+    strikes at small fish (`#endoverhaul:reedlance_prey`; never a kept or named one). It never goes for a player who hasn't struck it (docs/12). Raw Cod.
 - **Look**: `client/WaterSheen` shades the open faces, runs slow light over them and bright streaks down the falls (`fallGlow`), with spray where they land; under water the fog is `waterFogColor`.
 - Tests: `HangingWatersTest`, `DeepLayerGameTests.hangingWaterNeverFlowsOutOfItsShape`, smoke `Deep: Hanging Waters`
   (stirs every open face of a lake), tour `waters` (`waters-kin` for the water kin), `WaterKinGameTests`.

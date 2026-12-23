@@ -215,6 +215,12 @@ public class Reedlance extends WaterKin {
         return way.scale(0.3);
     }
 
+    @Override
+    protected void stranded() {
+        if (foe != null) leaveOff(); // out of the water nothing comes of it
+        super.stranded();
+    }
+
     /** Done with whatever it was coiled at; whoever struck it, it flees now. */
     private void leaveOff() {
         enter(SWIMS);
