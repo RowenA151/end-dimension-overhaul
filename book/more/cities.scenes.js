@@ -1,6 +1,6 @@
 // End Cities, filmed in a real one (places.js): a walk through it, what ten days without a dragon do to it, and a Relay.
 {
-const {film, place, TH, V3, ss, seg, cl, lerp, hn, DR} = window.TR, {glide, walk, reach, swap, keep, mood, wings, soar, land, thing, chest} = window.KIT, {air, banks} = window.TRSETS;
+const {film, place, TH, V3, ss, seg, cl, lerp, hn, DR} = window.TR, {glide, walk, reach, swap, keep, mood, wings, soar, land, thing, chest, cottage} = window.KIT, {air, banks} = window.TRSETS;
 const CITY = {...window.TRSETS.AIR, biome:'chorus_grove', haze:'#5a5f9e', hazeK:.75, top:'#141a3c', fog:[70,240], shadow:30, amb:.42, ambCol:'#e4dcff', key:.46, keyCol:'#fff0e2', keyAt:[24,34,18], rim:.7, rimCol:'#a9b8ff', cave:true, dig:true, expo:1.16, motes:3, moteN:20};
 const lid = (S, t, open, turn=0) => { S.seq2([[0,'']], t); const l = S.bone('lid'), h = S.bone('head'); if (l){ l.position.y += open*11; l.rotation.y += open*2.2; } if (h) h.rotation.y = turn; };
 const sky = X => { air(X, {top:'#141a3c', haze:'#6a6fae', y:-58, near:100, far:300}); banks(X, [[-80,30,60,22],[90,20,40,24],[0,-20,80,22],[60,50,-90,24],[-90,60,-40,22],[-30,-30,-70,22]], {col:'#cfc6f2', op:.12}); };
@@ -55,8 +55,7 @@ film('ct-decay', ['city'], {...CITY, title:'Ten days after the kill', dur:27, st
 // ---------- a Relay ----------
 film('ct-relay', ['relay'], {...CITY, title:'An Ender Relay', dur:28, still:7.6, haze:'#3f6e86', top:'#0c2036', fog:[40,130], shadow:22,
   set(X){ place(X, 'relay'); air(X, {top:'#0c2036', haze:'#3f6e86', y:-40, near:80, far:240}); X.P = X.player('noor'); X.tank = X.lamp(V3(0,.8,0), '#3fe6d2', .3, 6); X.it = [0,1,2].map(() => thing(X, 'chorus', .04)); X.fr = X.P.hold('chorus', .04);
-    window.TR.meadow(X, 400, {trees:[[-9,-8,5],[8,-10,6],[12,2,5]], flat:12, bare:(x, z) => Math.abs(x) < 4 && z > -6 && z < 0}); for (let x=-3;x<=3;x++) for (let z=-5;z<=-1;z++){ const e = Math.abs(x) === 3 || z === -5; X.put(400+x, 0, z, 'oak_planks'); if (e) for (let y=1;y<=3;y++) X.put(400+x, y, z, y === 2 && z === -5 && Math.abs(x) === 1 ? 'glass' : (Math.abs(x) === 3 && (z === -5 || z === -1)) ? 'oak_log' : 'oak_planks'); X.put(400+x, 4, z, 'spruce_planks'); }
-    X.home = X.lamp(V3(400,3,-2.4), '#ffd9a0', .7, 9); X.box = chest(X, 400, 1, -4, 0, 'ender_chest#relay1'); X.out = thing(X, 'chorus', .032); },
+    cottage(X, 400); X.home = X.lamp(V3(400,3,-2.4), '#ffd9a0', .7, 9); X.box = chest(X, 400, 1, -4, 0, 'ender_chest#relay1'); X.out = thing(X, 'chorus', .032); },
   upd(t, X){ const P = X.P, home = t > 14.8; if (home) X.day(); let p;
     if (!home){ p = walk(P, [[0,9,0,11],[5,1.6,0,3],[5.4,1.1,0,2.4],[14.8,1.1,0,2.4]], t, X, {look:V3(0,.9,0), face:t > 4.8 ? V3(0,0,0) : null}); P.sneak = t > 5.8 && t < 10 ? 1 : 0; if (P.sneak) P.g.position.y -= .12; reach(P, seg(t, 6.2, 6.7) - seg(t, 9.4, 9.9), .9); }
     else { p = walk(P, [[14.8,401,.5,4.4],[17.6,400.1,.5,-2.4],[28,400.1,.5,-2.5]], t, X, {look:V3(400,1,-4), face:t > 17.2 ? V3(400,0,-4) : null}); reach(P, seg(t, 17.8, 18.3) - seg(t, 18.7, 19.2) + seg(t, 20.2, 20.6) - seg(t, 21.2, 21.8), 1); }
