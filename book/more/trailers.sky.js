@@ -529,6 +529,8 @@ trailer('onlooker', {...WASTE, title:'Onlooker', dur:29.4, still:7.6, cave:true,
     SET.far(X, [[GB-34,4,-38,9],[GB+30,-5,-44,10],[GB+4,12,-70,13],[GB-46,2,14,9]]);
     for (let a=-9;a<=-1;a++) for (let b=0;b<=8;b++){ const d = Math.min(...BED.sculk.map(([x,z]) => Math.hypot(a-x,b-z))); if (d < 1.9+hn(a,b,6)*1.1) X.put(GB+a, 0, b, 'sculk'); else if (d < 3.1 && hn(a,b,9) > .55) X.put(GB+a, 1, b, 'sculk_vein'); }
     for (const [x,z] of BED.at) X.put(GB+x, 0, z, 'hoard_crystal'); X.put(GB+5,0,1,'hoard_crystal'); X.put(BED.S.x, 0, BED.S.z, null);
+    // the blocks that change in a later chapter lie loose from the start, or there would be holes; whole() lays them as they were
+    X.put(GB+5, 0, 1, null); X.kc = X.blk('hoard_crystal', GB+5, -.5, 1); X.kd = X.blk('end_stone', GB+5, -1.5, 1); X.put(GB+1, 0, -1, null); X.keep = ['end_stone','steeped_end_stone_4'].map(b => X.blk(b, GB+1, -.5, -1)); X.put(3, 0, 3, null); X.tomb = ['end_stone','steeped_end_stone_2','steeped_end_stone_3','steeped_end_stone_4'].map(b => X.blk(b, 3, -.5, 3)); X.whole = () => { X.kc.visible = true; [X.keep, X.tomb].forEach(q => q.forEach((m, i) => m.visible = !i)); };
     X.st = ['end_stone','steeped_end_stone','steeped_end_stone_2','steeped_end_stone_3','hoard_crystal'].map(b => X.blk(b, BED.S.x, -.5, BED.S.z)); X.stone = k => X.st.forEach((m, i) => m.visible = i === k); X.sg = X.lamp(BED.S.clone().add(V3(0,.6,0)), '#9dff6a', 0, 5); X.bl = X.lamp(V3(GB+3.8,1.1,.2), '#e2efcf', .16, 6);
     for (const [x,z,h] of [[11,4,4],[12,4,3],[11,5,2],[12,3,4],[-13,-1,3],[-13,0,2],[9,-9,5],[10,-9,3],[9,-10,2]]) for (let k=1;k<=h;k++) X.put(GB+x, k, z, hn(x,k,z) > .75 ? 'worn_end_stone' : 'end_stone'); for (const [x,z,b] of [[7,6,'breathbloom'],[-1,-4,'domain_coral'],[8,-3,'domain_coral'],[1,9,'domain_coral'],[-11,5,'breathbloom']]) X.put(GB+x, 1, z, b);
     X.F = X.mob('the-first@gatherer'); X.P = X.player(); X.pk = X.P.hold('pickaxe', .05); X.beamA = eyeBeam(X);
@@ -537,7 +539,7 @@ trailer('onlooker', {...WASTE, title:'Onlooker', dur:29.4, still:7.6, cave:true,
     X.wob = (t, k) => V3(Math.sin(t*.7+k)*.12, Math.sin(t*.95+k*2)*.16, Math.cos(t*.6+k)*.1);
     X.look3 = (c, K, t) => { let i = 0; while (i+1 < K.length && K[i+1][0] <= t) i++; const f = q => X.dirTo(c, q); return i ? f(K[i-1][1]).lerp(f(K[i][1]), ss(cl((t-K[i][0])/(K[i][2] || .7)))).normalize() : f(K[0][1]); };
     X.full = (A, k) => { A.hurt(0); if (k > 0) A.tone(new TH.Color(1,1,1).lerp(new TH.Color(.8,1.22,.6), k)); }; },
-  upd(t, X){
+  upd(t, X){ X.whole();
     const E = [X.O, ...X.q], mid = [1.3,1.12,1.02], F = window.TRSETS.FIRST, S = BED.S, top = S.clone().add(V3(0,.05,0)), sc = BED.sculk.map(([x,z]) => V3(GB+x,.05,z)); E.forEach(A => A.g.visible = true); X.o.forEach(o => o.g.visible = false); X.ray.visible = false; X.eyes.intensity = 0; X.beamA.set(V3(), V3(), 0, t);
     // over the bed; then down to the sculk, all of them; then back, and one goes low over the stone
     const at = [[[-1,3.2,5.2,-.6],[3.3,3,5,-.3],[5.3,-4.8,2.7,4.4],[7.3,-4.9,2.6,4.2],[7.9,-5.7,2.6,5],[10,-5.7,2.7,5],[11.7,-.5,6,4],[13,3.7,5.1,3.3],[19,3.8,4.9,3.2],[21.2,3.2,5.2,.6],[31,3.2,5.3,.4]],
@@ -576,14 +578,14 @@ trailer('onlooker', {...WASTE, title:'Onlooker', dur:29.4, still:7.6, cave:true,
   more:[
   // ---- robbed: the pupil closes, dust runs into it, and they fire at where he was a step ago. Rock stops it; what it takes waits in a stone; while they feed they see nothing
   {dur:25.4, slow:[[6.55,6.8,.45]], uses:X => [X.O, ...X.q],
-    set(X){ const N = X.R1 = X.player(); X.rp = N.hold('pickaxe', .05); X.put(GB+5, 0, 1, null); X.kc = X.blk('hoard_crystal', GB+5, -.5, 1); X.kd = X.blk('end_stone', GB+5, -1.5, 1); X.bms = [eyeBeam(X), eyeBeam(X)]; X.keep = [X.blk('end_stone', GB+1, -.5, -1), X.blk('steeped_end_stone_3', GB+1, -.5, -1)]; X.put(GB+1, 0, -1, null); X.kl = X.lamp(V3(GB+1,.7,-1), '#9dff6a', 0, 6);
+    set(X){ const N = X.R1 = X.player(); X.rp = N.hold('pickaxe', .05); X.bms = [eyeBeam(X), eyeBeam(X)]; X.kl = X.lamp(V3(GB+1,.7,-1), '#9dff6a', 0, 6);
       X.xo = Array.from({length:16}, () => { const g = new TH.Group(), a = bright({s:g}, V3(), '#7dff3a', .55, .7), b = bright({s:g}, V3(), '#f2ff8a', .26, 1); X.s.add(g); g.pulse = t => { a.material.opacity = .42+.18*Math.sin(t*5); b.material.color.set(Math.sin(t*4) > 0 ? '#e6ff5a' : '#8dff4a'); }; return g; }); },
-    upd(t, X){
+    upd(t, X){ X.whole();
       const E = [X.O, ...X.q], mid = [1.3,1.12,1.02], N = X.R1, K = V3(GB+5,-.2,1), KS = V3(GB+1,0,-1), dug = 2.55, sc = BED.sculk.map(([x,z]) => V3(GB+x,.05,z)); X.o.forEach(o => o.g.visible = false); X.ray.visible = false; X.eyes.intensity = 0; X.beamA.set(V3(), V3(), 0, t); X.stone(4); X.sg.intensity = .2;
       // he digs, runs for the rock, waits behind it, and comes back when they are down at the sculk
-      const nk = [[0,6.2,0,2.1],[3.2,6.2,0,2.1],[4.3,7,0,3.6],[5.6,6.6,0,7.2],[6.55,8,0,9.4],[7.0,8.9,0,9.6],[8.4,13.2,0,7.2],[9.1,13.5,0,4.6],[16.6,13.5,0,4.6],[17.4,13,0,6.6],[20.6,2.1,0,.7],[30,2.1,0,.7]], np = q => kf(nk, q).add(V3(GB,0,0)), pos = np(t), chest = q => np(q).add(V3(0,1.05,0));
-      N.path(nk.map(k => [k[0],k[1]+GB,0,k[3]]), t); const still = t < 3.2 || t > 9.1 && t < 16.6 || t > 20.6; if (t < 3.2) N.face(K); else if (t > 9.1 && t < 16.6) N.g.rotation.y = lerp(Math.PI, -1.57, ss(cl((t-9.3)/.4))); else if (t > 20.6) N.face(KS);
-      for (const k of [.35,.85,1.35,1.85,2.35]) N.swing(t, k); for (const k of [21.0,21.4,21.8]) N.swing(t, k); const hit = t > 6.55 && t < 7; N.hurt(hit ? 1 : 0); N.sneak = t > 9.6 && t < 16.4 ? 1 : 0;
+      const nk = [[0,6.2,0,2.1],[3.2,6.2,0,2.1],[4.3,7,0,3.6],[5.6,6.6,0,7.2],[6.55,8,0,9.4],[7.0,8.9,0,9.6],[8.4,13.2,0,7.2],[10.95,13.2,0,7.2],[11.6,13.5,0,4.6],[16.6,13.5,0,4.6],[17.4,13,0,6.6],[20.6,2.1,0,.7],[30,2.1,0,.7]], np = q => kf(nk, q).add(V3(GB,0,0)), pos = np(t), chest = q => np(q).add(V3(0,1.05,0));
+      N.path(nk.map(k => [k[0],k[1]+GB,0,k[3]]), t); const still = t < 3.2 || t > 8.4 && t < 10.95 || t > 11.6 && t < 16.6 || t > 20.6; if (t < 3.2) N.face(K); else if (t > 8.4 && t < 10.95) N.g.rotation.y = lerp(2.2, -1.75, ss(cl((t-8.4)/.35))); else if (t > 11.6 && t < 16.6) N.g.rotation.y = lerp(Math.PI, -1.57, ss(cl((t-11.7)/.4))); else if (t > 20.6) N.face(KS);
+      for (const k of [.35,.85,1.35,1.85,2.35]) N.swing(t, k); for (const k of [21.0,21.4,21.8]) N.swing(t, k); const hit = t > 6.55 && t < 7; N.hurt(hit ? 1 : 0); N.sneak = t > 11.7 && t < 16.4 ? 1 : 0;
       X.kc.visible = t < dug; X.keep[0].visible = t < 6.75; X.keep[1].visible = t >= 6.75 && t < 22; X.kl.intensity = t > 6.75 && t < 22 ? .6+.15*Math.sin(t*3) : 0;
       // the three: the crystal in his hands, then him
       const at = [[[-1,2.9,5,-.3],[3,2.7,5.2,-.6],[9,3.4,5.2,.2],[15.4,3,5.4,-.2],[17.2,-4.8,2.7,4.4],[30,-4.9,2.6,4.2]],[[-1,5.9,5.9,-2.3],[9,6.2,6.2,-2],[15.6,5.8,6,-2.2],[17.6,-7.4,2.6,1.7],[30,-7.4,2.5,1.8]],[[-1,-1.1,5.8,-1.6],[9,-.4,6,-1.2],[15.5,-.8,6,-1.6],[17.3,-3.7,2.4,6.3],[30,-3.6,2.4,6.4]]];
@@ -599,7 +601,7 @@ trailer('onlooker', {...WASTE, title:'Onlooker', dur:29.4, still:7.6, cave:true,
       // caught: his levels run back along the beam, and end up in a stone of the bed
       if (t > 6.55 && t < 7.0) sparks(X, 'tk', pos.clone().add(V3(0,1.1,0)), X.p3[0], .4, 60, .3); if (t > 6.7 && t < 7.9) sparks(X, 'tk2', X.p3[0].clone().addScaledVector(X.d3[0],-.3), KS.clone().add(V3(0,.05,0)), .5, 26, .3);
       X.xo.forEach((g, n) => { const w = n < 5 ? 0 : 1, ts = w ? 22 : dug, o = w ? KS : K.clone().setY(0), q = t-ts, a = n*2.4, r = .35+hn(n,3,3)*.6, pk = ss(cl((q-.35-hn(n,5,5)*.5)/.4)), p = V3(o.x+Math.cos(a)*r*Math.min(1,q*2), Math.max(.2,.3+2.4*q-5*q*q), o.z+Math.sin(a)*r*Math.min(1,q*2)).lerp(pos.clone().add(V3(0,.9,0)), pk*pk); g.visible = q > 0 && pk < 1; g.pulse(t+n); g.position.copy(p); });
-      N.look(t < dug ? K : t < 3.4 ? X.p3[0] : t > 9.6 && t < 16.4 ? V3(GB+8,1.8,t < 13 ? 5 : 9) : t > 20.6 ? KS : t > 17 ? X.p3[0] : X.p3[0].clone().lerp(pos, .5), 1); N.parts.right_arm.rotation.x -= t > 9.2 && t < 16.5 ? .25 : 0;
+      N.look(t < dug ? K : t < 3.4 ? X.p3[0] : t > 11.6 && t < 16.4 ? V3(GB+8,1.8,t < 13 ? 5 : 9) : t > 20.6 ? KS : t > 17 ? X.p3[0] : X.p3[0].clone().lerp(pos, .5), 1); N.parts.right_arm.rotation.x -= t > 11.6 && t < 16.5 ? .25 : 0;
       X.n = pos.clone().add(V3(0,1.45,0)); X.K = K; X.KS = KS; X.mid3 = X.p3[0].clone().add(X.p3[1]).add(X.p3[2]).multiplyScalar(1/3); X.e = X.p3[0]; X.d = X.d3[0]; X.side = V3(X.d.z,0,-X.d.x).normalize(); const hot = t > .7 && t < 15.6; X.glow.position.copy(X.e).addScaledVector(X.d, 2.1); X.glow.color.set(hot ? '#c98cff' : t > 17.6 ? '#b6ff7c' : '#b48cff'); X.glow.intensity = .45; X.halo.position.copy(X.e).addScaledVector(X.d, -.6); X.halo.material.color.set('#8f62e8'); X.halo.material.opacity = .24; X.halo.scale.setScalar(6.2); },
     shots:film([
       [0, {at:(X,t,u) => V3(GB+8.3-u*.4,1.15+u*.1,-1.0+u*.2), on:X => X.n.clone().lerp(X.K,.35), focus:X => X.n, follow:7, fov:56, fov2:52, dof:.5}],
@@ -621,7 +623,7 @@ trailer('onlooker', {...WASTE, title:'Onlooker', dur:29.4, still:7.6, cave:true,
   // ---- a wild one that is full makes for a well: follow the green
   {dur:9.4, uses:X => [X.O, ...X.q],
     set(X){ X.W1 = X.player(); X.W1.hold('sword', .05); },
-    upd(t, X){ const O = X.O, W = X.W1, [a, b] = X.q; X.o.forEach(o => o.g.visible = false); X.ray.visible = false; X.eyes.intensity = 0; X.stone(4); X.sg.intensity = .15; [X.beamA, ...X.bms].forEach(m => m.set(V3(), V3(), 0, t)); X.keep[0].visible = true; X.keep[1].visible = false; X.kc.visible = true; X.kl.intensity = 0; X.xo.forEach(g => g.visible = false);
+    upd(t, X){ X.whole(); const O = X.O, W = X.W1, [a, b] = X.q; X.o.forEach(o => o.g.visible = false); X.ray.visible = false; X.eyes.intensity = 0; X.stone(4); X.sg.intensity = .15; [X.beamA, ...X.bms].forEach(m => m.set(V3(), V3(), 0, t)); X.keep[0].visible = true; X.keep[1].visible = false; X.kc.visible = true; X.kl.intensity = 0; X.xo.forEach(g => g.visible = false);
       const p = line([[-1,10,6.6,9],[4,7,6.2,6.2],[7,4.6,5.4,3.4],[10,3.3,5,1.6]], t).add(V3(GB,0,0)).add(X.wob(t, 0)), d = X.look3(p, [[-9,V3(GB+2,4,-4)],[3.2,V3(GB+3,1,0),1]], t); O.g.visible = true; X.aim(O, p, 1.3, d, Math.sin(t*.8)*.05); O.seq2([[0,'drift',1.3],[7.4,'greet'],[8.7,'watch']], t); X.full(O, 1);
       X.pour('tr', 16, n => X.emit('happy_villager', p.clone().addScaledVector(d,-.6), {n, r:.9, v:[0,-.45,0], sp:.3, size:.22, life:1.6, col:'#7dff4a'}));
       [[a,1.12,V3(GB+5.9,6.1,-2.4)],[b,1.02,V3(GB-1,5.9,-1.4)]].forEach(([A, m, q], i) => { const c = q.add(X.wob(t, 2+i*2)), l = X.look3(c, [[-9,V3(GB+3,0,1)],[4.6+i*.3,p,.5]], t); A.g.visible = true; X.full(A, 0); X.aim(A, c, m, l, 0); A.seq2([[0,'drift',1,i],[4.8+i*.3,'watch'],[6.6+i*.35,'greet'],[7.9+i*.35,'watch']], t, .2); });
@@ -662,7 +664,7 @@ trailer('onlooker', {...WASTE, title:'Onlooker', dur:29.4, still:7.6, cave:true,
       air(X, {haze:'#2b5f70', top:'#081027', y:-4, x:400, pale:'#8fb0c8', deep:'#16294a', glow:'#5b38a0', sun:[-.5,.5], near:30, far:120, swell:1.4});
       for (const [x,y,z,R,u,d,s] of [[384,2,-26,8,16,16,5],[418,4,-34,9,20,18,6],[436,0,-6,8,12,14,8],[372,6,10,7,10,14,12]]) crag(X, x, y, z, R, u, d, {seed:s});
       X.H = X.mob('hollow'); X.N = X.player(); X.N.hold('sword', .05); X.xp = Array.from({length:11}, () => { const g = new TH.Group(), a = bright({s:g}, V3(), '#7dff3a', .5, .75), b = bright({s:g}, V3(), '#f2ff8a', .24, 1); X.s.add(g); g.pulse = t => { a.material.opacity = .35+.15*Math.sin(t*5); b.material.color.set(Math.sin(t*4) > 0 ? '#e6ff5a' : '#8dff4a'); }; return g; }); },
-    upd(t, X){
+    upd(t, X){ X.whole();
       X.off1(); const O = X.O, wob = V3(Math.sin(t*.7)*.12, Math.sin(t*.95)*.16, Math.cos(t*.6)*.1), sky = t < 4.8, hol = t >= 4.8 && t < 9; X.H.g.visible = hol; X.N.g.visible = !sky && !hol; X.xp.forEach(g => g.visible = false); let p, d;
       if (sky){
         // the great one in the middle, the small ones wheeling about it, all of them looking about
@@ -690,7 +692,7 @@ trailer('onlooker', {...WASTE, title:'Onlooker', dur:29.4, still:7.6, cave:true,
   // ---- what it does when nobody is paying: it greets its own, starts at a noise, looks up at a dragon (alive/Manners)
   {dur:9.8, uses:X => [X.O, ...X.o],
     set(X){ X.M9 = X.player(); X.D9 = X.mob('wild-dragon', {s:.85}); X.b9 = new TH.Group(); X.blk('end_stone', 0, .5, 0, {g:X.b9}); X.b9.position.set(2,0,4); X.s.add(X.b9); },
-    upd(t, X){
+    upd(t, X){ X.whole();
       X.off1(); X.xp.forEach(g => g.visible = false); const O = X.O, S = X.o[1], P = X.M9, W = X.D9, hit = 4.15, N = V3(2,.4,4), wob = k => V3(Math.sin(t*.7+k)*.1, Math.sin(t*.95+k)*.14, Math.cos(t*.6+k)*.08), a = line([[-1,-4.2,4.7,-2],[1,-3,4.6,-1.6],[4,-2.6,4.7,-1.4],[11,-2.2,4.8,-1.2]], t).add(wob(0)), b = line([[-1,2.8,5.3,.6],[1,1.2,4.9,.1],[4,1.3,4.8,-.2],[11,1.6,5,-.4]], t).add(wob(2)), up = seg(t,6.6,7.1)*.18;
       // the eyes: on each other, then as one on the noise, and from there up
       const see = (c, o, t0) => { const f = q => X.dirTo(c, q), d = f(o).lerp(f(V3(o.x*.3,3.6,7)), ss(cl((t-3)/.5))).normalize(); return d.lerp(f(N), ss(cl((t-t0)/.16))).lerp(V3(.12,-.05,1), ss(cl((t-5.7)/.6))).normalize(); }, da = see(a, b, hit+.22), db = see(b, a, hit+.2);
@@ -711,8 +713,8 @@ trailer('onlooker', {...WASTE, title:'Onlooker', dur:29.4, still:7.6, cave:true,
     cues:[[1.05,X => X.snd('onlooker/ambient',.9)],[3.33,X => X.snd('the_first/step',.5,1.4)],[3.7,X => X.snd('the_first/step',.55,1.45)],[4.15,X => { X.snd('marrow_bone/break',.9,.85); X.shake(.2); X.bits('end_stone', V3(2,.4,4), 18, {sp:2.2}); }],[6.9,X => X.snd('wild_dragon/flap',.6)],[8.2,X => X.snd('wild_dragon/flap',.8,.95)]]},
   // ---- a death in its sight: it sets the lot into a stone where he fell
   {dur:13.4, slow:[[3.02,3.3,.4]], uses:X => [X.O, ...X.o],
-    set(X){ X.V = X.player(); X.vs = X.V.hold('sword', .05); X.Pe = X.mob('peeled'); X.drop = window.WK.itemModel('sword', .035); X.s.add(X.drop); X.cg = X.lamp(V3(), '#c06cff', 0, 6); X.put(3, 0, 3, null); X.tomb = ['end_stone','steeped_end_stone','steeped_end_stone_2','steeped_end_stone_3'].map(b => X.blk(b, 3, -.5, 3)); X.tl = X.lamp(V3(3,.7,3), '#9dff6a', 0, 6); },
-    upd(t, X){
+    set(X){ X.V = X.player(); X.vs = X.V.hold('sword', .05); X.Pe = X.mob('peeled'); X.drop = window.WK.itemModel('sword', .035); X.s.add(X.drop); X.cg = X.lamp(V3(), '#c06cff', 0, 6); X.tl = X.lamp(V3(3,.7,3), '#9dff6a', 0, 6); },
+    upd(t, X){ X.whole();
       X.off1(); X.xp.forEach(g => g.visible = false); const O = X.O, V = X.V, E = X.Pe, hit = 3.02, back = t > 7.4, wob = V3(Math.sin(t*.7)*.1, Math.sin(t*.95)*.14, Math.cos(t*.6)*.08), b0 = V3(2.6,0,2.4), k0 = V3(3.3,0,3.4);
       // he gives ground; it has the reach
       const Ek = [[0,-2.6,0,-3.4],[1.9,.9,0,.1],[2.4,1.3,0,.6],[20,1.3,0,.6]], ep = kf(Ek, t); E.g.visible = t < 6.6; E.at(ep, t < 4.6 ? Math.atan2(V.g.position.x-ep.x, V.g.position.z-ep.z) || 0 : .85); if (t < 2.4 && t > 0) E.g.rotation.y = .75; if (t > 4.7){ E.g.position.copy(kf([[4.7,1.3,0,.6],[6.6,-2,0,-2.6]], t)); E.g.rotation.y = .75+Math.PI*ss(cl((t-4.4)/.5)); } E.seq2([[0,'walk',1.25],[2.1,'swipe_windup'],[2.87,'swipe'],[3.7,'idle_look',1.2],[4.7,'walk',1]], t, .14);
@@ -746,7 +748,7 @@ trailer('onlooker', {...WASTE, title:'Onlooker', dur:29.4, still:7.6, cave:true,
     set(X){ const bx = window.WK.bx, N = X.A = X.player(); X.bow = N.archer(true);
       X.ar = new TH.Group(); bx(X.ar,0,0,0,.05,.05,.8,'#8a6a44'); bx(X.ar,0,0,.43,.1,.1,.1,'#cfd6d8'); bx(X.ar,0,0,-.36,.16,.02,.14,'#eeeae0'); bx(X.ar,0,0,-.36,.02,.16,.14,'#eeeae0'); X.s.add(X.ar);
       X.xq = Array.from({length:22}, () => { const g = new TH.Group(), a = bright({s:g}, V3(), '#7dff3a', .8, .75), b = bright({s:g}, V3(), '#f2ff8a', .32, 1); X.s.add(g); g.pulse = t => { a.material.opacity = .55+.25*Math.sin(t*5); b.material.color.set(Math.sin(t*4) > 0 ? '#e6ff5a' : '#8dff4a'); }; return g; }); },
-    upd(t, X){
+    upd(t, X){ X.whole();
       X.off1(); X.xp.forEach(g => g.visible = false); X.o.forEach(o => o.g.visible = false); const O = X.O, N = X.A, S = [[2.15,2.5],[9.05,9.4]], die = 9.4, wob = V3(Math.sin(t*.7)*.1, Math.sin(t*.95)*.14, Math.cos(t*.6)*.08), spots = [V3(-1.6,5,-4.4), V3(5.4,4.8,-6)], i = t < 2.62 ? 0 : 1, p = spots[i].clone().add(wob);
       // an arrow; then he runs from the beam; then another arrow
       const pk = [[-1,1.6,0,3.4],[4.5,1.6,0,3.4],[5.3,.2,0,5],[6.9,-3.6,0,4.2],[20,-3.6,0,4.2]], P0 = kf(pk, t), j = t < 2.7 ? 0 : 1, [l0, l1] = S[j], eye = P0.clone().add(V3(0,1.5,0)), aimAt = spots[j], run = t > 4.5 && t < 6.9; N.path(pk, t);
