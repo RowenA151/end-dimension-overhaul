@@ -6,7 +6,10 @@
     "minecraft:slime",
     "minecraft:magma_cube",
     "endoverhaul:scutter",
+    "endoverhaul:hushed_scutter",
+    "endoverhaul:gale_scutter",
     "endoverhaul:tear_cube",
-    "endoverhaul:knucklebone"
+    "endoverhaul:knucklebone",
+    "endoverhaul:eggshell_knucklebone"
   ]
 }

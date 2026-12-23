@@ -51,7 +51,7 @@ public final class HushedShoalsSmoke {
         return SunkRing.nearest(l, c0.centerX() * e, c0.centerZ() * e, reach);
     }
 
-    /** A ring stands where the maths puts it, whole across its chunks: chest, catalyst, a level floor and fangs over it. */
+    /** A ring stands where the maths puts it, whole across its chunks: urns, catalyst, a level floor and fangs over it. */
     private static void ring(ServerLevel end, ClusterLattice l) {
         if (HushedConfig.ringChance() <= 0) return;
         SunkRing.Site s = nearestRing(l, 1500);
@@ -60,12 +60,15 @@ public final class HushedShoalsSmoke {
         for (int cx = (s.x() - r) >> 4; cx <= (s.x() + r) >> 4; cx++) for (int cz = (s.z() - r) >> 4; cz <= (s.z() + r) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
         String where = " in the sunk ring at " + s.heart().toShortString();
         require(end.getBlockState(s.heart()).is(Blocks.SCULK_CATALYST), "no catalyst" + where);
-        require(end.getBlockEntity(s.heart().above()) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getLootTable() != null, "no chest with loot" + where);
+        int urns = 0;
+        for (BlockPos p : BlockPos.betweenClosed(s.heart().offset(-r, 0, -r), s.heart().offset(r, 7, r)))
+            if (end.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.DecoratedPotBlockEntity u && u.getLootTable() != null) urns++;
+        require(urns >= 3 && urns >= s.urns().size() - 1, "only " + urns + " urns with loot of " + s.urns().size() + where);
         for (BlockPos p : BlockPos.betweenClosed(s.heart().offset(-3, 0, -1), s.heart().offset(3, 0, 1)))
             require(end.getBlockState(p).isSolidRender(end, p), "a hole at " + p.toShortString() + where);
         for (BlockPos p : BlockPos.betweenClosed(s.heart().offset(-r, 3, -r), s.heart().offset(r, 14, r))) if (end.getBlockState(p).is(ModGround.VOID_SLATE_BRICKS.get())) bricks++;
         require(bricks > 60, "only " + bricks + " bricks" + where);
-        EndOverhaul.LOGGER.info("SMOKE sunk ring at {} with {} bricks over its floor", s.heart().toShortString(), bricks);
+        EndOverhaul.LOGGER.info("SMOKE sunk ring at {} with {} bricks over its floor and {} urns", s.heart().toShortString(), bricks, urns);
     }
 
     public static void check(ServerLevel end, ClusterLattice l) {

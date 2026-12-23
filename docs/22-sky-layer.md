@@ -273,6 +273,7 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
   16-block cube wins, since its house is a dragon's bone. So most live by the Old Bones and the meals of the High Roost and among the Wyrm Cradle's
   nests (`capRoost`, `capCradle` 6), fewer elsewhere (Moult and Shoals 3, Halo 2). Its hoard is of the sky (`gameplay/knucklebone_hoard_sky`:
   slough, membranes, Stormglass, a Dragon Scale one time in five). It looks up at each dragon that goes over, then shuts itself in.
+- **Variants** (2026-12-23): the Gale Scutter, Storm Shardmole and Eggshell Knucklebone live on the islands too (`variant/VariantSpawner`; docs/12 "Variants").
 - **Company** (`alive/FishCompany`, Rowen 2026-12-22: "i want these mobs to feel ALIVE"): a skyfish starts when you come near without
   sneaking, looks up at what passes over it, greets one beside it, and now and then starts a game that those round it join.
   It only shows, and never steers. Numbers: `mobLife.fish*`. Clips: `scripts/models/skyfish_moods.py`, `fish_moods.py`; films:
@@ -303,7 +304,7 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
     Through a First-sight glass `client/MigrationView` draws all of it
     as pale streaks; the bare eye gets only a small puff of wind now and then within `puffRange` 22 (Rowen 2026-12-22: "make sure migration
     routes arent visible without first sight", "maybe some tiny effects ... but not the whole path"). `/endoverhaul locate migration` finds the nearest.
-- **Onlooker flocks**: one full-size eye and small ones (0.4 to 0.7) circling together. They keep experience like any Onlooker.
+- **Onlooker flocks**: one full-size eye and small ones (0.4 to 0.7) circling together. They stay with their flock: no beds and no sculk, but a death in their sight is set into a stone, and hit one and the flock fires.
 - **Puffwisp drifts**: 6 to 10, the plain ones 0.5 to 1.3 in size, 75% with one or two giants (`giantChance`, `giantsMax`), 5 to 9 times the size. A giant throws up what lands on it (sneak to sink through) and any glider
   who flies into its sac, still gliding (`glideBounce`, Rowen: "big jellys let you elyra bounce"; about 30 blocks up), spares
   the fall, and pops into 8 more Breath Gel. No lead, no breeding. A giant has clips of its own (`giant_*` in `scripts/models/puffwisp_anims.py`): it swims a slow stroke of the sac at a time, takes three seconds to come about, and hanging still it winds up its tendrils, rolls on its side or swells and lights.

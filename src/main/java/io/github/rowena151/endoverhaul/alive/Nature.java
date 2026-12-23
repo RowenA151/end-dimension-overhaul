@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import io.github.rowena151.endoverhaul.registry.ModGrazers;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
 import io.github.rowena151.endoverhaul.registry.ModPuffwisps;
+import io.github.rowena151.endoverhaul.registry.ModVariants;
 import io.github.rowena151.endoverhaul.registry.ModVaulters;
 import io.github.rowena151.endoverhaul.shellless.ShelllessShulker;
 import java.util.EnumSet;
@@ -75,7 +76,10 @@ public record Nature(Set<Trait> traits, double ahead, Predicate<PathfinderMob> f
         Map<EntityType<?>, Nature> m = new HashMap<>();
         Predicate<PathfinderMob> always = e -> true;
         m.put(ModPrey.SCUTTER.get(), of(0.4, always, Trait.HERD, Trait.GREETS, Trait.PLAYS, Trait.DOZES, Trait.CALLS, Trait.DREADS));
+        m.put(ModVariants.GALE_SCUTTER.get(), of(0.4, e -> !(e instanceof io.github.rowena151.endoverhaul.variant.GaleScutter s) || !s.flying(), Trait.HERD, Trait.GREETS, Trait.PLAYS, Trait.DOZES, Trait.CALLS, Trait.DREADS));
+        m.put(ModVariants.HUSHED_SCUTTER.get(), of(0.4, always, Trait.HERD, Trait.GREETS, Trait.PLAYS, Trait.DOZES, Trait.CALLS));
         m.put(ModPrey.SHARDMOLE.get(), of(0.3, always, Trait.HERD, Trait.GREETS, Trait.DOZES, Trait.CALLS, Trait.DREADS));
+        m.put(ModVariants.STORM_SHARDMOLE.get(), of(0.3, e -> !(e instanceof io.github.rowena151.endoverhaul.variant.StormShardmole s) || !s.hanging(), Trait.HERD, Trait.GREETS, Trait.DOZES, Trait.CALLS, Trait.DREADS));
         // it sleeps on its perch (ChorusMoth.SettleGoal)
         m.put(ModPrey.CHORUS_MOTH.get(), of(0, always, Trait.LIGHT));
         m.put(ModVaulters.VAULTER.get(), of(1.4, e -> !(e instanceof Vaulter v) || !v.isOrderedToSit() && v.charge() == 0 && !v.guarding(),
@@ -90,8 +94,10 @@ public record Nature(Set<Trait> traits, double ahead, Predicate<PathfinderMob> f
                 Trait.DOZES, Trait.GUARDS, Trait.CALLS, Trait.STALKS));
         m.put(io.github.rowena151.endoverhaul.registry.ModUnder.CHIME_CRAWLER.get(), of(0.3, always, Trait.DOZES, Trait.GUARDS, Trait.NESTS));
         m.put(io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get(), of(0.2, e -> !(e instanceof ShelllessShulker s) || !s.lodged(), Trait.GREETS, Trait.DOZES));
-        m.put(io.github.rowena151.endoverhaul.registry.ModBoneShoals.KNUCKLEBONE.get(), of(0.5, e -> !(e instanceof io.github.rowena151.endoverhaul.boneshoals.Knucklebone k) || k.free() && k.getTarget() == null && !k.company().busy(),
-                Trait.CALLS)); // greeting and dread are its own: CrabCompany
+        Nature crab = of(0.5, e -> !(e instanceof io.github.rowena151.endoverhaul.boneshoals.Knucklebone k) || k.free() && k.getTarget() == null && !k.company().busy(),
+                Trait.CALLS); // greeting and dread are its own: CrabCompany
+        m.put(io.github.rowena151.endoverhaul.registry.ModBoneShoals.KNUCKLEBONE.get(), crab);
+        m.put(ModVariants.EGGSHELL_KNUCKLEBONE.get(), crab);
         return Map.copyOf(m);
     }
 }

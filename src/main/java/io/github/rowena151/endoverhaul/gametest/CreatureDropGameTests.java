@@ -56,8 +56,8 @@ public final class CreatureDropGameTests {
 
     @GameTest(template = "empty5")
     public static void creaturesWithFleshLeaveTheirOwnMeat(GameTestHelper h) {
-        for (String id : new String[] {"skyray", "skylance", "gloamfish", "tideray", "bellfish", "reedlance", "scutter", "knucklebone"}) {
-            boolean shell = id.equals("scutter") || id.equals("knucklebone");
+        for (String id : new String[] {"skyray", "skylance", "gloamfish", "tideray", "bellfish", "reedlance", "scutter", "gale_scutter", "hushed_scutter", "knucklebone", "eggshell_knucklebone"}) {
+            boolean shell = id.endsWith("scutter") || id.endsWith("knucklebone");
             Item raw = shell ? ModFoods.SHELLMEAT.get() : ModFoods.VOIDFISH.get();
             Item cooked = shell ? ModFoods.COOKED_SHELLMEAT.get() : ModFoods.COOKED_VOIDFISH.get();
             int most = id.equals("reedlance") ? 2 : 1;

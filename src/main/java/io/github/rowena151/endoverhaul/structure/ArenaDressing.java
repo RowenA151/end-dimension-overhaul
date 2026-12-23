@@ -839,7 +839,8 @@ final class ArenaDressing {
             int[] c = polar(back + k * w / 4, 14.4);
             for (int y = 3; y <= 7; y++) put(c[0], y, c[1], Math.abs(k) == 4 || y == 7 || y == 3 ? chis : b(Blocks.CYAN_STAINED_GLASS));
             int[] c2 = polar(back + k * w / 4, 15.4);
-            if (Math.abs(k) < 3) for (int y = 4; y <= 6; y++) put(c2[0], y, c2[1], b(ModTearPond.TEAL_FROGLIGHT.get()));
+            // on a sill, so that they light the pane and cast nothing down the back
+            if (Math.abs(k) < 3) for (int y = 3; y <= 6; y++) put(c2[0], y, c2[1], y == 3 ? chis : b(ModTearPond.TEAL_FROGLIGHT.get()));
         }
     }
 

@@ -30,14 +30,19 @@ public final class LightShafts {
      * One shaft.
      *
      * @param dir      which way it runs, one block long
-     * @param length   blocks from its start to where it has faded out
+     * @param length   blocks from its start to its end
      * @param from     half its width at the start, blocks
      * @param to       half its width at the end
      * @param color    0xRRGGBB
      * @param strength brightness at the start, 0 to 1
      * @param pulse    any number: shafts with different ones come and go at different times
+     * @param left     how much of its light is left at its end, 0 to 1
      */
-    public record Shaft(Vec3 start, Vec3 dir, double length, double from, double to, int color, float strength, long pulse) {}
+    public record Shaft(Vec3 start, Vec3 dir, double length, double from, double to, int color, float strength, long pulse, float left) {
+        public Shaft(Vec3 start, Vec3 dir, double length, double from, double to, int color, float strength, long pulse) {
+            this(start, dir, length, from, to, color, strength, pulse, 0);
+        }
+    }
 
     private static final List<Consumer<Consumer<Shaft>>> SOURCES = new ArrayList<>();
     /** Strips a shaft is cut into along its length, for an even fade. */
@@ -94,7 +99,7 @@ public final class LightShafts {
         for (int k = 0; k < STEPS; k++) {
             double t0 = k / (double) STEPS, t1 = (k + 1) / (double) STEPS;
             Vec3 p0 = at.add(s.dir.scale(t0 * s.length)), p1 = at.add(s.dir.scale(t1 * s.length));
-            int a0 = (int) (255 * Mth.clamp(alpha * fade(t0), 0, 1)), a1 = (int) (255 * Mth.clamp(alpha * fade(t1), 0, 1));
+            int a0 = (int) (255 * Mth.clamp(alpha * fade(t0, s.left), 0, 1)), a1 = (int) (255 * Mth.clamp(alpha * fade(t1, s.left), 0, 1));
             for (int half = -1; half <= 1; half += 2) {
                 Vec3 q0 = p0.add(side.scale(half * Mth.lerp(t0, s.from, s.to))), q1 = p1.add(side.scale(half * Mth.lerp(t1, s.from, s.to)));
                 b.addVertex((float) p0.x, (float) p0.y, (float) p0.z).setColor(red, green, blue, a0);
@@ -105,7 +110,7 @@ public final class LightShafts {
         }
     }
 
-    private static double fade(double t) {
-        return Math.pow(1 - t, 1.3);
+    private static double fade(double t, float left) {
+        return left + (1 - left) * Math.pow(1 - t, 1.3);
     }
 }

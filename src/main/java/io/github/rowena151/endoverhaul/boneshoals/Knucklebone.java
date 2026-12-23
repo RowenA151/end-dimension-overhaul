@@ -338,10 +338,10 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     /** The old house goes to pieces, and what was in it lies there. */
     private void swap(ServerLevel sl) {
         ItemStack old = house().left();
+        BlockState dust = dust();
         setHouse(next);
         hoardWait = KnuckleboneConfig.hoardTicks();
         entityData.set(READY, hoardWait <= 0);
-        BlockState dust = Blocks.BONE_BLOCK.defaultBlockState();
         double yaw = Math.toRadians(yBodyRot), x = getX() + Math.sin(yaw) * 0.2, z = getZ() - Math.cos(yaw) * 0.2;
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, dust), x, getY() + 0.4, z, 45, 0.3, 0.3, 0.3, 0.08);
         if (!old.isEmpty()) spawnAtLocation(old, 0.4F);
@@ -351,6 +351,11 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
                 .forEach(s -> spawnAtLocation(s, 0.4F));
         if (giver != null) ModAdvancements.moment(sl.getPlayerByUUID(giver), Moment.KNUCKLEBONE_MOVED);
         giver = null;
+    }
+
+    /** What the house it wears now goes to pieces as. */
+    protected BlockState dust() {
+        return Blocks.BONE_BLOCK.defaultBlockState();
     }
 
     // ---------------------------------------------------------------- blows

@@ -2115,6 +2115,16 @@ public final class SmokeTest {
                     int rooms = 0;
                     for (var piece : start.getPieces()) if (piece.createTag(ctx).getString("Template").matches(".*(base|second|third)_floor.*")) rooms++;
                     EndOverhaul.LOGGER.info("SMOKE {} Stilled in the {} rooms of the {} City at {}: {}", stilled.size(), rooms, alive ? "Domain" : "Decaying", at, stilled.stream().map(s -> s.blockPosition().toShortString()).toList());
+                    // Shellwards, shut, each touching the vault it was left by.
+                    var wards = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.Shellward.class, net.minecraft.world.phys.AABB.of(box).inflate(2));
+                    EndOverhaul.LOGGER.info("SMOKE {} Shellwards in the {} City: {}", wards.size(), alive ? "Domain" : "Decaying", wards.stream().map(w -> w.blockPosition().toShortString()).toList());
+                    for (var w : wards) {
+                        int by = 0;
+                        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) if (end.getBlockState(w.blockPosition().relative(d)).is(io.github.rowena151.endoverhaul.endfolk.ShulkerKin.MINDS)) by++;
+                        require(by > 0, "the Shellward at " + w.blockPosition() + " guards no vault");
+                        require(!w.isAwake() && w.isPersistenceRequired() && w.hasRestriction(), "the Shellward at " + w.blockPosition() + " is awake, has no post or may despawn");
+                        require(end.noCollision(w), "the Shellward at " + w.blockPosition() + " stands in " + end.getBlockStates(w.getBoundingBox()).filter(b -> !b.isAir()).toList());
+                    }
                     var wicks = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.wick.Wick.class, net.minecraft.world.phys.AABB.of(box).inflate(2));
                     EndOverhaul.LOGGER.info("SMOKE {} Wicks in the {} City: {}", wicks.size(), alive ? "Domain" : "Decaying", wicks.stream().map(w -> w.blockPosition().toShortString()).toList());
                     require(stilled.size() + wicks.size() <= rooms, stilled.size() + " Stilled and " + wicks.size() + " Wicks in " + rooms + " rooms");
@@ -2661,6 +2671,7 @@ public final class SmokeTest {
         add.accept(new Check("the sky layer's Elder Aerie (docs/22): core, vault, urns and eggs in place, the Roost's own themes", () -> SkyAerieSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer's Moult (docs/22): its needles and skins as planned, urns, biome, a Veilwing growing cut skins back", () -> SkyMoultSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer's Knucklebones (docs/22): ground for them on a High Roost and a brood rock, and by the bones", () -> SkyCrabsSmoke.check(end, l, spawn)));
+        add.accept(new Check("variants of the sky and the deep (docs/12): ground for them on the Starward Shoals' islets and the Hushed Shoals' sculk", () -> VariantSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer's ruins (docs/22): a Torn Tower and a Slipped Mooring with their loot and shulkers", () -> SkyRuinsSmoke.check(end, l)));
         add.accept(new Check("the sky layer's Starward Observatory (docs/22): core, vault and urns in place, the Halo's own theme", () -> SkyObservatorySmoke.check(end, l)));
         add.accept(new Check("the sky layer (docs/22): top y 447, the High Roost's crags and Elder Perch over the Eyrie, a Halo's Fixed Star, sky biomes by height", () -> {
@@ -4042,6 +4053,7 @@ public final class SmokeTest {
         add.accept(new Check("stray tendrils (2026-12-22): a few Void Tendrils hang under ordinary End islands, and only a few", () -> StrayTendrilsSmoke.check(end, l)));
         add.accept(new Check("Deep: Bone Shoals (2026-12-22): a dragon's skeleton lies whole on its broken ground, with its find, plumes and breath", () -> BoneShoalsSmoke.check(end, l)));
         add.accept(new Check("Deep: Hushed Shoals (2026-12-22): sculk covers a shoal in their biome", () -> HushedShoalsSmoke.check(end, l)));
+        add.accept(new Check("crystal beds (2026-12-23): the Onlookers find room for one beside most First wells, and sculk to feed on", () -> CrystalBedSmoke.check(end)));
         add.accept(new Check("Deep: fallen crags lie on the shoals, whole, with chorus, urns or crystal", () -> DeepLayerSmoke.crags(end, l)));
         add.accept(new Check("Deep: the Peeled and Tear Frogs come to the shoals", () -> DeepLayerSmoke.life(end, l)));
         add.accept(new Check("Deep layer (plan Dec 21): a Void Slate slab stands where the maths puts it, in a biome of the deep, and a spout rises through its hole", () -> DeepLayerSmoke.check(end, l)));
@@ -4049,6 +4061,7 @@ public final class SmokeTest {
         add.accept(new Check("Weeping Grotto (plan Dec 21): the nearest grotto is hollow, in its biome, with sealed tear pools on Void Slate", () -> WeepingGrottoSmoke.check(end, l)));
         add.accept(new Check("Lantern Hollow (plan Dec 21): the nearest hollow is a dome in its biome, with Moth Roosts, a chorus garden and an open flue", () -> LanternHollowSmoke.check(end, l)));
         add.accept(new Check("Crystal Hollow (plan Dec 21): the nearest hollow is a chamber in its biome, with the Choir Tree, Chime Nests and an open vent", () -> CrystalHollowSmoke.check(end, l)));
+        add.accept(new Check("Deep: Drowned Reliquary (2026-12-23): one with each floor stands whole, and every room is reached on foot from the catch pool", () -> DeepBreachSmoke.reliquaries(end, l)));
         add.accept(new Check("Deep Breach (plan Dec 21): the nearest breach is open mouth to Throat, in its biome, with ledge vents and a catch pool", () -> DeepBreachSmoke.check(end, l)));
         add.accept(new Check("Heart Hollow (plan Dec 21): the nearest hollow holds the Heart Tree with a cradled natural Heart, and gives life over it", () -> HeartHollowSmoke.check(end, l)));
         add.accept(new Check("Some End Cities have a trial undercroft: whole, closed off, its stair climbable, its core on the city's own themes", () -> CityUndercroftSmoke.check(end, l)));
@@ -4061,6 +4074,7 @@ public final class SmokeTest {
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
         add.accept(new Check("dragon domains (Rowen, Dec 21): Endermen, Grazers and Wyrms spawn in a living domain, Endermen in a quiet one, none in the breath zone", () -> DomainSpawnSmoke.check(end, l)));
         add.accept(new Check("terrain stack (perf, Dec 22): the End's shapes laid over whole noise cells give what they give block by block", () -> TerrainStackSmoke.check(end, l)));
+        add.accept(new Check("idle spawns (perf, Dec 23): only what no biome or structure of the End spawns is left out, and a mod that adds some brings it back", () -> IdleSpawnsSmoke.check(end)));
         add.accept(new Check("world-gen timing (logged only)", () -> {
             int[] rib = VerticalTerrainSmoke.ribbonSpot(l), lift = VerticalTerrainSmoke.liftedSpot(l);
             // fresh chunks beside (not on) the spots the checks above generated

@@ -116,6 +116,22 @@
     {
       "entries": ["endoverhaul:rasp"],
       "values": ["endoverhaul:moult"]
+    },
+    {
+      "entries": ["endoverhaul:gale_scutter"],
+      "values": ["endoverhaul:starward_shoals", "endoverhaul:halo", "endoverhaul:moult"]
+    },
+    {
+      "entries": ["endoverhaul:storm_shardmole"],
+      "values": ["endoverhaul:starward_shoals", "endoverhaul:high_roost"]
+    },
+    {
+      "entries": ["endoverhaul:eggshell_knucklebone"],
+      "values": ["endoverhaul:wyrm_cradle"]
+    },
+    {
+      "entries": ["endoverhaul:hushed_scutter", "endoverhaul:hushed_peeled"],
+      "values": ["endoverhaul:hushed_shoals"]
     }
   ]
 }

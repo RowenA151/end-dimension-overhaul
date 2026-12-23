@@ -50,6 +50,13 @@ base {
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// The film director (src/director, scripts/director.sh): its own small mod, built apart from ours by `directorJar`.
+sourceSets { director { compileClasspath += main.compileClasspath; runtimeClasspath += main.runtimeClasspath } }
+tasks.register('directorJar', Jar) {
+    from sourceSets.director.output
+    archiveBaseName = 'endfilm'
+}
+
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
@@ -119,6 +126,15 @@ neoForge {
             gameDirectory = project.file(project.findProperty('tourDir') ?: 'run-tour')
         }
 
+        // The film director's client (-PwithDirector, scripts/director.sh): plays run-film/film/scene.json in the world "film".
+        if (project.hasProperty('withDirector')) filmClient {
+            client()
+            systemProperty 'endfilm.scene', 'film/scene.json'
+            programArguments.addAll '--quickPlaySingleplayer', 'film', '--width', '640', '--height', '360'
+            jvmArgument '-Xmx3g'
+            gameDirectory = project.file('run-film')
+        }
+
         data {
             data()
             // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
@@ -145,6 +161,8 @@ neoForge {
     }
 
     mods {
+        // -PwithDirector: the film director (src/director), a dev-only client mod that plays scene files; never in our jar.
+        if (project.hasProperty('withDirector')) endfilm { sourceSet(sourceSets.director) }
         // define mod <-> source bindings
         // these are used to tell the game which sources are for which mod
         // multi mod projects should define one per mod
@@ -169,17 +187,17 @@ configurations {
     // finds its own inner mod jar from there; as a plain classpath mod FML picks its outer jar and its classes go missing.
     sodiumClientRuntime { canBeConsumed = false; canBeResolved = false }
 }
-neoForge.runs.matching { it.name in ['client', 'tourClient'] }.configureEach {
+neoForge.runs.matching { it.name in ['client', 'tourClient', 'filmClient'] }.configureEach {
     it.additionalRuntimeClasspathConfiguration.extendsFrom configurations.sodiumClientRuntime
 }
 // -PwithIris (below) is for the client runs only. Iris is a client mod and must sit on the shared runtime classpath
 // for FML to find it (a run's extra classpath only holds libraries), so any other task asked for in the same
 // invocation (build, test, game tests, smoke, server) is refused.
 if (project.hasProperty('withIris')) {
-    def clientRuns = ['runClient', 'runTourClient']
+    def clientRuns = ['runClient', 'runTourClient', 'runFilmClient']
     def others = gradle.startParameter.taskNames.collect { it.substring(it.lastIndexOf(':') + 1) }.findAll { !(it in clientRuns) }
     if (!others.isEmpty())
-        throw new GradleException("-PwithIris is for runClient/runTourClient only, not for ${others}: run those without it.")
+        throw new GradleException("-PwithIris is for runClient/runTourClient/runFilmClient only, not for ${others}: run those without it.")
 }
 
 dependencies {
@@ -331,7 +349,12 @@ dependencies {
     // vanilla models. -PwithEtf puts it in the dev runs (runClient/runTourClient to see the variants). Pinned by
     // Modrinth version id (7.2.10 for NeoForge 1.21-1.21.1).
     compileOnly "maven.modrinth:entitytexturefeatures:KzRgQ9YJ"
-    if (project.hasProperty('withEtf')) localRuntime "maven.modrinth:entitytexturefeatures:KzRgQ9YJ"
+    if (project.hasProperty('withEtf') || project.hasProperty('withEmf')) localRuntime "maven.modrinth:entitytexturefeatures:KzRgQ9YJ"
+    // Entity Model Features (optional, client; needs ETF): plays the animations of packs such as Fresh Animations. One bridge
+    // (compat/EmfPoses) lays our Endermen's poses over them. -PwithEmf puts both in the client dev runs; the pack goes in
+    // run*/resourcepacks by hand (Fresh Animations may not be redistributed: never commit it). 3.3.17 for NeoForge 1.21.1.
+    compileOnly "maven.modrinth:entity-model-features:u8G9bycc"
+    if (project.hasProperty('withEmf')) localRuntime "maven.modrinth:entity-model-features:u8G9bycc"
     // -PwithIris: Iris (shader packs) and the Sodium it needs in the CLIENT runs only (runClient, runTourClient, enforced
     // above), to check First-sight's grade and the storm deck's cached mesh fall back when a shader pack draws the world.
     // Never in the game-test or smoke runs (both are client-only mods). No API use: DeckMesh.shaderPackInUse looks Iris up by

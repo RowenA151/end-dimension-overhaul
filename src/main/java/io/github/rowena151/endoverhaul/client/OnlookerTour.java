@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.onlooker.Onlooker;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -59,7 +60,7 @@ final class OnlookerTour {
         sink.add("onlooker-close-side", List.of(tp(x + 4.4, y + 2.6, z + 1.2, 100, 8)), 40, null);
         sink.add("onlooker-close-back", List.of(tp(x + 0.8, y + 3.0, z + 4.8, 175, 12)), 40, null);
         // One eye in each mood, by name.
-        String[] moods = {"watch", "warn", "draw", "pay", "drift", "death"};
+        String[] moods = {"watch", "warn", "aim", "beam", "draw", "pay", "drift", "death"};
         for (String m : moods)
             sink.add("onlooker-mood-" + m, List.of(kill, sum + (x + 0.5) + " " + (y + 1.6) + " " + (z + 0.5)
                     + " {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],CustomName:'\"anim:" + m + "\"'}", tp(x + 0.5, y + 2.4, z - 4.6, 0, 6)),
@@ -75,7 +76,63 @@ final class OnlookerTour {
         group.add(sum + (x + 6.5) + " " + (y + 3.5) + " " + (z + 2.5) + " {NoAI:1b,PersistenceRequired:1b,Rotation:[140f,0f]}");
         group.add(tp(x + 0.5, y + 4, z - 14.5, 0, -2));
         sink.add("onlooker-group", group, 80, null);
+        bed(server, end, sink, x + 60, y, z);
         sink.add("onlooker-done", List.of(kill), 5, () -> Anims.forcedIdle = -1);
+    }
+
+    /** A crystal bed by a well of its own on laid ground: over it, down at the sculk, filling a stone, and firing on a player. */
+    private static void bed(MinecraftServer server, ServerLevel end, VisualPassTour.Sink sink, int x, int y, int z) {
+        BlockPos well = new BlockPos(x, y - 1, z);
+        List<String> ground = new ArrayList<>(List.of("kill @e[type=endoverhaul:onlooker]", "gamemode creative @s"));
+        for (int dy = 0; dy < 24; dy += 8)
+            ground.add(END + "fill " + (x - 30) + " " + (y + dy) + " " + (z - 30) + " " + (x + 30) + " " + (y + dy + 7) + " " + (z + 30) + " minecraft:air");
+        ground.add(END + "fill " + (x - 30) + " " + (y - 1) + " " + (z - 30) + " " + (x + 30) + " " + (y - 1) + " " + (z + 30) + " minecraft:end_stone");
+        ground.add(END + "fill " + (x - 9) + " " + (y - 1) + " " + (z + 4) + " " + (x - 3) + " " + (y - 1) + " " + (z + 9) + " minecraft:sculk");
+        ground.add(END + "setblock " + x + " " + (y - 1) + " " + z + " endoverhaul:well_heart");
+        ground.add(tp(x + 0.5, y, z - 5.5, 0, 0));
+        sink.add("onlooker-bed-go", ground, 60, () -> Anims.forcedIdle = -1);
+        BlockPos[] centre = {null};
+        sink.add("onlooker-bed-watch", List.of(), 100, () -> server.execute(() -> {
+            var old = io.github.rowena151.endoverhaul.onlooker.CrystalBeds.get(end).bed(well); // a kept tour world still has the last run's
+            old.centre = null;
+            old.stones.clear();
+            old.eyes.clear();
+            io.github.rowena151.endoverhaul.onlooker.CrystalBeds.found(end, well);
+            centre[0] = io.github.rowena151.endoverhaul.onlooker.CrystalBeds.get(end).bed(well).centre;
+            look(server, centre[0], 10, 4, "creative");
+        }));
+        for (int i = 0; i < 3; i++) {
+            int k = i;
+            sink.add("onlooker-bed-feed-" + i, List.of(), k == 0 ? 160 : 60, () -> server.execute(() -> {
+                if (k == 0) io.github.rowena151.endoverhaul.onlooker.CrystalBeds.feed(end, io.github.rowena151.endoverhaul.onlooker.CrystalBeds.get(end).bed(well));
+                look(server, new BlockPos(x - 6, y, z + 6), 9, 3, "creative");
+            }));
+        }
+        sink.add("onlooker-bed-full", List.of(), 260, () -> server.execute(() -> look(server, centre[0], 9, 3, "creative")));
+        sink.add("onlooker-bed-fill", List.of(), 100, null);
+        sink.add("onlooker-bed-fill-2", List.of(), 100, null);
+        for (int i = 0; i < 12; i++) {
+            int k = i;
+            sink.add("onlooker-bed-beam-" + i, List.of(), 12, () -> server.execute(() -> {
+                if (k != 0) return;
+                look(server, centre[0], 13, 0, "survival");
+                var p = server.getPlayerList().getPlayers().get(0);
+                p.setExperienceLevels(12);
+                var bed = io.github.rowena151.endoverhaul.onlooker.CrystalBeds.get(end).bed(well);
+                bed.live(end).forEach(o -> o.provoke(p));
+            }));
+        }
+        sink.add("onlooker-bed-kept", List.of("gamemode creative @s"), 60, () -> server.execute(() -> look(server, centre[0], 5, 3, "creative")));
+    }
+
+    /** Puts the player {@code off} blocks from {@code at} and {@code up} over it, flying unless in survival, looking at the air over it. */
+    private static void look(MinecraftServer server, BlockPos at, double off, double up, String mode) {
+        var p = server.getPlayerList().getPlayers().get(0);
+        p.setGameMode(net.minecraft.world.level.GameType.byName(mode));
+        p.getAbilities().flying = !mode.equals("survival");
+        p.onUpdateAbilities();
+        p.teleportTo(at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5 - off);
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, at.getCenter().add(0, up > 2 ? 2 : 5, 0));
     }
 
     private static void trigger(ServerLevel end, String anim) {
