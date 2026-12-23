@@ -69,7 +69,7 @@ public final class CityRooms {
     }
 
     public static void place(WorldGenLevel level, String name, StructureTemplate template, BlockPos at, StructurePlaceSettings settings, CityState state, @Nullable BlockPos stairHead) {
-        if (ROOMS.contains(name) && CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), HAS) < EndOverhaulConfig.cityRoomsFurnished()) furnish(level, name, template, at, settings, state, stairHead);
+        if (ROOMS.contains(name) && (name.equals("ship") || CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), HAS) < EndOverhaulConfig.cityRoomsFurnished())) furnish(level, name, template, at, settings, state, stairHead);
     }
 
     /** The same, whatever {@code cities.roomsFurnished} says. {@code stairHead}: where one steps off the stair of the undercroft below, if there is one. */

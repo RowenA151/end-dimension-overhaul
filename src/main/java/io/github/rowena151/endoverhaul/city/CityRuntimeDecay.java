@@ -203,6 +203,9 @@ public final class CityRuntimeDecay {
         BoundingBox column = new BoundingBox(box.minX(), end.getMinBuildHeight(), box.minZ(), box.maxX(), end.getMaxBuildHeight() - 1, box.maxZ());
         CitySettle.settle(blocks, removed, protect, new CitySettle.Params(seed, baseY, EndOverhaulConfig.citySag(), EndOverhaulConfig.cityDebris(),
                 ship ? 0 : EndOverhaulConfig.cityOvergrowth()), (x, y, z) -> CitySettle.ground(end, column, x, y, z));
+        // Bales go with the floor they lay on; from below up, so a stack goes whole.
+        for (BlockPos q : was.keySet())
+            if (was.get(q).is(io.github.rowena151.endoverhaul.registry.ModWorldgen.TENDRIL_MAT.get()) && blocks.containsKey(q.below()) && blocks.get(q.below()).isAir()) blocks.put(q, air);
         for (var e : blocks.entrySet()) {
             if (e.getValue() == was.get(e.getKey()) || (!was.containsKey(e.getKey()) && end.getBlockState(e.getKey()) == e.getValue())) continue;
             end.setBlock(e.getKey(), e.getValue(), Block.UPDATE_CLIENTS);

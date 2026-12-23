@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.properties.Half;
 
 /**
  * An End Ship, fitted out by the First who sailed it (docs/23). Every one has a sail of thin glass shaped like a moth's
- * wings under a long yard, a spar and bales on deck, lamps astern, a cable let go under the bow, a table and
+ * wings under a long yard, a spar and bales on deck, lamps by the stern, a cable let go under the bow, a table and
  * two places to lie in the cabin. Its hold says what this one was for: hung with the husks of the cocoons its wings came
  * out of, loaded with stone for the next city, or fitted with places for those who could not walk aboard. A wreck's sail is in
  * tatters.
@@ -72,7 +72,7 @@ public final class CityShip {
         // the cable that held it, let go under the bow
         int length = 3 + (int) (r.room(CABLE) * 4);
         for (int i = 0; i < length; i++) r.put(6, 6 - i, 2, CityRooms.chain(Direction.Axis.Y), false);
-        for (int x : new int[]{1, 11}) for (int z : new int[]{20, 27}) r.put(x, 11, z, CityRooms.rod(), true);
+        for (int x : new int[]{1, 11}) r.put(x, 11, 20, CityRooms.rod(), true); // none further aft: the lift's beam may come in there
     }
 
     /** A wing's glass, {@code i} rows down and {@code out} from the mast: an eye on each great wing, a pale edge, and the city's own between. */
