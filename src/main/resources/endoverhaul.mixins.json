@@ -6,6 +6,7 @@
   "mixins": [
     "BlockSoundAccessor",
     "PhantomAnchorAccessor",
+    "PhantomSweepAccessor",
     "LocateCommandMixin",
     "ChunkAccessPendingAccessor",
     "TearSeaNoLavaMixin",
