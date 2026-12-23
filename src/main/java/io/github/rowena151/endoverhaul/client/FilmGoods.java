@@ -6,7 +6,6 @@ import static io.github.rowena151.endoverhaul.client.FilmTour.Z;
 
 import io.github.rowena151.endoverhaul.crawler.ChorusHiveBlockEntity;
 import io.github.rowena151.endoverhaul.prey.DustCakeBlock;
-import io.github.rowena151.endoverhaul.registry.ModVaulters;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -88,7 +87,7 @@ final class FilmGoods {
             for (BlockPos p : BlockPos.betweenClosed(X - 2, Y, Z + 4, X + 2, Y + 4, Z + 4)) end.setBlock(p, of("chorus_planks").defaultBlockState(), 2);
             for (BlockPos p : BlockPos.betweenClosed(X - 2, Y + 4, Z + 3, X + 2, Y + 4, Z + 3)) end.setBlock(p, of("chorus_planks").defaultBlockState(), 2);
             end.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
-            for (int i = 1; i <= 4; i++) end.setBlock(chest.below(i), of("void_tendrils").defaultBlockState(), 3);
+            for (int i = 1; i <= 4; i++) end.setBlock(chest.below(i), of("void_tendril").defaultBlockState(), 3);
         });
         roll(sink, n, "goods-lift", 2.2, 30, () -> toss(end, "minecraft:ender_pearl", 3));
         for (String item : List.of("minecraft:chorus_fruit", "endoverhaul:vaulter_husk", "minecraft:diamond"))
@@ -103,18 +102,20 @@ final class FilmGoods {
     private static void scutter(ServerLevel end, VisualPassTour.Sink sink) {
         String n = "film-goods-scutter-";
         Mob[] m = new Mob[2];
-        set(end, sink, n, 3.6, 1.5, () -> {
-            m[0] = FilmTour.bring(end, "endoverhaul:scutter", "", X - 1.5, Z + 3.2, 150);
-            m[1] = FilmTour.bring(end, "endoverhaul:scutter", "", X + 2.5, Z + 4.5, 120);
+        set(end, sink, n, 5.5, 1.5, () -> {
+            m[0] = FilmTour.bring(end, "endoverhaul:scutter", "", X - 2.5, Z + 2.5, 150);
+            m[1] = FilmTour.bring(end, "endoverhaul:scutter", "", X - 4, Z + 5, 120);
         });
-        roll(sink, n, "goods-scutter", 0.3, 20, () -> {});
-        hold(sink, n, 90);
-        sink.add(n + "feed", List.of(), 500, () -> {
+        guest(end, sink, n, 5.5, 1.5, X + 2.0, Z + 2.8, 90);
+        roll(sink, n, "goods-scutter", 0.8, 110, () -> {});
+        sink.add(n + "feed", List.of(), 120, () -> {
             ServerPlayer p = player(end);
-            m[0].interact(p, InteractionHand.MAIN_HAND);
+            (m[0].distanceToSqr(p) <= m[1].distanceToSqr(p) ? m[0] : m[1]).interact(p, InteractionHand.MAIN_HAND);
             p.swing(InteractionHand.MAIN_HAND, true);
         });
-        letGo(sink, n);
+        // The husks away, so that it stops begging and goes digging.
+        sink.add(n + "dig", List.of("clear @s"), 500, () -> {});
+        letGo(end, sink, n);
         FilmHerds.end(n, sink);
     }
 
@@ -133,14 +134,14 @@ final class FilmGoods {
             }
             ((ChorusHiveBlockEntity) end.getBlockEntity(hive)).storeNew(0);
         });
-        roll(sink, n, "goods-hive", 0.9, 20, () -> {});
-        hold(sink, n, 40);
-        sink.add(n + "feed", List.of(), 640, () -> {
+        guest(end, sink, n, 6.5, 2.0, X - 3.3, Z + 2.0, -80);
+        roll(sink, n, "goods-hive", 0.9, 40, () -> {});
+        sink.add(n + "feed", List.of(), 340, () -> {
             ServerPlayer p = player(end);
             p.gameMode.useItemOn(p, end, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(hive.getCenter(), Direction.NORTH, hive, false));
             p.swing(InteractionHand.MAIN_HAND, true);
         });
-        letGo(sink, n);
+        letGo(end, sink, n);
         FilmHerds.end(n, sink);
     }
 
@@ -148,19 +149,22 @@ final class FilmGoods {
     private static void cake(ServerLevel end, VisualPassTour.Sink sink) {
         String n = "film-goods-cake-";
         BlockPos cake = new BlockPos(X, Y + 3, Z + 2);
-        set(end, sink, n, 6.5, 2.4, () -> {
+        set(end, sink, n, 9.0, 2.6, () -> {
             for (int dx = -2; dx <= 2; dx++) for (int dz = 0; dz <= 4; dz++) {
                 BlockPos soil = new BlockPos(X + dx, Y - 1, Z + dz);
                 boolean water = dx == 0 && dz == 2;
                 end.setBlock(soil, water ? Blocks.WATER.defaultBlockState() : Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7), 2);
-                if (!water) end.setBlock(soil.above(), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 0), 2);
                 if (dx == -2 || dx == 2) end.setBlock(soil.above(7), Blocks.LIGHT.defaultBlockState(), 2);
             }
             for (int dx = -3; dx <= 3; dx += 6) for (int y = 0; y < 4; y++) end.setBlock(new BlockPos(X + dx, Y + y, Z + 2), Blocks.CHAIN.defaultBlockState(), 2);
             for (int dx = -3; dx <= 3; dx++) end.setBlock(new BlockPos(X + dx, Y + 4, Z + 2), of("chorus_planks").defaultBlockState(), 2);
             end.setBlock(cake, of("dust_cake").defaultBlockState().setValue(DustCakeBlock.LAYERS, 8), 2);
         });
-        roll(sink, n, "goods-cake", 1.6, 30, () -> {});
+        // Wheat pops off in the dark: the light has to be there first.
+        sink.add(n + "sow", List.of(), 20, () -> {
+            for (int dx = -2; dx <= 2; dx++) for (int dz = 0; dz <= 4; dz++) if (dx != 0 || dz != 2) end.setBlock(new BlockPos(X + dx, Y, Z + dz), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 0), 2);
+        });
+        roll(sink, n, "goods-cake", 1.9, 30, () -> {});
         for (int i = 0; i < 7; i++) sink.add(n + "layer" + i, List.of(), 80, () -> {
             BlockState s = end.getBlockState(cake);
             if (s.getBlock() instanceof DustCakeBlock b) b.sift(s, end, cake, end.random);
@@ -172,14 +176,19 @@ final class FilmGoods {
         return end.players().getFirst();
     }
 
-    /** The hand comes into the picture with a stack of husks in it. */
-    private static void hold(VisualPassTour.Sink sink, String n, int ticks) {
-        sink.add(n + "hold", List.of("gamemode creative @s", "item replace entity @s weapon.mainhand with " + BuiltInRegistries.ITEM.getKey(ModVaulters.VAULTER_HUSK.get()) + " 8"), ticks, () ->
-                Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false));
+    /** The player steps into the picture with husks in hand; an unseen marker holds the camera where they stood. */
+    private static void guest(ServerLevel end, VisualPassTour.Sink sink, String n, double dist, double eye, double x, double z, float yaw) {
+        sink.add(n + "marker", List.of(FilmTour.END + "summon minecraft:text_display " + (X + 0.5) + " " + (Y + eye) + " " + (Z + 2.5 - dist) + " {Tags:[\"goodscam\"],teleport_duration:0}"), 20, () -> {});
+        sink.add(n + "guest", List.of("gamemode creative @s", "item replace entity @s weapon.mainhand with endoverhaul:vaulter_husk 8",
+                FilmTour.END + "tp @s " + x + " " + Y + " " + z + " " + yaw + " 25"), 30, () -> Minecraft.getInstance().execute(() -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.Display.TextDisplay) mc.setCameraEntity(e);
+                }));
     }
 
-    private static void letGo(VisualPassTour.Sink sink, String n) {
-        sink.add(n + "letgo", List.of("clear @s", "gamemode spectator @s"), 2, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
+    private static void letGo(ServerLevel end, VisualPassTour.Sink sink, String n) {
+        sink.add(n + "letgo", List.of("clear @s", "gamemode spectator @s", FilmTour.END + "kill @e[type=minecraft:text_display]"), 2,
+                () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().setCameraEntity(Minecraft.getInstance().player)));
     }
 
     /** Every good in three rows with its name under it. */

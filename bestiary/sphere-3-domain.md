@@ -160,7 +160,7 @@ _Creature · Passive · **Built** 2026-12-15 (Rowen's request)_ — A Brewer gro
 
 | Input | Response |
 | --- | --- |
-| A seed (Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit, Bottle of Void Tears, Shelf Crystal, and since 2026-12-19 Moth Dust, Wyrm Scale, Breath Gel, Tendril Pods, Driftberries, Husk Segment) | Starts a culture; another seed loses the old one |
+| A seed (Phantom Membrane, Coral Dust, Stabilised Chorus Fruit, Chorus Fruit, Bottle of Void Tears, Shelf Crystal, and since 2026-12-19 Moth Dust, Wyrm Scale, Breath Gel, Tendril Pods, Driftberries, Vaulter Husk) | Starts a culture; another seed loses the old one |
 | Time | One more of the seed a day, up to 8 |
 | Empty hand | Takes the stock, leaves the seed |
 | Sneak + empty hand | Pours out the stock and the seed |
