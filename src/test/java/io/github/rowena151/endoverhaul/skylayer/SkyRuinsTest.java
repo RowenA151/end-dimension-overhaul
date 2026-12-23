@@ -58,7 +58,7 @@ class SkyRuinsTest {
                     for (int a = i - 1; a <= i + 1; a++)
                         for (int b = j - 1; b <= j + 1; b++)
                             for (SkyLayout.Rock o : SkyLayout.shoals(l, P, a, b))
-                                if (!o.equals(by)) assertTrue(Math.hypot(o.x() - r.x(), o.z() - r.z()) >= 13 + o.radius() * 1.24, "an islet grown into " + r);
+                                if (!o.equals(by)) assertTrue(Math.hypot(o.x() - r.x(), o.z() - r.z()) >= 13 + SkyShapes.farthest(o), "an islet grown into " + r);
                 }
         }
         double share = ruins / (double) cells;
