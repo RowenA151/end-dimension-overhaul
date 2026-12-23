@@ -445,7 +445,7 @@ public class DungeonGameTests {
 
     /** How many creatures a squad brings in an unkeyed run. */
     private static int squad(io.github.rowena151.endoverhaul.dungeon.ThemeTable.Spawn s) {
-        return io.github.rowena151.endoverhaul.dungeon.ThemeTable.squadSize(s, DungeonConfig.mobFactor());
+        return io.github.rowena151.endoverhaul.dungeon.ThemeTable.squadSize(s, DungeonConfig.mobFactor(), 1.0);
     }
 
     /** Waves are a danger in good armour: a wave creature's blow goes through part of it, and hits harder in a later wave. */

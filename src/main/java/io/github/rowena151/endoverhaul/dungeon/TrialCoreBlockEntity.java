@@ -509,7 +509,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
                 EndOverhaul.LOGGER.warn("Dungeon theme {} names no such creature: {}", t.id(), s.entity());
                 continue;
             }
-            int n = ThemeTable.squadSize(s, DungeonConfig.mobFactor() * (run.keyed() ? DungeonConfig.keyedMobFactor() : 1.0));
+            int n = ThemeTable.squadSize(s, DungeonConfig.mobFactor(), run.keyed() ? DungeonConfig.keyedMobFactor() : 1.0);
             for (int i = 0; i < n && arrivals.size() < cap; i++) {
                 double[] spot = s.from().spot(i, n, gate, sl.random.nextDouble(), sl.random.nextDouble(), spawnMin(), spawnMax());
                 double grown = s.lead() && i == 0 ? 1 + DungeonConfig.leadScaleBonus() : 1;
