@@ -30,6 +30,11 @@ public final class CreatureDropGameTests {
 
     private static final int KILLS = 200;
 
+    /** Small seeds in a row all start on nearly the same roll, and 0 means the world's own random: spread them out. */
+    static long mix(long seed) {
+        return (seed + 1) * 0x9E3779B97F4A7C15L;
+    }
+
     private static LivingEntity make(GameTestHelper h, String id) {
         LivingEntity e = (LivingEntity) BuiltInRegistries.ENTITY_TYPE.get(EndOverhaul.id(id)).create(h.getLevel());
         e.setPos(h.absoluteVec(new BlockPos(2, 2, 2).getCenter()));
@@ -42,7 +47,7 @@ public final class CreatureDropGameTests {
                 .withParameter(LootContextParams.THIS_ENTITY, e)
                 .withParameter(LootContextParams.ORIGIN, e.position())
                 .withParameter(LootContextParams.DAMAGE_SOURCE, h.getLevel().damageSources().generic())
-                .create(LootContextParamSets.ENTITY), seed);
+                .create(LootContextParamSets.ENTITY), mix(seed));
     }
 
     private static int count(List<ItemStack> drops, Item item) {
@@ -57,12 +62,16 @@ public final class CreatureDropGameTests {
             Item cooked = shell ? ModFoods.COOKED_SHELLMEAT.get() : ModFoods.COOKED_VOIDFISH.get();
             int most = id.equals("reedlance") ? 2 : 1;
             LivingEntity e = make(h, id);
+            boolean one = false, two = false;
             for (long seed = 0; seed < KILLS; seed++) {
                 List<ItemStack> drops = kill(h, e, seed);
                 int n = count(drops, raw);
                 h.assertTrue(n >= 1 && n <= most, id + " left " + drops);
+                one |= n == 1;
+                two |= n == 2;
                 h.assertTrue(drops.stream().noneMatch(s -> s.is(Items.COD) || s.is(Items.PUFFERFISH) || s.is(Items.CHORUS_FRUIT)), id + " still left " + drops);
             }
+            h.assertTrue(one && two == (most == 2), id + " never left " + (one ? "two" : "one"));
             e.setRemainingFireTicks(100);
             List<ItemStack> burnt = kill(h, e, 7L);
             h.assertTrue(count(burnt, cooked) >= 1 && count(burnt, raw) == 0, "a burning " + id + " left " + burnt);

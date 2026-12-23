@@ -1,18 +1,18 @@
-"""Meat cut from the End's small creatures: the Voidfish steak and the curled Shellmeat tail, raw and cooked."""
+"""Meat cut from the End's small creatures: the side of Voidfish and the curled Shellmeat tail, raw and cooked."""
 import mc
 import voxel
-from items.gear import disp, sbox
+from items.gear import disp
 
 
 def voidfish(ctx):
-    """A steak cut straight across the fish: a slab of flesh in a band of skin, the backbone's cut end in the middle."""
-    T, grid = 'layer0', ctx.sprite()
-    edge = voxel.depth_levels(grid, 2)
-    skin = [[edge[y][x] == 1 for x in range(16)] for y in range(16)]
-    flesh = [[edge[y][x] > 1 for x in range(16)] for y in range(16)]
-    els = voxel.extrude(T, grid, profile='flat', thickness=4.8, region=skin)
-    els += voxel.extrude(T, grid, profile='flat', thickness=4.2, region=flesh)
-    els += [sbox(T, 7, 7, 10, 8, 5.6, 10.4), sbox(T, 8, 6, 9, 9, 5.55, 10.45)]  # the bone, a cross
+    """A side cut off the fish: thick through the flesh, thin where the dark skin wraps its back, thinnest at the tail."""
+    T, grid, im = 'layer0', ctx.sprite(), ctx.image()
+    dark = [[grid[y][x] and sum(im.getpixel((x, y))[:3]) < 400 for x in range(16)] for y in range(16)]
+    flesh = [[bool(grid[y][x]) and not dark[y][x] for x in range(16)] for y in range(16)]
+    levels = voxel.depth_levels(flesh, 2)
+    els = voxel.extrude(T, grid, profile='flat', thickness=1.6, region=dark)
+    els += voxel.extrude(T, grid, profile='flat', thickness=2.6, region=[[levels[y][x] >= 1 for x in range(16)] for y in range(16)])
+    els += voxel.extrude(T, grid, profile='flat', thickness=3.8, region=[[levels[y][x] > 1 for x in range(16)] for y in range(16)])
     return mc.model({T: ctx.layer0}, els, display=disp(mc.DISPLAY_ITEM, gui={
         'rotation': [22, -36, 0], 'translation': [0, 0, 0], 'scale': [0.9, 0.9, 0.9]}))
 
