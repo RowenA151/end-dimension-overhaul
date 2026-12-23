@@ -19,6 +19,7 @@
 # uses_lith, uses_chime, uses_shadow, uses_mole, uses_moth, uses_stilled, uses_hive and uses_rasp (creatures put to use with real clicks, mostly in the Overworld).
 # combat_bench, combat_sling, combat_gear, combat_brew and combat_fray (the slingshots, bows, shields, Overfull Brewers and baited fights, case
 # after case on a platform over the void; a CASE line in log.tsv says what each did).
+# voidworm (with TOUR_GRADLE_ARGS=-PwithAlexsMobs: its Void Worm called out of the tear sea and fought).
 # Each scene lands in run-tour/play/<scene>/: log.tsv (game time, kind, what), five frames a second, and sheet.jpg (one frame
 # every 5 seconds). Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
 # PLAY_AUDIO=1 also keeps what the game sounded like, as play/audio.wav for the whole run.

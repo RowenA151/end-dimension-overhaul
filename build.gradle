@@ -214,6 +214,11 @@ dependencies {
     compileOnly "dev.emi:emi-neoforge:${emi_version}:api"
     if (project.hasProperty('withJei')) localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     if (project.hasProperty('withEmi')) localRuntime "dev.emi:emi-neoforge:${emi_version}"
+    if (project.hasProperty('withRei')) {
+        localRuntime "me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}"
+        localRuntime "maven.modrinth:cloth-config:hKRoaPL6"    // 15.0.166, NeoForge
+        localRuntime "maven.modrinth:architectury-api:xGfBrBzj" // 13.0.12, NeoForge
+    }
     // Not in the dev runs: Jade pings every joining player, and game-test mock players have no mod channels.
     // -PwithSpyglass: Spyglass Improvements in the dev runs, to check the Amethyst Spyglass with its zoom and hotkey.
     if (project.hasProperty('withSpyglass')) localRuntime "maven.modrinth:spyglass-improvements:1.5.7+mc1.21+neoforge"

@@ -400,6 +400,16 @@ public final class EndInfo {
     public static List<Page> pages(@javax.annotation.Nullable net.minecraft.core.HolderLookup.Provider registries) {
         List<Page> out = pages();
         if (registries == null) return out;
+        // The viewers tell Void Enchantments apart too, and one of nothing can't be had: its page sits on every kind.
+        Item voided = io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ENCHANTMENT_ITEM.get();
+        out.removeIf(p -> p.item().is(voided));
+        registries.lookup(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidEnchanting.ALLOWED))
+                .ifPresent(tag -> tag.forEach(h -> h.unwrapKey().ifPresent(k -> {
+                    ItemStack one = new ItemStack(voided);
+                    one.set(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ENCHANTMENT.get(), h);
+                    out.add(new Page(one, Component.translatable("info.endoverhaul.void_enchantment"), "void_enchantment/" + k.location().toString().replace(':', '/')));
+                })));
         registries.lookup(net.minecraft.core.registries.Registries.ENCHANTMENT)
                 .flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidBinding.VOID))
                 .ifPresent(tag -> tag.forEach(h -> h.unwrapKey().ifPresent(k -> {
