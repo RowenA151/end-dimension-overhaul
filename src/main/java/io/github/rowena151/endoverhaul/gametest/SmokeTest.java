@@ -1032,10 +1032,10 @@ public final class SmokeTest {
                     Cluster c = l.cluster(i, j);
                     all++;
                     require(io.github.rowena151.endoverhaul.structure.MainStronghold.start(ow, c) != null, "no stronghold start at the center of cluster " + i + "," + j);
-                    // However big a mod makes it, it keeps off its satellites (half a Threshold Stronghold is about 40 blocks).
+                    // However big a mod makes it, it keeps off its satellites (a Threshold Stronghold reaches at most 46 blocks from its frame).
                     var whole = io.github.rowena151.endoverhaul.structure.MainStronghold.start(ow, c).getBoundingBox();
                     for (var s : c.satellites())
-                        require(!whole.intersects(s.x() - 40, s.z() - 40, s.x() + 40, s.z() + 40), "the main stronghold " + whole + " of cluster " + i + "," + j + " reaches its satellite at " + s.x() + "," + s.z());
+                        require(!whole.intersects(s.x() - 46, s.z() - 46, s.x() + 46, s.z() + 46), "the main stronghold " + whole + " of cluster " + i + "," + j + " reaches its satellite at " + s.x() + "," + s.z());
                     if (io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, c) != null) continue;
                     without++;
                     where.append(' ').append(i).append(',').append(j);
@@ -3327,6 +3327,9 @@ public final class SmokeTest {
             require(portal != null, "no First frame in the Ancient City at " + start);
             require(ow.getBlockState(portal.above()).is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get())
                     && ow.getBlockState(portal.below()).is(net.minecraft.world.level.block.Blocks.REINFORCED_DEEPSLATE), "the frame at " + portal + " is not whole");
+            if (net.neoforged.fml.ModList.get().isLoaded("mr_dungeons_andtavernsancientcityoverhaul"))
+                require(BlockPos.betweenClosedStream(portal.offset(-3, -1, -3), portal.offset(3, 2, 3)).anyMatch(q -> ow.getBlockState(q).is(net.minecraft.world.level.block.Blocks.CHEST)),
+                        "the frame at " + portal + " took the loot chest Dungeons and Taverns keeps in the bay");
             // The bay's lamp post and its target still stand beside it (vanilla's contraption is left alone).
             boolean lamp = false, target = false;
             for (BlockPos q : BlockPos.betweenClosed(portal.offset(-3, -2, -3), portal.offset(3, 3, 3))) {
