@@ -2296,6 +2296,7 @@ public final class EndOverhaulConfig {
         FrayConfig.define(b); // 2026-12-22: fray
         FlyerCombatConfig.define(b); // 2026-12-22: wyrmDive, shadowFlare, tearCubeSlam
         GrazerPackConfig.define(b); // 2026-12-22: grazerPack
+        FightBackConfig.define(b); // 2026-12-23: fightBack
         OverfullConfig.define(b); // 2026-12-22: overfull
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         DragonCollisionConfig.define(b); // change plan Dec 21 (dragon track): dragonCollision

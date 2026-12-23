@@ -186,6 +186,15 @@ public final class DragonAttacks {
         end(false);
     }
 
+    /** It is shut in where its attack led it: it breaks that off (a phase's roar plays out). */
+    void giveUp() {
+        if (current != null) end(false);
+        else if (vanillaFlying()) {
+            if (vanilla != null) vanillaCut = true;
+            d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        }
+    }
+
     /** An attack of its own, or a phase's roar, under way: it flies itself. */
     private boolean busy() {
         return current != null || beat != Beat.NONE;
@@ -887,10 +896,15 @@ public final class DragonAttacks {
 
     // ---- each attack's ticks ----
 
-    /** Held against a wall or a tower on its way, it goes up over it, rather than pushing at it until it slips through. */
+    /** Held against a wall or a tower on its way, it goes up over it, rather than pushing at it until it slips through; not where there is a roof over it. */
     private void climbOver() {
         if (climb > 0) climb--;
-        else if (!diving && d.stuckTicks() >= CLIMB_AFTER) climb = CLIMB_TICKS;
+        else if (!diving && d.stuckTicks() >= CLIMB_AFTER && !roofed()) climb = CLIMB_TICKS;
+    }
+
+    /** Whether rock stops it going up; inside blocks nothing does. */
+    private boolean roofed() {
+        return DragonCollision.embeddedAfter(d, new Vec3(0, 1, 0)) && !DragonCollision.embeddedAfter(d, Vec3.ZERO);
     }
 
     /** Turns it to what it looks at and holds vanilla's hover to its own height. */

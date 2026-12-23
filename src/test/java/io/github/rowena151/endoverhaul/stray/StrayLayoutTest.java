@@ -170,4 +170,31 @@ class StrayLayoutTest {
         assertEquals(-1, StrayLayout.indexAt(8, 8, 512), "a pocket is no hall");
         assertEquals(-1, StrayLayout.indexAt(8 + 512 * 3, 8 + 256, 512));
     }
+
+    /** What a platform kept of the one hall it was stands where no door needs the ground, so it is really there. */
+    @Test
+    void whatIsLeftOfTheHallHasGroundToStandOn() {
+        for (long seed = 0; seed < 200; seed++) {
+            StrayLayout.Plan p = StrayLayout.plan(seed, new StrayLayout.Shape(13, 3, 2, 1));
+            for (int i = 0; i < p.rooms().size(); i++) {
+                StrayLayout.Room r = p.rooms().get(i);
+                List<int[]> at = new ArrayList<>();
+                switch (r.kind()) {
+                    case STEPS -> at.addAll(List.of(StrayRooms.SEATS));
+                    case SPAN -> at.addAll(List.of(StrayRooms.FALLEN, new int[] {-StrayRooms.FALLEN[0], StrayRooms.FALLEN[1]}));
+                    case ROUND -> {
+                        for (int[] q : StrayLayout.pillars(r.kind())) {
+                            at.add(new int[] {q[0] + Integer.signum(q[0]), q[1]});
+                            at.add(new int[] {q[0], q[1] + Integer.signum(q[1])});
+                        }
+                    }
+                    default -> {}
+                }
+                for (int[] c : at) {
+                    assertFalse(StrayDressing.kept(p, i, c[0], c[1]), r + " keeps " + c[0] + ", " + c[1] + " for a door");
+                    assertTrue(StrayLayout.in(r.kind(), r.r(), c[0], c[1]) > 0, r + " has no floor at " + c[0] + ", " + c[1]);
+                }
+            }
+        }
+    }
 }
