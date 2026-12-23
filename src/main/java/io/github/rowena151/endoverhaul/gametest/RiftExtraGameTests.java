@@ -151,7 +151,7 @@ public final class RiftExtraGameTests {
 
     /**
      * Gates that say what they are (2026-12-19): the Keeper's waystone is built apart (soul lanterns, chiselled End Stone,
-     * a broken chain; no end rods), an ordinary one keeps its end rods; a far shrine has its builders' urn; and no crying
+     * a broken chain; no end rods), an ordinary one its pale lamps; a far shrine has its builders' urn; and no crying
      * obsidian stands at any of them.
      */
     @GameTest(template = "empty5", timeoutTicks = 100)
@@ -173,9 +173,9 @@ public final class RiftExtraGameTests {
             h.assertTrue(count(level, k.getBoundingBox(), Blocks.SOUL_LANTERN) == 5, "the Keeper's waystone has "
                     + count(level, k.getBoundingBox(), Blocks.SOUL_LANTERN) + " soul lanterns, not 5");
             h.assertTrue(count(level, k.getBoundingBox(), Blocks.END_ROD) == 0, "the Keeper's waystone burns end rods like any other");
-            h.assertTrue(count(level, k.getBoundingBox(), Blocks.CHAIN) == 1, "no broken chain at the Keeper's waystone");
-            h.assertTrue(count(level, w.getBoundingBox(), Blocks.END_ROD) == 4 && count(level, w.getBoundingBox(), Blocks.SOUL_LANTERN) == 0,
-                    "an ordinary waystone lost its end rods");
+            h.assertTrue(count(level, k.getBoundingBox(), Blocks.CHAIN) == 6, "the Keeper's chains are not at its waystone");
+            h.assertTrue(count(level, w.getBoundingBox(), io.github.rowena151.endoverhaul.registry.ModTearPond.PALE_FROGLIGHT.get()) == 5
+                    && count(level, w.getBoundingBox(), Blocks.SOUL_LANTERN) == 0, "an ordinary waystone lost its pale lamps");
             BlockPos urn = new BlockPos(base.getX() + 60 + RiftWaystonePiece.URN.getX(), base.getY() + RiftWaystonePiece.URN.getY(), base.getZ() + RiftWaystonePiece.URN.getZ());
             h.assertTrue(level.getBlockEntity(urn) instanceof net.minecraft.world.level.block.entity.DecoratedPotBlockEntity pot
                     && RiftWaystonePiece.SHRINE_URN.equals(pot.getLootTable()), "the shrine has no builders' urn at " + urn + ": " + level.getBlockState(urn));
@@ -308,7 +308,7 @@ public final class RiftExtraGameTests {
         h.succeed();
     }
 
-    /** A dungeon waystone reads apart: five Teal Void Froglights (posts and the arrow's post), no end rods, nothing from the sea. */
+    /** A dungeon waystone reads apart: five Teal Void Froglights (four on its arch, one on the post ahead), no end rods, nothing from the sea. */
     @GameTest(template = "empty5", timeoutTicks = 100)
     public static void theDungeonWaystoneBurnsTealFroglights(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -343,9 +343,9 @@ public final class RiftExtraGameTests {
             build(level, w);
             h.assertTrue(findGate(level, w.getBoundingBox(), well.pair(seed)) != null, "the Well waystone has no gate");
             h.assertTrue(count(level, w.getBoundingBox(), Blocks.SCULK) >= 12, "the Well waystone has " + count(level, w.getBoundingBox(), Blocks.SCULK) + " sculk, not a ring");
-            h.assertTrue(count(level, w.getBoundingBox(), Blocks.END_ROD) == 5, "the Well waystone has " + count(level, w.getBoundingBox(), Blocks.END_ROD) + " end rods, not 5");
+            h.assertTrue(count(level, w.getBoundingBox(), Blocks.END_ROD) >= 4, "the Well waystone has " + count(level, w.getBoundingBox(), Blocks.END_ROD) + " end rods: a rib may break, not two");
             boolean pointing = false;
-            for (BlockPos p : BlockPos.betweenClosed(base.offset(-2, 3, -2), base.offset(2, 3, 2)))
+            for (BlockPos p : BlockPos.betweenClosed(base.offset(-3, 3, -3), base.offset(3, 3, 3)))
                 if (level.getBlockState(p).is(Blocks.END_ROD) && level.getBlockState(p).getValue(net.minecraft.world.level.block.EndRodBlock.FACING) == net.minecraft.core.Direction.EAST
                         && !level.getBlockState(p.below()).isAir() && !level.getBlockState(p.below()).is(Blocks.CHORUS_FLOWER) && !level.getBlockState(p.below(2)).isAir())
                     pointing = true;

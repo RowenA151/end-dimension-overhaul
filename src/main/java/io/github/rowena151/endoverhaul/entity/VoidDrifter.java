@@ -51,7 +51,7 @@ import net.minecraft.world.phys.Vec3;
  * is; the small kind is caught in a Bucket of Void Tears. Chorus Fruit breeds them. Drops Drifter Fillets (loot table: one from a small one, one or two from a large one). Ethereal: a wild one
  * is not saved with its chunk; one that was bred, bucketed, named, leashed or ridden is.
  */
-public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, net.minecraft.world.entity.PlayerRideableJumping, io.github.rowena151.endoverhaul.anim.SafeGeoEntity,
+public class VoidDrifter extends Animal implements io.github.rowena151.endoverhaul.combat.WindUp, ItemSteerable, Bucketable, net.minecraft.world.entity.PlayerRideableJumping, io.github.rowena151.endoverhaul.anim.SafeGeoEntity,
         io.github.rowena151.endoverhaul.mount.ChorusSaddleable {
     private static final String MODEL = "void_drifter";
     private static final software.bernie.geckolib.animation.RawAnimation DRIFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"),
@@ -152,7 +152,12 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             return state.setAndContinue(pose);
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, MODEL, true, d -> d.isVehicle() || d.inAir || d.stranded));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "splash"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "splash", "slam"));
+    }
+
+    @Override
+    public boolean windingUp() {
+        return pod.guard().windingUp();
     }
 
     /** Server: plays the mood clip {@code clip}. */
@@ -246,8 +251,9 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         // A frog's tongue swallows a small one whole (a frog's bite is 10, a Drifter has 12).
         if (source.getEntity() instanceof net.minecraft.world.entity.animal.frog.Frog && frogFood()) amount = Math.max(amount, getHealth() + 1.0F);
         boolean hit = super.hurt(source, amount);
+        if (hit && !level().isClientSide && io.github.rowena151.endoverhaul.combat.FightBack.culprit(this, source) instanceof LivingEntity by) pod.struck(by);
         if (hit && !level().isClientSide && source.getSourcePosition() != null) pod.bolt(source.getSourcePosition());
-        if (hit && isAlive() && !level().isClientSide) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
+        if (hit && isAlive() && !level().isClientSide && !windingUp()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
         return hit;
     }
 
@@ -561,7 +567,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             fallTicks = 0;
             resetFallDistance();
             // Steered: the rider's speed; drifting: a slow push forward. Friction 0.9 makes the top speed ten times this.
-            float push = ridden ? getSpeed() * 0.25F : isNoAi() || pod.still() ? 0.0F : (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * (pod.bolting() ? 0.09 : 0.0375));
+            float push = ridden ? getSpeed() * 0.25F : isNoAi() || pod.still() ? 0.0F : (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * (pod.hurrying() ? 0.09 : 0.0375));
             // Just down from a leap and still going faster than it swims: it skims on, its speed fading slowly down to
             // its own top speed, rather than stopping dead in the tears.
             double top = push * 10.0, h = getDeltaMovement().horizontalDistance();
@@ -741,8 +747,12 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
                     io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.carryHome(sl, p);
                     break; // the passenger list has changed
                 }
-        if (getControllingPassenger() instanceof Player) return;
+        if (getControllingPassenger() instanceof Player) {
+            pod.guard().cancel();
+            return;
+        }
         if (Double.isNaN(surface) && !wet) {
+            pod.guard().cancel();
             // Out of the tears with nobody steering: on blocks it creeps for the nearest edge; in the air it holds its heading.
             if (groundBelow(getX(), getZ()) && --driftTurn <= 0) {
                 driftTurn = 40;
@@ -755,7 +765,10 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         if (leaping) return; // up out of the tears: it keeps its heading till it is down
         float podHeading;
         // Find a partner in love, or drift: a new heading now and then, and away from shores and walls.
-        if (isInLove()) {
+        if (pod.guard().busy()) {
+            driftYaw = pod.heading();
+            driftTurn = 20;
+        } else if (isInLove()) {
             VoidDrifter mate = null;
             for (VoidDrifter d : sl.getEntitiesOfClass(VoidDrifter.class, getBoundingBox().inflate(8.0), d -> d != this && canMate(d)))
                 if (mate == null || d.distanceToSqr(this) < mate.distanceToSqr(this)) mate = d;
@@ -782,10 +795,13 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         if (pod.still()) {
             // where it is, facing whom it faces
         } else if (horizontalCollision || !(wet ? waterAt(aheadX, getY() + 0.3, aheadZ) : tearsAt(aheadX, aheadZ))) {
-            // One way round, kept to: a new one every tick would have it turn left and right by turns, its nose against the bank.
-            if (shoreBackoff == 0 || Math.abs(Mth.wrapDegrees(driftYaw - getYRot())) < 3.0F) driftYaw = getYRot() + 180.0F + (random.nextFloat() - 0.5F) * 60.0F;
-            driftTurn = 80;
-            shoreBackoff = isInLove() || pod.withFriend() ? 20 : 80; // no chasing a Lith over the island for a while; a mate or a friend is soon tried for again, before it is out of reach
+            if (pod.guard().busy()) pod.guard().hold();
+            else {
+                // One way round, kept to: a new one every tick would have it turn left and right by turns, its nose against the bank.
+                if (shoreBackoff == 0 || Math.abs(Mth.wrapDegrees(driftYaw - getYRot())) < 3.0F) driftYaw = getYRot() + 180.0F + (random.nextFloat() - 0.5F) * 60.0F;
+                driftTurn = 80;
+                shoreBackoff = isInLove() || pod.withFriend() ? 20 : 80; // no chasing a Lith over the island for a while; a mate or a friend is soon tried for again, before it is out of reach
+            }
         }
         if (shoreBackoff > 0) shoreBackoff--;
         turnToDriftYaw();
