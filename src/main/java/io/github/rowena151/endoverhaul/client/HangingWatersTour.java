@@ -60,6 +60,18 @@ final class HangingWatersTour {
                 look(server, end, f.getX(), f.getY(), f.getZ(), 5, f.getY() + 0.7);
             }
         });
+        // froglights adrift on the lake: their light falling down through it, from the side and from right below
+        for (int k = 0; k < 2; k++) {
+            boolean under = k == 1;
+            sink.add(under ? "waters-lamp-under" : "waters-lamp", List.of(), 200, () -> {
+                BlockPos at = null;
+                for (BlockPos p : BlockPos.betweenClosed(cairn.x() - 60, cairn.floor() + 6, cairn.z() - 60, cairn.x() + 60, cairn.floor() + 12, cairn.z() + 60))
+                    if (end.getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAL_FROGLIGHT.get()) && end.getBlockState(p.above()).isAir() && end.getFluidState(p.below(5)).isSource()
+                            && (at == null || p.distSqr(new BlockPos(cairn.x(), p.getY(), cairn.z())) < at.distSqr(new BlockPos(cairn.x(), p.getY(), cairn.z())))) at = p.immutable();
+                EndOverhaul.LOGGER.info("TOUR waters lamp {}", at);
+                if (at != null) look(server, end, at.getX() + 0.5, at.getY() - 4, at.getZ() + 0.5, under ? 4 : 13, at.getY() - (under ? 8 : 5));
+            });
+        }
         // an air bell: from the air, from the water before its door, from under it, and from its ledge
         sink.add("waters-bell-load", List.of(), 900, () -> {
             bell = HangingWatersSmoke.nearestBell(EndLattice.get(server));

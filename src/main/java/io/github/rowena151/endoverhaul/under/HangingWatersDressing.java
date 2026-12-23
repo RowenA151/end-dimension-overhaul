@@ -227,7 +227,7 @@ public final class HangingWatersDressing {
     private static boolean cairn(WorldGenLevel level, HangingWaters.Cairn b, int x0, int z0) {
         BlockState brick = ModGround.VOID_SLATE_BRICKS.get().defaultBlockState(), tile = ModGround.VOID_SLATE_TILES.get().defaultBlockState(),
                 cobble = ModGround.COBBLED_VOID_SLATE.get().defaultBlockState(), polished = ModGround.POLISHED_VOID_SLATE.get().defaultBlockState(),
-                lamp = ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState(), water = Blocks.WATER.defaultBlockState();
+                slate = ModGround.VOID_SLATE.get().defaultBlockState(), lamp = ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState(), water = Blocks.WATER.defaultBlockState();
         int floor = b.floor(), gate = (int) Math.floorMod(b.seed() >>> 9, (long) STONES), fallen = (gate + 3 + (int) (b.seed() >>> 14 & 1)) % STONES;
         double step = Math.PI * 2 / STONES;
         int lx = (int) Math.round(Math.cos((gate + 0.5) * step) * STONES_R), lz = (int) Math.round(Math.sin((gate + 0.5) * step) * STONES_R);
@@ -254,7 +254,7 @@ public final class HangingWatersDressing {
                 if (stone && k != fallen) high = post ? 5 : 2 + (int) (mix(b.seed() + k) >>> 7 & 3) - (off > 0.6 ? 1 : 0);
                 // the fallen one lies toward the well, its stump behind it
                 else if (k == fallen && off < 1.1 && d > 2.8 && d < 5.7) high = 1;
-                for (int y = 1; y <= high; y++) level.setBlock(m.set(x, floor + y, z), y == high && !post && (h >>> 9 & 1) == 0 ? cobble : y == 3 && post ? tile : polished, Block.UPDATE_CLIENTS);
+                for (int y = 1; y <= high; y++) level.setBlock(m.set(x, floor + y, z), y == high && !post && (h >>> 9 & 1) == 0 ? cobble : y == 1 && post ? brick : slate, Block.UPDATE_CLIENTS);
                 if (over) level.setBlock(m.set(x, floor + 6, z), polished, Block.UPDATE_CLIENTS);
                 if (dx == lx && dz == lz) {
                     level.setBlock(m.set(x, floor + 6, z), polished, Block.UPDATE_CLIENTS);

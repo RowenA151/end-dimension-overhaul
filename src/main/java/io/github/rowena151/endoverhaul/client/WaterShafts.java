@@ -36,7 +36,7 @@ public final class WaterShafts {
     /** Shafts a lamp, the least water that shows one, the most air between a lamp and its water. */
     private static final int SHAFTS = 5, LEAST = 3, AIR = 6;
     /** How far a shaft leans at most, blocks per block down. */
-    private static final double LEAN = 0.22;
+    private static final double LEAN = 0.27;
     private static final Long2ObjectOpenHashMap<List<Lamp>> LAMPS = new Long2ObjectOpenHashMap<>();
     private static int cursor, near;
 
@@ -55,7 +55,7 @@ public final class WaterShafts {
                 for (int k = 0; k < SHAFTS; k++) {
                     double turn = (k + (h >>> k * 8 & 255) / 255.0) * Math.PI * 2 / SHAFTS, lean = LEAN * (0.25 + 0.75 * (h >>> k * 7 + 5 & 255) / 255.0);
                     Vec3 dir = new Vec3(Math.cos(turn) * lean, -1, Math.sin(turn) * lean).normalize();
-                    out.accept(new LightShafts.Shaft(new Vec3(l.x + 0.5 + Math.cos(turn) * 0.3, l.y, l.z + 0.5 + Math.sin(turn) * 0.3), dir, l.length, 0.3, 1.3, l.color, glow, h >>> k * 9));
+                    out.accept(new LightShafts.Shaft(new Vec3(l.x + 0.5 + Math.cos(turn) * 0.3, l.y, l.z + 0.5 + Math.sin(turn) * 0.3), dir, l.length, 0.3, 1.7, l.color, glow, h >>> k * 9));
                 }
             }
     }
