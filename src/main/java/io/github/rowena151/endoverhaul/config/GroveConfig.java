@@ -15,7 +15,7 @@ public final class GroveConfig {
     private static ModConfigSpec.IntValue SPACING, JITTER, SLIM_MIN, SLIM_MAX, LIMBS_MIN, LIMBS_MAX, LIMB_MIN, LIMB_MAX, CROWN_MIN, CROWN_MAX, ELDER_SPACING, ELDER_MIN_H, ELDER_MAX_H,
             ELDER_LIMBS, ELDER_LIMB_MIN, ELDER_LIMB_MAX, ELDER_CROWN_MIN, ELDER_CROWN_MAX, ELDER_TOP, ELDER_CLEAR, WITHER_INTERVAL, WITHER_TRIES, WITHER_RADIUS,
             WITHER_MAX, CLUTCH_SPACING, CLUTCH_EGGS_MIN, CLUTCH_EGGS_MAX, CLUTCH_RADIUS, CLUTCH_RECHECK;
-    private static ModConfigSpec.DoubleValue CANOPY_DEPTH, GAP, SLIM_SHARE, LEAN, BLOOM, TOP_BLOOM, RIM, VINE, ELDER_DEPTH, ELDER_ISLAND, ELDER_PREFERENCE, WITHER_LIFE,
+    private static ModConfigSpec.DoubleValue CANOPY_DEPTH, GAP, YOUNG, FALLEN, SLIM_SHARE, LEAN, BLOOM, TOP_BLOOM, RIM, VINE, ELDER_DEPTH, ELDER_ISLAND, ELDER_PREFERENCE, WITHER_LIFE,
             CLUTCH_CHANCE, CLUTCH_INNER, CLUTCH_OUTER, CLUTCH_LIFE;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -29,6 +29,9 @@ public final class GroveConfig {
         SPACING = b.comment("Blocks between pith trees: one tree per square cell this wide.").defineInRange("treeSpacing", 14, 6, 48);
         JITTER = b.comment("Farthest a tree stands from its cell's middle, blocks each way.").defineInRange("treeJitter", 3, 0, 16);
         GAP = b.comment("Share of tree cells left open.").defineInRange("treeGapShare", 0.12, 0.0, 1.0);
+        YOUNG = b.comment("Young pith trees tried per chunk of grove, on average (more round a fallen one).").defineInRange("youngPerChunk", 1.6, 0.0, 16.0);
+        FALLEN = b.comment("Chance a chunk deep in a grove holds an old pith tree that has come down, its geode open, where the ground is level and clear.")
+                .defineInRange("fallenChance", 0.35, 0.0, 1.0);
         SLIM_SHARE = b.comment("Share of pith trees grown slim (the rest are great trees, round an amethyst geode).").defineInRange("slimShare", 0.65, 0.0, 1.0);
         SLIM_MIN = b.comment("Shortest trunk of a slim pith tree, blocks (its crowns stand about 7 higher).").defineInRange("slimTrunkMin", 10, 5, 30);
         SLIM_MAX = b.comment("Tallest trunk of a slim pith tree, blocks.").defineInRange("slimTrunkMax", 14, 5, 30);
@@ -97,6 +100,8 @@ public final class GroveConfig {
     public static int treeSpacing() { return get(SPACING, 14); }
     public static int treeJitter() { return get(JITTER, 3); }
     public static double treeGapShare() { return get(GAP, 0.12); }
+    public static double youngPerChunk() { return get(YOUNG, 1.6); }
+    public static double fallenChance() { return get(FALLEN, 0.35); }
     public static double slimShare() { return get(SLIM_SHARE, 0.65); }
     public static int slimTrunkMin() { return Math.min(get(SLIM_MIN, 10), get(SLIM_MAX, 14)); }
     public static int slimTrunkMax() { return Math.max(get(SLIM_MIN, 10), get(SLIM_MAX, 14)); }

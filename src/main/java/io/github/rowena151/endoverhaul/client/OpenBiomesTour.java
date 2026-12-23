@@ -33,7 +33,12 @@ final class OpenBiomesTour {
 
     private static final String END = "execute in minecraft:the_end run ";
 
-    static void stops(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
+    static void stops(MinecraftServer server, List<String> onlys, VisualPassTour.Sink all) {
+        // a longer prefix, such as open-obsidian-wastes-1-wave, films only the stops that start with it
+        VisualPassTour.Sink sink = (n, cmds, wait, action) -> {
+            boolean frame = java.util.stream.Stream.of("open-go", "open-gust", "open-done", "open-lift").anyMatch(n::startsWith);
+            if (frame || onlys.isEmpty() || onlys.stream().anyMatch(o -> n.startsWith(o) || o.equals("open"))) all.add(n, cmds, wait, action);
+        };
         ServerLevel end = server.getLevel(Level.END);
         ClusterLattice l = EndLattice.get(server);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(OpenBiomesTour::tick);
@@ -46,6 +51,8 @@ final class OpenBiomesTour {
             String biome = (String) b[0], n = "open-" + biome.replace('_', '-');
             if (!onlys.isEmpty() && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             for (int k = 0; k < 2; k++) {
+                String one = n + "-" + (k + 1);
+                if (!onlys.isEmpty() && onlys.stream().noneMatch(o -> o.startsWith(one) || one.startsWith(o))) continue;
                 int[] at = spot(end, l, (EndZones.Zone) b[1], biome, k);
                 EndOverhaul.LOGGER.info("TOUR open {} {} at {}", biome, k, java.util.Arrays.toString(at));
                 if (at == null) continue;
@@ -111,6 +118,16 @@ final class OpenBiomesTour {
                     if (sheet != null) {
                         sink.add(s + "-glass", List.of(view(end, sheet[0] + 0.5, sheet[1] + 1, sheet[2] + 0.5, 13, 5, 160)), 320, null);
                         sink.add(s + "-glass-low", List.of(view(end, sheet[0] + 0.5, sheet[1] + 1, sheet[2] + 0.5, 9, 2.2, 290)), 120, null);
+                    }
+                }
+                if (b[1] == EndZones.Zone.OBSIDIAN) { // waves of frozen glass, from before the break, from behind and from under the crest
+                    int w = 0;
+                    for (BlockPos p : io.github.rowena151.endoverhaul.gametest.GlassWaveSmoke.look(end, l, at[0], at[2], 3).standing()) {
+                        double way = Math.toDegrees(io.github.rowena151.endoverhaul.patchbiome.BladeFan.flow(end.getSeed(), p.getX(), p.getZ(), OpenLandConfig.flowScale()));
+                        String ws = s + "-wave-" + (++w);
+                        sink.add(ws, List.of(view(end, p.getX() + 0.5, p.getY() + 4, p.getZ() + 0.5, 15, 2, way + 40)), 320, null);
+                        sink.add(ws + "-end", List.of(view(end, p.getX() + 0.5, p.getY() + 4, p.getZ() + 0.5, 14, 1, way + 88)), 120, null);
+                        sink.add(ws + "-under", List.of(tp(p.getX() + 0.5, p.getY() + 1.2, p.getZ() + 0.5, p.getX() + 0.5 + 9 * Math.cos(Math.toRadians(way + 60)), p.getY() + 4, p.getZ() + 0.5 + 9 * Math.sin(Math.toRadians(way + 60)))), 120, null);
                     }
                 }
                 if (b[1] == EndZones.Zone.OBSIDIAN) { // a burst islet, from off and from inside the break; and a trail of splinters
