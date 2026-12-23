@@ -26,11 +26,13 @@ public record CityUndercroft(List<CityUndercroftPiece> rooms) {
     private static final int CHANCE = 90;
 
     /** Adds the undercroft to a city being laid out at {@code start} if the seed gives it one and its island can hold it. */
-    public static void plan(BlockPos start, Rotation rotation, CityState state, Structure.GenerationContext context, Consumer<StructurePiece> add) {
-        if (!(context.chunkGenerator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource)) return; // a city placed elsewhere stays vanilla
-        if (CityState.roll(context.seed(), start.getX(), start.getY(), start.getZ(), CHANCE) >= UndercroftConfig.chance()) return;
+    @javax.annotation.Nullable
+    public static CityUndercroft plan(BlockPos start, Rotation rotation, CityState state, Structure.GenerationContext context, Consumer<StructurePiece> add) {
+        if (!(context.chunkGenerator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource)) return null; // a city placed elsewhere stays vanilla
+        if (CityState.roll(context.seed(), start.getX(), start.getY(), start.getZ(), CHANCE) >= UndercroftConfig.chance()) return null;
         CityUndercroft made = TrialHallsPlan.undercroft(context, start.offset(STAIR_LOCAL.rotate(rotation)), state);
         if (made != null) made.rooms.forEach(add);
+        return made;
     }
 
     static CityUndercroft of(BlockPos start, long seed, List<TrialHalls.Room> rooms, CityState state) {

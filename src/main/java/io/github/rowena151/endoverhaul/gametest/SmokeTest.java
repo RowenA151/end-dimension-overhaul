@@ -53,7 +53,12 @@ public final class SmokeTest {
         // a flight on a ticking server, not a check inside this one tick: -PsmokeOnly=leakwalk
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("leakwalk")) {
             failed = true; // until it says otherwise, so that a crash or a full heap on the way fails too
-            ChunkLeakWalk.start(server, () -> failed = false);
+            ChunkLeakWalk.start(server, () -> failed = !(finished = true));
+            return;
+        }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("lifewatch")) { // so is this one
+            failed = true;
+            LifeWatch.start(server, () -> failed = !(finished = true));
             return;
         }
         List<Check> checks = new ArrayList<>();
@@ -1383,6 +1388,15 @@ public final class SmokeTest {
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spireOverchargeAltar()) {
                 BlockPos altar = origin.offset(io.github.rowena151.endoverhaul.structure.EyrieSpirePiece.ALTAR);
                 require(spentWholeAltar(end, altar), "no spent full-strength Void Altar on the forecourt at " + altar + ": " + end.getBlockState(altar));
+            }
+            var spire = (io.github.rowena151.endoverhaul.structure.EyrieSpirePiece) end.structureManager().startsForStructure(new net.minecraft.world.level.ChunkPos(origin),
+                    x -> x instanceof io.github.rowena151.endoverhaul.structure.EyrieSpireStructure).get(0).getPieces().get(0);
+            var yard = spire.yard();
+            require(yard != null, "no room for the Spire's yard");
+            var laid = io.github.rowena151.endoverhaul.structure.SpireStory.yard(io.github.rowena151.endoverhaul.structure.SpireBlueprint.variant(end.getSeed(), origin.getX(), origin.getZ()), yard);
+            for (var b : laid.entrySet()) {
+                BlockPos at = origin.offset(BlockPos.of(b.getKey())).above(spire.yardDy());
+                require(end.getBlockState(at).is(b.getValue().getBlock()), "the yard at " + yard + " has " + end.getBlockState(at) + " at " + at + ", not " + b.getValue());
             }
             int[] portal = io.github.rowena151.endoverhaul.structure.EyriePortal.corner(spawn, e);
             require(portal[1] < origin.getZ() && origin.getZ() < perch[1], "the Spire is not between the portal " + portal[1] + " and the perch " + perch[1]);
@@ -4043,6 +4057,7 @@ public final class SmokeTest {
         }));
         add.accept(new Check("Ribbons (V1-J): a strip of End Stone stands where the maths puts it, in the Ribbon biome", () -> VerticalTerrainSmoke.ribbonsStand(end, l)));
         add.accept(new Check("wind fins (Dec 22): the Ribbons' nearest fins stand whole on their strips, none over air", () -> WindFinSmoke.check(end, l)));
+        add.accept(new Check("Ribbon chorus (Dec 23): the Ribbons' chorus leans with the wind and holds together", () -> WindFinSmoke.chorus(end, l)));
         add.accept(new Check("Alex's Mobs (only with it): a Mysterious Worm in the tear sea calls its Void Worm, and its End creatures live here", () -> {
             Cluster next = l.cluster(1, 0);
             AlexsMobsSmoke.check(end, (spawn.centerX() + next.centerX()) / 2 * e, (spawn.centerZ() + next.centerZ()) / 2 * e);

@@ -162,7 +162,7 @@ trailer('tideray', {...WK.LOOK, title:'Tideray', dur:31.2, still:22.6, slow:[[17
     WK.go(A, X.K, t, {yaw:down ? 1.22 : undefined, bank:.9}); if (down) A.g.rotation.x = 0; A.g.position.y += bob(t);
     A.seq2([[0,'swim',1.15],[4.2,'greet'],[5.7,'swim'],[6.9,'glide'],[8.3,'rest'],[12.65,'rest_peek'],[16.55,'rest'],[17,'stir'],[18.2,'swim',1.3],[19.9,'dart',1],[24.6,'swim',1.8],[26,'dart',1],[29.3,'glide']], t, .3);
     WK.go(B, X.KB, t, {yaw:t > 9.1 ? 1.75 : undefined}); WK.go(C, X.KC, t, {yaw:t > 9.9 ? .75 : undefined}); for (const [r, e] of [[B,9.1],[C,9.9]]) if (t > e) r.g.rotation.x = r.g.rotation.z = 0;
-    B.seq2([[0,'swim',1.1,.6],[4.2,'greet'],[5.7,'glide'],[6.2,'swim'],[7.8,'glide'],[9,'rest']], t, .35); C.seq2([[0,'swim',1.05,1.1],[5.4,'glide'],[6.4,'swim'],[8.6,'glide'],[9.8,'rest',1,1.4]], t, .35);
+    B.seq2([[0,'swim',1.1,.6],[4.2,'greet'],[5.7,'glide'],[6.2,'swim'],[7.8,'glide'],[9,'rest'],[13.2,'rest_bury'],[18.6,'rest']], t, .35); C.seq2([[0,'swim',1.05,1.1],[5.4,'glide'],[6.4,'swim'],[8.6,'glide'],[9.8,'rest',1,1.4],[11.4,'rest_bury'],[16.8,'rest']], t, .35);
     const lie = t < 9.8 ? 1 : t < 11 ? 1 - ss((t-9.8)/1.2) : t < 17.5 ? 0 : ss((t-17.5)/.55), sneak = ss((t-10.6)/.5)*(1 - ss((t-16.5)/.3)); X.W.see(t > 8); X.W.line(X.KW, t, {lie, sneak, rate:t > 20 ? 1.25 : 1, ph:t > 20 ? 340 + (t-20)*20 : t*17, look:A.p, yaw:t > 12.6 && t < 17.5 ? -1.62 : undefined});
     if (t >= 17.5 && t < 18.1){ const k = ss((t-17.5)/.5); X.W.h.rotation.y = -1.62 + (1.62 + 1.5)*k; }
     X.S.run(t - 17.03); X.a = A.p.clone(); X.w = X.W.p.clone(); X.R1 = rail(X.K, t, .4); X.tow = t > 19.9;
@@ -325,7 +325,7 @@ trailer('reedlance', {...WK.LOOK, title:'Reedlance', dur:28, still:13.5, slow:[[
       X.V = WK.swimmer(X, '#d0b03d'); X.sw = X.V.P.hold('sword'); X.KV = [[-1,x+10,7.4,6.4],[0,x+8,6.6,5.2],[1.6,x+4.6,4.6,3.2],[3,x+2.5,3.5,1.9],[4.4,x+1.75,3.22,1.35],[8.6,x+1.72,3.2,1.32],[9.6,x+1.75,3.35,1.35],[14,x+1.9,3.4,1.4]];
       X.K3 = [[8.4,x,2.95,0],[9,x-.1,3.4,.4],[9.8,x-.4,4.7,1.7],[10.8,x+.9,5.8,3.6],[12,x+3.6,6.2,5.2],[14,x+8,6.4,5.8]]; },
     upd(t, X){ const x = X.px, A = X.A, V = X.V, out = t > 8.62; X.sw.visible = false; A.g.visible = true; A.hurt(0); A.stiff = !out; A.lag = .5; const see = Math.atan2(1.75, 1.35);
-      if (!out){ A.inner.position.y = 0; A.g.position.set(x, 2.12, 0); A.g.rotation.set(0, lerp(.1, see, ss((t-1)/2)) + Math.sin(t*.6)*.1, 0); } else { WK.go(A, X.K3, t, {mid:.22, bank:.6}); const k = ss((t-8.62)/.45); A.g.position.y = lerp(2.34, A.g.position.y, k); A.inner.position.y = -.22; A.g.rotation.y = lerp(see, A.hy, k); A.g.rotation.x *= k; } A.seq2([[0,'lurk'],[4.3,'lurk_peek'],[8.6,'lurk'],[8.62,'swim',1.3],[10.6,'glide'],[11.6,'swim']], t, .4);
+      if (!out){ A.inner.position.y = 0; A.g.position.set(x, 2.12, 0); A.g.rotation.set(0, lerp(.1, see, ss((t-1)/2)) + Math.sin(t*.6)*.1, 0); } else { WK.go(A, X.K3, t, {mid:.22, bank:.6}); const k = ss((t-8.62)/.45); A.g.position.y = lerp(2.34, A.g.position.y, k); A.inner.position.y = -.22; A.g.rotation.y = lerp(see, A.hy, k); A.g.rotation.x *= k; } A.seq2([[-.7,'lurk_gust'],[4.3,'lurk_peek'],[8.6,'lurk'],[8.62,'swim',1.3],[10.6,'glide'],[11.6,'swim']], t, .4);
       const lie = 1 - ss((t-1.6)/1), sneak = ss((t-2.2)/.5)*(1-ss((t-8.05)/.3)); X.hd = A.ready ? A.wpos('head') : V3(x,3,0); V.line(X.KV, t, {lie, sneak, look:out ? A.g.position : X.hd, yaw:t > 3 ? Math.atan2(X.hd.x-(x+1.75), X.hd.z-1.35) : undefined}); X.ph = V.p.clone(); X.a = A.g.position.clone(); X.R3 = rail(X.K3, t, .4); },
     shots:film([
       [0, {at:(X,t,u) => V3(X.px-1.1,3.8+u*.1,5.2-u*.6), on:X => X.ph.clone().lerp(X.hd, .4), focus:X => X.ph, follow:7, fov:62, fov2:56, dof:.4}],
@@ -401,7 +401,7 @@ const over = (A, base, acts, t) => { if (!A.ready) return; const S = []; for (co
 const up = u => u <= 0 ? 0 : ss(Math.pow(cl(u/.85), .72)), bellAt = (o, t) => { let y = o.p[1] - (o.sink ?? .44)*(t - (o.t0 || 0)), d = Infinity; for (const [a, n, k] of o.ev || []){ if (n === 'swim') y += (k ?? 1.15)*up(t - a); if (n === 'clench' && t > a) y -= (k ?? 1.25)*(1 - Math.exp(-(t - a)/.55)); if (n === 'death') d = a; } const w = o.way ? o.way(t) : [(o.v || [0,0])[0]*(t - (o.t0 || 0)), (o.v || [0,0])[1]*(t - (o.t0 || 0))]; return V3(o.p[0] + w[0], y, o.p[2] + w[1]); };
 const bell = (A, o, t) => { const at = e => bellAt(o, e), p = at(t), ry = (o.ry || 0) + t*.105, v = at(t+.1).sub(at(t-.1)).divideScalar(.2), s = o.s || 1, ev = o.ev || [], die = ev.find(e => e[1] === 'death'), dead = die && t >= die[0];
   A.g.position.copy(p); const c = Math.cos(ry), n = Math.sin(ry); A.g.rotation.set(cl(v.z*.16, -.3, .3), ry, cl(-v.x*.16, -.3, .3), 'XZY');
-  over(A, () => A.seq2(dead ? [[0,'sink',1,o.ph || 0],[die[0],'death']] : [[0,'sink',1,o.ph || 0]], t), dead ? [] : ev.filter(e => e[1] !== 'death').map(e => [e[0], e[1]]), t);
+  over(A, () => A.seq2(dead ? [[0,'sink',1,o.ph || 0],[die[0],'death']] : [[0,'sink',1,o.ph || 0],...(ev.some(e => e[1] === 'hurt' || e[1] === 'death') ? [] : [[1.5 + (o.ph || 0)*1.3,Math.floor((o.ph || 0)*10)%2 ? 'sink_gather' : 'sink_shimmer'],[(Math.floor((o.ph || 0)*10)%2 ? 7.2 : 5.9) + (o.ph || 0)*1.3,'sink',1,o.ph || 0]])], t), dead ? [] : ev.filter(e => e[1] !== 'death').map(e => [e[0], e[1]]), t);
   if (A.ready){ // its threads hang on behind: drawn in as it rises, spread as it sinks, late by a beat from joint to joint, each with a slow curl of its own
     const st = ev.filter(e => e[1] === 'sting' && t >= e[0] && t < e[0]+.7).pop(), pull = st ? Math.sin(cl((t - st[0])/.6)*Math.PI) : 0, vx = v.x*c - v.z*n, vz = v.x*n + v.z*c; A.vy = A.vy || []; const q = [0,1,2,3].map(k => { const e = t - .1 - k*.13; return cl((at(e+.05).y - at(e-.05).y)/.1, -1.2, 1.9); });
     for (let i=1;i<=5;i++) for (let k=1;k<=4;k++){ const b = A.M.bones[`thread_${i}_${k}`], r0 = A.M.bones[`thread_${i}_1`].position, h = Math.hypot(r0.x, r0.z) || 1, ox = r0.x/h, oz = r0.z/h, w = Math.sin(t*(1.55 + i*.09) - k*.85 + i*1.9)*(.05 + .022*k), w2 = Math.cos(t*(1.2 + i*.07) - k*.7 + i)*(.035 + .012*k), f = (k === 1 ? .16 : .09)*(-q[k-1]) - (k === 1 ? .06 : .02) - pull*.17*(k > 1 ? 1 : .3), g = dead ? 1 - .5*cl((t - die[0])/1.2) : 1; b.rotation.z += (f*ox + w + vx*.035)*g; b.rotation.x += (-f*oz + w2 - vz*.035)*g; }
@@ -557,8 +557,8 @@ trailer('bellfish', {...WK.LOOK, title:'Bellfish', dur:29.4, still:14.6, slow:[[
     const at = e => { if (e < 11.2) return line(X.KA, e); const K = [[11.2,...line(X.KA, 11.2).toArray()],[11.7,3.6,9.7,2.6],[13.1,.8,7.4,2.3],[13.9,.05,6.75,1.95],[15.4,.1,6.7,2.05],[17.4,.35,6.75,2.2],[19.2,.55,7,2.35],[20.2,.7,8,2.4],[22,1,12,2.2],[23.6,1.15,14.35,2.05],[24.6,1.2,14.93,2],[25.1,1.2,14.98,2],[27,1.2,14.86,2],[28.2,1.6,14.3,2.6],[29.8,3.6,13,4.6]]; return line(K, e); }, me = at(t);
     const toHim = Math.atan2(X.pm.x - me.x, X.pm.z - me.z), yw = t < 13.4 ? undefined : t < 18.6 ? lerp(WKy(at, 13.4), toHim, ss((t-13.4)/.4)) : t < 27.2 ? lerp(toHim, 1.25, ss((t-18.6)/1.4)) + .12*Math.sin(t*.9) : undefined;
     WK.go(A, null, t, {at, mid:.42, ...(yw === undefined ? {} : {yaw:yw, pitch:t < 18.8 ? -.05 + .05*Math.sin(t*1.5) : t < 24.4 ? -.75*ss((t-19.2)/.8)*(1 - .75*ss((t-23.4)/1)) : -.1}) }); fish(A, [[0,'swim'],[4,'glide'],[7,'swim'],[11.25,'dart',.8],[13.5,'glide',1.3],[19.2,'swim',1.5],[24.2,'glide'],[27.3,'swim',1.2]], [[T+.86,'spent',1,gulp+.05],[T,'give'],[gulp,'gulp']], t);
-    WK.go(B, [[-2,1.5,9.4,8.6],[4,-2.6,10.4,5.4],[9,-5.6,10.7,3.4],[14,-6.6,10,-1.6],[20,-5,10.6,-5.4],[30,1,12,-6]], t, {mid:.42}); fish(B, [[0,'glide',1,1],[3,'swim',1,.4],[8,'glide'],[14,'swim'],[22,'glide']], [], t);
-    WK.go(C, [[-2,6.6,9,5],[4,5.2,10.2,1],[10,6.4,10,-2],[17,3.6,10.8,-5.6],[23,-1,11.5,-4],[30,-4,12.4,-1]], t, {mid:.42}); fish(C, [[0,'swim',1,.7],[6,'glide'],[11,'swim'],[19,'glide']], [], t);
+    WK.go(B, [[-2,1.5,9.4,8.6],[4,-2.6,10.4,5.4],[9,-5.6,10.7,3.4],[14,-6.6,10,-1.6],[20,-5,10.6,-5.4],[30,1,12,-6]], t, {mid:.42}); fish(B, [[0,'glide',1,1],[3,'swim',1,.4],[8,'glide_polish'],[12.1,'glide'],[14,'swim'],[22,'glide_hiccup'],[26,'glide']], [], t);
+    WK.go(C, [[-2,6.6,9,5],[4,5.2,10.2,1],[10,6.4,10,-2],[17,3.6,10.8,-5.6],[23,-1,11.5,-4],[30,-4,12.4,-1]], t, {mid:.42}); fish(C, [[0,'swim',1,.7],[6,'glide_nod'],[11.1,'swim'],[19,'glide']], [], t);
     // the diver: down to the light, out of breath, given it back, and up
     W.see(t > 3.4); const up = t > 20.2; if (!up) W.line(X.KW, t, {lie:1 - ss((t-7)/1.1), yaw:t > 6.9 ? t < 11.2 ? lerp(3.5, 3.75, ss((t-7)/1)) : lerp(3.75, .75, ss((t-11.2)/1.3)) : undefined, look:t < 7 ? V3(-4,7,-4) : t < 9.7 ? V3(-3.5,7.6,-3.5) : t < 11.6 ? V3(1,16,1) : A.g.position.clone().add(V3(0,.35,0))}); else W.line([[19.8,-1.1,6.5,.5],[20.6,-.9,7.3,.9],[22.4,-.4,11.2,1.3],[24,-.75,14.3,1.1],[25,-1.05,15,.8],[27.2,-1.05,15.05,.78],[27.45,-1.05,15.65,.75],[30,-1.05,15.65,.75]], t, {lie:1 - ss((t-24)/.7), yaw:t > 23.6 ? lerp(.35, .95, ss((t-23.6)/1)) : t < 21.2 ? .6 : undefined, look:t < 24.6 ? A.g.position : A.g.position.clone().add(V3(0,.5,0))});
     // short of air: hands to his throat, kicking; then the breath comes in
@@ -652,5 +652,46 @@ trailer('bellfish', {...WK.LOOK, title:'Bellfish', dur:29.4, still:14.6, slow:[[
         [9.75, {at:(X,t,u) => V3(X.x2-4.7-.3*u, 5.1-.3*u, 3.4+.2*u), on:X => X.h.clone().lerp(X.c,.62), focus:X => X.c, follow:7, fov:66, fov2:72, dof:.25}]],
       caps:[[4.7,'Take one down to an Ocean Monument,'],[7.9,'and it gives you its breath there too.'],[10.3,'Then up it goes, to fill its brow again.'],[14,'']],
       cues:[[5.55,X => { X.snd('bellfish/ambient',.9,1.1); WK.bubbles(X, V3(X.x2-1.1,6.2,.7), 26, {r:.35, sp:1.3}); }],[6.9,X => WK.bubbles(X, X.h, 5, {r:.12})],[8.2,X => X.snd('bellfish/give',1)],[9.3,X => X.emit('end_rod', X.h, {n:8, r:.3, sp:.5, v:[0,.4,0], size:.08, life:.8, col:'#c8fff4'})],[11,X => X.snd('bellfish/ambient',.8)]]})]
+});
+}
+
+// ---------- what walks, in water (the paddle clips, scripts/models/edge_clips.py; anim/GaitController plays them): none of them sinks ----------
+{
+const {trailer, SET, TH, V3, seg, cl, lerp, hn} = window.TR, WK = window.TRSETS.WK, H = 13.9;
+// each row: its creatures [id, size, how deep its feet hang, x, z, how fast], seen from T on
+const ROWS = [
+  {T:0, on:[['scutter',1.1,.16,-2.2,.9,.8],['shardmole',1.1,.2,-.4,-.3,.72],['knucklebone',1.1,.3,1.3,1.2,.66],['scutter',.9,.14,-3.4,-.9,.84]]},
+  {T:6.2, on:[['chorus-crawler',1.1,.45,-1.6,1.2,.8],['seam-crawler',1,.5,.6,-.5,.95],['chime-crawler',1,.5,2.7,1.1,.75],['chainbound-crawler',1,.28,-1.9,-2.2,.7]]},
+  {T:12.4, on:[['the-first',1,1.7,-1.7,.9,.62],['stilled',1,1.15,2.2,.7,.55],['wick',1,1,-3.2,-1.7,.6]]},
+  {T:18.6, on:[['end-brewer',1.2,.66,-1.8,1.1,.55],['shellward',1,.6,.9,-.5,.5],['shellless-shulker',1.1,.4,2.7,1.5,.7],['overfull',.8,.6,-3.3,-1.2,.5]]},
+  {T:24.8, on:[['vaulter',1,.42,-1.6,.6,.8],['yoked',1,1.05,2.4,-1.6,.6],['custodian',1,1.7,-3.9,-2.6,.6]]}];
+const END = 31, LAST = 37.4, DYE = {'end-brewer':'#5fdcec', overfull:'#e070c0'}; // what the Brewers hold
+trailer('swimming', {...WK.LOOK, title:'Out of Their Depth', dur:LAST, still:14.6, fog:[8,90], key:.85, amb:.9,
+  set(X){
+    X.L = WK.waters(X, {R:27, top:14, depth:12, seed:5, shafts:7}); for (const [x,z,r,k] of [[-13,-14,6,1],[12,-16,5,2],[17,-4,4,3],[-19,-3,4,4]]) for (let a=-r;a<=r;a++) for (let b=-r;b<=r;b++){ const d = Math.hypot(a,b) + (hn(a+k,b,3)-.5)*1.6; if (d > r) continue; const h = Math.round(15 + (1-d/r)*2.6); for (let y=8;y<=h;y++) X.put(x+a, y, z+b, y === h && hn(a,b,k) > .45 ? 'abyss_moss' : hn(a,y,b+k) > .7 ? 'cobbled_void_slate' : 'void_slate'); }
+    WK.reef(X, 2, 3, 1, 6, {seed:6, thick:3, moss:.5}); SET.far(X, [[-44,10,-50,9],[40,20,-56,10]]);
+    X.rows = ROWS.map((R, k) => R.on.map(([id, s, d, x, z, v], i) => { const A = X.mob(id, {s}); return {A, d, x, z, v, k, T:R.T, ph:hn(k,i,4)*6}; })); X.all = X.rows.flat();
+  },
+  upd(t, X){
+    const last = t >= END; X.wat.sun = .8;
+    for (const o of X.all){ const {A, d, x, z, v, ph, k, T} = o, u = t - T, now = last ? k !== 4 : u > -.05 && u < (ROWS[k+1] ? ROWS[k+1].T : END) - T; A.g.visible = now; if (!now) continue;
+      const bob = .07*Math.sin(t*2.1+ph), w = last ? t - END : u; let px, pz, yw; if (last){ const a = ph + k*1.7 + w*.09, r = 2.4 + 1.5*((k*3 + ph) % 3); px = Math.cos(a)*r + 1; pz = Math.sin(a)*r*.8; yw = Math.atan2(-Math.sin(a), Math.cos(a)*.8); } else { px = x + .25*Math.sin(u*.5+ph); pz = z - 2.6 + u*v; yw = .12*Math.sin(u*.6+ph); }
+      o.p = V3(px, H - d + bob, pz); A.still = true; A.at(o.p, yw); A.seq2([[-9,'paddle',v/.7]], w + ph, .1); if (A.ready && !A.dy && DYE[A.kind]){ A.dy = 1; const L = A.bone('liquid'); let m; if (L) L.traverse(q => { if (q.isMesh){ if (!m){ m = q.material.clone(); m.color.set(DYE[A.kind]); m.emissive = new TH.Color(DYE[A.kind]); m.emissiveMap = m.map; m.emissiveIntensity = .4; } q.material = m; } }); for (let n=1;n<4;n++) if (A.bone('clump_'+n)) A.bone('clump_'+n).visible = false; }
+      const s = Math.sin(yw), c = Math.cos(yw), L = A.box ? A.box.max.z*.8 : .5; if (!last) X.pour('pd'+k+ph, 7, n => WK.pops(X, V3(px + s*L + (hn(t*9|0,1,2)-.5)*.6, H+.04, pz + c*L), n)); else X.pour('pb'+k+ph, 3, n => WK.wake(X, 'pw'+k+ph, V3(px, H-d-.1, pz), 5, {r:.25, v:[0,.5,0], size:.09})); }
+    X.mid = V3(0, H+.35, X.rows[0][0].p ? 0 : 0); const R = ROWS.findLastIndex(q => t >= q.T); X.c = X.rows[Math.max(0, R)].reduce((a, o) => a.add(o.p || V3()), V3()).multiplyScalar(1/X.rows[Math.max(0, R)].length); X.c.y = H;
+  },
+  shots:WK.film([
+    [0, {at:(X,t,u) => V3(3.4-.4*u, 14.75, 5.8-.2*u), on:X => X.c.clone().add(V3(0,.05,0)), fov:44, follow:5, hand:1.4, dof:.35}],
+    [3.4, {at:(X,t,u) => V3(-1.1+.2*u, 14.35, 4.4), on:X => X.rows[0][0].p.clone().lerp(X.rows[0][1].p,.5).setY(H+.1), fov:42, follow:5, hand:1.6, dof:.5}],
+    [6.2, {at:(X,t,u) => V3(-4.4+.5*u, 15.2, 5.6), on:X => X.c.clone().add(V3(0,.2,0)), fov:48, follow:5, hand:1.4, dof:.35}],
+    [9.6, {at:(X,t,u) => V3(2.2, 11.6+.1*u, 4.8-.3*u), on:X => X.c.clone().setY(H-.3), fov:62, follow:5, hand:1.4}],
+    [12.4, {at:(X,t,u) => V3(3.6-.4*u, 15.2, 6), on:X => X.c.clone().add(V3(0,.75,0)), fov:48, follow:5, hand:1.4, dof:.35}],
+    [15.8, {at:(X,t,u) => V3(-3.4+.3*u, 14.7, 4.8), on:X => X.rows[2][0].p.clone().lerp(X.rows[2][1].p,.3).setY(H+.9), fov:44, follow:5, hand:1.6, dof:.5}],
+    [18.6, {at:(X,t,u) => V3(3-.3*u, 14.9, 5.6), on:X => X.c.clone().add(V3(0,.45,0)), fov:50, follow:5, hand:1.4, dof:.35}],
+    [22, {at:(X,t,u) => V3(-3.6+.4*u, 14.6, 4.9), on:X => X.rows[3][0].p.clone().setY(H+.5), fov:42, follow:5, hand:1.6, dof:.5}],
+    [24.8, {at:(X,t,u) => V3(3.4-.5*u, 15.5, 7.8-.4*u), on:X => X.c.clone().add(V3(0,.9,0)), fov:54, follow:5, hand:1.4, dof:.35}],
+    [END, {at:(X,t,u) => V3(2.6-1.2*u, 8.6+.5*u, 3.4-.5*u), on:X => V3(.8, H-.5, -.2), fov:74, fov2:70, hand:1.2}]]),
+  caps:[[.5,'Hardly anything that walks here was made for water.'],[3.5,'None of it sinks, either.'],[6.5,'The Crawlers have legs to spare.'],[9.8,'They pull in turn, two and two.'],[12.7,'The First keep their chins up,'],[15.9,'and are in no hurry.'],[18.9,'A Brewer floats like the bottle it is.'],[22.1,'So does one that is far too full.'],[25.1,'The heavy ones float too,'],[28,'and get across all the same.'],[31.4,'From below they are all legs.'],[36.8,'']],
+  cues:[...ROWS.flatMap((R, k) => [.2,1.5,2.8,4.1,5.3].map((q, i) => [R.T+q, X => X.snd('void_drifter/splash', .22+.05*k, 1.35-.09*k+.06*(i%3))])),[1,X => X.snd('scutter/ambient',.7)],[4.4,X => X.snd('knucklebone/ambient',.7)],[7.2,X => X.snd('chorus_crawler/ambient',.7)],[13.6,X => X.snd('the_first/ambient',.7)],[16.6,X => X.snd('stilled/ambient',.6)],[19.4,X => X.snd('end_brewer/ambient',.8,1.2)],[22.6,X => X.snd('end_brewer/ambient',.8,.75)],[25.8,X => X.snd('vaulter/ambient',.7)],[28.6,X => X.snd('yoked/ambient',.7)],[33,X => X.snd('shellless_shulker/ambient',.4)]]
 });
 }

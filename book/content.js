@@ -3,9 +3,6 @@
 {
 const tb = (h, rows, c='') => `<div class="tw"><table class="${c}"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const fig = (scene, cap, ctl='', tall='') => `<figure class="f3 ${tall}"><div class="v3d${tall==='hero'?' nolab':''}" data-scene="${scene}"><canvas></canvas><div class="lb"></div><span class="hint">Drag to turn · scroll to zoom</span></div>${ctl?`<div class="ctl">${ctl}</div>`:''}<figcaption>${cap}</figcaption></figure>`;
-const pfilm = (scene, cap) => `<figure class="f3 tall"><div class="v3d" data-scene="${scene}"><canvas></canvas><div class="lb"></div></div><div class="ctl vc"><button type="button" data-act="play">Pause</button><input type="range" class="seek" min="0" max="1000" value="0" aria-label="Seek"><span class="tc">0:00</span></div><div class="ctl"><span class="pick"></span></div><figcaption>${cap}</figcaption></figure>`;
-const pfig = (scene, cap) => `<figure class="f3 tall"><div class="v3d" data-scene="${scene}"><canvas></canvas><div class="lb"></div><span class="hint">Drag to turn · scroll to zoom</span></div><div class="ctl"><span class="pick"></span></div><figcaption>${cap}</figcaption></figure>`;
-const film = (scene, cap) => `<figure class="f3 tall"><div class="v3d" data-scene="${scene}"><canvas></canvas><div class="lb"></div></div><div class="ctl vc"><button type="button" data-act="play">Pause</button><input type="range" class="seek" min="0" max="1000" value="0" aria-label="Seek"><span class="tc">0:00</span></div><figcaption>${cap}</figcaption></figure>`;
 // a film on the trailers' stage (more/*.scenes.js, more/trailers*.js): it carries its own sound, pause and full-screen buttons
 const show = (id, cap='') => `<figure class="f3 trailer"><div class="v3d nolab" data-scene="trailer_${id}"><canvas></canvas><div class="lb"></div><div class="tbtn"><button type="button" data-act="sound" aria-pressed="false">Sound</button><button type="button" data-act="play">Pause</button><button type="button" data-act="full" aria-label="Full screen" title="Full screen (or double-click)">⛶</button></div></div>${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
 const web = rows => `<div class="web">${rows.map(([a,v,b,n]) => `<span>${a}</span><i>${v} →</i><span class="${n?'new':''}">${b}</span>`).join('')}</div>`;
@@ -23,7 +20,7 @@ const pages = [
 <p class="small">Turn pages with the corners, the arrow keys or a swipe. Double-click a film to fill the screen with it.</p>`},
 ];
 const chapters = [['contents', 'Contents']];
-window.CK = {tb, fig, pfilm, pfig, film, web, show};
+window.CK = {tb, fig, web, show};
 window.BOOK = {pages, chapters,
   add(ch, ps){ let i = -1; pages.forEach((p,k) => { if (p.ch === ch) i = k; }); if (i < 0) i = pages.length - 1; pages.splice(i + 1, 0, ...ps.map(p => Object.assign({ch}, p))); }};
 
