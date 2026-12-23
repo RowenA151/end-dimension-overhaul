@@ -215,17 +215,49 @@ def rear(p, t, u):
 
 
 def lunge(p, t, u):
-    """Let go: the S goes straight, jaws first, and shut."""
-    s = strike(0, 0.12, 0.75, t, 0.12)
-    p.rot("neck_1", 16 * s).rot("neck_2", 8 * s).rot("head", -22 * s).pos("neck_1", 0, 0, -3.2 * s).pos("head", 0, 0, -1.4 * s)
-    p.rot("jaw", 46 * (1 - ease(0.26, 0.4, t)) * ease(0, 0.14, t) + 8 * bump(0.45, 0.52, 0.56, 0.66, t))
-    st.frills(p, -34 * s)
-    st.crests(p, -14 * s)
-    st.whiskers(p, t, 0, back=34 * s)
+    """Let go: the S goes straight, jaws wide and claws out ahead of it, and stays so for as long as the dive lasts: bite or reel ends it."""
+    s = bump(0, 0.14, 1.25, 1.6, t)
+    q = math.sin(math.tau * 9 * t) * s
+    p.rot("neck_1", 14 * s).rot("neck_2", 6 * s).rot("head", -30 * s, 0, 1.5 * q).pos("neck_1", 0, 0, -3.4 * s).pos("head", 0, 0, -1.8 * s)
+    p.rot("jaw", 50 * s + 2 * q).rot("lip", -16 * s).rot("tongue", -10 * s + 5 * q)
+    st.frills(p, -38 * s + 4 * q)
+    st.crests(p, -16 * s)
+    st.whiskers(p, t, 0, back=38 * s)
     for i in range(1, N + 1):
-        p.rot("body_%d" % i, 0, 5 * strike(0.02 * i, 0.12 + 0.025 * i, 0.5 + 0.03 * i, t) * (1 if i % 6 < 3 else -1))
+        p.rot("body_%d" % i, 0, 6 * strike(0.02 * i, 0.12 + 0.025 * i, 0.5 + 0.03 * i, t) * (1 if i % 6 < 3 else -1))
     for kind, sx, _ in LEGS:
-        p.side(kind, sx, x=30 * s)
+        if kind == "foreleg":
+            p.side(kind, sx, x=-52 * s, z=-26 * s).side(kind + "_low", sx, x=-6 * s).side(kind + "_foot", sx, x=30 * s + 6 * q)
+        else:
+            p.side(kind, sx, x=52 * s).side(kind + "_low", sx, x=16 * s).side(kind + "_foot", sx, x=30 * s)
+
+
+def bite(p, t, u):
+    """It has you: the jaws clap shut, the stop runs back down it link by link, it worries what it holds from side to side and flings it off."""
+    out = 1 - ease(0.8, 1.2, t)
+    clap = 1 - ease(0, 0.07, t)
+    w = math.sin(math.tau * 3.4 * (t - 0.12)) * bump(0.12, 0.24, 0.62, 0.86, t)
+    fling = bump(0.7, 0.86, 0.94, 1.25, t)
+    held = ease(0, 0.08, t) * (1 - ease(0.74, 0.86, t))
+    p.pos("neck_1", 0, 0, -3.4 * clap + 2.2 * held).pos("head", 0, 0, -1.8 * clap)
+    p.rot("neck_1", 14 * clap + 10 * held - 26 * fling, 15 * w).rot("neck_2", 6 * clap + 6 * held - 8 * fling, 13 * w).rot("head", -30 * clap + 8 * held - 16 * fling, 30 * w, -26 * w)
+    p.rot("jaw", 50 * clap + 9 * held + 30 * bump(0.76, 0.86, 0.92, 1.1, t)).rot("lip", -16 * out * (1 - fling))
+    st.lids(p, 0.7 * held)
+    st.frills(p, 40 * held + 14 * abs(w) - 20 * fling)
+    st.crests(p, 26 * held)
+    st.whiskers(p, t, 0, back=38 * clap - 24 * held)
+    for i in range(1, N + 1):
+        # the front has stopped and the rest still comes: it bunches up, then the shaking runs back down it
+        x = bump(0.02 * i, 0.09 + 0.02 * i, 0.12 + 0.02 * i, 0.42 + 0.02 * i, t)
+        d = t - 0.03 * i
+        y = math.sin(math.tau * 3.4 * (d - 0.12)) * bump(0.12, 0.24, 0.5, 0.78, d)
+        p.rot("body_%d" % i, (9 if i % 4 < 2 else -9) * x, -(9 - 0.35 * i) * y, 5 * y).rot("spine_%d" % i, 26 * x)
+    for kind, sx, _ in LEGS:
+        if kind == "foreleg":
+            p.side(kind, sx, x=-52 * clap - 44 * held + 14 * w * sx, z=-26 * clap + 8 * held).side(kind + "_low", sx, x=-6 * clap - 10 * held).side(kind + "_foot", sx, x=30 * clap + 48 * held)
+        else:
+            p.side(kind, sx, x=52 * clap - 26 * held).side(kind + "_low", sx, x=16 * clap).side(kind + "_foot", sx, x=30 * clap - 20 * held)
+    p.both("tail_fan", 0, 0, 24 * bump(0.3, 0.45, 0.6, 1.0, t))
 
 
 def reel(p, t, u):
@@ -270,7 +302,7 @@ def shed(p, t, u):
 
 
 HABITS = dict(look_around=(3.3, look_around), stretch=(2.7, stretch), preen=(3.4, preen), scratch=(2.6, scratch), shake=(1.7, shake), tail_flick=(1.4, tail_flick), snap=(1.9, snap),
-              yawn=(1.9, spiral_yawn), anger=(1.4, anger), lunge=(0.8, lunge), reel=(1.6, reel), burst=(1.2, burst), shed=(2.7, shed))
+              yawn=(1.9, spiral_yawn), anger=(1.4, anger), lunge=(1.6, lunge), bite=(1.3, bite), reel=(1.6, reel), burst=(1.2, burst), shed=(2.7, shed))
 
 
 def main():

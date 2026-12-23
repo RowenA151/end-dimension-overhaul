@@ -148,20 +148,53 @@ def glide_soar():
 
 
 # ------------------------------------------------------------------ reactions
-def bite():
-    """A strike: drawn back (head up, skirts cupped forward), then the lunge and the jaw slamming shut."""
-    L = 0.5
-    draw = bump(0.12, 0.12)
-    strike = env(L, 0.2, 0.5, start=0.14, end=L)
-    jaw = lambda t: 40 * bump(0.22, 0.1)(t) + 10 * draw(t)
-    b = {"head": {"rotation": lambda t: [-12 * draw(t) + 14 * strike(t), 0, 0]},
-         "jaw": {"rotation": lambda t: [jaw(t), 0, 0]},
-         "body_1": {"position": lambda t: [0, 0, 1.0 * draw(t) - 2.6 * strike(t)], "rotation": lambda t: [-4 * draw(t) + 4 * strike(t), 0, 0]}}
+def struck(g, h, shake=lambda t: 0.0):
+    """The strike's one pose: `g` gaping (0 to 1: head thrown back, jaw wide, the front panels cupped forward over its prey, the
+    tail stiff and high) and `h` clenched (head and spine curled down and in, panels clapped together under it, the tail whipped
+    over), `shake` tossing its head from side to side."""
+    b = {"root": {"rotation": lambda t: [-9 * g(t) + 12 * h(t), 0, 7 * shake(t)], "position": lambda t: [0, 1.0 * g(t) - 0.6 * h(t), 0]},
+         "head": {"rotation": lambda t: [-32 * g(t) + 24 * h(t), 20 * shake(t), 9 * shake(t - 0.03)]},
+         "jaw": {"rotation": lambda t: [58 * g(t) + 3 * abs(shake(t)), 0, 0]},
+         "body_1": {"position": lambda t: [0, 0, 2.0 * g(t) - 3.4 * h(t)], "rotation": lambda t: [-9 * g(t) + 9 * h(t), 9 * shake(t - 0.05), 0]},
+         "tail_1": {"rotation": lambda t: [22 * g(t - 0.05) + 30 * h(t - 0.08), -14 * shake(t - 0.1), 0]},
+         "tail_2": {"rotation": lambda t: [14 * g(t - 0.08) + 44 * h(t - 0.12), -22 * shake(t - 0.14), 0]}}
     for i in range(N):
-        cup = lambda t, i=i: 16 * draw(t) * (1 - 0.15 * i) - 10 * strike(t)
-        b["skirt_left_%d" % (i + 1)] = {"rotation": lambda t, c=cup: [0, 0, -c(t)]}
-        b["skirt_right_%d" % (i + 1)] = {"rotation": lambda t, c=cup: [0, 0, c(t)]}
-    return clip(L, b, loop=False)
+        d = 0.025 * i
+        lift = lambda t, i=i, d=d: (34 - 4 * i) * g(t - d) - (50 - 5 * i) * h(t - d)
+        ahead = lambda t, i=i, d=d: (16 - 3 * i) * g(t - d) + (10 - 2 * i) * h(t - d)
+        b["skirt_left_%d" % (i + 1)] = {"rotation": lambda t, u=lift, a=ahead: [0, -a(t), -u(t)]}
+        b["skirt_right_%d" % (i + 1)] = {"rotation": lambda t, u=lift, a=ahead: [0, a(t), u(t)]}
+        if i:
+            b[BODY[i]] = {"rotation": lambda t, i=i, d=d: [-4 * g(t - d) + 7 * h(t - d), 0, 0]}
+    return b
+
+
+def smooth(a, b, t):
+    u = min(1.0, max(0.0, (t - a) / (b - a)))
+    return u * u * (3 - 2 * u)
+
+
+def gape():
+    """The last of its dive: the jaws come open and its whole front opens over whoever is under it. Held, trembling, until it has them or has missed them."""
+    L = 1.5
+    g = lambda t: smooth(0, 0.16, t) * (1 + 0.05 * math.sin(TAU * t / 0.15))
+    return clip(L, struck(g, lambda t: 0.0), loop="hold")
+
+
+def bite():
+    """It has them: jaws and panels clap shut at once, it curls over its prey, worries it from side to side and lets go."""
+    L = 1.1
+    h = lambda t: smooth(0, 0.07, t) * (1 - smooth(0.6, 0.94, t))
+    shake = lambda t: math.sin(TAU * (t - 0.12) / 0.2) * smooth(0.12, 0.18, t) * (1 - smooth(0.42, 0.62, t))
+    return clip(L, struck(lambda t: 1 - smooth(0, 0.07, t), h, shake), loop=False)
+
+
+def bite_miss():
+    """Its jaws clap on nothing: it overshoots, half curled, looks about for whoever was there and shakes itself straight."""
+    L = 1.1
+    h = lambda t: 0.6 * smooth(0, 0.07, t) * (1 - smooth(0.2, 0.55, t))
+    look = lambda t: 1.5 * smooth(0.2, 0.36, t) - 2.6 * smooth(0.46, 0.62, t) + 1.1 * smooth(0.72, 0.94, t)
+    return clip(L, struck(lambda t: 1 - smooth(0, 0.07, t), h, look), loop=False)
 
 
 def flare():
@@ -190,7 +223,7 @@ def main():
     write(M, {"glide": glide()})  # first: the variations are built over the glide on disk
     write(M, {"circle_left": circle_left(), "circle_right": circle_right(), "swoop": swoop(),
               "climb": climb(), "glide_ripple": glide_ripple(), "glide_roll": glide_roll(), "glide_snap": glide_snap(),
-              "glide_soar": glide_soar(), "bite": bite(), "flare": flare(), "death": closing(M, "death", 0.5, 1.2)})
+              "glide_soar": glide_soar(), "gape": gape(), "bite": bite(), "bite_miss": bite_miss(), "flare": flare(), "death": closing(M, "death", 0.5, 1.2)})
 
 
 if __name__ == "__main__":

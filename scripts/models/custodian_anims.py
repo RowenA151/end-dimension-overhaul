@@ -365,21 +365,35 @@ def open_pose(t, L=1.5):
 
 
 def attack(t):
-    """The slab: the plates shut with a crack, the slab arm comes up stiff over its shoulder and hangs there, trembling
-    harder and harder, then swings across and down at arm's length; it holds, and settles back. The blow lands where
-    custodian.swingWindup (16 ticks) says: 0.69 s, after the 3 ticks the game takes to blend into the clip."""
+    """The slab: the plates shut with a crack, it screws itself back over its right leg and the slab arm comes up stiff
+    over its shoulder and hangs there, trembling harder and harder, the left arm out at whoever it means; the left foot
+    lifts, stamps down ahead, and all of it goes over after the slab, which drives into the floor in front of it. There
+    it stands bent double, then wrenches itself straight. The blow lands where custodian.swingWindup (16 ticks) says:
+    0.62 s, after the 3 ticks the game takes to blend into the clip and the one or two before it is seen to begin."""
     p = merge(STANCE)
-    wind = crack(t, 0.05, 0.14) * (1 - sst(0.63, 0.71, t))
-    strike = crack(t, 0.63, 0.0, 1.4) * (1 - sst(0.96, 1.3, t))
-    rot(p, "upper_arm_right", -150 * wind - 60 * strike, 0, 40 * wind - 10 * strike)
-    rot(p, "forearm_right", -15 * wind - 10 * strike, 0, 0)
-    rot(p, "chest", -6 * wind + 10 * strike, 12 * wind - 18 * strike, 0)
-    rot(p, "torso", 0, 8 * wind - 12 * strike, 0)
-    rot(p, "upper_arm_left", 10 * wind - 10 * strike, 0, -18 * wind)
-    rot(p, "thigh_left", -14 * strike, 0, 0)
-    rot(p, "shin_left", 10 * strike, 0, 0)
-    pos(p, "pelvis", 0, -1.2 * strike, -1.0 * strike)
-    return merge(p, tremor(t, 2.0 * strike + 3.5 * wind * sst(0.2, 0.63, t), 41))
+    wind = crack(t, 0.05, 0.14) * (1 - sst(0.55, 0.62, t))
+    up = crack(t, 1.02, 0.2, 0.7)
+    blow = crack(t, 0.56, 0.0, 0.35) * (1 - up)
+    jar = settle(t, 0.62, 1.0, 8.0, 11.0)  # the floor hits back
+    pos(p, "pelvis", 0, -1.6 * wind - 8.0 * blow + 1.0 * jar, 2.6 * wind - 6.0 * blow)
+    hip = HIP + 2 - 1.6 * wind - 8.0 * blow + 1.0 * jar
+    knee = window(t, 0.35, 0.51, 0.53, 0.62)
+    for side, fwd, lift in (("left", 2.0 * wind + 15.0 * sst(0.48, 0.62, t) * (1 - up), 8.0 * knee + 3.0 * window(t, 1.04, 1.1, 1.12, 1.22)), ("right", 3.0 * wind - 9.0 * blow, 0.0)):
+        th, sh = leg_ik(fwd, lift, hip, THIGH, SHIN)
+        rot(p, "thigh_" + side, th, 0, 0)
+        rot(p, "shin_" + side, sh, 0, 0)
+        rot(p, "foot_" + side, -(th + sh), 0, 0)
+    rot(p, "torso", -9 * wind + 30 * blow - 4 * jar, 16 * wind - 12 * blow, 0)
+    rot(p, "chest", -7 * wind + 20 * blow - 3 * jar, 18 * wind - 14 * blow, -5 * wind)
+    rot(p, "neck", 6 * wind - 12 * blow, -14 * wind + 10 * blow, 0)
+    rot(p, "head", 6 * wind - 16 * blow + 8 * jar, -18 * wind + 12 * blow, 0)
+    rot(p, "upper_arm_right", -160 * wind - 78 * blow - 5 * jar, 0, 18 * wind - 8 * blow)
+    rot(p, "forearm_right", -34 * wind + 8 * blow, 0, 0)
+    rot(p, "upper_arm_left", -62 * wind + 44 * blow, 0, -14 * wind - 34 * blow)
+    rot(p, "forearm_left", -10 * wind - 26 * blow, 0, 0)
+    for i, b in enumerate(PLATES):
+        rot(p, b, 9.0 * jar * (1 if i % 2 else -1), 0, 0)
+    return merge(p, tremor(t, 3.5 * wind * sst(0.2, 0.56, t) + 1.5 * blow, 41))
 
 
 def hurt(t):
@@ -427,7 +441,7 @@ def main():
     c["blink_out"] = clip(0.3, blink_out, loop="hold", fps=40)
     c["arrive"] = clip(0.75, arrive_clip, loop=False, fps=40)
     c["open"] = clip(1.5, open_pose, fps=20)
-    c["attack"] = clip(1.4, attack, loop=False, fps=30)
+    c["attack"] = clip(1.5, attack, loop=False, fps=30)
     c["hurt"] = clip(0.5, hurt, loop=False, fps=40)
     c["death"] = clip(3.0, death, loop="hold", fps=20)
     for n, cl in c.items():

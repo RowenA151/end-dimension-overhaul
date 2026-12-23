@@ -531,7 +531,7 @@ public final class EndOverhaulConfig {
         KEEPER_PULL_COOLDOWN = b.comment("Ticks between chain pulls.").defineInRange("pullCooldown", 100, 0, 6000);
         KEEPER_SWEEP_RADIUS = b.comment("Telegraphed ground sweep.").defineInRange("sweepRadius", 4.5, 0.5, 32.0);
         KEEPER_SWEEP_DAMAGE = b.comment("Damage of the ground sweep.").defineInRange("sweepDamage", 10.0, 0.0, 256.0);
-        KEEPER_SWEEP_WINDUP = b.comment("Ticks the sweep is telegraphed before it lands.").defineInRange("sweepWindup", 24, 0, 600);
+        KEEPER_SWEEP_WINDUP = b.comment("Ticks the sweep is telegraphed before it lands. Its spin is drawn for 24.").defineInRange("sweepWindup", 24, 0, 600);
         KEEPER_SWEEP_COOLDOWN = b.comment("Ticks between sweeps.").defineInRange("sweepCooldown", 160, 0, 6000);
         KEEPER_VULNERABLE_TICKS = b.comment("After a sweep the Keeper takes extra damage for this long.").defineInRange("vulnerableTicks", 60, 0, 6000);
         KEEPER_VULNERABLE_MULT = b.comment("Damage multiplier while it is open after a sweep.").defineInRange("vulnerableDamageMultiplier", 2.0, 1.0, 16.0);

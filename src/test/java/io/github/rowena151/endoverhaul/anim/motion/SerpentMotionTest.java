@@ -102,6 +102,33 @@ abstract class SerpentMotionTest {
         }
     }
 
+    /** Its jaws are wide open for the whole of a dive, however long, and nothing of that is left once it bites, reels or gives up. */
+    @Test
+    void aDivesJawsShutWhenItEnds() {
+        if (!clips.containsKey("lunge")) return;
+        int jaw = bones.indexOf("jaw") * 9, turn = bones.indexOf("head") * 9 + 1;
+        for (float dive : new float[] {0.3F, 0.6F, 1}) for (String end : new String[] {"bite", "reel", ""}) {
+            assertTrue(end.isEmpty() || clips.containsKey(end), "no clip " + end);
+            SerpentMotion s = serpent();
+            float t = 0;
+            for (; t < 0.5F; t += 1 / 60F) s.update(now(t, Stance.HUNT, 0));
+            float shut = Math.abs(s.pose()[jaw]);
+            s.call("lunge");
+            for (; t < 0.5F + dive; t += 1 / 60F) s.update(now(t, Stance.HUNT, 0));
+            float wide = Math.abs(s.pose()[jaw]);
+            assertTrue(wide > shut + 0.5F, "after " + dive + " s of diving its jaws are open by " + wide + ", hunting " + shut);
+            Stance then = end.isEmpty() ? Stance.SWIM : Stance.HUNT;
+            if (!end.isEmpty()) s.call(end);
+            float shook = 0;
+            for (float stop = t + 0.5F; t < stop; t += 1 / 60F) {
+                s.update(now(t, then, 0));
+                shook = Math.max(shook, Math.abs(s.pose()[turn]));
+            }
+            assertTrue(Math.abs(s.pose()[jaw]) < wide - 0.4F, "half a second after the " + end + " they are still open by " + Math.abs(s.pose()[jaw]) + " of " + wide);
+            assertTrue(end.isEmpty() || shook > 0.2F, "the " + end + " never turns its head: " + shook);
+        }
+    }
+
     /** Somebody climbs on, rides it straight up, and gets off: no jolt, and it never tips so far that they would slide off. */
     @Test
     void itCarriesSomebodyGently() {
