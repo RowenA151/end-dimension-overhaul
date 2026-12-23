@@ -215,7 +215,7 @@ const CH = [
 ['potions', 'Food and brewing', () => [
   one('food_and_brewing'),
   reel('network_brew', 'Brewing', 'Pick a chain and watch the stand work through it.', 'pick'),
-  ...cards('Food', ['tendril_pods','driftberries','driftberry_jelly','drifter_fillet','cooked_drifter_fillet','grazer_flank','cooked_grazer_flank','seared_grazer_flank','breath_glazed_grazer','breath_glazed_grazer_block','grazer_stew','duskcap_stew','stabilised_chorus_fruit','unstable_chorus_fruit']),
+  ...cards('Food', ['tendril_pods','driftberries','driftberry_jelly','drifter_fillet','cooked_drifter_fillet','voidfish','cooked_voidfish','shellmeat','cooked_shellmeat','grazer_flank','cooked_grazer_flank','seared_grazer_flank','breath_glazed_grazer','breath_glazed_grazer_block','grazer_stew','duskcap_stew','stabilised_chorus_fruit','unstable_chorus_fruit']),
   ...cards('For the stand and the fire', ['breath_gel','breath_gel_block','potion_clump','bottled_culture','end_furnace']),
   reel('living_pods', 'Tendril Pods', 'Picked like glow berries, and good for more than eating.')]],
 ['gear', 'Building', () => [

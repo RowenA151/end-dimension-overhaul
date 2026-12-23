@@ -22,6 +22,8 @@ public final class TrialHalls {
     public static final int CITY_DEPTH = 13;
     /** Doorways: half their width and their height. */
     public static final int DOOR_HALF = 1, DOOR_HIGH = 4;
+    /** No room lies this far out from the entrance: the game builds a structure only in the chunks near its start. */
+    public static final int REACH = 108;
     /** What {@link #floor} gives where a room's box is solid rock. */
     public static final int ROCK = Integer.MAX_VALUE;
 
@@ -32,6 +34,10 @@ public final class TrialHalls {
         /** A stair winding down round a pier. */
         WELL(3, 7, 5, DEPTH),
         HALLWAY(1, 7, 5, 0), GALLERY(2, 11, 6, 0), STEPS(1, 8, 5, 4), JUNCTION(4, 9, 6, 0),
+        /** Where the thing the place was made for was done ({@link HallsPurpose}): on the way in, open along its middle. */
+        WORK(4, 11, 6, 0),
+        /** Where whoever lives here now has settled. */
+        DEN(3, 8, 5, 0),
         SHRINE(2, 8, 5, 0), STORE(3, 6, 4, 0), POOL(3, 8, 5, 1), CELLS(3, 9, 4, 0), FALLEN(1, 6, 4, 0),
         /** Under an End City: the stair down through its base floor, round a post. */
         STAIR(1, 3, 3, CITY_DEPTH),
@@ -52,7 +58,7 @@ public final class TrialHalls {
 
         /** A side room: a dead end. */
         public boolean side() {
-            return this == SHRINE || this == STORE || this == POOL || this == CELLS || this == FALLEN || this == ROOST || this == NURSERY;
+            return this == SHRINE || this == STORE || this == POOL || this == CELLS || this == FALLEN || this == DEN || this == ROOST || this == NURSERY;
         }
 
         /** Holds a lesser vault. */
@@ -174,21 +180,14 @@ public final class TrialHalls {
 
     // ---------------------------------------------------------------- growing
 
-    /** The chambers of the dungeons out in the End, and those under its cities (low enough to lie under a base floor). */
-    private static final List<Chamber> WILD = List.of(Chamber.PIT, Chamber.PLATFORM, Chamber.NAVE, Chamber.ROTUNDA, Chamber.CROSSING, Chamber.TERRACE, Chamber.CAVERN),
-            CITY = List.of(Chamber.HALL, Chamber.DRYDOCK, Chamber.GARDEN, Chamber.CROSSING, Chamber.PIT);
-
     /**
      * How a dungeon grows. {@code second}: the chance of a second chamber; side rooms between {@code minSides} and
-     * {@code maxSides}; {@code city}: under an End City, down the stair in its base floor, with a shorter way and rooms of its own.
+     * {@code maxSides}; {@code purpose}: what it was made for, which picks its side rooms and chambers. Under an End City it goes
+     * down the stair in its base floor and has a shorter way.
      */
-    public record Rules(double second, int minSides, int maxSides, boolean city) {
-        public Rules(double second, int minSides, int maxSides) {
-            this(second, minSides, maxSides, false);
-        }
-
-        private List<Chamber> chambers() {
-            return city ? CITY : WILD;
+    public record Rules(double second, int minSides, int maxSides, HallsPurpose purpose) {
+        boolean city() {
+            return purpose == HallsPurpose.YARDS;
         }
     }
 
@@ -203,29 +202,27 @@ public final class TrialHalls {
             if (out != null) return out;
         }
         List<Room> plain = new ArrayList<>();
-        for (Kind k : new Kind[] {rules.city() ? Kind.STAIR : Kind.FLIGHT, Kind.HALLWAY, Kind.CHAMBER})
-            join(plain, plain.size() - 1, k, k == Kind.CHAMBER ? Chamber.PIT : null, 0, dir, 1);
+        for (Kind k : new Kind[] {rules.city() ? Kind.STAIR : Kind.FLIGHT, Kind.WORK, Kind.CHAMBER})
+            join(plain, plain.size() - 1, k, k == Kind.CHAMBER ? rules.purpose().chambers.get(0) : null, 0, dir, 1);
         return plain;
     }
 
     private static List<Room> attempt(SplittableRandom r, int dir, Rules rules) {
         List<Room> out = new ArrayList<>();
         join(out, -1, rules.city() ? Kind.STAIR : r.nextBoolean() ? Kind.FLIGHT : Kind.WELL, null, 0, dir, r.nextInt());
-        // the way to the chamber: a hall or gallery first, then crossings, steps and halls in any order, a hall before the chamber
+        // the way to the chamber: a hall or gallery first, then crossings, steps and halls in any order, and last the room where the work was done
         List<Kind> way = new ArrayList<>(List.of(r.nextInt(3) == 0 ? Kind.GALLERY : Kind.HALLWAY, Kind.JUNCTION));
-        if (rules.city()) switch (r.nextInt(3)) {
+        if (rules.city()) {
+            if (r.nextInt(2) == 0) way.add(Kind.STEPS);
+        } else switch (r.nextInt(4)) {
             case 0 -> way.add(Kind.STEPS);
-            case 1 -> way.add(Kind.GALLERY);
-            default -> {}
+            case 1 -> way.add(Kind.HALLWAY);
+            case 2 -> way.addAll(List.of(Kind.JUNCTION, Kind.STEPS));
+            default -> way.addAll(List.of(Kind.STEPS, Kind.HALLWAY));
         }
-        else switch (r.nextInt(4)) {
-            case 0 -> way.add(Kind.STEPS);
-            case 1 -> way.add(Kind.GALLERY);
-            case 2 -> way.addAll(List.of(Kind.HALLWAY, Kind.JUNCTION, Kind.STEPS));
-            default -> way.addAll(List.of(Kind.STEPS, Kind.GALLERY));
-        }
+        way.add(Kind.WORK);
         for (Kind k : way) if (!lead(out, r, k, null)) return null;
-        List<Chamber> chambers = rules.chambers();
+        List<Chamber> chambers = rules.purpose().chambers;
         Chamber first = chambers.get(r.nextInt(chambers.size()));
         if (!lead(out, r, Kind.CHAMBER, first)) return null;
         if (r.nextDouble() < rules.second()) {
@@ -236,16 +233,21 @@ public final class TrialHalls {
         }
         // the side rooms, off whatever ways are left
         int sides = rules.minSides() + r.nextInt(Math.max(1, rules.maxSides() - rules.minSides() + 1)), made = 0;
-        // the first three hold vaults
-        Kind[] kinds = rules.city() ? new Kind[] {Kind.ROOST, Kind.STORE, Kind.CELLS, Kind.NURSERY, Kind.POOL, Kind.SHRINE}
-                : new Kind[] {Kind.SHRINE, Kind.STORE, Kind.CELLS, Kind.POOL, Kind.FALLEN};
+        // one that holds a lesser vault, whoever lives here now, and then whatever else the place needed
+        HallsPurpose use = rules.purpose();
+        List<Kind> kinds = new ArrayList<>(), rest = new ArrayList<>(use.sides);
+        int one = r.nextInt(use.vaults.size());
+        for (int i = 0; i < use.vaults.size(); i++) (i == one ? kinds : rest).add(use.vaults.get(i));
+        if (!rules.city()) kinds.add(Kind.DEN); // a city's is its roost
+        for (int n = rest.size() - 1; n > 0; n--) java.util.Collections.swap(rest, n, r.nextInt(n + 1));
+        kinds.addAll(rest);
         List<int[]> free = new ArrayList<>();
         for (int i = 0; i < out.size(); i++) for (int e = 0; e < ways(out.get(i)).size(); e++) free.add(new int[] {i, e});
         for (int n = free.size() - 1; n > 0; n--) java.util.Collections.swap(free, n, r.nextInt(n + 1));
         for (int[] f : free) {
             if (made >= sides) break;
-            Kind k = kinds[made == 0 ? r.nextInt(3) : r.nextInt(kinds.length)];
-            if (rules.city() && out.stream().map(Room::kind).anyMatch(k::equals)) continue; // so few rooms never hold two alike
+            if (made >= kinds.size()) break; // no two alike
+            Kind k = kinds.get(made);
             if (join(out, f[0], k, null, f[1], dir, r.nextInt())) made++;
         }
         return made < Math.min(1, rules.minSides()) ? null : out;
@@ -296,6 +298,7 @@ public final class TrialHalls {
         int[] wall = from.at(x.u(), x.y(), x.v()), step = turn(d, 0, 1);
         Room room = new Room(k, c, d, wall[0] + step[0], wall[1], wall[2] + step[1], parent, salt, new ArrayList<>());
         Box in = room.inside();
+        if (Math.max(Math.max(-in.x0(), in.x1()), Math.max(-in.z0(), in.z1())) >= REACH) return false;
         for (int i = 0; i < out.size(); i++) if (in.near(out.get(i).inside(), i == parent ? 0 : 3)) return false;
         // the entrance's court stands over the way in
         if (out.get(0).kind() != Kind.STAIR && in.near(new Box(-7, -4, -12, 7, 12, 12), 0) && in.y1() > -4) return false;
@@ -312,7 +315,7 @@ public final class TrialHalls {
             case STAIR -> List.of(new Exit(0, len, -CITY_DEPTH, 0));
             case HALLWAY -> List.of(new Exit(0, len, 0, 0));
             case STEPS -> List.of(new Exit(0, len, -4, 0));
-            case GALLERY, JUNCTION -> List.of(new Exit(0, len, 0, 0), new Exit(side, len / 2, 0, 3), new Exit(-side, len / 2, 0, 1));
+            case GALLERY, JUNCTION, WORK -> List.of(new Exit(0, len, 0, 0), new Exit(side, len / 2, 0, 3), new Exit(-side, len / 2, 0, 1));
             case CHAMBER -> switch (r.chamber()) {
                 case PLATFORM -> List.of(new Exit(side, len / 2, -2, 3), new Exit(-side, len / 2, -2, 1));
                 case TERRACE -> List.of(new Exit(side, len / 2, 3, 3), new Exit(-side, len / 2, 0, 1));
@@ -413,6 +416,49 @@ public final class TrialHalls {
             case CAVERN -> Math.max(5, 10 - (int) Math.round(Math.hypot(u, w) * 0.35 + Math.abs(Math.sin(u * 1.3 + w * 0.7 + (r.salt() & 63))) * 1.4));
             default -> top;
         };
+    }
+
+    /**
+     * A bay of a room: three blocks along a wall with nothing in its way, where some of the place's work stands. (u, v): its
+     * middle at the wall; {@code into}: which way that wall lies, in quarter turns from +v; {@code cut}: whether the wall may be cut into;
+     * {@code deep}: whether a second row fits before it.
+     */
+    public record Bay(int u, int v, int into, boolean cut, boolean deep) {
+        /** The cell {@code along} its wall (-1 to 1) and {@code out} from it (0 at the wall, -1 in it): {u, v}. */
+        public int[] at(int along, int out) {
+            int[] w = turn(into, 0, 1), a = turn(into, 1, 0);
+            return new int[] {u + a[0] * along - w[0] * out, v + a[1] * along - w[1] * out};
+        }
+    }
+
+    /** The bays of a room: a {@link Kind#WORK}'s, and those of a chamber's walls that its pillars, stairs and doors leave free. */
+    public static List<Bay> bays(Room r) {
+        List<Bay> out = new ArrayList<>();
+        for (int s = -1; s <= 1; s += 2) {
+            int in = s > 0 ? 3 : 1;
+            if (r.kind() == Kind.WORK) {
+                for (int v = 2; v <= 8; v += 3) if (v != 5 || !r.exits().contains(new Exit(5 * s, 5, 0, in))) out.add(new Bay(4 * s, v, in, v != 5 || wall(r, s), true));
+                continue;
+            }
+            if (r.kind() != Kind.CHAMBER) continue;
+            int m = r.chamber().coreV();
+            switch (r.chamber()) {
+                case PIT -> { for (int w : new int[] {-8, -3, 3, 8}) out.add(new Bay(12 * s, m + w, in, true, false)); }
+                case PLATFORM -> { for (int w : new int[] {-6, 6}) out.add(new Bay(11 * s, m + w, in, true, true)); }
+                case NAVE -> { for (int w : new int[] {-11, -6, 6}) out.add(new Bay(8 * s, m + w, in, true, true)); }
+                case ROTUNDA -> { for (int w : new int[] {-8, 8}) out.add(new Bay(8 * s, m + w, in, false, false)); }
+                case CROSSING -> { for (int o = -1; o <= 1; o += 2) out.add(new Bay(10 * s, m + 4 * o, o > 0 ? 0 : 2, true, true)); }
+                case TERRACE -> { for (int w : new int[] {-6, 6}) out.add(new Bay(11 * s, m + w, in, true, s < 0)); }
+                case CAVERN -> { for (int w : new int[] {-4, 4}) out.add(new Bay(8 * s, m + w, in, false, true)); }
+                default -> {}
+            }
+        }
+        return out;
+    }
+
+    /** Whether nothing opens out of the middle of this side wall. */
+    private static boolean wall(Room r, int s) {
+        return r.exits().stream().noneMatch(x -> x.u() * s > 0);
     }
 
     /** The core's floor over the way in's. */
