@@ -9,6 +9,9 @@ window.FILM = {
   draw(t){ S.step(t); last = t; const c = S.camera(t); cam.position.copy(c.p); cam.up.set(0,1,0); cam.lookAt(c.look); if (c.roll) cam.rotateZ(c.roll); cam.fov = c.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     const L = S.X.look, C = v => v.isColor ? v : new TH.Color(v), k = S.X.key; post.render(S.scene, cam, k, Object.assign({}, L, {top:C(L.top), hor:C(L.hor), low:C(L.low), glow:C(L.glow), shaft:C(L.shaft), sun:k.position.clone().sub(k.target.position).normalize(), t, focus:c.focus, ap:c.ap ?? L.ap ?? .5, ex:(L.ex ?? 1)*(c.ex ?? 1), dark:Math.max(c.dark, S.X.dark || 0), white:S.X.white || 0})); },
   shot(t, q=.95){ this.draw(t); return R.domElement.toDataURL('image/jpeg', q); },
-  log: () => window.FILMLOG, dbg: () => S.X.dbg, X: () => S.X, stepOnly: t => S.step(t)
+  log: () => window.FILMLOG, dbg: () => S.X.dbg,
+  // on real terrain (X.R): moments when the camera stands in rock, rock hides the hero from it, or the hero runs into rock
+  clash(step=.25){ const X = S.X, out = [], P = X.P.g, r = .35; this.seek(0); for (let t=0;t<S.dur;t+=1/24){ S.step(t); const c = S.camera(t); if (Math.round(t*24) % Math.round(step*24)) continue; const b = X.pc || P.position.clone(), a = c.p, n = Math.ceil(a.distanceTo(b)*4), why = []; for (const [i,j,k] of [[0,0,0],[r,0,0],[-r,0,0],[0,r,0],[0,-r,0],[0,0,r],[0,0,-r]]) if (X.R.solid({x:a.x+i, y:a.y+j, z:a.z+k})){ why.push('camera in rock'); break; }
+    for (let i=2;i<n;i++) if (X.R.solid(a.clone().lerp(b, i/n))){ why.push('hero hidden'); break; } if (X.R.solid(b)) why.push('hero in rock'); if (X.D && X.D.g.visible && X.R.solid(X.D.g.position)) why.push('mount in rock'); if (why.length) out.push([+t.toFixed(2), why.join(', '), [a.x,a.y,a.z].map(v => +v.toFixed(1)).join(' '), [b.x,b.y,b.z].map(v => +v.toFixed(1)).join(' ')]); } return out; }, X: () => S.X, stepOnly: t => S.step(t)
 };
 }

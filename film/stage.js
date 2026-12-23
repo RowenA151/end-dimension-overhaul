@@ -11,6 +11,18 @@ const OPEN = /plant|flower|_fan|coral$|breathbloom|carpet|cluster|_bud|rod$|chai
 // ---------- sound: every cue is written down as it fires, for the mix (mix.py) ----------
 const LOG = window.FILMLOG = []; const play = (X, n, v=1, r=1) => LOG.push([+X.t.toFixed(3), n, +v.toFixed(3), +r.toFixed(3)]);
 
+// an item of our 3D item pack (film/items.py), drawn from its model's boxes; middle of the 16-pixel cube at the origin, one block wide
+const ITEM = {sword:'netherite_sword'}, SIDE = {north:[[1,1,0],[0,1,0],[0,0,0],[1,0,0]], south:[[0,1,1],[1,1,1],[1,0,1],[0,0,1]], west:[[0,1,0],[0,1,1],[0,0,1],[0,0,0]], east:[[1,1,1],[1,1,0],[1,0,0],[1,0,1]], up:[[0,1,0],[1,1,0],[1,1,1],[0,1,1]], down:[[0,0,1],[1,0,1],[1,0,0],[0,0,0]]};
+const pack3d = n => (window.ITEMS || {})[ITEM[n] || n.replace(/-/g,'_')];
+function item3d(n){ const m = pack3d(n), g = new TH.Group(), by = {};
+  for (const e of m.elements){ const r = e.rotation, R = r && new TH.Matrix4().makeRotationAxis(V3(+(r.axis === 'x'), +(r.axis === 'y'), +(r.axis === 'z')), rad(r.angle)), o = r && V3(...r.origin), k = r && r.rescale ? 1/Math.cos(rad(Math.abs(r.angle))) : 1;
+    for (const f in e.faces){ const F = e.faces[f], b = by[F.texture.slice(1)] = by[F.texture.slice(1)] || {p:[], u:[], i:[]}, at = b.p.length/3, [u0,v0,u1,v1] = F.uv, U = [[u0,v0],[u1,v0],[u1,v1],[u0,v1]], s = (F.rotation || 0)/90;
+      SIDE[f].forEach((c, i) => { const v = V3(...c.map((q, j) => q ? e.to[j] : e.from[j])); if (r){ v.sub(o); if (k !== 1) for (const a of 'xyz') if (a !== r.axis) v[a] *= k; v.applyMatrix4(R).add(o); } b.p.push(v.x/16-.5, v.y/16-.5, v.z/16-.5); const q = U[(i+4-s)%4]; b.u.push(q[0]/16, 1-q[1]/16); }); b.i.push(at, at+2, at+1, at, at+3, at+2); } }
+  for (const k in by){ const b = by[k], G = new TH.BufferGeometry(), im = new Image(), tx = new TH.Texture(im); im.onload = () => { tx.needsUpdate = true; }; im.src = m.textures[k]; tx.magFilter = tx.minFilter = TH.NearestFilter; tx.generateMipmaps = false; tx.encoding = TH.sRGBEncoding;
+    G.setAttribute('position', new TH.Float32BufferAttribute(b.p, 3)); G.setAttribute('uv', new TH.Float32BufferAttribute(b.u, 2)); G.setIndex(b.i); const N = G.toNonIndexed(); N.computeVertexNormals(); g.add(new TH.Mesh(N, new TH.MeshLambertMaterial({map:tx, alphaTest:.1, side:TH.DoubleSide}))); }
+  return g; }
+const HAND = {tool:{r:[0,-90,55], t:[0,4,.5], s:.85}, flat:{r:[0,0,0], t:[0,3,1], s:.55}}; // item/handheld and item/generated
+
 // ---------- the stage ----------
 function stage(id, o){
   const s = new TH.Scene(), bi = window.BLK.biomes[o.biome] || {}, X = {s, mobs:[], t:0, dt:0};
@@ -44,7 +56,10 @@ function stage(id, o){
     P.look = (p, k=1) => { const d = p.clone().sub(g.position), y = Math.atan2(d.x, d.z) - g.rotation.y; const h = P.parts.head, a = cl(Math.atan2(Math.sin(y), Math.cos(y)), -1.1, 1.1)*k, e = cl(-Math.atan2(d.y - 1.6, Math.hypot(d.x, d.z)), -1, 1)*k; h.rotation.set(e, a, 0, 'YXZ'); if (P.parts.hat) P.parts.hat.rotation.set(e, a, 0, 'YXZ'); };
     P.face = p => { g.rotation.y = Math.atan2(p.x - g.position.x, p.z - g.position.z); };
     P.arm = (x, z=0) => { P.parts.right_arm.rotation.set(-x, 0, -z); };
-    P.hold = (n, sc=.045) => { const i = itemModel(n, sc); i.position.set(0, -.62, .22); i.rotation.set(Math.PI/2, Math.PI/2, 0); P.parts.right_arm.add(i); i.traverse(m => { if (m.isMesh) m.castShadow = true; }); return i; };
+    // an item in the right hand, just where the game puts it: the 3D item pack's model with its own thirdperson_righthand display
+    // when it has one (else the flat icon and q.model, tools by default), then ItemInHandLayer's turn into the hand
+    P.hold = (n, q) => { const T = pack3d(n), h = T && T.display.thirdperson_righthand, d = h ? {r:h.rotation, t:h.translation, s:h.scale[0]} : (q && q.model) || HAND.tool, i = T ? new TH.Group().add(item3d(n)) : itemModel(n, d.s/16), e = new TH.Euler(...d.r.map(rad), 'XYZ'), M = new TH.Matrix4().makeRotationX(Math.PI).multiply(new TH.Matrix4().makeRotationX(-Math.PI/2)).multiply(new TH.Matrix4().makeRotationY(Math.PI)).multiply(new TH.Matrix4().makeTranslation(1/16 + d.t[0]/16, .125 + d.t[1]/16, -.625 + d.t[2]/16)).multiply(new TH.Matrix4().makeRotationFromEuler(e));
+      M.decompose(i.position, i.quaternion, V3()); if (T) i.scale.setScalar(d.s); P.parts.right_arm.add(i); i.traverse(m => { if (m.isMesh) m.castShadow = true; }); return i; };
     return P; };
   // particles: real sprites from the game, pooled; they age through the particle's own frames
   const POOL = [];
