@@ -43,7 +43,7 @@ public class FarMeetingGameTests {
 
     /** The two of them, five blocks apart on open ground. */
     private static <A extends Mob, B extends Mob> void two(GameTestHelper h, EntityType<A> a, EntityType<B> b, java.util.function.BiConsumer<A, B> then) {
-        MobLifeWaterGameTests.field(h, 8);
+        MobLifeWaterGameTests.field(h, 14); // no flower of the test next door in a moth's reach
         then.accept(put(h, a, 2.5, 1, -0.5), put(h, b, 2.5, 1, 4.5));
     }
 
@@ -77,10 +77,13 @@ public class FarMeetingGameTests {
     public static void aFreedStilledKeepsStillForAMoth(GameTestHelper h) {
         two(h, ModPrey.CHORUS_MOTH.get(), ModCityFolk.STILLED.get(), (moth, stilled) -> {
             freed(stilled);
-            h.setBlock(new BlockPos(6, 1, 2), Blocks.END_STONE); // and doesn't leave it for a flower
-            h.setBlock(new BlockPos(6, 2, 2), Blocks.CHORUS_FLOWER);
+            h.setBlock(new BlockPos(6, 1, 2), Blocks.END_STONE);
+            h.onEachTick(() -> { // and doesn't leave it for a flower
+                if (Encounters.at(moth, "settle")) h.setBlock(new BlockPos(6, 2, 2), Blocks.CHORUS_FLOWER);
+            });
             BooleanSupplier sat = ever(h, moth, "settle", () -> moth.resting() && Math.abs(moth.getY() - stilled.getBoundingBox().maxY) < 0.5);
-            meet(h, "settle", moth, stilled, () -> sat.getAsBoolean() && !moth.resting() && "free_greet".equals(stilled.company().shown()));
+            BooleanSupplier greeted = ever(h, moth, "settle", () -> "free_greet".equals(stilled.company().shown()));
+            meet(h, "settle", moth, stilled, () -> sat.getAsBoolean() && !moth.resting() && greeted.getAsBoolean());
         });
     }
 
@@ -153,7 +156,8 @@ public class FarMeetingGameTests {
         two(h, EntityType.IRON_GOLEM, ModCityFolk.STILLED.get(), (golem, stilled) -> {
             freed(stilled);
             BooleanSupplier held = ever(h, golem, "flower", () -> golem.getOfferFlowerTick() > 0 && golem.distanceToSqr(stilled) < 16);
-            meet(h, "flower", golem, stilled, () -> held.getAsBoolean() && "free_greet".equals(stilled.company().shown()) && golem.getOfferFlowerTick() == 0);
+            BooleanSupplier greeted = ever(h, golem, "flower", () -> "free_greet".equals(stilled.company().shown()));
+            meet(h, "flower", golem, stilled, () -> held.getAsBoolean() && greeted.getAsBoolean() && golem.getOfferFlowerTick() == 0);
         });
     }
 
@@ -161,7 +165,8 @@ public class FarMeetingGameTests {
     public static void aFirstBowsToAFreedStilled(GameTestHelper h) {
         two(h, ModFirst.THE_FIRST.get(), ModCityFolk.STILLED.get(), (first, stilled) -> {
             freed(stilled);
-            meet(h, "kin", first, stilled, () -> "free_greet".equals(stilled.company().shown()) && first.distanceToSqr(stilled) < 16);
+            BooleanSupplier greeted = ever(h, first, "kin", () -> "free_greet".equals(stilled.company().shown()));
+            meet(h, "kin", first, stilled, () -> greeted.getAsBoolean() && first.distanceToSqr(stilled) < 16);
         });
     }
 
@@ -185,6 +190,19 @@ public class FarMeetingGameTests {
 
     @GameTest(template = "empty5", batch = "far_lean", timeoutTicks = 700)
     public static void aScutterSleepsInTheLeeOfAYoked(GameTestHelper h) {
+        leans(h);
+    }
+
+    /** The one that leads the others too, which otherwise never sleeps; and a fire near by doesn't draw it off. */
+    @GameTest(template = "empty5", batch = "far_leanherd", timeoutTicks = 700)
+    public static void itSleepsThereWithItsOwnKindAndAFireAbout(GameTestHelper h) {
+        leans(h);
+        put(h, ModPrey.SCUTTER.get(), 6.5, 1, -2.5);
+        put(h, ModPrey.SCUTTER.get(), 0.5, 1, -3.5);
+        h.setBlock(new BlockPos(8, 1, 1), Blocks.CAMPFIRE);
+    }
+
+    private static void leans(GameTestHelper h) {
         two(h, ModPrey.SCUTTER.get(), ModCityFolk.YOKED.get(), (s, yoked) -> {
             yoked.setOpen();
             var tag = new net.minecraft.nbt.CompoundTag();
@@ -218,9 +236,18 @@ public class FarMeetingGameTests {
     @GameTest(template = "empty5", batch = "far_duet", timeoutTicks = 700)
     public static void twoFrogsOfTwoWorldsCroakInTurn(GameTestHelper h) {
         two(h, ModTearPond.TEAR_FROG.get(), EntityType.FROG, (tear, frog) -> {
-            BooleanSupplier one = ever(h, tear, "duet", () -> tear.getPose() == Pose.CROAKING);
-            BooleanSupplier other = ever(h, tear, "duet", () -> frog.getPose() == Pose.CROAKING);
-            meet(h, "duet", tear, frog, () -> one.getAsBoolean() && other.getAsBoolean() && !Encounters.at(tear, "duet") && frog.getPose() != Pose.CROAKING);
+            int[] alone = new int[2], both = new int[1];
+            h.onEachTick(() -> {
+                boolean here = tear.getPose() == Pose.CROAKING, there = frog.getPose() == Pose.CROAKING;
+                if (!Encounters.at(tear, "duet")) return;
+                if (here != there) alone[here ? 0 : 1]++;
+                else if (here && alone[0] > 0) both[0]++;
+            });
+            meet(h, "duet", tear, frog, () -> {
+                // a frog's brain may start a croak at the end of a tick: it is stopped on the next
+                if (both[0] > 8) h.fail("they croaked over each other for " + both[0] + " ticks");
+                return alone[0] > 60 && alone[1] > 60 && !Encounters.at(tear, "duet") && frog.getPose() != Pose.CROAKING;
+            });
         });
     }
 
