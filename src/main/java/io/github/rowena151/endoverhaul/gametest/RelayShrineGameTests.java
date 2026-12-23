@@ -46,11 +46,14 @@ public class RelayShrineGameTests {
                 String at = "form " + piece.form() + " seed " + seed + ": ";
                 h.assertTrue(level.getBlockState(o).is(ModRelay.ENDER_RELAY.get()) && level.getBlockState(o.below()).is(Blocks.OBSIDIAN), at + "no Relay on its heart");
                 Direction in = piece.facing();
-                for (int k = 1; k <= RelayShrineConfig.floorRadius() + 2; k++)
+                for (int k = 1; k <= RelayShrineConfig.floorRadius() + 2; k++) {
+                    BlockPos under = o.relative(in, k).below();
+                    h.assertTrue(!level.getBlockState(under).getCollisionShape(level, under).isEmpty(), at + "a pit in the way in " + k + " out");
                     for (int up = 0; up <= 1; up++) {
                         BlockPos p = o.relative(in, k).above(up);
                         h.assertTrue(level.getBlockState(p).getCollisionShape(level, p).isEmpty(), at + "the way in is blocked " + k + " out by " + level.getBlockState(p));
                     }
+                }
                 int top = 0, far = 0;
                 for (BlockPos p : BlockPos.betweenClosed(o.offset(-16, 0, -16), hi)) {
                     if (level.getBlockState(p).isAir()) continue;

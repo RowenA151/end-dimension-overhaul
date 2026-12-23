@@ -133,8 +133,9 @@ public class EnderRelayPiece extends BuildPiece {
         for (int x = -r - 1; x <= r + 1; x++)
             for (int z = -r - 1; z <= r + 1; z++) {
                 double d = Math.hypot(x, z);
-                // the edge has crumbled in places
-                if (d > r + 0.4 - (wear(x, 0, z) < 0.35 ? 1.1 : 0)) continue;
+                // the edge has crumbled in places, but never across the way in
+                boolean in = x * fx + z * fz > 0 && Math.abs(x * fz - z * fx) <= 1;
+                if (d > r + 0.4 - (!in && wear(x, 0, z) < 0.35 ? 1.1 : 0)) continue;
                 for (int y = 0; y <= 5; y++) set(x, y, z, b(Blocks.AIR));
                 boolean kerb = d > r - 0.9;
                 double turn = (Math.atan2(z, x) / Math.PI * 4 + 8) % 1; // eight rays
