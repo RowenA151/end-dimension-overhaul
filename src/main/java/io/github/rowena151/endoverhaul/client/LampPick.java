@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.client;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -31,68 +32,139 @@ public final class LampPick {
         }
     }
 
-    /** What light meets on its way: nothing, ground it shows on, or rock so dark that it hardly shows. */
-    public enum Way { OPEN, GROUND, DARK }
+    /** What stands at a place: nothing, ground light shows on, rock so dark that it hardly shows, or a block that may be a lamp. */
+    public static final byte OPEN = 0, GROUND = 1, DARK = 2, LAMP = 3;
 
-    @FunctionalInterface
-    public interface Around {
-        Way at(int x, int y, int z);
-    }
-
-    private static final int RAYS = 40;
-    /** How far the light is followed, and where it ends, in blocks. */
-    private static final int REACH = 10;
+    /** How far round its section a lamp's light is followed, in blocks: about as far as the packs let crying obsidian shine. */
+    public static final int REACH = 11;
+    /** Edge of the box {@link #light} looks at: a section and the reach on both sides. */
+    public static final int EDGE = 16 + 2 * REACH;
     private static final double END = 11.25;
-    private static final double[][] RAY = new double[RAYS][];
-    private static final double[] SEEN = new double[REACH + 1];
+    /** Ground lit less than this by a whole section (a lamp straight over it at nine blocks gives as much) needs none of it. */
+    private static final double FAINT = 0.3;
+    /** Ground that has lost all its light counts as having this share left, so that it doesn't outweigh everything else. */
+    private static final double LEFT = 0.05;
+    /** More crying obsidian than this in a section (a build; the land has at most some hundreds) is thinned out evenly first, to stay quick. */
+    static final int MOST = 400;
+    private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
-    static {
-        double turn = Math.PI * (3 - Math.sqrt(5));
-        for (int i = 0; i < RAYS; i++) { // spread evenly over the ball
-            double y = 1 - (2 * i + 1) / (double) RAYS, r = Math.sqrt(1 - y * y);
-            RAY[i] = new double[] {r * Math.cos(turn * i), y, r * Math.sin(turn * i)};
-        }
-        for (int k = 1; k <= REACH; k++) {
-            double x = k / END, t = Math.min((1 - x) / 0.35, 1);
-            SEEN[k] = x * x / (x * x + 0.01) * Math.sqrt(1 - x) * t * t * (3 - 2 * t);
+    public static int at(int x, int y, int z) {
+        return (x * EDGE + y) * EDGE + z;
+    }
+
+    /** What one lamp gives the ground: faces, how much with the blocks round it shining, and how much with them only standing there. */
+    private record Beam(int lamp, int[] face, float[] all, float[] alone) {}
+
+    private record Gain(int beam, double worth) implements Comparable<Gain> {
+        @Override
+        public int compareTo(Gain o) {
+            return worth != o.worth ? Double.compare(o.worth, worth) : Integer.compare(beam, o.beam);
         }
     }
 
-    /** How much of a lamp's light at {@code lamp} is seen on the ground round it, 0 to 1; dark rock shows {@code dark} of what ground does. */
-    public static double seen(Spot lamp, double dark, Around around) {
+    /**
+     * Which {@link #LAMP}s of the section in the middle of {@code box} should shine, so that every bit of ground keeps as much
+     * as it can of the light it would have from them all: whichever gives most to ground that has lost most is next, until the
+     * next would give less than {@code least}. The best one always shines if it lights anything, so a room of obsidian doesn't
+     * go dark. Light on {@link #DARK} rock counts {@code dark} of that on ground. Returns places in the box ({@link #at}).
+     */
+    public static Set<Integer> light(byte[] box, double least, double dark) {
+        List<double[]> lamps = new ArrayList<>();
+        for (int x = REACH; x < REACH + 16; x++) for (int y = REACH; y < REACH + 16; y++) for (int z = REACH; z < REACH + 16; z++) {
+            if (box[at(x, y, z)] != LAMP) continue;
+            int open = 0, dx = 0, dy = 0, dz = 0;
+            for (int[] d : SIDES) if (box[at(x + d[0], y + d[1], z + d[2])] == OPEN) {
+                open++;
+                dx += d[0];
+                dy += d[1];
+                dz += d[2];
+            }
+            // the packs put a lamp at the middle of the sides that show: one set flush in the ground shines from its top
+            if (open > 0) lamps.add(new double[] {x + 0.5 + 0.495 * dx / open, y + 0.5 + 0.495 * dy / open, z + 0.5 + 0.495 * dz / open, at(x, y, z)});
+        }
+        if (lamps.isEmpty()) return Set.of();
+        if (lamps.size() > MOST) {
+            List<double[]> some = new ArrayList<>();
+            for (int i = 0; i < MOST; i++) some.add(lamps.get((int) ((long) i * lamps.size() / MOST)));
+            lamps = some;
+        }
+        int faces = 0;
+        int[] face = new int[1024]; // place * 6 + side
+        for (int x = 1; x < EDGE - 1; x++) for (int y = 1; y < EDGE - 1; y++) for (int z = 1; z < EDGE - 1; z++) {
+            byte is = box[at(x, y, z)];
+            if (is != GROUND && (is != DARK || dark <= 0)) continue;
+            for (int i = 0; i < 6; i++) {
+                if (box[at(x + SIDES[i][0], y + SIDES[i][1], z + SIDES[i][2])] != OPEN) continue;
+                if (faces == face.length) face = Arrays.copyOf(face, faces * 2);
+                face[faces++] = at(x, y, z) * 6 + i;
+            }
+        }
+        double[] whole = new double[faces], now = new double[faces];
+        List<Beam> beams = new ArrayList<>();
+        int[] hit = new int[faces];
+        float[] all = new float[faces], alone = new float[faces];
+        for (double[] lamp : lamps) {
+            int hits = 0;
+            for (int f = 0; f < faces; f++) {
+                int place = face[f] / 6;
+                int[] side = SIDES[face[f] % 6];
+                double x = place / EDGE / EDGE + 0.5 + 0.55 * side[0], y = place / EDGE % EDGE + 0.5 + 0.55 * side[1], z = place % EDGE + 0.5 + 0.55 * side[2];
+                double dx = lamp[0] - x, dy = lamp[1] - y, dz = lamp[2] - z, up = dx * side[0] + dy * side[1] + dz * side[2];
+                if (up <= 0) continue;
+                double r = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (r >= REACH || up <= 0.02 * r) continue;
+                byte way = way(box, x, y, z, dx, dy, dz, r, (int) lamp[3]);
+                if (way == GROUND) continue;
+                double far = r / END, t = Math.min((1 - far) / 0.35, 1);
+                float light = (float) (up / r * Math.sqrt(1 - far) / (far * far + 0.01) * t * t * (3 - 2 * t));
+                whole[f] += light;
+                hit[hits] = f;
+                all[hits] = light;
+                alone[hits++] = way == OPEN ? light : 0;
+            }
+            if (hits > 0) beams.add(new Beam((int) lamp[3], Arrays.copyOf(hit, hits), Arrays.copyOf(all, hits), Arrays.copyOf(alone, hits)));
+        }
+        double[] weight = new double[faces];
+        for (int f = 0; f < faces; f++) weight[f] = whole[f] <= FAINT ? 0 : Math.sqrt(whole[f]) * (box[face[f] / 6] == DARK ? dark : 1);
+        Set<Integer> lit = new HashSet<>();
+        PriorityQueue<Gain> next = new PriorityQueue<>();
+        for (int i = 0; i < beams.size(); i++) next.add(new Gain(i, worth(beams.get(i), whole, now, weight)));
+        while (!next.isEmpty()) {
+            Gain best = next.poll();
+            Beam beam = beams.get(best.beam);
+            double worth = worth(beam, whole, now, weight);
+            if (worth < least && !(lit.isEmpty() && worth > 0)) continue;
+            if (worth < best.worth) { // others lit its ground meanwhile
+                next.add(new Gain(best.beam, worth));
+                continue;
+            }
+            lit.add(beam.lamp);
+            for (int i = 0; i < beam.face.length; i++) now[beam.face[i]] += beam.alone[i];
+        }
+        return lit;
+    }
+
+    private static double worth(Beam beam, double[] whole, double[] now, double[] weight) {
         double sum = 0;
-        for (double[] ray : RAY) {
-            boolean open = false;
-            for (int k = 1; k <= REACH; k++) {
-                int x = (int) Math.floor(lamp.x + 0.5 + ray[0] * k), y = (int) Math.floor(lamp.y + 0.5 + ray[1] * k), z = (int) Math.floor(lamp.z + 0.5 + ray[2] * k);
-                if (x == lamp.x && y == lamp.y && z == lamp.z) continue;
-                Way way = around.at(x, y, z);
-                if (way != Way.OPEN) {
-                    if (open) sum += way == Way.DARK ? dark * SEEN[k] : SEEN[k];
-                    break;
-                }
-                open = true;
-            }
+        for (int i = 0; i < beam.face.length; i++) {
+            int f = beam.face[i];
+            if (weight[f] > 0 && beam.alone[i] > 0) sum += weight[f] * Math.log(((now[f] + beam.alone[i]) / whole[f] + LEFT) / (now[f] / whole[f] + LEFT));
         }
-        return sum / RAYS;
+        return sum;
     }
 
-    /** Of blocks that light {@code seen} much, those to keep as lamps: at most the best {@code most} within {@code near} blocks of each. */
-    public static Set<Spot> best(Map<Spot, Double> seen, double least, int most, double near) {
-        Set<Spot> kept = new HashSet<>();
-        for (var a : seen.entrySet()) {
-            if (a.getValue() < least) continue;
-            int better = 0;
-            for (var b : seen.entrySet()) {
-                Spot p = a.getKey(), q = b.getKey();
-                int dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z;
-                if (dx * dx + dy * dy + dz * dz > near * near || p.equals(q)) continue;
-                int by = Double.compare(b.getValue(), a.getValue());
-                if ((by > 0 || by == 0 && q.compareTo(p) < 0) && ++better >= most) break;
-            }
-            if (better < most) kept.add(a.getKey());
+    /** What a line meets on its way to the lamp {@code own}: nothing, only other lamps, or ({@link #GROUND}) something that always stops light. */
+    private static byte way(byte[] box, double x, double y, double z, double dx, double dy, double dz, double r, int own) {
+        int steps = (int) (r * 4) + 1;
+        byte met = OPEN;
+        for (int k = 1; k < steps; k++) {
+            double t = (double) k / steps;
+            int at = at((int) (x + dx * t), (int) (y + dy * t), (int) (z + dz * t));
+            if (at == own || box[at] == OPEN) continue;
+            if (box[at] != LAMP) return GROUND;
+            met = LAMP;
         }
-        return kept;
+        return met;
     }
 
     /** How many without a lamp one at {@code at} would serve; the most first. */
