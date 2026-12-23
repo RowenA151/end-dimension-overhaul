@@ -1941,11 +1941,18 @@ public final class SmokeTest {
                 java.util.List<BlockPos> bales = new java.util.ArrayList<>();
                 for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
                     if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModWorldgen.TENDRIL_MAT.get()) && !end.getBlockState(q.below()).isAir()) bales.add(q.immutable());
+                java.util.List<BlockPos> aloft = new java.util.ArrayList<>(); // what stood on its roofs and bridges
+                for (var piece : start.getPieces())
+                    if (piece instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t)
+                        for (BlockPos q : io.github.rowena151.endoverhaul.city.CityTerraces.cells(end.getSeed(), t, ((io.github.rowena151.endoverhaul.mixin.TemplateStructurePieceAccessor) t).endoverhaul$templateName(), start.getPieces()))
+                            if (!end.getBlockState(q).isAir()) aloft.add(q);
                 for (var ch : chunks) changed += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
                 altarOnTop(end, start.getPieces(), found.getFirst()); // its tower outlives the city's decay, steps and all
                 for (var ch : chunks) again += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
                 require(cocoons.getAsInt() == wings, "a ship's cocoon fell as its city decayed");
                 for (BlockPos q : bales) require(end.getBlockState(q).isAir() || !end.getBlockState(q.below()).isAir(), "a bale at " + q + " hangs in the air after its city decayed");
+                for (BlockPos q : aloft) require(end.getBlockState(q).isAir() || !end.getBlockState(q.below()).isAir(), end.getBlockState(q) + " at " + q + " hangs over a roof after its city decayed");
+                EndOverhaul.LOGGER.info("SMOKE runtime decay: {} blocks on roofs and bridges, {} still there, none left hanging", aloft.size(), aloft.stream().filter(q -> !end.getBlockState(q).isAir()).count());
                 EndOverhaul.LOGGER.info("SMOKE runtime decay: {} bales in the city, none left hanging", bales.size());
                 for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
                     if (io.github.rowena151.endoverhaul.registry.ModCities.isCrumbled(end.getBlockState(q))) crumbled++;
