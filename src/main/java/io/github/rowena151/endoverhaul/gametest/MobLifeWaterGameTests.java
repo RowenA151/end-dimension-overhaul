@@ -196,7 +196,6 @@ public class MobLifeWaterGameTests {
 
     static void field(GameTestHelper h, int r) {
         force(h, true);
-        h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, h.getLevel().getServer()); // at sunrise they stop and look, whatever was asked of them
         for (int x = 2 - r; x <= 2 + r; x++) for (int z = 2 - r; z <= 2 + r; z++) {
             h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
             for (int y = 1; y < 14; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
