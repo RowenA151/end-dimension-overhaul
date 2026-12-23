@@ -1002,6 +1002,13 @@ def _(R, v):
     return mix((rec("long_breath", 1.0, 0.8, [(0, 1.1), (1, 0.7)]), 0, 1), (rec("chime_run", [1.0, 2.5][v], 0.6, [(0, 0.9), (1, 0.6)], fade=(0.01, 0.4)), 0, 0.6))
 
 
+@sound("threshold_keeper.knock", -24, 4, "Something knocks under the floor")
+def _(R, v):  # its crew shifting about in there (entity/KeeperCrew), heard through stone
+    p, second = R.uniform(0.9, 1.1), R.uniform(0.16, 0.3)
+    return space(R, mix((rec("pipe_thump", 0.05, 0.25, 0.8 * p), 0, 0.5), (hit("stone_taps", 3 * v, 0.12, 0.5 * p), 0, 1), (hit("stone_taps", 3 * v + 1, 0.12, 0.55 * p), second, 0.7),
+                        (rec("rock_scrape", 0.1 + 0.25 * v, 0.4, 0.8 * p, fade=(0.1, 0.2)), second + 0.1, 0.35)), 0.6, 0.25, 1300)
+
+
 @sound("shellward.ambient", -22, 4, "Shellward grinds")
 def _(R, v):
     p = R.uniform(0.93, 1.07)

@@ -92,6 +92,22 @@ public final class KeeperCrewGameTests {
         h.runAfterDelay(120, h::succeed);
     }
 
+    /** In with a Shulker it stays: it isn't let out for being well, only when the Shulker dies. */
+    @GameTest(template = "empty27", batch = "keeper_crew4", timeoutTicks = 500)
+    public static void theCrewStaysWithAShulker(GameTestHelper h) {
+        keeper(h).discard();
+        var host = h.spawn(EntityType.SHULKER, new BlockPos(18, 1, 13));
+        host.setPersistenceRequired();
+        host.addTag(io.github.rowena151.endoverhaul.endfolk.EndFolk.AS_IN_END);
+        ShelllessShulker s = h.spawn(ModShellless.SHELLLESS.get(), new BlockPos(12, 1, 13));
+        s.joinCrew();
+        s.setPersistenceRequired();
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(out(h).isEmpty(), "it never got in"))
+                .thenExecuteFor(100, () -> h.assertTrue(out(h).isEmpty(), "it was put out again"))
+                .thenExecute(host::kill)
+                .thenWaitUntil(() -> h.assertTrue(out(h).size() == 1 && out(h).getFirst().ofCrew(), "it went with its host")).thenSucceed();
+    }
+
     /** It makes for a Shellward and squeezes in; when that box breaks it comes out again, no more and no fewer. */
     @GameTest(template = "empty27", batch = "keeper_crew3", timeoutTicks = 400)
     public static void theCrewSqueezesInWithAShellward(GameTestHelper h) {

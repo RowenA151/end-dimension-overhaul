@@ -73,6 +73,7 @@ public final class KeeperCrew {
     /** Clear of walls, or where the one it comes from stands. */
     @Nullable
     private static ShelllessShulker one(ServerLevel level, Mob from, Vec3 at) {
+        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return null; // it would be gone at once
         ShelllessShulker s = ModShellless.SHELLLESS.get().create(level);
         if (s == null) return null;
         if (!level.noCollision(s, s.getDimensions(s.getPose()).makeBoundingBox(at))) at = from.position().add(0, 0.3, 0);
@@ -96,7 +97,12 @@ public final class KeeperCrew {
     /** What one that got out does, given to every Shellless and idle in all others. */
     public static void goals(ShelllessShulker s, net.minecraft.world.entity.ai.goal.GoalSelector goals) {
         goals.addGoal(1, new HomeGoal(s));
-        goals.addGoal(4, new AvoidEntityGoal<>(s, Player.class, 7, 1.1, 1.4, p -> s.ofCrew() && survivor(p)));
+        goals.addGoal(4, new AvoidEntityGoal<>(s, Player.class, 7, 1.1, 1.4, KeeperCrew::survivor) {
+            @Override
+            public boolean canUse() {
+                return s.ofCrew() && super.canUse();
+            }
+        });
     }
 
     private static boolean survivor(LivingEntity p) {
@@ -114,8 +120,9 @@ public final class KeeperCrew {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
         }
 
-        private static boolean room(Mob m) {
-            return m.isAlive() && (m instanceof Shellward w ? w.guests() < 2 : m instanceof Shulker s && ShulkerKin.takes(s));
+        /** A box only counts who is in it, so one with a name goes to a Shulker, which keeps all of it. */
+        private boolean room(Mob m) {
+            return m.isAlive() && (m instanceof Shellward w ? w.guests() < KeeperCombatConfig.crewPerBox() && !self.hasCustomName() : m instanceof Shulker s && ShulkerKin.takes(s));
         }
 
         @Override
@@ -123,7 +130,7 @@ public final class KeeperCrew {
             if (!self.ofCrew() || self.donning() || self.lodged() || self.isLeashed() || self.isPassenger() || !self.onGround() || self.tickCount < readyAt) return false;
             readyAt = self.tickCount + 20;
             double r = KeeperCombatConfig.crewRange();
-            var all = self.level().getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(r, 6, r), HomeGoal::room);
+            var all = self.level().getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(r, 6, r), this::room);
             all.sort(java.util.Comparator.comparingDouble(self::distanceToSqr));
             box = null;
             for (int i = 0; i < Math.min(3, all.size()) && box == null; i++) {
@@ -178,6 +185,6 @@ public final class KeeperCrew {
         var s = level.getBlockState(floor);
         if (s.isAir()) return;
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s), x, k.getY() + 0.05, z, 7, 0.15, 0.02, 0.15, 0.05);
-        level.playSound(null, x, k.getY(), z, ModSounds.SHELLWARD_HURT_SHUT.get(), SoundSource.HOSTILE, 0.3F, 0.7F + k.getRandom().nextFloat() * 0.5F);
+        level.playSound(null, x, k.getY(), z, ModSounds.THRESHOLD_KEEPER_KNOCK.get(), SoundSource.HOSTILE, 0.8F, 0.85F + k.getRandom().nextFloat() * 0.3F);
     }
 }

@@ -2564,5 +2564,6 @@
   "subtitles.endoverhaul.entity.shellless_shulker.shell_snap": "Shulker snaps shut",
   "subtitles.endoverhaul.entity.stilled.hurl": "Enderman throws a block",
   "subtitles.endoverhaul.entity.onlooker.aim": "Onlooker's pupil closes",
-  "subtitles.endoverhaul.entity.onlooker.beam": "Onlooker fires"
+  "subtitles.endoverhaul.entity.onlooker.beam": "Onlooker fires",
+  "subtitles.endoverhaul.entity.threshold_keeper.knock": "Something knocks under the floor"
 }

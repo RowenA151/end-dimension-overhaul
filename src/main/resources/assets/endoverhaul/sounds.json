@@ -12774,5 +12774,14 @@
       "endoverhaul:entity/onlooker/beam1",
       "endoverhaul:entity/onlooker/beam2"
     ]
+  },
+  "entity.threshold_keeper.knock": {
+    "subtitle": "subtitles.endoverhaul.entity.threshold_keeper.knock",
+    "sounds": [
+      "endoverhaul:entity/threshold_keeper/knock1",
+      "endoverhaul:entity/threshold_keeper/knock2",
+      "endoverhaul:entity/threshold_keeper/knock3",
+      "endoverhaul:entity/threshold_keeper/knock4"
+    ]
   }
 }

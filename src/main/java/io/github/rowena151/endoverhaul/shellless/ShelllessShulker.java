@@ -464,6 +464,11 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         return crew;
     }
 
+    /** The same of one saved in {@code tag}. */
+    public static boolean ofCrew(net.minecraft.nbt.CompoundTag tag) {
+        return tag.getBoolean("KeeperCrew");
+    }
+
     public void joinCrew() {
         crew = true;
         setTarget(null);

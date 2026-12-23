@@ -268,8 +268,9 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         return tickCount - slackSince + partialTick;
     }
 
-    /** One of its crew gets out: that arm drops, and it stands open once it has shed its chains. */
-    private void loseOne(int arm) {
+    /** One of its crew gets out as it enters {@code phase}: an arm drops, and it stands open once it has shed its chains. */
+    private void loseOne(int phase) {
+        int arm = phase == UNBOUND ? KeeperCrew.FREE_ARM : KeeperCrew.CHAIN_ARM;
         if (!KeeperCombatConfig.crewGetsOut() || crew() <= 0 || !(level() instanceof ServerLevel sl)) return;
         entityData.set(DATA_CREW, crew() - 1);
         KeeperCrew.breakOut(this, sl, arm);
@@ -592,6 +593,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         if (next == BARED && speed != null && !speed.hasModifier(BARED_SPEED))
             speed.addPermanentModifier(new AttributeModifier(BARED_SPEED, EndOverhaulConfig.keeperPhase3Speed() - 1.0,
                     AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        if (shifting == 0) loseOne(phase);
     }
 
     /** Top of the current phase's health: where a reset heals it back to. */
@@ -650,7 +652,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         if (shifting > 0 && --shifting == 0) { // counted here so pauses end even with no AI
             boolean rose = awakening;
             awakening = false;
-            if (!rose && phase >= UNBOUND && isAlive()) loseOne(phase == UNBOUND ? KeeperCrew.FREE_ARM : KeeperCrew.CHAIN_ARM);
+            if (!rose && phase >= UNBOUND && isAlive()) loseOne(phase);
         }
         if (slackArm() != KeeperCrew.NONE && vulnerable <= 0) entityData.set(DATA_SLACK, 0);
         bossBar.setProgress(getHealth() / getMaxHealth());

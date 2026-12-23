@@ -161,6 +161,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_LASH = reg("entity.chainbound_crawler.lash");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_AMBIENT = reg("entity.shellward.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_HURT = reg("entity.shellward.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_KNOCK = reg("entity.threshold_keeper.knock");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_HURT_SHUT = reg("entity.shellward.hurt_shut");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_DEATH = reg("entity.shellward.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_STEP = reg("entity.shellward.step");
