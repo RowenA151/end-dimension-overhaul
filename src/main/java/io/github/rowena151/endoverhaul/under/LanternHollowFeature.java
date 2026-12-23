@@ -169,6 +169,9 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             if (clear) spots.add(new int[] {x, z});
         }
         for (int[] p : patches) spots.add(new int[] {p[0], p[1]});
+        int fx = gx; // the Grove's own flower, in the middle but beside the vine
+        while (FlueVine.near(s, fx, gz)) fx += fx < s.sx() ? -1 : 1;
+        if (host == EndZones.Zone.GROVE) for (int[] q : java.util.List.copyOf(spots)) if (Math.abs(q[0] - fx) <= 1 && Math.abs(q[1] - gz) <= 1) spots.remove(q);
         java.util.Map<BlockPos, BlockState> hung = hung(level, s, x0, z0, m);
         for (int[] q : spots) {
             int x = q[0], z = q[1];
@@ -183,13 +186,12 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             });
             if (UnderConfig.gardenOpenFlowers()) open(level, x, y + 1, z, m);
         }
-        while (FlueVine.near(s, gx, gz)) gx += gx < s.sx() ? -1 : 1; // beside the vine
-        if (host == EndZones.Zone.GROVE && in(gx, gz, x0, z0)) {
-            int y = floorAt(level, m, gx, s.floor(), gz);
+        if (host == EndZones.Zone.GROVE && in(fx, gz, x0, z0)) {
+            int y = floorAt(level, m, fx, s.floor(), gz);
             BlockState f = ModChorus.UNSTABLE_CHORUS_FLOWER.get().defaultBlockState();
             if (y != Integer.MIN_VALUE) {
-                level.setBlock(m.set(gx, y, gz), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-                if (f.canSurvive(level, m.set(gx, y + 1, gz))) level.setBlock(m, f, Block.UPDATE_CLIENTS);
+                level.setBlock(m.set(fx, y, gz), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                if (f.canSurvive(level, m.set(fx, y + 1, gz))) level.setBlock(m, f, Block.UPDATE_CLIENTS);
             }
         }
         return true;

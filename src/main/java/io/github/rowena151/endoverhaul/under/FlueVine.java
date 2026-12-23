@@ -45,7 +45,8 @@ final class FlueVine {
         if (root == null) return false;
         BlockPos vine = new BlockPos(s.sx(), root.y, s.sz());
         int foot = root.y;
-        while (foot > s.floor() - 3 && !(foot < s.top() - 2 && solid(level, vine.atY(foot)))) foot--;
+        // the floor, not the rim of the dome's roof beside a flue that comes down off its middle
+        while (foot > s.floor() - 3 && !(foot <= s.floor() + CaveSites.Form.MAX_RISE + 2 && solid(level, vine.atY(foot)))) foot--;
         if (foot == s.floor() - 3) return false; // no floor under the flue
         Direction side = (s.seed() >>> 9 & 1) == 0 ? root.dir.getClockWise() : root.dir.getCounterClockWise();
         for (int i = 1; i < root.length; i++) {
@@ -84,8 +85,16 @@ final class FlueVine {
         return null;
     }
 
+    /** The ground's top block, under what has grown on it: a neighbour chunk that was dressed, saved and loaded again counts that as ground. */
     private static int top(WorldGenLevel level, CaveSites.Site s, Direction dir, int i) {
-        return SkyGround.height(level, Heightmap.Types.WORLD_SURFACE_WG, s.sx() + dir.getStepX() * i, s.sz() + dir.getStepZ() * i) - 1;
+        int x = s.sx() + dir.getStepX() * i, z = s.sz() + dir.getStepZ() * i;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, SkyGround.height(level, Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1, z);
+        while (m.getY() > s.top() && (level.isEmptyBlock(m) || grown(level.getBlockState(m)))) m.move(Direction.DOWN);
+        return m.getY();
+    }
+
+    private static boolean grown(BlockState b) {
+        return b.is(Blocks.CHORUS_PLANT) || b.is(Blocks.CHORUS_FLOWER) || b.is(Blocks.VINE) || b.is(ModChorusWood.CHORUS_WOOD.get()) || b.is(ModChorus.DRIFTVINE.get());
     }
 
     private static boolean solid(WorldGenLevel level, BlockPos p) {
@@ -98,8 +107,6 @@ final class FlueVine {
 
     /** Room to walk: only what grew there goes. */
     private static void clear(WorldGenLevel level, BlockPos p) {
-        BlockState b = level.getBlockState(p);
-        if (b.is(Blocks.CHORUS_PLANT) || b.is(Blocks.CHORUS_FLOWER) || b.is(Blocks.VINE) || b.is(ModChorusWood.CHORUS_WOOD.get()) || b.is(ModChorus.DRIFTVINE.get()))
-            level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        if (grown(level.getBlockState(p))) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
     }
 }
