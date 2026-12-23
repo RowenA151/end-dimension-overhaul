@@ -29,6 +29,7 @@ class SkyObservatoryTest {
                     out.add(new World(h, o, SkyWalk.of(l, P, h.x(), h.z(), 40)));
                 }
         assertEquals(14, out.size(), "Halos found");
+        assertTrue(out.stream().map(w -> w.o.cells()).distinct().count() > 1, "every Observatory has as many side rooms");
         return out;
     }
 
@@ -59,6 +60,17 @@ class SkyObservatoryTest {
                 assertTrue(w.land.solid(b.getKey().x(), b.getKey().y() - 1, b.getKey().z()), "an urn on nothing");
             }
             assertEquals(w.o.urns(), urns, "urns of " + w.o);
+            int vaults = 0, hoard = 0;
+            for (var b : w.land.blocks().entrySet()) {
+                SkyWalk.At p = b.getKey();
+                if (Math.hypot(p.x() - w.o.x(), p.z() - w.o.z()) > 22 || p.y() > w.o.y() - 10) continue;
+                if (b.getValue() == Mat.HOARD && beside(on, new int[] {p.x(), p.y(), p.z()})) hoard++;
+                if (!b.getValue().name().startsWith("CRACKED_VAULT")) continue;
+                vaults++;
+                assertTrue(beside(on, new int[] {p.x(), p.y(), p.z()}), "no way to the cracked vault at " + p + " of " + w.o);
+            }
+            assertEquals(Math.min(1, w.o.cells()), vaults, "cracked vaults of " + w.o);
+            assertTrue(w.o.cells() < 2 || hoard > 0, "no Hoard Crystal to reach in the fallen star of " + w.o);
         }
     }
 
