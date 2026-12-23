@@ -347,6 +347,29 @@ public final class FrayGameTests {
         });
     }
 
+    /** A wall between them is as good as far; and an Aberrant in reach of its own blink is never fetched there by this. */
+    @GameTest(template = "empty27", batch = "frays18", timeoutTicks = 200)
+    public static void anEndermanBlinksRoundAWall(GameTestHelper h) {
+        Mob[] m = new Mob[3];
+        boolean[] marked = {false};
+        dark(h, () -> {
+            for (int x = 1; x < 16; x++) for (int y = 1; y < 8; y++) h.setBlock(new BlockPos(x, y, 6), Blocks.STONE);
+            m[0] = sturdy(put(h, EntityType.ENDERMAN, 8.5, 1, 4.5));
+            m[1] = post(h, EntityType.PIG, 8.5, 9.0);
+            m[2] = sturdy(put(h, ModAberrant.ABERRANT.get(), 2.5, 1, 14.5)); // 8 blocks off
+            for (Mob o : new Mob[] {m[0], m[2]}) {
+                o.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                h.assertTrue(Frays.setOn(o, m[1], null), "it wouldn't go for the pig");
+            }
+        }, t -> {
+            Aberrant a = (Aberrant) m[2];
+            marked[0] |= a.mood() == Aberrant.MARKING;
+            if (!marked[0] && a.distanceTo(m[1]) < 6) h.fail("the Aberrant is there without its warning");
+            h.assertTrue(marked[0], "the Aberrant never wound up its blink");
+            h.assertTrue(m[0].hasLineOfSight(m[1]) && m[0].distanceTo(m[1]) < 6, "the Enderman is still behind the wall, " + m[0].distanceTo(m[1]) + " off");
+        });
+    }
+
     /** The mock-up's own: you step aside, the Shulker's bullet hits the Seam Crawler behind you, and it goes for the Shulker. */
     @GameTest(template = "empty27", batch = "frays7", timeoutTicks = 1200)
     public static void aStrayBulletSetsASeamCrawlerOnTheShulker(GameTestHelper h) {

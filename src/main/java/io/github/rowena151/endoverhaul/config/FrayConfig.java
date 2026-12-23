@@ -28,7 +28,7 @@ public final class FrayConfig {
         CRASH_MOST = b.comment("...up to this.").defineInRange("crashDamageMax", 8.0, 0.0, 1000.0);
         CRASH_TICKS = b.comment("Ticks after the knock in which that can happen.").defineInRange("crashTicks", 15, 0, 200);
         DAZZLE = b.comment("Blocks within which a dazzled creature strikes at whatever other creature is nearest.").defineInRange("dazzleReach", 8.0, 0.0, 32.0);
-        BLINK_RANGE = b.comment("An Enderman farther than this many blocks from its foe (a shot sent it off, say) teleports back to it...").defineInRange("endermanBlinkRange", 6.0, 1.0, 128.0);
+        BLINK_RANGE = b.comment("An Enderman farther than this many blocks from its foe, or out of its sight (a shot sent it off, say), teleports back to it...").defineInRange("endermanBlinkRange", 6.0, 1.0, 128.0);
         BLINK_TICKS = b.comment("...this many ticks later.").defineInRange("endermanBlinkTicks", 30, 1, 1200);
         b.pop();
     }
