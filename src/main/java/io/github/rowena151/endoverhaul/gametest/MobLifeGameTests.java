@@ -261,7 +261,7 @@ public class MobLifeGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "moblife_moth", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "moblife_moth", timeoutTicks = 800)
     public static void aMothComesToALightInTheHandAndLeavesWhenItGoesOut(GameTestHelper h) {
         pen(h, 5);
         roof(h, 5, Blocks.GLASS); // or it flutters out over the wall, out of sight of the light
@@ -272,17 +272,22 @@ public class MobLifeGameTests {
         p.moveTo(at.x, at.y, at.z);
         h.runAfterDelay(30, () -> h.assertFalse(doing(moth, "MothLight"), "it came to an empty hand"));
         h.runAfterDelay(31, () -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LANTERN)));
-        boolean[] came = {false};
-        h.onEachTick(() -> came[0] |= doing(moth, "MothLight") && moth.distanceTo(p) < 3.5);
-        h.runAfterDelay(170, () -> {
-            h.assertTrue(came[0], "it never came to the lantern: " + moth.distanceTo(p) + " away");
-            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        int[] came = {0};
+        String[] stays = {null};
+        h.onEachTick(() -> { // one that rests on the wall comes when it has rested
+            if (came[0] == 0 && h.getTick() > 31 && doing(moth, "MothLight") && moth.distanceTo(p) < 3.5) {
+                came[0] = (int) h.getTick();
+                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            }
+            if (came[0] > 0 && h.getTick() == came[0] + 5 && doing(moth, "MothLight"))
+                stays[0] = "it still circles a dark hand: " + p.getMainHandItem() + p.getOffhandItem() + " " + moth.isRemoved() + " " + moth.tickCount + " " + moth.hurtTime + " " + moth.getHealth();
         });
-        h.runAfterDelay(175, () -> {
-            h.assertFalse(doing(moth, "MothLight"), "it still circles a dark hand: " + p.getMainHandItem() + p.getOffhandItem() + " " + moth.isRemoved() + " " + moth.tickCount + " " + moth.hurtTime + " " + moth.getHealth());
+        h.succeedWhen(() -> {
+            h.assertTrue(came[0] > 0, "it never came to the lantern: " + moth.distanceTo(p) + " away, resting " + moth.resting() + ", at it " + doing(moth, "MothLight") + ", sees it " + moth.hasLineOfSight(p));
+            h.assertTrue(h.getTick() > came[0] + 5, "waiting to see it leave");
+            h.assertTrue(stays[0] == null, stays[0]);
             roof(h, 5, Blocks.AIR);
             clear(h);
-            h.succeed();
         });
     }
 

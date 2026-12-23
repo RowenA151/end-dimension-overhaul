@@ -94,6 +94,7 @@ neoForge {
             // CI shards (-PgameTestShard=i/n) and quick reruns (-PgameTestOnly=text,text): see gametest/GameTestFilter.
             systemProperty 'endoverhaul.gameTestShard', (project.findProperty('gameTestShard') ?: '').toString()
             systemProperty 'endoverhaul.gameTestOnly', (project.findProperty('gameTestOnly') ?: '').toString()
+            systemProperty 'endoverhaul.gameTestRepeat', (project.findProperty('gameTestRepeat') ?: '1').toString()
             gameDirectory = project.file('run-gametest')
         }
 
