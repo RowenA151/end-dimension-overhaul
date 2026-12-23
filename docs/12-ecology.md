@@ -32,16 +32,42 @@ Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encoun
 
 | Meeting | What happens | How rare |
 |---|---|---|
-| Scutter, Breath Grazer | the Scutter keeps under it as it goes | neighbours |
-| Fox, Scutter | the fox steals up, the Scutter rolls up; the fox noses the ball and trots off | Overworld, once somebody brings one |
-| Cat, Chorus Moth | the cat stalks a moth at rest, which is always gone in time | Overworld, once somebody brings one |
-| Chorus Moth, Breath Grazer or a brewing End Brewer | the moth circles it | neighbours |
-| Chorus Crawler, resting Chorus Moth | it steals up a step at a time; the moth is always gone in time | neighbours |
-| Vaulter, Breath Grazer | it squares up and leaps clean over | seldom |
-| young Vaulter, small Tear Cube | it crouches and pounces, the cube hops out from under it | seldom |
-| Peeled, Enderman | they stand face to face and look | hardly ever |
-| Custodian, Peeled | what it was and what it became, face to face | hardly ever |
-| Shellless Shulker, shulker | it presses up against the shell and stays | hardly ever |
+| Scutter, Breath Grazer (`wake`) | the Scutter keeps under it, picking over what it shakes off; the Grazer greets it at the end | neighbours |
+| Chorus Moth, Breath Grazer (`orbs`) | the moth circles it, and the Grazer looks up | neighbours |
+| Chorus Moth, brewing End Brewer (`brew`) | it circles, breathes too much of the brew and flies off anything but straight, in the potion's colour | neighbours |
+| Chorus Crawler, resting Chorus Moth (`creep`) | it steals up a step at a time; the moth is always gone in time, and it stares after it | neighbours |
+| Vaulter, Breath Grazer (`vault`) | it squares up and leaps clean over; the Grazer perks up, and greets it once it is down | seldom |
+| young Vaulter, small Tear Cube (`pounce`) | it pounces, the cube hops out from under it; the last time the cube springs and the Vaulter hops back | seldom |
+| Chorus Moth, Tear Frog (`snap`) | two snaps of the tongue, both a miss; then the moth sits down on the frog's own head, where no tongue reaches | where Grove and pools meet |
+| Scutter, Puffwisp (`bob`) | the Scutter hops under it, the Puffwisp puffs, and up it floats and comes down slowly | where Wastes and Shelf meet |
+| young Vaulter, Shardmole (`whack`) | it springs, the mole is in the ground and comes up somewhere else, three times over | seldom |
+| Seam Crawler, Knucklebone (`prod`) | it prods the bone; once it has gone the crab clacks after it | led somewhere |
+| Shellless Shulker, Shulker (`shell`) | it presses up against the shell; the lid lifts a crack | hardly ever |
+| Shellless Shulker, Knucklebone (`house`) | the same with a bone, but there is somebody in it already: the crab drums on its house | hardly ever |
+| Peeled, Enderman (`regard`) | face to face; the Enderman stops, looks back, and two times in three sets down what it carried and is gone, as the other can't be any more | hardly ever |
+| Custodian, Peeled (`remember`) | what it was and what it became, face to face, and the old salute | hardly ever |
+| Chorus Moth, the Wick (`lamp`) | round and round the lamp | once one was led there |
+| Chorus Moth, a freed Stilled (`settle`) | it settles on its bowed head, and the one that was kept still for so long keeps still for it | once one was led there |
+| Scutter, a kneeling Yoked (`lean`) | it lies down to sleep in the lee of it | once one was led there |
+| The First, a freed Stilled or an open Wick (`kin`, `kin_lamp`) | the First bows to what the dragons made of its own, and is answered | once one was led there |
+| Fox, Scutter (`nose`) | the fox steals up, the Scutter rolls up; the fox noses the ball, may bat it once, and trots off | Overworld |
+| Cat, Chorus Moth (`stalk`) | the cat stalks a moth at rest, always in vain, and chatters after it | Overworld |
+| Cat, an open Wick (`hearth`) | the cat lies down by the lamp and purrs | Overworld |
+| Wolf, Knucklebone (`fetch`) | a bone! It tilts its head, tugs three times, and the bone gets up and clacks; a yelp, and a lap round it | Overworld |
+| Chicken, Scutter (`brood`) | she sits on the ball until it unrolls | Overworld |
+| Armadillo, Scutter (`mirror`) | both roll up, both peep out, both roll up again | Overworld |
+| Bee, Chorus Moth (`waltz`) | the one of the day and the one of the night go up round each other | Overworld |
+| Iron Golem, a freed Stilled (`flower`) | one made to stand guard holds out a flower to one that was | Overworld |
+| Frog, Tear Frog (`duet`) | they croak turn and turn about | Overworld |
+| young Vaulter, small Slime (`slime`) | as with a Tear Cube | Overworld |
+| Dolphin, Tideray (`race`) | they race | Overworld |
+
+The other of the two stops for it as long as it has nothing better to do (`Meet.hold`), and answers with whatever moods it has (`Encounters.answer`). Vanilla's
+creatures look for nobody while none of the End's that they could meet are loaded in their level. A tame one told to sit, or whose owner has gone ten blocks off, does none
+of it. The acts of the rare pairs are in `alive/FarMeetings`, tests `FarMeetingGameTests`, films `scripts/film.sh meet-<name>`.
+
+**Weather and hours** (2026-12-23, `alive/Moods`). Taken where it rains, those that doze (but the Crawlers that keep watch) look up at the first drops (`rainLookTicks` 60), then go and stand under the nearest roof.
+At sunrise they stop and look at it for a while (`sunriseTicks` 160): where they come from there is none. One that wants to sleep lies down by a lit campfire within `campfireRange` 8.
 
 A creature's mood reaches clients as its pose (sitting: asleep, sniffing: alert), and the life layer shows it: eyes shut and slow breath, or head up and quick. The models' own mood clips (`doze`, `wake`, `perk`, `look_up`, `cower`, `greet`, `play`; `Anims.moods`) do the rest.
 
@@ -65,7 +91,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | The Wick | 2 (in Sphere 3 cities) | A small Enderman-kin hollowed out to hold a light, caged in the cities as a lamp; open it and it walks ahead of you, lights your way and stops you at drops; never fights | Built (2026-12-22) |
 | The Knucklebone | Deep layer (Bone Shoals), sky biomes | A crab that wears a loose bone of a dead dragon. Hides when you walk up; give it a better house and it leaves its hoard; hurt one and the others get up. See docs/21 | Built (2026-12-22) |
 | The Yoked | 2 (at Sphere 3 cities) | Huge Enderman-kin on all fours that hauls purpur, chained at a city's foot; break its irons with a pickaxe and it follows you, carries 27 stacks and unloads into chests; never fights | Built (2026-12-22) |
-| The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Built (2026-12-19) |
+| The Onlooker | 1 | Drifting eye, common in the Wastes; draws XP out of sculk (never a block of it) and makes Hoard Crystals by the First's wells, guards them with a beam that pulls levels, sets a death in its sight into a stone, warns of threats | Built (2026-12-19), rebuilt (2026-12-23) |
 | The Rasp | Sky (the Moult) | A flat gliding lizard that clings to the needles and scrapes the loose skin off resting Veilwings, so that a scale is sure to come with it; fed Dragon Slough it rides on your back and mends your Elytra | Built (2026-12-22) |
 | Aberrant Enderman | 2 | A converted First; hunts on sight with a telegraphed blink-strike and a Darkness shriek; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
@@ -209,7 +235,7 @@ made from XP (Hoard Crystals, crystal buds) can be spent, but not turned back in
 
 Rowen, 2026-12-22: End City mobs, "another enderman that has been further and further stabilized", "the people the dragons regressed and eventually enslaved". Endermen are what most of the First became when the dragons stilled the ground under them. The Stilled were held longest.
 
-- Where: at most one in each room of an End City (`stilled.roomChance`, 0.5), placed with the room; code `city/CityFolk`. In a Decaying City they are already free (`decayedRoomChance`).
+- Where: at most one in each room of an End City (`stilled.roomChance`, 0.5), placed with the room; code `city/CityFolk`. In a Decaying City they are already free (`decayedRoomChance`). One may stand free among the watchers' niches of a Starward Observatory (docs/22).
 - What it does: it lifts a block of purpur, carries it to a wall, sets it, rests, and does it again. Break a city block near it (block tag `endoverhaul:stilled_mends`) and in half a minute it comes and puts that block back, the same shape and the same way round. That makes a slow source of purpur: at most `mendPerDay` (16) blocks a day each, and machines' breaks don't count. It needs the mobGriefing rule.
 - What falls off it (`stilled/CastOff`, from its trailer; model `scripts/models/stilled_irons.py`): struck, it lets the block in its hands fall; freed, its collar, hod and shackles drop off one after another. They lie on the floor for a minute (`castOffTicks`) and crumble. Only to look at. Film: `scripts/film.sh stilled-irons`.
 - Struck, it puts its load down, and every other one within 16 blocks comes with it. They never follow far out of their rooms.
@@ -219,7 +245,7 @@ Rowen, 2026-12-22: End City mobs, "another enderman that has been further and fu
 
 The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept light: leads the way"):
 
-- Where: a room the Stilled left empty (`wick.roomChance`, 0.18), chained by the foot, giving a dim light. In a Decaying City its cage is already open (`decayedRoomChance`).
+- Where: a room the Stilled left empty (`wick.roomChance`, 0.18), chained by the foot, giving a dim light. In a Decaying City its cage is already open (`decayedRoomChance`). One is still at its lamp on top of every other Torn Tower in the sky (docs/22).
 - Near a monster on the hunt it folds up over its lamp; the lamp dims and the light round it sinks to `cowerLight` (3). Film: `scripts/film.sh wick-cower`.
 - The latch is on the outside. Use it and the door falls; it is yours. Its domain's dragon dying opens it too, and then it takes the first person who uses it.
 - It walks about `leadBy` (3) blocks ahead of you with a real light round it: an invisible block, `wick_glow`, that moves with it and puts itself out if it is ever left behind.
@@ -230,7 +256,7 @@ The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept l
 
 The Yoked (Rowen picked it from the same three, 2026-12-22: "a beast of burden: carries your goods"):
 
-- Where: on level ground outside a city's lowest room, one at most (`yoked.cityChance`, 0.75; a Decaying City's is already free, `decayedCityChance`, 0.35). Chained, it paces within 5 blocks under its load.
+- Where: on level ground outside a city's lowest room, one at most (`yoked.cityChance`, 0.75; a Decaying City's is already free, `decayedCityChance`, 0.35). Chained, it paces within 5 blocks under its load. Another may stand in the haulers' yard of an Elder Aerie (docs/22).
 - Lore: its people hauled the cities up from below until they went down on all fours. The bone of its shoulders has grown into the yoke; that it cannot put down. The muzzle and shackles are only iron.
 - Three strokes of a pickaxe (`strikes`) break the irons, or its dragon's death does. The purpur slides off its back (`loadDrops`, 16 blocks) and it is yours.
 - It follows a few blocks behind. Use it with something in your hand and it takes the stack; crouch with an empty hand and it gives one back. No screen: the sacks on its back, one to three, and Jade show how full it is.
@@ -276,15 +302,34 @@ Rowen, 2026-12-22, on the mock-up page "Fighting in the End": a mob hit by anoth
 - **For other code.** `Frays.setOn`, `dazzle` (it forgets you and strikes at the nearest, its own kind too), `fling` (thrown, it may crash), `stir` (a player had a hand in it), `foe`. A new attack asks `Strays` who else it meets.
 - Tests: `FrayRulesTest`, `FrayGameTests`. Films: `scripts/film.sh fray-bullet fray-dodge fray-bowl fray-herd fray-custodian fray-side fray-quarrel fray-cube fray-house`.
 
+## Struck, they strike back (2026-12-23)
+
+Rowen, 2026-12-23: some of the creatures that do nothing when attacked "probably could be hostile"; which ones was left open. Code: `combat/FightBack` (who may answer whom), `config/FightBackConfig` (STARTUP section `fightBack`). They stay peaceful until struck, answer once in the way their body can, warn first, and then go back to fleeing. None of them hunts anybody.
+
+| Creature | What it does | How to get out of it |
+| --- | --- | --- |
+| Vaulter | Draws into its arch, nubs lighting from tail to head, and springs at you with the leap it carries riders with: a hard shove, once, then it runs. With a calf near it doesn't run: it comes to you and butts again every couple of seconds, until 10 s after the last blow, and a struck calf brings every grown one near it | Step aside once every nub is lit: it lies flat for a moment, open to a blow |
+| Skylance | A school of three or more wheels round you; one after another hangs still with its sail up and its bill on you, then comes in a straight line. Each comes once, then they scatter | Step aside; before a wall it sticks there by the bill. A blow on a poised one spoils its aim, a shield bounces it, and nobody follows you indoors |
+| Reedlance | Slips off a little, draws into an S and lunges with the bite it hunts with, once | Leave the water, or its line |
+| Tideray | Its tail comes up over its back and lashes forward: a sting with a little Poison | Its reach is short, and only in front of it: back off or get behind it |
+
+- **Mercy.** Tame, named, leashed, ridden and bucket-kept ones never do it, and nobody strikes back at a creative player or on Peaceful. The shove never carries you over an edge.
+- **They stay `fray/timid`**: struck by another creature they answer once, as with you, and don't stay for a fight.
+- **Who stays peaceful, and why.** Scutters, Chorus Moths, Tear Frogs, Shardmoles and Rasps are small prey, and hiding, curling up and digging in are their answers. Moonfish, Gloamfish, Skyrays and Bellfish have nothing to strike with. A Deepwisp stings whoever touches it already, and a Puffwisp is a bag of gas. A Lith hardly notices a blow. Onlookers blink away. Yoked and Wicks are servants who never learned to, the Hollow notices nothing. The First step away. Brewers have their Overfull burst, the Chorus Crawler its colony.
+- Tests: `FightBackGameTests`. Films: `scripts/film.sh back-vaulter back-dodge back-calf back-lances back-stuck back-reed back-ray`.
+
 ## Off their feet (2026-12-22)
 
-- Walkers have a clip for where their legs find no ground (`anim/GaitController`, clips by `scripts/models/edge_clips.py`): `fall` when dropped, lifted by a beam or hung from a lead, `paddle` in water and void tears. Carried in a boat or a cart they sit still instead of walking on the spot. A new walker gets a row in the script's `MODELS` and its name in `GaitController.EDGES`; `AnimationClipsGameTests` checks the clips are there. Run `edge_clips.py <model>` again after the creature's idle stance changes.
+- Walkers have a clip for where their legs find no ground (`anim/GaitController`, clips by `scripts/models/edge_clips.py`): `fall` when dropped, lifted by a beam or hung from a lead, `paddle` in water and void tears. Carried in a boat or a cart they sit still instead of walking on the spot. A new walker gets a row in the script's `MODELS`, its poses in `scripts/models/thrown.py` (`MOVES`, or `HEAVY`) and its name in `GaitController.EDGES`; `AnimationClipsGameTests` checks the clips are there. Run `edge_clips.py <model>` again after the creature's idle stance changes.
 - The tall ones (Stilled, Wick, Yoked, Custodian, Peeled, the First, Brewers) swim chest deep (`getFluidJumpThreshold`); the usual 0.4 blocks stood them on the water.
 - A change of gait waits until it's meant (`anim/ClipHold`): speeds reach the client in steps, and a creature near the line between walk and run used to flick between the two.
 - The dying lie on the floor, not in it (`scripts/models/lie_down.py`, run by `animlib.write`).
-- Struck off its feet, a walker is thrown back (`reel`: the head snaps forward, the body bends back, limbs trail) until it lands or for 14 ticks; moving the way it faces is its own leap, not a throw. Coming down more than 1.35 blocks, or 0.6 when thrown, it takes the landing in its legs (`land`; the Vaulter and the Tear Frog use the landing they had). Hopping up a block or running down steps is neither: there has to be a drop below it. The Overfull Brewer, the Vaulter and the Tear Frog have these clips too.
+- How a blow throws a walker depends on the walker and on the blow (Rowen 2026-12-23: the shared throws of the day before were lazy). `anim/Throws` reads it off the speed the blow sends it at, so its weight counts by itself. A plain hit: `stagger`, then `regain`. A sprinting hit, Knockback and the like (0.45 blocks a tick and up): `reel` in the air, then `recover`, down and up again its own way. From behind: `pitch`, then `land`. All are keyed mob by mob in `scripts/models/thrown.py`.
+- One that is put down stays down for 16 ticks where it lands and neither walks nor strikes nor begins to (`anim/Floored`, config `thrown`), and can't be put down again for 80. A blow in the middle of its wind-up doesn't put it down (`combat/WindUp`).
+- Yoked, Custodian, Ingestor and Shellward are too heavy to throw: a blow of 4 health or more (`rockFromHealth`) goes through them where they stand (`rock`). A Shellward or Custodian that is shut takes less, so it rarely does. Vaulters (0.4) and End Brewers (0.15) resist some of the knock.
+- Coming down more than 1.35 blocks a walker takes the landing in its legs (`land`). Hopping up a block or running down steps is no fall: there has to be a drop below it.
 - Dazzled (a flash in its eyes), every creature with a life profile sways, rolls its head, shakes it now and then to clear it, and squints (`LifeInput.DAZED`). A client isn't told a mob's effects, so it goes by the colour of the sparkles (`DazzledEffect.shows`).
-- Films: `scripts/film.sh footing-small footing-folk footing-first footing-beasts footing-crawlers footing-odd footing-steps`.
+- Films: `scripts/film.sh footing-small footing-folk footing-first footing-beasts footing-crawlers footing-odd footing-steps throws` (`throws`: each alone, hit three ways (the heavy ones once); its name and frame are in the log as "FILM LABEL").
 
 ## The Slingshots (2026-12-22, Rowen: "make sure slingshot can shoot potions or the brewers like balls")
 

@@ -2,7 +2,12 @@ package io.github.rowena151.endoverhaul.waterkin;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
+import io.github.rowena151.endoverhaul.combat.Effort;
+import io.github.rowena151.endoverhaul.combat.FightBack;
+import io.github.rowena151.endoverhaul.config.FightBackConfig;
 import io.github.rowena151.endoverhaul.config.WaterKinConfig;
+import io.github.rowena151.endoverhaul.fray.Strays;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -30,7 +35,8 @@ import software.bernie.geckolib.animation.RawAnimation;
 /**
  * The Reedlance, the Skylance's sister in the water. There is no room to race in a lake, so it waits: upright and nose down
  * in a stand of Void Tendrils, swaying as they do. A small fish that comes by sees it draw into an S, and then it strikes.
- * It never goes for a player, and slips off if one comes close without sneaking.
+ * It never goes for a player first, and slips off if one comes close without sneaking. Struck by one in the water it slips
+ * off a little, turns, and strikes at them as it does at a fish; it bites once, and flees.
  */
 public class Reedlance extends WaterKin {
     /** The small fish it swallows whole. */
@@ -106,9 +112,10 @@ public class Reedlance extends WaterKin {
     @Override
     protected Vec3 drive(ServerLevel level) {
         since++;
-        if (scared()) {
+        if (foe != null && !windingUp()) turnOn();
+        if (scared() && !windingUp()) {
             if (state() != SWIMS) enter(SWIMS);
-            return bolt(WaterKinConfig.dartSpeed());
+            return bolt(WaterKinConfig.dartSpeed() * (foe != null ? 0.5 : 1));
         }
         switch (state()) {
             case LURKS -> {
@@ -123,18 +130,21 @@ public class Reedlance extends WaterKin {
             }
             case COILS -> {
                 if (!onto()) {
-                    enter(SWIMS);
+                    leaveOff();
                     return Vec3.ZERO;
                 }
-                aim = prey.getBoundingBox().getCenter();
+                int coil = foe != null ? FightBackConfig.reedlanceCoil() : WaterKinConfig.coilTicks();
+                if (foe == null || since < coil - FightBackConfig.reedlanceLock()) aim = prey.getBoundingBox().getCenter();
                 turnTo(aim);
+                if (foe != null) Effort.inhale(level, random, position().add(0, getBbHeight() / 2, 0).add(getLookAngle().scale(0.9)), getLookAngle(), 1.2, 1);
                 if (since == 4) for (Bellfish b : level.getEntitiesOfClass(Bellfish.class, getBoundingBox().inflate(8), Bellfish::isAlive)) b.scare(position());
-                if (since < WaterKinConfig.coilTicks()) return Vec3.ZERO;
+                if (since < coil) return Vec3.ZERO;
                 enter(STRIKES);
                 playSound(ModSounds.REEDLANCE_STRIKE.get(), 0.9F, 0.95F + random.nextFloat() * 0.1F);
                 return strike();
             }
             case STRIKES -> {
+                if (foe != null) return bite(level);
                 if (onto() && getBoundingBox().inflate(0.35).intersects(prey.getBoundingBox())) {
                     swallow(level);
                     return getDeltaMovement().scale(0.3);
@@ -153,7 +163,73 @@ public class Reedlance extends WaterKin {
     }
 
     private boolean onto() {
-        return prey != null && prey.isAlive() && !prey.isRemoved() && prey.isInWater() && prey.distanceToSqr(this) < 14 * 14;
+        return prey != null && (foe == null || FightBack.may(this, foe)) && prey.isAlive() && !prey.isRemoved() && prey.isInWater() && prey.distanceToSqr(this) < 14 * 14;
+    }
+
+    // ---- struck itself (2026-12-23) ----
+
+    /** Whoever struck it, while it means to answer them, and the ticks it turns on them and dares that again. */
+    @Nullable
+    private LivingEntity foe;
+    private int turnAt, dareAt;
+
+    @Override
+    protected void provoked(LivingEntity by) {
+        if (foe != null || tickCount < dareAt || !by.isInWater() || distanceTo(by) > FightBackConfig.reedlanceRange()) return;
+        foe = by;
+        turnAt = tickCount + FightBackConfig.reedlanceSlipTicks();
+    }
+
+    @Override
+    public boolean windingUp() {
+        return foe != null && prey == foe && (state() == COILS || state() == STRIKES);
+    }
+
+    /** Far enough off, it coils at them, once it is its turn. */
+    private void turnOn() {
+        if (!FightBack.may(this, foe) || !foe.isInWater() || distanceTo(foe) > FightBackConfig.reedlanceRange() + 4 || tickCount > turnAt + 60) {
+            foe = null;
+            return;
+        }
+        if (tickCount < turnAt || !hasLineOfSight(foe) || !AttackTurns.claim(this, foe, FightBackConfig.reedlanceCoil() + 6)) return;
+        prey = foe;
+        aim = foe.getBoundingBox().getCenter();
+        enter(COILS);
+        playSound(ModSounds.REEDLANCE_COIL.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
+    }
+
+    /** One tick of its strike at whoever struck it: it bites the first it meets, and is off. */
+    private Vec3 bite(ServerLevel level) {
+        Vec3 way = strike();
+        LivingEntity met = foe.isAlive() && getBoundingBox().inflate(0.2).expandTowards(way).intersects(foe.getBoundingBox()) ? foe
+                : Strays.touched(this, foe, getBoundingBox().inflate(0.15), way, false);
+        if (met == null && since <= 12) return way;
+        if (met != null) {
+            Vec3 at = met.getBoundingBox().getCenter();
+            triggerAnim(Anims.ACTION, "gape");
+            playSound(ModSounds.REEDLANCE_SNAP.get(), 1.0F, 0.85F + random.nextFloat() * 0.1F);
+            level.sendParticles(ParticleTypes.BUBBLE, at.x, at.y, at.z, 14, 0.2, 0.2, 0.2, 0.05);
+            met.hurt(damageSources().mobAttack(this), (float) FightBackConfig.reedlanceDamage());
+        }
+        leaveOff();
+        return way.scale(0.3);
+    }
+
+    @Override
+    protected void stranded() {
+        if (foe != null) leaveOff(); // out of the water nothing comes of it
+        super.stranded();
+    }
+
+    /** Done with whatever it was coiled at; whoever struck it, it flees now. */
+    private void leaveOff() {
+        enter(SWIMS);
+        prey = null;
+        if (foe == null) return;
+        AttackTurns.release(this, foe);
+        scare(foe.position());
+        dareAt = tickCount + FightBackConfig.reedlanceCooldown();
+        foe = null;
     }
 
     private Vec3 strike() {
@@ -235,13 +311,6 @@ public class Reedlance extends WaterKin {
             if (wet(level(), by) && wet(level(), by.above()) && wet(level(), by.above(2))) return Vec3.atBottomCenterOf(by).add(0, 0.1, 0);
         }
         return null;
-    }
-
-    private void turnTo(Vec3 at) {
-        Vec3 d = at.subtract(position().add(0, getBbHeight() / 2, 0));
-        setYRot(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, 30));
-        setXRot(Mth.approach(getXRot(), Mth.clamp((float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG), -60, 60), 12));
-        yBodyRot = yHeadRot = getYRot();
     }
 
     @Override

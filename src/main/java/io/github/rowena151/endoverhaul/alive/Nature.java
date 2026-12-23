@@ -78,7 +78,7 @@ public record Nature(Set<Trait> traits, double ahead, Predicate<PathfinderMob> f
         m.put(ModPrey.SHARDMOLE.get(), of(0.3, always, Trait.HERD, Trait.GREETS, Trait.DOZES, Trait.CALLS, Trait.DREADS));
         // it sleeps on its perch (ChorusMoth.SettleGoal)
         m.put(ModPrey.CHORUS_MOTH.get(), of(0, always, Trait.LIGHT));
-        m.put(ModVaulters.VAULTER.get(), of(1.4, e -> !(e instanceof Vaulter v) || !v.isOrderedToSit() && v.charge() == 0,
+        m.put(ModVaulters.VAULTER.get(), of(1.4, e -> !(e instanceof Vaulter v) || !v.isOrderedToSit() && v.charge() == 0 && !v.guarding(),
                 Trait.HERD, Trait.GREETS, Trait.PLAYS, Trait.DOZES, Trait.CURIOUS, Trait.CALLS, Trait.DREADS));
         m.put(ModGrazers.BREATH_GRAZER.get(), of(0.7, e -> !(e instanceof BreathGrazer g) || !g.isFeeding(), Trait.GREETS, Trait.PLAYS, Trait.CALLS));
         m.put(ModPuffwisps.PUFFWISP.get(), of(0.2, e -> !(e instanceof Puffwisp p) || !p.giant() && p.skyHome() == null,

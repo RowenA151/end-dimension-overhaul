@@ -26,7 +26,7 @@ record SkyWalk(Map<At, Mat> blocks) {
 
     boolean solid(int x, int y, int z) {
         Mat m = blocks.get(new At(x, y, z));
-        return m != null && !VINES.contains(m) && m != Mat.SHULKER;
+        return m != null && !VINES.contains(m) && !m.living();
     }
 
     /** Whether a player can be with their feet at (x, y, z): on the ground there, or holding on to a vine. */

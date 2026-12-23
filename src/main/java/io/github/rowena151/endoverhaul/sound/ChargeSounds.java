@@ -19,6 +19,7 @@ public final class ChargeSounds {
             Map.entry("entity.threshold_keeper.pull", 0.45F),
             Map.entry("entity.threshold_keeper.glare", 1.5F),
             Map.entry("entity.shellward.glare", 1.5F),
+            Map.entry("entity.onlooker.aim", 1.5F),
             Map.entry("entity.end_brewer.fuse", 1.5F),
             Map.entry("entity.seam_crawler.windup", 0.7F),
             Map.entry("entity.chainbound_crawler.windup", 0.4F),
