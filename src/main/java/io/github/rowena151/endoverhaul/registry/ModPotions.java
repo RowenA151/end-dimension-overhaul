@@ -63,6 +63,10 @@ public final class ModPotions {
     public static final DeferredHolder<Potion, Potion> LONG_WEIGHT = POTIONS.register("long_weight", () -> new Potion("weight", new MobEffectInstance(WEIGHT, 9600, 0)));
     public static final DeferredHolder<Potion, Potion> STRONG_WEIGHT = POTIONS.register("strong_weight", () -> new Potion("weight", new MobEffectInstance(WEIGHT, 1800, 1)));
 
+    /** Pinning (Rowen, 2026-12-22): what it touches cannot teleport, nor so dodge a shot. The effect is the Pinning enchantment's. */
+    public static final DeferredHolder<Potion, Potion> PINNING = POTIONS.register("pinning", () -> new Potion("pinning", new MobEffectInstance(ModOvercharge.PINNED, 1800, 0)));
+    public static final DeferredHolder<Potion, Potion> LONG_PINNING = POTIONS.register("long_pinning", () -> new Potion("pinning", new MobEffectInstance(ModOvercharge.PINNED, 4800, 0)));
+
     public static final DeferredHolder<Potion, Potion> SHIFTING = POTIONS.register("shifting", () -> new Potion("shifting"));
     // The Anchoring branch (docs/09): a domain, the void, a dragon and the First, in that order.
     public static final DeferredHolder<MobEffect, io.github.rowena151.endoverhaul.effect.SpatialAnchoringEffect> ANCHORING = EFFECTS.register("spatial_anchoring",
@@ -135,6 +139,8 @@ public final class ModPotions {
             b.addMix(LONG_DRIFTING, Items.FERMENTED_SPIDER_EYE, LONG_WEIGHT);
             b.addMix(STRONG_DRIFTING, Items.FERMENTED_SPIDER_EYE, STRONG_WEIGHT);
             b.addMix(POTION_WEIGHT, Items.REDSTONE, LONG_WEIGHT);
+            b.addMix(Potions.AWKWARD, ModPinstone.PINSTONE.get().asItem(), PINNING);
+            b.addMix(PINNING, Items.REDSTONE, LONG_PINNING);
             b.addMix(POTION_WEIGHT, Items.GLOWSTONE_DUST, STRONG_WEIGHT);
         });
     }

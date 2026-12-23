@@ -2,6 +2,7 @@
   "values": [
     "#endoverhaul:void_rare",
     "endoverhaul:homing",
-    "endoverhaul:pinning"
+    "endoverhaul:pinning",
+    "endoverhaul:rebound"
   ]
 }
