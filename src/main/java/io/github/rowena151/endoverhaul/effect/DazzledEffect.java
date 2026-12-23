@@ -1,10 +1,12 @@
 package io.github.rowena151.endoverhaul.effect;
 
 import io.github.rowena151.endoverhaul.config.SlingConfig;
+import io.github.rowena151.endoverhaul.mixin.EffectParticlesAccessor;
 import io.github.rowena151.endoverhaul.registry.ModSling;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
 import javax.annotation.Nullable;
+import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -29,8 +31,19 @@ import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
  * gropes about; until it wears off it can't pick out a player again. Nothing happens to a player who has it.
  */
 public class DazzledEffect extends MobEffect {
+    private static final int COLOR = 0xB8FFF4;
+
     public DazzledEffect() {
-        super(MobEffectCategory.HARMFUL, 0xB8FFF4);
+        super(MobEffectCategory.HARMFUL, COLOR);
+    }
+
+    /** On a client, which isn't told a mob's effects: whether the sparkles round it are this effect's. */
+    public static boolean shows(LivingEntity e) {
+        var particles = e.getEntityData().get(EffectParticlesAccessor.endoverhaul$effectParticles());
+        for (var p : particles)
+            if (p instanceof ColorParticleOption c && Math.round(c.getRed() * 255) == (COLOR >> 16 & 255) && Math.round(c.getGreen() * 255) == (COLOR >> 8 & 255)
+                    && Math.round(c.getBlue() * 255) == (COLOR & 255)) return true;
+        return false;
     }
 
     /** The burst itself: every monster and every angry animal near enough that sees it. Returns how many it dazzled. */

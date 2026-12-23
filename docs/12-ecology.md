@@ -276,7 +276,9 @@ Rowen, 2026-12-22, on the mock-up page "Fighting in the End": a mob hit by anoth
 - The tall ones (Stilled, Wick, Yoked, Custodian, Peeled, the First, Brewers) swim chest deep (`getFluidJumpThreshold`); the usual 0.4 blocks stood them on the water.
 - A change of gait waits until it's meant (`anim/ClipHold`): speeds reach the client in steps, and a creature near the line between walk and run used to flick between the two.
 - The dying lie on the floor, not in it (`scripts/models/lie_down.py`, run by `animlib.write`).
-- Films: `scripts/film.sh footing-small footing-folk footing-first footing-beasts footing-crawlers`.
+- Struck off its feet, a walker is thrown back (`reel`: the head snaps forward, the body bends back, limbs trail) until it lands or for 14 ticks; moving the way it faces is its own leap, not a throw. Coming down more than 1.35 blocks, or 0.6 when thrown, it takes the landing in its legs (`land`; the Vaulter and the Tear Frog use the landing they had). Hopping up a block or running down steps is neither: there has to be a drop below it. The Overfull Brewer, the Vaulter and the Tear Frog have these clips too.
+- Dazzled (a flash in its eyes), every creature with a life profile sways, rolls its head, shakes it now and then to clear it, and squints (`LifeInput.DAZED`). A client isn't told a mob's effects, so it goes by the colour of the sparkles (`DazzledEffect.shows`).
+- Films: `scripts/film.sh footing-small footing-folk footing-first footing-beasts footing-crawlers footing-odd footing-steps`.
 
 ## The Slingshots (2026-12-22, Rowen: "make sure slingshot can shoot potions or the brewers like balls")
 
