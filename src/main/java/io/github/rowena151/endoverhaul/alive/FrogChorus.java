@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
  * fall silent, the wild ones making for the pool, when somebody walks up without sneaking.
  */
 public final class FrogChorus {
-    private static final int CROAK_TICKS = 40;
+    static final int CROAK_TICKS = 40;
     private final TearFrog self;
     private int answerIn, croaking, hushed, rested;
 

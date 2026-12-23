@@ -21,6 +21,7 @@ import animcheck
 import posekit as pk
 from animlib import Base, base_of, write
 
+IDLE = "idle"  # the pose all of it is written off (tossed.py: another)
 DRAG = 0.012  # seconds each joint comes after the one it hangs on
 
 
@@ -400,7 +401,7 @@ def spread(pose, m):
     pose = dict(pose)
     own = pose.pop("=", None)
     if own:
-        base, idle = base_of(m, own), base_of(m, "idle")
+        base, idle = base_of(m, own), base_of(m, IDLE)
         for bone, ch in {*base.tracks, *idle.tracks}:
             rest = np.ones(3) if ch == "scale" else np.zeros(3)
             a = np.array(base.at(bone, ch, 0.0)) if (bone, ch) in base.tracks else rest
@@ -453,7 +454,7 @@ class Body:
     def __init__(self, m):
         self.m, self.rig = m, animcheck.Rig(m)
         self.points = {n: animcheck.corners(g) for n, g in self.rig.bones.items() if g.get("cubes")}
-        idle = base_of(m, "idle")
+        idle = base_of(m, IDLE)
         self.stance = {}
         for bone, ch in idle.tracks:
             self.stance.setdefault(bone, {})[ch] = list(idle.at(bone, ch, 0.0))

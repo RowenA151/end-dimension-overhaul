@@ -83,4 +83,91 @@ public class FlooredGameTests {
                 .thenExecuteFor(40, () -> h.assertTrue(!Floored.is(light) && !Floored.is(heavy), "a blow it should stand put it down"))
                 .thenSucceed();
     }
+
+    /** One that flies steers every tick, which used to eat the knock: struck hard, it goes where the blow sends it and nothing else moves it. */
+    private static void tumbles(GameTestHelper h, String id, boolean hard) {
+        Mob m = stand(h, id, 2);
+        m.setNoGravity(true);
+        int[] lost = new int[1];
+        Vec3 from = h.absoluteVec(new Vec3(13.5, 6, 8.5)), to = h.absoluteVec(new Vec3(13.5, 6, 9.5)).subtract(from);
+        h.startSequence().thenIdle(15).thenExecute(() -> {
+                    float yaw = (float) Math.toDegrees(Math.atan2(to.x, -to.z)); // struck in the face, and the room may be turned
+                    m.moveTo(from, yaw, 0);
+                    m.yBodyRot = yaw;
+                    m.setDeltaMovement(Vec3.ZERO);
+                    m.knockback(0.4, -to.x, -to.z);
+                    if (hard) m.knockback(0.5, -to.x, -to.z);
+                })
+                .thenExecuteFor(hard ? 45 : 20, () -> {
+                    if (!Floored.carried(m)) return;
+                    double gone = m.position().subtract(from).dot(to);
+                    lost[0]++; // the first few: after that it may have come off a wall
+                    h.assertTrue(lost[0] > 5 || gone >= -0.01, "it steered against the blow, " + gone + " after " + lost[0] + " ticks, speed " + m.getDeltaMovement());
+                    if (lost[0] == 4) h.assertTrue(gone > 0.3, "it hardly moved: " + gone);
+                    h.assertTrue(Floored.helpless(m) == hard && strikes(h, m) != hard, "what it can still do doesn't fit the blow");
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(hard ? Math.abs(lost[0] - ThrownConfig.tumbleTicks()) <= 2 : lost[0] > 4 && lost[0] < 12, "it was out of its own control for " + lost[0] + " ticks");
+                    h.assertTrue(!Floored.helpless(m) && strikes(h, m), "right side up again, it can't strike");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 200)
+    public static void aHardBlowSendsAFlyerTumbling(GameTestHelper h) {
+        tumbles(h, "onlooker", true);
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 200)
+    public static void aHardBlowSendsASkyfishTumbling(GameTestHelper h) {
+        tumbles(h, "skylance", true);
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 200)
+    public static void aPlainBlowPushesAFlyerBack(GameTestHelper h) {
+        tumbles(h, "puffwisp", false);
+    }
+
+    /** A plain hit in the middle of a tumble neither ends it nor starts it again; dead, nothing carries it any more. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTumbleOutlastsAPlainHitButNotADeath(GameTestHelper h) {
+        Mob hit = stand(h, "moonfish", 1), dies = stand(h, "moonfish", 3);
+        int[] lost = new int[1];
+        h.startSequence().thenIdle(15).thenExecute(() -> {
+                    knock(hit, true);
+                    knock(dies, true);
+                })
+                .thenExecuteFor(10, () -> lost[0] += Floored.helpless(hit) ? 1 : 0)
+                .thenExecute(() -> {
+                    h.assertTrue(Floored.helpless(dies), "it never tumbled");
+                    knock(hit, false);
+                    dies.kill();
+                })
+                .thenExecuteFor(35, () -> {
+                    lost[0] += Floored.helpless(hit) ? 1 : 0;
+                    if (lost[0] > 12) h.assertTrue(!Floored.carried(dies), "a dead one is still carried off");
+                })
+                .thenExecute(() -> h.assertTrue(Math.abs(lost[0] - ThrownConfig.tumbleTicks()) <= 2, "it tumbled for " + lost[0] + " ticks"))
+                .thenSucceed();
+    }
+
+    /** Hit from behind as hard, it is as helpless; and a variant goes down as its parent does. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void fromBehindAndVariantsToo(GameTestHelper h) {
+        Mob fish = stand(h, "skyray", 1), scutter = stand(h, "gale_scutter", 3);
+        boolean[] down = new boolean[2];
+        h.startSequence().thenIdle(15).thenExecute(() -> {
+                    Vec3 on = Vec3.directionFromRotation(0, fish.yBodyRot).scale(-1);
+                    fish.setDeltaMovement(Vec3.ZERO);
+                    fish.knockback(0.4, on.x, on.z);
+                    fish.knockback(0.5, on.x, on.z);
+                    knock(scutter, true);
+                })
+                .thenExecuteFor(20, () -> {
+                    down[0] |= Floored.helpless(fish);
+                    down[1] |= Floored.helpless(scutter);
+                })
+                .thenExecute(() -> h.assertTrue(down[0] && down[1], "from behind: " + down[0] + ", the variant: " + down[1]))
+                .thenSucceed();
+    }
 }

@@ -453,6 +453,12 @@ public class VoidDrifter extends Animal implements io.github.rowena151.endoverha
         return false;
     }
 
+    /** A blow is carrying it off: it does not steer. */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || io.github.rowena151.endoverhaul.anim.Floored.carried(this);
+    }
+
     @Override
     public void travel(Vec3 input) {
         if (!isControlledByLocalInstance()) {

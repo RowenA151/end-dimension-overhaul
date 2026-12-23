@@ -49,6 +49,7 @@ public class AnimationClipsGameTests {
             for (Class<?> k = e.getClass(); k != null && k != Entity.class; k = k.getSuperclass()) names.addAll(staticClips(k));
         }
         names.addAll(Anims.NAMED);
+        for (String model : GaitController.FLYERS) for (String clip : new String[] {"stagger", "reel", "pitch"}) names.add(Anims.name(model, clip));
         for (String model : GaitController.EDGES)
             for (String clip : new String[] {"idle", "fall", "reel", "land", "paddle", "stagger", "regain", "recover", "pitch", "rock"})
                 if (GaitController.HEAVY.contains(model) ? !Set.of("stagger", "regain", "recover", "pitch").contains(clip) : !clip.equals("rock") && (!clip.equals("paddle") || !GaitController.SWIMMERS.contains(model))) names.add(Anims.name(model, clip));
@@ -181,6 +182,28 @@ public class AnimationClipsGameTests {
             mote.triggerAnim(Anims.ACTION, "startle");
             mote.stopTriggeredAnim(Anims.ACTION, "fade");
             mote.stopTriggeredAnim(null, null);
+        });
+    }
+
+    /** Whoever cannot be told (a test's player) is left out: telling them anyway stops the server. */
+    @GameTest(template = "empty5", batch = "clips_leave", timeoutTicks = 100)
+    public static void aCreatureLeavesBeforeAPlayerWhoCannotBeTold(GameTestHelper h) {
+        var p = h.makeMockServerPlayerInLevel();
+        var at = h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 2.5));
+        p.moveTo(at.x, at.y, at.z);
+        h.getLevel().getChunkSource().move(p);
+        var cow = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.COW, 1, 1, 1);
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(h.getLevel().getChunkSource().chunkMap.getPlayersWatching(cow).contains(p), "nobody watches it");
+            try {
+                io.github.rowena151.endoverhaul.anim.Parting.leave(cow, "leave", 10);
+            } catch (UnsupportedOperationException e) {
+                h.fail("it stops the server: " + e.getMessage());
+            } finally {
+                p.server.getPlayerList().remove(p);
+            }
+            cow.discard();
+            h.succeed();
         });
     }
 }

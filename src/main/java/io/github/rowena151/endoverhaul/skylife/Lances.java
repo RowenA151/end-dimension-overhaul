@@ -73,7 +73,7 @@ final class Lances {
             else if (!spent.contains(f) && FightBack.may(f, foe)) {
                 left = true;
                 double d = f.distanceToSqr(foe);
-                if (d < best && d > 4 * 4 && f.hasLineOfSight(foe)) {
+                if (d < best && d > 4 * 4 && !io.github.rowena151.endoverhaul.anim.Floored.carried(f) && f.hasLineOfSight(foe)) {
                     best = d;
                     next = f;
                 }
