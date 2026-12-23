@@ -493,7 +493,9 @@ final class PlayCombat {
 
     /** Raised as a shot comes near ({@code timed}), or let go and raised again all the time. */
     private static Act shield(boolean timed) {
+        int[] until = {0}; // up for the whole of a volley, as a person holds it: a raise counts only from rest
         return (me, m, t) -> {
+            if (t < 2) until[0] = 0;
             var use = Minecraft.getInstance().options.keyUse;
             Entity shot = null;
             for (Entity e : Minecraft.getInstance().level.entitiesForRendering())
@@ -501,7 +503,10 @@ final class PlayCombat {
             Entity at = shot != null ? shot : m;
             if (at != null) PlayTour.look(me, at.getBoundingBox().getCenter(), 0.6F);
             if (!timed) use.setDown(t % 10 < 8);
-            else use.setDown(shot != null && shot.distanceTo(me) < Math.max(3, shot.getDeltaMovement().length() * 5));
+            else {
+                if (shot != null && shot.distanceTo(me) < Math.max(3, shot.getDeltaMovement().length() * 5)) until[0] = t + 12;
+                use.setDown(t < until[0]);
+            }
         };
     }
 

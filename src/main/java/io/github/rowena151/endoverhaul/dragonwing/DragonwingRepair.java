@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.dragonwing;
 
+import io.github.rowena151.endoverhaul.compat.workstations.AnvilRules;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import net.minecraft.core.component.DataComponents;
@@ -8,13 +9,11 @@ import net.neoforged.neoforge.event.AnvilUpdateEvent;
 
 /**
  * Mending a Dragonwing Elytra on an anvil: each Wing Membrane restores half its durability, each Dragon Scale a quarter
- * (config). Kept to vanilla's rules otherwise: repair cost grows, renaming works, 40 levels is too expensive.
+ * (config). Kept to vanilla's rules otherwise (repair cost grows, renaming works, 40 levels is too expensive), or to those
+ * of the anvil mod in the game ({@link AnvilRules}).
  */
 public final class DragonwingRepair {
     private DragonwingRepair() {}
-
-    /** Vanilla's limit: a repair this many levels or more is "Too Expensive" outside creative. */
-    private static final int TOO_EXPENSIVE = 40;
 
     public static void onAnvil(AnvilUpdateEvent e) {
         ItemStack left = e.getLeft(), right = e.getRight();
@@ -32,23 +31,25 @@ public final class DragonwingRepair {
         ItemStack out = left.copy();
         out.setDamageValue(Math.max(0, left.getDamageValue() - units * per));
         int prior = left.getOrDefault(DataComponents.REPAIR_COST, 0) + right.getOrDefault(DataComponents.REPAIR_COST, 0);
-        int cost = prior + units;
         // Renaming in the same go, as vanilla's anvil allows.
+        boolean renamed = false;
         String name = e.getName();
         if (name != null && !net.minecraft.util.StringUtil.isBlank(name)) {
             if (!name.equals(left.getHoverName().getString())) {
                 out.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(name));
-                cost++;
+                renamed = true;
             }
         } else if (left.has(DataComponents.CUSTOM_NAME)) {
             out.remove(DataComponents.CUSTOM_NAME);
-            cost++;
+            renamed = true;
         }
-        if (cost >= TOO_EXPENSIVE && !e.getPlayer().hasInfiniteMaterials()) {
+        AnvilRules rules = AnvilRules.current();
+        int cost = rules.cost(e.getPlayer(), left, prior, units, renamed);
+        if (cost < 0) {
             e.setCanceled(true);
             return;
         }
-        out.set(DataComponents.REPAIR_COST, net.minecraft.world.inventory.AnvilMenu.calculateIncreasedRepairCost(left.getOrDefault(DataComponents.REPAIR_COST, 0)));
+        out.set(DataComponents.REPAIR_COST, rules.workAfter(left.getOrDefault(DataComponents.REPAIR_COST, 0)));
         e.setOutput(out);
         e.setMaterialCost(units);
         e.setCost(cost);

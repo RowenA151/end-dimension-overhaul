@@ -17,13 +17,16 @@ public final class DragonBones {
     /** The most any bone (the tail) lies past the reach of its fall, blocks. */
     public static final int OVERHANG = 6;
 
-    /** What a block of it is: nothing, or bone lying along x, y or z ({@link #MARROW} added where its marrow shows). */
-    public static final byte NONE = 0, X = 1, Y = 2, Z = 3, MARROW = 4;
+    /** What a block of it is: nothing, or bone lying along x, y or z ({@link #MARROW} added where its marrow shows, {@link #BREATH} where it breathes). */
+    public static final byte NONE = 0, X = 1, Y = 2, Z = 3, MARROW = 4, BREATH = 8;
     /** Inside {@link #head} only: a hole through whatever is there. */
     private static final byte CUT = -1;
     /** Lowest and highest y a bone may have. */
     public static final int BOTTOM = -60, TOP = -9;
     private static final int H = TOP - BOTTOM + 1;
+
+    /** One of its Breath Bones: open air over it. */
+    public record Lung(int x, int y, int z) {}
 
     /** A block with marrow in it, and when the breath reaches it: 0 at the tail's tip to 1 at the skull. */
     public record Marrow(int x, int y, int z, float when) {}
@@ -34,6 +37,7 @@ public final class DragonBones {
     private final double base;
     private int blocks;
     private List<Marrow> all = List.of();
+    private List<Lung> lungs = List.of();
     /** The middle of the brain case's floor, where a find lies; the skull's mouth, and the way it points. */
     private int[] room;
     private double mouthX, mouthY, mouthZ, headX, headZ;
@@ -47,6 +51,7 @@ public final class DragonBones {
         DragonBones b = new DragonBones(site, s.top());
         b.build();
         b.turn();
+        b.findLungs();
         b.marrow(marrowShare);
         return b;
     }
@@ -72,6 +77,11 @@ public final class DragonBones {
     /** All of its marrow, in the order the breath reaches it. */
     public List<Marrow> allMarrow() {
         return all;
+    }
+
+    /** The bones its breath comes from: down the breastbone between the ribs, then in the throat. */
+    public List<Lung> lungs() {
+        return lungs;
     }
 
     private static final java.util.Comparator<Marrow> ORDER = java.util.Comparator.comparingDouble(Marrow::when).thenComparingInt(Marrow::x)
@@ -365,6 +375,30 @@ public final class DragonBones {
         return at(x, y, z) == NONE ? 1 : 0;
     }
 
+    /** The Breath Bones: a row along the breastbone under the ribs, and two on the tongue bone between the jaws. Each lies open to the air above it. */
+    private void findLungs() {
+        List<Lung> found = new ArrayList<>();
+        double k = site.scale();
+        for (double u = 1; u <= 25; u += 8) lung(found, site.wx(u * k, 0), base + 5 * k, site.wz(u * k, 0));
+        double h = headScale();
+        for (int i = 0; i < 2; i++) lung(found, mouthX + headX * (3 * i - 1) * h, mouthY, mouthZ + headZ * (3 * i - 1) * h);
+        lungs = List.copyOf(found);
+    }
+
+    /** The first bone down from (x, y, z) with room over it for someone to stand there. */
+    private void lung(List<Lung> found, double x, double y, double z) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z), from = (int) Math.floor(y);
+        if (at(bx, from, bz) != NONE) return;
+        for (int by = from - 1; by > from - 12 && by >= BOTTOM; by--) {
+            byte what = at(bx, by, bz);
+            if (what == NONE) continue;
+            if (at(bx, by + 2, bz) != NONE) return;
+            set(bx, by, bz, (byte) (what & 3 | BREATH));
+            found.add(new Lung(bx, by, bz));
+            return;
+        }
+    }
+
     /** Marrow shows in streaks along the bones' open faces, never on the wing's thin fingers' tips. */
     private void marrow(double share) {
         MossPatches streaks = new MossPatches(site.seed() ^ 0x3A440, share, 5);
@@ -373,7 +407,7 @@ public final class DragonBones {
             int x0 = (int) (e.getKey() >> 32) << 4, z0 = (int) e.getKey().longValue() << 4;
             byte[] c = e.getValue();
             for (int i = 0; i < c.length; i++) {
-                if (c[i] == NONE) continue;
+                if (c[i] == NONE || (c[i] & BREATH) != 0) continue;
                 int y = (i >> 8) + BOTTOM, x = x0 + (i >> 4 & 15), z = z0 + (i & 15);
                 if ((c[i] & MARROW) == 0 && !streaks.mossed(x + y, z - y, 0)) continue;
                 if (at(x + 1, y, z) != NONE && at(x - 1, y, z) != NONE && at(x, y, z + 1) != NONE && at(x, y, z - 1) != NONE && at(x, y + 1, z) != NONE && at(x, y - 1, z) != NONE) continue;

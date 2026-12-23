@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "endoverhaul:grazer_flank",
-    "endoverhaul:cooked_grazer_flank"
+    "endoverhaul:cooked_grazer_flank",
+    "endoverhaul:shellmeat",
+    "endoverhaul:cooked_shellmeat"
   ]
 }

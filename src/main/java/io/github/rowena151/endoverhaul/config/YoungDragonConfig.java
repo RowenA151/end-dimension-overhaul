@@ -20,7 +20,7 @@ public final class YoungDragonConfig {
     static void define(ModConfigSpec.Builder b) {
         b.comment("Young dragons (docs/20): wildlife at old living wild nests. Each settles on an island at the rim of its parent's domain,",
                 "on the side away from other dragons, and makes a small domain of its own (life, grounding, breath) by a wild domain's rules.",
-                "They glide and perch, flee players and never fight; fed a Grazer Flank one calms and now and then sheds a Wing Membrane.",
+                "They glide and perch, flee players and never fight; fed a Grazer Flank or Raw Voidfish one calms and now and then sheds a Wing Membrane.",
                 "Hurting one sends its parent after you.").push("youngDragons");
         ON = b.comment("Whether old wild nests have young dragons.").define("enabled", true);
         MIN_STEP = b.comment("Age step (dragonAge) a wild dragon must have reached before young settle round its nest.").defineInRange("minAgeStep", 3, 0, 64);
@@ -69,7 +69,7 @@ public final class YoungDragonConfig {
         LEAVE = b.comment("Ticks a young dragon flies off, scattering, after its parent dies, before it is gone.").defineInRange("leaveTicks", 200, 20, 2400);
         MOURN = b.comment("Ticks a young dragon hangs in the air calling to its slain parent before it flies off (0: it leaves at once).").defineInRange("mournTicks", 110, 0, 2400);
         POSTS = b.comment("Chain Posts a young dragon plants round its island when it first appears (its domain's grounding).").defineInRange("posts", 3, 0, 32);
-        FED_CALM = b.comment("Ticks a young dragon fed a Grazer Flank (#endoverhaul:young_dragon_food) stays calm: it flees no one and stays on its perch.",
+        FED_CALM = b.comment("Ticks a young dragon fed a Grazer Flank or Raw Voidfish (#endoverhaul:young_dragon_food) stays calm: it flees no one and stays on its perch.",
                 "A player crouching with its food in hand never startles it.").defineInRange("fedCalmTicks", 2400, 0, 72000);
         FED_SHED = b.comment("Fewest ticks between two Wing Membranes a young dragon sheds when fed (fed sooner, it eats and calms but sheds nothing).")
                 .defineInRange("fedShedTicks", 24000, 0, 7200000);

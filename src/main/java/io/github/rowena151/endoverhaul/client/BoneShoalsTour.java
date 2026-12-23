@@ -39,6 +39,8 @@ final class BoneShoalsTour {
         });
         sink.add("bones-long", List.of(), 120, () -> look(server, end, at[0], -88, 16, 12, 20, 2, 0));
         sink.add("bones-ribs", List.of(), 120, () -> look(server, end, at[0], -22, 2.5, 0, 30, 4, 0));
+        sink.add("bones-lungs", List.of(), 120, () -> look(server, end, at[0], 14, 3, 5, 9, -1, 0));
+        sink.add("bones-throat", List.of(), 120, () -> face(server, end, at[0], 7, 2.5, 2, -2, -2));
         sink.add("bones-ribs-out", List.of(), 120, () -> look(server, end, at[0], -14, 5, 30, 4, 3, 0));
         sink.add("bones-skull", List.of(), 120, () -> face(server, end, at[0], 16, 4, 7, -5, 1));
         sink.add("bones-skull-side", List.of(), 120, () -> face(server, end, at[0], -2, 5, 17, -6, 2));

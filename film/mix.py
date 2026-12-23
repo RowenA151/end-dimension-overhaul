@@ -51,7 +51,7 @@ def main(cfg, out):
             elif name.startswith('fx/'): print('no sound for', name); continue
             else: a = load(name.replace('/', '-') + '.mp3', rate or 1); g = M.get('mob_db', -4)
             add(fx, a, at, db(g) * (vol if vol is not None else 1), rnd.uniform(-.18, .18))
-    VL = f'{HERE}/audio/vo/lines.json'; VL = json.load(open(VL)) if os.path.exists(VL) else {}; hold = np.zeros(N//SR*100+100); cues = []
+    VL = f'{HERE}/audio/vo/lines.json'; VL = json.load(open(VL)) if os.path.exists(VL) else {}; VL = {k: v['human'] if isinstance(v, dict) else v for k, v in VL.items()}; hold = np.zeros(N//SR*100+100); cues = []
     for f, at, *g in [] if os.environ.get('NOVOICE') else M.get('vo', []):
         a = load(f'vo/{f}.mp3'); rms = np.sqrt((a**2).mean()); cues.append((f, at, a / max(rms, 1e-4) * db(M.get('vo_db', -25) + (g[0] if g else 0))))
     ir = np.random.default_rng(3).standard_normal((int(SR*2.6), 2)).astype('f4') * np.exp(-np.arange(int(SR*2.6))/SR*2.6)[:, None]; ir[:400] = 0
