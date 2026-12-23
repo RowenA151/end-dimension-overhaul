@@ -117,8 +117,5 @@ class Frame:
 
 
 def write_model(m):
-    """Writes the model with no old clips left in its animation file (every script writes its whole set after)."""
-    path = os.path.join(ASSETS, 'animations', m.name + '.animation.json')
-    if os.path.exists(path):
-        os.remove(path)
+    """Writes the model. Its clips stay in their file: other scripts (moods, thrown, legs_free) add to them as well."""
     m.write()

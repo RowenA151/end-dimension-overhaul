@@ -151,7 +151,10 @@ public final class MobCombatGameTests {
             if (swing(c).recovering()) n[1]++;
             if (pig.getHealth() < 1000 && hurt[0] == null) // what did it, at the moment it did
                 hurt[0] = "it hit a pig that had stepped aside: " + pig.getLastDamageSource() + " at tick " + t + ", after " + n[0] + " of wind-up and " + n[1] + " open, " + c.distanceTo(pig) + " off, pig at " + h.relativeVec(pig.position());
-            if (up && ++n[0] == 8) pig.moveTo(h.absoluteVec(new Vec3(12.5, 1, 12.5))); // the step aside, late but in time
+            if (up && ++n[0] == 8) { // the step aside, late but in time: to the corner farthest from it, as it may have gone round the pig first
+                Vec3 at = h.relativeVec(c.position());
+                pig.moveTo(h.absoluteVec(new Vec3(at.x < 7.5 ? 12.5 : 2.5, 1, at.z < 7.5 ? 12.5 : 2.5)));
+            }
             h.assertTrue(n[0] >= 8, "it never wound up");
             h.assertTrue(hurt[0] == null, hurt[0]);
             h.assertTrue(n[1] >= MobCombatConfig.PEELED_RIGHT.get().miss() - 2, "it stood open for only " + n[1] + " ticks");
@@ -205,7 +208,7 @@ public final class MobCombatGameTests {
         List<Mob> pack = new ArrayList<>();
         Pig[] pig = new Pig[1];
         int[] most = {0, 0};
-        boolean[] was = new boolean[6];
+        boolean[] was = new boolean[6], elsewhere = new boolean[6];
         java.util.Set<Integer> bit = new java.util.HashSet<>();
         long[] last = {-100, 100};
         int[] hits = {0};
@@ -225,7 +228,10 @@ public final class MobCombatGameTests {
             for (int i = 0; i < 6; i++) {
                 Mob m = pack.get(i);
                 if (m.getTarget() == null) m.setTarget(pig[0]);
-                boolean w = WindUp.of(m) && m.getTarget() == pig[0]; // one struck by another in the crowd fights that one, on its own time
+                // one struck by another in the crowd fights that one, on its own time, also when it is back at the pig before that blow is over
+                if (!WindUp.of(m)) elsewhere[i] = false;
+                else if (m.getTarget() != pig[0]) elsewhere[i] = true;
+                boolean w = WindUp.of(m) && !elsewhere[i];
                 if (w) up++;
                 if (w && !was[i]) {
                     bit.add(i);

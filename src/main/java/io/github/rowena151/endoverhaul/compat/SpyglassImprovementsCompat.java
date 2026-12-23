@@ -72,7 +72,7 @@ public final class SpyglassImprovementsCompat {
         try {
             Class<?> c = Class.forName("me.juancarloscp52.spyglass_improvements.client.SpyglassImprovementsClient");
             keyField = c.getField("useSpyglass");
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             EndOverhaul.LOGGER.warn("Spyglass Improvements found but not its hotkey: an Amethyst Spyglass raised from the inventory may stay in the off hand", e);
             return;
         }

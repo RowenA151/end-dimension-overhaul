@@ -57,8 +57,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     public static final SerpentMotion.Nature NATURE = new SerpentMotion.Nature(14, 0.3125F, 4.5F, 28, 1.3F, 4, 1.5F,
             List.of("look_around", "look_around", "stretch", "preen", "tail_flick", "tail_flick", "scratch", "shake", "snap", "yawn"), 5);
     /** The one-shots the server can trigger, and those its client adds. */
-    private static final String[] ACTIONS = {"burst", "shed", "hurt", "anger", "lunge", "reel", "peer", "look_around", "stretch", "preen", "tail_flick", "scratch", "shake"};
-    private static final List<String> CALLS = List.of("burst", "shed", "hurt", "flinch_left", "flinch_right", "anger", "lunge", "reel", "peer", "hunt", "rear", "fall");
+    private static final String[] ACTIONS = {"burst", "shed", "hurt", "anger", "lunge", "bite", "reel", "peer", "look_around", "stretch", "preen", "tail_flick", "scratch", "shake"};
+    private static final List<String> CALLS = List.of("burst", "shed", "hurt", "flinch_left", "flinch_right", "anger", "lunge", "bite", "reel", "peer", "hunt", "rear", "fall");
 
     static {
         // so a test finds a clip missing from the file
@@ -531,7 +531,10 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         private void over(boolean hit) {
             done();
             biteCooldown = EndOverhaulConfig.wyrmAttackCooldown();
-            if (hit) enter(Phase.CLIMB, FlyerCombatConfig.climbTicks());
+            if (hit) {
+                enter(Phase.CLIMB, FlyerCombatConfig.climbTicks());
+                playAction("bite");
+            }
             else {
                 enter(Phase.REEL, FlyerCombatConfig.reelTicks());
                 playAction("reel");

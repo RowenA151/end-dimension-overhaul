@@ -293,6 +293,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELLLESS_SPEED, SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
     private static final ModConfigSpec.IntValue SHELLLESS_LITH_PITS, SHELLLESS_RELODGE;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
+    private static final ModConfigSpec.IntValue CITY_LAYOUT_TRIES;
     private static final ModConfigSpec.DoubleValue CITY_TOWER_LIFTS, CITY_SHIP_LIFTS, CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD, CITY_ROOMS, CITY_ROOM_URN;
     private static final ModConfigSpec.DoubleValue STARE_HOLD_WIDTH, DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
@@ -530,7 +531,7 @@ public final class EndOverhaulConfig {
         KEEPER_PULL_COOLDOWN = b.comment("Ticks between chain pulls.").defineInRange("pullCooldown", 100, 0, 6000);
         KEEPER_SWEEP_RADIUS = b.comment("Telegraphed ground sweep.").defineInRange("sweepRadius", 4.5, 0.5, 32.0);
         KEEPER_SWEEP_DAMAGE = b.comment("Damage of the ground sweep.").defineInRange("sweepDamage", 10.0, 0.0, 256.0);
-        KEEPER_SWEEP_WINDUP = b.comment("Ticks the sweep is telegraphed before it lands.").defineInRange("sweepWindup", 24, 0, 600);
+        KEEPER_SWEEP_WINDUP = b.comment("Ticks the sweep is telegraphed before it lands. Its spin is drawn for 24.").defineInRange("sweepWindup", 24, 0, 600);
         KEEPER_SWEEP_COOLDOWN = b.comment("Ticks between sweeps.").defineInRange("sweepCooldown", 160, 0, 6000);
         KEEPER_VULNERABLE_TICKS = b.comment("After a sweep the Keeper takes extra damage for this long.").defineInRange("vulnerableTicks", 60, 0, 6000);
         KEEPER_VULNERABLE_MULT = b.comment("Damage multiplier while it is open after a sweep.").defineInRange("vulnerableDamageMultiplier", 2.0, 1.0, 16.0);
@@ -987,6 +988,7 @@ public final class EndOverhaulConfig {
         CITY_LIGHTS = b.comment("Share of a Decaying City's end rods and magenta glass that is gone.").defineInRange("lightsLost", 0.7, 0.0, 1.0);
         CITY_SHIP = b.comment("Decay multiplier on a Decaying City's ship.").defineInRange("shipDecay", 1.8, 0.0, 10.0);
         CITY_ELYTRA = b.comment("Chance a Decaying City ship still holds its (damaged) elytra.").defineInRange("elytraChance", 0.5, 0.0, 1.0);
+        CITY_LAYOUT_TRIES = b.comment("Layouts tried for an End City until one keeps within 8 chunks of its start: the game builds no structure further out, and cuts it off there.").defineInRange("layoutTries", 12, 1, 100);
         CITY_ROOMS = b.comment("Chance a room of an End City still shows what the First were doing in it: stock for walls, standing places, a chorus bed, a ship's rigging.").defineInRange("roomsFurnished", 0.9, 0.0, 1.0);
         CITY_ROOM_URN = b.comment("Chance the urn in such a room holds something.").defineInRange("roomUrnChance", 0.5, 0.0, 1.0);
         CITY_ELYTRA_LEFT = b.comment("Average durability left on a Decaying City elytra (0 to 1).").defineInRange("elytraDurability", 0.2, 0.01, 1.0);
@@ -2247,6 +2249,9 @@ public final class EndOverhaulConfig {
         OBS_OUTCROPS = b.comment("Most obsidian outcrops (low lumps breaking the ground) per chunk of the biome.").defineInRange("outcrops", 1, 0, 16);
         OBS_RIDGE = b.comment("Chance a chunk of the biome carries an obsidian ridge (a low jagged wall).").defineInRange("ridgeChance", 0.12, 0.0, 1.0);
         OBS_SHARDS = b.comment("Most fans of leaning obsidian shards per chunk of the biome (their shape: openLand.obsidian).").defineInRange("shards", 1, 0, 8);
+        OBS_WAVE = b.comment("Chance a chunk of the biome carries a wave of ground and glass frozen while it broke, where its ground is level enough.").defineInRange("waveChance", 0.12, 0.0, 1.0);
+        OBS_WAVE_MIN = b.comment("Lowest such wave, blocks.").defineInRange("waveMinHeight", 5.5, 4.0, 9.0);
+        OBS_WAVE_MAX = b.comment("Highest such wave, blocks.").defineInRange("waveMaxHeight", 8.0, 4.0, 9.0);
         OBS_SPIKE = b.comment("Chance a chunk of the biome carries a small obsidian spike (a broken pillar's stump).").defineInRange("spikeChance", 0.06, 0.0, 1.0);
         OBS_CROWN_SPACING = b.comment("Shard Crowns (Dec 21): at most one per square of this many blocks; one chunk of each square, seeded, may hold it.").defineInRange("crownSpacing", 96, 32, 1024);
         OBS_CROWN = b.comment("Chance a square's chosen chunk raises a Shard Crown (deep enough in a patch: half of edgeRamp in, on level ground).").defineInRange("crownChance", 0.6, 0.0, 1.0);
@@ -2364,7 +2369,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue OBS_CROWN, OBS_CROWN_LEAN;
     private static final ModConfigSpec.IntValue OBS_SCALE, OBS_OUTCROPS, OBS_SHARDS, MUSH_SCALE, MUSH_STALKS, MUSH_MIN_H, MUSH_MAX_H, MUSH_MIST, MUSH_MIST_QUIET, MUSH_MIST_CLEAR;
     private static final ModConfigSpec.DoubleValue OBS_EDGE_RAMP, OBS_EDGE_SPILL, OBS_SPILL_SHARE, MUSH_EDGE_RAMP, MUSH_EDGE_SPILL, MUSH_SPILL_SHARE;
-    private static final ModConfigSpec.DoubleValue OBS_COVER, OBS_INNER, OBS_GROUND, OBS_SCORCH, OBS_RIM, OBS_ARCS, OBS_HEART, OBS_VEIN_SCALE, OBS_VEIN_WIDTH, OBS_VEIN_QUIET, OBS_RIDGE, OBS_SPIKE, OBS_CRYING, OBS_CRYING_ALIVE, OBS_WEEP,
+    private static final ModConfigSpec.DoubleValue OBS_COVER, OBS_INNER, OBS_GROUND, OBS_SCORCH, OBS_RIM, OBS_ARCS, OBS_HEART, OBS_VEIN_SCALE, OBS_VEIN_WIDTH, OBS_VEIN_QUIET, OBS_RIDGE, OBS_WAVE, OBS_WAVE_MIN, OBS_WAVE_MAX, OBS_SPIKE, OBS_CRYING, OBS_CRYING_ALIVE, OBS_WEEP,
             MUSH_COVER, MUSH_GROUND, MUSH_GIANT, MUSH_GLOW, MUSH_SPORES;
 
     /** The Obsidian and Mushroom patches (V1-I) from config: see {@link io.github.rowena151.endoverhaul.lattice.EndZones.Patches}. */
@@ -2395,6 +2400,9 @@ public final class EndOverhaulConfig {
     public static int obsidianOutcrops() { return safe(OBS_OUTCROPS, 1); }
     public static double obsidianRidgeChance() { return safeD(OBS_RIDGE, 0.12); }
     public static int obsidianShards() { return safe(OBS_SHARDS, 1); }
+    public static double obsidianWaveChance() { return safeD(OBS_WAVE, 0.12); }
+    public static double obsidianWaveMinHeight() { return safeD(OBS_WAVE_MIN, 5.5); }
+    public static double obsidianWaveMaxHeight() { return Math.max(obsidianWaveMinHeight(), safeD(OBS_WAVE_MAX, 8.0)); }
     public static double obsidianSpikeChance() { return safeD(OBS_SPIKE, 0.06); }
     public static int obsidianCrownSpacing() { return safe(OBS_CROWN_SPACING, 96); }
     public static double obsidianCrownChance() { return safeD(OBS_CROWN, 0.6); }
@@ -3002,6 +3010,7 @@ public final class EndOverhaulConfig {
     public static double cityShipDecay() { return safeD(CITY_SHIP, 1.8); }
     public static double cityElytraChance() { return safeD(CITY_ELYTRA, 0.5); }
     public static double cityRoomsFurnished() { return safeD(CITY_ROOMS, 0.9); }
+    public static int cityLayoutTries() { return safe(CITY_LAYOUT_TRIES, 12); }
     public static double cityRoomUrnChance() { return safeD(CITY_ROOM_URN, 0.5); }
     public static double cityElytraDurability() { return safeD(CITY_ELYTRA_LEFT, 0.2); }
     public static double cityTrimHoles() { return safeD(CITY_TRIM, 2.0); }

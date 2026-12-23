@@ -60,6 +60,10 @@ public final class ModUnder {
     public static final DeferredBlock<io.github.rowena151.endoverhaul.moth.MothCocoonBlock> MOTH_COCOON = BLOCKS.register("moth_cocoon",
             () -> new io.github.rowena151.endoverhaul.moth.MothCocoonBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.3F)
                     .noOcclusion().noCollission().randomTicks().pushReaction(PushReaction.DESTROY).lightLevel(io.github.rowena151.endoverhaul.moth.MothCocoonBlock::light)));
+    /** What is left of a cocoon, in an End Ship's hold. No item: it breaks into String. */
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.moth.MothHuskBlock> MOTH_HUSK = BLOCKS.register("moth_husk",
+            () -> new io.github.rowena151.endoverhaul.moth.MothHuskBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.3F)
+                    .noOcclusion().noCollission().pushReaction(PushReaction.DESTROY)));
     public static final DeferredItem<BlockItem> MOTH_COCOON_ITEM = ITEMS.register("moth_cocoon", () -> new TooltipBlockItem(MOTH_COCOON.get(), new Item.Properties()));
     public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.LanternHollowFeature> LANTERN_HOLLOW = FEATURES.register("lantern_hollow",
             io.github.rowena151.endoverhaul.under.LanternHollowFeature::new);

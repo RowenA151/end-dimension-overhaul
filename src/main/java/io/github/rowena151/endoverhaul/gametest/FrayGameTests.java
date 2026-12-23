@@ -281,12 +281,18 @@ public final class FrayGameTests {
     private static void toTheDeath(GameTestHelper h, EntityType<? extends Mob> one, EntityType<? extends Mob> other) {
         Mob[] m = new Mob[2];
         float[] low = {1, 1};
+        int[] again = {0};
         dark(h, () -> {
             m[0] = put(h, one, 6.5, 1, 8.5);
             m[1] = put(h, other, 9.5, 1, 8.5);
             strike(m[0], m[1], 1);
         }, t -> {
             for (int i = 0; i < 2; i++) low[i] = Math.min(low[i], m[i].getHealth() / m[i].getMaxHealth());
+            // one that is only swung at, and missed, never notices, and the other tires of it: twice more at most. A fight that both are in must not stop
+            if ((low[0] == 1 || low[1] == 1) && again[0] < 2 && t % 50 == 0 && m[0].isAlive() && m[1].isAlive() && Frays.foe(m[0]) == null && Frays.foe(m[1]) == null) {
+                again[0]++;
+                strike(m[0], m[1], 0.1F);
+            }
             h.assertTrue(!m[0].isAlive() || !m[1].isAlive(), "they still stand: " + m[0].getHealth() + " after " + m[0].getTarget() + ", " + m[1].getHealth() + " after " + m[1].getTarget());
             h.assertTrue(low[0] < 1 && low[1] < 1, "one of them never landed a blow");
             Mob winner = m[0].isAlive() ? m[0] : m[1];
@@ -937,10 +943,10 @@ public final class FrayGameTests {
 
     /** Two that can't stand each other face off and fight; one gives way and runs, and both live. */
     private static void quarrel(GameTestHelper h, EntityType<? extends net.minecraft.world.entity.PathfinderMob> one, EntityType<? extends Mob> other) {
-        quarrel(h, one, other, () -> {}, () -> {});
+        quarrel(h, one, other, () -> {}, m -> {});
     }
 
-    private static void quarrel(GameTestHelper h, EntityType<? extends net.minecraft.world.entity.PathfinderMob> one, EntityType<? extends Mob> other, Runnable also, Runnable always) {
+    private static void quarrel(GameTestHelper h, EntityType<? extends net.minecraft.world.entity.PathfinderMob> one, EntityType<? extends Mob> other, Runnable also, java.util.function.Consumer<Mob[]> always) {
         Mob[] m = new Mob[2];
         boolean[] fought = {false};
         float[] low = {1};
@@ -952,16 +958,21 @@ public final class FrayGameTests {
             also.run();
             h.assertTrue(Feuds.square((net.minecraft.world.entity.PathfinderMob) m[0], m[1]), "they have no quarrel");
         }, t -> {
-            always.run();
+            always.accept(m);
             for (Mob x : m) low[0] = Math.min(low[0], x.getHealth() / Math.max(x.getMaxHealth(), 5)); // it mends again
             if (fought[0] && !Feuds.feuding(m[0]) && over[0] == 0) over[0] = t;
             fought[0] |= Feuds.feuding(m[0]) && m[0].getTarget() == m[1];
             h.assertTrue(m[0].isAlive() && m[1].isAlive(), "one of them died of it");
-            h.assertTrue(fought[0], "they haven't come to blows");
+            h.assertTrue(fought[0], "they haven't come to blows: " + state(m[0]) + "; " + state(m[1]));
             h.assertTrue(!Feuds.feuding(m[0]) && !Feuds.feuding(m[1]) && Frays.foe(m[0]) == null && Frays.foe(m[1]) == null, "still at it: " + m[0].getHealth() + " and " + m[1].getHealth());
             h.assertTrue(low[0] <= 0.4, "nobody gave way: " + m[0].getHealth() + " and " + m[1].getHealth());
             h.assertTrue(t >= over[0] + 100, "waiting to see that it stays over");
         });
+    }
+
+    private static String state(Mob m) {
+        return m.getType().toShortString() + " after " + (m.getTarget() == null ? null : m.getTarget().getType().toShortString()) + ", foe " + (Frays.foe(m) == null ? null : Frays.foe(m).getType().toShortString()) + ", feuding " + Feuds.feuding(m)
+                + ", hurt " + m.hurtTime + ", health " + m.getHealth() + ", doing " + m.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList();
     }
 
     @GameTest(template = "empty27", batch = "frays21", timeoutTicks = 1200)
@@ -987,10 +998,14 @@ public final class FrayGameTests {
     @GameTest(template = "empty27", batch = "frays25", timeoutTicks = 1200)
     public static void aKnuckleboneAndAnEndermanQuarrel(GameTestHelper h) {
         Mob[] rest = new Mob[2];
+        boolean[] met = {false};
         quarrel(h, ModBoneShoals.KNUCKLEBONE.get(), EntityType.ENDERMAN, () -> {
             for (int i = 0; i < 2; i++) rest[i] = put(h, ModBoneShoals.KNUCKLEBONE.get(), 4.5, 1, 6.5 + 4 * i);
-        }, () -> {
+        }, m -> {
             for (Mob k : rest) if (k.getTarget() != null) h.fail("another Knucklebone took a hand in it");
+            var k = (io.github.rowena151.endoverhaul.boneshoals.Knucklebone) m[0];
+            met[0] |= Feuds.squaring(k) && k.company().meet((io.github.rowena151.endoverhaul.boneshoals.Knucklebone) rest[0]);
+            h.assertTrue(!met[0], "it left off staring to greet a neighbour");
         });
     }
 

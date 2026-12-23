@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.alive.Minds;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.KnuckleboneConfig;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
+import io.github.rowena151.endoverhaul.fray.Feuds;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
@@ -62,7 +63,8 @@ public final class CrabCompany {
     }
 
     private boolean calm() {
-        return crab.isAlive() && !crab.isNoAi() && crab.free() && crab.getTarget() == null && crab.hurtTime == 0 && !crab.isLeashed() && !crab.isPassenger() && !crab.tempted();
+        return crab.isAlive() && !crab.isNoAi() && crab.free() && crab.getTarget() == null && crab.hurtTime == 0 && !crab.isLeashed() && !crab.isPassenger() && !crab.tempted()
+                && !Feuds.squaring(crab); // its stare comes before a neighbour
     }
 
     private boolean idle() {

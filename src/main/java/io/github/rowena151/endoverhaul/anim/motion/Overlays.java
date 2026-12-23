@@ -12,6 +12,8 @@ import java.util.function.Predicate;
 final class Overlays {
     /** Seconds in which it leaves off what it was in the middle of. */
     private static final float BREAK_OFF = 0.45F;
+    /** Seconds a one-shot takes to come in. */
+    private static final float COME_IN = 0.05F;
 
     private static final class Overlay {
         final MotionClip clip;
@@ -21,7 +23,7 @@ final class Overlays {
         float t, weight;
         boolean wanted = true;
         /** A one-shot broken off: seconds since, and how strongly it lay then. */
-        float broken = -1, from;
+        float broken = -1, from, off = BREAK_OFF;
 
         Overlay(MotionClip clip, float strength, boolean held) {
             this.clip = clip;
@@ -78,6 +80,14 @@ final class Overlays {
         for (Overlay o : all) if (!o.held && habits.contains(o.clip.name())) o.wanted = false;
     }
 
+    /** One blow ends in another: {@code name} makes way at once, in the time the next takes to come in. */
+    void cut(String name) {
+        for (Overlay o : all) if (!o.held && o.wanted && o.clip.name().equals(name)) {
+            o.wanted = false;
+            o.off = COME_IN;
+        }
+    }
+
     /** Leaves off a one-shot that no longer fits. */
     void drop(String name) {
         for (Overlay o : all) if (!o.held && o.clip.name().equals(name)) o.wanted = false;
@@ -116,14 +126,14 @@ final class Overlays {
             }
             boolean on = o.wanted && spare.test(o.clip.name());
             if (on) {
-                o.weight = Math.min(1, o.weight + dt / 0.05F);
+                o.weight = Math.min(1, o.weight + dt / COME_IN);
             } else {
                 if (o.broken < 0) {
                     o.broken = 0;
                     began(o.clip.name(), -1);
                     o.from = o.weight;
                 } else o.broken += dt;
-                o.weight = o.from * (1 - DragonMotion.ramp(0, BREAK_OFF, o.broken)); // let go of gently at first
+                o.weight = o.from * (1 - DragonMotion.ramp(0, o.off, o.broken)); // let go of gently at first
             }
             float tail = Math.min(1, (o.clip.length() - o.t) / 0.12F);
             if (tail <= 0 || !on && o.weight < 0.004F) {

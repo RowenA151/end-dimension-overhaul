@@ -82,7 +82,9 @@ final class CityCensus {
         EndOverhaul.LOGGER.info("SMOKE city census: {} per 1000x1000 blocks in domains ({} of {} regions), {} outside ({} of {})",
                 String.format(java.util.Locale.ROOT, "%.2f", inPer), inStood, inTried, String.format(java.util.Locale.ROOT, "%.2f", outPer), outStood, outTried);
         int ships = 0, toShip = 0, up = 0;
+        List<String> cut = new java.util.ArrayList<>();
         for (StructureStart c : inside) {
+            if (!io.github.rowena151.endoverhaul.city.EndCities.withinReach(c.getChunkPos(), c.getPieces())) cut.add(c.getChunkPos().toString());
             for (var p : c.getPieces()) {
                 if (p instanceof io.github.rowena151.endoverhaul.city.CityLiftPiece lift) {
                     if (lift.toShip()) toShip++;
@@ -92,11 +94,13 @@ final class CityCensus {
             }
         }
         EndOverhaul.LOGGER.info("SMOKE city census: of {} domain cities {} have a ship; {} have a lift out to it, {} one up the altar's tower", inside.size(), ships, toShip, up);
+        EndOverhaul.LOGGER.info("SMOKE city census: {} of {} domain cities reach further than world gen builds them", cut.size(), inside.size());
         Map<String, Integer> clashes = clashes(end, sets, inside, spread);
         EndOverhaul.LOGGER.info("SMOKE city census: {} domain cities looked over, standing in another structure: {}", inside.size(), clashes);
         // Sparse Structures or a data pack may have thinned the set out: then fewer are due, too few of them to compare in with out.
         double due = Math.min(1, Math.pow(20.0 / spread.spacing(), 2));
         if (inPer < 0.5 * due || due == 1 && inPer < 1.5 * outPer) throw new IllegalStateException(String.format(java.util.Locale.ROOT, "End Cities per 1000x1000 blocks: %.2f in domains, %.2f outside", inPer, outPer));
+        if (!cut.isEmpty()) throw new IllegalStateException("End Cities that will be cut off: " + cut);
         if (up == 0 || toShip == 0) throw new IllegalStateException("no city has a gravity lift " + (up == 0 ? "up its tower" : "to its ship"));
         if (!clashes.isEmpty()) throw new IllegalStateException("End Cities stand in other structures: " + clashes);
     }

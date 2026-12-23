@@ -105,27 +105,31 @@ def crawler_clips(model, belly_up=7.0, idle=(0.7, 0.8, 5.0, 12.0)):
         legs[f"leg_{side}_1_3"] = {"rotation": (lambda s, e, base_fn: lambda t, b: [x * (1 - e(t)) + y * e(t) for x, y in zip(base_fn(t, b), [0, 0, s * 30])])(s, e, legs[f"leg_{side}_1_3"]["rotation"])}
     clips["idle_groom"] = clip(L, pose, legs, steps=110)
 
-    # Taste: it lowers its front to the ground and works its fangs at the air, the slits sweeping side to side.
+    # Taste: it bows until its fangs all but brush the ground, belly up, and feels its way from side to side, patting ahead with one foreleg, then the other.
     L = 4.0
-    e = env(L, 0.2, 0.25)
+    e = env(L, 0.35, 0.4)
+    sniff = lambda t: sn(L / 2, t) + 0.35 * sn(L / 4, t, 0.5)
     pose = {
-        "body": {"rotation": lambda t: [4 * e(t), 0, 0], "position": lambda t: [0, -0.4 * e(t), 0]},
-        "head": {"rotation": lambda t: [10 * e(t), 12 * e(t) * sn(L / 2, t), 0]},
-        "abdomen": {"rotation": lambda t: [-6 * e(t), 0, 0]},
-        "fang_left": {"rotation": lambda t: [0, -18 * e(t) * abs(sn(0.45, t)), 0]},
-        "fang_right": {"rotation": lambda t: [0, 18 * e(t) * abs(sn(0.45, t, 0.4)), 0]},
+        "body": {"rotation": lambda t: [8 * e(t), 7 * e(t) * sniff(t - 0.12), 0], "position": lambda t: [1.2 * e(t) * sniff(t), -0.6 * e(t), -1.0 * e(t)]},
+        "head": {"rotation": lambda t: [3 * e(t) + 3 * e(t) * sn(0.5, t), 20 * e(t) * sniff(t), 0]},
+        "abdomen": {"rotation": lambda t: [18 * e(t) + 3 * e(t) * sn(0.5, t, 1), -10 * e(t) * sniff(t - 0.25), 0]},
+        "fang_left": {"rotation": lambda t: [0, -26 * e(t) * abs(sn(0.45, t)), 0]},
+        "fang_right": {"rotation": lambda t: [0, 26 * e(t) * abs(sn(0.45, t, 0.4)), 0]},
     }
-    clips["idle_taste"] = clip(L, pose, stand(L, pose, 48), steps=48)
+    clips["idle_taste"] = clip(L, pose, stand(L, pose, 64, taps=[((1, "left"), 1.0, 0.22, 2.2), ((1, "left"), 1.35, 0.2, 1.6), ((1, "right"), 2.2, 0.22, 2.2), ((1, "right"), 2.55, 0.2, 1.6)]), steps=64)
 
-    # Twitch: dead still, then a shudder runs through all six legs at once, the abdomen jerks, and it is still again.
+    # Twitch: dead still, then something crawls down its back: it drops, a shudder runs from the head to the spinnerets, foot
+    # after foot is snatched up and put down, and it is still again.
     L = 4.0
+    shake = lambda t, late, f=0.13: math.sin(TAU * (t - late) / f) * glide(1.7 + late, 1.8 + late, t) * (1 - glide(2.2 + late, 2.6 + late, t))
+    duck = lambda t: glide(1.45, 1.65, t) - glide(2.5, 2.95, t)
     pose = {
-        "body": {"position": lambda t: [0, -0.3 + 0.35 * jerk(t, 2.0, 0.04), 0], "rotation": lambda t: [0, 3 * jerk(t, 2.0, 0.04), -2 * jerk(t, 2.03, 0.04)]},
-        "abdomen": {"rotation": lambda t: [-9 * jerk(t, 2.02, 0.05), 4 * jerk(t, 2.05, 0.05), 0]},
-        "spinnerets": {"rotation": lambda t: [12 * jerk(t, 2.06, 0.05), 0, 0]},
+        "body": {"position": lambda t: [0.5 * shake(t, 0.05), -0.3 - 1.1 * duck(t), 0], "rotation": lambda t: [-3 * duck(t), 4 * shake(t, 0.05), -5 * shake(t, 0.08)]},
+        "head": {"rotation": lambda t: [2 * duck(t), 12 * shake(t, 0), 0]},
+        "abdomen": {"rotation": lambda t: [14 * duck(t), 15 * shake(t, 0.15), 6 * shake(t, 0.18)]},
+        "spinnerets": {"rotation": lambda t: [18 * duck(t), 22 * shake(t, 0.22), 0]},
     }
-    clips["idle_twitch"] = clip(L, pose, stand(L, pose, 80, taps=[((2, "left"), 2.0, 0.12, 0.3), ((2, "right"), 2.02, 0.12, -0.3),
-                                                                ((3, "right"), 2.05, 0.14, 0.4)]), steps=80)
+    clips["idle_twitch"] = clip(L, pose, stand(L, pose, 120, taps=[((n, side), 1.75 + 0.09 * k, 0.16, 1.8) for k, (n, side) in enumerate(((1, "left"), (1, "right"), (2, "left"), (2, "right"), (3, "left"), (3, "right")))]), steps=120)
 
     # Freeze (hunting, between bursts): crouched low, front legs drawn in ready, fangs half open; utterly still but for a
     # single fang flick and one foreleg shifting a hair.

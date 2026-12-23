@@ -86,6 +86,10 @@ public final class ModRift {
     public static final DeferredHolder<MapCodec<? extends ICondition>, MapCodec<RecipeEnabled>> RECIPE_ENABLED =
             CONDITIONS.register("rift_recipe_enabled", () -> RecipeEnabled.CODEC);
 
+    static {
+        CONDITIONS.register("map_icons", () -> io.github.rowena151.endoverhaul.compat.maps.PortalMarks.IconsReady.CODEC);
+    }
+
     public static void register(IEventBus bus) {
         COMPONENTS.register(bus);
         BLOCKS.register(bus);

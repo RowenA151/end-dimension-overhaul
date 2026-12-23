@@ -236,14 +236,14 @@ public final class Anims {
 
     /** A controller that plays nothing until one of {@code anims} is triggered, then plays it once over the base pose. */
     public static <T extends GeoAnimatable> AnimationController<T> actions(T owner, String model, String... anims) {
-        AnimationController<T> c = new AnimationController<>(owner, ACTION, 3, state -> PlayState.STOP);
+        AnimationController<T> c = new BlowController<>(owner, ACTION, 3, state -> PlayState.STOP);
         for (String a : anims) c.triggerableAnim(a, once(model, a));
         return c;
     }
 
     /** As {@link #actions}, for a fighter: killed in the middle of a wind-up, it drops the pose so its death shows. */
     public static <T extends net.minecraft.world.entity.LivingEntity & GeoAnimatable> AnimationController<T> fightActions(T owner, String model, String... anims) {
-        AnimationController<T> c = new AnimationController<>(owner, ACTION, 3,
+        AnimationController<T> c = new BlowController<>(owner, ACTION, 3,
                 state -> !owner.isDeadOrDying() && state.getController().isPlayingTriggeredAnimation() ? PlayState.CONTINUE : PlayState.STOP);
         c.receiveTriggeredAnimations();
         for (String a : anims) c.triggerableAnim(a, once(model, a));

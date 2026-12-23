@@ -245,7 +245,13 @@ public final class ParasolTree {
         }
     }
 
-    /** Most blocks a scrap of crown cut off by {@link #openTop} can hold; anything larger is a crown. */
+    /** Clears what a small crown round {@code at} left hanging on nothing: its uneven edge may keep a corner and drop the blocks that held it. */
+    static void trim(LevelAccessor level, BlockPos at, int radius) {
+        int n = radius + 1;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-n, -1, -n), at.offset(n, 0, n))) stranded(level, p.immutable()).forEach(q -> clear(level, q));
+    }
+
+    /** Most blocks a scrap of crown cut off by {@link #openTop} or {@link #trim} can hold; anything larger is a crown. */
     private static final int SCRAP = 8;
 
     /** The fronds and vines joined to {@code from}, if they are a scrap that touches no wood; otherwise none. */

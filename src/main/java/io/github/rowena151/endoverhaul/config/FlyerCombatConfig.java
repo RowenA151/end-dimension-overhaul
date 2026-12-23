@@ -8,7 +8,7 @@ public final class FlyerCombatConfig {
 
     private static ModConfigSpec.DoubleValue CIRCLE_RADIUS, CIRCLE_HEIGHT, CIRCLE_SPEED, DIVE_SPEED, DIVE_PAST, DIVE_REACH, DIVE_DAMAGE;
     private static ModConfigSpec.IntValue CIRCLE_MIN, REAR, REAR_LOCK, CLIMB, REEL, DIVE_GAP, DIVE_WAIT;
-    private static ModConfigSpec.IntValue FLARE, FLARE_WAIT;
+    private static ModConfigSpec.IntValue FLARE, FLARE_WAIT, GAPE_LEAD, GAPE_MOST, GAPE_REST;
     private static ModConfigSpec.IntValue SLAM_SIZE, SLAM_WINDUP, SLAM_LOCK, SLAM_COOLDOWN, SLAM_SPLAT, CONTACT_GRACE;
     private static ModConfigSpec.DoubleValue SLAM_MIN, SLAM_MAX, SLAM_LIFT, SLAM_REACH, SLAM_DAMAGE, SLAM_KNOCKBACK;
 
@@ -33,6 +33,9 @@ public final class FlyerCombatConfig {
         b.comment("Wyrm-shadow: it hangs still in the air, wings spread, before each swoop.").push("shadowFlare");
         FLARE = b.comment("Ticks it hangs there before it swoops (0: it swoops at once).").defineInRange("flareTicks", 14, 0, 40);
         FLARE_WAIT = b.comment("Most ticks more it hangs there while others attack you.").defineInRange("waitTicks", 60, 0, 1200);
+        GAPE_LEAD = b.comment("Its jaws open this many ticks before it reaches its prey (0: they stay shut until it bites).").defineInRange("gapeLeadTicks", 11, 0, 40);
+        GAPE_MOST = b.comment("Most ticks they stay open with nothing in them.").defineInRange("gapeMostTicks", 24, 1, 100);
+        GAPE_REST = b.comment("Ticks after a bite or a miss before they open again.").defineInRange("gapeRestTicks", 20, 0, 200);
         b.pop();
         b.comment("A big Tear Cube's slam: it sinks into a wide crouch, tears squeezed out of it, springs, and splats where it comes down.").push("tearCubeSlam");
         SLAM_SIZE = b.comment("Smallest size that slams.").defineInRange("minSize", 3, 1, 127);
@@ -81,6 +84,9 @@ public final class FlyerCombatConfig {
     public static int climbTicks() { return i(CLIMB, 14); }
     public static int reelTicks() { return i(REEL, 26); }
     public static int flareTicks() { return i(FLARE, 14); }
+    public static int gapeLead() { return i(GAPE_LEAD, 11); }
+    public static int gapeMost() { return i(GAPE_MOST, 24); }
+    public static int gapeRest() { return i(GAPE_REST, 20); }
     public static int flareWait() { return i(FLARE_WAIT, 60); }
     public static int slamSize() { return i(SLAM_SIZE, 3); }
     public static double slamMin() { return d(SLAM_MIN, 0.8); }

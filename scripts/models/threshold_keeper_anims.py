@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Threshold Keeper's generated clips, built over its hand-made Blockbench clips.
 
-Hand made and kept as they are: idle, walk, chain_pull, sweep, vulnerable, hurt, death, emerge, dormant. Everything
+Hand made and kept as they are: idle, walk, chain_pull, vulnerable, hurt, death, emerge, dormant. Everything
 below is (re)written each run, over the hand-made idle (idles, stance, one-shots) or alongside the hand-made walk
 (stride, stalk, run: the hand-made walk's feet slide, so the new gaits plant theirs).
 
@@ -15,12 +15,14 @@ whatever the hips do, and roll heel to toe when it walks.
 
 Usage: python3 scripts/models/threshold_keeper_anims.py
 """
+import json
 import math
+import os
 
 import numpy as np
 
 from animcheck import Rig
-from animlib import base_of, r3, write
+from animlib import ROOT, base_of, r3, write
 from gaitlib import _ik
 from moments import Moments, snap
 from posekit import TAU, arrive, check_loop, clamp, pos, rot, settle, ss, sst, wave, window
@@ -28,6 +30,8 @@ from posekit import TAU, arrive, check_loop, clamp, pos, rot, settle, ss, sst, w
 M = "threshold_keeper"
 RIG = Rig(M)
 IDLE = base_of(M, "idle")
+with open(os.path.join(ROOT, M + ".animation.json")) as f:
+    HAND = json.load(f)["animations"]
 WALK = base_of(M, "walk")  # hand made: its head and visor bob is kept under the new gaits (right heel strikes at 0.78)
 SIDES = (("right", 1), ("left", -1))  # s = +1 right (geo -x), -1 left
 LEG_X = {"right": -4.5, "left": 4.5}  # geo x of each leg
@@ -467,7 +471,7 @@ STAGGER = dict(right=(-2.5, -0.5), left=(2.5, 0.5))
 
 
 def punch(t):
-    """Punch (lands at 0.6 s, keeperCombat.punchWindup): it sinks and turns away as its free left fist is drawn back,
+    """Punch (lands at 0.6 s; `sooner` fits it to keeperCombat.punchWindup): it sinks and turns away as its free left fist is drawn back,
     holds a beat, then the whole body unwinds behind the blow, stepping its weight through; slow to gather itself."""
     p = {"_replace": {"pelvis", "waist", "chest", "upper_arm_left", "forearm_left"}}
     wind = sst(0.0, 0.3, t) * (1 - sst(0.5, 0.6, t))
@@ -488,7 +492,7 @@ def punch(t):
 
 
 def slam(t):
-    """Slam (1 s wind-up, keeperSlamWindup): the weight rocks back onto the rear leg as both arms haul the chain
+    """Slam (lands at 1.1 s; `sooner` fits it to keeperSlamWindup): the weight rocks back onto the rear leg as both arms haul the chain
     overhead, the chain trailing; a held beat at the top; then everything comes down at once, the hips dropping and
     the chest folding over, the chain whipping down after the arms and striking last; a heavy recovery."""
     p = {"_replace": {"pelvis", "waist", "chest", "upper_arm_left", "upper_arm_right", "forearm_left", "forearm_right"}}
@@ -512,6 +516,95 @@ def slam(t):
     rot(p, "visor_top", -10 * up - 18 * hit, 0, 0)
     rot(p, "visor_bottom", 10 * hit, 0, 0)
     return planted(p, right=STAGGER["right"], left=STAGGER["left"])
+
+
+def spinning(p, out, wind, lean):
+    """The chain at arm's length (out 0..1), or drawn back behind it (wind 0..1); lean: how far it hangs out against it."""
+    pos(p, "pelvis", 0, -1.8 - 1.4 * wind - 2.0 * out, 0.8 * wind)
+    rot(p, "waist", 4 * wind + 3 * out, 12 * wind - 6 * out, 7 * lean)
+    rot(p, "chest", 6 * wind + 5 * out, 34 * wind - 16 * out, 5 * wind + 9 * lean)
+    rot(p, "head", -4 * wind - 6 * out, -38 * wind + 4 * out, -8 * lean)
+    rot(p, "upper_arm_right", 26 * wind - 6 * out, 0, 58 * wind + 72 * out)
+    rot(p, "forearm_right", -8 * wind, 0, 0)
+    rot(p, "chain_1", -6 * wind, 0, -52 * wind + 14 * out)
+    rot(p, "chain_2", 0, 0, -4 * wind + 3 * out)
+    rot(p, "chain_3", 0, 0, -3 * wind + 2 * out)
+    rot(p, "keystone", 0, 0, 4 * out)
+    rot(p, "upper_arm_left", -34 * wind + 14 * out, 0, -14 * wind - 54 * out)
+    rot(p, "forearm_left", -34 * wind - 24 * out, 0, 0)
+    return p
+
+
+SPIN_AT, BLOW = 0.72, 1.05  # when its feet let go, and when the blow lands: keeperSweepWindup (24 ticks) less the 3 the game takes to blend in
+AGAIN = 0.5  # the second: 13 ticks after the first, less 3
+
+
+def spin(t):
+    """How far round it is, degrees: three quarters of a turn as the blow lands, one whole turn when it has run out."""
+    if t < SPIN_AT:
+        return 0.0
+    if t < BLOW:
+        return -270 * ((t - SPIN_AT) / (BLOW - SPIN_AT)) ** 1.6
+    return -360 + 90 * (1 - clamp((t - BLOW) / 0.24, 0, 1)) ** 3
+
+
+def spin_again(t):
+    """From facing front: the quarter turn there from where the first blow left it is made in the blend, so it never stops."""
+    if t < AGAIN:
+        return -270 * (t / AGAIN) ** 1.1
+    return -360 + 90 * (1 - clamp((t - AGAIN) / 0.26, 0, 1)) ** 3
+
+
+def sweep(t):
+    """Sweep: it winds the chain back, sinking and looking over its shoulder, then its whole weight goes round behind it,
+    the chain flat out at arm's length, once about; it grinds to a stop, still swaying from it."""
+    p = {"_replace": {"pelvis", "waist", "chest", "upper_arm_left", "upper_arm_right", "forearm_left", "forearm_right", "chain_1", "chain_2", "chain_3"}}
+    out = sst(0.70, 0.86, t) * (1 - sst(BLOW + 0.2, BLOW + 0.6, t))
+    wind = sst(0.05, 0.42, t) * (1 - sst(0.70, 0.84, t))
+    spinning(p, out, wind, sst(0.75, 0.95, t) * (1 - sst(BLOW + 0.15, BLOW + 0.4, t)) - 0.5 * settle(t, BLOW + 0.25, 1.0, 1.4, 4.0))
+    return planted(p, right=STAGGER["right"], left=STAGGER["left"])
+
+
+def sweep_again(t):
+    """Unbound, it doesn't stop: straight out of the first turn into another, faster."""
+    p = {"_replace": {"pelvis", "waist", "chest", "upper_arm_left", "upper_arm_right", "forearm_left", "forearm_right", "chain_1", "chain_2", "chain_3"}}
+    out = 1 - sst(AGAIN + 0.2, AGAIN + 0.6, t)
+    spinning(p, out, 0.0, 1 - sst(AGAIN + 0.15, AGAIN + 0.4, t) - 0.7 * settle(t, AGAIN + 0.25, 1.0, 1.4, 4.0))
+    return planted(p, right=STAGGER["right"], left=STAGGER["left"])
+
+
+def turned(c, about, done, fps=40):
+    """The whole of it, feet and all, going round `about`(t) until `done`. Written as -180..180, stepping over the seam
+    in a thousandth of a second: a kill or a new move in the middle then brings it back the short way, not a whole turn."""
+    fr, was = {}, None
+    n = int(round(done * fps))
+    for i in range(n + 1):
+        t = done * i / n
+        a = (about(t) + 180) % 360 - 180
+        if was is not None and a - was > 180:  # over the seam, just before this key
+            fr["%.4f" % (t - 0.001)] = {"vector": r3([0, a - 360, 0])}
+        fr["%.4f" % t if i else "0.0"] = {"vector": r3([0, a, 0])}
+        was = a
+    fr["%.4f" % c["animation_length"]] = {"vector": [0, 0, 0]}
+    c["bones"].setdefault("root", {})["rotation"] = fr
+    return c
+
+
+def sooner(fn, blow, at):
+    """`fn`, whose blow lands `blow` seconds in, with a quicker wind-up so that it lands `at`: the wind-up set in ticks
+    less the 3 the game takes to blend into the clip and the one before it is seen to begin."""
+    return lambda t: fn(t * blow / at if t < at else t + blow - at)
+
+
+def fitted(c, length):
+    """A hand-made clip run a little faster, to `length` seconds."""
+    k = length / c["animation_length"]
+    for chans in c["bones"].values():
+        for ch, fr in chans.items():
+            if isinstance(fr, dict) and "vector" not in fr:
+                chans[ch] = {("0.0" if float(t) == 0 else "%.4f" % (float(t) * k)): v for t, v in fr.items()}
+    c["animation_length"] = length
+    return c
 
 
 def glare(t):
@@ -632,8 +725,11 @@ def main():
         "stride": compose(STRIDE["T"], make_gait(STRIDE, _K_STRIDE), base=WALK, rate=WALK.length / STRIDE["T"], offset=0.78 * WALK.length, keep={"head", "visor_top", "visor_bottom"}),
         "stalk": compose(STALK["T"], make_gait(STALK, _K_STALK, stalk_extra), base=WALK, rate=WALK.length / STALK["T"], offset=0.78 * WALK.length, keep={"head", "visor_top", "visor_bottom"}),
         "run": compose(RUN["T"], make_gait(RUN, _K_RUN, run_extra), base=WALK, rate=WALK.length / RUN["T"], offset=0.78 * WALK.length, keep={"head", "visor_top", "visor_bottom"}, fps=40),
-        "punch": compose(1.2, punch, loop=False, fps=40),
-        "slam": compose(1.6, slam, loop=False, fps=30),
+        "punch": compose(1.2 - 0.6 + 0.4, sooner(punch, 0.6, 0.4), loop=False, fps=40),
+        "slam": compose(1.6 - 1.1 + 0.85, sooner(slam, 1.1, 0.85), loop=False, fps=30),
+        "sweep": turned(compose(2.0, sweep, loop=False, fps=40), spin, BLOW + 0.24),
+        "sweep_again": turned(compose(1.4, sweep_again, loop=False, fps=40), spin_again, AGAIN + 0.26),
+        "vulnerable": fitted(HAND["animation.%s.vulnerable" % M], 2.7),  # it begins 7 ticks into its opening, and must be up again by the end of it
         "glare": compose(1.8, glare, loop=False, fps=30),
         "phase_shift": compose(1.2, phase_shift, loop=False, fps=30),
     }

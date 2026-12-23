@@ -110,9 +110,32 @@ public final class FenSmoke {
         }
         EndOverhaul.LOGGER.info("SMOKE Rookery Stacks: {} built of {} Stack chunks near the fens looked at", stacks, holders);
         if (holders >= 2 && stacks == 0) throw new AssertionError("no Rookery Stack stood in any of " + holders + " Stack chunks near the fens");
-        EndOverhaul.LOGGER.info("SMOKE Breath Fen world gen so far: {} chunks, {} hollowed columns, {} alive and {} dead moss columns, {} wet and {} dry pools",
+        EndOverhaul.LOGGER.info("SMOKE Breath Fen world gen so far: {} chunks, {} hollowed columns, {} alive and {} dead moss columns, {} wet and {} dry pools, {} hummocks, {} fallen trunks",
                 FenFeature.STATS.get(FenFeature.CHUNKS), FenFeature.STATS.get(FenFeature.HOLLOW_COLUMNS), FenFeature.STATS.get(FenFeature.MOSS_ALIVE),
-                FenFeature.STATS.get(FenFeature.MOSS_DEAD), FenFeature.STATS.get(FenFeature.POOLS_ALIVE), FenFeature.STATS.get(FenFeature.POOLS_DEAD));
+                FenFeature.STATS.get(FenFeature.MOSS_DEAD), FenFeature.STATS.get(FenFeature.POOLS_ALIVE), FenFeature.STATS.get(FenFeature.POOLS_DEAD),
+                FenFeature.STATS.get(FenFeature.HUMMOCKS), FenFeature.STATS.get(FenFeature.TRUNKS));
+        if (FenFeature.STATS.get(FenFeature.CHUNKS) > 200 && FenFeature.STATS.get(FenFeature.HUMMOCKS) == 0) throw new AssertionError("no hummock in a fen of over 200 chunks");
+    }
+
+    /** Up to {@code most} old trunks lying across pools within 5 chunks of (x, z), a middle block of each; the tour looks at them. */
+    public static java.util.List<BlockPos> trunks(ServerLevel end, int x, int z, int most) {
+        java.util.List<BlockPos> out = new java.util.ArrayList<>();
+        for (int i = -5; i <= 5; i++)
+            for (int j = -5; j <= 5 && out.size() < most; j++) {
+                ChunkAccess ch = end.getChunk((x >> 4) + i, (z >> 4) + j);
+                for (int s = 0; s < ch.getSectionsCount(); s++) {
+                    if (!ch.getSection(s).maybeHas(b -> b.is(io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_PITH.get()))) continue;
+                    BlockPos found = null;
+                    for (int k = 0; k < 4096 && found == null; k++) {
+                        BlockState b = ch.getSection(s).getBlockState(k & 15, k >> 8, k >> 4 & 15);
+                        if (!b.is(io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_PITH.get()) || b.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS).isVertical()) continue;
+                        BlockPos p = ch.getPos().getBlockAt(k & 15, ch.getMinBuildHeight() + s * 16 + (k >> 8), k >> 4 & 15);
+                        if (!end.getFluidState(p.below()).isEmpty()) found = p;
+                    }
+                    if (found != null) out.add(found);
+                }
+            }
+        return out;
     }
 
     private static String describe(ClusterLattice l, int[] at, double x0, double z0) {
