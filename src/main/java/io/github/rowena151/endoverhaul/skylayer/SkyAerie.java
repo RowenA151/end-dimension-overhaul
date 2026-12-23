@@ -4,7 +4,9 @@ import io.github.rowena151.endoverhaul.skylayer.SkyShapes.Mat;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The Elder Aerie (docs/22): the High Roost's dungeon, where the elder Wyrms of a domain once nested. One stands a short
+ * The Elder Aerie (docs/22): the High Roost's dungeon. An elder Wyrm made it and Wyrms still brood in it (docs/23): what it
+ * dug with claw and weight is round, raked and worn. The First it held carried stone up for it, and what they set is square,
+ * level and lies along the world's own axes: the {@link Work#yard yard} they hauled to. One stands a short
  * causeway off a Roost's main crag, in one of three {@link Form forms}, with a Trial Core in its great nest and a Trial
  * Vault across from the way in. Pure maths like the rest of the sky: a whole Aerie is worked out once as a small volume
  * of blocks, kept a while, and each chunk takes its own share of it.
@@ -40,8 +42,8 @@ public final class SkyAerie {
     }
 
     /** What the layout is told of Aeries (config {@code skyLayer.elderAerie}). */
-    public record Params(double chance, int gap, double hollowCrag, double clawCrown, double hangingRibcage, int eggs, int urns, int relief, double hoard) {
-        public static final Params DEFAULT = new Params(1.0, 16, 1, 1, 1, 3, 2, 3, 0.75);
+    public record Params(double chance, int gap, double hollowCrag, double clawCrown, double hangingRibcage, int eggs, int urns, int relief, double hoard, double captive) {
+        public static final Params DEFAULT = new Params(1.0, 16, 1, 1, 1, 3, 2, 3, 0.75, 0.6);
 
         /** The form roll {@code u} in [0, 1) falls on, by the weights; the Hanging Ribcage if all are zero. */
         Form form(double u) {
@@ -50,8 +52,8 @@ public final class SkyAerie {
         }
     }
 
-    /** One Aerie: its middle, the y its heights count from, the bearing of the main crag, and what lies in its nests ({@code hoard}: a cracked vault too). */
-    public record Aerie(int x, int z, int base, Form form, double toward, int eggs, int urns, int relief, boolean hoard, long seed) {
+    /** One Aerie: its middle, the y its heights count from, the bearing of the main crag, and what lies in its nests ({@code hoard}: a cracked vault too; {@code captive}: one of the Yoked in the yard). */
+    public record Aerie(int x, int z, int base, Form form, double toward, int eggs, int urns, int relief, boolean hoard, boolean captive, long seed) {
         /** Whether anything of radius {@code r} round (px, pz) comes within {@code spare} of it. */
         boolean near(double px, double pz, double r, double spare) {
             return Math.hypot(px - x, pz - z) < form.reach + r + spare;
@@ -87,7 +89,7 @@ public final class SkyAerie {
             double d = Math.hypot(x - cx, z - cz);
             if (d - f.reach < inner || d + f.reach > outer) continue;
             return new Aerie(x, z, Math.min(m.top() + f.rise, 436), f, Math.atan2(m.z() - z, m.x() - x), p.eggs(), p.urns(), p.relief(),
-                    SkyLayout.unit(SkyLayout.mix(seed + 5)) < p.hoard(), SkyLayout.mix(seed + 4));
+                    SkyLayout.unit(SkyLayout.mix(seed + 5)) < p.hoard(), SkyLayout.unit(SkyLayout.mix(seed + 6)) < p.captive(), SkyLayout.mix(seed + 4));
         }
         return null;
     }
@@ -234,7 +236,14 @@ public final class SkyAerie {
             return h;
         }
 
-        /** A nest: a bowl of radius {@code r}, its flat floor at {@code h}, a brick rim two high set with bone. */
+        /** What a nest's rim is woven of at (x, z) from the middle: stone raked together, rubble, and long bones laid along it. */
+        private Mat weave(int x, int h, int z, double b) {
+            double w = n(42, b * 5 + 40, h * 1.7 + 40);
+            if (w > 0.6) return Math.abs(Math.sin(b)) > 0.7071 ? Mat.BONE_X : Mat.BONE_Z;
+            return n(43, (x + h) / 1.8 + 60, (z - h) / 1.8 + 60) > 0.52 ? Mat.END_COBBLE : Mat.END_STONE;
+        }
+
+        /** A nest: a bowl of radius {@code r}, its flat floor at {@code h}, a woven rim two high set with bone. */
         private void bowl(double al, int h, double ac, double r) {
             int ox = gx(al, ac), oz = gz(al, ac), q = (int) r + 2;
             for (int x = -q; x <= q; x++)
@@ -244,8 +253,8 @@ public final class SkyAerie {
                     int rise = d > r - 0.4 ? 2 : d > r - 1.5 ? 1 : 0;
                     for (int y = -1 - (int) Math.round(r * 0.3 * (1 - d / r)); y <= rise; y++) {
                         boolean floor = rise == 0 && y == 0;
-                        set(ox + x, h + y, oz + z, floor ? n(41, (x + ox) / 3.0, (z + oz) / 3.0) > 0.5 ? Mat.BREATH_MOSS : Mat.END_STONE
-                                : rise == 0 && y < -1 ? Mat.END_STONE : Mat.END_STONE_BRICKS);
+                        set(ox + x, h + y, oz + z, floor ? n(41, (x + ox) / 3.0, (z + oz) / 3.0) > 0.68 ? Mat.BREATH_MOSS : Mat.END_STONE
+                                : rise == 0 ? Mat.END_STONE : weave(x, y, z, Math.atan2(z, x)));
                     }
                     if (rise == 2 && Math.floorMod(x * 31 + z * 17, 6) == 0) set(ox + x, h + 3, oz + z, Mat.BONE);
                 }
@@ -330,22 +339,6 @@ public final class SkyAerie {
                 for (double t = 0; t <= 1; t += 0.05) ball(al, h + 8 * t, ac + side * (3.8 - 2.6 * t * t), 1.4 - 0.4 * t, Mat.BONE);
         }
 
-        /** {@code count} of {@code m} on a floor at {@code h}, in a loose curve {@code r} from (al, ac) round bearing {@code b}. */
-        private void lay(double al, int h, double ac, double r, double b, int count, Mat m) {
-            lay(al, h, ac, r, b, count, m, 1.9);
-        }
-
-        /** The same, {@code apart} blocks from one to the next. */
-        private void lay(double al, int h, double ac, double r, double b, int count, Mat m, double apart) {
-            for (int k = 0; k < count; k++) {
-                double t = b + (k - (count - 1) / 2.0) * Math.min(apart / r, Math.PI * 2 / count);
-                double x = al + Math.cos(t) * r, z = ac + Math.sin(t) * r;
-                if (look(x, h, z) == null) put(x, h, z, Mat.END_STONE);
-                put(x, h + 1, z, m);
-                put(x, h + 2, z, null);
-            }
-        }
-
         /** A cluster of Stormglass standing on whatever is highest at (al, ac) up to {@code from}: a tall shard and two short ones. None grows on what is kept there. */
         private void glass(double al, double ac, int from, int tall) {
             for (int[] q : new int[][] {{0, 0, tall}, {1, 0, tall - 1}, {0, 1, tall - 2}}) {
@@ -394,6 +387,146 @@ public final class SkyAerie {
             for (int y = h; y < to; y++) put(al, y, ac, Mat.CHAIN);
         }
 
+        // ---- what the elder did there ----
+
+        /** Its midden about (al, ac): long bones of what it ate, dropped across each other, and the ribs of one still standing. */
+        private void midden(double al, double ac, int from, double r, double lie) {
+            int bones = (int) (r * 3);
+            for (int k = 0; k < bones; k++) {
+                double at = u(300 + k) * 6.283, out = r * Math.sqrt(u(320 + k)), x = al + Math.cos(at) * out, z = ac + Math.sin(at) * out, way = u(340 + k) * 6.283, len = 1 + u(360 + k) * 2;
+                int g = ground(x, z, from);
+                if (g > LOW && from - g < 8) line(x, g + 1, z, x + Math.cos(way) * len, g + 1, z + Math.sin(way) * len);
+            }
+            double c = Math.cos(lie), d = Math.sin(lie);
+            for (int k = -1; k <= 1; k++)
+                for (int side = -1; side <= 1; side += 2) {
+                    double x = al + c * k * 2, z = ac + d * k * 2;
+                    int g = ground(x, z, from);
+                    if (g == LOW || from - g > 8) continue;
+                    int tall = k == 1 && side > 0 ? 1 : 3;
+                    for (int y = 1; y <= tall; y++) put(x - d * side * (y == 3 ? 1 : 1.7), g + y, z + c * side * (y == 3 ? 1 : 1.7), Mat.BONE);
+                }
+        }
+
+        /** Ground its breath has gone over, in a fan from (al, ac) toward bearing {@code b}. */
+        private void scorch(double al, double ac, int from, double b, double len) {
+            for (double r = 0; r <= len; r += 0.4)
+                for (double t = -0.5; t <= 0.5; t += 0.04) {
+                    double x = al + Math.cos(b + t) * r, z = ac + Math.sin(b + t) * r;
+                    int g = ground(x, z, from);
+                    if (g == LOW || from - g > 6 || look(x, g, z) != Mat.END_STONE && look(x, g, z) != Mat.BREATH_MOSS) continue;
+                    if (Math.abs(t) * 2 + r / len * 0.5 + 0.8 * (n(44, x / 2 + 60, z / 2 + 60) - 0.5) < 0.85) put(x, g, z, Mat.SCORCHED);
+                }
+        }
+
+        /** Its eggs, lying together in slough on a floor at {@code h}, and beside them two hollows where a Wyrm curls up to keep them. */
+        private void clutch(double al, int h, double ac, double b) {
+            int[][] lie = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}};
+            int ox = gx(al, ac), oz = gz(al, ac);
+            for (int x = -2; x <= 2; x++)
+                for (int z = -2; z <= 2; z++) if (Math.abs(x) + Math.abs(z) < 4 && look2(ox + x, h, oz + z)) set(ox + x, h, oz + z, Mat.SLOUGH);
+            for (int k = 0; k < a.eggs(); k++) {
+                int x = ox + lie[k][0], z = oz + lie[k][1];
+                set(x, h, z, Mat.SLOUGH);
+                set(x, h + 1, z, Mat.WYRM_EGG);
+                set(x, h + 2, z, null);
+            }
+            for (int side = -1; side <= 1; side += 2) cot(al + Math.cos(b + side * 0.75) * 2.7, h, ac + Math.sin(b + side * 0.75) * 2.7);
+        }
+
+        /** Whether there is bare ground at (x, h, z) with nothing on it. */
+        private boolean look2(int x, int h, int z) {
+            return get(x, h, z) != null && get(x, h + 1, z) == null;
+        }
+
+        /** A hollow worn a block deep into the ground about height {@code h}, the slough of whoever sleeps there in it: a Wyrm's nook. */
+        private void cot(double al, int h, double ac) {
+            int x = gx(al, ac), z = gz(al, ac), from = h + 3;
+            while (from > h - 4 && get(x, from, z) == null) from--;
+            h = from;
+            if (!look2(x, h, z)) return;
+            for (int[] q : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (get(x + q[0], h, z + q[1]) == null || get(x + q[0], h, z + q[1]) == Mat.WYRM_EGG) return;
+            set(x, h, z, null);
+            set(x, h - 1, z, Mat.SLOUGH);
+        }
+
+        /** What it brought home, heaped on a floor at {@code h} by the cracked vault: scales, crystal, and pieces of the cities it tore them from. */
+        private void loot(double al, int h, double ac, double b) {
+            Mat[] kept = {Mat.PURPUR_PILLAR, Mat.HOARD, Mat.PURPUR, Mat.SCALE_HEAP, Mat.HOARD, Mat.CRUMBLED_PURPUR};
+            for (int k = 0; k < kept.length; k++) {
+                double at = b + (k < 3 ? 1 : -1) * (0.95 + 0.42 * (k % 3)), r = 2.9;
+                int x = gx(al + Math.cos(at) * r, ac + Math.sin(at) * r), z = gz(al + Math.cos(at) * r, ac + Math.sin(at) * r);
+                if (!look2(x, h, z) || beside(x, h + 1, z)) continue;
+                set(x, h + 1, z, kept[k]);
+                if (kept[k] == Mat.PURPUR_PILLAR && get(x, h + 2, z) == null) set(x, h + 2, z, Mat.PURPUR);
+            }
+        }
+
+        /** Whether what is kept for whoever comes stands right beside (x, h, z): its face must stay free. */
+        private boolean beside(int x, int h, int z) {
+            return SkyVolume.kept(get(x + 1, h, z)) || SkyVolume.kept(get(x - 1, h, z)) || SkyVolume.kept(get(x, h, z + 1)) || SkyVolume.kept(get(x, h, z - 1));
+        }
+
+        // ---- what the First it held did there ----
+
+        /**
+         * The yard the captives hauled to, square on the world's axes: seven by seven, its floor at {@code h} about (cx, cz) from
+         * the middle, open toward (dx, dz), where a gantry stands over the drop with the last load still on its chain. Their
+         * stone is stacked in it and their rubble heaped, their urns stand along the wall, and the one they have become is still there.
+         */
+        private void yard(int cx, int h, int cz, int dx, int dz) {
+            for (int o = -3; o <= 3; o++)
+                for (int c = -3; c <= 3; c++) {
+                    for (int y = 1; y <= 5; y++) yardSet(cx, h + y, cz, dx, dz, o, c, null);
+                    boolean edge = Math.max(Math.abs(o), Math.abs(c)) == 3;
+                    yardSet(cx, h, cz, dx, dz, o, c, !edge && u(400 + o * 7 + c) < 0.25 ? Mat.CRACKED_BRICKS : Mat.END_STONE_BRICKS);
+                    // corbelled out where there is no rock under it
+                    for (int y = 1; y <= (edge ? 1 : 2); y++) if (yardGet(cx, h - y, cz, dx, dz, o, c) == null) yardSet(cx, h - y, cz, dx, dz, o, c, y == 1 ? Mat.END_STONE_BRICKS : Mat.END_COBBLE);
+                }
+            // the stone they brought, stacked: the top course half used
+            for (int o = 0; o <= 2; o++) for (int c = 2; c <= 3; c++) for (int y = 1; y <= 3; y++) if (y < 3 && (o < 2 || c == 3) || o == 0) yardSet(cx, h + y, cz, dx, dz, o, c, Mat.END_STONE_BRICKS);
+            yardSet(cx, h + 1, cz, dx, dz, -3, 3, Mat.END_COBBLE);
+            // what they kept of their own, against the other side
+            for (int k = 0; k < a.urns(); k++) yardSet(cx, h + 1, cz, dx, dz, k - 1, -3, Mat.URN);
+            // the gantry
+            for (int side = -1; side <= 1; side += 2) for (int y = 1; y <= 3; y++) yardSet(cx, h + y, cz, dx, dz, 3, 2 * side, Mat.BRICK_POST);
+            for (int c = -2; c <= 2; c++) yardSet(cx, h + 4, cz, dx, dz, 3, c, Mat.END_STONE_BRICKS);
+            for (int o = 4; o <= 5; o++) yardSet(cx, h + 4, cz, dx, dz, o, 0, Mat.END_STONE_BRICKS);
+            int len = 0;
+            while (len < 16 && yardClear(cx, h + 3 - len, cz, dx, dz)) len++;
+            int hang = Math.min(len - 3, 8 + (int) (u(410) * 5));
+            for (int y = 0; y < Math.max(2, hang); y++) if (len > y) yardSet(cx, h + 3 - y, cz, dx, dz, 5, 0, Mat.CHAIN);
+            if (hang >= 7) {
+                for (int o = 4; o <= 6; o++) for (int c = -1; c <= 1; c++) yardSet(cx, h + 3 - hang, cz, dx, dz, o, c, Mat.PURPUR_SLAB);
+                for (int[] q : new int[][] {{4, -1}, {5, -1}, {6, -1}, {4, 1}, {4, 0}}) yardSet(cx, h + 4 - hang, cz, dx, dz, q[0], q[1], Mat.END_STONE_BRICKS);
+                yardSet(cx, h + 3 - hang, cz, dx, dz, 5, 0, Mat.END_STONE_BRICKS);
+            }
+            yardSet(cx, h + 1, cz, dx, dz, -3, -3, Mat.END_ROD);
+            if (a.captive()) yardSet(cx, h + 1, cz, dx, dz, 0, 0, Mat.YOKED);
+        }
+
+        /** Whether a load three across has room at that height under the gantry's arm. */
+        private boolean yardClear(int cx, int h, int cz, int dx, int dz) {
+            if (h <= LOW + 2) return false;
+            for (int o = 4; o <= 6; o++) for (int c = -1; c <= 1; c++) if (yardGet(cx, h, cz, dx, dz, o, c) != null) return false;
+            return true;
+        }
+
+        /** Sets a block of a yard: {@code o} out toward its open side, {@code c} across. */
+        private void yardSet(int cx, int h, int cz, int dx, int dz, int o, int c, Mat m) {
+            set(cx + dx * o - dz * c, h, cz + dz * o + dx * c, m);
+        }
+
+        private Mat yardGet(int cx, int h, int cz, int dx, int dz, int o, int c) {
+            return get(cx + dx * o - dz * c, h, cz + dz * o + dx * c);
+        }
+
+        /** Of the four ways of the world, the one nearest to bearing (al, ac). */
+        private int[] square(double al, double ac) {
+            double x = al * ux - ac * uz, z = al * uz + ac * ux;
+            return Math.abs(x) >= Math.abs(z) ? new int[] {x > 0 ? 1 : -1, 0} : new int[] {0, z > 0 ? 1 : -1};
+        }
+
         // ---- C: the Hanging Ribcage ----
 
         /** The great nest's floor, and how the backbone winds: its radius, and radians turned for each block down. */
@@ -429,9 +562,7 @@ public final class SkyAerie {
             int[] nests = {-23, -33};
             for (int h : nests) bowl(Math.cos(spineAngle(h)) * 4.5, h, Math.sin(spineAngle(h)) * 4.5, 5.5);
             bowl(0, NEST_FLOOR, 0, 13);
-            for (double h = 2; h >= NEST_FLOOR; h -= 0.05)
-                for (double o = -1.5; o <= 1.5; o += 0.5)
-                    for (int y = 1; y <= 4; y++) spine(h, o, y, null);
+            throat(NEST_FLOOR);
             for (int h : nests) {
                 double c = Math.cos(spineAngle(h)), d = Math.sin(spineAngle(h));
                 for (double r = 0; r <= 4.5; r += 0.5) // clear over the nest, where the crag's keel comes low
@@ -442,7 +573,7 @@ public final class SkyAerie {
                         put(c * r - d * o, h, d * r + c * o, Mat.END_STONE_BRICKS);
                     }
             }
-            backbone();
+            backbone(NEST_FLOOR);
             // the landing: the causeway steps in between the ribs onto the backbone
             for (double al = 11.5; al <= 22; al += 0.5)
                 for (double ac = -1.5; ac <= 1.5; ac += 0.5) {
@@ -458,6 +589,8 @@ public final class SkyAerie {
                 }
             glass(tc * 18 - ts * 2, ts * 18 + tc * 2, 8, 4);
             spires(top + 1.1, 1.02, 11, 7);
+            throat(-12); // a spire may have grown over its mouth
+            backbone(-12);
             // the great nest: core, and the vault in the elder's jaws across from where the backbone comes down
             double in = spineAngle(NEST_FLOOR) + Math.PI;
             core(NEST_FLOOR);
@@ -465,11 +598,13 @@ public final class SkyAerie {
             vault(Math.cos(in) * 11, NEST_FLOOR, Math.sin(in) * 11);
             // what lies in the nests over it
             double b0 = spineAngle(nests[0]), b1 = spineAngle(nests[1]);
-            int store = u(202) < 0.5 ? 0 : 1; // the nest with the urns and the hoard; the other has the eggs
+            int store = u(202) < 0.5 ? 0 : 1; // the nest with the hoard; the other has the eggs
             for (int k = 0; k < 2; k++) {
                 double b = spineAngle(nests[k]), al = Math.cos(b) * 4.5, ac = Math.sin(b) * 4.5, side = b + (u(203) < 0.5 ? 1 : -1) * Math.PI / 2;
-                lay(al, nests[k], ac, k == store ? 3 : 2, b + Math.PI, k == store ? a.urns() : a.eggs(), k == store ? Mat.URN : Mat.WYRM_EGG);
-                if (k == store) hoard(al + Math.cos(side) * 3.2, nests[k], ac + Math.sin(side) * 3.2, al, ac);
+                if (k == store) {
+                    hoard(al + Math.cos(side) * 3.2, nests[k], ac + Math.sin(side) * 3.2, al, ac);
+                    loot(al, nests[k], ac, side);
+                } else clutch(al - Math.cos(b) * 1.2, nests[k], ac - Math.sin(b) * 1.2, b + Math.PI);
             }
             // light, chains, and what has grown
             for (int side = -1; side <= 1; side += 2) glass(Math.cos(in + side * 1.0) * 12.6, Math.sin(in + side * 1.0) * 12.6, NEST_FLOOR + 5, 4);
@@ -492,7 +627,61 @@ public final class SkyAerie {
                 double b = k * 2.4 + 1, r = 3 + k * 0.7;
                 vine(Math.cos(b) * r, Math.sin(b) * r, k % 2 == 0 ? NEST_FLOOR : nests[k / 2 % 2], 3 + (int) (u(k + 60) * 6), k);
             }
+            // the living bring their dead elder scales, and lay them at its jaws
+            for (int side = -1; side <= 1; side += 2) offering(Math.cos(in + side * 0.42) * 9.5, NEST_FLOOR, Math.sin(in + side * 0.42) * 9.5);
+            // the captives' yard, on the crag's top between two of its spires, over the rim
+            double yb = top + 2.63;
+            int[] out = square(Math.cos(yb), Math.sin(yb));
+            int yx = gx(Math.cos(yb) * 18, Math.sin(yb) * 18), yz = gz(Math.cos(yb) * 18, Math.sin(yb) * 18);
+            int lies = level(yx, yz);
+            yard(yx, lies, yz, out[0], out[1]);
+            for (int k = 1; k <= 6; k++) // where it is cut into higher ground, steps up out of it
+                for (int c = -1; c <= 1; c++) for (int y = lies + k + 1; y <= lies + k + 4; y++) yardSet(yx, y, yz, out[0], out[1], -3 - k, c, null);
+            track(yx - out[0] * 3, yz - out[1] * 3, gx(tc * 16, ts * 16), gz(tc * 16, ts * 16));
+            midden(Math.cos(top - 1.5) * 13, Math.sin(top - 1.5) * 13, 6, 3, top);
+            for (int k = 0; k < 4; k++) cot(Math.cos(top - 0.75 + k * 0.23) * (20 - k % 2 * 3), 0, Math.sin(top - 0.75 + k * 0.23) * (20 - k % 2 * 3));
             relief(NEST_FLOOR, 11, in + Math.PI);
+        }
+
+        /** The way they trod over a crag's top from (x, z) to (x2, z2), square on: paved once, and mostly still. */
+        private void track(int x, int z, int x2, int z2) {
+            boolean along = Math.abs(x2 - x) >= Math.abs(z2 - z);
+            for (int leg = 0; leg < 2; leg++) {
+                boolean ofX = along == (leg == 0);
+                int n = Math.abs(ofX ? x2 - x : z2 - z), step = (int) Math.signum(ofX ? x2 - x : z2 - z);
+                for (int k = 0; k <= n; k++) {
+                    for (int w = 0; w <= 1; w++) {
+                        int px = ofX ? x : x + w, pz = ofX ? z + w : z, h = 4;
+                        while (h > -6 && get(px, h, pz) == null) h--;
+                        Mat m = get(px, h, pz);
+                        if (h < 4 && (m == Mat.END_STONE || m == Mat.BREATH_MOSS || m == Mat.OBSIDIAN)) {
+                            double worn = SkyLayout.unit(SkyLayout.hash(s, px, pz, 0x7A));
+                            if (worn > 0.22) set(px, h, pz, worn > 0.7 ? Mat.CRACKED_BRICKS : Mat.END_STONE_BRICKS);
+                        }
+                    }
+                    if (k < n && ofX) x += step;
+                    else if (k < n) z += step;
+                }
+            }
+        }
+
+        /** The height a yard about (cx, cz) lies at on a crag's top: about the middle of what is there. */
+        private int level(int cx, int cz) {
+            int sum = 0, n = 0;
+            for (int x = -3; x <= 3; x++)
+                for (int z = -3; z <= 3; z++) {
+                    int h = 6;
+                    while (h > -8 && get(cx + x, h, cz + z) == null) h--;
+                    if (h == -8) continue;
+                    sum += h;
+                    n++;
+                }
+            return n == 0 ? 0 : Math.round(sum / (float) n);
+        }
+
+        /** A pile of scales set down on a floor at {@code h}. */
+        private void offering(double al, int h, double ac) {
+            if (look(al, h, ac) != null && look(al, h + 1, ac) == null) put(al, h + 1, ac, Mat.SCALE_PILE);
         }
 
         /** A block {@code y} over the backbone where it is at height {@code h}, {@code o} out from its middle. */
@@ -502,8 +691,13 @@ public final class SkyAerie {
         }
 
         /** The backbone: a stair of vertebrae three wide, narrow at the joints and here and there one gone, spines along its outer side. */
-        private void backbone() {
-            for (double h = 1; h >= NEST_FLOOR; h -= 0.05) {
+        /** Clears the way down round the backbone, as far as height {@code low}. */
+        private void throat(int low) {
+            for (double h = 2; h >= low; h -= 0.05) for (double o = -1.5; o <= 1.5; o += 0.5) for (int y = 1; y <= 4; y++) spine(h, o, y, null);
+        }
+
+        private void backbone(int low) {
+            for (double h = 1; h >= low; h -= 0.05) {
                 int step = (int) Math.floor((1 - h) * SPINE_R * TURN), part = step % 5;
                 boolean joint = part == 4 && h < -12 && h > NEST_FLOOR + 2;
                 if (joint && SkyLayout.unit(SkyLayout.hash(s, step, 0, 0xB0E)) < 0.35) continue;
@@ -579,7 +773,7 @@ public final class SkyAerie {
                     if (get(x, floor, z) == Mat.OBSIDIAN && get(x, floor + 1, z) == null) set(x, floor, z, Mat.END_STONE); // a band laid bare reads as a hole
                     if (al > -18 && t <= 1 && Math.hypot(Math.min(al, 0) / 19, ac / 18.5) <= 1) {
                         for (int q = 0; q <= 1 + 9 * (1 - t); q++) if (q == 0 || get(x, floor - q, z) == null) set(x, floor - q, z, q == 3 ? Mat.OBSIDIAN : Mat.END_STONE);
-                        if (n(13, x / 4.0, z / 4.0) > 0.66) set(x, floor, z, Mat.BREATH_MOSS);
+                        if (al > 12 && n(13, x / 4.0, z / 4.0) > 0.72) set(x, floor, z, Mat.BREATH_MOSS); // only out where there is light
                     }
                 }
             spires(Math.PI, 0.72, 16, 6);
@@ -608,9 +802,9 @@ public final class SkyAerie {
                 }
             // the nest's low rim round the middle, open toward the mouth and the vault
             for (double b = 0.55; b < Math.PI * 2 - 0.55; b += 0.04)
-                if (Math.abs(b - Math.PI) > 0.4) put(Math.cos(b) * 10.5, floor + 1, Math.sin(b) * 10.5, Mat.END_STONE_BRICKS);
+                if (Math.abs(b - Math.PI) > 0.4) put(Math.cos(b) * 10.5, floor + 1, Math.sin(b) * 10.5, weave((int) (b * 10), 1, 0, b + a.toward()));
             for (int x = -9; x <= 9; x++)
-                for (int z = -9; z <= 9; z++) if (Math.hypot(x, z) < 8.5 && n(41, x / 3.0, z / 3.0) > 0.45) set(x, floor, z, Mat.BREATH_MOSS);
+                for (int z = -9; z <= 9; z++) if (Math.hypot(x, z) < 8.5 && n(41, x / 3.0, z / 3.0) > 0.68) set(x, floor, z, Mat.BREATH_MOSS);
             core(floor);
             // the vault, on a step at the hall's back between two tusks
             for (double al = -14.5; al <= -11.5; al += 0.5) for (double ac = -2; ac <= 2; ac += 0.5) put(al, floor + 1, ac, Mat.END_STONE_BRICKS);
@@ -629,7 +823,9 @@ public final class SkyAerie {
                 ph = h;
             }
             for (int h = under(sa, sc, foot + 9); h > floor + 1; h--) put(sa, h, sc, h == floor + 2 ? Mat.VINE_TIP : h % 5 == 0 ? Mat.VINE_RIPE : Mat.VINE);
-            // two dens dug out of the hall's sides, one for the eggs and one for the urns and the hoard
+            midden(18, 8.5 * -hand, floor + 3, 3.2, 0.5);
+            scorch(15, 6 * hand, floor + 3, 0.25 * hand, 11);
+            // two dens dug out of the hall's sides, one for the eggs and one for the hoard
             for (int side = -1; side <= 1; side += 2) den(side * (1.62 + 0.5 * u(212 + side)), floor, side == hand);
             for (int side = -1; side <= 1; side += 2) {
                 glass(13, side * 11, floor + 4, 4);
@@ -650,10 +846,60 @@ public final class SkyAerie {
                 double b = k * 2.4, r = 5 + k * 1.3;
                 vine(Math.cos(b) * r, Math.sin(b) * r, floor - 1, 3 + (int) (u(k + 60) * 6), k);
             }
+            backDoor(floor);
             relief(floor, 16, 0);
         }
 
-        /** A den off the hall at bearing {@code b}: a low tunnel to a round hole in the rock, with the eggs in it, or the urns and the hoard. */
+        /**
+         * The captives' way in: a passage cut straight and square through the back of the crag, as tall as one of them, from
+         * the hall to a yard in its outer face. Round that are the stalls they stood in, a shackle in each; in one somebody faded.
+         */
+        private void backDoor(int floor) {
+            // the side and the way of the world that lie closest together, so it runs as nearly straight out as can be
+            double from = 2.62, best = 9;
+            int[] w = null;
+            for (int side = -1; side <= 1; side += 2) {
+                int[] q = square(Math.cos(2.62 * side), Math.sin(2.62 * side));
+                double al = q[0] * ux + q[1] * uz, ac = q[1] * ux - q[0] * uz, miss = Math.abs(Math.IEEEremainder(Math.atan2(ac, al) - 2.62 * side, Math.PI * 2));
+                if (miss >= best) continue;
+                best = miss;
+                from = 2.62 * side;
+                w = q;
+            }
+            int sx = gx(Math.cos(from) * 14.5, Math.sin(from) * 14.5), sz = gz(Math.cos(from) * 14.5, Math.sin(from) * 14.5), dx = w[0], dz = w[1], end = 0;
+            // to where the crag's side is, three across
+            for (int o = 4; o < 24; o++) for (int c = -3; c <= 3; c++) if (yardGet(sx, floor + 2, sz, dx, dz, o, c) != null && Math.hypot(sx + dx * o - dz * c, sz + dz * o + dx * c) > 17) end = Math.max(end, o);
+            end = Math.min(end, 17);
+            for (int o = 0; o <= end - 5; o++)
+                for (int c = -1; c <= 1; c++) {
+                    boolean rock = yardGet(sx, floor + 2, sz, dx, dz, o, c) != null;
+                    for (int y = 0; y <= 4; y++) {
+                        if (c == 0 && y >= 1 && y <= 3) yardSet(sx, floor + y, sz, dx, dz, o, c, null);
+                        else if (rock || c == 0 && y == 0) yardSet(sx, floor + y, sz, dx, dz, o, c, y == 0 && u(420 + o) < 0.3 ? Mat.CRACKED_BRICKS : Mat.END_STONE_BRICKS);
+                    }
+                }
+            int yx = sx + dx * (end - 2), yz = sz + dz * (end - 2);
+            for (int c = -4; c <= 4; c++) // its back wall, dressed
+                for (int y = 0; y <= 5; y++) if (c != 0 || y == 0 || y > 3) yardSet(yx, floor + y, yz, dx, dz, -4, c, Mat.END_STONE_BRICKS);
+            int gone = (int) (u(430) * 4);
+            for (int k = 0; k < 4; k++) {
+                int side = k % 2 * 2 - 1, o = k < 2 ? -4 : -2, c = k < 2 ? 2 * side : 4 * side, bo = k < 2 ? -1 : 0, bc = k < 2 ? 0 : side;
+                for (int i = -1; i <= 1; i++) // cased in brick: the back, then the sides
+                    for (int y = 0; y <= 4; y++) {
+                        int so = o + (k < 2 ? 0 : i), sc = c + (k < 2 ? i : 0);
+                        yardSet(yx, floor + y, yz, dx, dz, so + bo, sc + bc, Mat.END_STONE_BRICKS);
+                        if (i != 0 && (so != -4 || sc != 0)) yardSet(yx, floor + y, yz, dx, dz, so, sc, Mat.END_STONE_BRICKS);
+                    }
+                for (int y = 1; y <= 4; y++) yardSet(yx, floor + y, yz, dx, dz, o, c, y == 4 ? Mat.END_STONE_BRICKS : y == 3 ? Mat.CHAIN : null);
+                yardSet(yx, floor, yz, dx, dz, o, c, k == gone ? Mat.SCULK : Mat.END_STONE_BRICKS);
+            }
+            yard(yx, floor, yz, dx, dz);
+            // the sculk has crept out of its stall over the floor
+            int side = gone % 2 * 2 - 1;
+            for (int[] q : gone < 2 ? new int[][] {{-3, 2}, {-3, 1}, {-2, 2}} : new int[][] {{-2, 3}, {-2, 2}, {-1, 3}}) yardSet(yx, floor, yz, dx, dz, q[0], q[1] * side, Mat.SCULK);
+        }
+
+        /** A den off the hall at bearing {@code b}: a low tunnel to a round hole in the rock, with the eggs in it, or the hoard. */
         private void den(double b, int floor, boolean store) {
             double c = Math.cos(b), d = Math.sin(b), out = 21.5, r = 3.4;
             for (double q = 14; q <= out + r + 1.6; q += 0.5)
@@ -668,7 +914,7 @@ public final class SkyAerie {
                         for (int h = 1; h <= roof + 4; h++) if (q > 18.5 && look(al, floor + h, ac) == null) put(al, floor + h, ac, Mat.END_STONE);
                         continue;
                     }
-                    put(al, floor, ac, in && hole < 2.6 ? Mat.BREATH_MOSS : Mat.END_STONE);
+                    put(al, floor, ac, in && hole < 3 && n(45, al / 1.7 + 60, ac / 1.7 + 60) > 0.5 ? Mat.END_COBBLE : Mat.END_STONE);
                 }
             for (double q = 14; q <= out + r; q += 0.5)
                 for (double o = -r; o <= r; o += 0.5) {
@@ -677,10 +923,9 @@ public final class SkyAerie {
                     for (int h = 1; h <= roof; h++) put(c * q - d * o, floor + h, d * q + c * o, null);
                 }
             double al = c * out, ac = d * out;
-            // along one side, clear of the hoard's face and the way in; the light stands on the other
-            if (store) lay(al, floor, ac, 2.3, b + Math.PI / 2, a.urns(), Mat.URN, 1.27);
-            else lay(al, floor, ac, 1.8, b + 0.5, a.eggs(), Mat.WYRM_EGG);
             if (store) hoard(c * (out + 2.4), floor, d * (out + 2.4), 0, 0);
+            if (store) loot(al, floor, ac, b);
+            else clutch(al + c * 0.6, floor, ac + d * 0.6, b + Math.PI);
             glass(c * out + d * 2.6, d * out - c * 2.6, floor + 3, 3);
         }
 
@@ -691,7 +936,7 @@ public final class SkyAerie {
             final int floor = 2;
             // the satellites first: perches on small crags round it, clear of the causeway
             int perches = 6;
-            int[] who = order(perches, 220); // the first keeps the eggs, the second the urns, the third the hoard; the rest have only their glass
+            int[] who = order(perches, 220); // the first keeps the eggs, the second is the captives' yard, the third has the hoard; on the fourth it ate, on the rest Wyrms rest
             double[] bearing = new double[perches], size = new double[perches];
             int[] tops = new int[perches];
             for (int k = 0; k < perches; k++) {
@@ -701,12 +946,17 @@ public final class SkyAerie {
                 double al = Math.cos(bearing[k]) * 34, ac = Math.sin(bearing[k]) * 34;
                 crag(20 + k * 5, al, tops[k], ac, size[k], 9 + u(k + 30) * 8, 0);
             }
-            // nine great claws lean out and close over the nest, three broken; a gap between two faces the causeway
+            // nine great claws lean out and close over the nest: the captives built them for the elder, course by course. Two have
+            // broken since and one was never finished; a gap between two faces the causeway
             int[] claw = order(9, 230);
             for (int k = 0; k < 9; k++) {
                 double b = (k + 0.5) * Math.PI * 2 / 9;
                 boolean broken = k == claw[0] || k == claw[1] || k == claw[2];
                 int tall = broken ? 7 + (int) (u(k) * 7) : k == claw[3] ? 23 : 18 + (int) (u(k) * 4);
+                if (k == claw[0]) {
+                    unfinished(b);
+                    continue;
+                }
                 for (double h = -5; h <= tall; h += 0.5) {
                     double t = Math.max(0, h) / 23.0, r = 16 + 5.5 * Math.sin(t * Math.PI * 0.75) - 13 * Math.max(0, t - 0.5), w = 2.7 * (1 - 0.8 * t);
                     boolean tip = !broken && h > tall * 0.55;
@@ -730,7 +980,7 @@ public final class SkyAerie {
             for (int k = 0; k < perches; k++) {
                 double c = Math.cos(bearing[k]), d = Math.sin(bearing[k]), al = c * 34, ac = d * 34;
                 int hi = ground(al, ac, tops[k] + 6);
-                boolean eggs = k == who[0], urns = k == who[1], hoard = k == who[2] && a.hoard(), nest = eggs || urns || hoard;
+                boolean eggs = k == who[0], urns = k == who[1], hoard = k == who[2], nest = eggs || urns || hoard;
                 if (k == who[5] && u(240) < 0.5) { // its bridge fell long ago
                     glass(al, ac, hi + 1, 5);
                     continue;
@@ -743,19 +993,32 @@ public final class SkyAerie {
                         }
                 double to = nest ? 32 : 34 - size[k] * 0.6;
                 int end = nest ? hi : ground(c * to, d * to, tops[k] + 6), lo = ground(c * 16, d * 16, 4);
-                Mat m = grain(c, 0, d);
+                Mat m = urns ? Mat.END_STONE_BRICKS : grain(c, 0, d); // bone laid by the elder; the captives laid their own
                 for (double r = 16; r <= to; r += 0.25) {
                     double t = (r - 16) / (to - 16), h = lo + (end - lo) * t - 1.2 * Math.sin(t * Math.PI);
                     for (double o = -0.5; o <= 0.5; o += 0.5) {
                         for (int y = 1; y <= 3; y++) put(c * r - d * o, Math.round(h) + y, d * r + c * o, null);
                         put(c * r - d * o, h, d * r + c * o, m);
-                        if (Math.floorMod((int) r, 4) == 1 && look(c * r - d * o, h - 1, d * r + c * o) == null) put(c * r - d * o, h - 1, d * r + c * o, Mat.BONE);
+                        if (Math.floorMod((int) r, 4) == 1 && look(c * r - d * o, h - 1, d * r + c * o) == null) put(c * r - d * o, h - 1, d * r + c * o, urns ? Mat.END_STONE_BRICKS : Mat.BONE);
                     }
                 }
-                if (hoard) hoard(al + c * 1.2, hi, ac + d * 1.2, 0, 0);
-                else if (nest) lay(al, hi, ac, 1.4, bearing[k], eggs ? a.eggs() : a.urns(), eggs ? Mat.WYRM_EGG : Mat.URN);
-                else glass(al, ac, hi + 1, 5);
+                if (hoard) {
+                    hoard(al + c * 1.2, hi, ac + d * 1.2, 0, 0);
+                    loot(al, hi, ac, bearing[k]);
+                } else if (eggs) clutch(al + c * 0.5, hi, ac + d * 0.5, bearing[k] + Math.PI);
+                else if (urns) {
+                    int[] out = square(c, d);
+                    yard(gx(al, ac), hi, gz(al, ac), out[0], out[1]);
+                } else {
+                    glass(al, ac, hi + 1, 5);
+                    if (k == who[3]) midden(al, ac, hi + 2, 2.6, bearing[k] + 1);
+                    else for (int q = 0; q < 3; q++) {
+                        double t = bearing[k] + 1.2 + q * 1.9;
+                        cot(al + Math.cos(t) * 2.4, ground(al + Math.cos(t) * 2.4, ac + Math.sin(t) * 2.4, hi + 3), ac + Math.sin(t) * 2.4);
+                    }
+                }
             }
+            scorch(Math.cos(0.7) * 14, Math.sin(0.7) * 14, floor + 4, 0.7, 7);
             for (int side = -1; side <= 1; side += 2) {
                 glass(Math.cos(side * 0.42) * 14, Math.sin(side * 0.42) * 14, floor + 5, 4);
                 glass(Math.cos(Math.PI + side * 0.55) * 12.8, Math.sin(Math.PI + side * 0.55) * 12.8, floor + 5, 3);
@@ -766,6 +1029,21 @@ public final class SkyAerie {
                 else vine(Math.cos(b) * r, Math.sin(b) * r, -3, 3 + (int) (u(k + 60) * 6), k);
             }
             relief(floor, 11, 0);
+        }
+
+        /** The claw at bearing {@code b} they never finished: square courses, the last half laid, poles for a scaffold and the stone for the next. */
+        private void unfinished(double b) {
+            int x0 = gx(Math.cos(b) * 16.5, Math.sin(b) * 16.5), z0 = gz(Math.cos(b) * 16.5, Math.sin(b) * 16.5), tall = 8 + (int) (u(250) * 3);
+            for (int x = -3; x <= 3; x++)
+                for (int z = -3; z <= 3; z++) {
+                    boolean pole = Math.abs(x) == 3 && Math.abs(z) == 3, wall = Math.abs(x) <= 2 && Math.abs(z) <= 2;
+                    if (!pole && !wall) continue;
+                    int low = 4;
+                    while (low > -9 && get(x0 + x, low, z0 + z) == null) low--;
+                    if (low == -9 && pole) continue;
+                    int top = pole ? tall + 2 : x + z < 0 ? tall : tall - 1;
+                    for (int h = Math.max(low, -6) + 1; h <= top; h++) set(x0 + x, h, z0 + z, pole ? Mat.BRICK_POST : wall && Math.abs(x) < 2 && Math.abs(z) < 2 && h == top ? Mat.END_COBBLE : Mat.END_STONE_BRICKS);
+                }
         }
     }
 }

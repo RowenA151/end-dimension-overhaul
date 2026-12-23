@@ -6,7 +6,9 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The Starward Observatory (docs/22): the Halo's dungeon, where the First once read the sky. A stepped bowl hangs under a
+ * The Starward Observatory (docs/22, docs/23): the Halo's dungeon. The First who built the cities made it once the dragons' sky
+ * had come down, to count what came through and to find a way out past it. They fixed one star so that something up there
+ * would hold still to be measured by; it held them still too. A stepped bowl hangs under a
  * Halo's Fixed Star inside its rings, with a Trial Core on the star map in its middle and a Trial Vault under the great
  * glass that points at the star; the broken bands of an armillary sphere stand round the star itself. A stair winds down
  * to it from the Halo's spoke. Pure maths like the rest of the sky: worked out whole once ({@link SkyVolume}), kept a while,
@@ -16,12 +18,12 @@ public final class SkyObservatory {
     private SkyObservatory() {}
 
     /** What the layout is told of Observatories (config {@code skyLayer.observatory}). */
-    public record Params(double chance, int urns, int relief, int minCells, int maxCells) {
-        public static final Params DEFAULT = new Params(1.0, 3, 3, 1, 2);
+    public record Params(double chance, int urns, int relief, int minCells, int maxCells, double watcher) {
+        public static final Params DEFAULT = new Params(1.0, 3, 3, 2, 3, 0.8);
     }
 
-    /** One Observatory: the Halo's middle and platform height, its spoke's bearing, how high the spoke is where the stair leaves it, which way round the stair goes, and how many side rooms are cut into the bowl. */
-    public record Observatory(int x, int y, int z, double spoke, int from, int turn, int urns, int relief, int cells, long seed) {
+    /** One Observatory: the Halo's middle and platform height, its spoke's bearing, how high the spoke is where the stair leaves it, which way round the stair goes, how many side rooms are cut into the bowl, and whether a watcher still stands in theirs. */
+    public record Observatory(int x, int y, int z, double spoke, int from, int turn, int urns, int relief, int cells, boolean watcher, long seed) {
         /** The Trial Core's block, {x, y, z}. */
         public int[] core() {
             return new int[] {x, y + FLOOR + 1, z};
@@ -43,10 +45,10 @@ public final class SkyObservatory {
             return (from - RIM) * PACE;
         }
 
-        /** The bearing of side room {@code k}: the first faces the bowl's broken side, the second lies near the foot of the stair. */
+        /** The bearing of side room {@code k}: the chart room faces the bowl's broken side, the watchers' stands next to it, the fallen star lies near the foot of the stair. */
         public double cell(int k) {
             double sway = 0.24 * (SkyLayout.unit(SkyLayout.mix(seed + 60 + k)) - 0.5);
-            return glass() + turn * (k == 0 ? -1.52 + sway : Math.PI - 0.24 + sway * 0.5);
+            return glass() + turn * (k == 0 ? -1.46 + sway * 0.4 : k == 1 ? -2.42 : Math.PI - 0.24 + sway * 0.5);
         }
 
         /** The bearing of the great glass and the vault under it: across from where the stair comes in. */
@@ -72,7 +74,7 @@ public final class SkyObservatory {
         double spoke = SkyShapes.spoke(h);
         int from = (int) Math.round(SkyShapes.tilt(h, 0, spoke) * STAIR / SkyShapes.innerRing(h));
         return new Observatory(h.x(), h.y(), h.z(), spoke, from, SkyLayout.unit(SkyLayout.mix(s + 1)) < 0.5 ? 1 : -1, p.urns(), p.relief(),
-                p.minCells() + (int) (SkyLayout.unit(SkyLayout.mix(s + 3)) * (Math.max(p.minCells(), p.maxCells()) - p.minCells() + 1)), SkyLayout.mix(s + 2));
+                p.minCells() + (int) (SkyLayout.unit(SkyLayout.mix(s + 3)) * (Math.max(p.minCells(), p.maxCells()) - p.minCells() + 1)), SkyLayout.unit(SkyLayout.mix(s + 4)) < p.watcher(), SkyLayout.mix(s + 2));
     }
 
     /** An Observatory as the feature draws it, a chunk at a time. */
@@ -138,12 +140,17 @@ public final class SkyObservatory {
         }
 
         /**
-         * A side room behind an arch in the bowl's tiers. The first is the chart room, its cracked vault at the back under a map
-         * in crystal; in the second lies a star that fell, Hoard Crystal in its rock, and the wall it came through stands open.
+         * A side room behind an arch in the bowl's tiers. The first is the chart room: the stars set in one wall, and in the other
+         * a column of obsidian for every watch, as tall as the dragons it counted. In the second the watchers stood between
+         * watches. In the third lies a star that fell, Hoard Crystal in its rock, and the wall it came through stands open.
          */
         private void cell(int k) {
             double b = o.cell(k), c = Math.cos(b), sn = Math.sin(b);
-            boolean fallen = k == 1;
+            if (k == 1) {
+                watchers(b);
+                return;
+            }
+            boolean fallen = k == 2;
             for (int x = -R; x <= R; x++)
                 for (int z = -R; z <= R; z++) {
                     double d = x * c + z * sn, w = Math.abs(-x * sn + z * c);
@@ -176,11 +183,79 @@ public final class SkyObservatory {
                 spot(b, 16.2, 0, 1, Mat.HOARD);
                 return;
             }
+            charts(b);
             for (double[] q : new double[][] {{16.4, -2}, {17.6, -1.2}, {18.4, 1}, {17, 2.2}}) spot(b, q[0], q[1], 0, Mat.SHELF_CRYSTAL);
             for (int side = -1; side <= 1; side += 2) // what is left of the chart cases
                 for (int h = 1; h <= (side == 1 ? 3 : 2); h++) spot(b, 19.8, 2.6 * side, h, h == 3 ? Mat.PURPUR_SLAB : Mat.PURPUR_PILLAR);
             spot(b, 19.8, 0, 0, Mat.END_STONE_BRICKS);
             spot(b, 19.8, 0, 1, SkyVolume.cracked(-c, -sn));
+        }
+
+        /** The chart room's walls: what the First counted on one side, watch by watch, and the sky they counted it against on the other. */
+        private void charts(double b) {
+            double c = Math.cos(b), sn = Math.sin(b);
+            int[] seen = {0, 1, 1, 2, 3, 4};
+            for (int x = -R; x <= R; x++)
+                for (int z = -R; z <= R; z++) {
+                    double d = x * c + z * sn, w = -x * sn + z * c;
+                    int watch = (int) Math.floor(d - 14.4);
+                    if (watch < 0 || watch >= seen.length || Math.abs(w) < 3.5 || Math.abs(w) >= 4.5) continue;
+                    for (int h = 1; h <= 4; h++) {
+                        if (w > 0) v.set(x, FLOOR + h, z, h <= seen[watch] ? Mat.OBSIDIAN : Mat.END_STONE_BRICKS);
+                        else v.set(x, FLOOR + h, z, h > 1 && SkyLayout.unit(SkyLayout.hash(s + 12, x, h, z)) < 0.3 ? Mat.SHELF_CRYSTAL : Mat.VOID_SLATE);
+                    }
+                }
+        }
+
+        /**
+         * Where the watchers stood between watches, square to the world as the First build: no beds, for they had forgotten how
+         * to sit; a niche for each, as tall and as wide as one of them, and a small well in the middle, dry now. Sculk lies in
+         * the niches of those who faded.
+         */
+        private void watchers(double b) {
+            double c = Math.cos(b), sn = Math.sin(b);
+            int mx = px(b, 16.6), mz = pz(b, 16.6);
+            for (int i = -R; i <= R; i++)
+                for (int j = -R; j <= R; j++) {
+                    int x = mx + i, z = mz + j, wide = Math.max(Math.abs(i), Math.abs(j));
+                    double d = x * c + z * sn, w = Math.abs(-x * sn + z * c);
+                    boolean in = wide <= 3 && Math.hypot(x, z) > 13.2, way = d > 10.5 && d <= 15 && w < 1.5;
+                    if (!in && !way && (wide > 5 || Math.hypot(x, z) < 13.2)) continue;
+                    for (int h = FLOOR - 3; h <= FLOOR + 6; h++) {
+                        if (h > FLOOR && h <= FLOOR + 4 && (in || way)) v.set(x, h, z, null);
+                        else if (h == FLOOR && (in || way)) v.set(x, h, z, way && w < 0.6 ? Mat.VOID_SLATE : brick(x, h, z));
+                        else if (wide <= 5 && Math.hypot(x, z) >= 13.2 && (v.get(x, h, z) == null || wide >= 4 && h > FLOOR && h < FLOOR + 6) && (h < FLOOR + 6 || wide <= 4))
+                            v.set(x, h, z, h < FLOOR - 1 ? Mat.VOID_SLATE : h == FLOOR + 5 || wide == 4 && h == FLOOR + 4 ? Mat.END_STONE_BRICKS : brick(x, h, z));
+                    }
+                }
+            List<int[]> niches = new ArrayList<>();
+            for (int k = 0; k < 12; k++) {
+                int along = k % 3 * 2 - 2, face = k / 3, i = face == 0 ? 4 : face == 1 ? -4 : along, j = face == 2 ? 4 : face == 3 ? -4 : along;
+                double d = (mx + i) * c + (mz + j) * sn, w = Math.abs(-(mx + i) * sn + (mz + j) * c);
+                if (d > 16.4 || w > 3 && d > 14.4) niches.add(new int[] {mx + i, mz + j, mx + i - Integer.signum(i) * (face < 2 ? 1 : 0), mz + j - Integer.signum(j) * (face < 2 ? 0 : 1)});
+            }
+            int still = o.watcher() ? (int) (u(180) * niches.size()) : -1;
+            for (int k = 0; k < niches.size(); k++) {
+                int[] q = niches.get(k);
+                for (int h = 1; h <= 3; h++) v.set(q[0], FLOOR + h, q[1], null);
+                boolean faded = k != still && u(181 + k) < 0.5;
+                v.set(q[0], FLOOR, q[1], faded ? Mat.SCULK : Mat.CHISELED_BRICKS);
+                if (faded && u(190 + k) < 0.6) v.set(q[2], FLOOR, q[3], Mat.SCULK);
+                if (k == still) v.set(q[0], FLOOR + 1, q[1], Mat.STILLED);
+            }
+            for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++) {
+                    if (i != 0 || j != 0) v.set(mx + i, FLOOR + 1, mz + j, Math.abs(i) + Math.abs(j) == 2 ? Mat.END_STONE_BRICKS : Mat.PURPUR_SLAB);
+                    v.set(mx + i, FLOOR, mz + j, i == 0 && j == 0 ? Mat.SCULK : Mat.END_STONE_BRICKS);
+                }
+            v.set(mx, FLOOR + 5, mz, Mat.SHELF_CRYSTAL);
+            for (int i = -3; i <= 3; i += 6)
+                for (int j = -3; j <= 3; j += 6) {
+                    int x = mx + i, z = mz + j;
+                    if (Math.hypot(x, z) < 15 || Math.abs(-x * sn + z * c) < 2.4 && x * c + z * sn < 16) continue;
+                    v.set(x, FLOOR + 1, z, Mat.STORMGLASS);
+                    v.set(x, FLOOR + 2, z, Mat.STORMGLASS_TIP);
+                }
         }
 
         /** One block, {@code d} out at bearing {@code b}, {@code w} across that and {@code h} over the floor. */
@@ -277,6 +352,12 @@ public final class SkyObservatory {
                 tall[k] = k == 0 || u(50 + k) < 0.55 ? 6 : 1 + (int) (u(70 + k) * 4);
                 int x = px(b, 18), z = pz(b, 18);
                 for (int h = 1; h <= tall[k]; h++) v.set(x, RIM + h, z, h == 1 || h == 6 ? Mat.END_STONE_BRICKS : Mat.BRICK_POST);
+                if (k > 0 && u(200 + k) < 0.4) // a watcher stood at this hour until it faded
+                    for (int i = -1; i <= 1; i++)
+                        for (int j = -1; j <= 1; j++) {
+                            int g = ground(Math.hypot(x + i, z + j));
+                            if (Math.hypot(x + i, z + j) < 18 && SkyLayout.unit(SkyLayout.hash(s + 13, x + i, k, z + j)) < 0.75 && v.get(x + i, g, z + j) != null && v.get(x + i, g + 1, z + j) == null) v.set(x + i, g, z + j, Mat.SCULK);
+                        }
             }
             for (int k = 0; k < 12; k++) {
                 if (tall[k] < 6 || tall[(k + 1) % 12] < 6 || u(90 + k) < 0.3) continue;
@@ -349,6 +430,12 @@ public final class SkyObservatory {
                 v.set(x, g, z, Mat.END_STONE_BRICKS);
                 v.set(x, g + 1, z, Mat.STAR_URN);
                 v.set(x, g + 2, z, null);
+            }
+            // glass for the great glass, cut and never set
+            for (int k = 0; k < 3; k++) {
+                double at = b + (k == 0 ? 1 : -1) * (0.3 + 0.1 * k);
+                int x = px(at, 14.2 + k), z = pz(at, 14.2 + k), g = ground(Math.hypot(x, z));
+                if (v.get(x, g, z) != null && v.get(x, g + 1, z) == null && !SkyVolume.kept(v.get(x, g, z))) v.set(x, g + 1, z, k == 1 ? Mat.SHELF_CRYSTAL : Mat.MAGENTA_GLASS);
             }
             List<int[]> bits = new ArrayList<>();
             for (int k = 0; k < 6; k++) bits.add(new int[] {px(broken + (u(110 + k) - 0.5) * 1.1, 17 + 3 * u(120 + k)), RIM - 2 - (int) (u(130 + k) * 12), pz(broken + (u(110 + k) - 0.5) * 1.1, 17 + 3 * u(120 + k))});

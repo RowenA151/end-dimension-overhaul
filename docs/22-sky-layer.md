@@ -311,14 +311,17 @@ The High Roost's dungeon (Rowen 2026-12-22: "some structures or dungeons up in t
 shapes "maybe all of those"). `skylayer/SkyAerie`, config `skyLayer.elderAerie`; one beside the main crag of every Roost by
 default, over a broken causeway, clear of the other crags, the thermals and the Eyrie. `/endoverhaul locate aerie`.
 - **Hanging Ribcage**: an elder's ribs hung under a crag. Its backbone is the stair: from tusks on the crag's top, or from
-  the causeway halfway down, past two smaller nests (one with the urns, one with the eggs) to the great nest, whose vault stands in the elder's jaws.
+  the causeway halfway down, past two smaller nests (one with the hoard, one with the eggs) to the great nest, whose vault stands in the elder's jaws.
 - **Hollow Crag**: a hall behind a mouth of teeth, ribs along its walls and two dens dug out of its
-  sides, one with the eggs and one with the urns. A Driftvine hangs down a shaft in the roof, on either side, under an arch of bone.
-- **Claw Crown**: an open nest in nine great claws, three broken, with bone bridges to six perches; which hold
-  the eggs, the urns and the hoard changes, and the bridge to an empty one has sometimes fallen.
+  sides, one with the eggs and one for the hoard. A back door cut square through the rock leads to the haulers' yard in its outer face. A Driftvine hangs down a shaft in the roof, on either side, under an arch of bone.
+- **Claw Crown**: an open nest in nine great claws, two broken and one never finished, with bone bridges to six perches; which hold
+  the eggs, the yard and the hoard changes, and the bridge to an empty one has sometimes fallen.
 
 No two of a form are laid out alike (Rowen 2026-12-22: "vary it up"): the seed picks which nest or den holds what. Three in
-four (`aerieHoardChance` 0.75) keep a hoard, a cracked vault with the trial halls' modest loot, in the den or nest with the urns, or on a perch of its own in the Claw Crown.
+four (`aerieHoardChance` 0.75) keep a hoard, a cracked vault with the trial halls' modest loot, in a den, a nest or on a perch.
+
+Who made it and who was made to: [docs/23](23-dungeon-makers.md). Every Aerie has the haulers' yard (`SkyAerie.yard`: paved, square to the world, a gantry
+and its last load, the urns), and by `aerieCaptiveChance` (0.6) one of the Yoked still in it, held by the domain the Roost hangs over.
 
 The arena floor lies one of three ways in any form (`SkyVolume.relief`, up to `aerieRelief` 3 blocks, a block a step): wallows
 worn either side of the core, furrows raked in from the way in and past it, or the ridge an elder pushed up lying coiled. A
@@ -336,10 +339,11 @@ A causeway of the Roosts never misses a slab where the leap over it would be up 
 off its largest one by `ruinChance` (0.33, where there is room: about one every 420 blocks), never in a Roost or a Halo.
 - **Torn Tower**: three storeys of an End City tower on the ground it tore loose with, each slid a block off the one under it,
   its far corner ripped open and drifting beside it in lumps. Stairs wind up inside to a chest with a city's treasure on the open top
-  floor (`chests/torn_tower`); two Shulkers (`tornTowerShulkers`) wait on the way.
+  floor (`chests/torn_tower`); two Shulkers (`tornTowerShulkers`) wait on the way, and by `tornTowerWickChance` (0.5) a Wick is still chained at the top, which
+  only a hand opens. Claw marks run down the wall by the tear, a bridge's stub sticks out of the middle floor, and what stands on that floor shows its use.
 - **Slipped Mooring**: an islet a great chain once held. The chain hangs from a pin through a shaft in it, its last link still
   clenched round a piece of what it was tied to. A Driftvine is the way down and back up; two of the First's Urns
-  (`mooringUrns`, `pots/slipped_mooring`) and Hoard Crystals lie there. A brick ledge square to the vine's top is the way back out. Only on islets high enough for three links.
+  (`mooringUrns`, `pots/slipped_mooring`) and Hoard Crystals lie there, in what is left of a well. A landing stage points at the nearest fixed star. A brick ledge square to the vine's top is the way back out. Only on islets high enough for three links.
 Like the Aerie, a ruin is worked out whole once (`SkyVolume`), cached, and each chunk writes its share. `SkyRuinsTest` walks from
 the islet to each chest and urn and back. Tour: `skyx-ruins`.
 
@@ -351,9 +355,10 @@ the rim for the hours, one side has broken away. Two broken bands of an armillar
 overhead. A stair winds down from the spoke, so a trip to a Fixed Star lands a player on the way in.
 The floor lies one of three ways (up to `observatoryRelief`, 3): a dial, each hour a step higher from the glass round both sides
 and down again; orbits, a ring of raised floor and one of sunken round the core; or benches that climb toward the glass.
-One or two side rooms (`observatoryMinRooms`, `observatoryMaxRooms`) are cut into the bowl's tiers behind arches. The first is
-the chart room, with a map in crystal and a cracked vault (the trial halls' modest loot); in the second lies a star that fell
-through its outer wall, Hoard Crystal in its rock. Where they open varies a little.
+Two or three side rooms (`observatoryMinRooms`, `observatoryMaxRooms`, 0 to 3) are cut into the bowl's tiers behind arches. The first is
+the chart room, with the sky in crystal on one wall, a count of dragons in obsidian on the other and a cracked vault (the trial halls' modest loot);
+the second is where the watchers stood, a niche each round a dry well, with a free Stilled in one by `observatoryWatcherChance` (0.8); in the third lies a star
+that fell through its outer wall, Hoard Crystal in its rock. Why: [docs/23](23-dungeon-makers.md). Where they open varies a little.
 The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair. One theme,
 `starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shellless Shulkers (not Shulkers: their bullets float a player out of the open bowl and the trial fails) and the Stilled who kept its watch,
 a Shellward last; crystal falls from the sphere. It pays no

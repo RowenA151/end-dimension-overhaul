@@ -212,9 +212,9 @@ final class SkyLayerTour {
             eye(at.get().x() + 0.5 + (v[0] - at.get().x()) * 0.7, v[1] + 1.6, at.get().z() + 0.5 + (v[2] - at.get().z()) * 0.7, at.get().x() + 0.5, at.get().y() - 14, at.get().z() + 0.5);
         });
         sink.add(n + "-floor", List.of(), 160, () -> see(at.get(), 2.4, 13, -4, 0, 0, -19));
-        for (int k = 0; k < 2; k++) {
+        for (int k = 0; k < 3; k++) {
             int room = k;
-            // its side rooms, from the floor before the arch and from inside (with one room, the second is its bare flank)
+            // its side rooms, from the floor before the arch and from inside (one it does not have is its bare flank)
             sink.add(n + "-room" + (k + 1), List.of(), 160, () -> see(at.get(), at.get().cell(room) - at.get().spoke() + 0.35, 6, -14.5, at.get().cell(room) - at.get().spoke(), 17, -16.5));
             sink.add(n + "-room" + (k + 1) + "-in", List.of(), 160, () -> see(at.get(), at.get().cell(room) - at.get().spoke() + 0.08, 13.2, -16.2, at.get().cell(room) - at.get().spoke() - 0.04, 19, -17));
         }
@@ -272,6 +272,16 @@ final class SkyLayerTour {
             sink.add(n + "-end", List.of(), 160, () -> {
                 if (tower) see(at.get(), -4, 18, 0, 4, 15, 0);
                 else see(at.get(), 9, -(at.get().links() - 1) * 8 + 2, 8, 0, -(at.get().links() - 1) * 8 - 4, 0);
+            });
+            // the claw marks by the tear and the lost bridge, one on either flank, and the middle floor; or the landing stage from over it
+            if (tower) for (int side = -1; side <= 1; side += 2) {
+                int c = side;
+                sink.add(n + "-flank" + (c < 0 ? 1 : 2), List.of(), 160, () -> see(at.get(), 1, 12, 17 * c, 0, 8, 0));
+                sink.add(n + "-floor" + (c < 0 ? 1 : 2), List.of(), 160, () -> see(at.get(), 2.6, 10.4, -1.6 * c, -1.5, 8, 2 * c));
+            }
+            else sink.add(n + "-stage", List.of(), 160, () -> {
+                double c = Math.cos(at.get().star()), s = Math.sin(at.get().star());
+                eye(at.get().x() + 0.5 + c * 20 - s * 6, at.get().ground() + 6, at.get().z() + 0.5 + s * 20 + c * 6, at.get().x() + 0.5 + c * 9, at.get().ground(), at.get().z() + 0.5 + s * 9);
             });
             sink.add(n + "-far", List.of(), 160, () -> see(at.get(), 60, 10, 50, 0, 0, 0));
         }
