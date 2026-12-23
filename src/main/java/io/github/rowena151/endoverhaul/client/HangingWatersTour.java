@@ -17,6 +17,7 @@ final class HangingWatersTour {
     private HangingWatersTour() {}
 
     private static HangingWaters.Cairn cairn;
+    private static HangingWaters.Bell bell;
     private static BlockPos fall;
     private static int fallTop, fallBottom;
 
@@ -59,6 +60,15 @@ final class HangingWatersTour {
                 look(server, end, f.getX(), f.getY(), f.getZ(), 5, f.getY() + 0.7);
             }
         });
+        // an air bell: from the air, from the water before its door, from under it, and from its ledge
+        sink.add("waters-bell-load", List.of(), 900, () -> {
+            bell = HangingWatersSmoke.nearestBell(EndLattice.get(server));
+            look(server, end, bell.x(), bell.air(), bell.z(), 26, bell.crown() + 9);
+        });
+        sink.add("waters-bell-out", List.of(), 200, () -> look(server, end, bell.x(), bell.air(), bell.z(), 22, bell.crown() + 7));
+        sink.add("waters-bell-door", List.of(), 200, () -> from(server, end, Math.cos(bell.door() + 0.3) * 16, bell.air() - 3, Math.sin(bell.door() + 0.3) * 16, bell.air() - 2));
+        sink.add("waters-bell-under", List.of(), 200, () -> from(server, end, Math.cos(bell.door()) * 3, bell.mouth() - 1, Math.sin(bell.door()) * 3, bell.air() + 3));
+        sink.add("waters-bell-in", List.of(), 200, () -> from(server, end, Math.cos(bell.door()) * 3, bell.air() + 0.6, Math.sin(bell.door()) * 3, bell.air() + 0.4));
         // the water kin: each called up where it can be seen, then looked at from close by
         for (var kind : io.github.rowena151.endoverhaul.waterkin.WaterKinSpawner.kinds()) {
             String name = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(kind.type()).getPath();
@@ -142,5 +152,11 @@ final class HangingWatersTour {
         double dx = x - bx, dy = y - eyeY, dz = z - bz;
         EndOverhaul.LOGGER.info("TOUR waters eye {} {} {}", (int) bx, (int) eyeY, (int) bz);
         server.getPlayerList().getPlayers().get(0).teleportTo(end, bx, eyeY - 1.62, bz, (float) Math.toDegrees(Math.atan2(-dx, dz)), (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
+    }
+
+    /** From a point beside the bell's middle, looking at the middle at height {@code atY}. */
+    private static void from(MinecraftServer server, ServerLevel end, double dx, double eyeY, double dz, double atY) {
+        server.getPlayerList().getPlayers().get(0).teleportTo(end, bell.x() + 0.5 + dx, eyeY - 1.62, bell.z() + 0.5 + dz,
+                (float) Math.toDegrees(Math.atan2(dx, -dz)), (float) -Math.toDegrees(Math.atan2(atY - eyeY, Math.hypot(dx, dz))));
     }
 }

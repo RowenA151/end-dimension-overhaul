@@ -45,6 +45,46 @@ public final class HangingWatersSmoke {
         return null;
     }
 
+    /** The air bell nearest the spawn Eyrie, or null within 40 cells. */
+    @Nullable
+    public static HangingWaters.Bell nearestBell(ClusterLattice l) {
+        HangingWaters w = HangingWatersSource.waters(l);
+        int q = w.settings().bellCell(), ox = Math.floorDiv(origin(l)[0], q), oz = Math.floorDiv(origin(l)[1], q);
+        for (int r = 0; r < 40; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++)
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) == r && w.bell(ox + dx, oz + dz) != null) return w.bell(ox + dx, oz + dz);
+        return null;
+    }
+
+    /** A bell's air stays air though every drop round it is stirred, its walls stand, and there is light in it. */
+    private static void bell(ServerLevel end, HangingWaters w, HangingWaters.Bell b) {
+        load(end, b.x(), b.z(), 16);
+        HangingWaters.Column c = new HangingWaters.Column();
+        int reach = (int) b.r() + 2, air = 0, light = 0;
+        for (int pass = 0; pass < 2; pass++) {
+            for (int x = b.x() - reach; x <= b.x() + reach; x++)
+                for (int z = b.z() - reach; z <= b.z() + reach; z++) {
+                    w.column(x, z, c);
+                    for (int y = b.mouth() - 1; y <= b.crown(); y++) {
+                        BlockPos p = new BlockPos(x, y, z);
+                        var s = end.getBlockState(p);
+                        if (pass == 0 && s.getFluidState().is(FluidTags.WATER)) s.getFluidState().tick(end, p);
+                        if (pass == 0) continue;
+                        if (c.air(y)) {
+                            require(s.getFluidState().isEmpty(), "water in the air bell at " + p);
+                            air++;
+                        } else if (w.rock(c, x, y, z)) require(s.isSolidRender(end, p), "a hole in the air bell's rock at " + p + ": " + s);
+                        if (s.is(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAL_FROGLIGHT.get())) light++;
+                    }
+                }
+        }
+        BlockPos under = new BlockPos(b.x(), b.air() - 1, b.z());
+        require(end.getFluidState(under).isSource(), "no water under the air bell at " + under);
+        require(light > 0, "no light in the air bell at " + under);
+        EndOverhaul.LOGGER.info("SMOKE air bell at {}: {} blocks of air, {} lights", under, air, light);
+    }
+
     /** The column nearest the spawn Eyrie that passes {@code want}, looked for every {@code step} blocks out to 3000; null if none. */
     @Nullable
     public static BlockPos nearest(ClusterLattice l, int step, Predicate<HangingWaters.Column> want) {
@@ -109,6 +149,12 @@ public final class HangingWatersSmoke {
             end.getFluidState(under).tick(end, under);
         }
         require(end.getFluidState(under).isSource() && end.getBlockState(under.below()).isAir(), "a scoop from the underside at " + under + " left " + end.getBlockState(under));
+
+        if (w.settings().bellChance() > 0) {
+            HangingWaters.Bell b = nearestBell(l);
+            require(b != null, "no air bell within 40 cells of the spawn Eyrie");
+            bell(end, w, b);
+        }
 
         BlockPos fall = nearest(l, 2, k -> k.falls() && k.fallTop - k.fallBottom >= 4);
         String fallMsg = "none near";

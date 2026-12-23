@@ -9,9 +9,9 @@ public final class HangingWatersConfig {
     private HangingWatersConfig() {}
 
     private static ModConfigSpec.BooleanValue ON, HELD;
-    private static ModConfigSpec.IntValue LEVEL, FALL_CELL, CAIRN_CELL, BOTTOM, TENDRIL_MAX, FOG_COLOR, FOG_END, SHADE_COLOR, SQUID_CAP, SQUID_GROUP, FISH_CAP, FISH_GROUP, INTERVAL, TRIES, RANGE;
+    private static ModConfigSpec.IntValue LEVEL, FALL_CELL, CAIRN_CELL, BELL_CELL, BOTTOM, TENDRIL_MAX, FOG_COLOR, FOG_END, SHAFT_LENGTH, SHADE_COLOR, SQUID_CAP, SQUID_GROUP, FISH_CAP, FISH_GROUP, INTERVAL, TRIES, RANGE;
     private static ModConfigSpec.DoubleValue SHARE, SCALE, SWING, LAKE_SHARE, LAKE_SCALE, LAKE_DEPTH, LANE_SCALE, LANE_WIDTH, LANE_DEPTH, UPPER_SHARE, UPPER_RISE, LOWER_DROP,
-            UPPER_WIDTH, UPPER_DEPTH, UPPER_FALLS, VOID_FALLS, REEFS, TENDRILS, TUFTS, HANGING, MOSS, GLOW, HOARD, STANDS, SHADE, SHEEN, FALL_GLOW, FALL_SPEED, FALL_SPRAY, SHEEN_SPEED, SHEEN_SIZE;
+            UPPER_WIDTH, UPPER_DEPTH, UPPER_FALLS, VOID_FALLS, REEFS, BELL_CHANCE, BELL_RADIUS, BELL_GLOW, BELL_URN, DRIFT_LAMPS, SHAFT_GLOW, TENDRILS, TUFTS, HANGING, MOSS, GLOW, HOARD, STANDS, SHADE, SHEEN, FALL_GLOW, FALL_SPEED, FALL_SPRAY, SHEEN_SPEED, SHEEN_SIZE;
 
     static void define(ModConfigSpec.Builder b) {
         HangingWaters.Settings d = HangingWaters.Settings.DEFAULT;
@@ -39,6 +39,12 @@ public final class HangingWatersConfig {
         VOID_FALLS = b.comment("Chance a cell under a lake or lane holds a fall into the void.").defineInRange("voidFallChance", d.voidFalls(), 0.0, 1.0);
         REEFS = b.comment("How readily slate reefs hang in the deep parts (0: none).").defineInRange("reefs", d.reefs(), 0.0, 1.0);
         CAIRN_CELL = b.comment("Grid that may hold one drowned cairn of the First, on a reef in a deep lake, blocks.").defineInRange("cairnCell", d.cairnCell(), 48, 4096);
+        BELL_CELL = b.comment("Grid that may hold one air bell, a hollow rock in a lake with air inside, blocks.").defineInRange("bellCell", d.bellCell(), 32, 4096);
+        BELL_CHANCE = b.comment("Chance a cell with room for one holds an air bell (0: none).").defineInRange("bellChance", d.bellChance(), 0.0, 1.0);
+        BELL_RADIUS = b.comment("Middle radius of an air bell, blocks (each is up to a fifth smaller or larger).").defineInRange("bellRadius", d.bellRadius(), 5.0, 10.0);
+        BELL_GLOW = b.comment("Chance a block of the rock over a bell's air is a Teal Void Froglight.").defineInRange("bellGlowChance", 0.1, 0.0, 1.0);
+        BELL_URN = b.comment("Chance an urn stands on a bell's ledge.").defineInRange("bellUrnChance", 0.6, 0.0, 1.0);
+        DRIFT_LAMPS = b.comment("Chance a chunk with deep water has a few Teal Void Froglights adrift on its surface, whose light falls down through it.").defineInRange("driftLampChance", 0.3, 0.0, 1.0);
         BOTTOM = b.comment("Lowest y the water reaches (its falls go on to the sea at -56).").defineInRange("bottomMin", d.bottomMin(), -54, -30);
         TENDRILS = b.comment("Chance a rock top inside a stand of Void Tendrils grows a tall one.").defineInRange("tendrilChance", 0.2, 0.0, 1.0);
         STANDS = b.comment("Share of the water's rock inside a stand; between stands only the odd tuft grows.").defineInRange("tendrilStands", 0.3, 0.0, 1.0);
@@ -57,6 +63,8 @@ public final class HangingWatersConfig {
         FISH_GROUP = b.comment("Most Tropical Fish in a shoal.").defineInRange("fishGroupMax", 6, 1, 32);
         FOG_COLOR = b.comment("Client: colour of the far water while you swim in it, 0xRRGGBB.").defineInRange("waterFogColor", 0x125F6B, 0, 0xFFFFFF);
         FOG_END = b.comment("Client: how far you see in it, blocks.").defineInRange("waterFogEnd", 60, 8, 256);
+        SHAFT_GLOW = b.comment("Client: brightness of the shafts of light a Void Froglight casts down through the water under it, in any world (0: none).").defineInRange("lightShaftGlow", 0.6, 0.0, 1.0);
+        SHAFT_LENGTH = b.comment("Client: how far down those shafts reach at most, blocks.").defineInRange("lightShaftLength", 18, 4, 48);
         SHADE = b.comment("Client: how much its open faces are darkened, seen from the air (0: vanilla's water).").defineInRange("shade", 0.35, 0.0, 1.0);
         SHADE_COLOR = b.comment("Client: the colour they are darkened with, 0xRRGGBB.").defineInRange("shadeColor", 0x0E3640, 0, 0xFFFFFF);
         SHEEN = b.comment("Client: brightness of the slow ripples of light on its surface and underside (0: none).").defineInRange("sheen", 0.18, 0.0, 1.0);
@@ -87,7 +95,7 @@ public final class HangingWatersConfig {
                 get(LAKE_SHARE, d.lakeShare()), get(LAKE_SCALE, d.lakeScale()), get(LAKE_DEPTH, d.lakeDepth()), get(LANE_SCALE, d.laneScale()), get(LANE_WIDTH, d.laneWidth()),
                 get(LANE_DEPTH, d.laneDepth()), get(UPPER_SHARE, d.upperShare()), get(UPPER_RISE, d.upperRise()), get(LOWER_DROP, d.lowerDrop()), get(UPPER_WIDTH, d.upperWidth()),
                 get(UPPER_DEPTH, d.upperDepth()), get(FALL_CELL, d.fallCell()), get(UPPER_FALLS, d.upperFalls()), get(VOID_FALLS, d.voidFalls()), get(REEFS, d.reefs()),
-                get(CAIRN_CELL, d.cairnCell()), get(BOTTOM, d.bottomMin()), VoidTearsBlock.SEA_LEVEL);
+                get(CAIRN_CELL, d.cairnCell()), get(BELL_CELL, d.bellCell()), get(BELL_CHANCE, d.bellChance()), get(BELL_RADIUS, d.bellRadius()), get(BOTTOM, d.bottomMin()), VoidTearsBlock.SEA_LEVEL);
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) cache = c;
         return c;
     }
@@ -101,6 +109,11 @@ public final class HangingWatersConfig {
     public static double mossCover() { return get(MOSS, 0.28); }
     public static double froglightChance() { return get(GLOW, 0.012); }
     public static double reefHoardChance() { return get(HOARD, 0.03); }
+    public static double bellGlowChance() { return get(BELL_GLOW, 0.1); }
+    public static double bellUrnChance() { return get(BELL_URN, 0.6); }
+    public static double driftLampChance() { return get(DRIFT_LAMPS, 0.3); }
+    public static double shaftGlow() { return get(SHAFT_GLOW, 0.6); }
+    public static int shaftLength() { return get(SHAFT_LENGTH, 18); }
     public static int lifeInterval() { return get(INTERVAL, 40); }
     public static int lifeTries() { return get(TRIES, 10); }
     public static int lifeRange() { return get(RANGE, 56); }
