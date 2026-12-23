@@ -239,7 +239,9 @@ public class StormShardmole extends Shardmole {
     public boolean up(ServerLevel sl) {
         BlockPos p = blockPosition().above();
         for (int i = 0; i <= VariantConfig.STORM_THICK.i() + 2; i++, p = p.above()) {
-            if (!sl.getBlockState(p).isAir()) continue;
+            BlockState s = sl.getBlockState(p); // a plant on the ground is no part of it: it comes up in it
+            if (!s.getFluidState().isEmpty()) return false;
+            if (!s.getCollisionShape(sl, p).isEmpty()) continue;
             if (i == 0 || !sl.getBlockState(p.below()).isFaceSturdy(sl, p.below(), Direction.UP)) return false;
             letGo();
             moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, getYRot(), 0);
