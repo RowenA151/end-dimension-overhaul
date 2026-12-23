@@ -66,6 +66,16 @@ public class MobLifeWaterGameTests {
         return m;
     }
 
+    /** Both where they began: one may have leapt off on its own, right over the wall of a pool this small. */
+    private static void back(GameTestHelper h, VoidDrifter a, double za, VoidDrifter b, double zb) {
+        Vec3 to = h.absoluteVec(new Vec3(2, 1.8, za));
+        a.moveTo(to.x, to.y, to.z, 0, 0);
+        a.setDeltaMovement(Vec3.ZERO);
+        to = h.absoluteVec(new Vec3(2, 1.8, zb));
+        b.moveTo(to.x, to.y, to.z, 180, 0);
+        b.setDeltaMovement(Vec3.ZERO);
+    }
+
     private static void clear(GameTestHelper h) {
         h.getLevel().getEntitiesOfClass(Mob.class, new AABB(h.absolutePos(new BlockPos(2, 2, 16))).inflate(24)).forEach(Entity::discard);
         force(h, false);
@@ -342,7 +352,7 @@ public class MobLifeWaterGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "moblife_podmeet", timeoutTicks = 600)
+    @GameTest(template = "empty5", batch = "moblife_podmeet", timeoutTicks = 1600)
     public static void twoDriftersDrawUpAndPart(GameTestHelper h) {
         pool(h);
         VoidDrifter a = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 12, 0), b = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 20, 180);
@@ -352,6 +362,7 @@ public class MobLifeWaterGameTests {
         double[] moved = {0};
         Vec3[] at = {null};
         h.onEachTick(() -> {
+            if (!met[0] && !a.pod().meeting() && h.getTick() % 400 == 0) back(h, a, 12, b, 20);
             if (h.getTick() >= 25 && !met[0]) a.pod().meet(b); // asked again if something came between them; no more once they have met
             if (a.pod().meeting() && b.pod().meeting()) {
                 met[0] = true;
@@ -371,7 +382,7 @@ public class MobLifeWaterGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "moblife_podslide", timeoutTicks = 500)
+    @GameTest(template = "empty5", batch = "moblife_podslide", timeoutTicks = 1600)
     public static void aDrifterFreshFromALeapStopsBeforeItGreets(GameTestHelper h) {
         pool(h);
         VoidDrifter a = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 4, 0), b = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 14, 180);
@@ -381,6 +392,10 @@ public class MobLifeWaterGameTests {
         boolean[] leapt = {false}, met = {false};
         h.onEachTick(() -> {
             if (h.getTick() < 25) return;
+            if (!met[0] && !a.pod().meeting() && h.getTick() % 400 == 0) {
+                back(h, a, 4, b, 14);
+                leapt[0] = false;
+            }
             if (!leapt[0]) {
                 if (!a.breach()) return;
                 leapt[0] = true;
@@ -419,6 +434,27 @@ public class MobLifeWaterGameTests {
             h.assertTrue(low[0], "it swam on under the dragon");
             h.assertTrue(!a.pod().still(), "it lies there with the dragon gone");
             clear(h);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "moblife_podbank", timeoutTicks = 400)
+    public static void aDrifterTurnsBackFromABank(GameTestHelper h) {
+        pool(h);
+        VoidDrifter a = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 31, 0);
+        a.setLarge(false);
+        float[] from = {Float.NaN};
+        int[] since = {0};
+        h.onEachTick(() -> {
+            if (Float.isNaN(from[0])) {
+                if (!a.turningBack()) return;
+                from[0] = a.getYRot();
+                since[0] = (int) h.getTick();
+            }
+            float off = Math.abs(net.minecraft.util.Mth.wrapDegrees(a.getYRot() - from[0]));
+            if (off > 135) {
+                clear(h);
+                h.succeed();
+            } else h.assertTrue(h.getTick() - since[0] < 70, "its nose is still to the bank, turned by " + off);
         });
     }
 }

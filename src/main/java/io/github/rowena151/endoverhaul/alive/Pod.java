@@ -140,7 +140,7 @@ public final class Pod {
             return;
         }
         double want = room(friend) + 0.4;
-        self.swimTo(toward(friend.position().subtract(self.position())), 20);
+        if (met > 0 || !self.turningBack()) self.swimTo(toward(friend.position().subtract(self.position())), 20);
         if (met == 0 && (friend.distanceToSqr(self) > want * want || !slow())) return;
         if (friend.distanceToSqr(self) > (want + 3) * (want + 3)) { // carried off from each other: that was it
             drop();
