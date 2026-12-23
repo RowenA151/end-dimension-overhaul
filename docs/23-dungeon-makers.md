@@ -52,11 +52,15 @@ come back to it without knowing why; they still carry things in and set them dow
 | **Chime Warren**, a Crystal Hollow | The First: a tuning hall. They sang the crystal until it held a note, and the wells answered it | They lost the voice for it | Crawlers, who hunt by what they feel through the crystal | Chimes on chains, from long to short, stands of calcite, crystal grown over the ones left standing |
 | **Lantern Crypt**, a Lantern Hollow | The First who could still walk, for the ones who had set for good | The one who laid out the last had nobody to lay them out | Alive: Crawlers. Quiet: Endermen; one bier is open and empty | Biers in rows, a light at each head, the last ones plain |
 
+In the Chain-Forge, the Wayfarers' Ruin and the City Undercroft a Shellward may still mind the store (`dungeons.halls.storeWardChance`, 0.5): the
+Overworld's builders made them, and left some in the cities.
+
 ## The other dungeons on and in the islands
 
 | Dungeon | Made by, for | What happened | Now | So |
 | --- | --- | --- | --- | --- |
 | **City Undercroft** | The city builders: the yards under a city, where its ships, gardens and moths were raised | The last ship was never finished, and the last wings opened with nobody left to take them | Shulkers; the Stilled, who come down in the trial and still cannot stop | A masons' yard: purpur half sawn on its trestles, courses stacked ready for a wall nobody needs (docs/10) |
+| **Waypost**, Ribbons (no dungeon; docs/11) | The First: a stair and a light where one strip of their road passed over another | Some they never finished; in others the light went out and nobody lit it again | Endermen, still walking the road, who carry off its stones | Careful at the foot, rough at the top; a bench and an urn for whoever came next; roof stones still stacked, or lying where they fell |
 | **Keeper's dungeon** | The Overworld's builders: a strongroom for the Rift Gates, and a post for one Keeper | They never came for the gates | The Keeper and what it was given | The way a guard would lay it out: one door, a cell, a hall, the vault behind the Keeper's back (docs/03) |
 | **Rift Crypt** | The First: a tomb round a door they could no longer step through | The door stayed lit | Shulkers and Endermites | They were laid with their heads toward the gate |
 | **Threshold Stronghold** (Overworld) | The Overworld's builders: a survey station | They went through and did not come back; the deep ones were sealed first | Pillagers, who want what the charts show; silverfish in the deep ones | Survey rooms in the order the work was done (docs/03) |

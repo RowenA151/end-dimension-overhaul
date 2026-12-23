@@ -11,8 +11,8 @@ public final class WaypostConfig {
     private WaypostConfig() {}
 
     private static ModConfigSpec.BooleanValue ON, FIXED;
-    private static ModConfigSpec.IntValue LAMP_EVERY, SPACING, STEP, MIN_GAP, MIN_RISE, MAX_GAP, MAX_STEP, LIFT, STAR_RANGE, WELL_RANGE;
-    private static ModConfigSpec.DoubleValue CHANCE, WINDOW;
+    private static ModConfigSpec.IntValue LAMP_EVERY, SPACING, STEP, MIN_GAP, MIN_RISE, MAX_GAP, MAX_STEP, LIFT, STAR_RANGE, WELL_RANGE, TRACK;
+    private static ModConfigSpec.DoubleValue CHANCE, WINDOW, DARK, UNFINISHED, URN;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -37,6 +37,10 @@ public final class WaypostConfig {
         LIFT = b.comment("Blocks the lantern's floor stands over the upper strip's walk.").defineInRange("lanternLift", 5, 2, 12);
         LAMP_EVERY = b.comment("Stair steps between the Teal Void Froglights set in the tower's walls, lighting the stair and glowing outside (an even number;",
                 "6 puts one in each wall in turn; 0: none).").defineInRange("lampEvery", 6, 0, 32);
+        DARK = b.comment("Share of Wayposts whose light has gone out and whose roof has fallen in.").defineInRange("darkShare", 0.35, 0.0, 1.0);
+        UNFINISHED = b.comment("Share of Wayposts whose roof was never built (with darkShare at most 1; the rest are still lit).").defineInRange("unfinishedShare", 0.25, 0.0, 1.0);
+        TRACK = b.comment("Blocks the way out from each door runs, steps and worn track together.").defineInRange("trackLength", 12, 2, 24);
+        URN = b.comment("Chance of a First's Urn left by the bench at a Waypost's foot.").defineInRange("urnChance", 0.5, 0.0, 1.0);
         FIXED = b.comment("Whether the Waypost's End Respawn Anchor drops nothing when mined and is blast proof.").define("anchorFixed", true);
         STAR_RANGE = b.comment("Most End blocks off a Waypost can be locked through a First-sight spyglass as a trip target (0: never).")
                 .defineInRange("starRange", 2000, 0, 20000);
@@ -65,6 +69,10 @@ public final class WaypostConfig {
     public static int maxStep() { return get(MAX_STEP, 3); }
     public static int lanternLift() { return get(LIFT, 5); }
     public static int lampEvery() { return get(LAMP_EVERY, 6) / 2 * 2; }
+    public static double darkShare() { return get(DARK, 0.35); }
+    public static double unfinishedShare() { return get(UNFINISHED, 0.25); }
+    public static int trackLength() { return get(TRACK, 12); }
+    public static double urnChance() { return get(URN, 0.5); }
     public static boolean anchorFixed() { return get(FIXED, true); }
     public static int starRange() { return get(STAR_RANGE, 2000); }
     public static int wellRange() { return get(WELL_RANGE, 3000); }
