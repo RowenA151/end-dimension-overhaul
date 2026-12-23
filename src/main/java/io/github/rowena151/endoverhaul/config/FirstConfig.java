@@ -22,7 +22,7 @@ public final class FirstConfig {
     private static ModConfigSpec.IntValue ASK_OLD_ROLLS, ASK_PER_PLAYER, ASK_FAVOUR_TICKS, ASK_DAY;
     private static ModConfigSpec.ConfigValue<String> ASK_LOOT;
     static final List<String> DEFAULT_ASKS = List.of("endoverhaul:dragon_scale*3=3", "endoverhaul:wyrm_scale*6=3", "endoverhaul:husk_segment*4=2",
-            "endoverhaul:chorus_litter*16=2", "endoverhaul:duskcap_sprouts*6=2", "endoverhaul:cooked_drifter_fillet*4=2", "endoverhaul:cooked_grazer_flank*4=2",
+            "endoverhaul:chorus_litter*16=2", "endoverhaul:duskcap_sprouts*6=2", "endoverhaul:cooked_drifter_fillet*4=2", "endoverhaul:cooked_voidfish*4=2", "endoverhaul:cooked_shellmeat*4=1", "endoverhaul:cooked_grazer_flank*4=2",
             "endoverhaul:breath_gel*8=2", "endoverhaul:tendril_pods*8=1", "endoverhaul:moth_dust*8=1",
             "endoverhaul:shelf_crystal*4=2", "minecraft:phantom_membrane*2=1", "minecraft:ender_pearl*4=2",
             "endoverhaul:abyss_moss*8=1", "endoverhaul:hoard_crystal*2=3", "endoverhaul:void_tears_bottle*4=2", "minecraft:amethyst_shard*8=1", "minecraft:string*12=1",
