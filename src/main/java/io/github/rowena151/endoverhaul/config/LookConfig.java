@@ -161,10 +161,8 @@ public final class LookConfig {
 
     // ---- shader packs that trace every glowing block (client/SharedLamps) ----
     public static final Num LAMPS_SHARED = t("lamps", "shared", 1, 0, 1, "Under a shader pack that traces the light of every glowing block (Better Voxels, Rethinking Voxels): 1 lets one lamp stand for several of the End's crying obsidian or of this mod's glowing blocks, 0 gives each its own: a slightly stronger glow, and as little as a third of the frames where there are many. Reload the chunks (F3+A) after a change.");
-    public static final Num LAMPS_MOST = t("lamps", "most", 4, 1, 64, "With shared: how many crying obsidian blocks shine among those of a section close together (near). The ones whose light falls on the most ground do. Reload the chunks after a change of this or the next three.");
-    public static final Num LAMPS_NEAR = d("lamps", "near", 3.2, 0.0, 8.0, "With shared: how far apart, in blocks, crying obsidian still counts as close together.");
-    public static final Num LAMPS_LEAST = d("lamps", "least", 0.02, 0.0, 1.0, "With shared: crying obsidian shines only if at least this share of its light falls on ground nearby.");
-    public static final Num LAMPS_DARK = d("lamps", "dark", 0.1, 0.0, 1.0, "With shared: how much light on obsidian, which is almost too dark to show it, counts next to light on other ground.");
+    public static final Num LAMPS_LEAST = d("lamps", "least", 40.0, 0.0, 1000.0, "With shared: how much a crying obsidian block must add to the light on the ground round it to shine. Lower: more of them shine, a stronger glow and fewer frames (0: every one that lights anything). Reload the chunks after a change of this or the next.");
+    public static final Num LAMPS_DARK = d("lamps", "dark", 0.03, 0.0, 1.0, "With shared: how much light on obsidian, which is almost too dark to show it, counts next to light on other ground.");
 
     // ---- the small sounds between a creature's calls (client/SmallSounds) ----
     public static final Num SMALL_VOLUME = d("smallSounds", "volume", 1.0, 0.0, 1.0, "How loud creatures breathe, stir and murmur between their calls (0: not at all).");

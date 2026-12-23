@@ -4,37 +4,56 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.rowena151.endoverhaul.client.LampPick.Spot;
-import io.github.rowena151.endoverhaul.client.LampPick.Way;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class LampPickTest {
-    @Test
-    void lightOnGroundCountsAndLightIntoTheVoidDoesNot() {
-        LampPick.Around flat = (x, y, z) -> y < 0 ? Way.GROUND : Way.OPEN, dark = (x, y, z) -> y < 0 ? Way.DARK : Way.OPEN, none = (x, y, z) -> Way.OPEN;
-        double low = LampPick.seen(new Spot(0, 2, 0), 0.1, flat), high = LampPick.seen(new Spot(0, 8, 0), 0.1, flat);
-        assertTrue(low > high && high > 0, low + " near the ground, " + high + " high over it");
-        assertEquals(0, LampPick.seen(new Spot(0, 2, 0), 0, dark));
-        double inDark = LampPick.seen(new Spot(0, 2, 0), 0.1, dark);
-        assertEquals(low / 10, inDark, 1e-9, "a room of obsidian keeps its lamps");
-        assertEquals(0, LampPick.seen(new Spot(0, 2, 0), 0.1, none));
-        assertEquals(0, LampPick.seen(new Spot(0, 2, 0), 0.1, (x, y, z) -> Way.GROUND), "walled in");
-        // open below only: the crying obsidian on top of it takes its light, whatever ground is over that
-        assertEquals(0, LampPick.seen(new Spot(0, 0, 0), 0, (x, y, z) -> y < 0 ? Way.OPEN : y > 3 ? Way.GROUND : y > 1 ? Way.OPEN : Way.DARK));
+    /** A floor with its top at the middle of the box, {@code lamps} of it (or over it) crying obsidian: x, height over the floor, z. */
+    private static byte[] floor(byte ground, int[]... lamps) {
+        byte[] box = new byte[LampPick.EDGE * LampPick.EDGE * LampPick.EDGE];
+        for (int x = 0; x < LampPick.EDGE; x++) for (int y = 0; y <= FLOOR; y++) for (int z = 0; z < LampPick.EDGE; z++) box[LampPick.at(x, y, z)] = ground;
+        for (int[] l : lamps) box[lamp(l)] = LampPick.LAMP;
+        return box;
+    }
+
+    private static final int FLOOR = LampPick.EDGE / 2;
+
+    private static int lamp(int... l) {
+        return LampPick.at(LampPick.REACH + l[0], FLOOR + l[1], LampPick.REACH + l[2]);
     }
 
     @Test
-    void aFewOfASheetStayLampsAndEveryPartKeepsSome() {
-        Map<Spot, Double> sheet = new HashMap<>();
-        for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) sheet.put(new Spot(x, 5, z), 0.1 + 0.01 * ((x * 7 + z * 13) % 5));
-        sheet.put(new Spot(3, 12, 3), 0.001);
-        var kept = LampPick.best(sheet, 0.02, 4, 3.2);
-        assertTrue(kept.size() > 16 && kept.size() < 110, kept.size() + " of 256");
-        assertTrue(!kept.contains(new Spot(3, 12, 3)), "one that lights nothing stays a lamp");
-        for (Spot p : sheet.keySet()) if (p.y() == 5) assertTrue(kept.stream().anyMatch(q -> p.far(q) <= 4), "nothing shines near " + p);
-        assertEquals(1, LampPick.best(Map.of(new Spot(0, 0, 0), 0.5), 0.02, 4, 3.2).size());
+    void lampsShineOnlyWhereTheyLightGround() {
+        int[] standing = {8, 2, 8};
+        assertEquals(Set.of(lamp(standing)), LampPick.light(floor(LampPick.GROUND, standing), 1, 0));
+        assertEquals(Set.of(), LampPick.light(floor(LampPick.OPEN, standing), 1, 0), "over nothing");
+        assertEquals(Set.of(), LampPick.light(floor(LampPick.DARK, standing), 1, 0), "over rock that shows no light");
+        assertEquals(Set.of(lamp(standing)), LampPick.light(floor(LampPick.DARK, standing), 0.1, 0.1), "a room of obsidian keeps its lamps");
+        assertEquals(Set.of(), LampPick.light(floor(LampPick.GROUND, new int[] {8, -3, 8}), 0, 0), "walled in");
+    }
+
+    @Test
+    void oneSetFlushInTheGroundLightsTheStepsRoundIt() {
+        int[] flush = {8, 0, 8};
+        byte[] box = floor(LampPick.GROUND, flush);
+        for (int x = LampPick.REACH + 10; x < LampPick.EDGE; x++) for (int z = 0; z < LampPick.EDGE; z++) box[LampPick.at(x, FLOOR + 1, z)] = LampPick.GROUND;
+        assertEquals(Set.of(lamp(flush)), LampPick.light(box, 0.5, 0));
+    }
+
+    @Test
+    void ofAThickClumpAFewShineAndALoneOneStaysLit() {
+        List<int[]> clump = new ArrayList<>();
+        for (int x = 0; x < 6; x++) for (int y = 1; y < 5; y++) for (int z = 0; z < 6; z++) clump.add(new int[] {x, y, z});
+        int[] alone = {15, 1, 15};
+        clump.add(alone);
+        Set<Integer> lit = LampPick.light(floor(LampPick.GROUND, clump.toArray(int[][]::new)), 40, 0);
+        assertTrue(lit.contains(lamp(alone)), "the one far from the others went out");
+        assertTrue(lit.size() > 4 && lit.size() < 60, lit.size() + " of " + clump.size());
     }
 
     @Test
