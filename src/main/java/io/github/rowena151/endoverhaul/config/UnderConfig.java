@@ -70,7 +70,7 @@ public final class UnderConfig {
         MOSS_FALL_CUT = b.comment("Share of fall damage Abyss Moss takes away when you land on it.").defineInRange("abyssMossFallCut", 0.8, 0.0, 1.0);
         HOARD_TRIES = b.comment("Spots per chunk tried for a Hoard Crystal vein on a slab's rim.").defineInRange("hoardVeinTries", 6, 0, 64);
         HOARD_CHANCE = b.comment("Chance a tried rim spot gets a vein (3x the island cores' rate).").defineInRange("hoardVeinChance", 0.3, 0.0, 1.0);
-        POOL_CHANCE = b.comment("Chance a chunk with slab tops in it gets one small tear pool (one block deep, sealed slate floor).").defineInRange("poolChance", 0.4, 0.0, 1.0);
+        POOL_CHANCE = b.comment("Chance a chunk with slab tops in it gets one small tear pool (one block deep, sealed slate floor).").defineInRange("poolChance", 0.35, 0.0, 1.0);
         POOL_MIN = b.comment("Narrowest slab-top tear pool, blocks.").defineInRange("poolWidthMin", 3, 1, 8);
         POOL_MAX = b.comment("Widest slab-top tear pool, blocks.").defineInRange("poolWidthMax", 5, 1, 8);
         D_MOSS_COVER = b.comment("Share of shoal tops Abyss Moss covers, in patches (End Stone and Void Slate stay the ground).").defineInRange("abyssMossCover", 0.22, 0.0, 1.0);
@@ -1070,7 +1070,7 @@ public final class UnderConfig {
     public static double abyssMossFallCut() { return get(MOSS_FALL_CUT, 0.8); }
     public static int hoardVeinTries() { return get(HOARD_TRIES, 6); }
     public static double hoardVeinChance() { return get(HOARD_CHANCE, 0.3); }
-    public static double poolChance() { return get(POOL_CHANCE, 0.4); }
+    public static double poolChance() { return get(POOL_CHANCE, 0.35); }
     public static int poolWidthMin() { return get(POOL_MIN, 3); }
     public static int poolWidthMax() { return Math.max(poolWidthMin(), get(POOL_MAX, 5)); }
     public static int biomeTop() { return get(BIOME_TOP, -8); }

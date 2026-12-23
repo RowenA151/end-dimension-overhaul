@@ -310,27 +310,37 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         return any;
     }
 
-    /** A small one-deep tear pool sunk into a slab top, every cell with slate under it and slate (or moss) round it. */
+    /** Spots a chunk looks at for its pool, and the most the ground may rise and fall over one, blocks. */
+    private static final int POOL_TRIES = 10, POOL_SLOPE = 2;
+
+    /** A small round tear pool, one deep, in a hollow of a slab top: slate under every cell and round it at its level, what stood higher over it cut away. */
     private static boolean pool(WorldGenLevel level, int x0, int z0, DeepLayer.Settings s, int ceiling, RandomSource r) {
-        int w = UnderConfig.poolWidthMin() + r.nextInt(UnderConfig.poolWidthMax() - UnderConfig.poolWidthMin() + 1);
-        int px = x0 + 1 + r.nextInt(Math.max(1, 14 - w)), pz = z0 + 1 + r.nextInt(Math.max(1, 14 - w));
+        int w = UnderConfig.poolWidthMin() + r.nextInt(UnderConfig.poolWidthMax() - UnderConfig.poolWidthMin() + 1), side = w + 2;
+        if (side > 16) return false;
+        int[] tops = new int[side * side];
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        int top = Integer.MIN_VALUE;
-        for (int y = ceiling; y >= s.bottomMin(); y--)
-            if (slate(level.getBlockState(m.set(px + w / 2, y, pz + w / 2)))) {
-                top = y;
-                break;
+        double c = (w - 1) / 2.0, reach = (w / 2.0) * (w / 2.0) + 0.3;
+        tries:
+        for (int t = 0; t < POOL_TRIES; t++) {
+            int px = x0 + r.nextInt(17 - side), pz = z0 + r.nextInt(17 - side), low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+            for (int i = 0; i < tops.length; i++) {
+                int y = ceiling;
+                while (y >= s.bottomMin() && level.getBlockState(m.set(px + i % side, y, pz + i / side)).isAir()) y--;
+                // rock with nothing on it: no water, no plant, no fallen crag
+                if (y < s.bottomMin() || !slate(level.getBlockState(m)) || !slate(level.getBlockState(m.move(Direction.DOWN, 1 + POOL_SLOPE)))) continue tries;
+                tops[i] = y;
+                low = Math.min(low, y);
+                high = Math.max(high, y);
             }
-        if (top == Integer.MIN_VALUE) return false;
-        for (int dx = -1; dx <= w; dx++)
-            for (int dz = -1; dz <= w; dz++) {
-                if (!slate(level.getBlockState(m.set(px + dx, top, pz + dz)))) return false;
-                if (!level.getBlockState(m.set(px + dx, top + 1, pz + dz)).isAir()) return false;
-                if (dx >= 0 && dx < w && dz >= 0 && dz < w && !slate(level.getBlockState(m.set(px + dx, top - 1, pz + dz)))) return false;
+            if (high - low > POOL_SLOPE) continue;
+            for (int i = 0; i < tops.length; i++) {
+                double dx = i % side - 1 - c, dz = i / side - 1 - c;
+                if (dx * dx + dz * dz > reach) continue;
+                for (int y = tops[i]; y > low; y--) level.setBlock(m.set(px + i % side, y, pz + i / side), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(m.set(px + i % side, low, pz + i / side), ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), Block.UPDATE_CLIENTS);
             }
-        BlockState tears = ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState();
-        for (int dx = 0; dx < w; dx++)
-            for (int dz = 0; dz < w; dz++) level.setBlock(m.set(px + dx, top, pz + dz), tears, Block.UPDATE_CLIENTS);
-        return true;
+            return true;
+        }
+        return false;
     }
 }

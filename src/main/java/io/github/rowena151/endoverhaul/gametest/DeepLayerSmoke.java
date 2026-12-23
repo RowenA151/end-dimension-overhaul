@@ -137,15 +137,21 @@ public final class DeepLayerSmoke {
         int pools = 0;
         for (BlockPos p : BlockPos.betweenClosed(on.getX() - 60, io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL + 1, on.getZ() - 60, on.getX() + 60, 0, on.getZ() + 60))
             if (end.getFluidState(p).isSource() && io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(end.getFluidState(p))) pools++;
-        // a pool let into the shoal for the check, and taken out again
-        BlockPos.MutableBlockPos top = on.above(6).mutable();
-        while (end.getBlockState(top).isAir()) top.move(net.minecraft.core.Direction.DOWN);
-        var was = end.getBlockState(top);
-        end.setBlock(top, io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), 2);
-        BlockPos pool = io.github.rowena151.endoverhaul.pond.TearPondSpawner.poolSurface(end, top.above(3));
-        var frog = pool == null ? null : io.github.rowena151.endoverhaul.under.DeepSpawner.frogAt(end, pool);
-        end.setBlock(top, was, 2);
-        require(frog != null, "no Tear Frog would sit by a pool at " + top);
+        // a frog by the first natural pool that has a dry rim, or where the shoals here have none, by one let into them for the check
+        io.github.rowena151.endoverhaul.pond.TearFrog frog = null;
+        for (BlockPos p : BlockPos.betweenClosed(on.getX() - 60, io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL + 2, on.getZ() - 60, on.getX() + 60, 0, on.getZ() + 60))
+            if (frog == null && end.getFluidState(p).isSource() && io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(end.getFluidState(p)))
+                frog = io.github.rowena151.endoverhaul.under.DeepSpawner.frogAt(end, p.immutable());
+        for (int i = 0; frog == null && i < 81; i++) {
+            BlockPos.MutableBlockPos top = on.offset(i % 9 - 4, 6, i / 9 - 4).mutable();
+            while (end.getBlockState(top).isAir() && top.getY() > end.getMinBuildHeight()) top.move(net.minecraft.core.Direction.DOWN);
+            var was = end.getBlockState(top);
+            if (!was.isSolidRender(end, top)) continue;
+            end.setBlock(top, io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), 2);
+            frog = io.github.rowena151.endoverhaul.under.DeepSpawner.frogAt(end, top);
+            end.setBlock(top, was, 2);
+        }
+        require(frog != null, "no Tear Frog would sit by a pool round " + on + " (" + pools + " blocks of pool)");
         frog.discard();
         EndOverhaul.LOGGER.info("SMOKE deep life round {}: {} Peeled in {} tries; {} blocks of pool, a frog at one in {} of 100", on, peeled, tries, pools, frogs);
     }

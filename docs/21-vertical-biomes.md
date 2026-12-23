@@ -218,7 +218,7 @@ the deep, in stretches about `scale` 190 across.
   Moss, End Rods and Driftvine, so there is no moss light.
 - Life (all of the deep, config `deepLayer.life`): Seam Crawlers spawn on its rock and sculk where there is no block light at all (moss keeps them off); up to `drifterCap` 12 Void Drifters near a
   player down there. **The Peeled** walk its shoals (Rowen, 2026-12-23: "some Peeled spawn down there, in higher numbers"), up to `peeledCap` 5 round a player and `peeledApart` 18 blocks from one
-  another, so they stand as single figures on far shoals; they still only turn on whoever stares. **Tear Frogs** (teal) come to the shoals' tear pools, up to `frogCap` 3 (`under/DeepSpawner`, smoke `Deep: the Peeled`).
+  another, so they stand as single figures on far shoals; they still only turn on whoever stares. **Tear Frogs** (teal) come to the shoals' tear pools (`poolChance` 0.35, sunk into hollows of the tops; before 2026-12-23 they hardly ever found level ground), up to `frogCap` 3 (`under/DeepSpawner`, smoke `Deep: the Peeled`).
 - **Sunk rings** (`under/SunkRing`, `ringChance` 0.7 of its shoals at least `ringShoalMin` 11 in radius, level and without a Tearspout): where the First who sank
   with the oldest islands last stood together. A stepped hollow, tall fangs of Void Slate Brick leaning in over it, some broken off, and a chest (`chests/sunk_ring`: Echo Shards six
   times in ten) on a Sculk Catalyst. The fangs show against the haze from the next shoal.

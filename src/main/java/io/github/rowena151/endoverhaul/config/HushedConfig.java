@@ -32,7 +32,7 @@ public final class HushedConfig {
         PEELED_APART = b.comment("They keep at least this far apart as they appear, blocks: figures on far shoals, not a crowd.").defineInRange("peeledApart", 18, 0, 128);
         FROG_CAP = b.comment("Most Tear Frogs round such a player before no more come to the shoals' tear pools (0: none do).").defineInRange("frogCap", 3, 0, 64);
         FROG_INTERVAL = b.comment("Ticks between tries to bring one to a pool.").defineInRange("frogInterval", 200, 20, 72000);
-        LIFE_TRIES = b.comment("Spots looked at in one try for a Peeled (eight times as many for a frog's pool).").defineInRange("lifeTries", 6, 1, 64);
+        LIFE_TRIES = b.comment("Spots looked at in one try for a Peeled.").defineInRange("lifeTries", 6, 1, 64);
         b.pop();
     }
 

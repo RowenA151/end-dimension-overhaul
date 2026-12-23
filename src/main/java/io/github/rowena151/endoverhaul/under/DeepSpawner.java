@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.under;
 
 import io.github.rowena151.endoverhaul.config.HushedConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
+import io.github.rowena151.endoverhaul.entity.VoidDrifter;
 import io.github.rowena151.endoverhaul.fluid.VoidTearsBlock;
 import io.github.rowena151.endoverhaul.peeled.Peeled;
 import io.github.rowena151.endoverhaul.pond.TearFrog;
@@ -24,6 +25,8 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -68,13 +71,26 @@ public final class DeepSpawner {
     @Nullable
     public static TearFrog frogNear(ServerLevel level, BlockPos near, boolean tickingOnly) {
         if (count(level, ModTearPond.TEAR_FROG.get(), near, FAR + 16) >= HushedConfig.frogCap()) return null;
-        // the pools are small and few: more columns looked down
-        for (int t = 0; t < HushedConfig.lifeTries() * 8; t++) {
-            BlockPos from = pick(level, near, tickingOnly);
-            BlockPos pool = from == null ? null : TearPondSpawner.poolSurface(level, from);
-            if (pool == null || pool.getY() <= VoidTearsBlock.SEA_LEVEL + 1 || !UnderBiomes.deep(level.getBiome(pool))) continue;
-            TearFrog f = frogAt(level, pool);
-            if (f != null) return f;
+        // the pools are small and few: only a section whose palette holds tears is looked through, from a random chunk on
+        int reach = FAR >> 4, side = 2 * reach + 1, start = level.random.nextInt(side * side);
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int n = 0; n < side * side; n++) {
+            int i = (start + n) % (side * side), cx = (near.getX() >> 4) - reach + i % side, cz = (near.getZ() >> 4) - reach + i / side;
+            if (tickingOnly ? !level.isPositionEntityTicking(new BlockPos(cx << 4, 0, cz << 4)) : !level.hasChunk(cx, cz)) continue;
+            LevelChunk chunk = level.getChunk(cx, cz);
+            for (int sy = (VoidTearsBlock.SEA_LEVEL >> 4) + 1; sy <= UnderConfig.biomeTop() >> 4; sy++) {
+                LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sy));
+                if (section.hasOnlyAir() || !section.maybeHas(st -> VoidDrifter.isTears(st.getFluidState()))) continue;
+                for (int k = 0; k < 4096; k++) {
+                    var fluid = section.getFluidState(k & 15, k >> 8, k >> 4 & 15);
+                    if (!fluid.isSource() || !VoidDrifter.isTears(fluid)) continue;
+                    m.set((cx << 4) + (k & 15), (sy << 4) + (k >> 8), (cz << 4) + (k >> 4 & 15));
+                    if (!level.getBlockState(m.above()).isAir() || m.closerThan(near, NEAR / 2.0) || !UnderBiomes.deep(level.getBiome(m))) continue;
+                    TearFrog f = frogAt(level, m.immutable());
+                    if (f != null) return f;
+                    break; // no room by this pool: on to the next section
+                }
+            }
         }
         return null;
     }
