@@ -84,11 +84,12 @@ public final class DeepBreachSmoke {
         require(air != null && air.vents() >= io.github.rowena151.endoverhaul.config.UnderConfig.blowLeastVents(), "the breach at " + s.x() + " " + s.z() + " has " + (air == null ? "no breath" : air.vents() + " vents to stop"));
         int lit = 0;
         for (BlockPos v : air.ventSpots()) {
-            if (v.getY() >= s.kind().breach().mouthFromY() - 6) continue;
+            if (v.getY() > s.kind().breach().mouthFromY()) continue; // those are on the rim
             for (BlockPos q : BlockPos.betweenClosed(v.offset(-3, -3, -3), v.offset(3, 3, 3)))
                 if (end.getBlockState(q).is(ModUnder.ABYSS_MOSS.get())) lit++;
         }
-        require(lit >= 6, "only " + lit + " Abyss Moss by the ledges' vents of the breach at " + s.x() + " " + s.z());
+        require(lit >= 6, "only " + lit + " Abyss Moss by the ledges' vents of the breach at " + s.x() + " " + s.z() + ": " + air.ventSpots() + ", walls of " + BlockPos.betweenClosedStream(air.ventSpots().get(0).offset(-3, -3, -3), air.ventSpots().get(0).offset(3, 3, 3))
+                .map(q -> end.getBlockState(q).getBlock()).collect(java.util.stream.Collectors.groupingBy(q -> q, java.util.stream.Collectors.counting())));
         EndOverhaul.LOGGER.info("SMOKE breach breath: vents {}, mouth {}, {} moss by the ledges", air.ventSpots(), air.shape().mouth(), lit);
         // the catch pool
         double[] c = CaveSites.slabCentre(s);
