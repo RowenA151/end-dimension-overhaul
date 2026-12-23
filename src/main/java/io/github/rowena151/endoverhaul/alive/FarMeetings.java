@@ -326,19 +326,20 @@ final class FarMeetings {
     /** A Tear Frog and a frog from here croak at each other, turn and turn about. */
     static boolean duet(Meet g, PathfinderMob me, LivingEntity o, int t) {
         Frog other = (Frog) o;
+        if (((TearFrog) me).chorus().hushed()) { // somebody walked up: both fall silent
+            quiet(me);
+            quiet(other);
+            return false;
+        }
         me.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         g.hold(o, 20);
         if (g.there == 0 && !Encounters.reach(me, o, 1.6, 1.6, t)) {
-            quiet(me); // on the way neither says a word
+            quiet(me); // one that croaks stands still: they come together first
             quiet(other);
             return t < 300;
         }
         int n = g.there++, beat = n % 90;
         me.getLookControl().setLookAt(o, 30, 40);
-        if (((TearFrog) me).chorus().hushed()) { // somebody walked up: both fall silent
-            quiet(other);
-            return false;
-        }
         // a frog's brain croaks as it likes, over the other, and stops when it likes: here each keeps to its turn
         quiet(beat < 45 ? other : me);
         if (beat == 0) ((TearFrog) me).croak();

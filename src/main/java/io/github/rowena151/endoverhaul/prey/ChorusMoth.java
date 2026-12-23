@@ -104,6 +104,12 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         return true;
     }
 
+    /** A blow is carrying it off: it does not steer. */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || io.github.rowena151.endoverhaul.anim.Floored.carried(this);
+    }
+
     /** It moves as the Puffwisp does: its move control's speed straight into the air, with air drag. */
     @Override
     public void travel(Vec3 input) {

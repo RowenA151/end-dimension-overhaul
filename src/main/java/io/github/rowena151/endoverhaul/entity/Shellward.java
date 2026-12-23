@@ -228,6 +228,24 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
     public void die(DamageSource source) {
         super.die(source);
         if (level() instanceof ServerLevel sl && random.nextDouble() < EndOverhaulConfig.shellwardRelease()) release(sl);
+        if (level() instanceof ServerLevel sl && guests > 0) KeeperCrew.spill(this, sl, guests);
+        guests = 0;
+    }
+
+    /** Shellless from a broken Keeper that squeezed in with the one inside. */
+    private int guests;
+
+    public int guests() {
+        return guests;
+    }
+
+    /** Room for one more: it knocks about in there, and the lid sits still again. */
+    public void squeezeIn(ShelllessShulker s) {
+        if (s.isRemoved()) return;
+        guests++;
+        s.discard();
+        playSound(ModSounds.SHELLLESS_SHULKER_LODGE.get(), 1.0F, 1.0F);
+        if (!isCharging()) playAction(isOpen() ? "hurt_open" : "hurt_shut");
     }
 
     /** The Shellless inside crawls out of the broken box, still in the fight. */
@@ -436,6 +454,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         tag.putBoolean("Awake", isAwake());
         if (hasRestriction()) tag.putLong("Post", getRestrictCenter().asLong()); // vanilla saves no restriction
         tag.putInt("GlareCooldown", glareCooldown);
+        if (guests > 0) tag.putInt("Guests", guests);
     }
 
     @Override
@@ -444,6 +463,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         entityData.set(DATA_AWAKE, tag.getBoolean("Awake"));
         if (tag.contains("Post")) setPost(BlockPos.of(tag.getLong("Post")));
         glareCooldown = tag.getInt("GlareCooldown");
+        guests = tag.getInt("Guests");
     }
 
     // ---- sounds ----
