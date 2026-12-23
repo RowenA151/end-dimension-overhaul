@@ -39,6 +39,22 @@ public class BlockSpotsGameTests {
         java.util.Set<BlockPos> seen = new java.util.HashSet<>();
         for (int i = 0; i < 64; i++) if (spots.pick(0, level, r, x, y, z, 4, m)) seen.add(m.immutable());
         h.assertTrue(seen.equals(java.util.Set.of(h.absolutePos(a), h.absolutePos(b))), "it picked " + seen);
+        for (int x1 = 0; x1 < 5; x1++) for (int z1 = 0; z1 < 5; z1++) h.setBlock(new BlockPos(x1, 4, z1), Blocks.CONDUIT); // more than it keeps of each section
+        spots.step(level, eye, WHOLE);
+        double many = spots.near(1, x, y, z, 40);
+        h.assertTrue(many > 20 && many <= 25, "25 blocks near by count as " + many);
+        // the same cells now hold other sections, on the far side of the origin too: nothing of the old ones may show there
+        for (BlockPos far : new BlockPos[] {eye.offset(16 * BlockSpots.SIDE, 0, 0), new BlockPos(-40, eye.getY(), -40)}) {
+            if (Math.abs(far.getX() - eye.getX()) < 80 && Math.abs(far.getZ() - eye.getZ()) < 80) continue;
+            h.assertTrue(spots.near(1, far.getX(), far.getY(), far.getZ(), 40) == 0, "it counts blocks far away before it has looked");
+            spots.step(level, far, WHOLE);
+            h.assertTrue(spots.near(1, far.getX(), far.getY(), far.getZ(), 40) == 0, "it counts blocks far away");
+        }
+        spots.step(level, eye, WHOLE);
+        h.assertTrue(Math.abs(spots.near(1, x, y, z, 40) - many) < 0.01, "it lost them on the way back");
+        spots.clear();
+        h.assertTrue(spots.near(1, x, y, z, 40) == 0, "it kept them through a clear");
+        spots.step(level, eye, WHOLE);
         h.setBlock(a, Blocks.AIR);
         for (int i = 0; i < 64; i++) h.assertTrue(!spots.pick(0, level, r, x, y, z, 4, m) || m.equals(h.absolutePos(b)), "it picked a block just mined");
         h.setBlock(b, Blocks.AIR);

@@ -68,6 +68,16 @@ public final class BlockAir {
         public boolean pick(ClientLevel level, RandomSource r, double x, double y, double z, double range, BlockPos.MutableBlockPos out) {
             return here > 0 && spots().pick(ordinal(), level, r, x, y, z, range, out);
         }
+
+        /** Blocks of open air under its block at {@code from}, up to {@code most}, its own kind passed over: nothing it lets fall goes through a floor. */
+        public int under(ClientLevel level, BlockPos from, int most) {
+            BlockPos.MutableBlockPos m = from.mutable();
+            BlockState s = level.getBlockState(m);
+            while (is.test(s) && from.getY() - m.getY() < most) s = level.getBlockState(m.move(0, -1, 0));
+            int foot = m.getY();
+            while (s.isAir() && from.getY() - m.getY() < most) s = level.getBlockState(m.move(0, -1, 0));
+            return foot == m.getY() ? 0 : from.getY() - m.getY();
+        }
     }
 
     private static BlockSpots spots;

@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.client;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.domain.DomainSync;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
+import io.github.rowena151.endoverhaul.under.BreathingSlateBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -44,9 +45,11 @@ public final class CaveAir {
             if (BlockAir.Kind.AMETHYST.pick(level, r, px, py, pz, RANGE, m)) glint(level, m, r);
         for (int n = count(UnderConfig.airDraft() * BlockAir.Kind.SLATE.here(), r); n > 0; n--) {
             if (!BlockAir.Kind.SLATE.pick(level, r, px, py, pz, 2 * RANGE, m)) continue;
-            double x = m.getX() + 0.5 + (r.nextDouble() - 0.5) * 5, y = m.getY() + 1 + r.nextDouble() * 14, z = m.getZ() + 0.5 + (r.nextDouble() - 0.5) * 5;
-            if (level.getBlockState(m.set(x, y, z)).isAir())
-                level.addParticle(ParticleTypes.END_ROD, x, y, z, (r.nextDouble() - 0.5) * 0.02, 0.12 + 0.1 * r.nextDouble(), (r.nextDouble() - 0.5) * 0.02);
+            // up the draft itself: as high as it reaches, and none through a block set on the vent
+            int up = 0, foot = m.getY(), reach = BreathingSlateBlock.reach(level.getBlockState(m));
+            while (up < reach && level.getBlockState(m.move(Direction.UP)).isAir()) up++;
+            if (up > 0) level.addParticle(ParticleTypes.END_ROD, m.getX() + r.nextDouble(), foot + 1 + r.nextDouble() * up, m.getZ() + r.nextDouble(),
+                    (r.nextDouble() - 0.5) * 0.02, 0.12 + 0.1 * r.nextDouble(), (r.nextDouble() - 0.5) * 0.02);
         }
     }
 

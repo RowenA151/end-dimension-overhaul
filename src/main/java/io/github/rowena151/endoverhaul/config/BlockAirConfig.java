@@ -15,7 +15,7 @@ public final class BlockAirConfig {
     static void define(ModConfigSpec.Builder b) {
         b.comment("The blocks that make a place's mist, motes and ash (client): take them away and the air clears, build with them and it follows.").push("blockAir");
         SECTIONS = b.comment("Chunk sections looked through a tick for such blocks (the 125 round you in turn).").defineInRange("sectionsPerTick", 4, 1, 125);
-        REACH = b.comment("Blocks away at which one no longer counts.").defineInRange("reach", 40, 8, 48);
+        REACH = b.comment("Blocks away at which one no longer counts.").defineInRange("reach", 40, 8, 40);
         KELP = full(b, "voidTendrils", 200, "Void Tendrils and Tendril Mats for all the drifting light (growth.kelpMotes).");
         DUSKCAP = full(b, "duskcaps", 300, "Duskcap blocks for the whole lilac mist and all the spores.");
         UPFALL = full(b, "upfallCrystals", 12, "Upfall Crystals and Clusters for all the motes that fall upward.");

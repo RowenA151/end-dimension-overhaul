@@ -8,6 +8,8 @@
     "#endoverhaul:sheds_ash",
     "minecraft:gravel",
     "#minecraft:sand",
-    "#minecraft:dirt"
+    "minecraft:dirt",
+    "minecraft:coarse_dirt",
+    "minecraft:rooted_dirt"
   ]
 }

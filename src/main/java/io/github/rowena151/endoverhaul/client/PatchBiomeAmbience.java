@@ -122,8 +122,8 @@ public final class PatchBiomeAmbience {
         int range = InvertedShelfConfig.upfallRange();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int i = 0, count = (int) (motes + dust) + (r.nextDouble() < (motes + dust) % 1 ? 1 : 0); i < count; i++) {
-            if (!BlockAir.Kind.UPFALL.pick(level, r, px, py, pz, range + 8, m)) continue;
-            double x = m.getX() + 0.5 + (r.nextDouble() - 0.5) * 7, z = m.getZ() + 0.5 + (r.nextDouble() - 0.5) * 7, y = m.getY() - r.nextDouble() * 16;
+            if (!BlockAir.Kind.UPFALL.pick(level, r, px, py, pz, range, m)) continue;
+            double x = m.getX() + 0.5 + (r.nextDouble() - 0.5) * 7, z = m.getZ() + 0.5 + (r.nextDouble() - 0.5) * 7, y = m.getY() - r.nextDouble() * BlockAir.Kind.UPFALL.under(level, m, 16);
             if (!level.getBlockState(m.set(x, y, z)).isAir()) continue;
             if (r.nextDouble() * (motes + dust) < motes)
                 level.addParticle(ParticleTypes.END_ROD, x, y, z, (r.nextDouble() - 0.5) * 0.01, 0.03 + r.nextDouble() * 0.04, (r.nextDouble() - 0.5) * 0.01);
@@ -152,7 +152,7 @@ public final class PatchBiomeAmbience {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int i = 0; i < count; i++) {
             if (!BlockAir.Kind.DUSKCAP.pick(level, r, px, py, pz, 24, m)) continue;
-            double x = m.getX() + 0.5 + (r.nextDouble() - 0.5) * 7, y = m.getY() - r.nextDouble() * 14, z = m.getZ() + 0.5 + (r.nextDouble() - 0.5) * 7;
+            double x = m.getX() + 0.5 + (r.nextDouble() - 0.5) * 7, y = m.getY() - r.nextDouble() * BlockAir.Kind.DUSKCAP.under(level, m, 14), z = m.getZ() + 0.5 + (r.nextDouble() - 0.5) * 7;
             if (!level.getBlockState(m.set(x, y, z)).isAir()) continue;
             if (r.nextInt(3) == 0) level.addParticle(ModWeather.SWARM_MOTE.get(), x, y, z, 0, 0, 0); // a soft light mote, rising
             else level.addParticle(ParticleTypes.WHITE_ASH, x, y, z, (r.nextDouble() - 0.5) * 0.02, -0.01, (r.nextDouble() - 0.5) * 0.02); // a spore

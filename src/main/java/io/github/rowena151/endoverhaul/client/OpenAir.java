@@ -30,7 +30,7 @@ import net.neoforged.neoforge.common.NeoForge;
 /**
  * The open biomes' air (Dec 22), on the client: gusts of the End's one wind ({@link io.github.rowena151.endoverhaul.terrain.Gusts}) cross the Ribbons, the End
  * Wastes, the Obsidian Wastes and the First Margin, streaming dust over the ground and out off the edges, with the sound
- * of the wind rising and falling to match. The dust is the ground's own: loose ground sheds it, and off obsidian and scorched
+ * of the wind rising and falling to match. The dust over the ground is its own: loose ground sheds it, and off obsidian and scorched
  * stone it is dark ash. Shelf Crystals glint wherever they stand. Where
  * the wind meets a wall it streams up the face, which is where a glider is lifted ({@link WindLift}). Looks and sound only.
  */

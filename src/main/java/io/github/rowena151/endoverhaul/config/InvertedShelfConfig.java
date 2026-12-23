@@ -115,7 +115,7 @@ public final class InvertedShelfConfig {
         MOTES = b.comment("Glowing motes falling upward to the Upfall Crystals hanging over you per tick at full live life (client).").defineInRange("upfallMotes", MOTES_DEFAULT, 0.0, 50.0);
         DUST = b.comment("Grey dust drifting slowly up to them per tick where life is 0 (client); it gives way to motes as life rises.")
                 .defineInRange("upfallDust", DUST_DEFAULT, 0.0, 50.0);
-        MOTE_RANGE = b.comment("Blocks round you (sideways) the upfall particles appear in (client).").defineInRange("upfallRange", MOTE_RANGE_DEFAULT, 4, 64);
+        MOTE_RANGE = b.comment("Blocks from you to the farthest crystal that draws them (client).").defineInRange("upfallRange", MOTE_RANGE_DEFAULT, 4, 40);
         b.pop();
     }
 

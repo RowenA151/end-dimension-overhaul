@@ -20,7 +20,7 @@ public final class GrowthConfig {
         PETAL_PLAIN = b.comment("The same for a frond not in bloom.").defineInRange("petalChance", 0.2, 0.0, 1.0);
         PETAL_DEAD = b.comment("The same for any frond of a withered (Unstable) crown: a dying grove sheds.").defineInRange("petalWitheredChance", 0.25, 0.0, 1.0);
         KELP_MOTES = b.comment("Motes of light that Void Tendrils and Tendril Mats round you let go a tick (fewer where there are few: blockAir.voidTendrils).").defineInRange("kelpMotes", 2.5, 0.0, 20.0);
-        KELP_RANGE = b.comment("Blocks round you within which they do.").defineInRange("kelpMoteRange", 24, 4, 64);
+        KELP_RANGE = b.comment("Blocks round you within which they do.").defineInRange("kelpMoteRange", 24, 4, 40);
         POD_MOTE = b.comment("Chance each time the game animates a tendril with pods that it lets a mote go.").defineInRange("podMoteChance", 0.05, 0.0, 1.0);
         CAP_SPORE = b.comment("Chance each time the game animates a lit Duskcap cap with air under it that a spore falls.").defineInRange("capSporeChance", 0.08, 0.0, 1.0);
         STIR = b.comment("Chance a tick that a tendril or Driftvine stirs (light and a rustle) while something moves through it.").defineInRange("stirChance", 0.25, 0.0, 1.0);
