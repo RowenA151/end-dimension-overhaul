@@ -304,6 +304,13 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         return seed;
     }
 
+    /** Blocks its Crawlers could not get to: left until everything else is woven. Not saved. */
+    private final java.util.Set<BlockPos> weavesOutOfReach = new java.util.HashSet<>();
+
+    public void weaveOutOfReach(BlockPos pos) {
+        weavesOutOfReach.add(pos.immutable());
+    }
+
     /** The one Crawler weaving now (by entity id) and until when its claim holds unless renewed. Not saved. */
     private int weaver = -1;
     private long weaverUntil;
@@ -334,13 +341,21 @@ public class ChorusHiveBlockEntity extends BlockEntity {
 
     /**
      * The block its Crawlers weave next: the lowest plain block of the plant it tends, to turn; once none is left, a
-     * ripe bud to charge. A block with weave progress is finished first. Null if none.
+     * ripe bud to charge. A block with weave progress is finished first, one no Crawler could get to comes last. Null if none.
      */
     @Nullable
     public BlockPos weaveTarget(ServerLevel level) {
         BlockPos root = tendedRoot(level);
         if (root == null) return null;
         List<BlockPos> plant = Tending.plant(level, root, 512);
+        BlockPos next = weaveTarget(level, plant.stream().filter(p -> !weavesOutOfReach.contains(p)).toList());
+        if (next != null || weavesOutOfReach.isEmpty()) return next;
+        weavesOutOfReach.clear(); // only those are left: try them again
+        return weaveTarget(level, plant);
+    }
+
+    @Nullable
+    private BlockPos weaveTarget(ServerLevel level, List<BlockPos> plant) {
         for (BlockPos p : plant) if (weaves.containsKey(p) && Tending.weavable(level.getBlockState(p))) return p;
         BlockPos plain = Tending.nextToTurn(level, plant);
         if (plain != null) return plain;

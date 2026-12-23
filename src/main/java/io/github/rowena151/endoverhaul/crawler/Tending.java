@@ -140,20 +140,20 @@ public final class Tending {
     }
 
     /**
-     * Turns the plain chorus block at {@code pick} stable or unstable. Stable: a stem into a tended stem (it drops plain
-     * fruit), a flower into a ripe tended flower (the built flower can't continue a wild shape; it drops a plain Chorus
-     * Flower). Unstable: the same shape and age in unstable chorus, which goes on growing.
+     * Turns the plain chorus block at {@code pick} stable or unstable. Stable: a stem into a stem, a flower into a
+     * ripe flower, both tended outside stable space (they drop plain fruit) ; the built
+     * flower can't continue a wild shape. Unstable: the same shape and age in unstable chorus.
      */
     public static boolean turn(ServerLevel level, BlockPos pick, ChorusType to) {
         BlockState s = level.getBlockState(pick);
         if (!isPlain(s) || to == ChorusType.PLAIN) return false;
-        boolean flower = s.getBlock() instanceof ChorusFlowerBlock;
+        boolean flower = s.getBlock() instanceof ChorusFlowerBlock, tended = !stableSpace(level, pick);
         BlockState turned;
         if (to == ChorusType.UNSTABLE)
             turned = flower ? ChorusType.turned(s, to) : UnstableChorusPlantBlock.connections(level, pick, to.plant().defaultBlockState());
         else if (flower)
-            turned = to.flower().defaultBlockState().setValue(ChorusFlowerBlock.AGE, StabilisedChorusFlowerBlock.RIPE).setValue(StabilisedChorusFlowerBlock.TENDED, true);
-        else turned = StabilisedChorusPlantBlock.connections(level, pick, to.plant().defaultBlockState().setValue(StabilisedChorusPlantBlock.TENDED, true));
+            turned = to.flower().defaultBlockState().setValue(ChorusFlowerBlock.AGE, StabilisedChorusFlowerBlock.RIPE).setValue(StabilisedChorusFlowerBlock.TENDED, tended);
+        else turned = StabilisedChorusPlantBlock.connections(level, pick, to.plant().defaultBlockState().setValue(StabilisedChorusPlantBlock.TENDED, tended));
         level.setBlock(pick, turned, Block.UPDATE_ALL);
         return true;
     }

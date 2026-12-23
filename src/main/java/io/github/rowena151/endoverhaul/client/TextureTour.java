@@ -67,7 +67,7 @@ final class TextureTour {
         sink.add("textures-chorus-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", END + "tp @s " + (X + 4) + " " + (Y + 4) + " " + (Z - 9) + " 0 10"), 200, null);
         List<String> build = new ArrayList<>(List.of(
                 END + "fill " + (X - 4) + " " + Y + " " + (Z - 8) + " " + (X + 12) + " " + Y + " " + (Z + 6) + " minecraft:end_stone",
-                END + "fill " + (X - 4) + " " + (Y + 1) + " " + (Z - 8) + " " + (X + 12) + " " + (Y + 8) + " " + (Z + 6) + " minecraft:air"));
+                END + "kill @e[type=!minecraft:player,x=" + X + ",y=" + Y + ",z=" + Z + ",distance=..40]"));
         String[] types = {"stabilised", "unstable"};
         for (int i = 0; i < 4; i++) {
             String at = (X + i * 2) + " ", type = "endoverhaul:" + types[i / 2] + "_chorus_";

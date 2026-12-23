@@ -200,7 +200,7 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
         return true;
     }
 
-    /** An ordinary chorus flower growing in stable space grows stabilised. */
+    /** An ordinary chorus flower growing in stable space grows stabilised (not in a chunk Crawlers only tend: there the hive picks its type). */
     public static void onCropGrow(CropGrowEvent.Pre e) {
         BlockState s = e.getState();
         if (!s.is(Blocks.CHORUS_FLOWER) || !(e.getLevel() instanceof ServerLevel level)) return;
@@ -208,7 +208,8 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
         BlockPos pos = e.getPos();
         if (!level.getBlockState(pos).is(Blocks.CHORUS_FLOWER)) pos = pos.below();
         // Only one rooted in End Stone: a vanilla stem below would not carry the new kind.
-        if (!level.getBlockState(pos).is(Blocks.CHORUS_FLOWER) || !rootsIn(level.getBlockState(pos.below())) || !fed(level, pos)) return;
+        if (!level.getBlockState(pos).is(Blocks.CHORUS_FLOWER) || !rootsIn(level.getBlockState(pos.below()))
+                || !io.github.rowena151.endoverhaul.crawler.Tending.stableSpace(level, pos)) return;
         level.setBlock(pos, flower(level, pos, TRUNK), Block.UPDATE_ALL);
         e.setResult(CropGrowEvent.Pre.Result.DO_NOT_GROW);
     }

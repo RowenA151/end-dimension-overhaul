@@ -238,6 +238,37 @@ public class CrawlerGameTests {
         });
     }
 
+    /** A plant on Chorus Pith stands as its hive turns it, and a flower planted beside a hive takes the hive's type, not always stable. */
+    @GameTest(template = "empty5", batch = "crawler_seed_pith")
+    public static void aHiveSeedsAFlowerPlantedOnPith(GameTestHelper h) {
+        floor(h);
+        BlockPos hivePos = new BlockPos(4, 1, 4);
+        h.setBlock(ROOT, io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_PITH.get());
+        h.setBlock(ROOT.above(), Blocks.CHORUS_PLANT);
+        h.setBlock(ROOT.above(2), Blocks.CHORUS_PLANT);
+        h.setBlock(new BlockPos(0, 1, 2), ModChorus.UNSTABLE_CHORUS_FLOWER.get());
+        h.setBlock(hivePos, ModCrawlers.CHORUS_HIVE.get());
+        ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
+        ChorusCrawler c = crawler(h, new BlockPos(1, 1, 2));
+        c.setHive(h.absolutePos(hivePos), true);
+        BlockPos planted = new BlockPos(2, 1, 0);
+        h.setBlock(planted, Blocks.CHORUS_FLOWER);
+        hive.tend(h.absolutePos(ROOT.above()));
+        for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToWeave(); i++) c.feed(h.getLevel(), h.absolutePos(planted));
+        h.assertFalse(h.getBlockState(planted).is(ModChorus.STABILISED_CHORUS_FLOWER.get()), "feeding alone turned the planted flower stable");
+        weave(h, hive, c, 1);
+        h.runAfterDelay(5, () -> {
+            try {
+                h.assertBlockPresent(ModChorus.UNSTABLE_CHORUS_PLANT.get(), ROOT.above());
+                h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT.above(2));
+            } finally {
+                c.discard();
+                untend(h);
+            }
+            h.succeed();
+        });
+    }
+
     /** With no special chorus near, a hive settles on one type and keeps it, through a save too. */
     @GameTest(template = "empty5", batch = "crawler_seed_alone")
     public static void aHiveWithNothingToCarryOverSettlesOnOneType(GameTestHelper h) {

@@ -602,7 +602,8 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     /** Threads of the weave, in the colour of what it is turning into. */
     private void weaveBits(ServerLevel level, ChorusHiveBlockEntity hive, BlockPos pos) {
-        boolean unstable = hive.seed(level, Tending.plant(level, pos, 512)) == ChorusType.UNSTABLE;
+        BlockState s = level.getBlockState(pos);
+        boolean unstable = Tending.isPlain(s) ? hive.seed(level, Tending.plant(level, pos, 512)) == ChorusType.UNSTABLE : Tending.isUnstable(s);
         Vec3 c = Vec3.atCenterOf(pos);
         level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(unstable ? UNSTABLE_THREAD : STABLE_THREAD, 0.7F),
                 c.x, c.y, c.z, 2, 0.35, 0.35, 0.35, 0.0);
@@ -845,6 +846,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             if (h == null || !h.weaveDue() || !h.claimWeave(sl, getId())) return false;
             target = h.weaveTarget(sl);
             if (target != null && openSide(sl, target) != null) return true;
+            if (target != null) h.weaveOutOfReach(target);
             h.releaseWeave(getId());
             return false;
         }
@@ -863,9 +865,12 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
         @Override
         public void stop() {
-            target = null;
             ChorusHiveBlockEntity h = home();
-            if (h != null) h.releaseWeave(getId());
+            if (h != null) {
+                if (target != null && ticks >= 600 + EndOverhaulConfig.crawlerWeaveTicks()) h.weaveOutOfReach(target);
+                h.releaseWeave(getId());
+            }
+            target = null;
             entityData.set(DATA_WEAVING, false);
             if (level() instanceof ServerLevel sl) crack(sl, null, -1);
         }
