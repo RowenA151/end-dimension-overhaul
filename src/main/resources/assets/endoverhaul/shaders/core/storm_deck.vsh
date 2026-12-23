@@ -24,7 +24,8 @@ void main() {
     float r0 = Box.x, phase = Box.z;
     float heave = sin(Churn.y + phase) * Churn.x;
     float swell = 1.0 + 0.5 * Churn.x * sin(Churn.z + phase * 1.7);
-    vec3 c = Position + (Pull > 0.0 ? WallOffset * Pull : DeckOffset);
+    vec3 offset = Pull > 0.0 ? WallOffset * Pull : DeckOffset;
+    vec3 c = Position + offset;
     c.y += heave * r0;
     float hx = r0 * swell, hy = Box.y * swell;
     // A box the camera is in (or nearly) thins away.
@@ -51,13 +52,13 @@ void main() {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // all four corners on one point outside the view: nothing drawn
         texCoord0 = vec2(0.0);
         vertexColor = vec4(0.0);
-        return;
+    } else { // not a bare return: Veil, which rewrites every shader, fails on one and leaves this shader out
+        vec3 pos = c + (Corner.xyz - 1.0) * vec3(hx, hy, hx);
+        gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
+        float u0 = mod(sprite, 2.0) * 0.25, v0 = floor(sprite / 2.0) * 0.5;
+        texCoord0 = vec2(k > 1.5 ? u0 + 0.25 : u0, (k > 0.5 && k < 2.5) ? v0 : v0 + 0.5);
+        // As a BufferBuilder stores a float opacity: times 255, truncated.
+        float light = face > 1.5 && Corner.y < 0.5 ? Foot : 1.0;
+        vertexColor = vec4(Color.rgb * light, floor(a * 255.0) / 255.0);
     }
-    vec3 pos = c + (Corner.xyz - 1.0) * vec3(hx, hy, hx);
-    gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
-    float u0 = mod(sprite, 2.0) * 0.25, v0 = floor(sprite / 2.0) * 0.5;
-    texCoord0 = vec2(k > 1.5 ? u0 + 0.25 : u0, (k > 0.5 && k < 2.5) ? v0 : v0 + 0.5);
-    // As a BufferBuilder stores a float opacity: times 255, truncated.
-    float light = face > 1.5 && Corner.y < 0.5 ? Foot : 1.0;
-    vertexColor = vec4(Color.rgb * light, floor(a * 255.0) / 255.0);
 }

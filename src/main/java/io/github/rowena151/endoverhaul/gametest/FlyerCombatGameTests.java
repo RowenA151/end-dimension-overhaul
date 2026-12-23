@@ -147,7 +147,7 @@ public final class FlyerCombatGameTests {
 
     @GameTest(template = "empty27", batch = "flyerfights", timeoutTicks = 600)
     public static void aWyrmShadowHangsStillBeforeItSwoops(GameTestHelper h) {
-        int[] flared = {0};
+        int[] flared = {0}, gaped = {0};
         fight(h, prey -> {
             WyrmShadow s = put(h, ModWyrms.WYRM_SHADOW.get(), MID + 0.5, 6, MID - 6);
             s.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 9999)); // the test world has a sun
@@ -160,8 +160,35 @@ public final class FlyerCombatGameTests {
                 flared[0]++;
                 if (flared[0] > 5 && s.getDeltaMovement().length() > 0.3) stop("it flew on at " + s.getDeltaMovement().length() + " while it flared");
             }
+            if (s.isGaping()) gaped[0] = t;
             h.assertTrue(prey.getHealth() < 1000, "it never struck; it flared for " + flared[0] + " ticks");
+            if (gaped[0] == 0) stop("it bit with its jaws shut");
+            if (s.isGaping()) stop("its jaws stay open after the bite");
             if (flared[0] < FlyerCombatConfig.flareTicks() - 1) stop("it swooped after flaring for only " + flared[0] + " ticks");
+        });
+    }
+
+    /** Whoever is gone when it arrives hears its jaws clap on nothing, and it doesn't fly on with them open. */
+    @GameTest(template = "empty27", batch = "flyerfights", timeoutTicks = 600)
+    public static void aWyrmShadowsJawsClapOnNothing(GameTestHelper h) {
+        int[] gaped = {0};
+        fight(h, prey -> {
+            WyrmShadow s = put(h, ModWyrms.WYRM_SHADOW.get(), MID + 0.5, 9, MID - 9);
+            s.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 9999));
+            s.setTarget(prey);
+            return s;
+        }, (m, prey, t) -> {
+            WyrmShadow s = (WyrmShadow) m;
+            if (gaped[0] == 0 && s.getTarget() == null) s.setTarget(prey);
+            if (gaped[0] == 0 && s.isGaping()) {
+                gaped[0] = t;
+                prey.moveTo(prey.getX() + 6, prey.getY(), prey.getZ());
+                s.setTarget(null); // vanilla would bend the swoop after them
+            }
+            h.assertTrue(gaped[0] > 0 && t > gaped[0] + 2, "its jaws never opened");
+            if (s.isGaping()) stop("its jaws are still open");
+            if (s.missedForTests() != 1) stop("its jaws clapped on nothing " + s.missedForTests() + " times");
+            if (prey.getHealth() < 1000) stop("it bit someone who was gone");
         });
     }
 
@@ -349,8 +376,8 @@ public final class FlyerCombatGameTests {
 
     @GameTest(template = "empty27", batch = "flyerfights")
     public static void theFlyersBlowsHaveTheirClips(GameTestHelper h) {
-        Map<EntityType<? extends Mob>, List<String>> all = Map.of(ModWyrms.WYRM.get(), List.of("lunge", "reel"),
-                ModWyrms.WYRM_SHADOW.get(), List.of("flare", "bite"), ModTearPond.TEAR_CUBE.get(), List.of("slam_windup", "slam"));
+        Map<EntityType<? extends Mob>, List<String>> all = Map.of(ModWyrms.WYRM.get(), List.of("lunge", "bite", "reel"),
+                ModWyrms.WYRM_SHADOW.get(), List.of("flare", "gape", "bite", "bite_miss"), ModTearPond.TEAR_CUBE.get(), List.of("slam_windup", "slam"));
         List<Mob> made = new ArrayList<>();
         all.forEach((type, clips) -> {
             Mob m = put(h, type, MID, 3, MID);

@@ -89,15 +89,18 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 [[dependencies.${mod_id}]]
     modId="geckolib"
     type="required"
-    versionRange="[4.9,5)"
+    versionRange="[${geckolib_version},5)"
     ordering="NONE"
     side="BOTH"
+
+# Optional mods take any version: one we can't work with must not stop the game, only switch its support off
+# (compat/OptionalMod, Rowen's own modpack 2026-12-23). OptionalVersionsTest checks it.
 
 # Optional: hover lines for the End Brewer, Breath Grazers and Drift Crystals.
 [[dependencies.${mod_id}]]
     modId="jade"
     type="optional"
-    versionRange="[15,)"
+    versionRange="[0,)"
     ordering="NONE"
     side="BOTH"
 
@@ -113,7 +116,7 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 [[dependencies.${mod_id}]]
     modId="curios"
     type="optional"
-    versionRange="[9,)"
+    versionRange="[0,)"
     ordering="NONE"
     side="BOTH"
 
@@ -121,7 +124,7 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 [[dependencies.${mod_id}]]
     modId="accessories"
     type="optional"
-    versionRange="[1,)"
+    versionRange="[0,)"
     ordering="NONE"
     side="BOTH"
 
@@ -129,7 +132,7 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 [[dependencies.${mod_id}]]
     modId="elytraslot"
     type="optional"
-    versionRange="[9,)"
+    versionRange="[0,)"
     ordering="AFTER"
     side="BOTH"
 
@@ -155,7 +158,7 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 [[dependencies.${mod_id}]]
     modId="endermanoverhaul"
     type="optional"
-    versionRange="[2,)"
+    versionRange="[0,)"
     ordering="AFTER"
     side="BOTH"
 
@@ -164,7 +167,7 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 [[dependencies.${mod_id}]]
     modId="alexsmobs"
     type="optional"
-    versionRange="[1.22,)"
+    versionRange="[0,)"
     ordering="AFTER"
     side="BOTH"
 
@@ -204,7 +207,7 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 [[dependencies.${mod_id}]]
     modId="easyanvils"
     type="optional"
-    versionRange="[21.1,)"
+    versionRange="[0,)"
     ordering="NONE"
     side="BOTH"
 
@@ -260,7 +263,7 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 [[dependencies.${mod_id}]]
     modId="fieldguide"
     type="optional"
-    versionRange="[1.27,)"
+    versionRange="[0,)"
     ordering="NONE"
     side="BOTH"
 
@@ -283,18 +286,18 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     side="CLIENT"
 
 # Map mods (optional): icons for the End's portals (compat/maps). Map Atlases through its Moonlight markers; Antique Atlas
-# through Surveyor's landmarks. The last two are Fabric mods, run by Sinytra Connector, so their version is left open.
+# through Surveyor's landmarks. The last two are Fabric mods, run by Sinytra Connector, so there is nothing to compile against.
 [[dependencies.${mod_id}]]
     modId="map_atlases"
     type="optional"
-    versionRange="[1.21-7,)"
+    versionRange="[0,)"
     ordering="AFTER"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="moonlight"
     type="optional"
-    versionRange="[1.21.1-3.6.10,)"
+    versionRange="[0,)"
     ordering="AFTER"
     side="BOTH"
 

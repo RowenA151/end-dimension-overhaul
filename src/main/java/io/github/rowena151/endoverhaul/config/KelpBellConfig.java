@@ -10,7 +10,7 @@ public final class KelpBellConfig {
     private KelpBellConfig() {}
 
     private static ModConfigSpec.IntValue CELL, MIN_R, LEN_MIN, LEN_MAX, INNER_MIN, INNER_MAX, DEEP_MIN, DEEP_MAX, CROWN_MIN, CROWN_MAX, FRINGE_MIN, FRINGE_MAX, FRINGE_DROP, FRINGE_SKIRT, STRAY_STRANDS, STRAY_MIN, STRAY_MAX, GROVE_SCALE, TOWER_MIN, TOWER_MAX;
-    private static ModConfigSpec.DoubleValue RING_IN, RING_OUT, SHARE, INNER_SHARE, POD, PULL, DEEP_COVER, DEEP_CHANCE, CROWNS, FRINGE, MAT, STRAY, GROVES, TOWERS, CLEARING;
+    private static ModConfigSpec.DoubleValue RING_IN, RING_OUT, SHARE, INNER_SHARE, POD, PULL, DEEP_COVER, DEEP_CHANCE, CROWNS, FRINGE, MAT, STRAY, GROVES, TOWERS, CLEARING, RUNNERS, YOUNG;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The Void Kelp Forest's Bell (Dec 21): on the biggest island of each square, a hollow ring of long tendrils hangs from",
@@ -43,6 +43,8 @@ public final class KelpBellConfig {
         TOWER_MIN = b.comment("Shortest tall kelp, ground to crown.").defineInRange("towerMin", 12, 10, 48);
         TOWER_MAX = b.comment("Tallest tall kelp.").defineInRange("towerMax", 26, 10, 48);
         CLEARING = b.comment("How many of crownsPerChunk still stand between the groves, as a share.").defineInRange("clearingCrowns", 0.3, 0.0, 1.0);
+        RUNNERS = b.comment("Runners tried in a chunk of forest, on average: stems of Tendril Mat that arch over the ground downwind (one with no clear room is left out).").defineInRange("runnersPerChunk", 0.6, 0.0, 8.0);
+        YOUNG = b.comment("Clumps of young kelp in a chunk of forest, on average (more in the clearings, fewer in the groves).").defineInRange("youngPerChunk", 0.6, 0.0, 8.0);
         MAT = b.comment("Share of the ground within three blocks of a Crown that is Tendril Mat (plain End Stone stays the ground everywhere else).")
                 .defineInRange("crownMat", 0.45, 0.0, 1.0);
         FRINGE = b.comment("Share of an island's rim where kelp grows over the edge and hangs down its side, in runs.").defineInRange("fringeShare", 0.5, 0.0, 1.0);
@@ -90,6 +92,8 @@ public final class KelpBellConfig {
     public static int towerMin() { return Math.min(get(TOWER_MIN, 12), get(TOWER_MAX, 26)); }
     public static int towerMax() { return get(TOWER_MAX, 26); }
     public static double clearingCrowns() { return get(CLEARING, 0.3); }
+    public static double runnersPerChunk() { return get(RUNNERS, 0.6); }
+    public static double youngPerChunk() { return get(YOUNG, 0.6); }
     public static double crownMat() { return get(MAT, 0.45); }
     public static double fringeShare() { return get(FRINGE, 0.5); }
     public static int fringeMin() { return Math.min(get(FRINGE_MIN, 4), get(FRINGE_MAX, 15)); }

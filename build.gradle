@@ -331,19 +331,23 @@ dependencies {
     // (Item Descriptions, Immersive Overlays, whose Asphodel API needs YACL).
     compileOnly "maven.modrinth:field-guide:1.27.3+1.21.1-neoforge"
     if (project.hasProperty('withFieldGuide')) {
-        localRuntime "maven.modrinth:field-guide:1.27.3+1.21.1-neoforge"
+        // =old: 1.18.0, the version in Rowen's own modpack.
+        localRuntime(project.property('withFieldGuide') == 'old' ? "maven.modrinth:field-guide:SnTxS7mZ" : "maven.modrinth:field-guide:1.27.3+1.21.1-neoforge")
         localRuntime "maven.modrinth:item-descriptions:2.8.0+1.21.1-neoforge"
         localRuntime "maven.modrinth:immersive-overlays:1.8.9+1.21.1-neoforge"
         localRuntime "maven.modrinth:asphodel-api:1.4.4+1.21.1-neoforge"
         localRuntime "maven.modrinth:yacl:3.8.2+1.21.1-neoforge"
     }
     // Map Atlases (optional): portal icons on the atlas's maps, through its Moonlight markers (compat/maps).
-    // -PwithMapAtlases puts both in the dev runs. Pinned by Modrinth version id (Moonlight's Fabric file shares its number).
+    // -PwithMapAtlases puts both in the dev runs (=old: 6.7.3 with Moonlight 3.6.8, as in Rowen's own modpack;
+    // =ancient: Moonlight 2.14.12 alone, which our support can't work with: the game must still start and load a world).
+    // Pinned by Modrinth version id (Moonlight's Fabric file shares its number).
     compileOnly "maven.modrinth:map-atlases-forge:ecuMnNO4" // 1.21-7.0.1
     compileOnly "maven.modrinth:moonlight:RPo9xKin"         // 1.21.1-3.9.6
     if (project.hasProperty('withMapAtlases')) {
-        localRuntime "maven.modrinth:map-atlases-forge:ecuMnNO4"
-        localRuntime "maven.modrinth:moonlight:RPo9xKin"
+        String age = project.property('withMapAtlases')
+        if (age != 'ancient') localRuntime "maven.modrinth:map-atlases-forge:${age == 'old' ? 'LMLZBhEN' : 'ecuMnNO4'}"
+        localRuntime "maven.modrinth:moonlight:${[old: 'HTfE7eCk', ancient: 'M9UrzQ0b'].getOrDefault(age, 'RPo9xKin')}"
     }
     // -PwithAlexsMobs: Alex's Mobs in the dev runs, to check its End creatures against our End (compat/alexsmobs). It has no
     // official 1.21.1 build, so three ports share its mod id, class names and entity ids: =continued (Lynk's, the default,
@@ -391,6 +395,8 @@ dependencies {
     }
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+    // Built with the oldest GeckoLib we run on, but QuickCubes draws flat sides as 4.9.4 and later do: QuickCubesTest asks one of those.
+    testRuntimeOnly "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:4.9.6"
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
@@ -422,6 +428,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
             neo_version            : neo_version,
+            geckolib_version       : geckolib_version,
             loader_version_range   : loader_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,

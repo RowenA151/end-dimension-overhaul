@@ -42,16 +42,14 @@ void main() {
     if (Water >= 0.0) {
         // the pack's water has its own fog, and looks through its own faces: only its colour becomes the End's, evenly
         fragColor = vec4(mix(c, hazed, Amount * Water * (1.0 - light)), 1.0);
-        return;
-    }
-    if (depth >= 0.9999999) {
+    } else if (depth >= 0.9999999) {
         fragColor = vec4(AirColor, Amount * (1.0 - light));
-        return;
+    } else { // no bare return: Veil's rewrite of our shaders fails on one
+        vec4 p = InverseMat * vec4(vec3(texCoord, depth) * 2.0 - 1.0, 1.0);
+        vec3 at = p.xyz / p.w;
+        float dist = max(length(at.xz), abs(at.y)); // as the game's own terrain fog
+        // the pack has hazed far rock with its own sky's colour (purple, brown): the haze takes our air's colour, no brighter than it
+        c = mix(c, hazed, Amount * (1.0 - light) * smoothstep(0.05, 0.45, dist / AirFog.y));
+        fragColor = vec4(mix(c, AirColor, Amount * clamp((dist - AirFog.x) / (AirFog.y - AirFog.x), 0.0, 1.0)), 1.0);
     }
-    vec4 p = InverseMat * vec4(vec3(texCoord, depth) * 2.0 - 1.0, 1.0);
-    vec3 at = p.xyz / p.w;
-    float dist = max(length(at.xz), abs(at.y)); // as the game's own terrain fog
-    // the pack has hazed far rock with its own sky's colour (purple, brown): the haze takes our air's colour, no brighter than it
-    c = mix(c, hazed, Amount * (1.0 - light) * smoothstep(0.05, 0.45, dist / AirFog.y));
-    fragColor = vec4(mix(c, AirColor, Amount * clamp((dist - AirFog.x) / (AirFog.y - AirFog.x), 0.0, 1.0)), 1.0);
 }

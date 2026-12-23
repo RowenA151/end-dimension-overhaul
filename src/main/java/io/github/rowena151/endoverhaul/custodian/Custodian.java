@@ -87,7 +87,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             WATCHED_IDLES = Anims.idles(MODEL, "idle_watched", "watched_strain", "watched_level");
     /** Blocks a second its walk clip's feet are planted at: stride 20 px over 0.55 of 2.4 s (custodian_anims.py). */
     private static final double WALK_SPEED = 20 / (0.55 * 2.4) / 16;
-    private static final RawAnimation WALK = Anims.loop(MODEL, "walk"),
+    private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), STANCE = Anims.loop(MODEL, "idle") /* no small habits between its blows */,
             WINDUP = Anims.loop(MODEL, "windup"), OPEN = Anims.loop(MODEL, "open"), DEATH = Anims.hold(MODEL, "death");
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -274,6 +274,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             fighters.clear();
             rescale();
         }
+        setAggressive(getTarget() != null);
         if (swingLeft >= 0) {
             getNavigation().stop(); // it plants itself behind the slab
             if (--swingLeft < 0) land();
@@ -820,7 +821,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         return switch (phase()) {
             case WINDUP -> WINDUP;
             case OPEN -> OPEN;
-            default -> moving ? WALK : isWatched() ? WATCHED_IDLES.pick(this, EndOverhaulConfig.animIdleSlotTicks(), EndOverhaulConfig.animIdleMainShare(), watchedSince) : IDLES.pick(this);
+            default -> moving ? WALK : isWatched() ? WATCHED_IDLES.pick(this, EndOverhaulConfig.animIdleSlotTicks(), EndOverhaulConfig.animIdleMainShare(), watchedSince) : isAggressive() ? STANCE : IDLES.pick(this);
         };
     }
 

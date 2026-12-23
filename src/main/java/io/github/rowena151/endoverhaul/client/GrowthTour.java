@@ -86,6 +86,19 @@ final class GrowthTour {
                 EndOverhaul.LOGGER.info("TOUR {} life within 80: {}", name, n);
             }));
             if (zone == EndZones.Zone.MUSHROOM) sprouts(end, name, x, y, z, sink);
+            if (zone == EndZones.Zone.GROVE) {
+                var floor = io.github.rowena151.endoverhaul.gametest.GroveFloorSmoke.look(end, l, x, z);
+                for (int n = 0; n < Math.min(3, floor.fallen().size()); n++) {
+                    BlockPos t = floor.fallen().get(n);
+                    boolean alongX = end.getBlockState(t).getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS) == net.minecraft.core.Direction.Axis.X;
+                    sink.add(name + "fallen-" + (n + 1), List.of(tp(t.getX() + (alongX ? 2.5 : 9.5), t.getY() + 1.5, t.getZ() + (alongX ? 9.5 : 2.5), t.getX(), t.getY(), t.getZ())), 160, null);
+                    sink.add(name + "fallen-over-" + (n + 1), List.of(tp(t.getX() - 6.5, t.getY() + 6, t.getZ() - 6.5, t.getX(), t.getY(), t.getZ())), 40, null);
+                }
+                for (int n = 0; n < Math.min(3, floor.young().size()); n++) {
+                    BlockPos t = floor.young().get(n);
+                    sink.add(name + "young-" + (n + 1), List.of(tp(t.getX() + 6.5, t.getY() + 1, t.getZ() + 4.5, t.getX() + 0.5, t.getY() + 2, t.getZ() + 0.5)), 100, null);
+                }
+            }
             if (zone == EndZones.Zone.FEN) {
                 int n = 0;
                 for (BlockPos at2 : FenSmoke.trunks(end, x, z, 3)) {
@@ -115,6 +128,21 @@ final class GrowthTour {
             }
         if (best == null) return;
         double bx = best[0] + 0.5, by = best[1] + 0.1, bz = best[2] + 0.5;
+        // two runners: mat with a man's height of open air under it, and nothing over it
+        var mat = io.github.rowena151.endoverhaul.registry.ModWorldgen.TENDRIL_MAT.get();
+        List<BlockPos> runners = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(x - 48, y - 6, z - 48, x + 48, y + 14, z + 48)) {
+            if (runners.size() == 2) break;
+            if (!end.getBlockState(p).is(mat) || !end.getBlockState(p.below(4)).isAir() || !end.getBlockState(p.below(5)).is(net.minecraft.world.level.block.Blocks.END_STONE)) continue;
+            boolean open = true;
+            for (int k = 1; k < 7; k++) open &= end.getBlockState(p.above(k)).isAir();
+            if (open && runners.stream().noneMatch(q -> q.closerThan(p, 14))) runners.add(p.immutable());
+        }
+        double w = Math.toRadians(io.github.rowena151.endoverhaul.config.OpenLandConfig.windDegrees());
+        for (int k = 0; k < runners.size(); k++) {
+            BlockPos p = runners.get(k);
+            sink.add(name + "runner-" + (k + 1), List.of(tp(p.getX() + 0.5 - Math.sin(w) * 11, p.getY() - 2, p.getZ() + 0.5 + Math.cos(w) * 11, p.getX() + 0.5, p.getY() - 1.5, p.getZ() + 0.5)), 100, null);
+        }
         for (int k = 0; k < 4; k++) sink.add(name + "grove-" + (k + 1), List.of(tp(bx, by, bz, bx + (k == 0 ? 16 : k == 2 ? -16 : 3), by + 6, bz + (k == 1 ? 16 : k == 3 ? -16 : 3))), 60, null);
         sink.add(name + "grove-up", List.of(tp(bx, by, bz, bx + 8, by + 16, bz + 4)), 40, null);
         sink.add(name + "grove-over", List.of(tp(bx - 30, by + 26, bz - 26, bx, by + 6, bz)), 100, null);
