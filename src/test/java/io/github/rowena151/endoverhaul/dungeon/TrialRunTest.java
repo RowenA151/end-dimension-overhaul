@@ -161,7 +161,7 @@ class TrialRunTest {
         assertTrue(left * right < 0, "both halves of a flanking squad come from one side");
     }
 
-    /** Three Peeled at the very start killed a player in iron four times over, dodging or not (played 2026-12-22): a first wave asks for one at most, which {@code dungeon.mobFactor} (1.4, rounded up) makes two. */
+    /** Three Peeled at the very start killed a player in iron four times over, dodging or not (played 2026-12-22): a first wave asks for one at most, which {@code dungeon.mobFactor} (1.4, rounded up) makes two unless the squad is fixed. */
     @Test
     void noTrialOpensOnAPackOfPeeled() throws Exception {
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of(TrialRunTest.class.getResource("/data/endoverhaul/dungeon_themes").toURI()))) {
