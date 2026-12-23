@@ -9,7 +9,6 @@ import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.Satellite;
 import io.github.rowena151.endoverhaul.rift.RiftExtraGates;
 import io.github.rowena151.endoverhaul.rift.RiftExtras;
-import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
@@ -203,11 +202,6 @@ final class TrialHallsPlan {
         BoundingBox all = TrialHallsPiece.bounds(start, room);
         if (nearCave(l, all, room.parent() < 0 ? COURT_CLEAR : 1)) return -1;
         if (!around.clear(cx, cz, reach) || !clear(l, cx, cz, reach)) return -1;
-        // that clearance is round and leaves out the court before the entrance: all the piece takes up keeps off the caves (Dec 22, a Lantern Hollow)
-        CaveSites caves = CaveBiomeDensity.sites(l);
-        BoundingBox all = TrialHallsPiece.bounds(start, room);
-        for (int x : new int[] {all.minX(), all.getCenter().getX(), all.maxX()})
-            for (int z : new int[] {all.minZ(), all.getCenter().getZ(), all.maxZ()}) if (caves.nearRoom(x, z, 1)) return -1;
         if (room.parent() < 0) return 1;
         int in = 0, n = 0;
         for (int x = b.x0() - 1; ; x = Math.min(b.x1() + 1, x + GRID)) {
