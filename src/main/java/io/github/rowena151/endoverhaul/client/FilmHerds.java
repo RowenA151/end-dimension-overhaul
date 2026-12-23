@@ -120,7 +120,7 @@ final class FilmHerds {
         });
     }
 
-    private static void end(String n, VisualPassTour.Sink sink) {
+    static void end(String n, VisualPassTour.Sink sink) {
         sink.add(n + "cut", List.of("tick rate 20"), 5, () -> {
             FilmTour.fixed = null;
             FilmTour.cut();
@@ -744,7 +744,7 @@ final class FilmHerds {
     }
 
     /** The bare floor inside unseen walls {@code r} blocks out. */
-    private static void stage(ServerLevel end, int r) {
+    static void stage(ServerLevel end, int r) {
         FilmTour.cut();
         FilmTour.strike(end);
         FilmTour.build(end, FilmTour.Set.FLOOR);

@@ -335,6 +335,19 @@
           "enchantment": "endoverhaul:pinning"
         },
         {
+          "page": "enchantment.rebound",
+          "enchantment": "endoverhaul:rebound"
+        },
+        {
+          "page": "shell_shield"
+        },
+        {
+          "page": "chain_crossbow"
+        },
+        {
+          "page": "chained_arrow"
+        },
+        {
           "page": "golden_chorus_fruit"
         },
         {
@@ -379,6 +392,11 @@
         {
           "chapter": "riding",
           "icon": "endoverhaul:chorus_saddle"
+        },
+        {
+          "page": "frays",
+          "icon": "minecraft:shulker_shell",
+          "title": "guide.endoverhaul.title.frays"
         },
         {
           "page": "chorus_fruit_on_a_stick"

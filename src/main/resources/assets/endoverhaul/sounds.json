@@ -12582,6 +12582,30 @@
       "endoverhaul:item/void_mote/burst3"
     ]
   },
+  "item.chain_crossbow.reel": {
+    "subtitle": "subtitles.endoverhaul.item.chain_crossbow.reel",
+    "sounds": [
+      "endoverhaul:item/chain_crossbow/reel1",
+      "endoverhaul:item/chain_crossbow/reel2",
+      "endoverhaul:item/chain_crossbow/reel3"
+    ]
+  },
+  "item.chained_arrow.hold": {
+    "subtitle": "subtitles.endoverhaul.item.chained_arrow.hold",
+    "sounds": [
+      "endoverhaul:item/chained_arrow/hold1",
+      "endoverhaul:item/chained_arrow/hold2",
+      "endoverhaul:item/chained_arrow/hold3"
+    ]
+  },
+  "item.shield.rebound": {
+    "subtitle": "subtitles.endoverhaul.item.shield.rebound",
+    "sounds": [
+      "endoverhaul:item/shield/rebound1",
+      "endoverhaul:item/shield/rebound2",
+      "endoverhaul:item/shield/rebound3"
+    ]
+  },
   "weather.starfall.fall": {
     "subtitle": "subtitles.endoverhaul.weather.starfall.fall",
     "sounds": [

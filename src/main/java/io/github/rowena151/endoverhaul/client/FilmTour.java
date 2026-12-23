@@ -126,6 +126,7 @@ final class FilmTour {
             if (onlys.stream().anyMatch(o -> ("film-edge-" + f.mob() + "-").startsWith(o))) edges(end, f, sink);
         FilmHerds.stops(end, onlys, sink);
         FilmFish.stops(end, onlys, sink);
+        FilmFrays.stops(end, onlys, sink);
         FilmFooting.stops(end, onlys, sink);
         FilmDragon.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-moonfish-".startsWith(o))) moonfish(end, sink);
