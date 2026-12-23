@@ -20,7 +20,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * core of Scorched End Stone, burn fans streaked out from the perch fading through Crusted End Stone, and a bleached rim of
  * Worn End Stone that thins out across the zone's loose fringe, and any moss, sprout or litter a neighbour spilled over it withers. Only the natural ground (End Stone, the
  * Grove soils, Breath Moss, Tendril Mat) is touched, and never in a chunk another structure reaches into; the Roost
- * keeps its own ground within {@code eyrie.nestClearRadius} and the Spire its footprint. In the fringe a column is
+ * keeps its own ground as far as its hill's foot can reach and the Spire its footprint. In the fringe a column is
  * scoured only where the same per-block draw that keeps flora out says it is lifeless, so the edge stays ragged.
  *
  * <p>Uses only the chunk being decorated, the seed and pure lattice maths: thread safe, no ServerLevel.
@@ -48,7 +48,7 @@ public class BreathScourFeature extends Feature<NoneFeatureConfiguration> {
         }
         if (!near) return false;
         if (built(level, x0 >> 4, z0 >> 4)) return false;
-        int nest = EndOverhaulConfig.nestClearRadius();
+        int nest = io.github.rowena151.endoverhaul.structure.EyrieArenaPiece.roost(); // its burn on the hill's own bands made a speckle of them
         BlockState scorched = ModGround.SCORCHED_END_STONE.get().defaultBlockState();
         BlockState worn = ModLith.WORN_END_STONE.get().defaultBlockState();
         BlockState crusted = ModGround.CRUSTED_END_STONE.get().defaultBlockState();

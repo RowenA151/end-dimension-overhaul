@@ -119,6 +119,9 @@ final class StructTourVisa {
             sink.add(p + "mid", List.of(tp(x + 42.5, y + 3, -20.5, x, gy, 0)), 60, null);
             sink.add(p + "mid-south", List.of(tp(x + 5.5, y + 6, 48.5, x, gy, 0)), 60, null);
             sink.add(p + "close-above", List.of(tp(x + 10.5, gy + 14, 10.5, x, gy - 4, 0)), 60, null);
+            // The First's stair up the scree spur, from its foot and from above.
+            sink.add(p + "stair", List.of(tp(x + 3.5, y + 2, -44.5, x, gy, -8)), 60, null);
+            sink.add(p + "stair-above", List.of(tp(x + 9.5, gy + 12, -36.5, x, gy - 5, -16)), 60, null);
             // Walking round it at eye height (ticket "nest": its outline must change with the bearing, never a cone).
             for (int b = 0; b < 6; b++) {
                 double t = b * Math.PI / 3 + 0.3;

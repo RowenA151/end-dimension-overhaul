@@ -3,6 +3,10 @@ package io.github.rowena151.endoverhaul.biomelife;
 import io.github.rowena151.endoverhaul.config.BiomeLifeConfig;
 import java.util.List;
 import java.util.Map;
+import io.github.rowena151.endoverhaul.patchbiome.DuskcapSproutBlock;
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
+import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
+import io.github.rowena151.endoverhaul.registry.ModWorldgen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -13,6 +17,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -100,8 +105,8 @@ public class WayfarerUrnFeature extends Feature<NoneFeatureConfiguration> {
         for (int i = 0; i < height + 1; i++) if (!level.getBlockState(cairn.above(i)).isAir()) return null;
         for (int i = 0; i < height; i++) {
             BlockState b = i == height - 1 && height > 1 ? Blocks.END_STONE_BRICK_WALL.defaultBlockState()
-                    : i == 0 ? io.github.rowena151.endoverhaul.registry.ModEndStone.END_COBBLESTONE.get().defaultBlockState()
-                    : r.nextInt(2) == 0 ? io.github.rowena151.endoverhaul.registry.ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState()
+                    : i == 0 ? ModEndStone.END_COBBLESTONE.get().defaultBlockState()
+                    : r.nextInt(2) == 0 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState()
                     : Blocks.END_STONE_BRICKS.defaultBlockState();
             level.setBlock(cairn.above(i), b, Block.UPDATE_CLIENTS);
         }
@@ -115,10 +120,57 @@ public class WayfarerUrnFeature extends Feature<NoneFeatureConfiguration> {
             level.setBlock(s, Blocks.END_STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM), Block.UPDATE_CLIENTS);
         }
         level.getChunk(pot).removeBlockEntity(pot); // a ProtoChunk keeps stale block entities
-        level.setBlock(pot, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState()
+        level.setBlock(pot, ModEndStone.FIRST_URN.get().defaultBlockState()
                 .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, side.getClockWise()), Block.UPDATE_CLIENTS);
         net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, r, pot, lootTable(biome));
+        halt(level, pot, side, r, biome);
         return pot;
+    }
+
+    /**
+     * What whoever left the urn did while they rested there, each on its own few blocks of level ground beside it: a seat on the
+     * Ribbons, a stack of tendril mats in the Void Kelp Forest, a bed of sprouts in the Duskcap Forest, and in the First Margin
+     * smaller cairns in a row, one for each who walked along.
+     */
+    private static void halt(WorldGenLevel level, BlockPos pot, Direction cairn, RandomSource r, String biome) {
+        // three blocks in a row on level ground two or three blocks off, a step up or down from the pot at most; never past the
+        // three blocks the pot keeps from its chunk's edge
+        for (int t = 0; t < 54; t++) {
+            Direction out = new Direction[] {cairn.getClockWise(), cairn.getCounterClockWise(), cairn.getOpposite()}[t % 3], along = out.getClockWise();
+            BlockPos mid = pot.relative(out, 2 + t / 27).relative(along, new int[] {0, 1, -1}[t / 3 % 3]).above(new int[] {0, -1, 1}[t / 9 % 3]);
+            boolean level3 = true;
+            for (int i = -1; i <= 1 && level3; i++) {
+                BlockPos p = mid.relative(along, i);
+                level3 = level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir() && ground(level.getBlockState(p.below()));
+            }
+            if (!level3) continue;
+            switch (biome.substring(biome.indexOf(':') + 1)) {
+                case "ribbons" -> {
+                    for (int i = 0; i <= 1; i++) level.setBlock(mid.relative(along, i), Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, out), Block.UPDATE_CLIENTS);
+                }
+                case "void_kelp_forest" -> {
+                    BlockState mat = ModWorldgen.TENDRIL_MAT.get().defaultBlockState();
+                    for (int i = -1; i <= 0; i++) level.setBlock(mid.relative(along, i), mat, Block.UPDATE_CLIENTS);
+                    if (r.nextBoolean()) level.setBlock(mid.above(), mat, Block.UPDATE_CLIENTS);
+                }
+                case "duskcap_forest" -> {
+                    for (int i = -1; i <= 1; i++) {
+                        BlockPos p = mid.relative(along, i);
+                        level.setBlock(p.below(), Blocks.MYCELIUM.defaultBlockState(), Block.UPDATE_CLIENTS);
+                        if (i == 0 || r.nextInt(3) > 0) level.setBlock(p, ModPatchBiomes.DUSKCAP_SPROUTS.get().defaultBlockState().setValue(DuskcapSproutBlock.SPROUTS, 1 + r.nextInt(3)), Block.UPDATE_CLIENTS);
+                    }
+                }
+                case "first_margin" -> {
+                    for (int i = -1; i <= 1; i++) {
+                        BlockPos p = mid.relative(along, i);
+                        level.setBlock(p, (i < 1 ? ModEndStone.END_COBBLESTONE.get() : Blocks.END_STONE_BRICK_SLAB).defaultBlockState(), Block.UPDATE_CLIENTS);
+                        if (i < 0) level.setBlock(p.above(), Blocks.END_STONE_BRICK_WALL.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    }
+                }
+                default -> { }
+            }
+            return;
+        }
     }
 
     /** The urn loot table for {@code biome}: endoverhaul:pots/wayfarer_&lt;path&gt;. */

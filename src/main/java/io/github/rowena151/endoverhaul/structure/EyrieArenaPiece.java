@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.dragon.ScalePileBlock;
 import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.lattice.CellPos;
 import io.github.rowena151.endoverhaul.registry.ModDragon;
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModLith;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
@@ -46,6 +47,8 @@ public class EyrieArenaPiece extends BuildPiece {
     public static final int HOLLOW = 3;
     /** In shape units: the flat of the hollow's floor, the hollow's edge, and the lip's outer foot. */
     private static final double FLOOR = 2.4, BOWL = 6.4, LIP = 10.0;
+    /** Half the width of the First's stair up to the nest, without its kerbs. */
+    private static final double STAIR = 2.5;
     /** How far above the dais and how far down the ground scans look (the scans start higher over a tall sub-peak). */
     private static final int SCAN_UP = 12, SCAN_DOWN = 64;
 
@@ -99,6 +102,11 @@ public class EyrieArenaPiece extends BuildPiece {
         return (int) Math.ceil((LIP + 2) * 1.32 + rise * 2.0) + 8; // the gentle skirt, and the shoulders' benches
     }
 
+    /** Blocks round an Eyrie's perch whose ground this piece lays, burn and all; the breath zone's scour begins past it. */
+    public static int roost() {
+        return Math.max(foot(EndOverhaulConfig.perchRise()), EndOverhaulConfig.nestClearRadius());
+    }
+
     private static BoundingBox box(BlockPos o, int rise) {
         int r = Math.max(foot(rise), EndOverhaulConfig.nestClearRadius()) + 4;
         int up = scanUp(EndOverhaulConfig.nestMassif()) + 4;
@@ -119,6 +127,7 @@ public class EyrieArenaPiece extends BuildPiece {
         hill();
         nestGround();
         hollowFloor();
+        stair();
         ribs();
         spurs();
         tors();
@@ -148,9 +157,51 @@ public class EyrieArenaPiece extends BuildPiece {
     /** Whether relative column (x, z) is on the scree spur that runs north from the breach toward the Spire. */
     private boolean spur(int x, int z) {
         if (z > -4) return false;
-        double wander = 1.6 * GroundMath.noise(seed ^ 0x5C2EEL, origin.getX(), origin.getZ() + z, 9);
-        double half = 2.2 + 0.8 * (GroundMath.noise(seed ^ 0x5C2EFL, origin.getX(), origin.getZ() + z, 6) + 1) / 2 + (-z) * 0.04;
-        return Math.abs(x - wander) <= half;
+        double half = 3.6 + 0.8 * (GroundMath.noise(seed ^ 0x5C2EFL, origin.getX(), origin.getZ() + z, 6) + 1) / 2 + (-z) * 0.04;
+        return Math.abs(fromPath(x, z)) <= half;
+    }
+
+    /** The height of the way up at {@code z} blocks north of the socket: never more than a block down per block out. */
+    private static int ramp(int z) {
+        return -(int) Math.floor(Math.max(0, -z - (BOWL + 1)) * 0.8);
+    }
+
+    /** The highest the hill may stand at column (x, z), so that it leans back from the stair and never walls it in. */
+    private int beside(int x, int z) {
+        if (z >= 0) return Integer.MAX_VALUE;
+        return ramp(z) + (int) Math.round(Math.max(0, Math.abs(fromPath(x, z)) - STAIR - 1) * 1.4);
+    }
+
+    /** Relative column z as the Spire counts it: 0 at its axis, growing toward the nest. */
+    private static int fromSpire(int z) {
+        return z + EndOverhaulConfig.perchOffset() - EndOverhaulConfig.spireOffset();
+    }
+
+    /**
+     * The highest the hill may stand at column (x, z) so that it runs out before the Spire's ground: it was cut off there like a
+     * cake, and the way up ended at the top of a wall (2026-12-23). Only the stair goes on, on a bank of its own.
+     */
+    private int foothill(int x, int z) {
+        if (!EndOverhaulConfig.spire()) return Integer.MAX_VALUE;
+        int sz = fromSpire(z);
+        double out = Math.hypot(Math.max(0, Math.abs(x) - 15), Math.max(0, Math.max(sz - 19, -25 - sz)));
+        double bank = ramp(z) - Math.max(0, Math.abs(fromPath(x, z)) - STAIR - 1.5) * 1.3;
+        return (int) Math.round(Math.max(-rise - 2 + 1.9 * out, bank));
+    }
+
+    /** Whether column (x, z) is under the Spire's broken bridge, where the stair's bank may run on over the Spire's ground, clear of its tower and yard. */
+    private boolean underBridge(int x, int z) {
+        return Math.abs(x) <= 8 && fromSpire(z) >= 10 && z < -BOWL;
+    }
+
+    /** Whether column (x, z) of the spur is the First's stair or its kerb. */
+    private boolean onStair(int x, int z) {
+        return Math.abs(fromPath(x, z)) <= STAIR + 1;
+    }
+
+    /** How far relative column (x, z) lies east of the middle of the way up, which winds a little down the scree spur. */
+    private double fromPath(int x, int z) {
+        return x - 1.6 * GroundMath.noise(seed ^ 0x5C2EEL, origin.getX(), origin.getZ() + z, 9);
     }
 
     /** Height of the lip's crest toward angle {@code a}: 0 to about 4, with low notches where it has crumbled. */
@@ -171,22 +222,24 @@ public class EyrieArenaPiece extends BuildPiece {
             return -HOLLOW + (int) Math.round(HOLLOW * Math.pow(t, 1.25));
         }
         double a = Math.atan2(z, x);
+        if (z < 0 && onStair(x, z) && ramp(z) >= -rise - 1) return ramp(z);
         if (s <= LIP) {
             double bump = Math.sin(Math.PI * (s - BOWL) / (LIP - BOWL));
             // The sub-peak's ridge may climb over the lip on its side; elsewhere the massif is level with the lip's foot.
-            return Math.max((int) Math.round(lipHeight(a, x, z) * bump), Math.min((int) Math.round(NestMassif.height(massif, x, z, 0, reach())), scanUp - 2));
+            return Math.min(beside(x, z), Math.max((int) Math.round(lipHeight(a, x, z) * bump), Math.min((int) Math.round(NestMassif.height(massif, x, z, 0, reach())), scanUp - 2)));
         }
         // The flanks: a massif, not a cone (ticket "nest"): stretched and lobed, a cliff side and a gentle skirt, a
         // sub-peak and shoulders, buttresses and gullies, shelves in a few sectors (see NestMassif).
         int wx = origin.getX() + x, wz = origin.getZ() + z;
         double h = NestMassif.height(massif, x, z, s - LIP, reach());
-        // A little roughness on top: knolls and bare outcrops a block or two proud of the slope.
+        // A little roughness on top: broad knolls. (Single outcrops of slate made the whole hill speckled, 2026-12-23.)
         double fade = Math.min(1, (s - LIP) / 3.0);
-        h += (GroundMath.noise(seed ^ 0x7A10L, wx, wz, 13) * 1.2 + GroundMath.noise(seed ^ 0x7A11L, wx, wz, 6) * 0.6) * fade;
-        if (outcrop(wx, wz) > 0) h += outcrop(wx, wz) * fade;
+        h += GroundMath.noise(seed ^ 0x7A10L, wx, wz, 13) * 1.4 * fade;
         int y = Math.min((int) Math.round(h), scanUp - 2);
         // The spur: a walkable scree ridge, never more than a block down per block out.
-        if (spur(x, z)) y = Math.max(y, -(int) Math.floor(Math.max(0, -z - (BOWL + 1)) * 0.8));
+        // The stair itself lies on that slope exactly, and where it cuts into the hill the cut's sides lean back.
+        if (spur(x, z)) y = Math.max(y, ramp(z));
+        y = Math.min(y, Math.min(beside(x, z), foothill(x, z)));
         return y < -rise - 1 || x * x + z * z > foot(rise) * foot(rise) ? Integer.MIN_VALUE : y;
     }
 
@@ -206,12 +259,6 @@ public class EyrieArenaPiece extends BuildPiece {
         return Math.sqrt(x * x + dz * dz) < io.github.rowena151.endoverhaul.rift.RiftLattice.EYRIE_RING + EyrieShrine.R + 8;
     }
 
-    /** How far (0 to 2) an outcrop of bare rock stands proud of the flank at world column (wx, wz). */
-    private double outcrop(int wx, int wz) {
-        double n = GroundMath.noise(seed ^ 0x0C7L, wx, wz, 5);
-        return n > 0.45 ? Math.min(2, (n - 0.45) * 6) : 0;
-    }
-
     // ---- the hill ----
 
     /**
@@ -224,11 +271,10 @@ public class EyrieArenaPiece extends BuildPiece {
         int foot = foot(rise);
         BlockState stone = Blocks.END_STONE.defaultBlockState();
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
-        BlockState crusted = ModGround.CRUSTED_END_STONE.get().defaultBlockState();
         for (int x = -foot; x <= foot; x++)
             for (int z = -foot; z <= foot; z++) {
                 if (!inClip(x, 0, z)) continue;
-                if (offLimits(x, z)) continue;
+                if (offLimits(x, z) && !underBridge(x, z)) continue;
                 int top = top(x, z);
                 if (top == Integer.MIN_VALUE) continue;
                 double s = shape(x, z);
@@ -244,72 +290,53 @@ public class EyrieArenaPiece extends BuildPiece {
                 if (bottom == Integer.MIN_VALUE) continue;
                 int wx = origin.getX() + x, wz = origin.getZ() + z;
                 BlockState skin = surface(x, z, s, top);
-                // A bare rock face is rock a few blocks down, so its risers read as one face and not a checker.
-                boolean rock = s > LIP && (skin.is(slate.getBlock()) || skin.is(ModGround.COBBLED_VOID_SLATE.get()));
                 for (int y = Math.min(bottom, top); y <= top; y++) {
                     if (y == top) {
                         set(x, y, z, skin);
                         continue;
                     }
-                    if (rock && y >= top - 3) {
-                        set(x, y, z, slate);
-                        continue;
-                    }
-                    set(x, y, z, stratum(wx, y, wz, s > LIP, slate, crusted, stone));
+                    set(x, y, z, stratum(wx, y + origin.getY(), wz) ? slate : stone);
                 }
             }
     }
 
     /**
-     * The rock at height {@code y} in the hill: beds two thick of Void Slate under a course of Crusted End Stone, lying
-     * nearly level and rolling over a long distance, so a cliff shows them as lines running along its face. (Thin,
-     * steeply tilted beds showed one block here and there on every step, and the hill read as speckled, 2026-12-22.)
+     * Whether the hill's rock at height {@code y} is Void Slate rather than End Stone: beds two thick, ten apart, lying nearly
+     * level and rolling over a long distance. The hill's skin follows them wherever it slopes, so each bed is one dark line that
+     * runs all round the hill as a contour; when only sheer drops showed them the lines broke up into specks (2026-12-23).
      */
-    private BlockState stratum(int wx, int y, int wz, boolean flank, BlockState slate, BlockState crusted, BlockState stone) {
-        int bed = Math.floorMod(y + (int) Math.round(wx * 0.05 + wz * 0.03 + 2.5 * GroundMath.noise(seed ^ 0xB4DL, wx, wz, 28)), 10);
-        return bed <= 1 ? slate : bed == 2 && flank ? crusted : stone;
+    private boolean stratum(int wx, int y, int wz) {
+        return Math.floorMod(y + (int) Math.round(wx * 0.05 + wz * 0.03 + 2.5 * GroundMath.noise(seed ^ 0xB4DL, wx, wz, 28)), 10) <= 1;
+    }
+
+    /** How far the fire has run down from the lip toward angle {@code a}: tongues of many lengths, the longest halfway down the hill. */
+    private double burnt(double a, int wx, int wz) {
+        double tongue = 0.5 + 0.28 * Math.sin(5 * a + p5) + 0.22 * Math.sin(11 * a + p3);
+        return 1.5 + 13 * tongue * tongue * tongue + 1.2 * GroundMath.noise(seed ^ 0x5C31L, wx, wz, 4);
     }
 
     /**
-     * The top block of a hill column, in broad coherent patches (weak spots 2026-12-18: the old per-block mix read as a
-     * mottled dome): the hollow scorched with crusted drifts, the lip's crest raw rock in runs of Void Slate between
-     * End Stone, the terrace risers and outcrops bare Void Slate, the breath's burn fans running down from the rim, the
-     * scree spur worn; plain End Stone everywhere else.
+     * The top block of a hill column, so that the hill reads as one rock from afar (2026-12-23; five blocks in patches made it a
+     * speckled heap): the hollow scorched with crusted drifts, its lip a crown of Void Slate, tongues of scorched rock running
+     * down from the lip where the dragon's fire spilled over, and below that End Stone with its level beds of Void Slate. The
+     * First's stair climbs the scree spur ({@link #stair}).
      */
     private BlockState surface(int x, int z, double s, int top) {
         int wx = origin.getX() + x, wz = origin.getZ() + z;
         if (s <= BOWL) return GroundMath.patchNoise(seed ^ 0x5EEDL, wx, wz, 6) < -0.35 ? ModGround.CRUSTED_END_STONE.get().defaultBlockState() : scorched();
+        double a = Math.atan2(z, x);
+        if (spur(x, z)) return ModLith.WORN_END_STONE.get().defaultBlockState();
         // The lip's own skin, except where the sub-peak's ridge has climbed over it (that is the massif's flank).
-        if (s <= LIP && top <= (int) Math.round(lipHeight(Math.atan2(z, x), x, z) * Math.sin(Math.PI * (s - BOWL) / (LIP - BOWL)))) {
-            if (top <= 0) return GroundMath.patchNoise(seed ^ 0x5EEEL, wx, wz, 5) < 0 ? scorched() : ModGround.CRUSTED_END_STONE.get().defaultBlockState();
-            double n = GroundMath.patchNoise(seed ^ 0x5EEFL, wx, wz, 7);
-            return n < -0.45 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState() : n < 0.05 ? ModGround.VOID_SLATE.get().defaultBlockState()
-                    : Blocks.END_STONE.defaultBlockState();
-        }
-        if (spur(x, z)) return GroundMath.patchNoise(seed ^ 0x5C30L, wx, wz, 4) < -0.3 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState()
-                : ModLith.WORN_END_STONE.get().defaultBlockState();
-        if (outcrop(wx, wz) > 1.0) return ModGround.VOID_SLATE.get().defaultBlockState();
-        // Where the slope breaks (a terrace's riser, a step of two or more), the rock shows.
-        int steep = 0;
+        if (s <= LIP && top <= (int) Math.round(lipHeight(a, x, z) * Math.sin(Math.PI * (s - BOWL) / (LIP - BOWL))))
+            return top <= 0 ? scorched() : ModGround.VOID_SLATE.get().defaultBlockState();
+        if (s - LIP < burnt(a, wx, wz)) return scorched();
+        boolean flat = true;
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            int t = top(x + d.getStepX(), z + d.getStepZ());
-            if (t != Integer.MIN_VALUE) steep = Math.max(steep, top - t);
+            // three blocks out: a knob of the bed's own rock is dark all over, not a dark ring with a pale middle
+            int t = top(x + 3 * d.getStepX(), z + 3 * d.getStepZ());
+            flat &= t != Integer.MIN_VALUE && t >= top;
         }
-        // Only in a few broad rocky sectors of the hill, and there every break of slope, so a sector reads as one bare
-        // rock face of ledges and the rest of the hill stays End Stone: never a checker of slate on each step.
-        // A sheer face (three or more blocks down to a neighbour: the cliff, the sub-peak's crags) stays End Stone with
-        // the strata's Void Slate bands showing through, so the cliff never reads as one dark wall (ticket "nest").
-        // On the massif's even slopes (a block down per block) only true risers of two count, or a whole sector goes dark.
-        if (steep == 2 && GroundMath.noise(seed ^ 0x5C32L, wx, wz, 18) > 0.6)
-            return GroundMath.patchNoise(seed ^ 0x5C31L, wx, wz, 5) < -0.45 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState() : ModGround.VOID_SLATE.get().defaultBlockState();
-        // The breath's burn fans run on down the flanks from the rim: a flank is burnt where the fan below it, past the
-        // burnt core round the hill's foot, runs out over the ground (the core itself would blacken the whole hill).
-        double d = Math.sqrt(x * x + z * z), out = Math.max(foot(rise) + 3,
-                EndOverhaulConfig.breathZoneAverageRadius() * (EndOverhaulConfig.burnParams().core() + 0.12));
-        BurnPattern.Mark m = burnAt(origin.getX() + (int) Math.round(x / d * out), origin.getZ() + (int) Math.round(z / d * out));
-        if (m == BurnPattern.Mark.SCORCHED) return scorched();
-        if (m == BurnPattern.Mark.CRUSTED) return ModGround.CRUSTED_END_STONE.get().defaultBlockState();
-        return Blocks.END_STONE.defaultBlockState();
+        return !flat && stratum(wx, top + origin.getY(), wz) ? ModGround.VOID_SLATE.get().defaultBlockState() : Blocks.END_STONE.defaultBlockState();
     }
 
     /** The breath's mark on world column (wx, wz): the burn round this nest's perch (see {@link EyrieGen#burn}). */
@@ -329,6 +356,41 @@ public class EyrieArenaPiece extends BuildPiece {
                 set(x, top - 1, z, slate);
                 double u = GroundMath.unit(seed, origin.getX() + x, 31, origin.getZ() + z);
                 if (s > 1.5 && u < 0.015) set(x, top, z, Blocks.CRYING_OBSIDIAN.defaultBlockState());
+            }
+    }
+
+    /**
+     * The stair the First climbed to serve the dragon (docs/23), up the scree spur from the Spire to the breach: End Stone Brick
+     * treads five wide between kerbs of Purpur. The dragon's tail has dragged over it for ages: treads are gone here and there,
+     * more of the kerb, and in one place its claws took three furrows out from side to side, down to the slate.
+     */
+    private void stair() {
+        int far = foot(rise);
+        int torn = 13 + (int) (rand(1601) * 8);
+        for (int z = -(int) BOWL; z >= -far; z--)
+            for (int x = -8; x <= 8; x++) {
+                if (!inClip(x, 0, z) || !spur(x, z) || offLimits(x, z) && !underBridge(x, z)) continue;
+                int y = top(x, z);
+                if (y == Integer.MIN_VALUE || level().getBlockState(at(x, y, z)).isAir() || !level().getBlockState(at(x, y + 1, z)).isAir()) continue;
+                double off = fromPath(x, z), side = Math.abs(off);
+                int wx = origin.getX() + x, wz = origin.getZ() + z;
+                double u = GroundMath.unit(seed, wx, 1610, wz);
+                if (side > STAIR + 1) continue;
+                if (side > STAIR) {
+                    if (GroundMath.unit(seed, off > 0 ? 1 : 0, 1611, wz >> 2) < 0.75) set(x, y, z, Blocks.PURPUR_BLOCK.defaultBlockState());
+                    continue;
+                }
+                // three furrows a block wide, slanting over the stair
+                int claw = -z + (int) Math.round(off * 0.7) - torn;
+                if (claw == 0 || claw == 2 || claw == 4) {
+                    set(x, y, z, ModGround.VOID_SLATE.get().defaultBlockState());
+                    continue;
+                }
+                if (u < 0.12) continue;
+                int down = top(x, z - 1);
+                set(x, y, z, down != Integer.MIN_VALUE && down < y
+                        ? Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.SOUTH)
+                        : u < 0.35 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState());
             }
     }
 
@@ -371,9 +433,9 @@ public class EyrieArenaPiece extends BuildPiece {
                         double fx = dx - (ox - Math.floor(ox)), fz = dz - (oz - Math.floor(oz));
                         if (fx * fx + fz * fz > rk * rk) continue;
                         int x = bx + (int) Math.floor(ox) + dx, z = bz + (int) Math.floor(oz) + dz;
-                        // One rock per fang, banded every few layers, so it reads as a stone and not a mix.
+                        // One rock per fang, so it reads as a stone and not a mix.
                         BlockState b = obsidianFang ? (Math.floorMod(k, 4) == 3 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : Blocks.OBSIDIAN.defaultBlockState())
-                                : Math.floorMod(k + i, 4) == 0 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState() : ModGround.VOID_SLATE.get().defaultBlockState();
+                                : ModGround.VOID_SLATE.get().defaultBlockState();
                         set(x, base + k, z, b);
                     }
             }
@@ -392,12 +454,12 @@ public class EyrieArenaPiece extends BuildPiece {
     }
 
     /**
-     * Tors: four to six crags of bare rock standing out of the flanks and the lip's foot (weak spots 2026-12-18: break
-     * the dome's silhouette), each one rock (Obsidian, Void Slate or End Stone banded with slate), rough-sided and
+     * Tors: two or three crags of bare rock standing out of the flanks and the lip's foot (weak spots 2026-12-18: break
+     * the dome's silhouette), each one rock (Obsidian or Void Slate), rough-sided and
      * tapering, anchored down the slope. Never in the breach or on the Eyrie's other builds.
      */
     private void tors() {
-        int n = 4 + (int) (rand(1500) * 3);
+        int n = 2 + (int) (rand(1500) * 2);
         for (int i = 0; i < n; i++) {
             double a = (i + rand(1510 + i) * 0.6) / n * Math.PI * 2 + rand(1505) * Math.PI * 2;
             if (Math.abs(Math.IEEEremainder(a + Math.PI / 2, Math.PI * 2)) < 0.5) continue; // the breach and the scree spur
@@ -419,15 +481,8 @@ public class EyrieArenaPiece extends BuildPiece {
                     int g = top(x, z);
                     if (g == Integer.MIN_VALUE || colH < 0.5) continue;
                     int y1 = base + (int) Math.round(colH);
-                    for (int y = g - 1; y <= y1; y++) {
-                        int k = y - base;
-                        BlockState b;
-                        if (kind < 0.3) b = Blocks.OBSIDIAN.defaultBlockState();
-                        else if (kind < 0.75) b = y == y1 || Math.floorMod(k, 4) == 0 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState()
-                                : ModGround.VOID_SLATE.get().defaultBlockState();
-                        else b = Math.floorMod(k, 3) == 2 || y == y1 ? ModGround.VOID_SLATE.get().defaultBlockState() : Blocks.END_STONE.defaultBlockState();
-                        set(x, y, z, b);
-                    }
+                    BlockState b = kind < 0.35 ? Blocks.OBSIDIAN.defaultBlockState() : ModGround.VOID_SLATE.get().defaultBlockState();
+                    for (int y = g - 1; y <= y1; y++) set(x, y, z, b);
                 }
         }
     }
@@ -672,12 +727,12 @@ public class EyrieArenaPiece extends BuildPiece {
     // ---- the ground round the hill ----
 
     /**
-     * The nest's ground (T13): within {@code eyrie.nestClearRadius} of the perch, round the hill's foot, open End Stone
+     * The nest's ground (T13): as far as the hill's foot can reach ({@link #roost()}), wherever the hill doesn't stand, open End Stone
      * and Grove soil takes the breath's burn ({@link EyrieGen#burn}), the same pattern the breath zone's scour lays
      * further out, so the burn fans run on unbroken from the hill into the zone. Nothing grows over it.
      */
     private void nestGround() {
-        int radius = EndOverhaulConfig.nestClearRadius();
+        int radius = roost();
         BlockState worn = ModLith.WORN_END_STONE.get().defaultBlockState(), crusted = ModGround.CRUSTED_END_STONE.get().defaultBlockState();
         for (int x = -radius; x <= radius; x++)
             for (int z = -radius; z <= radius; z++) {
