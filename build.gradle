@@ -220,6 +220,15 @@ dependencies {
     // -PwithDnt: Dungeons and Taverns (a datapack in a mod jar, mod id mr_dungeons_andtaverns) in the dev runs, to check
     // its End structures stay out of our End. Pinned by Modrinth version id (v4.4.4+mod for NeoForge 1.21.1).
     if (project.hasProperty('withDnt')) localRuntime "maven.modrinth:dungeons-and-taverns:BYUUUeZA"
+    // -PwithSparse: Sparse Structures (mod id sparsestructures, 3.0) in the dev runs: every set's spacing doubled and its salt
+    // changed, so our terrain and biomes must follow the loaded sets (worldgen/StructureSpots).
+    if (project.hasProperty('withSparse')) localRuntime "maven.modrinth:sparsestructures:MoJZpi20"
+    // -PwithStrongholds: YUNG's Better Strongholds 5.1.3 and its API 5.1.9, to check its stronghold stands in place of our
+    // main one (compat/BetterStrongholds).
+    if (project.hasProperty('withStrongholds')) {
+        localRuntime "maven.modrinth:yungs-better-strongholds:8U0dIfSM"
+        localRuntime "maven.modrinth:yungs-api:2prKITKh"
+    }
     // -PwithMetalBundles: Metal Bundles (with its Puzzles Lib; Item Interactions is jar-in-jar) in the dev runs, to check
     // the Ender Bundle's bundle recipe and that its click handling leaves the Ender Bundle alone. Data only: no API use.
     if (project.hasProperty('withMetalBundles')) {
