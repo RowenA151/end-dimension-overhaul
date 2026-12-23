@@ -47,11 +47,11 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public class FenFeature extends Feature<NoneFeatureConfiguration> {
     private static final long BASIN_SALT = 0x3A9C2E71F0B5D846L, MOSS_SALT = 0x51D7A0E3C9248B6FL, DITHER_SALT = 0x0C3B9E5A7D2F1846L,
             CARPET_SALT = 0x7F4E1A2B9C6D3058L, BLOOM_SALT = 0x1B5C8D2E7A9F3064L, POOL_SALT = 0x6A2D9F1C4E7B5038L, WILLOW_SALT = 0x4D83B1F6E20C9A75L,
-            SHORE_SALT = 0x2B7E94D05A1CF683L, SHORE_BLOOM_SALT = 0x65F0A3C81D9E2B47L;
+            SHORE_SALT = 0x2B7E94D05A1CF683L, SHORE_BLOOM_SALT = 0x65F0A3C81D9E2B47L, HUMMOCK_SALT = 0x3C6EF372FE94F82BL;
 
     /** Hollows carved and pools made so far, alive and dead (the smoke test logs them). */
-    public static final java.util.concurrent.atomic.AtomicLongArray STATS = new java.util.concurrent.atomic.AtomicLongArray(6);
-    public static final int CHUNKS = 0, HOLLOW_COLUMNS = 1, MOSS_ALIVE = 2, MOSS_DEAD = 3, POOLS_ALIVE = 4, POOLS_DEAD = 5;
+    public static final java.util.concurrent.atomic.AtomicLongArray STATS = new java.util.concurrent.atomic.AtomicLongArray(8);
+    public static final int CHUNKS = 0, HOLLOW_COLUMNS = 1, MOSS_ALIVE = 2, MOSS_DEAD = 3, POOLS_ALIVE = 4, POOLS_DEAD = 5, HUMMOCKS = 6, TRUNKS = 7;
 
     public FenFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -141,7 +141,8 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
                 double strength = strengths[k];
                 boolean lip = hollow[k] > 0 && (dx > 0 && hollow[k - 16] > hollow[k] || dx < 15 && hollow[k + 16] > hollow[k]
                         || dz > 0 && hollow[k - 1] > hollow[k] || dz < 15 && hollow[k + 1] > hollow[k]);
-                double n = 0.75 * (GroundMath.noise(seed ^ MOSS_SALT, x, z, mossScale) * 0.5 + 0.5) + 0.25 * GroundMath.unit(seed ^ DITHER_SALT, x, floor, z);
+                // whole patches with a slightly worn edge: more dither than this and the moss lies as single blocks, a chequerboard from afar
+                double n = 1 - GroundMath.patchRank(seed ^ MOSS_SALT, x, z, mossScale) + 0.07 * (GroundMath.unit(seed ^ DITHER_SALT, x, floor, z) - 0.5);
                 if (!lip && !BreathFen.moss(strength, mossShare, n)) continue;
                 BlockPos at = new BlockPos(x, floor, z);
                 if (alives[k]) {
@@ -156,8 +157,14 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
                     io.github.rowena151.endoverhaul.life.LifeRules.layDeadFenFloor(level, at, 2);
                 }
             }
-        prime(level, cx, cz);
         boolean aliveHere = EndBiomes.potential(l, x0 + 8.5, z0 + 8.5) >= aliveGen;
+        RandomSource rise = RandomSource.create(seed ^ HUMMOCK_SALT ^ (cx * 341873128712L + cz * 132897987541L));
+        for (int n = rise.nextInt(FenConfig.hummocks() + 1); n > 0; n--) {
+            int hx = 3 + rise.nextInt(10), hz = 3 + rise.nextInt(10), k = hx * 16 + hz;
+            if (hollow[k] > 0 && alives[k] == aliveHere && !Rookery.near(l, cx, cz, x0 + hx, z0 + hz)
+                    && FenGrowth.hummock(level, rise, x0, z0, floors, hx, hz, aliveHere)) STATS.incrementAndGet(HUMMOCKS);
+        }
+        prime(level, cx, cz);
         // The fen's Rookery Stack, if this chunk holds it (change plan Dec 20), before its pools.
         if (Rookery.holds(l, cx, cz)) {
             boolean built = Rookery.build(level, seed, cx, cz, hollow, aliveHere);
@@ -267,6 +274,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             taken.add(hollow[at]);
             fill(level, x0, z0, shape, alive);
             shore(level, seed, x0, z0, shape, ground, alive, blooms);
+            if (r.nextDouble() < FenConfig.trunkChance() && FenGrowth.trunk(level, r, x0, z0, shape, ground, foot, alive)) STATS.incrementAndGet(TRUNKS);
             for (int k = 0; k < 256; k++) if (shape.wet(k / 16, k % 16) || shape.shore(k / 16, k % 16, 1)) ground[k] = FenPool.NONE; // no other pool cuts into it
             STATS.incrementAndGet(alive ? POOLS_ALIVE : POOLS_DEAD);
             made.add(new Pool(shape, foot));

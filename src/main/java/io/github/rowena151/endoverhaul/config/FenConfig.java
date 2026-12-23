@@ -15,7 +15,7 @@ public final class FenConfig {
     private static ModConfigSpec.IntValue SCALE, BASIN_SCALE, SOLID_BELOW, MOSS_NOISE, POOL_MIN_HOLLOW, POOL_DEPTH, POOL_TRIES, POOL_LEVEL, BLOOM_SPACING, PARTICLE_RANGE,
             HAZE_DISTANCE, ASH_DISTANCE, HAZE_CLEAR, POOL_MAX, POOL_CELLS;
     private static ModConfigSpec.DoubleValue COVER, COVER_DOMAIN, DOMAIN_BAND, CLEAR_RAMP, MAX_DEPTH, EDGE_RAMP, MIN_R, FULL_R, RIM_F, FULL_F, BASIN_SHARE,
-            MOSS_SHARE, ALIVE_POTENTIAL, CRUMBLE_SHARE, ASH_SHARE, CARPET_SHARE, BLOOM_GEN, POOL_CHANCE, POOL_RADIUS_MIN, POOL_RADIUS_MAX, POOL_ISLET, SHORE_MOSS, SHORE_BLOOM,
+            MOSS_SHARE, ALIVE_POTENTIAL, CRUMBLE_SHARE, ASH_SHARE, CARPET_SHARE, BLOOM_GEN, POOL_CHANCE, TRUNK, POOL_RADIUS_MIN, POOL_RADIUS_MAX, POOL_ISLET, SHORE_MOSS, SHORE_BLOOM,
             DEAD_LIFE, ALIVE_LIFE, GREY_CHANCE, RECOVER_CHANCE, CRUMBLE_CHANCE, ASH_SETTLE, ASH_CLEAR, POOL_TICK, BLOOM_GROW, HEART_LIFE,
             SPAWN_LIFE, GRAZER_FACTOR, HAZE_MOTES, ASH_FALL, SOUND_CHANCE, TEAR_LIFT, HOME_REFILL, PEELED_CHANCE;
     private static ModConfigSpec.BooleanValue ROOKERY;
@@ -23,7 +23,7 @@ public final class FenConfig {
             LEDGES_MAX, LEDGE_MIN, LEDGE_MAX, TEAR_LIFT_COLUMN, HOME_MIN, PEELED_CAP, PEELED_GROUP;
 
     private static ModConfigSpec.DoubleValue WILLOW, WILLOW_STRAY, WILLOW_VINES, WILLOW_BLOOM;
-    private static ModConfigSpec.IntValue WILLOW_MIN, WILLOW_MAX;
+    private static ModConfigSpec.IntValue WILLOW_MIN, WILLOW_MAX, HUMMOCKS;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -51,9 +51,9 @@ public final class FenConfig {
         BASIN_SHARE = b.comment("Share of a hollow's depth the basin noise decides (0: one even bowl per patch).").defineInRange("basinShare", t.basinShare(), 0.0, 1.0);
         SOLID_BELOW = b.comment("Least solid rock left under a hollow's floor; thinner rock (a ribbon, an arch, a stacked island) is not hollowed.")
                 .defineInRange("solidBelow", t.solidBelow(), 1, 32);
-        MOSS_SHARE = b.comment("How much of a fen's floor is moss: the moss noise's threshold deep in a patch (0.4 covers about 30%, 0.6 about 70%); thinner toward",
-                "the edge. Plain End Stone stays the dominant ground, so keep it low.").defineInRange("mossShare", 0.4, 0.0, 1.0);
-        MOSS_NOISE = b.comment("Size of the moss's ragged patches, blocks.").defineInRange("mossNoiseScale", 9, 1, 128);
+        MOSS_SHARE = b.comment("How much of a fen's floor is moss deep in a patch, in whole patches; thinner toward",
+                "the edge. Plain End Stone stays the dominant ground, so keep it low.").defineInRange("mossShare", 0.36, 0.0, 1.0);
+        MOSS_NOISE = b.comment("Size of the moss's ragged patches, blocks.").defineInRange("mossNoiseScale", 11, 1, 128);
         ALIVE_POTENTIAL = b.comment("Seeded life (dragons alive, as world gen sees them) at or above which a fen is generated alive (green moss, wet pools, blooms);",
                 "below it grey moss, dry pools and ash. The live life value then greys or revives it either way.").defineInRange("aliveGenLife", 0.2, 0.0, 1.0);
         CRUMBLE_SHARE = b.comment("Share of a dead fen's grey moss spots that crumble to bare End Stone (the rest stays grey). The spots are remembered: all of it comes back with the life.")
@@ -61,7 +61,9 @@ public final class FenConfig {
         ASH_SHARE = b.comment("Share of a dead fen's grey moss that carries a layer of Fen Ash when generated.").defineInRange("ashShare", 0.3, 0.0, 1.0);
         CARPET_SHARE = b.comment("Share of an alive fen's moss that carries a Breath Moss Carpet when generated.").defineInRange("carpetShare", 0.1, 0.0, 1.0);
         BLOOM_GEN = b.comment("Chance an alive fen's moss block grows a Breathbloom bud when generated.").defineInRange("bloomChance", 0.025, 0.0, 1.0);
-        POOL_CHANCE = b.comment("Chance a chunk of fen with a deep enough hollow holds a tear pool.").defineInRange("poolChance", 0.5, 0.0, 1.0);
+        POOL_CHANCE = b.comment("Chance a chunk of fen with a deep enough hollow holds a tear pool.").defineInRange("poolChance", 0.7, 0.0, 1.0);
+        HUMMOCKS = b.comment("Most hummocks tried on a chunk of fen's hollow floor: mounds of moss a block or two high.").defineInRange("hummocks", 4, 0, 16);
+        TRUNK = b.comment("Chance an old willow trunk lies across a pool, bank to bank, where two banks lie level.").defineInRange("trunkChance", 0.35, 0.0, 1.0);
         POOL_MIN_HOLLOW = b.comment("Least hollow depth (blocks) at a spot for a tear pool there.").defineInRange("poolMinHollow", 2, 0, 16);
         POOL_DEPTH = b.comment("Deepest a fen's tear pool is, blocks (its middle; the shore is one deep).").defineInRange("poolDepth", 3, 1, 3);
         POOL_LEVEL = b.comment("Most the ground may stand over a pool's tears and still be dug away for it; a higher terrace becomes its bank.").defineInRange("poolLevel", 1, 0, 4);
@@ -157,14 +159,16 @@ public final class FenConfig {
         return c;
     }
 
-    public static double mossShare() { return v(MOSS_SHARE, 0.4); }
-    public static int mossNoiseScale() { return i(MOSS_NOISE, 9); }
+    public static double mossShare() { return v(MOSS_SHARE, 0.36); }
+    public static int mossNoiseScale() { return i(MOSS_NOISE, 11); }
     public static double aliveGenLife() { return v(ALIVE_POTENTIAL, 0.2); }
     public static double crumbleShare() { return v(CRUMBLE_SHARE, 0.35); }
     public static double ashShare() { return v(ASH_SHARE, 0.3); }
     public static double carpetShare() { return v(CARPET_SHARE, 0.1); }
     public static double bloomChance() { return v(BLOOM_GEN, 0.025); }
-    public static double poolChance() { return v(POOL_CHANCE, 0.5); }
+    public static double poolChance() { return v(POOL_CHANCE, 0.7); }
+    public static int hummocks() { return i(HUMMOCKS, 4); }
+    public static double trunkChance() { return v(TRUNK, 0.35); }
     public static int poolMinHollow() { return i(POOL_MIN_HOLLOW, 2); }
     /** What a tear pool may be; the largest radius is never under the smallest. */
     public static io.github.rowena151.endoverhaul.terrain.FenPool.Settings pools() {

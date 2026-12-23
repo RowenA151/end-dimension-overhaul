@@ -86,6 +86,13 @@ final class GrowthTour {
                 EndOverhaul.LOGGER.info("TOUR {} life within 80: {}", name, n);
             }));
             if (zone == EndZones.Zone.MUSHROOM) sprouts(end, name, x, y, z, sink);
+            if (zone == EndZones.Zone.FEN) {
+                int n = 0;
+                for (BlockPos at2 : FenSmoke.trunks(end, x, z, 3)) {
+                    sink.add(name + "trunk-" + ++n, List.of(tp(at2.getX() + 8.5, at2.getY() + 3.5, at2.getZ() + 7.5, at2.getX(), at2.getY(), at2.getZ())), 160, null);
+                    sink.add(name + "trunk-over-" + n, List.of(tp(at2.getX() - 6.5, at2.getY() + 10, at2.getZ() - 7.5, at2.getX(), at2.getY(), at2.getZ())), 40, null);
+                }
+            }
             if (zone == EndZones.Zone.DEEP) kelpGrove(end, name, x, y, z, sink);
             sink.add(name + "far", List.of(tp(x + 90.5, y + 12, z + 60.5, x, y, z)), 200, null);
         }
