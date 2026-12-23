@@ -291,6 +291,38 @@ final class CaveFixTour {
         fly(on);
     }
 
+    /** Holds or lets go the keys to walk on and to climb. */
+    private static void keys(boolean forward, boolean jump) {
+        Minecraft.getInstance().execute(() -> {
+            Minecraft.getInstance().options.keyUp.setDown(forward);
+            Minecraft.getInstance().options.keyJump.setDown(jump);
+        });
+    }
+
+    /** One look at the climb out of the hollow {@code n}: into the vine at its foot the first time, up it, and at the top along the root. */
+    private static void climb(String n) {
+        CaveSites.Site s = SITES.get(n);
+        if (s == null) return;
+        Vec3 at = player().position();
+        EndOverhaul.LOGGER.info("TOUR cvf climb at {}", at);
+        if (at.y < s.floor() - 4 || Math.hypot(at.x - s.sx() - 0.5, at.z - s.sz() - 0.5) > 1 && at.y < s.top()) {
+            player().teleportTo(end, s.sx() + 0.5, s.floor() + 3, s.sz() + 0.5, player().getYRot(), -20);
+            keys(false, true);
+            return;
+        }
+        if (Math.hypot(at.x - s.sx() - 0.5, at.z - s.sz() - 0.5) > 1) { // ashore
+            keys(false, false);
+            return;
+        }
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) { // the root: chorus wood under the step beside the vine, open over it
+            BlockPos step = player().blockPosition().relative(d);
+            if (!end.getBlockState(step).isAir() || !end.getBlockState(step.below()).isSolidRender(end, step.below()) || !end.getBlockState(step.relative(d)).isAir() || at.y < s.top() + 10) continue;
+            player().teleportTo(end, at.x, at.y, at.z, d.toYRot(), 15);
+            keys(true, true);
+            return;
+        }
+    }
+
     // ---- the domed cave biomes ----
 
     private static final java.util.Map<String, CaveSites.Site> SITES = new java.util.HashMap<>();
@@ -421,6 +453,17 @@ final class CaveFixTour {
                     });
                 }
                 for (int i = 0; i < 80; i++) sink.add(p + "-lead-off" + i, List.of(), 14, () -> led(4));
+                // up the vine and ashore on real keys: jump held, then forward to the land
+                sink.add(p + "-climb", List.of("gamemode survival @s", "effect clear @s", "effect give @s resistance infinite 4 true", "item replace entity @s weapon.mainhand with air"), 40, () -> climb(n));
+                for (int i = 0; i < 9; i++) sink.add(p + "-climb" + i, List.of(), 45, () -> climb(n));
+                sink.add(p + "-climbend", List.of("gamemode spectator @s"), 40, () -> {
+                    keys(false, false);
+                    CaveSites.Site s = SITES.get(n);
+                    if (s == null) return;
+                    double[] a = CaveSites.axis(s, s.top() + 20);
+                    int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, s.sx() + 12, s.sz() + 12) + 9;
+                    player().teleportTo(end, a[0] + 11, y, a[1] + 11, 135, 32);
+                });
                 // a day, a night and the next day in the hollow: each stop logs the moths left by the one before
                 sink.add(p + "-moths", List.of("gamerule doMobSpawning true", "time set noon"), 700, () -> moths(n, "arriving"));
                 sink.add(p + "-moths-night", List.of("time set midnight"), 1300, () -> moths(n, "by day"));

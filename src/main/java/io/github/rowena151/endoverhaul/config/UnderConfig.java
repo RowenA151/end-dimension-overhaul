@@ -396,7 +396,7 @@ public final class UnderConfig {
     private static ModConfigSpec.DoubleValue L_LEAD_AHEAD, L_LEAD_SPEED, L_LEAD_THERE;
     private static ModConfigSpec.DoubleValue L_FLUE_SPEED, L_CAPS, L_FLUTTER, L_ALIVE_POTENTIAL, L_QUIET_SHARE, L_MOUTH_LITTER, L_GARDEN_SHARE, L_GARDEN_LEAVES;
 
-    private static ModConfigSpec.BooleanValue L_OPEN_FLOWERS;
+    private static ModConfigSpec.BooleanValue L_OPEN_FLOWERS, L_FLUE_VINE;
 
     private static ModConfigSpec.IntValue L_ROOTS_MIN, L_ROOTS_MAX, L_ROOTLETS;
     private static ModConfigSpec.DoubleValue L_ROOT_THICK;
@@ -442,6 +442,7 @@ public final class UnderConfig {
         L_MOUTH_RANGE = b.comment("Blocks round the flue's mouth the moths' extra chorus grows.").defineInRange("mouthChorusRange", 10, 0, 32);
         L_MOUTH_PLANTS = b.comment("Extra chorus plants round the mouth (the moths' work by day).").defineInRange("mouthChorusPlants", 5, 0, 32);
         L_MOUTH_LITTER = b.comment("Share of the mouth's lip edged with Chorus Litter (or Duskcaps in the Duskcap Forest): a ragged, overgrown rim.").defineInRange("mouthLitterShare", 0.7, 0.0, 1.0);
+        L_FLUE_VINE = b.comment("Whether a Driftvine hangs down the flue to the garden, from a chorus root over the mouth: the way out on foot.").define("flueVine", true);
         L_VINE_MAX = b.comment("Longest vine hanging down the flue's walls from the lip.").defineInRange("flueVineLength", 6, 0, 24);
         L_ALIVE_POTENTIAL = b.comment("The life at or above which a hollow is alive: by the world-gen potential when it is dressed (full lit roosts, a flowering garden), by the life there now when its roosts fill up again.").defineInRange("alivePotential", 0.25, 0.0, 1.0);
         L_QUIET_SHARE = b.comment("Share of roosts in a quiet hollow that hold a single moth; the rest are empty and dark.").defineInRange("quietRoostShare", 0.33, 0.0, 1.0);
@@ -505,6 +506,7 @@ public final class UnderConfig {
     public static int mouthChorusRange() { return get(L_MOUTH_RANGE, 10); }
     public static int mouthChorusPlants() { return get(L_MOUTH_PLANTS, 5); }
     public static double mouthLitterShare() { return get(L_MOUTH_LITTER, 0.7); }
+    public static boolean flueVine() { return get(L_FLUE_VINE, true); }
     public static int flueVineLength() { return get(L_VINE_MAX, 6); }
     public static double lanternAlivePotential() { return get(L_ALIVE_POTENTIAL, 0.25); }
     public static double lanternQuietShare() { return get(L_QUIET_SHARE, 0.33); }

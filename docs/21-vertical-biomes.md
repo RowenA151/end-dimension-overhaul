@@ -119,6 +119,8 @@ the site's seed; each chunk sets only its own columns.
   `leadMost`, and wait for its bearer. In a hollow they show its niche while that is sealed; opened, or passed by, they go up
   the flue and over the land to the nearest cave of a kind the bearer has not stood in (counted by the advancement "every dark
   room"), within `leadRange`. Wild moths lead to a Lantern Hollow first. The light put away, they only flutter.
+  **The way out on foot** (`flueVine`, `under/FlueVine`): a Driftvine hangs down the middle of the flue into the garden, from the
+  crook of a chorus root that lies over the mouth, level with the land. Climb it, step off onto the root and walk ashore.
   **The niche** is planned in the wall itself (`nichePoint`), whichever chunk that is: until 2026-12-23 it was only looked for in
   the middle's own chunk, and most hollows had none. The Weeping Grotto's Cistern had the same fault (`cisternSpot`).
 - **Deep Breach** (`under.deepBreach`): the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip
