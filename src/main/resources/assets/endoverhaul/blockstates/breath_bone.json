@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "breathing=false,facing=up": {
+      "model": "endoverhaul:block/breath_bone"
+    },
+    "breathing=false,facing=down": {
+      "model": "endoverhaul:block/breath_bone",
+      "x": 180
+    },
+    "breathing=false,facing=north": {
+      "model": "endoverhaul:block/breath_bone",
+      "x": 90
+    },
+    "breathing=false,facing=south": {
+      "model": "endoverhaul:block/breath_bone",
+      "x": 90,
+      "y": 180
+    },
+    "breathing=false,facing=east": {
+      "model": "endoverhaul:block/breath_bone",
+      "x": 90,
+      "y": 90
+    },
+    "breathing=false,facing=west": {
+      "model": "endoverhaul:block/breath_bone",
+      "x": 90,
+      "y": 270
+    },
+    "breathing=true,facing=up": {
+      "model": "endoverhaul:block/breath_bone_breathing"
+    },
+    "breathing=true,facing=down": {
+      "model": "endoverhaul:block/breath_bone_breathing",
+      "x": 180
+    },
+    "breathing=true,facing=north": {
+      "model": "endoverhaul:block/breath_bone_breathing",
+      "x": 90
+    },
+    "breathing=true,facing=south": {
+      "model": "endoverhaul:block/breath_bone_breathing",
+      "x": 90,
+      "y": 180
+    },
+    "breathing=true,facing=east": {
+      "model": "endoverhaul:block/breath_bone_breathing",
+      "x": 90,
+      "y": 90
+    },
+    "breathing=true,facing=west": {
+      "model": "endoverhaul:block/breath_bone_breathing",
+      "x": 90,
+      "y": 270
+    }
+  }
+}
