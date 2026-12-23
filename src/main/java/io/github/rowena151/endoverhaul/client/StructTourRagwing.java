@@ -44,6 +44,8 @@ final class StructTourRagwing {
             sink.add(p + "way", List.of(tp(x + c * 17, y + 3, z + s * 17, x, y + 1, z)), 60, null);
             sink.add(p + "side", List.of(tp(x - s * 17, y + 3, z + c * 17, x, y + 1, z)), 60, null);
             sink.add(p + "above", List.of(tp(x + c * 10, y + 17, z + s * 10, x, y, z)), 60, null);
+            sink.add(p + "furrows", List.of(tp(x + c * 34, y + 9, z + s * 34, x + c * 18, y - 2, z + s * 18)), 60, null);
+            sink.add(p + "furrows-above", List.of(tp(x + c * 21, y + 24, z + s * 21, x + c * 20, y - 2, z + s * 20)), 60, null);
             sink.add(p + "in", List.of(tp(x + c * 3, y + 1.7, z + s * 3, x - c * 7, y + 0.8, z - s * 7)), 60, null);
             if (n < 3) continue;
             double up = ClusterDragon.DROP * EndOverhaulConfig.wildDragonScale();

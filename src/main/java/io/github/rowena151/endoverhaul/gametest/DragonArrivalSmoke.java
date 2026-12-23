@@ -9,6 +9,8 @@ import io.github.rowena151.endoverhaul.dragon.RagwingNest;
 import io.github.rowena151.endoverhaul.dragon.WildNest;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
+import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModLith;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -36,7 +38,7 @@ final class DragonArrivalSmoke {
         for (int i = 0; i < 25 && seen < 4; i++) {
             for (var w : l.cluster(i % 5 - 2, i / 5 - 2).wild()) {
                 int x = w.centerX() * e, z = w.centerZ() * e;
-                for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) end.getChunk((x >> 4) + cx, (z >> 4) + cz);
+                for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) end.getChunk((x >> 4) + cx, (z >> 4) + cz);
                 BlockPos o = WildNest.lay(end, x, z);
                 SmokeTest.require(o != null, "no ground for the wild nest at " + x + "," + z);
                 RagwingNest.Plan plan = WildNest.plan(end.getSeed(), x, z);
@@ -69,12 +71,34 @@ final class DragonArrivalSmoke {
                 int other = 0;
                 for (var b : was.entrySet()) if (!end.getBlockState(b.getKey()).equals(b.getValue())) other++;
                 SmokeTest.require(other <= gone / 4, other + " blocks differ after the nest at " + o + " was laid again (" + gone + " were taken)");
+                ground(end, x, z);
                 EndOverhaul.LOGGER.info("SMOKE relaid: {} taken, {} differ", gone, other);
                 EndOverhaul.LOGGER.info("SMOKE ragwing nest at {}: {} of {} rim blocks", o, laid, rim);
                 seen++;
             }
         }
         SmokeTest.require(seen > 0, "no wild nest near the origin");
+    }
+
+    /** The land round the nest stays End Stone: burnt near it only, and torn by claws where its dragon comes in. */
+    private static void ground(ServerLevel end, int x, int z) {
+        double way = WildNest.way(end.getSeed(), x, z);
+        int land = 0, burnt = 0, furrows = 0, torn = 0;
+        for (int dx = -45; dx <= 45; dx++)
+            for (int dz = -45; dz <= 45; dz++) {
+                if (dx * dx + dz * dz > 45 * 45) continue;
+                int y = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) - 1;
+                if (y <= end.getMinBuildHeight() + 1) continue;
+                var top = end.getBlockState(new BlockPos(x + dx, y, z + dz));
+                land++;
+                if (top.is(ModGround.SCORCHED_END_STONE.get())) burnt++;
+                if (!RagwingNest.furrow(way, EndOverhaulConfig.wildNestRadius(), EndOverhaulConfig.wildNestLandings(), dx + 0.5, dz + 0.5)) continue;
+                furrows++;
+                if (top.is(ModLith.WORN_END_STONE.get()) || top.is(ModGround.CRUSTED_END_STONE.get())) torn++;
+            }
+        EndOverhaul.LOGGER.info("SMOKE ragwing ground at {} {}: {} of {} columns burnt, {} of {} torn", x, z, burnt, land, torn, furrows);
+        SmokeTest.require(burnt > 0 && burnt < land * 0.35, burnt + " of " + land + " columns burnt round the nest at " + x + "," + z);
+        SmokeTest.require(torn * 2 >= furrows, "only " + torn + " of " + furrows + " columns torn by claws before the nest at " + x + "," + z);
     }
 
     private static void fly(ServerLevel end, ClusterDragon d, String name) {

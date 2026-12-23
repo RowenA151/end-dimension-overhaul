@@ -94,6 +94,18 @@ public final class BurnPattern {
         return Mark.NONE;
     }
 
+    /**
+     * The mark round a Ragwing's nest, whose fire is smaller than an Eyrie's and falls where it comes in: the same burn
+     * drawn in to {@code share} of the zone, longest toward {@code way} and shortest behind the nest, and plain ground
+     * past it. The other arguments are {@link #mark}'s.
+     */
+    public static Mark small(long key, double dx, double dz, double u, double depth, double way, double share, Params p) {
+        if (share <= 0) return Mark.NONE;
+        double behind = RagwingNest.off(Math.atan2(dz, dx), way) / Math.PI;
+        double near = u / share * (0.85 + 0.6 * behind);
+        return mark(key, dx, dz, near, Math.min(depth, (1.1 - near) / 0.25), p);
+    }
+
     /** The mark at a world column, for {@link #smoothed}. */
     public interface Field {
         Mark at(int x, int z);

@@ -75,4 +75,22 @@ class RagwingNestTest {
         assertEquals(0, lean[2], 1e-9);
         assertArrayEquals(new double[3], RagwingNest.lean(java.util.List.of()));
     }
+
+    @Test
+    void theFurrowsRunToTheWayInAndNeverUnderTheNest() {
+        for (long seed = 0; seed < 60; seed++) {
+            double way = RagwingNest.way(seed * 7919);
+            assertEquals(RagwingNest.plan(seed * 7919, 8, 0.18, 5).way(), way);
+            int torn = 0;
+            for (int x = -40; x <= 40; x++)
+                for (int z = -40; z <= 40; z++) {
+                    if (!RagwingNest.furrow(way, 8, 2, x + 0.5, z + 0.5)) continue;
+                    torn++;
+                    assertTrue(Math.hypot(x, z) > 11 && Math.hypot(x, z) < 34, "at " + x + " " + z);
+                    assertTrue(RagwingNest.off(Math.atan2(z, x), way) < 1.5, "behind the nest: " + x + " " + z);
+                }
+            assertTrue(torn > 80 && torn < 180, torn + " columns torn");
+            assertFalse(RagwingNest.furrow(way, 8, 0, Math.cos(way) * 15, Math.sin(way) * 15));
+        }
+    }
 }
