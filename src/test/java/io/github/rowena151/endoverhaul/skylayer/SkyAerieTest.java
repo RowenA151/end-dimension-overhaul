@@ -227,6 +227,24 @@ class SkyAerieTest {
             }
     }
 
+    /** Every yard's hoist has its load: a chain from the arm down to a square of slabs, wherever the rock lies under it. */
+    @Test
+    void everyHoistHasItsLoad() {
+        for (SkyAerie.Form f : SkyAerie.Form.values())
+            for (int k = 0; k < 40; k++) {
+                SkyAerie.Aerie a = new SkyAerie.Aerie(0, 0, 0, f, k * 0.5, 3, 2, 3, true, true, SkyLayout.mix(7000 + k));
+                Map<Long, Mat> b = new HashMap<>();
+                for (int x = -4; x < 4; x++) for (int z = -4; z < 4; z++) new SkyAerie.AerieShape(a).fill(x * 16, z * 16, (bx, by, bz, m) -> b.put(key(bx, by + 200, bz), m));
+                boolean load = b.entrySet().stream().anyMatch(e -> {
+                    if (e.getValue() != Mat.CHAIN) return false;
+                    int x = (int) (e.getKey() >> 38), z = (int) (e.getKey() << 26 >> 38), y = (int) (e.getKey() & 0xFFF), slabs = 0;
+                    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (b.get(key(x + i, y - 1, z + j)) == Mat.PURPUR_SLAB) slabs++;
+                    return slabs >= 3;
+                });
+                assertTrue(load, "nothing on the hoist of " + a);
+            }
+    }
+
     /** Neither time nor order may change what a chunk gets (C2ME fills them at once from many threads). */
     @Test
     void chunksFilledAtOnceComeOutTheSame() {

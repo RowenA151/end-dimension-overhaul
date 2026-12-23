@@ -142,6 +142,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                 if (s == null) yield null;
                 s.setHome(p);
                 s.setFree();
+                s.keepWithin(io.github.rowena151.endoverhaul.config.StilledConfig.watcherRadius());
                 yield s;
             }
             default -> {

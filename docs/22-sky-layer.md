@@ -318,7 +318,7 @@ default, over a broken causeway, clear of the other crags, the thermals and the 
   the eggs, the yard and the hoard changes, and the bridge to an empty one has sometimes fallen.
 
 No two of a form are laid out alike (Rowen 2026-12-22: "vary it up"): the seed picks which nest or den holds what. Three in
-four (`aerieHoardChance` 0.75) keep a hoard, a cracked vault with the trial halls' modest loot, in a den, a nest or on a perch.
+four (`aerieHoardChance` 0.75) keep a hoard, a cracked vault with the trial halls' modest loot, in a den, a nest or on a perch, with a small heap of plunder round it (scales, Hoard Crystals, city purpur) that is there without the vault too.
 
 Who made it and who was made to: [docs/23](23-dungeon-makers.md). Every Aerie has the haulers' yard (`SkyAerie.yard`: paved, square to the world, a gantry
 and its last load, the urns), and by `aerieCaptiveChance` (0.6) one of the Yoked still in it, held by the domain the Roost hangs over.
@@ -357,7 +357,7 @@ The floor lies one of three ways (up to `observatoryRelief`, 3): a dial, each ho
 and down again; orbits, a ring of raised floor and one of sunken round the core; or benches that climb toward the glass.
 Two or three side rooms (`observatoryMinRooms`, `observatoryMaxRooms`, 0 to 3) are cut into the bowl's tiers behind arches. The first is
 the chart room, with the sky in crystal on one wall, a count of dragons in obsidian on the other and a cracked vault (the trial halls' modest loot);
-the second is where the watchers stood, a niche each round a dry well, with a free Stilled in one by `observatoryWatcherChance` (0.8); in the third lies a star
+the second is where the watchers stood, a niche each round a dry well, with a free Stilled in one by `observatoryWatcherChance` (0.8), which keeps within `stilled.watcherRadius` (3) so it stays out of the fight; in the third lies a star
 that fell through its outer wall, Hoard Crystal in its rock. Why: [docs/23](23-dungeon-makers.md). Where they open varies a little.
 The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair. One theme,
 `starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shellless Shulkers (not Shulkers: their bullets float a player out of the open bowl and the trial fails) and the Stilled who kept its watch,

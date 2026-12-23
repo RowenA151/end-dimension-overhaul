@@ -221,7 +221,8 @@ public final class SkyObservatory {
                     double d = x * c + z * sn, w = Math.abs(-x * sn + z * c);
                     boolean in = wide <= 3 && Math.hypot(x, z) > 13.2, way = d > 10.5 && d <= 15 && w < 1.5;
                     if (!in && !way && (wide > 5 || Math.hypot(x, z) < 13.2)) continue;
-                    for (int h = FLOOR - 3; h <= FLOOR + 6; h++) {
+                    int under = FLOOR - 2 - (int) Math.round((5 - wide) * (0.6 + 0.9 * n(10, x / 2.5, z / 2.5))); // hung on a keel like the bowl's
+                    for (int h = under; h <= FLOOR + 6; h++) {
                         if (h > FLOOR && h <= FLOOR + 4 && (in || way)) v.set(x, h, z, null);
                         else if (h == FLOOR && (in || way)) v.set(x, h, z, way && w < 0.6 ? Mat.VOID_SLATE : brick(x, h, z));
                         else if (wide <= 5 && Math.hypot(x, z) >= 13.2 && (v.get(x, h, z) == null || wide >= 4 && h > FLOOR && h < FLOOR + 6) && (h < FLOOR + 6 || wide <= 4))

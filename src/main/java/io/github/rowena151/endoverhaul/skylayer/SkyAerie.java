@@ -419,7 +419,7 @@ public final class SkyAerie {
                 }
         }
 
-        /** Its eggs, lying together in slough on a floor at {@code h}, and beside them two hollows where a Wyrm curls up to keep them. */
+        /** Its eggs, lying together in slough on a floor at {@code h}, and beside them two hollows worn by whoever lay there to keep them. */
         private void clutch(double al, int h, double ac, double b) {
             int[][] lie = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}};
             int ox = gx(al, ac), oz = gz(al, ac);
@@ -492,16 +492,20 @@ public final class SkyAerie {
             for (int side = -1; side <= 1; side += 2) for (int y = 1; y <= 3; y++) yardSet(cx, h + y, cz, dx, dz, 3, 2 * side, Mat.BRICK_POST);
             for (int c = -2; c <= 2; c++) yardSet(cx, h + 4, cz, dx, dz, 3, c, Mat.END_STONE_BRICKS);
             for (int o = 4; o <= 5; o++) yardSet(cx, h + 4, cz, dx, dz, o, 0, Mat.END_STONE_BRICKS);
-            int len = 0;
+            int len = 0, down = 0;
             while (len < 16 && yardClear(cx, h + 3 - len, cz, dx, dz)) len++;
+            while (down < 16 && h + 3 - down > LOW + 3 && yardGet(cx, h + 3 - down, cz, dx, dz, 5, 0) == null) down++;
+            // the last load: hanging over the drop, or set down on the rock where that runs out under the arm
             int hang = Math.min(len - 3, 8 + (int) (u(410) * 5));
-            for (int y = 0; y < Math.max(2, hang); y++) if (len > y) yardSet(cx, h + 3 - y, cz, dx, dz, 5, 0, Mat.CHAIN);
-            if (hang >= 7) {
-                for (int o = 4; o <= 6; o++) for (int c = -1; c <= 1; c++) yardSet(cx, h + 3 - hang, cz, dx, dz, o, c, Mat.PURPUR_SLAB);
-                for (int[] q : new int[][] {{4, -1}, {5, -1}, {6, -1}, {4, 1}, {4, 0}}) yardSet(cx, h + 4 - hang, cz, dx, dz, q[0], q[1], Mat.END_STONE_BRICKS);
-                yardSet(cx, h + 3 - hang, cz, dx, dz, 5, 0, Mat.END_STONE_BRICKS);
-            }
-            yardSet(cx, h + 1, cz, dx, dz, -3, -3, Mat.END_ROD);
+            if (hang < 7) hang = Math.max(1, Math.min(down - 1, 10));
+            for (int y = 0; y < hang; y++) yardSet(cx, h + 3 - y, cz, dx, dz, 5, 0, Mat.CHAIN);
+            for (int o = 4; o <= 6; o++)
+                for (int c = -1; c <= 1; c++) {
+                    if (yardGet(cx, h + 3 - hang, cz, dx, dz, o, c) == null) yardSet(cx, h + 3 - hang, cz, dx, dz, o, c, o == 5 && c == 0 ? Mat.END_STONE_BRICKS : Mat.PURPUR_SLAB);
+                    if ((c != 0 || o == 4) && (c < 1 || o == 4) && yardGet(cx, h + 4 - hang, cz, dx, dz, o, c) == null) yardSet(cx, h + 4 - hang, cz, dx, dz, o, c, Mat.END_STONE_BRICKS);
+                }
+            yardSet(cx, h + 1, cz, dx, dz, -3, -3, Mat.BRICK_POST);
+            yardSet(cx, h + 2, cz, dx, dz, -3, -3, Mat.END_ROD);
             if (a.captive()) yardSet(cx, h + 1, cz, dx, dz, 0, 0, Mat.YOKED);
         }
 
@@ -690,12 +694,12 @@ public final class SkyAerie {
             put(Math.cos(b) * r, Math.round(h) + y, Math.sin(b) * r, m);
         }
 
-        /** The backbone: a stair of vertebrae three wide, narrow at the joints and here and there one gone, spines along its outer side. */
         /** Clears the way down round the backbone, as far as height {@code low}. */
         private void throat(int low) {
             for (double h = 2; h >= low; h -= 0.05) for (double o = -1.5; o <= 1.5; o += 0.5) for (int y = 1; y <= 4; y++) spine(h, o, y, null);
         }
 
+        /** The backbone: a stair of vertebrae three wide, narrow at the joints and here and there one gone, spines along its outer side. */
         private void backbone(int low) {
             for (double h = 1; h >= low; h -= 0.05) {
                 int step = (int) Math.floor((1 - h) * SPINE_R * TURN), part = step % 5;
