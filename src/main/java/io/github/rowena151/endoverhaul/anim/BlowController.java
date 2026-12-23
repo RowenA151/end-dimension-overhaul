@@ -18,6 +18,8 @@ public class BlowController<T extends GeoAnimatable> extends AnimationController
     static final int AGAIN = 4;
     private final Map<String, Double> asked = new HashMap<>();
     private final int blend;
+    /** A flinch and a landing are answers to something for every creature. */
+    private static final Set<String> ANSWERS = Set.of("hurt", "hurt_shut", "hurt_open", "startled", "land");
     private Set<String> atOnce = Set.of();
 
     public BlowController(T owner, String name, int blend, AnimationStateHandler<T> handler) {
@@ -37,7 +39,7 @@ public class BlowController<T extends GeoAnimatable> extends AnimationController
         double now = animatable instanceof Entity e ? e.tickCount : 0;
         Double last = asked.put(name, now);
         if (clip != null && last != null && now - last > AGAIN && clip == currentRawAnimation && getAnimationState() != State.STOPPED) forceAnimationReset();
-        if (clip != null) transitionLength(atOnce.contains(name) ? 1 : blend);
+        if (clip != null) transitionLength(atOnce.contains(name) || ANSWERS.contains(name) ? 1 : blend);
         return super.tryTriggerAnimation(name);
     }
 }

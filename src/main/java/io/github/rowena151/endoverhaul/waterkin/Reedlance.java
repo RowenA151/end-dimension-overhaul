@@ -47,7 +47,7 @@ public class Reedlance extends WaterKin {
     public static final byte SWIMS = 0, LURKS = 1, COILS = 2, STRIKES = 3;
     private static final EntityDimensions UPRIGHT = EntityDimensions.scalable(0.5F, 2.4F).withEyeHeight(0.6F);
     private static final String MODEL = "reedlance";
-    private static final RawAnimation SWIM = Anims.loop(MODEL, "swim"), COIL = Anims.hold(MODEL, "coil"), DART = Anims.loop(MODEL, "dart"), DEATH = Anims.hold(MODEL, "death");
+    private static final RawAnimation SWIM = Anims.loop(MODEL, "swim"), COIL = Anims.hold(MODEL, "coil"), DART = Anims.loop(MODEL, "dart"), STRIKE = Anims.loop(MODEL, "strike"), DEATH = Anims.hold(MODEL, "death");
 
     private static final Anims.Idles GLIDE = Anims.idles(MODEL, "glide", "glide_ripple", "glide_yawn"), LURK = Anims.idles(MODEL, "lurk", "lurk_peek", "lurk_gust");
 
@@ -107,6 +107,15 @@ public class Reedlance extends WaterKin {
             case COILS -> 0.4;
             default -> super.grip();
         };
+    }
+
+    /**
+     * Striking at whoever struck it, it only just pulls up short of a shore, or anybody near one is safe from it. (It flees
+     * right after, and so keeps a strong grip on its course; after a fish it glides on, and must see an edge from farther off.)
+     */
+    @Override
+    protected double looksAhead(double fast) {
+        return state() == STRIKES && foe != null ? 0.9 + fast : super.looksAhead(fast);
     }
 
     @Override
@@ -201,7 +210,8 @@ public class Reedlance extends WaterKin {
     /** One tick of its strike at whoever struck it: it bites the first it meets, and is off. */
     private Vec3 bite(ServerLevel level) {
         Vec3 way = strike();
-        LivingEntity met = foe.isAlive() && getBoundingBox().inflate(0.2).expandTowards(way).intersects(foe.getBoundingBox()) ? foe
+        // as it gets to them, not a step before: a player sees it a little behind where it is
+        LivingEntity met = foe.isAlive() && getBoundingBox().inflate(0.2).intersects(foe.getBoundingBox()) ? foe
                 : Strays.touched(this, foe, getBoundingBox().inflate(0.15), way, false);
         if (met == null && since <= 12) return way;
         if (met != null) {
@@ -342,10 +352,11 @@ public class Reedlance extends WaterKin {
         controllers.add(Anims.gaitController(this, "base", 5, state -> {
             RawAnimation pose = basePose();
             state.setControllerSpeed(pose == SWIM ? Anims.gait(this, 2.2, 0.7F, 1.8F) : 1.0F);
+            state.getController().transitionLength(pose == STRIKE ? 1 : 5); // out of its coil like a spring
             return state.setAndContinue(pose);
         }));
         controllers.add(Anims.shoalMoods(this, MODEL, r -> r.state() != SWIMS));
-        controllers.add(Anims.actions(this, MODEL, "hurt", "gape"));
+        controllers.add(Anims.actions(this, MODEL, "hurt", "gape").atOnce("gape"));
     }
 
     private RawAnimation basePose() {
@@ -356,7 +367,7 @@ public class Reedlance extends WaterKin {
         return switch (state()) {
             case LURKS -> LURK.pick(this, COAST, 0.5, stateSince);
             case COILS -> COIL;
-            case STRIKES -> DART;
+            case STRIKES -> STRIKE;
             default -> v > 0.25 ? DART : v > 0.03 && Anims.strokes(this, COAST, 0.6) ? SWIM : GLIDE.pick(this, COAST, 0.4);
         };
     }
