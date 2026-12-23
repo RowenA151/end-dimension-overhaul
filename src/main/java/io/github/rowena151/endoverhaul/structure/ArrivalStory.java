@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -141,7 +142,7 @@ public final class ArrivalStory {
         ClusterLattice l = EndLattice.forSeed(p.seed);
         double e = l.settings().endScale();
         Satellite here = l.nearestSatellite(p.origin.getX() / e, p.origin.getZ() / e);
-        Cluster c = l.nearestCluster(p.origin.getX() / e, p.origin.getZ() / e);
+        Cluster c = l.cluster(here.cell());
         for (var m : marks(c, here).entrySet()) {
             int x = CHART_X + m.getKey().getX(), z = CHART_Z + m.getKey().getZ();
             p.set(x, 0, z, m.getValue());
@@ -156,9 +157,14 @@ public final class ArrivalStory {
             for (int z = -CHART_DZ; z <= CHART_DZ; z++) out.put(new BlockPos(x, 0, z), b(ModGround.VOID_SLATE_TILES.get()));
         double far = 1;
         for (Satellite s : c.satellites()) far = Math.max(far, Math.hypot(s.x() - c.centerX(), s.z() - c.centerZ()));
-        for (Satellite s : c.satellites()) out.put(mark(c, s, far), b(ModEndStone.CHISELED_END_STONE_BRICKS.get()));
         out.put(BlockPos.ZERO, b(Blocks.PURPUR_BLOCK));
-        out.put(mark(c, here, far), b(ModTearPond.PALE_FROGLIGHT.get()));
+        for (Satellite s : c.satellites()) {
+            // two that lie close together each have their own stone, side by side
+            BlockPos at = mark(c, s, far);
+            BlockPos free = out.entrySet().stream().filter(m -> m.getValue().is(ModGround.VOID_SLATE_TILES.get())).map(Map.Entry::getKey)
+                    .min(Comparator.<BlockPos>comparingDouble(q -> q.distSqr(at)).thenComparing(Comparator.naturalOrder())).orElse(at);
+            out.put(free, b(s.equals(here) ? ModTearPond.PALE_FROGLIGHT.get() : ModEndStone.CHISELED_END_STONE_BRICKS.get()));
+        }
         return out;
     }
 
