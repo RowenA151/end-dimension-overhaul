@@ -15,7 +15,16 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class TrialHallsTest {
-    private static final TrialHalls.Rules RULES = new TrialHalls.Rules(0.25, 2, 4), CITY = new TrialHalls.Rules(0.2, 1, 3, true);
+    private static final TrialHalls.Rules RULES = rules(HallsPurpose.SURVEY), CITY = new TrialHalls.Rules(0.2, 1, 3, HallsPurpose.YARDS);
+
+    private static TrialHalls.Rules rules(HallsPurpose p) {
+        return new TrialHalls.Rules(0.25, 3, 5, p);
+    }
+
+    /** The purposes out in the End, one seed after another. */
+    private static TrialHalls.Rules any(long s) {
+        return rules(HallsPurpose.values()[(int) (s % HallsPurpose.YARDS.ordinal())]);
+    }
 
     @Test
     void theSameSeedGrowsTheSameHalls() {
@@ -30,7 +39,7 @@ class TrialHallsTest {
         EnumSet<Chamber> chambers = EnumSet.noneOf(Chamber.class);
         EnumSet<Kind> kinds = EnumSet.noneOf(Kind.class);
         for (long s = 0; s < n; s++) {
-            List<Room> halls = TrialHalls.grow(s, (int) (s % 4), RULES);
+            List<Room> halls = TrialHalls.grow(s, (int) (s % 4), any(s));
             int c = 0, vaults = 0;
             for (Room r : halls) {
                 kinds.add(r.kind());
@@ -47,9 +56,57 @@ class TrialHallsTest {
         }
         assertTrue(two > n * 0.12 && two < n * 0.3, two + " of " + n + " have two chambers");
         assertTrue(plain < n * 0.01, plain + " of " + n + " have no lesser vault");
-        assertTrue(rooms / (double) n > 7 && rooms / (double) n < 13, rooms / (double) n + " rooms on average");
+        assertTrue(rooms / (double) n > 8 && rooms / (double) n < 14, rooms / (double) n + " rooms on average");
         assertEquals(EnumSet.range(Chamber.PIT, Chamber.CAVERN), chambers);
         assertEquals(EnumSet.complementOf(EnumSet.of(Kind.STAIR, Kind.ROOST, Kind.NURSERY)), kinds);
+    }
+
+    /** Every dungeon shows what it was made for before its first chamber, and nearly every one the den of whoever lives there now; its rooms are the ones its use needed. */
+    @Test
+    void theRoomsFollowFromTheUse() {
+        int dens = 0, n = 2000;
+        for (long s = 0; s < n; s++) {
+            HallsPurpose p = any(s).purpose();
+            List<Room> halls = TrialHalls.grow(s, (int) (s % 4), any(s));
+            int work = -1, first = -1;
+            for (int i = 0; i < halls.size(); i++) {
+                Room r = halls.get(i);
+                if (r.kind() == Kind.WORK) work = i;
+                if (r.chamber() != null && first < 0) first = i;
+                if (r.chamber() != null) assertTrue(p.chambers.contains(r.chamber()), p + " has a " + r.chamber());
+                if (r.kind().side() && r.kind() != Kind.DEN) assertTrue(p.vaults.contains(r.kind()) || p.sides.contains(r.kind()), p + " has a " + r.kind());
+            }
+            assertEquals(halls.get(first).parent(), work, "seed " + s + ": the chamber opens from the work room");
+            assertEquals(1, halls.stream().filter(r -> r.kind() == Kind.WORK).count());
+            if (halls.stream().anyMatch(r -> r.kind() == Kind.DEN)) dens++;
+        }
+        assertTrue(dens > n * 0.97, dens + " of " + n + " have a den");
+        for (ArenaStyle a : ArenaStyle.values()) assertEquals(a, HallsPurpose.of(a).style);
+        assertEquals(HallsPurpose.YARDS, HallsPurpose.of(null));
+    }
+
+    /** What stands along the walls stands on level floor, against a wall, clear of the core, the vault and every way through. */
+    @Test
+    void theWorkIsInNobodysWay() {
+        List<Room> all = new ArrayList<>(List.of(new Room(Kind.WORK, null, 0, 0, 0, 0, 0, 5, new ArrayList<>())));
+        for (Chamber c : Chamber.values()) for (int salt = 0; salt < 50; salt++) all.add(new Room(Kind.CHAMBER, c, 0, 0, 0, 0, 0, salt * 37, new ArrayList<>()));
+        for (Room r : all) for (TrialHalls.Bay b : TrialHalls.bays(r)) for (int i = -1; i <= 1; i++) {
+            for (int o = 0; o <= (b.deep() ? 1 : 0); o++) {
+                int[] c = b.at(i, o);
+                String at = r + " bay " + b + " at " + c[0] + ", " + c[1];
+                int f = TrialHalls.floor(r, c[0], c[1]);
+                assertTrue(f != TrialHalls.ROCK, at + " is rock");
+                if (r.chamber() != Chamber.CAVERN) assertEquals(TrialHalls.floor(r, b.u(), b.v()), f, at);
+                assertTrue(TrialHalls.climbs(r, c[0], c[1]) < 0, at + " is a stair");
+                assertTrue(Math.abs(c[0]) > 1, at + " stands on the way");
+                if (r.chamber() != null) {
+                    assertTrue(Math.abs(c[1] - r.chamber().coreV()) > 1, at + " stands before a side door");
+                    assertTrue(Math.hypot(c[0], c[1] - r.chamber().coreV()) > 5, at + " crowds the core");
+                }
+            }
+            int[] w = b.at(i, -1);
+            if (b.cut()) assertEquals(TrialHalls.ROCK, TrialHalls.floor(r, w[0], w[1]), r + " bay " + b + " has no wall");
+        }
     }
 
     /** Under an End City: its own stair, rooms and chambers, one chamber as a rule, and nothing so high that it would reach the base floor or so far out that a neighbour could meet it. */
@@ -75,16 +132,16 @@ class TrialHallsTest {
             rooms += halls.size();
         }
         assertTrue(two > n * 0.08 && two < n * 0.25, two + " of " + n + " have two chambers");
-        assertTrue(rooms / (double) n > 5 && rooms / (double) n < 9, rooms / (double) n + " rooms on average");
+        assertTrue(rooms / (double) n > 6 && rooms / (double) n < 10, rooms / (double) n + " rooms on average");
         assertEquals(EnumSet.of(Chamber.HALL, Chamber.DRYDOCK, Chamber.GARDEN, Chamber.CROSSING, Chamber.PIT), chambers);
-        assertEquals(EnumSet.complementOf(EnumSet.of(Kind.FLIGHT, Kind.WELL, Kind.FALLEN)), kinds);
+        assertEquals(EnumSet.complementOf(EnumSet.of(Kind.FLIGHT, Kind.WELL, Kind.FALLEN, Kind.DEN)), kinds);
     }
 
     /** No room cuts into another, and none lies farther out than a structure may reach (eight chunks from its start). */
     @Test
     void roomsKeepApartAndNear() {
         for (long s = 0; s < 2000; s++) {
-            List<Room> halls = TrialHalls.grow(s, (int) (s % 4), RULES);
+            List<Room> halls = TrialHalls.grow(s, (int) (s % 4), any(s));
             for (int i = 0; i < halls.size(); i++) {
                 var a = halls.get(i).inside();
                 assertTrue(Math.max(Math.max(-a.x0(), a.x1()), Math.max(-a.z0(), a.z1())) < 108, "seed " + s + " reaches " + a);
@@ -99,7 +156,7 @@ class TrialHallsTest {
     @Test
     void aSideRoomCanBeLeftOut() {
         for (long s = 0; s < 300; s++) {
-            List<Room> halls = TrialHalls.grow(s, (int) (s % 4), RULES), left = halls;
+            List<Room> halls = TrialHalls.grow(s, (int) (s % 4), any(s)), left = halls;
             for (int i = halls.size() - 1; i > 0; i--) if (halls.get(i).kind().side()) left = TrialHalls.without(left, i);
             assertTrue(left.stream().noneMatch(r -> r.kind().side()), "seed " + s);
             assertEquals(left.size() - 1, left.stream().mapToInt(r -> r.exits().size()).sum(), "seed " + s + ": a doorway for every room but the first");

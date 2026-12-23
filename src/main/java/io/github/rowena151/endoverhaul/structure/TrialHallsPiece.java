@@ -5,16 +5,19 @@ import io.github.rowena151.endoverhaul.block.CrackedVaultBlock;
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
+import io.github.rowena151.endoverhaul.dungeon.HallsPurpose;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.dungeon.TrialHalls;
 import io.github.rowena151.endoverhaul.dungeon.TrialHalls.Chamber;
 import io.github.rowena151.endoverhaul.dungeon.TrialHalls.Kind;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock;
+import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
 import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModLith;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.rift.RiftExtras;
@@ -71,6 +74,8 @@ public class TrialHallsPiece extends RuinBuild {
     private final UUID pair;
     private final String ref;
     final HallsLook look;
+    /** What the place was made for, and who lives there now. */
+    final HallsPurpose purpose;
 
     TrialHallsPiece(BlockPos start, long seed, TrialHalls.Room room, List<BoundingBox> opens, ArenaStyle style, boolean alive, boolean keys, RiftExtras.Extra gate) {
         this(ModDungeons.TRIAL_HALLS_PIECE.get(), start, seed, room, opens, style, HallsLook.of(style), alive, keys, gate);
@@ -88,6 +93,7 @@ public class TrialHallsPiece extends RuinBuild {
         this.pair = gate == null ? null : gate.pair(seed);
         this.ref = gate == null ? "" : gate.ref();
         this.look = look;
+        this.purpose = HallsPurpose.of(style);
     }
 
     public TrialHallsPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
@@ -112,6 +118,7 @@ public class TrialHallsPiece extends RuinBuild {
         this.pair = tag.hasUUID("pair") ? tag.getUUID("pair") : null;
         this.ref = tag.getString("ref");
         this.look = look;
+        this.purpose = HallsPurpose.of(style);
     }
 
     @Override
@@ -292,9 +299,26 @@ public class TrialHallsPiece extends RuinBuild {
     /** A wall's block {@code up} courses over the floor in front of it: a dado of the look's own stone, End Stone bricks over it. */
     BlockState course(int x, int y, int z, int up) {
         if (room.chamber() == Chamber.CAVERN) return patch(x, y, z, 24) < 0.25 ? b(ModEndStone.END_COBBLESTONE.get()) : END_STONE;
+        BlockState past = past(x, y, z, up);
+        if (past != null) return past;
         if (up <= 2 && patch(x, y, z, 25) > 0.12) return look.dado();
         if (room.chamber() != null && up == 6) return look.accent(); // a band round the tall rooms
         return wall(x, y, z);
+    }
+
+    /** What happened here, where it is written on the walls: null for nothing. */
+    private BlockState past(int x, int y, int z, int up) {
+        return switch (purpose) {
+            // the liquid stood this high for so long that it left a line
+            case SETTLING -> up <= 3 ? patch(x, y, z, 27) < 0.8 ? look.dado() : null : up == 4 ? b(ModLith.WORN_END_STONE.get()) : null;
+            // soot, thicker toward the roof
+            case FORGE -> up >= 3 && patch(x, y, z, 27) < 0.12 * (up - 2) ? b(ModGround.SCORCHED_END_STONE_BRICKS.get()) : null;
+            // the tower's weight came down through it
+            case FOOTING -> patch(x, y, z, 27) < 0.3 ? up <= 2 ? b(ModCities.CRUMBLED_PURPUR.get()) : b(ModEndStone.CRACKED_END_STONE_BRICKS.get()) : null;
+            // built the other way up: the foot of the wall runs under the ceiling
+            case INVERTED -> room.kind() == Kind.FLIGHT || room.kind() == Kind.WELL || room.kind() == Kind.STEPS ? null : y >= room.high() - 1 ? look.dado() : up <= 2 ? wall(x, y, z) : null;
+            default -> null;
+        };
     }
 
     @Override
@@ -337,6 +361,11 @@ public class TrialHallsPiece extends RuinBuild {
         return roll(x, y, z, 54) < DungeonConfig.arenaLights(alive);
     }
 
+    /** Whether this floor lies at the foot of a wall. */
+    boolean edge(int u, int v) {
+        return !open(u + 1, v) || !open(u - 1, v) || !open(u, v + 1) || !open(u, v - 1);
+    }
+
     BlockState chain() {
         return b(Blocks.CHAIN).setValue(ChainBlock.AXIS, Direction.Axis.Y);
     }
@@ -377,9 +406,12 @@ public class TrialHallsPiece extends RuinBuild {
             case CELLS -> cells();
             case FALLEN -> fallen();
             case CHAMBER -> furnish();
+            case WORK -> work();
+            case DEN -> HallsDen.settle(this);
             default -> more();
         }
         dress();
+        HallsDen.traces(this);
     }
 
     /** Builds a kind of room only some dungeons have. */
@@ -473,6 +505,7 @@ public class TrialHallsPiece extends RuinBuild {
     BlockState tread(int u, int y, int v) {
         Chamber c = room.chamber();
         double wear = patch(u, 0, v, 26);
+        if (room.kind() == Kind.WORK && purpose == HallsPurpose.SURVEY) return chart(u, v);
         if (c == Chamber.CAVERN) return wear < 0.35 ? look.floor() : wear < 0.6 ? b(ModEndStone.END_COBBLESTONE.get()) : END_STONE;
         if (c != null) {
             double d = Math.hypot(u, v - c.coreV());
@@ -484,6 +517,15 @@ public class TrialHallsPiece extends RuinBuild {
         } else if (room.kind() == Kind.JUNCTION ? Math.abs(u) + Math.abs(v - 4) == 3 : u == 0) return look.accent();
         if (wear < 0.16) return look.worn();
         return look.floor();
+    }
+
+    /** The survey's floor: a cluster laid out in stone, the Eyrie in the middle, its satellites round it, a line to each. */
+    private BlockState chart(int u, int v) {
+        int w = v - 5, au = Math.abs(u), aw = Math.abs(w);
+        if (au + aw <= 1) return b(Blocks.OBSIDIAN);
+        if (au == 3 && aw == 2 || u == 0 && aw == 4) return b(Blocks.PURPUR_BLOCK);
+        if (u == 0 && aw < 4 || au == 2 && aw == 1) return look.accent();
+        return patch(u, 0, v, 26) < 0.16 ? look.worn() : look.floor();
     }
 
     int doorHigh() {
@@ -678,6 +720,21 @@ public class TrialHallsPiece extends RuinBuild {
         grow(0.12);
     }
 
+    /** Where the work was done: bays of it down both sides, a lamp over the middle between ribs. */
+    private void work() {
+        int top = room.high();
+        for (int s = -1; s <= 1; s += 2) for (int v : new int[] {0, 10}) pilaster(4 * s, v, 1, top, s < 0 ? Direction.EAST : Direction.WEST);
+        for (int v = 2; v <= 8; v += 6) hangLamp(0, v, 2);
+        set(-5, 4, 5, lamp()); // one light always burns over it
+        // the way through runs overhead, where it was practised
+        if (purpose == HallsPurpose.INVERTED) for (int v = 0; v < room.len(); v++) set(0, top + 1, v, look.accent());
+        HallsWork.stand(this);
+        // where the tower broke through the roof, on a side nothing opens from
+        if (purpose == HallsPurpose.FOOTING) for (int s = -1; s <= 1; s += 2)
+            if (!room.exits().contains(new TrialHalls.Exit(5 * s, 5, 0, s > 0 ? 3 : 1))) caveIn(3 * s, 5, 0, top + 1, 1);
+        grow(0.08);
+    }
+
     private void gallery() {
         int top = room.high();
         for (int v : new int[] {1, 9}) for (int s = -1; s <= 1; s += 2) pilaster(2 * s, v, 1, top, s < 0 ? Direction.EAST : Direction.WEST);
@@ -828,8 +885,7 @@ public class TrialHallsPiece extends RuinBuild {
             for (int v = 0; v < room.len(); v++) {
                 int f = floor(u, v);
                 if (f == TrialHalls.ROCK || TrialHalls.climbs(room, u, v) >= 0 || !nearClip(u, v, 0)) continue;
-                boolean edge = false;
-                for (int[] n : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) edge |= !open(u + n[0], v + n[1]);
+                boolean edge = edge(u, v);
                 int c = TrialHalls.ceiling(room, u, v);
                 BlockState sprout = look.sprout(roll(u, 1, v, 92)), hang = look.hang(roll(u, 2, v, 92));
                 if (sprout != null && edge && !way(u, v) && roll(u, 1, v, 91) < chance * 2 && empty(u, f + 1, v)) set(u, f + 1, v, sprout);
@@ -964,6 +1020,7 @@ public class TrialHallsPiece extends RuinBuild {
             default -> moreFurnish(m);
         }
         if (c != Chamber.ROTUNDA && c != Chamber.CAVERN && c != Chamber.HALL) ribs(m);
+        HallsWork.stand(this);
         grow(0.16);
         // the way in stays clear whatever was set beside it
         for (int u = -1; u <= 1; u++) for (int y = 1; y <= 4; y++) set(u, y, 0, AIR);
