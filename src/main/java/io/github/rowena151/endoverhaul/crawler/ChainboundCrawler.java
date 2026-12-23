@@ -242,11 +242,12 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
 
     /** The Seam Crawler's actions, its wind-up, and the lash: the whip over its head, then the haul back on the chain. */
     @Override
-    protected software.bernie.geckolib.animation.AnimationController<SeamCrawler> actions() {
+    protected io.github.rowena151.endoverhaul.anim.BlowController<SeamCrawler> actions() {
         var c = actions("lash_windup", "deflect");
         c.triggerableAnim("lash", software.bernie.geckolib.animation.RawAnimation.begin()
                 .thenPlay(io.github.rowena151.endoverhaul.anim.Anims.name(MODEL, "lash"))
                 .thenPlay(io.github.rowena151.endoverhaul.anim.Anims.name(MODEL, "yank")));
+        c.atOnce("lash"); // you are pulled as it whips
         return c;
     }
 

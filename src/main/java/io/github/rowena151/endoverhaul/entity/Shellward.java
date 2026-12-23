@@ -635,7 +635,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             return software.bernie.geckolib.animation.PlayState.STOP;
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (s, clip) -> !s.isOpen() && !s.isCharging() && s.isAwake() != clip.equals(STIR), MOMENTS.keySet()));
-        controllers.add(Anims.actions(this, MODEL, "bash", "bash_windup", "bash_miss", "fire", "hurt_shut", "hurt_open"));
+        controllers.add(Anims.actions(this, MODEL, "bash", "bash_windup", "bash_miss", "fire", "hurt_shut", "hurt_open").atOnce("fire"));
     }
 
     @Override

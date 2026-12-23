@@ -286,7 +286,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, ANTICIPATE, 2, state -> software.bernie.geckolib.animation.PlayState.STOP)
                 .triggerableAnim("crouch", io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "crouch")));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, MODEL, false));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "land", "hurt", "gulp", "slam_windup", "slam"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "land", "hurt", "gulp", "slam_windup", "slam").atOnce("slam"));
     }
 
     /** Runs just before the move control in the same tick: crouches a few ticks ahead of a hop, splats on landing. */
