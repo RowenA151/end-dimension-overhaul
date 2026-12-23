@@ -240,7 +240,7 @@ public final class SkyRuins {
                     for (int y = h + 1; y <= h + 3; y++) if (y - f * STOREY >= 5 || k == 0) put(a, y, c, null);
                     put(a, h, c, k % 2 == 0 ? Mat.PURPUR_SLAB : purpur(a, h, c));
                 }
-            // what is left of the upper floors still joins one stair to the next, and the last to the chest
+            // what is left of the upper floors still joins one stair to the next, and the last to the vault
             for (int a = -2; a <= 0; a++) for (int c = 2; c <= 3; c++) floor(a, STOREY, c * side + slide);
             for (int a = -1; a <= 4; a++) for (int c = 0; c <= (a < 3 ? 2 : 0); c++) floor(a, 2 * STOREY, -c * side + slide);
             raked(side, slide);

@@ -110,7 +110,8 @@ public final class BoneShoalsSmoke {
         require(urns.size() == BoneShoals.URNS, "room for only " + urns.size() + " urns in the skull at " + java.util.Arrays.toString(room));
         for (int[] u : urns) {
             BlockPos at = new BlockPos(u[0], u[1], u[2]);
-            require(end.getBlockState(at).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get()) && end.getBlockEntity(at) instanceof DecoratedPotBlockEntity pot && pot.getLootTable() != null
+            var loot = EndOverhaul.id(u == urns.get(0) ? "pots/dragonfall_marrow" : "pots/dragonfall");
+            require(end.getBlockState(at).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get()) && end.getBlockEntity(at) instanceof DecoratedPotBlockEntity pot && pot.getLootTable() != null && pot.getLootTable().location().equals(loot)
                     && end.getServer().reloadableRegistries().getLootTable(pot.getLootTable()) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "no urn in the skull at " + at + ": " + end.getBlockState(at));
         }
         SmokeTest.noOverworldFurniture(end, "the dragon's skull", new BlockPos(room[0] - 14, room[1] - 8, room[2] - 14), new BlockPos(room[0] + 14, room[1] + 10, room[2] + 14));

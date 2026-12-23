@@ -1081,7 +1081,7 @@ final class PlayTour {
         route = way;
     }
 
-    /** TREK on the client: along the way found, shooting the Shulkers it can see, and at its end the chest is opened and emptied or the urn broken. */
+    /** TREK on the client: along the way found, shooting the Shulkers it can see, and at its end the Cracked Vault is opened or the urn broken. */
     private static void follow(Minecraft mc, LocalPlayer me) {
         Mob foe = null;
         for (Entity e : mc.level.entitiesForRendering())

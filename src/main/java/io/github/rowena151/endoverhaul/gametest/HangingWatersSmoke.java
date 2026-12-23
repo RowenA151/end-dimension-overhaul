@@ -115,7 +115,7 @@ public final class HangingWatersSmoke {
                 require(urn == HangingWatersDressing.urnAt(cairn, dx, dz), "the wrong thing in the cairn's well at " + at + ": " + end.getBlockState(at));
                 if (!urn) continue;
                 urns++;
-                require(end.getFluidState(at).is(FluidTags.WATER) && end.getBlockEntity(at) instanceof DecoratedPotBlockEntity pot && pot.getLootTable() != null
+                require(end.getFluidState(at).is(FluidTags.WATER) && end.getBlockEntity(at) instanceof DecoratedPotBlockEntity pot && pot.getLootTable() != null && pot.getLootTable().location().equals(EndOverhaul.id("pots/drowned_cairn"))
                         && end.getServer().reloadableRegistries().getLootTable(pot.getLootTable()) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "nothing in the cairn's urn at " + at);
             }
         require(urns == HangingWatersDressing.urns(cairn), urns + " urns in the cairn at " + well);
