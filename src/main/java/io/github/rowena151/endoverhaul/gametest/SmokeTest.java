@@ -2685,6 +2685,7 @@ public final class SmokeTest {
             }
         }));
         add.accept(new Check("the sky layer's Elder Aerie (docs/22): core, vault, urns and eggs in place, the Roost's own themes", () -> SkyAerieSmoke.check(end, l, spawn)));
+        add.accept(new Check("the sky layer's causeways (docs/22): every one of the spawn Roost's crossed on foot both ways", () -> SkyCausewaySmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer's Moult (docs/22): its needles and skins as planned, urns, biome, a Veilwing growing cut skins back", () -> SkyMoultSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer's Knucklebones (docs/22): ground for them on a High Roost and a brood rock, and by the bones", () -> SkyCrabsSmoke.check(end, l, spawn)));
         add.accept(new Check("variants of the sky and the deep (docs/12): ground for them on the Starward Shoals' islets and the Hushed Shoals' sculk", () -> VariantSmoke.check(end, l, spawn)));

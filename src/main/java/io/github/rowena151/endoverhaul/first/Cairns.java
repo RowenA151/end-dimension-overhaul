@@ -205,6 +205,23 @@ public final class Cairns extends SavedData {
         setDirty();
     }
 
+    /**
+     * Whether {@code feet} is over something of the well's that sculk would spoil: a cairn or totem (a vein on it, or its
+     * top stone turned to sculk, and they could never build on), a crop's ground, or a plot kept for the next one.
+     */
+    public boolean keepsBare(BlockPos heart, BlockPos feet) {
+        Well w = wellIfAny(heart);
+        if (w == null) return false;
+        for (Stack s : w.stacks) if (over(s.base, feet, s.built)) return true;
+        for (BlockPos c : w.crops) if (over(c, feet, 0)) return true;
+        for (BlockPos p : w.plots) if (over(p, feet, 0)) return true;
+        return false;
+    }
+
+    private static boolean over(BlockPos base, BlockPos feet, int high) {
+        return base.getX() == feet.getX() && base.getZ() == feet.getZ() && feet.getY() >= base.getY() && feet.getY() <= base.getY() + high;
+    }
+
     /** Whether {@code at} (the spot over a column's top) stands on the well's own natural ground. */
     static boolean natural(ServerLevel level, BlockPos heart, BlockPos at) {
         if (Math.abs(at.getY() - heart.getY()) > 4 || !level.getBlockState(at.below()).is(io.github.rowena151.endoverhaul.registry.ModGround.END_GROUND)) return false;
