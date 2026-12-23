@@ -1617,7 +1617,7 @@ trailer('wyrm-shadow', {...GROVE, title:'Wyrm Shadow', dur:27, more:SHADOW_MORE,
   upd(t, X){
     if (X.sw2) X.sw2.visible = false; X.S.forEach(S => { S.g.visible = true; S.hurt(0); });
     const P = X.P, A = P.parts, S0 = X.S[0]; X.W.g.visible = t < 8.4; const wk = t < 4.1 ? 0 : 1; SM.go(X.W, t, {id:'by'+wk, K:X.RW[wk][1], st:[[wk ? 3 : -1,'SWIM']], calls:wk ? [[5.3,'look_around',.8]] : []});
-    X.S.forEach((S, i) => { S.seq2(i === 0 ? [[0,'glide'],[4.1,'glide_ripple'],[7.9,'glide'],[10,'circle_left'],[10.5,'flare'],[11.3,'swoop'],[12.05,'gape'],[12.55,'bite'],[13.5,'climb'],[14.1,'circle_left'],[16.9,'flare'],[17.8,'swoop'],[18.5,'recoil'],[19.6,'climb'],[23.2,'glide']] : [[0,'glide'],[4.1,'glide_ripple',1,i],[7.9,'glide'],[10,'circle_left'],[19.0,'recoil'],[19.9,'climb'],[23.2,'glide']], t + (i ? i*.13 : 0), .22);
+    X.S.forEach((S, i) => { S.seq2(i === 0 ? [[0,'glide'],[4.1,'glide_ripple'],[7.9,'glide'],[10,'circle_left'],[10.5,'flare'],[11.3,'swoop'],[12.05,'gape'],[12.55,'bite'],[13.5,'climb'],[14.1,'circle_left'],[16.9,'flare'],[17.8,'swoop'],[18.05,'gape'],[18.5,'recoil'],[19.6,'climb'],[23.2,'glide']] : [[0,'glide'],[4.1,'glide_ripple',1,i],[7.9,'glide'],[10,'circle_left'],[19.0,'recoil'],[19.9,'climb'],[23.2,'glide']], t + (i ? i*.13 : 0), .22);
       swim(S, railAt(X.RS[i], t), t + i*.7, {amp: i === 0 && (t > 11.5 && t < 12.7 || t > 17.8 && t < 18.5) ? .03 : .17, w:5, wave:.9}); });
     // he crosses the clearing, a shadow runs over him and he stops and looks up
     const fear = seg(t,12,12.4)*(1 - seg(t,12.6,12.7));
