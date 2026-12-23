@@ -7,44 +7,16 @@
   "loot": "endoverhaul:dungeon/city_undercroft_quiet",
   "waves": [
     [
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 3,
-        "from": "ring"
-      }
+      { "entity": "endoverhaul:shellless_shulker", "count": 3, "from": "ring" }
     ],
     [
-      {
-        "entity": "endoverhaul:stilled",
-        "count": 1,
-        "from": "back"
-      },
-      {
-        "entity": "minecraft:endermite",
-        "count": 3,
-        "from": "gate",
-        "after": 100
-      }
+      { "entity": "endoverhaul:stilled", "count": 1, "from": "back" },
+      { "entity": "endoverhaul:shellless_shulker", "count": 2, "from": "gate", "after": 100 }
     ],
     [
-      {
-        "entity": "endoverhaul:stilled",
-        "count": 1,
-        "from": "back",
-        "lead": true
-      },
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 2,
-        "from": "flanks",
-        "after": 60
-      },
-      {
-        "entity": "endoverhaul:peeled",
-        "count": 1,
-        "from": "gate",
-        "after": 200
-      }
+      { "entity": "endoverhaul:stilled", "count": 1, "from": "back", "lead": true },
+      { "entity": "endoverhaul:shellless_shulker", "count": 2, "from": "flanks", "after": 60 },
+      { "entity": "endoverhaul:stilled", "count": 1, "from": "gate", "after": 220 }
     ]
   ],
   "hazards": {

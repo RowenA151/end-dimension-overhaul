@@ -321,7 +321,7 @@ side of the jaws (Ribcage), furrows raked in from the mouth and past the core (C
 (Crown). A gust passes over a hollow two deep.
 
 The Trial Core stands in the great nest and the Trial Vault across from the way in. Themes `elder_aerie_alive` (Wyrms, gusts
-and updrafts) and `elder_aerie_quiet` (scavengers, falling bone); the Stormglass there is bright or dim with the domain. A
+and updrafts) and `elder_aerie_quiet` (Crawlers and Endermites, falling bone); the Stormglass there is bright or dim with the domain. A
 Wyrm in a wave is provoked by the core (a calm one has a target and does nothing). It pays no Threshold Keys.
 The whole Aerie is worked out once as a small block volume and cached; each chunk writes its share. Everything in it stays
 above y 325, out of the storm's foot. `SkyAerieTest` walks each form from the main crag to its core, vault, eggs and urns.
@@ -346,8 +346,8 @@ the rim for the hours, one side has broken away. Two broken bands of an armillar
 overhead. A stair winds down from the spoke, so a trip to a Fixed Star lands a player on the way in.
 The floor is a dial too: each hour stands a step higher (up to `observatoryRelief`, 3), from the glass round both sides and down again.
 The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair. One theme,
-`starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shellless Shulkers (not Shulkers: their bullets float a player out of the open bowl and the trial fails), Endermites, Aberrant Endermen, Wyrm
-Shadows (the bowl is open, so they have the air they need), a Shellward last; crystal falls from the sphere. It pays no
+`starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shellless Shulkers (not Shulkers: their bullets float a player out of the open bowl and the trial fails) and the Stilled who kept its watch,
+a Shellward last; crystal falls from the sphere. It pays no
 Threshold Keys. `SkyObservatoryTest` walks from the landing to the core, vault and urns and back up. Tour: `skyx-observatory`.
 
 ## Not built yet
