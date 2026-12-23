@@ -18,6 +18,8 @@ public final class TrialHalls {
 
     /** How far under the entrance's floor the halls lie. */
     public static final int DEPTH = 15;
+    /** The same under an End City's base floor. */
+    public static final int CITY_DEPTH = 13;
     /** Doorways: half their width and their height. */
     public static final int DOOR_HALF = 1, DOOR_HIGH = 4;
     /** What {@link #floor} gives where a room's box is solid rock. */
@@ -31,6 +33,12 @@ public final class TrialHalls {
         WELL(3, 7, 5, DEPTH),
         HALLWAY(1, 7, 5, 0), GALLERY(2, 11, 6, 0), STEPS(1, 8, 5, 4), JUNCTION(4, 9, 6, 0),
         SHRINE(2, 8, 5, 0), STORE(3, 6, 4, 0), POOL(3, 8, 5, 1), CELLS(3, 9, 4, 0), FALLEN(1, 6, 4, 0),
+        /** Under an End City: the stair down through its base floor, round a post. */
+        STAIR(1, 3, 3, CITY_DEPTH),
+        /** Under an End City: niches a Shulker's wide, one of them still slept in. */
+        ROOST(3, 8, 5, 0),
+        /** Under an End City: planters of chorus, and a Chorus Moth's cocoon on the wall. */
+        NURSERY(3, 7, 5, 0),
         CHAMBER(12, 25, 10, 3);
 
         public final int half, len, high, low;
@@ -44,12 +52,12 @@ public final class TrialHalls {
 
         /** A side room: a dead end. */
         public boolean side() {
-            return this == SHRINE || this == STORE || this == POOL || this == CELLS || this == FALLEN;
+            return this == SHRINE || this == STORE || this == POOL || this == CELLS || this == FALLEN || this == ROOST || this == NURSERY;
         }
 
         /** Holds a lesser vault. */
         public boolean vault() {
-            return this == SHRINE || this == STORE || this == CELLS;
+            return this == SHRINE || this == STORE || this == CELLS || this == ROOST;
         }
     }
 
@@ -68,7 +76,13 @@ public final class TrialHalls {
         /** One side a terrace three blocks over the other. */
         TERRACE(11, 23, 9, 0, 8),
         /** The hall's walls came down and let the rock's own cave in: rough, uneven, no corner square. */
-        CAVERN(12, 25, 9, 1, 9);
+        CAVERN(12, 25, 9, 1, 9),
+        /** Under an End City: four pillars, purple windows down both sides, the vault on a dais. */
+        HALL(7, 17, 7, 0, 6),
+        /** Under an End City: a basin with an End Ship half built in it, fought over from its deck, the quay and the floor under it. */
+        DRYDOCK(10, 27, 8, 3, 8),
+        /** Under an End City: raised beds of chorus under a glass ceiling, aisles between them. */
+        GARDEN(9, 23, 8, 0, 8);
 
         public final int half, len, high, low, reach;
 
@@ -82,7 +96,7 @@ public final class TrialHalls {
 
         /** The core's v (its u is 0). */
         public int coreV() {
-            return len / 2;
+            return this == HALL ? 7 : len / 2;
         }
 
         /** The Trial Vault's v (its u is 0): on the far side from the way in. */
@@ -160,8 +174,23 @@ public final class TrialHalls {
 
     // ---------------------------------------------------------------- growing
 
-    /** How a dungeon grows. {@code second}: the chance of a second chamber; side rooms between {@code minSides} and {@code maxSides}. */
-    public record Rules(double second, int minSides, int maxSides) {}
+    /** The chambers of the dungeons out in the End, and those under its cities (low enough to lie under a base floor). */
+    private static final List<Chamber> WILD = List.of(Chamber.PIT, Chamber.PLATFORM, Chamber.NAVE, Chamber.ROTUNDA, Chamber.CROSSING, Chamber.TERRACE, Chamber.CAVERN),
+            CITY = List.of(Chamber.HALL, Chamber.DRYDOCK, Chamber.GARDEN, Chamber.CROSSING, Chamber.PIT);
+
+    /**
+     * How a dungeon grows. {@code second}: the chance of a second chamber; side rooms between {@code minSides} and
+     * {@code maxSides}; {@code city}: under an End City, down the stair in its base floor, with a shorter way and rooms of its own.
+     */
+    public record Rules(double second, int minSides, int maxSides, boolean city) {
+        public Rules(double second, int minSides, int maxSides) {
+            this(second, minSides, maxSides, false);
+        }
+
+        private List<Chamber> chambers() {
+            return city ? CITY : WILD;
+        }
+    }
 
     /**
      * Grows the halls of {@code seed} from an entrance whose stair leads off {@code dir}. Always whole: an entrance, at least
@@ -174,40 +203,49 @@ public final class TrialHalls {
             if (out != null) return out;
         }
         List<Room> plain = new ArrayList<>();
-        for (Kind k : new Kind[] {Kind.FLIGHT, Kind.HALLWAY, Kind.CHAMBER})
+        for (Kind k : new Kind[] {rules.city() ? Kind.STAIR : Kind.FLIGHT, Kind.HALLWAY, Kind.CHAMBER})
             join(plain, plain.size() - 1, k, k == Kind.CHAMBER ? Chamber.PIT : null, 0, dir, 1);
         return plain;
     }
 
     private static List<Room> attempt(SplittableRandom r, int dir, Rules rules) {
         List<Room> out = new ArrayList<>();
-        join(out, -1, r.nextBoolean() ? Kind.FLIGHT : Kind.WELL, null, 0, dir, r.nextInt());
+        join(out, -1, rules.city() ? Kind.STAIR : r.nextBoolean() ? Kind.FLIGHT : Kind.WELL, null, 0, dir, r.nextInt());
         // the way to the chamber: a hall or gallery first, then crossings, steps and halls in any order, a hall before the chamber
         List<Kind> way = new ArrayList<>(List.of(r.nextInt(3) == 0 ? Kind.GALLERY : Kind.HALLWAY, Kind.JUNCTION));
-        switch (r.nextInt(4)) {
+        if (rules.city()) switch (r.nextInt(3)) {
+            case 0 -> way.add(Kind.STEPS);
+            case 1 -> way.add(Kind.GALLERY);
+            default -> {}
+        }
+        else switch (r.nextInt(4)) {
             case 0 -> way.add(Kind.STEPS);
             case 1 -> way.add(Kind.GALLERY);
             case 2 -> way.addAll(List.of(Kind.HALLWAY, Kind.JUNCTION, Kind.STEPS));
             default -> way.addAll(List.of(Kind.STEPS, Kind.GALLERY));
         }
         for (Kind k : way) if (!lead(out, r, k, null)) return null;
-        Chamber first = Chamber.values()[r.nextInt(Chamber.values().length)];
+        List<Chamber> chambers = rules.chambers();
+        Chamber first = chambers.get(r.nextInt(chambers.size()));
         if (!lead(out, r, Kind.CHAMBER, first)) return null;
         if (r.nextDouble() < rules.second()) {
             // out through one of the first chamber's sides, if there is room for it
-            Chamber other = Chamber.values()[(first.ordinal() + 1 + r.nextInt(Chamber.values().length - 1)) % Chamber.values().length];
+            Chamber other = chambers.get((chambers.indexOf(first) + 1 + r.nextInt(chambers.size() - 1)) % chambers.size());
             int before = out.size(), chamber = before - 1;
             if (!join(out, chamber, r) || !lead(out, r, Kind.CHAMBER, other)) while (out.size() > before) drop(out);
         }
-        // the side rooms, off whatever ways are left; the first two hold vaults
+        // the side rooms, off whatever ways are left
         int sides = rules.minSides() + r.nextInt(Math.max(1, rules.maxSides() - rules.minSides() + 1)), made = 0;
-        Kind[] kinds = {Kind.SHRINE, Kind.STORE, Kind.CELLS, Kind.POOL, Kind.FALLEN};
+        // the first three hold vaults
+        Kind[] kinds = rules.city() ? new Kind[] {Kind.ROOST, Kind.STORE, Kind.CELLS, Kind.NURSERY, Kind.POOL, Kind.SHRINE}
+                : new Kind[] {Kind.SHRINE, Kind.STORE, Kind.CELLS, Kind.POOL, Kind.FALLEN};
         List<int[]> free = new ArrayList<>();
         for (int i = 0; i < out.size(); i++) for (int e = 0; e < ways(out.get(i)).size(); e++) free.add(new int[] {i, e});
         for (int n = free.size() - 1; n > 0; n--) java.util.Collections.swap(free, n, r.nextInt(n + 1));
         for (int[] f : free) {
             if (made >= sides) break;
             Kind k = kinds[made == 0 ? r.nextInt(3) : r.nextInt(kinds.length)];
+            if (rules.city() && out.stream().map(Room::kind).anyMatch(k::equals)) continue; // so few rooms never hold two alike
             if (join(out, f[0], k, null, f[1], dir, r.nextInt())) made++;
         }
         return made < Math.min(1, rules.minSides()) ? null : out;
@@ -260,7 +298,7 @@ public final class TrialHalls {
         Box in = room.inside();
         for (int i = 0; i < out.size(); i++) if (in.near(out.get(i).inside(), i == parent ? 0 : 3)) return false;
         // the entrance's court stands over the way in
-        if (in.near(new Box(-7, -4, -12, 7, 12, 12), 0) && in.y1() > -4) return false;
+        if (out.get(0).kind() != Kind.STAIR && in.near(new Box(-7, -4, -12, 7, 12, 12), 0) && in.y1() > -4) return false;
         out.add(room);
         from.exits().add(x);
         return true;
@@ -271,6 +309,7 @@ public final class TrialHalls {
         int side = r.half() + 1, len = r.len();
         return switch (r.kind()) {
             case FLIGHT, WELL -> List.of(new Exit(0, len, -DEPTH, 0));
+            case STAIR -> List.of(new Exit(0, len, -CITY_DEPTH, 0));
             case HALLWAY -> List.of(new Exit(0, len, 0, 0));
             case STEPS -> List.of(new Exit(0, len, -4, 0));
             case GALLERY, JUNCTION -> List.of(new Exit(0, len, 0, 0), new Exit(side, len / 2, 0, 3), new Exit(-side, len / 2, 0, 1));
@@ -310,6 +349,10 @@ public final class TrialHalls {
                 yield d > 12.5 ? ROCK : d > 9.6 ? 0 : d > 8.0 ? -1 : d > 6.4 ? -2 : -3;
             }
             case CROSSING -> au <= 4 || aw <= 4 || au + aw <= 13 ? 0 : ROCK;
+            case HALL -> w >= 7 && au <= 3 ? 1 : 0;
+            // quays all round a basin three deep, a stair down in each corner; the hull lies along it, a plank at either end
+            case DRYDOCK -> au >= 8 || aw >= 11 || au <= hull(aw) ? 0 : au >= 6 && aw >= 9 ? aw - 11 : -3;
+            case GARDEN -> au >= 3 && au <= 7 && aw >= 3 && aw <= 8 ? 1 : 0;
             // the terrace fills the right-hand side; a stair at each end of its edge
             case TERRACE -> u >= 5 ? 3 : u >= 2 && (aw >= 5 && aw <= 7) ? u - 1 : 0;
             case CAVERN -> {
@@ -328,6 +371,11 @@ public final class TrialHalls {
         return au <= 7 ? 0 : au == 8 ? 0 : au == 9 ? -1 : -2;
     }
 
+    /** Half the ship's width in the {@link Chamber#DRYDOCK} this far from its middle, planks at either end counted in; -1 past them. */
+    public static int hull(int along) {
+        return along <= 6 ? 3 : along <= 8 ? 2 : along <= 10 ? 1 : -1;
+    }
+
     /** Which way the stair at (u, v) climbs, in quarter turns from +v; -1 where the floor is no stair. */
     public static int climbs(Room r, int u, int v) {
         int here = floor(r, u, v);
@@ -344,6 +392,8 @@ public final class TrialHalls {
                     : Math.max(au, aw) > 4 && Math.min(au, aw) <= 1 && here > (au <= 1 ? 0 : -2) ? in : -1;
             case NAVE -> w == 10 ? 0 : -1;
             case ROTUNDA -> -1;
+            case HALL -> w == 7 && au <= 2 ? 0 : w >= 7 && au == 3 ? u > 0 ? 1 : 3 : -1;
+            case DRYDOCK -> here == -1 || here == -2 ? w > 0 ? 0 : 2 : -1;
             case TERRACE -> u >= 2 && u <= 4 && aw >= 5 && aw <= 7 ? 3 : -1;
             default -> -1;
         };
@@ -376,6 +426,6 @@ public final class TrialHalls {
 
     /** The Trial Vault's floor over the way in's. */
     public static int vaultFloor(Chamber c) {
-        return c == Chamber.NAVE ? 1 : 0;
+        return c == Chamber.NAVE || c == Chamber.HALL ? 1 : 0;
     }
 }

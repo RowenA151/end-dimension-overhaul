@@ -7,8 +7,8 @@ public final class FrayConfig {
     private FrayConfig() {}
 
     private static ModConfigSpec.BooleanValue ON, STRAYS;
-    private static ModConfigSpec.IntValue HOLD, PATIENCE, BREATHER, HAND, CRASH_TICKS;
-    private static ModConfigSpec.DoubleValue RANGE, NEAR, CRASH_SPEED, CRASH_DAMAGE, CRASH_PER, CRASH_MOST, DAZZLE;
+    private static ModConfigSpec.IntValue HOLD, PATIENCE, BREATHER, HAND, CRASH_TICKS, BLINK_TICKS;
+    private static ModConfigSpec.DoubleValue RANGE, NEAR, CRASH_SPEED, CRASH_DAMAGE, CRASH_PER, CRASH_MOST, DAZZLE, BLINK_RANGE;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -28,6 +28,8 @@ public final class FrayConfig {
         CRASH_MOST = b.comment("...up to this.").defineInRange("crashDamageMax", 8.0, 0.0, 1000.0);
         CRASH_TICKS = b.comment("Ticks after the knock in which that can happen.").defineInRange("crashTicks", 15, 0, 200);
         DAZZLE = b.comment("Blocks within which a dazzled creature strikes at whatever other creature is nearest.").defineInRange("dazzleReach", 8.0, 0.0, 32.0);
+        BLINK_RANGE = b.comment("An Enderman farther than this many blocks from its foe, or out of its sight (a shot sent it off, say), teleports back to it...").defineInRange("endermanBlinkRange", 6.0, 1.0, 128.0);
+        BLINK_TICKS = b.comment("...this many ticks later.").defineInRange("endermanBlinkTicks", 30, 1, 1200);
         b.pop();
     }
 
@@ -52,5 +54,7 @@ public final class FrayConfig {
     public static double crashPerSpeed() { return or(CRASH_PER, 4.0); }
     public static double crashMost() { return or(CRASH_MOST, 8.0); }
     public static int crashTicks() { return or(CRASH_TICKS, 15); }
+    public static double blinkRange() { return or(BLINK_RANGE, 6.0); }
+    public static int blinkTicks() { return or(BLINK_TICKS, 30); }
     public static double dazzleReach() { return or(DAZZLE, 8.0); }
 }
