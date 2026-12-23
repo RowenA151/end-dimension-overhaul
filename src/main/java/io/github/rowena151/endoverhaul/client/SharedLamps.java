@@ -133,14 +133,14 @@ public final class SharedLamps {
                 Map<LampPick.Spot, Integer> open = glowing(level, pos, glow);
                 of = LampPick.share(open, p -> clear(level, new BlockPos(p.x(), p.y(), p.z()), glow));
                 shared.put(glow, of);
-                if (cap) gathered = LampPick.gather(of, open, (int) LookConfig.LAMPS_GATHER.get(), LampPick.most(glow.light));
+                if (cap) gathered = LampPick.gather(of, open, (int) LookConfig.LAMPS_GATHER.get(), LampPick.most(glow.light, (int) LookConfig.LAMPS_STRONGEST.get()));
             }
             LampPick.Spot lamp = of.getOrDefault(here, here);
             int light = glow.light;
             if (cap && gathered != null) {
                 Integer many = gathered.get(lamp);
                 if (many == null) return new Told(pos, GLOW, true);
-                light = LampPick.asOne(light, many);
+                light = LampPick.asOne(light, many, (int) LookConfig.LAMPS_STRONGEST.get());
             }
             return new Told(lamp.equals(here) ? pos : new BlockPos(lamp.x(), lamp.y(), lamp.z()), light);
         }

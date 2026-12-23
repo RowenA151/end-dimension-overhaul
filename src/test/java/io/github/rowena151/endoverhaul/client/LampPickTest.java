@@ -107,11 +107,11 @@ class LampPickTest {
         Map<Spot, Integer> open = cap(7, 0, 3);
         Map<Spot, Spot> lamp = LampPick.share(open, p -> false);
         int before = new HashSet<>(lamp.values()).size();
-        Map<Spot, Integer> kept = LampPick.gather(lamp, open, 3, LampPick.most(11));
+        Map<Spot, Integer> kept = LampPick.gather(lamp, open, 3, LampPick.most(11, 18));
         assertTrue(kept.size() * 3 <= before, kept.size() + " of " + before);
         assertTrue(lamp.values().containsAll(kept.keySet()), "only lamps that blocks name");
         assertEquals(before, kept.values().stream().mapToInt(i -> i).sum(), "each stands for some, together for all");
-        assertEquals(kept, LampPick.gather(new HashMap<>(lamp), new HashMap<>(open), 3, LampPick.most(11)));
+        assertEquals(kept, LampPick.gather(new HashMap<>(lamp), new HashMap<>(open), 3, LampPick.most(11, 18)));
     }
 
     @Test
@@ -124,9 +124,10 @@ class LampPickTest {
 
     @Test
     void oneLampShinesLikeThoseItStandsFor() {
-        assertEquals(11, LampPick.asOne(11, 1));
-        assertEquals(16, LampPick.asOne(11, 4));
-        assertEquals(20, LampPick.asOne(11, 100), "never more than the packs know");
-        for (int light = 7; light <= 15; light++) assertTrue(LampPick.asOne(light, LampPick.most(light)) <= 20 && LampPick.most(light) >= 1);
+        assertEquals(11, LampPick.asOne(11, 1, 18));
+        assertEquals(16, LampPick.asOne(11, 4, 18));
+        assertEquals(18, LampPick.asOne(11, 100, 18), "never so strong that the step beside it stands out");
+        assertEquals(7, LampPick.most(11, 18));
+        for (int light = 7; light <= 15; light++) assertTrue(LampPick.asOne(light, LampPick.most(light, 18), 18) <= 18 && LampPick.most(light, 18) >= 1);
     }
 }
