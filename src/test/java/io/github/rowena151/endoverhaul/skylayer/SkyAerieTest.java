@@ -28,7 +28,7 @@ class SkyAerieTest {
 
         boolean solid(int x, int y, int z) {
             Mat m = at(x, y, z);
-            return m != null && !SOFT.contains(m);
+            return m != null && !SOFT.contains(m) && !m.living();
         }
 
         /** Whether a player can stand with their feet at (x, y, z). */
@@ -155,7 +155,7 @@ class SkyAerieTest {
             w.blocks().forEach((k, mat) -> {
                 int x = (int) (k >> 38), z = (int) (k << 26 >> 38), h = (int) (k & 0xFFF);
                 if (Math.hypot(x - a.x(), z - a.z()) > a.form().reach()) return;
-                if (mat == Mat.URN || mat == Mat.WYRM_EGG || mat.name().startsWith("CRACKED_VAULT")) assertTrue(beside(on, x, h, z, 1), a.form() + ": no way to the " + mat + " at " + x + " " + h + " " + z + " of " + a);
+                if (mat == Mat.URN || mat == Mat.YOKED || mat == Mat.WYRM_EGG || mat.name().startsWith("CRACKED_VAULT")) assertTrue(beside(on, x, h, z, 1), a.form() + ": no way to the " + mat + " at " + x + " " + h + " " + z + " of " + a);
             });
         }
     }
@@ -170,13 +170,14 @@ class SkyAerieTest {
                 if (Math.hypot(x - a.x(), z - a.z()) > a.form().reach() + 2) return;
                 count.merge(m, 1, Integer::sum);
                 assertTrue(y >= P.biomeBottom() && y <= 447, m + " out of the sky at y " + y);
-                if (m == Mat.URN || m == Mat.WYRM_EGG || m.name().startsWith("CRACKED_VAULT") || m == Mat.STORMGLASS || m == Mat.STORMGLASS_TIP) assertNotNull(w.at(x, y - 1, z), m + " stands on nothing at " + x + " " + y + " " + z);
+                if (m == Mat.URN || m == Mat.YOKED || m == Mat.WYRM_EGG || m.name().startsWith("CRACKED_VAULT") || m == Mat.STORMGLASS || m == Mat.STORMGLASS_TIP) assertNotNull(w.at(x, y - 1, z), m + " stands on nothing at " + x + " " + y + " " + z);
                 if (SkyVolume.kept(m)) assertNull(w.at(x, y + 1, z), w.at(x, y + 1, z) + " stands on the " + m + " at " + x + " " + y + " " + z + " of " + a);
                 if (m == Mat.VINE || m == Mat.VINE_RIPE || m == Mat.VINE_TIP) assertTrue(w.at(x, y + 1, z) != null && w.at(x, y + 1, z) != Mat.VINE_TIP, "a vine hangs from nothing");
                 if (m == Mat.CRYSTAL_CLUSTER_DOWN) assertSame(Mat.SHELF_CRYSTAL, w.at(x, y + 1, z), "a cluster hangs from nothing");
             });
             assertEquals(a.eggs(), count.getOrDefault(Mat.WYRM_EGG, 0), a.form() + " " + count);
             assertEquals(a.hoard() ? 1 : 0, count.entrySet().stream().filter(e -> e.getKey().name().startsWith("CRACKED_VAULT")).mapToInt(Map.Entry::getValue).sum(), "hoards of " + a);
+            assertEquals(a.captive() ? 1 : 0, count.getOrDefault(Mat.YOKED, 0), "captives of " + a);
             assertEquals(a.urns(), count.getOrDefault(Mat.URN, 0), a.form() + " " + count);
             assertTrue(count.getOrDefault(Mat.STORMGLASS_TIP, 0) >= 4 && count.getOrDefault(Mat.BONE, 0) > 60, a.form() + " " + count);
         }
@@ -212,7 +213,7 @@ class SkyAerieTest {
     void aFullNestStillHasRoom() {
         for (SkyAerie.Form f : SkyAerie.Form.values())
             for (int k = 0; k < 12; k++) {
-                SkyAerie.Aerie a = new SkyAerie.Aerie(0, 0, 0, f, k * 0.5, 6, 4, 3, true, SkyLayout.mix(9000 + k));
+                SkyAerie.Aerie a = new SkyAerie.Aerie(0, 0, 0, f, k * 0.5, 6, 4, 3, true, true, SkyLayout.mix(9000 + k));
                 Map<Long, Mat> b = new HashMap<>();
                 for (int x = -4; x < 4; x++) for (int z = -4; z < 4; z++) new SkyAerie.AerieShape(a).fill(x * 16, z * 16, (bx, by, bz, m) -> b.put(key(bx, by + 200, bz), m));
                 assertEquals(4, b.values().stream().filter(m -> m == Mat.URN).count(), "urns of " + a);
@@ -223,6 +224,24 @@ class SkyAerieTest {
                     int fx = m.name().endsWith("EAST") ? 1 : m.name().endsWith("WEST") ? -1 : 0, fz = m.name().endsWith("SOUTH") ? 1 : m.name().endsWith("NORTH") ? -1 : 0;
                     assertNull(b.get(key(x + fx, y, z + fz)), m + " is blocked in " + a);
                 });
+            }
+    }
+
+    /** Every yard's hoist has its load: a chain from the arm down to a square of slabs, wherever the rock lies under it. */
+    @Test
+    void everyHoistHasItsLoad() {
+        for (SkyAerie.Form f : SkyAerie.Form.values())
+            for (int k = 0; k < 40; k++) {
+                SkyAerie.Aerie a = new SkyAerie.Aerie(0, 0, 0, f, k * 0.5, 3, 2, 3, true, true, SkyLayout.mix(7000 + k));
+                Map<Long, Mat> b = new HashMap<>();
+                for (int x = -4; x < 4; x++) for (int z = -4; z < 4; z++) new SkyAerie.AerieShape(a).fill(x * 16, z * 16, (bx, by, bz, m) -> b.put(key(bx, by + 200, bz), m));
+                boolean load = b.entrySet().stream().anyMatch(e -> {
+                    if (e.getValue() != Mat.CHAIN) return false;
+                    int x = (int) (e.getKey() >> 38), z = (int) (e.getKey() << 26 >> 38), y = (int) (e.getKey() & 0xFFF), slabs = 0;
+                    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (b.get(key(x + i, y - 1, z + j)) == Mat.PURPUR_SLAB) slabs++;
+                    return slabs >= 3;
+                });
+                assertTrue(load, "nothing on the hoist of " + a);
             }
     }
 

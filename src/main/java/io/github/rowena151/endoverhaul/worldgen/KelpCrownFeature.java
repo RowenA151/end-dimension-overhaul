@@ -6,6 +6,8 @@ import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.registry.ModWorldgen;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import io.github.rowena151.endoverhaul.terrain.KelpTower;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
@@ -54,6 +56,7 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
             for (int z = z0; z < z0 + 16; z++) any |= fringe(level, seed, x, z);
         boolean grove = grove(seed, x0 + 8, z0 + 8);
         double tall = KelpBellConfig.towersPerChunk();
+        List<BlockPos> ways = new ArrayList<>(); // the strands to climb by, which the crowns grown under them leave open
         for (int i = 0; i < Math.ceil(tall); i++) {
             if (unit(seed ^ TOWER, x0, i, z0) >= tall - i) continue;
             KelpTower kelp = shape(GroundMath.hash(seed ^ TOWER, x0, i + 30, z0));
@@ -61,13 +64,15 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
             if (roomX < 1 || roomZ < 1) continue; // only far over the default heights
             int x = x0 - kelp.minX + (int) (unit(seed ^ TOWER, x0, i + 10, z0) * roomX), z = z0 - kelp.minZ + (int) (unit(seed ^ TOWER, x0, i + 20, z0) * roomZ);
             BlockPos foot = grove(seed, x, z) ? foot(level, x, z) : null;
-            if (foot != null) any |= tower(level, seed, foot, kelp) > 0;
+            if (foot == null || tower(level, seed, foot, kelp) == 0) continue;
+            any = true;
+            if (kelp.ladder != null) ways.add(foot.offset(kelp.ladder.x(), kelp.ladder.y(), kelp.ladder.z()));
         }
         double many = KelpBellConfig.crownsPerChunk() * (grove ? 1 : KelpBellConfig.clearingCrowns());
         for (int i = 0; i < Math.ceil(many); i++) {
             if (unit(seed ^ CROWN, x0, i, z0) >= many - i) continue;
             BlockPos foot = foot(level, x0 + REACH + (int) (unit(seed ^ CROWN, x0, i + 10, z0) * (16 - 2 * REACH)), z0 + REACH + (int) (unit(seed ^ CROWN, x0, i + 20, z0) * (16 - 2 * REACH)));
-            if (foot != null) any |= crown(level, seed, foot) > 0;
+            if (foot != null) any |= crown(level, seed, foot, ways) > 0;
         }
         return any;
     }
@@ -90,17 +95,21 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         // most stand middling high, one in several far over the rest
         int tall = lo + (int) (Math.pow(unit(roll, 1, 0, 0), 1.5) * (KelpBellConfig.towerMax() - lo + 1));
         double wind = Math.toRadians(io.github.rowena151.endoverhaul.config.OpenLandConfig.windDegrees()) + (unit(roll, 2, 0, 0) - 0.5) * 0.6;
-        return new KelpTower(roll, tall, wind);
+        KelpTower kelp = new KelpTower(roll, tall, wind);
+        for (int k = 1; k < 9 && kelp.ladder == null; k++) kelp = new KelpTower(GroundMath.hash(roll, k, 0, 0), tall, wind); // one in a thousand has no way up
+        return kelp;
     }
 
     /**
      * Grows a tall kelp from the End Stone at {@code foot}, its foot's mat within the foot's chunk. Returns the blocks placed:
-     * 0 where its stalk, blades or crown would run into something. Any level: public for game tests.
+     * 0 where its stalk, blades, crown or the strand to climb by would run into something. Any level: public for game tests.
      */
     public static int tower(LevelAccessor level, long seed, BlockPos foot, KelpTower kelp) {
         long s = seed ^ TOWER;
         for (KelpTower.At a : kelp.mat)
             if ((a.y() > 2 || a.x() == 0 && a.z() == 0) && !level.getBlockState(foot.offset(a.x(), a.y(), a.z())).isAir()) return 0;
+        if (kelp.ladder != null) // nor would its climbing strand reach the ground
+            for (int y = 4; y <= kelp.ladder.y(); y++) if (!level.getBlockState(foot.offset(kelp.ladder.x(), y, kelp.ladder.z())).isAir()) return 0;
         int n = 0;
         for (KelpTower.At a : kelp.mat) n += put(level, foot.offset(a.x(), a.y(), a.z()), mat());
         for (var e : kelp.strands.entrySet()) {
@@ -124,10 +133,16 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
      * there is no room). Any level: public for game tests.
      */
     public static int crown(LevelAccessor level, long seed, BlockPos foot) {
+        return crown(level, seed, foot, List.of());
+    }
+
+    /** {@code open}: the top blocks of strands that lead up a tall kelp. A stalk makes way for them, a crown grows round them. */
+    public static int crown(LevelAccessor level, long seed, BlockPos foot, List<BlockPos> open) {
         long s = seed ^ CROWN;
         int fx = foot.getX(), fy = foot.getY(), fz = foot.getZ();
         int lo = KelpBellConfig.crownMin(), tall = lo + (int) (Math.pow(unit(s, fx, 1, fz), 1.4) * (KelpBellConfig.crownMax() - lo + 1));
         for (int y = 1; y <= tall + 2; y++) if (!level.getBlockState(foot.above(y)).isAir()) return 0;
+        for (BlockPos w : open) if (Math.max(Math.abs(w.getX() - fx), Math.abs(w.getZ() - fz)) <= 2) return 0; // the stalk leans up to 1.7
         double lean = unit(s, fx, 2, fz) * Math.PI * 2, far = 0.6 + unit(s, fx, 3, fz) * 1.1;
         int n = 0, cx = fx, cz = fz;
         // The stalk leans as it climbs, a block at a time, each block touching the last.
@@ -149,7 +164,7 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
                 if (d > edge) continue;
                 boolean rim = d > edge - 1;
                 int x = cx + dx, z = cz + dz, y = fy + tall + (rim && r > 2 ? 0 : 1);
-                if (Math.max(Math.abs(x - fx), Math.abs(z - fz)) > REACH) continue;
+                if (Math.max(Math.abs(x - fx), Math.abs(z - fz)) > REACH || open.stream().anyMatch(w -> w.getX() == x && w.getZ() == z)) continue;
                 n += put(level, new BlockPos(x, y, z), mat());
                 if (r > 2.4 && d < r * 0.42) n += put(level, new BlockPos(x, y + 1, z), mat());
                 if (d < 0.5 || unit(s, x, 5, z) >= (rim ? 0.72 : 0.16)) continue;

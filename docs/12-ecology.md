@@ -32,16 +32,42 @@ Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encoun
 
 | Meeting | What happens | How rare |
 |---|---|---|
-| Scutter, Breath Grazer | the Scutter keeps under it as it goes | neighbours |
-| Fox, Scutter | the fox steals up, the Scutter rolls up; the fox noses the ball and trots off | Overworld, once somebody brings one |
-| Cat, Chorus Moth | the cat stalks a moth at rest, which is always gone in time | Overworld, once somebody brings one |
-| Chorus Moth, Breath Grazer or a brewing End Brewer | the moth circles it | neighbours |
-| Chorus Crawler, resting Chorus Moth | it steals up a step at a time; the moth is always gone in time | neighbours |
-| Vaulter, Breath Grazer | it squares up and leaps clean over | seldom |
-| young Vaulter, small Tear Cube | it crouches and pounces, the cube hops out from under it | seldom |
-| Peeled, Enderman | they stand face to face and look | hardly ever |
-| Custodian, Peeled | what it was and what it became, face to face | hardly ever |
-| Shellless Shulker, shulker | it presses up against the shell and stays | hardly ever |
+| Scutter, Breath Grazer (`wake`) | the Scutter keeps under it, picking over what it shakes off; the Grazer greets it at the end | neighbours |
+| Chorus Moth, Breath Grazer (`orbs`) | the moth circles it, and the Grazer looks up | neighbours |
+| Chorus Moth, brewing End Brewer (`brew`) | it circles, breathes too much of the brew and flies off anything but straight, in the potion's colour | neighbours |
+| Chorus Crawler, resting Chorus Moth (`creep`) | it steals up a step at a time; the moth is always gone in time, and it stares after it | neighbours |
+| Vaulter, Breath Grazer (`vault`) | it squares up and leaps clean over; the Grazer perks up, and greets it once it is down | seldom |
+| young Vaulter, small Tear Cube (`pounce`) | it pounces, the cube hops out from under it; the last time the cube springs and the Vaulter hops back | seldom |
+| Chorus Moth, Tear Frog (`snap`) | two snaps of the tongue, both a miss; then the moth sits down on the frog's own head, where no tongue reaches | where Grove and pools meet |
+| Scutter, Puffwisp (`bob`) | the Scutter hops under it, the Puffwisp puffs, and up it floats and comes down slowly | where Wastes and Shelf meet |
+| young Vaulter, Shardmole (`whack`) | it springs, the mole is in the ground and comes up somewhere else, three times over | seldom |
+| Seam Crawler, Knucklebone (`prod`) | it prods the bone; once it has gone the crab clacks after it | led somewhere |
+| Shellless Shulker, Shulker (`shell`) | it presses up against the shell; the lid lifts a crack | hardly ever |
+| Shellless Shulker, Knucklebone (`house`) | the same with a bone, but there is somebody in it already: the crab drums on its house | hardly ever |
+| Peeled, Enderman (`regard`) | face to face; the Enderman stops, looks back, and two times in three sets down what it carried and is gone, as the other can't be any more | hardly ever |
+| Custodian, Peeled (`remember`) | what it was and what it became, face to face, and the old salute | hardly ever |
+| Chorus Moth, the Wick (`lamp`) | round and round the lamp | once one was led there |
+| Chorus Moth, a freed Stilled (`settle`) | it settles on its bowed head, and the one that was kept still for so long keeps still for it | once one was led there |
+| Scutter, a kneeling Yoked (`lean`) | it lies down to sleep in the lee of it | once one was led there |
+| The First, a freed Stilled or an open Wick (`kin`, `kin_lamp`) | the First bows to what the dragons made of its own, and is answered | once one was led there |
+| Fox, Scutter (`nose`) | the fox steals up, the Scutter rolls up; the fox noses the ball, may bat it once, and trots off | Overworld |
+| Cat, Chorus Moth (`stalk`) | the cat stalks a moth at rest, always in vain, and chatters after it | Overworld |
+| Cat, an open Wick (`hearth`) | the cat lies down by the lamp and purrs | Overworld |
+| Wolf, Knucklebone (`fetch`) | a bone! It tilts its head, tugs three times, and the bone gets up and clacks; a yelp, and a lap round it | Overworld |
+| Chicken, Scutter (`brood`) | she sits on the ball until it unrolls | Overworld |
+| Armadillo, Scutter (`mirror`) | both roll up, both peep out, both roll up again | Overworld |
+| Bee, Chorus Moth (`waltz`) | the one of the day and the one of the night go up round each other | Overworld |
+| Iron Golem, a freed Stilled (`flower`) | one made to stand guard holds out a flower to one that was | Overworld |
+| Frog, Tear Frog (`duet`) | they croak turn and turn about | Overworld |
+| young Vaulter, small Slime (`slime`) | as with a Tear Cube | Overworld |
+| Dolphin, Tideray (`race`) | they race | Overworld |
+
+The other of the two stops for it as long as it has nothing better to do (`Meet.hold`), and answers with whatever moods it has (`Encounters.answer`). Vanilla's
+creatures look for nobody while none of the End's that they could meet are loaded in their level. A tame one told to sit, or whose owner has gone ten blocks off, does none
+of it. The acts of the rare pairs are in `alive/FarMeetings`, tests `FarMeetingGameTests`, films `scripts/film.sh meet-<name>`.
+
+**Weather and hours** (2026-12-23, `alive/Moods`). Taken where it rains, those that doze (but the Crawlers that keep watch) look up at the first drops (`rainLookTicks` 60), then go and stand under the nearest roof.
+At sunrise they stop and look at it for a while (`sunriseTicks` 160): where they come from there is none. One that wants to sleep lies down by a lit campfire within `campfireRange` 8.
 
 A creature's mood reaches clients as its pose (sitting: asleep, sniffing: alert), and the life layer shows it: eyes shut and slow breath, or head up and quick. The models' own mood clips (`doze`, `wake`, `perk`, `look_up`, `cower`, `greet`, `play`; `Anims.moods`) do the rest.
 
@@ -63,7 +89,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Built (2026-12-19) |
 | The Stilled | 2 (in Sphere 3 cities) | An Enderman held so long it came to rest; chained in the cities to keep their walls; leaves you alone unless struck; free when its dragon dies, and can be led | Built (2026-12-22) |
 | The Wick | 2 (in Sphere 3 cities) | A small Enderman-kin hollowed out to hold a light, caged in the cities as a lamp; open it and it walks ahead of you, lights your way and stops you at drops; never fights | Built (2026-12-22) |
-| The Knucklebone | Deep layer (Bone Shoals) | A crab that wears a loose bone of the fallen dragon. Hides when you walk up; give it a better house and it leaves its hoard; hurt one and the others get up. See docs/21 | Built (2026-12-22) |
+| The Knucklebone | Deep layer (Bone Shoals), sky biomes | A crab that wears a loose bone of a dead dragon. Hides when you walk up; give it a better house and it leaves its hoard; hurt one and the others get up. See docs/21 | Built (2026-12-22) |
 | The Yoked | 2 (at Sphere 3 cities) | Huge Enderman-kin on all fours that hauls purpur, chained at a city's foot; break its irons with a pickaxe and it follows you, carries 27 stacks and unloads into chests; never fights | Built (2026-12-22) |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Built (2026-12-19) |
 | The Rasp | Sky (the Moult) | A flat gliding lizard that clings to the needles and scrapes the loose skin off resting Veilwings, so that a scale is sure to come with it; fed Dragon Slough it rides on your back and mends your Elytra | Built (2026-12-22) |
@@ -86,11 +112,17 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 
 Rowen's reworked maybes of 2026-12-15 are all built now: the Vaulter on 2026-12-16; Pinstone, the Peeled's First and the Elder Wyrm on 2026-12-18; the Custodian and the Onlooker on 2026-12-19. Their full designs are in [The maybes, reworked](19-maybes-reworked.md).
 
-Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight (built 2026-12-19, see Small life below); a large Drifter is ridden like a horse and seats two (two players, or a player and a creature); it sprints, its charged breach rises about 125 blocks, from the low sea up over the islands, tearing the hanging vines in its way, every fall is a small elytra-like glide steered by the rider's look, and on blocks it creeps very slowly, like a boat on land (Rowen, 2026-12-22; its dives, swimming and looks are under "Riding the Void Drifter" below), and Chorus Fruit on a Stick urges it on like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows. (An Echo Shard making a Warden hesitate was cut on 2026-12-19: never built.) The Void Shard is cut along with its prismarine conversion: Drifters drop only fillets, and nothing in the End needs another loose material. Large amethyst-cored chorus trees are seeded by worldgen in Chorus Groves and harvest like a geode.
+Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight (built 2026-12-19, see Small life below); a large Drifter is ridden like a horse and seats two (two players, or a player and a creature); it sprints, its charged breach rises about 125 blocks, from the low sea up over the islands, tearing the hanging vines in its way, every fall is a small elytra-like glide steered by the rider's look, and on blocks it creeps very slowly, like a boat on land (Rowen, 2026-12-22; its dives, swimming and looks are under "Riding the Void Drifter" below), and Chorus Fruit on a Stick urges it on like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows. (An Echo Shard making a Warden hesitate was cut on 2026-12-19: never built.) The Void Shard is cut along with its prismarine conversion: Drifters drop only fillets and now and then Bone Meal, and nothing in the End needs another loose material. Large amethyst-cored chorus trees are seeded by worldgen in Chorus Groves and harvest like a geode.
 
 ## Built (2026-12-17, feature audit B: drops and the End Furnace)
 
-- Void Drifter: drops a Drifter Fillet (raw cod's food), one from a small Drifter and one or two from a large one, plus Looting, cooked if it died burning. Fillets cook in a furnace, smoker or campfire into a Cooked Drifter Fillet (cooked salmon's food); both are `c:foods` (raw and cooked fish). They are left out of vanilla's cat and ocelot food tags for now.
+- Void Drifter: drops a Drifter Fillet (raw cod's food), one from a small Drifter and one or two from a large one, plus Looting, cooked if it died burning. Fillets cook in a furnace, smoker or campfire into a Cooked Drifter Fillet (cooked salmon's food); both are `c:foods` (raw and cooked fish). Raw ones are in vanilla's cat and ocelot food tags since 2026-12-23.
+- **The creatures' own meats** (Rowen 2026-12-23: a creature with flesh, "some sort of fish or, you know, something that's less hollow", drops a meat of its own instead of vanilla's; many fish and flying creatures drop Bone Meal). Two new meats, shared by kin, not one each:
+  - **Voidfish** (cod's food raw and cooked; `#minecraft:fishes`, cat, ocelot and Eyas food): Skyray, Skylance, Gloamfish, Tideray, Bellfish 1, Reedlance 1-2 (it was Raw Cod, and the Bellfish's Pufferfish is gone).
+  - **Shellmeat** (rabbit's food, eaten in half the time; `#minecraft:meat`): Scutter (it was Chorus Fruit) and Knucklebone (beside its Bones).
+  - Both plus Looting, cooked if it died burning; furnace, smoker, campfire, and twice as fast in an End Furnace. The First take them raw as small gifts and wells ask for them cooked. Textures `scripts/creature-meat-textures.py`.
+  - **Bone Meal** at 25% (+10% a level of Looting): all of the fish above, the Moonfish, the Void Drifter, the Breath Grazer and the Rasp. **Bones** from the big fliers: Veilwing 2-4, Eyas 0-2 (Wyrms had them already).
+  - None from what is hollow or no flesh: Moonfish (all air, so no meat), Puffwisp, Deepwisp, Onlooker, Lith, Tear Cube, Vaulter (a husk), Chorus Moth, the shadows, the constructs and everything that was once a First. The Shardmole keeps its crystals, the Tear Frog, like vanilla's frog, leaves nothing. Game tests `CreatureDropGameTests`.
 - Moths in a Lantern Hollow (2026-12-22, `under/RoostLife`, config `under.lanternHollow`): while a player is within `mothCompanyRange` 64 the roosts keep `mothsOutAlive` 18 moths fluttering in the dome day and night (`mothsOutQuiet` 5 in a quiet one), each out for `mothStayTicks` 2400 to twice that. By day a roost makes up for a lost moth about every `roostRestockTicks` 600: up to 3 where `Domains.life` is at least `alivePotential` or a chorus flower stands below it, one moth in `quietRoostShare` of the roosts elsewhere. Under a roof a moth flutters up to `mothCaveHeight` 12 over the floor. Crawler Sacs sit in the walls: `quietSacs` 5, `aliveSacs` 2.
 - Moth Roosts and Crawler Sacs work like beehives (Rowen 2026-12-22, `nest/Nests`). What is inside shows on the block: a shadow on the
   roost's paper for each moth, Moth Dust caking it up to 5; an egg or a torn husk on the sac (3 eggs, ripe ones with a lit slit). Their items
@@ -103,7 +135,7 @@ Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Frogli
 - Chorus Moth: drops Moth Dust now and then (0-1, plus Looting). Moth Dust is a bone meal for chorus only: a chorus flower of any type grows one step (vanilla and Unstable flowers as a random tick grows them, the moth's own step; a Stabilised flower one step of its shape, or a picked bud ripens), and Breath Moss and Grove Sprouts take it as they take bone meal. On anything else it does nothing and is kept.
 - Moth Cocoon (2026-12-22, `moth/MothCocoonBlock`, config `cocoon`): the Elytra's second source, with no End City in it. A Chorus Moth eats Stabilised Chorus Fruit from the hand (`#endoverhaul:moth_food`), one every `mealRest` 60 ticks, and swells with each. It comes to the fruit in a hand as it does to a light (`alive/MothLight`), and so does a full one until it sees a wall, so it can be led to one. Its `meals` 8th sends it to a wall within `wallSearch` 10, where it spins for `spinTicks` 80 and becomes the block. The cocoon grows through three stages by random ticks, about `growthTicks` 36000 (30 minutes with a player within about 128 blocks) where `Domains.life` is at least `lifeNeeded` 0.3, and there it glows; in dead ground it is dim and `quietSlow` 3 times slower. Then it opens on the wings: use it or break it for an Elytra. Broken early, the moth flies off still full and will spin again; Silk Touch moves the cocoon. A fed moth is never hunted, never despawns and doesn't go home to a roost. A side of a Lantern Hollow has one of its own at `hollowChance` 0.05 (about one hollow in five has any), lately spun. One moth makes one Elytra, so a server's players never compete for ships. Game tests `MothCocoonGameTests`, tour prefix `cocoon`, textures and models `scripts/moth-cocoon.py` (the open wings use the game's own Elytra texture, so a resource pack changes them too).
 - Endermite: a player kill drops an Ender Pearl at `endermites.pearlChance` (0.2; global loot modifier `endoverhaul:endermite_pearl`), on top of the rare Eye of Ender.
-- End Furnace: no longer only a furnace in an End Stone look. Chorus fuels (item tag `endoverhaul:chorus_fuel`: the litters, Chorus Bales, chorus wood, planks and their family, Popped Chorus Fruit) burn `materials.endFurnaceChorusBurn` (2.0) times as long, and End foods and End stone (tag `endoverhaul:end_furnace_fast`: Grazer Flank, Drifter Fillet, chorus fruit, End Cobblestone, Cobbled Void Slate, End Stone Bricks) cook in `materials.endFurnaceFastCook` (0.5) of the time.
+- End Furnace: no longer only a furnace in an End Stone look. Chorus fuels (item tag `endoverhaul:chorus_fuel`: the litters, Chorus Bales, chorus wood, planks and their family, Popped Chorus Fruit) burn `materials.endFurnaceChorusBurn` (2.0) times as long, and End foods and End stone (tag `endoverhaul:end_furnace_fast`: Grazer Flank, Drifter Fillet, Raw Voidfish, Raw Shellmeat, chorus fruit, End Cobblestone, Cobbled Void Slate, End Stone Bricks) cook in `materials.endFurnaceFastCook` (0.5) of the time.
 
 ## Built (2026-12-16, overnight build)
 
@@ -157,7 +189,7 @@ Config `mobUses`; tests `MobUsesGameTests`; films `scripts/film.sh uses meet-nos
 | Shardmole | a Small Shelf Crystal Bud now and then; fed an Amethyst Shard (`shardmole_food`) it finds Hoard Crystals | finds any buried ore (block tag `shardmole_finds`, `#c:ores`) within `shardmoleOreRange` (10) and `shardmoleOreDepth` (12): walks over it, stands pointing at it like a hunting dog (`shardmoleOreStanceTicks`, 50), digs in, throws up bits of it. Ore open to the air doesn't count; the last 12 it showed are skipped, and with each the ore of that kind within `shardmoleOreVein` (4), so the next shard finds another vein; no ore below it, no shard eaten; one it can't reach, and it spits the shard out |
 | Scutter | digs in End Stone and moss | also soil, sand and gravel, Nether ground (block tags and loot tables `scutter_soil`, `_sand`, `_nether`). Fragments only from the End's own ground |
 | Chorus Moth | pollinates chorus | by night settles on growing crops, berry bushes and Nether Wart (`moth_tends`) and grows most a step (`mothCropChance` 0.6), then goes on to the next after `mothCropRest` (80) ticks; no nap on the job |
-| Knucklebone | hoards bones and marrow | the hoard fits the biome where it filled up (biome tags `knucklebone_hoards_sea`, `_nether`, `_overworld`) |
+| Knucklebone | hoards bones and marrow | the hoard fits the biome where it filled up (biome tags `knucklebone_hoards_sky`, `_sea`, `_nether`, `_overworld`) |
 | Tear Frog | Endermites, tiny Tear Cubes, small Drifters | Silverfish (experience), the smallest Magma Cubes (a Void Froglight) |
 | Shellless Shulker | hunts, sheds nothing | a Shulker Shell used on it makes it a Shulker again, to stay |
 | Skyray, Moonfish, Skylance, Gloamfish | a school carries a glider in the sky biomes (Gloamfish slow a fall in the deep void) | a Lead holds one (`skyfishTakeLeads`). It swims by its holder, and where it is let go it makes a patch of air (`skyfishKeptPatch`, 12) over the spot. Three of a kind there carry gliders as any school does: a launch place over a base. On the lead they carry nobody, so there is still no flight that follows you |
@@ -203,7 +235,7 @@ made from XP (Hoard Crystals, crystal buds) can be spent, but not turned back in
 
 Rowen, 2026-12-22: End City mobs, "another enderman that has been further and further stabilized", "the people the dragons regressed and eventually enslaved". Endermen are what most of the First became when the dragons stilled the ground under them. The Stilled were held longest.
 
-- Where: at most one in each room of an End City (`stilled.roomChance`, 0.5), placed with the room; code `city/CityFolk`. In a Decaying City they are already free (`decayedRoomChance`).
+- Where: at most one in each room of an End City (`stilled.roomChance`, 0.5), placed with the room; code `city/CityFolk`. In a Decaying City they are already free (`decayedRoomChance`). One may stand free among the watchers' niches of a Starward Observatory (docs/22).
 - What it does: it lifts a block of purpur, carries it to a wall, sets it, rests, and does it again. Break a city block near it (block tag `endoverhaul:stilled_mends`) and in half a minute it comes and puts that block back, the same shape and the same way round. That makes a slow source of purpur: at most `mendPerDay` (16) blocks a day each, and machines' breaks don't count. It needs the mobGriefing rule.
 - What falls off it (`stilled/CastOff`, from its trailer; model `scripts/models/stilled_irons.py`): struck, it lets the block in its hands fall; freed, its collar, hod and shackles drop off one after another. They lie on the floor for a minute (`castOffTicks`) and crumble. Only to look at. Film: `scripts/film.sh stilled-irons`.
 - Struck, it puts its load down, and every other one within 16 blocks comes with it. They never follow far out of their rooms.
@@ -213,7 +245,7 @@ Rowen, 2026-12-22: End City mobs, "another enderman that has been further and fu
 
 The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept light: leads the way"):
 
-- Where: a room the Stilled left empty (`wick.roomChance`, 0.18), chained by the foot, giving a dim light. In a Decaying City its cage is already open (`decayedRoomChance`).
+- Where: a room the Stilled left empty (`wick.roomChance`, 0.18), chained by the foot, giving a dim light. In a Decaying City its cage is already open (`decayedRoomChance`). One is still at its lamp on top of every other Torn Tower in the sky (docs/22).
 - Near a monster on the hunt it folds up over its lamp; the lamp dims and the light round it sinks to `cowerLight` (3). Film: `scripts/film.sh wick-cower`.
 - The latch is on the outside. Use it and the door falls; it is yours. Its domain's dragon dying opens it too, and then it takes the first person who uses it.
 - It walks about `leadBy` (3) blocks ahead of you with a real light round it: an invisible block, `wick_glow`, that moves with it and puts itself out if it is ever left behind.
@@ -224,7 +256,7 @@ The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept l
 
 The Yoked (Rowen picked it from the same three, 2026-12-22: "a beast of burden: carries your goods"):
 
-- Where: on level ground outside a city's lowest room, one at most (`yoked.cityChance`, 0.75; a Decaying City's is already free, `decayedCityChance`, 0.35). Chained, it paces within 5 blocks under its load.
+- Where: on level ground outside a city's lowest room, one at most (`yoked.cityChance`, 0.75; a Decaying City's is already free, `decayedCityChance`, 0.35). Chained, it paces within 5 blocks under its load. Another may stand in the haulers' yard of an Elder Aerie (docs/22).
 - Lore: its people hauled the cities up from below until they went down on all fours. The bone of its shoulders has grown into the yoke; that it cannot put down. The muzzle and shackles are only iron.
 - Three strokes of a pickaxe (`strikes`) break the irons, or its dragon's death does. The purpur slides off its back (`loadDrops`, 16 blocks) and it is yours.
 - It follows a few blocks behind. Use it with something in your hand and it takes the stack; crouch with an empty hand and it gives one back. No screen: the sacks on its back, one to three, and Jade show how full it is.
@@ -264,21 +296,40 @@ Rowen, 2026-12-22, on the mock-up page "Fighting in the End": a mob hit by anoth
 - **Quarrels** (`fray/Feuds`, config `fray.feud`), with nobody setting them on: an Enderman or a Peeled and a Tear Cube (water burns them), a Shellless and an Enderman (a head is nearly a shell), a Seam Crawler and an Enderman (too near its dark), a Knucklebone and an Enderman (too near its house). They stop and face each other, one goes for the other, and at `yieldHealth` (0.4) the loser gives way and runs, an Enderman by teleporting. **Nobody dies of a quarrel**: the last blow is spared, no knock carries one over an edge, and nobody else is drawn in; both mend afterwards, and neither quarrels again for five minutes; only with a player within `watchedRange`, and never between creatures that are kept or persistent. Hit either and it is a fight like any other.
 - **How long.** Until one is dead, a player strikes it (then it is you again), or 10 s go by without a blow between them. It stays with one foe while they trade blows, so a crowd doesn't have it spinning. The winner gets its breath for 2 s, then remembers the player it was after. One it gave up on it leaves be until that one strikes again. A Grazer pack is the exception: when it is done with one, the herd goes back to grazing.
 - **How each fights.** They wait `pace` (0.4) times as long between two blows as they would against you, a Tear Cube's hops and a Wyrm Shadow's circling too. The Chorus Crawler is `timid`: it has no attack, and its colony puffs whoever struck it away. Crawlers, Shellless, Peeled, Aberrants, Stilled, Knucklebones and Shellwards with every attack they have for you, the Aberrant's blink too. A Tear Cube with its touch and its slam. A Wyrm warns first, then dives. Grazers pack up and breathe the culprit in. A Shulker opens to shoot back, and is beaten while it is open. An Enderman blinks away from a shot and, a second and a half later (`endermanBlinkTicks`), back beside whoever fired it, if it can teleport at all; a Chainbound Crawler turns the shot aside and comes for them too. An Aberrant does that only from beyond the reach of its own blink. A Custodian fights on its own floors only, and since only its target's gaze keeps its plates shut, a mob on its hands leaves them open for you.
-- **How you bring it about.** An attack hits what is there, not only whom it was meant for: another creature between you and a blow takes it, and so does one standing where you stepped aside (swings, whips and slams along their line, pounces, dives, swoops, blinks, Glares, the Grazers' breath, a Shulker's bullet). Knocked away at `crashSpeed` or faster (a sprinting hit with Knockback), a creature hurts itself and whichever it flies into, and they blame each other.
+- **How you bring it about.** An attack hits what is there, not only whom it was meant for: another creature between you and a blow takes it (one tall enough to cover you: a tall creature's swipe passes over a Scutter, and its whip hits both), and so does one standing where you stepped aside (swings, whips and slams along their line, pounces, dives, swoops, blinks, Glares, the Grazers' breath, a Shulker's bullet). Knocked away at `crashSpeed` or faster (a sprinting hit with Knockback), a creature hurts itself and whichever it flies into, and they blame each other.
 - **What is spared.** A stray blow passes over the attacker's own kind, bosses, and what is yours: tame, named, on a lead or ridden, a tended Wyrm and its guarding shadow. A Wyrm and the shadows it casts are kin. Animals and villagers from elsewhere too.
 - **What it is worth.** Loot, experience and the kill are yours if you hit either in the last 10 s, and only then: stepping aside costs you nothing and earns you nothing until you land a blow yourself, so nobody farms a fight by watching it. Advancement: Not Your Fight.
 - **For other code.** `Frays.setOn`, `dazzle` (it forgets you and strikes at the nearest, its own kind too), `fling` (thrown, it may crash), `stir` (a player had a hand in it), `foe`. A new attack asks `Strays` who else it meets.
 - Tests: `FrayRulesTest`, `FrayGameTests`. Films: `scripts/film.sh fray-bullet fray-dodge fray-bowl fray-herd fray-custodian fray-side fray-quarrel fray-cube fray-house`.
 
+## Struck, they strike back (2026-12-23)
+
+Rowen, 2026-12-23: some of the creatures that do nothing when attacked "probably could be hostile"; which ones was left open. Code: `combat/FightBack` (who may answer whom), `config/FightBackConfig` (STARTUP section `fightBack`). They stay peaceful until struck, answer once in the way their body can, warn first, and then go back to fleeing. None of them hunts anybody.
+
+| Creature | What it does | How to get out of it |
+| --- | --- | --- |
+| Vaulter | Draws into its arch, nubs lighting from tail to head, and springs at you with the leap it carries riders with: a hard shove, once, then it runs. With a calf near it doesn't run: it comes to you and butts again every couple of seconds, until 10 s after the last blow, and a struck calf brings every grown one near it | Step aside once every nub is lit: it lies flat for a moment, open to a blow |
+| Skylance | A school of three or more wheels round you; one after another hangs still with its sail up and its bill on you, then comes in a straight line. Each comes once, then they scatter | Step aside; before a wall it sticks there by the bill. A blow on a poised one spoils its aim, a shield bounces it, and nobody follows you indoors |
+| Reedlance | Slips off a little, draws into an S and lunges with the bite it hunts with, once | Leave the water, or its line |
+| Tideray | Its tail comes up over its back and lashes forward: a sting with a little Poison | Its reach is short, and only in front of it: back off or get behind it |
+
+- **Mercy.** Tame, named, leashed, ridden and bucket-kept ones never do it, and nobody strikes back at a creative player or on Peaceful. The shove never carries you over an edge.
+- **They stay `fray/timid`**: struck by another creature they answer once, as with you, and don't stay for a fight.
+- **Who stays peaceful, and why.** Scutters, Chorus Moths, Tear Frogs, Shardmoles and Rasps are small prey, and hiding, curling up and digging in are their answers. Moonfish, Gloamfish, Skyrays and Bellfish have nothing to strike with. A Deepwisp stings whoever touches it already, and a Puffwisp is a bag of gas. A Lith hardly notices a blow. Onlookers blink away. Yoked and Wicks are servants who never learned to, the Hollow notices nothing. The First step away. Brewers have their Overfull burst, the Chorus Crawler its colony.
+- Tests: `FightBackGameTests`. Films: `scripts/film.sh back-vaulter back-dodge back-calf back-lances back-stuck back-reed back-ray`.
+
 ## Off their feet (2026-12-22)
 
-- Walkers have a clip for where their legs find no ground (`anim/GaitController`, clips by `scripts/models/edge_clips.py`): `fall` when dropped, lifted by a beam or hung from a lead, `paddle` in water and void tears. Carried in a boat or a cart they sit still instead of walking on the spot. A new walker gets a row in the script's `MODELS` and its name in `GaitController.EDGES`; `AnimationClipsGameTests` checks the clips are there. Run `edge_clips.py <model>` again after the creature's idle stance changes.
+- Walkers have a clip for where their legs find no ground (`anim/GaitController`, clips by `scripts/models/edge_clips.py`): `fall` when dropped, lifted by a beam or hung from a lead, `paddle` in water and void tears. Carried in a boat or a cart they sit still instead of walking on the spot. A new walker gets a row in the script's `MODELS`, its poses in `scripts/models/thrown.py` (`MOVES`, or `HEAVY`) and its name in `GaitController.EDGES`; `AnimationClipsGameTests` checks the clips are there. Run `edge_clips.py <model>` again after the creature's idle stance changes.
 - The tall ones (Stilled, Wick, Yoked, Custodian, Peeled, the First, Brewers) swim chest deep (`getFluidJumpThreshold`); the usual 0.4 blocks stood them on the water.
 - A change of gait waits until it's meant (`anim/ClipHold`): speeds reach the client in steps, and a creature near the line between walk and run used to flick between the two.
 - The dying lie on the floor, not in it (`scripts/models/lie_down.py`, run by `animlib.write`).
-- Struck off its feet, a walker is thrown back (`reel`: the head snaps forward, the body bends back, limbs trail) until it lands or for 14 ticks; moving the way it faces is its own leap, not a throw. Coming down more than 1.35 blocks, or 0.6 when thrown, it takes the landing in its legs (`land`; the Vaulter and the Tear Frog use the landing they had). Hopping up a block or running down steps is neither: there has to be a drop below it. The Overfull Brewer, the Vaulter and the Tear Frog have these clips too.
+- How a blow throws a walker depends on the walker and on the blow (Rowen 2026-12-23: the shared throws of the day before were lazy). `anim/Throws` reads it off the speed the blow sends it at, so its weight counts by itself. A plain hit: `stagger`, then `regain`. A sprinting hit, Knockback and the like (0.45 blocks a tick and up): `reel` in the air, then `recover`, down and up again its own way. From behind: `pitch`, then `land`. All are keyed mob by mob in `scripts/models/thrown.py`.
+- One that is put down stays down for 16 ticks where it lands and neither walks nor strikes nor begins to (`anim/Floored`, config `thrown`), and can't be put down again for 80. A blow in the middle of its wind-up doesn't put it down (`combat/WindUp`).
+- Yoked, Custodian, Ingestor and Shellward are too heavy to throw: a blow of 4 health or more (`rockFromHealth`) goes through them where they stand (`rock`). A Shellward or Custodian that is shut takes less, so it rarely does. Vaulters (0.4) and End Brewers (0.15) resist some of the knock.
+- Coming down more than 1.35 blocks a walker takes the landing in its legs (`land`). Hopping up a block or running down steps is no fall: there has to be a drop below it.
 - Dazzled (a flash in its eyes), every creature with a life profile sways, rolls its head, shakes it now and then to clear it, and squints (`LifeInput.DAZED`). A client isn't told a mob's effects, so it goes by the colour of the sparkles (`DazzledEffect.shows`).
-- Films: `scripts/film.sh footing-small footing-folk footing-first footing-beasts footing-crawlers footing-odd footing-steps`.
+- Films: `scripts/film.sh footing-small footing-folk footing-first footing-beasts footing-crawlers footing-odd footing-steps throws` (`throws`: each alone, hit three ways (the heavy ones once); its name and frame are in the log as "FILM LABEL").
 
 ## The Slingshots (2026-12-22, Rowen: "make sure slingshot can shoot potions or the brewers like balls")
 

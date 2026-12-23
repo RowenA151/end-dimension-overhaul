@@ -44,7 +44,9 @@ public class EnderRelayStructure extends Structure {
         }
         BlockPos center = new BlockPos(x, y + 1, z); // the dais replaces the top block; the Relay stands on the surface
         long seed = ctx.seed();
-        return Optional.of(new GenerationStub(center, b -> b.addPiece(new EnderRelayPiece(center, seed).bedded((gx, gz) -> height(ctx, gx, gz) + 1, floor))));
+        EnderRelayPiece shrine = new EnderRelayPiece(center, seed).bedded((gx, gz) -> height(ctx, gx, gz) + 1, floor);
+        if (io.github.rowena151.endoverhaul.city.CityGround.meets(ctx, shrine.getBoundingBox())) return Optional.empty(); // a city's towers reach here
+        return Optional.of(new GenerationStub(center, b -> b.addPiece(shrine)));
     }
 
     private static int height(GenerationContext ctx, int x, int z) {

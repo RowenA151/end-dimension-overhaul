@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.combat;
 
+import io.github.rowena151.endoverhaul.anim.Floored;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.fray.Frays;
@@ -45,6 +46,8 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
     @Nullable
     private LivingEntity aim;
     private float heading;
+    /** Its eyes as it committed: its step may carry it right into whoever covers its target. */
+    private Vec3 from = Vec3.ZERO;
     private int side = 1, sideFor;
     /** It sidesteps now: its sideways push must be taken off when it stops. */
     private boolean prowling;
@@ -143,7 +146,9 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         LivingEntity t = mob.getTarget();
         if (t == null) return;
         switch (phase) {
-            case CLOSE -> close(t);
+            case CLOSE -> {
+                if (!Floored.helpless(mob)) close(t);
+            }
             case WINDUP -> windUp();
             case STRIKE -> strike();
             case RECOVER -> {
@@ -271,6 +276,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         phase = Phase.STRIKE;
         time = s.lead();
         heading = yawTo(aim);
+        from = mob.getEyePosition();
         face();
         clip(s.strikeClip());
         sound(s.strikeSound());
@@ -295,7 +301,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         LivingEntity t = aim;
         cameDown(s);
         boolean hit = maySwing() && fair(t) && meets(s, b, t) && mob.getSensing().hasLineOfSight(t);
-        LivingEntity inTheWay = hit && !s.line() ? Strays.between(mob, mob.getEyePosition(), t) : null;
+        LivingEntity inTheWay = hit && !s.line() ? Strays.between(mob, from, t) : null;
         if (inTheWay != null) { // it hid behind another
             blow(mob, inTheWay, b.damage());
             hit = false;

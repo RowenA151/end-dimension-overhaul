@@ -177,6 +177,7 @@ _Creature (an Enderman come to rest) · Neutral · **Built** (2026-12-22)_ — A
 | Struck | It and its fellows fight |
 | Dragon slain | Freed: stands up, looks at its hands, then at the sky |
 | Freed and led on a lead | Stays where it is let go and makes crumbled purpur there whole |
+| Freed, and a First, an Iron Golem or a Chorus Moth comes by | The First bows, the golem holds out a flower, the moth settles on its head; it holds still for each |
 
 **Drops.** Purpur; a chain if it still wears its own.
 
@@ -204,6 +205,7 @@ _Creature (Enderman-kin, hollowed out for a light) · Passive · **Built** (2026
 | Used again by its friend | Sits down with its pole upright, a lamp; used once more, it comes along |
 | Its friend walks toward a drop | Lamp out over the edge, two bell strokes |
 | Left far behind | Blinks to its friend's side |
+| Open, and a First or a cat comes by | The First bows to it; the cat lies down by its light and purrs |
 | Dragon slain | The cage opens by itself; it follows the first who uses it |
 
 ## The Knucklebone
@@ -225,6 +227,7 @@ _Creature (a crab of the deep) · Neutral · **Built** (2026-12-22)_ — A crab 
 | Offered a Bone Block or a Skeleton Skull | Climbs out, goes over the new house and moves in; the old one falls apart round its hoard |
 | Hit while shut in | Hardly feels it, and wakes the rest |
 | Hit alone | Rears, claw wide open, and pinches |
+| Found by a wolf | Tugged at like any bone, until it gets up and clacks |
 
 ## The Yoked
 _Creature (Enderman-kin, bent to a beast of burden) · Passive · **Built** (2026-12-22)_ — It carried the End Cities up from below, block by block, until it went down on all fours and stayed there.

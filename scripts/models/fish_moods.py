@@ -127,6 +127,41 @@ def tide_play(t):
     return p
 
 
+def tide_tail_up(t):
+    """Struck: it dips its nose, cups its rim down like a hand on the reef, and curls its tail up over its back until the paddle
+    hangs over its own eyes, shivering. It holds that until the lash."""
+    p = {}
+    up = lambda u: sst(0.0, 0.42, u) * (1 - sst(1.65, 1.95, u))
+    shiver = lambda u: math.sin(TAU * u / 0.09) * window(u, 0.3, 0.45, 1.6, 1.75)
+    rot(p, "body", 13 * up(t), 0, 1.5 * shiver(t))
+    pos(p, "body", 0, 1.0 * up(t), 1.6 * up(t))
+    rot(p, "head", -15 * up(t), 0, 0)
+    disc(p, up, t, -19, 0.02)
+    ray_eyes(p, 0.8 * up(t))
+    shovels(p, 12 * up(t), 20 * up(t))
+    for i, (b, x) in enumerate(zip(RAY_TAIL, (62, 58, 52, 30))):
+        rot(p, b, x * up(t - 0.03 * i), 3.5 * (i + 1) * shiver(t - 0.02 * i) * 0.5, 0)
+    return p
+
+
+def tide_lash(t):
+    """From there (tide_tail_up's pose, not the idle) it throws itself forward and the whole tail cracks out straight past its
+    nose (the sting lands at 0.1 s), then whips back out behind it."""
+    p = {}
+    hit = 1 - sst(0.16, 0.6, t)
+    crack = snap(t, 0.02, 0.08, 0.12) * (1 - sst(0.14, 0.42, t))
+    rot(p, "body", 13 * hit + 15 * crack, 0, 0)
+    pos(p, "body", 0, 1.0 * hit, 1.6 * hit - 12 * crack)
+    rot(p, "head", -15 * hit, 0, 0)
+    disc(p, lambda u: 1 - sst(0.02, 0.12, u), t, -19, 0.01)
+    disc(p, lambda u: snap(u, 0.03, 0.07, 0.12) * (1 - sst(0.2, 0.55, u)), t, 30, 0.015)
+    ray_eyes(p, 0.8 * hit, 0, 0.7 * crack)
+    shovels(p, 12 * hit, 20 * hit)
+    for i, (b, x, w) in enumerate(zip(RAY_TAIL, (62, 58, 52, 30), (62, -30, -36, -22))):
+        rot(p, b, x * (1 - sst(0.16 + 0.03 * i, 0.5 + 0.04 * i, t)) + w * crack, 9 * spring(t, 0.45, 1, 3, 6) * (1 - ss(0.65, 0.8, t)) * (i + 1) * 0.5, 0)
+    return p
+
+
 def tide_belly(t):
     """A slow wing-over: it leans, slides over onto its back, coasts there with its rim rippling and the light on its belly,
     and rolls on round."""
@@ -904,6 +939,7 @@ def lance_slash(t):
 # base clip -> (name, seconds, frames a second, pose)
 CLIPS = {
     "tideray": {"glide": (("perk", 0.65, 50, tide_perk), ("look_up", 2.7, 24, tide_look_up), ("greet", 1.5, 40, tide_greet), ("play", 2.0, 40, tide_play),
+                          ("tail_up", 2.0, 50, tide_tail_up), ("lash", 0.85, 60, tide_lash),
                           ("glide_belly", 4.6, 24, tide_belly), ("glide_scoop", 3.1, 40, tide_scoop)),
                 "rest": (("rest_bury", 5.4, 40, tide_bury), ("rest_peek", 3.9, 30, tide_peek))},
     "bellfish": {"glide": (("perk", 0.65, 50, bell_perk), ("look_up", 2.55, 24, bell_look_up), ("greet", 1.4, 40, bell_greet), ("play", 2.45, 45, bell_play),
@@ -919,12 +955,16 @@ CLIPS = {
                            ("glide_fan", 3.0, 50, lance_fan), ("glide_slash", 2.3, 45, lance_slash))},
 }
 
+# Clips that take over from another in mid-pose: they begin as they are, not from the idle.
+GOES_ON = (tide_lash,)
+
 
 def main(models):
     for model in models:
         for base, clips in CLIPS[model].items():
             m = Moments(model, base)
-            write(model, {n: unwind(m.once(length, fn, fps=fps, ease=0.08)) for n, length, fps, fn in clips})
+            write(model, {n: unwind(m.once(length, fn, fps=fps, ease=0.08, start=m.once(length, fn, fps=fps, loop=True) if fn in GOES_ON else None))
+                          for n, length, fps, fn in clips})
 
 
 if __name__ == "__main__":

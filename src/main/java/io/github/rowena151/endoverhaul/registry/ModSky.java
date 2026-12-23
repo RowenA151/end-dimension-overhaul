@@ -52,5 +52,6 @@ public final class ModSky {
         SkyRuntime.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.skylife.SkySpawner::onLevelTick);
         io.github.rowena151.endoverhaul.skylayer.ThermalSync.register(bus);
+        io.github.rowena151.endoverhaul.anim.Floored.register(bus);
     }
 }

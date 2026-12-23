@@ -129,7 +129,7 @@ final class PlayTour {
     private static volatile boolean dig;
     private static boolean breakCore, breakVault;
     /** WALK: where it is going; SEEK: what it last flew to, and when. */
-    private static volatile Vec3 goal;
+    static volatile Vec3 goal;
     private static Vec3 walked = Vec3.ZERO;
     private static int sought, soughtTicks;
     /** The stray doorway being played, and its hall's plan and middle. */
@@ -205,6 +205,7 @@ final class PlayTour {
                 // creatures put to use as a player would, mostly at home in the Overworld (PlayUses)
                 case "uses_lith", "uses_chime", "uses_shadow", "uses_mole", "uses_moth", "uses_stilled", "uses_hive", "uses_rasp" -> PlayUses.scene(sink, scene, name);
                 case "combat_bench", "combat_sling", "combat_gear", "combat_brew", "combat_fray" -> PlayCombat.scene(sink, scene, name);
+                case "relays", "kelpclimb", "cradleway", "mothlead", "quarrels" -> PlayTreks.scene(sink, scene, name, perch);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 // the sky's dungeons, their Trial Cores started as the bot comes in
                 case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
@@ -267,6 +268,8 @@ final class PlayTour {
             PlayWhole.reset();
             PlayUses.reset();
             PlayCombat.reset();
+            PlayTreks.reset();
+            breaks.clear();
             atRest = false;
             TourRoute.avoid.clear();
             opened = false;
@@ -887,6 +890,7 @@ final class PlayTour {
         PlayWhole.serverTick(player());
         PlayUses.serverTick();
         PlayCombat.serverTick();
+        PlayTreks.serverTick(player());
         if (bot == Bot.SEEK || bot == Bot.GLIDE && perched != null) flight(player());
         // its chunk may have been away while the bot was dead: the one that stands there now
         if (core != null && where.isLoaded(core.getBlockPos()) && where.getBlockEntity(core.getBlockPos()) instanceof TrialCoreBlockEntity t) core = t;
@@ -985,6 +989,8 @@ final class PlayTour {
 
     /** TREK: what is left to visit, the way to the first of it, and where the walk began. */
     static final List<BlockPos> sights = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** Of the sights, the ones it breaks though they are neither chest nor urn. */
+    static final java.util.Set<BlockPos> breaks = java.util.concurrent.ConcurrentHashMap.newKeySet();
     static volatile List<Vec3> route;
     static volatile int leg;
     private static int lost, stay, stayLeg, fought;
@@ -1061,6 +1067,7 @@ final class PlayTour {
             return;
         }
         if (sight == null && PlayPlaces.next()) return;
+        if (sight != null && !end.isLoaded(sight)) return; // set down only just now: the land comes a moment later
         lost = 0;
         BlockPos to = sight == null ? BlockPos.containing(home) : sight, from = TourRoute.footing(end, BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
         var way = from == null ? null : TourRoute.find(end, from, to, sight == null ? 2 : 4, PlayPlaces.level);
@@ -1113,10 +1120,14 @@ final class PlayTour {
                 return;
             }
             var there = mc.level.getBlockState(at);
-            if (!there.is(net.minecraft.world.level.block.Blocks.CHEST) && !there.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) {
+            if (!breaks.contains(at) && !there.is(net.minecraft.world.level.block.Blocks.CHEST) && !there.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) {
                 note("REACHED", BuiltInRegistries.BLOCK.getKey(there.getBlock()) + " at " + at.toShortString());
                 if (there.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()) || there.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get()))
                     mc.gameMode.useItemOn(me, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
+                if (BuiltInRegistries.BLOCK.getKey(there.getBlock()).getPath().equals("ender_relay")) { // a pearl for it, in the hand's fourth slot
+                    me.getInventory().selected = 3;
+                    note("USE", mc.gameMode.useItemOn(me, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false)).toString());
+                }
                 sights.remove(0);
                 route = null;
                 return;

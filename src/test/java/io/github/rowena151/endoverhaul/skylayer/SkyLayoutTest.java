@@ -96,7 +96,8 @@ class SkyLayoutTest {
         assertTrue(count.getOrDefault(SkyShapes.Mat.OBSIDIAN, 0) > 100, "obsidian bands and the perch");
         assertTrue(count.getOrDefault(SkyShapes.Mat.END_STONE_BRICKS, 0) > 40, "the nest");
         assertTrue(count.getOrDefault(SkyShapes.Mat.BONE, 0) > 40, "the Old Bones");
-        assertEquals(P.nestScalePiles(), count.getOrDefault(SkyShapes.Mat.SCALE_PILE, 0) + count.getOrDefault(SkyShapes.Mat.SCALE_HEAP, 0), "scales in the nest");
+        int offered = r.aerie().form() == SkyAerie.Form.HANGING_RIBCAGE ? 2 : 0; // laid at the dead elder's jaws
+        assertEquals(P.nestScalePiles() + offered, count.getOrDefault(SkyShapes.Mat.SCALE_PILE, 0) + count.getOrDefault(SkyShapes.Mat.SCALE_HEAP, 0), "scales in the nest");
         assertTrue(count.getOrDefault(SkyShapes.Mat.STORMGLASS, 0) > 4, "Stormglass on the rims " + count);
         assertTrue(y[0] >= P.biomeBottom() && y[1] <= TOP, "all in the sky layer: " + y[0] + ".." + y[1]);
     }

@@ -152,6 +152,7 @@ public final class FrayGameTests {
         Vec3[] at = {null};
         dark(h, () -> {
             m[0] = sturdy(put(h, ModCrawlers.CHORUS_CRAWLER.get(), 6.5, 1, 8.5));
+            m[0].getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1); // the blow threw it just out of its puff's reach, now and then
             m[1] = post(h, ModShellless.SHELLLESS.get(), 7.5, 8.5);
             at[0] = m[1].position();
             strike(m[1], m[0], 1);
@@ -419,22 +420,60 @@ public final class FrayGameTests {
 
     // ---- how you bring it about ----
 
-    /** A blow at someone behind another creature lands on that one, and one that misses on whoever stands there. */
-    @GameTest(template = "empty27", batch = "frays8", timeoutTicks = 400)
-    public static void aBlowLandsOnWhoeverIsInItsWay(GameTestHelper h) {
+    /**
+     * A Peeled strikes at a pig with {@code between} standing in front of it. It is put back on its place whenever it isn't
+     * striking: it drifts otherwise, and from round the side nobody is in the way.
+     */
+    private static void cover(GameTestHelper h, EntityType<? extends Mob> between, double at, double pig, java.util.function.BiConsumer<Mob, Mob> check) {
         Mob[] m = new Mob[3];
         dark(h, () -> {
             m[0] = sturdy(put(h, ModPeeled.PEELED.get(), 6.0, 1, 8.5));
-            m[0].getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
-            m[1] = post(h, EntityType.PIG, 8.4, 8.5);
-            m[2] = post(h, ModPrey.SCUTTER.get(), 7.2, 8.5);
+            m[1] = post(h, EntityType.PIG, pig, 8.5);
+            m[2] = post(h, between, at, 8.5);
             m[0].setTarget(m[1]);
         }, t -> {
+            SwingGoal s = m[0].goalSelector.getAvailableGoals().stream().map(g -> g.getGoal()).filter(SwingGoal.class::isInstance).map(SwingGoal.class::cast).findFirst().orElseThrow();
+            if (!s.committed()) m[0].moveTo(h.absoluteVec(new Vec3(6.0, 1, 8.5)));
             if (m[0].getTarget() == null) m[0].setTarget(m[1]);
-            h.assertTrue(m[2].getHealth() < 1000, "the one in the way was never hit; the other has " + m[1].getHealth());
+            check.accept(m[2], m[1]);
         });
     }
 
+    /** A swipe at someone behind a creature that covers them lands on that one, and not on them. */
+    @GameTest(template = "empty27", batch = "frays8", timeoutTicks = 400)
+    public static void aBlowLandsOnWhoeverIsInItsWay(GameTestHelper h) {
+        cover(h, ModCityFolk.STILLED.get(), 6.92, 8.0, (cover, pig) -> {
+            if (pig.getHealth() < 1000) h.fail("the blow went through the one in the way");
+            h.assertTrue(cover.getHealth() < 1000, "the one in the way was never hit");
+        });
+    }
+
+    /** The same when it stands right against the attacker, whose step carries it into the one in its way. */
+    @GameTest(template = "empty27", batch = "frays8", timeoutTicks = 400)
+    public static void aBlowLandsOnWhoeverItTouches(GameTestHelper h) {
+        cover(h, ModCityFolk.STILLED.get(), 6.6, 8.0, (cover, pig) -> {
+            if (pig.getHealth() < 1000) h.fail("the blow went through the one it touches");
+            h.assertTrue(cover.getHealth() < 1000, "the one it touches was never hit");
+        });
+    }
+
+    /** A low creature is no cover from a tall one's swipe. */
+    @GameTest(template = "empty27", batch = "frays8", timeoutTicks = 400)
+    public static void aSwipePassesOverALowCreature(GameTestHelper h) {
+        cover(h, ModPrey.SCUTTER.get(), 6.92, 8.0, (low, pig) -> {
+            if (low.getHealth() < 1000) h.fail("a Scutter took a swipe that goes over it");
+            h.assertTrue(pig.getHealth() < 1000, "the pig was never hit");
+        });
+    }
+
+    /** A whip comes down along a line: on a low creature a swipe would pass over, and on whoever is behind it. */
+    @GameTest(template = "empty27", batch = "frays8", timeoutTicks = 400)
+    public static void aWhipLandsOnAllInItsLine(GameTestHelper h) {
+        cover(h, ModPrey.SCUTTER.get(), 7.2, 8.4, (low, pig) ->
+                h.assertTrue(low.getHealth() < 1000 && pig.getHealth() < 1000, "the one in the way has " + low.getHealth() + ", the one behind it " + pig.getHealth()));
+    }
+
+    /** One that misses lands on whoever stands there. */
     @GameTest(template = "empty27", batch = "frays8", timeoutTicks = 400)
     public static void aDodgedBlowLandsOnWhoeverStandsThere(GameTestHelper h) {
         Mob[] m = new Mob[3];

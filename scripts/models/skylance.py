@@ -4,7 +4,8 @@ cyan down each flank and a forked tail with two streamers.
 
 Model and clips in one file. Run from the repo root:  python3 scripts/models/skylance.py
 Clips: swim (short stiff strokes from the tail), glide (sail up, held straight), dart (sail folded), roll (once over about
-its own length, now and then), hurt, death.
+its own length, now and then), poise (sail up, tail drawn into an S, trembling: it is about to charge), stuck (thrashing, its bill
+in a wall), hurt, death.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -144,6 +145,32 @@ a.pos('root', (0, (0, 0, 0)), (0.7, (0, 1.6, 0)), (1.6, (0, 0, 0)))
 a.scale('sail', (0, (1, 1, 1)), (0.35, (1, 0.45, 1)), (1.0, (1, 0.45, 1)), (1.35, (1, 1.12, 1)), (1.6, (1, 1, 1)))
 for s, k in (('l', 1), ('r', -1)):
     a.rot(f'fin_{s}', (0, (0, 0, 0)), (0.35, (0, -k * 28, 0)), (1.0, (0, -k * 28, 0)), (1.35, (0, k * 14, 0)), (1.6, (0, 0, 0)))
+
+a = m.anim('poise', 0.8)
+a.wave('body', 'position', (0.12, 0.12, 0.25), 8, 0, base=(0, 0.3, 2.6))
+a.wave('body', 'rotation', (0, 0, 2.5), 8)
+a.wave('jaw', 'rotation', (2, 0, 0), 8, base=(9, 0, 0))
+for bone, y in (('body_2', 20), ('body_3', -34), ('tail', -30)):
+    a.wave(bone, 'rotation', (0, 3.5, 0), 8, 0.2, base=(0, y, 0))
+a.wave('sail', 'rotation', (0, 0, 3), 8, 0.3)
+a.scale('sail', (0, (1, 1.4, 1)), (0.8, (1, 1.4, 1)))
+a.scale('gills', (0, (1.25, 1, 1)), (0.8, (1.25, 1, 1)))
+for s, k in (('l', 1), ('r', -1)):
+    a.wave(f'fin_{s}', 'rotation', (0, 0, k * 3), 8, 0.1, base=(0, k * 30, -k * 24))
+for s, k in (('u', 1), ('d', -1)):
+    a.wave(f'lobe_{s}', 'rotation', (0, 4, 0), 8, 0.4, base=(k * 14, 0, 0))
+
+a = m.anim('stuck', 0.6)
+a.wave('body', 'rotation', (4, 9, 7), 2, 0, base=(0, 0, 0))
+a.wave('head', 'rotation', (-4, -9, 0), 2)
+for bone, y, lag in (('body_2', 16, 0.05), ('body_3', 27, 0.14), ('tail', 36, 0.24)):
+    a.wave(bone, 'rotation', (0, y, 0), 2, -lag)
+a.wave('jaw', 'rotation', (6, 0, 0), 2, base=(10, 0, 0))
+a.wave('sail', 'rotation', (0, 0, 14), 2, 0.2)
+fins(a, 26, 2)
+for s in 'ud':
+    a.wave(f'streamer_{s}', 'rotation', (0, 30, 0), 2, -0.4)
+    a.wave(f'streamer_{s}_tip', 'rotation', (0, 34, 0), 2, -0.55)
 
 a = m.anim('hurt', 0.4, loop=False)
 a.rot('root', (0, (0, 0, 0)), (0.08, (6, 16, 18)), (0.22, (-3, -10, -8)), (0.4, (0, 0, 0)))

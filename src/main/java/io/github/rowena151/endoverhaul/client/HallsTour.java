@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * The halls under the trial dungeons, room by room and without night vision: {@code scripts/tour.sh halls} for the nearest of
- * every look, {@code halls-chain_forge} for one look's.
+ * every look, {@code halls-chain_forge} for one look's, {@code halls-use} for only the work room, den and first chamber of each.
  */
 final class HallsTour {
     private HallsTour() {}
@@ -55,7 +55,7 @@ final class HallsTour {
             });
         }
         for (ArenaStyle style : ArenaStyle.values()) {
-            String n = "halls-" + style.name().toLowerCase(Locale.ROOT);
+            String n = (onlys.stream().anyMatch(o -> o.startsWith("halls-use")) ? "halls-use-" : "halls-") + style.name().toLowerCase(Locale.ROOT);
             if (onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             sink.add(n + "-find", List.of(), 160, () -> {
                 halls = List.of();
@@ -68,6 +68,17 @@ final class HallsTour {
                 EndOverhaul.LOGGER.info("TOUR {} {}", n, halls.stream().map(p -> p.chamber() == null ? p.kind().name() : p.chamber().name()).toList());
                 if (!halls.isEmpty()) look(server, end, halls.get(0), 9, 9, -17, 0, 0, 0);
             });
+            if (onlys.stream().anyMatch(o -> o.startsWith("halls-use"))) {
+                // what it was made for and who lives there: its work room, its den and its first chamber
+                for (String what : new String[] {"work", "den", "chamber"}) for (boolean far : new boolean[] {false, true})
+                    sink.add("halls-use-" + style.name().toLowerCase(Locale.ROOT) + "-" + what + (far ? "2" : "1"), List.of(), 50, () -> {
+                        for (TrialHallsPiece p : halls) if (what.equals(p.chamber() != null ? "chamber" : p.kind().name().toLowerCase(Locale.ROOT))) {
+                            room(server, end, p, far);
+                            return;
+                        }
+                    });
+                continue;
+            }
             sink.add(n + "-court", List.of(), 60, () -> {
                 if (!halls.isEmpty()) look(server, end, halls.get(0), 0.8, 2.6, -11.5, 0, 1, 3);
             });
@@ -94,7 +105,7 @@ final class HallsTour {
         TrialHalls.Kind k = p.kind();
         double down = k == TrialHalls.Kind.FLIGHT ? -9 : k == TrialHalls.Kind.STEPS ? -3 : 1.4;
         if (k == TrialHalls.Kind.WELL) look(server, end, p, far ? 2.6 : 1.5, far ? -10.6 : 5.5, far ? 0.6 : -2.5, far ? 1 : 0, far ? -13.5 : -3, far ? 6 : 4);
-        else if (far) look(server, end, p, k.half - 0.4, 2.6 + Math.min(0, down - 1.4) * 0.9, k.len - 1.2, 0, 2.5, 0);
+        else if (far) look(server, end, p, k == TrialHalls.Kind.WORK ? 1.4 : k.half - 0.4, 2.6 + Math.min(0, down - 1.4) * 0.9, k.len - 1.2, 0, 2.5, 0);
         else look(server, end, p, 0.4, 2.7, k == TrialHalls.Kind.FLIGHT ? 0 : -0.6, 0, down, Math.min(k.len, 10));
     }
 

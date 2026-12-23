@@ -87,7 +87,7 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (p, clip) -> !p.isLeashed() && !p.isCreepy(), MOMENTS.keySet()));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.fightActions(this, MODEL, "provoked", "swipe_windup", "swipe", "backhand_windup", "backhand", "swipe_miss",
-                "whip_windup", "whip", "whip_miss", "stretch_glimpse", "hurt"));
+                "whip_windup", "whip", "whip_miss", "stretch_glimpse", "step_in", "hurt"));
     }
 
     /** Dead, on a lead, running at what provoked it, walking, or standing. */
@@ -272,9 +272,17 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
         level.playSound(null, well, ModSounds.WELL_SWALLOW.get(), SoundSource.NEUTRAL, 1.2F, 0.6F);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(getLeashHolder(), io.github.rowena151.endoverhaul.advancement.Moment.PEELED_RETURNED);
         dropLeash(true, true);
+        // it goes to the well and down into it (the clip itself takes the last quarter of a block)
+        double top = Math.max(0, level.getBlockState(well).getShape(level, well).max(net.minecraft.core.Direction.Axis.Y));
+        net.minecraft.world.phys.Vec3 middle = new net.minecraft.world.phys.Vec3(well.getX() + 0.5, well.getY() + top, well.getZ() + 0.5);
+        net.minecraft.world.phys.Vec3 way = middle.subtract(position()).multiply(1, 0, 1);
+        io.github.rowena151.endoverhaul.anim.Parting.leave(this, "step_in", STEP_IN_TICKS, middle.subtract(way.normalize().scale(Math.min(0.25, way.length()))), 26);
         discard();
         return heart;
     }
+
+    /** How long it is seen to go down into a well: its clip, to where it is out of sight. */
+    private static final int STEP_IN_TICKS = 57;
 
     /** It no longer teleports: where an Enderman would blink away, the Peeled only half remembers how (a glimpse). */
     @Override

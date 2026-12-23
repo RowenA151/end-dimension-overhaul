@@ -31,6 +31,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModRift.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModItems.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModStarfall.register(modBus);
+        io.github.rowena151.endoverhaul.anim.Parting.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCreativeTab.register(modBus);
         io.github.rowena151.endoverhaul.guide.GuideGift.register(); // the guide book, once per player
         io.github.rowena151.endoverhaul.guide.RecipeUnlocks.register(); // the End's recipes in the recipe book, as their ingredients are found
@@ -98,6 +99,7 @@ public final class EndOverhaul {
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(io.github.rowena151.endoverhaul.nest.Nests::setup));
         io.github.rowena151.endoverhaul.compat.EtfPack.register(modBus);
         io.github.rowena151.endoverhaul.compat.BetterStrongholds.register(modBus);
+        io.github.rowena151.endoverhaul.compat.workstations.ChorusWoodType.register();
         io.github.rowena151.endoverhaul.registry.ModTear.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBiomeLife.register(modBus); // docs/11 (w3-biomes): urns and biome spawns
         io.github.rowena151.endoverhaul.preset.PresetGuards.register();
@@ -144,6 +146,7 @@ public final class EndOverhaul {
             EndLattice.setActiveSeed(e.getServer().getWorldData().worldGenOptions().seed());
             // Where this world's structure sets put cities and relays, before the biomes and terrain ask (Sparse Structures moves them).
             io.github.rowena151.endoverhaul.worldgen.StructureSpots.read(e.getServer().registryAccess());
+            io.github.rowena151.endoverhaul.structure.MainStronghold.checkPlacement(e.getServer().registryAccess());
             // The patch biomes' terrain (rough ground, spires) only where this world's End biome source has them.
             var end = e.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)
                     .get(net.minecraft.world.level.dimension.LevelStem.END);

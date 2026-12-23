@@ -399,6 +399,11 @@
           "title": "guide.endoverhaul.title.frays"
         },
         {
+          "page": "meetings",
+          "icon": "minecraft:lead",
+          "title": "guide.endoverhaul.title.meetings"
+        },
+        {
           "page": "chorus_fruit_on_a_stick"
         },
         {
@@ -834,6 +839,9 @@
           "page": "marrow_bone"
         },
         {
+          "page": "breath_bone"
+        },
+        {
           "page": "dragon_marrow"
         },
         {
@@ -951,6 +959,18 @@
         },
         {
           "page": "cooked_drifter_fillet"
+        },
+        {
+          "page": "voidfish"
+        },
+        {
+          "page": "cooked_voidfish"
+        },
+        {
+          "page": "shellmeat"
+        },
+        {
+          "page": "cooked_shellmeat"
         },
         {
           "page": "driftberries"
