@@ -6,6 +6,10 @@ import io.github.rowena151.endoverhaul.entity.VoidDrifter;
 import io.github.rowena151.endoverhaul.registry.ModDrifters;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.registry.ModWorldgen;
+import io.github.rowena151.endoverhaul.worldgen.KelpFloor;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -42,6 +46,42 @@ public class KelpForestGameTests {
         BlockState t = ModWorldgen.VOID_TENDRIL.get().defaultBlockState();
         h.assertTrue(t.is(BlockTags.CLIMBABLE), "a Void Tendril is not climbable");
         h.assertTrue(t.setValue(VoidTendrilBlock.PODS, true).is(BlockTags.CLIMBABLE), "a podded tendril is not climbable");
+        h.succeed();
+    }
+
+    /** Runners and young kelp (Dec 23): joined face to face, whole inside their chunk, every tendril held, and a runner one can walk under. */
+    @GameTest(template = "empty27")
+    public static void kelpOnTheFloorHoldsTogether(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos mid = h.absolutePos(new BlockPos(13, 43, 13)); // over the plots: the chunk may reach a little past this one
+        int x0 = mid.getX() >> 4 << 4, z0 = mid.getZ() >> 4 << 4, y0 = mid.getY();
+        BlockPos lo = new BlockPos(x0, y0, z0), hi = new BlockPos(x0 + 15, y0 + 9, z0 + 15);
+        int runners = 0, arches = 0;
+        for (int k = 0; k < 40; k++) {
+            for (BlockPos p : BlockPos.betweenClosed(lo, hi)) level.setBlock(p, (p.getY() == y0 ? Blocks.END_STONE : Blocks.AIR).defaultBlockState(), 2);
+            boolean runner = k % 2 == 0, arch = false;
+            BlockPos foot = runner ? lo.offset(2, 0, 2) : lo.offset(k % 16, 0, k * 7 % 16);
+            int n = runner ? KelpFloor.runner(level, foot, Math.PI / 4 + (k - 20) * 0.03, k) : KelpFloor.young(level, foot, k, k);
+            if (runner && n > 0) runners++;
+            Set<BlockPos> mat = new HashSet<>();
+            for (BlockPos p : BlockPos.betweenClosed(lo, hi)) {
+                BlockState s = level.getBlockState(p);
+                if (s.is(ModWorldgen.VOID_TENDRIL.get())) h.assertTrue(s.canSurvive(level, p), "a tendril hangs from nothing at " + p + ", roll " + k);
+                if (!s.is(ModWorldgen.TENDRIL_MAT.get())) continue;
+                mat.add(p.immutable());
+                arch |= p.getY() >= y0 + 4 && !level.getBlockState(p.below()).isSolid() && !level.getBlockState(p.below(2)).isSolid() && !level.getBlockState(p.below(3)).isSolid();
+            }
+            if (runner && arch) arches++;
+            ArrayDeque<BlockPos> todo = new ArrayDeque<>(mat.stream().limit(1).toList());
+            Set<BlockPos> joined = new HashSet<>(todo);
+            while (!todo.isEmpty()) {
+                BlockPos at = todo.poll();
+                for (Direction d : Direction.values()) if (mat.contains(at.relative(d)) && joined.add(at.relative(d))) todo.add(at.relative(d));
+            }
+            h.assertTrue(joined.size() == mat.size() && (runner || mat.size() >= 3), "roll " + k + ": " + joined.size() + " of " + mat.size() + " blocks of kelp hold together");
+        }
+        for (BlockPos p : BlockPos.betweenClosed(lo, hi)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        h.assertTrue(runners >= 12 && arches == runners, runners + " of 20 runners grew on open ground, " + arches + " to walk under");
         h.succeed();
     }
 

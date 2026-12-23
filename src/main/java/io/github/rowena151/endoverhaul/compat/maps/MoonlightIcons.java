@@ -20,8 +20,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 
 /**
- * The marker type behind our {@code moonlight/map_marker} files. It must be registered whenever Moonlight is loaded, Map
- * Atlases or not, as Moonlight reads those files either way. A type of our own only so that names stay off the map
+ * The marker type behind our {@code moonlight/map_marker} files. Registered whenever Moonlight is loaded, Map Atlases or
+ * not; the files load only if that worked ({@link PortalMarks.IconsReady}). A type of our own only so that names stay off the map
  * itself: a satellite's gates stand a few blocks apart, and their names would cover each other and the icons. The
  * atlas's list still shows them.
  */

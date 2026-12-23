@@ -82,6 +82,11 @@ public final class Feuds {
         return g != null && g.feud != null;
     }
 
+    /** Does {@code m} stand before one it is about to go for? */
+    public static boolean squaring(Mob m) {
+        return m.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && g.getGoal() instanceof Square);
+    }
+
     /** A player broke in: from here it is a fight like any other, for both. */
     static void off(Mob m) {
         Grudge g = Frays.of(m);

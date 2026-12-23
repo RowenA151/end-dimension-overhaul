@@ -1,3 +1,6 @@
 {
+  "neoforge:conditions": [
+    { "type": "endoverhaul:map_icons" }
+  ],
   "custom_type": "endoverhaul:portal"
 }

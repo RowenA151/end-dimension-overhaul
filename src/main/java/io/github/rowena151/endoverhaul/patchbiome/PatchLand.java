@@ -29,6 +29,11 @@ final class PatchLand {
     final int x0, z0;
     int land, spilled;
 
+    /** Whether column (x, z) of the chunk is too near a structure for anything to grow there. */
+    boolean crowded(int x, int z) {
+        return crowded[x + z * 16];
+    }
+
     private PatchLand(int x0, int z0) {
         this.x0 = x0;
         this.z0 = z0;

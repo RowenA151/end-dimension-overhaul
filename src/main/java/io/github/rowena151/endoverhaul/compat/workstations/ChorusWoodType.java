@@ -1,9 +1,9 @@
 package io.github.rowena151.endoverhaul.compat.workstations;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.compat.OptionalMod;
 import net.mehvahdjukaar.moonlight.api.set.BlockSetAPI;
 import net.mehvahdjukaar.moonlight.api.set.wood.WoodType;
-import net.neoforged.fml.ModList;
 
 /**
  * Tells Moonlight that chorus is a wood, so the mods that build on its list treat it like oak: Sawmill cuts it, and Every
@@ -15,7 +15,7 @@ public final class ChorusWoodType {
 
     /** From the mod constructor: Moonlight gathers its woods once every block is registered. */
     public static void register() {
-        if (ModList.get().isLoaded("moonlight")) Finder.add();
+        OptionalMod.run("moonlight", "chorus as a wood", () -> Finder.add());
     }
 
     /** Apart, so that Moonlight's classes load only with the mod. */

@@ -72,6 +72,12 @@ public class ChorusTreeFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        boolean trees = trees(ctx);
+        BlockPos o = ctx.origin();
+        return GroveUndergrowth.place(ctx.level(), EndLattice.forSeed(ctx.level().getSeed()), o.getX() >> 4, o.getZ() >> 4) || trees; // once the trees stand
+    }
+
+    private static boolean trees(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos o = ctx.origin();

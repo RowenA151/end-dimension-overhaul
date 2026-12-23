@@ -47,7 +47,46 @@ final class FilmBlows {
 
     static void stops(ServerLevel end, List<String> onlys, VisualPassTour.Sink sink) {
         if (onlys.stream().anyMatch(o -> o.startsWith("film-dragonblows-"))) reel(end, "dragonblows", false, sink);
+        if (onlys.stream().anyMatch(o -> "film-shadowbite-".startsWith(o))) blows(end, sink, "shadowbite", io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_SHADOW.get(), 9, 9, 9, 10);
+        if (onlys.stream().anyMatch(o -> "film-wyrmbite-".startsWith(o))) blows(end, sink, "wyrmbite", io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get(), 11, 9, 9, 10);
+        if (onlys.stream().anyMatch(o -> "film-custodianblow-".startsWith(o))) blows(end, sink, "custodianblow", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse("endoverhaul:custodian")), 7, 0, 2, 4);
+        if (onlys.stream().anyMatch(o -> "film-keeperblow-".startsWith(o))) blows(end, sink, "keeperblow", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse("endoverhaul:threshold_keeper")), 10, 0, 3, 4);
         if (onlys.stream().anyMatch(o -> o.startsWith("film-ragwingblows-"))) reel(end, "ragwingblows", true, sink);
+    }
+
+    /** Blows at somebody who stands still, from the side and slowed: scripts/film.sh shadowbite wyrmbite custodianblow keeperblow. */
+    private static void blows(ServerLevel end, VisualPassTour.Sink sink, String name, net.minecraft.world.entity.EntityType<?> type, double far, double up, double off, int rate) {
+        net.minecraft.world.entity.Mob[] cast = new net.minecraft.world.entity.Mob[2]; // GeckoLib starts a clip a drawn frame or two late: at a high rate a slow machine's film shows it later than a player sees it
+        sink.add("film-" + name + "-set", List.of("tick rate 20", "gamemode spectator @s", at(far, 2.5)), 60, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            for (BlockPos p : BlockPos.betweenClosed(X - 20, Y - 2, Z - 20, X + 20, Y + 24, Z + 20))
+                end.setBlock(p, p.getY() < Y ? Blocks.END_STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+            cast[0] = net.minecraft.world.entity.EntityType.VINDICATOR.create(end);
+            cast[1] = (net.minecraft.world.entity.Mob) type.create(end);
+            cast[0].setNoAi(true);
+            cast[0].getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+            cast[0].setHealth(1000);
+            cast[0].moveTo(SPOT.x, SPOT.y, SPOT.z, -90, 0);
+            cast[1].moveTo(SPOT.x, SPOT.y + up, SPOT.z - off, 0, 0);
+            for (var m : cast) {
+                m.setPersistenceRequired();
+                end.addFreshEntity(m);
+            }
+            if (cast[1] instanceof io.github.rowena151.endoverhaul.entity.ThresholdKeeper k) { // awake, and hurt enough to have lost its chains
+                k.setCrew(0);
+                k.awaken();
+                k.setHealth(k.getMaxHealth() * 0.6F);
+            }
+            FilmTour.fixed = SPOT.add(0, 2.5, 0);
+        });
+        sink.add("film-" + name + "-roll", List.of("tick rate " + rate), 10, () -> FilmTour.roll(name));
+        for (int i = 0; i < 60; i++) sink.add("film-" + name + "-go-" + i, List.of(), 5, () -> {
+            if (cast[1] instanceof io.github.rowena151.endoverhaul.entity.Wyrm w) {
+                if (w.getTarget() == null) w.provoke(cast[0]);
+            } else if (cast[1].getTarget() == null) cast[1].setTarget(cast[0]);
+        });
+        sink.add("film-" + name + "-cut", List.of("tick rate 20"), 5, FilmTour::cut);
     }
 
     private static void reel(ServerLevel end, String name, boolean wild, VisualPassTour.Sink sink) {

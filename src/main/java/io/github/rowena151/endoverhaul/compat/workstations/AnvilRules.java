@@ -1,11 +1,11 @@
 package io.github.rowena151.endoverhaul.compat.workstations;
 
+import io.github.rowena151.endoverhaul.compat.OptionalMod;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.fml.ModList;
 
 /**
  * What an anvil charges for a repair of ours, by the rules of whichever anvil mod is in the game (Rowen 2026-12-23: play
@@ -28,8 +28,17 @@ public interface AnvilRules {
     /** The prior work the mended item carries on. */
     int workAfter(int before);
 
-    static AnvilRules current() {
-        return ModList.get().isLoaded("easyanvils") ? new EasyAnvilsRules() : VANILLA;
+    /** What a repair costs ({@link #cost}) and the prior work the mended item then carries. */
+    record Price(int cost, int workAfter) {}
+
+    /** The price by the rules of the anvil mod in the game; {@code before} is the prior work of the item mended. */
+    static Price price(Player player, ItemStack left, int prior, int units, boolean renamed, int before) {
+        Price theirs = OptionalMod.get("easyanvils", "its own repair prices", () -> new EasyAnvilsRules().of(player, left, prior, units, renamed, before), null);
+        return theirs != null ? theirs : VANILLA.of(player, left, prior, units, renamed, before);
+    }
+
+    default Price of(Player player, ItemStack left, int prior, int units, boolean renamed, int before) {
+        return new Price(cost(player, left, prior, units, renamed), workAfter(before));
     }
 
     AnvilRules VANILLA = new AnvilRules() {

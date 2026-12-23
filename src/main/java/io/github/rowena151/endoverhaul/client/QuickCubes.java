@@ -1,8 +1,10 @@
 package io.github.rowena151.endoverhaul.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -78,7 +80,7 @@ public interface QuickCubes<T extends GeoAnimatable> extends GeoRenderer<T> {
                 for (GeoQuad quad : cube.quads()) {
                     if (quad == null) continue;
                     put(all, s, own.last().normal().transform(quad.normal(), at));
-                    all[s + FLAT] = RenderUtil.isFlatQuad(cube, quad) ? 1 : 0;
+                    all[s + FLAT] = cube.size().get(quad.direction().getAxis()) == 0 ? 1 : 0;
                     for (int i = 0; i < 4; i++) {
                         int c = s + CORNERS + i * CORNER;
                         put(all, c, own.last().pose().transformPosition(quad.vertices()[i].position(), at));
@@ -144,7 +146,7 @@ public interface QuickCubes<T extends GeoAnimatable> extends GeoRenderer<T> {
             for (int s = 0; s < f.length; s += SIDE) {
                 turn.transform(f[s], f[s + 1], f[s + 2], normal);
                 int c = s + CORNERS;
-                if (f[s + FLAT] != 0 && !RenderUtil.isFacingCamera(normal, place.transformPosition(f[c], f[c + 1], f[c + 2], at))) normal.negate();
+                if (f[s + FLAT] != 0 && !facesCamera(normal, place.transformPosition(f[c], f[c + 1], f[c + 2], at))) normal.negate();
                 float nx = normal.x, ny = normal.y, nz = normal.z;
                 for (; c < s + SIDE; c += CORNER) {
                     float x = f[c], y = f[c + 1], z = f[c + 2];
@@ -153,6 +155,11 @@ public interface QuickCubes<T extends GeoAnimatable> extends GeoRenderer<T> {
                 }
             }
         }
+    }
+
+    /** Whether a side at {@code at} shows its front: GeckoLib's own rule, which it has as a method only from 4.9.4 on. */
+    private static boolean facesCamera(Vector3f normal, Vector3f at) {
+        return RenderSystem.getVertexSorting() == VertexSorting.ORTHOGRAPHIC_Z ? normal.z() >= 0 : normal.dot(at) <= 0;
     }
 
     /** A glow texture's texels. {@code rgb} null: it could not be read, so any side may be lit. */

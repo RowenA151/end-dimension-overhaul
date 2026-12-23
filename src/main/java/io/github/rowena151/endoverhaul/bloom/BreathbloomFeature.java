@@ -48,16 +48,21 @@ public class BreathbloomFeature extends Feature<NoneFeatureConfiguration> {
         BlockState bud = ModBloom.BREATHBLOOM.get().defaultBlockState();
         int cx = x0 + 3 + r.nextInt(10), cz = z0 + 3 + r.nextInt(10), placed = 0;
         if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.groveDepth(l, cx, cz) <= 0) return false; // in the pocket itself
+        // A patch brings one bed of moss with it, not a block under each bloom (Dec 23).
+        for (int bx = cx - 2; bx <= cx + 2; bx++)
+            for (int bz = cz - 2; bz <= cz + 2; bz++) {
+                if (Math.hypot(bx - cx, bz - cz) > 1.3 + r.nextDouble() || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), bx, bz)) continue;
+                BlockPos g = new BlockPos(bx, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz) - 1, bz);
+                if (level.getBlockState(g.above()).isAir() && level.getBlockState(g).is(io.github.rowena151.endoverhaul.registry.ModGround.BREATH_MOSS_REPLACEABLE))
+                    level.setBlock(g, ModBloom.BREATH_MOSS.get().defaultBlockState(), 2);
+            }
         for (int i = 0; i < EndOverhaulConfig.bloomPatchTries(); i++) {
-            int bx = cx + r.nextInt(7) - 3, bz = cz + r.nextInt(7) - 3;
+            int bx = cx + r.nextInt(5) - 2, bz = cz + r.nextInt(5) - 2;
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz);
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos p = new BlockPos(bx, y, bz);
             if (!level.getBlockState(p).isAir() || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), bx, bz)) continue;
-            // Blooms root only in Breath Moss: a wild bloom brings its bed of moss with it.
-            BlockState under = level.getBlockState(p.below());
-            if (under.is(io.github.rowena151.endoverhaul.registry.ModGround.BREATH_MOSS_REPLACEABLE))
-                level.setBlock(p.below(), ModBloom.BREATH_MOSS.get().defaultBlockState(), 2);
+            // Blooms root only in Breath Moss: on the bed.
             if (!bud.canSurvive(level, p)) continue;
             int power = DomainLife.bloomPower(c.distance((bx + 0.5) / e, (bz + 0.5) / e), c.radius());
             level.setBlock(p, power > 0 ? bud.setValue(BreathbloomBlock.OPEN, true).setValue(BreathbloomBlock.POWER, power) : bud, 2);
