@@ -424,9 +424,9 @@ public final class SkyShapes {
             return worn(c, x, z, 3);
         }
 
-        /** Whether feet go over (x, z) on crag {@code c}: the middle of the worn way, up to where it meets the crag's flat. */
+        /** Whether feet go over (x, z) on crag {@code c}: the worn way and a step beside it, up to where it meets the crag's flat. */
         boolean walked(SkyLayout.Crag c, int x, int z) {
-            return worn(c, x, z, 0.5) <= c.top() + 5; // the storms' relief never stands higher
+            return worn(c, x, z, 2) <= c.top() + 5; // the storms' relief never stands higher
         }
 
         private int worn(SkyLayout.Crag c, int x, int z, double most) {

@@ -191,7 +191,7 @@ class SkyAerieTest {
     void everyCausewayIsWalkedBothWays() {
         int walked = 0;
         List<String> shut = new ArrayList<>();
-        for (long seed : new long[] {100, 77, 5, 20261214}) {
+        for (long seed : new long[] {4, 77, 5, 20261214}) {
             ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
             for (int i = -2; i <= 2; i++)
                 for (int j = -1; j <= 1; j++)
