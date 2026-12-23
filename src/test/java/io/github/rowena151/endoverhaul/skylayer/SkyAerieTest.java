@@ -152,6 +152,9 @@ class SkyAerieTest {
             assertTrue(beside(on, d[0], d[1] + 1, d[2], 2), a.form() + ": no way over the causeway to " + a);
             assertTrue(beside(on, c[0], c[1], c[2], 1), a.form() + ": no way to the core of " + a);
             assertTrue(beside(on, v[0], v[1], v[2], 1), a.form() + ": no way to the vault of " + a);
+            long by = on.stream().filter(q -> beside(Set.of(q), c[0], c[1], c[2], 1)).findAny().orElseThrow();
+            Set<Long> back = reach(w, new int[] {(int) (by >> 38), (int) (by & 0xFFF), (int) (by << 26 >> 38)});
+            assertTrue(back.contains(key(m.x(), y, m.z())), a.form() + ": no way back over the causeway from " + a);
             w.blocks().forEach((k, mat) -> {
                 int x = (int) (k >> 38), z = (int) (k << 26 >> 38), h = (int) (k & 0xFFF);
                 if (Math.hypot(x - a.x(), z - a.z()) > a.form().reach()) return;
@@ -186,25 +189,31 @@ class SkyAerieTest {
     /** The causeways between a Roost's crags: from one to the next and back on foot. */
     @Test
     void everyCausewayIsWalkedBothWays() {
-        ClusterLattice l = new ClusterLattice(100, LatticeSettings.DEFAULT);
         int walked = 0;
         List<String> shut = new ArrayList<>();
-        for (int i = -2; i <= 2; i++)
-            for (int j = -1; j <= 1; j++)
-                for (SkyLayout.Link k : SkyLayout.roost(l, P, l.cluster(i, j)).links()) {
-                    int mx = (k.a().x() + k.b().x()) / 2, mz = (k.a().z() + k.b().z()) / 2, far = (int) Math.hypot(k.a().x() - k.b().x(), k.a().z() - k.b().z()) / 2 + 10;
-                    SkyWalk w = SkyWalk.of(l, P, mx, mz, far);
-                    SkyWalk.At a = top(w, k.a()), b = top(w, k.b());
-                    walked++;
-                    if (!w.reach(a).contains(b) || !w.reach(b).contains(a)) shut.add(k.toString());
-                }
-        assertTrue(walked > 30, "only " + walked + " causeways");
-        // what is left is a crag's own rim standing too high over the stones, not the causeway
-        assertTrue(shut.size() <= walked / 6, shut.size() + " of " + walked + " causeways can't be walked: " + shut);
+        for (long seed : new long[] {4, 77, 5, 20261214}) {
+            ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+            for (int i = -2; i <= 2; i++)
+                for (int j = -1; j <= 1; j++)
+                    for (SkyLayout.Link k : SkyLayout.roost(l, P, l.cluster(i, j)).links()) {
+                        int mx = (k.a().x() + k.b().x()) / 2, mz = (k.a().z() + k.b().z()) / 2, far = (int) Math.hypot(k.a().x() - k.b().x(), k.a().z() - k.b().z()) / 2 + 10;
+                        SkyWalk w = SkyWalk.of(l, P, mx, mz, far);
+                        SkyWalk.At a = ground(w, k.a()), b = ground(w, k.b());
+                        walked++;
+                        if (!w.reach(a).contains(b) || !w.reach(b).contains(a)) shut.add(seed + ": " + k);
+                    }
+        }
+        assertTrue(walked > 200, "only " + walked + " causeways");
+        assertTrue(shut.isEmpty(), shut.size() + " of " + walked + " causeways can't be walked: " + shut);
     }
 
-    private static SkyWalk.At top(SkyWalk w, SkyLayout.Crag c) {
-        for (int d = 0; d < 6; d++) for (int y = 440; y > 325; y--) if (w.hold(c.x() + d, y, c.z())) return new SkyWalk.At(c.x() + d, y, c.z());
+    /** Open ground by a crag's middle: not the bones that may lie there, nor under them, nor the Elder Perch. */
+    private static SkyWalk.At ground(SkyWalk w, SkyLayout.Crag c) {
+        for (int d = 0; d < 49; d++) {
+            int x = c.x() + d % 7 - 3, z = c.z() + d / 7 - 3, y = 440;
+            while (y > 325 && !w.solid(x, y, z)) y--;
+            if (Math.abs(y - c.top()) <= 6 && w.hold(x, y + 1, z) && !w.blocks().get(new SkyWalk.At(x, y, z)).name().startsWith("BONE")) return new SkyWalk.At(x, y + 1, z);
+        }
         throw new AssertionError("nowhere to stand on " + c);
     }
 

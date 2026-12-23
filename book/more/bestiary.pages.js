@@ -1,7 +1,7 @@
 // The bestiary: one page a creature, each with its trailer (trailers*.js). The index is a wall of portraits cut from
 // shots/beasts.png, drawn from the real models by scripts/book-portraits.js in the order below.
 {
-const {tb, web} = window.CK;
+const {tb, web, show} = window.CK;
 // a bestiary page: the creature's trailer (more/trailers*.js), what it does, then its facts as [label, text] rows
 // shot: a picture from the game (shots/g-<id>.jpg) until its trailer is made
 const beast = (id, name, where, body, facts, key, shot) => ({ch:'bestiary', beast:key || id, title:name, html:`
@@ -14,16 +14,17 @@ const WALL = [['Of the Origin',[['The First',0],['The Hollow',1],['Void Mote',2]
  ['Of the groves and pools',[['Chorus Crawler',12],['Breath Grazer',13],['Chorus Moth',14],['The Vaulter',15],['Tear Frog',16],['Tear Cube',17],['Void Drifter',18]]],
  ['Of the dragons',[['Eyrie Sovereign',19],['Ragwing',20],['Eyas',21],['Veilwing',22],['Wyrm',23],['Elder Wyrm',24],['Wyrm Shadow',25]]],
  ['Of the sky and the deep void',[['Skyray',26],['Moonfish',27],['The Rasp',44],['Skylance',35],['Gloamfish',36],['Knucklebone',45]]],
+ ['Changed by where they live',[['Gale Scutter',46,'Changed by the sky'],['Storm Shardmole',47,'Changed by the sky'],['Eggshell Knucklebone',48,'Changed by the sky'],['Hushed Scutter',49,'Changed by the deep'],['Hushed Peeled',50,'Changed by the deep']]],
  ['Of the Hanging Waters',[['Tideray',40],['Bellfish',41],['Deepwisp',42],['Reedlance',43]]],
  ['Of the caves, the dungeon and the cities',[['Seam Crawler',28],['Chime Crawler',29],['Chainbound Crawler',30],['Shellward',31],['Threshold Keeper',32],['Shellless Shulker',33],['The Custodian',34],['The Stilled',37],['The Wick',38],['The Yoked',39]]]];
 const N = WALL.reduce((n, g) => n + g[1].length, 0), COLS = 8, ROWS = Math.ceil(N/COLS);
-const tileOf = (n, i) => `<button type="button" data-ch="bestiary" data-page="${n}"><i style="background-size:${COLS*100}% ${ROWS*100}%;background-position:${i%COLS/(COLS-1)*100}% ${(i/COLS|0)/(ROWS-1)*100}%"></i><span>${n}</span></button>`;
-const AT = Object.fromEntries(WALL.flatMap(g => g[1])); window.BEASTTILE = n => { if (!(n in AT)) console.error('no creature called', n); return tileOf(n, AT[n]); }; // a portrait that opens its page, for any other page
+const tileOf = (n, i, at=n) => `<button type="button" data-ch="bestiary" data-page="${at}"><i style="background-size:${COLS*100}% ${ROWS*100}%;background-position:${i%COLS/(COLS-1)*100}% ${(i/COLS|0)/(ROWS-1)*100}%"></i><span>${n}</span></button>`;
+const AT = Object.fromEntries(WALL.flatMap(g => g[1]).map(([n, ...r]) => [n, r])); window.BEASTTILE = n => { if (!(n in AT)) console.error('no creature called', n); return tileOf(n, ...(AT[n] || [])); }; // a portrait that opens its page, for any other page
 window.BOOK.add('bestiary', [
 {ch:'bestiary', title:'Bestiary', html:`
 <h2>Bestiary</h2>
 <p>Everything that lives in the End. Tap one to see it.</p>
-${WALL.map(([g, L]) => `<h4 class="wh">${g}</h4><div class="wall">${L.map(([n, i]) => tileOf(n, i)).join('')}</div>`).join('')}
+${WALL.map(([g, L]) => `<h4 class="wh">${g}</h4><div class="wall">${L.map(q => tileOf(...q)).join('')}</div>`).join('')}
 <p class="small">The players in these trailers wear <a href="https://modrinth.com/resourcepack/tras-fresh-player" target="_blank" rel="noopener">Fresh Moves</a> by IthanMendoza (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>; its player model and skins, repacked for this page). In the nine filmed ones, Endermen, shulkers and the cat wear <a href="https://modrinth.com/resourcepack/fresh-animations" target="_blank" rel="noopener">Fresh Animations</a> by FreshLX.</p>`},
 
 {ch:'bestiary', ...window.FILMPAGE(window.CHAINS, '', window.CHAINS.scenes.filter(s => s.who).map(s => `<h4 class="wh">${s.n}</h4><div class="wall">${s.who.map(window.BEASTTILE).join('')}</div>`).join(''))},
@@ -317,6 +318,22 @@ beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of 
  ['Left behind','It blinks to your side.'],
  ['When the domain dies','Its irons fall by themselves, and it follows the first to use it.'],
  ['Drops','2 to 5 Bones, and everything it carries']]),
+{ch:'bestiary', title:'Changed by the sky', html:`
+<h2>Changed by the sky</h2>${show('variants-sky')}
+<p>Three creatures of the islands got up into the sky somehow, stayed, and are no longer quite what they were.</p>
+${tb(['',''],[
+['Gale Scutter','Its plates spread like sails. Frightened, it rolls up and the wind carries it and its neighbours over to another island. Sneak, or hold a Chorus Fruit, and it stays. Out of a Pith Slingshot it flies straight, and farther than other cargo. Starward Shoals, Halos, the Moult.'],
+['Storm Shardmole','Its rods of Stormglass draw the lightning, at home in a thunderstorm too, and it does the mole no harm. For two minutes it holds the charge, and whoever hits it gets it. An Amethyst Shard makes it shed its rods. They grow back in a day. Starward Shoals and High Roosts.'],
+['Eggshell Knucklebone','It lives in half a Wyrm Egg, so the Wyrms take it for one of theirs. Strike it and they come for you. Give it a Bone Block or a Skeleton Skull and it moves house, and leaves you the egg and its hoard. Wyrm Cradles.']], 'facts')}`},
+{ch:'bestiary', title:'Changed by the deep', html:`
+<h2>Changed by the deep</h2>${show('variants-deep')}
+<p>In the Hushed Shoals the sculk has grown over whatever stood still too long.</p>
+${tb(['',''],[
+['Hushed Scutter','Blind, with very good ears. When a monster comes near it rolls up and rattles, and for 14 blocks round you are warned. A Sculk Sensor hears the rattle as well, so one led home makes an alarm for your base.'],
+['Hushed Peeled','It has no eyes to meet, so stare all you like. The first noise you make turns its head and it comes to look. Make a second and it attacks. Sneak or stand still and it forgets, or throw something far away and it goes there. Led to a well the First still keep, it supercharges the well.']], 'facts')}`},
+{ch:'bestiary', title:'Out of their depth', html:`
+<h2>Out of their depth</h2>${show('swimming')}
+<p>Eighteen creatures that were made for dry ground, in water. None of them sinks. The Crawlers pull two legs and two legs in turn, the First keep their chins up, and a Brewer bobs like the bottle it is. So a lake between you and home is no reason to leave a creature behind.</p>`},
 {ch:'bestiary', title:'Worth taking along', html:`
 <h2>Worth taking along</h2>
 <p>Many of these creatures are of use far from home. Once you have led a peaceful one on a Lead, or carried it in a Boat or a Minecart, it stays where you let it go.</p>

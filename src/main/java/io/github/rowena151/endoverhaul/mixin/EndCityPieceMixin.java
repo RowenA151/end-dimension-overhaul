@@ -31,6 +31,17 @@ public abstract class EndCityPieceMixin implements CityPiece {
     @Unique private boolean endoverhaul$sound;
     @Unique private CityPiece endoverhaul$builtOn;
     @Unique private int endoverhaul$leanCut = CityPiece.NO_CUT;
+    @Unique private BlockPos endoverhaul$stairHead;
+
+    @Override
+    public BlockPos endoverhaul$stairHead() {
+        return endoverhaul$stairHead;
+    }
+
+    @Override
+    public void endoverhaul$setStairHead(BlockPos head) {
+        endoverhaul$stairHead = head;
+    }
 
     @Override
     public int endoverhaul$leanCut() {
@@ -92,6 +103,7 @@ public abstract class EndCityPieceMixin implements CityPiece {
         endoverhaul$state = EndCities.read(tag);
         endoverhaul$altar = tag.getBoolean("endoverhaul_altar");
         endoverhaul$sound = tag.getBoolean("endoverhaul_sound");
+        endoverhaul$stairHead = tag.contains("endoverhaul_stair_head") ? BlockPos.of(tag.getLong("endoverhaul_stair_head")) : null;
         endoverhaul$leanCut = tag.contains("endoverhaul_lean_cut") ? tag.getInt("endoverhaul_lean_cut") : CityPiece.NO_CUT;
     }
 
@@ -99,6 +111,7 @@ public abstract class EndCityPieceMixin implements CityPiece {
     private void endoverhaul$save(StructurePieceSerializationContext context, CompoundTag tag, CallbackInfo ci) {
         EndCities.write(tag, endoverhaul$state);
         if (endoverhaul$altar) tag.putBoolean("endoverhaul_altar", true);
+        if (endoverhaul$stairHead != null) tag.putLong("endoverhaul_stair_head", endoverhaul$stairHead.asLong());
         if (endoverhaul$sound) tag.putBoolean("endoverhaul_sound", true);
         if (endoverhaul$leanCut != CityPiece.NO_CUT) tag.putInt("endoverhaul_lean_cut", endoverhaul$leanCut);
     }

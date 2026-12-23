@@ -11,7 +11,7 @@ public final class AlexsMobsConfig {
     private AlexsMobsConfig() {}
 
     private static ModConfigSpec.DoubleValue QUIET_SHARE, LAND_SHARE;
-    private static ModConfigSpec.IntValue CATCH_Y;
+    private static ModConfigSpec.IntValue CATCH_Y, WORM_GROUND, WORM_OPEN;
     private static ModConfigSpec.BooleanValue WORM_SPARES_DRAGONS, SPARE_FIRST, TEARS_TAKE, GROUND, LISTS;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -27,12 +27,23 @@ public final class AlexsMobsConfig {
                 .define("groundBelowSky", true);
         CATCH_Y = b.comment("Height (y) under which a tamed Cosmaw catches its owner at once when they fall towards the open tear sea (-56) without wings (-64: its own -50).")
                 .defineInRange("cosmawCatchHeight", -24, -64, 64);
+        WORM_GROUND = b.comment("Its Void Worm takes no ground under this height (y) for its own: it flies and opens its portals over the islands, not down by",
+                "the tear sea, unless whom it hunts is down there (-64: as it comes).").defineInRange("voidWormGroundFrom", 0, -64, 64);
+        WORM_OPEN = b.comment("The height (y) its Void Worm takes for the ground where only the tear sea lies below.").defineInRange("voidWormOpenHeight", 58, 0, 200);
         LISTS = b.comment("Whether its Transmutation Table refuses our hard-won items and its Mimicream can't copy a Dragonwing Elytra",
                 "(item tags endoverhaul:alexs_mobs/not_transmuted and not_copied).").define("protectItems", true);
         b.pop();
     }
 
     private static double safe(ModConfigSpec.DoubleValue v, double fallback) {
+        try {
+            return v == null ? fallback : v.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
+    }
+
+    private static int safe(ModConfigSpec.IntValue v, int fallback) {
         try {
             return v == null ? fallback : v.get();
         } catch (IllegalStateException e) {
@@ -56,11 +67,7 @@ public final class AlexsMobsConfig {
     public static boolean groundBelowSky() { return safe(GROUND); }
     public static boolean protectItems() { return safe(LISTS); }
 
-    public static int cosmawCatchHeight() {
-        try {
-            return CATCH_Y == null ? -24 : CATCH_Y.get();
-        } catch (IllegalStateException e) {
-            return -24;
-        }
-    }
+    public static int cosmawCatchHeight() { return safe(CATCH_Y, -24); }
+    public static int voidWormGroundFrom() { return safe(WORM_GROUND, 0); }
+    public static int voidWormOpenHeight() { return safe(WORM_OPEN, 58); }
 }

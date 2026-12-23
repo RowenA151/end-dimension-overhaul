@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.rowena151.endoverhaul.onlooker.Onlooker;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.util.Mth;
@@ -41,7 +40,8 @@ public class OnlookerRenderer extends GeoEntityRenderer<Onlooker> implements Qui
         int lit = LightTexture.pack(Math.max(eye.full() ? FULL_LIGHT : SELF_LIGHT, LightTexture.block(light)), LightTexture.sky(light));
         super.render(eye, yaw, partialTick, pose, buffers, lit);
         Vec3 end = eye.shownBeam(partialTick);
-        if (end != null) beam(eye, end, partialTick, pose, buffers.getBuffer(RenderType.lightning()));
+        VertexConsumer beam = end == null ? null : WaitingLight.lightning(buffers);
+        if (beam != null) beam(eye, end, partialTick, pose, beam);
     }
 
     /** A pale core in a violet sleeve that flickers and turns slowly, widest at the pupil. */

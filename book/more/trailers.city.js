@@ -268,7 +268,7 @@ trailer('stilled', {...WASTE, title:'The Stilled', dur:28, still:15, cave:true, 
     // its round: a block to the wall, and back for another
     let p, y; if (t < 5.2) { p = kf(K1, t); y = -PI/2; } else if (t < 11.6){ p = kf(K2, t); y = ST.turn([[0,-PI/2],[6.5,yaw(V3(-6.4,0,-3.2), V3(-3.4,0,-1.7))+.05,1.3]], t); } else if (!late){ p = kf(K3, t); y = ST.turn([[0,yaw(V3(-6.4,0,-3.2), V3(-3.4,0,-1.7))+.05],[12.7,yaw(V3(-3.4,0,-1.7), V3(-5.35,0,-.3)),1.4],[14.9,-PI/2+.05,.8]], t); }
     else { p = kf(K4, t); y = -PI/2; }
-    A.at(p, y); A.seq2(late ? [[18.1,'lift',.95],ST.step(19.6,'walk_load',K4,t),[23.3,'lay'],[25.1,'idle',1,1.5]] : [ST.step(-3,'walk_load',K1,t),[3.2,'lay'],[5.0,'idle'],ST.step(5.8,'walk',K2,t),[9.6,'idle',1,3],ST.step(11.8,'walk',K3,t),[14.5,'idle_up',1.15,.3]], t, .35);
+    A.at(p, y); A.seq2(late ? [[18.1,'lift',.95],ST.step(19.6,'walk_load',K4,t),[23.3,'lay'],[25.1,'idle_lean']] : [ST.step(-3,'walk_load',K1,t),[3.2,'lay'],[5.0,'idle'],ST.step(5.8,'walk',K2,t),[9.6,'idle',1,3],ST.step(11.8,'walk',K3,t),[14.5,'idle_up',1.15,.3]], t, .35);
     ST.wear(A, false, late ? t > 18.63 && t < 23.98 : t < 3.9); if (late) ST.reach(A, seg(t,23.0,23.8)*(1-seg(t,24.5,25.2)));
     // someone who wants a block
     P.path(late ? [[18,-5.9,0,2.6],[25.4,-5.9,0,2.6],[26.8,-6.2,0,1.5],[29,-6.2,0,1.5]] : [[4.4,1.6,0,10.6],[7.1,-2.5,0,1.9],[8.1,-2.6,0,1.7],[9.3,-6.75,0,.25],[13.1,-6.75,0,.25],[14.0,-5.9,0,2.6],[19,-5.9,0,2.6]], t); P.g.visible = t > 4.3; P.g.rotation.x = 0;
@@ -704,7 +704,7 @@ const lS = V3(D2+1.4,0,3.0), lY = -.5, lW = WI.way([[.6,D2-9.8,8.8],[.9,D2-8.6,8
 const WAITS = {dur:9.2, uses:X => [X.A, X.P],
   set(X){ X.W = X.mob('wick'); X.W.still = true; X.wf = X.lamp(V3(), '#f1e4ff', 0, 17); X.wf.decay = 1.25; X.wl = X.lamp(V3(), '#f1e4ff', 0, 11); X.wl.decay = 1.3; },
   upd(t, X){ const {A, P, W} = X; calm(X); night(X, .42, D2); X.K.g.visible = X.Q.g.visible = false; X.key.intensity = .12; X.fill.intensity = .3; W.g.visible = t > .5; const go = t > 5.4;
-    A.at(t < 6.9 ? lS : lA.p(t), WI.aim(t < 6.9 ? lY : lA.y(t), t, [[-9,6.9,lY,.7]])); A.seq2([[-3,'free_idle',1,1.2],[2.0,'free_perk'],[3.95,'free_idle'],WI.step(6.9,'trot',lA,t,YO.TROT*.9)], t, .3); YO.wear(A, false, false, 0); YO.over(A, 'stow', t, LU, 1.2); if (t > 6.9) YO.sway(A, lA, t);
+    A.at(t < 6.9 ? lS : lA.p(t), WI.aim(t < 6.9 ? lY : lA.y(t), t, [[-9,6.9,lY,.7]])); A.seq2([[-2.6,'free_heed'],[2.0,'free_perk'],[3.95,'free_idle'],WI.step(6.9,'trot',lA,t,YO.TROT*.9)], t, .3); YO.wear(A, false, false, 0); YO.over(A, 'stow', t, LU, 1.2); if (t > 6.9) YO.sway(A, lA, t);
     const w = go ? lW2 : lW; W.at(w.p(t), WI.aim(w.y(t), t, [[2.9,5.5,yaw(V3(D2-1.6,0,5.9), YO.fwd(lS,lY,1.4)),.4]])); W.seq2([WI.step(0,'run',lW,t,2.663),[3.0,'free_idle',1,1],WI.step(5.5,'run',lW2,t,2.3)], t, .25); WI.irons(W, false); WI.shine({A:W, fl:X.wf, pl:X.wl, t, lit:X.lit}, 1);
     WI.go(P, go ? lP2 : lP, t); const H = A.ready ? A.wpos('head') : V3(); if (!go) P.g.rotation.y = WI.aim(lP.y(t), t, [[3.35,30,yaw(V3(D2-.2,0,4.85), H),.35]]); const kk = seg(t,3.75,LU)*(1-seg(t,5.0,5.4)); P.parts.right_arm.rotation.x -= 1.2*kk; P.look(go ? V3(D2+24,1.7,14) : H);
     WI.gaze(W, go ? V3(D2+24,1.4,14) : H, .7); YO.gaze(A, t < 3.2 ? X.wf.position : P.g.position.clone().add(V3(0,1.4,0)), t < 6.9 ? .95*seg(t,1.2,1.9)*(1-.9*seg(t,1.95,2.15)*(1-seg(t,3.5,4.0))) : .5); dim(P); X.hd = H; X.a = A.g.position.clone().add(V3(0,1.2,0)); X.p = P.g.position.clone().add(V3(0,1.3,0)); },

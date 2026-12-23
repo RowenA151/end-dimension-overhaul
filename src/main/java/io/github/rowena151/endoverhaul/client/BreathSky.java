@@ -443,10 +443,13 @@ public final class BreathSky {
         RenderSystem.disableDepthTest();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
                 GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        if (op > 0 && CloudLight.lay(layer, op, shows, left)) {
-            afterLayer();
-            return;
-        }
+        if (op <= 0 || !CloudLight.lay(layer, op, shows, left)) layPlain(layer, op);
+        afterLayer();
+        if (op > 0.5F) WaitingLight.behind(target, layer);
+    }
+
+    /** The colours of {@code layer} over the bound target as they are, with the blending that is set. */
+    static void layPlain(RenderTarget layer, float op) {
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         VertexSorting sorting = RenderSystem.getVertexSorting();
         RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, 1, 0, 1, -1, 1), VertexSorting.ORTHOGRAPHIC_Z);
@@ -454,6 +457,7 @@ public final class BreathSky {
         stack.pushMatrix();
         stack.identity();
         RenderSystem.applyModelViewMatrix();
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, layer.getColorTextureId());
         BufferBuilder q = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         q.addVertex(0, 0, 0).setUv(0, 0).setColor(op, op, op, op);
@@ -464,10 +468,9 @@ public final class BreathSky {
         stack.popMatrix();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(projection, sorting);
-        afterLayer();
     }
 
-    private static void afterLayer() {
+    static void afterLayer() {
         RenderSystem.enableDepthTest();
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);

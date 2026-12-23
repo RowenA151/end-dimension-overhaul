@@ -17,7 +17,6 @@ import io.github.rowena151.endoverhaul.terrain.MossPatches;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.HangingWatersSource;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedDeque;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -27,7 +26,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,10 +40,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
 public final class HangingWatersDressing {
     private HangingWatersDressing() {}
 
-    static final ResourceKey<LootTable> CAIRN_LOOT = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("chests/drowned_cairn"));
+    static final ResourceKey<LootTable> CAIRN_URN = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/drowned_cairn"));
     static final ResourceKey<LootTable> BELL_URN = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/air_bell"));
-    /** Cairns built so far, by their chest (smoke diagnostics; never read by world gen). */
-    public static final ConcurrentLinkedDeque<BlockPos> CAIRNS = new ConcurrentLinkedDeque<>();
 
     private record Noise(MossPatches moss, MossPatches reefMoss, MossPatches tendrils) {}
 
@@ -215,13 +211,27 @@ public final class HangingWatersDressing {
         return any;
     }
 
+    /** How many urns stand in this cairn's well: five or six, what a chest there would hold at a stack to an urn. */
+    public static int urns(HangingWaters.Cairn b) {
+        return 5 + (int) (b.seed() >>> 21 & 1);
+    }
+
+    /** Whether one of them stands (dx, dz) from the middle: always one in the middle, the rest round it as they were set down. */
+    public static boolean urnAt(HangingWaters.Cairn b, int dx, int dz) {
+        if (dx == 0 && dz == 0) return true;
+        int cell = (dx + 1) * 3 + dz + 1, before = 0;
+        long own = mix(b.seed() ^ 0x0C5EL * (cell + 1));
+        for (int c = 0; c < 9; c++) if (c != 4 && c != cell && Long.compareUnsigned(mix(b.seed() ^ 0x0C5EL * (c + 1)), own) < 0) before++;
+        return before < urns(b) - 1;
+    }
+
     /** How far out a cairn's standing stones are, and how many there were. */
     private static final double STONES_R = 5;
     private static final int STONES = 8;
 
     /**
      * This chunk's share of a cairn: the marker stones of a First well, gone down with their island. A worn round floor, the
-     * well's low curb with the chest in its dry mouth, a ring of tall stones, some broken and one fallen inward, and a gate of
+     * well's low curb with urns in its dry mouth, a ring of tall stones, some broken and one fallen inward, and a gate of
      * two that still carry their lintel, where whoever stayed behind keeps a lantern burning.
      */
     private static boolean cairn(WorldGenLevel level, HangingWaters.Cairn b, int x0, int z0) {
@@ -265,14 +275,13 @@ public final class HangingWatersDressing {
                 if (Math.abs(dx) == 2 && Math.abs(dz) == 2) level.setBlock(m.set(x, floor, z), lamp, Block.UPDATE_CLIENTS);
                 else if (Math.max(Math.abs(dx), Math.abs(dz)) == 2 && dx * lx + dz * lz < 6)
                     level.setBlock(m.set(x, floor + 1, z), ModGround.VOID_SLATE_BRICK_SLAB.get().defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true), Block.UPDATE_CLIENTS);
-                if (dx == 0 && dz == 0) {
-                    BlockPos chest = new BlockPos(x, floor + 1, z);
-                    level.getChunk(chest).removeBlockEntity(chest); // a ProtoChunk keeps stale block entities
-                    level.setBlock(chest, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.WATERLOGGED, true)
-                            .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.getNearest(lx, 0, lz)), Block.UPDATE_CLIENTS);
-                    if (level.getBlockEntity(chest) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity be) be.setLootTable(CAIRN_LOOT, h);
-                    CAIRNS.addFirst(chest);
-                    while (CAIRNS.size() > 32) CAIRNS.pollLast();
+                // the urns of those who stayed, stood together in the well's dry mouth
+                if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && urnAt(b, dx, dz)) {
+                    BlockPos urn = new BlockPos(x, floor + 1, z);
+                    level.getChunk(urn).removeBlockEntity(urn); // a ProtoChunk keeps stale block entities
+                    level.setBlock(urn, ModEndStone.FIRST_URN.get().defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true)
+                            .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.from2DDataValue((int) (h >>> 13 & 3))), Block.UPDATE_CLIENTS);
+                    if (level.getBlockEntity(urn) instanceof DecoratedPotBlockEntity pot) pot.setLootTable(CAIRN_URN, h);
                 }
             }
         return any;

@@ -1,0 +1,8 @@
+{
+    "vertex": "endoverhaul:deep_veil",
+    "fragment": "endoverhaul:nearer_depth",
+    "samplers": [
+        { "name": "DepthSampler" }
+    ],
+    "uniforms": []
+}

@@ -45,6 +45,11 @@ final class BoneShoalsTour {
         sink.add("bones-skull", List.of(), 120, () -> face(server, end, at[0], 16, 4, 7, -5, 1));
         sink.add("bones-skull-side", List.of(), 120, () -> face(server, end, at[0], -2, 5, 17, -6, 2));
         sink.add("bones-skull-in", List.of(), 120, () -> face(server, end, at[0], 2, 0.6, 0, -12, 0));
+        sink.add("bones-skull-urns", List.of(), 120, () -> {
+            int[] r = at[0].room();
+            double[] f = at[0].facing();
+            go(server, end, new Vec3(r[0] + 0.5 + f[0] * 3.6, r[1] + 1.7, r[2] + 0.5 + f[1] * 3.6), new Vec3(r[0] + 0.5 - f[0], r[1] + 0.4, r[2] + 0.5 - f[1]));
+        });
         sink.add("bones-plumes", List.of(), 120, () -> look(server, end, at[0], 6, 3.5, 12, 14, 0, 4));
         sink.add("bones-under", List.of(), 120, () -> look(server, end, at[0], -30, -16, 45, 0, -2, 0));
         Knucklebone[] crabs = new Knucklebone[3];

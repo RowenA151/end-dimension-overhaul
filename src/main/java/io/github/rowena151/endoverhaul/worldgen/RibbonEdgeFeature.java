@@ -1,12 +1,14 @@
 package io.github.rowena151.endoverhaul.worldgen;
 
 import io.github.rowena151.endoverhaul.biomelife.WayfarerUrnFeature;
+import io.github.rowena151.endoverhaul.chorus.ChorusType;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.OpenLandConfig;
 import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModLith;
 import io.github.rowena151.endoverhaul.terrain.RibbonCurl;
 import io.github.rowena151.endoverhaul.terrain.RibbonField;
@@ -31,11 +33,12 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * What the wind has done to the Ribbons (Dec 22): their windward edge curls up in long stretches ({@link RibbonCurl})
  * that the walk sweeps up into, and a scoured track of Worn End Stone wanders down the middle, where
- * Scutters dig well, and here and there a wind fin ({@link WindFin}) stands on it. All from the strips' own maths ({@link Ribbons}) at each column of this chunk, so neighbouring chunks
+ * Scutters dig well, and here and there a wind fin ({@link WindFin}) stands on it, with a drift
+ * of dropped stone and chorus litter in its lee. All from the strips' own maths ({@link Ribbons}) at each column of this chunk, so neighbouring chunks
  * agree; it reads this chunk's blocks and writes only inside it (C2ME safe), and leaves structures alone.
  */
 public class RibbonEdgeFeature extends Feature<NoneFeatureConfiguration> {
-    private static final long TRACK_SALT = 0x1F83D9ABFB41BD6BL, FIN_SALT = 0x428A2F98D728AE22L;
+    private static final long TRACK_SALT = 0x1F83D9ABFB41BD6BL, FIN_SALT = 0x428A2F98D728AE22L, DRIFT_SALT = 0x7137449123EF65CDL;
 
     public RibbonEdgeFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -103,11 +106,26 @@ public class RibbonEdgeFeature extends Feature<NoneFeatureConfiguration> {
                             if (!fin.rock(bx - x, k, bz - z)) continue;
                             if (k < 0 && !rooted(level, m, bx, y, bz)) continue; // past the strip's edge the blade hangs free
                             if (!level.getBlockState(m.set(bx, y + 1 + k, bz)).isAir()) continue;
-                            level.setBlock(m, k > 0 && WindStack.bed(seed, bx, y + 1 + k, bz, beds) ? worn : stone, Block.UPDATE_CLIENTS);
+                            level.setBlock(m, k > 0 && (fin.rim(bx - x, k, bz - z) || WindStack.bed(seed, bx, y + 1 + k, bz, beds)) ? worn : stone, Block.UPDATE_CLIENTS);
                             placed = true;
                         }
+                for (int bx = x0; bx < x0 + 16; bx++) for (int bz = z0; bz < z0 + 16; bz++) placed |= drift(level, seed, at, bx, bz, m);
             }
         return placed;
+    }
+
+    /** What the wind has dropped at (x, z) in the lee of a fin: stone in half blocks, and chorus litter blown in from the stands. */
+    private static boolean drift(WorldGenLevel level, long seed, Fin fin, int x, int z, BlockPos.MutableBlockPos m) {
+        int halves = OpenLandConfig.finDrifts() ? fin.shape().drift(x - fin.x(), z - fin.z()) : -1;
+        if (halves < 0) return false;
+        int y = fin.y() + 2;
+        while (y > fin.y() - 3 && level.getBlockState(m.set(x, y, z)).isAir()) y--;
+        BlockState ground = level.getBlockState(m.set(x, y, z));
+        if (!ground.is(Blocks.END_STONE) && !ground.is(ModLith.WORN_END_STONE.get()) || !level.getBlockState(m.set(x, y + 1, z)).isAir()) return false;
+        for (int k = 0; k < halves / 2; k++) level.setBlock(m.set(x, ++y, z), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        if ((halves & 1) == 1) level.setBlock(m.set(x, y + 1, z), ModEndStone.END_STONE_SLAB.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        else if (GroundMath.unit(seed ^ DRIFT_SALT, x, 0, z) < OpenLandConfig.driftLitter()) level.setBlock(m.set(x, y + 1, z), ChorusType.PLAIN.litter().defaultBlockState(), Block.UPDATE_CLIENTS);
+        return true;
     }
 
     /** A wind fin whose middle stands on the walk block (x, y, z). */
@@ -130,7 +148,7 @@ public class RibbonEdgeFeature extends Feature<NoneFeatureConfiguration> {
         if (y == Integer.MIN_VALUE) return null;
         // a narrow strip carries a smaller fin
         int most = OpenLandConfig.finMinHeight() + r.nextInt(OpenLandConfig.finMaxHeight() - OpenLandConfig.finMinHeight() + 1);
-        WindFin shape = new WindFin(r.nextLong(), Math.max(4, (int) Math.min(most, wide * 1.3)), wind);
+        WindFin shape = new WindFin(r.nextLong(), Math.max(4, (int) Math.min(most, wide * 1.3)), wind, OpenLandConfig.finEyes());
         // none where a structure or well has thinned the strip under any of it
         int reach = (int) Math.ceil(shape.reach());
         for (int dx = -reach; dx <= reach; dx += reach)

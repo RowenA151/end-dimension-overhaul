@@ -18,19 +18,20 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * Dev-only stops for the End Cities: a Domain City, and three Decaying ones near domains marked long dead (clusters no smoke
  * check touches, so their chunks generate fresh with the current code), each from a wide angle, the far side, the
  * ground looking up, the base floor's interior and down onto the highest piece. Run with
- * {@code ENDOVERHAUL_TOUR_ONLY=st-cities} (see scripts/tour.sh).
+ * {@code ENDOVERHAUL_TOUR_ONLY=st-cities} (see scripts/tour.sh). {@code st-cityrooms}: only the rooms, of three Domain
+ * Cities and one Decaying one.
  */
 final class StructTourCities {
     private StructTourCities() {}
 
     private static final String END = "execute in minecraft:the_end run ";
 
-    static void stops(MinecraftServer server, ClusterLattice l, Cluster spawn, VisualPassTour.Sink sink) {
+    static void stops(MinecraftServer server, ClusterLattice l, Cluster spawn, boolean onlyRooms, VisualPassTour.Sink sink) {
         ServerLevel the = server.getLevel(Level.END);
         int e = l.settings().endScale();
         var city = the.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
                 .getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
-        int[][] cells = {{3, 0, 1}, {0, 3, 0}, {-3, -1, 0}, {2, -3, 0}};
+        int[][] cells = onlyRooms ? new int[][]{{3, 0, 1}, {4, 1, 1}, {-4, 1, 1}, {0, 3, 0}} : new int[][]{{3, 0, 1}, {0, 3, 0}, {-3, -1, 0}, {2, -3, 0}};
         Set<BlockPos> seen = new HashSet<>();
         List<String> base = List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon",
                 "effect give @s minecraft:night_vision infinite 0 true");
@@ -51,6 +52,13 @@ final class StructTourCities {
             int r = Math.max(box.getXSpan(), box.getZSpan());
             String name = "st-cities-" + (++n);
             EndOverhaul.LOGGER.info("TOUR {}: city at {} box {}", name, found.getFirst(), box);
+            if (onlyRooms) {
+                List<String> there = new ArrayList<>(base);
+                there.add(END + "tp @s " + mid.getX() + " " + box.maxY() + " " + mid.getZ());
+                sink.add("st-cityrooms-" + n, there, 450, null);
+                rooms(start, "st-cityrooms-" + n, 3, sink);
+                continue;
+            }
             String look = " facing " + mid.getX() + " " + (box.minY() + box.getYSpan() / 3) + " " + mid.getZ();
             List<String> go = new ArrayList<>(base);
             go.add(END + "tp @s " + (mid.getX() - r * 0.5) + " " + (box.maxY() + 4) + " " + (mid.getZ() - r * 0.5) + look);
@@ -83,11 +91,39 @@ final class StructTourCities {
                 sink.add(name + "-altarladder", List.of(END + "tp @s " + (a.getX() + 0.5) + " " + (foot.getY()) + " " + (a.getZ() + 0.5)
                         + " facing " + (foot.getX() + 0.5) + " " + (foot.getY() + 3) + " " + (foot.getZ() + 0.5)), 100, null);
             }
+            rooms(start, name, 1, sink);
             // Down onto the base floor's roof and in through its breaches: heaps and overgrowth.
             sink.add(name + "-roof", List.of(END + "tp @s " + (c0.getX() - 7.5) + " " + (b0.maxY() + 9) + " " + (c0.getZ() - 7.5)
                     + " facing " + c0.getX() + " " + b0.maxY() + " " + c0.getZ()), 80, null);
             if (n >= 3) break;
         }
+    }
+
+    /** Inside up to {@code most} rooms of each kind, from two corners, eyes at a player's height ({@code city/CityRooms}). */
+    private static void rooms(net.minecraft.world.level.levelgen.structure.StructureStart start, String name, int most, VisualPassTour.Sink sink) {
+        java.util.Map<String, Integer> shown = new java.util.HashMap<>();
+        for (var p : start.getPieces()) {
+            if (!(p instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t)) continue;
+            String room = ((io.github.rowena151.endoverhaul.mixin.TemplateStructurePieceAccessor) t).endoverhaul$templateName();
+            if (!io.github.rowena151.endoverhaul.city.CityRooms.ROOMS.contains(room) || shown.merge(room, 1, Integer::sum) > most) continue;
+            int floor = room.equals("base_floor") || room.equals("fat_tower_top") ? 1 : 5;
+            // where one stands and what one looks at
+            int[][] views = switch (room) {
+                case "base_floor" -> new int[][]{{6, 5, 2, 5}, {4, 4, 7, 7}};
+                case "second_floor_1" -> new int[][]{{7, 7, 2, 4}, {4, 8, 7, 2}};
+                case "third_floor_1" -> new int[][]{{5, 9, 2, 5}, {8, 9, 11, 5}};
+                default -> new int[][]{{9, 6, 13, 9}, {8, 9, 10, 13}};
+            };
+            for (int v = 0; v < 2; v++) {
+                BlockPos eye = local(t, new BlockPos(views[v][0], floor, views[v][1])), at = local(t, new BlockPos(views[v][2], floor, views[v][3]));
+                sink.add(name + "-room-" + room + shown.get(room) + (v == 0 ? "a" : "b"), List.of(END + "tp @s " + (eye.getX() + 0.5) + " " + (eye.getY() + 0.2) + " " + (eye.getZ() + 0.5)
+                        + " facing " + (at.getX() + 0.5) + " " + (at.getY() + 0.8) + " " + (at.getZ() + 0.5)), 60, null);
+            }
+        }
+    }
+
+    private static BlockPos local(net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t, BlockPos in) {
+        return t.templatePosition().offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.calculateRelativePosition(t.placeSettings(), in));
     }
 
     /** Logs what the city is made of now (its loaded chunks): how worn, how fallen, how overgrown. */
