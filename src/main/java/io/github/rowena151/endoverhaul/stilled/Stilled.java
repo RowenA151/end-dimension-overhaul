@@ -131,6 +131,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
     /** The place it keeps to; null until it has one. */
     @Nullable
     private BlockPos home;
+    private int keeps;
     /** The dimension its place is in. */
     private ResourceKey<Level> homeDimension = Level.END;
     /** The registry key of the domain whose dragon holds it; worked out once, in the End, from its home. */
@@ -267,7 +268,17 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
         }
         home = at.immutable();
         homeDimension = level().dimension();
-        restrictTo(home, StilledConfig.homeRadius());
+        restrictTo(home, reach());
+    }
+
+    /** Has it keep within {@code blocks} of its place, not the {@code homeRadius} of the rest (0); a lead ends that. */
+    public void keepWithin(int blocks) {
+        keeps = blocks;
+        if (home != null) restrictTo(home, reach());
+    }
+
+    private int reach() {
+        return keeps > 0 ? keeps : StilledConfig.homeRadius();
     }
 
     /** Whether something (a boat, a gate) has carried it off from its place, further than it goes by itself. */
@@ -329,10 +340,11 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
         } else if (wasLed) {
             wasLed = false;
             settled = true;
+            keeps = 0;
             setHome(blockPosition());
         } else if (home == null) setHome(blockPosition());
         else if (isFree() && carriedOff()) setHome(blockPosition()); // nothing ties a free one to where it was
-        else if (!hasRestriction()) restrictTo(home, StilledConfig.homeRadius());
+        else if (!hasRestriction()) restrictTo(home, reach());
     }
 
     /**
@@ -920,6 +932,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (home != null) tag.put("Home", NbtUtils.writeBlockPos(home));
+        if (keeps > 0) tag.putInt("Keeps", keeps);
         tag.putString("HomeDimension", homeDimension.location().toString());
         if (domainKey != UNKNOWN) tag.putLong("Domain", domainKey);
         tag.putBoolean("Free", isFree());
@@ -944,6 +957,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        keeps = tag.getInt("Keeps");
         NbtUtils.readBlockPos(tag, "Home").ifPresent(this::setHome);
         ResourceLocation dim = ResourceLocation.tryParse(tag.getString("HomeDimension"));
         if (dim != null && !dim.getPath().isEmpty()) homeDimension = ResourceKey.create(Registries.DIMENSION, dim);

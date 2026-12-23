@@ -235,7 +235,7 @@ made from XP (Hoard Crystals, crystal buds) can be spent, but not turned back in
 
 Rowen, 2026-12-22: End City mobs, "another enderman that has been further and further stabilized", "the people the dragons regressed and eventually enslaved". Endermen are what most of the First became when the dragons stilled the ground under them. The Stilled were held longest.
 
-- Where: at most one in each room of an End City (`stilled.roomChance`, 0.5), placed with the room; code `city/CityFolk`. In a Decaying City they are already free (`decayedRoomChance`).
+- Where: at most one in each room of an End City (`stilled.roomChance`, 0.5), placed with the room; code `city/CityFolk`. In a Decaying City they are already free (`decayedRoomChance`). One may stand free among the watchers' niches of a Starward Observatory (docs/22).
 - What it does: it lifts a block of purpur, carries it to a wall, sets it, rests, and does it again. Break a city block near it (block tag `endoverhaul:stilled_mends`) and in half a minute it comes and puts that block back, the same shape and the same way round. That makes a slow source of purpur: at most `mendPerDay` (16) blocks a day each, and machines' breaks don't count. It needs the mobGriefing rule.
 - What falls off it (`stilled/CastOff`, from its trailer; model `scripts/models/stilled_irons.py`): struck, it lets the block in its hands fall; freed, its collar, hod and shackles drop off one after another. They lie on the floor for a minute (`castOffTicks`) and crumble. Only to look at. Film: `scripts/film.sh stilled-irons`.
 - Struck, it puts its load down, and every other one within 16 blocks comes with it. They never follow far out of their rooms.
@@ -245,7 +245,7 @@ Rowen, 2026-12-22: End City mobs, "another enderman that has been further and fu
 
 The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept light: leads the way"):
 
-- Where: a room the Stilled left empty (`wick.roomChance`, 0.18), chained by the foot, giving a dim light. In a Decaying City its cage is already open (`decayedRoomChance`).
+- Where: a room the Stilled left empty (`wick.roomChance`, 0.18), chained by the foot, giving a dim light. In a Decaying City its cage is already open (`decayedRoomChance`). One is still at its lamp on top of every other Torn Tower in the sky (docs/22).
 - Near a monster on the hunt it folds up over its lamp; the lamp dims and the light round it sinks to `cowerLight` (3). Film: `scripts/film.sh wick-cower`.
 - The latch is on the outside. Use it and the door falls; it is yours. Its domain's dragon dying opens it too, and then it takes the first person who uses it.
 - It walks about `leadBy` (3) blocks ahead of you with a real light round it: an invisible block, `wick_glow`, that moves with it and puts itself out if it is ever left behind.
@@ -256,7 +256,7 @@ The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept l
 
 The Yoked (Rowen picked it from the same three, 2026-12-22: "a beast of burden: carries your goods"):
 
-- Where: on level ground outside a city's lowest room, one at most (`yoked.cityChance`, 0.75; a Decaying City's is already free, `decayedCityChance`, 0.35). Chained, it paces within 5 blocks under its load.
+- Where: on level ground outside a city's lowest room, one at most (`yoked.cityChance`, 0.75; a Decaying City's is already free, `decayedCityChance`, 0.35). Chained, it paces within 5 blocks under its load. Another may stand in the haulers' yard of an Elder Aerie (docs/22).
 - Lore: its people hauled the cities up from below until they went down on all fours. The bone of its shoulders has grown into the yoke; that it cannot put down. The muzzle and shackles are only iron.
 - Three strokes of a pickaxe (`strikes`) break the irons, or its dragon's death does. The purpur slides off its back (`loadDrops`, 16 blocks) and it is yours.
 - It follows a few blocks behind. Use it with something in your hand and it takes the stack; crouch with an empty hand and it gives one back. No screen: the sacks on its back, one to three, and Jade show how full it is.
@@ -301,6 +301,22 @@ Rowen, 2026-12-22, on the mock-up page "Fighting in the End": a mob hit by anoth
 - **What it is worth.** Loot, experience and the kill are yours if you hit either in the last 10 s, and only then: stepping aside costs you nothing and earns you nothing until you land a blow yourself, so nobody farms a fight by watching it. Advancement: Not Your Fight.
 - **For other code.** `Frays.setOn`, `dazzle` (it forgets you and strikes at the nearest, its own kind too), `fling` (thrown, it may crash), `stir` (a player had a hand in it), `foe`. A new attack asks `Strays` who else it meets.
 - Tests: `FrayRulesTest`, `FrayGameTests`. Films: `scripts/film.sh fray-bullet fray-dodge fray-bowl fray-herd fray-custodian fray-side fray-quarrel fray-cube fray-house`.
+
+## Struck, they strike back (2026-12-23)
+
+Rowen, 2026-12-23: some of the creatures that do nothing when attacked "probably could be hostile"; which ones was left open. Code: `combat/FightBack` (who may answer whom), `config/FightBackConfig` (STARTUP section `fightBack`). They stay peaceful until struck, answer once in the way their body can, warn first, and then go back to fleeing. None of them hunts anybody.
+
+| Creature | What it does | How to get out of it |
+| --- | --- | --- |
+| Vaulter | Draws into its arch, nubs lighting from tail to head, and springs at you with the leap it carries riders with: a hard shove, once, then it runs. With a calf near it doesn't run: it comes to you and butts again every couple of seconds, until 10 s after the last blow, and a struck calf brings every grown one near it | Step aside once every nub is lit: it lies flat for a moment, open to a blow |
+| Skylance | A school of three or more wheels round you; one after another hangs still with its sail up and its bill on you, then comes in a straight line. Each comes once, then they scatter | Step aside; before a wall it sticks there by the bill. A blow on a poised one spoils its aim, a shield bounces it, and nobody follows you indoors |
+| Reedlance | Slips off a little, draws into an S and lunges with the bite it hunts with, once | Leave the water, or its line |
+| Tideray | Its tail comes up over its back and lashes forward: a sting with a little Poison | Its reach is short, and only in front of it: back off or get behind it |
+
+- **Mercy.** Tame, named, leashed, ridden and bucket-kept ones never do it, and nobody strikes back at a creative player or on Peaceful. The shove never carries you over an edge.
+- **They stay `fray/timid`**: struck by another creature they answer once, as with you, and don't stay for a fight.
+- **Who stays peaceful, and why.** Scutters, Chorus Moths, Tear Frogs, Shardmoles and Rasps are small prey, and hiding, curling up and digging in are their answers. Moonfish, Gloamfish, Skyrays and Bellfish have nothing to strike with. A Deepwisp stings whoever touches it already, and a Puffwisp is a bag of gas. A Lith hardly notices a blow. Onlookers blink away. Yoked and Wicks are servants who never learned to, the Hollow notices nothing. The First step away. Brewers have their Overfull burst, the Chorus Crawler its colony.
+- Tests: `FightBackGameTests`. Films: `scripts/film.sh back-vaulter back-dodge back-calf back-lances back-stuck back-reed back-ray`.
 
 ## Off their feet (2026-12-22)
 

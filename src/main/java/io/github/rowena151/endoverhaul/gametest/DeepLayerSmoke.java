@@ -52,6 +52,11 @@ public final class DeepLayerSmoke {
         require(s.is(ModGround.VOID_SLATE.get()) || s.is(ModUnder.ABYSS_MOSS.get()) || !s.isAir(),
                 "the slab at " + x + " " + mid + " " + z + " is " + s + " (column " + col[0] + ".." + col[1] + ")");
         int topY = (int) Math.floor(col[1] - 1e-6);
+        // a tear pool sinks at most two blocks into the top and leaves air over it: then the rock under the pool counts
+        int pool = 0;
+        while (pool < 3 && !io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(end.getFluidState(new BlockPos(x, topY - pool, z)))
+                && end.getBlockState(new BlockPos(x, topY - pool, z)).isAir()) pool++;
+        if (io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(end.getFluidState(new BlockPos(x, topY - pool, z)))) topY -= pool + 1;
         var top = end.getBlockState(new BlockPos(x, topY, z));
         require(top.is(ModGround.VOID_SLATE.get()) || top.is(ModUnder.ABYSS_MOSS.get()) || top.is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get()),
                 "the slab top at " + x + " " + topY + " " + z + " is " + top + ", not Void Slate or Abyss Moss");
@@ -92,6 +97,70 @@ public final class DeepLayerSmoke {
             tideMsg = mossy + "/" + stacks + " stacks";
         }
         EndOverhaul.LOGGER.info("SMOKE deep layer: slab at {} {} (y {}..{}), spout {}, tide line {}", x, z, col[0], col[1], spoutMsg, tideMsg);
+    }
+
+    /** A Peeled finds footing round a player on a shoal, on dry rock in the deep, never too many; and a frog comes to a shoal's pool. */
+    public static void life(ServerLevel end, ClusterLattice l) {
+        DeepLayer layer = DeepLayerDensity.layer(l);
+        Cluster c0 = l.cluster(0, 0);
+        int e = l.settings().endScale(), cell = layer.settings().cell();
+        int ox = Math.floorDiv(c0.centerX() * e, cell), oz = Math.floorDiv(c0.centerZ() * e, cell);
+        double[] col = new double[2];
+        BlockPos on = null;
+        for (int r = 0; r < 40 && on == null; r++)
+            for (int dx = -r; dx <= r && on == null; dx++)
+                for (int dz = -r; dz <= r && on == null; dz++) {
+                    DeepLayer.Slab sl = Math.max(Math.abs(dx), Math.abs(dz)) == r ? layer.slab(ox + dx, oz + dz) : null;
+                    if (sl == null || sl.r() < 12) continue;
+                    layer.column((int) sl.x(), (int) sl.z(), col);
+                    if (col[1] - col[0] >= 3) on = new BlockPos((int) sl.x(), (int) Math.ceil(col[1]), (int) sl.z());
+                }
+        require(on != null, "no wide shoal near the spawn Eyrie");
+        for (int cx = (on.getX() - 60) >> 4; cx <= (on.getX() + 60) >> 4; cx++)
+            for (int cz = (on.getZ() - 60) >> 4; cz <= (on.getZ() + 60) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+        java.util.List<net.minecraft.world.entity.Entity> came = new java.util.ArrayList<>();
+        int tries = 0;
+        for (; tries < 400 && came.size() < io.github.rowena151.endoverhaul.config.HushedConfig.peeledCap(); tries++) {
+            var p = io.github.rowena151.endoverhaul.under.DeepSpawner.peeledNear(end, on, false);
+            if (p == null) continue;
+            came.add(p);
+            BlockPos feet = p.blockPosition();
+            require(end.getFluidState(feet).isEmpty() && end.getFluidState(feet.below()).isEmpty() && io.github.rowena151.endoverhaul.under.UnderBiomes.deep(end.getBiome(feet)), "a Peeled at " + feet);
+        }
+        int peeled = came.size();
+        // (a cap turned to 0 asks for none)
+        require(peeled > 0 || io.github.rowena151.endoverhaul.config.HushedConfig.peeledCap() == 0, "no Peeled round the shoal at " + on + " in " + tries + " tries");
+        came.forEach(net.minecraft.world.entity.Entity::discard);
+        int frogs = 0;
+        long began = System.nanoTime();
+        for (int i = 0; i < 100; i++) {
+            var f = io.github.rowena151.endoverhaul.under.DeepSpawner.frogNear(end, on, false);
+            if (f != null) {
+                frogs++;
+                f.discard();
+            }
+        }
+        long each = (System.nanoTime() - began) / 100_000;
+        int pools = 0;
+        for (BlockPos p : BlockPos.betweenClosed(on.getX() - 60, io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL + 1, on.getZ() - 60, on.getX() + 60, 0, on.getZ() + 60))
+            if (end.getFluidState(p).isSource() && io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(end.getFluidState(p))) pools++;
+        // a frog by the first natural pool that has a dry rim, or where the shoals here have none, by one let into them for the check
+        io.github.rowena151.endoverhaul.pond.TearFrog frog = null;
+        for (BlockPos p : BlockPos.betweenClosed(on.getX() - 60, io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL + 2, on.getZ() - 60, on.getX() + 60, 0, on.getZ() + 60))
+            if (frog == null && end.getFluidState(p).isSource() && io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(end.getFluidState(p)))
+                frog = io.github.rowena151.endoverhaul.under.DeepSpawner.frogAt(end, p.immutable());
+        for (int i = 0; frog == null && i < 81; i++) {
+            BlockPos.MutableBlockPos top = on.offset(i % 9 - 4, 6, i / 9 - 4).mutable();
+            while (end.getBlockState(top).isAir() && top.getY() > end.getMinBuildHeight()) top.move(net.minecraft.core.Direction.DOWN);
+            var was = end.getBlockState(top);
+            if (!was.isSolidRender(end, top)) continue;
+            end.setBlock(top, io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), 2);
+            frog = io.github.rowena151.endoverhaul.under.DeepSpawner.frogAt(end, top);
+            end.setBlock(top, was, 2);
+        }
+        require(frog != null, "no Tear Frog would sit by a pool round " + on + " (" + pools + " blocks of pool)");
+        frog.discard();
+        EndOverhaul.LOGGER.info("SMOKE deep life round {}: {} Peeled in {} tries; {} blocks of pool, a frog at one in {} of 100 looks, {} microseconds each", on, peeled, tries, pools, frogs, each);
     }
 
     /** The crag of one kind nearest the spawn Eyrie, or null within {@code reach} blocks. */

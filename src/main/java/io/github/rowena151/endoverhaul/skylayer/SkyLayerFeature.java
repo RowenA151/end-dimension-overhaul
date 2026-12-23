@@ -1,9 +1,11 @@
 package io.github.rowena151.endoverhaul.skylayer;
 
 import com.mojang.serialization.Codec;
+import io.github.rowena151.endoverhaul.city.EndCities;
 import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModCityFolk;
 import io.github.rowena151.endoverhaul.registry.ModSky;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -85,8 +87,8 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                 p.set(x, y, z);
                 boolean vine = m == SkyShapes.Mat.VINE || m == SkyShapes.Mat.VINE_RIPE || m == SkyShapes.Mat.VINE_TIP;
                 if (vine && !level.isEmptyBlock(p)) return; // a vine never cuts into the island under it
-                if (m == SkyShapes.Mat.SHULKER) {
-                    shulker(level, p);
+                if (m.living()) {
+                    living(level, p, m);
                     return;
                 }
                 level.setBlock(p, state(m), 2);
@@ -119,13 +121,40 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
         return any[0];
     }
 
-    /** A shulker clinging to the floor under {@code p}, as in the cities; it stays there. */
-    private static void shulker(WorldGenLevel level, BlockPos p) {
-        net.minecraft.world.entity.monster.Shulker s = net.minecraft.world.entity.EntityType.SHULKER.create(level.getLevel());
-        if (s == null) return;
-        s.setPersistenceRequired();
-        s.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
-        level.addFreshEntity(s);
+    /** Who still lives in a ruin or a dungeon, on the floor under {@code p}: a shulker clinging to it as in the cities, or one of the First, held or long free. */
+    private static void living(WorldGenLevel level, BlockPos p, SkyShapes.Mat m) {
+        net.minecraft.server.level.ServerLevel in = level.getLevel();
+        net.minecraft.world.entity.Mob who = switch (m) {
+            case YOKED -> {
+                var k = ModCityFolk.YOKED.get().create(in);
+                if (k == null) yield null;
+                k.setHome(p);
+                k.setDomainKey(EndCities.nearestKey(level.getSeed(), p.getX(), p.getZ())); // the dragon it hauled for: its irons open when that one dies
+                yield k;
+            }
+            case WICK -> { // no dragon keeps it any more: only a hand opens its lamp
+                var w = ModCityFolk.WICK.get().create(in);
+                if (w != null) w.setHome(p);
+                yield w;
+            }
+            case STILLED -> {
+                var s = ModCityFolk.STILLED.get().create(in);
+                if (s == null) yield null;
+                s.setHome(p);
+                s.setFree();
+                s.keepWithin(io.github.rowena151.endoverhaul.config.StilledConfig.watcherRadius());
+                yield s;
+            }
+            default -> {
+                var s = net.minecraft.world.entity.EntityType.SHULKER.create(in);
+                if (s != null) s.setPersistenceRequired();
+                yield s;
+            }
+        };
+        if (who == null) return;
+        float turn = m == SkyShapes.Mat.SHULKER ? 0 : (float) (SkyLayout.unit(SkyLayout.hash(level.getSeed(), p.getX(), p.getZ(), p.getY())) * 360);
+        who.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, turn, 0);
+        level.addFreshEntity(who);
     }
 
     private static BlockState vault(Direction face) {
@@ -200,7 +229,10 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case CRACKED_VAULT_EAST -> cracked(Direction.EAST);
             case CRACKED_VAULT_SOUTH -> cracked(Direction.SOUTH);
             case CRACKED_VAULT_WEST -> cracked(Direction.WEST);
-            case SHULKER -> Blocks.AIR.defaultBlockState(); // an entity, not a block: place() adds it
+            case END_COBBLE -> io.github.rowena151.endoverhaul.registry.ModEndStone.END_COBBLESTONE.get().defaultBlockState();
+            case CHISELED_BRICKS -> io.github.rowena151.endoverhaul.registry.ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState();
+            case SCULK -> Blocks.SCULK.defaultBlockState();
+            case SHULKER, YOKED, STILLED, WICK -> Blocks.AIR.defaultBlockState(); // an entity, not a block: place() adds it
             case SPORE_PUFF -> io.github.rowena151.endoverhaul.registry.ModPatchBiomes.SPORE_PUFF.get().defaultBlockState();
             case WYRM_EGG -> io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get().defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.FRESH, true);

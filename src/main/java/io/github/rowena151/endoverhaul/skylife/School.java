@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.skylife;
 
+import io.github.rowena151.endoverhaul.config.FightBackConfig;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
 import io.github.rowena151.endoverhaul.migration.MigrationRoute;
 import io.github.rowena151.endoverhaul.migration.Migrations;
@@ -32,11 +33,14 @@ final class School {
     private final double phase;
     private final List<Skyfish> members = new ArrayList<>();
     private Vec3 point, heading;
-    private long ticked = Long.MIN_VALUE, scaredUntil = Long.MIN_VALUE;
+    private long ticked = Long.MIN_VALUE, scaredUntil = Long.MIN_VALUE, daresAt = Long.MIN_VALUE;
     @Nullable
     private Vec3 threat;
     @Nullable
     private ServerPlayer glider;
+    /** Skylances that turned on whoever struck one of them; null while they are at peace. */
+    @Nullable
+    private Lances lances;
     private double speed;
     private int nextSlot;
     /** Seconds of its loop swum so far: it goes by faster while it hurries. */
@@ -187,14 +191,38 @@ final class School {
     }
 
     void scare(Vec3 from, long now) {
+        if (lances != null) {
+            lances.end();
+            daresAt = now + FightBackConfig.skylanceCooldown();
+        }
+        lances = null;
         threat = from;
         scaredUntil = now + SkyFlyersConfig.scatterTicks();
+    }
+
+    /** One of them was struck by {@code by}: do they turn on them? They do if they are enough, and at home here. */
+    boolean turnOn(Skyfish struck, LivingEntity by, long now) {
+        if (lances != null) return lances.struck(struck, by);
+        if (track != null || now < daresAt || !Lances.dare(this, struck, by)) return false;
+        lances = new Lances(this, by, now);
+        scaredUntil = Long.MIN_VALUE;
+        return true;
+    }
+
+    @Nullable
+    Lances lances() {
+        return lances;
+    }
+
+    List<Skyfish> members() {
+        return members;
     }
 
     void tick(ServerLevel level) {
         long now = level.getGameTime();
         if (ticked == now) return;
         ticked = now;
+        if (lances != null && !lances.tick(now)) scare(lances.foe.position(), now); // they have had their say
         if (now % 10 == Math.floorMod(hashCode(), 10)) {
             look(level, now);
             closeUp();

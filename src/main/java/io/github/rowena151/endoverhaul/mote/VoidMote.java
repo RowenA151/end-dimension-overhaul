@@ -335,6 +335,7 @@ public class VoidMote extends AmbientCreature implements io.github.rowena151.end
                 new software.bernie.geckolib.animation.AnimationController<>(this, io.github.rowena151.endoverhaul.anim.Anims.ACTION, 0,
                         state -> software.bernie.geckolib.animation.PlayState.STOP);
         actions.triggerableAnim("released", io.github.rowena151.endoverhaul.anim.Anims.once(MODEL, "released"));
+        actions.triggerableAnim("bottled", io.github.rowena151.endoverhaul.anim.Anims.once(MODEL, "bottled"));
         actions.triggerableAnim("startle", io.github.rowena151.endoverhaul.anim.Anims.once(MODEL, "startle"));
         actions.triggerableAnim("fade", io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "fade")); // stays gone until it is removed
         controllers.add(actions);
@@ -352,6 +353,7 @@ public class VoidMote extends AmbientCreature implements io.github.rowena151.end
         if (level().isClientSide) return InteractionResult.SUCCESS;
         player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, new ItemStack(ModMotes.BOTTLED_VOID_MOTE.get())));
         level().playSound(null, blockPosition(), SoundEvents.BOTTLE_FILL, SoundSource.NEUTRAL, 0.6F, 1.6F);
+        io.github.rowena151.endoverhaul.anim.Parting.leave(this, "bottled", 19, player.getEyePosition().add(player.getLookAngle().scale(0.7)).add(0, -0.45, 0), 19); // drawn into the bottle
         discard();
         return InteractionResult.CONSUME;
     }

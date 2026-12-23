@@ -152,6 +152,7 @@ public final class FrayGameTests {
         Vec3[] at = {null};
         dark(h, () -> {
             m[0] = sturdy(put(h, ModCrawlers.CHORUS_CRAWLER.get(), 6.5, 1, 8.5));
+            m[0].getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1); // the blow threw it just out of its puff's reach, now and then
             m[1] = post(h, ModShellless.SHELLLESS.get(), 7.5, 8.5);
             at[0] = m[1].position();
             strike(m[1], m[0], 1);
