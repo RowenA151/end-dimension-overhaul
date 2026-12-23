@@ -7,44 +7,16 @@
   "loot": "endoverhaul:dungeon/drowned_cistern_alive",
   "waves": [
     [
-      {
-        "entity": "endoverhaul:tear_cube",
-        "count": 3,
-        "from": "ring"
-      }
+      { "entity": "endoverhaul:tear_cube", "count": 3, "from": "ring" }
     ],
     [
-      {
-        "entity": "endoverhaul:tear_cube",
-        "count": 2,
-        "from": "back"
-      },
-      {
-        "entity": "endoverhaul:seam_crawler",
-        "count": 2,
-        "from": "flanks",
-        "after": 120
-      }
+      { "entity": "endoverhaul:tear_cube", "count": 2, "from": "back" },
+      { "entity": "endoverhaul:tear_cube", "count": 2, "from": "flanks", "after": 120 }
     ],
     [
-      {
-        "entity": "endoverhaul:tear_cube",
-        "count": 1,
-        "from": "back",
-        "lead": true
-      },
-      {
-        "entity": "endoverhaul:tear_cube",
-        "count": 2,
-        "from": "flanks",
-        "after": 60
-      },
-      {
-        "entity": "endoverhaul:aberrant_enderman",
-        "count": 1,
-        "from": "gate",
-        "after": 200
-      }
+      { "entity": "endoverhaul:tear_cube", "count": 1, "from": "back", "lead": true },
+      { "entity": "endoverhaul:tear_cube", "count": 2, "from": "flanks", "after": 60 },
+      { "entity": "endoverhaul:tear_cube", "count": 2, "from": "gate", "after": 200 }
     ]
   ],
   "hazards": {
