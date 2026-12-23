@@ -9,7 +9,7 @@ public final class HangingWatersConfig {
     private HangingWatersConfig() {}
 
     private static ModConfigSpec.BooleanValue ON, HELD;
-    private static ModConfigSpec.IntValue LEVEL, FALL_CELL, CAIRN_CELL, BELL_CELL, BOTTOM, TENDRIL_MAX, FOG_COLOR, FOG_END, SHAFT_LENGTH, SHADE_COLOR, SQUID_CAP, SQUID_GROUP, FISH_CAP, FISH_GROUP, INTERVAL, TRIES, RANGE;
+    private static ModConfigSpec.IntValue LEVEL, FALL_CELL, CAIRN_CELL, BELL_CELL, BOTTOM, TENDRIL_MAX, FOG_COLOR, FOG_END, SHAFT_LENGTH, SHAFT_LAMPS, SHADE_COLOR, SQUID_CAP, SQUID_GROUP, FISH_CAP, FISH_GROUP, INTERVAL, TRIES, RANGE;
     private static ModConfigSpec.DoubleValue SHARE, SCALE, SWING, LAKE_SHARE, LAKE_SCALE, LAKE_DEPTH, LANE_SCALE, LANE_WIDTH, LANE_DEPTH, UPPER_SHARE, UPPER_RISE, LOWER_DROP,
             UPPER_WIDTH, UPPER_DEPTH, UPPER_FALLS, VOID_FALLS, REEFS, BELL_CHANCE, BELL_RADIUS, BELL_GLOW, BELL_URN, DRIFT_LAMPS, SHAFT_GLOW, TENDRILS, TUFTS, HANGING, MOSS, GLOW, HOARD, STANDS, SHADE, SHEEN, FALL_GLOW, FALL_SPEED, FALL_SPRAY, SHEEN_SPEED, SHEEN_SIZE;
 
@@ -65,6 +65,7 @@ public final class HangingWatersConfig {
         FOG_END = b.comment("Client: how far you see in it, blocks.").defineInRange("waterFogEnd", 60, 8, 256);
         SHAFT_GLOW = b.comment("Client: brightness of the shafts of light a Void Froglight casts down through the water under it, in any world (0: none).").defineInRange("lightShaftGlow", 0.6, 0.0, 1.0);
         SHAFT_LENGTH = b.comment("Client: how far down those shafts reach at most, blocks.").defineInRange("lightShaftLength", 18, 4, 48);
+        SHAFT_LAMPS = b.comment("Client: lamps that cast shafts at once, the nearest ones.").defineInRange("lightShaftLamps", 64, 1, 1024);
         SHADE = b.comment("Client: how much its open faces are darkened, seen from the air (0: vanilla's water).").defineInRange("shade", 0.35, 0.0, 1.0);
         SHADE_COLOR = b.comment("Client: the colour they are darkened with, 0xRRGGBB.").defineInRange("shadeColor", 0x0E3640, 0, 0xFFFFFF);
         SHEEN = b.comment("Client: brightness of the slow ripples of light on its surface and underside (0: none).").defineInRange("sheen", 0.18, 0.0, 1.0);
@@ -114,6 +115,7 @@ public final class HangingWatersConfig {
     public static double driftLampChance() { return get(DRIFT_LAMPS, 0.3); }
     public static double shaftGlow() { return get(SHAFT_GLOW, 0.6); }
     public static int shaftLength() { return get(SHAFT_LENGTH, 18); }
+    public static int shaftLamps() { return get(SHAFT_LAMPS, 64); }
     public static int lifeInterval() { return get(INTERVAL, 40); }
     public static int lifeTries() { return get(TRIES, 10); }
     public static int lifeRange() { return get(RANGE, 56); }

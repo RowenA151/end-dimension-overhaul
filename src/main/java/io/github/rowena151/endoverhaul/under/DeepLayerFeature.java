@@ -327,7 +327,8 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                 int y = ceiling;
                 while (y >= s.bottomMin() && level.getBlockState(m.set(px + i % side, y, pz + i / side)).isAir()) y--;
                 // rock with nothing on it: no water, no plant, no fallen crag
-                if (y < s.bottomMin() || !slate(level.getBlockState(m)) || !slate(level.getBlockState(m.move(Direction.DOWN, 1 + POOL_SLOPE)))) continue tries;
+                if (y < s.bottomMin()) continue tries;
+                for (int d = 0; d <= 1 + POOL_SLOPE; d++) if (!slate(level.getBlockState(m.setY(y - d)))) continue tries;
                 tops[i] = y;
                 low = Math.min(low, y);
                 high = Math.max(high, y);

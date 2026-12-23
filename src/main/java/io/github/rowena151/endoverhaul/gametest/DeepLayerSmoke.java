@@ -52,6 +52,11 @@ public final class DeepLayerSmoke {
         require(s.is(ModGround.VOID_SLATE.get()) || s.is(ModUnder.ABYSS_MOSS.get()) || !s.isAir(),
                 "the slab at " + x + " " + mid + " " + z + " is " + s + " (column " + col[0] + ".." + col[1] + ")");
         int topY = (int) Math.floor(col[1] - 1e-6);
+        // a tear pool sinks at most two blocks into the top and leaves air over it: then the rock under the pool counts
+        int pool = 0;
+        while (pool < 3 && !io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(end.getFluidState(new BlockPos(x, topY - pool, z)))
+                && end.getBlockState(new BlockPos(x, topY - pool, z)).isAir()) pool++;
+        if (io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(end.getFluidState(new BlockPos(x, topY - pool, z)))) topY -= pool + 1;
         var top = end.getBlockState(new BlockPos(x, topY, z));
         require(top.is(ModGround.VOID_SLATE.get()) || top.is(ModUnder.ABYSS_MOSS.get()) || top.is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get()),
                 "the slab top at " + x + " " + topY + " " + z + " is " + top + ", not Void Slate or Abyss Moss");
@@ -127,6 +132,7 @@ public final class DeepLayerSmoke {
         require(peeled > 0 || io.github.rowena151.endoverhaul.config.HushedConfig.peeledCap() == 0, "no Peeled round the shoal at " + on + " in " + tries + " tries");
         came.forEach(net.minecraft.world.entity.Entity::discard);
         int frogs = 0;
+        long began = System.nanoTime();
         for (int i = 0; i < 100; i++) {
             var f = io.github.rowena151.endoverhaul.under.DeepSpawner.frogNear(end, on, false);
             if (f != null) {
@@ -134,6 +140,7 @@ public final class DeepLayerSmoke {
                 f.discard();
             }
         }
+        long each = (System.nanoTime() - began) / 100_000;
         int pools = 0;
         for (BlockPos p : BlockPos.betweenClosed(on.getX() - 60, io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL + 1, on.getZ() - 60, on.getX() + 60, 0, on.getZ() + 60))
             if (end.getFluidState(p).isSource() && io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(end.getFluidState(p))) pools++;
@@ -153,7 +160,7 @@ public final class DeepLayerSmoke {
         }
         require(frog != null, "no Tear Frog would sit by a pool round " + on + " (" + pools + " blocks of pool)");
         frog.discard();
-        EndOverhaul.LOGGER.info("SMOKE deep life round {}: {} Peeled in {} tries; {} blocks of pool, a frog at one in {} of 100", on, peeled, tries, pools, frogs);
+        EndOverhaul.LOGGER.info("SMOKE deep life round {}: {} Peeled in {} tries; {} blocks of pool, a frog at one in {} of 100 looks, {} microseconds each", on, peeled, tries, pools, frogs, each);
     }
 
     /** The crag of one kind nearest the spawn Eyrie, or null within {@code reach} blocks. */

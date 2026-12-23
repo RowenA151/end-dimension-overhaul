@@ -4,9 +4,11 @@ import io.github.rowena151.endoverhaul.config.HangingWatersConfig;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -38,26 +40,28 @@ public final class WaterShafts {
     /** How far a shaft leans at most, blocks per block down. */
     private static final double LEAN = 0.27;
     private static final Long2ObjectOpenHashMap<List<Lamp>> LAMPS = new Long2ObjectOpenHashMap<>();
+    /** The lamps that cast now: the nearest of {@link #LAMPS}. */
+    private static List<Lamp> lit = List.of();
+    private static ClientLevel seen;
     private static int cursor, near;
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> LAMPS.clear());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> forget(null));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
         LightShafts.source(WaterShafts::cast);
     }
 
     private static void cast(Consumer<LightShafts.Shaft> out) {
         float glow = (float) HangingWatersConfig.shaftGlow();
-        for (List<Lamp> lamps : LAMPS.values())
-            for (Lamp l : lamps) {
-                long h = BlockPos.asLong(l.x, l.y, l.z) * 0x9E3779B97F4A7C15L;
-                h ^= h >>> 29;
-                for (int k = 0; k < SHAFTS; k++) {
-                    double turn = (k + (h >>> k * 8 & 255) / 255.0) * Math.PI * 2 / SHAFTS, lean = LEAN * (0.25 + 0.75 * (h >>> k * 7 + 5 & 255) / 255.0);
-                    Vec3 dir = new Vec3(Math.cos(turn) * lean, -1, Math.sin(turn) * lean).normalize();
-                    out.accept(new LightShafts.Shaft(new Vec3(l.x + 0.5 + Math.cos(turn) * 0.3, l.y, l.z + 0.5 + Math.sin(turn) * 0.3), dir, l.length, 0.3, 1.7, l.color, glow, h >>> k * 9));
-                }
+        for (Lamp l : lit) {
+            long h = BlockPos.asLong(l.x, l.y, l.z) * 0x9E3779B97F4A7C15L;
+            h ^= h >>> 29;
+            for (int k = 0; k < SHAFTS; k++) {
+                double turn = (k + (h >>> k * 8 & 255) / 255.0) * Math.PI * 2 / SHAFTS, lean = LEAN * (0.25 + 0.75 * (h >>> k * 7 + 5 & 255) / 255.0);
+                Vec3 dir = new Vec3(Math.cos(turn) * lean, -1, Math.sin(turn) * lean).normalize();
+                out.accept(new LightShafts.Shaft(new Vec3(l.x + 0.5 + Math.cos(turn) * 0.3, l.y, l.z + 0.5 + Math.sin(turn) * 0.3), dir, l.length, 0.3, 1.7, l.color, glow, h >>> k * 9));
             }
+        }
     }
 
     private static int color(BlockState s) {
@@ -67,9 +71,10 @@ public final class WaterShafts {
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || HangingWatersConfig.shaftGlow() <= 0) {
-            LAMPS.clear();
+            forget(null);
             return;
         }
+        if (mc.level != seen) forget(mc.level); // another dimension: its lamps are not here
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         int cx = Mth.floor(cam.x) >> 4, cz = Mth.floor(cam.z) >> 4;
         LAMPS.keySet().removeIf((long k) -> Math.abs(ChunkPos.getX(k) - cx) > REACH || Math.abs(ChunkPos.getZ(k) - cz) > REACH);
@@ -78,6 +83,24 @@ public final class WaterShafts {
         cursor = (cursor + 1) % (SIDE * SIDE);
         scan(mc, cx - 1 + near % 3, cz - 1 + near / 3, Mth.floor(cam.y) >> 4);
         scan(mc, cx - REACH + cursor % SIDE, cz - REACH + cursor / SIDE, Mth.floor(cam.y) >> 4);
+        if (cursor % 5 == 0) nearest(cam);
+    }
+
+    private static void forget(ClientLevel now) {
+        LAMPS.clear();
+        lit = List.of();
+        seen = now;
+    }
+
+    private static void nearest(Vec3 cam) {
+        List<Lamp> all = new ArrayList<>();
+        LAMPS.values().forEach(all::addAll);
+        int most = HangingWatersConfig.shaftLamps();
+        if (all.size() > most) {
+            all.sort(Comparator.comparingDouble(l -> cam.distanceToSqr(l.x, l.y, l.z)));
+            all = all.subList(0, most);
+        }
+        lit = all;
     }
 
     private static void scan(Minecraft mc, int x, int z, int cy) {
@@ -96,7 +119,7 @@ public final class WaterShafts {
                 if (length <= 0) continue;
                 if (found == null) found = new ArrayList<>();
                 // lamps side by side cast as one, or a cluster would blind
-                if (found.stream().noneMatch(l -> Math.abs(l.x - bx) <= 2 && Math.abs(l.z - bz) <= 2 && Math.abs(l.y - by) <= 2)) found.add(new Lamp(bx, by, bz, color, length));
+                if (found.stream().noneMatch(l -> Math.abs(l.x - bx) <= 3 && Math.abs(l.z - bz) <= 3 && Math.abs(l.y - by) <= 3)) found.add(new Lamp(bx, by, bz, color, length));
             }
         }
         long key = ChunkPos.asLong(x, z);
