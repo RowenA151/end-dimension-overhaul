@@ -152,6 +152,12 @@ public final class Mind {
         sleepy = true;
     }
 
+    /** The same, but where it is: it has picked its place, and goes to no fire or sleeper of its own kind. */
+    void settleHere() {
+        settle();
+        here = true;
+    }
+
     /** Whether a noise or somebody near would wake it now. */
     public boolean disturbed() {
         return sound != null && now() >= soundFrom || intruder() != null;
@@ -173,6 +179,8 @@ public final class Mind {
     }
 
     boolean sleepy;
+    /** It wants to sleep right where it is ({@link #settleHere}). */
+    boolean here;
     /** Asleep, or on its way to lie down. */
     boolean bedward;
 

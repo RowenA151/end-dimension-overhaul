@@ -10,7 +10,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
@@ -69,6 +68,6 @@ public final class Parting {
     public static void leave(Entity e, String clip, int ticks, Vec3 to, int travel) {
         if (!(e.level() instanceof ServerLevel)) return;
         Vec3 by = to.subtract(e.position());
-        PacketDistributor.sendToPlayersTrackingEntity(e, new Leaves(e.getId(), clip, ticks, travel, (float) by.x, (float) by.y, (float) by.z));
+        SafeGeoEntity.sendToWatchers(e, new Leaves(e.getId(), clip, ticks, travel, (float) by.x, (float) by.y, (float) by.z));
     }
 }

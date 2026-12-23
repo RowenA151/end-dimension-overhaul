@@ -44,7 +44,7 @@ async function open(id, w, h, o={}){
 // in the page: one step of the clock at a time, the frame with its words drawn on as the page shows them, and what was heard
 function filmer({fps, from, to, credit, job, jobs, run}){ reseed();
   const v = document.querySelector('.v3d')._v, S = v.S, W = v.cv.width, H = v.cv.height, c = document.createElement('canvas'), x = c.getContext('2d', {alpha:false}); c.width = W; c.height = H; const u = W/640, tick = S.scene.userData.tick || [];
-  let n = 0, T = 0, vt = 0, shown = 0, was = -1, ttl = {o:0, s:1.12, t0:0, on:false}, still = null; const log = []; S.playing = true; S.ft = 0; S.X.snd = (name, vol=1, rate=1) => log.push([vt, name, vol, rate]);
+  let n = 0, T = 0, vt = 0, shown = 0, was = -1, ttl = {o:0, s:1.12, t0:0, on:false}, still = null; let air = null; const log = []; S.playing = true; S.ft = 0; S.X.play = (name, vol=1, rate=1) => log.push([vt, name, vol, rate]);
   const ease = k => 1 - Math.pow(1 - k, 2.2), shade = (col, blur, dy, f) => { x.shadowColor = col; x.shadowBlur = blur*u; x.shadowOffsetY = dy*u; f(); x.shadowColor = 'transparent'; x.shadowBlur = x.shadowOffsetY = 0; };
   const words = t => {
     const on = t > .5 && t < 3.4; if (on !== ttl.on){ ttl.on = on; ttl.t0 = vt; ttl.o0 = ttl.o; ttl.s0 = ttl.s; } { const k = Math.min(1, (vt - ttl.t0)/.8), q = Math.min(1, (vt - ttl.t0)/3); if (ttl.o0 !== undefined){ ttl.o = ttl.o0 + ((on ? 1 : 0) - ttl.o0)*ease(k); ttl.s = ttl.s0 + ((on ? 1 : 1.12) - ttl.s0)*ease(q); } }
@@ -57,7 +57,7 @@ function filmer({fps, from, to, credit, job, jobs, run}){ reseed();
   // next(k): up to k frames; a frame past the end closes the film. With several pages on one film each lives through all of it
   // and draws only its own runs of frames; the others come back as null
   window.FILMER = {log, async next(k){ const out = []; let end = false;
-    while (out.length < k){ if (S.ft + 1/fps > Math.min(to, S.film.dur)){ end = true; break; } S.ft += n++ ? 1/fps : 0; T += 1/fps; tick.forEach(f => f(T, 1/fps)); S.update(T, 1/fps, S.labels, v); if (S.ft < from){ S.film.cam(S.ft); continue; }
+    while (out.length < k){ if (S.ft + 1/fps > Math.min(to, S.film.dur)){ end = true; break; } S.ft += n++ ? 1/fps : 0; T += 1/fps; tick.forEach(f => f(T, 1/fps)); S.update(T, 1/fps, S.labels, v); if (S.air !== air) log.push([vt, 'air/' + (air = S.air)]); if (S.ft < from){ S.film.cam(S.ft); continue; }
       const past = was >= S.still - .5/fps; was = S.ft; const mine = Math.floor(shown++/run) % jobs === job; if (!mine){ S.film.cam(S.ft); words(S.ft); out.push(null); vt += 1/fps; continue; }
       v.render(); x.drawImage(v.cv, 0, 0); if (!still && !past && S.ft >= S.still - .5/fps) still = await jpg(.92); words(S.ft); out.push(await jpg(.94)); vt += 1/fps; }
     return {out, end, still}; }};
@@ -65,7 +65,10 @@ function filmer({fps, from, to, credit, job, jobs, run}){ reseed();
 // every cue at its moment, all in the page's own proportions; the whole is then brought up to a film's loudness (at most 12 dB)
 function mix(log, secs, wav){
   const bank = Object.assign({}, ...['sounds.json', 'voices.json'].map(f => path.join(BOOK, f)).filter(f => fs.existsSync(f)).map(f => JSON.parse(fs.readFileSync(f)))), n = Math.ceil(secs*RATE), L = new Float32Array(n), R = new Float32Array(n), got = {}; const pcm = name => got[name] || (got[name] = bank[name] ? (b => new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~7))))(spawnSync('ffmpeg', ['-v','error','-i','-','-f','f32le','-ac','2','-ar',''+RATE,'-'], {input:Buffer.from(bank[name], 'base64'), maxBuffer:1 << 28}).stdout) : (console.error('no sound ' + name), new Float32Array(0)));
-  for (const [t, name, vol, rate] of log){ const p = pcm(name), m = p.length/2, s0 = Math.round(t*RATE), g = vol*.8; for (let i=0;;i++){ const q = i*rate, a = q | 0, k = s0 + i; if (a + 1 >= m || k >= n) break; const f = q - a; L[k] += (p[a*2]*(1-f) + p[a*2+2]*f)*g; R[k] += (p[a*2+1]*(1-f) + p[a*2+3]*f)*g; } }
+  // the air of the place first: its loop from where it begins to where the next begins, a second's fade at both ends (page: breathe() in trailers.js)
+  const beds = JSON.parse(fs.readFileSync(path.join(BOOK, 'beds.json'))), airs = log.filter(q => q[1].startsWith('air/')); airs.forEach(([t, name], j) => { const q = beds[name.slice(4)]; bank[name] = q.d; const p = pcm(name), m = p.length/2, len = Math.round(q.s*RATE), pad = (m - len) >> 1, a = Math.round(t*RATE), b = j + 1 < airs.length ? Math.round(airs[j+1][0]*RATE) : n;
+    for (let k=a;k<b;k++){ const i = pad + (k - a) % len, g = .8*Math.min(1, (k - a)/RATE, (b - k)/RATE); L[k] += p[i*2]*g; R[k] += p[i*2+1]*g; } });
+  for (const [t, name, vol, rate] of log.filter(q => !q[1].startsWith('air/'))){ const p = pcm(name), m = p.length/2, s0 = Math.round(t*RATE), g = vol*.8; for (let i=0;;i++){ const q = i*rate, a = q | 0, k = s0 + i; if (a + 1 >= m || k >= n) break; const f = q - a; L[k] += (p[a*2]*(1-f) + p[a*2+2]*f)*g; R[k] += (p[a*2+1]*(1-f) + p[a*2+3]*f)*g; } }
   const fade = RATE*.35, B = Buffer.alloc(n*8); let peak = 0; for (let i=0;i<n;i++){ const e = Math.min(1, (n - i)/fade); L[i] *= e; R[i] *= e; peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i])); B.writeFloatLE(L[i], i*8); B.writeFloatLE(R[i], i*8 + 4); } fs.writeFileSync(wav, B); return peak;
 }
 const lift = peak => peak > 0 ? Math.min(4, .7/peak) : 1;
