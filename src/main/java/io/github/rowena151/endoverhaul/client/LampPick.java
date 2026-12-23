@@ -256,16 +256,15 @@ public final class LampPick {
     }
 
     /**
-     * The block light under which one lamp shines as strongly as {@code many} of light {@code light}, at most 20, the packs'
-     * strongest: there a lamp's light on what is near it grows with the fourth power of it.
+     * The block light under which one lamp shines as strongly as {@code many} of light {@code light}, at most {@code strongest}: there a lamp's light on what is near it grows with the fourth power of it.
      */
-    public static int asOne(int light, int many) {
-        return (int) Math.min(20, Math.round(light * Math.pow(many, 0.25)));
+    public static int asOne(int light, int many, int strongest) {
+        return (int) Math.min(strongest, Math.round(light * Math.pow(many, 0.25)));
     }
 
     /** As many of light {@code light} as one lamp can stand for ({@link #asOne}). */
-    public static int most(int light) {
-        return Math.max(1, (int) Math.pow(20.0 / light, 4));
+    public static int most(int light, int strongest) {
+        return Math.max(1, (int) Math.pow((double) strongest / light, 4));
     }
 
     private static int towards(int dx, int dy, int dz) {
