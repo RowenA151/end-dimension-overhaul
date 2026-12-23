@@ -82,12 +82,12 @@ public final class BreachAir {
 
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
-        if (NOW.isEmpty() || mc.isPaused()) return;
-        LocalPlayer me = mc.player;
-        if (mc.level == null || me == null || mc.level != of) {
+        if (mc.level != of) { // left: let go of the world we were in
             NOW.clear();
-            return;
+            of = null;
         }
+        LocalPlayer me = mc.player;
+        if (NOW.isEmpty() || me == null || mc.isPaused()) return;
         for (Iterator<Now> it = NOW.values().iterator(); it.hasNext(); ) {
             Now n = it.next();
             if (n.left-- <= 0) {

@@ -1275,10 +1275,8 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
             return state.setAndContinue(pose);
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, MODEL, true));
-        AnimationController<BreathGrazer> action = new AnimationController<>(this, ACTION, 3, state -> PlayState.STOP);
-        for (String a : new String[] {"idle_peek", "startled", "hurt", "pop_left", "pop_right", "pop_top", "breed", "exhale", "gulp", "rally"})
-            action.triggerableAnim(a, Anims.once(MODEL, a));
-        controllers.add(action);
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "idle_peek", "startled", "hurt", "pop_left", "pop_right", "pop_top", "breed", "exhale", "gulp", "rally")
+                .atOnce("gulp", "pop_left", "pop_right", "pop_top"));
         // The whole-body flinch when an orb pops: on the root bone only, so it plays over the orb's own pop.
         AnimationController<BreathGrazer> flinch = new AnimationController<>(this, FLINCH, 2, state -> PlayState.STOP);
         flinch.triggerableAnim("orb_flinch", Anims.once(MODEL, "orb_flinch"));

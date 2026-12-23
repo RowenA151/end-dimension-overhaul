@@ -223,7 +223,7 @@ public class Deepwisp extends WaterKin {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(Anims.gaitController(this, "base", 8, state -> state.setAndContinue(basePose())));
         controllers.add(Anims.shoalMoods(this, MODEL, w -> false));
-        controllers.add(Anims.actions(this, MODEL, "swim", "clench", "sting", "hurt"));
+        controllers.add(Anims.actions(this, MODEL, "swim", "clench", "sting", "hurt").atOnce("sting"));
     }
 
     private RawAnimation basePose() {

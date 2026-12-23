@@ -257,6 +257,25 @@ public final class FightBackGameTests {
         answers(h, put(h, ModWaterKin.REEDLANCE.get(), 9, 5, 9), FightBackConfig.reedlanceCoil(), FightBackConfig.reedlanceDamage(), false);
     }
 
+    /** The rock behind them is no shelter: it used to turn aside for it in mid-strike. */
+    @GameTest(template = "empty27", batch = "fightback_reed_shore", timeoutTicks = 300)
+    public static void aReedlanceBitesWhoeverStandsByTheShore(GameTestHelper h) {
+        tank(h);
+        WaterKin reed = put(h, ModWaterKin.REEDLANCE.get(), 9, 5, 13);
+        Mob you = you(h, EntityType.SQUID, 9, 5, 16.4);
+        you.setNoGravity(true);
+        Vec3 stood = you.position();
+        h.runAfterDelay(5, () -> strike(reed, you));
+        h.onEachTick(() -> {
+            if (lost(you) == 0) {
+                you.setDeltaMovement(Vec3.ZERO);
+                you.moveTo(stood);
+            }
+            h.assertTrue(h.getTick() < 5 || reed.isInWater(), "it left the water at " + h.relativeVec(reed.position()) + ", tick " + h.getTick());
+        });
+        h.succeedWhen(() -> h.assertTrue(lost(you) > 0, "it never bit them"));
+    }
+
     @GameTest(template = "empty27", batch = "fightback_ray", timeoutTicks = 300)
     public static void aStruckTiderayRaisesItsTailAndStingsOnce(GameTestHelper h) {
         tank(h);
