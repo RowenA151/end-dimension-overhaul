@@ -80,6 +80,12 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        // Whoever else is under its swoop is bitten in its target's stead, and the swoop is over.
+        if (!isGuard() && flare == 0 && turnOn != null && getDeltaMovement().y < -0.1
+                && io.github.rowena151.endoverhaul.fray.Strays.touched(this, turnOn, getBoundingBox().inflate(0.2), getDeltaMovement(), false) instanceof net.minecraft.world.entity.LivingEntity other) {
+            doHurtTarget(other);
+            if (getTarget() == turnOn) setTarget(null);
+        }
         if (tickCount % 20 != 0 || getTarget() != null) return;
         if (isGuard()) {
             net.minecraft.world.entity.Mob prey = threat();

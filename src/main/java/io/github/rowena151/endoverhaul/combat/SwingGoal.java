@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.combat;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
+import io.github.rowena151.endoverhaul.fray.Strays;
 import java.util.List;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
@@ -26,7 +27,8 @@ import software.bernie.geckolib.animatable.GeoEntity;
  * ({@link AttackTurns}), holds a wind-up, then commits: from there it no longer turns, steps in and strikes along that
  * line. Step aside, back off or raise a shield and it stumbles, open for a moment. While others attack, or between its
  * own blows, it prowls round its target at a distance, away from the nearest of its fellows, so a group surrounds you
- * and comes one after another.
+ * and comes one after another. Another kind of creature in the way of the blow, or where it lands once its target is gone,
+ * takes it instead ({@link Strays}).
  */
 public class SwingGoal extends MeleeAttackGoal implements WindUp {
     private enum Phase { CLOSE, WINDUP, STRIKE, RECOVER }
@@ -291,12 +293,17 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         Blow b = s.blow().get();
         LivingEntity t = aim;
         cameDown(s);
-        boolean hit = maySwing() && fair(t) && gap(mob, t) <= b.reach() && rise(mob, t) <= MobCombatConfig.rise() && (s.line() ? inStrip(t) : inArc(t)) && mob.getSensing().hasLineOfSight(t);
-        if (hit) {
+        boolean hit = maySwing() && fair(t) && meets(s, b, t) && mob.getSensing().hasLineOfSight(t);
+        LivingEntity inTheWay = hit && !s.line() ? Strays.between(mob, mob.getEyePosition(), t) : null;
+        if (inTheWay != null) { // it hid behind another
+            blow(mob, inTheWay, b.damage());
+            hit = false;
+        } else if (hit) {
             boolean shield = t.isDamageSourceBlocked(mob.damageSources().mobAttack(mob));
             blow(mob, t, b.damage());
             hit = !shield; // the shield takes it, and it staggers
-        }
+            if (s.line()) strays(s, b, t);
+        } else if (maySwing()) strays(s, b, t);
         long at = mob.level().getGameTime();
         if (hit && s.then() >= 0 && fair(t) && gap(mob, t) <= swings.get(s.then()).blow().get().reach() + 1.0) {
             Swing next = swings.get(s.then());
@@ -314,6 +321,20 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         readyAt[first] = at + time + swings.get(first).blow().get().cooldown() + mob.getRandom().nextInt(6);
         if (!hit && s.missClip() != null) clip(s.missClip());
         missedOrHit(hit);
+    }
+
+    /** Is {@code t} where this blow falls? */
+    private boolean meets(Swing s, Blow b, LivingEntity t) {
+        return gap(mob, t) <= b.reach() && rise(mob, t) <= MobCombatConfig.rise() && (s.line() ? inStrip(t) : inArc(t));
+    }
+
+    /** The blow went past {@code t}, or down along a line: whoever else is there takes it, all of them on a line, else the nearest. */
+    private void strays(Swing s, Blow b, LivingEntity t) {
+        for (LivingEntity e : Strays.in(mob, t, mob.getBoundingBox().inflate(b.reach(), MobCombatConfig.rise(), b.reach()))) {
+            if (!meets(s, b, e)) continue;
+            blow(mob, e, b.damage());
+            if (!s.line()) return;
+        }
     }
 
     /** Called on the tick {@code s} comes down, whether or not it hits anyone: for what it does to the ground. */

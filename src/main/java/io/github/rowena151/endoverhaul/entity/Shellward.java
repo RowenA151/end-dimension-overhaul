@@ -367,8 +367,10 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             if (--glareWindup >= 0) return;
             playAction("fire");
             if (hasLineOfSight(aim) && distanceTo(aim) <= EndOverhaulConfig.shellwardGlareRange()) {
-                aim.hurt(damageSources().indirectMagic(Shellward.this, Shellward.this), (float) EndOverhaulConfig.shellwardGlareDamage());
-                level().playSound(null, aim.blockPosition(), ModSounds.SHELLWARD_GLARE_HIT.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+                // the first in the light takes it
+                LivingEntity first = io.github.rowena151.endoverhaul.fray.Strays.between(Shellward.this, eyeAt(), aim), struck = first != null ? first : aim;
+                struck.hurt(damageSources().indirectMagic(Shellward.this, Shellward.this), (float) EndOverhaulConfig.shellwardGlareDamage());
+                level().playSound(null, struck.blockPosition(), ModSounds.SHELLWARD_GLARE_HIT.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
             } else {
                 level().playSound(null, blockPosition(), ModSounds.SHELLWARD_GLARE_MISS.get(), SoundSource.HOSTILE, 0.8F, 1.0F);
             }

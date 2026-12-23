@@ -1,5 +1,7 @@
 package io.github.rowena151.endoverhaul.stilled;
 
+import io.github.rowena151.endoverhaul.fray.Frays;
+import io.github.rowena151.endoverhaul.config.FrayConfig;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.FolkCompany;
 import io.github.rowena151.endoverhaul.anim.Anims;
@@ -450,7 +452,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
         if (hit && isAlive() && level() instanceof ServerLevel sl) {
             if (!WindUp.of(this)) playAction(isCarrying() ? "load_hurt" : isFree() ? "free_hurt" : "hurt");
             if (source.getEntity() instanceof LivingEntity a && !(a instanceof Stilled) && canAttack(a)) {
-                if (getTarget() == null) setTarget(a);
+                if (getTarget() == null || a instanceof Player && getTarget() instanceof Mob) setTarget(a); // you before any creature
                 if (!getTags().contains(TrialCoreBlockEntity.MOB_TAG)) rouse(sl, a); // one fought in a trial brings no others down from the city
             }
         }
@@ -462,7 +464,8 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
         int r = StilledConfig.rouseRange();
         if (r <= 0) return;
         for (Stilled s : sl.getEntitiesOfClass(Stilled.class, getBoundingBox().inflate(r), s -> s != this && s.isAlive() && s.getTarget() == null && s.freedLeft <= 0)) {
-            s.setTarget(attacker);
+            if (attacker instanceof Mob m && FrayConfig.enabled()) Frays.setOn(s, m, null); // so that it tires of one it can't reach
+            else s.setTarget(attacker);
             if (s.getTarget() != attacker) continue;
             s.playAction("called");
             s.playSound(ModSounds.STILLED_CALLED.get(), 1.0F, s.getVoicePitch());

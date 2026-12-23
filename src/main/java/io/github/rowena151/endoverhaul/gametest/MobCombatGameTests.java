@@ -225,7 +225,7 @@ public final class MobCombatGameTests {
             for (int i = 0; i < 6; i++) {
                 Mob m = pack.get(i);
                 if (m.getTarget() == null) m.setTarget(pig[0]);
-                boolean w = WindUp.of(m);
+                boolean w = WindUp.of(m) && m.getTarget() == pig[0]; // one struck by another in the crowd fights that one, on its own time
                 if (w) up++;
                 if (w && !was[i]) {
                     bit.add(i);

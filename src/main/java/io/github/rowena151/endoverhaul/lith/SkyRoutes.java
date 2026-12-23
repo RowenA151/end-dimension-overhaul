@@ -43,7 +43,7 @@ public final class SkyRoutes {
     private record Land(double x, double z, int radius, int top) {}
 
     /** Farthest a landing may lie from an islet's top: more is an arch's back, a needle's tip or a stone adrift by it. */
-    static final int LANDING_OFF = 3;
+    static final int LANDING_OFF = 6;
 
     /** A place beside an island for a Lith to wait: its spot (back flush with the ground beside it), and where a rider steps off. */
     private record Berth(double x, double y, double z, double ox, double oz, double lx, double ly, double lz) {}

@@ -47,6 +47,7 @@ public class DazzledEffect extends MobEffect {
             if (level.clip(new ClipContext(at, m.getEyePosition(), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, m)).getType() != HitResult.Type.MISS) continue;
             if (m.addEffect(new MobEffectInstance(ModSling.DAZZLED, SlingConfig.dazzleTicks()), by)) {
                 lose(m);
+                io.github.rowena151.endoverhaul.fray.Frays.dazzle(m, SlingConfig.dazzleTicks(), by instanceof Player p ? p : null); // it strikes at whatever is nearest
                 n++;
             }
         }
