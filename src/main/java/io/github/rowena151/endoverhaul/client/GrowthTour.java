@@ -86,6 +86,13 @@ final class GrowthTour {
                 EndOverhaul.LOGGER.info("TOUR {} life within 80: {}", name, n);
             }));
             if (zone == EndZones.Zone.MUSHROOM) sprouts(end, name, x, y, z, sink);
+            if (zone == EndZones.Zone.FEN) {
+                int n = 0;
+                for (BlockPos at2 : FenSmoke.trunks(end, x, z, 3)) {
+                    sink.add(name + "trunk-" + ++n, List.of(tp(at2.getX() + 8.5, at2.getY() + 3.5, at2.getZ() + 7.5, at2.getX(), at2.getY(), at2.getZ())), 160, null);
+                    sink.add(name + "trunk-over-" + n, List.of(tp(at2.getX() - 6.5, at2.getY() + 10, at2.getZ() - 7.5, at2.getX(), at2.getY(), at2.getZ())), 40, null);
+                }
+            }
             if (zone == EndZones.Zone.DEEP) kelpGrove(end, name, x, y, z, sink);
             sink.add(name + "far", List.of(tp(x + 90.5, y + 12, z + 60.5, x, y, z)), 200, null);
         }
@@ -115,6 +122,18 @@ final class GrowthTour {
 
     /** The forest floor's thickest stands of Duskcap Sprouts, from eye height and from over them. */
     private static void sprouts(ServerLevel end, String name, int x, int y, int z, VisualPassTour.Sink sink) {
+        var floor = io.github.rowena151.endoverhaul.gametest.DuskcapFloorSmoke.look(end, EndLattice.forSeed(end.getSeed()), x, z);
+        for (int k = 0; k < Math.min(3, floor.fallen().size()); k++) { // the fallen giants, from beside and from above
+            BlockPos at = floor.fallen().get(k);
+            boolean alongX = end.getBlockState(at).getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS) == net.minecraft.core.Direction.Axis.X;
+            sink.add(name + "fallen-" + (k + 1), List.of(tp(at.getX() + (alongX ? 5.5 : 13.5), at.getY() + 3, at.getZ() + (alongX ? 13.5 : 5.5), at.getX(), at.getY() + 1, at.getZ())), 160, null);
+            sink.add(name + "fallen-over-" + (k + 1), List.of(tp(at.getX() - 11, at.getY() + 12, at.getZ() - 11, at.getX(), at.getY(), at.getZ())), 40, null);
+        }
+        for (int k = 0; k < Math.min(2, floor.rings().size()); k++) {
+            BlockPos at = floor.rings().get(k);
+            sink.add(name + "ring-" + (k + 1), List.of(tp(at.getX() + 10.5, at.getY() + 2.5, at.getZ() + 3.5, at.getX(), at.getY(), at.getZ())), 160, null);
+            sink.add(name + "ring-over-" + (k + 1), List.of(tp(at.getX() + 7.5, at.getY() + 11, at.getZ() + 0.5, at.getX(), at.getY(), at.getZ())), 40, null);
+        }
         List<BlockPos> all = new ArrayList<>();
         for (BlockPos p : BlockPos.betweenClosed(x - 48, y - 12, z - 48, x + 48, y + 20, z + 48))
             if (end.getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP_SPROUTS.get())) all.add(p.immutable());

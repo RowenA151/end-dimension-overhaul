@@ -108,6 +108,40 @@ public final class FenReworkGameTests {
         });
     }
 
+    /** An old trunk (Dec 23) reaches from bank to bank over the pool and lets the tears under it be; none lies where a bank is missing. */
+    @GameTest(template = "empty27", timeoutTicks = 60)
+    public static void anOldTrunkBridgesAPool(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos base = floor(h, 9, 8);
+        int[] ground = new int[256], solid = new int[256];
+        java.util.Arrays.fill(ground, base.getY() - 1);
+        java.util.Arrays.fill(solid, 24);
+        int x0 = base.getX() - 8, z0 = base.getZ() - 8;
+        for (BlockPos q : BlockPos.betweenClosed(new BlockPos(x0, base.getY() - 6, z0), new BlockPos(x0 + 15, base.getY() - 1, z0 + 15)))
+            level.setBlock(q, Blocks.END_STONE.defaultBlockState(), 2);
+        var settings = new io.github.rowena151.endoverhaul.terrain.FenPool.Settings(4, 4, 3, 1, 14, 0);
+        var shape = io.github.rowena151.endoverhaul.terrain.FenPool.shape(settings, ground, solid, 8, 8, -1, new java.util.Random(4)::nextDouble);
+        h.assertTrue(shape != null, "no pool on flat ground");
+        io.github.rowena151.endoverhaul.fen.FenFeature.fill(level, x0, z0, shape, true);
+        int[] none = new int[256];
+        java.util.Arrays.fill(none, io.github.rowena151.endoverhaul.terrain.FenPool.NONE);
+        h.assertFalse(io.github.rowena151.endoverhaul.fen.FenGrowth.trunk(level, x0, z0, shape, none, -1), "a trunk lies on a pool with no banks");
+        h.assertTrue(io.github.rowena151.endoverhaul.fen.FenGrowth.trunk(level, x0, z0, shape, ground, -1), "no trunk over a pool with level banks");
+        int dry = 0, over = 0;
+        for (int k = 0; k < 256; k++) {
+            BlockPos q = new BlockPos(x0 + k / 16, shape.level() + 1, z0 + k % 16);
+            if (!level.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_PITH.get())) continue;
+            if (shape.depth()[k] == 0) dry++;
+            else {
+                over++;
+                h.assertFalse(level.getFluidState(q.below()).isEmpty(), "no tears under the trunk at " + q);
+            }
+        }
+        h.assertTrue(dry == 4 && over >= 3, "the trunk lies on " + dry + " blocks of bank and over " + over + " of tears");
+        clear(h, base, 9, 8);
+        h.succeed();
+    }
+
     /** A pool of tears swims like water (Rowen 2026-12-22): sprinting under the surface is swimming, and a deep pool doesn't push you out. */
     @GameTest(template = "empty27", timeoutTicks = 40)
     public static void aDeepPoolOfTearsIsForSwimming(GameTestHelper h) {
