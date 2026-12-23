@@ -76,6 +76,9 @@ public final class ModWorldgen {
     /** The First Margin's way cairns (Dec 22). */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.MarginCairnFeature> MARGIN_CAIRNS =
             FEATURES.register("margin_cairns", io.github.rowena151.endoverhaul.worldgen.MarginCairnFeature::new);
+    /** The land round a First well (Dec 23). */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.WellLandFeature> WELL_LAND =
+            FEATURES.register("well_land", io.github.rowena151.endoverhaul.worldgen.WellLandFeature::new);
     /** The End Wastes' Waymark Arch keystones and worn crests (Dec 21). */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.WastesWaymarkFeature> WASTES_WAYMARKS =
             FEATURES.register("wastes_waymarks", io.github.rowena151.endoverhaul.worldgen.WastesWaymarkFeature::new);

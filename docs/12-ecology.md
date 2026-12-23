@@ -90,6 +90,8 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | The Stilled | 2 (in Sphere 3 cities) | An Enderman held so long it came to rest; chained in the cities to keep their walls; leaves you alone unless struck; free when its dragon dies, and can be led | Built (2026-12-22) |
 | The Wick | 2 (in Sphere 3 cities) | A small Enderman-kin hollowed out to hold a light, caged in the cities as a lamp; open it and it walks ahead of you, lights your way and stops you at drops; never fights | Built (2026-12-22) |
 | The Knucklebone | Deep layer (Bone Shoals), sky biomes | A crab that wears a loose bone of a dead dragon. Hides when you walk up; give it a better house and it leaves its hoard; hurt one and the others get up. See docs/21 | Built (2026-12-22) |
+| Gale Scutter, Storm Shardmole, Eggshell Knucklebone | Sky biomes | Variants: a Scutter the wind carries to the next island, a Shardmole whose glass draws lightning, a Knucklebone in half a Wyrm Egg that Wyrms guard. See "Variants" | Built (2026-12-23) |
+| Hushed Scutter, Hushed Peeled | Deep layer (Hushed Shoals) | Variants, blind under sculk: a Scutter that is a living alarm, a Peeled that hunts by sound. See "Variants" | Built (2026-12-23) |
 | The Yoked | 2 (at Sphere 3 cities) | Huge Enderman-kin on all fours that hauls purpur, chained at a city's foot; break its irons with a pickaxe and it follows you, carries 27 stacks and unloads into chests; never fights | Built (2026-12-22) |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; draws XP out of sculk (never a block of it) and makes Hoard Crystals by the First's wells, guards them with a beam that pulls levels, sets a death in its sight into a stone, warns of threats | Built (2026-12-19), rebuilt (2026-12-23) |
 | The Rasp | Sky (the Moult) | A flat gliding lizard that clings to the needles and scrapes the loose skin off resting Veilwings, so that a scale is sure to come with it; fed Dragon Slough it rides on your back and mends your Elytra | Built (2026-12-22) |
@@ -356,6 +358,24 @@ Code in `sling/`, config `slingshot`, game tests `SlingGameTests`, art `scripts/
 | Tiny Tear Cube | Bursts and soaks everything within 4 blocks: hurts Endermen and Blazes, puts out fires |
 | Tiny Slime, tiny Magma Cube | Slows; burns |
 | Knucklebone | Bites on from where it lands |
+
+## Variants (2026-12-23, Rowen: "a tree of evolution for the sky", rather than more distinct creatures)
+Five of the End's creatures changed by where they live. Rowen picked all five from the mockups. Each extends its parent's class (package `variant`), plays its
+parent's clips on a body of its own (`scripts/models/variants.py` makes all five from the parents' scripts), and has the parent's calls changed by one treatment
+each (`kin` in `scripts/mob-sounds.py`; `variant/Voice` picks them). Config `variants`; tests `VariantGameTests`, `-PsmokeOnly="variants of"`; films
+`scripts/film.sh galescutter hushedscutter stormmole eggcrab hushedpeeled variant-gale variant-under variant-storm variant-egg variant-alarm`.
+- **Gale Scutter** (Starward Shoals 6, Halo 3, Moult 3): plates spread like sails. Frightened or hurt it rolls up and the wind takes it and its neighbours over the
+  gap to other ground 7 to 28 blocks off, never to ground it could walk to. It sinks slowly, takes no harm from a fall, and off an edge drifts back to land. Fed
+  or lured it stays. Slung, it flies straight for 30 ticks.
+- **Storm Shardmole** (Starward Shoals 3, High Roost 2, by Stormglass if it can): rods of Stormglass. An uncharged one within 24 blocks draws a bolt that nobody
+  called down on something, a dragon's storm included, unhurt; charged for two minutes, it shocks (5) whoever strikes it. A shard of amethyst sheds the rods for
+  1 to 3 Stormglass (a day to grow back, or the next bolt); so it finds no ore. Dug in on ground up to 10 thick it goes right through and walks the underside until all is quiet.
+- **Eggshell Knucklebone** (Wyrm Cradle 3): always comes in half a Wyrm Egg. Wild Wyrms drift round it, and a player's blow to it in the egg sets them on that player,
+  as breaking a brood egg does. A better house takes it out of the egg, and out of their care.
+- **Hushed Scutter** (Hushed Shoals 4): blind. A monster within 14 blocks (one that bears a grudge, or a Hushed Peeled) has it roll up and rattle, at most every
+  4 seconds; a Sculk Sensor hears it, so one led home is an alarm.
+- **Hushed Peeled** (Hushed Shoals 2): no eyes to meet, so no stare. It hears what a Sculk Sensor would within 20 blocks: the first noise turns its head and brings it, a
+  second after 30 ticks, or one within 3.5 blocks, sets it on you; 100 ticks without a sound and it has lost you. A thrown thing that lands sends it there and gives nobody away. Wool dampens steps for it as for a sensor.
 
 ## Endermen and Shulkers (2026-12-23)
 

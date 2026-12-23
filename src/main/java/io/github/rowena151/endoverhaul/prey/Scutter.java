@@ -107,6 +107,11 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
         b.define(CURLED, false);
     }
 
+    /** Whether {@code p}, who doesn't sneak, scares it. */
+    protected boolean shies(Player p) {
+        return true;
+    }
+
     @Override
     protected void registerGoals() {
         float scare = EndOverhaulConfig.scutterScareRange();
@@ -115,7 +120,7 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
         goalSelector.addGoal(1, new PanicGoal(this, 1.5));
         if (scare > 0) {
             goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, scare, 1.0, 1.4,
-                    e -> fedTicks <= 0 && e instanceof Player p && !p.isDiscrete() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p)));
+                    e -> fedTicks <= 0 && e instanceof Player p && !p.isDiscrete() && shies(p) && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p)));
             goalSelector.addGoal(2, new AvoidEntityGoal<>(this, TheFirst.class, scare + 4, 1.0, 1.4));
         }
         goalSelector.addGoal(3, new BreedGoal(this, 1.0));

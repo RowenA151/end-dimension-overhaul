@@ -892,6 +892,11 @@ public final class ClientTour {
                 int vy = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(theEnd, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, vx, vz);
                 STOPS.add(new Stop("village-above", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true", "time set noon",
                         end + "tp @s " + (vx - 20.5) + " " + (vy + 22) + " " + (vz - 20.5) + " -45 40"), 300));
+                STOPS.add(new Stop("village-wide", List.of(end + "tp @s " + (vx - 62.5) + " " + (vy + 45) + " " + (vz - 40.5) + " -57 34"), 260));
+                STOPS.add(new Stop("village-over", List.of(end + "tp @s " + (vx + 0.5) + " " + (vy + 75) + " " + (vz + 0.5) + " 0 90"), 160));
+                STOPS.add(new Stop("village-far", List.of(end + "tp @s " + (vx + 100.5) + " " + (vy + 14) + " " + (vz + 60.5) + " 121 8"), 260));
+                STOPS.add(new Stop("village-ring", List.of(end + "tp @s " + (vx + 38.5) + " " + (vy + 5) + " " + (vz - 14.5) + " 70 10"), 160));
+                STOPS.add(new Stop("village-ring-2", List.of(end + "tp @s " + (vx - 20.5) + " " + (vy + 5) + " " + (vz + 24.5) + " -140 12"), 160));
                 STOPS.add(new Stop("village-top-east", List.of(end + "tp @s " + (vx + 12.5) + " " + (vy + 14) + " " + (vz + 0.5) + " 0 90"), 80));
                 STOPS.add(new Stop("village-top-west", List.of(end + "tp @s " + (vx - 11.5) + " " + (vy + 14) + " " + (vz + 0.5) + " 0 90"), 80));
                 STOPS.add(new Stop("village-top-north", List.of(end + "tp @s " + (vx + 0.5) + " " + (vy + 14) + " " + (vz - 11.5) + " 0 90"), 80));

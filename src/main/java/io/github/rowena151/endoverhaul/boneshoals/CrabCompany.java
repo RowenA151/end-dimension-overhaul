@@ -205,7 +205,7 @@ public final class CrabCompany {
 
     /** A house is worth a try if it is of another kind than its own; one that somebody named keeps its own. */
     private boolean wouldTrade(ServerLevel level) {
-        return crab.house() != mate.house() && !crab.hasCustomName() && !mate.hasCustomName() && (sure || crab.getRandom().nextDouble() < KnuckleboneConfig.tradeChance()) && clear(level);
+        return crab.getType() == mate.getType() && crab.house() != mate.house() && !crab.hasCustomName() && !mate.hasCustomName() && (sure || crab.getRandom().nextDouble() < KnuckleboneConfig.tradeChance()) && clear(level);
     }
 
     /** Whether there is level ground between and beside them to walk round each other on. */
