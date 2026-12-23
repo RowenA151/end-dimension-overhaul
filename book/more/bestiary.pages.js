@@ -78,14 +78,18 @@ beast('scutter', 'Scutter', 'The End Wastes', ['A small plated forager that nose
 beast('lith', 'The Lith', 'The Wastes, on a lane between two islands; wandering in the sky biomes', ['A living slab of End Stone, five blocks across. It ferries you between islands and waits at each end.', 'Step on, or use it to sit. There are two seats. Up in the sky it follows a long loop and calls at a few islands.'], [
  ['Health','50 hearts, and only a pickaxe really hurts it'],
  ['Its manners','It waits a little for a player on the way to it, gives under your step, and bows to another Lith in passing. With nobody aboard it plays dead when a dragon flies over.'],
- ['Moorings','A Lith Mooring calls it, holds it with redstone, and can be set as its new shore.'],
+ ['Moorings','Ring a bell near a Lith Mooring and its Lith comes. Redstone on the Mooring holds it there, and a Lodestone Compass linked to one sets it as the Lith’s new shore.'],
+ ['Grow your own','Set two Moorings facing each other over open air or water, in any dimension, and pour Dragon’s Breath on one. A small Lith takes shape and is full grown in a day, or sooner with more breath. The block under the Mooring’s Lodestone picks its kind. It carries animals too.'],
+ ['Brush it','Once a day a Brush brings loose what has gathered in its pits.'],
  ['Its crown','Chorus, crystal, a crying pool, tendrils, First carvings, a purpur ruin or craters: each lane has its own.'],
  ['Drops','24 to 40 End Stone, once it has crumbled']]),
-beast('end-brewer', 'End Brewer', 'Caged on Domain City ships, feral in Decaying Cities', ['A brewing stand that lives. Feed it one ingredient and it brews with no base. Take the clump by hand, or in a bottle for a longer potion.', 'Crouch with an empty hand to empty it.'], [
+beast('end-brewer', 'End Brewer', 'Caged on Domain City ships, feral in Decaying Cities, and a few wild in the Chorus Grove', ['A brewing stand that lives. Feed it one ingredient and it brews with no base. Take the clump by hand, or in a bottle for a longer potion.', 'Crouch with an empty hand to empty it.'], [
  ['Health','6 hearts'],
+ ['Gunpowder','While a calm one brews or holds a potion, one Gunpowder makes its clumps splash ones, to be thrown.'],
+ ['Overfull','The fourth Gunpowder is too much. With a harmful potion it runs at monsters, with a helpful one it runs to you when you are hurt, and there it swells and bursts with its potion. Some wild ones are Overfull already and run at you: sprint away, shoot it, or settle it with a Chorus Fruit.'],
  ['Budding','Feed it Duskcap Sprouts or a Brown Mushroom and it buds a small one, once a day.'],
  ['Grow it','Eight Breath Gel in a living domain make it an Ingestor.'],
- ['Drops','The Potion Clump it was brewing. Most wild ones hold one already. An empty one leaves an Awkward Clump, which a glass bottle turns into an Awkward Potion.']]),
+ ['Drops','The Potion Clump it was brewing. Most wild ones hold one already. An empty one leaves an Awkward Clump, which a glass bottle turns into an Awkward Potion. An Overfull one bursts when it is killed and leaves nothing.']]),
 beast('ingestor', 'The Ingestor', 'Wherever you grow one, in a living domain', ['A Brewer grown huge. It no longer brews. Give it one thing to grow, and it makes one more each day, up to eight.', 'Take them with an empty hand. Crouch to empty it.'], [
  ['Health','30 hearts'],
  ['It will grow','Phantom Membrane, Coral Dust, Chorus Fruit, Stabilised Chorus Fruit, Void Tears, Shelf Crystal, Moth Dust, Wyrm Scale, Breath Gel, Tendril Pods, Driftberries or Husk Segments'],
@@ -103,6 +107,7 @@ beast('puffwisp', 'Puffwisp', 'Over the Wastes and the Shelf, and in the sky bio
 // ---- Of the groves and pools ----
 beast('chorus-crawler', 'Chorus Crawler', 'Chorus Groves, in nests and hives', ['The grove’s keeper, a jointed centipede in popped-chorus husk that twines up stalks. It works chorus as bees work flowers and never attacks.', 'Hurt one and those near it swell for a second, then puff. Whoever is close finds themselves up to six blocks away, unhurt.'], [
  ['Health','3 hearts'],
+ ['A hive on a farm','Those of a crafted hive also cut Sugar Cane and Bamboo within 8 blocks, and carry it to a Chest or Barrel that touches the hive.'],
  ['Use','Only hive Crawlers weave chorus into Stabilised Chorus. A swollen, glowing one drops the fruit it carries.'],
  ['Breed','A Chorus Flower each makes a nymph'],
  ['Drops','1 or 2 Chorus Litter']]),
@@ -114,6 +119,7 @@ beast('breath-grazer', 'Breath Grazer', 'Living domains, in herds', ['It drifts 
  ['Drops','1 or 2 Grazer Flank']]),
 beast('chorus-moth', 'Chorus Moth', 'The Chorus Grove and Lantern Hollows', ['Pale and fuzzy, with a chorus-flower eye on each wing. It flutters low and settles on End Rods and chorus flowers.', 'A flower it rests on sometimes grows a step. Feed one eight Stabilised Chorus Fruit by hand and it hangs itself on a wall and turns into an Elytra. It follows the fruit in your hand, so you can lead it to a wall.'], [
  ['Health','1½ hearts'],
+ ['It leads','Moths come to a light in your hand. When three circle you they lead: to a Lantern Hollow’s hidden niche, then to the nearest kind of cave you have not stood in.'],
  ['In a field','By night it settles on growing crops, berry bushes and Nether Wart, and most it rests on grow a step.'],
  ['Hunted by','The First, who can only catch it while it rests'],
  ['Drops','Up to 1 Moth Dust, which works like bone meal on the grove’s plants']]),
@@ -177,6 +183,9 @@ beast('elder-wyrm', 'Elder Wyrm', 'Old living domains, the High Roost and the Wy
  ['Rest','Crouch and use it. Neither of you takes fall damage.'],
  ['Drops','3 to 5 Wyrm Scales and 1 to 3 Bones']]),
 beast('wyrm-shadow', 'Wyrm Shadow', 'Near Wyrms, in the dark', ['The End’s weaker Phantom. Shadows gather where Wyrms fly, never because you have not slept, and one at a time they fold and swoop.'], [
+ ['Bottle it','Hold up a Glass Bottle as it swoops and it goes in, as a Potion of Invisibility.'],
+ ['Where it leads','With nobody to hunt it circles the Wyrm that cast it, and shows you the way there.'],
+ ['On your side','The shadows of a Wyrm you have tended leave people alone and go for monsters that hunt you.'],
  ['Keep them off','A tamed cat, as with Phantoms'],
  ['Drops','Up to 1 Phantom Membrane']]),
 
@@ -186,6 +195,7 @@ beast('rasp', 'The Rasp', 'The Moult, up in the sky', ['A flat gliding lizard th
  ['Its work','A Veilwing they have finished with always leaves a Dragon Scale beside its skin.'],
  ['Mending','120 points of an Elytra for each Dragon Slough, up to four ahead. With it on your back, use Slough in the open air to feed it.'],
  ['Company','Two on one rock face show off push-up for push-up, and then play tag. Now and then two doze side by side, or one rides a while on a passing Skyray’s back.'],
+ ['Let off','It stays near, scrapes tarnished copper clean unless it is waxed, and now and then takes a scute off an Armadillo.'],
  ['On your back','It comes along wherever you go. Crouch and look straight up to let it off, and use it with an empty hand to take it back.'],
  ['Drops','A Dragon Slough half the time']]),
 beast('skyray', 'Skyray', 'The open sky, in packs of a dozen or more', ['Small rays with starlit backs. A pack flies one behind the other in a wide V and turns as one.', 'Glide with three or more close by and they give you Slipstream: it drives you on the way you look, no rockets needed. They have their own way to go and won’t follow you. Dragons and Wyrms scatter them.'], [
@@ -248,7 +258,7 @@ beast('reedlance', 'Reedlance', 'The Hanging Waters, in stands of Void Tendrils'
 beast('seam-crawler', 'Seam Crawler', 'End caves, dim Duskcaps and the deep layer', ['The stalker, gaunt on high needle legs, with violet slits for eyes. It creeps up on you and holds still while you look at it, but only for about three seconds, and never within three blocks.', 'Its crouch lasts under a second, then it pounces at the spot where you stood. Step aside and it lies sprawled for just over a second, open to a hit. If it lands, you are slowed and it runs back into the dark.'], [
  ['Health','8 hearts'],['Bite','1.5 hearts'],['Light','Unless a Trial Core called it, it never steps into light of 10 or more. One torch or Void Froglight makes a cave safe.'],['Nest','Crawler Sacs on dark cave walls hatch a small one now and then while a player is near. Shear a full one for 2 to 4 String, over a campfire if you want its eggs to stay quiet.'],['Its web','While it lies sprawled after a miss, Shears take a Cobweb off it. It takes about five minutes to spin more.'],['Drops','0 to 2 String. Tear Frogs eat the hatchlings.']]),
 beast('chime-crawler', 'Chime Crawler', 'Crystal Hollows, round a Chime Nest', ['The brood, heavy and slow, with amethyst grown through its back. Hurt one and every one within 12 blocks turns on you: two bite while the rest circle.', 'Now and then one rings its crystals for a second and a half: it glints, and the ground round it shivers harder and harder. When the note breaks it hurts everything within 4 blocks, and more with others close by. Get clear, or hit it hard enough to kill the note.'], [
- ['Health','10 hearts, with a little armour'],['Bite','1.5 hearts'],['Burst','2 hearts, plus half a heart for each other Chime Crawler near, up to three'],['Quiet them','Right-click an Amethyst Block and every one within 8 blocks freezes for 3 seconds. That block then rests for 10. The Choir Tree’s song puts them to sleep for a minute. A hit wakes only the one you strike.'],['Use','Climbing an Amethyst Block, it grows buds there, so a dark pen of amethyst is a slow amethyst farm, in any dimension. Name one to keep it. Two Amethyst Shards make a nest lay.'],['Drops','0 to 2 String, and an Amethyst Shard half the time']]),
+ ['Health','10 hearts, with a little armour'],['Bite','1.5 hearts'],['Burst','2 hearts, plus half a heart for each other Chime Crawler near, up to three'],['Quiet them','Right-click an Amethyst Block and every one within 8 blocks freezes for 3 seconds. That block then rests for 10. The Choir Tree’s song puts them to sleep for a minute. A hit wakes only the one you strike.'],['Tune it','Give one an Amethyst Shard while it is frozen and it is yours. It hunts nobody, bears the light, takes a lead and comes to amethyst you ring within 32 blocks. When it sees a monster it rings, and every monster it sees glows.'],['Use','Climbing an Amethyst Block, it grows buds there, so a dark pen of amethyst is a slow amethyst farm, in any dimension. Name one to keep it. Two Amethyst Shards make a nest lay.'],['Drops','0 to 2 String, and an Amethyst Shard half the time']]),
 beast('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon, from a Bound Cocoon', ['A Seam Crawler yoked by the Keeper’s builders: low and plated, with one green Eye and a trailing chain. It does not fear light.', 'Arrows from the front glance off, except while it rears to lash. The lash hauls you in and slows you.'], [
  ['Health','10 hearts'],
  ['Bound Cocoon','Hangs from the dungeon’s ceiling, stirs for two seconds with a player within 16 blocks, then drops one. It keeps at most 4, and rests between them. Break it to stop them.'],
@@ -277,7 +287,7 @@ beast('custodian', 'The Custodian', 'The tallest tower of a living Domain City',
 beast('stilled', 'The Stilled', 'The rooms of the End Cities', ['An Enderman the dragons held still for so long that it can’t blink. It is chained in their cities to keep the walls: it lifts a block of purpur, carries it over, sets it and rests.', 'It leaves you alone until you strike it. Then it fights, and so does every other within 16 blocks. When its fists go up, grit sifts off them; be elsewhere when they come down.'], [
  ['Health','15 hearts'],
  ['Its work','About half a minute after you break city blocks near one, it starts putting them back, one at a time.'],
- ['Set free','Its dragon’s death drops its irons, one piece after another. Then you can lead it, and where you let it go it makes crumbled purpur whole.'],
+ ['Set free','Its dragon’s death drops its irons, one piece after another. Then you can lead it, and where you let it go it makes crumbled purpur whole and rebuilds what a Creeper or a Ghast blows up nearby.'],
  ['Company','In irons it starts at a stranger, and ducks when a dragon goes over. Free, it looks up instead. It greets a Wick or a Yoked it passes.'],
  ['Drops','Up to 3 Purpur Blocks, and a Chain half the time if it was still chained']]),
 beast('wick', 'The Wick', 'The rooms of the End Cities', ['A small, gentle kin of the Endermen, hollowed out to hold a light and caged as a lamp.', 'Use it to open the cage. It walks about three blocks ahead of you and lights the way, and at a long drop it stops and holds an arm across your path. Crouch and it lets you by.'], [
@@ -314,7 +324,13 @@ beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of 
 ['Tear Frog','Eats Silverfish, Endermites and small Magma Cubes.'],
 ['Knucklebone','Hoards what the place it lives in has.'],
 ['Shellless Shulker','Given a Shulker Shell, it is a Shulker again.'],
-['Chime Crawler','Named and kept on Amethyst Blocks in the dark, it grows buds.']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+['Chime Crawler','Tuned with an Amethyst Shard, it rings when a monster comes near. Kept on Amethyst Blocks, it grows buds, and a tuned one does not need the dark.'],
+['The Lith','Two Moorings and Dragon’s Breath grow a ferry over any water or chasm.'],
+['Chorus Crawler','A hive beside a Chest harvests Sugar Cane and Bamboo.'],
+['The Rasp','Scrapes tarnished copper clean, and takes scutes off Armadillos.'],
+['The Stilled','Freed, led home and let go, it rebuilds what a Creeper blows up.'],
+['End Brewer','Four Gunpowder make it a walking splash potion: a harmful one runs at monsters, a helpful one to you when you are hurt.'],
+['Wyrm Shadow','Caught in a Glass Bottle, it is a Potion of Invisibility.']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
 <div class="shots">${[['use-mole','A Shardmole dug in over ore, throwing up bits of it'],['use-moths','Chorus Moths at work in a field']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`},
 {ch:'bestiary', title:'Who eats, follows and hunts whom', html:`
 <h2>Who eats, follows and hunts whom</h2>
