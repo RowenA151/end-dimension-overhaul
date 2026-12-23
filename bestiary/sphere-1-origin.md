@@ -93,28 +93,32 @@ _Creature · Passive · **Core**_ — A First that lost its well and has not yet
 _The End Brewer moved to [Sphere 2](sphere-2-corruption.md#end-brewer) on 2026-12-15: it lives in the End Cities now, not the First's villages._
 
 ## The Onlooker
-_Creature · Passive · **Built** (2026-12-19)_ — A drifting eye with one sight shared between all of them: it keeps your XP.
+_Creature · Neutral · **Built** (2026-12-19, rebuilt 2026-12-23)_ — A drifting eye that draws XP out of sculk and makes Hoard Crystals with the First.
 
-**Habitat.** The Wastes, high over the islands; in twos and threes in the deep Wastes (the Void Kelp Forest). Never inside an active domain, never near a Void Well.
+**Habitat.** A crystal bed by every First's well, a few eyes to each. Wild ones high over the Wastes, in twos and threes in the deep Wastes, low over the sculk of the Hushed Shoals, and in flocks in the sky. Never inside an active domain.
 
-**Field notes.** One eye about two blocks across, a violet iris, a pupil that is a hole into the void, heavy lids that never close and a trail of fading lines. What one Onlooker has seen, all of them have seen, so XP one keeps for you any other gives back.
+**Field notes.** One eye about two blocks across, a violet iris, a pupil that is a hole into the void, heavy lids that never close and a trail of fading lines. Full of XP it glows green.
 
 **Behaviours**
+- Goes down to sculk and draws the XP out. The sculk stays, and has XP again after half a day.
+- With a First, fills a stone by the well until it sets into a Hoard Crystal.
+- Full and wild, it makes for the nearest well: follow it.
 - Watches the nearest player; looks past them at a threat within 16 blocks of them instead (the warning).
-- Holds a Hollow's trail ahead of any player.
-- Stays within 32 blocks of the last place a player paid in, for a day.
-- Endermen it sees turn and walk away. It never looks at the First.
+- A wild one shadows a Hollow ahead of any player.
+- Endermen it sees turn and walk away.
 - Draws in stray orbs with no player within 8 blocks.
 
 | Input | Response |
 | --- | --- |
-| Sneak and hold its gaze 3 s | Pays your levels into the shared ledger, about two a second (cap 50 levels) |
-| Stand and hold its gaze 3 s | Draws them back out |
-| You die in its sight (48 blocks) | Your whole bar goes to the ledger |
-| Hit it | Spills a quarter of its stray XP and blinks 16 away (not in a Pinstone field) |
-| Kill it | The rest of its stray XP pours out; ledgers are untouched |
+| Mine a crystal of its bed in its sight | Its pupil closes for a second and a half, then it fires: a level each half second, and hurt only with none left |
+| The same while it feeds | Nothing: it sees only sculk |
+| Rock between you, a raised shield, or a sprint | The beam misses or is stopped |
+| You die in its sight (48 blocks) | Your whole bar is set into a glowing stone where you fell |
+| Break a glowing stone | Every point in it comes back |
+| Hit it | Spills a quarter of its XP, blinks 16 away (not in a Pinstone field), and it and its kin that saw it fire |
+| Kill it | The rest of its XP pours out; its bed gets another eye after a day |
 
-**Drops.** Stray XP only.
+**Drops.** The XP it carries.
 
 **Design notes**
 - Full design and as-built notes: [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md#the-onlooker-seen-often-and-worth-finding).

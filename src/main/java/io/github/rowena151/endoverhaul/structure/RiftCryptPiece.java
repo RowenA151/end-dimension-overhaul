@@ -41,10 +41,10 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * and void slate ring in the floor under a void slate keystone (no crying obsidian near a gate: it read as "crying
  * obsidian opens it"), soul lanterns, two murals either side of the way out;</li>
  * <li>a stair north from it up to the island's top, ending in a little arch;</li>
- * <li>the west gallery, where shulkers cling ({@code riftExtras.cryptShulkers});</li>
+ * <li>the west gallery: the First's own niches down its walls, shulkers in some of them now ({@code riftExtras.cryptShulkers});</li>
  * <li>the east reliquary: a dais under a mural, a Cracked Vault ({@code vault/rift_crypt}, once per player) between two
  * urns (decorated pots with a little loot);</li>
- * <li>the south ossuary, endermites in it ({@code riftExtras.cryptEndermites}), an urn on a crying-obsidian altar, part of its
+ * <li>the south ossuary: two biers, the heads toward the gate, endermites in it ({@code riftExtras.cryptEndermites}), an urn on a crying-obsidian altar, part of its
  * ceiling fallen in.</li>
  * </ul>
  * End Stone Bricks worn and mossy in patches, purpur crumbling, no furniture. Origin: the gate chamber's floor middle.
@@ -197,6 +197,10 @@ public class RiftCryptPiece extends RuinBuild {
         sconce(5 - 1, 2, -3, Direction.WEST);
     }
 
+    /** The gallery's niches, two over two, in the order Shulkers take them. */
+    private static final int[][] NICHES = {{-12, 1, -2}, {-12, 3, 2}, {-10, 1, 4}, {-8, 3, -4}, {-12, 3, -2}, {-12, 1, 2}, {-10, 3, -4}, {-8, 1, 4},
+            {-10, 1, -4}, {-8, 1, -4}, {-10, 3, 4}, {-8, 3, 4}};
+
     private void gallery() {
         shell(-12, 0, -4, -6, 5, 4);
         for (int x = -11; x <= -7; x++)
@@ -205,9 +209,19 @@ public class RiftCryptPiece extends RuinBuild {
             pilaster(-9, z, 0, 4, z < 0 ? Direction.SOUTH : Direction.NORTH);
         }
         sconce(-11, 3, 0, Direction.EAST);
-        int[][] spots = {{-11, -2}, {-11, 2}, {-7, -3}, {-7, 3}, {-10, 0}, {-8, -2}, {-8, 2}, {-9, 0}};
-        int n = Math.min(spots.length, EndOverhaulConfig.riftExtraShulkers());
-        for (int i = 0; i < n; i++) spawn(EntityType.SHULKER, spots[i][0], 1, spots[i][1]);
+        // niches the First cut for their own, two over two: the Shulkers took the ones nobody was laid in
+        int n = Math.min(NICHES.length, EndOverhaulConfig.riftExtraShulkers());
+        for (int i = 0; i < NICHES.length; i++) niche(NICHES[i][0], NICHES[i][1], NICHES[i][2], i < n);
+        for (int i = 0; i < n; i++) spawn(EntityType.SHULKER, NICHES[i][0], NICHES[i][1], NICHES[i][2]);
+    }
+
+    /** A niche in a wall of the gallery, its back a block further on: a Shulker's, empty, or closed on whoever lies there. */
+    private void niche(int x, int y, int z, boolean taken) {
+        set(x - (x == -12 ? 1 : 0), y, z + (x == -12 ? 0 : Integer.signum(z)), ModGround.VOID_SLATE_BRICKS.get().defaultBlockState());
+        set(x, y + 1, z, PURPUR);
+        double r = roll(x, y, z, 95);
+        set(x, y, z, taken || r < 0.45 ? AIR : ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
+        if (!taken && r < 0.2) candles(x, y, z, 96);
     }
 
     private void reliquary() {
@@ -258,7 +272,15 @@ public class RiftCryptPiece extends RuinBuild {
         candles(-2, 1, 10, 91);
         candles(2, 1, 8, 92);
         caveIn(rand(93) < 0.5 ? -2 : 2, 9, 0, 5, 1);
-        sconce(-3, 3, 7, Direction.EAST);
+        // laid with their heads toward the gate, a light at each head
+        for (int s = -1; s <= 1; s += 2) {
+            set(3 * s, 1, 7, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
+            candles(3 * s, 2, 7, 94 + s);
+            for (int z = 8; z <= 9; z++) {
+                set(3 * s, 1, z, BRICKS);
+                set(3 * s, 2, z, slab(ModGround.POLISHED_VOID_SLATE_SLAB.get(), false));
+            }
+        }
         int n = Math.min(4, EndOverhaulConfig.riftExtraEndermites());
         int[][] spots = {{0, 8}, {-2, 9}, {2, 10}, {1, 9}};
         for (int i = 0; i < n; i++) spawn(EntityType.ENDERMITE, spots[i][0], 1, spots[i][1]);

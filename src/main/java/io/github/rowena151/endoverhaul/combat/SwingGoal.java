@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.combat;
 
+import io.github.rowena151.endoverhaul.anim.Floored;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.fray.Frays;
@@ -145,7 +146,9 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         LivingEntity t = mob.getTarget();
         if (t == null) return;
         switch (phase) {
-            case CLOSE -> close(t);
+            case CLOSE -> {
+                if (!Floored.helpless(mob)) close(t);
+            }
             case WINDUP -> windUp();
             case STRIKE -> strike();
             case RECOVER -> {

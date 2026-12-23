@@ -49,9 +49,9 @@ public final class DragonCollisionConfig {
         STAGGER_MULT = b.comment("Damage it takes while staggered, as a multiple.").defineInRange("staggerDamageMultiplier", 1.5, 1.0, 10.0);
         UNSTICK_TICKS = b.comment("Ticks wedged (wanting to fly on but barely moving) before it climbs out; twice this and it slips free",
                 "of the blocks for a moment, so a dragon is never trapped for good.").defineInRange("unstickTicks", 40, 1, 1200);
-        BACK_OFF_AFTER = b.comment("Ticks wedged before it backs off into open air, whichever way has the most of it.")
+        BACK_OFF_AFTER = b.comment("Ticks wedged before it backs off into open air, whichever way has the most of it, or shut in every way back along its own path.")
                 .defineInRange("backOffAfter", 20, 1, 1200);
-        BACK_OFF_REACH = b.comment("How far it backs off at most (blocks). 0: never, it only climbs.").defineInRange("backOffReach", 12, 0, 48);
+        BACK_OFF_REACH = b.comment("How far it backs off at most (blocks), straight or back the way it came. 0: never, it only climbs.").defineInRange("backOffReach", 12, 0, 48);
         BACK_OFF_TRIES = b.comment("How often in a row it backs off the same corner before it climbs or slips free of it instead.")
                 .defineInRange("backOffTries", 3, 0, 100);
         BACK_OFF_SPEED = b.comment("How fast it backs off (blocks/tick).").defineInRange("backOffSpeed", 0.5, 0.1, 3.0);

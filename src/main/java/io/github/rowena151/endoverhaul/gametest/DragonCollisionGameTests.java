@@ -170,6 +170,50 @@ public final class DragonCollisionGameTests {
         h.succeed();
     }
 
+    /** Smoke seed 9001, 2026-12-23: it rose under its nest's ribs, turned, and with every straight way shut pushed at the bone until it slipped through. */
+    @GameTest(template = "empty5")
+    public static void shutInEveryWayItGoesBackTheWayItCame(GameTestHelper h) {
+        ClusterDragon d = dragon(h);
+        BlockPos at = d.blockPosition();
+        Vec3 pocket = d.position(), start = pocket.add(-6, 6, 0);
+        List<BlockPos> rock = new ArrayList<>();
+        try {
+            d.setPos(start);
+            d.setHullYaw(90.0F);
+            for (int i = 0; i < 30; i++) d.move(MoverType.SELF, new Vec3(0.2, -0.2, 0));
+            h.assertTrue(d.position().distanceTo(pocket) < 0.1, "nothing in its way, it stopped at " + d.position());
+            // a floor, walls round it, and a rib over its nose: up, down and level it gets no 3 blocks, but aslant it came in
+            for (int x = -10; x <= 11; x++)
+                for (int z = -8; z <= 8; z++)
+                    for (int y = -2; y <= 6; y++) {
+                        boolean floor = y == -2, side = Math.abs(z) >= 4 && y <= 3, front = x >= 9 && y <= 3, back = x <= -7 && y == 0;
+                        boolean rib = x == 7 && y == 5 && Math.abs(z) <= 5;
+                        if (!floor && !side && !front && !back && !rib) continue;
+                        BlockPos p = at.offset(x, y, z);
+                        h.getLevel().setBlockAndUpdate(p, Blocks.END_STONE.defaultBlockState());
+                        rock.add(p);
+                    }
+            h.assertFalse(DragonCollision.embedded(d), "the pocket is too small for it");
+            var phases = d.getPhaseManager();
+            var charge = net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER;
+            phases.setPhase(charge);
+            phases.getPhase(charge).setTarget(pocket.add(40, 0, 0));
+            boolean back = false;
+            for (int i = 0; i < 120 && (!back || d.retracing()); i++) {
+                d.move(MoverType.SELF, new Vec3(0.05, 0, 0)); // slower than what staggers it
+                back |= d.retracing();
+                h.assertFalse(d.slippingThrough(), "it slips through the rock though the way it came is open");
+                h.assertFalse(DragonCollision.embedded(d), "it backed out into the rock");
+            }
+            h.assertTrue(back, "shut in, it never went back the way it came: held " + d.stuckTicks() + " ticks, backed off " + d.backOffsLately() + " times, " + d.position().subtract(pocket) + " off");
+            h.assertTrue(d.position().distanceTo(start) < 1.5, "it is not out where it came in, but " + d.position().distanceTo(start) + " blocks off");
+        } finally {
+            takeDown(h, rock);
+            d.discard();
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void itNeverBreaksAWallItCouldOnceFlyThrough(GameTestHelper h) {
         ClusterDragon d = dragon(h);
