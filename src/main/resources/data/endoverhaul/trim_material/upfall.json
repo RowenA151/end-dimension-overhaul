@@ -1,0 +1,9 @@
+{
+  "asset_name": "endoverhaul_upfall",
+  "description": {
+    "color": "#C4B4FF",
+    "translate": "trim_material.endoverhaul.upfall"
+  },
+  "ingredient": "endoverhaul:upfall_shard",
+  "item_model_index": 0.0
+}

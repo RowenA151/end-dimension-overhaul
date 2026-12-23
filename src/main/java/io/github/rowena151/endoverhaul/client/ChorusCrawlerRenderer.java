@@ -1,12 +1,21 @@
 package io.github.rowena151.endoverhaul.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.crawler.ChorusCrawler;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
 
 /**
  * A Chorus Crawler (GeckoLib; the Stalk-twiner, 2026-12-22, scripts/models/chorus_crawler.py): a chorus-husk centipede
@@ -41,6 +50,17 @@ public class ChorusCrawlerRenderer extends GeoEntityRenderer<ChorusCrawler> impl
             }
         });
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new BlockAndItemGeoLayer<>(this, (bone, c) -> bone.getName().equals("head") && !c.cut().isEmpty() ? c.cut() : null, (bone, c) -> null) {
+            @Override
+            protected void renderStackForBone(PoseStack pose, GeoBone bone, ItemStack stack, ChorusCrawler c, MultiBufferSource buffers, float partialTick, int light, int overlay) {
+                pose.pushPose();
+                pose.translate(0, 0, -0.24); // crosswise in its jaws
+                pose.mulPose(Axis.ZP.rotationDegrees(90));
+                pose.scale(0.6F, 0.6F, 0.6F);
+                Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buffers, c.level(), c.getId());
+                pose.popPose();
+            }
+        });
         NamedGeoModel<ChorusCrawler> model = (NamedGeoModel<ChorusCrawler>) getGeoModel();
         model.grip((e, id) -> grip.pose(model, e, id));
         shadowRadius = 0.3F;

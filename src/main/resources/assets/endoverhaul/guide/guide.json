@@ -149,6 +149,12 @@
           "picture": "swingline"
         },
         {
+          "page": "slingshot"
+        },
+        {
+          "page": "pith_slingshot"
+        },
+        {
           "page": "suspended_end_stone"
         },
         {
@@ -379,9 +385,6 @@
         },
         {
           "page": "coral_dust"
-        },
-        {
-          "page": "brewer_residue"
         },
         {
           "page": "end_brewer_spawn_egg",

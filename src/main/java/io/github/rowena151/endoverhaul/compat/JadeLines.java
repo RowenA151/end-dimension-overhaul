@@ -791,7 +791,12 @@ final class JadeLines {
 
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
-            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.rasp.Rasp r) grey(t, r.mode() == io.github.rowena151.endoverhaul.rasp.Rasp.GROOMING ? r.host() instanceof io.github.rowena151.endoverhaul.skylife.Skyfish ? "rasp.riding" : "rasp.grooming" : r.meal() > 0 ? "rasp.fed" : "rasp.hungry");
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.rasp.Rasp r) grey(t, switch (r.mode()) {
+                case io.github.rowena151.endoverhaul.rasp.Rasp.SCRAPING -> "rasp.scraping";
+                case io.github.rowena151.endoverhaul.rasp.Rasp.GROOMING -> r.host() instanceof io.github.rowena151.endoverhaul.skylife.Skyfish ? "rasp.riding"
+                        : r.host() instanceof net.minecraft.world.entity.animal.armadillo.Armadillo ? "rasp.scute" : "rasp.grooming";
+                default -> r.meal() > 0 ? "rasp.fed" : "rasp.hungry";
+            });
         }
 
         @Override
