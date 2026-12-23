@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.client;
 import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.custodian.Custodian;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
+import io.github.rowena151.endoverhaul.fray.Feuds;
 import io.github.rowena151.endoverhaul.fray.Frays;
 import java.util.List;
 import java.util.function.Consumer;
@@ -16,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The End's creatures turned on each other (fray/Frays), a player's set-ups with a villager in the player's place:
- * {@code scripts/film.sh fray-bullet fray-dodge fray-bowl fray-herd fray-custodian}.
+ * {@code scripts/film.sh fray-bullet fray-dodge fray-bowl fray-herd fray-custodian fray-side fray-quarrel fray-cube fray-house}.
  */
 final class FilmFrays {
     private FilmFrays() {}
@@ -72,8 +73,26 @@ final class FilmFrays {
                     m[0] = FilmTour.bring(end, "endoverhaul:custodian", "", X - 2.5, Z + 2.5, -90);
                     ((Custodian) m[0]).setHome(m[0].blockPosition());
                     m[1] = FilmTour.bring(end, "endoverhaul:peeled", STURDY, X + 2.5, Z + 2.5, 90);
-                }, 14, m -> Frays.setOn(m[1], m[0], null), 460));
+                }, 14, m -> Frays.setOn(m[1], m[0], null), 460),
+                // A Peeled struck a Crawler, and has its fellows on it.
+                new Scene("side", 11, 2.6, m -> {
+                    m[0] = FilmTour.bring(end, "endoverhaul:peeled", STURDY, X + 3.0, Z + 2.5, 90);
+                    m[1] = FilmTour.bring(end, "endoverhaul:chime_crawler", STURDY, X - 0.5, Z + 2.5, -90);
+                    m[2] = FilmTour.bring(end, "endoverhaul:seam_crawler", STURDY, X - 4.0, Z + 5.0, -90);
+                    m[3] = FilmTour.bring(end, "endoverhaul:chainbound_crawler", STURDY, X - 4.0, Z + 0.5, -90);
+                }, 20, m -> m[1].hurt(end.damageSources().mobAttack(m[0]), 1), 460),
+                // Quarrels: they face each other, fight, and one gives way.
+                quarrel(end, "quarrel", "endoverhaul:shellless_shulker", "", "minecraft:enderman", ""),
+                quarrel(end, "cube", "minecraft:enderman", "", "endoverhaul:tear_cube", ",Size:3"),
+                quarrel(end, "house", "endoverhaul:knucklebone", "", "minecraft:enderman", ""));
         for (Scene s : scenes) if (onlys.stream().anyMatch(o -> ("film-fray-" + s.name() + "-").startsWith(o))) scene(end, s, sink);
+    }
+
+    private static Scene quarrel(ServerLevel end, String name, String one, String nbt, String other, String nbtToo) {
+        return new Scene(name, 9, 2.0, m -> {
+            m[0] = FilmTour.bring(end, one, nbt, X - 1.8, Z + 2.5, -90);
+            m[1] = FilmTour.bring(end, other, nbtToo, X + 2.2, Z + 2.5, 90);
+        }, 14, m -> Feuds.square((net.minecraft.world.entity.PathfinderMob) m[0], m[1]), 620);
     }
 
     private static void scene(ServerLevel end, Scene s, VisualPassTour.Sink sink) {
