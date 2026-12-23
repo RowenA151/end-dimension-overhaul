@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Bone Shoals' blocks and items: textures, models and blockstates of the marrow bone, the Bone Plume and Dragon Marrow.
+"""The Bone Shoals' blocks and items: textures, models and blockstates of the marrow bone, the Breath Bone, the Bone Plume and Dragon Marrow.
 
 python3 scripts/bone-shoals-textures.py            writes them into the mod
 """
@@ -135,6 +135,64 @@ def marrow_bone():
     write('models/item/marrow_bone', {'parent': 'endoverhaul:block/marrow_bone_lit'})
 
 
+def vent(breathing):
+    """The Breath Bone's open end: a hard ring of bone round a hollow the breath glows in. And what of it glows."""
+    rnd = random.Random(23)
+    im, glow = canvas(), canvas()
+    for y in range(16):
+        for x in range(16):
+            r = max(abs(x - 7.5), abs(y - 7.5)) * 0.4 + math.hypot(x - 7.5, y - 7.5) * 0.6
+            a = math.atan2(y - 7.5, x - 7.5)
+            hole = 4.9 + 0.5 * math.sin(3 * a + 0.7)
+            if r > hole + 1.1:
+                k = 2 if r > 7.7 else 3 + (x + y < 15)
+                put(im, x, y, BONE[min(4, k)])
+            elif r > hole:
+                put(im, x, y, BONE[0 if x + y < 15 else 1])
+            else:  # deep in it the breath is brightest
+                k = int((1 - r / hole) * 3.2 + rnd.random() * 0.9) + (2 if breathing else 0)
+                c = PLUME[min(5, k)]
+                put(im, x, y, c)
+                if k or breathing:
+                    put(glow, x, y, c)
+    return im, glow
+
+
+def breath_side(breathing):
+    """Smooth bone with a few round pores along it, the breath showing in them."""
+    im, glow = bone_side(9), canvas()
+    for cx, cy, r in ((5, 3, 1.1), (10, 6, 1.6), (6, 10, 1.6), (11, 13, 1.1)):
+        for y in range(16):
+            for x in range(16):
+                d = math.hypot(x - cx, y - cy)
+                if d <= r:
+                    c = PLUME[(4 if d < 0.8 else 3) if breathing else (2 if d < 0.8 else 1)]
+                    put(im, x, y, c)
+                    put(glow, x, y, c)
+                elif d <= r + 0.9:
+                    put(im, x, y, BONE[0] if x + y < cx + cy else BONE[4])
+    return im, glow
+
+
+def breath_bone():
+    light = {'block_light': 15, 'sky_light': 15}
+    save(end(0)[0], 'block/breath_bone_end')
+    names = {False: 'breath_bone', True: 'breath_bone_breathing'}
+    for on, name in names.items():
+        for part, (im, glow) in (('side', breath_side(on)), ('vent', vent(on))):
+            save(im, f'block/{name}_{part}')
+            save(glow, f'block/{name}_{part}_glow')
+        t = {k: f'endoverhaul:block/{name}_{k}' for k in ('side', 'vent', 'side_glow', 'vent_glow')} | {'end': 'endoverhaul:block/breath_bone_end', 'particle': f'endoverhaul:block/{name}_side'}
+        sides = ('north', 'south', 'west', 'east')
+        solid = {d: {'texture': '#side', 'cullface': d} for d in sides} | {'up': {'texture': '#vent', 'cullface': 'up'}, 'down': {'texture': '#end', 'cullface': 'down'}}
+        lit = {d: {'texture': '#side_glow', 'cullface': d} for d in sides} | {'up': {'texture': '#vent_glow', 'cullface': 'up'}}
+        write(f'models/block/{name}', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'textures': t, 'elements': [
+            {'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': solid}, {'from': [0, 0, 0], 'to': [16, 16, 16], 'shade': False, 'faces': lit, 'neoforge_data': light}]})
+    turns = {'up': {}, 'down': {'x': 180}, 'north': {'x': 90}, 'south': {'x': 90, 'y': 180}, 'east': {'x': 90, 'y': 90}, 'west': {'x': 90, 'y': 270}}
+    write('blockstates/breath_bone', {'variants': {f'breathing={str(on).lower()},facing={d}': {'model': f'endoverhaul:block/{name}', **t} for on, name in names.items() for d, t in turns.items()}})
+    write('models/item/breath_bone', {'parent': 'endoverhaul:block/breath_bone_breathing'})
+
+
 def crown(frame, frames=6):
     """The feathers, seen from the side: a fan of barbed fronds that sways a little."""
     im = canvas()
@@ -217,5 +275,6 @@ def icons():
 
 if __name__ == '__main__':
     marrow_bone()
+    breath_bone()
     plume_block()
     icons()
