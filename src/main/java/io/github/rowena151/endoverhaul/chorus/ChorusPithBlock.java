@@ -6,7 +6,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.ItemAbilities;
@@ -35,7 +34,7 @@ public class ChorusPithBlock extends RotatedPillarBlock {
 
     @Override
     public TriState canSustainPlant(BlockState state, BlockGetter level, BlockPos soil, Direction facing, BlockState plant) {
-        if (facing == Direction.UP && (plant.is(Blocks.CHORUS_PLANT) || plant.is(Blocks.CHORUS_FLOWER))) return TriState.TRUE;
+        if (facing == Direction.UP && io.github.rowena151.endoverhaul.ground.GroveSoilBlock.chorus(plant)) return TriState.TRUE;
         return super.canSustainPlant(state, level, soil, facing, plant);
     }
 }

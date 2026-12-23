@@ -1042,6 +1042,12 @@
           "page": "unstable_chorus_fruit"
         },
         {
+          "page": "charged_stabilised_chorus_fruit"
+        },
+        {
+          "page": "charged_unstable_chorus_fruit"
+        },
+        {
           "page": "potion_clump"
         },
         {

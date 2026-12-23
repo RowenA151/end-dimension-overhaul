@@ -1,6 +1,9 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.chorus.ChargedChorus;
+import io.github.rowena151.endoverhaul.chorus.ChorusHarvest;
+import io.github.rowena151.endoverhaul.chorus.ChorusType;
 import io.github.rowena151.endoverhaul.chorus.StabilisedChorusFlowerBlock;
 import io.github.rowena151.endoverhaul.chorus.StabilisedChorusPlantBlock;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
@@ -88,7 +91,7 @@ public class CrawlerGameTests {
         chorus(h);
         ChorusCrawler c = crawler(h, new BlockPos(1, 1, 2));
         try {
-            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToStabilise() * 3; i++) c.feed(h.getLevel(), h.absolutePos(ROOT.above()));
+            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToWeave() * 3; i++) c.feed(h.getLevel(), h.absolutePos(ROOT.above()));
             h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT);
             h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT.above());
             h.assertBlockPresent(Blocks.CHORUS_FLOWER, ROOT.above(2));
@@ -110,13 +113,15 @@ public class CrawlerGameTests {
         BlockPos hivePos = new BlockPos(4, 1, 4);
         h.setBlock(hivePos, ModCrawlers.CHORUS_HIVE.get());
         ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
+        hive.tend(h.absolutePos(ROOT));
+        h.setBlock(new BlockPos(0, 1, 2), ModChorus.STABILISED_CHORUS_FLOWER.get()); // so it seeds stable
         ChorusCrawler a = crawler(h, new BlockPos(1, 1, 2)), b = crawler(h, new BlockPos(3, 1, 2));
         a.setHive(h.absolutePos(hivePos), true);
         b.setHive(h.absolutePos(hivePos), true);
         try {
             h.assertTrue(h.absolutePos(ROOT).equals(hive.tendedRoot(h.getLevel())), "the hive does not tend the plant beside it");
             h.assertFalse(hive.weaveDue(), "a weave is due before any feed");
-            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToStabilise(); i++) a.feed(h.getLevel(), h.absolutePos(ROOT.above()));
+            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToWeave(); i++) a.feed(h.getLevel(), h.absolutePos(ROOT.above()));
             h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT); // feeding alone settles nothing
             h.assertTrue(hive.weaveDue(), "the hive's feeds did not make a weave due");
             BlockPos target = hive.weaveTarget(h.getLevel());
@@ -150,35 +155,184 @@ public class CrawlerGameTests {
         h.succeed();
     }
 
-    /** T11: a hive never weaves unstable chorus, and weaves only its own plant. */
-    @GameTest(template = "empty5", batch = "crawler_weave_unstable")
-    public static void aHiveNeverWeavesUnstableChorusOrAnotherPlant(GameTestHelper h) {
+    /** Feeds and weaves until the hive has nothing due, {@code times} weaves at most. */
+    private static void weave(GameTestHelper h, ChorusHiveBlockEntity hive, ChorusCrawler c, int times) {
+        for (int n = 0; n < times; n++) {
+            BlockPos target = hive.weaveTarget(h.getLevel());
+            if (target == null) return;
+            boolean done = false;
+            for (int i = 0; i <= EndOverhaulConfig.crawlerWeaveTicks() && !done; i++) done = c.weaveTick(h.getLevel(), hive, target);
+            h.assertTrue(done, "a weave on " + h.getLevel().getBlockState(target) + " did not finish");
+        }
+    }
+
+    /** Rowen, 2026-12-23: a hive seeds its plain plant with the type growing nearest it, and once it is turned charges its bud. */
+    private static void seedsAndCharges(GameTestHelper h, ChorusType type, Item charged) {
         floor(h);
+        chorus(h);
+        BlockPos hivePos = new BlockPos(4, 1, 4), other = new BlockPos(0, 1, 2), bud = ROOT.above(2);
+        h.setBlock(hivePos, ModCrawlers.CHORUS_HIVE.get());
+        ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
+        hive.tend(h.absolutePos(ROOT));
+        h.setBlock(other, type.flower());
+        ChorusCrawler c = crawler(h, new BlockPos(1, 1, 1));
+        c.dropGoals();
+        c.setHive(h.absolutePos(hivePos), true);
+        try {
+            weave(h, hive, c, 1);
+            h.assertBlockPresent(type.plant(), ROOT);
+            h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT.above());
+            // The seed is settled: the plant that gave it may go.
+            h.setBlock(other, Blocks.AIR);
+            weave(h, hive, c, 2);
+            h.assertBlockPresent(type.plant(), ROOT.above());
+            h.assertTrue(h.getBlockState(bud).is(type.flower()) && ChorusHarvest.ripe(h.getBlockState(bud)) && !ChargedChorus.charged(h.getBlockState(bud)),
+                    "the flower did not turn into a ripe, uncharged one: " + h.getBlockState(bud));
+            // Still tended, and fed on: more feeds make the next weave due, which charges the bud.
+            h.assertTrue(h.absolutePos(ROOT).equals(hive.tendedRoot(h.getLevel())) && c.canFeedOn(h.getBlockState(ROOT)), "the turned plant is no longer tended");
+            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToWeave(); i++) c.feed(h.getLevel(), h.absolutePos(ROOT.above()));
+            h.assertTrue(hive.weaveDue() && h.absolutePos(bud).equals(hive.weaveTarget(h.getLevel())), "the ripe bud is not next");
+            h.assertTrue(c.loadType() == type, "its load counts as " + c.loadType());
+            weave(h, hive, c, 1);
+            BlockState glowing = h.getBlockState(bud);
+            h.assertTrue(ChargedChorus.charged(glowing), "the bud was not charged: " + glowing);
+            h.assertTrue(hive.weaveTarget(h.getLevel()) == null, "a charged bud is charged again");
+            h.assertTrue(ChorusHarvest.harvest(h.getLevel(), h.absolutePos(bud), glowing, Direction.UP), "the charged bud could not be picked");
+            h.assertTrue(count(h, charged) >= EndOverhaulConfig.harvestFruitMin(), "no charged fruit popped");
+            h.assertFalse(ChargedChorus.charged(h.getBlockState(bud)) || ChorusHarvest.ripe(h.getBlockState(bud)), "picked, the bud is still charged or ripe");
+        } finally {
+            items(h).forEach(ItemEntity::discard);
+            untend(h);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "crawler_seed_stable")
+    public static void aHiveSeedsAPlantStableAndChargesItsBud(GameTestHelper h) {
+        seedsAndCharges(h, ChorusType.STABLE, ModChorus.CHARGED_STABILISED_CHORUS_FRUIT.get());
+    }
+
+    @GameTest(template = "empty5", batch = "crawler_seed_unstable")
+    public static void aHiveSeedsAPlantUnstableAndChargesItsBud(GameTestHelper h) {
+        seedsAndCharges(h, ChorusType.UNSTABLE, ModChorus.CHARGED_UNSTABLE_CHORUS_FRUIT.get());
+    }
+
+    /** Left to itself, a Crawler whose hive is due a weave climbs to the ripe bud and charges it. */
+    @GameTest(template = "empty5", batch = "crawler_charge_alone", timeoutTicks = 1600)
+    public static void aCrawlerClimbsToTheBudAndChargesItByItself(GameTestHelper h) {
+        TestChunks.force(h, 2);
+        floor(h);
+        BlockPos hivePos = new BlockPos(4, 1, 4), bud = ROOT.above(2);
+        h.setBlock(ROOT, ChorusType.UNSTABLE.plant());
+        h.setBlock(ROOT.above(), ChorusType.UNSTABLE.plant());
+        h.setBlock(bud, ChorusType.UNSTABLE.flower().defaultBlockState().setValue(net.minecraft.world.level.block.ChorusFlowerBlock.AGE, 5));
+        h.setBlock(hivePos, ModCrawlers.CHORUS_HIVE.get());
+        ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
+        for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToWeave(); i++) hive.countFeed();
+        ChorusCrawler c = crawler(h, new BlockPos(1, 1, 1));
+        c.setHive(h.absolutePos(hivePos), true);
+        h.succeedWhen(() -> {
+            h.assertTrue(ChargedChorus.charged(h.getBlockState(bud)), "the bud is not charged: " + h.getBlockState(bud));
+            c.discard();
+            untend(h);
+        });
+    }
+
+    /** A plant on Chorus Pith stands as its hive turns it, and a flower planted beside a hive takes the hive's type, not always stable. */
+    @GameTest(template = "empty5", batch = "crawler_seed_pith")
+    public static void aHiveSeedsAFlowerPlantedOnPith(GameTestHelper h) {
+        floor(h);
+        BlockPos hivePos = new BlockPos(4, 1, 4);
+        h.setBlock(ROOT, io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_PITH.get());
+        h.setBlock(ROOT.above(), Blocks.CHORUS_PLANT);
+        h.setBlock(ROOT.above(2), Blocks.CHORUS_PLANT);
+        h.setBlock(new BlockPos(0, 1, 2), ModChorus.UNSTABLE_CHORUS_FLOWER.get());
+        h.setBlock(hivePos, ModCrawlers.CHORUS_HIVE.get());
+        ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
+        ChorusCrawler c = crawler(h, new BlockPos(1, 1, 2));
+        c.setHive(h.absolutePos(hivePos), true);
+        BlockPos planted = new BlockPos(2, 1, 0);
+        h.setBlock(planted, Blocks.CHORUS_FLOWER);
+        hive.tend(h.absolutePos(ROOT.above()));
+        for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToWeave(); i++) c.feed(h.getLevel(), h.absolutePos(planted));
+        h.assertFalse(h.getBlockState(planted).is(ModChorus.STABILISED_CHORUS_FLOWER.get()), "feeding alone turned the planted flower stable");
+        weave(h, hive, c, 1);
+        h.runAfterDelay(5, () -> {
+            try {
+                h.assertBlockPresent(ModChorus.UNSTABLE_CHORUS_PLANT.get(), ROOT.above());
+                h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT.above(2));
+            } finally {
+                c.discard();
+                untend(h);
+            }
+            h.succeed();
+        });
+    }
+
+    /** With no special chorus near, a hive settles on one type and keeps it, through a save too. */
+    @GameTest(template = "empty5", batch = "crawler_seed_alone")
+    public static void aHiveWithNothingToCarryOverSettlesOnOneType(GameTestHelper h) {
+        floor(h);
+        chorus(h);
         BlockPos hivePos = new BlockPos(4, 1, 4);
         h.setBlock(hivePos, ModCrawlers.CHORUS_HIVE.get());
         ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
-        // Unstable chorus right by the hive, plain chorus further off.
-        h.setBlock(new BlockPos(3, 1, 3), ModChorus.UNSTABLE_CHORUS_PLANT.get().defaultBlockState());
-        h.setBlock(new BlockPos(0, 1, 0), Blocks.CHORUS_PLANT.defaultBlockState());
-        h.setBlock(new BlockPos(0, 2, 0), Blocks.CHORUS_PLANT.defaultBlockState());
-        h.setBlock(new BlockPos(2, 1, 0), Blocks.CHORUS_PLANT.defaultBlockState());
+        hive.tend(h.absolutePos(ROOT));
+        var level = h.getLevel();
+        List<BlockPos> plant = io.github.rowena151.endoverhaul.crawler.Tending.plant(level, h.absolutePos(ROOT), 512);
+        ChorusType first = hive.seed(level, plant);
+        h.assertTrue(first != ChorusType.PLAIN, "no type was settled");
+        for (int i = 0; i < 20; i++) h.assertTrue(hive.seed(level, plant) == first, "the type changed");
+        ChorusHiveBlockEntity again = new ChorusHiveBlockEntity(hive.getBlockPos(), hive.getBlockState());
+        again.loadWithComponents(hive.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        for (int i = 0; i < 20; i++) h.assertTrue(again.seed(level, plant) == first, "the type was not saved");
+        h.succeed();
+    }
+
+    /** A charged fruit takes half the time and leaves no cooldown; the ordinary one keeps both. */
+    @GameTest(template = "empty5", batch = "charged_fruit")
+    public static void chargedFruitIsEatenInHalfTheTimeWithNoCooldown(GameTestHelper h) {
+        floor(h);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.moveTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 1, 2))));
+        Item[][] pairs = {{ModItems.STABILISED_CHORUS_FRUIT.get(), ModChorus.CHARGED_STABILISED_CHORUS_FRUIT.get()},
+                {ModChorus.UNSTABLE_CHORUS_FRUIT.get(), ModChorus.CHARGED_UNSTABLE_CHORUS_FRUIT.get()}};
+        for (Item[] pair : pairs) {
+            ItemStack plain = new ItemStack(pair[0], 2), charged = new ItemStack(pair[1], 2);
+            h.assertTrue(charged.getUseDuration(p) * 2 == plain.getUseDuration(p), pair[1] + " takes " + charged.getUseDuration(p) + " ticks, the ordinary one " + plain.getUseDuration(p));
+            charged.finishUsingItem(h.getLevel(), p);
+            plain.finishUsingItem(h.getLevel(), p);
+            h.assertTrue(charged.getCount() == 1 && !p.getCooldowns().isOnCooldown(pair[1]), pair[1] + " left a cooldown or was not eaten");
+            h.assertTrue(p.getCooldowns().isOnCooldown(pair[0]), pair[0] + " lost its cooldown");
+        }
+        h.assertTrue(p.hasEffect(ModChorus.UNSTABLE), "charged unstable fruit left nobody Unstable");
+        h.succeed();
+    }
+
+    /** T11: a hive weaves only its own plant, and never turns special chorus back. */
+    @GameTest(template = "empty5", batch = "crawler_weave_unstable")
+    public static void aHiveNeverTurnsUnstableChorusOrAnotherPlant(GameTestHelper h) {
+        floor(h);
+        BlockPos hivePos = new BlockPos(4, 1, 4), unstable = new BlockPos(4, 1, 2), own = new BlockPos(2, 1, 0), other = new BlockPos(0, 1, 0);
+        h.setBlock(hivePos, ModCrawlers.CHORUS_HIVE.get());
+        ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
+        h.setBlock(unstable, ModChorus.UNSTABLE_CHORUS_PLANT.get().defaultBlockState());
+        h.setBlock(other, Blocks.CHORUS_PLANT.defaultBlockState());
+        h.setBlock(other.above(), Blocks.CHORUS_PLANT.defaultBlockState());
+        h.setBlock(own, Blocks.CHORUS_PLANT.defaultBlockState());
         ChorusCrawler c = crawler(h, new BlockPos(2, 1, 2));
         c.setHive(h.absolutePos(hivePos), true);
         try {
-            h.assertFalse(c.canFeedOn(ModChorus.UNSTABLE_CHORUS_PLANT.get().defaultBlockState()), "a hive Crawler feeds on unstable chorus");
-            h.assertFalse(c.feed(h.getLevel(), h.absolutePos(new BlockPos(3, 1, 3))), "a feed on unstable chorus counted");
-            BlockPos root = hive.tendedRoot(h.getLevel());
-            h.assertTrue(root != null && !h.getLevel().getBlockState(root).is(ModChorus.UNSTABLE_CHORUS_PLANT.get()), "the hive tends unstable chorus: " + root);
-            hive.tend(h.absolutePos(new BlockPos(2, 1, 0)));
-            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToStabilise(); i++) c.feed(h.getLevel(), h.absolutePos(new BlockPos(0, 2, 0)));
-            h.assertTrue(h.absolutePos(new BlockPos(2, 1, 0)).equals(hive.weaveTarget(h.getLevel())), "the weave is not on the hive's own plant");
-            for (int i = 0; i <= EndOverhaulConfig.crawlerWeaveTicks(); i++) c.weaveTick(h.getLevel(), hive, h.absolutePos(new BlockPos(2, 1, 0)));
-            h.assertBlockPresent(ModChorus.STABILISED_CHORUS_PLANT.get(), new BlockPos(2, 1, 0));
-            h.assertBlockPresent(Blocks.CHORUS_PLANT, new BlockPos(0, 1, 0));
-            h.assertBlockPresent(ModChorus.UNSTABLE_CHORUS_PLANT.get(), new BlockPos(3, 1, 3));
-            // Even asked directly, a weave won't touch unstable chorus.
-            h.assertFalse(hive.weave(h.getLevel(), h.absolutePos(new BlockPos(3, 1, 3)), 100000), "a weave took unstable chorus");
-            h.assertBlockPresent(ModChorus.UNSTABLE_CHORUS_PLANT.get(), new BlockPos(3, 1, 3));
+            h.assertTrue(h.absolutePos(unstable).equals(hive.tendedRoot(h.getLevel())), "the hive does not tend the unstable plant nearest it");
+            hive.tend(h.absolutePos(own));
+            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToWeave(); i++) c.feed(h.getLevel(), h.absolutePos(other.above()));
+            h.assertTrue(h.absolutePos(own).equals(hive.weaveTarget(h.getLevel())), "the weave is not on the hive's own plant");
+            weave(h, hive, c, 1);
+            h.assertBlockPresent(ModChorus.UNSTABLE_CHORUS_PLANT.get(), own);
+            h.assertBlockPresent(Blocks.CHORUS_PLANT, other);
+            // Even asked directly, a weave won't touch a turned stem.
+            h.assertFalse(hive.weave(h.getLevel(), h.absolutePos(unstable), 100000), "a weave took unstable chorus");
+            h.assertBlockPresent(ModChorus.UNSTABLE_CHORUS_PLANT.get(), unstable);
         } finally {
             untend(h);
         }
@@ -348,7 +502,7 @@ public class CrawlerGameTests {
     }
 
     @GameTest(template = "empty5", batch = "crawler_domain")
-    public static void insideADomainTheCrawlerLeavesChorusPlain(GameTestHelper h) {
+    public static void insideADomainAHiveSeedsItsPlantToo(GameTestHelper h) {
         BlockPos heart = h.absolutePos(new BlockPos(2, 0, 2));
         HeartRegistry.get(h.getLevel().getServer()).add(h.getLevel().dimension().location().toString(), heart);
         try {
@@ -359,10 +513,10 @@ public class CrawlerGameTests {
             ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
             ChorusCrawler c = crawler(h, new BlockPos(1, 1, 2));
             c.setHive(h.absolutePos(hivePos), true);
-            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToStabilise() * 2; i++) c.feed(h.getLevel(), h.absolutePos(ROOT.above()));
-            h.assertTrue(hive.weaveDue() && hive.weaveTarget(h.getLevel()) == null, "a hive in stable space has a block to weave");
-            h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT);
-            h.assertBlockPresent(Blocks.CHORUS_PLANT, ROOT.above());
+            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToWeave() * 2; i++) c.feed(h.getLevel(), h.absolutePos(ROOT.above()));
+            h.assertTrue(hive.weaveDue() && h.absolutePos(ROOT).equals(hive.weaveTarget(h.getLevel())), "a hive in stable space has nothing to weave");
+            weave(h, hive, c, 1);
+            h.assertBlockNotPresent(Blocks.CHORUS_PLANT, ROOT);
         } finally {
             HeartRegistry.get(h.getLevel().getServer()).remove(h.getLevel().dimension().location().toString(), heart);
             untend(h);
@@ -377,7 +531,7 @@ public class CrawlerGameTests {
         h.setBlock(hivePos, ModCrawlers.CHORUS_HIVE.get());
         ChorusCrawler c = crawler(h, new BlockPos(0, 1, 0));
         c.setHive(h.absolutePos(hivePos), true);
-        c.fillUp(true);
+        c.fillUp(ChorusType.STABLE);
         h.succeedWhen(() -> {
             h.assertTrue(h.getBlockState(hivePos).getValue(ChorusHiveBlock.FILL) == 1, "the hive did not fill");
             ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
@@ -397,7 +551,7 @@ public class CrawlerGameTests {
         hive.storeNew(0);
         hive.storeNew(0);
         h.assertTrue(h.getBlockState(hivePos).getValue(ChorusHiveBlock.CRAWLERS) == 2, "two Crawlers home, the hive shows " + h.getBlockState(hivePos));
-        hive.deposit(false);
+        hive.deposit(ChorusType.PLAIN);
         h.assertTrue(h.getBlockState(hivePos).getValue(ChorusHiveBlock.CRAWLERS) == 2 && h.getBlockState(hivePos).getValue(ChorusHiveBlock.FILL) == 1,
                 "a deposit lost the Crawler count: " + h.getBlockState(hivePos));
         List<ChorusCrawler> out = hive.releaseAll(false, true);
@@ -450,7 +604,7 @@ public class CrawlerGameTests {
         nest.releaseAll(false, true).forEach(ChorusCrawler::discard);
         ChorusCrawler c = crawler(h, new BlockPos(0, 1, 0));
         c.setHive(h.absolutePos(nestPos), false);
-        c.fillUp(false);
+        c.fillUp(ChorusType.PLAIN);
         h.succeedWhen(() -> {
             h.assertTrue(nest.occupants() == 1 && !c.isAlive(), "the Crawler did not get home to the hanging nest");
             h.assertTrue(h.getBlockState(nestPos).getValue(ChorusHiveBlock.CRAWLERS) == 1, "the nest does not show it home");
@@ -471,7 +625,7 @@ public class CrawlerGameTests {
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
         h.useBlock(hivePos, p);
         h.assertTrue(count(h, ModItems.STABILISED_CHORUS_FRUIT.get()) + count(h, Items.CHORUS_FRUIT) == 0, "shears took fruit from an empty hive");
-        for (int i = 0; i < EndOverhaulConfig.crawlerFillLevels(); i++) hive.deposit(true);
+        for (int i = 0; i < EndOverhaulConfig.crawlerFillLevels(); i++) hive.deposit(ChorusType.STABLE);
         h.assertTrue(ChorusHiveBlock.full(h.getBlockState(hivePos)) && h.getBlockState(hivePos).getValue(ChorusHiveBlock.FULL), "the hive is not full");
         h.useBlock(hivePos, p);
         int fruit = count(h, ModItems.STABILISED_CHORUS_FRUIT.get());
@@ -485,7 +639,7 @@ public class CrawlerGameTests {
     public static void aFullCrawlerKilledDropsItsLoad(GameTestHelper h) {
         floor(h);
         ChorusCrawler full = crawler(h, new BlockPos(1, 1, 1));
-        full.fillUp(true);
+        full.fillUp(ChorusType.STABLE);
         full.kill();
         int fruit = count(h, ModItems.STABILISED_CHORUS_FRUIT.get());
         h.assertTrue(fruit >= EndOverhaulConfig.crawlerKillMin() && fruit <= EndOverhaulConfig.crawlerKillMax(), "a full Crawler dropped " + fruit + " Stabilised fruit");
@@ -568,9 +722,9 @@ public class CrawlerGameTests {
         h.setBlock(nestPos, ModCrawlers.CHORUS_NEST.get());
         ChorusHiveBlockEntity nest = (ChorusHiveBlockEntity) h.getBlockEntity(nestPos);
         nest.storeNew(0);
-        nest.deposit(true);
-        nest.deposit(true);
-        nest.deposit(false);
+        nest.deposit(ChorusType.STABLE);
+        nest.deposit(ChorusType.STABLE);
+        nest.deposit(ChorusType.UNSTABLE);
         BlockState state = h.getBlockState(nestPos);
         ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
         pick.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH), 1);
@@ -586,6 +740,7 @@ public class CrawlerGameTests {
         again.applyComponentsFromItemStack(item);
         h.assertTrue(h.getBlockState(placed).getValue(ChorusHiveBlock.FILL) == 3, "the fill was not carried: " + h.getBlockState(placed));
         h.assertTrue(again.stableDeposits() == 2, "the Stabilised count was not carried: " + again.stableDeposits());
+        h.assertTrue(again.unstableDeposits() == 1, "the unstable count was not carried: " + again.unstableDeposits());
         h.assertTrue(again.occupants() == 1, "the Crawler was not carried: " + again.occupants());
         h.succeed();
     }
@@ -597,7 +752,7 @@ public class CrawlerGameTests {
         h.setBlock(hivePos, ModCrawlers.CHORUS_HIVE.get());
         ChorusHiveBlockEntity hive = (ChorusHiveBlockEntity) h.getBlockEntity(hivePos);
         hive.storeNew(0);
-        hive.deposit(true);
+        hive.deposit(ChorusType.STABLE);
         Player p = h.makeMockPlayer(GameType.CREATIVE);
         p.getAbilities().instabuild = true;
         BlockPos abs = h.absolutePos(hivePos);

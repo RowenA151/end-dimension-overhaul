@@ -212,7 +212,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue EGG_DOMAIN_DAYS, EGG_CHECK, EGG_TREE_RANGE, EGG_TREE_DEPTH, EGG_PAIR_RANGE, EGG_TREE_COOLDOWN,
             EGG_AREA_RADIUS, EGG_AREA_CAP, EGG_MIN_TRUNK, EGG_NEST_REACH, EGG_HATCH, EGG_HATCH_MIN, EGG_HATCH_MAX, HATCHLING_GROW, HATCHLING_LEASH, EGG_NO_TREE;
     private static final ModConfigSpec.DoubleValue EGG_CHANCE, HATCHLING_SCALE;
-    private static final ModConfigSpec.IntValue CRAWLER_CAPACITY, CRAWLER_HOP, CRAWLER_FEEDS_STABILISE, CRAWLER_UNTENDED_DAYS, CRAWLER_FILL_LEVELS,
+    private static final ModConfigSpec.DoubleValue CRAWLER_SEED_UNSTABLE, CHARGED_EAT_SHARE;
+    private static final ModConfigSpec.IntValue CHARGED_COOLDOWN;
+    private static final ModConfigSpec.IntValue CRAWLER_CAPACITY, CRAWLER_HOP, CRAWLER_FEEDS_WEAVE, CRAWLER_UNTENDED_DAYS, CRAWLER_FILL_LEVELS,
             CRAWLER_SCATTER, CRAWLER_FIRST_RANGE, CRAWLER_FEEDS_FULL, CRAWLER_FEED_TICKS, CRAWLER_FEED_INTERVAL, CRAWLER_STALK_REST, CRAWLER_REST, CRAWLER_SHEAR_MIN,
             CRAWLER_SHEAR_MAX, CRAWLER_KILL_MIN, CRAWLER_KILL_MAX, CRAWLER_BOOST_TICKS, CRAWLER_BOOST_FACTOR, CRAWLER_NEST_PLAYER, CRAWLER_NEST_REGROW,
             CRAWLER_DRAW_RANGE, CRAWLER_NYMPH_TICKS, CRAWLER_NEST_MIN, CRAWLER_NEST_MAX, CRAWLER_NEST_HANG_MIN, CRAWLER_NEST_HANG_MAX, CRAWLER_NEST_THICKET, CRAWLER_SCAN_SAMPLES,
@@ -1779,6 +1781,8 @@ public final class EndOverhaulConfig {
         HARVEST_RESET = b.comment("Age a ripe chorus bud is set back to when its fruit is picked by hand (vanilla chorus at 4 may climb a little before ripening again; 0-4).").defineInRange("harvestResetAge", 4, 0, 4);
         HARVEST_MIN = b.comment("Fewest fruit a ripe chorus bud gives when picked by hand.").defineInRange("harvestFruitMin", 1, 0, 16);
         HARVEST_MAX = b.comment("Most fruit a ripe chorus bud gives when picked by hand.").defineInRange("harvestFruitMax", 2, 0, 16);
+        CHARGED_EAT_SHARE = b.comment("Time charged chorus fruit takes to eat, as a share of the ordinary fruit's.").defineInRange("chargedEatShare", 0.5, 0.01, 1.0);
+        CHARGED_COOLDOWN = b.comment("Ticks before another charged chorus fruit of the same kind can be eaten (ordinary chorus fruit: 20).").defineInRange("chargedCooldownTicks", 0, 0, 72000);
         UNSTABLE_EFFECT_TICKS = b.comment("Ticks of Unstable after eating Unstable Chorus Fruit (the next hit blinks you away instead of knocking you back).").defineInRange("unstableEffectTicks", 400, 1, 72000);
         UNSTABLE_SPREAD = b.comment("How far a wild Unstable Chorus may branch sideways (world gen).").defineInRange("unstableSpread", 4, 1, 8);
         SPROUT_SPREAD = b.comment("How far a chorus plant grown from a single Grove Sprout may branch sideways.").defineInRange("sproutChorusSpread", 5, 1, 8);
@@ -1943,10 +1947,11 @@ public final class EndOverhaulConfig {
         HATCHLING_LEASH = b.comment("Blocks from its tree a hatchling strays.").defineInRange("hatchlingLeash", 8, 2, 64);
         HATCHLING_SCALE = b.comment("A hatchling's size against an adult's.").defineInRange("hatchlingScale", 0.4, 0.1, 1.0);
         b.pop();
-        b.comment("Chorus Crawlers (bestiary sphere 2): insect-like colonies in Chorus Nests and Chorus Hives that grow chorus and stabilise it outside a domain.").push("crawler");
+        b.comment("Chorus Crawlers (bestiary sphere 2): insect-like colonies in Chorus Nests and Chorus Hives that grow chorus, turn it stable or unstable and charge its fruit.").push("crawler");
         CRAWLER_CAPACITY = b.comment("Crawlers a nest or hive holds.").defineInRange("hiveCapacity", 3, 1, 16);
         CRAWLER_HOP = b.comment("Farthest a Crawler phases in one hop, blocks (doubled in a Drift field, halved for a nymph); also how far from its hive it feeds.").defineInRange("hopRange", 8, 1, 32);
-        CRAWLER_FEEDS_STABILISE = b.comment("Feeds by a crafted hive's Crawlers between two weaves: each weave turns one more block of the plant the hive tends (outside stable space, lowest first) into tended Stabilised Chorus. Wild nest Crawlers never stabilise.").defineInRange("feedsToStabilise", 4, 1, 1000);
+        CRAWLER_FEEDS_WEAVE = b.comment("Feeds by a crafted hive's Crawlers between two weaves: each weave turns one more block of the plant the hive tends (lowest first) stable or unstable, then, with the whole plant turned, charges one ripe bud. Wild nest Crawlers never weave.").defineInRange("feedsToWeave", 4, 1, 1000);
+        CRAWLER_SEED_UNSTABLE = b.comment("Chance a hive seeds its plain plant unstable rather than stable, when no stable or unstable chorus grows within tendRange of it (if one does, the nearest one's type is carried over).").defineInRange("seedUnstableChance", 0.5, 0.0, 1.0);
         CRAWLER_WEAVE_TICKS = b.comment("Ticks a weave takes (a crack-like overlay fills on the block; progress is kept if the Crawler is interrupted).").defineInRange("weaveTicks", 400, 1, 24000);
         CRAWLER_TEND_RANGE = b.comment("Blocks round a crafted hive within which it picks the one chorus plant it tends (the nearest).").defineInRange("tendRange", 8, 1, 32);
         CRAWLER_TELEPORT_GAP = b.comment("Crawlers walk and climb along chorus; they phase (teleport) only across a gap wider than this many blocks that they can't walk, or when fleeing.").defineInRange("teleportGap", 3.0, 0.0, 32.0);
@@ -3800,7 +3805,10 @@ public final class EndOverhaulConfig {
     public static boolean endMusic() { return safeB(END_MUSIC, true); }
     public static int crawlerHiveCapacity() { return safe(CRAWLER_CAPACITY, 3); }
     public static int crawlerHopRange() { return safe(CRAWLER_HOP, 8); }
-    public static int crawlerFeedsToStabilise() { return safe(CRAWLER_FEEDS_STABILISE, 4); }
+    public static int crawlerFeedsToWeave() { return safe(CRAWLER_FEEDS_WEAVE, 4); }
+    public static double crawlerSeedUnstableChance() { return safeD(CRAWLER_SEED_UNSTABLE, 0.5); }
+    public static double chargedEatShare() { return safeD(CHARGED_EAT_SHARE, 0.5); }
+    public static int chargedCooldownTicks() { return safe(CHARGED_COOLDOWN, 0); }
     public static int crawlerUntendedDays() { return safe(CRAWLER_UNTENDED_DAYS, 3); }
     public static int crawlerFillLevels() { return Math.min(5, safe(CRAWLER_FILL_LEVELS, 5)); }
     public static int crawlerScatterTicks() { return safe(CRAWLER_SCATTER, 24000); }

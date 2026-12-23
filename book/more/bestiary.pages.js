@@ -116,7 +116,7 @@ beast('puffwisp', 'Puffwisp', 'Over the Wastes and the Shelf, and in the sky bio
 beast('chorus-crawler', 'Chorus Crawler', 'Chorus Groves, in nests and hives', ['The grove’s keeper, a jointed centipede in popped-chorus husk that twines up stalks. It works chorus as bees work flowers and never attacks.', 'Hurt one and those near it swell for a second, then puff. Whoever is close finds themselves up to six blocks away, unhurt.'], [
  ['Health','3 hearts'],
  ['A hive on a farm','Those of a crafted hive also cut Sugar Cane and Bamboo within 8 blocks, and carry it to a Chest or Barrel that touches the hive.'],
- ['Use','Only hive Crawlers weave chorus into Stabilised Chorus. A swollen, glowing one drops the fruit it carries.'],
+ ['Use','Only a crafted hive’s Crawlers change chorus: they seed a plain plant stable or unstable, then charge its buds, for fruit eaten in half the time with no wait before the next. A swollen, glowing one drops the fruit it carries.'],
  ['Breed','A Chorus Flower each makes a nymph'],
  ['Drops','1 or 2 Chorus Litter']]),
 beast('breath-grazer', 'Breath Grazer', 'Living domains, in herds', ['It drifts with its mouth open, straining the dragon’s breath out of the air, and swoops low over Breathblooms to feed.', 'Hit an orb and it pops for Breath Gel. With two gone it flees. They grow back while it feeds.', 'Strike one and its herd packs up. They bunch together, swell and suck you in. When the dust starts to stir toward them, step aside or put a block between you, or hit one so that it chokes. One that you have fed never turns on you.'], [

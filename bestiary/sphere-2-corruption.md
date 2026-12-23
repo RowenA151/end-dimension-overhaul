@@ -11,13 +11,13 @@ _Creature · Passive · **Proposed** (reinstated 2026-12-15; cut 2026-12-14)_ �
 
 **Behaviours**
 - Lives in a hive (3 per hive) and persists like bees; wild ones fade under the ethereal rule.
-- Feeds on chorus in range: grows chorus flowers, turns tended chorus into Stabilised Chorus even outside a domain (converted stems drop plain fruit; stable fruit comes from the hive), drops Chorus Litter.
+- Feeds on chorus in range: grows chorus flowers, and from a crafted hive seeds a plain plant stable or unstable, then charges its ripe buds, for Charged Chorus Fruit, drops Chorus Litter.
 - Fills up while feeding and deposits at the hive (fill level 0 to 5).
 - Scatters for a day if its hive is harvested while it's home, unless a campfire burns under the hive.
 
 | Input | Response |
 | --- | --- |
-| Shears on a full hive | 2-4 chorus fruit: Stabilised if the colony fed on Stabilised Chorus, else plain |
+| Shears on a full hive | 2-4 chorus fruit: of the kind the colony mostly fed on (stabilised, unstable or plain) |
 | Chorus Flower (two Crawlers) | Breeding: a nymph |
 | Killed while full | Drops its load (1-2 fruit) plus Chorus Litter |
 | Grazer breath cloud over the hive | Fills twice as fast for a minute |
