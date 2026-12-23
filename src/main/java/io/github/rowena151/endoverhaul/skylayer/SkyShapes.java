@@ -333,7 +333,7 @@ public final class SkyShapes {
      * A tusk standing at bearing (ca, sa) on a nest's lip, {@code r} from its middle: one block thick, it bows out by
      * {@code belly}, curves back in over the nest as it climbs and ends in a thin point.
      */
-    private static void tusk(int x0, int z0, Sink sink, int cx, int cz, double ca, double sa, double r, int y, int tall, double belly) {
+    static void tusk(int x0, int z0, Sink sink, int cx, int cz, double ca, double sa, double r, int y, int tall, double belly) {
         double pr = r, py = y;
         for (int q = 1; q <= 6; q++) {
             double t = q / 6.0, nr = r + belly * (1.9 * t - 3.0 * t * t), ny = y + tall * (1.15 * t - 0.15 * t * t);

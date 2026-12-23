@@ -152,7 +152,7 @@ public final class SkyStorms {
         int left = BAKES;
         for (Seen b : banks) if (bake(b.bank(), b.tall(), cam, b.detail(), fast, mesh, left > 0, now)) left--;
 
-        float opacity = (float) SkyStormConfig.opacity() * show, inside = haze(cam);
+        float opacity = (float) SkyStormConfig.opacity() * show, inside = haze(cam), clear = SkyStormConfig.clearing();
         float heave = (float) ((time * 0.04) % (Math.PI * 2)), swell = (float) ((time * 0.052) % (Math.PI * 2));
         int target = 0;
         if (direct) {
@@ -181,8 +181,8 @@ public final class SkyStorms {
             if (a < 0.01F) continue;
             float churn = churn(b), glow = 1 + 0.7F * (float) BreathDeck.flash(b.shape(), 0, time, b.strength(), EndOverhaulConfig.deckFlashChance());
             RenderSystem.setShaderColor(glow, glow, glow, direct ? 1 : a);
-            if (m.buffer != null) DeckMesh.draw(m.buffer, x, y, z, 0, 0, 0, churn, heave, swell);
-            else if (m.boxes != null) BreathSky.drawBank(m.boxes, x, y, z, churn, heave, swell, direct ? a * opacity : 1);
+            if (m.buffer != null) DeckMesh.draw(m.buffer, x, y, z, 0, 0, 0, churn, heave, swell, clear);
+            else if (m.boxes != null) BreathSky.drawBank(m.boxes, x, y, z, churn, heave, swell, direct ? a * opacity : 1, clear);
         }
         RenderSystem.setShaderColor(1, 1, 1, 1);
         if (direct) {
@@ -190,7 +190,7 @@ public final class SkyStorms {
             RenderSystem.depthMask(true);
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableBlend();
-        } else BreathSky.layLayer(mc, target, opacity);
+        } else BreathSky.layLayer(mc, target, opacity, SkyStormConfig.landShows() * show, (float) SkyStormConfig.landLeft());
         if (EndOverhaulConfig.deckTimingLog()) timing(banks.size(), System.nanoTime() - start);
     }
 

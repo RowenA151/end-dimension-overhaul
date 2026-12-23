@@ -73,6 +73,8 @@ public enum Moment implements StringRepresentable {
     STAR_CAUGHT("star_caught"),
     /** Rang enough of a Crystal Hollow's giant crystals that its Choir Tree sang (under.CrystalChoir). */
     CHOIR_SUNG("choir_sung"),
+    /** Followed Chorus Moths to a cave with a light in hand (under.MothLead). */
+    MOTHS_FOLLOWED("moths_followed"),
     /** Stopped every vent of a Deep Breach, and was near when it blew (under.BreachBreath). */
     BREACH_BLOWN("breach_blown"),
     /** Had one of the End's creatures kill another in a fight they brought about (fray.Frays). */

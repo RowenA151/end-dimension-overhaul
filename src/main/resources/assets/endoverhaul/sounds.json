@@ -12681,5 +12681,13 @@
       "endoverhaul:ambient/deep/deep_breach_blow1"
     ],
     "subtitle": "subtitles.endoverhaul.block.deep_breach.blow"
+  },
+  "entity.chorus_moth.lead": {
+    "subtitle": "subtitles.endoverhaul.entity.chorus_moth.lead",
+    "sounds": [
+      "endoverhaul:entity/chorus_moth/lead1",
+      "endoverhaul:entity/chorus_moth/lead2",
+      "endoverhaul:entity/chorus_moth/lead3"
+    ]
   }
 }
