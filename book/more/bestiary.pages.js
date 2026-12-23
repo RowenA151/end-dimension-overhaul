@@ -24,7 +24,7 @@ window.BOOK.add('bestiary', [
 <h2>Bestiary</h2>
 <p>Everything that lives in the End. Tap one to see it.</p>
 ${WALL.map(([g, L]) => `<h4 class="wh">${g}</h4><div class="wall">${L.map(([n, i]) => tileOf(n, i)).join('')}</div>`).join('')}
-<p class="small">The players in these trailers wear <a href="https://modrinth.com/resourcepack/tras-fresh-player" target="_blank" rel="noopener">Fresh Moves</a> by IthanMendoza (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>; its player model and skins, repacked for this page). In the six filmed ones, Endermen, shulkers and the cat wear <a href="https://modrinth.com/resourcepack/fresh-animations" target="_blank" rel="noopener">Fresh Animations</a> by FreshLX.</p>`},
+<p class="small">The players in these trailers wear <a href="https://modrinth.com/resourcepack/tras-fresh-player" target="_blank" rel="noopener">Fresh Moves</a> by IthanMendoza (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>; its player model and skins, repacked for this page). In the nine filmed ones, Endermen, shulkers and the cat wear <a href="https://modrinth.com/resourcepack/fresh-animations" target="_blank" rel="noopener">Fresh Animations</a> by FreshLX.</p>`},
 
 {ch:'bestiary', ...window.FILMPAGE(window.CHAINS, '', window.CHAINS.scenes.filter(s => s.who).map(s => `<h4 class="wh">${s.n}</h4><div class="wall">${s.who.map(window.BEASTTILE).join('')}</div>`).join(''))},
 

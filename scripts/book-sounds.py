@@ -9,9 +9,10 @@ Usage: python3 scripts/book-sounds.py    (rerun when a trailer gets a new cue or
 import base64, glob, json, os, re, subprocess
 import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC, OUT = [ROOT + '/src/main/resources/assets/endoverhaul/sounds/' + d for d in ('entity/', 'block/')], ROOT + '/book/sounds.json'
+SRC, OUT = [ROOT + '/src/main/resources/assets/endoverhaul/sounds/' + d for d in ('entity/', 'block/', '')], ROOT + '/book/sounds.json'
 text = ''.join(open(f).read() for f in glob.glob(ROOT + '/book/more/trailers*.js') + glob.glob(ROOT + '/book/more/*.scenes.js')); kinds = {k for d in SRC for k in os.listdir(d)}
 want = {n for n in re.findall(r"'([a-z_]+/[a-z_]+)'", text) if n.split('/')[0] in kinds}  # also names picked by a condition or kept in a list
+want |= {n + '/step' for n in re.findall(r"\bsteps\('([a-z_]+)',", text) if n in kinds}
 # the idle calls: X.mob('id') calls <id>/ambient, but for those that have none (CALLS in trailers.js)
 calls = dict(re.findall(r"'?([a-z@-]+)'?:'([a-z_]+/[a-z_]+)'", re.search(r'const CALLS = \{(.*?)\}', text).group(1)))
 want |= {calls.get(m, m.replace('-', '_') + '/ambient') + k for m in re.findall(r"X\.mob\('([a-z-]+)'", text) + list(calls) for k in ('', '2', '3')

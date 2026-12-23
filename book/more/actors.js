@@ -15,14 +15,17 @@ function mobSample(k, t){
 
 // ---------- actors: one real model, placed in a scene and driven by a schedule of its animations ----------
 // id 'the-first@mender' wears the role's pieces and texture; o.lith names a Lith variant (its var_<v> bone; 'bare' shows none).
+// a variant wears a body and a skin of its own (creatures/variants.js) and plays its parent's clips
+const VARIANT = ['gale-scutter','hushed-scutter','storm-shardmole','eggshell-knucklebone','hushed-peeled'], VB = {};
+const bodyOf = (id, cb) => VARIANT.includes(id) ? VB[id] ? cb(VB[id]) : W.mobLoad('variants', V => { const v = V && V[id]; if (!v) return cb(null); W.mobLoad(v.parent, P => { if (!P) return cb(null); if (!VB[id]){ const tx = u => { const t = new TH.TextureLoader().load(u); t.magFilter = t.minFilter = TH.NearestFilter; t.generateMipmaps = false; return t; }; VB[id] = {...v.body, anims:P.anims, wears:{of:v.parent, map:tx(v.skin), glow:tx(v.glow)}}; } cb(VB[id]); }); }) : W.mobLoad(id, cb);
 function actor(parent, id, o={}){
   const A = {g:new TH.Group(), M:null, an:{}, yaw:0, ready:false, op:1, h:1};
   const holder = new TH.Group(); holder.rotation.y = Math.PI;
   const root = new TH.Group(); root.scale.setScalar((o.s || 1)/16); holder.add(root); A.g.add(holder); parent.add(A.g);
   A.inner = holder;
-  W.mobLoad(id.split('@')[0], D => {
+  bodyOf(id.split('@')[0], D => {
     if (!D) return;
-    A.M = W.mobBuild(D, o.lith ? 'lith' : id, root);
+    A.M = W.mobBuild(D, o.lith ? 'lith' : D.wears ? D.wears.of : id, root); if (D.wears) root.traverse(m => { if (m.isMesh){ m.material.map = D.wears.map; m.material.emissive = new TH.Color('#ffffff'); m.material.emissiveMap = D.wears.glow; } });
     D.anims.forEach(a => A.an[a.n] = a);
     if (o.lith) for (const n in A.M.bones) if (n.startsWith('var_')) A.M.bones[n].visible = n === 'var_' + o.lith;
     A.mats = []; root.traverse(m => { if (m.isMesh && !A.mats.includes(m.material)) A.mats.push(m.material); });
