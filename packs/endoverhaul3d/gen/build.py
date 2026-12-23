@@ -4,12 +4,12 @@
     python3 packs/endoverhaul3d/gen/build.py                 # regenerate packs/endoverhaul3d/pack/
     python3 packs/endoverhaul3d/gen/build.py --zip OUT.zip   # ... and zip it
     python3 packs/endoverhaul3d/gen/build.py --preview OUT.png [--only a,b]   # contact sheet of the models
-    python3 packs/endoverhaul3d/gen/build.py --check         # regenerate in memory, fail if pack/ is stale
+    python3 packs/endoverhaul3d/gen/build.py --check         # regenerate in memory, fail if pack/ is stale or an item has no model of its own
 
-Which items: every mod item whose model is a flat sprite (item/generated, item/handheld, handheld_rod), every
-Draconic Compass frame, and every spawn egg. Block items that already have a block model are 3D already and left
-alone. Each item gets a hand-built model from a module in gen/items/ when one exists (MODELS = {item: fn(ctx)}),
-otherwise the sprite is extruded into rounded pixels (voxel.py). Pack textures drawn by those modules go to
+Which items: every mod item whose model is a flat sprite anywhere it is shown (is_flat), each of its states (compass
+frames, a crossbow being drawn), and every spawn egg. Block items that already have a block model are 3D already and left
+alone. Each item gets a hand-built model from a module in gen/items/ (MODELS = {item: fn(ctx)}). Without one the sprite is
+extruded into rounded pixels (voxel.py), a stand-in that --check refuses. Pack textures drawn by those modules go to
 assets/endoverhaul/textures/item/3d/. The output is deterministic, so pack/ is committed and diffs stay readable.
 """
 import argparse, importlib, io, json, math, os, pkgutil, shutil, sys, tempfile, zipfile
@@ -27,7 +27,10 @@ MC_VERSION = '1.21.1'
 # downloaded once into this cache and never committed or shipped.
 VANILLA_CACHE = os.path.expanduser(f'~/.cache/endoverhaul3d/minecraft-{MC_VERSION}')
 FLAT_PARENTS = {'minecraft:item/generated', 'item/generated', 'minecraft:item/handheld', 'item/handheld',
-                'minecraft:item/handheld_rod', 'item/handheld_rod'}
+                'minecraft:item/handheld_rod', 'item/handheld_rod', 'minecraft:item/crossbow', 'item/crossbow',
+                'minecraft:item/bow', 'item/bow', 'minecraft:item/handheld_mace', 'item/handheld_mace'}
+# Drawn by a renderer in Java, in 3D already (the Shell Shield, client/ShellShieldRenderer).
+SOLID_PARENTS = {'minecraft:item/shield', 'minecraft:item/shield_blocking'}
 EGG_PARENTS = {'minecraft:item/template_spawn_egg', 'item/template_spawn_egg'}
 PACK_FORMAT = 34  # Minecraft 1.21 - 1.21.1
 
@@ -114,23 +117,39 @@ def vanilla_assets():
 
 
 def mod_item_models():
+    """{name: model}; a model in a folder keeps it in its name (sling/slingshot_pull0)."""
     d = os.path.join(MOD_ASSETS, 'endoverhaul/models/item')
     out = {}
-    for f in sorted(os.listdir(d)):
-        if f.endswith('.json'):
-            with open(os.path.join(d, f)) as fh:
-                out[f[:-5]] = json.load(fh)
-    return out
+    for root, _, fs in os.walk(d):
+        for f in fs:
+            if f.endswith('.json'):
+                path = os.path.join(root, f)
+                with open(path) as fh:
+                    out[os.path.relpath(path, d).replace(os.sep, '/')[:-5]] = json.load(fh)
+    return dict(sorted(out.items()))
+
+
+def is_flat(name, m, models):
+    """Whether an item is a flat sprite anywhere it is shown. Stops at a parent it doesn't know: a new kind of flat item
+    must not slip past this pack unseen, as the Chain Crossbow did."""
+    if m.get('loader') == 'neoforge:separate_transforms':
+        return any(is_flat(name, part, models) for part in [m['base'], *m['perspectives'].values()])
+    p = m.get('parent', '')
+    if 'elements' in m or p in SOLID_PARENTS:
+        return False
+    if p in FLAT_PARENTS or p in EGG_PARENTS:
+        return True
+    ns, path = split(p)
+    if path.startswith('block/'):  # a block's own model
+        return False
+    if ns == 'endoverhaul' and path.startswith('item/') and path[5:] in models:
+        return is_flat(path[5:], models[path[5:]], models)
+    raise SystemExit(f'{name}: is {p or "a model without a parent"} flat or 3D? Add it to FLAT_PARENTS or SOLID_PARENTS in {__file__}')
 
 
 def targets(models):
     """item model name -> original model, for every model this pack replaces."""
-    out = {}
-    for name, m in models.items():
-        p = m.get('parent', '')
-        if p in FLAT_PARENTS or p in EGG_PARENTS:
-            out[name] = m
-    return out
+    return {name: m for name, m in models.items() if is_flat(name, m, models)}
 
 
 def load_modules():
@@ -145,7 +164,7 @@ def load_modules():
 
 
 def default_model(ctx):
-    """No hand-built model: extrude the sprite (spawn eggs go to items/eggs.py, so this is the sprite case)."""
+    """No hand-built model yet: extrude the sprite, to have something to look at. --check does not let it through."""
     extra = sorted(set(ctx.original.get('textures', {})) - {'layer0', 'particle'})
     if extra:  # voxel extrudes layer0 only: a second layer would silently vanish
         raise SystemExit(f'{ctx.name}: textures {extra} are not extruded, give it a model in gen/items/')
@@ -202,6 +221,10 @@ def generate():
         for mname, m in many.items():
             if mname != item and mname not in want:
                 errors.append(f'{src}: {mname} is not a target model')
+            for o in m.get('overrides', []):  # a state left out would show the mod's flat one
+                ns, path = split(o['model'])
+                if ns == 'endoverhaul' and path[5:] not in models:
+                    errors.append(f'{mname}: state {path} has no model')
             errors += mc.validate(m, mname)
             for k, ref in m.get('textures', {}).items():
                 if not ref.startswith('#') and texture_path(ref, pack_tex) is None and not ref.startswith('minecraft:'):
@@ -281,6 +304,10 @@ def main():
                 rel = os.path.relpath(os.path.join(root, f), PACK)
                 if rel not in files:
                     stale.append(rel + ' (not generated)')
+        plain = sorted(n for n, (src, _) in built.items() if src == 'voxel')
+        if plain:
+            raise SystemExit('no 3D model yet (now a thickened sprite), write one in gen/items/ (see README.md):\n  '
+                             + '\n  '.join(plain))
         if stale:
             raise SystemExit('pack/ is stale, rerun build.py:\n  ' + '\n  '.join(sorted(stale)))
         print(f'pack/ up to date: {len(built)} models')

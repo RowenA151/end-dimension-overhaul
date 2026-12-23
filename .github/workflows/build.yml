@@ -50,6 +50,7 @@ jobs:
           sparse-checkout: |
             src
             gradle
+            packs
             .github/scripts
           filter: blob:none
       - name: What does this change need?
@@ -58,6 +59,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TEST_REF: ${{ inputs.ref }}
+      # The 3D item pack in the jar (packs/endoverhaul3d/README.md): every item has a 3D model of its own and pack/ is
+      # what the generator makes. A few seconds, for every change. Two items reuse vanilla textures: build.py fetches
+      # Mojang's 1.21.1 client jar once into this cache.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/endoverhaul3d
+          key: endoverhaul3d-vanilla-1.21.1
+      - name: 3D item pack is up to date
+        run: |
+          pip install -q --break-system-packages --only-binary :all: pillow numpy
+          python3 packs/endoverhaul3d/gen/build.py --check
       - uses: actions/setup-java@v4
         if: steps.scope.outputs.build == 'true'
         with:
@@ -97,6 +109,7 @@ jobs:
           sparse-checkout: |
             src
             gradle
+            packs
             .github/scripts
           filter: blob:none
       - name: What does this change need?

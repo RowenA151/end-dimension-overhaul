@@ -26,6 +26,9 @@ public final class EtfPack {
             // The 3D flora models are the default; this optional pack brings back the old flat sprites (T8).
             e.addPackFinders(EndOverhaul.id("resourcepacks/flat_flora"), PackType.CLIENT_RESOURCES,
                     Component.literal("End Overhaul: flat flora"), PackSource.BUILT_IN, false, Pack.Position.TOP);
+            // packs/endoverhaul3d, copied in by the build: every flat item in 3D, off until the player picks it.
+            e.addPackFinders(EndOverhaul.id("resourcepacks/endoverhaul3d"), PackType.CLIENT_RESOURCES,
+                    Component.literal("End Overhaul: 3D items"), PackSource.BUILT_IN, false, Pack.Position.TOP);
             if (!ModList.get().isLoaded(MODID)) return;
             e.addPackFinders(EndOverhaul.id("resourcepacks/etf_variants"), PackType.CLIENT_RESOURCES,
                     Component.literal("End Overhaul: mob variants"), PackSource.BUILT_IN, true, Pack.Position.TOP);
