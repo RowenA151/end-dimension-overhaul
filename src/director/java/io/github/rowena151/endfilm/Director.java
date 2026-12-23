@@ -62,7 +62,8 @@ public final class Director {
     private static double shutter, sceneTime, shotStart, shotEnd, preroll;
     private static volatile boolean held;
     private static volatile long clock;
-    private static int serverBase, clientTicks;
+    private static long heldFrom;
+    private static int serverBase;
     private static int[] sum;
     private static ByteBuffer pixels;
     private static ThreadPoolExecutor writer;
@@ -124,7 +125,6 @@ public final class Director {
     private static int inWorld;
 
     private static void tick() {
-        clientTicks++;
         if (MC.level == null || MC.player == null || MC.getSingleplayerServer() == null) return;
         if (step == Step.IDLE && ++inWorld == 60) {
             String name = System.getProperty("endfilm.scene", new File(MC.gameDirectory, "film/GO").exists() ? "film/scene.json" : null);
@@ -135,11 +135,13 @@ public final class Director {
             }
         }
         if (held) {
-            // the server keeps step with the picture: at most one tick behind
+            // the server keeps step with the picture: at most two ticks behind the held clock (not behind the client's
+            // count of ticks, which starts with the ones it owed from before)
             MinecraftServer s = MC.getSingleplayerServer();
+            int due = (int) ((clock - heldFrom) / 50_000_000L) - 2;
             long until = System.nanoTime() + 2_000_000_000L;
-            while (s.getTickCount() < serverBase + clientTicks - 2 && System.nanoTime() < until) Thread.onSpinWait();
-            if (s.getTickCount() < serverBase + clientTicks - 2) LOG.warn("FILM the server fell behind: tick {} of {}", s.getTickCount() - serverBase, clientTicks);
+            while (s.getTickCount() - serverBase < due && System.nanoTime() < until) Thread.onSpinWait();
+            if (s.getTickCount() - serverBase < due) LOG.warn("FILM the server fell behind: tick {} of {}", s.getTickCount() - serverBase, due);
         }
     }
 
@@ -198,6 +200,7 @@ public final class Director {
         sceneTime = shotStart - preroll;
         camera(shotStart);
         command(String.format(java.util.Locale.ROOT, "execute in minecraft:the_end run tp @a %.3f %.3f %.3f", eye.x, eye.y - 1.62, eye.z));
+        if (s.has("setup")) s.getAsJsonArray("setup").forEach(c -> command(c.getAsString()));
         release();
         wait = (int) num(scene, shot == (int) num(scene, "firstShot", 0) ? "firstWait" : "wait", 60);
         settled = 0;
@@ -219,11 +222,10 @@ public final class Director {
     }
 
     private static void hold() {
-        clock = Util.getNanos();
+        clock = heldFrom = Util.getNanos();
         held = true;
         Util.timeSource = () -> clock;
         serverBase = MC.getSingleplayerServer().getTickCount();
-        clientTicks = 0;
     }
 
     // ---- the camera ----
