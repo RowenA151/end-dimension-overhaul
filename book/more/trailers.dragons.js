@@ -253,7 +253,7 @@ const SM = {
   at(A, x){ if (!A.ready || !A.sv) return A.p0.clone(); const L = A.sv.way.link*A.size, n = A.sv.way.links, u = cl(x/L, 0, n-.01), i = u|0, b = j => A.wpos(j < n ? 'body_'+(j+1) : 'tail_tip'); return b(i).lerp(b(i+1), u-i); },
   hit:T => SV.hit(T),
 };
-window.TR.SM = SM; // a Wyrm hunts in the Skyray's trailer
+Object.assign(window.TR, {SM, DF, DR}); // a Wyrm hunts in the Skyray's trailer
 trailer('cluster-dragon', {...AIR, title:'Eyrie Sovereign', dur:29.4, biome:'chorus_grove', haze:'#587ab4', hazeK:.8, top:'#16244c', still:20.7, fog:[40,170], amb:.44, bounce:'#a89a86', key:.58, rim:1.15, rimCol:'#9fd0ff', fill:.36, slow:[[2.75,3.15,.45],[13.45,13.75,.35]],
   set(X){
     // the nest: a low broken rim round a burnt hollow, open to the south, burn fans thrown out from it
