@@ -26,7 +26,7 @@ public class EnderRelayStructure extends Structure {
         int e = l.settings().endScale();
         Cluster c = l.nearestCluster((double) x / e, (double) z / e);
         if (c.distance((double) x / e, (double) z / e) * e < EndOverhaulConfig.relayEyrieClearance()) return Optional.empty();
-        if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.onWildNest(ctx.seed(), x, z, 6)) return Optional.empty(); // a Ragwing nests there
+        if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.onWildNest(ctx.seed(), x, z, 15)) return Optional.empty(); // a Ragwing nests there
         // Off a satellite's arrival room, its arrival court and its waystones (the shrine would stamp over the Wayfinder stone).
         var sat = l.nearestSatellite((double) x / e, (double) z / e);
         if (Math.hypot(sat.x() * (double) e - x, sat.z() * (double) e - z) < EndOverhaulConfig.relaySatelliteClearance()) return Optional.empty();
@@ -38,9 +38,13 @@ public class EnderRelayStructure extends Structure {
             int h = height(ctx, x + d[0], z + d[1]);
             if (h <= floor || Math.abs(h - y) > 2) return Optional.empty();
         }
+        for (int[] d : new int[][] {{-6, 0}, {6, 0}, {0, -6}, {0, 6}}) { // and land under the paving's edge
+            int h = height(ctx, x + d[0], z + d[1]);
+            if (h <= floor || Math.abs(h - y) > 4) return Optional.empty();
+        }
         BlockPos center = new BlockPos(x, y + 1, z); // the dais replaces the top block; the Relay stands on the surface
         long seed = ctx.seed();
-        return Optional.of(new GenerationStub(center, b -> b.addPiece(new EnderRelayPiece(center, seed))));
+        return Optional.of(new GenerationStub(center, b -> b.addPiece(new EnderRelayPiece(center, seed).bedded((gx, gz) -> height(ctx, gx, gz) + 1, floor))));
     }
 
     private static int height(GenerationContext ctx, int x, int z) {

@@ -2313,6 +2313,7 @@ public final class EndOverhaulConfig {
         KnuckleboneConfig.define(b); // 2026-12-22: knucklebone
         YokedConfig.define(b); // 2026-12-22: yoked
         QuarryConfig.define(b); // w4 audit ticket C: quarry
+        RelayShrineConfig.define(b); // structures round 4: relayShrine
         WaypostConfig.define(b); // Ribbons landmark (Dec 21): waypost
         OpenLandConfig.define(b); // Dec 22: islets, shard fans, crystal clusters
         CathedralConfig.define(b); // Dec 21: the Crystal Shelf's Cathedral
