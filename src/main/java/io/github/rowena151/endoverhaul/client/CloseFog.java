@@ -32,7 +32,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 /**
- * Whether a fog of ours closes the view in (the deep layer's gloom, the Starveil's band, a storm bank, the grove's haze),
+ * Whether a fog of ours closes the view in (the deep layer's gloom, the Starveil's band, a storm bank, a grove's or fen's haze),
  * for the mods that throw the game's fog away: Distant Horizons ({@link FarLand}) and shader packs. A pack has its own idea
  * of the End's air and sky, and lit the deep void behind the rock with its purple sky; so after a pack the fog is laid over
  * its finished frame, worked out per pixel from the depth, and over the sky where that fog is all there is to see.
@@ -133,9 +133,10 @@ public final class CloseFog {
     private static void render(RenderLevelStageEvent e) {
         ShaderInstance s = shader;
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !PackPass.afterPack() || s == null || !closing()) return;
-        float amount = amount();
-        float sky = allRound();
-        if (amount <= 0.002F && sky <= 0.002F) return;
+        // As much over the land as over the sky: a haze that leaves the sky to the pack (a grove's,
+        // a fen's) stood every far tree as a flat teal shape before the pack's purple sky (Rowen's laptop, 2026-12-23).
+        float amount = allRound();
+        if (amount <= 0.002F) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         if (copy == null || copy.isStencilEnabled() != main.isStencilEnabled()) {
             if (copy != null) copy.destroyBuffers();
@@ -154,7 +155,7 @@ public final class CloseFog {
         s.safeGetUniform("InverseMat").set(new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).invert());
         s.safeGetUniform("AirColor").set(fog[0], fog[1], fog[2]);
         s.safeGetUniform("AirFog").set(planes.start(), planes.end());
-        s.safeGetUniform("Amount").set(amount, sky);
+        s.safeGetUniform("Amount").set(amount);
         s.safeGetUniform("Water").set(e.getCamera().getFluidInCamera() == FogType.WATER ? (float) EndOverhaulConfig.packWaterTint() : -1F);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
