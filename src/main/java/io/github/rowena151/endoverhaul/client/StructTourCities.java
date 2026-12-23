@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * check touches, so their chunks generate fresh with the current code), each from a wide angle, the far side, the
  * ground looking up, the base floor's interior and down onto the highest piece. Run with
  * {@code ENDOVERHAUL_TOUR_ONLY=st-cities} (see scripts/tour.sh). {@code st-cityrooms}: only the rooms, of three Domain
- * Cities and one Decaying one.
+ * Cities and one Decaying one. {@code st-ship}: End Ships.
  */
 final class StructTourCities {
     private StructTourCities() {}
@@ -105,7 +105,7 @@ final class StructTourCities {
         for (var p : start.getPieces()) {
             if (!(p instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t)) continue;
             String room = ((io.github.rowena151.endoverhaul.mixin.TemplateStructurePieceAccessor) t).endoverhaul$templateName();
-            if (!io.github.rowena151.endoverhaul.city.CityRooms.ROOMS.contains(room) || shown.merge(room, 1, Integer::sum) > most) continue;
+            if (room.equals("ship") || !io.github.rowena151.endoverhaul.city.CityRooms.ROOMS.contains(room) || shown.merge(room, 1, Integer::sum) > most) continue;
             int floor = room.equals("base_floor") || room.equals("fat_tower_top") ? 1 : 5;
             // where one stands and what one looks at
             int[][] views = switch (room) {
@@ -119,6 +119,55 @@ final class StructTourCities {
                 sink.add(name + "-room-" + room + shown.get(room) + (v == 0 ? "a" : "b"), List.of(END + "tp @s " + (eye.getX() + 0.5) + " " + (eye.getY() + 0.2) + " " + (eye.getZ() + 0.5)
                         + " facing " + (at.getX() + 0.5) + " " + (at.getY() + 0.8) + " " + (at.getZ() + 0.5)), 60, null);
             }
+        }
+    }
+
+    /** {@code st-ship}: a living city's End Ship of each kind of hold ({@code city/CityShip}) and two dead ones, none made before. */
+    static void ships(MinecraftServer server, ClusterLattice l, Cluster spawn, VisualPassTour.Sink sink) {
+        ServerLevel the = server.getLevel(Level.END);
+        int e = l.settings().endScale(), dead = 0;
+        Set<Integer> living = new HashSet<>();
+        var city = the.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
+        Set<BlockPos> seen = new HashSet<>();
+        for (int k = 0; k < 90 && (living.size() < 3 || dead < 2); k++) {
+            Cluster c = l.cluster(spawn.cell().i() + 3 + k % 6, spawn.cell().j() - 4 + k / 6);
+            boolean slain = dead < 2 && k % 2 == 1;
+            if (slain) server.submit(() -> io.github.rowena151.endoverhaul.domain.DomainRegistry.get(server).setState(c.cell(),
+                    io.github.rowena151.endoverhaul.domain.DomainState.SLAIN,
+                    the.getGameTime() - (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityDecayDays() + 1) * 24000L)).join();
+            else if (living.size() >= 3) continue;
+            var found = the.getChunkSource().getGenerator().findNearestMapStructure(the, net.minecraft.core.HolderSet.direct(city),
+                    new BlockPos(c.centerX() * e, 64, c.centerZ() * e), 32, false);
+            if (found == null || !seen.add(found.getFirst())) continue;
+            var start = the.structureManager().getStartForStructure(net.minecraft.core.SectionPos.of(found.getFirst()), city.value(),
+                    the.getChunk(found.getFirst().getX() >> 4, found.getFirst().getZ() >> 4, ChunkStatus.STRUCTURE_STARTS));
+            if (start == null || !start.isValid()) continue;
+            for (var p : start.getPieces()) {
+                if (!(p instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t)
+                        || !((io.github.rowena151.endoverhaul.mixin.TemplateStructurePieceAccessor) t).endoverhaul$templateName().equals("ship")) continue;
+                boolean domain = ((io.github.rowena151.endoverhaul.city.CityPiece) p).endoverhaul$cityState() != io.github.rowena151.endoverhaul.city.CityState.DECAYING;
+                int cargo = io.github.rowena151.endoverhaul.city.CityShip.cargo(the.getSeed(), t.templatePosition());
+                EndOverhaul.LOGGER.info("TOUR a ship with cargo {} (living city: {}) at {}", cargo, domain, t.templatePosition());
+                if (domain ? !living.add(cargo) : dead >= 2) continue;
+                String name = "st-ship-" + (domain ? "living" + cargo : "dead" + ++dead);
+                BlockPos mid = p.getBoundingBox().getCenter();
+                EndOverhaul.LOGGER.info("TOUR {}: ship at {}", name, mid);
+                sink.add(name + "-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon",
+                        "effect give @s minecraft:night_vision infinite 0 true", END + "tp @s " + mid.getX() + " " + (mid.getY() + 20) + " " + mid.getZ()), 300, null);
+                ship(t, name, sink);
+            }
+        }
+    }
+
+    /** An End Ship from both sides and astern, then its deck, cabin and hold ({@code city/CityShip}). */
+    private static void ship(net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t, String name, VisualPassTour.Sink sink) {
+        Object[][] views = {{"side", -14, 12, 4, 6, 10, 14}, {"bow", 16, 16, -8, 6, 10, 14}, {"astern", 14, 18, 36, 6, 12, 14}, {"deck", 6, 9, 9, 6, 11, 16},
+                {"cabin", 7, 7, 21, 3, 7, 24}, {"hold", 6, 4, 19, 6, 5, 7}, {"holdside", 6, 4, 10, 8, 4, 20}};
+        for (Object[] v : views) {
+            BlockPos eye = local(t, new BlockPos((int) v[1], (int) v[2], (int) v[3])), at = local(t, new BlockPos((int) v[4], (int) v[5], (int) v[6]));
+            sink.add(name + "-" + v[0], List.of(END + "tp @s " + (eye.getX() + 0.5) + " " + (eye.getY() - 0.8) + " " + (eye.getZ() + 0.5)
+                    + " facing " + (at.getX() + 0.5) + " " + (at.getY() + 0.5) + " " + (at.getZ() + 0.5)), 80, null);
         }
     }
 

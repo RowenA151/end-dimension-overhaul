@@ -1938,10 +1938,15 @@ public final class SmokeTest {
                     return n;
                 };
                 int wings = cocoons.getAsInt();
+                java.util.List<BlockPos> bales = new java.util.ArrayList<>();
+                for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
+                    if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModWorldgen.TENDRIL_MAT.get()) && !end.getBlockState(q.below()).isAir()) bales.add(q.immutable());
                 for (var ch : chunks) changed += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
                 altarOnTop(end, start.getPieces(), found.getFirst()); // its tower outlives the city's decay, steps and all
                 for (var ch : chunks) again += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
                 require(cocoons.getAsInt() == wings, "a ship's cocoon fell as its city decayed");
+                for (BlockPos q : bales) require(end.getBlockState(q).isAir() || !end.getBlockState(q.below()).isAir(), "a bale at " + q + " hangs in the air after its city decayed");
+                EndOverhaul.LOGGER.info("SMOKE runtime decay: {} bales in the city, none left hanging", bales.size());
                 for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
                     if (io.github.rowena151.endoverhaul.registry.ModCities.isCrumbled(end.getBlockState(q))) crumbled++;
                 EndOverhaul.LOGGER.info("SMOKE runtime decay of the city at {}: {} blocks changed, {} crumbled", found.getFirst(), changed, crumbled);

@@ -41,7 +41,8 @@ void main() {
     float through = 1.0;
     for (int i = 0; i < Samples; i++) {
         float f = clamp((from + dt * (float(i) + 0.5) - AirFog.x) / (AirFog.y - AirFog.x), 0.0, 1.0);
-        float keep = exp(-depth * (far ? 1.0 : 1.0 - f * f));
+        float thick = far ? 1.0 : 1.0 - f * f; // on its own line: Veil's rewrite of our shaders loses brackets round a ?:
+        float keep = exp(-depth * thick);
         light += through * (1.0 - keep) * mix(VeilColor, AirColor, f);
         through *= keep;
     }

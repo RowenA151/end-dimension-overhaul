@@ -293,6 +293,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELLLESS_SPEED, SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
     private static final ModConfigSpec.IntValue SHELLLESS_LITH_PITS, SHELLLESS_RELODGE;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
+    private static final ModConfigSpec.IntValue CITY_LAYOUT_TRIES;
     private static final ModConfigSpec.DoubleValue CITY_TOWER_LIFTS, CITY_SHIP_LIFTS, CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD, CITY_ROOMS, CITY_ROOM_URN;
     private static final ModConfigSpec.DoubleValue STARE_HOLD_WIDTH, DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
@@ -987,6 +988,7 @@ public final class EndOverhaulConfig {
         CITY_LIGHTS = b.comment("Share of a Decaying City's end rods and magenta glass that is gone.").defineInRange("lightsLost", 0.7, 0.0, 1.0);
         CITY_SHIP = b.comment("Decay multiplier on a Decaying City's ship.").defineInRange("shipDecay", 1.8, 0.0, 10.0);
         CITY_ELYTRA = b.comment("Chance a Decaying City ship still holds its (damaged) elytra.").defineInRange("elytraChance", 0.5, 0.0, 1.0);
+        CITY_LAYOUT_TRIES = b.comment("Layouts tried for an End City until one keeps within 8 chunks of its start: the game builds no structure further out, and cuts it off there.").defineInRange("layoutTries", 12, 1, 100);
         CITY_ROOMS = b.comment("Chance a room of an End City still shows what the First were doing in it: stock for walls, standing places, a chorus bed, a ship's rigging.").defineInRange("roomsFurnished", 0.9, 0.0, 1.0);
         CITY_ROOM_URN = b.comment("Chance the urn in such a room holds something.").defineInRange("roomUrnChance", 0.5, 0.0, 1.0);
         CITY_ELYTRA_LEFT = b.comment("Average durability left on a Decaying City elytra (0 to 1).").defineInRange("elytraDurability", 0.2, 0.01, 1.0);
@@ -3008,6 +3010,7 @@ public final class EndOverhaulConfig {
     public static double cityShipDecay() { return safeD(CITY_SHIP, 1.8); }
     public static double cityElytraChance() { return safeD(CITY_ELYTRA, 0.5); }
     public static double cityRoomsFurnished() { return safeD(CITY_ROOMS, 0.9); }
+    public static int cityLayoutTries() { return safe(CITY_LAYOUT_TRIES, 12); }
     public static double cityRoomUrnChance() { return safeD(CITY_ROOM_URN, 0.5); }
     public static double cityElytraDurability() { return safeD(CITY_ELYTRA_LEFT, 0.2); }
     public static double cityTrimHoles() { return safeD(CITY_TRIM, 2.0); }
