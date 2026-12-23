@@ -322,7 +322,7 @@ trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow',
   set(X){
     X.nest = new TH.Group(); X.nest.position.set(-.6,1.55,-4.1); X.blk('chime_nest', 0, 0, 0, {g:X.nest}); X.s.add(X.nest); X.nest.visible = false; X.ngl = X.lamp(V3(-.6,1.6,-3.0), '#c98aff', 0, 6); X.day = X.lamp(V3(1,3.4,3), '#d8c8ff', 0, 13);
     X.ama = X.blk('amethyst_block', 1.2, .5, 1.9); X.ama.visible = false; X.sh = drop(X, 'amethyst'); X.st = drop(X, 'string');
-    X.gift = window.WK.itemModel('amethyst', .03); X.gift.position.set(0,-.64,.16); X.gift.rotation.set(Math.PI/2,Math.PI/2,0); X.P.parts.left_arm.add(X.gift); X.gift.visible = false;
+    X.gift = X.P.hold('amethyst', .03, true); X.gift.visible = false;
   },
   upd(t, X){
     const B = X.B, P = X.P, [D, E, F] = X.D, hit = 10.55, thaw = 13.6, still = t > hit && t < thaw; X.bud.forEach((m, i) => { m.visible = i === 3; m.scale.setScalar(1); m.position.y = .5; }); X.glow.intensity = .2; X.day.intensity = 1.0;
@@ -386,7 +386,7 @@ trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow',
     for (const [x,y,z,b] of [[-1,1,-4,'amethyst_block'],[0,1,-4,'amethyst_block'],[1,1,-4,'amethyst_block'],[0,2,-4,'amethyst_block'],[-1,2,-4,'amethyst_cluster'],[1,2,-4,'medium_amethyst_bud'],[0,3,-4,'large_amethyst_bud'],[-5,1,3,'amethyst_block'],[-4,1,-3,'barrel'],[-5,1,-3,'crafting_table'],[-4,1,-1,'end_stone_brick_wall'],[-4,2,-1,'lantern'],[5,1,5,'end_stone_brick_wall'],[5,2,5,'lantern'],[-6,1,0,'breathbloom'],[6,1,3,'breathbloom'],[7,1,-3,'domain_coral'],[-7,1,2,'domain_coral']]) at(x, y, z, b);
     X.lamp(V3(O-4,1.9,-1), '#ffc98a', .7, 9); X.lamp(V3(O+5,1.9,5), '#ffc98a', .5, 8); X.lamp(V3(O+7,3,-2), '#8f7dff', .5, 8);
     X.tb = ['small_amethyst_bud','medium_amethyst_bud','large_amethyst_bud','amethyst_cluster'].map(b => X.blk(b, O+1, 1.5, -4)); X.put(O+1, 2, -4, null);
-    X.Z = X.mob('seam-crawler', {s:1.05}); X.tg = window.WK.itemModel('amethyst', .03); X.tg.position.set(0,-.64,.16); X.tg.rotation.set(Math.PI/2,Math.PI/2,0); X.P.parts.left_arm.add(X.tg); X.tg.visible = false; (X.held = X.held || []).push(X.tg); X.zs = drop(X, 'string');
+    X.Z = X.mob('seam-crawler', {s:1.05}); X.tg = X.P.hold('amethyst', .03, true); X.tg.visible = false; X.zs = drop(X, 'string');
   },
   upd(t, X){
     const B = X.B, P = X.P, Z = X.Z, O = X.TO, S = P.parts, ring = 1.35, give = 3.55, camp = t >= 7.8, see = 11.6, hits = [14.35,15.35], call = 19.15; B.onWall = false; B.g.visible = P.g.visible = true; B.hurt(0); P.hurt(0); P.g.rotation.order = 'YXZ'; P.g.rotation.x = 0;
