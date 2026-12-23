@@ -25,6 +25,8 @@ public final class IdleSpawns {
     private IdleSpawns() {}
 
     @Nullable private static ServerLevel of;
+    /** Tries left out so far, for the test. */
+    public static long leftOut;
     private static final Set<MobCategory> IDLE = EnumSet.noneOf(MobCategory.class);
 
     public static void register() {
@@ -34,7 +36,9 @@ public final class IdleSpawns {
 
     /** May this tick's tries for {@code kind} in {@code level} be left out? */
     public static boolean skip(ServerLevel level, MobCategory kind) {
-        return level.dimension() == Level.END && idle(level).contains(kind) && level.getGameTime() % IdleSpawnConfig.lookEvery() != 0;
+        if (level.dimension() != Level.END || !idle(level).contains(kind) || level.getGameTime() % IdleSpawnConfig.lookEvery() == 0) return false;
+        leftOut++;
+        return true;
     }
 
     /** The kinds nothing in this End can spawn, as far as is known yet. */
@@ -42,7 +46,8 @@ public final class IdleSpawns {
         if (of != level) {
             of = level;
             IDLE.clear();
-            for (MobCategory c : MobCategory.values()) if (c != MobCategory.MISC && none(level, c)) IDLE.add(c);
+            for (MobCategory c : MobCategory.values()) if (c != MobCategory.MISC && !c.isPersistent() && none(level, c)) // animals: only every 400 ticks as it is
+                IDLE.add(c);
         }
         return IDLE;
     }

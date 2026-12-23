@@ -83,7 +83,6 @@ public final class PartBoxes extends Int2ObjectOpenHashMap<PartEntity<?>> {
         }
 
         private void outline(double[] out, int at) {
-            moved = false;
             for (int k = 0; k < 6; k += 2) {
                 double min = Double.POSITIVE_INFINITY, max = Double.NEGATIVE_INFINITY;
                 for (int i = k; i < count * 6; i += 6) {
@@ -93,6 +92,7 @@ public final class PartBoxes extends Int2ObjectOpenHashMap<PartEntity<?>> {
                 out[at + k] = min;
                 out[at + k + 1] = max;
             }
+            moved = false;
         }
     }
 
@@ -101,6 +101,8 @@ public final class PartBoxes extends Int2ObjectOpenHashMap<PartEntity<?>> {
     /** The outline of each body, laid out as a body's boxes are. */
     private double[] outlines = new double[6 * 16];
     private final All all = new All();
+    /** How many searches have come here, for the test: without its mixin the game quietly goes through every part again. */
+    public static long searches;
 
     @Override
     public PartEntity<?> put(int id, PartEntity<?> part) {
@@ -151,6 +153,7 @@ public final class PartBoxes extends Int2ObjectOpenHashMap<PartEntity<?>> {
     }
 
     private List<PartEntity<?>> near(AABB box) {
+        searches++;
         List<PartEntity<?>> out = null;
         for (int n = 0; n < bodies.size(); n++) {
             Body body = bodies.get(n);
@@ -187,7 +190,19 @@ public final class PartBoxes extends Int2ObjectOpenHashMap<PartEntity<?>> {
 
         @Override
         public ObjectIterator<PartEntity<?>> iterator() {
-            return PartBoxes.super.values().iterator();
+            ObjectIterator<PartEntity<?>> it = PartBoxes.super.values().iterator();
+            // to look only: a part taken out this way would still be found by its box
+            return new ObjectIterator<>() {
+                @Override
+                public boolean hasNext() {
+                    return it.hasNext();
+                }
+
+                @Override
+                public PartEntity<?> next() {
+                    return it.next();
+                }
+            };
         }
     }
 }

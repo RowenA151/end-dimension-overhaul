@@ -13,6 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EntityPartBoxMixin {
     @Inject(method = "setBoundingBox", at = @At("TAIL"))
     private void endoverhaul$partMoved(AABB box, CallbackInfo ci) {
-        if (this instanceof PartBoxes.Kept part && part.endoverhaul$body() != null) part.endoverhaul$body().moved(part.endoverhaul$slot(), box);
+        if (!(this instanceof PartBoxes.Kept part)) return;
+        PartBoxes.Body body = part.endoverhaul$body();
+        if (body != null) body.moved(part.endoverhaul$slot(), box);
     }
 }

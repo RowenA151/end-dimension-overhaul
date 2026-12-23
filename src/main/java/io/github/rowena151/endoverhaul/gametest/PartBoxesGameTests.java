@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.entity.PartBoxes;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -32,6 +33,11 @@ public class PartBoxesGameTests {
             bodies[i].setPos(h.absoluteVec(new Vec3(1 + i, 2, 2)));
             level.addFreshEntity(bodies[i]);
         }
+        long before = PartBoxes.searches;
+        level.getEntities((Entity) null, bodies[0].getBoundingBox());
+        level.getEntities(EntityTypeTest.forClass(Entity.class), bodies[0].getBoundingBox(), e -> true);
+        h.assertTrue(PartBoxes.searches == before + 2, "the level's searches do not go through PartBoxes");
+        h.assertTrue(PartBoxes.near(level.getPartEntities(), new AABB(0, 5000, 0, 1, 5001, 1)).isEmpty(), "a part was found where none is");
         RandomSource r = RandomSource.create(7);
         int found = 0;
         for (int round = 0; round < 6; round++) {
