@@ -278,7 +278,7 @@ public class MobUsesGameTests {
     @GameTest(template = "empty5", batch = "mobuses")
     public static void aKnuckleboneHoardsWhatThePlaceHas(GameTestHelper h) {
         var tables = h.getLevel().getServer().reloadableRegistries();
-        for (String place : new String[] {"sea", "nether", "overworld"})
+        for (String place : new String[] {"sky", "sea", "nether", "overworld"})
             h.assertTrue(tables.getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
                     EndOverhaul.id("gameplay/knucklebone_hoard_" + place))) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "no hoard for " + place);
         floor(h, Blocks.BONE_BLOCK);

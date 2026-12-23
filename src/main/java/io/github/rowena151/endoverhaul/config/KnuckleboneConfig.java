@@ -6,12 +6,12 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class KnuckleboneConfig {
     private KnuckleboneConfig() {}
 
-    private static ModConfigSpec.DoubleValue HEALTH, SPEED, DAMAGE, CHANCE, BLOCK_CHANCE, SHUT_DAMAGE, TRADE;
-    private static ModConfigSpec.IntValue XP, INTERVAL, MOST, SPAWN_NEAR, SPAWN_FAR, SHY, SHUT, ROUSE, ANGER, HOARD, MEET_RANGE, MEET, MEET_COOLDOWN, CURIOUS, CURIOUS_TICKS, CURIOUS_COOLDOWN, SEAM, DRUM;
+    private static ModConfigSpec.DoubleValue HEALTH, SPEED, DAMAGE, CHANCE, BLOCK_CHANCE, SHUT_DAMAGE, TRADE, SKY_CHANCE;
+    private static ModConfigSpec.IntValue XP, INTERVAL, MOST, SPAWN_NEAR, SPAWN_FAR, SHY, SHUT, ROUSE, ANGER, HOARD, MEET_RANGE, MEET, MEET_COOLDOWN, CURIOUS, CURIOUS_TICKS, CURIOUS_COOLDOWN, SEAM, DRUM, SKY_INTERVAL, CAP_ROOST, CAP_CRADLE, CAP_MOULT, CAP_SHOALS, CAP_HALO, SKY_GROUP, SKY_NEAR, SKY_FAR, SKY_REACH, SKY_TRIES;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
-        b.comment("The Knucklebone: a crab of the Bone Shoals that wears a loose bone of the fallen dragon, and hides in it.").push("knucklebone");
+        b.comment("The Knucklebone: a crab of the Bone Shoals and the sky's islands that wears a loose bone of a dead dragon, and hides in it.").push("knucklebone");
         INTERVAL = b.comment("Ticks between tries to bring one out near a player among a fallen dragon's bones (0: never).").defineInRange("spawnInterval", 600, 0, 1728000);
         CHANCE = b.comment("Chance such a try has of doing so.").defineInRange("spawnChance", 0.7, 0.0, 1.0);
         MOST = b.comment("Most of them about one skeleton at a time, of those in loaded chunks.").defineInRange("spawnCap", 7, 0, 256);
@@ -37,6 +37,20 @@ public final class KnuckleboneConfig {
         CURIOUS_COOLDOWN = b.comment("Ticks before it comes again.").defineInRange("curiousCooldown", 900, 1, 1728000);
         SEAM = b.comment("Blocks within which a Seam Crawler makes it hide (0: none).").defineInRange("seamRange", 5, 0, 32);
         DRUM = b.comment("Blocks round marrow the breath passes in which it knocks on its house in answer (0: never).").defineInRange("drumRange", 10, 0, 32);
+        b.comment("Knucklebones on the islands of the sky biomes (docs/22), most of them where dragons left bones.").push("sky");
+        SKY_CHANCE = b.comment("Chance such a try has of doing so (0: none live up there).").defineInRange("spawnChance", 0.7, 0.0, 1.0);
+        SKY_INTERVAL = b.comment("Ticks between tries to bring one out near a player up there.").defineInRange("spawnInterval", 200, 1, 1728000);
+        CAP_ROOST = b.comment("Most near one player at the High Roost, by the bones of the old dragon.").defineInRange("capRoost", 6, 0, 64);
+        CAP_CRADLE = b.comment("Most near one player in the Wyrm Cradle, whose nests are woven of long bones.").defineInRange("capCradle", 6, 0, 64);
+        CAP_MOULT = b.comment("Most near one player in a Moult.").defineInRange("capMoult", 3, 0, 64);
+        CAP_SHOALS = b.comment("Most near one player in the Starward Shoals.").defineInRange("capShoals", 3, 0, 64);
+        CAP_HALO = b.comment("Most near one player at a Halo.").defineInRange("capHalo", 2, 0, 64);
+        SKY_GROUP = b.comment("Most that come at once.").defineInRange("groupMax", 2, 1, 16);
+        SKY_NEAR = b.comment("Nearest to a player one turns up, blocks.").defineInRange("spawnNear", 20, 1, 200);
+        SKY_FAR = b.comment("Farthest its patch of air is looked for (sideways).").defineInRange("spawnFar", 64, 1, 240);
+        SKY_REACH = b.comment("Blocks round that patch in which it looks for ground.").defineInRange("groundReach", 20, 1, 48);
+        SKY_TRIES = b.comment("Spots of ground it tries there; one by bones wins.").defineInRange("groundTries", 40, 1, 256);
+        b.pop();
         b.pop();
     }
 
@@ -73,4 +87,16 @@ public final class KnuckleboneConfig {
     public static int curiousCooldown() { return get(CURIOUS_COOLDOWN, 900); }
     public static int seamRange() { return get(SEAM, 5); }
     public static int drumRange() { return get(DRUM, 10); }
+    public static double skyChance() { return get(SKY_CHANCE, 0.5); }
+    public static int skyInterval() { return get(SKY_INTERVAL, 300); }
+    public static int capRoost() { return get(CAP_ROOST, 6); }
+    public static int capCradle() { return get(CAP_CRADLE, 6); }
+    public static int capMoult() { return get(CAP_MOULT, 3); }
+    public static int capShoals() { return get(CAP_SHOALS, 3); }
+    public static int capHalo() { return get(CAP_HALO, 2); }
+    public static int skyGroup() { return get(SKY_GROUP, 2); }
+    public static int skyNear() { return get(SKY_NEAR, 20); }
+    public static int skyFar() { return Math.max(skyNear(), get(SKY_FAR, 64)); }
+    public static int skyReach() { return get(SKY_REACH, 20); }
+    public static int skyTries() { return get(SKY_TRIES, 40); }
 }

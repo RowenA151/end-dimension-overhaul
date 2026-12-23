@@ -268,6 +268,11 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
 - **Skylance** (Rowen 2026-12-22: "maybe one more high and low fish type"): the high one. A silver blade with a long bill and a tall sail,
   in ranks, commonest at the High Roost and the Wyrm Cradle.
 - **Gloamfish**: the low one. Small, near-black, with a pale lamp on a stalk; only in the deep void, only along its undertows. Glow Ink Sac, sometimes.
+- **Knucklebone** (`boneshoals/SkyCrabs`, config `knucklebone.sky`; Rowen 2026-12-23: "the sky biomes should have those little crab guys"): the Bone
+  Shoals' crab, on the islands. The one kind here that needs ground: `groundTries` 40 spots round its patch of air, and one with bone in the same
+  16-block cube wins, since its house is a dragon's bone. So most live by the Old Bones and the meals of the High Roost and among the Wyrm Cradle's
+  nests (`capRoost`, `capCradle` 6), fewer elsewhere (Moult and Shoals 3, Halo 2). Its hoard is of the sky (`gameplay/knucklebone_hoard_sky`:
+  slough, membranes, Stormglass, a Dragon Scale one time in five). It looks up at each dragon that goes over, then shuts itself in.
 - **Company** (`alive/FishCompany`, Rowen 2026-12-22: "i want these mobs to feel ALIVE"): a skyfish starts when you come near without
   sneaking, looks up at what passes over it, greets one beside it, and now and then starts a game that those round it join.
   It only shows, and never steers. Numbers: `mobLife.fish*`. Clips: `scripts/models/skyfish_moods.py`, `fish_moods.py`; films:

@@ -111,7 +111,7 @@
     },
     {
       "entries": ["endoverhaul:knucklebone"],
-      "values": ["endoverhaul:bone_shoals"]
+      "values": ["endoverhaul:bone_shoals", "endoverhaul:high_roost", "endoverhaul:wyrm_cradle", "endoverhaul:moult", "endoverhaul:starward_shoals", "endoverhaul:halo"]
     },
     {
       "entries": ["endoverhaul:rasp"],
