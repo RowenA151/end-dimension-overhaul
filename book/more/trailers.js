@@ -386,7 +386,7 @@ function stage(id, o){
   // a creature, and a player; both cast shadows
   X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); A.kind = mid; X.mobs.push(A); A.seq2 = seqOf(A); A.fly = flyOf(A);
     A.jolt = (k=1) => { const w = A.wt; if (!w) return; w.j = k; w.jt = X.t; w.vx += 5*k; w.vz += (hn(X.t*9|0, 3, 3) - .5)*8*k; };
-    A.hurt = k => { if (k > .5 && !A.sore) A.jolt(1); A.sore = k > .5; if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; if (FILM()) window.FRESHRIG.mob(A, mid, q, X); return A; };
+    A.hurt = k => { if (k > .5 && !A.sore) A.jolt(1); A.sore = k > .5; if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; A.tone = c => { if (A.mats) A.mats.forEach(m => m.color.copy(c)); }; if (FILM()) window.FRESHRIG.mob(A, mid, q, X); return A; };
   // a player's own sounds, quieter with distance: a step for every block and a half on solid ground, the swing, the knock of a blow
   const foley = (n, P, v) => { if (!X.mute) X.play(n, v/(1 + EYE.distanceTo(P.g.position)/14), .94 + hn(X.t*20|0, 5, 2)*.12); };
   const steps = (P, step) => { const p = P.g.position, was = P.was, sore = P.pain > .5; if (sore && !P.sore && step) foley('player/knock', P, .7); P.sore = sore; // once a frame, by the last word on it: some parts say 0 first and then 1
