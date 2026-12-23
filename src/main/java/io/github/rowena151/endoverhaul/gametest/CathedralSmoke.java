@@ -45,11 +45,11 @@ final class CathedralSmoke {
             stood++;
             int floor = urn.getY() - 2;
             if (crown == null || crown.getY() < floor + 28) bad.add("no crown" + at);
-            // from the ground a few steps outside the door
+            // from the ground well outside the door
             int ox = Integer.signum(s[0] - urn.getX()), oz = Integer.signum(s[1] - urn.getZ());
             FootPath feet = new FootPath(end);
             FootPath.Spot from = null;
-            for (int out = 10; out >= 8 && from == null; out--) from = feet.standing(new BlockPos(s[0] + ox * out, floor + 1, s[1] + oz * out), 5);
+            for (int out = 17; out >= CrystalCathedralFeature.REACH + 1 && from == null; out--) from = feet.standing(new BlockPos(s[0] + ox * out, floor - 2, s[1] + oz * out), 3);
             if (from == null) {
                 bad.add("nowhere to stand before the door" + at);
                 continue;

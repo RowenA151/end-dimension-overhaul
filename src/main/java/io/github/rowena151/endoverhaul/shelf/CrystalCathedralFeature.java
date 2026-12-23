@@ -86,11 +86,16 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
 
     /** Builds the Cathedral with its hall's floor level with {@code at} (the island's top block). Public for tests. */
     public static void build(WorldGenLevel level, RandomSource r, BlockPos at) {
-        // the door faces the way the ground falls away soonest (the open side)
+        // the door faces the way the ground falls away soonest (the open side), but never a cliff its steps would end over
         Direction door = Direction.NORTH;
         int lowest = Integer.MAX_VALUE;
         for (Direction d : Direction.Plane.HORIZONTAL) {
             int g = SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, at.getX() + d.getStepX() * 11, at.getZ() + d.getStepZ() * 11);
+            for (int out = 12; out <= REACH + 1; out++)
+                if (SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, at.getX() + d.getStepX() * out, at.getZ() + d.getStepZ() * out) < at.getY() - 5) {
+                    g += 1000;
+                    break;
+                }
             if (g < lowest) {
                 lowest = g;
                 door = d;
@@ -226,7 +231,8 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
             for (int i = 0; i < 9; i++) {
                 BlockPos c = column(burst + (r.nextDouble() - 0.5) * 0.9, 7.6 + r.nextDouble() * 4);
                 int y = SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x + c.getX(), z + c.getZ());
-                if (y > top - 4 && y <= top + 2 && level.getBlockState(new BlockPos(x + c.getX(), y, z + c.getZ())).isAir())
+                BlockPos under = new BlockPos(x + c.getX(), y - 1, z + c.getZ());
+                if (y > top - 4 && y <= top + 2 && level.getBlockState(under.above()).isAir() && level.getBlockState(under).isFaceSturdy(level, under, Direction.UP))
                     set(new BlockPos(x + c.getX(), y, z + c.getZ()), r.nextInt(4) == 0 ? purpur : r.nextBoolean() ? worn() : Blocks.END_STONE_BRICK_SLAB.defaultBlockState());
             }
         }
