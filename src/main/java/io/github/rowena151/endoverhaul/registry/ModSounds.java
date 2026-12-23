@@ -508,6 +508,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_FROG_EAT = reg("entity.tear_frog.eat");
     public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_CUBE_ATTACK = reg("entity.tear_cube.attack");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_STEP = reg("entity.shellless_shulker.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHULKER_SNAP = reg("entity.shellless_shulker.shell_snap"), ENDERMAN_HURL = reg("entity.stilled.hurl");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_LODGE = reg("entity.shellless_shulker.lodge");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_LEAVE = reg("entity.shellless_shulker.leave");
     public static final DeferredHolder<SoundEvent, SoundEvent> END_BREWER_AMBIENT = reg("entity.end_brewer.ambient");

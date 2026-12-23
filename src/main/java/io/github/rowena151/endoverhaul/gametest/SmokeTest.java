@@ -2115,6 +2115,16 @@ public final class SmokeTest {
                     int rooms = 0;
                     for (var piece : start.getPieces()) if (piece.createTag(ctx).getString("Template").matches(".*(base|second|third)_floor.*")) rooms++;
                     EndOverhaul.LOGGER.info("SMOKE {} Stilled in the {} rooms of the {} City at {}: {}", stilled.size(), rooms, alive ? "Domain" : "Decaying", at, stilled.stream().map(s -> s.blockPosition().toShortString()).toList());
+                    // Shellwards, shut, each touching the vault it was left by.
+                    var wards = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.Shellward.class, net.minecraft.world.phys.AABB.of(box).inflate(2));
+                    EndOverhaul.LOGGER.info("SMOKE {} Shellwards in the {} City: {}", wards.size(), alive ? "Domain" : "Decaying", wards.stream().map(w -> w.blockPosition().toShortString()).toList());
+                    for (var w : wards) {
+                        int by = 0;
+                        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) if (end.getBlockState(w.blockPosition().relative(d)).is(io.github.rowena151.endoverhaul.endfolk.ShulkerKin.MINDS)) by++;
+                        require(by > 0, "the Shellward at " + w.blockPosition() + " guards no vault");
+                        require(!w.isAwake() && w.isPersistenceRequired() && w.hasRestriction(), "the Shellward at " + w.blockPosition() + " is awake, has no post or may despawn");
+                        require(end.noCollision(w), "the Shellward at " + w.blockPosition() + " stands in " + end.getBlockStates(w.getBoundingBox()).filter(b -> !b.isAir()).toList());
+                    }
                     var wicks = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.wick.Wick.class, net.minecraft.world.phys.AABB.of(box).inflate(2));
                     EndOverhaul.LOGGER.info("SMOKE {} Wicks in the {} City: {}", wicks.size(), alive ? "Domain" : "Decaying", wicks.stream().map(w -> w.blockPosition().toShortString()).toList());
                     require(stilled.size() + wicks.size() <= rooms, stilled.size() + " Stilled and " + wicks.size() + " Wicks in " + rooms + " rooms");
