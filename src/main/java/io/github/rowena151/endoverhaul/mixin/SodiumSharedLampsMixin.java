@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -29,6 +30,8 @@ public abstract class SodiumSharedLampsMixin {
 
     @Unique private int endoverhaul$id, endoverhaul$x, endoverhaul$y, endoverhaul$z;
     @Unique private byte endoverhaul$type, endoverhaul$light;
+    /** The number the block being built goes by instead of its own, or -1. */
+    @Unique private int endoverhaul$unlit = -1;
     /** One builder makes one section at a time. */
     @Unique private SharedLamps.Section endoverhaul$section;
 
@@ -56,6 +59,12 @@ public abstract class SodiumSharedLampsMixin {
         endoverhaul$z = z;
     }
 
+    /** Iris looks a block's number up anew before each side of it and hands it in here, over the one from {@code beginBlock}. */
+    @ModifyVariable(method = "overrideBlock(I)V", at = @At("HEAD"), argsOnly = true, require = 0, remap = false)
+    private int endoverhaul$staysUnlit(int id) {
+        return endoverhaul$unlit >= 0 && SharedLamps.unlit(id) >= 0 ? endoverhaul$unlit : id;
+    }
+
     @Inject(method = "prepare", at = @At("HEAD"), require = 0, remap = false)
     private void endoverhaul$begun(CallbackInfo ci) {
         endoverhaul$section = null;
@@ -64,6 +73,7 @@ public abstract class SodiumSharedLampsMixin {
     @Inject(method = "renderModel(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)V",
             at = @At("HEAD"), require = 0, remap = false)
     private void endoverhaul$share(BakedModel model, BlockState state, BlockPos pos, BlockPos origin, CallbackInfo ci) {
+        endoverhaul$unlit = -1;
         if (!SharedLamps.on()) return;
         if (!endoverhaul$sought) endoverhaul$find(getClass());
         if (endoverhaul$begin == null) return;
@@ -72,6 +82,7 @@ public abstract class SodiumSharedLampsMixin {
             if (endoverhaul$section == null) endoverhaul$section = new SharedLamps.Section();
             BlockPos lamp = endoverhaul$section.lamp((BlockAndTintGetter) endoverhaul$level.invokeExact((Object) this), state, pos, unlit >= 0);
             if (lamp == null) {
+                endoverhaul$unlit = unlit;
                 endoverhaul$begin.invokeExact((Object) this, unlit, endoverhaul$type, (byte) 0, endoverhaul$x, endoverhaul$y, endoverhaul$z);
                 SharedLamps.shared();
                 return;

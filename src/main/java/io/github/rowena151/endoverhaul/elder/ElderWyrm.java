@@ -76,14 +76,14 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * rider bare-handed (Rowen 2026-12-22; config riding.elderWyrmNeedsStick asks for the stick again): forward goes where the
  * rider looks, jump climbs straight up; let go, it hovers. A Breathbloom on a Stick spurs it. A wild one goes where it likes. Neither it nor its rider takes fall damage. Sheds Wyrm Scales like a Wyrm.
  */
-public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.rowena151.endoverhaul.combat.WindUp, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     public static final String MODEL = "elder_wyrm";
     /** Its links and how it swims, and what it does of its own accord while it hangs about ({@link SerpentMotion}): all of it slower than a young one's. */
     public static final SerpentMotion.Nature NATURE = new SerpentMotion.Nature(20, 0.3125F, 5.6F, 24, 0.9F, 4.5F, 1,
             List.of("look_around", "look_around", "stretch", "preen", "rub", "nod", "nod", "shake", "tail_flick", "yawn"), 8);
     /** The one-shots the server can trigger, and those its client adds. */
-    private static final String[] ACTIONS = {"eat", "refuse", "tame", "hurt", "hum", "peer"};
-    private static final List<String> CALLS = List.of("eat", "refuse", "tame", "hurt", "flinch_left", "flinch_right", "hum", "peer", "carry");
+    private static final String[] ACTIONS = {"eat", "refuse", "tame", "hurt", "hum", "peer", "rebuke"};
+    private static final List<String> CALLS = List.of("eat", "refuse", "tame", "hurt", "flinch_left", "flinch_right", "hum", "peer", "rebuke", "carry");
 
     static {
         // so a test finds a clip missing from the file
@@ -705,6 +705,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
         useControls(flying());
+        rebuke.tick(sl);
         if (!flyMode && isOrderedToSit()) navigation.stop();
         if (entityData.get(DATA_BOOST) != boostLeft && boostLeft == 0) entityData.set(DATA_BOOST, 0);
         if (stirLeft > 0) stirLeft--;
@@ -752,14 +753,14 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
 
         @Override
         public boolean canUse() {
-            if (!flyMode || isTame() || !navigation.isDone() || random.nextInt(isVehicle() ? 10 : 50) != 0) return false;
+            if (!flyMode || isTame() || rebuke.busy() || !navigation.isDone() || random.nextInt(isVehicle() ? 10 : 50) != 0) return false;
             target = pick();
             return target != null;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return flyMode && !isTame() && !navigation.isDone();
+            return flyMode && !isTame() && !rebuke.busy() && !navigation.isDone();
         }
 
         @Override
@@ -833,7 +834,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
                 (float) Math.sqrt(x * x + z * z) * 20, (float) (getY() - yo) * 20, isVehicle(), (deathTime + partial) / 20F, Anims.tourPose(this));
     }
 
-    private void playAction(String anim) {
+    void playAction(String anim) {
         if (!level().isClientSide && !isDeadOrDying()) triggerAnim(Anims.ACTION, anim);
     }
 
@@ -847,8 +848,17 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
-        if (hit && isAlive()) playAction("hurt");
+        if (hit && isAlive() && !rebuke.windingUp()) playAction("hurt");
+        if (hit && !level().isClientSide && isAlive() && io.github.rowena151.endoverhaul.combat.FightBack.culprit(this, source) instanceof LivingEntity by) rebuke.struck(by);
         return hit;
+    }
+
+    /** Server: what it does about somebody who struck it. */
+    private final ElderRebuke rebuke = new ElderRebuke(this);
+
+    @Override
+    public boolean windingUp() {
+        return rebuke.windingUp();
     }
 
     @Override
@@ -934,7 +944,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
     @Override
     public void playAmbientSound() {
         super.playAmbientSound();
-        if (flying()) playAction("hum");
+        if (flying() && !rebuke.windingUp()) playAction("hum");
     }
 
     @Override
