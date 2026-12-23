@@ -2,6 +2,8 @@ package io.github.rowena151.endoverhaul.worldgen;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.mixin.StructurePlacementInvoker;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 import net.minecraft.core.RegistryAccess;
@@ -39,13 +41,19 @@ public final class StructureSpots {
 
         /** Whether a start chunk lies within {@code chunks} of chunk (cx, cz) on both axes, as a set's exclusion zone asks. */
         public boolean near(long seed, int cx, int cz, int chunks) {
+            return !within(seed, cx, cz, chunks).isEmpty();
+        }
+
+        /** The start chunks {x, z} within {@code chunks} of chunk (cx, cz) on both axes. */
+        public List<int[]> within(long seed, int cx, int cz, int chunks) {
+            List<int[]> out = new ArrayList<>();
             WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
             for (int i = Math.floorDiv(cx - chunks, spacing); i <= Math.floorDiv(cx + chunks, spacing); i++)
                 for (int j = Math.floorDiv(cz - chunks, spacing); j <= Math.floorDiv(cz + chunks, spacing); j++) {
                     int[] at = start(r, seed, i, j);
-                    if (at != null && Math.abs(at[0] - cx) <= chunks && Math.abs(at[1] - cz) <= chunks) return true;
+                    if (at != null && Math.abs(at[0] - cx) <= chunks && Math.abs(at[1] - cz) <= chunks) out.add(at);
                 }
-            return false;
+            return out;
         }
     }
 
@@ -103,6 +111,12 @@ public final class StructureSpots {
     public static boolean nearEndCity(long seed, int cx, int cz, int chunks) {
         Spread s = spots.cities;
         return s != null && s.near(seed, cx, cz, chunks);
+    }
+
+    /** The End City placement chunks {x, z} within {@code chunks} of chunk (cx, cz); a city need not stand in each. */
+    public static List<int[]> endCitiesNear(long seed, int cx, int cz, int chunks) {
+        Spread s = spots.cities;
+        return s == null ? List.of() : s.within(seed, cx, cz, chunks);
     }
 
     /** Whether an Ender Relay placement chunk lies within {@code chunks} of chunk (cx, cz). */

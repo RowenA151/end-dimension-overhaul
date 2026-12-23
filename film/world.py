@@ -6,6 +6,7 @@ faces that can be seen are kept, corners are shaded as in the game's smooth ligh
 block light the world was saved with. Water is a mesh of its own.
 
 Usage: python3 film/world.py <region folder> <unzipped 1.21.1 client> <x0 y0 z0 x1 y1 z1> <out folder>
+Changes to the ground go in film/edits/<name of the out folder>.json (see film/edit.py; NOEDIT=1 leaves them out).
 Writes world.bin, world.png (textures), world.json. The folder is not committed: rebuild it from the save.
 """
 import collections, gzip, json, math, os, re, struct, sys, zlib
@@ -92,6 +93,15 @@ for cz in range(Z0 >> 4, (Z1-1 >> 4) + 1):
             dst = tuple(slice(a-o, b-o) for a, b, o in zip(lo, hi, (Y0, Z0, X0))); sr = tuple(slice(a-o, b-o) for a, b, o in zip(lo, hi, (ay, az, ax)))
             ids[dst] = v[sr]; light[dst] = l[sr]
 print('chunks missing or unfinished:', lost, '| block states:', len(STATES), '| blocks:', int((ids > 0).sum()))
+
+# changes to the ground for this film, if it has any (film/edit.py)
+EDITS = f'{HERE}/edits/{os.path.basename(os.path.normpath(OUT))}.json'
+if os.path.exists(EDITS) and not os.environ.get('NOEDIT'):
+    sys.path.insert(0, HERE); from edit import Edit
+    def sid(k):
+        if k not in SID: SID[k] = len(STATES); STATES.append(k)
+        return SID[k]
+    Edit(ids, light, (X0, Y0, Z0), sid, STATES).run(json.load(open(EDITS)))
 
 # ---------- block states to quads ----------
 def props(k): return dict(q.split('=') for q in k[k.index('[')+1:-1].split(',')) if '[' in k else {}

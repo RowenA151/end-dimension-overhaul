@@ -99,7 +99,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     private static final EntityDataAccessor<Boolean> SHUT = SynchedEntityData.defineId(Knucklebone.class, EntityDataSerializers.BOOLEAN);
     /** Away from the bones it hoards what the place has: the first of these biomes it is in, or the End's own. */
     public static ResourceKey<LootTable> hoardOf(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
-        for (String place : new String[] {"sea", "nether", "overworld"})
+        for (String place : new String[] {"sky", "sea", "nether", "overworld"})
             if (biome.is(net.minecraft.tags.TagKey.create(Registries.BIOME, EndOverhaul.id("knucklebone_hoards_" + place))))
                 return ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("gameplay/knucklebone_hoard_" + place));
         return HOARD;
@@ -108,6 +108,11 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     /** The hoard in its house now, settled when it was full; null until then, or for one that came with its house. */
     @Nullable
     private ResourceKey<LootTable> hoard;
+
+    /** It has lived where it is now, so its hoard is of that place. */
+    void settle() {
+        hoard = hoardOf(level().getBiome(blockPosition()));
+    }
 
     /** Whether it has a hoard worth moving house over. */
     private static final EntityDataAccessor<Boolean> READY = SynchedEntityData.defineId(Knucklebone.class, EntityDataSerializers.BOOLEAN);
@@ -268,7 +273,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         if (level().isClientSide || !isAlive()) return;
         if (hoardWait > 0 && --hoardWait == 0) {
             entityData.set(READY, true);
-            hoard = hoardOf(level().getBiome(blockPosition())); // where it filled up counts, not where it is asked for it
+            settle(); // where it filled up counts, not where it is asked for it
         }
         if (moveLeft > 0) {
             moveHouse();
@@ -415,7 +420,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
 
     @Override
     public boolean checkSpawnRules(LevelAccessor level, MobSpawnType reason) {
-        return true; // KnuckleboneSpawner chooses the place
+        return true; // KnuckleboneSpawner and SkyCrabs choose the place
     }
 
     @Override

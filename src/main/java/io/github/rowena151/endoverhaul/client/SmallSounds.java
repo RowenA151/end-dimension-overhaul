@@ -139,7 +139,7 @@ public final class SmallSounds {
         for (Entity e : level.entitiesForRendering()) {
             String name = name(e);
             SmallTable.Row row = name == null ? null : SmallTable.of(name);
-            if (row == null || e.isSilent() || e.isInvisible() || e instanceof Knucklebone k && k.shut() /* a bone like any other */ || e instanceof LivingEntity l && l.isDeadOrDying()) continue;
+            if (row == null || PartingView.is(e) || e.isSilent() || e.isInvisible() || e instanceof Knucklebone k && k.shut() /* a bone like any other */ || e instanceof LivingEntity l && l.isDeadOrDying()) continue;
             double d = Math.sqrt(e.getBoundingBox().distanceToSqr(ear));
             if (d < row.reach()) near.add(new SmallTable.Near<>(e, name, d));
         }
