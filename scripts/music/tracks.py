@@ -746,7 +746,7 @@ def ph_lith():
     s.play('t', tuba(), 'd2', 6.4, 4, 40, .4, .2, a=1, r=2.5)
     return s.mix({'o': dict(dry=.3, wet=.5, rt=8, lp=1200), 't': HALL}, -25, .05, 3)
 
-@phrase('unmade', 'The Hollow, the Peeled and the Aberrant', ('hollow', 'peeled', 'aberrant_enderman'), ('husk_segment',))
+@phrase('unmade', 'The Hollow, the Peeled and the Aberrant', ('hollow', 'peeled', 'hushed_peeled', 'aberrant_enderman'), ('husk_segment',))
 def ph_unmade():
     s = Song(15, 113)
     for q, t, p in (('b3', .3, -.5), ('c4', 1.4, .5), ('e4', 3.4, -.2), ('f4', 4.6, .3)): s.play('v', trem_a(), q, t, 6, 40, .3, p, a=2.2, r=3)
@@ -768,7 +768,7 @@ def ph_keeper():
     s = Song(16, 116); s.play('d', timpani(), 'd3', .3, None, 60, .7, free=True); s.play('d', timpani(), 'a2', 3.3, None, 50, .5, free=True); s.play('b', tubular(), 'd4', .35, None, 60, .4); line(s, 't', trombone, [('d3', 3), ('f3', 2), ('e3', 1), ('d3', 4)], .4, .5, .2, .3, 1.4, .3, 40)
     return s.mix({'d': dict(dry=.2, wet=.5, rt=6, lp=1000), 'b': {**HALL, 'lp': 1500}, 't': {**HALL, 'lp': 2000}}, -24.5, .05, 3)
 
-@phrase('prey', 'Scutters, Shardmoles and Vaulters', ('scutter', 'shardmole', 'vaulter'))
+@phrase('prey', 'Scutters, Shardmoles and Vaulters', ('scutter', 'hushed_scutter', 'gale_scutter', 'shardmole', 'storm_shardmole', 'vaulter'))
 def ph_prey():
     s = Song(10, 117); t = .3
     for q, d in (('g3', .22), ('d4', .22), ('c4', .5), ('g3', .22), ('a3', .8), ('d4', .22), ('g4', 1)): s.play('z', pizz_v(), q, t, None, 50, .5, -.3 + t * .1); t += d

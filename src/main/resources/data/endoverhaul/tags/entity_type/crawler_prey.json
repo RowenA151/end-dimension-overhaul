@@ -1,6 +1,9 @@
 {
   "values": [
     "endoverhaul:scutter",
-    "endoverhaul:shardmole"
+    "endoverhaul:hushed_scutter",
+    "endoverhaul:gale_scutter",
+    "endoverhaul:shardmole",
+    "endoverhaul:storm_shardmole"
   ]
 }

@@ -1019,6 +1019,15 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
                         if (sl.isPositionEntityTicking(BlockPos.containing(t)) && sl.noCollision(Wyrm.this, getBoundingBox().move(t.subtract(position())))) return t;
                     }
                 }
+                // it takes an Eggshell Knucklebone for one of the brood
+                if (!homed && random.nextDouble() < io.github.rowena151.endoverhaul.config.VariantConfig.EGG_DRAW.get()) {
+                    var eggs = sl.getEntitiesOfClass(io.github.rowena151.endoverhaul.variant.EggshellKnucklebone.class, getBoundingBox().inflate(far), k -> k.inEgg() && hasLineOfSight(k));
+                    if (!eggs.isEmpty()) {
+                        double a = random.nextDouble() * Math.PI * 2;
+                        Vec3 t = eggs.get(random.nextInt(eggs.size())).position().add(Math.cos(a) * 5, 2.5 + random.nextInt(4), Math.sin(a) * 5);
+                        if (sl.isPositionEntityTicking(BlockPos.containing(t)) && sl.noCollision(Wyrm.this, getBoundingBox().move(t.subtract(position())))) return t;
+                    }
+                }
                 // the brood draws them: now and then the next drift is round the nearest brood rock
                 if (!homed && random.nextDouble() < io.github.rowena151.endoverhaul.config.SkyLifeConfig.broodDrawChance()) {
                     int[] brood = io.github.rowena151.endoverhaul.skylayer.SkyLayout.broodNear(io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(sl.getSeed()),

@@ -492,6 +492,20 @@ final class FxTour {
             see(SPOT.add(-20, 1.62, -20), SPOT.add(2, 4, 4));
         });
         sink.add("fx-tr-halo-far", List.of(), 20, () -> see(SPOT.add(-60, 20, -70), SPOT.add(2, 4, 4)));
+        sink.add("fx-tr-rays", List.of(), 30, () -> { // a dark room eight high, a froglight of each colour in its ceiling
+            clear();
+            for (BlockPos p : BlockPos.betweenClosed(X - 12, Y + 1, Z - 8, X + 12, Y + 9, Z + 8))
+                if (p.getY() == Y + 9 || Math.abs(p.getX() - X) == 12 || Math.abs(p.getZ() - Z) == 8) end().setBlock(p, Blocks.END_STONE_BRICKS.defaultBlockState(), 2);
+            var lamps = List.of(io.github.rowena151.endoverhaul.registry.ModTearPond.VIOLET_FROGLIGHT, io.github.rowena151.endoverhaul.registry.ModTearPond.PALE_FROGLIGHT, io.github.rowena151.endoverhaul.registry.ModTearPond.TEAL_FROGLIGHT);
+            for (int i = 0; i < 3; i++) end().setBlock(new BlockPos(X - 6 + i * 6, Y + 9, Z + 3), lamps.get(i).get().defaultBlockState(), 3);
+            see(SPOT.add(-1, 1.62, -7), SPOT.add(0, 3.6, 3));
+        });
+        sink.add("fx-tr-rays-gone", List.of(), 30, () -> { // mined, they are gone
+            for (int i = 0; i < 3; i++) end().setBlock(new BlockPos(X - 6 + i * 6, Y + 9, Z + 3), Blocks.SEA_LANTERN.defaultBlockState(), 3);
+        });
+        sink.add("fx-tr-rays-end", List.of(), 5, () -> {
+            for (BlockPos p : BlockPos.betweenClosed(X - 12, Y + 1, Z - 8, X + 12, Y + 9, Z + 8)) end().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        });
         parts(sink, "custodian", io.github.rowena151.endoverhaul.registry.ModCustodian.CUSTODIAN.get(), "blink_out", 9, 10, 12, 14);
         parts(sink, "first", io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get(), "phase_out", 14, 12, 15, 18);
         parts(sink, "peeled", io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), "step_in", 57, 16, 34, 44, 56);

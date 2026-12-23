@@ -273,6 +273,7 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
   16-block cube wins, since its house is a dragon's bone. So most live by the Old Bones and the meals of the High Roost and among the Wyrm Cradle's
   nests (`capRoost`, `capCradle` 6), fewer elsewhere (Moult and Shoals 3, Halo 2). Its hoard is of the sky (`gameplay/knucklebone_hoard_sky`:
   slough, membranes, Stormglass, a Dragon Scale one time in five). It looks up at each dragon that goes over, then shuts itself in.
+- **Variants** (2026-12-23): the Gale Scutter, Storm Shardmole and Eggshell Knucklebone live on the islands too (`variant/VariantSpawner`; docs/12 "Variants").
 - **Company** (`alive/FishCompany`, Rowen 2026-12-22: "i want these mobs to feel ALIVE"): a skyfish starts when you come near without
   sneaking, looks up at what passes over it, greets one beside it, and now and then starts a game that those round it join.
   It only shows, and never steers. Numbers: `mobLife.fish*`. Clips: `scripts/models/skyfish_moods.py`, `fish_moods.py`; films:
