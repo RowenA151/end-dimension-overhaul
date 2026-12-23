@@ -2,15 +2,19 @@ package io.github.rowena151.endoverhaul.fray;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.ModAdvancements;
+import io.github.rowena151.endoverhaul.aberrant.Aberrant;
 import io.github.rowena151.endoverhaul.advancement.Moment;
 import io.github.rowena151.endoverhaul.combat.Effort;
+import io.github.rowena151.endoverhaul.config.AberrantConfig;
 import io.github.rowena151.endoverhaul.config.FrayConfig;
 import io.github.rowena151.endoverhaul.crawler.ChainboundCrawler;
 import io.github.rowena151.endoverhaul.custodian.Custodian;
 import io.github.rowena151.endoverhaul.entity.BreathGrazer;
 import io.github.rowena151.endoverhaul.entity.Wyrm;
 import io.github.rowena151.endoverhaul.entity.WyrmShadow;
+import io.github.rowena151.endoverhaul.mixin.EnderManTeleportInvoker;
 import io.github.rowena151.endoverhaul.mixin.LastHurtByPlayerAccessor;
+import io.github.rowena151.endoverhaul.pinstone.Dodge;
 import io.github.rowena151.endoverhaul.pond.TearCube;
 import java.util.Collections;
 import java.util.Comparator;
@@ -20,6 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,7 +40,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -238,6 +245,7 @@ public final class Frays {
         long now = v.level().getGameTime();
         g.foe = a;
         g.shunned = null;
+        g.blinkAt = 0;
         g.lastBlow = now;
         g.letGo = 0;
         g.restUntil = 0;
@@ -326,12 +334,45 @@ public final class Frays {
             else if (m.getTarget() != foe) {
                 if (++g.letGo > LET_GO) end(m, g);
                 else m.setTarget(foe);
-            }
+            } else if (m instanceof EnderMan man) blinkBack(man, foe, g, now);
             return true;
         }
         if (g.restUntil > now) return true;
         if (g.restUntil != 0) end(m, g);
         return on;
+    }
+
+    /**
+     * A shot sends an Enderman off as far as 32 blocks, often to where it can't walk back from: a moment later it is beside
+     * its foe again, if it can teleport at all. (Vanilla has it do that for a player it is after, and for no one else.) An
+     * Aberrant does so only from beyond the reach of its own blink, and never in the middle of one or dazed after it.
+     */
+    private static void blinkBack(EnderMan m, Mob foe, Grudge g, long now) {
+        double far = FrayConfig.blinkRange();
+        if (m instanceof Aberrant) far = Math.max(far, AberrantConfig.blinkMaxRange());
+        boolean near = m.distanceToSqr(foe) <= far * far && (m instanceof Aberrant || m.hasLineOfSight(foe)); // behind a wall is as good as far
+        if (near || m instanceof Aberrant a && a.mood() != Aberrant.NONE || m.isPassenger() || m.isNoAi() || !Dodge.can(m, null)) {
+            g.blinkAt = 0;
+            return;
+        }
+        if (g.blinkAt == 0) g.blinkAt = now + FrayConfig.blinkTicks();
+        if (now < g.blinkAt) return;
+        g.blinkAt = 0;
+        for (int i = 0; i < 16; i++) {
+            double turn = m.getRandom().nextDouble() * Math.PI * 2, out = foe.getBbWidth() / 2 + 1 + m.getRandom().nextDouble() * 2;
+            BlockPos at = BlockPos.containing(foe.getX() + Math.cos(turn) * out, foe.getY() + 1, foe.getZ() + Math.sin(turn) * out);
+            // on its foe's own ground: its teleport goes down to whatever is there, and under an island's edge that is another island
+            boolean ground = false;
+            if (m.level().getBlockState(at).blocksMotion()) continue;
+            for (int down = 1; down <= 4 && !ground; down++) ground = m.level().getBlockState(at.below(down)).blocksMotion();
+            // the last few tries take a place that is out of its sight, if there is no better
+            if (ground && (i >= 12 || clear(m, at, foe)) && ((EnderManTeleportInvoker) m).endoverhaul$teleport(at.getX() + 0.5, at.getY(), at.getZ() + 0.5)) return;
+        }
+    }
+
+    /** Would {@code m}, standing at {@code at}, see {@code foe}? */
+    private static boolean clear(Mob m, BlockPos at, Mob foe) {
+        return m.level().clip(new ClipContext(at.getBottomCenter().add(0, m.getEyeHeight(), 0), foe.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, foe)).getType() == HitResult.Type.MISS;
     }
 
     /** It is done with its foe, and takes up what it was at before. */
