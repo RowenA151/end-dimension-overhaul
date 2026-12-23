@@ -2247,6 +2247,9 @@ public final class EndOverhaulConfig {
         OBS_OUTCROPS = b.comment("Most obsidian outcrops (low lumps breaking the ground) per chunk of the biome.").defineInRange("outcrops", 1, 0, 16);
         OBS_RIDGE = b.comment("Chance a chunk of the biome carries an obsidian ridge (a low jagged wall).").defineInRange("ridgeChance", 0.12, 0.0, 1.0);
         OBS_SHARDS = b.comment("Most fans of leaning obsidian shards per chunk of the biome (their shape: openLand.obsidian).").defineInRange("shards", 1, 0, 8);
+        OBS_WAVE = b.comment("Chance a chunk of the biome carries a wave of ground and glass frozen while it broke, where its ground is level enough.").defineInRange("waveChance", 0.12, 0.0, 1.0);
+        OBS_WAVE_MIN = b.comment("Lowest such wave, blocks.").defineInRange("waveMinHeight", 5.5, 4.0, 9.0);
+        OBS_WAVE_MAX = b.comment("Highest such wave, blocks.").defineInRange("waveMaxHeight", 8.0, 4.0, 9.0);
         OBS_SPIKE = b.comment("Chance a chunk of the biome carries a small obsidian spike (a broken pillar's stump).").defineInRange("spikeChance", 0.06, 0.0, 1.0);
         OBS_CROWN_SPACING = b.comment("Shard Crowns (Dec 21): at most one per square of this many blocks; one chunk of each square, seeded, may hold it.").defineInRange("crownSpacing", 96, 32, 1024);
         OBS_CROWN = b.comment("Chance a square's chosen chunk raises a Shard Crown (deep enough in a patch: half of edgeRamp in, on level ground).").defineInRange("crownChance", 0.6, 0.0, 1.0);
@@ -2364,7 +2367,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue OBS_CROWN, OBS_CROWN_LEAN;
     private static final ModConfigSpec.IntValue OBS_SCALE, OBS_OUTCROPS, OBS_SHARDS, MUSH_SCALE, MUSH_STALKS, MUSH_MIN_H, MUSH_MAX_H, MUSH_MIST, MUSH_MIST_QUIET, MUSH_MIST_CLEAR;
     private static final ModConfigSpec.DoubleValue OBS_EDGE_RAMP, OBS_EDGE_SPILL, OBS_SPILL_SHARE, MUSH_EDGE_RAMP, MUSH_EDGE_SPILL, MUSH_SPILL_SHARE;
-    private static final ModConfigSpec.DoubleValue OBS_COVER, OBS_INNER, OBS_GROUND, OBS_SCORCH, OBS_RIM, OBS_ARCS, OBS_HEART, OBS_VEIN_SCALE, OBS_VEIN_WIDTH, OBS_VEIN_QUIET, OBS_RIDGE, OBS_SPIKE, OBS_CRYING, OBS_CRYING_ALIVE, OBS_WEEP,
+    private static final ModConfigSpec.DoubleValue OBS_COVER, OBS_INNER, OBS_GROUND, OBS_SCORCH, OBS_RIM, OBS_ARCS, OBS_HEART, OBS_VEIN_SCALE, OBS_VEIN_WIDTH, OBS_VEIN_QUIET, OBS_RIDGE, OBS_WAVE, OBS_WAVE_MIN, OBS_WAVE_MAX, OBS_SPIKE, OBS_CRYING, OBS_CRYING_ALIVE, OBS_WEEP,
             MUSH_COVER, MUSH_GROUND, MUSH_GIANT, MUSH_GLOW, MUSH_SPORES;
 
     /** The Obsidian and Mushroom patches (V1-I) from config: see {@link io.github.rowena151.endoverhaul.lattice.EndZones.Patches}. */
@@ -2395,6 +2398,9 @@ public final class EndOverhaulConfig {
     public static int obsidianOutcrops() { return safe(OBS_OUTCROPS, 1); }
     public static double obsidianRidgeChance() { return safeD(OBS_RIDGE, 0.12); }
     public static int obsidianShards() { return safe(OBS_SHARDS, 1); }
+    public static double obsidianWaveChance() { return safeD(OBS_WAVE, 0.12); }
+    public static double obsidianWaveMinHeight() { return safeD(OBS_WAVE_MIN, 5.5); }
+    public static double obsidianWaveMaxHeight() { return Math.max(obsidianWaveMinHeight(), safeD(OBS_WAVE_MAX, 8.0)); }
     public static double obsidianSpikeChance() { return safeD(OBS_SPIKE, 0.06); }
     public static int obsidianCrownSpacing() { return safe(OBS_CROWN_SPACING, 96); }
     public static double obsidianCrownChance() { return safeD(OBS_CROWN, 0.6); }

@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
+import io.github.rowena151.endoverhaul.terrain.GlassWave;
 import io.github.rowena151.endoverhaul.terrain.MeltedGlass;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
@@ -33,7 +34,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * may write. Keeps clear of a structure's pieces ({@link PatchLand}).
  */
 public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
-    private static final long GROUND_SALT = 0x1F83D9ABFB41BD6BL, SPILL_SALT = 0x2B3E6C1F9B05688CL, CRACK_SALT = 0x1F9B05688C2B3E6CL, RIM_SALT = 0x7137449123EF65CDL;
+    private static final long GROUND_SALT = 0x1F83D9ABFB41BD6BL, SPILL_SALT = 0x2B3E6C1F9B05688CL, CRACK_SALT = 0x1F9B05688C2B3E6CL, RIM_SALT = 0x7137449123EF65CDL, WAVE_SALT = 0x3956C25BF348B538L;
     private static final java.util.concurrent.ConcurrentHashMap<Long, io.github.rowena151.endoverhaul.terrain.Cracks> CRACKS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The glowing veins over the glass, by seed. */
@@ -61,6 +62,7 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         java.util.List<Integer> feet = land.inner(3);
         if (feet.isEmpty()) return changed;
         double ramp = EndOverhaulConfig.obsidianEdgeRamp();
+        if (wave(level, land, seed, depth, crying)) return true; // it has its chunk to itself
         // every roll keeps its draws whatever the depth, then thins by the patch's fade at its foot (the middle stays dense)
         int outcrops = r.nextInt(EndOverhaulConfig.obsidianOutcrops() + 1);
         for (int n = 0; n < outcrops; n++) {
@@ -93,6 +95,64 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
     /** Obsidian or crying obsidian, the share of crying given. */
     private static BlockState pick(RandomSource r, double crying) {
         return (r.nextDouble() < crying ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).defaultBlockState();
+    }
+
+    /**
+     * The glass of a formation, {@code up} of the way from its foot (0) to its top (1): it cooled from the tip down, so what
+     * still weeps is gathered at the foot, {@code crying} of its height, and the rest is dark. Scattered all over, it only made
+     * the shape harder to see.
+     */
+    private static BlockState cooled(RandomSource r, double crying, double up) {
+        return pick(r, up < 0 ? 0 : Math.max(0, Math.min(1, (crying + 0.15 - up) / 0.15)));
+    }
+
+    /** Is this one of the chunks where a wave of glass may have frozen? Whether it did hangs on the ground there. */
+    public static boolean mayWave(long seed, int cx, int cz) {
+        return GroundMath.unit(seed ^ WAVE_SALT, cx, 0, cz) < EndOverhaulConfig.obsidianWaveChance();
+    }
+
+    /**
+     * A wave of ground and glass that froze while it broke ({@link GlassWave}) in the middle of the chunk, on ground level enough for it, breaking the way
+     * the fans near it lean. Its lip and the back of its hollow still weep. It lies whole inside this chunk.
+     */
+    private static boolean wave(WorldGenLevel level, PatchLand land, long seed, double[] depth, double crying) {
+        int cx = land.x0 >> 4, cz = land.z0 >> 4, x = land.x0 + 8, z = land.z0 + 8;
+        if (!mayWave(seed, cx, cz) || ShardCrown.chosen(seed, cx, cz, EndOverhaulConfig.obsidianCrownSpacing(), EndOverhaulConfig.obsidianCrownChance())) return false;
+        if (GroundMath.unit(seed ^ WAVE_SALT, cx, 1, cz) >= EndZones.patchFade(depth[8 + 8 * 16], EndOverhaulConfig.obsidianEdgeRamp())) return false;
+        int y = land.top(8, 8);
+        if (y == Integer.MIN_VALUE) return false;
+        GlassWave w = GlassWave.roll(seed ^ BlockPos.asLong(x, 0, z), BladeFan.flow(seed, x, z, OpenLandConfig.flowScale()), EndOverhaulConfig.obsidianWaveMinHeight(), EndOverhaulConfig.obsidianWaveMaxHeight());
+        GlassWave.Part[][][] shape = w.shape();
+        for (int dx = -GlassWave.REACH; dx <= GlassWave.REACH; dx++)
+            for (int dz = -GlassWave.REACH; dz <= GlassWave.REACH; dz++) {
+                GlassWave.Part[][] row = shape[dx + GlassWave.REACH];
+                if (row[1][dz + GlassWave.REACH] == GlassWave.Part.NONE && row[0][dz + GlassWave.REACH] == GlassWave.Part.NONE) continue;
+                int top = land.top(8 + dx, 8 + dz);
+                if (top == Integer.MIN_VALUE || Math.abs(top - y) > 2) return false;
+            }
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -GlassWave.REACH; dx <= GlassWave.REACH; dx++)
+            for (int dz = -GlassWave.REACH; dz <= GlassWave.REACH; dz++) {
+                int top = land.top(8 + dx, 8 + dz);
+                GlassWave.Part[][] row = shape[dx + GlassWave.REACH];
+                boolean stands = row[1][dz + GlassWave.REACH] != GlassWave.Part.NONE;
+                for (int h = 0; h <= w.top(); h++) {
+                    GlassWave.Part part = row[h][dz + GlassWave.REACH];
+                    if (part == GlassWave.Part.NONE) continue;
+                    if (part == GlassWave.Part.FLOOR) { // the ground's own top, wherever that is
+                        put(level, m.set(x + dx, top, z + dz), glass(seed, x + dx, top, z + dz, crying));
+                        continue;
+                    }
+                    put(level, m.set(x + dx, y + h, z + dz), (switch (part) {
+                        case STONE -> Blocks.END_STONE;
+                        case BURNT -> ModGround.SCORCHED_END_STONE.get();
+                        case HOT -> Blocks.CRYING_OBSIDIAN;
+                        default -> Blocks.OBSIDIAN;
+                    }).defaultBlockState());
+                }
+                if (stands) for (int fill = top + 1; fill <= y; fill++) put(level, m.set(x + dx, fill, z + dz), Blocks.END_STONE.defaultBlockState());
+            }
+        return true;
     }
 
     /**
@@ -176,7 +236,7 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
                 double d = Math.sqrt(dx * dx + dz * dz) + r.nextDouble() * 0.5;
                 if (d > rad) continue;
                 int h = (int) Math.round(peak * (1 - d / (rad + 0.5)));
-                for (int k = -1; k <= h; k++) placed |= put(level, new BlockPos(x + dx, y + k, z + dz), pick(r, crying));
+                for (int k = -1; k <= h; k++) placed |= put(level, new BlockPos(x + dx, y + k, z + dz), cooled(r, crying, (k - 1) / 3.0));
             }
         return placed;
     }
@@ -194,10 +254,10 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
             if (y == Integer.MIN_VALUE) continue; // the ridge stays on this chunk's land in the biome
             double fall = 1 - Math.abs(s) / (len / 2 + 1);
             int h = 1 + (int) Math.round(fall * (1 + r.nextInt(3)));
-            for (int k = 0; k <= h; k++) placed |= put(level, new BlockPos(px, y + k, pz), pick(r, crying));
+            for (int k = 0; k <= h; k++) placed |= put(level, new BlockPos(px, y + k, pz), cooled(r, crying, (k - 1) / 4.0));
             if (r.nextInt(3) == 0) { // a second, lower course on one side
                 int sx = px + (int) Math.round(-uz), sz = pz + (int) Math.round(ux);
-                for (int k = 0; k < h; k++) placed |= put(level, new BlockPos(sx, y + k, sz), pick(r, crying));
+                for (int k = 0; k < h; k++) placed |= put(level, new BlockPos(sx, y + k, sz), cooled(r, crying, (k - 1) / 4.0));
             }
         }
         return placed;
@@ -216,7 +276,7 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         int[] tip = new int[2];
         for (ShardCrown.Blade b : blades)
             if (BladeFan.grounded(b, x, y, z, (gx, gy, gz) -> ground(level.getBlockState(new BlockPos(gx, gy, gz)))))
-                placed |= BladeFan.draw(b, x, y, z, BladeFan.ROOT, tip, (bx, by, bz) -> put(level, new BlockPos(bx, by, bz), pick(r, crying)));
+                placed |= BladeFan.draw(b, x, y, z, BladeFan.ROOT, tip, (bx, by, bz) -> put(level, new BlockPos(bx, by, bz), cooled(r, crying, (by - y - 1) / (double) b.height())));
         return placed;
     }
 
@@ -263,7 +323,7 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
             int dx = n / 3 - 1, dz = n % 3 - 1, top = 0;
             while (top < h && Math.sqrt(dx * dx + dz * dz) <= 1.6 * (1 - (top + 1) / (double) (h + 2)) + 0.3) top++;
             if (n != 4) top -= r.nextInt(3); // the break
-            for (int k = -foot[n]; k <= top; k++) placed |= put(level, new BlockPos(x + dx, y + k, z + dz), pick(r, crying));
+            for (int k = -foot[n]; k <= top; k++) placed |= put(level, new BlockPos(x + dx, y + k, z + dz), cooled(r, crying, (k - 2) / (double) h));
         }
         return placed;
     }
@@ -313,7 +373,7 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         for (int n = 0; n < blades.size(); n++) {
             ShardCrown.Blade b = blades.get(n);
             int[] top = {x, z};
-            placed |= BladeFan.draw(b, x, y, z, 2, top, (bx, by, bz) -> put(level, new BlockPos(bx, by, bz), pick(r, crying)));
+            placed |= BladeFan.draw(b, x, y, z, 2, top, (bx, by, bz) -> put(level, new BlockPos(bx, by, bz), cooled(r, crying, (by - y - 1) / (double) b.height())));
             BlockPos tip = new BlockPos(top[0], y + 2 + b.height(), top[1]);
             if (!level.getBlockState(tip).isAir()) continue;
             BlockState cap;

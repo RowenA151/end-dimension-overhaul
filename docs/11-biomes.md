@@ -296,6 +296,12 @@ Fifteenth round (Dec 23): the floor of the Void Kelp Forest, bare End Stone betw
 - **Young kelp** (`youngPerChunk` 0.6 clumps, more in the clearings): stalks three or four blocks high in twos and threes, hung round with tendrils.
 - All lie whole in their own chunk. Checks: game test `kelpOnTheFloorHoldsTogether`, smoke "kelp groves". Tour: `grow-kelp` (`-runner-N`).
 
+Sixteenth round (Dec 23): the Obsidian Wastes, where every formation was one dark lump against a dark sky.
+
+- **Frozen waves** (`terrain/GlassWave`, pure; `obsidian.waveChance` 0.12 a chunk, `waveMinHeight`..`waveMaxHeight` 5.5..8): the ground melted, broke like a wave and froze. The back is still End Stone, burnt at the crest, so it has an outline; the inside is obsidian, and the lip and the foot of the hollow are crying obsidian. One end rises out of the ground, the other is broken off and shows the curl. It breaks the way the shards near it lean, needs level ground, has its chunk to itself and keeps inside it.
+- **The glow is gathered**: shards, spikes, ridges, outcrops and Shard Crowns weep at the foot and are dark above (`cooled`), instead of crying obsidian scattered all through them.
+- Checks: JUnit `GlassWaveTest` (every block joined, room to walk under), smoke "frozen glass". Tour: `open-obsidian-wastes-1-wave`; a longer prefix now films only the stops that start with it.
+
 ## The air comes from blocks (2026-12-23, Rowen: "making the effects less based on the biome and more based on the things in the biome")
 - `air/BlockSpots` looks through the 125 chunk sections round the camera, `blockAir.sectionsPerTick` 4 a tick, passing over those whose palette holds nothing of interest; `client/BlockAir` names the kinds (kelp, Duskcaps, Upfall Crystals, fen pools, fen ash, moth roosts, amethyst, Breathing Slate, Shelf Crystals). An effect asks how much of its kind is near (`blockAir.*`: the number for the whole effect, a block counting less with distance) and which block to come from.
 - Dust over the ground comes off loose ground only (tag `sheds_dust`; the dust up a wall shows where a glider is lifted, whatever the wall is made of), as dark ash where obsidian or scorched stone (tag `sheds_ash`) lies upwind (`gustAshReach` 24). Natural Drift Crystals show their field wherever they stand.
