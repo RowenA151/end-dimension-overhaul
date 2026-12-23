@@ -48,6 +48,11 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Biomes never give effects.** Effects come from items, blocks or a domain's live state (Destabilised,
   Chain Post grounding), never from which biome a spot is. Gravity changes are bounded fields round a block
   (Drift or Upfall crystals), never biome-wide.
+- **What a place does comes from the things in it** (Rowen 2026-12-23: "making the effects less based on the biome and more based on
+  the things in the biome results in the player having more active choice"). Breath, drafts, gravity, light, mist, drifting motes and the
+  like need a source a player can mine, move and use elsewhere; take the source away and the effect stops, set it down somewhere else
+  and it starts there. Say in the tooltip or guide what the source is. Left to the biome: fog and sky colour, music, background sound, a faint
+  fleck in the air, and which creatures spawn. A domain's effects are its dragon's, not its biome's. Sources must be cheap: a scheduled tick or a look at the blocks near the player, never a tick for every block.
 - **Biomes are fixed at world gen; life is live.** Biomes are placed by noise and placement rules
   (docs/11), and most can turn up inside or outside a domain. World gen reads only the seeded nests, never
   live domain state. How alive a place looks comes at runtime from the life value (`Domains.life`); after a
@@ -144,6 +149,6 @@ general guideline when designing, polishing and reviewing. Don't build hard lock
   new and already-generated chunks.
 
 ## For reviewers
-Check each PR for: anything that reads as a village (houses, streets, lamps, plots) in the End; a new item or mob with no clear use; a biome that applies an effect; vanilla kelp or seagrass in an End biome; whole-biome ground
+Check each PR for: anything that reads as a village (houses, streets, lamps, plots) in the End; a new item or mob with no clear use; a biome that applies an effect, or an effect with no block, creature or dragon behind it; vanilla kelp or seagrass in an End biome; whole-biome ground
 cover; red/orange in new art; a creature borrowing a vanilla sound; an attack marked by a drawn shape instead of by what the creature does; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
 worlds; a recipe missing from JEI/REI/EMI or a block missing a Jade line where it shows state.

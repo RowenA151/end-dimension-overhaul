@@ -224,6 +224,7 @@ public final class EndInfo {
             "heartvein",
             "pulse_pod",
             "marrow_bone",
+            "breath_bone",
             "bone_plume",
             "dragon_marrow",
             "chime_crawler_spawn_egg",
