@@ -47,13 +47,24 @@ public final class SmokeTest {
         }, "smoke-exit"));
     }
 
+    /** A check that takes many ticks (leakwalk, angrycrowd) came to its end and passed. */
+    private static void walkedThrough() {
+        failed = false;
+        finished = true;
+    }
+
     private record Check(String name, Runnable body) {}
 
     private static void run(MinecraftServer server) {
         // a flight on a ticking server, not a check inside this one tick: -PsmokeOnly=leakwalk
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("leakwalk")) {
             failed = true; // until it says otherwise, so that a crash or a full heap on the way fails too
-            ChunkLeakWalk.start(server, () -> failed = false);
+            ChunkLeakWalk.start(server, SmokeTest::walkedThrough);
+            return;
+        }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("angrycrowd")) {
+            failed = true;
+            AngryCrowd.start(server, SmokeTest::walkedThrough);
             return;
         }
         List<Check> checks = new ArrayList<>();
@@ -66,6 +77,7 @@ public final class SmokeTest {
         BlockPos[] post = new BlockPos[1];
 
         add.accept(new Check("no vanilla dragon fight", () -> require(end.getDragonFight() == null, "EndDragonFight exists")));
+        add.accept(new Check("dead ends: a creature that remembers there is no way is never wrong", () -> DeadEndsSmoke.run(end)));
         add.accept(new Check("no exit portal or pillars at the End origin", () -> {
             // Debris may sit at the origin (it can lie in the spawn cluster's domain); vanilla's fight setup may not.
             for (int[] p : new int[][] {{0, 0}, {42, 0}, {0, 42}, {-42, 0}, {0, -42}, {30, 30}}) {
