@@ -325,6 +325,7 @@ public final class UnderConfig {
         G_CUBES = b.comment("Tear Cubes that come up in a grotto's pools while a player is near (0: none). The drip buds small ones off them, which its frogs eat.").defineInRange("cubesMost", 2, 0, 16);
         G_CUBE_SIZE = b.comment("The size those cubes come up at (2 or more buds small ones).").defineInRange("cubeSize", 2, 1, 6);
         G_SPAWN_MIN = b.comment("Nearest a frog or cube comes up to a player in a grotto, blocks (a grotto is one room, some 40 across).").defineInRange("spawnNearest", 8, 0, 48);
+        G_SPAWN_TRIES = b.comment("Columns looked at for a pool each time something may come up in a grotto: its pools cover little of the ground.").defineInRange("spawnTries", 40, 1, 512);
         G_SPAWN_MAX = b.comment("Farthest, blocks.").defineInRange("spawnFarthest", 24, 1, 64);
         G_TENDRILS = b.comment("Share of the Void Kelp Forest's tendrils over a cave's room that hang into it; the rest hang under the island.").defineInRange("roomTendrils", 0.2, 0.0, 1.0);
         G_STALACTITES_MIN = b.comment("Fewest stalactites, most of them round the shaft's foot.").defineInRange("stalactitesMin", 12, 0, 64);
@@ -356,6 +357,7 @@ public final class UnderConfig {
     public static int grottoCubes() { return get(G_CUBES, 2); }
     public static int grottoCubeSize() { return get(G_CUBE_SIZE, 2); }
     public static int grottoSpawnMin() { return get(G_SPAWN_MIN, 8); }
+    public static int grottoSpawnTries() { return get(G_SPAWN_TRIES, 40); }
     public static int grottoSpawnMax() { return Math.max(grottoSpawnMin() + 1, get(G_SPAWN_MAX, 24)); }
     public static double roomTendrils() { return get(G_TENDRILS, 0.2); }
     public static int grottoTerracesMin() { return get(G_TERRACES_MIN, 5); }
@@ -389,7 +391,9 @@ public final class UnderConfig {
     private static ModConfigSpec.IntValue L_SCATTER, L_ROOST_DROP, L_ROOSTS_MIN, L_ROOSTS_MAX, L_CAPACITY, L_BASE_LIGHT, L_LIGHT_PER_MOTH, L_SHEAR_DUST, L_CALM_LIGHT, L_CALM_REACH,
             L_HATCH_TICKS, L_HATCH_FLOWER, L_MOTH_CAP, L_MOTH_CAP_RANGE, L_ROOST_SEARCH, L_ROOST_TICK, L_GARDEN_MIN, L_GARDEN_MAX, L_PLANTS_MIN, L_PLANTS_MAX,
             L_GARDEN_PATCHES_MIN, L_GARDEN_PATCHES_MAX, L_PLANT_SPACING, L_ROOST_SPACING, L_ROOST_PULL,
-            L_MOUTH_RANGE, L_MOUTH_PLANTS, L_CRAWLERS_QUIET, L_VINE_MAX, L_OUT_ALIVE, L_OUT_QUIET, L_STAY, L_COMPANY_RANGE, L_RESTOCK, L_STALL, L_SACS_QUIET, L_SACS_ALIVE, L_SAC_HEIGHT;
+            L_MOUTH_RANGE, L_MOUTH_PLANTS, L_CRAWLERS_QUIET, L_VINE_MAX, L_OUT_ALIVE, L_OUT_QUIET, L_STAY, L_COMPANY_RANGE, L_RESTOCK, L_STALL, L_SACS_QUIET, L_SACS_ALIVE, L_SAC_HEIGHT,
+            L_LEAD_MOTHS, L_LEAD_MOST, L_LEAD_AFTER, L_LEAD_REST, L_LEAD_RANGE, G_SPAWN_TRIES;
+    private static ModConfigSpec.DoubleValue L_LEAD_AHEAD, L_LEAD_SPEED, L_LEAD_THERE;
     private static ModConfigSpec.DoubleValue L_FLUE_SPEED, L_CAPS, L_FLUTTER, L_ALIVE_POTENTIAL, L_QUIET_SHARE, L_MOUTH_LITTER, L_GARDEN_SHARE, L_GARDEN_LEAVES;
 
     private static ModConfigSpec.BooleanValue L_OPEN_FLOWERS;
@@ -452,6 +456,14 @@ public final class UnderConfig {
         L_STAY = b.comment("Least ticks such a moth stays out before it goes home by day (at most twice this).").defineInRange("mothStayTicks", 2400, 20, 72000);
         L_SCATTER = b.comment("Ticks moths scattered from a roost by shears or fire stay out before they look for a way home.").defineInRange("roostScatterTicks", 600, 0, 72000);
         L_COMPANY_RANGE = b.comment("Blocks from a roost a player must be for it to let a moth out to flutter.").defineInRange("mothCompanyRange", 64, 1, 256);
+        L_LEAD_MOTHS = b.comment("Moths circling a light in a player's hand before they fly ahead and lead the way: to a hollow's niche, then to the nearest kind of cave the player has not been in (0: they only circle).").defineInRange("leadMoths", 3, 0, 32);
+        L_LEAD_MOST = b.comment("Most moths that join in while they lead.").defineInRange("leadMost", 9, 1, 64);
+        L_LEAD_AFTER = b.comment("Ticks they circle first.").defineInRange("leadAfter", 100, 0, 72000);
+        L_LEAD_REST = b.comment("Ticks after they have led someone to a cave before they lead them on.").defineInRange("leadRest", 1200, 0, 72000);
+        L_LEAD_RANGE = b.comment("Farthest cave they know the way to, blocks.").defineInRange("leadRange", 1600, 64, 10000);
+        L_LEAD_AHEAD = b.comment("Blocks ahead of the light they fly.").defineInRange("leadAhead", 8.0, 2.0, 16.0);
+        L_LEAD_SPEED = b.comment("Fastest they fly while they lead, blocks a tick (a sprint is 0.28).").defineInRange("leadSpeed", 0.45, 0.05, 2.0);
+        L_LEAD_THERE = b.comment("Blocks from the edge of a cave's way in at which they have led you there.").defineInRange("leadThere", 5.0, 0.0, 32.0);
         L_RESTOCK = b.comment("Average ticks a hollow's roost takes by day to make up for one lost moth: up to its full count where there is life now, one moth in quietRoostShare of the roosts where there is not.")
                 .defineInRange("roostRestockTicks", 600, 20, 1000000);
         b.pop();
@@ -506,6 +518,14 @@ public final class UnderConfig {
     public static int mothStayTicks() { return get(L_STAY, 2400); }
     public static int roostScatterTicks() { return get(L_SCATTER, 600); }
     public static int roostCompanyRange() { return get(L_COMPANY_RANGE, 64); }
+    public static int leadMoths() { return get(L_LEAD_MOTHS, 3); }
+    public static int leadMost() { return get(L_LEAD_MOST, 9); }
+    public static int leadAfter() { return get(L_LEAD_AFTER, 100); }
+    public static int leadRest() { return get(L_LEAD_REST, 1200); }
+    public static int leadRange() { return get(L_LEAD_RANGE, 1600); }
+    public static double leadAhead() { return get(L_LEAD_AHEAD, 8.0); }
+    public static double leadSpeed() { return get(L_LEAD_SPEED, 0.45); }
+    public static double leadThere() { return get(L_LEAD_THERE, 5.0); }
     public static int roostRestockTicks() { return get(L_RESTOCK, 600); }
     public static int lanternQuietCrawlers() { return get(L_CRAWLERS_QUIET, 2); }
 

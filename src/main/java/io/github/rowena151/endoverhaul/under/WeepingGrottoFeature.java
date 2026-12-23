@@ -16,6 +16,7 @@ import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import javax.annotation.Nullable;
 import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -194,8 +195,8 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
         any |= stalactites(level, s, x0, z0, weeping);
         any |= weepRim(level, s, x0, z0);
         any |= weepFall(level, s, x0, z0);
+        cistern(level, s, x0, z0, r);
         if ((s.x() >> 4) == (x0 >> 4) && (s.z() >> 4) == (z0 >> 4)) {
-            cistern(level, s, r);
             frogs(level, s, r, host);
             DRESSED.addFirst(new BlockPos(s.x(), s.floor(), s.z()));
             while (DRESSED.size() > 16) DRESSED.pollLast();
@@ -365,22 +366,52 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
         return any;
     }
 
-    /** The Cistern cache: a Polished Void Slate mark in the riser of the first terrace, the sealed pot behind it. */
-    private static void cistern(WorldGenLevel level, CaveSites.Site s, RandomSource r) {
-        double a = cisternAngle(s);
-        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        int y = s.floor();
-        for (int d = 1; d < s.rx(); d++) {
-            int x = s.x() + (int) Math.round(Math.cos(a) * d), z = s.z() + (int) Math.round(Math.sin(a) * d);
-            if ((x >> 4) != (s.x() >> 4) || (z >> 4) != (s.z() >> 4)) return;
-            if (level.getBlockState(m.set(x, y, z)).isAir() || !level.getFluidState(m).isEmpty()) continue;
-            Direction out = Direction.getNearest(Math.cos(a), 0, Math.sin(a));
-            BlockPos mark = m.immutable(), pot = mark.relative(out);
-            if ((pot.getX() >> 4) != (s.x() >> 4) || (pot.getZ() >> 4) != (s.z() >> 4) || !SeamCaches.sealable(level, pot, mark)) return;
-            level.setBlock(mark, ModGround.POLISHED_VOID_SLATE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-            SeamCaches.seal(level, pot, out.getOpposite(), r, CISTERN);
-            return;
-        }
+    /**
+     * Where the Cistern lies, {mark, urn}, or null: in the riser of the first terrace, under one of the lowest lip's falls
+     * or as near one as it can with both blocks in one chunk. Pure, so every chunk agrees whose it is.
+     */
+    @Nullable
+    public static BlockPos[] cisternSpot(CaveSites.Site s) {
+        int y = s.floor(), falls = Math.max(1, UnderConfig.grottoCascades());
+        for (int off = 0; off < 12; off++)
+            for (int i = 0; i < falls; i++) {
+                double a = cisternAngle(s) + i * Math.PI * 2 / falls + (off + 1) / 2 * (off % 2 == 0 ? -0.15 : 0.15);
+                Direction out = Direction.getNearest(Math.cos(a), 0, Math.sin(a));
+                for (int d = 1; d < s.rx(); d++) {
+                    BlockPos mark = new BlockPos(s.x() + (int) Math.round(Math.cos(a) * d), y, s.z() + (int) Math.round(Math.sin(a) * d));
+                    if (!stands(s, mark)) continue;
+                    BlockPos urn = mark.relative(out);
+                    boolean shut = !stands(s, mark.relative(out.getOpposite())) && mark.getX() >> 4 == urn.getX() >> 4 && mark.getZ() >> 4 == urn.getZ() >> 4;
+                    for (Direction q : Direction.Plane.HORIZONTAL) shut &= stands(s, urn.relative(q));
+                    if (shut) return new BlockPos[] {mark, urn};
+                    break;
+                }
+            }
+        return null;
+    }
+
+    /** Whether the plan has rock at {@code p}, on the stair's floor, and over it. */
+    private static boolean stands(CaveSites.Site s, BlockPos p) {
+        Cell c = cell(s, p.getX(), p.getZ());
+        return c.kind() != Kind.OUTSIDE && c.top() > p.getY();
+    }
+
+    /** The Cistern cache: a Polished Void Slate mark at {@link #cisternSpot}, the sealed pot behind it. */
+    private static void cistern(WorldGenLevel level, CaveSites.Site s, int x0, int z0, RandomSource r) {
+        BlockPos[] at = cisternSpot(s);
+        if (at == null || at[0].getX() >> 4 != x0 >> 4 || at[0].getZ() >> 4 != z0 >> 4) return;
+        // the floor may have risen over the plan, but for the mark to be seen it must still be open in front
+        if (!SeamCaches.stone(level, at[0]) || !SeamCaches.stone(level, at[1])) return;
+        BlockPos in = at[0].subtract(at[1]);
+        if (level.getBlockState(at[0].offset(in)).isSolidRender(level, at[0].offset(in))) return;
+        for (Direction d : Direction.values()) if (!at[1].relative(d).equals(at[0]) && !stoneOrUndressed(level, s, at[1].relative(d), x0, z0)) return;
+        level.setBlock(at[0], ModGround.POLISHED_VOID_SLATE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        SeamCaches.seal(level, at[1], Direction.getNearest(in.getX(), 0, in.getZ()), r, CISTERN);
+    }
+
+    /** Solid now, or in a neighbouring chunk whose part of the stair the plan has yet to put there. */
+    private static boolean stoneOrUndressed(WorldGenLevel level, CaveSites.Site s, BlockPos p, int x0, int z0) {
+        return level.getBlockState(p).isSolidRender(level, p) || (p.getX() >> 4 != x0 >> 4 || p.getZ() >> 4 != z0 >> 4) && stands(s, p);
     }
 
     /** {@code frogsMin..Max} Tear Frogs on the stair's pools, in the host's colour; grotto frogs never fade. */
