@@ -213,6 +213,25 @@ class LifeLayerTest {
         assertTrue(o.get("eye")[7] > 0.8F, "half a second after it woke its eyes are still shut");
     }
 
+    @Test
+    void aDazedOneReelsAndSquintsAndGetsOverIt() {
+        LifeProfile p = LifeProfile.of("test").look("head", 1, 1).blink(4, 0.18F, "eye").build();
+        LifeState st = new LifeState(p);
+        int f = 0;
+        float left = 0, right = 0, eye = 1;
+        Map<String, float[]> o = Map.of();
+        for (; f < 180; f++) {
+            o = st.update(mood(f / 60F, LifeInput.DAZED), 1);
+            left = Math.min(left, o.get("head")[1]);
+            right = Math.max(right, o.get("head")[1]);
+            if (f > 30) eye = Math.min(eye, o.get("eye")[7]);
+        }
+        assertTrue(left < -8 && right > 8 && right - left < 90, "its head turned from " + left + " to " + right);
+        assertTrue(eye < 0.3F, "its eyes never shut further than " + eye);
+        for (; f < 420; f++) o = st.update(mood(f / 60F, LifeInput.PLAIN), 1);
+        assertEquals(30, o.get("head")[1], 2, "four seconds on it still isn't looking where it should");
+    }
+
     private static LifeInput mood(float time, byte mood) {
         return new LifeInput(time, 7, 0, 0, 0, 0, 30, 0, true, false, true, mood);
     }

@@ -49,7 +49,9 @@ public class AnimationClipsGameTests {
             for (Class<?> k = e.getClass(); k != null && k != Entity.class; k = k.getSuperclass()) names.addAll(staticClips(k));
         }
         names.addAll(Anims.NAMED);
-        for (String model : GaitController.EDGES) names.addAll(Set.of(Anims.name(model, "idle"), Anims.name(model, "fall"), Anims.name(model, "paddle")));
+        for (String model : GaitController.EDGES)
+            for (String clip : new String[] {"idle", "fall", "reel", "land", "paddle"})
+                if (!clip.equals("paddle") || !GaitController.SWIMMERS.contains(model)) names.add(Anims.name(model, clip));
         h.assertTrue(creatures >= 15, "only " + creatures + " GeckoLib creatures found");
         Map<String, JsonObject> files = new HashMap<>();
         StringBuilder missing = new StringBuilder();
