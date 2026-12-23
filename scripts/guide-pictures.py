@@ -39,7 +39,7 @@ PHOTOS = {
     'waymark_arches': ('shots/gal-surface-end-wastes-low.png', 0.42, 0.72, 0.75, 1.3),
     'crystal_cathedral': ('after/tour-7-open-crystal-shelf-2-eye.png', 0.515, 0.47, 0.50, 1.2),
     'kelp_bell': ('surface/09-void-kelp-from-the-side.png', 0.35, 0.60, 0.80, 1.6),
-    'waypost': ('surface/15-waypost-upper-door.png', 0.48, 0.50, 0.90, 1.2),
+    'waypost': ('waypost/lit-upper.png', 0.52, 0.40, 0.72, 1.3),
     'inverted_shelf': ('shots/gal-under-shelf-drifters.png', 0.55, 0.40, 0.95, 1.4),
     'upfall_chandelier': ('caves/08-upfall-chandelier.png', 0.45, 0.45, 0.80, 1.5),
     'upfall_cluster': ('caves/10-flipped-by-an-upfall-cluster.png', 0.50, 0.62, 0.85, 1.3),
