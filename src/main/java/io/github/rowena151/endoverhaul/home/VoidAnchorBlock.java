@@ -59,7 +59,8 @@ public class VoidAnchorBlock extends TooltipBlock {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
-        if (!state.is(now.getBlock()) && state.getValue(PEARLS) > 0) popResource(level, pos, new ItemStack(Items.ENDER_PEARL, state.getValue(PEARLS)));
+        // Pushed by a piston it keeps them: the block that arrives still holds its pearls.
+        if (!moved && !state.is(now.getBlock()) && state.getValue(PEARLS) > 0) popResource(level, pos, new ItemStack(Items.ENDER_PEARL, state.getValue(PEARLS)));
         super.onRemove(state, level, pos, now, moved);
     }
 

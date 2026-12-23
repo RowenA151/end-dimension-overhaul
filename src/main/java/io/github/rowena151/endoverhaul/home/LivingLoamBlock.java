@@ -82,7 +82,19 @@ public class LivingLoamBlock extends TooltipBlock implements BonemealableBlock {
     @Override
     public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
         return state.getValue(SPREAD) > 0 && level instanceof Level l && (l.isClientSide ? l.dimension() == Level.END : VoidCatch.home(l))
-                && !level.getBlockState(pos.above()).isFaceSturdy(level, pos.above(), Direction.DOWN);
+                && !level.getBlockState(pos.above()).isFaceSturdy(level, pos.above(), Direction.DOWN) && roomLeft(level, pos);
+    }
+
+    /** Whether any loam of the patch round {@code pos} still has End Stone to go to: a finished patch wastes no bone meal. */
+    private boolean roomLeft(LevelReader level, BlockPos pos) {
+        int r = HomeConfig.loamReach();
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-r, -r, -r), pos.offset(r, r, r))) {
+            BlockState s = level.getBlockState(p);
+            if (!s.is(this) || s.getValue(SPREAD) == 0) continue;
+            for (Direction d : Direction.Plane.HORIZONTAL)
+                for (int dy = -1; dy <= 1; dy++) if (takes(level, p.relative(d).above(dy))) return true;
+        }
+        return false;
     }
 
     @Override

@@ -44,7 +44,7 @@ public final class VoidCatch {
 
     /** Whether {@code p} is in a fall it didn't choose. */
     private static boolean falling(ServerPlayer p) {
-        return p.isAlive() && !p.isSpectator() && !p.getAbilities().flying && !p.onGround() && !p.isFallFlying() && !p.isPassenger() && !p.isInWater()
+        return p.isAlive() && !p.isSpectator() && !p.getAbilities().instabuild && !p.getAbilities().flying && !p.onGround() && !p.isFallFlying() && !p.isPassenger() && !p.isInWater()
                 && !p.isShiftKeyDown() && !p.hasEffect(MobEffects.SLOW_FALLING) && !p.hasEffect(MobEffects.LEVITATION)
                 && p.fallDistance >= HomeConfig.anchorMinFall();
     }

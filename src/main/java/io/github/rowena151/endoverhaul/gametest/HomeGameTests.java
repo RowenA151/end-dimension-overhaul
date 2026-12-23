@@ -75,6 +75,40 @@ public class HomeGameTests {
     }
 
     @GameTest(template = "empty5", batch = "home")
+    public static void aPushedVoidAnchorKeepsItsPearlsAndDropsNone(GameTestHelper h) {
+        floor(h, Blocks.STONE);
+        h.setBlock(MID, ModHome.VOID_ANCHOR.get().defaultBlockState().setValue(VoidAnchorBlock.PEARLS, 4));
+        h.setBlock(MID.west(), Blocks.PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.FACING, Direction.EAST));
+        h.setBlock(MID.west(2), Blocks.REDSTONE_BLOCK);
+        h.runAfterDelay(10, () -> {
+            BlockState s = h.getBlockState(MID.east());
+            h.assertTrue(s.is(ModHome.VOID_ANCHOR.get()) && s.getValue(VoidAnchorBlock.PEARLS) == 4, "the pushed anchor is " + s);
+            h.assertItemEntityNotPresent(Items.ENDER_PEARL, MID, 4);
+            h.setBlock(MID.east(), Blocks.AIR);
+            h.killAllEntities();
+            h.succeed();
+        });
+    }
+
+    /** Whatever block can stand on End Stone and lets loam under it can stand on the loam too. */
+    @GameTest(template = "empty5", batch = "home")
+    public static void livingLoamKillsNothingItGoesUnder(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(MID);
+        StringBuilder bad = new StringBuilder();
+        for (var b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            BlockState s = b.defaultBlockState();
+            if (s.isFaceSturdy(level, at, Direction.DOWN) || !s.getFluidState().isEmpty()) continue;
+            h.setBlock(MID.below(), Blocks.END_STONE);
+            if (!s.canSurvive(level, at)) continue;
+            h.setBlock(MID.below(), ModHome.LIVING_LOAM.get());
+            if (!s.canSurvive(level, at)) bad.append(' ').append(b);
+        }
+        h.assertTrue(bad.isEmpty(), "loam under these destroys them:" + bad);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "home")
     public static void aVoidAnchorCatchesOnlyAFallNobodyChose(GameTestHelper h) {
         floor(h, Blocks.STONE);
         BlockState one = ModHome.VOID_ANCHOR.get().defaultBlockState().setValue(VoidAnchorBlock.PEARLS, 1);
@@ -135,6 +169,7 @@ public class HomeGameTests {
             h.assertTrue(refused(h, io.github.rowena151.endoverhaul.registry.ModCaves.SEAM_CRAWLER.get(), near, MobSpawnType.NATURAL), "a Seam Crawler may spawn by the lantern");
             h.assertFalse(refused(h, EntityType.ENDERMAN, near, MobSpawnType.SPAWNER), "the lantern stops spawners");
             h.assertFalse(refused(h, EntityType.COW, near, MobSpawnType.NATURAL), "the lantern keeps cows away");
+            h.assertTrue(io.github.rowena151.endoverhaul.mite.Endermites.residue(h.getLevel(), h.absolutePos(new BlockPos(1, 1, 1)), 1.0) == null, "a gate leaves a mite by the lantern");
             h.assertFalse(Wards.warded(h.getLevel(), far), "the ward reaches past its radius");
             h.setBlock(MID.east(), Blocks.REDSTONE_BLOCK);
             h.assertFalse(WardLanternBlock.lit(h.getBlockState(MID)), "a signal did not put the lantern out");
@@ -223,6 +258,9 @@ public class HomeGameTests {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) if (h.getBlockState(new BlockPos(x, 0, z)).is(ModHome.LIVING_LOAM.get())) n++;
         h.assertTrue(n >= 4, "bone meal made only " + n + " blocks of loam");
         h.assertTrue(p.getMainHandItem().getCount() == 3, "the bone meal was not used");
+        floor(h, ModHome.LIVING_LOAM.get());
+        h.setBlock(MID.below(), ModHome.LIVING_LOAM.get().defaultBlockState().setValue(LivingLoamBlock.SPREAD, 6));
+        h.assertFalse(ModHome.LIVING_LOAM.get().isValidBonemealTarget(h.getLevel(), h.absolutePos(MID.below()), h.getBlockState(MID.below())), "a finished patch takes bone meal");
         h.succeed();
     }
 }
