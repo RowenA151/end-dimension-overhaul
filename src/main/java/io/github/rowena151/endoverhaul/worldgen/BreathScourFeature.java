@@ -10,6 +10,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -47,7 +48,8 @@ public class BreathScourFeature extends Feature<NoneFeatureConfiguration> {
             if (cdx * cdx + cdz * cdz <= reach * reach) near = true;
         }
         if (!near) return false;
-        if (built(level, x0 >> 4, z0 >> 4)) return false;
+        java.util.List<BoundingBox> built = built(level, x0 >> 4, z0 >> 4);
+        if (built == null) return false;
         int nest = io.github.rowena151.endoverhaul.structure.EyrieArenaPiece.roost(); // its burn on the hill's own bands made a speckle of them
         BlockState scorched = ModGround.SCORCHED_END_STONE.get().defaultBlockState();
         BlockState worn = ModLith.WORN_END_STONE.get().defaultBlockState();
@@ -58,6 +60,7 @@ public class BreathScourFeature extends Feature<NoneFeatureConfiguration> {
             int x = x0 + (i & 15), z = z0 + (i >> 4);
             double dx = x - perch[0], dz = z - perch[1];
             if (dx * dx + dz * dz <= nest * nest) continue; // the Roost lays its own ground
+            if (near(built, x, z)) continue;
             double t = EyrieGen.breathDepth(seed, x + 0.5, z + 0.5);
             // In the fringe a column lives or not by the same draw that lets flora root there.
             if (t <= 0 || EyrieGen.inSpire(seed, x + 0.5, z + 0.5, 2) || !EyrieGen.inNest(seed, x + 0.5, z + 0.5)) continue;
@@ -80,6 +83,15 @@ public class BreathScourFeature extends Feature<NoneFeatureConfiguration> {
                 case BLEACHED -> worn;
                 case NONE -> s.is(ModBloom.BREATH_MOSS.get()) || s.is(ModWorldgen.TENDRIL_MAT.get()) ? Blocks.END_STONE.defaultBlockState() : null;
             };
+            if (above.isAir() && EyrieGen.furrow(seed, nests, x, z)) {
+                // where a Ragwing drags to a stop before its nest: a block deep, down to pale stone in the burn and to dark, cracked stone past it
+                BlockState below = level.getBlockState(m.set(x, y - 1, z));
+                if (!ground(below)) continue;
+                level.setBlock(m, to == null || to == worn ? crusted : worn, 2);
+                level.setBlock(m.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                changed++;
+                continue;
+            }
             if (to == null || s.is(to.getBlock())) continue;
             level.setBlock(m.set(x, y, z), to, 2);
             changed++;
@@ -88,20 +100,39 @@ public class BreathScourFeature extends Feature<NoneFeatureConfiguration> {
         return changed > 0;
     }
 
+    /** Blocks round a structure's pieces whose ground stays as it was built. */
+    private static final int CLEAR = 2;
+
     /**
-     * Whether a structure other than the Roost (whose ground is its own business, and is scorched too) reaches into
-     * chunk (cx, cz): the landing, the arrival room, a rift gate's half. Their End Stone is built, not natural, so the
-     * scour leaves such a chunk alone. Reads only the chunk's own structure references.
+     * The boxes of the pieces in chunk (cx, cz) of every structure but the Roost (whose ground is its own business, and is
+     * scorched too): the landing, the arrival room, a rift gate's half, a Relay. Their End Stone is built, not natural, so
+     * the scour leaves it alone, but only there: a whole chunk left out cut the burn off along a straight line. Null when
+     * a piece can't be known. Reads the starts from their own chunks, as vanilla's decoration does: thread safe.
      */
-    private static boolean built(WorldGenLevel level, int cx, int cz) {
+    @org.jetbrains.annotations.Nullable
+    private static java.util.List<BoundingBox> built(WorldGenLevel level, int cx, int cz) {
         var refs = level.getChunk(cx, cz).getAllReferences();
-        if (refs.isEmpty()) return false;
+        if (refs.isEmpty()) return java.util.List.of();
         var reg = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        BoundingBox area = new BoundingBox((cx << 4) - CLEAR, Integer.MIN_VALUE, (cz << 4) - CLEAR, (cx << 4) + 15 + CLEAR, Integer.MAX_VALUE, (cz << 4) + 15 + CLEAR);
+        java.util.List<BoundingBox> out = new java.util.ArrayList<>();
         for (var e : refs.entrySet()) {
-            if (e.getValue().isEmpty()) continue;
             var key = reg.getKey(e.getKey());
-            if (key == null || !key.getNamespace().equals(io.github.rowena151.endoverhaul.EndOverhaul.MODID) || !ROOST.contains(key.getPath())) return true;
+            if (key != null && key.getNamespace().equals(io.github.rowena151.endoverhaul.EndOverhaul.MODID) && ROOST.contains(key.getPath())) continue;
+            for (long ref : e.getValue()) {
+                var at = new net.minecraft.world.level.ChunkPos(ref);
+                if (Math.max(Math.abs(at.x - cx), Math.abs(at.z - cz)) > 8) return null; // farther than decoration may read
+                var start = level.getChunk(at.x, at.z, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS).getStartForStructure(e.getKey());
+                if (start == null) return null;
+                if (start.isValid()) for (var piece : start.getPieces()) if (piece.getBoundingBox().intersects(area)) out.add(piece.getBoundingBox());
+            }
         }
+        return out;
+    }
+
+    private static boolean near(java.util.List<BoundingBox> built, int x, int z) {
+        for (BoundingBox b : built)
+            if (x >= b.minX() - CLEAR && x <= b.maxX() + CLEAR && z >= b.minZ() - CLEAR && z <= b.maxZ() + CLEAR) return true;
         return false;
     }
 

@@ -76,7 +76,7 @@ public class CaveDecorFeature extends Feature<NoneFeatureConfiguration> {
                 any = true;
             }
         }
-        if (chamber != null && EndOverhaulConfig.cavesMouthChance() > 0 && r.nextDouble() < EndOverhaulConfig.cavesMouthChance() && offRooms(chamber)
+        if (chamber != null && EndOverhaulConfig.cavesMouthChance() > 0 && r.nextDouble() < EndOverhaulConfig.cavesMouthChance() && offRooms(chamber) && offArches(chamber)
                 && !EyrieGen.onWildNest(level.getSeed(), chamber.getX(), chamber.getZ(), EndOverhaulConfig.cavesMouthWidthMax()))
             any |= mouth(level, chamber, x0, z0, r, Heightmap.Types.WORLD_SURFACE_WG);
         return any;
@@ -86,6 +86,17 @@ public class CaveDecorFeature extends Feature<NoneFeatureConfiguration> {
     private static boolean offRooms(BlockPos at) {
         var l = io.github.rowena151.endoverhaul.lattice.EndLattice.activeOrNull();
         return l == null || !CaveBiomeDensity.sites(l).nearRoom(at.getX(), at.getZ(), (Math.max(EndOverhaulConfig.cavesMouthWidthMin(), EndOverhaulConfig.cavesMouthWidthMax()) + 1) * 1.5);
+    }
+
+    /** Whether a mouth cut over {@code at} stays clear of every arch: it goes up to the open sky, so it would hole the arch and cut down the bench and the paving under it. */
+    private static boolean offArches(BlockPos at) {
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.activeOrNull();
+        if (l == null) return true;
+        int cx = at.getX() >> 4, cz = at.getZ() >> 4;
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++)
+                for (Object o : TallTerrainDensity.featuresIn(l, cx + i, cz + j)) if (o instanceof io.github.rowena151.endoverhaul.terrain.TallTerrain.Arch) return false;
+        return true;
     }
 
     /** Seam mouths and caches placed so far (diagnostics for the smoke test; never read by world gen). */

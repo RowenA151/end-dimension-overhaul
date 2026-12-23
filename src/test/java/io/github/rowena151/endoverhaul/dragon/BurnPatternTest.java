@@ -89,4 +89,22 @@ class BurnPatternTest {
             }
         assertTrue(lone < 20, lone + " lone blocks");
     }
+
+    @Test
+    void aSmallNestsBurnStaysNearItAndRunsFarthestWhereItsDragonComesIn() {
+        for (long key = 1; key <= 20; key++) {
+            int before = 0, behind = 0;
+            for (int x = -64; x <= 64; x++)
+                for (int z = -64; z <= 64; z++) {
+                    double u = Math.hypot(x, z) / 64;
+                    if (BurnPattern.small(key, x, z, u, 1, 0, 0.5, P) == Mark.NONE) continue;
+                    assertTrue(u < 0.75, "burnt at " + x + " " + z);
+                    if (x > 0) before++;
+                    else behind++;
+                }
+            assertTrue(before > behind * 1.3, before + " before, " + behind + " behind");
+            assertEquals(Mark.SCORCHED, BurnPattern.small(key, 4, 0, 4 / 64.0, 1, 0, 0.5, P));
+            assertEquals(Mark.NONE, BurnPattern.small(key, 4, 0, 4 / 64.0, 1, 0, 0, P));
+        }
+    }
 }

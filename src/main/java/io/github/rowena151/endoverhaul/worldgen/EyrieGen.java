@@ -5,6 +5,8 @@ import io.github.rowena151.endoverhaul.dragon.BreathZone;
 import io.github.rowena151.endoverhaul.dragon.BurnPattern;
 import io.github.rowena151.endoverhaul.dragon.DragonArena;
 import io.github.rowena151.endoverhaul.dragon.EyrieLayout;
+import io.github.rowena151.endoverhaul.dragon.RagwingNest;
+import io.github.rowena151.endoverhaul.dragon.WildNest;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.Domain;
@@ -57,7 +59,7 @@ public final class EyrieGen {
 
     /**
      * The breath's mark on End column (x, z) (weak spots 2026-12-18): the burn of the nest among {@code nests} whose
-     * zone it lies deepest in, with lone stray blocks smoothed away (see {@link BurnPattern}). Pure maths: thread safe.
+     * zone it lies deepest in (the first is an Eyrie's perch, the rest Ragwings' nests, whose burn is smaller), with lone stray blocks smoothed away (see {@link BurnPattern}). Pure maths: thread safe.
      */
     public static BurnPattern.Mark burn(long seed, List<int[]> nests, int x, int z) {
         int max = EndOverhaulConfig.breathZoneMaxRadius();
@@ -67,9 +69,11 @@ public final class EyrieGen {
         return BurnPattern.smoothed((bx, bz) -> {
             double best = 0;
             int[] at = null;
+            boolean wild = false;
             BreathZone.Shape shape = null;
             double reach = max + edge;
-            for (int[] n : nests) {
+            for (int i = 0; i < nests.size(); i++) {
+                int[] n = nests.get(i);
                 double dx = bx + 0.5 - n[0], dz = bz + 0.5 - n[1];
                 if (dx * dx + dz * dz > reach * reach) continue;
                 BreathZone.Shape s = BreathZone.shape(seed, n[0], n[1]);
@@ -78,13 +82,26 @@ public final class EyrieGen {
                     best = t;
                     at = n;
                     shape = s;
+                    wild = i > 0;
                 }
             }
             if (at == null) return BurnPattern.Mark.NONE;
             double dx = bx + 0.5 - at[0], dz = bz + 0.5 - at[1];
             double u = Math.sqrt(dx * dx + dz * dz) / Math.max(1, BreathZone.radius(shape, Math.atan2(dz, dx), min, avg, max));
+            if (wild) return BurnPattern.small(shape.key() ^ 0xB0A7L, dx, dz, u, best, WildNest.way(seed, at[0], at[1]), EndOverhaulConfig.wildNestBurn(), p);
             return BurnPattern.mark(shape.key() ^ 0xB0A7L, dx, dz, u, best, p);
         }, x, z);
+    }
+
+    /** Whether a Ragwing's claws tore the ground at End column (x, z) as it came down to its nest, one of {@code nests}. Pure maths: thread safe. */
+    public static boolean furrow(long seed, List<int[]> nests, int x, int z) {
+        int landings = EndOverhaulConfig.wildNestLandings(), radius = EndOverhaulConfig.wildNestRadius();
+        for (int i = 1; i < nests.size() && landings > 0; i++) {
+            int[] n = nests.get(i);
+            double dx = x + 0.5 - n[0], dz = z + 0.5 - n[1], reach = radius + 40;
+            if (dx * dx + dz * dz <= reach * reach && RagwingNest.furrow(WildNest.way(seed, n[0], n[1]), radius, landings, dx, dz)) return true;
+        }
+        return false;
     }
 
     /**

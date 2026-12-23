@@ -86,8 +86,17 @@ public final class WildNest {
 
     /** The nest at End (x, z): the same each time. */
     public static RagwingNest.Plan plan(long seed, int x, int z) {
-        return RagwingNest.plan(seed ^ ((long) x * 0x9E3779B97F4A7C15L) ^ ((long) z * 0xC2B2AE3D27D4EB4FL), EndOverhaulConfig.wildNestRadius(),
+        return RagwingNest.plan(key(seed, x, z), EndOverhaulConfig.wildNestRadius(),
                 EndOverhaulConfig.wildNestBones(), EndOverhaulConfig.wildNestSpoils());
+    }
+
+    private static long key(long seed, int x, int z) {
+        return seed ^ ((long) x * 0x9E3779B97F4A7C15L) ^ ((long) z * 0xC2B2AE3D27D4EB4FL);
+    }
+
+    /** The angle of the low side of the nest at End (x, z), where its dragon comes and goes. Pure: safe in world gen. */
+    public static double way(long seed, int x, int z) {
+        return RagwingNest.way(key(seed, x, z));
     }
 
     private static BlockState state(RagwingNest.Cell c) {

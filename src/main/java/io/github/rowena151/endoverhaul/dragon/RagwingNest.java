@@ -40,6 +40,31 @@ public final class RagwingNest {
     /** The rim's courses, from the ground up: how high each lies, and how far out from the rim's middle. */
     private static final int[][] COURSES = {{0, 0}, {0, 2}, {1, 0}, {1, 1}, {2, 0}, {3, 1}};
 
+    /** The angle of the low side of the nest {@link #plan} makes from {@code seed}. */
+    public static double way(long seed) {
+        Random r = new Random(seed);
+        r.nextInt();
+        return r.nextDouble() * Math.PI * 2;
+    }
+
+    /**
+     * Whether a claw tore a furrow at offset (dx, dz) from the nest's middle: the Ragwing comes down hard before the low
+     * side and drags to a stop, always there, so {@code landings} sets of three furrows run in to the nest, the middle
+     * toe's longest: the first straight at the way in, the others each well to one side.
+     */
+    public static boolean furrow(double way, int radius, int landings, double dx, double dz) {
+        for (int i = 0; i < landings; i++) {
+            double a = way + (i % 2 == 0 ? -1 : 1) * ((i + 1) / 2) * 0.95, cos = Math.cos(a), sin = Math.sin(a);
+            double along = dx * cos + dz * sin - (radius + 6), across = -dx * sin + dz * cos;
+            for (int toe = -1; toe <= 1; toe++) {
+                double from = toe == 0 ? 0 : 2, to = (toe == 0 ? 17 : 13) - 3 * i;
+                // each is deepest and widest where the foot came down, and runs out to a point at the nest
+                if (along >= from && along <= to && Math.abs(across - toe * 4.5) < 0.55 + 0.45 * (along - from) / (to - from)) return true;
+            }
+        }
+        return false;
+    }
+
     public static double off(double a, double b) {
         return Math.abs(Math.IEEEremainder(a - b, Math.PI * 2));
     }
@@ -50,9 +75,10 @@ public final class RagwingNest {
      * @param spoils how many things it carried home, 0 to 5
      */
     public static Plan plan(long seed, int radius, double bones, int spoils) {
+        double way = way(seed);
         Random r = new Random(seed);
         r.nextInt();
-        double way = r.nextDouble() * Math.PI * 2;
+        r.nextDouble(); // the way's
         Map<Long, Cell> rim = new LinkedHashMap<>();
         for (int k = 0; k < COURSES.length; k++) {
             int c = COURSES[k][0], from = COURSES[k][1];
