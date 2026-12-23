@@ -25,7 +25,12 @@ public final class AttackTurns {
 
     /** Takes {@code m}'s turn on {@code target} for a blow that lands in {@code lands} ticks; false if it must wait. */
     public static boolean claim(Mob m, LivingEntity target, int lands) {
-        return of(m).claim(target.getUUID(), m.getId(), m.level().getGameTime(), lands, lands + SLACK, MobCombatConfig.attackers(m.level().getDifficulty()), MobCombatConfig.gap());
+        return claim(m, target, lands, MobCombatConfig.gap());
+    }
+
+    /** The same for a blow that must land at least {@code gap} ticks from anyone else's (one that takes a step aside to dodge). */
+    public static boolean claim(Mob m, LivingEntity target, int lands, int gap) {
+        return of(m).claim(target.getUUID(), m.getId(), m.level().getGameTime(), lands, lands + SLACK, MobCombatConfig.attackers(m.level().getDifficulty()), gap);
     }
 
     /** Could {@code m} have a turn on {@code target} soon, or are all places taken? */

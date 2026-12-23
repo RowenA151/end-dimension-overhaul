@@ -481,7 +481,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             if (time > 0) time--;
             if (time > 0 || biteCooldown > 0 || !seen || flat > r * 1.6 || off.length() < 1.5) return;
             int lands = FlyerCombatConfig.rearTicks() + (int) (off.length() / FlyerCombatConfig.diveSpeed());
-            if (!AttackTurns.claim(Wyrm.this, t, lands)) return;
+            if (!AttackTurns.claim(Wyrm.this, t, lands, FlyerCombatConfig.diveGap())) return;
             aim = t;
             spot = heart;
             enter(Phase.REAR, FlyerCombatConfig.rearTicks());
