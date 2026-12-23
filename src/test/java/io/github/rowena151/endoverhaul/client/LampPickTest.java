@@ -126,7 +126,8 @@ class LampPickTest {
     void oneLampShinesLikeThoseItStandsFor() {
         assertEquals(11, LampPick.asOne(11, 1));
         assertEquals(16, LampPick.asOne(11, 4));
-        assertEquals(20, LampPick.asOne(11, 100), "never more than the packs know");
-        for (int light = 7; light <= 15; light++) assertTrue(LampPick.asOne(light, LampPick.most(light)) <= 20 && LampPick.most(light) >= 1);
+        assertEquals(18, LampPick.asOne(11, 100), "never so strong that the step beside it stands out");
+        assertEquals(7, LampPick.most(11));
+        for (int light = 7; light <= 15; light++) assertTrue(LampPick.asOne(light, LampPick.most(light)) <= 18 && LampPick.most(light) >= 1);
     }
 }

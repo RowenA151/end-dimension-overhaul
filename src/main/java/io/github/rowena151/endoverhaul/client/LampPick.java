@@ -255,17 +255,19 @@ public final class LampPick {
         return kept;
     }
 
+    /** The strongest light a gathered lamp is told. The packs know up to 20, but at that a cap's step beside the lamp stood out white. */
+    private static final int STRONGEST = 18;
+
     /**
-     * The block light under which one lamp shines as strongly as {@code many} of light {@code light}, at most 20, the packs'
-     * strongest: there a lamp's light on what is near it grows with the fourth power of it.
+     * The block light under which one lamp shines as strongly as {@code many} of light {@code light}, at most {@link #STRONGEST}: there a lamp's light on what is near it grows with the fourth power of it.
      */
     public static int asOne(int light, int many) {
-        return (int) Math.min(20, Math.round(light * Math.pow(many, 0.25)));
+        return (int) Math.min(STRONGEST, Math.round(light * Math.pow(many, 0.25)));
     }
 
     /** As many of light {@code light} as one lamp can stand for ({@link #asOne}). */
     public static int most(int light) {
-        return Math.max(1, (int) Math.pow(20.0 / light, 4));
+        return Math.max(1, (int) Math.pow((double) STRONGEST / light, 4));
     }
 
     private static int towards(int dx, int dy, int dz) {
