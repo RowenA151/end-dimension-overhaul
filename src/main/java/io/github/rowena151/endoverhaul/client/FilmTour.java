@@ -137,6 +137,7 @@ final class FilmTour {
         FilmFightBack.stops(end, onlys, sink);
         FilmFooting.stops(end, onlys, sink);
         FilmDragon.stops(end, onlys, sink);
+        FilmBlows.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-moonfish-".startsWith(o))) moonfish(end, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
         if (onlys.stream().anyMatch(o -> "film-skydragon-".startsWith(o))) stoop(end, sink);

@@ -82,7 +82,9 @@ public final class DragonPoser<N> {
         }
         for (String c; (c = calls.poll()) != null; ) motion.call(c);
         motion.update(now);
-        for (BodyMotion.Begun b : motion.begun()) ClipSounds.begun(manager, file.animations().get("animation." + model + "." + b.clip()), b.from());
+        List<BodyMotion.Begun> begun = motion.begun();
+        if (dragon instanceof net.minecraft.world.entity.Entity e && now instanceof DragonMotion.Now at) for (BodyMotion.Begun b : begun) ClipFalls.begun(e, b.clip(), b.from(), at.time());
+        for (BodyMotion.Begun b : begun) ClipSounds.begun(manager, file.animations().get("animation." + model + "." + b.clip()), b.from());
         float[] p = motion.pose();
         for (GeoBone b : geo.getAnimationProcessor().getRegisteredBones()) {
             Integer n = index.get(b.getName());

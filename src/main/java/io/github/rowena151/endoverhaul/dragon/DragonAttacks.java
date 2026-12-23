@@ -74,6 +74,12 @@ public final class DragonAttacks {
     public static final int POSE_SETTLE = 5;
     /** Flying into place for an attack. */
     public static final int POSE_FLY = 6;
+    /** Low over the ground, claws in it; and down on its mark, flat on its feet. */
+    public static final int POSE_RAKE = 7, POSE_CRASH = 8;
+    /** How high over the ground a dive leaves it, blocks: its body is drawn that much lower. */
+    static final double CRASH_HEIGHT = 1.5;
+    /** Ticks into its clips (scripts/models/eyrie_sovereign_anims.py) that a blow lands: the tail comes across, the wings are down, it bursts out against its chain, its jaws let go. */
+    private static final int SWIPE_LEAD = 18, BEAT_LEAD = 10, THRASH_LEAD = 10, SPIT_LEAD = 8, TALONS_LEAD = 26;
     /** Close enough to its place for a telegraph to begin. */
     private static final double IN_PLACE = 8.0;
     /** The five notes that count to the Last Breath, each higher than the one before. */
@@ -722,7 +728,7 @@ public final class DragonAttacks {
 
     /** Lays a rake's pass over {@code p} along {@code dir}. */
     private void rakeAt(ServerPlayer p, Vec3 dir) {
-        double half = RAKE_LENGTH.get() / 2.0, y = groundY + RAKE_HEIGHT.get();
+        double half = RAKE_LENGTH.get() / 2.0, y = groundY + RAKE_HEIGHT.get() * d.renderScale(); // its legs are as long as it is big
         a = new Vec3(p.getX() - dir.x * half, y, p.getZ() - dir.z * half);
         b = new Vec3(p.getX() + dir.x * half, y, p.getZ() + dir.z * half);
         hold(a, APPROACH_SPEED.get());
@@ -819,7 +825,8 @@ public final class DragonAttacks {
 
     private void beat(ServerLevel level) {
         steer();
-        climbOver();
+        if (strikesTower()) climb = 0; // it is meant to be that near, and must not rise off the climber it strikes at
+        else climbOver();
         t++;
         switch (beat) {
             case ROAR -> roar(level);
@@ -913,6 +920,11 @@ public final class DragonAttacks {
     private void climbOver() {
         if (climb > 0) climb--;
         else if (!diving && d.stuckTicks() >= CLIMB_AFTER && !roofed()) climb = CLIMB_TICKS;
+    }
+
+    /** Whether it hangs before a tower to sweep it, rushes at it, or has just struck it. */
+    boolean strikesTower() {
+        return current == Attack.TOWER_SWEEP && begun && t < tele + 6;
     }
 
     /** Whether rock stops it going up; inside blocks nothing does. */
@@ -1016,11 +1028,19 @@ public final class DragonAttacks {
         double band = SWEEP_T_BAND.get(), reach = SWEEP_T_REACH.get();
         if (t < tele) {
             if (tele - t > SWEEP_T_LOCK.i()) followClimber();
+            if (t == Math.max(0, tele - SWIPE_LEAD)) { // in it comes, spinning, its tail round first
+                d.playAction("tail_swipe");
+                Vec3 in = flat(spot.subtract(d.position()));
+                double far = flatDist(d.position(), spot) - SWEEP_T_CLOSE.get(), go = 0;
+                while (go < far && !DragonCollision.embeddedAfter(d, in.scale(go + 0.7))) go += 0.5; // a thick tower stops it sooner
+                hold(d.position().add(in.scale(Math.min(go, Math.max(0, far)))), SWEEP_T_RUSH.get());
+            }
             // the wind off its wings already scours the tower where its tail will pass
             if (t % 2 == 0) Stir.scour(level, spot, reach, band, 0.4 + t / (double) tele);
         } else if (t == tele) {
-            pose(POSE_ROAR);
+            hold(d.position(), 0.0);
             sound(level, ModSounds.CLUSTER_DRAGON_FLAP.get(), 8.0F, 0.8F);
+            sound(level, ModSounds.CLUSTER_DRAGON_SLAM.get(), 6.0F, 1.1F);
             Stir.scour(level, spot, reach, band, 3.0);
             for (ServerPlayer p : near(level, spot, reach + band)) {
                 if (flatDist(p.position(), spot) > reach || Math.abs(p.getY() + 0.5 - spot.y) > band / 2.0 + 1.0 || !seen(level, p)) continue;
@@ -1029,7 +1049,8 @@ public final class DragonAttacks {
                 p.push(in.x, 0.05, in.z); // into the tower, never off it
                 p.hurtMarked = true;
             }
-        } else if (t >= tele + 10) end(true);
+        } else if (t == tele + 6) hold(spot.add(flat(d.position().subtract(spot)).scale(SWEEP_T_STANDOFF.get())), APPROACH_SPEED.get()); // and off again
+        else if (t >= tele + 16) end(true);
     }
 
     private void breathSweep(ServerLevel level) {
@@ -1069,22 +1090,24 @@ public final class DragonAttacks {
         double gap = rad(RAKE_GAP.get()), strip = rad(RAKE_STRIP.get());
         if (stage == 0) {
             if (stageT % 2 == 0) rakeWind(level, gap, strip);
+            if (stageT == Math.max(0, tele - TALONS_LEAD)) d.playAction("talons");
             if (stageT == 0) sound(level, ModSounds.CLUSTER_DRAGON_RAKE.get(), 8.0F, ChargeSounds.pitch(ModSounds.CLUSTER_DRAGON_RAKE.get(), tele));
             if (stageT >= tele && (d.position().distanceTo(a) < 4 || stageT >= tele + 40)) {
                 next();
                 hold(b, RAKE_SPEED.get());
-                pose(POSE_DIVE);
+                pose(POSE_RAKE);
                 sound(level, ModSounds.CLUSTER_DRAGON_FLAP.get(), 8.0F, 1.1F);
             }
             return;
         }
         double[] me = DragonFightPlan.frame(d.getX(), d.getZ(), a.x, a.z, b.x, b.z);
         // its talons tear two furrows as it goes
+        if (stageT % 8 == 1) sound(level, ModSounds.CLUSTER_DRAGON_GOUGE.get(), 4.0F, 0.9F + d.getRandom().nextFloat() * 0.2F);
         Vec3 along = flat(b.subtract(a)), here = new Vec3(a.x, groundY, a.z).add(along.scale(Math.clamp(me[0], 0, RAKE_LENGTH.get())));
         Stir.tear(level, here.subtract(along.scale(1.5)), here.add(along.scale(1.5)), gap, strip, 2.0);
         for (ServerPlayer p : near(level, d.position(), 12)) {
             double[] f = DragonFightPlan.frame(p.getX(), p.getZ(), a.x, a.z, b.x, b.z);
-            if (Math.abs(f[0] - me[0]) > 3 || Math.abs(p.getY() - groundY) > RAKE_HEIGHT.get() + 2) continue;
+            if (Math.abs(f[0] - me[0]) > 3 || Math.abs(p.getY() - groundY) > RAKE_HEIGHT.get() * d.renderScale() + 2) continue;
             if (DragonFightPlan.inRake(p.getX(), p.getZ(), a.x, a.z, b.x, b.z, gap, strip) && hit.add(p.getUUID())) {
                 strike(p, dmg(RAKE_DAMAGE.get()), physical());
                 send(level, ParticleTypes.CRIT, p.getX(), p.getY() + 1, p.getZ(), 10, 0.4, 0.4, 0.4, 0.2);
@@ -1121,10 +1144,12 @@ public final class DragonAttacks {
         int beats = DD_BEATS.i(), every = DD_EVERY.i();
         if (stage == 0) {
             if (t % 2 == 0) Stir.pull(level, spot, r, 0.3 + 0.6 * t / tele, d.position()); // its rising wings suck the dust up under it
+            if (t == Math.max(0, tele + 1 - BEAT_LEAD)) d.playAction("downbeat"); // the first beat falls a tick after its warning
             if (t >= tele) next();
             return;
         }
         if (stage == 1) {
+            if (stageT < every * (beats - 1) && stageT % every == Math.max(0, every - BEAT_LEAD)) d.playAction("downbeat");
             // between beats its wings lift again and the dust with them, thicker until the next one falls
             if (stageT % 2 == 1 && stageT < every * (beats - 1)) Stir.pull(level, spot, r, 0.9 * (stageT % every) / every, d.position());
             if (stageT % every == 0) {
@@ -1229,8 +1254,8 @@ public final class DragonAttacks {
                 diving = false;
                 impact(level);
                 next();
-                hold(new Vec3(d.getX(), Math.max(d.getY(), groundY + 1.5), d.getZ()), 0.0);
-                pose(POSE_HOVER);
+                hold(new Vec3(d.getX(), groundY + CRASH_HEIGHT, d.getZ()), DIVE_SPEED.get());
+                pose(POSE_CRASH);
             }
             return;
         }
@@ -1242,9 +1267,8 @@ public final class DragonAttacks {
         Vec3 c = new Vec3(d.getX(), groundY, d.getZ());
         double in = rad(DIVE_INNER_R.get());
         spot = c;
-        sound(level, SoundEvents.DRAGON_FIREBALL_EXPLODE, 10.0F, 0.6F);
-        sound(level, SoundEvents.ANVIL_LAND, 6.0F, 0.5F);
-        Stir.burst(level, c, 0, in, 3.0);
+        sound(level, ModSounds.CLUSTER_DRAGON_SLAM.get(), 10.0F, 0.8F);
+        Stir.burst(level, c, 0, in, 2.4);
         Stir.blow(level, c, in, 3.0);
         for (ServerPlayer p : near(level, c, in + 2)) {
             if (Math.abs(p.getY() - groundY) > 6 || flatDist(p.position(), c) > in) continue;
@@ -1261,7 +1285,7 @@ public final class DragonAttacks {
         if (run < 0) Stir.shake(level, spot, out, 0.8); // it can be felt before it comes
         if (run < 0 || run > DIVE_WAVE.i()) return;
         double before = DragonFightPlan.ring(in, out, Math.max(0, run - 1) / (double) DIVE_WAVE.i()), wave = DragonFightPlan.ring(in, out, run / (double) DIVE_WAVE.i());
-        Stir.burst(level, spot, Math.max(0, wave - 1.2), wave + 0.3, 3.0); // the ground heaves as it passes
+        Stir.burst(level, spot, Math.max(0, wave - 1.2), wave + 0.3, 1.8); // the ground heaves as it passes
         for (ServerPlayer p : near(level, spot, wave + 2)) {
             double floor = ground(level, p.position());
             BlockPos under = BlockPos.containing(p.getX(), floor - 0.5, p.getZ());
@@ -1285,9 +1309,11 @@ public final class DragonAttacks {
         double ang = Math.toRadians(t * 3.0);
         drive = spot.add(Math.cos(ang) * 12, BAR_HEIGHT.get(), Math.sin(ang) * 12);
         look = spot;
+        int t = this.t - SPIT_LEAD; // its jaws open first
         for (int i = 0; i < orbs.size(); i++) {
             Vec3 s = orbs.get(i);
             int show = i * spacing, land = show + tele;
+            if (t == show - SPIT_LEAD && show % 15 < spacing) d.playAction("spit"); // every third or so: its jaws can't open for each
             if (t >= show && t < land) {
                 // spat high out of its mouth, it falls slowly and in sight the whole way; the ground trembles under it as it comes
                 if (t == show) {
@@ -1418,11 +1444,11 @@ public final class DragonAttacks {
             Stir.inhale(level, c.add(0, 1, 0), r, 2.0, c.add(0, 1, 0));
             Stir.pull(level, c, r, 0.6, c.add(0, 1, 0));
         }
+        if (lands && k == Math.max(0, every - 1 - THRASH_LEAD)) d.playAction("thrash");
         if (k != every - 1) return;
         flare = 0;
         Stir.blow(level, c, r, 2.0);
         send(level, PUFF, c.x, c.y + 1, c.z, 60, 1.5, 1.0, 1.5, 0.35);
-        d.playAction("hurt");
         sound(level, ModSounds.CLUSTER_DRAGON_FLAP.get(), 10.0F, 0.75F);
         sound(level, ModSounds.CHAIN_SNAP.get(), 4.0F, 0.6F);
         for (ServerPlayer p : near(level, c, r + 2)) {

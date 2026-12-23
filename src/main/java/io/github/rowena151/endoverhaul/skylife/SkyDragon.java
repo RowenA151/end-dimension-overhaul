@@ -69,8 +69,8 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     public static final DragonMotion.Nature NATURE = new DragonMotion.Nature(2.7F, 1.8F, 12, 2.0F,
             List.of("look_about", "nod", "nod", "set_sail", "comb", "ruffle", "preen", "shift_feet", "sniff", "yawn", "wing_stretch"), 9);
     /** The one-shots the server can trigger, and those its client adds. */
-    private static final String[] ACTIONS = {"hurt", "roar_air", "spit", "sniff", "wingover"};
-    private static final List<String> CALLS = List.of("hurt", "flinch_left", "flinch_right", "roar_air", "spit", "sniff", "wingover");
+    private static final String[] ACTIONS = {"hurt", "roar_air", "spit", "sniff", "wingover", "talons", "downbeat"};
+    private static final List<String> CALLS = List.of("hurt", "flinch_left", "flinch_right", "roar_air", "spit", "sniff", "wingover", "talons");
 
     static {
         // so a test finds a clip missing from the file
@@ -1102,6 +1102,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         if (mark != null) pressed(server);
         if (left > 0) return;
         setMode(STOOPING, 0);
+        playAction("talons");
         if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_FLAP.get(), 6.0F, 0.7F);
     }
 
@@ -1120,9 +1121,21 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
                     e.hurt(damageSources().mobAttack(this), (float) SkyLifeConfig.damage());
                     struck = true;
                 }
-        if (struck) breakOff(true);
-        else if (there && to.length() < 3 || modeTicks > SkyLifeConfig.stoopTicks() || horizontalCollision) breakOff(false);
+        if (struck) {
+            slam();
+            breakOff(true);
+            if (mode() == HUNTING) playAction("downbeat"); // and hauls itself off them on one great beat
+        } else if (there && to.length() < 3 || modeTicks > SkyLifeConfig.stoopTicks() || horizontalCollision) {
+            if (there) slam();
+            breakOff(false);
+        }
         else steer(to.normalize().scale(SkyLifeConfig.stoopSpeed()), 0.14, false);
+    }
+
+    /** Its claws have come down on its mark: they are heard, and the ground there, if there is any, breaks. */
+    private void slam() {
+        if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_SLAM.get(), 5.0F, 0.95F + random.nextFloat() * 0.1F);
+        if (level() instanceof ServerLevel server) io.github.rowena151.endoverhaul.fx.Stir.burst(server, mark, 0, SkyLifeConfig.stoopReach(), 2.0);
     }
 
     /** A stoop is over. Badly hurt it comes round for another at once; a miss leaves it labouring. */
@@ -1312,6 +1325,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     // ---- animation ----
 
     /** Client: how far the model is lowered in flight (the flight clips lift the body), and its roll and pitch, eased. */
+    private static final float STOOP_DROP = 1.5F;
     private float drop, dropO, roll, rollO, climb, climbO, yawO, turn, turnO;
 
     public float renderDrop(float partialTick) {
@@ -1342,7 +1356,9 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         String pose = Anims.tourPose(this);
         // up with the spring of its takeoff, down in time for its feet to take the ground
         boolean standing = isPerched() || stance == DragonMotion.Stance.TAKEOFF && since < CROUCH || pose != null && standing(pose);
-        drop += ((standing ? 0.0F : io.github.rowena151.endoverhaul.dragon.ClusterDragon.DROP) - drop) * (standing ? 0.2F : 0.12F);
+        // and higher in a stoop, which ends with its claws on the ground and not its belly in it
+        float low = standing ? 0 : mode() == STOOPING ? STOOP_DROP : io.github.rowena151.endoverhaul.dragon.ClusterDragon.DROP;
+        drop += (low - drop) * (standing ? 0.2F : 0.12F);
         float swing = tickCount < 2 ? 0 : Mth.wrapDegrees(getYRot() - yawO);
         yawO = getYRot();
         turn += (swing - turn) * 0.3F;

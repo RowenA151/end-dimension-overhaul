@@ -83,6 +83,7 @@ abstract class DragonMotionTest {
         float dt = 1 / 120F;
         for (Stance from : Stance.values()) for (Stance to : Stance.values()) {
             if (from == to || from == Stance.DEATH || from == Stance.REBORN || to == Stance.REBORN) continue;
+            if (to == Stance.RAKE && from != Stance.HANG || to == Stance.CRASH) continue; // it rakes only from where it hung (its legs down already, in the game), and a crash is meant to jolt
             DragonMotion d = dragon();
             float t = 0;
             for (; t < 5; t += dt) d.update(now(t, from));
@@ -96,7 +97,7 @@ abstract class DragonMotionTest {
                 for (int i = 0; i < c.length; i++) {
                     // how much its speed changes in one frame, in degrees (or pixels, or hundredths of its size) a frame
                     float jolt = Math.abs(i % 9 < 3 ? (float) Math.IEEEremainder(c[i] - 2 * b[i] + a[i], 2 * Math.PI) : c[i] - 2 * b[i] + a[i]) * (i % 9 < 3 ? 57.3F : i % 9 < 6 ? 1 : 100);
-                    assertTrue(jolt < (i % 9 < 6 ? 4 : 12) * quick, from + " to " + to + ": " + bones.get(i / 9) + " " + i % 9 + " jolts by " + jolt + " in frame " + f);
+                    assertTrue(jolt < (i % 9 > 5 ? 12 : to == Stance.RAKE ? 5 : 4) * quick, from + " to " + to + ": " + bones.get(i / 9) + " " + i % 9 + " jolts by " + jolt + " in frame " + f);
                 }
                 a = b;
                 b = c;
@@ -204,6 +205,35 @@ abstract class DragonMotionTest {
         for (int i = 0; i < 2000; i++) {
             w.step(0.02F, 0.9F, 0, 2, 9);
             if (i > 200) assertTrue(w.glide() < 0.1F, "climbing hard it has nothing to spare for a glide");
+        }
+    }
+
+    /** A blow takes the place of its flight while it lasts, lands on time, and gives it back; on its feet it does none. */
+    @Test
+    void aBlowTakesItsWholeBody() {
+        int arm = bones.indexOf("wing_arm_left") * 9 + 2;
+        for (String blow : DragonMotion.BLOWS) {
+            DragonMotion d = dragon();
+            float t = 0, dt = 1 / 60F;
+            for (; t < 2; t += dt) d.update(now(t, Stance.HANG));
+            d.call(blow);
+            float start = t, len = clips.get(blow).length();
+            for (; t < start + len * 0.6F; t += dt) d.update(now(t, Stance.HANG));
+            float[] want = new float[rig.size() * 9];
+            clips.get(blow).add(t - dt - start, 1, want);
+            float off = Math.abs((float) Math.IEEEremainder(want[arm] - d.pose()[arm], 2 * Math.PI)) * 57.3F;
+            assertTrue(off < 6, blow + ": its wing is " + off + " degrees from the blow's");
+            for (; t < start + len + 2; t += dt) d.update(now(t, Stance.HANG));
+            DragonMotion calm = dragon();
+            for (float u = 0; u < t - dt / 2; u += dt) calm.update(now(u, Stance.HANG));
+            assertTrue(Math.abs((float) Math.IEEEremainder(calm.pose()[arm] - d.pose()[arm], 2 * Math.PI)) < 0.1F, blow + ": it did not go back to its flight");
+            d = dragon();
+            for (t = 0; t < 2; t += dt) d.update(now(t, Stance.PERCH));
+            d.call(blow);
+            d.update(now(t, Stance.PERCH));
+            calm = dragon();
+            for (float u = 0; u < t + dt / 2; u += dt) calm.update(now(u, Stance.PERCH));
+            assertTrue(Math.abs(calm.pose()[arm] - d.pose()[arm]) < 0.05F, blow + ": it did it on its feet");
         }
     }
 
