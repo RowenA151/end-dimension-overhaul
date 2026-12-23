@@ -39,7 +39,7 @@ events += [burst(13.1, 'minecraft:end_rod', 1.4, -51, 7.4, '1.2 0.3 1.2', .06, 2
 scene = dict(origin=O, fps=24, samples=8, shutter=.5, preroll=1.2, width=1920, height=1080, firstWait=400, wait=60, quit=1,
     gamma=1.0,
     # lamps no one sees, in the lake along the way down and under it, so the lantern seems to light the water and the rock
-    setup=['time set 6000', 'kill @e[type=!player,distance=0..]'] + [f'execute in minecraft:the_end run fill {int(O[0]) + x} {y} {int(O[2]) + z} {int(O[0]) + x} {y} {int(O[2]) + z} light[level={l},waterlogged=true] replace minecraft:water' for x, y, z, l in [(1, -33, 6, 15), (4, -36, 8, 15), (1, -39, 6, 15), (-3, -37, 4, 14), (2, -42, 7, 13)]],
+    setup=['time set 6000'] + [f'execute in minecraft:the_end run fill {int(O[0]) + x} {y} {int(O[2]) + z} {int(O[0]) + x} {y} {int(O[2]) + z} light[level={l},waterlogged=true] replace minecraft:water' for x, y, z, l in [(1, -33, 6, 15), (4, -36, 8, 15), (1, -39, 6, 15), (-3, -37, 4, 14), (2, -42, 7, 13)]],
     actors=dict(
         drifter=dict(type='endoverhaul:void_drifter', nbt='{Large:1b,ChorusSaddle:1b}', path=drifter, **{'from': 10.4},
             spin=[[10.4, 0, 4, 12], [13, 0, 8, 6], [13.3, 0, 14, 0], [14, 0, 2, -4], [16, 0, 16, -10], [18, 0, 26, -14], [20, 0, 22, 16], [23, 0, 12, 20], [27, 0, 4, 4]]),

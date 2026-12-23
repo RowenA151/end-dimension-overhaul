@@ -134,6 +134,7 @@ public final class Director {
                 LOG.error("FILM could not start", e);
             }
         }
+        if (step == Step.SETTLE && wait > 0) wait--;
         if (held) {
             // the server keeps step with the picture: at most two ticks behind the held clock (not behind the client's
             // count of ticks, which starts with the ones it owed from before)
@@ -169,7 +170,7 @@ public final class Director {
         MC.options.setCameraType(CameraType.FIRST_PERSON);
         if (MC.screen != null) MC.setScreen(null);
         for (String c : new String[] {"gamerule sendCommandFeedback false", "gamerule doMobSpawning false", "gamerule doWeatherCycle false", "gamemode spectator @a"}) command(c);
-        if (scene.has("setup")) scene.getAsJsonArray("setup").forEach(c -> command(c.getAsString()));
+        dressed = !scene.has("setup");
         shot = (int) num(scene, "firstShot", 0);
         settle();
         LOG.info("FILM {} shots, {}x{} at {} fps, {} pictures each", shots.size(), width, height, fps, subs);
@@ -189,14 +190,7 @@ public final class Director {
         JsonObject s = shots.get(shot).getAsJsonObject();
         shotStart = s.get("t").getAsJsonArray().get(0).getAsDouble();
         shotEnd = s.get("t").getAsJsonArray().get(1).getAsDouble();
-        for (Actor a : cast.values()) a.entity.discard();
-        cast.clear();
-        int id = -7001;
-        try {
-            for (var e : scene.getAsJsonObject("actors").entrySet()) cast.put(e.getKey(), new Actor(MC.level, e.getKey(), e.getValue().getAsJsonObject(), id--));
-        } catch (Exception e) {
-            throw new IllegalStateException("bad actor", e);
-        }
+        call();
         sceneTime = shotStart - preroll;
         camera(shotStart);
         command(String.format(java.util.Locale.ROOT, "execute in minecraft:the_end run tp @a %.3f %.3f %.3f", eye.x, eye.y - 1.62, eye.z));
@@ -208,6 +202,20 @@ public final class Director {
     }
 
     private static int settled;
+    /** Whether the scene's own {@code setup} has run: only once its land is loaded, or a command there finds nothing. */
+    private static boolean dressed;
+
+    /** The actors, made new: for each shot (cameras hang on them), and again if the first one took us to another dimension. */
+    private static void call() {
+        for (Actor a : cast.values()) a.entity.discard();
+        cast.clear();
+        int id = -7001;
+        try {
+            for (var e : scene.getAsJsonObject("actors").entrySet()) cast.put(e.getKey(), new Actor(MC.level, e.getKey(), e.getValue().getAsJsonObject(), id--));
+        } catch (Exception e) {
+            throw new IllegalStateException("bad actor", e);
+        }
+    }
 
     /** The game's own clock (the window's, on a client), and how far the film has moved it. */
     private static TimeSource.NanoTimeSource real;
@@ -289,7 +297,14 @@ public final class Director {
             case SETTLE -> {
                 if (MC.level.dimension() != net.minecraft.world.level.Level.END) return;
                 settled = MC.levelRenderer.hasRenderedAllSections() ? settled + 1 : 0;
-                if (wait-- > 0 || settled < 20) return;
+                if (wait > 0 || settled < 20) return;
+                if (!dressed) {
+                    dressed = true;
+                    wait = 40;
+                    scene.getAsJsonArray("setup").forEach(c -> command(c.getAsString()));
+                    return;
+                }
+                if (cast.values().stream().anyMatch(a -> a.entity.level() != MC.level)) call();
                 hold();
                 frame = sub = 0;
                 nextEvent = 0;
