@@ -33,12 +33,15 @@ public class EyrieSpirePiece extends BuildPiece {
     /** Each half's shrine form ({@link EyrieLanding#grand}) and the side facing its satellite. */
     private final boolean[] grand;
     private final net.minecraft.core.Direction[] out;
+    /** How far the yard's ground lies above the Spire's. */
+    private final int yardDy;
     private static final int ANY_HEIGHT = Integer.MIN_VALUE;
 
-    public EyrieSpirePiece(BlockPos origin, long seed, int[] halves, int landDy) {
+    public EyrieSpirePiece(BlockPos origin, long seed, int[] halves, int landDy, int yardDy) {
         super(ModDragon.EYRIE_SPIRE_PIECE.get(), origin, seed, box(origin));
         this.halves = halves;
         this.landDy = landDy;
+        this.yardDy = yardDy;
         this.grand = new boolean[halves.length / 2];
         this.out = new net.minecraft.core.Direction[halves.length / 2];
         forms();
@@ -48,6 +51,7 @@ public class EyrieSpirePiece extends BuildPiece {
         super(ModDragon.EYRIE_SPIRE_PIECE.get(), tag);
         this.halves = tag.getIntArray("halves");
         this.landDy = tag.contains("landDy") ? tag.getInt("landDy") : ANY_HEIGHT;
+        this.yardDy = tag.getInt("yardDy");
         this.grand = new boolean[halves.length / 2];
         this.out = new net.minecraft.core.Direction[halves.length / 2];
         forms();
@@ -70,6 +74,7 @@ public class EyrieSpirePiece extends BuildPiece {
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super.addAdditionalSaveData(ctx, tag);
         tag.putIntArray("halves", halves);
+        tag.putInt("yardDy", yardDy);
         if (landDy != ANY_HEIGHT) tag.putInt("landDy", landDy);
     }
 
@@ -100,6 +105,16 @@ public class EyrieSpirePiece extends BuildPiece {
         return landDy == ANY_HEIGHT || y >= landDy && y <= Math.max(landDy, 0) + EyrieShrine.CLEAR;
     }
 
+    public int yardDy() {
+        return yardDy;
+    }
+
+    /** Where this Spire's yard lies ({@link SpireStory}), or null: it has none. */
+    @javax.annotation.Nullable
+    public SpireStory.Spot yard() {
+        return EndOverhaulConfig.spireYard() ? SpireStory.spot(halves) : null;
+    }
+
     private static boolean court(int x, int z) {
         return Math.abs(x) <= SpireBlueprint.COURT_HALF && z >= SpireBlueprint.COURT_Z0 && z <= SpireBlueprint.COURT_Z1;
     }
@@ -108,6 +123,8 @@ public class EyrieSpirePiece extends BuildPiece {
     protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         BlockState air = Blocks.AIR.defaultBlockState();
+        int variant = SpireBlueprint.variant(seed, origin.getX(), origin.getZ());
+        SpireStory.Spot yard = yard();
         // Clear the ground the court and the tower stand in (a slope or chorus would cut into them).
         for (int x = -9; x <= 9; x++)
             for (int z = SpireBlueprint.COURT_Z0; z <= 9; z++) {
@@ -116,11 +133,23 @@ public class EyrieSpirePiece extends BuildPiece {
                 if (!tower && !court(x, z) && !(Math.abs(x) <= 1 && z < -4)) continue;
                 fill(x, 0, z, x, tower ? 16 : 9, z, air);
             }
-        Map<Long, BlockState> print = SpireBlueprint.get(EndOverhaulConfig.spireDebris(), SpireBlueprint.variant(seed, origin.getX(), origin.getZ()));
+        lay(level, SpireBlueprint.get(EndOverhaulConfig.spireDebris(), variant), 0);
+        if (yard != null) for (int u = 0; u < SpireStory.DEEP; u++) fill((yard.near() + u) * yard.side(), yardDy, yard.north(), (yard.near() + u) * yard.side(), yardDy + 9, yard.north() + SpireStory.LONG - 1, air);
+        if (yard != null) lay(level, SpireStory.yard(variant, yard), yardDy); // what the First did there, for the dragon
+        EyriePortal.build(this::set, SpireBlueprint.PORTAL_DX, 0, SpireBlueprint.PORTAL_DZ); // set clips to this chunk
+        EyriePortal.surround(this::set, SpireBlueprint.PORTAL_DX, 0, SpireBlueprint.PORTAL_DZ);
+        // Overcharge's point of interest: a spent Void Altar on the forecourt, by the east pylon, clear of the portal's
+        // lane to the steps. Full strength.
+        if (EndOverhaulConfig.spireOverchargeAltar() && inClip(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()))
+            io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity.placeSpent(level, at(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()), true);
+    }
+
+    /** Sets a drawing's blocks that lie in this chunk, but for the shrines' rooms, on foundations down to the island. */
+    private void lay(WorldGenLevel level, Map<Long, BlockState> print, int dy) {
         BlockPos.MutableBlockPos rel = new BlockPos.MutableBlockPos();
         for (Map.Entry<Long, BlockState> e : print.entrySet()) {
             rel.set(BlockPos.getX(e.getKey()), BlockPos.getY(e.getKey()), BlockPos.getZ(e.getKey()));
-            int x = rel.getX(), y = rel.getY(), z = rel.getZ();
+            int x = rel.getX(), y = rel.getY() + dy, z = rel.getZ();
             if (!inClip(x, y, z) || inShrine(x, y, z)) continue; // the shrines' rooms: the Spire builds round them, not through
             BlockState s = e.getValue();
             BlockPos at = at(x, y, z);
@@ -131,19 +160,15 @@ public class EyrieSpirePiece extends BuildPiece {
                 vault.setConfig(new net.minecraft.world.level.block.entity.vault.VaultConfig(io.github.rowena151.endoverhaul.dragon.EyrieRewards.VAULT_LOOT,
                         4.0, 4.5, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()),
                         java.util.Optional.empty()));
+            if (s.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get()))
+                net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(seed ^ at.asLong()), at, EyrieArenaPiece.URN_LOOT);
             // The cache: a Cracked Vault with the loot the Spire's chest held before Round 3.
             if (s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get())
                     && level.getBlockEntity(at) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity cache) cache.setLoot(CHEST_LOOT);
             // Ground pieces stand on foundations down to the island.
-            if (y == 0 && SpireBlueprint.oct(x, z, SpireBlueprint.ROCK + 1)) foundation(x, -1, z, ModGround.VOID_SLATE.get().defaultBlockState(), 24);
-            if (y == -1) foundation(x, -2, z, Blocks.END_STONE.defaultBlockState(), 24);
+            if (dy == 0 && y == 0 && SpireBlueprint.oct(x, z, SpireBlueprint.ROCK + 1)) foundation(x, -1, z, ModGround.VOID_SLATE.get().defaultBlockState(), 24);
+            if (rel.getY() == -1) foundation(x, y - 1, z, Blocks.END_STONE.defaultBlockState(), 24);
         }
-        EyriePortal.build(this::set, SpireBlueprint.PORTAL_DX, 0, SpireBlueprint.PORTAL_DZ); // set clips to this chunk
-        EyriePortal.surround(this::set, SpireBlueprint.PORTAL_DX, 0, SpireBlueprint.PORTAL_DZ);
-        // Overcharge's point of interest: a spent Void Altar on the forecourt, by the east pylon, clear of the portal's
-        // lane to the steps. Full strength.
-        if (EndOverhaulConfig.spireOverchargeAltar() && inClip(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()))
-            io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity.placeSpent(level, at(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()), true);
     }
 
     /** The forecourt's spent Void Altar (piece-local). */

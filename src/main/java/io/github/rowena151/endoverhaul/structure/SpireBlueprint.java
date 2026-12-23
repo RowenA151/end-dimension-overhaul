@@ -87,8 +87,10 @@ public final class SpireBlueprint {
         b.put(ModLift.LIFT_PAD.get().defaultBlockState(), LOWER_PAD.getX(), LOWER_PAD.getY(), LOWER_PAD.getZ());
         b.put(ModLift.LIFT_PAD.get().defaultBlockState(), UPPER_PAD.getX(), UPPER_PAD.getY(), UPPER_PAD.getZ());
         SpireDressing.rooms(b);
+        SpireStory.rooms(b);
         debris(b, debris);
         court(b);
+        SpireStory.pylon(b);
         SpireDressing.overgrowth(b);
         for (int y = LOWER_PAD.getY() + 1; y < UPPER_PAD.getY(); y++) b.del(OX, y, OZ);
         for (int y = 1; y <= 2; y++) b.del(UPPER_PAD.getX(), UPPER_PAD.getY() + y, UPPER_PAD.getZ());
