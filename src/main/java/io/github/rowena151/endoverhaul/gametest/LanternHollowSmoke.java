@@ -130,9 +130,27 @@ public final class LanternHollowSmoke {
         niches(end, sites, k, ox, oz);
     }
 
-    /** Nearly every hollow has its sealed niche. */
+    /** Null if a player on foot gets from the hollow's floor out to the land round its mouth, else where they are stopped. */
+    private static String climb(ServerLevel end, CaveSites.Site s) {
+        BlockPos from = TourRoute.footing(end, new BlockPos(s.sx() + 2, s.floor() + 1, s.sz() + 2), 4);
+        double r = s.kind().mouthR() * 1.3 + 4;
+        double[] a = CaveSites.axis(s, s.top() + 20);
+        if (from == null) return s.sx() + "," + s.sz() + " (no floor)";
+        for (int i = 0; i < 8; i++) {
+            int x = (int) Math.floor(a[0] + Math.cos(i * Math.PI / 4) * r), z = (int) Math.floor(a[1] + Math.sin(i * Math.PI / 4) * r);
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+            if (y > s.top() + 4 && TourRoute.find(end, from, new BlockPos(x, y, z), 4, 4) != null) return null;
+        }
+        StringBuilder round = new StringBuilder();
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
+            for (int i = 0; i <= 2; i++) round.append(i == 0 ? "; " + d + " " : ",").append(end.getBlockState(TourRoute.highest.relative(d).above(i)).getBlock().builtInRegistryHolder().key().location().getPath());
+        return s.sx() + "," + s.sz() + " (highest " + TourRoute.highest.toShortString() + round + ")";
+    }
+
+    /** Nearly every hollow has its sealed niche, and its way out on foot. */
     private static void niches(ServerLevel end, CaveSites sites, int k, int ox, int oz) {
-        int hollows = 0, sealed = 0;
+        int hollows = 0, sealed = 0, climbs = 0;
+        StringBuilder shut = new StringBuilder();
         StringBuilder without = new StringBuilder();
         for (int dx = -24; dx <= 24 && hollows < 6; dx++)
             for (int dz = -24; dz <= 24 && hollows < 6; dz++) {
@@ -141,10 +159,15 @@ public final class LanternHollowSmoke {
                 hollows++;
                 for (int cx = (s.x() - 40) >> 4; cx <= (s.x() + 40) >> 4; cx++)
                     for (int cz = (s.z() - 40) >> 4; cz <= (s.z() + 40) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+                String way = climb(end, s);
+                if (way == null) climbs++;
+                else shut.append(' ').append(way);
                 if (MothLead.niche(end, s) != null) sealed++;
                 else without.append(' ').append(s.x()).append(',').append(s.floor()).append(',').append(s.z());
             }
         EndOverhaul.LOGGER.info("SMOKE niches: sealed in {} of {} hollows; none at{}", sealed, hollows, without);
+        EndOverhaul.LOGGER.info("SMOKE flues: {} of {} can be climbed from the garden to the land; not:{}", climbs, hollows, shut);
+        require(climbs * 3 >= hollows * 2, "only " + climbs + " of " + hollows + " flues can be climbed; not:" + shut);
         require(sealed * 3 >= hollows * 2, "a niche in only " + sealed + " of " + hollows + " hollows; none at" + without);
     }
 

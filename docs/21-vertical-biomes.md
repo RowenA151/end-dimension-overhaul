@@ -119,6 +119,8 @@ the site's seed; each chunk sets only its own columns.
   `leadMost`, and wait for its bearer. In a hollow they show its niche while that is sealed; opened, or passed by, they go up
   the flue and over the land to the nearest cave of a kind the bearer has not stood in (counted by the advancement "every dark
   room"), within `leadRange`. Wild moths lead to a Lantern Hollow first. The light put away, they only flutter.
+  **The way out on foot** (`flueVine`, `under/FlueVine`): a Driftvine hangs down the middle of the flue into the garden, from the
+  crook of a chorus root that lies over the mouth, level with the land. Climb it, step off onto the root and walk ashore.
   **The niche** is planned in the wall itself (`nichePoint`), whichever chunk that is: until 2026-12-23 it was only looked for in
   the middle's own chunk, and most hollows had none. The Weeping Grotto's Cistern had the same fault (`cisternSpot`).
 - **Deep Breach** (`under.deepBreach`): the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip
@@ -258,6 +260,7 @@ down, and the deep has been living off it since. The design is Claude's (Rowen l
   - **Among themselves** (`boneshoals/CrabCompany`): two at peace walk up to each other (`meetRange` 9) and greet, claws high. If their houses are of different kinds they mostly
     (`tradeChance` 0.7) trade: both walk out, bare tails and all, pass each other on the right, try the other's house and back in. Only for show: house and hoard stay where
     they are, since two crabs look alike. The clip fits one distance (`CrabCompany.GAP` 2.4 blocks), so they shuffle to it first; no trade on uneven ground, nor by one with a name.
+  - **In the sky** too since 2026-12-23: see docs/22, "Life in the open air".
   - **As the breath goes by** in the marrow within `drumRange` 10, each knocks on its house, one after another along the skeleton; one that is shut in knocks from inside.
   - Sneak and keep still for `curiousTicks` 60 and one within `curiousRange` 9 comes to look at you, and waves. A dragon overhead: it follows it with its eyes, then hides.
   - A **Seam Crawler** within `seamRange` 5 makes it hide. The Crawler has seen that bone walk: it drums on it with its forelegs, listens, drums again, and gives up (`Encounters`, "prod").

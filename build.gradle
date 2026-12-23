@@ -217,9 +217,26 @@ dependencies {
         localRuntime "maven.modrinth:quark:4.1-490"
         localRuntime "maven.modrinth:zeta:1.1-41"
     }
-    // -PwithDnt: Dungeons and Taverns (a datapack in a mod jar, mod id mr_dungeons_andtaverns) in the dev runs, to check
-    // its End structures stay out of our End. Pinned by Modrinth version id (v4.4.4+mod for NeoForge 1.21.1).
-    if (project.hasProperty('withDnt')) localRuntime "maven.modrinth:dungeons-and-taverns:BYUUUeZA"
+    // -PwithDnt: Dungeons and Taverns (data packs in mod jars, no classes) in the dev runs, to check nothing of ours is
+    // overwritten: alone, or with -PwithDnt=all its ten standalone overhauls too, the Stronghold Overhaul among them.
+    // -PwithDnt=stronghold is that one alone. Pinned by Modrinth version id (their numbers repeat for the data pack).
+    if (project.hasProperty('withDnt')) {
+        def part = project.property('withDnt') ?: 'main'
+        if (!['main', 'stronghold', 'all'].contains(part)) throw new GradleException("-PwithDnt is alone, =stronghold or =all, not =${part}")
+        if (part != 'stronghold') localRuntime "maven.modrinth:dungeons-and-taverns:BYUUUeZA"
+        if (part != 'main') localRuntime "maven.modrinth:dungeons-and-taverns-stronghold-overhaul:6PYBSejs"
+        if (part == 'all') {
+            localRuntime "maven.modrinth:dungeons-and-taverns-ancient-city-overhaul:sI52k2jg"
+            localRuntime "maven.modrinth:dungeons-and-taverns-pillager-outpost-overhaul:4XIbhTdE"
+            localRuntime "maven.modrinth:dungeons-and-taverns-woodland-mansion-overhaul:LEkxbqdY"
+            localRuntime "maven.modrinth:dungeons-and-taverns-swamp-hut-overhaul:XJq4ei5a"
+            localRuntime "maven.modrinth:dungeons-and-taverns-ocean-monument-overhaul:SFXYDC6X"
+            localRuntime "maven.modrinth:dungeons-and-taverns-jungle-temple-overhaul:8Xxj6Gaj"
+            localRuntime "maven.modrinth:dungeons-and-taverns-desert-temple-overhaul:jwKNecIA"
+            localRuntime "maven.modrinth:dungeons-and-taverns-nether-fortress-overhaul:wPHfM23W"
+            localRuntime "maven.modrinth:dungeons-and-taverns-end-castle-standalone:5Gf0BYpK"
+        }
+    }
     // -PwithSparse: Sparse Structures (mod id sparsestructures, 3.0) in the dev runs: every set's spacing doubled and its salt
     // changed, so our terrain and biomes must follow the loaded sets (worldgen/StructureSpots).
     if (project.hasProperty('withSparse')) localRuntime "maven.modrinth:sparsestructures:MoJZpi20"
