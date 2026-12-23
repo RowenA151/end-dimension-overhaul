@@ -270,7 +270,9 @@ final class HallsWork {
     private void survey() {
         switch (k % 3) {
             case 0 -> {
-                set(0, 1, 0, b(Blocks.LECTERN).setValue(net.minecraft.world.level.block.LecternBlock.FACING, in.getOpposite()));
+                // a reading stand in stone: no wood grows in the End
+                set(0, 1, 0, b(look.fence()));
+                set(0, 2, 0, bench(false));
                 for (int s = -1; s <= 1; s += 2) set(s, 1, 0, RuinBuild.slab(look.slab(), true));
                 candles(1, 2, 0);
                 if (bay.cut()) set(0, 3, -1, p.lamp());
