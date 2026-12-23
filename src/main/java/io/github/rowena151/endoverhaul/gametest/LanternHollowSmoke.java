@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.registry.ModChorus;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.under.LanternHollowFeature;
+import io.github.rowena151.endoverhaul.under.MothLead;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import net.minecraft.core.BlockPos;
@@ -125,6 +126,39 @@ public final class LanternHollowSmoke {
         require(end.getBlockState(flue).isAir() || end.getBlockState(flue).is(net.minecraft.world.level.block.Blocks.VINE), "the flue at " + flue + " is shut: " + end.getBlockState(flue));
         EndOverhaul.LOGGER.info("SMOKE lantern hollow at {} (r {}, floor {}, top {}): {} open columns, {} roosts ({} with moths), {} garden litter, {} dressed",
                 mid, (int) s.rx(), s.floor(), s.top(), open, roosts, lit, garden, LanternHollowFeature.DRESSED.size());
+        leads(end, sites, s);
+        niches(end, sites, k, ox, oz);
+    }
+
+    /** Nearly every hollow has its sealed niche. */
+    private static void niches(ServerLevel end, CaveSites sites, int k, int ox, int oz) {
+        int hollows = 0, sealed = 0;
+        StringBuilder without = new StringBuilder();
+        for (int dx = -24; dx <= 24 && hollows < 6; dx++)
+            for (int dz = -24; dz <= 24 && hollows < 6; dz++) {
+                CaveSites.Site s = sites.site(k, ox + dx, oz + dz);
+                if (s == null) continue;
+                hollows++;
+                for (int cx = (s.x() - 40) >> 4; cx <= (s.x() + 40) >> 4; cx++)
+                    for (int cz = (s.z() - 40) >> 4; cz <= (s.z() + 40) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+                if (MothLead.niche(end, s) != null) sealed++;
+                else without.append(' ').append(s.x()).append(',').append(s.floor()).append(',').append(s.z());
+            }
+        EndOverhaul.LOGGER.info("SMOKE niches: sealed in {} of {} hollows; none at{}", sealed, hollows, without);
+        require(sealed * 3 >= hollows * 2, "a niche in only " + sealed + " of " + hollows + " hollows; none at" + without);
+    }
+
+    /** Moths can lead from the hollow: there is another kind of cave to go on to, and wild ones know the way to a hollow. */
+    private static void leads(ServerLevel end, CaveSites sites, CaveSites.Site s) {
+        BlockPos niche = MothLead.niche(end, s);
+        long t = System.nanoTime();
+        CaveSites.Site to = MothLead.next(sites, s.x(), s.z(), s, k -> !k.id().equals(UnderBiomes.LANTERN_HOLLOW));
+        long all = System.nanoTime() - t;
+        CaveSites.Site home = MothLead.next(sites, s.x() + 300, s.z() + 300, null, k -> k.id().equals(UnderBiomes.LANTERN_HOLLOW));
+        EndOverhaul.LOGGER.info("SMOKE moths lead from the hollow: niche {}, then {} {} blocks off (found in {} ms); from outside to {}", niche, to == null ? null : to.kind().id(),
+                to == null ? -1 : (int) Math.hypot(to.x() - s.x(), to.z() - s.z()), all / 1000000, home == null ? null : home.kind().id() + " " + home.x() + " " + home.z());
+        require(to != null && !to.kind().id().equals(UnderBiomes.LANTERN_HOLLOW), "the moths of the hollow at " + s.x() + " " + s.z() + " know no other kind of cave: " + to);
+        require(home == null || home.kind().id().equals(UnderBiomes.LANTERN_HOLLOW), "wild moths lead to " + home);
     }
 
     /** The first few hollows whose seed plans a Moth Cocoon have one, hung on a wall. */

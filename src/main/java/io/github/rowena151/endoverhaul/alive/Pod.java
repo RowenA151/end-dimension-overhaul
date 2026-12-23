@@ -95,6 +95,11 @@ public final class Pod {
         return friend != null && met > 0;
     }
 
+    /** Drawing up to another, or with it. */
+    public boolean withFriend() {
+        return friend != null;
+    }
+
     private static final int GLIDE_OUT = 8, FOLD = 34;
 
     /** Swimming, not still sliding on from a leap or a flight: it stops by coasting, ten times as far as it goes in a tick. */
@@ -140,8 +145,8 @@ public final class Pod {
             return;
         }
         double want = room(friend) + 0.4;
-        self.swimTo(toward(friend.position().subtract(self.position())), 20);
-        if (met == 0 && (friend.distanceToSqr(self) > want * want || !slow())) return;
+        if (met > 0 || !self.turningBack()) self.swimTo(toward(friend.position().subtract(self.position())), 20);
+        if (met == 0 && (friend.distanceToSqr(self) > want * want || !slow() || self.turningBack())) return;
         if (friend.distanceToSqr(self) > (want + 3) * (want + 3)) { // carried off from each other: that was it
             drop();
             return;
@@ -244,6 +249,7 @@ public final class Pod {
         if (!MobLifeConfig.enabled()) return;
         drop();
         boltTicks = MobLifeConfig.podBoltTicks();
+        self.forgetShore();
         self.swimTo(toward(self.position().subtract(from)), boltTicks);
     }
 

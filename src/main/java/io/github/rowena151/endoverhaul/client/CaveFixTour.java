@@ -13,6 +13,7 @@ import io.github.rowena151.endoverhaul.under.HeartHollows;
 import io.github.rowena151.endoverhaul.under.AmethystHush;
 import io.github.rowena151.endoverhaul.under.BreachBreath;
 import io.github.rowena151.endoverhaul.under.CrystalChoir;
+import io.github.rowena151.endoverhaul.under.MothLead;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
@@ -267,6 +268,29 @@ final class CaveFixTour {
         if (!chamberWide(s, 0.7, 0.35, 0.4, 3)) around(s.x() + 0.5, s.floor() + s.h() * 0.3, s.z() + 0.5, Math.min(s.rx(), s.rz()) * 0.7, 3, 0);
     }
 
+    /** Hovers at {@code at}. */
+    private static void fly(Vec3 at) {
+        player().getAbilities().flying = true;
+        player().onUpdateAbilities();
+        player().teleportTo(end, at.x, at.y, at.z, player().getYRot(), player().getXRot());
+    }
+
+    /** Goes {@code step} blocks on the way the moths lead, if they do, looks that way and logs where they are. */
+    private static void led(double step) {
+        Vec3 to = MothLead.leadsTo(player()), at = player().position();
+        var moths = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.prey.ChorusMoth.class, player().getBoundingBox().inflate(16));
+        EndOverhaul.LOGGER.info("TOUR cvf led to {} from {}, {} left, moths at {}", to, at, to == null ? -1 : (int) Math.hypot(to.x - at.x, to.z - at.z), moths.stream().map(m -> (int) m.distanceTo(player())).toList());
+        if (to == null) return;
+        Vec3 way = to.subtract(at).multiply(1, step > 0 ? 0 : 1, 1).normalize(), on = at.add(way.scale(step));
+        if (step > 0) {
+            int ground = end.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(on.x), (int) Math.floor(on.z));
+            if (ground > end.getMinBuildHeight() + 1) on = new Vec3(on.x, Math.clamp(ground + 0.5, Math.max(at.y - 3, 50), Math.max(at.y, 50) + 8), on.z);
+        }
+        player().setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+        player().setXRot((float) Math.toDegrees(-Math.asin(way.y)));
+        fly(on);
+    }
+
     // ---- the domed cave biomes ----
 
     private static final java.util.Map<String, CaveSites.Site> SITES = new java.util.HashMap<>();
@@ -372,6 +396,31 @@ final class CaveFixTour {
                     if (r.isEmpty()) return;
                     closeUp(r, 4, 0.5, "moth roost");
                 });
+                // moths round a torch lead to the niche, up the flue and off to another cave
+                sink.add(p + "-lead", List.of("gamerule doMobSpawning true", "time set noon", "gamemode creative @s", "item replace entity @s weapon.mainhand with torch"), 200, () -> {
+                    CaveSites.Site s = SITES.get(n);
+                    if (s == null) return;
+                    BlockPos niche = MothLead.niche(end, s);
+                    double a = niche == null ? 0 : Math.atan2(niche.getZ() - s.z(), niche.getX() - s.x()) + Math.PI;
+                    fly(new Vec3(s.x() + 0.5 + Math.cos(a) * 4, s.floor() + 3, s.z() + 0.5 + Math.sin(a) * 4));
+                });
+                for (int i = 0; i < 4; i++) sink.add(p + "-lead-in" + i, List.of(), 60, () -> led(0));
+                sink.add(p + "-lead-open", List.of(), 140, () -> {
+                    BlockPos niche = SITES.get(n) == null ? null : MothLead.niche(end, SITES.get(n));
+                    if (niche != null) end.removeBlock(niche, false);
+                });
+                for (int i = 0; i < 9; i++) {
+                    int k = i;
+                    sink.add(p + "-lead-up" + i, List.of(), 45, () -> {
+                        CaveSites.Site s = SITES.get(n);
+                        if (s == null) return;
+                        int y = s.top() - 3 + 4 * k;
+                        double[] a = CaveSites.axis(s, y);
+                        fly(new Vec3(a[0], y, a[1]));
+                        led(0);
+                    });
+                }
+                for (int i = 0; i < 80; i++) sink.add(p + "-lead-off" + i, List.of(), 14, () -> led(4));
                 // a day, a night and the next day in the hollow: each stop logs the moths left by the one before
                 sink.add(p + "-moths", List.of("gamerule doMobSpawning true", "time set noon"), 700, () -> moths(n, "arriving"));
                 sink.add(p + "-moths-night", List.of("time set midnight"), 1300, () -> moths(n, "by day"));

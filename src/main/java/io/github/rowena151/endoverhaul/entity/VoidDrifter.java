@@ -760,7 +760,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             for (VoidDrifter d : sl.getEntitiesOfClass(VoidDrifter.class, getBoundingBox().inflate(8.0), d -> d != this && canMate(d)))
                 if (mate == null || d.distanceToSqr(this) < mate.distanceToSqr(this)) mate = d;
             if (mate != null) {
-                driftYaw = (float) (Mth.atan2(mate.getZ() - getZ(), mate.getX() - getX()) * Mth.RAD_TO_DEG) - 90.0F;
+                if (shoreBackoff == 0) driftYaw = (float) (Mth.atan2(mate.getZ() - getZ(), mate.getX() - getX()) * Mth.RAD_TO_DEG) - 90.0F;
                 double reach = getBbWidth() + 1.0; // big ones push each other apart at about their width
                 if (distanceToSqr(mate) < reach * reach) spawnChildFromBreeding(sl, mate);
             }
@@ -782,9 +782,10 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         if (pod.still()) {
             // where it is, facing whom it faces
         } else if (horizontalCollision || !(wet ? waterAt(aheadX, getY() + 0.3, aheadZ) : tearsAt(aheadX, aheadZ))) {
-            driftYaw = getYRot() + 180.0F + (random.nextFloat() - 0.5F) * 60.0F;
+            // One way round, kept to: a new one every tick would have it turn left and right by turns, its nose against the bank.
+            if (shoreBackoff == 0 || Math.abs(Mth.wrapDegrees(driftYaw - getYRot())) < 3.0F) driftYaw = getYRot() + 180.0F + (random.nextFloat() - 0.5F) * 60.0F;
             driftTurn = 80;
-            shoreBackoff = 80; // turned back from a shore: no chasing a Lith over the island for a while
+            shoreBackoff = isInLove() || pod.withFriend() ? 20 : 80; // no chasing a Lith over the island for a while; a mate or a friend is soon tried for again, before it is out of reach
         }
         if (shoreBackoff > 0) shoreBackoff--;
         turnToDriftYaw();
@@ -815,6 +816,16 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     /** Following a Lith's shadow. */
     public boolean underLith() {
         return shadowTarget != null && shadowTarget.isAlive();
+    }
+
+    /** On its way back from a shore or a wall it came up against. */
+    public boolean turningBack() {
+        return shoreBackoff > 0;
+    }
+
+    /** Frightened: the shore it was turning back from no longer matters. */
+    public void forgetShore() {
+        shoreBackoff = 0;
     }
 
     /** Turns to {@code yaw} and holds it for {@code ticks}, shores allowing. */

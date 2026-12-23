@@ -73,6 +73,13 @@ public final class CaveGameTests {
             if (broken[0] != null) throw new net.minecraft.gametest.framework.GameTestAssertException(broken[0]);
             int t = ++tick[0];
             if (setupAt[0] < 0) {
+                // The test server doesn't pace its ticks: two hundred can go by in a tenth of a second, and light that is late by the
+                // clock would leave the check no ticks at all. So the server itself waits for it, ten seconds at most.
+                if (t == SETUP)
+                    for (long end = System.nanoTime() + 10_000_000_000L; System.nanoTime() < end && !(lightDone.stream().allMatch(java.util.concurrent.CompletableFuture::isDone) && settled.getAsBoolean()); ) {
+                        engine.tryScheduleUpdate();
+                        java.util.concurrent.locks.LockSupport.parkNanos(200_000L);
+                    }
                 if (t < SETUP || !lightDone.stream().allMatch(java.util.concurrent.CompletableFuture::isDone) || !settled.getAsBoolean()) throw new net.minecraft.gametest.framework.GameTestAssertException("the light in the cave never settled");
                 setupAt[0] = t;
                 try {
