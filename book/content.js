@@ -17,7 +17,7 @@ const pages = [
 {ch:'contents', title:'Contents', html:`
 <h2>Contents</h2>
 <div class="toc" id="toc"></div>
-<p class="small">Turn pages with the corners, the arrow keys or a swipe. Double-click a film to fill the screen with it.</p>`},
+<p class="small">Turn pages with the corners, a swipe or the arrow keys. The glass at the top finds a page, and Aa makes the writing bigger. Tap a film twice to fill the screen with it.</p>`},
 ];
 const chapters = [['contents', 'Contents']];
 window.CK = {tb, fig, web, show};

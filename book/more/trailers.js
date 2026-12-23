@@ -19,8 +19,10 @@ const WHOLE = {}, solid = b => WHOLE[b] ?? (WHOLE[b] = (() => { if (!isBlk(b)) r
 // ---------- sound: off until the reader turns it on; one trailer plays at a time ----------
 let AC = null, live = null, on = false; const BUF = {};
 const packs = {}, pack = f => packs[f] = packs[f] || fetch(f).then(r => r.json()); // sounds.json holds every cue as base64 mp3, voices.json what the First say; each is fetched the first time it is wanted
+// one sound or bed: from its own small pack where the book has one (SOUND_AT, more/places.js), else out of the whole file
+const from = (n, key, all) => { const at = window.SOUND_AT || {}, a = at[key] || at.small; return (a ? pack(a.split('#')[0]).catch(() => ({})) : Promise.resolve({})).then(p => p[n] || pack(all).then(q => q[n])); };
 const bytes = b => { const s = atob(b), a = new Uint8Array(s.length); for (let i=0;i<s.length;i++) a[i] = s.charCodeAt(i); return a.buffer; };
-const buf = n => BUF[n] || (BUF[n] = pack(n.startsWith('voice/') ? 'voices.json' : 'sounds.json').then(p => new Promise((ok, no) => AC.decodeAudioData(bytes(p[n]), ok, no))).catch(() => null));
+const buf = n => BUF[n] || (BUF[n] = (n.startsWith('voice/') ? pack('voices.json').then(p => p[n]) : from(n, n.split('/')[0], 'sounds.json')).then(d => new Promise((ok, no) => AC.decodeAudioData(bytes(d), ok, no))).catch(() => null));
 const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => { const v = b.closest('figure').querySelector('.v3d')?._v, me = on && v && v.S === live; b.setAttribute('aria-pressed', me); b.textContent = me ? 'Sound on' : 'Sound'; });
 // ---------- filmed trailers: the same trailer, filmed with the player and the game's own mobs on Fresh Moves and Fresh Animations ----------
 // (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets the film and never their files:
@@ -76,18 +78,20 @@ window.TRAILER = {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
     on = true; live = S; if (S.tape) S.tape.muted = false; else (S.sounds || []).concat([1,2,3,4,5].map(k => 'player/step' + k)).forEach(buf); marks();
   }};
+// the last thing before the speaker: a limiter, so that a roar on top of a blow doesn't crackle
+let OUT = null; const out = () => OUT || (OUT = AC.createDynamicsCompressor(), OUT.threshold.value = -7, OUT.knee.value = 4, OUT.ratio.value = 16, OUT.attack.value = .002, OUT.release.value = .18, OUT.connect(AC.destination), OUT);
 function play(S, n, vol=1, rate=1){
   if (!on) return;
   if (live !== S){ if (window.WORLD.views().some(v => v.S === live)) return; live = S; marks(); } // the page was turned: the next trailer takes over
-  buf(n).then(b => { if (!b || !on) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol*.8; s.connect(g); g.connect(AC.destination); s.start(); NOW.set(s, S); s.onended = () => NOW.delete(s); });
+  buf(n).then(b => { if (!b || !on) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol*.8*((window.SOUND_LEVEL || {})[S.reel] || 1); s.connect(g); g.connect(out()); s.start(); NOW.set(s, S); s.onended = () => NOW.delete(s); });
 }
 // the air of the place: each biome's own bed from the mod, looped under a trailer for as long as it plays (book/beds.json, scripts/book-sounds.py)
 const BEDS = {end_wastes:'wastes', chorus_grove:'domain', bone_shoals:'bones', crystal_shelf:'shelf', crystal_hollow:'crystal_hollow', deep_shelf:'deep', hanging_waters:'waters', void_kelp_forest:'kelp', first_margin:'margin', halo:'halo', high_roost:'roost', starward_shoals:'shoals', moult:'moult', wyrm_cradle:'cradle'}, BED = {};
-const air = {n:null, g:null, s:null, at:0}, bedOf = n => BED[n] || (BED[n] = pack('beds.json').then(p => new Promise((ok, no) => AC.decodeAudioData(bytes(p[n].d), b => ok({b, s:p[n].s}), no))).catch(() => null));
+const air = {n:null, g:null, s:null, at:0}, bedOf = n => BED[n] || (BED[n] = from(n, 'bed-' + n, 'beds.json').then(d => new Promise((ok, no) => AC.decodeAudioData(bytes(d.d), b => ok({b, s:d.s}), no))).catch(() => null));
 const still = () => { if (air.g){ const g = air.g, s = air.s; g.gain.setTargetAtTime(0, AC.currentTime, .25); setTimeout(() => s.stop(), 1500); } air.n = air.g = air.s = null; };
 function breathe(S, n){
   if (!on || live !== S) return; air.at = performance.now(); if (air.n === n) return; still(); air.n = n;
-  bedOf(n).then(q => { if (!q || air.n !== n || air.g || !on) return; const s = AC.createBufferSource(), g = AC.createGain(), pad = (q.b.duration - q.s)/2; s.buffer = q.b; s.loop = true; s.loopStart = pad; s.loopEnd = pad + q.s; g.gain.value = 0; g.gain.setTargetAtTime(.8, AC.currentTime, .5); s.connect(g); g.connect(AC.destination); s.start(0, pad); air.g = g; air.s = s; });
+  bedOf(n).then(q => { if (!q || air.n !== n || air.g || !on) return; const s = AC.createBufferSource(), g = AC.createGain(), pad = (q.b.duration - q.s)/2; s.buffer = q.b; s.loop = true; s.loopStart = pad; s.loopEnd = pad + q.s; g.gain.value = 0; g.gain.setTargetAtTime(1.6, AC.currentTime, .5); s.connect(g); g.connect(out()); s.start(0, pad); air.g = g; air.s = s; });
 }
 setInterval(() => { if (air.n && (!on || performance.now() - air.at > 450)) still(); }, 200); // paused, or the page was turned
 // what a creature sounds like when nothing happens: its ambient call, or for those without one the nearest thing
@@ -476,9 +480,9 @@ function stage(id, o){
   };
   const say = (o.say || []).map(([t, who, as, line, dur], i) => ({t, name:`voice/${id}-${i + 1}`, text:as ? as + ': ' + line : line})), tongue = new Set(say.map(q => q.text));
   const caps = (o.caps || []).concat(say.map(q => [q.t + .3, q.text])).sort((a, b) => a[0] - b[0]), cues = (o.cues || []).concat(say.map(q => [q.t, X => X.snd(q.name)])).sort((a, b) => a[0] - b[0]);
-  const S = {scene:s, tint:new TH.Color(o.tint || '#ffe8f4'), lift:new TH.Color(o.lift || '#0e0a20'), paint(R, cam, w, h){ if (this.tape) return true; const ok = develop(this, o, R, cam, w, h); if (ok) this.bloom = this.grade = 0; return ok; }, labels:[], cam:{fov:40}, still:o.still || 4, title:o.title, bloom:o.bloom ?? 1, grade:o.grade ?? 1, sounds:[...new Set(cues.flatMap(c => [...String(c[1]).matchAll(/snd\('([^']+)'/g)].map(m => m[1])).concat(say.map(q => q.name)))], X, tongue,
+  const S = {reel:id, scene:s, tint:new TH.Color(o.tint || '#ffe8f4'), lift:new TH.Color(o.lift || '#0e0a20'), paint(R, cam, w, h){ if (this.tape) return true; const ok = develop(this, o, R, cam, w, h); if (ok) this.bloom = this.grade = 0; return ok; }, labels:[], cam:{fov:40}, still:o.still || 4, title:o.title, bloom:o.bloom ?? 1, grade:o.grade ?? 1, sounds:[...new Set(cues.flatMap(c => [...String(c[1]).matchAll(/snd\('([^']+)'/g)].map(m => m[1])).concat(say.map(q => q.name)))], X, tongue,
     ft:RM ? (o.still || 4) : 0, playing:!RM,
-    dark:t => Math.max(1 - t/.6, (t - o.dur + .5)/.5, ...(o.breaks || []).map(b => 1 - Math.abs(t - b)/.3), 0) * (RM ? 0 : 1),
+    dark:t => Math.max(1 - t/.25, (t - o.dur + .5)/.5, ...(o.breaks || []).map(b => 1 - Math.abs(t - b)/.3), 0) * (RM ? 0 : 1),
     film:{dur:o.dur, steps:[[0,'']].concat(caps), cam},
     update(T, dt, L, v){
       if (this.tape) return roll(this);
