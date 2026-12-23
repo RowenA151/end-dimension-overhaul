@@ -1,0 +1,24 @@
+{
+  "values": [
+    {
+      "id": "ironfurnaces:upgrade_iron",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:upgrade_copper",
+      "required": false
+    },
+    {
+      "id": "ironfurnaces:upgrade_tool",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:iron_upgrade",
+      "required": false
+    },
+    {
+      "id": "betterfurnacesreforged:copper_upgrade",
+      "required": false
+    }
+  ]
+}

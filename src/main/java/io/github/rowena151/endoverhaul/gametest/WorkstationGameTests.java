@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.compat.workstations.FurnaceUpgrades;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
@@ -8,20 +9,38 @@ import io.github.rowena151.endoverhaul.registry.ModItems;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -119,6 +138,79 @@ public class WorkstationGameTests {
         int per = (int) Math.round(max * EndOverhaulConfig.dragonwingMembraneRepair());
         h.assertTrue(out.getDamageValue() == Math.max(0, max - 1 - 2 * per) && anvil.getCost() == 2, "two membranes mend to " + out.getDamageValue() + " for " + anvil.getCost());
         h.succeed();
+    }
+
+    /** A furnace upgrade used on a placed End Furnace works as on a plain one: nothing in the furnace is lost, and one that does nothing changes nothing. */
+    @GameTest(template = "empty5", batch = "workstations")
+    public static void workstationsUpgradeAPlacedEndFurnace(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2), abs = h.absolutePos(at);
+        var level = h.getLevel();
+        var placed = ModEndStone.END_FURNACE.get().defaultBlockState().setValue(AbstractFurnaceBlock.FACING, Direction.WEST).setValue(AbstractFurnaceBlock.LIT, true);
+        List<Item> upgrades = new ArrayList<>();
+        BuiltInRegistries.ITEM.getTagOrEmpty(FurnaceUpgrades.UPGRADES).forEach(i -> upgrades.add(i.value()));
+        // Reburn's tool needs its rule written on it; without one it does nothing.
+        upgrades.removeIf(i -> id(new ItemStack(i)).endsWith("upgrade_tool"));
+        h.assertTrue(!ModList.get().isLoaded("ironfurnaces") || upgrades.contains(BuiltInRegistries.ITEM.get(ResourceLocation.parse("ironfurnaces:upgrade_iron"))), "Iron Furnaces' iron upgrade is not in the tag");
+        h.assertTrue(!ModList.get().isLoaded("betterfurnacesreforged") || upgrades.contains(BuiltInRegistries.ITEM.get(ResourceLocation.parse("betterfurnacesreforged:iron_upgrade"))), "Better Furnaces' iron upgrade is not in the tag");
+        for (Item upgrade : upgrades) {
+            String what = id(new ItemStack(upgrade));
+            String plain = upgraded(h, at, upgrade, Blocks.FURNACE.withPropertiesOf(placed)), ours = upgraded(h, at, upgrade, placed);
+            h.assertTrue(plain.startsWith("Block{" + what.substring(0, what.indexOf(':') + 1)), what + " turned a plain furnace into " + plain);
+            h.assertTrue(plain.contains("raw_iron") && plain.contains("coal"), what + " lost a plain furnace's items: " + plain);
+            EndOverhaul.LOGGER.info("UPGRADE {}: {}", what, ours);
+            h.assertTrue(plain.equals(ours), what + " on an End Furnace gives " + ours + ", on a plain one " + plain);
+        }
+        h.setBlock(at, placed);
+        CompoundTag before = fill(level.getBlockEntity(abs), level);
+        FurnaceUpgrades.asFurnace(level, abs, () -> {
+            h.assertTrue(h.getBlockState(at).is(Blocks.FURNACE) && level.getBlockEntity(abs) instanceof FurnaceBlockEntity, "no plain furnace stands in");
+            return InteractionResult.PASS;
+        });
+        CompoundTag after = level.getBlockEntity(abs).saveCustomOnly(level.registryAccess());
+        h.assertTrue(h.getBlockState(at) == placed && after.equals(before), "the End Furnace came back as " + h.getBlockState(at) + after);
+        h.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(abs).inflate(2)).isEmpty(), "the swap dropped something");
+        h.succeed();
+    }
+
+    /** What {@code upgrade} makes of a half-done {@code furnace}: the new block, what it holds and what dropped. */
+    private static String upgraded(GameTestHelper h, BlockPos at, Item upgrade, BlockState furnace) {
+        var level = h.getLevel();
+        BlockPos abs = h.absolutePos(at);
+        h.setBlock(at, furnace);
+        fill(level.getBlockEntity(abs), level);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.getAbilities().instabuild = false;
+        p.setPos(Vec3.atBottomCenterOf(abs.west(2)));
+        ItemStack held = new ItemStack(upgrade);
+        p.setItemInHand(InteractionHand.MAIN_HAND, held);
+        held.useOn(new UseOnContext(p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(abs), Direction.WEST, abs, false)));
+        var made = level.getBlockEntity(abs);
+        StringBuilder out = new StringBuilder(h.getBlockState(at) + " " + (made == null ? "" : made.saveCustomOnly(level.registryAccess())) + " dropped");
+        for (var e : level.getEntitiesOfClass(ItemEntity.class, new AABB(abs).inflate(2))) {
+            out.append(' ').append(e.getItem());
+            e.discard();
+        }
+        level.removeBlockEntity(abs);
+        h.setBlock(at, Blocks.AIR);
+        return out + (held.isEmpty() ? "" : ", not used up");
+    }
+
+    /** A furnace halfway through a batch. */
+    private static CompoundTag fill(BlockEntity furnace, ServerLevel level) {
+        var c = (Container) furnace;
+        c.setItem(0, new ItemStack(Items.RAW_IRON, 5));
+        c.setItem(1, new ItemStack(Items.COAL, 3));
+        c.setItem(2, new ItemStack(Items.IRON_INGOT, 2));
+        CompoundTag t = furnace.saveCustomOnly(level.registryAccess());
+        t.putInt("BurnTime", 900);
+        t.putInt("CookTime", 60);
+        t.putInt("CookTimeTotal", 200);
+        t.putString("CustomName", "\"Anvilside\"");
+        CompoundTag used = new CompoundTag();
+        used.putInt("minecraft:iron_ingot_from_smelting_raw_iron", 2);
+        t.put("RecipesUsed", used);
+        furnace.loadCustomOnly(t, level.registryAccess());
+        return furnace.saveCustomOnly(level.registryAccess());
     }
 
     private static String id(ItemStack s) {
