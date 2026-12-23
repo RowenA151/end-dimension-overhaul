@@ -93,7 +93,6 @@ public final class FallenCrags {
         double a = r.nextDouble() * Math.PI * 2, size = r.nextDouble(), tilt = 0.28 + 0.34 * r.nextDouble(), what = r.nextDouble();
         long seed = r.nextLong();
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-        if (HushedShoals.in(l, bx, bz)) return null;
         double most = ClusterIslandsDensity.height(l, bx, bz) > 0 ? CragConfig.radiusMaxUnder() : CragConfig.radiusMax();
         Crag.Kind kind = what < CragConfig.ruinShare() ? Crag.Kind.RUIN : what < CragConfig.ruinShare() + CragConfig.splitShare() ? Crag.Kind.SPLIT : Crag.Kind.WILD;
         if (kind == Crag.Kind.RUIN) size = 0.5 + size / 2; // a wall needs ground to stand on
@@ -107,7 +106,7 @@ public final class FallenCrags {
             for (int k = 0; k < (ring == 0 ? 1 : 8); k++) {
                 int px = (int) Math.floor(x + Math.cos(k * Math.PI / 4) * ring * c.r() / 2), pz = (int) Math.floor(z + Math.sin(k * Math.PI / 4) * ring * c.r() / 2);
                 layer.column(px, pz, col);
-                if (Double.isNaN(ground(col, top, SLOPE)) || HangingWatersSource.wet(l, px, pz)) return null;
+                if (Double.isNaN(ground(col, top, SLOPE)) || HangingWatersSource.wet(l, px, pz) || HushedShoals.in(l, px, pz)) return null;
             }
         return new Site(c, (int) Math.ceil(top));
     }
@@ -189,7 +188,7 @@ public final class FallenCrags {
             if (part == Crag.Part.NONE) continue;
             BlockState old = level.getBlockState(m.set(x, s.y + k, z));
             // into the air or the slate it broke, never down through the shoal
-            if (!DeepLayerFeature.slate(old) && !old.is(ModGround.COBBLED_VOID_SLATE.get()) && (k < 0 || !old.isAir())) continue;
+            if (!DeepLayerFeature.slate(old) && !old.is(ModGround.COBBLED_VOID_SLATE.get()) && (k < 0 || !old.isAir() && !old.is(Blocks.SCULK_VEIN))) continue;
             level.setBlock(m, switch (part) {
                 case BRICK -> (s.crag.hash(x, k + 50, z) & 3) == 0 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState();
                 case CRYSTAL -> ModHoard.HOARD_CRYSTAL.get().defaultBlockState();

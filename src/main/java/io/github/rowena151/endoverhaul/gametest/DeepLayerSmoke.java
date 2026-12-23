@@ -112,12 +112,14 @@ public final class DeepLayerSmoke {
             Crag c = s.crag();
             int x0 = (int) Math.floor(c.x()), z0 = (int) Math.floor(c.z()), reach = c.reach(), want = 0, there = 0, carried = 0, furrow = 0;
             for (int cx = (x0 - reach) >> 4; cx <= (x0 + reach) >> 4; cx++) for (int cz = (z0 - reach) >> 4; cz <= (z0 + reach) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+            var other = new java.util.ArrayList<String>();
             String where = " of the " + kind + " crag at " + x0 + " " + s.y() + " " + z0;
             for (BlockPos p : BlockPos.betweenClosed(x0 - reach, s.y() - Crag.SUNK, z0 - reach, x0 + reach, s.y() + 20, z0 + reach)) {
                 var st = end.getBlockState(p);
                 if (p.getY() >= s.y() && c.at(p.getX(), p.getY() - s.y(), p.getZ()) != Crag.Part.NONE) {
                     want++;
                     if (st.isSolidRender(end, p)) there++;
+                    else other.add(st.getBlock().getDescriptionId() + " " + p.toShortString());
                 }
                 if (st.is(ModGround.COBBLED_VOID_SLATE.get())) furrow++;
                 if (switch (kind) {
@@ -126,7 +128,7 @@ public final class DeepLayerSmoke {
                     case SPLIT -> st.is(ModHoard.HOARD_CRYSTAL.get());
                 }) carried++;
             }
-            require(there > want * 0.97, "only " + there + " of " + want + " blocks" + where);
+            require(there > want * 0.97, "only " + there + " of " + want + " blocks" + where + ", instead " + other);
             require(carried > 0, "nothing on top" + where);
             require(furrow > 20, "only " + furrow + " blocks of broken slate round the foot" + where);
             EndOverhaul.LOGGER.info("SMOKE fallen crag {} at {} {} {}: {} blocks, {} carried, {} broken slate", kind, x0, s.y(), z0, there, carried, furrow);
