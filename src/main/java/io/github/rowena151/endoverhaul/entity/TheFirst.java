@@ -187,7 +187,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
             return state.setAndContinue(pose);
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (f, clip) -> !f.mourning() && !f.isAggressive() && f.doing() == Doing.NONE, MOMENTS.keySet()));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "offering", "bow", "nod", "phase_in", "flicker", "attack", "convert"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "offering", "bow", "nod", "phase_in", "phase_out", "flicker", "attack", "convert"));
     }
 
     /** Dead, mourning, hunting an Aberrant, walking (the long reach), listening to a player close by, or at rest (its idles). */
@@ -1073,6 +1073,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
     public void blinkAway(ServerLevel sl) {
         sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), getX(), getY() + 1.6, getZ(), 30, 0.3, 1.0, 0.3, 0.05);
         sl.playSound(null, getX(), getY(), getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), getSoundSource(), 0.8F, 1.3F);
+        io.github.rowena151.endoverhaul.anim.Parting.leave(this, "phase_out", 14);
         discard();
     }
 

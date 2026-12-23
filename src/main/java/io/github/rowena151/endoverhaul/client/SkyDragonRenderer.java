@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.skylife.SkyDragon;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -18,6 +19,28 @@ public class SkyDragonRenderer extends GeoEntityRenderer<SkyDragon> implements Q
         shadowRadius = 0.0F;
         addRenderLayer(new GlowLayer<>(this, io.github.rowena151.endoverhaul.config.LookConfig.DRAGON_GLOW::get, true).flaring((d, partial) -> d.gathered(partial) * io.github.rowena151.endoverhaul.config.LookConfig.DRAGON_FLARE.f()));
         addRenderLayer(new CatchLayer(this));
+    }
+
+    @Override
+    public void render(SkyDragon dragon, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        DragonShade.cast(dragon, pose, partialTick);
+        try {
+            super.render(dragon, yaw, partialTick, pose, buffers, light);
+        } finally {
+            DragonShade.taken(dragon, partialTick);
+        }
+    }
+
+    @Override
+    public void applyRenderLayers(PoseStack pose, SkyDragon dragon, software.bernie.geckolib.cache.object.BakedGeoModel model, @javax.annotation.Nullable net.minecraft.client.renderer.RenderType type,
+            MultiBufferSource buffers, @javax.annotation.Nullable com.mojang.blaze3d.vertex.VertexConsumer buffer, float partialTick, int light, int overlay) {
+        DragonShade.taken(dragon, partialTick);
+        super.applyRenderLayers(pose, dragon, model, type, buffers, buffer, partialTick, light, overlay);
+    }
+
+    @Override
+    public boolean shouldRender(SkyDragon dragon, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return super.shouldRender(dragon, frustum, x, y, z) || DragonShade.inSight(dragon, frustum);
     }
 
     private static final class Model extends NamedGeoModel<SkyDragon> {

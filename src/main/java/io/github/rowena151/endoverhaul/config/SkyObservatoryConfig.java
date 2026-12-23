@@ -8,7 +8,7 @@ final class SkyObservatoryConfig {
     private SkyObservatoryConfig() {}
 
     private static final SkyObservatory.Params D = SkyObservatory.Params.DEFAULT;
-    private static ModConfigSpec.DoubleValue CHANCE;
+    private static ModConfigSpec.DoubleValue CHANCE, WATCHER;
     private static ModConfigSpec.IntValue URNS, RELIEF, CELLS_MIN, CELLS_MAX;
 
     static void define(ModConfigSpec.Builder b) {
@@ -16,13 +16,14 @@ final class SkyObservatoryConfig {
         CHANCE = b.comment("Chance a Halo has a Starward Observatory.").defineInRange("observatoryChance", D.chance(), 0.0, 1.0);
         URNS = b.comment("The First's Urns with loot in an Observatory.").defineInRange("observatoryUrns", D.urns(), 0, 6);
         RELIEF = b.comment("Most blocks the arena floor of an Observatory rises or sinks (0: flat).").defineInRange("observatoryRelief", D.relief(), 0, 3);
-        CELLS_MIN = b.comment("Fewest side rooms cut into an Observatory's bowl: the first holds a cracked vault, the second a fallen star with Hoard Crystal.").defineInRange("observatoryMinRooms", D.minCells(), 0, 2);
-        CELLS_MAX = b.comment("Most of them.").defineInRange("observatoryMaxRooms", D.maxCells(), 0, 2);
+        CELLS_MIN = b.comment("Fewest side rooms cut into an Observatory's bowl: the chart room with a cracked vault, the room its watchers stood in, and a fallen star with Hoard Crystal, in that order.").defineInRange("observatoryMinRooms", D.minCells(), 0, 3);
+        CELLS_MAX = b.comment("Most of them.").defineInRange("observatoryMaxRooms", D.maxCells(), 0, 3);
+        WATCHER = b.comment("Chance one of the Stilled still stands in the watchers' room of an Observatory that has one.").defineInRange("observatoryWatcherChance", D.watcher(), 0.0, 1.0);
         b.pop();
     }
 
     static SkyObservatory.Params params() {
-        return new SkyObservatory.Params(d(CHANCE, D.chance()), i(URNS, D.urns()), i(RELIEF, D.relief()), i(CELLS_MIN, D.minCells()), i(CELLS_MAX, D.maxCells()));
+        return new SkyObservatory.Params(d(CHANCE, D.chance()), i(URNS, D.urns()), i(RELIEF, D.relief()), i(CELLS_MIN, D.minCells()), i(CELLS_MAX, D.maxCells()), d(WATCHER, D.watcher()));
     }
 
     private static int i(ModConfigSpec.IntValue v, int d) {
