@@ -76,6 +76,9 @@ public final class ModWorldgen {
     /** The First Margin's way cairns (Dec 22). */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.MarginCairnFeature> MARGIN_CAIRNS =
             FEATURES.register("margin_cairns", io.github.rowena151.endoverhaul.worldgen.MarginCairnFeature::new);
+    /** The Ribbons' chorus, combed over by the wind (Dec 23). */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.CombedChorusFeature> COMBED_CHORUS =
+            FEATURES.register("combed_chorus", io.github.rowena151.endoverhaul.worldgen.CombedChorusFeature::new);
     /** The land round a First well (Dec 23). */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.WellLandFeature> WELL_LAND =
             FEATURES.register("well_land", io.github.rowena151.endoverhaul.worldgen.WellLandFeature::new);

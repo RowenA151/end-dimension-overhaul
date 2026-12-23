@@ -53,7 +53,12 @@ public final class SmokeTest {
         // a flight on a ticking server, not a check inside this one tick: -PsmokeOnly=leakwalk
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("leakwalk")) {
             failed = true; // until it says otherwise, so that a crash or a full heap on the way fails too
-            ChunkLeakWalk.start(server, () -> failed = false);
+            ChunkLeakWalk.start(server, () -> failed = !(finished = true));
+            return;
+        }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("lifewatch")) { // so is this one
+            failed = true;
+            LifeWatch.start(server, () -> failed = !(finished = true));
             return;
         }
         List<Check> checks = new ArrayList<>();
@@ -4043,6 +4048,7 @@ public final class SmokeTest {
         }));
         add.accept(new Check("Ribbons (V1-J): a strip of End Stone stands where the maths puts it, in the Ribbon biome", () -> VerticalTerrainSmoke.ribbonsStand(end, l)));
         add.accept(new Check("wind fins (Dec 22): the Ribbons' nearest fins stand whole on their strips, none over air", () -> WindFinSmoke.check(end, l)));
+        add.accept(new Check("Ribbon chorus (Dec 23): the Ribbons' chorus leans with the wind and holds together", () -> WindFinSmoke.chorus(end, l)));
         add.accept(new Check("Alex's Mobs (only with it): a Mysterious Worm in the tear sea calls its Void Worm, and its End creatures live here", () -> {
             Cluster next = l.cluster(1, 0);
             AlexsMobsSmoke.check(end, (spawn.centerX() + next.centerX()) / 2 * e, (spawn.centerZ() + next.centerZ()) / 2 * e);
