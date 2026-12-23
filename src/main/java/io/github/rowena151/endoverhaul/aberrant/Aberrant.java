@@ -209,8 +209,9 @@ public class Aberrant extends EnderMan {
         }
     }
 
-    /** A player it may hunt: alive, in this level, not a spectator or in creative, and not on Peaceful. */
+    /** A player it may hunt (alive, in this level, not a spectator or in creative, and not on Peaceful), or the creature it fights. */
     public boolean huntable(@Nullable LivingEntity e) {
+        if (e instanceof net.minecraft.world.entity.Mob m) return m.isAlive() && m.level() == level() && io.github.rowena151.endoverhaul.fray.Frays.foe(this) == m;
         return e instanceof Player p && p.isAlive() && !p.isRemoved() && p.level() == level() && !p.isSpectator() && !p.getAbilities().instabuild
                 && level().getDifficulty() != Difficulty.PEACEFUL;
     }
@@ -338,7 +339,12 @@ public class Aberrant extends EnderMan {
                 setLastHurtMob(t);
                 t.knockback(0.4, spot.x - t.getX(), spot.z - t.getZ());
             }
-        } else if (AberrantConfig.dazeTicks() > 0) {
+        } else {
+            // It claws at whoever stands there, dazed or not.
+            LivingEntity other = io.github.rowena151.endoverhaul.fray.Strays.in(this, t, getBoundingBox().inflate(0.5, 0, 0.5)).stream().findFirst().orElse(null);
+            if (other != null) other.hurt(damageSources().mobAttack(this), (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * AberrantConfig.blinkDamageScale()));
+        }
+        if (!hit && AberrantConfig.dazeTicks() > 0) {
             setMood(DAZED, AberrantConfig.dazeTicks());
             sl.playSound(null, spot.x, spot.y, spot.z, ModSounds.ABERRANT_HURT.get(), SoundSource.HOSTILE, 0.8F, 0.5F);
         }

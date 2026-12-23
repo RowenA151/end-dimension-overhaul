@@ -316,6 +316,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             double margin = EndOverhaulConfig.custodianLeashMargin();
             boolean inReach = angered ? inTower(t.position()) || onFloors(t.position(), margin) : onFloors(t.position(), margin);
             if (!t.isAlive() || t.isRemoved() || t.level() != sl || !inReach || (t instanceof Player p && (p.isSpectator() || p.getAbilities().instabuild))) {
+                io.github.rowena151.endoverhaul.fray.Frays.forget(this);
                 setTarget(null);
                 if (angered) angeredBy = null;
                 if (home != null) getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1.0);
@@ -488,6 +489,11 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             io.github.rowena151.endoverhaul.fx.Stir.burst(sl, position().add(ahead.scale(1.6)), 0, 1.4, 0.7);
         }
         if (t != null && t.isAlive() && t.level() == level() && inReach(t)) doHurtTarget(t);
+        else { // it comes down on whoever else stands there
+            Vec3 at = position().add(Vec3.directionFromRotation(0, yBodyRot).scale(EndOverhaulConfig.custodianReach() / 2));
+            io.github.rowena151.endoverhaul.fray.Strays.in(this, t, AABB.ofSize(at.add(0, 1, 0), EndOverhaulConfig.custodianReach(), 2.5, EndOverhaulConfig.custodianReach())).stream()
+                    .filter(this::inReach).findFirst().ifPresent(this::doHurtTarget);
+        }
     }
 
     /**
@@ -547,7 +553,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         int r = EndOverhaulConfig.custodianHomeRadius();
         AABB floors = new AABB(home).inflate(r, 0, r).expandTowards(0, EndOverhaulConfig.custodianHomeAbove(), 0)
                 .expandTowards(0, -EndOverhaulConfig.custodianHomeBelow(), 0);
-        for (EnderMan e : sl.getEntitiesOfClass(EnderMan.class, floors, e -> e.isAlive() && !(e instanceof io.github.rowena151.endoverhaul.peeled.Peeled))) {
+        for (EnderMan e : sl.getEntitiesOfClass(EnderMan.class, floors, e -> e.isAlive() && e != getTarget() && !(e instanceof io.github.rowena151.endoverhaul.peeled.Peeled))) {
             boolean gone = false;
             for (int i = 0; i < 16 && !gone; i++) {
                 double a = random.nextDouble() * Math.PI * 2, d = r + 6 + random.nextDouble() * 10;

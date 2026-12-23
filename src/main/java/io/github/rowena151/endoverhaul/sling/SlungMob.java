@@ -96,6 +96,7 @@ public class SlungMob extends ThrowableProjectile {
         shot.shootFromRotation(p, p.getXRot(), p.getYRot(), 0.0F, (float) (SlingConfig.mobSpeed() * reach * draw), (float) SlingConfig.spread());
         m.moveTo(shot.getX(), shot.getY(), shot.getZ(), p.getYRot(), 0);
         if (m instanceof Scutter s) s.curl(200);
+        io.github.rowena151.endoverhaul.fray.Frays.stir(m, p); // what comes of it is the shooter's doing
         // One after the other: something (a claim, say) may forbid any of the three, and then neither may be left behind.
         if (level.addFreshEntity(shot)) {
             if (m.startRiding(shot, true) && level.addFreshEntity(m)) return shot;
