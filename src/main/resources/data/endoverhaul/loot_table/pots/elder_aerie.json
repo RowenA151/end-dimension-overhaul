@@ -7,7 +7,7 @@
         {
           "type": "minecraft:item",
           "name": "endoverhaul:wyrm_scale",
-          "weight": 3,
+          "weight": 2,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -21,8 +21,23 @@
         },
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:hoard_crystal",
+          "name": "endoverhaul:architectural_fragment",
           "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:first_liquid",
+          "weight": 1,
           "functions": [
             {
               "function": "minecraft:set_count",

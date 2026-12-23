@@ -4,7 +4,7 @@
 fall    off the ground: dropped, lifted by a gravity beam or a Puffwisp, hung from a lead. Legs come up and tread at
         nothing, arms go out, the head looks down at where the ground went.
 paddle  in water or void tears: low in it with its head up, legs or arms pulling in turn.
-reel    a blow lifts it off its feet: the head snaps forward, the body bends back under it, limbs trail (held till it lands).
+reel    only for the ones too heavy to throw (HEAVY), if something does lift them; how the others take a blow is in thrown.py.
 land    after a fall: the legs give, the body sinks and comes up again; whatever its legs do, its lowest part stays on the ground.
 
 Usage: python3 scripts/models/edge_clips.py [model ...]     (run it after a creature's own script)
@@ -143,16 +143,7 @@ def legs(p, t, clip, body, head, chains, spread=1.0):
 def bugs(p, t, clip, body, head, chains, lift=30.0):
     """Ones whose legs stand out to the sides. chains: [(bones from the body out, left 1 / right -1)], front to back, left and right by turns."""
     n = len(chains)
-    if clip == "reel":
-        back, late = thrown(t)
-        rot(p, body, -17 * back, 0, 7 * back)
-        if head:
-            rot(p, head, 22 * late, 0, 0)
-        for i, (chain, k) in enumerate(chains):
-            rot(p, chain[0], 0, -k * (16 + 3 * (i // 2)) * back, -k * lift * 0.8 * back)
-            for j, b in enumerate(chain[1:], 1):
-                rot(p, b, 0, 0, k * lift * 0.9 / j * back)
-    elif clip == "land":
+    if clip == "land":
         g = give(t)
         rot(p, body, -5 * g, 0, 0)
         if head:
@@ -191,14 +182,6 @@ def crawler(n_legs, seg, body):
 def shellless(p, t, clip):
     """A soft box with four feet: falling it stretches and its lid lifts; in the water it is a boat, its feet going under it."""
     feet = [("foot_front_left", 1), ("foot_front_right", -1), ("foot_back_left", 1), ("foot_back_right", -1)]
-    if clip == "reel":
-        back, late = thrown(t)
-        rot(p, "body", -18 * back, 0, 6 * back)
-        rot(p, "dome", -26 * back + 10 * late, 0, 0)
-        rot(p, "tail", -30 * back, 0, 0)
-        for f, k in feet:
-            rot(p, f, -34 * back, 0, -k * 10 * back)
-        return
     if clip == "land":
         g = give(t)
         pk.scl(p, "body", 1 + 0.13 * g, 1 - 0.24 * g, 1 + 0.13 * g)
@@ -225,13 +208,7 @@ def shellless(p, t, clip):
 def vaulter(p, t, clip):
     """An inchworm: no legs to speak of, so it is all in the bend of its back. (It has a landing of its own.)"""
     fronts, backs = ("seg_f1", "seg_f2", "seg_f3", "head"), ("seg_b1", "seg_b2", "seg_b3", "tail")
-    if clip == "reel":
-        back, late = thrown(t)
-        rot(p, "seg_mid", -10 * back, 0, 8 * back)
-        for i, (f, b) in enumerate(zip(fronts, backs)):
-            rot(p, f, -13 * back + (18 * late if f == "head" else 0), 0, 0)
-            rot(p, b, -9 * back, 0, 0)
-    elif clip == "fall":
+    if clip == "fall":
         T = 0.8
         rot(p, "seg_mid", 5 * beat(t, 2 * T), 0, 8 * beat(t, 2 * T, 0.25))
         for i, (f, b) in enumerate(zip(fronts, backs)):
@@ -248,25 +225,15 @@ def vaulter(p, t, clip):
 
 def frog(p, t, clip):
     """Leaps and swims by its own clips; this is for when it did not mean to leave the ground. (It has a landing of its own.)"""
-    if clip == "reel":
-        back, late = thrown(t)
-        rot(p, "body", -24 * back, 0, 6 * back)
-        rot(p, "head", 20 * late, 0, 0)
-    else:
-        T = 0.7
-        rot(p, "body", 8 + 4 * beat(t, T), 0, 7 * beat(t, 2 * T, 0.25))
-        rot(p, "head", 8, 0, 0)
+    T = 0.7
+    rot(p, "body", 8 + 4 * beat(t, T), 0, 7 * beat(t, 2 * T, 0.25))
+    rot(p, "head", 8, 0, 0)
     for s, k in (("left", 1), ("right", -1)):
-        if clip == "reel":
-            rot(p, "arm_" + s, -46 * back, 0, -k * 26 * back)
-            rot(p, "thigh_" + s, 26 * back, 0, -k * 10 * back)
-            rot(p, "shin_" + s, -22 * back, 0, 0)
-        else:
-            kick = beat(t, 0.7, 0.5 * (k < 0))
-            rot(p, "arm_" + s, 14 * kick, 0, -k * (38 + 8 * kick))
-            rot(p, "thigh_" + s, 24 + 14 * kick, 0, -k * 14)
-            rot(p, "shin_" + s, -24 - 16 * kick, 0, 0)
-            rot(p, "foot_" + s, 16 + 14 * kick, 0, 0)
+        kick = beat(t, 0.7, 0.5 * (k < 0))
+        rot(p, "arm_" + s, 14 * kick, 0, -k * (38 + 8 * kick))
+        rot(p, "thigh_" + s, 24 + 14 * kick, 0, -k * 14)
+        rot(p, "shin_" + s, -24 - 16 * kick, 0, 0)
+        rot(p, "foot_" + s, 16 + 14 * kick, 0, 0)
 
 
 def overfull(p, t, clip):
@@ -277,11 +244,6 @@ def overfull(p, t, clip):
         pk.scl(p, "body", 1 + 0.1 * g, 1 - 0.16 * g, 1 + 0.1 * g)
         pos(p, "cork", 0, 2.4 * max(0.0, pk.settle(t, 0.05, 1.0, 2.4, 6)), 0)
         rot(p, "liquid", 7 * pk.settle(t, 0.05, 1.0, 2.6, 5), 0, 0)
-    elif clip == "reel":
-        back, late = thrown(t)
-        rot(p, "liquid", 14 * back, 0, -5 * back)
-        rot(p, "arm_down", -40 * back, 0, -18 * back)
-        pos(p, "cork", 0, 1.8 * late, 0)
     else:
         T = 0.8 if clip == "fall" else 1.0
         rot(p, "liquid", 5 * beat(t, T, 0.2), 0, -7 * beat(t, 2 * T if clip == "fall" else T, 0.35))
@@ -315,6 +277,7 @@ MODELS = {
     "chime_crawler": crawler(3, 3, "body"),
     "chorus_crawler": crawler(7, 2, "body"),
 }
+HEAVY = ("yoked", "custodian", "ingestor", "shellward")
 OWN = {"vaulter": ("land",), "tear_frog": ("land", "paddle")}  # clips a creature's own script makes
 LENGTH = {"reel": 0.5, "land": 0.45, "fall": {"biped": 1.8, "legs": 1.6, "bugs": 1.2, "soft": 1.4}, "paddle": {"biped": 1.2, "legs": 1.0, "bugs": 0.9, "soft": 1.6}}
 KIND = {m: "biped" for m in ("stilled", "wick", "custodian", "peeled", "the_first")}
@@ -353,7 +316,7 @@ def main(models):
             return {b: ch for b, ch in p.items() if b in bones}  # the Peeled has no feet
         clips = {}
         for c in ("fall", "paddle", "reel", "land"):
-            if c in OWN.get(m, ()):
+            if c in OWN.get(m, ()) or c == "reel" and m not in HEAVY:
                 continue
             once = c in ("reel", "land")
             clips[c] = pk.clip(LENGTH[c] if once else LENGTH[c][KIND.get(m, "bugs")], lambda t, c=c: frame(t, c), loop="hold" if once else True, fps=40 if once else 20)

@@ -28,7 +28,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <li>Blocks the hull already overlaps (it was placed or spawned inside them) never hold it: it can always fly out.</li>
  * <li>Outside a charge, its probes pull it up, slow it and turn it before a wall; in a charge they do not (that is the
  * players' chance to bait it into a tower), and a hard enough hit staggers it.</li>
- * <li>Wedged for {@code unstickTicks} it climbs out; for twice that it slips through for a moment.</li>
+ * <li>Wedged for {@code backOffAfter} it backs off into open air, or, shut in every way, goes back the way it came; for
+ * {@code unstickTicks} it climbs out; for twice that it slips through for a moment.</li>
  * </ul>
  * Unloaded chunks hold nothing and are never loaded (as vanilla's own collisions).
  */
@@ -163,7 +164,12 @@ public final class DragonCollision {
 
     /** Whether its hull, at the heading it stands at, would overlap a solid block {@code by} from where it is. */
     static boolean embeddedAfter(ClusterDragon d, Vec3 by) {
-        List<AABB> boxes = hull(d, d.getX() + by.x, d.getY() + by.y, d.getZ() + by.z, d.hullYaw());
+        return embeddedAt(d, d.position().add(by), d.hullYaw());
+    }
+
+    /** Whether its hull, at {@code at} and facing {@code yaw}, would overlap a solid block. */
+    static boolean embeddedAt(ClusterDragon d, Vec3 at, float yaw) {
+        List<AABB> boxes = hull(d, at.x, at.y, at.z, yaw);
         AABB area = boxes.get(0);
         for (AABB b : boxes) area = area.minmax(b);
         return overlaps(boxes, shapes(d, area));
@@ -202,6 +208,11 @@ public final class DragonCollision {
      * off walls ahead first. Returns the move it can make; its velocity loses what a wall stopped.
      */
     public static Vec3 collide(ClusterDragon d, Vec3 want) {
+        if (d.retracing()) {
+            Vec3 back = d.retraceStep();
+            d.setStuckTicks(0);
+            if (back != null) return back;
+        }
         DragonHull.Dims dims = dims(d);
         Vec3 off = d.backingOff();
         if (off != null) {
@@ -263,11 +274,13 @@ public final class DragonCollision {
             hitZ = dz != want.z;
         }
         d.setHullYaw(d.getYRot());
+        if (caught) d.forgetTrail();
+        else if (d.getYRot() != was || dx * dx + dy * dy + dz * dz > 1.0E-4) d.leaves(was);
         Vec3 v = d.getDeltaMovement();
         if (hitX || hitY || hitZ) d.setDeltaMovement(hitX ? 0 : v.x, hitY ? 0 : v.y, hitZ ? 0 : v.z);
         if (off == null && (hitX || hitZ) && DragonHull.staggers(d.isRamming(), want.x, want.z, dx, dz, DragonCollisionConfig.staggerSpeed()))
             d.stagger(new Vec3(want.x, 0, want.z));
-        // wedged: it backs off into open air; with none about it climbs out, then slips through for a moment, so it is never trapped for good
+        // wedged: it backs off into open air; with none about it goes back the way it came; if that fails it climbs out, then slips through for a moment, so it is never trapped for good
         int stuck = DragonHull.stuckTicks(d.stuckTicks(), Math.hypot(want.x, want.z), Math.hypot(dx, dz), MIN_WANT);
         // A wall takes its speed each tick, so a dragon pressed against one never wants MIN_WANT again: held on the spot while
         // caught in blocks, or well short of where its phase is flying, counts as wedged too.
@@ -282,7 +295,7 @@ public final class DragonCollision {
         } else if (off != null) {
             if (dx * dx + dy * dy + dz * dz < off.lengthSqr() / 4) d.backOff(Vec3.ZERO, 0); // something is in the way after all
         } else if (stuck >= DragonCollisionConfig.backOffAfter() && stuck % 10 == 0 && !d.isBound() && !d.isStaggered()
-                && d.backOffsLately() < DragonCollisionConfig.backOffTries() && backOff(d)) {
+                && d.backOffsLately() < DragonCollisionConfig.backOffTries() && (backOff(d) || DragonCollisionConfig.backOffReach() > 0 && d.retrace(MIN_BACK_OFF))) {
             stuck = 0;
         } else if (stuck >= unstick && stuck % 10 == 0) {
             d.setDeltaMovement(d.getDeltaMovement().add(0, 0.35, 0));

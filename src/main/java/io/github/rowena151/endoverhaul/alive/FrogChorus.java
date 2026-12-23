@@ -45,7 +45,8 @@ public final class FrogChorus {
         rested = 200;
     }
 
-    private void swell() {
+    /** Its sac fills. */
+    void swell() {
         if (self.getPose() != Pose.STANDING) return;
         self.setPose(Pose.CROAKING);
         croaking = CROAK_TICKS;
