@@ -22,7 +22,7 @@ class EtfPackCoverageTest {
     private static final Path PACK = ROOT.resolve("src/main/resources/resourcepacks/etf_variants/assets/endoverhaul");
     private static final Path RANDOM = PACK.resolve("optifine/random/entity");
     /** Layers drawn over a body (saddles, nubs, seams, cracks, glowmasks), worn items and the skin a player leaves: not creatures. */
-    private static final Set<String> LAYERS = Set.of("dragonwing_elytra", "empty_skin", "shellward_seams", "shulker_cracks", "vaulter_saddle", "void_drifter_saddle");
+    private static final Set<String> LAYERS = Set.of("dragonwing_elytra", "empty_skin", "shellward_seams", "shulker_cracks", "threshold_keeper_broken_1", "threshold_keeper_broken_2", "vaulter_saddle", "void_drifter_saddle");
     /** One look each: they only glow. */
     private static final Set<String> BOSSES = Set.of("threshold_keeper", "cluster_dragon");
 

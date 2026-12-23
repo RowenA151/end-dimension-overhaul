@@ -9,13 +9,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** An Enderman about to throw a block (endfolk/HurlGoal) doesn't absent-mindedly set it down first. */
-@Mixin(targets = "net.minecraft.world.entity.monster.EnderMan$EndermanLeaveBlockGoal")
+/** An Enderman about to throw a block (endfolk/HurlGoal) doesn't absent-mindedly set it down first, or pick up another. */
+@Mixin(targets = {"net.minecraft.world.entity.monster.EnderMan$EndermanLeaveBlockGoal", "net.minecraft.world.entity.monster.EnderMan$EndermanTakeBlockGoal"})
 public abstract class EnderManKeepsBlockMixin {
-    @Shadow @Final private EnderMan enderman;
+    @Shadow(remap = false) @Final private EnderMan enderman; // two targets: Mixin takes no remapped shadow then
 
     @Inject(method = "canUse", at = @At("HEAD"), cancellable = true)
     private void endoverhaul$holdsOn(CallbackInfoReturnable<Boolean> cir) {
-        if (enderman.getCarriedBlock() != null && WindUp.of(enderman)) cir.setReturnValue(false);
+        if (WindUp.of(enderman)) cir.setReturnValue(false);
     }
 }
