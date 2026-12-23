@@ -74,13 +74,24 @@ window.TRAILER = {
   sound(S){
     if (on && live === S){ on = false; marks(); return; }
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
-    on = true; live = S; if (S.tape) S.tape.muted = false; else (S.sounds || []).forEach(buf); marks();
+    on = true; live = S; if (S.tape) S.tape.muted = false; else (S.sounds || []).concat([1,2,3,4,5].map(k => 'player/step' + k)).forEach(buf); marks();
   }};
 function play(S, n, vol=1, rate=1){
   if (!on) return;
   if (live !== S){ if (window.WORLD.views().some(v => v.S === live)) return; live = S; marks(); } // the page was turned: the next trailer takes over
   buf(n).then(b => { if (!b || !on) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol*.8; s.connect(g); g.connect(AC.destination); s.start(); NOW.set(s, S); s.onended = () => NOW.delete(s); });
 }
+// the air of the place: each biome's own bed from the mod, looped under a trailer for as long as it plays (book/beds.json, scripts/book-sounds.py)
+const BEDS = {end_wastes:'wastes', chorus_grove:'domain', bone_shoals:'bones', crystal_shelf:'shelf', crystal_hollow:'crystal_hollow', deep_shelf:'deep', hanging_waters:'waters', void_kelp_forest:'kelp', first_margin:'margin', halo:'halo', high_roost:'roost', starward_shoals:'shoals', moult:'moult', wyrm_cradle:'cradle'}, BED = {};
+const air = {n:null, g:null, s:null, at:0}, bedOf = n => BED[n] || (BED[n] = pack('beds.json').then(p => new Promise((ok, no) => AC.decodeAudioData(bytes(p[n].d), b => ok({b, s:p[n].s}), no))).catch(() => null));
+const still = () => { if (air.g){ const g = air.g, s = air.s; g.gain.setTargetAtTime(0, AC.currentTime, .25); setTimeout(() => s.stop(), 1500); } air.n = air.g = air.s = null; };
+function breathe(S, n){
+  if (!on || live !== S) return; air.at = performance.now(); if (air.n === n) return; still(); air.n = n;
+  bedOf(n).then(q => { if (!q || air.n !== n || air.g || !on) return; const s = AC.createBufferSource(), g = AC.createGain(), pad = (q.b.duration - q.s)/2; s.buffer = q.b; s.loop = true; s.loopStart = pad; s.loopEnd = pad + q.s; g.gain.value = 0; g.gain.setTargetAtTime(.8, AC.currentTime, .5); s.connect(g); g.connect(AC.destination); s.start(0, pad); air.g = g; air.s = s; });
+}
+setInterval(() => { if (air.n && (!on || performance.now() - air.at > 450)) still(); }, 200); // paused, or the page was turned
+// what a creature sounds like when nothing happens: its ambient call, or for those without one the nearest thing
+const CALLS = {'enderman-aberrant':'aberrant/ambient', 'cluster-dragon':'cluster_dragon/murmur', 'wild-dragon':'wild_dragon/murmur', 'sky-dragon':'sky_dragon/murmur', lith:'lith/drift', 'tear-cube':'tear_cube/murmur'}, callOf = id => CALLS[id] || id.split('@')[0].replace(/-/g, '_') + '/ambient', VANILLA = /^(enderman|shulker|cat|fox|cod|creeper|armadillo|end-crystal)/;
 const NOW = new Map(), hush = S => NOW.forEach((of, s) => { if (of === S){ s.stop(); NOW.delete(s); } }); // what each trailer is sounding right now, so a jump along its timeline can cut it off
 
 // ---------- the sky: the mod's own dome (shaders/core/abyss_sky.fsh), so it has the same cloudy grain ----------
@@ -373,18 +384,28 @@ function stage(id, o){
       const m = new TH.Mesh(g, m2); m.castShadow = m.receiveShadow = true; s.add(m);
     } };
   // a creature, and a player; both cast shadows
-  X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); X.mobs.push(A); A.seq2 = seqOf(A); A.fly = flyOf(A);
+  X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); A.kind = mid; X.mobs.push(A); A.seq2 = seqOf(A); A.fly = flyOf(A);
     A.jolt = (k=1) => { const w = A.wt; if (!w) return; w.j = k; w.jt = X.t; w.vx += 5*k; w.vz += (hn(X.t*9|0, 3, 3) - .5)*8*k; };
     A.hurt = k => { if (k > .5 && !A.sore) A.jolt(1); A.sore = k > .5; if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; if (FILM()) window.FRESHRIG.mob(A, mid, q, X); return A; };
+  // a player's own sounds, quieter with distance: a step for every block and a half on solid ground, the swing, the knock of a blow
+  const foley = (n, P, v) => { if (!X.mute) X.play(n, v/(1 + EYE.distanceTo(P.g.position)/14), .94 + hn(X.t*20|0, 5, 2)*.12); };
+  const steps = (P, step) => { const p = P.g.position, was = P.was; P.was = p.clone(); if (!was || !step || !P.g.visible || P.g.userData.away) return; const d = Math.hypot(p.x - was.x, p.z - was.z), v = d/step; if (v < .4 || v > 9 || Math.abs(p.y - was.y) > .3) return;
+    const y = Math.round(p.y); if (Math.abs(p.y - y) > .2) return; const b = X.cell(Math.round(p.x), y, Math.round(p.z)); if (!b || !solid(b) || X.cell(Math.round(p.x), y+1, Math.round(p.z)) === 'water') return;
+    P.trod = (P.trod || 0) + d; if (P.trod < 1.5) return; P.trod = 0; foley('player/step' + (/grass|moss|loam|leaves|fronds|dirt/.test(b) ? '_grass' : '') + (1 + (hn(X.t*30|0, 2, 8)*5|0)), P, .5); };
+  // and when nothing has sounded for a while, the nearest creature in the picture gives one of its idle calls
+  const LOOK = new TH.Frustum(), eye = new TH.PerspectiveCamera(48, 1.45, .1, 90); const idle = t => {
+    if (X.mute || t - (X.heard || 0) < 2.2 + hn(X.heard*10|0, 3, 9)*1.2 || cues.some(c => c[0] > t && c[0] < t + .9) || t > o.dur - 1.5) return; eye.position.copy(EYE); eye.lookAt(S.look || EYE); eye.updateMatrixWorld(); LOOK.setFromProjectionMatrix(new TH.Matrix4().multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse));
+    const A = X.mobs.filter(A => A.g.visible && !A.g.userData.away && !VANILLA.test(A.kind) && !/death|die|dead|sleep|doze/.test(A.cur || '') && LOOK.containsPoint(A.g.position)).map(A => [EYE.distanceTo(A.g.position), A]).filter(q => q[0] < 40).sort((a, b) => a[0] - b[0])[0]; if (!A){ X.heard = t - 1.6; return; }
+    const k = hn(t*10|0, 4, 7)*3|0; X.snd(callOf(A[1].kind) + (k ? k + 1 : ''), .6/(1 + A[0]/16), .95 + hn(t*10|0, 1, 6)*.1); };
   X.player = shirt => { const g = person(shirt), P = {g, parts:g.userData.parts}; X.people.push(P); s.add(g); g.traverse(m => { if (m.isMesh){ m.castShadow = true; } });
-    const mat = P.parts.body.material; P.hurt = k => mat.color.setRGB(1, 1-.62*k, 1-.62*k);
+    const mat = P.parts.body.material; P.hurt = k => { if (k > .5 && !P.sore) foley('player/knock', P, .7); P.sore = k > .5; mat.color.setRGB(1, 1-.62*k, 1-.62*k); };
     P.at = (x, y, z, yaw) => { g.position.set(x, y, z); if (yaw !== undefined) g.rotation.y = yaw; };
     P.walk = (t, k=1) => { g.userData.walk(t, true); for (const n of ['right_leg','left_leg','right_arm','left_arm']) P.parts[n].rotation.x *= k; P.carry(); const b = .05 + Math.cos(t*1.8)*.05; P.parts.right_arm.rotation.z = b; P.parts.left_arm.rotation.z = -b; };
     P.path = (keys, t) => { const p = kf(keys, t), q = kf(keys, t+.12), b = kf(keys, t-.12), d = q.clone().sub(b); d.y = 0; g.position.copy(p); const sp = d.length()/.24; if (sp > .15) g.rotation.y = Math.atan2(d.x, d.z); P.walk(t, cl(sp/3)); return p; };
     P.look = (p, k=1) => { const d = p.clone().sub(g.position), y = Math.atan2(d.x, d.z) - g.rotation.y; const h = P.parts.head, a = cl(Math.atan2(Math.sin(y), Math.cos(y)), -1.1, 1.1)*k, e = cl(-Math.atan2(d.y - 1.6, Math.hypot(d.x, d.z)), -.75, .75)*k; h.rotation.set(e, a, 0, 'YXZ'); if (P.parts.hat) P.parts.hat.rotation.set(e, a, 0, 'YXZ'); };
     P.face = p => { g.rotation.y = Math.atan2(p.x - g.position.x, p.z - g.position.z); };
     // swing(t, t0): the game's own sword swing begun at t0, with the shoulders turning into it; k tones it down
-    P.swing = (t, t0, k=1) => { const u = (t - t0)/.34; if (u <= 0 || u >= 1) return; const b = P.parts, tw = Math.sin(Math.sqrt(u)*6.283)*.2*k, f = 1 - Math.pow(1 - u, 4), a = Math.sin(f*Math.PI), c = Math.sin(u*Math.PI)*.7*.75; b.body.rotation.y = tw; b.right_arm.rotation.x -= (a*1.2 + c)*k; b.right_arm.rotation.y += tw*2; b.right_arm.rotation.z += Math.sin(u*Math.PI)*-.4*k; b.left_arm.rotation.y += tw; };
+    P.swing = (t, t0, k=1) => { const u = (t - t0)/.34; if (u <= 0 || u >= 1) return; if (P.swung !== t0 && u < .5) foley('player/swing', P, .5*k); P.swung = t0; const b = P.parts, tw = Math.sin(Math.sqrt(u)*6.283)*.2*k, f = 1 - Math.pow(1 - u, 4), a = Math.sin(f*Math.PI), c = Math.sin(u*Math.PI)*.7*.75; b.body.rotation.y = tw; b.right_arm.rotation.x -= (a*1.2 + c)*k; b.right_arm.rotation.y += tw*2; b.right_arm.rotation.z += Math.sin(u*Math.PI)*-.4*k; b.left_arm.rotation.y += tw; };
     P.arm = (x, z=0) => { P.parts.right_arm.rotation.set(-x, 0, -z); };
     // hold(icon, size, left): the item in the hand, where the game puts it (ItemInHandLayer, with the model's own hand position; the size is the model's too). What comes back can be turned about the item's own middle
     P.hold = (n, sc, left) => { const i = grip(n, left); P.parts[left ? 'left_arm' : 'right_arm'].add(i.parent); (X.held = X.held || []).push(i); (P.held = P.held || [[],[]])[left ? 1 : 0].push(i); i.traverse(m => { if (m.isMesh) m.castShadow = true; }); return i; };
@@ -427,7 +448,7 @@ function stage(id, o){
   // breath: a cone of the game's dragon breath from a mouth along dir
   X.breath = (k, at, dir, q={}) => X.pour(k, q.rate || 70, n => X.emit('dragon_breath', at, {n, r:.15, v:dir.clone().multiplyScalar(q.speed || 12).toArray(), sp:q.wide || 2, drag:q.drag ?? .6, g:q.g ?? 0, life:q.life || 1.1, size:q.size || .8, grow:1.4, col:q.col || '#4fc6d6', op:.42}));
   let shk = 0; X.shake = a => { shk = Math.max(shk, a); };
-  X.snd = (n, v, r) => { if (!X.mute) play(S, n, v, r); };
+  X.play = (n, v, r) => play(S, n, v, r); X.snd = (n, v, r) => { X.heard = X.t + (n.startsWith('voice/') ? 4 : 0); if (!X.mute) X.play(n, v, r); }; // X.play is where sounds leave the stage: the film script listens there
   o.set(X);
   if (X.noBuild !== true) X.build();
   const G = W.gl2 && flood(cells, (x, y, z) => { const b = X.cell(x, y, z); return b && solid(b); }), mine = new Map(); if (G) G.k.value = o.glowK ?? .72; X.relight = r => { if (G) glowlit(r || s, G, mine); };
@@ -484,6 +505,7 @@ function stage(id, o){
       if (back){ X.mobs.concat(X.people).forEach((A, i) => { if (A.g.userData.away) A.g.userData.was = X.cast[i]; else A.g.visible = X.cast[i]; }); POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
       const t0 = back ? -1 : X.t; X.t = t; X.dt = step; X.wind.value = t; X.fresh.forEach(f => f.back()); o.upd(t, X, step); X.mobs.forEach((A, i) => { alive(A, X, i, step); weight(A, i, t, step, back); }); X.fresh.forEach(f => f.draw(t, step, back));
       (X.crystals || []).forEach(c => c.tick(t)); for (const [a, f] of cues) if (a > t0 && a <= t) f(X);
+      if (back) X.heard = t; idle(t); X.people.forEach(P => steps(P, step)); S.air = X.air || o.air || BEDS[o.biome] || 'wastes'; X.air = null; if (!X.mute) breathe(S, S.air);
       for (const p of POOL){ if (!p.on) continue; p.a += step; if (p.a >= p.life){ p.on = false; p.m.visible = false; continue; }
         const u = p.a/p.life, mt = p.m.material, k = btex(p.k[Math.min(p.k.length-1, u*p.k.length|0)]); if (mt.map !== k) mt.map = k;
         p.v.y -= p.g*step; p.v.multiplyScalar(Math.exp(-p.drag*step)); p.m.position.addScaledVector(p.v, step); mt.opacity = p.op*(p.fade ? Math.min(1, (1-u)*1.8) : 1)*cl((p.m.position.distanceTo(EYE) - .5)/1.6); /* nothing sticks to the lens */ p.m.scale.setScalar(p.s*(1 + p.grow*u)); }
@@ -571,7 +593,7 @@ const meadow = (X, cx, o={}) => {
     if (hn(x, z, 9) > (Math.hypot(x, z) < 6 ? .95 : .82) && !(o.bare && o.bare(x, z))) X.put(cx+x, h+1, z, 'short_grass'); }
   for (const [x, z, h] of o.trees || []){ const g = high(x, z); for (let y=h-1;y<=h+2;y++){ const r = y > h ? 1 : 2; for (let a=-r;a<=r;a++) for (let b=-r;b<=r;b++) if (!(Math.abs(a) === r && Math.abs(b) === r && (y === h+2 || hn(x+a, z+b, y) > .5))) X.put(cx+x+a, g+y, z+b, 'oak_leaves'); } for (let y=1;y<=h;y++) X.put(cx+x, g+y, z, 'oak_log'); }
   const hz = new TH.Color(o.haze || '#c79a86'), top = new TH.Color(o.sky || '#3d5f9c'), sky = dome(X.s, top, hz), fog = X.s.fog, was = {}, L = {key:X.key, fill:X.fill, rim:X.rim}, lit = {key:[o.keyCol || '#ffd9b0', o.key || 1.5], fill:['#c8d4f0', o.fill || .5], rim:['#ffcfa8', o.rim || .5]}; let on = 0; if (sky){ sky.renderOrder = -9; sky.visible = false; }
-  X.day = () => { if (on) return; on = 1; was.c = fog.color.clone(); was.n = fog.near; was.f = fog.far; fog.color.copy(hz); fog.near = 14; fog.far = R - 2; if (sky) sky.visible = true; if (X.stars) X.stars.visible = false; for (const k in L){ was[k] = [L[k].color.clone(), L[k].intensity]; L[k].color.set(lit[k][0]); L[k].intensity = lit[k][1]; } };
+  X.day = () => { X.air = 'meadow'; if (on) return; on = 1; was.c = fog.color.clone(); was.n = fog.near; was.f = fog.far; fog.color.copy(hz); fog.near = 14; fog.far = R - 2; if (sky) sky.visible = true; if (X.stars) X.stars.visible = false; for (const k in L){ was[k] = [L[k].color.clone(), L[k].intensity]; L[k].color.set(lit[k][0]); L[k].intensity = lit[k][1]; } };
   X.fresh.push({back(){ if (!on) return; on = 0; fog.color.copy(was.c); fog.near = was.n; fog.far = was.f; if (sky) sky.visible = false; if (X.stars) X.stars.visible = true; for (const k in L){ L[k].color.copy(was[k][0]); L[k].intensity = was[k][1]; } }, draw(){}});
 };
 const trailer = (id, o) => { SC['trailer_' + id] = () => stage(id, chapters(o)); };
