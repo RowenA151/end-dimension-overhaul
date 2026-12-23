@@ -42,7 +42,7 @@ public class WaypostGameTests {
     public static void aWaypostClimbsFromTheLowerStripToItsLantern(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos o = h.absolutePos(new BlockPos(2, 140, 2));
-        WaypostPiece piece = new WaypostPiece(o, 20261214L, 1, UPPER, LIFT, true, o.getX() - 500, o.getZ() + 20);
+        WaypostPiece piece = new WaypostPiece(o, 20261214L, 1, UPPER, LIFT, true, o.getX() - 500, o.getZ() + 20).ending(WaypostPiece.LIT);
         WaypostLayout l = piece.layout();
         BoundingBox b = piece.getBoundingBox();
         try {
@@ -107,7 +107,7 @@ public class WaypostGameTests {
         int[][] ways = {{0, -500}, {500, 0}, {0, 500}, {-500, 0}};
         for (int upper = UPPER; upper <= UPPER + 3; upper++)
             for (int[] w : ways) {
-                WaypostPiece piece = new WaypostPiece(o, 20261214L, 1, upper, LIFT, true, o.getX() + w[0], o.getZ() + w[1]);
+                WaypostPiece piece = new WaypostPiece(o, 20261214L, 1, upper, LIFT, true, o.getX() + w[0], o.getZ() + w[1]).ending((upper + w[0] / 500 + 1) % 3);
                 BoundingBox b = piece.getBoundingBox();
                 String what = "upper strip " + upper + ", well at " + java.util.Arrays.toString(w);
                 try {
@@ -119,9 +119,66 @@ public class WaypostGameTests {
                         hung++;
                         h.assertTrue(s.canSurvive(level, p), what + ": the lantern at " + p.subtract(o) + " hangs from " + level.getBlockState(p.above()));
                     }
-                    h.assertTrue(hung == 6, what + ": " + hung + " lanterns, not 6");
+                    int due = piece.form() == WaypostPiece.LIT ? 6 : piece.form() == WaypostPiece.DARK ? 2 : 3; // the doors' two, and what hangs in the lantern
+                    h.assertTrue(hung == due, what + ", form " + piece.form() + ": " + hung + " lanterns, not " + due);
                 } finally {
                     for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()))
+                        if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            }
+        h.succeed();
+    }
+
+    /**
+     * However a tower ended, on land that falls away from one door and rises to the other: you can walk out of both doors to
+     * the end of the way a step at a time, up the stair to the anchor, there is a bench at the foot, and nothing stands in the doors.
+     */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void everyWaypostCanBeWalked(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 160, 2));
+        for (int form = 0; form < 3; form++)
+            for (int slope = -1; slope <= 1; slope++) {
+                int tilt = slope;
+                // two strips; each falls or rises one block every two from five blocks out, up to four
+                java.util.function.IntBinaryOperator lie = (x, z) -> tilt * Math.min(4, Math.max(0, (Math.max(Math.abs(x), Math.abs(z)) - 4) / 2));
+                WaypostPiece piece = new WaypostPiece(o, 20261214L + form, form, UPPER, LIFT, true, o.getX() - 500, o.getZ() + 20).ending(form).lying((x, y, z) -> {
+                    int g = lie.applyAsInt(x - o.getX(), z - o.getZ()) + o.getY();
+                    return java.util.OptionalInt.of(Math.abs(g - y) <= Math.abs(g + UPPER - y) ? g : g + UPPER);
+                });
+                WaypostLayout l = piece.layout();
+                BoundingBox b = piece.getBoundingBox();
+                String what = "form " + form + ", slope " + slope;
+                try {
+                    for (int x = -18; x <= 18; x++)
+                        for (int z = -18; z <= 18; z++)
+                            for (int k = 0; k <= UPPER; k += UPPER)
+                                for (int d = 1; d <= 3; d++) level.setBlock(o.offset(x, k + lie.applyAsInt(x, z) - d, z), Blocks.END_STONE.defaultBlockState(), 2 | 16);
+                    piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), RandomSource.create(1), b, new ChunkPos(o), b.getCenter());
+                    int[][] outs = {l.lowerDoor(), l.upperDoor()};
+                    for (int k = 0; k < 2; k++) {
+                        double feet = k == 0 ? 0 : l.upperSill() + 1;
+                        for (int d = 2; d <= 4 + WaypostConfig.trackLength(); d++) {
+                            BlockPos at = o.offset(outs[k][0] * d, 0, outs[k][1] * d);
+                            Double next = null;
+                            for (int y = (int) Math.floor(feet) + 1; y >= Math.floor(feet) - 1 && next == null; y--) {
+                                var under = level.getBlockState(at.above(y - 1)).getCollisionShape(level, at.above(y - 1));
+                                if (!under.isEmpty() && level.getBlockState(at.above(y)).getCollisionShape(level, at.above(y)).isEmpty()
+                                        && level.getBlockState(at.above(y + 1)).getCollisionShape(level, at.above(y + 1)).isEmpty()) next = y - 1 + under.max(net.minecraft.core.Direction.Axis.Y);
+                            }
+                            h.assertTrue(next != null, what + ": the way from the " + (k == 0 ? "bottom" : "upper") + " door is shut or gone " + d + " out, at feet " + feet);
+                            feet = next;
+                        }
+                    }
+                    for (int k = 0; k < l.steps(); k++) {
+                        int[] c = l.cell(k);
+                        for (int up = 1; up <= 2; up++) h.assertTrue(level.getBlockState(o.offset(c[0], l.stepY(k) + up, c[1])).isAir(), what + ": no headroom over step " + k);
+                    }
+                    h.assertTrue(level.getBlockState(piece.anchorPos()).is(ModFirst.END_RESPAWN_ANCHOR.get()), what + ": no anchor");
+                    int[] s = piece.haltSide();
+                    h.assertTrue(s != null && level.getBlockState(o.offset(s[0] * 3, 0, s[1] * 3)).is(Blocks.PURPUR_STAIRS), what + ": no bench at the foot");
+                } finally {
+                    for (BlockPos p : BlockPos.betweenClosed(o.offset(-19, -14, -19), o.offset(19, l.lantern + 10, 19)))
                         if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
                 }
             }
