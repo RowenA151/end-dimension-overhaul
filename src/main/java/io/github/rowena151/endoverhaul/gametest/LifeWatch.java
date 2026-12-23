@@ -109,7 +109,7 @@ final class LifeWatch {
         wire.releaseOutbound(); // no client reads them
         watcher.doTick();
         watcher.connection.chunkSender.onChunkBatchReceivedByClient(64);
-        if (at == 0 && !end.isPositionEntityTicking(watcher.blockPosition())) at = -1; // until the land round the watcher ticks
+        if (at == 0 && !end.isPositionEntityTicking(watcher.blockPosition())) return; // until the land round the watcher ticks
         if (++at < 0 || at % LOOK != 0) return;
         look();
         if (at < STAY) return;
