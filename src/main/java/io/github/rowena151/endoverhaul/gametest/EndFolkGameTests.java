@@ -147,6 +147,8 @@ public final class EndFolkGameTests {
         p.setYHeadRot(p.getYRot());
         for (int i = 0; i < EndOverhaulConfig.stareTicks() + 5; i++, t++) EndermanCalm.track(p, t);
         h.assertFalse(EndermanCalm.allowAnger(man, p, t - 1) || man.isAngryAt(p), "a stare offended one at peace");
+        man.hurt(h.getLevel().damageSources().playerAttack(p), 1);
+        h.assertFalse(EndermanArts.atPeace(man, p), "a blow left the peace whole");
         p.discard();
         h.succeed();
     }
@@ -297,6 +299,93 @@ public final class EndFolkGameTests {
         ShulkerKin.touched(h.getLevel(), Vec3.atCenterOf(at.south(2)), p);
         h.assertTrue(w.isAwake(), "it slept through its chest being opened"); // (a mock player always counts as creative: no target)
         p.discard();
+        h.succeed();
+    }
+
+    /** With mobGriefing off the ground stays whole, a block it brought is left as an item, and rubble is nothing to anyone. */
+    @GameTest(template = "empty27", batch = "end_folk_grief", timeoutTicks = 260)
+    public static void withoutGriefingAThrownBlockIsLeftAsAnItem(GameTestHelper h) {
+        floor(h, 27);
+        var rule = h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
+        rule.set(false, h.getLevel().getServer());
+        for (int y = 1; y < 5; y++) {
+            h.setBlock(new BlockPos(18, y, 6), Blocks.OBSIDIAN);
+            h.setBlock(new BlockPos(18, y, 20), Blocks.OBSIDIAN);
+        }
+        Mob one = prey(h, 18.5, 5, 6.5), two = prey(h, 18.5, 5, 20.5);
+        EnderMan brings = put(h, EntityType.ENDERMAN, 9.5, 1, 6.5), tears = put(h, EntityType.ENDERMAN, 9.5, 1, 20.5);
+        brings.setCarriedBlock(Blocks.MELON.defaultBlockState());
+        brings.setTarget(one);
+        tears.setTarget(two);
+        int before = endStone(h);
+        boolean[] killed = {false};
+        h.onEachTick(() -> {
+            if (killed[0] || tears.getCarriedBlock() == null) return;
+            killed[0] = true; // with the rubble over its head
+            tears.hurt(h.getLevel().damageSources().genericKill(), Float.MAX_VALUE);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(killed[0], "the second tore nothing out");
+            h.assertTrue(count(h, Items.MELON) == 1, "melons left lying: " + count(h, Items.MELON));
+            rule.set(true, h.getLevel().getServer());
+            h.assertTrue(count(h, Items.END_STONE) == 0 && endStone(h) == before, "rubble became a block: " + endStone(h) + " of " + before + ", items " + count(h, Items.END_STONE));
+            for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 26, 7, 26)) h.assertFalse(h.getBlockState(p).is(Blocks.MELON), "it set a melon down");
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "end_folk_wall", timeoutTicks = 160)
+    public static void aShulkerDoesNotSnapThroughAWall(GameTestHelper h) {
+        floor(h, 27);
+        for (int x = 3; x < 9; x++) for (int y = 1; y < 5; y++) h.setBlock(new BlockPos(x, y, 6), Blocks.OBSIDIAN);
+        Mob behind = prey(h, 5.5, 1, 7.46);
+        behind.moveTo(behind.getX(), behind.getY(), h.absoluteVec(new Vec3(0, 0, 7.46)).z);
+        Shulker s = put(h, EntityType.SHULKER, 5.5, 1, 5.5);
+        float health = behind.getHealth();
+        h.onEachTick(() -> s.setTarget(behind));
+        h.runAfterDelay(EndFolkConfig.snapWindup() + 30, () -> {
+            h.assertTrue(behind.getHealth() == health && s.goalSelector.getAvailableGoals().stream().noneMatch(g -> g.isRunning() && g.getGoal() instanceof ShulkerKin.SnapGoal), "it snapped at one behind a wall");
+            h.succeed();
+        });
+    }
+
+    /** A shell up on a pillar doesn't hold it: it stays after whoever it was after. */
+    @GameTest(template = "empty27", batch = "end_folk_ledge", timeoutTicks = 200)
+    public static void aShellItCantGetToIsNoBait(GameTestHelper h) {
+        floor(h, 27);
+        for (int y = 1; y < 4; y++) h.setBlock(new BlockPos(9, y, 13), Blocks.OBSIDIAN);
+        ServerPlayer p = player(h, 13.5, 1, 24.5);
+        ShelllessShulker s = put(h, ModShellless.SHELLLESS.get(), 13.5, 1, 13.5);
+        Vec3 at = h.absoluteVec(new Vec3(9.5, 4, 13.5));
+        ItemEntity thrown = new ItemEntity(h.getLevel(), at.x, at.y, at.z, new ItemStack(Items.SHULKER_SHELL), 0, 0, 0);
+        thrown.setThrower(p);
+        h.getLevel().addFreshEntity(thrown);
+        h.onEachTick(() -> h.assertTrue(s.goalSelector.getAvailableGoals().stream().noneMatch(g -> g.isRunning() && g.getGoal().getClass().getSimpleName().equals("ThrownShellGoal")), "it stands staring at a shell it can't get to"));
+        h.runAfterDelay(80, () -> {
+            p.discard();
+            h.succeed();
+        });
+    }
+
+    /** What is kept with the chunk: the guest, and its health. */
+    @GameTest(template = "empty5", batch = "end_folk_saved")
+    public static void aGuestIsSavedWithItsShulker(GameTestHelper h) {
+        floor(h, 5);
+        Shulker host = put(h, EntityType.SHULKER, 2.5, 1, 2.5);
+        ShelllessShulker guest = put(h, ModShellless.SHELLLESS.get(), 1.5, 1, 1.5);
+        guest.setHealth(3);
+        var id = guest.getUUID();
+        ShulkerKin.takeIn(host, guest);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        host.saveWithoutId(tag);
+        host.discard();
+        Shulker back = EntityType.SHULKER.create(h.getLevel());
+        back.load(tag);
+        h.assertTrue(ShulkerKin.hosts(back), "its guest was forgotten");
+        h.getLevel().addFreshEntity(back);
+        ShelllessShulker out = ShulkerKin.letOut(back);
+        h.assertTrue(out != null && out.getUUID().equals(id) && out.getHealth() == 3, "out came " + out);
+        back.discard();
+        out.discard();
         h.succeed();
     }
 

@@ -4,7 +4,6 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.combat.AttackTurns;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.EndFolkConfig;
-import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.endfolk.Gestures.Gesture;
 import io.github.rowena151.endoverhaul.entity.Shellward;
 import io.github.rowena151.endoverhaul.mixin.ShulkerLidAccess;
@@ -13,6 +12,7 @@ import io.github.rowena151.endoverhaul.shellless.ShelllessShulker;
 import java.util.EnumSet;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -80,7 +80,7 @@ public final class ShulkerKin {
     /** Vanilla's own Shulker or one of its kin, in the End, and not one of a Trial's. */
     private static boolean ours(Mob m) {
         return (m.getType() == EntityType.SHULKER || m instanceof ShelllessShulker || m instanceof Shellward)
-                && EndFolk.inEnd(m) && !m.getTags().contains(TrialCoreBlockEntity.MOB_TAG);
+                && EndFolk.inEnd(m) && !EndFolk.ofATrial(m);
     }
 
     private static boolean survivor(@Nullable LivingEntity t) {
@@ -146,13 +146,16 @@ public final class ShulkerKin {
         out.load(tag);
         Direction way = s.getAttachFace().getOpposite();
         Vec3 at = Vec3.atBottomCenterOf(s.blockPosition());
-        // where its lid opens, or beside it, or up through it
+        // where its lid opens, or beside it, or up on it: with ground under it if there is any such place
+        boolean found = false;
         for (Direction d : new Direction[] {way, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.UP}) {
-            Vec3 p = Vec3.atBottomCenterOf(s.blockPosition().relative(d));
-            if (level.noCollision(out, out.getDimensions(out.getPose()).makeBoundingBox(p))) {
-                at = p;
-                break;
-            }
+            BlockPos cell = s.blockPosition().relative(d);
+            Vec3 p = Vec3.atBottomCenterOf(cell);
+            if (!level.noCollision(out, out.getDimensions(out.getPose()).makeBoundingBox(p))) continue;
+            boolean stands = d == Direction.UP && s.isAlive() || footing(level, cell);
+            if (stands || !found) at = p;
+            found = true;
+            if (stands) break;
         }
         out.moveTo(at.x, at.y, at.z, way.getAxis().isHorizontal() ? way.toYRot() : s.getRandom().nextFloat() * 360, 0);
         out.resetFallDistance();
@@ -160,6 +163,12 @@ public final class ShulkerKin {
         out.emerge();
         level.addFreshEntity(out);
         return out;
+    }
+
+    /** Whether one let go in {@code cell} lands within a few blocks. */
+    private static boolean footing(Level level, BlockPos cell) {
+        for (int i = 1; i <= 4; i++) if (!level.getBlockState(cell.below(i)).getCollisionShape(level, cell.below(i)).isEmpty()) return true;
+        return false;
     }
 
     /** Somebody is in its shell: it keeps shut but for a crack, rocks now and then as they shift about, and lets them out mended. */
@@ -188,7 +197,7 @@ public final class ShulkerKin {
             tag.putInt("LodgedFor", t);
             float health = tag.getFloat("Health");
             if (t % EndFolkConfig.shelterHealTicks() == 0) tag.putFloat("Health", ++health);
-            if (--rock <= 0) {
+            if (--rock <= 0 && !WindUp.of(s)) { // or it would wipe the warning of a snap
                 rock = 30 + s.getRandom().nextInt(40);
                 Gestures.play(s, Gesture.THUMP, 10);
                 s.playSound(SoundEvents.SHULKER_HURT_CLOSED, 0.4F, 1.5F);
@@ -274,6 +283,7 @@ public final class ShulkerKin {
 
     /** A Shulker Shell a player threw down is worth more to it than the player. */
     private static final class ThrownShellGoal extends Goal {
+        private static final int GIVE_UP = 300;
         private final ShelllessShulker self;
         @Nullable private net.minecraft.world.entity.item.ItemEntity shell;
         private int ticks, readyAt;
@@ -293,7 +303,17 @@ public final class ShulkerKin {
             List<net.minecraft.world.entity.item.ItemEntity> all = self.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
                     self.getBoundingBox().inflate(EndFolkConfig.thrownShellRange(), 4, EndFolkConfig.thrownShellRange()), i -> thrown(i) && self.hasLineOfSight(i));
             shell = all.stream().min(java.util.Comparator.comparingDouble(self::distanceToSqr)).orElse(null);
-            return shell != null;
+            if (shell == null || !self.onGround() || !shell.onGround()) return false;
+            if (canGetTo(shell)) return true;
+            readyAt = self.tickCount + GIVE_UP; // on a ledge, or over a gap: it isn't fooled by that for long
+            shell = null;
+            return false;
+        }
+
+        private boolean canGetTo(net.minecraft.world.entity.item.ItemEntity i) {
+            if (self.getBoundingBox().inflate(0.7, 0.6, 0.7).intersects(i.getBoundingBox())) return true;
+            var path = self.getNavigation().createPath(i, 0);
+            return path != null && path.getEndNode() != null && path.getEndNode().asVec3().add(0.5, 0, 0.5).distanceToSqr(i.position()) < 3 && footing(self.level(), i.blockPosition());
         }
 
         @Override
@@ -329,7 +349,7 @@ public final class ShulkerKin {
         @Override
         public void stop() {
             shell = null;
-            readyAt = self.tickCount + 40;
+            readyAt = self.tickCount + (ticks >= 160 ? GIVE_UP : 40);
         }
     }
 
@@ -464,7 +484,7 @@ public final class ShulkerKin {
         }
 
         private boolean within(LivingEntity t) {
-            return new AABB(s.blockPosition()).inflate(EndFolkConfig.snapReach()).intersects(t.getBoundingBox());
+            return new AABB(s.blockPosition()).inflate(EndFolkConfig.snapReach()).intersects(t.getBoundingBox()) && s.hasLineOfSight(t); // not through a wall
         }
 
         @Override
@@ -507,7 +527,7 @@ public final class ShulkerKin {
             lid(s).endoverhaul$lid(SHUT);
             slam(s);
             Gestures.play(s, Gesture.SNAP, 6);
-            s.playSound(SoundEvents.EVOKER_FANGS_ATTACK, 1.0F, 0.6F);
+            s.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SHULKER_SNAP.get(), 1.0F, 1.0F);
             AttackTurns.release(s, prey);
             if (!survivor(prey) || !within(prey)) return;
             prey.hurt(s.damageSources().mobAttack(s), (float) EndFolkConfig.snapDamage());

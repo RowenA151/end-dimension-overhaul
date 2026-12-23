@@ -2553,5 +2553,7 @@
   "subtitles.endoverhaul.block.deep_breach.hiss": "Stopped vent hisses",
   "subtitles.endoverhaul.block.deep_breach.strain": "Deep Breach holds its breath",
   "subtitles.endoverhaul.block.deep_breach.blow": "Deep Breach blows",
-  "subtitles.endoverhaul.entity.chorus_moth.lead": "Chorus Moths lead the way"
+  "subtitles.endoverhaul.entity.chorus_moth.lead": "Chorus Moths lead the way",
+  "subtitles.endoverhaul.entity.shellless_shulker.shell_snap": "Shulker snaps shut",
+  "subtitles.endoverhaul.entity.stilled.hurl": "Enderman throws a block"
 }

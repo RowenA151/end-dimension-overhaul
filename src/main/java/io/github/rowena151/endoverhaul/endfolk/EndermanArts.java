@@ -5,7 +5,6 @@ import io.github.rowena151.endoverhaul.alive.Minds;
 import io.github.rowena151.endoverhaul.config.EndFolkConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.EndermanCalm;
-import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.endfolk.Gestures.Gesture;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -40,6 +39,8 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -78,6 +79,7 @@ public final class EndermanArts {
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!(e.getLevel() instanceof ServerLevel) || !(e.getEntity() instanceof EnderMan man) || !ours(man)
                     || man.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.getGoal() instanceof HurlGoal)) return;
+            HurlGoal.dropRubble(man);
             man.goalSelector.addGoal(0, new HurlGoal(man));
             man.goalSelector.addGoal(1, new CourtesyGoal(man));
             man.goalSelector.addGoal(1, new CowerGoal(man));
@@ -90,13 +92,26 @@ public final class EndermanArts {
             e.setCanceled(true);
             e.setCancellationResult(InteractionResult.sidedSuccess(e.getLevel().isClientSide));
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> NOTICED.remove(e.getEntity().getUUID()));
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> NOTICED.clear());
+        NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
+            if (e.getEntity() instanceof EnderMan man && man.level() instanceof ServerLevel) HurlGoal.dropRubble(man);
+        });
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> { // a blow ends the peace
+            if (e.getEntity() instanceof EnderMan man && e.getSource().getEntity() instanceof ServerPlayer p && PEACE.containsKey(man)) PEACE.get(man).remove(p.getUUID());
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            NOTICED.remove(e.getEntity().getUUID());
+            COURTESY.values().removeIf(c -> c.to() == e.getEntity());
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
+            NOTICED.clear();
+            PEACE.clear();
+            COURTESY.clear();
+        });
     }
 
     /** Vanilla's own Enderman, in the End, and not one of a Trial's. */
     public static boolean ours(EnderMan man) {
-        return man.getType() == EntityType.ENDERMAN && EndFolk.inEnd(man) && !man.getTags().contains(TrialCoreBlockEntity.MOB_TAG);
+        return man.getType() == EntityType.ENDERMAN && EndFolk.inEnd(man) && !EndFolk.ofATrial(man);
     }
 
     // ---- peace ----

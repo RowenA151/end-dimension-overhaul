@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.endfolk;
 import io.github.rowena151.endoverhaul.config.EndFolkConfig;
 import io.github.rowena151.endoverhaul.registry.ModEndFolk;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -19,6 +20,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,6 +28,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
 
 /** A block in flight, thrown by an Enderman: it hurts whoever it hits, then drops and lies there as the block it was. */
 public class HurledBlock extends ThrowableProjectile {
@@ -88,7 +92,10 @@ public class HurledBlock extends ThrowableProjectile {
 
     /** From the open cell it stopped in it falls, and lies as falling sand would: a block, or an item where none fits. */
     private void settle(ServerLevel level, BlockState s, BlockPos at) {
-        if (level.getBlockState(at).isAir()) FallingBlockEntity.fall(level, at, s);
+        // where it may set nothing down (mobGriefing, a claim) the block it brought is left as an item
+        boolean may = getOwner() instanceof LivingEntity by ? EventHooks.canEntityGrief(level, by) && !EventHooks.onBlockPlace(by, BlockSnapshot.create(level.dimension(), level, at), Direction.UP)
+                : level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+        if (may && level.getBlockState(at).isAir()) FallingBlockEntity.fall(level, at, s);
         else spawnAtLocation(s.getBlock());
     }
 

@@ -32,6 +32,7 @@ import net.neoforged.neoforge.event.EventHooks;
  */
 public final class HurlGoal extends Goal implements WindUp {
     private static final int THROW_TICKS = 13, RELEASE = 1, LOOK_EVERY = 20;
+    private static final String RUBBLE = "endoverhaul.holds_rubble";
     private final EnderMan man;
     private int cooldown = 30, stuck, ticks, windup;
     private boolean lifting, thrown, rubble;
@@ -68,7 +69,8 @@ public final class HurlGoal extends Goal implements WindUp {
         }
         if (EndFolkConfig.hurlWindup() <= 0 || !EndermanArts.ours(man) || man.level().getDifficulty() == Difficulty.PEACEFUL) return false;
         boolean carries = man.getCarriedBlock() != null;
-        if ((man.tickCount + man.getId()) % LOOK_EVERY < 2) stuck = reachable(t) ? 0 : Math.min(2, stuck + 1);
+        // it costs a search, so only while a throw could come of it
+        if (cooldown <= 40 && (man.tickCount + man.getId()) % LOOK_EVERY < 2 && man.distanceTo(t) < EndFolkConfig.hurlMax() + 6) stuck = reachable(t) ? 0 : Math.min(2, stuck + 1);
         if (cooldown > 0 || !man.onGround() || man.isInWater() || man.isPassenger() || !hits(t)) return false;
         double d = man.distanceTo(t);
         if (d < EndFolkConfig.hurlMin() || d > EndFolkConfig.hurlMax() || !man.hasLineOfSight(t)) return false;
@@ -179,10 +181,21 @@ public final class HurlGoal extends Goal implements WindUp {
         rubble = !EventHooks.canEntityGrief(level, man);
         if (!rubble) level.removeBlock(hole, false);
         man.setCarriedBlock(s);
+        if (rubble) man.getPersistentData().putBoolean(RUBBLE, true);
         dust(level, hole, s, 26);
         Stir.burst(level, Vec3.atBottomCenterOf(hole.above()), 0.2, 1.4, 0.5);
         level.playSound(null, hole, s.getSoundType(level, hole, man).getBreakSound(), SoundSource.HOSTILE, 1.4F, 0.6F);
         hole = null;
+    }
+
+    private static void drop(EnderMan man) {
+        man.setCarriedBlock(null);
+        man.getPersistentData().remove(RUBBLE);
+    }
+
+    /** Killed, or loaded back, with rubble over its head: that was never a block anyone could have. */
+    static void dropRubble(EnderMan man) {
+        if (man.getPersistentData().getBoolean(RUBBLE)) drop(man);
     }
 
     private static void dust(ServerLevel level, BlockPos p, BlockState s, int n) {
@@ -197,11 +210,11 @@ public final class HurlGoal extends Goal implements WindUp {
         HurledBlock b = new HurledBlock(level, man, s, rubble);
         b.setPos(from.x, from.y - b.getBbHeight() / 2, from.z);
         b.setDeltaMovement(aim(b.position(), prey.getBoundingBox().getCenter().subtract(0, b.getBbHeight() / 2, 0), EndFolkConfig.hurlSpeed(), HurledBlock.GRAVITY));
-        man.setCarriedBlock(null);
+        drop(man);
         spent = prey;
         level.addFreshEntity(b);
         man.playSound(SoundEvents.ENDERMAN_SCREAM, 0.8F, 1.2F);
-        man.playSound(SoundEvents.SNOW_GOLEM_SHOOT, 1.2F, 0.4F);
+        man.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.ENDERMAN_HURL.get(), 1.2F, 1.0F);
     }
 
     /** The throw that comes down on {@code to}, {@code speed} blocks a tick over the ground. Pure. */
@@ -218,7 +231,7 @@ public final class HurlGoal extends Goal implements WindUp {
     public void stop() {
         if (prey != null) AttackTurns.release(man, prey);
         if (ticks < windup + THROW_TICKS) Gestures.play(man, Gesture.NONE, 0);
-        if (rubble && !thrown) man.setCarriedBlock(null); // it tore nothing out: what it lifted only looked like a block
+        if (rubble && !thrown) dropRubble(man); // it tore nothing out: what it lifted only looked like a block
         cooldown = thrown ? EndFolkConfig.hurlCooldown() : EndFolkConfig.hurlCooldown() / 3;
         stuck = 0;
         prey = null;

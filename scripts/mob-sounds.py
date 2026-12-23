@@ -2225,6 +2225,19 @@ def _(R, v):
     return mix((rec("squelch", 0.05, 0.6, 0.75 * p), 0, 1), (unit(thump(R, 85 * p, 0.14)), 0, 0.7), (rec("pig_grunt", 0.1, 0.35, 1.3 * p), 0.08, 0.35))
 
 
+# What vanilla's own Shulkers and Endermen do more in the End (endfolk/): kept with their nearest kin of ours.
+@sound("shellless_shulker.shell_snap", -14, 3, "Shulker snaps shut")
+def _(R, v):  # hits at once: shell on shell, hollow, and the soft one inside jolting
+    p = [1, 0.92, 1.07][v]
+    return mix((hit("rocks", [2, 6, 10][v], 0.3, 0.7 * p), 0, 1), (hit("ceramic_a", 0, 0.3, 0.6 * p), 0, 0.7), (rec("pipe_thump", 0.05, 0.3, 0.7 * p), 0, 0.7), (rec("squelch", 0.1, 0.3, 0.8 * p), 0.03, 0.3))
+
+
+@sound("stilled.hurl", -16, 3, "Enderman throws a block")
+def _(R, v):  # the block leaves its hands at once: air torn after it, a grunt under it
+    p = [1, 0.93, 1.06][v]
+    return mix((rec("swoosh", 0.45, 0.5, 0.6 * p, fade=(0.02, 0.2)), 0, 1), (rec("groan", 0.4 + 1.3 * v, 0.45, 0.8 * p, fade=(0.02, 0.2)), 0, 0.7), (hits(R, "pebbles", 4, 0.06, 0.1, 0.9), 0.08, 0.35))
+
+
 @sound("shellward.rear", -20, 3, "Shellward rocks back")
 def _(R, v):  # 0.55 s: stone drags on stone as the box tips
     return mix((rec("rock_scrape", [0.1, 0.5, 0.9][v], 0.55, 0.85, fade=(0.03, 0.08)), 0, 1), (rec("creak_a", 0.4 + 0.9 * v, 0.5, 0.7, fade=(0.05, 0.1)), 0.02, 0.4))
