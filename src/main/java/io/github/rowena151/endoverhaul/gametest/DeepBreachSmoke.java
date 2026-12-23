@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
@@ -8,8 +9,12 @@ import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.under.BreathingSlateBlock;
 import io.github.rowena151.endoverhaul.under.DeepBreachFeature;
+import io.github.rowena151.endoverhaul.under.DrownedReliquary;
+import io.github.rowena151.endoverhaul.under.ReliquaryPlan;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -28,6 +33,11 @@ public final class DeepBreachSmoke {
 
     /** The breach nearest the spawn Eyrie (by cell rings), or null. */
     public static CaveSites.Site nearest(ClusterLattice l, int rings) {
+        return nearest(l, rings, s -> true);
+    }
+
+    /** The nearest one {@code fits} takes, or null. */
+    public static CaveSites.Site nearest(ClusterLattice l, int rings, java.util.function.Predicate<CaveSites.Site> fits) {
         CaveSites sites = CaveBiomeDensity.sites(l);
         int k = CaveBiomeDensity.kindIndex(sites, UnderBiomes.DEEP_BREACH);
         if (k < 0) return null;
@@ -39,7 +49,7 @@ public final class DeepBreachSmoke {
                 for (int dz = -r; dz <= r; dz++)
                     if (Math.max(Math.abs(dx), Math.abs(dz)) == r) {
                         CaveSites.Site s = sites.site(k, ox + dx, oz + dz);
-                        if (s != null) return s;
+                        if (s != null && fits.test(s)) return s;
                     }
         return null;
     }
@@ -47,7 +57,7 @@ public final class DeepBreachSmoke {
     public static void check(ServerLevel end, ClusterLattice l) {
         CaveSites.Site s = nearest(l, 24);
         require(s != null, "no Deep Breach within 24 cells of the spawn Eyrie");
-        double reach = s.kind().reach() + io.github.rowena151.endoverhaul.under.DrownedReliquary.extent() + 8; // the Reliquary reaches past the breach
+        double reach = s.kind().reach() + 8;
         for (int cx = (int) (s.x() - reach) >> 4; cx <= (int) (s.x() + reach) >> 4; cx++)
             for (int cz = (int) (s.z() - reach) >> 4; cz <= (int) (s.z() + reach) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
@@ -100,64 +110,78 @@ public final class DeepBreachSmoke {
                 "the catch pool at " + pool + " is not sealed");
         EndOverhaul.LOGGER.info("SMOKE deep breach at {} {} (lip {} r {}, top {}, slab {}, surface {}): {} vents, {} dressed", s.x(), s.z(), s.floor(), (int) s.rx(),
                 s.top(), CaveSites.slabTop(s), surface, vents, DeepBreachFeature.DRESSED.size());
-        reliquary(end, s);
+    }
+
+    /** A reliquary with each kind of floor in its hall, the nearest of each to the spawn Eyrie. */
+    public static void reliquaries(ServerLevel end, ClusterLattice l) {
+        for (ReliquaryPlan.Ground g : ReliquaryPlan.Ground.values()) {
+            CaveSites.Site s = nearest(l, 24, q -> DrownedReliquary.plan(q).ground() == g);
+            require(s != null, "no Reliquary with " + g + " within 24 cells of the spawn Eyrie");
+            reliquary(end, s);
+        }
     }
 
     /**
-     * The Drowned Reliquary at the breach's landing: a Trial Core on its dais whose run takes the drowned_reliquary theme, a
-     * Trial Vault the core finds, an open hall round the core (the waves' ring has room) and a way in from the slab.
+     * The Drowned Reliquary at the breach's landing: a Trial Core in its well whose run takes the drowned_reliquary theme, a
+     * Trial Vault the core finds, room round the core for a wave, a way on foot from the catch pool down the gallery to the
+     * core and both lesser vaults, niches from the lit oldest to the empty newest, and no part of it left out by a chunk.
      */
     static void reliquary(ServerLevel end, CaveSites.Site s) {
-        BlockPos core = io.github.rowena151.endoverhaul.under.DrownedReliquary.core(s), vault = io.github.rowena151.endoverhaul.under.DrownedReliquary.vault(s);
-        require(end.getBlockState(core).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE.get()),
-                "no Trial Core in the Drowned Reliquary at " + core + ": " + end.getBlockState(core));
-        // The dais' four corner lights: all of them or (quiet) none, whichever chunks it lies across.
-        int lights = 0;
-        for (int[] q : new int[][] {{-1, -1}, {1, 1}, {-1, 1}, {1, -1}})
-            if (end.getBlockState(core.offset(q[0], -1, q[1])).is(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAL_FROGLIGHT.get())) lights++;
-        require(lights == 0 || lights == 4, "the Reliquary's dais at " + core + " has " + lights + " of its 4 lights");
-        require(end.getBlockState(vault).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT.get()),
-                "no Trial Vault in the Drowned Reliquary at " + vault + ": " + end.getBlockState(vault));
-        var be = end.getBlockEntity(core);
-        require(be instanceof io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity, "the Reliquary's core at " + core + " has no block entity: " + be);
-        var core0 = (io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity) be;
+        ReliquaryPlan p = DrownedReliquary.plan(s);
+        for (int[] q : new int[][] {{-p.left(), ReliquaryPlan.BACK}, {p.right(), ReliquaryPlan.BACK}, {-p.left(), p.front()}, {p.right(), p.front()}, {0, p.hall()}, {0, 0}, {p.right(), p.hall()}, {-p.left(), p.hall()}})
+            for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) end.getChunk((p.wx(q[0], q[1]) >> 4) + i, (p.wz(q[0], q[1]) >> 4) + j, ChunkStatus.FULL, true);
+        for (int u = -p.left(); u <= p.right(); u += 8) for (int v = ReliquaryPlan.BACK; v <= p.front(); v += 8) end.getChunk(p.wx(u, v) >> 4, p.wz(u, v) >> 4, ChunkStatus.FULL, true);
+        BlockPos core = DrownedReliquary.core(s), vault = DrownedReliquary.vault(s);
+        String at = "the Reliquary at " + core + " (" + p.ground() + ", " + p.bays() + " bays)";
+        require(end.getBlockState(core).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE.get()), "no Trial Core in " + at + ": " + end.getBlockState(core));
+        require(end.getBlockState(vault).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT.get()), "no Trial Vault in " + at + ": " + end.getBlockState(vault));
+        require(end.getBlockEntity(core) instanceof io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity, at + " has a core with no block entity");
+        var core0 = (io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity) end.getBlockEntity(core);
         var theme = core0.pickTheme(end, 0.5);
         String biome = end.getBiome(core).unwrapKey().map(k -> k.location().toString()).orElse("?");
-        require(theme != null && theme.id().equals("endoverhaul:drowned_reliquary"),
-                "the Reliquary's core at " + core + " (biome " + biome + ") runs " + (theme == null ? "no theme" : theme.id()));
-        require(core0.nearestVault(end) != null, "the Reliquary's core at " + core + " finds no Trial Vault");
-        // the waves' ring: most of the spots 4-9 out have two blocks of air over a floor
+        require(theme != null && theme.id().equals("endoverhaul:drowned_reliquary"), at + " (biome " + biome + ") runs " + (theme == null ? "no theme" : theme.id()));
+        require(core0.nearestVault(end) != null, at + " has a core that finds no Trial Vault");
+        // the waves' ring: at most of the spots 4 to 9 out there is somewhere to stand
         int open = 0, asked = 0;
-        for (int a = 0; a < 24; a++) {
-            double t = a * Math.PI / 12;
-            for (int d = 4; d <= 9; d += 5) {
+        for (int a = 0; a < 24; a++)
+            for (int d = 4; d <= 9; d++) {
+                double t = a * Math.PI / 12;
                 BlockPos q = core.offset((int) Math.round(Math.cos(t) * d), 0, (int) Math.round(Math.sin(t) * d));
                 asked++;
-                if (end.getBlockState(q).isAir() && end.getBlockState(q.above()).isAir()) open++;
+                for (int y = 2; y >= -3; y--)
+                    if (end.getBlockState(q.above(y - 1)).isCollisionShapeFullBlock(end, q.above(y - 1)) && end.getBlockState(q.above(y)).getCollisionShape(end, q.above(y)).isEmpty() && end.getBlockState(q.above(y + 1)).isAir()) {
+                        open++;
+                        break;
+                    }
             }
+        require(open * 10 >= asked * 6, at + " is cluttered: " + open + " of " + asked + " ring spots open");
+        // on foot from the catch pool's rim
+        FootPath feet = new FootPath(end);
+        double[] c = CaveSites.slabCentre(s);
+        int rim = io.github.rowena151.endoverhaul.config.UnderConfig.breachPoolRadius() + 2;
+        FootPath.Spot from = new FootPath.Spot((int) Math.floor(c[0] + Math.cos(ReliquaryPlan.bearing(s)) * rim), CaveSites.slabTop(s) + 1, (int) Math.floor(c[1] + Math.sin(ReliquaryPlan.bearing(s)) * rim), false);
+        List<BlockPos> goals = new ArrayList<>(List.of(core, vault));
+        for (BlockPos v : DrownedReliquary.lesserVaults(s)) {
+            require(end.getBlockEntity(v) instanceof CrackedVaultBlockEntity e && DrownedReliquary.VAULTS.equals(e.loot()), "no Cracked Vault of " + at + " at " + v + ": " + end.getBlockState(v));
+            goals.add(v);
         }
-        require(open * 10 >= asked * 7, "the Reliquary at " + core + " is cluttered: " + open + " of " + asked + " ring spots open");
-        // the door: from the catch pool's side, the slab's top meets the hall's steps
-        double[] sc = CaveSites.slabCentre(s);
-        int[] c = io.github.rowena151.endoverhaul.under.DrownedReliquary.centre(s);
-        double t = Math.atan2(sc[1] - c[1] - 0.5, sc[0] - c[0] - 0.5);
-        int R = io.github.rowena151.endoverhaul.config.UnderConfig.reliquaryRadius();
-        BlockPos door = BlockPos.containing(c[0] + 0.5 + Math.cos(t) * (R + 1), CaveSites.slabTop(s) + 1, c[1] + 0.5 + Math.sin(t) * (R + 1));
-        require(end.getBlockState(door).isAir() && end.getBlockState(door.above()).isAir(), "the Reliquary's door at " + door + " is shut: " + end.getBlockState(door));
-        // the floor: tiled, with the channel ring and a few puddles wet, never flooded (each of its rolls a fresh draw)
-        int floorY = c[2], channel = io.github.rowena151.endoverhaul.config.UnderConfig.reliquaryChannelRadius(), cells = 0, wet = 0, mossy = 0;
-        for (int dx = -R; dx <= R; dx++)
-            for (int dz = -R; dz <= R; dz++) {
-                double d = Math.hypot(dx, dz);
-                if (d <= 3.5 || d > R - 1 || Math.abs(d - channel) < 1.2) continue;
-                var b = end.getBlockState(new BlockPos(c[0] + dx, floorY, c[1] + dz));
-                cells++;
-                if (b.getFluidState().isSource()) wet++;
-                else if (b.is(io.github.rowena151.endoverhaul.registry.ModUnder.ABYSS_MOSS.get())) mossy++;
-            }
-        require(cells > 20 && wet * 5 < cells, "the Reliquary's floor at " + core + " is flooded: " + wet + " of " + cells + " cells are tears");
-        require(cells - wet - mossy > cells / 3, "the Reliquary's floor at " + core + " is hardly tiled: " + mossy + " moss, " + wet + " tears of " + cells);
-        EndOverhaul.LOGGER.info("SMOKE Drowned Reliquary at {} (biome {}, theme {}): vault {}, {} of {} ring spots open, door {}, floor {} wet {} moss of {} ({} built)",
-                core, biome, theme.id(), vault, open, asked, door, wet, mossy, cells, DeepBreachFeature.RELIQUARIES.size());
+        for (BlockPos g : goals) {
+            var way = feet.find(from, g, q -> Math.max(Math.abs(q.x() - g.getX()), Math.abs(q.z() - g.getZ())) <= 2 && Math.abs(q.y() - g.getY()) <= 2.5, 60000);
+            require(way.path() != null, "no way on foot from " + from + " to " + end.getBlockState(g).getBlock() + " at " + g + " of " + at + "; nearest " + way.best());
+        }
+        // nobody is pulled out of it: no wild Upfall Cluster's field reaches the core
+        for (BlockPos q : BlockPos.betweenClosed(core.offset(-14, 4, -14), core.offset(14, 48, 14)))
+            require(!end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CLUSTER.get()), "an Upfall Cluster at " + q.toShortString() + " over " + at);
+        // every kind of niche is there, the oldest nearest the well
+        int kept = 0, empty = 0;
+        for (int v = 1; v < p.bays() * ReliquaryPlan.BAY; v += 2)
+            for (int u = -4; u <= 4; u += 8)
+                for (int y = 2; y <= 4; y += 2) {
+                    var st = end.getBlockState(DrownedReliquary.at(p, u, y, v));
+                    if (st.is(net.minecraft.world.level.block.Blocks.CYAN_CANDLE)) kept++;
+                    else if (st.isAir()) empty++;
+                }
+        require(kept >= 12 && empty >= 6, at + " has " + kept + " niches with a light and " + empty + " empty");
+        EndOverhaul.LOGGER.info("SMOKE Drowned Reliquary {} (biome {}): vault {}, {} of {} ring spots open, {} lights kept, {} niches empty, all on foot from {}", at, biome, vault, open, asked, kept, empty, from);
     }
 }

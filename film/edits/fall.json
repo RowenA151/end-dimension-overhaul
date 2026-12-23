@@ -1,3 +1,4 @@
 [
-  {"op":"carve", "why":"the hole through the middle of the island that the traveler falls in by", "from":[4401.5,74,3723.5], "to":[4401.5,18,3723.5], "r":3.4, "flare":1.6, "rough":1.1, "line":{"end_stone":1}, "skin":1.6, "seed":4}
+  {"op":"carve", "why":"the hole through the middle of the island that the traveler falls in by", "from":[4401.5,74,3723.5], "to":[4401.5,18,3723.5], "r":3.4, "flare":1.6, "rough":1.1, "line":{"end_stone":1}, "skin":1.6, "seed":4},
+  {"op":"replace", "why":"a bright green ore beside the hole that pulled the eye from it", "box":[4400,14,3706,4420,30,3726], "from":["endoverhaul:hoard_crystal"], "to":"minecraft:end_stone"}
 ]

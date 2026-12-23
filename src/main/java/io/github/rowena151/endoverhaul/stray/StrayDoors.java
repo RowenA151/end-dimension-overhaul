@@ -95,9 +95,11 @@ public final class StrayDoors {
 
     /**
      * Whether an Upfall Cluster hung at (x, y, z) could take hold of someone on the last steps to a doorway below it: they
-     * would fall up past it. World gen hangs none there.
+     * would fall up past it; or of someone in a Drowned Reliquary, who would be pulled out of its fight through the broken
+     * dome. World gen hangs none there.
      */
     public static boolean pulls(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int x, int y, int z, boolean prism) {
+        if (io.github.rowena151.endoverhaul.under.DrownedReliquary.near(l, x, y, z, GravityConfig.grownWidth(prism), GravityConfig.grownLength(prism) + OVERHEAD)) return true;
         if (!StrayHallConfig.on()) return false;
         CaveSites sites = io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.sites(l);
         double wide = GravityConfig.grownWidth(prism) + STEPS, deep = GravityConfig.grownLength(prism) + OVERHEAD, up = GravityConfig.ceilingReach() + OVERHEAD;
@@ -184,7 +186,7 @@ public final class StrayDoors {
 
     /** As {@link #room}, on a Deep Breach's landing slab: clear of the pool in its middle and of the Reliquary's side. */
     private static int slab(CaveSites.Site s, int x, int z, Direction face, double t) {
-        double from = t - (s.ph() + Math.PI);
+        double from = t - io.github.rowena151.endoverhaul.under.ReliquaryPlan.bearing(s);
         if (!oneChunk(x, z, face) || Math.cos(from) > 0.1) return -1;
         double[] c = CaveSites.slabCentre(s);
         for (int side = -2; side <= 2; side++)

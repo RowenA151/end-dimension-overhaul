@@ -20,11 +20,14 @@ import net.minecraft.world.phys.Vec3;
 /**
  * End Stone part way to a Hoard Crystal: it holds the XP poured in so far (its block entity) and shows it as one to
  * three stages of glints. Crouch-use with an empty hand pours in another level. Broken, it gives back every point it
- * holds and drops what End Stone drops. It has no item of its own.
+ * holds and drops what End Stone drops. It has no item of its own. Stage {@link #KEPT} is another thing: a stone the
+ * Onlookers put a player's XP into, however much it is.
  */
 public class SteepedEndStoneBlock extends BaseEntityBlock {
     public static final MapCodec<SteepedEndStoneBlock> CODEC = simpleCodec(SteepedEndStoneBlock::new);
-    public static final IntegerProperty STAGE = IntegerProperty.create("stage", 1, 3);
+    public static final IntegerProperty STAGE = IntegerProperty.create("stage", 1, 4);
+    /** The stage of a stone that keeps a player's own XP for them (the Onlookers', {@code onlooker/KeptXp}): brimming, takes no more, never sets. */
+    public static final int KEPT = 4;
 
     public SteepedEndStoneBlock(Properties props) {
         super(props);
@@ -55,12 +58,37 @@ public class SteepedEndStoneBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()) return InteractionResult.PASS;
         if (!player.isSecondaryUseActive()) {
-            if (!level.isClientSide && level.getBlockEntity(pos) instanceof SteepedEndStoneBlockEntity be) HoardSteeping.report(player, be.points());
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof SteepedEndStoneBlockEntity be) report(player, state, be.points());
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (state.getValue(STAGE) == KEPT) {
+            if (level.getBlockEntity(pos) instanceof SteepedEndStoneBlockEntity be) report(player, state, be.points());
+            return InteractionResult.CONSUME;
+        }
         HoardSteeping.pour(level, pos, player);
         return InteractionResult.CONSUME;
+    }
+
+    /** A stone that keeps XP shows where it is: green motes rise off it. */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (state.getValue(STAGE) != KEPT || !level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()) return;
+        for (int i = 0; i < 3; i++)
+            level.addParticle(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, pos.getX() + random.nextDouble(), pos.getY() + 1.05 + random.nextDouble() * 1.4, pos.getZ() + random.nextDouble(), 0, 0.02, 0);
+    }
+
+    private static void report(Player player, BlockState state, int points) {
+        if (state.getValue(STAGE) == KEPT) player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.onlooker.stone", points), true);
+        else HoardSteeping.report(player, points);
+    }
+
+    /** Whoever breaks a stone that kept XP has it back (the advancement). */
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && state.getValue(STAGE) == KEPT)
+            io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.ONLOOKER_STONE);
+        return super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override

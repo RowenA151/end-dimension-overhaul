@@ -6,9 +6,7 @@ import io.github.rowena151.endoverhaul.domain.Domains;
 import io.github.rowena151.endoverhaul.hollow.Hollow;
 import io.github.rowena151.endoverhaul.mote.BottledVoidMoteItem;
 import io.github.rowena151.endoverhaul.registry.ModOnlookers;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -47,30 +45,32 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * The Onlooker (docs/19, "seen often, and worth finding"): one eye about two blocks across, a violet iris, a pupil
- * that is a hole into the void, no body, a trail of fading lines behind it and a lid that never closes. Common in the
- * Wastes, high up. Passive. All Onlookers share one sight ({@link OnlookerLedger}):
+ * The Onlooker (docs/19): one eye about two blocks across, a violet iris, a pupil that is a hole into the void, no body,
+ * a trail of fading lines behind it and a lid that never closes. The Onlookers make the End's Hoard Crystals (Rowen
+ * 2026-12-23): they sweep down onto sculk and draw XP out of it (never a block of it), glow green while they carry it,
+ * and set it into stone by a First's well ({@link CrystalBeds}).
  * <ul>
- * <li>Sneak and hold its gaze for {@code gazeTicks} within {@code gazeRange} and it draws your levels into your
- * ledger, about two a second; hold it standing and it pays them back. A glance does nothing.</li>
- * <li>Die within its sight and your whole bar goes to your ledger.</li>
+ * <li>A few belong to each well's crystal bed, are saved with the world and guard it: mine the bed in their sight, or hit
+ * one, and every one that sees you closes its pupil, drags dust into it and fires ({@link #provoke}). The beam trails a
+ * step behind a runner, stops at rock and at a raised shield, and pulls levels out before it hurts. What it pulls out
+ * goes into a stone of its own ({@link KeptXp}).</li>
+ * <li>The rest drift over the Wastes, in the Hushed Shoals and in the sky's flocks. A full one makes for the nearest well:
+ * follow it.</li>
+ * <li>Die within the sight of any and your whole bar is set into a stone where you fell.</li>
  * <li>It looks at the player it watches; when something hostile comes within {@code warnRange} of them it looks at
- * that instead (the warning).</li>
- * <li>It stays within {@code lingerRange} of the last place a player paid into it for {@code lingerTicks}.</li>
- * <li>Endermen it sees turn and walk away. Stray orbs with no player near drift up into it; hit, it spills a quarter
- * and blinks away; killed, the rest pours out. It shadows a Hollow ahead of watching any player.</li>
+ * that instead (the warning). Endermen it sees turn and walk away. Stray orbs with no player near drift up into it; hit,
+ * it spills a quarter and blinks away; killed, the rest pours out. A wild one shadows a Hollow ahead of any player.</li>
  * </ul>
- * Ethereal: a wild one is not saved; one a player is keeping (lingering), a named one, or one made to persist is.
+ * Ethereal: a wild one is not saved; one of a bed, a named one, a leashed one, or one made to persist is.
  */
 public class Onlooker extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered {
     /** What it is doing, synced for its clips. */
-    public static final byte IDLE = 0, WATCH = 1, WARN = 2, DRAW = 3, PAY = 4, SHADOW = 5;
+    public static final byte IDLE = 0, WATCH = 1, WARN = 2, DRAW = 3, PAY = 4, SHADOW = 5, AIM = 6, BEAM = 7;
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(Onlooker.class, EntityDataSerializers.BYTE);
-
-    /** Ticks a gaze may flicker off (a turning head, a jittering hand) and still count as held. */
-    static final int GAZE_GRACE = 4;
-    /** Ticks a transfer's look (drawing or paying) stays after the last level moved. */
-    private static final int TRANSFER_HOLD = 14;
+    /** Whether it carries enough XP to fill a crystal: it glows green. */
+    private static final EntityDataAccessor<Boolean> FULL = SynchedEntityData.defineId(Onlooker.class, EntityDataSerializers.BOOLEAN);
+    /** Where its beam ends while it fires (state {@link #BEAM}). */
+    private static final EntityDataAccessor<org.joml.Vector3f> BEAM_END = SynchedEntityData.defineId(Onlooker.class, EntityDataSerializers.VECTOR3);
 
     public Onlooker(EntityType<? extends Onlooker> type, Level level) {
         super(type, level);
@@ -92,10 +92,42 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(STATE, IDLE);
+        b.define(FULL, false);
+        b.define(BEAM_END, new org.joml.Vector3f());
     }
 
     public byte state() {
         return entityData.get(STATE);
+    }
+
+    public boolean full() {
+        return entityData.get(FULL);
+    }
+
+    /** Where its beam ends now; null while it does not fire. */
+    @Nullable
+    public Vec3 beamEnd() {
+        return state() == BEAM ? new Vec3(entityData.get(BEAM_END)) : null;
+    }
+
+    /** Client: where its beam ends now, eased from tick to tick; null while it does not fire. */
+    @Nullable
+    public Vec3 shownBeam(float partialTick) {
+        return beamNow == null || beamWas == null ? null : beamWas.lerp(beamNow, partialTick);
+    }
+
+    @Nullable
+    private Vec3 beamWas, beamNow;
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide) return;
+        beamWas = beamNow;
+        beamNow = beamEnd();
+        if (beamWas == null) beamWas = beamNow;
+        if (full() && tickCount % 4 == 0) // what it carries seeps out behind it: a trail to follow
+            level().addParticle(ParticleTypes.HAPPY_VILLAGER, getRandomX(0.6), getRandomY(), getRandomZ(0.6), 0, 0, 0);
     }
 
     private void setState(byte s) {
@@ -166,21 +198,24 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         return true; // it hangs in the open sky: no light or ground rule
     }
 
-    // ---- what it does, every tick (NoAI or not: the shared sight is not an AI goal) ----
+    // ---- what it does, every tick (NoAI or not: looking is not an AI goal) ----
 
     /** The player it watches, a Hollow it shadows, and the threat it is looking at instead; null when none. */
     @Nullable
     private Entity focus, lookAt;
     @Nullable
     private Hollow hollow;
-    private int transferHold;
-    /** Each player holding its gaze: since when and in which mode, and what the last step told them. */
-    private final Map<UUID, Gaze> gazes = new HashMap<>();
+    /** What it is busy with (a state) for how many more ticks, and where it looks meanwhile (null: at what it watches). */
+    private byte busy;
+    private int busyFor;
+    @Nullable
+    private Vec3 busyAt;
 
-    static final class Gaze {
-        boolean deposit;
-        long since, last;
-        OnlookerLedger.Step told;
+    private void busy(byte state, int ticks, @Nullable Vec3 at) {
+        busy = state;
+        busyFor = ticks;
+        busyAt = at;
+        setState(state);
     }
 
     @Override
@@ -192,13 +227,13 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         int phase = (int) ((now + getId()) % 20);
         if (phase == 0 || (hollow != null && !hollow.isAlive())) hollow = findHollow(sl);
         if (phase % 5 == 0 || (focus != null && !focus.isAlive())) chooseFocus(sl);
-        gaze(sl, now);
-        if (heard != null && now >= heardFrom && transferHold == 0 && hollow == null && state() != WARN) turnTo(heard);
+        if (busyFor > 0 && busyAt != null) turnTo(busyAt);
+        else if (heard != null && now >= heardFrom && hollow == null && state() != WARN) turnTo(heard);
         else turnToward(lookAt);
         if (now > heardUntil) heard = null;
         if ((now + getId()) % Math.max(1, OnlookerConfig.strayCheckTicks()) == 0) gatherStray(sl);
         if ((now + getId()) % Math.max(1, OnlookerConfig.endermanCheckTicks()) == 0) turnEndermenAway(sl);
-        if (transferHold > 0) transferHold--;
+        if (busyFor > 0) busyFor--;
         else setState(lookAt == null ? IDLE : hollow != null && lookAt == hollow ? SHADOW : lookAt == focus ? WATCH : WARN);
     }
 
@@ -228,7 +263,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     @Nullable
     private Hollow findHollow(ServerLevel level) {
         int r = OnlookerConfig.hollowRange();
-        if (r <= 0) return null;
+        if (r <= 0 || bed != null) return null; // an eye with a bed keeps to it
         Hollow best = null;
         double bestSq = (double) r * r;
         for (Hollow h : level.getEntitiesOfClass(Hollow.class, getBoundingBox().inflate(r), Hollow::isAlive)) {
@@ -243,8 +278,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
 
     /**
      * Picks what it watches and what it looks at: a Hollow first; else the nearest player within watchRange, or (the
-     * warning) the nearest hostile creature within warnRange of them; a player paying or drawing holds its eye. Public
-     * for tests.
+     * warning) the nearest hostile creature within warnRange of them. Public for tests.
      */
     public void chooseFocus(ServerLevel level) {
         Player p = null;
@@ -259,7 +293,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         }
         if (hollow != null && hollow.isAlive()) {
             focus = hollow;
-            lookAt = transferring(level) != null ? transferring(level) : hollow;
+            lookAt = hollow;
             return;
         }
         focus = p;
@@ -267,23 +301,8 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             lookAt = null;
             return;
         }
-        Entity payer = transferring(level);
-        if (payer != null) {
-            lookAt = payer;
-            return;
-        }
         Mob threat = threatNear(level, p);
         lookAt = threat != null ? threat : p;
-    }
-
-    /** A player whose gaze is moving XP right now (it keeps its eye on them while it does); null if none. */
-    @Nullable
-    private Player transferring(ServerLevel level) {
-        if (transferHold <= 0) return null;
-        long now = level.getGameTime();
-        for (var e : gazes.entrySet())
-            if (now - e.getValue().last <= GAZE_GRACE && level.getPlayerByUUID(e.getKey()) instanceof Player p) return p;
-        return null;
     }
 
     /** The nearest hostile creature within warnRange of {@code p}: a monster (a neutral one only once angry at them), or anything hunting them. */
@@ -331,7 +350,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         double h = Math.sqrt(to.x * to.x + to.z * to.z);
         float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90F;
         float pitch = (float) -(Mth.atan2(to.y, h) * Mth.RAD_TO_DEG);
-        float step = state() == WARN ? 24 : 12; // the warning snaps round; watching is a slow turn
+        float step = state() == WARN || state() == AIM || state() == BEAM ? 24 : 12; // the warning snaps round; watching is a slow turn
         yHeadRot = Mth.approachDegrees(yHeadRot, yaw, step);
         setYRot(yHeadRot);
         yBodyRot = yHeadRot;
@@ -343,132 +362,439 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         return e.level() == level() && hasLineOfSight(e);
     }
 
-    // ---- the gaze: paying in and drawing out ----
+    // ---- the beam ----
 
-    /** Whether {@code p} is looking this eye in the eye: their look ray meets it, within gazeRange, with a clear line. */
-    public boolean gazedBy(Player p) {
-        double r = OnlookerConfig.gazeRange();
-        if (p.distanceToSqr(this) > r * r) return false;
-        Vec3 eye = p.getEyePosition();
-        Vec3 end = eye.add(p.getViewVector(1.0F).scale(r + 2));
-        return getBoundingBox().inflate(0.3).clip(eye, end).isPresent() && p.hasLineOfSight(this);
+    /** Whoever robbed its bed or struck it, until when it goes on, and how far into its round of aim, fire and rest it is. */
+    @Nullable
+    private UUID foe;
+    private long foeUntil;
+    private int beat;
+    /** Where the beam points; and where its target was a moment ago, which is where it starts. */
+    private Vec3 aim = Vec3.ZERO;
+    private final java.util.ArrayDeque<Vec3> trail = new java.util.ArrayDeque<>();
+    /** The stone that takes what this fight's beams pull out. */
+    @Nullable
+    private BlockPos takenTo;
+
+    /** Ticks behind its target the beam starts. */
+    private static final int LAG = 12;
+
+    public boolean angry() {
+        return foe != null;
     }
 
-    private void gaze(ServerLevel level, long now) {
-        double r = OnlookerConfig.gazeRange();
-        // The level's player list, not an entity search: this runs every tick for every eye.
-        double reach = (r + 2) * (r + 2);
-        for (ServerPlayer p : level.players()) {
-            if (!p.isAlive() || p.isSpectator() || p.distanceToSqr(this) > reach || !gazedBy(p)) continue;
-            Gaze g = gazes.get(p.getUUID());
-            boolean deposit = p.isShiftKeyDown();
-            if (g == null || g.deposit != deposit || now - g.last > GAZE_GRACE + 1) {
-                g = new Gaze();
-                g.deposit = deposit;
-                g.since = now;
-                gazes.put(p.getUUID(), g);
+    /** Turns on {@code p}: it aims, fires and rests until it has not seen them for {@code angerTicks}. False if it may not. */
+    public boolean provoke(ServerPlayer p) {
+        if (!mayStrike(p) || !isAlive()) return false;
+        if (!p.getUUID().equals(foe)) {
+            foe = p.getUUID();
+            beat = -random.nextInt(8); // a flock's beams come one after another, not as one
+            trail.clear();
+            takenTo = null;
+        }
+        foeUntil = level().getGameTime() + OnlookerConfig.angerTicks();
+        return true;
+    }
+
+    private boolean mayStrike(Player p) {
+        return OnlookerConfig.beamRange() > 0 && p.canBeSeenAsEnemy() && p.level() == level()
+                && level().getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL;
+    }
+
+    /** Struck: it turns on whoever did it, and so do the others of its bed or its flock that see them. */
+    private void roused(ServerLevel level, ServerPlayer p) {
+        provoke(p);
+        CrystalBeds.Bed b = CrystalBeds.get(level).bedIfAny(bed);
+        List<Onlooker> kin = b != null ? b.live(level) : level.getEntitiesOfClass(Onlooker.class, getBoundingBox().inflate(24), o -> o.bed == null && o.isAlive());
+        for (Onlooker o : kin) if (o != this && !o.feeding() && o.sees(p)) o.provoke(p);
+    }
+
+    /** Someone is at its crystals: it stares, lids wide. */
+    void glare(Player p) {
+        if (!angry()) busy(WARN, 25, p.getEyePosition());
+    }
+
+    private void calmDown() {
+        foe = null;
+        trail.clear();
+        takenTo = null;
+        busyFor = 0;
+    }
+
+    /** One tick of its anger; false when it has none. */
+    private boolean fight(ServerLevel level) {
+        if (foe == null) return false;
+        Player p = level.getPlayerByUUID(foe);
+        long now = level.getGameTime();
+        double range = OnlookerConfig.beamRange();
+        if (p == null || !mayStrike(p) || now > foeUntil || p.distanceToSqr(this) > range * range * 2.25) {
+            calmDown();
+            return false;
+        }
+        boolean seen = p.distanceToSqr(this) <= range * range && sees(p);
+        if (seen) foeUntil = now + OnlookerConfig.angerTicks();
+        Vec3 chest = p.position().add(0, p.getBbHeight() * 0.6, 0);
+        trail.addLast(chest);
+        if (trail.size() > LAG) trail.removeFirst();
+        int aiming = OnlookerConfig.beamAimTicks(), firing = OnlookerConfig.beamTicks();
+        switch (BeamMath.at(beat, aiming, firing, OnlookerConfig.beamRestTicks())) {
+            case AIM -> {
+                if (!seen) { // behind rock: it waits, and starts over once it sees them
+                    beat = 0;
+                    busy(WATCH, 2, chest);
+                    return true;
+                }
+                if (beat == 0) level.playSound(null, getX(), getY(), getZ(), ModOnlookers.AIM.get(), SoundSource.HOSTILE, 1.6F,
+                        io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(ModOnlookers.AIM.get(), aiming));
+                if (beat >= 0) gatherDust(level, beat / (double) aiming);
+                busy(beat < 0 ? WARN : AIM, 2, chest);
             }
-            g.last = now;
-            if (now - g.since + 1 >= OnlookerConfig.gazeTicks()) transfer(level, p, g, now);
+            case FIRE -> {
+                if (beat == aiming) {
+                    aim = trail.getFirst();
+                    level.playSound(null, getX(), getY(), getZ(), ModOnlookers.BEAM.get(), SoundSource.HOSTILE, 2.0F, 0.95F + 0.1F * random.nextFloat());
+                }
+                double[] a = BeamMath.follow(new double[] {aim.x, aim.y, aim.z}, new double[] {chest.x, chest.y, chest.z}, OnlookerConfig.beamStep());
+                aim = new Vec3(a[0], a[1], a[2]);
+                fire(level, (beat - aiming) % Math.max(1, OnlookerConfig.beamHitTicks()) == 0);
+                busy(BEAM, 2, aim);
+            }
+            case REST -> busy(WATCH, 2, chest);
+            case OVER -> beat = -1;
         }
-        for (Iterator<Gaze> it = gazes.values().iterator(); it.hasNext();)
-            if (now - it.next().last > GAZE_GRACE + 1) it.remove();
+        beat++;
+        return true;
     }
 
-    /** How long {@code p} has held its gaze, in ticks (0 if not). Public for tests. */
-    public long gazeTicks(Player p, long now) {
-        Gaze g = gazes.get(p.getUUID());
-        return g == null || now - g.last > GAZE_GRACE + 1 ? 0 : g.last - g.since + 1;
-    }
-
-    private void transfer(ServerLevel level, ServerPlayer p, Gaze g, long now) {
-        OnlookerLedger.Step s = g.deposit ? OnlookerLedger.deposit(p, now) : OnlookerLedger.withdraw(p, now);
-        if (s == OnlookerLedger.Step.WAIT) return;
-        if (s == OnlookerLedger.Step.MOVED) {
-            transferHold = TRANSFER_HOLD;
-            setState(g.deposit ? DRAW : PAY);
-            lookAt = p;
-            if (g.deposit) linger(p.blockPosition(), now);
-            OnlookerLedger.sound(level, this, g.deposit, (int) ((now - g.since) / Math.max(1, OnlookerConfig.transferTicks())));
-            stream(level, p, g.deposit);
-            OnlookerLedger.report(p);
-            if (!g.deposit) io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.ONLOOKER_LEDGER);
-        } else if (g.told != s) {
-            String key = switch (s) {
-                case FULL -> "message.endoverhaul.onlooker.full";
-                case EMPTY -> "message.endoverhaul.onlooker.empty";
-                default -> g.deposit ? "message.endoverhaul.onlooker.no_xp" : "message.endoverhaul.onlooker.empty";
-            };
-            p.displayClientMessage(net.minecraft.network.chat.Component.translatable(key, LedgerMath.levelOf(OnlookerLedger.balance(p))), true);
-        }
-        g.told = s;
-    }
-
-    /** A thread of motes between the player and the eye, running the way the XP goes. */
-    private void stream(ServerLevel level, Player p, boolean in) {
-        Vec3 a = p.getEyePosition().add(0, -0.4, 0), b = getEyePosition();
-        Vec3 d = b.subtract(a);
-        int n = Math.max(4, Math.min(16, (int) d.length()));
+    /** Dust and sparks from the air and the ground round it run up into the pupil, thicker as the shot nears. */
+    private void gatherDust(ServerLevel level, double u) {
+        Vec3 eye = getEyePosition(), front = eye.add(getViewVector(1.0F).scale(getBbWidth() * 0.5));
+        int n = 1 + (int) (u * 4);
         for (int i = 0; i < n; i++) {
-            double u = (i + level.random.nextDouble()) / n;
-            Vec3 q = a.add(d.scale(u));
-            Vec3 v = d.normalize().scale(in ? 0.08 : -0.08);
-            level.sendParticles(in ? ParticleTypes.ENCHANT : ParticleTypes.END_ROD, q.x, q.y, q.z, 0, v.x, v.y, v.z, 1.0);
+            Vec3 from = front.add(getViewVector(1.0F).scale(1.2)).add(new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(1.4 + random.nextDouble()));
+            Vec3 v = front.subtract(from).scale(0.09);
+            level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), from.x, from.y, from.z, 0, v.x, v.y, v.z, 1.0);
+        }
+    }
+
+    /** The beam this tick: to the first rock, or the first player in it. On a {@code hit} tick it takes from them. */
+    private void fire(ServerLevel level, boolean hit) {
+        Vec3 eye = getEyePosition(), way = aim.subtract(eye);
+        if (way.lengthSqr() < 1e-4) return;
+        Vec3 far = eye.add(way.normalize().scale(OnlookerConfig.beamRange() + 4));
+        var rock = level.clip(new net.minecraft.world.level.ClipContext(eye, far, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        Vec3 end = rock.getLocation();
+        ServerPlayer caught = null;
+        for (ServerPlayer q : level.players()) {
+            if (!mayStrike(q)) continue;
+            var at = q.getBoundingBox().inflate(0.15).clip(eye, end);
+            if (at.isPresent()) {
+                caught = q;
+                end = at.get();
+            }
+        }
+        entityData.set(BEAM_END, end.toVector3f());
+        if (caught == null) {
+            if (rock.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                var s = level.getBlockState(rock.getBlockPos());
+                level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, s), end.x, end.y, end.z, 2, 0.1, 0.05, 0.1, 0.05);
+                level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), end.x, end.y, end.z, 1, 0.1, 0.1, 0.1, 0.03);
+            }
+        } else if (hit) strike(level, caught);
+    }
+
+    /** What the beam does to {@code p}: a raised shield takes it; else it pulls a level out into a stone, or hurts one with none. Public for tests. */
+    public void strike(ServerLevel level, ServerPlayer p) {
+        DamageSource beam = damageSources().mobAttack(this);
+        long have = KeptXp.points(p), take = XpMath.levelStep(have);
+        CrystalBeds beds = CrystalBeds.get(level);
+        CrystalBeds.Bed b = beds.bedIfAny(bed);
+        if (b != null) takenTo = b.stones.stream().filter(s -> level.isLoaded(s) && KeptXp.kept(level, s)).findFirst().orElse(null); // one for the whole bed
+        if (take <= 0 || have > Integer.MAX_VALUE || p.isDamageSourceBlocked(beam)) {
+            p.hurt(beam, (float) OnlookerConfig.beamDamage());
+            return;
+        }
+        if (takenTo == null || !KeptXp.add(level, takenTo, take)) {
+            takenTo = KeptXp.keep(level, b != null && b.centre != null ? b.centre : p.blockPosition(), take);
+            if (takenTo == null) { // over the void: it carries what it can, and stays in the world with it
+                take = Math.min(take, OnlookerConfig.strayMax() - stray);
+                if (take <= 0) {
+                    p.hurt(beam, (float) OnlookerConfig.beamDamage());
+                    return;
+                }
+                setStray(stray + (int) take);
+                setPersistenceRequired();
+            } else if (b != null) {
+                b.stones.add(takenTo);
+                beds.setDirty();
+            }
+        }
+        KeptXp.setPoints(p, have - take);
+        Vec3 chest = p.position().add(0, p.getBbHeight() * 0.6, 0);
+        stream(level, chest.lerp(getEyePosition(), 0.2), getEyePosition(), 8); // off them, not in their face
+        KeptXp.sound(level, this, true);
+    }
+
+    /** Motes of XP running from {@code from} to {@code to}. */
+    private void stream(ServerLevel level, Vec3 from, Vec3 to, int n) {
+        Vec3 d = to.subtract(from);
+        for (int i = 0; i < n; i++) {
+            Vec3 q = from.add(d.scale((i + random.nextDouble()) / n));
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, q.x, q.y, q.z, 1, 0.08, 0.08, 0.08, 0);
         }
     }
 
     // ---- a death in its sight ----
 
-    /** A player died where it could see: it turns to the spot, and a pulse of motes shows the bar going into it. */
-    void sawDeath(Player p) {
-        lookAt = p;
-        transferHold = TRANSFER_HOLD * 2;
-        setState(DRAW);
+    /** A player died where it could see, and their XP went into the stone at {@code at}: it turns to it, and pours. */
+    void sawDeath(Vec3 at) {
+        if (angry()) calmDown();
+        busy(PAY, 40, at);
         if (level() instanceof ServerLevel sl) {
-            stream(sl, p, true);
+            stream(sl, getEyePosition(), at, 16);
             sl.playSound(null, getX(), getY(), getZ(), ModOnlookers.KEEP.get(), SoundSource.NEUTRAL, 1.0F, 0.8F);
         }
     }
 
-    // ---- kept nearby ----
+    // ---- its work: sculk, and the bed ----
+
+    /** The Heart of the well whose crystal bed it belongs to; null for a wild one. */
+    @Nullable
+    private BlockPos bed;
+    /** The sculk it is on, and for how long it has drawn on it. */
+    @Nullable
+    private BlockPos sculk;
+    private int drawnFor, nextLook;
+    /** A full wild one's way: the well it makes for. */
+    @Nullable
+    private Vec3 seeking;
+    private boolean sought;
+
+    void setBed(BlockPos well) {
+        bed = well.immutable();
+        seeking = null;
+        skyHome = null;
+    }
 
     @Nullable
-    private BlockPos lingerAt;
-    private long lingerUntil = Long.MIN_VALUE;
-
-    /** Stays within lingerRange of {@code at} for lingerTicks from {@code now}. Public for tests. */
-    public void linger(BlockPos at, long now) {
-        if (OnlookerConfig.lingerTicks() <= 0) return;
-        lingerAt = at.immutable();
-        lingerUntil = now + OnlookerConfig.lingerTicks();
+    public BlockPos bed() {
+        return bed;
     }
 
-    /** Whether a player's payment is keeping it near where they paid. */
-    public boolean lingering() {
-        return lingerAt != null && level().getGameTime() < lingerUntil;
+    /** Down at the sculk (or on its way), minding nothing else. */
+    public boolean feeding() {
+        if (!(level() instanceof ServerLevel sl)) return false;
+        CrystalBeds.Bed b = CrystalBeds.get(sl).bedIfAny(bed);
+        return b != null ? b.phase == CrystalBeds.Phase.FEED : sculk != null;
     }
 
+    /** Whether it has sculk under it now. */
+    boolean drawing() {
+        return sculk != null;
+    }
+
+    /** Where a full wild one is headed; null if nowhere. */
     @Nullable
-    public BlockPos lingerAt() {
-        return lingering() ? lingerAt : null;
+    public Vec3 seeking() {
+        return seeking;
     }
 
-    /** Ethereal: a wild eye is not saved; one a player keeps, one named or made to persist, is. */
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> SHOALS =
+            net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, io.github.rowena151.endoverhaul.EndOverhaul.id("hushed_shoals"));
+
+    /** The deep layer's sculk country, under the islands: heights over the ground mean nothing there. */
+    static boolean shoals(Level level, BlockPos at) {
+        return level.dimension() == Level.END && level.getBiome(at).is(SHOALS);
+    }
+
+    private boolean inShoals(ServerLevel level) {
+        return shoals(level, blockPosition());
+    }
+
+    /** One tick of its work: drawing on sculk, filling a stone, or finding its way to a well. */
+    private void work(ServerLevel level) {
+        if (bed != null && (tickCount + getId()) % 100 == 0 && level.isLoaded(bed)
+                && !level.getBlockState(bed).is(io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get())) CrystalBeds.forget(level, bed);
+        CrystalBeds.Bed b = CrystalBeds.get(level).bedIfAny(bed);
+        if (bed != null && (b == null || !b.eyes.contains(getUUID()))) { // a bed that forgot it, or never was
+            bed = null;
+            b = null;
+        }
+        if (b != null) {
+            switch (b.phase) {
+                case FEED -> {
+                    if (!full()) draw(level, b.sculk);
+                    else sculk = null;
+                }
+                case FILL -> {
+                    sculk = null;
+                    if (getUUID().equals(b.filler)) pour(level, b);
+                }
+                case WATCH -> sculk = null;
+            }
+            return;
+        }
+        if (skyHome != null) return;
+        if (!full()) {
+            sought = false;
+            seeking = null;
+            if (sculk != null) draw(level, new java.util.ArrayList<>());
+            else if (--nextLook <= 0) {
+                nextLook = OnlookerConfig.wildFeedInterval() / 2 + random.nextInt(OnlookerConfig.wildFeedInterval());
+                sculk = sculkBelow(level);
+            }
+            return;
+        }
+        sculk = null;
+        if (!sought) {
+            sought = true;
+            seeking = level.dimension() != Level.END || inShoals(level) ? null
+                    : io.github.rowena151.endoverhaul.lattice.EndLattice.wells(level.getSeed()).near(getX(), getZ(), OnlookerConfig.carrierRange()).stream()
+                            .filter(s -> io.github.rowena151.endoverhaul.first.Wells.stands(level, s)).findFirst().map(s -> new Vec3(s.x(), 0, s.z())).orElse(null);
+        }
+        if (seeking != null && Math.hypot(seeking.x - getX(), seeking.z - getZ()) < 40 && tickCount % 20 == 0) {
+            BlockPos heart = BottledVoidMoteItem.nearestWell(level, blockPosition(), 64).orElse(null);
+            CrystalBeds.Bed to = CrystalBeds.get(level).bedIfAny(heart);
+            if (to != null && to.centre != null && to.eyes.size() < OnlookerConfig.makers() + 2) CrystalBeds.join(level, to, this);
+            else if (heart != null) seeking = null; // no room for it there
+        }
+    }
+
+    /** Draws on the sculk under it, spot after spot ({@code from} the bed's list, or what it finds itself). */
+    private void draw(ServerLevel level, List<BlockPos> from) {
+        if (sculk != null && !CrystalBeds.fresh(level, sculk)) sculk = null;
+        if (sculk == null) {
+            drawnFor = 0;
+            from.removeIf(p -> !CrystalBeds.fresh(level, p));
+            sculk = from.isEmpty() ? null : from.stream().min(java.util.Comparator.comparingDouble(p -> p.distToCenterSqr(position()) + (crowded(level, p) ? 1000 : 0))).orElse(null);
+            if (sculk != null) from.remove(sculk);
+            return;
+        }
+        Vec3 at = sculk.getCenter().add(0, 0.5, 0);
+        if (at.distanceToSqr(getEyePosition()) > 12) {
+            if (++drawnFor > 600) { // it cannot get down there
+                sculk = null;
+                nextLook = OnlookerConfig.wildFeedInterval();
+            }
+            return;
+        }
+        if (drawnFor > OnlookerConfig.feedTicks()) drawnFor = 0;
+        busy(DRAW, 4, at);
+        if (tickCount % 3 == 0) stream(level, at, getEyePosition(), 1);
+        if (++drawnFor < OnlookerConfig.feedTicks()) return;
+        setStray(Math.min(OnlookerConfig.strayMax(), stray + CrystalBeds.drain(level, sculk)));
+        KeptXp.sound(level, this, true);
+        drawnFor = 0;
+        BlockPos was = sculk;
+        sculk = null;
+        if (bed == null && !full()) sculk = near(level, was);
+    }
+
+    /** Whether another eye of its bed is at the sculk right beside {@code p}. */
+    private boolean crowded(ServerLevel level, BlockPos p) {
+        CrystalBeds.Bed b = CrystalBeds.get(level).bedIfAny(bed);
+        return b != null && b.live(level).stream().anyMatch(o -> o != this && o.sculk != null && o.sculk.distSqr(p) < 9);
+    }
+
+    /** The next fresh sculk beside {@code at}. */
+    @Nullable
+    private static BlockPos near(ServerLevel level, BlockPos at) {
+        for (BlockPos p : BlockPos.withinManhattan(at, 4, 2, 4)) if (CrystalBeds.fresh(level, p)) return p.immutable();
+        return null;
+    }
+
+    /** Sculk somewhere below a wild one: a few glances, not a search. */
+    @Nullable
+    private BlockPos sculkBelow(ServerLevel level) {
+        int r = OnlookerConfig.feedRange();
+        for (int i = 0; i < 48; i++) {
+            BlockPos.MutableBlockPos p = blockPosition().offset(random.nextInt(2 * r + 1) - r, 0, random.nextInt(2 * r + 1) - r).mutable();
+            if (!level.isLoaded(p)) continue;
+            for (int dy = 0; dy < 2 * r; dy++, p.move(0, -1, 0)) {
+                if (level.isOutsideBuildHeight(p.getY())) break;
+                if (level.getBlockState(p).isAir()) continue;
+                if (CrystalBeds.fresh(level, p)) return p.immutable();
+                break;
+            }
+        }
+        return null;
+    }
+
+    private void pour(ServerLevel level, CrystalBeds.Bed b) {
+        if (b.filling == null || stray <= 0) return;
+        Vec3 at = b.filling.getCenter().add(0, 0.5, 0);
+        if (at.distanceToSqr(getEyePosition()) > 36 || level.getGameTime() < b.fillFrom) {
+            busy(WATCH, 2, at);
+            return;
+        }
+        busy(PAY, 4, at);
+        if (tickCount % 2 == 0) stream(level, getEyePosition(), at, 1);
+        if (tickCount % 20 == 0) KeptXp.sound(level, this, false);
+        setStray(stray - CrystalBeds.pour(level, b, Math.min(stray, OnlookerConfig.pourXp())));
+    }
+
+    /** Where its work or its anger wants it; null when neither says. */
+    @Nullable
+    private Vec3 post(ServerLevel level) {
+        CrystalBeds.Bed b = CrystalBeds.get(level).bedIfAny(bed);
+        double turn = level.getGameTime() * 0.012;
+        if (sculk != null && foe == null) return sculk.getCenter().add(0, 1.4, 0);
+        if (b != null && b.centre != null) {
+            Vec3 c = Vec3.atBottomCenterOf(b.centre);
+            int i = Math.max(0, b.eyes.indexOf(getUUID()));
+            double a = turn + i * Math.PI * 2 / Math.max(1, b.eyes.size());
+            if (foe == null && b.phase == CrystalBeds.Phase.FILL && b.filling != null && getUUID().equals(b.filler))
+                return b.filling.getCenter().add(Math.cos(a) * 1.5, 3.0, Math.sin(a) * 1.5);
+            return c.add(Math.cos(a) * 5.5, 6 + i % 3, Math.sin(a) * 5.5);
+        }
+        if (foe != null && level.getPlayerByUUID(foe) instanceof Player p) {
+            Vec3 off = position().subtract(p.position());
+            double d = Math.max(0.1, Math.hypot(off.x, off.z)), want = OnlookerConfig.keepMin();
+            return new Vec3(p.getX() + off.x / d * want, p.getY() + 7, p.getZ() + off.z / d * want);
+        }
+        if (seeking != null) {
+            Vec3 way = new Vec3(seeking.x - getX(), 0, seeking.z - getZ());
+            double d = way.length();
+            Vec3 to = d < 24 ? new Vec3(seeking.x, 0, seeking.z) : position().add(way.scale(24 / d));
+            return new Vec3(to.x, cruiseY(level, Mth.floor(to.x), Mth.floor(to.z), getY(), 0), to.z);
+        }
+        return null;
+    }
+
+    /** On its way to a well with somebody following a good way behind: it takes its time. */
+    private boolean lagging() {
+        return seeking != null && foe == null && focus instanceof Player p && p.distanceToSqr(this) > 28 * 28;
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && bed != null && level() instanceof ServerLevel sl) CrystalBeds.left(sl, bed, getUUID());
+        super.remove(reason);
+    }
+
+    /** One of a bed stays by it: through a portal it would be lost to it. */
+    @Override
+    public boolean canChangeDimensions(Level from, Level to) {
+        return bed == null && super.canChangeDimensions(from, to);
+    }
+
+    /** Ethereal: a wild eye is not saved; one of a crystal bed, one named, leashed or made to persist, is. */
     @Override
     public boolean shouldBeSaved() {
-        return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName() || isLeashed() || lingering());
+        return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName() || isLeashed() || bed != null);
     }
 
     @Override
     public boolean requiresCustomPersistence() {
-        return lingering() || super.requiresCustomPersistence();
+        return bed != null || super.requiresCustomPersistence();
     }
 
     /** High up, it is far above the players below: no chance despawn within despawnRange, only past it. */
     @Override
     public boolean removeWhenFarAway(double distance) {
         int r = OnlookerConfig.despawnRange();
-        return !lingering() && !hasCustomName() && !isLeashed() && distance > (double) r * r;
+        return bed == null && !hasCustomName() && !isLeashed() && distance > (double) r * r;
     }
 
     // ---- stray XP ----
@@ -481,6 +807,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
 
     public void setStray(int points) {
         stray = Math.max(0, points);
+        entityData.set(FULL, stray >= OnlookerConfig.fullXp());
     }
 
     /** Orbs in its view with no player near drift up into the eye; those that reach it join its own pool. */
@@ -496,7 +823,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             Vec3 to = eye.subtract(orb.position());
             if (to.lengthSqr() < 1.6 * 1.6) {
                 int worth = orb.getValue() * Math.max(1, ((io.github.rowena151.endoverhaul.mixin.ExperienceOrbAccessor) orb).endoverhaul$count());
-                stray = Math.min(max, stray + worth);
+                setStray(Math.min(max, stray + worth));
                 orb.discard();
                 level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), eye.x, eye.y, eye.z, 4, 0.3, 0.3, 0.3, 0.02);
                 if (stray >= max) return;
@@ -553,10 +880,11 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             if (source.getEntity() == null && source.getDirectEntity() == null) return hit;
             int spill = (int) Math.floor(stray * OnlookerConfig.spillShare());
             if (spill > 0) {
-                stray -= spill;
+                setStray(stray - spill);
                 ExperienceOrb.award(sl, getEyePosition(), spill);
             }
             blink(sl);
+            if (source.getEntity() instanceof ServerPlayer p) roused(sl, p);
         }
         return hit;
     }
@@ -625,16 +953,17 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
+        if (!fight(sl)) work(sl);
         // Never inside a living domain: a wild eye caught in one (a dragon called back round it) fades.
-        if (skyHome == null && sl.dimension() == Level.END && (tickCount + getId()) % 40 == 0 && !isPersistenceRequired() && !hasCustomName() && !lingering()
-                && Domains.isActive(sl, getX(), getZ())) {
+        if (skyHome == null && bed == null && seeking == null && sl.dimension() == Level.END && (tickCount + getId()) % 40 == 0 && !isPersistenceRequired() && !hasCustomName()
+                && Domains.isActive(sl, getX(), getZ()) && !inShoals(sl)) {
             discard();
             return;
         }
         if (--wellCheck <= 0) {
             wellCheck = 100;
             int d = OnlookerConfig.wellDistance();
-            wellNear = d <= 0 ? null : BottledVoidMoteItem.nearestWell(sl, blockPosition(), d).orElse(null);
+            wellNear = d <= 0 || bed != null || seeking != null ? null : BottledVoidMoteItem.nearestWell(sl, blockPosition(), d).orElse(null);
         }
         if (--nextSteer <= 0 || wanted == null) {
             nextSteer = 10;
@@ -646,7 +975,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             double len = to.length();
             if (len < 0.75) wanted = null;
             else {
-                double speed = OnlookerConfig.flyingSpeed() * (len > 16 ? 2.0 : len > 4 ? 1.0 : 0.5);
+                double speed = OnlookerConfig.flyingSpeed() * (len > 16 && !lagging() ? 2.0 : len > 4 ? 1.0 : 0.5);
                 Vec3 want = to.scale(speed / len);
                 setDeltaMovement(getDeltaMovement().add(want.subtract(getDeltaMovement()).scale(0.12)));
             }
@@ -662,12 +991,10 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             out = inFlock(level);
             // An island in the way: over it.
             if (horizontalCollision || verticalCollision) out = new Vec3(out.x, Math.max(out.y, pos.y + 6), out.z);
-            BlockPos paid = lingerAt();
-            if (paid == null) return out;
-            Vec3 c = Vec3.atCenterOf(paid), off = out.subtract(c);
-            double lr = OnlookerConfig.lingerRange();
-            return off.length() > lr ? c.add(off.scale(lr / off.length())) : out;
+            return out;
         }
+        Vec3 job = post(level);
+        if (job != null) return job;
         if (wellNear != null) {
             Vec3 away = pos.subtract(Vec3.atCenterOf(wellNear));
             away = new Vec3(away.x, 0, away.z);
@@ -683,7 +1010,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             if (d > hi || d < lo) {
                 Vec3 dir = d < 1e-3 ? new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5).normalize() : flat.scale(1 / d);
                 Vec3 at = f.add(dir.scale((lo + hi) / 2.0));
-                out = new Vec3(at.x, Math.max(f.y + above, groundAt(level, at) + 4), at.z);
+                out = new Vec3(at.x, inShoals(level) ? f.y + above * 0.6 : Math.max(f.y + above, groundAt(level, at) + 4), at.z);
             } else if (random.nextInt(6) == 0) {
                 out = pos.add(random.nextDouble() * 4 - 2, random.nextDouble() * 2 - 1, random.nextDouble() * 4 - 2);
             } else return null;
@@ -692,14 +1019,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             double x = pos.x + (random.nextDouble() * 2 - 1) * roam, z = pos.z + (random.nextDouble() * 2 - 1) * roam;
             out = new Vec3(x, cruiseY(level, Mth.floor(x), Mth.floor(z), getY(), random.nextDouble()), z);
         } else return null;
-        BlockPos keep = lingerAt();
-        if (keep != null) {
-            Vec3 c = Vec3.atCenterOf(keep);
-            Vec3 off = new Vec3(out.x - c.x, 0, out.z - c.z);
-            double lr = OnlookerConfig.lingerRange();
-            if (off.length() > lr) out = new Vec3(c.x + off.x / off.length() * lr, out.y, c.z + off.z / off.length() * lr);
-        }
-        if (level.dimension() == Level.END && Domains.isActive(level, out.x, out.z)) return null;
+        if (level.dimension() == Level.END && Domains.isActive(level, out.x, out.z) && !inShoals(level)) return null;
         int top = level.getMaxBuildHeight() - 4;
         return new Vec3(out.x, Math.min(top, out.y), out.z);
     }
@@ -710,6 +1030,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
 
     /** A drifting height at (x, z): high over the ground there (cruiseMin to cruiseMax, u picks where), or near {@code now} over the void. */
     public static double cruiseY(Level level, int x, int z, double now, double u) {
+        if (shoals(level, BlockPos.containing(x, now, z))) return now + (u * 2 - 1) * 3; // under the islands: no ground of theirs counts
         int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
         int lo = OnlookerConfig.cruiseMin(), hi = OnlookerConfig.cruiseMax();
         // Up in the sky layer (one from an egg there) it keeps its height: the ground is far below.
@@ -728,21 +1049,15 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             tag.put("SkyHome", skyHome.save());
             tag.putDouble("SkyPhase", skyPhase);
         }
-        if (lingerAt != null) {
-            tag.putLong("LingerAt", lingerAt.asLong());
-            tag.putLong("LingerUntil", lingerUntil);
-        }
+        if (bed != null) tag.putLong("Bed", bed.asLong());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        stray = Math.max(0, tag.getInt("Stray"));
+        setStray(tag.getInt("Stray"));
         if (tag.contains("SkyHome")) setSkyHome(io.github.rowena151.endoverhaul.skylife.SkyHome.load(tag.getCompound("SkyHome")), tag.getDouble("SkyPhase"), Vec3.ZERO);
-        if (tag.contains("LingerAt")) {
-            lingerAt = BlockPos.of(tag.getLong("LingerAt"));
-            lingerUntil = tag.getLong("LingerUntil");
-        }
+        if (tag.contains("Bed")) bed = BlockPos.of(tag.getLong("Bed"));
     }
 
     // ---- sounds ----
@@ -781,6 +1096,8 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     private static final RawAnimation WARNING = Anims.loop(MODEL, "warn");
     private static final RawAnimation DRAWING = Anims.loop(MODEL, "draw");
     private static final RawAnimation PAYING = Anims.loop(MODEL, "pay");
+    private static final RawAnimation AIMING = Anims.hold(MODEL, "aim");
+    private static final RawAnimation BEAMING = Anims.loop(MODEL, "beam");
     private static final RawAnimation DEATH = Anims.hold(MODEL, "death");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
@@ -794,7 +1111,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
 
     @Override
     public boolean calm() {
-        return isAlive() && transferHold == 0 && (state() == IDLE || state() == WATCH || state() == SHADOW);
+        return isAlive() && busyFor == 0 && (state() == IDLE || state() == WATCH || state() == SHADOW);
     }
 
     @Override
@@ -825,6 +1142,8 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             case DRAW: return DRAWING;
             case PAY: return PAYING;
             case WARN: return WARNING;
+            case AIM: return AIMING;
+            case BEAM: return BEAMING;
             default: break;
         }
         double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo, sp = Math.sqrt(dx * dx + dy * dy + dz * dz);

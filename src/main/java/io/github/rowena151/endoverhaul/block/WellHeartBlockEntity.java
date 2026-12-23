@@ -359,6 +359,7 @@ public class WellHeartBlockEntity extends BlockEntity {
                 if (now % 1200 == 0) cairns.check(sl, pos);
             }
         }
+        io.github.rowena151.endoverhaul.onlooker.CrystalBeds.tick(sl, pos);
         if (be.hidden(now) || now % 200 != 0) return;
         be.census(sl);
         be.promote(sl);

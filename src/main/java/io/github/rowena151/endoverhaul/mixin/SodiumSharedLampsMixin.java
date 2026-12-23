@@ -16,8 +16,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Has glowing blocks name a neighbour's middle as their own ({@link SharedLamps}). Iris adds {@code beginBlock} to Sodium's
- * block renderer and calls it before each block; this keeps what it was told and tells it again with the other place. Neither
+ * Has glowing blocks name a neighbour's middle as their own, or go by a number that is no lamp ({@link SharedLamps}). Iris adds {@code beginBlock} to Sodium's
+ * block renderer and calls it before each block; this keeps what it was told and tells it again, changed. Neither
  * is compiled against: without them, or if they work some other way, this does nothing. Applied after Iris's own mixin.
  */
 @Pseudo
@@ -29,6 +29,8 @@ public abstract class SodiumSharedLampsMixin {
 
     @Unique private int endoverhaul$id, endoverhaul$x, endoverhaul$y, endoverhaul$z;
     @Unique private byte endoverhaul$type, endoverhaul$light;
+    /** One builder makes one section at a time. */
+    @Unique private SharedLamps.Section endoverhaul$section;
 
     @Unique
     private static synchronized void endoverhaul$find(Class<?> renderer) {
@@ -54,6 +56,11 @@ public abstract class SodiumSharedLampsMixin {
         endoverhaul$z = z;
     }
 
+    @Inject(method = "prepare", at = @At("HEAD"), require = 0, remap = false)
+    private void endoverhaul$begun(CallbackInfo ci) {
+        endoverhaul$section = null;
+    }
+
     @Inject(method = "renderModel(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)V",
             at = @At("HEAD"), require = 0, remap = false)
     private void endoverhaul$share(BakedModel model, BlockState state, BlockPos pos, BlockPos origin, CallbackInfo ci) {
@@ -61,7 +68,14 @@ public abstract class SodiumSharedLampsMixin {
         if (!endoverhaul$sought) endoverhaul$find(getClass());
         if (endoverhaul$begin == null) return;
         try {
-            BlockPos lamp = SharedLamps.lamp((BlockAndTintGetter) endoverhaul$level.invokeExact((Object) this), state, pos);
+            int unlit = SharedLamps.unlit(endoverhaul$id);
+            if (endoverhaul$section == null) endoverhaul$section = new SharedLamps.Section();
+            BlockPos lamp = endoverhaul$section.lamp((BlockAndTintGetter) endoverhaul$level.invokeExact((Object) this), state, pos, unlit >= 0);
+            if (lamp == null) {
+                endoverhaul$begin.invokeExact((Object) this, unlit, endoverhaul$type, (byte) 0, endoverhaul$x, endoverhaul$y, endoverhaul$z);
+                SharedLamps.shared();
+                return;
+            }
             if (lamp.equals(pos)) return;
             endoverhaul$begin.invokeExact((Object) this, endoverhaul$id, endoverhaul$type, endoverhaul$light, endoverhaul$x + lamp.getX() - pos.getX(),
                     endoverhaul$y + lamp.getY() - pos.getY(), endoverhaul$z + lamp.getZ() - pos.getZ());

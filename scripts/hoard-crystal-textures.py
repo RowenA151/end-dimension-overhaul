@@ -109,3 +109,23 @@ for stage in (1, 2, 3):
     # only the glints (shade 3 and 4) of the shards this stage shows, dimmer at first
     cells = [p for p, (sh, w) in gem.items() if names.index(w) < stage + 1 and sh >= 3]
     glow(cells, 0.45 - 0.15 * stage).save(os.path.join(OUT, 'steeped_end_stone_%d_glow.png' % stage))
+
+
+# Stage 4: a stone that keeps a player's XP (the Onlookers', docs/19). Brimming: every shard in its lightest shades,
+# with a haze of glints run out into the stone round them.
+def kept():
+    lit = {p: min(4, sh + 1) for p, (sh, _) in gem.items()}
+    haze = {(x + dx, y + dy) for (x, y) in gem for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+            if (x + dx, y + dy) not in gem and 0 <= x + dx < W and 0 <= y + dy < H and (x * 7 + y * 5 + dx) % 3 == 0}
+    im, over = end.copy(), Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    for p, sh in lit.items():
+        im.putpixel(p, RAMP[sh] + (255,))
+        over.putpixel(p, GLOW[sh] + (255,))
+    for p in haze:
+        im.putpixel(p, RAMP[2] + (255,))
+        over.putpixel(p, (88, 160, 40, 255))
+    return im, over
+
+
+for im, suffix in zip(kept(), ('', '_glow')):
+    im.save(os.path.join(OUT, 'steeped_end_stone_4%s.png' % suffix))
