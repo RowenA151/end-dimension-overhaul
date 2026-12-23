@@ -184,7 +184,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 30.0).add(Attributes.MOVEMENT_SPEED, 0.2).add(Attributes.STEP_HEIGHT, 1.0)
-                .add(Attributes.SAFE_FALL_DISTANCE, 1024.0);
+                .add(Attributes.SAFE_FALL_DISTANCE, 1024.0).add(Attributes.KNOCKBACK_RESISTANCE, 0.4);
     }
 
     @Override

@@ -17,9 +17,9 @@ public final class ClipHold {
             "drift", "fly", "swim", "cruise", "turn_left", "turn_right", "free_walk", "walk_load", "stretch_walk", "stretch_walk_elder", "led", "giant_drift");
     private static final Set<String> STILL = Set.of("hover", "combat_stance", "giant_idle", "consider", "listen");
     /** Entered as a gait is, but left at once: it stays in them no longer than they are true. */
-    private static final Set<String> BRIEF = Set.of("freeze", "fall", "paddle", "reel", "land");
+    private static final Set<String> BRIEF = Set.of("freeze", "fall", "paddle", "reel", "land", "stagger", "pitch", "regain", "recover", "rock");
     /** Begun at once. */
-    private static final Set<String> SUDDEN = Set.of("freeze", "reel", "land");
+    private static final Set<String> SUDDEN = Set.of("freeze", "reel", "land", "stagger", "pitch", "regain", "recover", "rock");
 
     private String left = "", asked = "";
     private long leftAt = Long.MIN_VALUE / 2, askedAt;
