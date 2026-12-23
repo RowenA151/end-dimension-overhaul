@@ -95,6 +95,10 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private String ground;
     /** Whether this is a free-standing arena's core, whose vault pays no Threshold Keys ({@code dungeons.wildPaysKeys}). */
     private boolean wild;
+    /** Where in the arena one can walk to from the core, found as each wave is called (not saved); empty when that is hardly anywhere. */
+    private java.util.Set<ArenaFooting.Cell> footing;
+    /** Fewer cells to come in on than this, and a wave comes in wherever it can stand. */
+    private static final int LEAST_FOOTING = 24;
     /** How far from the core creatures come in where its room is smaller than an arena, or 0 ({@code dungeons.spawnRadiusMax}). */
     private int reach;
     /** From this core to the vault world gen gave it (two chambers can lie side by side), or null for the nearest. */
@@ -498,6 +502,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         long now = arriving = sl.getGameTime();
         int cap = DungeonConfig.waveCap(), warn = DungeonConfig.arriveWarnTicks();
         double gate = gateBearing(sl);
+        look(sl);
         int shulkers = 0;
         for (ThemeTable.Spawn s : wave) {
             if (EntityType.byString(s.entity()).isEmpty()) {
@@ -680,12 +685,37 @@ public class TrialCoreBlockEntity extends BlockEntity {
         return null;
     }
 
+    /** Finds where in the arena one can walk to from the core, as it stands now. */
+    private void look(ServerLevel sl) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        footing = ArenaFooting.from((x, y, z) -> {
+            m.setWithOffset(worldPosition, x, y, z);
+            var shape = sl.getBlockState(m).getCollisionShape(sl, m);
+            if (shape.isEmpty()) return Double.NaN;
+            for (int up = 1; up <= 2; up++) {
+                m.setWithOffset(worldPosition, x, y + up, z);
+                if (!sl.getBlockState(m).getCollisionShape(sl, m).isEmpty()) return Double.NaN;
+            }
+            return y + shape.max(Direction.Axis.Y);
+        }, spawnMax() + 5, 5);
+        // a core shut in, or on a rock of its own: a creature may come in wherever it can stand
+        int min = spawnMin();
+        if (footing.stream().filter(c -> c.x() * c.x() + c.z() * c.z() >= min * min).count() < LEAST_FOOTING) footing = java.util.Set.of();
+    }
+
+    /** {@link #standing}, but only where one can walk to from the core. */
+    private BlockPos reached(ServerLevel sl, int x, int z) {
+        if (footing == null) look(sl);
+        BlockPos p = standing(sl, x, z);
+        return p == null || footing.isEmpty() || footing.contains(new ArenaFooting.Cell(x - worldPosition.getX(), p.getY() - 1 - worldPosition.getY(), z - worldPosition.getZ())) ? p : null;
+    }
+
     /** A standing spot in the arena ring round the core, or just over the core. */
     private BlockPos spawnSpot(ServerLevel sl) {
         int min = spawnMin(), max = spawnMax();
         for (int tries = 0; tries < 16; tries++) {
             double a = sl.random.nextDouble() * Math.PI * 2, r = min + sl.random.nextDouble() * (max - min);
-            BlockPos p = standing(sl, worldPosition.getX() + (int) Math.round(Math.cos(a) * r), worldPosition.getZ() + (int) Math.round(Math.sin(a) * r));
+            BlockPos p = reached(sl, worldPosition.getX() + (int) Math.round(Math.cos(a) * r), worldPosition.getZ() + (int) Math.round(Math.sin(a) * r));
             if (p != null) return p;
         }
         return worldPosition.above();
@@ -699,7 +729,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             for (int dz = -4; dz <= 4; dz++) {
                 int d = dx * dx + dz * dz;
                 if (d >= near) continue;
-                BlockPos p = standing(sl, x + dx, z + dz);
+                BlockPos p = reached(sl, x + dx, z + dz);
                 if (p == null || !sl.noCollision(net.minecraft.world.phys.AABB.ofSize(net.minecraft.world.phys.Vec3.atBottomCenterOf(p).add(0, tall / 2 + 0.01, 0), wide, tall, wide))) continue;
                 near = d;
                 best = p;
