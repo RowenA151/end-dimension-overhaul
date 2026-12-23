@@ -566,7 +566,7 @@ public class ChimeCrawler extends SeamCrawler {
     }
 
     @Override
-    protected software.bernie.geckolib.animation.AnimationController<SeamCrawler> actions() {
+    protected io.github.rowena151.endoverhaul.anim.BlowController<SeamCrawler> actions() {
         return actions("hum", "burst");
     }
 

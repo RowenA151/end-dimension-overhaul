@@ -102,6 +102,38 @@ public final class MobCombatGameTests {
         woundUp(h, ModAberrant.ABERRANT.get(), MobCombatConfig.ABERRANT_CLAW.get().windup() + 3, m -> {});
     }
 
+    /** A strike is sent off early enough to be seen coming down on the tick it hurts. */
+    @GameTest(template = "empty27", batch = "mobfights", timeoutTicks = 300)
+    public static void aStrikeIsSeenAsItHurts(GameTestHelper h) {
+        room(h);
+        Object[] s = new Object[1];
+        long[] at = {-1, -1, -1};
+        CaveGameTests.stepped(h, () -> true, () -> {
+            var c = spawn(h, EntityType.ZOMBIE, 5.7, 7.5);
+            c.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+            c.goalSelector.removeAllGoals(g -> true);
+            c.targetSelector.removeAllGoals(g -> true);
+            c.goalSelector.addGoal(1, new SwingGoal(c, 1.0, io.github.rowena151.endoverhaul.combat.Swing.of(MobCombatConfig.PEELED_RIGHT, "back", "strike", "miss", 3, null, null)) {
+                @Override
+                protected void clip(String name) {
+                    if (name.equals("back") && at[0] < 0) at[0] = h.getTick();
+                    if (name.equals("strike") && at[1] < 0) at[1] = h.getTick();
+                }
+
+                @Override
+                protected void cameDown(io.github.rowena151.endoverhaul.combat.Swing blow) {
+                    if (at[2] < 0) at[2] = h.getTick();
+                }
+            });
+            c.setTarget(tank(h, 7.5, 7.5));
+            s[0] = c;
+        }, t -> {
+            h.assertTrue(at[2] >= 0, "it never struck");
+            int wound = MobCombatConfig.PEELED_RIGHT.get().windup(), early = io.github.rowena151.endoverhaul.anim.Anims.SEEN_AFTER;
+            h.assertTrue(at[2] - at[1] == 3 + early && at[2] - at[0] == wound + 3, "wound up at " + at[0] + ", swung at " + at[1] + ", struck at " + at[2]);
+        });
+    }
+
     private static SwingGoal swing(Mob m) {
         return m.goalSelector.getAvailableGoals().stream().map(g -> g.getGoal()).filter(SwingGoal.class::isInstance).map(SwingGoal.class::cast).findFirst().orElseThrow();
     }
