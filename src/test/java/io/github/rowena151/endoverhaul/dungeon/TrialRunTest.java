@@ -157,4 +157,17 @@ class TrialRunTest {
         double left = Math.sin(ThemeTable.From.FLANKS.spot(0, 4, gate, 0.5, 0.5, 4, 9)[0] - gate), right = Math.sin(ThemeTable.From.FLANKS.spot(1, 4, gate, 0.5, 0.5, 4, 9)[0] - gate);
         assertTrue(left * right < 0, "both halves of a flanking squad come from one side");
     }
+
+    /** Three Peeled at the very start killed a player in iron four times over, dodging or not (played 2026-12-22): a first wave asks for one at most. */
+    @Test
+    void noTrialOpensOnAPackOfPeeled() throws Exception {
+        try (var files = java.nio.file.Files.list(java.nio.file.Path.of(TrialRunTest.class.getResource("/data/endoverhaul/dungeon_themes").toURI()))) {
+            for (var f : files.toList()) {
+                var first = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(f)).getAsJsonObject().getAsJsonArray("waves").get(0).getAsJsonArray();
+                int peeled = 0;
+                for (var s : first) if (s.getAsJsonObject().get("entity").getAsString().equals("endoverhaul:peeled")) peeled += s.getAsJsonObject().get("count").getAsInt();
+                org.junit.jupiter.api.Assertions.assertTrue(peeled <= 1, f + " opens with " + peeled + " Peeled");
+            }
+        }
+    }
 }

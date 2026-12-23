@@ -203,7 +203,7 @@ final class PlayTour {
                 // the newest places, on foot, in the water and on the wing (PlayPlaces)
                 case "moult", "boneshoals", "waters", "cliffglide", "cityaltar", "journey", "eyriebow", "eyriesword" -> PlayPlaces.scene(sink, scene, name, ax, az, perch, c);
                 // creatures put to use as a player would, mostly at home in the Overworld (PlayUses)
-                case "uses_lith", "uses_chime", "uses_shadow", "uses_mole", "uses_moth" -> PlayUses.scene(sink, scene, name);
+                case "uses_lith", "uses_chime", "uses_shadow", "uses_mole", "uses_moth", "uses_stilled", "uses_hive", "uses_rasp" -> PlayUses.scene(sink, scene, name);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 // the sky's dungeons, their Trial Cores started as the bot comes in
                 case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
@@ -222,7 +222,7 @@ final class PlayTour {
                     ArenaStyle under = deep;
                     if (arena != null) scene(sink, scene, () -> trial(arena, c), 1900, Bot.HUNT);
                     // the same dungeon from its court: on foot past its urns and lesser vaults to the core, then its trial: halls_chain_forge ...
-                    else if (under != null) scene(sink, scene, () -> halls(under, c), 4800, Bot.TREK);
+                    else if (under != null) scene(sink, scene, () -> halls(under, c), 7200, Bot.TREK);
                     else scene(sink, scene, () -> {
                         if (!structure(name)) biome(name);
                     }, 1200, Bot.WANDER);
@@ -256,6 +256,8 @@ final class PlayTour {
             hall = null;
             doorway = middle = null;
             trialAhead = null;
+            outside = null;
+            trialsLeft.clear();
             sights.clear();
             route = null;
             PlayPlaces.reset();
@@ -511,17 +513,40 @@ final class PlayTour {
             }
             for (var room : rooms)
                 if (room.core() != null && end.getBlockEntity(room.core()) instanceof TrialCoreBlockEntity t) {
-                    sights.add(room.core());
-                    trialAhead = t;
-                    break;
+                    if (trialAhead == null) {
+                        sights.add(room.core());
+                        trialAhead = t;
+                    } else trialsLeft.add(t);
                 }
-            home = Vec3.atBottomCenterOf(rooms.get(0).court());
+            home = Vec3.atBottomCenterOf(outside(rooms.get(0).court()));
+            outside = home;
             player().teleportTo(end, home.x, home.y, home.z, 0, 0);
             EndOverhaul.LOGGER.info("PLAY halls {} from {}: {}", rooms.stream().map(r -> r.chamber() == null ? r.kind().name() : r.chamber().name()).toList(), home, sights);
             return;
         }
         EndOverhaul.LOGGER.warn("PLAY no {} halls", style);
     }
+
+    /** On open ground some way off from the court, where it can be walked to: as a player comes upon it. The court itself if there is none. */
+    private static BlockPos outside(BlockPos court) {
+        for (int r = 34; r > 12; r -= 7)
+            for (int i = 0; i < 16; i++) {
+                int x = court.getX() + (int) Math.round(Math.cos(i * Math.PI / 8) * r), z = court.getZ() + (int) Math.round(Math.sin(i * Math.PI / 8) * r);
+                end.getChunk(x >> 4, z >> 4);
+                BlockPos at = TourRoute.footing(end, new BlockPos(x, end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z), 1);
+                if (at == null || Math.abs(at.getY() - court.getY()) > 14) continue;
+                var way = TourRoute.find(end, at, court, 3);
+                if (way == null) continue;
+                EndOverhaul.LOGGER.info("PLAY outside {}: {} steps to the court {}", at, way.size(), court);
+                return at;
+            }
+        EndOverhaul.LOGGER.warn("PLAY no way in on foot to the court {}", court);
+        return court;
+    }
+
+    /** Where a halls_ scene set out from, to walk back to once every trial is done; and its trials after the first. */
+    private static Vec3 outside;
+    private static final List<TrialCoreBlockEntity> trialsLeft = new ArrayList<>();
 
     /** The Trial Core a TREK ends at, started when the bot gets there. */
     private static TrialCoreBlockEntity trialAhead;
@@ -883,6 +908,18 @@ final class PlayTour {
             var vault = was != null && l.getBlockEntity(was) instanceof io.github.rowena151.endoverhaul.dungeon.TrialVaultBlockEntity v ? v : was == null && end.getGameTime() % 20 == 0 ? core.nearestVault(l) : null;
             if (vault != null && vault.owes(p.getUUID())) errand = vault.getBlockPos();
             dig = breakVault;
+        }
+        if (outside != null && was != null && errand == null && run.phase() != io.github.rowena151.endoverhaul.dungeon.TrialRun.Phase.ACTIVE) { // won and emptied: on to the next, or out
+            home = outside;
+            core = null;
+            if (trialsLeft.isEmpty()) note("TREK", "back out");
+            else {
+                trialAhead = trialsLeft.remove(0);
+                sights.add(trialAhead.getBlockPos());
+                note("TREK", "to the next chamber");
+            }
+            route = null;
+            bot = Bot.TREK;
         }
         if (!java.util.Objects.equals(was, errand)) note("CHORE", errand == null ? "done" : (dig ? "break " : "use ") + BuiltInRegistries.BLOCK.getKey(l.getBlockState(errand).getBlock()) + " at " + errand.toShortString());
     }
