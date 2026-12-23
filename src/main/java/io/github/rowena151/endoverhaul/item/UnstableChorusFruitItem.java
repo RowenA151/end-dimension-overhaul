@@ -19,8 +19,23 @@ import net.minecraft.world.phys.Vec3;
  * random direction, then leaves you Unstable (the next hit you take blinks you away instead of knocking you back).
  */
 public class UnstableChorusFruitItem extends TooltipItem {
-    public UnstableChorusFruitItem(Properties props) {
+    private final boolean charged;
+
+    /** {@code charged}: the fruit of a bud Crawlers charged, eaten faster and with (by default) no cooldown. */
+    public UnstableChorusFruitItem(Properties props, boolean charged) {
         super(props);
+        this.charged = charged;
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack, LivingEntity eater) {
+        int ticks = super.getUseDuration(stack, eater);
+        return charged ? Math.max(1, (int) Math.round(ticks * EndOverhaulConfig.chargedEatShare())) : ticks;
+    }
+
+    private void coolDown(Player p) {
+        int ticks = charged ? EndOverhaulConfig.chargedCooldownTicks() : 20;
+        if (ticks > 0) p.getCooldowns().addCooldown(this, ticks);
     }
 
     @Override
@@ -31,7 +46,7 @@ public class UnstableChorusFruitItem extends TooltipItem {
             eater.addEffect(new MobEffectInstance(ModChorus.UNSTABLE, EndOverhaulConfig.unstableEffectTicks(), 0));
             if (eater instanceof Player p) {
                 p.resetCurrentImpulseContext();
-                p.getCooldowns().addCooldown(this, 20);
+                coolDown(p);
             }
         }
         return rest;

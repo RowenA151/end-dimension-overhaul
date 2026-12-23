@@ -241,6 +241,8 @@ public final class EndInfo {
             "unstable_chorus_plant",
             "unstable_chorus_flower",
             "unstable_chorus_fruit",
+            "charged_stabilised_chorus_fruit",
+            "charged_unstable_chorus_fruit",
             "stable_grove_sprout",
             "unstable_grove_sprout",
             "stable_chorus_litter",

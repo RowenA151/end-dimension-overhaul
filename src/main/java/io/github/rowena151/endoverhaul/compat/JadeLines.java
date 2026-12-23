@@ -162,6 +162,7 @@ final class JadeLines {
                 data.putBoolean("Tends", hive.tendedRoot(sl) != null);
                 if (target != null && hive.weaveProgress(target) > 0)
                     data.putInt("Weave", hive.weaveProgress(target) * 100 / Math.max(1, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.crawlerWeaveTicks()));
+                data.putBoolean("Charging", target != null && !io.github.rowena151.endoverhaul.crawler.Tending.isPlain(sl.getBlockState(target)));
             }
         }
 
@@ -172,13 +173,28 @@ final class JadeLines {
             BlockState s = a.getBlockState();
             if (s.hasProperty(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.FULL) && s.getValue(io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.FULL))
                 grey(t, "hive.full");
-            if (d.contains("Weave")) grey(t, "hive.weave", d.getInt("Weave"));
+            if (d.contains("Weave")) grey(t, d.getBoolean("Charging") ? "hive.charge" : "hive.weave", d.getInt("Weave"));
             else if (d.contains("Tends") && !d.getBoolean("Tends")) grey(t, "hive.no_plant");
         }
 
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("chorus_hive");
+        }
+    }
+
+    /** A chorus bud Crawlers charged: picked, it gives charged fruit. */
+    enum ChargedBudInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            if (io.github.rowena151.endoverhaul.chorus.ChargedChorus.charged(a.getBlockState())) grey(t, "charged_chorus");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("charged_chorus");
         }
     }
 

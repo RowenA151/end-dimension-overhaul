@@ -1,22 +1,25 @@
 {
   "variants": {
-    "age=0": {
+    "age=0,charged=false": {
       "model": "endoverhaul:block/stabilised_chorus_flower"
     },
-    "age=1": {
+    "age=1,charged=false": {
       "model": "endoverhaul:block/stabilised_chorus_flower"
     },
-    "age=2": {
+    "age=2,charged=false": {
       "model": "endoverhaul:block/stabilised_chorus_flower"
     },
-    "age=3": {
+    "age=3,charged=false": {
       "model": "endoverhaul:block/stabilised_chorus_flower"
     },
-    "age=4": {
+    "age=4,charged=false": {
       "model": "endoverhaul:block/stabilised_chorus_flower"
     },
-    "age=5": {
+    "age=5,charged=false": {
       "model": "endoverhaul:block/stabilised_chorus_flower_ripe"
+    },
+    "charged=true": {
+      "model": "endoverhaul:block/stabilised_chorus_flower_charged"
     }
   }
 }

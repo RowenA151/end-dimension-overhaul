@@ -72,7 +72,14 @@ public final class ModChorus {
     public static final DeferredItem<BlockItem> UNSTABLE_CHORUS_FLOWER_ITEM = ITEMS.registerSimpleBlockItem(UNSTABLE_CHORUS_FLOWER);
     public static final DeferredItem<io.github.rowena151.endoverhaul.item.UnstableChorusFruitItem> UNSTABLE_CHORUS_FRUIT = ITEMS.register("unstable_chorus_fruit",
             () -> new io.github.rowena151.endoverhaul.item.UnstableChorusFruitItem(new Item.Properties().rarity(Rarity.UNCOMMON)
-                    .food(new FoodProperties.Builder().nutrition(4).saturationModifier(0.3F).alwaysEdible().build())));
+                    .food(new FoodProperties.Builder().nutrition(4).saturationModifier(0.3F).alwaysEdible().build()), false));
+    /** What a bud charged by Chorus Crawlers gives ({@link io.github.rowena151.endoverhaul.chorus.ChargedChorus}). */
+    public static final DeferredItem<io.github.rowena151.endoverhaul.item.StabilisedChorusFruitItem> CHARGED_STABILISED_CHORUS_FRUIT = ITEMS.register("charged_stabilised_chorus_fruit",
+            () -> new io.github.rowena151.endoverhaul.item.StabilisedChorusFruitItem(new Item.Properties().rarity(Rarity.RARE)
+                    .food(new FoodProperties.Builder().nutrition(4).saturationModifier(0.3F).alwaysEdible().build()), true));
+    public static final DeferredItem<io.github.rowena151.endoverhaul.item.UnstableChorusFruitItem> CHARGED_UNSTABLE_CHORUS_FRUIT = ITEMS.register("charged_unstable_chorus_fruit",
+            () -> new io.github.rowena151.endoverhaul.item.UnstableChorusFruitItem(new Item.Properties().rarity(Rarity.RARE)
+                    .food(new FoodProperties.Builder().nutrition(4).saturationModifier(0.3F).alwaysEdible().build()), true));
 
     private static BlockBehaviour.Properties sproutProps(MapColor c) {
         return BlockBehaviour.Properties.of().mapColor(c).noCollission().instabreak().noOcclusion().replaceable().sound(SoundType.GRASS)

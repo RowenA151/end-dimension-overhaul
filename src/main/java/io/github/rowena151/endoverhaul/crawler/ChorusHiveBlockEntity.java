@@ -1,6 +1,8 @@
 package io.github.rowena151.endoverhaul.crawler;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.chorus.ChargedChorus;
+import io.github.rowena151.endoverhaul.chorus.ChorusType;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.domain.Breath;
@@ -41,7 +43,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * A Chorus Nest's or Chorus Hive's Crawlers, kept as entity NBT like a beehive's bees (and in the same item component,
  * so Silk Touch carries them), plus what they brought home: how many of its deposits were fed on Stabilised Chorus,
  * and until when a breath cloud's passing makes its Crawlers fill faster. A crafted hive also keeps the one chorus
- * plant it tends and the progress of its Crawlers' weaves on it (a wild nest tends nothing and never stabilises).
+ * plant it tends, the type it is seeding it with and the progress of its Crawlers' weaves (a wild nest tends nothing).
  */
 public class ChorusHiveBlockEntity extends BlockEntity {
     private static final List<String> IGNORED = List.of("Air", "ArmorDropChances", "ArmorItems", "Brain", "CanPickUpLoot", "DeathTime", "FallDistance",
@@ -61,14 +63,16 @@ public class ChorusHiveBlockEntity extends BlockEntity {
     }
 
     private final List<Stay> stored = new ArrayList<>();
-    private int stableDeposits;
+    private int stableDeposits, unstableDeposits;
     private long boostUntil;
     /** Whether a Pinstone field covers the hive (checked once a second, not saved). */
     private boolean pinned;
     private long lastRegrow;
-    /** A crafted hive's own plant (its lowest block): the only chorus its Crawlers weave into Stabilised Chorus. */
+    /** A crafted hive's own plant (its lowest block): the only chorus its Crawlers weave. */
     @Nullable private BlockPos tendedRoot;
     private long lastTendScan = -1000L;
+    /** The type its Crawlers seed that plant with (PLAIN: not settled yet). */
+    private ChorusType seed = ChorusType.PLAIN;
     /** Feeds by its Crawlers since the last weave finished. */
     private int feedsSinceWeave;
     /** Weave progress (ticks) by block, kept when a weaver is interrupted so the next one carries on. */
@@ -107,6 +111,10 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         return stored.size() + level.getEntitiesOfClass(ChorusCrawler.class, new AABB(at).inflate(48), c -> at.equals(c.hive())).size();
     }
 
+    public int unstableDeposits() {
+        return unstableDeposits;
+    }
+
     public int stableDeposits() {
         return stableDeposits;
     }
@@ -136,7 +144,7 @@ public class ChorusHiveBlockEntity extends BlockEntity {
             stow(c.cut());
             c.carry(ItemStack.EMPTY);
         } else if (c.isFull()) {
-            deposit(c.stableLoad());
+            deposit(c.loadType());
             c.emptyLoad();
         }
         c.stopRiding();
@@ -153,7 +161,7 @@ public class ChorusHiveBlockEntity extends BlockEntity {
     }
 
     /** One Crawler's load into the hive (public for tests). */
-    public void deposit(boolean stable) {
+    public void deposit(ChorusType fed) {
         BlockState s = getBlockState();
         int fill = s.getValue(ChorusHiveBlock.FILL);
         if (fill >= EndOverhaulConfig.crawlerFillLevels()) {
@@ -161,18 +169,19 @@ public class ChorusHiveBlockEntity extends BlockEntity {
             if (!s.getValue(ChorusHiveBlock.FULL)) level.setBlock(worldPosition, ChorusHiveBlock.withFill(s, fill), Block.UPDATE_ALL);
             return;
         }
-        if (stable) stableDeposits++;
+        if (fed == ChorusType.STABLE) stableDeposits++;
+        if (fed == ChorusType.UNSTABLE) unstableDeposits++;
         level.setBlock(worldPosition, ChorusHiveBlock.withFill(s, fill + 1), Block.UPDATE_ALL);
     }
 
-    /** Sheared: empties the fill. Returns whether the haul is Stabilised (most deposits were fed on Stabilised Chorus). */
-    public boolean harvest() {
+    /** Sheared: empties the fill. Returns the type of the haul: what most deposits were fed on, else plain. */
+    public ChorusType harvest() {
         int fill = getBlockState().getValue(ChorusHiveBlock.FILL);
-        boolean stable = fill > 0 && stableDeposits * 2 > fill;
-        stableDeposits = 0;
+        ChorusType haul = stableDeposits * 2 > fill ? ChorusType.STABLE : unstableDeposits * 2 > fill ? ChorusType.UNSTABLE : ChorusType.PLAIN;
+        stableDeposits = unstableDeposits = 0;
         level.setBlock(worldPosition, ChorusHiveBlock.withFill(getBlockState(), 0), Block.UPDATE_ALL);
         setChanged();
-        return stable;
+        return haul;
     }
 
     // ---- stalks its Crawlers cut ----
@@ -225,33 +234,32 @@ public class ChorusHiveBlockEntity extends BlockEntity {
     // ---- the plant a crafted hive tends, and its weaves ----
 
     /**
-     * The root of the one plant this crafted hive tends: kept while it stands, else the nearest chorus plant (not
-     * unstable) whose root lies within {@code crawler.tendRange}. Null for a wild nest, or with no plant in reach.
+     * The root of the one plant this crafted hive tends: kept while it stands, else the nearest chorus plant of any
+     * type whose root lies within {@code crawler.tendRange}. Null for a wild nest, or with no plant in reach.
      * Looks for a new one at most once every 5 s.
      */
     @Nullable
     public BlockPos tendedRoot(ServerLevel level) {
         if (natural()) return null;
         if (tendedRoot != null && level.isLoaded(tendedRoot)) {
-            BlockState s = level.getBlockState(tendedRoot);
-            if (Tending.isChorus(s) && !Tending.isUnstable(s)) return tendedRoot;
+            if (Tending.isChorus(level.getBlockState(tendedRoot))) return tendedRoot;
         }
         long now = level.getGameTime();
         if (tendedRoot != null && !level.isLoaded(tendedRoot)) return null;
         if (now - lastTendScan < 100) return null;
         lastTendScan = now;
         tendedRoot = null;
+        seed = ChorusType.PLAIN;
         int r = EndOverhaulConfig.crawlerTendRange();
         double best = Double.MAX_VALUE;
         java.util.Set<BlockPos> seen = new java.util.HashSet<>();
         for (BlockPos q : BlockPos.betweenClosed(worldPosition.offset(-r, -r, -r), worldPosition.offset(r, r, r))) {
             if (!level.isLoaded(q)) continue;
-            BlockState s = level.getBlockState(q);
-            if (!Tending.isChorus(s) || Tending.isUnstable(s) || seen.contains(q)) continue;
+            if (seen.contains(q) || !Tending.isChorus(level.getBlockState(q))) continue;
             List<BlockPos> plant = Tending.plant(level, q.immutable(), 512);
             seen.addAll(plant);
             BlockPos root = Tending.root(plant);
-            if (Tending.isUnstable(level.getBlockState(root)) || !root.closerThan(worldPosition, r + 0.5)) continue;
+            if (!root.closerThan(worldPosition, r + 0.5)) continue;
             double d = root.distSqr(worldPosition);
             if (d < best) {
                 best = d;
@@ -265,7 +273,35 @@ public class ChorusHiveBlockEntity extends BlockEntity {
     /** For tests and the info pages: tend this plant (its root). */
     public void tend(BlockPos root) {
         tendedRoot = root.immutable();
+        seed = ChorusType.PLAIN;
         setChanged();
+    }
+
+    /**
+     * The type its Crawlers seed the tended {@code plant} with. A plant already part stable or unstable goes on as it is.
+     * Else, as bees carry pollen, the kind of the stable or unstable chorus growing nearest the plant's root within
+     * {@code crawler.tendRange}; with neither there, a roll ({@code crawler.seedUnstableChance}). Settled once per plant
+     * and saved. Public for tests.
+     */
+    public ChorusType seed(ServerLevel level, List<BlockPos> plant) {
+        BlockPos root = Tending.root(plant);
+        ChorusType own = ChorusType.of(level.getBlockState(root));
+        if (own != null && own != ChorusType.PLAIN) return own;
+        if (seed != ChorusType.PLAIN) return seed;
+        int r = EndOverhaulConfig.crawlerTendRange();
+        double best = Double.MAX_VALUE;
+        java.util.Set<BlockPos> mine = new java.util.HashSet<>(plant);
+        for (BlockPos q : BlockPos.betweenClosed(root.offset(-r, -r, -r), root.offset(r, r, r))) {
+            double d = q.distSqr(root);
+            if (d >= best || !level.isLoaded(q) || mine.contains(q)) continue;
+            ChorusType t = ChorusType.of(level.getBlockState(q));
+            if (t == null || t == ChorusType.PLAIN) continue;
+            best = d;
+            seed = t;
+        }
+        if (seed == ChorusType.PLAIN) seed = level.random.nextDouble() < EndOverhaulConfig.crawlerSeedUnstableChance() ? ChorusType.UNSTABLE : ChorusType.STABLE;
+        setChanged();
+        return seed;
     }
 
     /** The one Crawler weaving now (by entity id) and until when its claim holds unless renewed. Not saved. */
@@ -293,20 +329,23 @@ public class ChorusHiveBlockEntity extends BlockEntity {
 
     /** Whether its Crawlers have fed enough since the last weave to weave again. */
     public boolean weaveDue() {
-        return !natural() && feedsSinceWeave >= EndOverhaulConfig.crawlerFeedsToStabilise();
+        return !natural() && feedsSinceWeave >= EndOverhaulConfig.crawlerFeedsToWeave();
     }
 
     /**
-     * The block its Crawlers weave next: the lowest plain block of the plant it tends, outside stable space (a domain or a
-     * Heart's zone already grows chorus stabilised). A block with weave progress is finished first. Null if none.
+     * The block its Crawlers weave next: the lowest plain block of the plant it tends, to turn; once none is left, a
+     * ripe bud to charge. A block with weave progress is finished first. Null if none.
      */
     @Nullable
     public BlockPos weaveTarget(ServerLevel level) {
         BlockPos root = tendedRoot(level);
-        if (root == null || Tending.stableSpace(level, root)) return null;
+        if (root == null) return null;
         List<BlockPos> plant = Tending.plant(level, root, 512);
-        for (BlockPos p : plant) if (weaves.containsKey(p) && Tending.isPlain(level.getBlockState(p))) return p;
-        return Tending.nextToStabilise(level, plant);
+        for (BlockPos p : plant) if (weaves.containsKey(p) && Tending.weavable(level.getBlockState(p))) return p;
+        BlockPos plain = Tending.nextToTurn(level, plant);
+        if (plain != null) return plain;
+        for (BlockPos p : plant) if (ChargedChorus.chargeable(level.getBlockState(p))) return p;
+        return null;
     }
 
     public int weaveProgress(BlockPos pos) {
@@ -314,12 +353,12 @@ public class ChorusHiveBlockEntity extends BlockEntity {
     }
 
     /**
-     * Adds {@code ticks} of weaving to {@code pos} (one of the tended plant's plain blocks). Once it reaches
-     * {@code crawler.weaveTicks} the block turns to tended Stabilised Chorus and the count of feeds starts over.
+     * Adds {@code ticks} of weaving to {@code pos} (a plain block or ripe bud of the tended plant). Once it reaches
+     * {@code crawler.weaveTicks} the block turns to the seeded type, or the bud is charged, and the count of feeds starts over.
      * Returns whether the weave finished.
      */
     public boolean weave(ServerLevel level, BlockPos pos, int ticks) {
-        if (!Tending.isPlain(level.getBlockState(pos))) {
+        if (!Tending.weavable(level.getBlockState(pos))) {
             weaves.remove(pos);
             return false;
         }
@@ -332,7 +371,8 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         weaves.remove(pos);
         feedsSinceWeave = 0;
         Tending.tend(level, pos);
-        return Tending.stabilise(level, pos);
+        if (Tending.isPlain(level.getBlockState(pos))) return Tending.turn(level, pos, seed(level, Tending.plant(level, pos, 512)));
+        return Tending.charge(level, pos);
     }
 
     /** Lets every Crawler out at once; {@code scatter} sends them off for a while ({@code crawler.scatterTicks}). */
@@ -462,9 +502,15 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         if (tag.contains("crawlers")) BeehiveBlockEntity.Occupant.LIST_CODEC.parse(NbtOps.INSTANCE, tag.get("crawlers"))
                 .resultOrPartial(err -> EndOverhaul.LOGGER.error("Bad chorus hive crawlers: {}", err)).ifPresent(this::fromOccupants);
         stableDeposits = tag.getInt("StableDeposits");
+        unstableDeposits = tag.getInt("UnstableDeposits");
         boostUntil = tag.getLong("BoostUntil");
         lastRegrow = tag.getLong("LastRegrow");
         tendedRoot = tag.contains("TendedRoot") ? BlockPos.of(tag.getLong("TendedRoot")) : null;
+        seed = switch (tag.getString("Seed")) {
+            case "stable" -> ChorusType.STABLE;
+            case "unstable" -> ChorusType.UNSTABLE;
+            default -> ChorusType.PLAIN;
+        };
         feedsSinceWeave = tag.getInt("FeedsSinceWeave");
         weaves.clear();
         long[] w = tag.getLongArray("Weaves");
@@ -476,9 +522,11 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.put("crawlers", BeehiveBlockEntity.Occupant.LIST_CODEC.encodeStart(NbtOps.INSTANCE, asOccupants()).getOrThrow());
         tag.putInt("StableDeposits", stableDeposits);
+        tag.putInt("UnstableDeposits", unstableDeposits);
         tag.putLong("BoostUntil", boostUntil);
         tag.putLong("LastRegrow", lastRegrow);
         if (tendedRoot != null) tag.putLong("TendedRoot", tendedRoot.asLong());
+        tag.putString("Seed", seed.id());
         tag.putInt("FeedsSinceWeave", feedsSinceWeave);
         if (!weaves.isEmpty()) {
             long[] w = new long[weaves.size() * 2];
@@ -497,6 +545,7 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         super.applyImplicitComponents(in);
         fromOccupants(in.getOrDefault(DataComponents.BEES, List.of()));
         stableDeposits = in.getOrDefault(ModCrawlers.STABLE_DEPOSITS.get(), 0);
+        unstableDeposits = in.getOrDefault(ModCrawlers.UNSTABLE_DEPOSITS.get(), 0);
     }
 
     @Override
@@ -504,6 +553,7 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         super.collectImplicitComponents(components);
         components.set(DataComponents.BEES, asOccupants());
         if (stableDeposits > 0) components.set(ModCrawlers.STABLE_DEPOSITS.get(), stableDeposits);
+        if (unstableDeposits > 0) components.set(ModCrawlers.UNSTABLE_DEPOSITS.get(), unstableDeposits);
     }
 
     @Override
@@ -511,5 +561,6 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         super.removeComponentsFromTag(tag);
         tag.remove("crawlers");
         tag.remove("StableDeposits");
+        tag.remove("UnstableDeposits");
     }
 }

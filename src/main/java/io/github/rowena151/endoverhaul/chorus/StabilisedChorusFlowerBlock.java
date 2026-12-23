@@ -40,13 +40,18 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
 
     public StabilisedChorusFlowerBlock(Block plant, Properties p) {
         super(plant, p);
-        registerDefaultState(defaultBlockState().setValue(TENDED, false));
+        registerDefaultState(defaultBlockState().setValue(TENDED, false).setValue(ChargedChorus.CHARGED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         super.createBlockStateDefinition(b);
-        b.add(TENDED);
+        b.add(TENDED, ChargedChorus.CHARGED);
+    }
+
+    @Override
+    public void animateTick(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, RandomSource r) {
+        ChargedChorus.sparks(state, level, pos, r);
     }
 
     /** Fed: an active domain or a placed Heart's zone (the same rule as Domain Coral and the Grazers). */

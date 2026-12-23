@@ -12,18 +12,20 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChorusPlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.TriState;
 
-/** Unstable Chorus's stem: vanilla chorus plant behaviour, joined to its own kind and its own flower. */
+/** Unstable Chorus's stem: vanilla chorus plant behaviour, joined to its own kind, its own flower and vanilla chorus. */
 public class UnstableChorusPlantBlock extends ChorusPlantBlock {
     public UnstableChorusPlantBlock(Properties p) {
         super(p);
     }
 
+    /** Its own kind, its flower, and (part way through a Crawler's turning) vanilla chorus. */
     private static boolean joins(BlockState s, BlockState self) {
-        return s.is(self.getBlock()) || s.is(ModChorus.UNSTABLE_CHORUS_FLOWER.get());
+        return s.is(self.getBlock()) || s.is(ModChorus.UNSTABLE_CHORUS_FLOWER.get()) || s.is(Blocks.CHORUS_PLANT) || s.is(Blocks.CHORUS_FLOWER);
     }
 
     private static boolean soil(BlockGetter level, BlockPos below, BlockState self) {

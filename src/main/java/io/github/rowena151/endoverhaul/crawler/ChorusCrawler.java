@@ -5,7 +5,9 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.pinstone.Pinstone;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.chorus.ChorusType;
 import io.github.rowena151.endoverhaul.chorus.StabilisedChorusFlowerBlock;
+import io.github.rowena151.endoverhaul.chorus.UnstableChorusFlowerBlock;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import io.github.rowena151.endoverhaul.registry.ModItems;
@@ -60,9 +62,9 @@ import net.minecraft.world.phys.Vec3;
  * a gap it can't walk, wider than {@code crawler.teleportGap}, or when fleeing), and feeds: it clings to the plant and
  * chews for {@code crawler.feedTicks} (a crack-like overlay fills on the block; the progress is kept if it is
  * interrupted), then grows a flower on the plant a step, tends the chunk and now and then drops Chorus Litter. Wild
- * nest Crawlers work only plain chorus and never stabilise it. A crafted hive's Crawlers also weave: every
- * {@code crawler.feedsToStabilise} feeds one of them spends {@code crawler.weaveTicks} turning the lowest plain block
- * of the plant their hive tends into tended Stabilised Chorus (never unstable chorus, never another plant). Full, it
+ * nest Crawlers work only plain chorus and never change it. A crafted hive's Crawlers also weave: every
+ * {@code crawler.feedsToWeave} feeds one of them spends {@code crawler.weaveTicks} turning the lowest plain block
+ * of the plant their hive tends stable or unstable, or, once it is all turned, charging one of its ripe buds. Full, it
  * swells, goes home and deposits. It can't be tamed and never attacks, but hurt one and
  * the colony near it swells and puffs, blinking whoever is close a few blocks away ({@code crawlerCombat.chorus}). Two fed a Chorus Flower each make a nymph.
  * Ethereal: only those living in a crafted hive (or bred, or named) are saved.
@@ -84,7 +86,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     /** The hive's dimension: a Crawler that changes dimension forgets it. */
     @Nullable private ResourceKey<Level> hiveDim;
     private boolean hiveCrafted;
-    private int load, stableFeeds, feedCooldown, hopCooldown;
+    private int load, stableFeeds, unstableFeeds, feedCooldown, hopCooldown;
     @Nullable private BlockPos lastRoot;
     private long scatterUntil;
     /** The block it was chewing and how far along it was: an interrupted feed picks up where it left off. */
@@ -190,7 +192,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         return entityData.get(DATA_WEAVING);
     }
 
-    /** Lives in a crafted hive: the only Crawlers that weave chorus into Stabilised Chorus. */
+    /** Lives in a crafted hive: the only Crawlers that weave. */
     public boolean hiveDweller() {
         return hive != null && hiveCrafted;
     }
@@ -216,25 +218,26 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     /** Extra work speed by place and time; replaced by domain weather (Ember Fall: 2). */
     public static java.util.function.ToIntFunction<ChorusCrawler> WORK_RATE = c -> 1;
 
-    /** Whether most of its load was fed on Stabilised Chorus. */
-    public boolean stableLoad() {
-        return load > 0 && stableFeeds * 2 > load;
+    /** What most of its load was fed on, else plain. */
+    public ChorusType loadType() {
+        return stableFeeds * 2 > load ? ChorusType.STABLE : unstableFeeds * 2 > load ? ChorusType.UNSTABLE : ChorusType.PLAIN;
     }
 
     public int load() {
         return load;
     }
 
-    /** For tests: as if it had fed to the full, on Stabilised Chorus or not. */
-    public void fillUp(boolean stable) {
+    /** For tests: as if it had fed to the full on chorus of {@code type}. */
+    public void fillUp(ChorusType type) {
         load = EndOverhaulConfig.crawlerFeedsToFill();
-        stableFeeds = stable ? load : 0;
+        stableFeeds = type == ChorusType.STABLE ? load : 0;
+        unstableFeeds = type == ChorusType.UNSTABLE ? load : 0;
         entityData.set(DATA_FULL, true);
     }
 
     public void emptyLoad() {
         load = 0;
-        stableFeeds = 0;
+        stableFeeds = unstableFeeds = 0;
         entityData.set(DATA_FULL, false);
     }
 
@@ -589,16 +592,19 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, s), pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, 3, 0.1, 0.05, 0.1, 0.02);
             return;
         }
-        ItemStack fruit = new ItemStack(Tending.isStabilised(s) ? ModItems.STABILISED_CHORUS_FRUIT.get() : Items.CHORUS_FRUIT);
+        ItemStack fruit = new ItemStack(java.util.Objects.requireNonNullElse(ChorusType.of(s), ChorusType.PLAIN).fruit());
         Vec3 c = Vec3.atCenterOf(pos).add(position().subtract(Vec3.atCenterOf(pos)).normalize().scale(0.45));
         level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, fruit),
                 c.x, c.y, c.z, 3, 0.12, 0.12, 0.12, 0.04);
     }
 
-    /** Pale threads of the weave. */
-    private void weaveBits(ServerLevel level, BlockPos pos) {
+    private static final org.joml.Vector3f STABLE_THREAD = new org.joml.Vector3f(0.62F, 0.86F, 1.0F), UNSTABLE_THREAD = new org.joml.Vector3f(1.0F, 0.47F, 0.8F);
+
+    /** Threads of the weave, in the colour of what it is turning into. */
+    private void weaveBits(ServerLevel level, ChorusHiveBlockEntity hive, BlockPos pos) {
+        boolean unstable = hive.seed(level, Tending.plant(level, pos, 512)) == ChorusType.UNSTABLE;
         Vec3 c = Vec3.atCenterOf(pos);
-        level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.62F, 0.86F, 1.0F), 0.7F),
+        level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(unstable ? UNSTABLE_THREAD : STABLE_THREAD, 0.7F),
                 c.x, c.y, c.z, 2, 0.35, 0.35, 0.35, 0.0);
         level.sendParticles(ModWeather.VOID_SPARK.get(), c.x, c.y, c.z, 1, 0.3, 0.3, 0.3, 0.01);
     }
@@ -607,17 +613,17 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     /**
      * One feed on the chorus block at {@code pos}: grows a flower of its plant a step, tends the chunk, maybe drops
-     * litter, fills the Crawler, and (outside stable space) counts toward stabilising the plant. Public for tests.
+     * litter, fills the Crawler, and (in a crafted hive) counts toward the next weave. Public for tests.
      */
     public boolean feed(ServerLevel level, BlockPos pos) {
         BlockState fed = level.getBlockState(pos);
         if (!canFeedOn(fed)) return false;
-        boolean stable = Tending.isStabilised(fed);
+        boolean stable = Tending.isStabilised(fed), unstable = Tending.isUnstable(fed);
         List<BlockPos> plant = Tending.plant(level, pos, 512);
         BlockPos root = Tending.root(plant);
         Tending.tend(level, pos);
         Tending.tend(level, root);
-        // A growth step for one of its flowers (a wild Crawler's for plain chorus only; never unstable).
+        // A growth step for one of its flowers (a wild Crawler's for plain chorus only).
         List<BlockPos> flowers = new ArrayList<>();
         for (BlockPos p : plant) {
             BlockState s = level.getBlockState(p);
@@ -628,24 +634,26 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             BlockState s = level.getBlockState(f);
             if (s.getBlock() instanceof StabilisedChorusFlowerBlock) {
                 if (StabilisedChorusFlowerBlock.fed(level, f)) StabilisedChorusFlowerBlock.grow(level, f, s.getValue(ChorusFlowerBlock.AGE));
-            } else s.randomTick(level, f, random);
+            } else if (s.getBlock() instanceof UnstableChorusFlowerBlock u) u.dustStep(s, level, f, random);
+            else s.randomTick(level, f, random);
         }
         lastRoot = root;
-        // A crafted hive's feeds count toward its Crawlers' next weave (wild ones never stabilise).
+        // A crafted hive's feeds count toward its Crawlers' next weave (wild ones never weave).
         if (hiveDweller() && hiveBlockEntity() instanceof ChorusHiveBlockEntity h) h.countFeed();
         if (random.nextDouble() < EndOverhaulConfig.crawlerLitterChance()) dropLitter(level, root);
         // Filling, faster while a breath cloud's passing lingers on its hive.
         int gain = hiveBlockEntity() instanceof ChorusHiveBlockEntity h && h.boosted() ? EndOverhaulConfig.crawlerBoostFactor() : 1;
         load = Math.min(EndOverhaulConfig.crawlerFeedsToFill(), load + gain);
         if (stable) stableFeeds = Math.min(load, stableFeeds + gain);
+        if (unstable) unstableFeeds = Math.min(load, unstableFeeds + gain);
         if (load >= EndOverhaulConfig.crawlerFeedsToFill()) entityData.set(DATA_FULL, true);
         level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_GATHER.get(), SoundSource.NEUTRAL, 0.5F, 1.0F);
         return true;
     }
 
-    /** What it feeds on: plain chorus in the wild; a crafted hive's Crawlers also Stabilised. Never unstable chorus. */
+    /** What it feeds on: plain chorus in the wild; a crafted hive's Crawlers any chorus. */
     public boolean canFeedOn(BlockState s) {
-        return Tending.isChorus(s) && !Tending.isUnstable(s) && (hiveDweller() || Tending.isPlain(s));
+        return Tending.isPlain(s) || hiveDweller() && Tending.isChorus(s);
     }
 
     /** Whether it could work on what stands at {@code pos}: chorus to feed on, or a stalk to cut for its crafted hive. */
@@ -813,9 +821,9 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     }
 
     /**
-     * A crafted hive's weave: when its Crawlers have fed {@code crawler.feedsToStabilise} times since the last, one of
-     * them goes to the lowest plain block of the plant the hive tends and weaves it for {@code crawler.weaveTicks} into
-     * tended Stabilised Chorus. The progress lives in the hive, so an interrupted weave is carried on.
+     * A crafted hive's weave: when its Crawlers have fed {@code crawler.feedsToWeave} times since the last, one of
+     * them goes to the plant the hive tends and spends {@code crawler.weaveTicks} turning its lowest plain block or, with
+     * none left, charging a ripe bud. The progress lives in the hive, so an interrupted weave is carried on.
      */
     private class WeaveGoal extends Goal {
         @Nullable private BlockPos target;
@@ -845,7 +853,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         public boolean canContinueToUse() {
             ChorusHiveBlockEntity h = home();
             return target != null && h != null && ticks < 600 + EndOverhaulConfig.crawlerWeaveTicks() && level().isLoaded(target)
-                    && Tending.isPlain(level().getBlockState(target)) && h.weaveDue() && level() instanceof ServerLevel sl && h.claimWeave(sl, getId());
+                    && Tending.weavable(level().getBlockState(target)) && h.weaveDue() && level() instanceof ServerLevel sl && h.claimWeave(sl, getId());
         }
 
         @Override
@@ -891,7 +899,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     /**
      * One tick of weaving {@code pos} for {@code hive}: progress, the crack overlay, threads. Returns whether the weave
-     * finished (the block is now Stabilised Chorus). Public for tests.
+     * finished (the block is turned, or the bud charged). Public for tests.
      */
     public boolean weaveTick(ServerLevel level, ChorusHiveBlockEntity hive, BlockPos pos) {
         boolean done = hive.weave(level, pos, workRate());
@@ -901,7 +909,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             return true;
         }
         crack(level, pos, hive.weaveProgress(pos) * 10 / Math.max(1, EndOverhaulConfig.crawlerWeaveTicks()));
-        if ((tickCount + getId()) % 6 == 0) weaveBits(level, pos);
+        if ((tickCount + getId()) % 6 == 0) weaveBits(level, hive, pos);
         return false;
     }
 
@@ -1138,7 +1146,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         if (!cut().isEmpty()) spawnAtLocation(cut().copy());
         if (!isFull()) return;
         int min = EndOverhaulConfig.crawlerKillMin(), n = min + random.nextInt(EndOverhaulConfig.crawlerKillMax() - min + 1);
-        if (n > 0) spawnAtLocation(new ItemStack(stableLoad() ? ModItems.STABILISED_CHORUS_FRUIT.get() : Items.CHORUS_FRUIT, n));
+        if (n > 0) spawnAtLocation(new ItemStack(loadType().fruit(), n));
     }
 
     @Override
@@ -1280,6 +1288,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         }
         tag.putInt("Load", load);
         tag.putInt("StableFeeds", stableFeeds);
+        tag.putInt("UnstableFeeds", unstableFeeds);
         if (lastRoot != null) tag.putLong("LastRoot", lastRoot.asLong());
         if (chewing != null) {
             tag.putLong("Chewing", chewing.asLong());
@@ -1298,6 +1307,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         hiveDim = dim == null ? null : ResourceKey.create(Registries.DIMENSION, dim);
         load = tag.getInt("Load");
         stableFeeds = tag.getInt("StableFeeds");
+        unstableFeeds = tag.getInt("UnstableFeeds");
         chewing = tag.contains("Chewing") ? BlockPos.of(tag.getLong("Chewing")) : null;
         chewTicks = tag.getInt("ChewTicks");
         lastRoot = tag.contains("LastRoot") ? BlockPos.of(tag.getLong("LastRoot")) : null;

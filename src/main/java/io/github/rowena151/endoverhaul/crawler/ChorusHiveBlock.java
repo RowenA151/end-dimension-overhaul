@@ -221,9 +221,9 @@ public class ChorusHiveBlock extends BaseEntityBlock {
 
     /** Shears a full hive: its fruit pops out and the fill drops to 0; Crawlers at home scatter unless calmed. Returns the fruit. */
     public static ItemStack shear(ServerLevel level, BlockPos pos, ChorusHiveBlockEntity hive, @Nullable Player player) {
-        boolean stable = hive.harvest();
+        var haul = hive.harvest();
         int n = EndOverhaulConfig.crawlerShearMin() + level.random.nextInt(EndOverhaulConfig.crawlerShearMax() - EndOverhaulConfig.crawlerShearMin() + 1);
-        ItemStack fruit = new ItemStack(stable ? io.github.rowena151.endoverhaul.registry.ModItems.STABILISED_CHORUS_FRUIT.get() : Items.CHORUS_FRUIT, n);
+        ItemStack fruit = new ItemStack(haul.fruit(), n);
         if (!fruit.isEmpty()) Block.popResource(level, pos, fruit.copy());
         level.playSound(null, pos, ModSounds.NEST_HARVEST.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(player, GameEvent.SHEAR, pos);

@@ -19,8 +19,23 @@ import net.minecraft.world.phys.Vec3;
  * second ingredient.
  */
 public class StabilisedChorusFruitItem extends TooltipItem {
-    public StabilisedChorusFruitItem(Properties props) {
+    private final boolean charged;
+
+    /** {@code charged}: the fruit of a bud Crawlers charged, eaten faster and with (by default) no cooldown. */
+    public StabilisedChorusFruitItem(Properties props, boolean charged) {
         super(props);
+        this.charged = charged;
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack, LivingEntity eater) {
+        int ticks = super.getUseDuration(stack, eater);
+        return charged ? Math.max(1, (int) Math.round(ticks * EndOverhaulConfig.chargedEatShare())) : ticks;
+    }
+
+    private void coolDown(Player p) {
+        int ticks = charged ? EndOverhaulConfig.chargedCooldownTicks() : 20;
+        if (ticks > 0) p.getCooldowns().addCooldown(this, ticks);
     }
 
     @Override
@@ -39,7 +54,7 @@ public class StabilisedChorusFruitItem extends TooltipItem {
                 level.playSound(null, from.x, from.y, from.z, ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 1.15F);
                 level.playSound(null, eater.getX(), eater.getY(), eater.getZ(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 1.15F);
             }
-            if (eater instanceof Player p) p.getCooldowns().addCooldown(this, 20);
+            if (eater instanceof Player p) coolDown(p);
         }
         return rest;
     }

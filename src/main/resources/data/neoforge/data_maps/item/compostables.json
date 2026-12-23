@@ -48,6 +48,12 @@
     "endoverhaul:unstable_chorus_fruit": {
       "chance": 0.65
     },
+    "endoverhaul:charged_stabilised_chorus_fruit": {
+      "chance": 0.65
+    },
+    "endoverhaul:charged_unstable_chorus_fruit": {
+      "chance": 0.65
+    },
     "endoverhaul:pulse_pod": {
       "chance": 0.65
     },

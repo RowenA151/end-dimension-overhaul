@@ -299,7 +299,7 @@ final class VisualPassTour {
                 crawlers.add(c);
             }
             // Feed the hive up to a weave, so one of them weaves while the others chew.
-            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToStabilise(); i++) crawlers.get(0).feed(end, plant);
+            for (int i = 0; i < EndOverhaulConfig.crawlerFeedsToWeave(); i++) crawlers.get(0).feed(end, plant);
             crawlers.get(0).emptyLoad();
         });
         sink.add("vp-mobs-wide", List.of(tp(bx + 20.5, my + 5, mzz - 14.5, 0, 15)), 20, null);

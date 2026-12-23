@@ -1,7 +1,10 @@
 package io.github.rowena151.endoverhaul.crawler;
 
+import io.github.rowena151.endoverhaul.chorus.ChargedChorus;
+import io.github.rowena151.endoverhaul.chorus.ChorusType;
 import io.github.rowena151.endoverhaul.chorus.StabilisedChorusFlowerBlock;
 import io.github.rowena151.endoverhaul.chorus.StabilisedChorusPlantBlock;
+import io.github.rowena151.endoverhaul.chorus.UnstableChorusPlantBlock;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.BreathGrazer;
 import io.github.rowena151.endoverhaul.registry.ModChorus;
@@ -29,8 +32,8 @@ import net.neoforged.neoforge.common.util.TriState;
 /**
  * What a Chorus Crawler does to chorus: the chunk it last fed in is "tended" for a while (one timestamp on a chunk
  * attachment, so nothing ticks per block), and a tended Stabilised Chorus flower grows stabilised there without a
- * domain. A crafted hive's Crawlers weave the one plant their hive tends, outside stable space, turning its lowest
- * plain block into tended Stabilised Chorus, so a plant settles from the root up (wild Crawlers never stabilise).
+ * domain. A crafted hive's Crawlers weave the one plant their hive tends: they turn it stable or unstable from the root
+ * up, one plain block at a time, then charge its ripe buds ({@link ChargedChorus}). Wild Crawlers never change a plant.
  */
 public final class Tending {
     private Tending() {}
@@ -84,7 +87,7 @@ public final class Tending {
         return s.is(ModChorus.STABILISED_CHORUS_PLANT.get()) || s.is(ModChorus.STABILISED_CHORUS_FLOWER.get());
     }
 
-    /** Unstable chorus: Crawlers neither feed on it nor ever stabilise it. */
+    /** Unstable chorus: only a crafted hive's Crawlers work it, and it never turns back. */
     public static boolean isUnstable(BlockState s) {
         return s.is(ModChorus.UNSTABLE_CHORUS_PLANT.get()) || s.is(ModChorus.UNSTABLE_CHORUS_FLOWER.get());
     }
@@ -120,21 +123,9 @@ public final class Tending {
         return best;
     }
 
-    /**
-     * Turns the plant's lowest ordinary chorus block into tended Stabilised Chorus: a stem into a tended stem (it drops
-     * plain fruit), a flower into a ripe tended flower (the built flower can't continue a wild shape; it drops a plain
-     * Chorus Flower, so Stabilised items come only from shearing a full hive). Returns the block
-     * turned, or null if the plant is all stabilised already.
-     */
+    /** The plant's lowest plain block (stable and unstable chorus is never turned), or null if none is left. */
     @Nullable
-    public static BlockPos stabiliseOne(ServerLevel level, List<BlockPos> plant) {
-        BlockPos pick = nextToStabilise(level, plant);
-        return pick != null && stabilise(level, pick) ? pick : null;
-    }
-
-    /** The plant's lowest plain block (unstable chorus is never settled), or null if none is left. */
-    @Nullable
-    public static BlockPos nextToStabilise(BlockGetter level, List<BlockPos> plant) {
+    public static BlockPos nextToTurn(BlockGetter level, List<BlockPos> plant) {
         BlockPos pick = null;
         for (BlockPos p : plant) {
             if (!isPlain(level.getBlockState(p))) continue;
@@ -143,17 +134,34 @@ public final class Tending {
         return pick;
     }
 
-    /** Turns the plain chorus block at {@code pick} into tended Stabilised Chorus (see {@link #stabiliseOne}). */
-    public static boolean stabilise(ServerLevel level, BlockPos pick) {
+    /** What a hive's Crawlers can weave: plain chorus to turn, or a ripe stable or unstable bud to charge. */
+    public static boolean weavable(BlockState s) {
+        return isPlain(s) || ChargedChorus.chargeable(s);
+    }
+
+    /**
+     * Turns the plain chorus block at {@code pick} stable or unstable. Stable: a stem into a tended stem (it drops plain
+     * fruit), a flower into a ripe tended flower (the built flower can't continue a wild shape; it drops a plain Chorus
+     * Flower). Unstable: the same shape and age in unstable chorus, which goes on growing.
+     */
+    public static boolean turn(ServerLevel level, BlockPos pick, ChorusType to) {
         BlockState s = level.getBlockState(pick);
-        if (!isPlain(s)) return false;
-        if (s.getBlock() instanceof ChorusFlowerBlock)
-            level.setBlock(pick, ModChorus.STABILISED_CHORUS_FLOWER.get().defaultBlockState()
-                    .setValue(ChorusFlowerBlock.AGE, StabilisedChorusFlowerBlock.RIPE).setValue(StabilisedChorusFlowerBlock.TENDED, true), Block.UPDATE_ALL);
-        else
-            level.setBlock(pick, StabilisedChorusPlantBlock.connections(level, pick,
-                    ModChorus.STABILISED_CHORUS_PLANT.get().defaultBlockState().setValue(StabilisedChorusPlantBlock.TENDED, true)), Block.UPDATE_ALL);
+        if (!isPlain(s) || to == ChorusType.PLAIN) return false;
+        boolean flower = s.getBlock() instanceof ChorusFlowerBlock;
+        BlockState turned;
+        if (to == ChorusType.UNSTABLE)
+            turned = flower ? ChorusType.turned(s, to) : UnstableChorusPlantBlock.connections(level, pick, to.plant().defaultBlockState());
+        else if (flower)
+            turned = to.flower().defaultBlockState().setValue(ChorusFlowerBlock.AGE, StabilisedChorusFlowerBlock.RIPE).setValue(StabilisedChorusFlowerBlock.TENDED, true);
+        else turned = StabilisedChorusPlantBlock.connections(level, pick, to.plant().defaultBlockState().setValue(StabilisedChorusPlantBlock.TENDED, true));
+        level.setBlock(pick, turned, Block.UPDATE_ALL);
         return true;
+    }
+
+    /** Charges the ripe stable or unstable bud at {@code bud}. */
+    public static boolean charge(ServerLevel level, BlockPos bud) {
+        BlockState s = level.getBlockState(bud);
+        return ChargedChorus.chargeable(s) && level.setBlock(bud, s.setValue(ChargedChorus.CHARGED, true), Block.UPDATE_ALL);
     }
 
     private static boolean stem(BlockState s) {
