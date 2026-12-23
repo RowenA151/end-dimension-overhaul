@@ -6,8 +6,10 @@ import io.github.rowena151.endoverhaul.city.CityRooms;
 import io.github.rowena151.endoverhaul.city.CityState;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -75,7 +77,7 @@ public final class CityRoomsGameTests {
         clear(level, all);
     }
 
-    /** Every cell of a room that can be walked to from its middle way. */
+    /** Every cell of a room that can be walked to on the level, with no jump over a stairwell. */
     private static java.util.Set<BlockPos> walk(ServerLevel level, BlockPos at, Rotation turn, String name) {
         BlockPos from = switch (name) {
             case "base_floor" -> new BlockPos(4, 1, 6);
@@ -85,9 +87,17 @@ public final class CityRoomsGameTests {
         };
         BlockPos p = at.offset(StructureTemplate.calculateRelativePosition(new StructurePlaceSettings().setRotation(turn), from));
         java.util.Set<BlockPos> out = new java.util.HashSet<>();
-        for (FootPath.Spot s : new FootPath(level).find(new FootPath.Spot(p.getX(), p.getY(), p.getZ(), false), p, s -> false, 20_000).seen())
-            if (s.block().getY() == p.getY()) out.add(s.block());
+        java.util.ArrayDeque<BlockPos> next = new java.util.ArrayDeque<>(List.of(p));
+        while (!next.isEmpty()) {
+            BlockPos q = next.poll();
+            if (!level.getBlockState(q.below()).blocksMotion() || !open(level, q) || !open(level, q.above()) || !out.add(q)) continue;
+            for (Direction d : Direction.Plane.HORIZONTAL) next.add(q.relative(d));
+        }
         return out;
+    }
+
+    private static boolean open(ServerLevel level, BlockPos p) {
+        return level.getBlockState(p).getCollisionShape(level, p).max(Direction.Axis.Y) <= 0.5;
     }
 
     private static Map<BlockPos, BlockState> room(ServerLevel level, StructureTemplate t, BlockPos at, Rotation turn, BoundingBox all) {

@@ -127,16 +127,14 @@ public final class CityRooms {
         return false;
     }
 
-    /** Where those who could no longer move were stood: a mark in the floor between two pillars, chain from the lintel. */
+    /** Where those who could no longer move were stood: a mark in the floor between two pillars, chain from the lintel. The east wall stays bare: it is the way round the stairwell. */
     private void standingPlaces() {
         niche(2, 3, Direction.EAST, 0);
         niche(2, 5, Direction.EAST, 1);
         niche(6, 2, Direction.SOUTH, 2);
         niche(8, 2, Direction.SOUTH, 3);
-        niche(9, 7, Direction.WEST, 4);
         for (int z = 2; z <= 6; z += 2) post(2, z);
         for (int x = 5; x <= 9; x += 2) post(x, 2);
-        for (int z = 6; z <= 8; z += 2) post(9, z);
     }
 
     private void post(int x, int z) {
@@ -182,7 +180,7 @@ public final class CityRooms {
 
     /**
      * What a ship still wanted: bales of tendril, spare masts stacked, and cable strung under the ceiling to dry. The tower's two
-     * stairs come up in halves joined only by the row by the south wall and the cells at (13, 7..9): both stay clear.
+     * stairs come up in halves joined only by the row by the south wall and the cells at (13, 7..9), and the ladder to the roof lies behind (3, 8..9): all stay clear.
      */
     private void riggingLoft() {
         column(13, 1, 4, mat());
@@ -190,7 +188,7 @@ public final class CityRooms {
         column(13, 1, 6, mat(), mat());
         for (int z = 11; z <= 13; z++) column(13, 1, z, pillar(Direction.Axis.Z), pillar(Direction.Axis.Z));
         for (int x = 3; x <= 13; x++) put(x, 3, 13, chain(Direction.Axis.X), false);
-        column(3, 1, 9, urnState());
+        column(3, 1, 13, urnState());
     }
 
     // ---- blocks ----
