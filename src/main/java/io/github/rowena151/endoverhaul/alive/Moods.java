@@ -343,10 +343,11 @@ final class Moods {
         }
     }
 
-    /** It has never seen water fall out of the air. It looks up at it, and then goes and finds a roof. */
+    /** It has never seen water fall out of the air. It looks up at it, and then goes and finds a roof; one that is out in it again later goes back under. */
     static final class Rain extends Minded {
         private boolean seen;
         private int ticks;
+        @Nullable private BlockPos roof;
 
         Rain(Mind mind) {
             super(mind, Flag.MOVE, Flag.LOOK);
@@ -355,12 +356,20 @@ final class Moods {
         @Override
         public boolean canUse() {
             if (!mob.level().isRaining()) seen = false;
-            return !seen && MobLifeConfig.rainLookTicks() > 0 && chance(30) && mind.free() && mob.level().isRainingAt(mob.blockPosition().above());
+            if (MobLifeConfig.rainLookTicks() <= 0 || !chance(seen ? 200 : 30) || !mind.free() || !mob.level().isRainingAt(mob.blockPosition().above())) return false;
+            roof = roof();
+            return !seen || roof != null;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return mind.free() && (ticks <= MobLifeConfig.rainLookTicks() || ticks < 400 && !mob.getNavigation().isDone());
+            return mind.free() && (ticks <= MobLifeConfig.rainLookTicks() || roof != null && ticks < 400 && mob.position().subtract(Vec3.atBottomCenterOf(roof)).horizontalDistanceSqr() > 0.1);
+        }
+
+        @Nullable
+        private BlockPos roof() {
+            var level = mob.level();
+            return BlockPos.findClosestMatch(mob.blockPosition(), 10, 3, p -> level.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) > p.getY() && level.isEmptyBlock(p) && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)).orElse(null);
         }
 
         @Override
@@ -370,9 +379,10 @@ final class Moods {
 
         @Override
         public void start() {
-            seen = true;
-            ticks = 0;
             mob.getNavigation().stop();
+            ticks = seen ? MobLifeConfig.rainLookTicks() - 1 : 0; // it knows rain by now
+            if (seen) return;
+            seen = true;
             mind.alert(MobLifeConfig.rainLookTicks());
             mind.show("look_up");
         }
@@ -382,11 +392,12 @@ final class Moods {
             if (++ticks < MobLifeConfig.rainLookTicks()) {
                 Vec3 ahead = Vec3.directionFromRotation(0, mob.yBodyRot);
                 mob.getLookControl().setLookAt(mob.getX() + ahead.x * 2, mob.getEyeY() + 6, mob.getZ() + ahead.z * 2, 12, 70);
-            } else if (ticks == MobLifeConfig.rainLookTicks()) {
-                var level = mob.level();
-                BlockPos.findClosestMatch(mob.blockPosition(), 10, 3, p -> level.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) > p.getY() && level.isEmptyBlock(p) && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP))
-                        .ifPresent(p -> mob.getNavigation().moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 1.15));
+                return;
             }
+            if (roof == null) return;
+            Vec3 to = Vec3.atBottomCenterOf(roof);
+            if ((ticks - MobLifeConfig.rainLookTicks()) % 20 == 0) mob.getNavigation().moveTo(to.x, to.y, to.z, 1.15);
+            else if (mob.getNavigation().isDone() && mob.position().distanceToSqr(to) < 4) mob.getMoveControl().setWantedPosition(to.x, to.y, to.z, 1.0); // a path ends a block short, still in the wet
         }
 
         @Override
