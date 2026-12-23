@@ -287,6 +287,8 @@ public final class FrayGameTests {
             strike(m[0], m[1], 1);
         }, t -> {
             for (int i = 0; i < 2; i++) low[i] = Math.min(low[i], m[i].getHealth() / m[i].getMaxHealth());
+            // one that is only swung at, and missed, never notices, and the other tires of it: once more, then
+            if (t % 50 == 0 && m[0].isAlive() && m[1].isAlive() && Frays.foe(m[0]) == null && Frays.foe(m[1]) == null) strike(m[0], m[1], 0.1F);
             h.assertTrue(!m[0].isAlive() || !m[1].isAlive(), "they still stand: " + m[0].getHealth() + " after " + m[0].getTarget() + ", " + m[1].getHealth() + " after " + m[1].getTarget());
             h.assertTrue(low[0] < 1 && low[1] < 1, "one of them never landed a blow");
             Mob winner = m[0].isAlive() ? m[0] : m[1];

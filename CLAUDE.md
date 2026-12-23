@@ -11,6 +11,7 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - `./gradlew runGameTestServer`: headless server that runs every `@GameTestHolder("endoverhaul")` test in
   `gametest/` and exits non-zero on failure. Templates live in `src/main/resources/data/endoverhaul/structure/`.
 - `./gradlew runGameTestServer -PgameTestOnly=text`: only the tests whose name holds the text (several: `text,text`), for a quick local check; CI runs them all.
+- `-PgameTestRepeat=400` beside `-PgameTestOnly` runs each of those tests that many times in one go and logs `Failed game test: NAME N times`: the way to find, and to prove fixed, a failure that comes by chance.
 - `./gradlew runSmokeTest`: dedicated server on a fresh normal world (seed 20261214) that runs `gametest/SmokeTest`
   and exits non-zero on failure (`-PsmokeSeed=N` for another seed, `-PsmokeOnly="text|text"` for only the checks whose name holds a text; `scripts/smoke-seeds.sh` runs the eight CI seeds). Needed for anything the superflat game-test world can't show (End terrain, dimension overrides).
 - `./gradlew runSmokeTest -PsmokeOnly=leakwalk`: a player flies 4,000 blocks of fresh End on a ticking server, and it fails if the chunks left behind stay in memory (the other smoke checks run inside one tick, so their heap says nothing about that).
