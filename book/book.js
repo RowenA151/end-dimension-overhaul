@@ -17,9 +17,9 @@ function make(i, side){
   const pg = pages[i], el = document.createElement('article');
   el.className = `pg ${side} ${pg.cls||''}`;
   const tabs = (two ? (side === 'l' ? [-1] : [1]) : [-1, 1]).filter(d => i + d >= 0 && i + d < pages.length).map(d => `<button type="button" class="turn ${d<0?'tl':'tr'}" data-turn="${d}" aria-label="${d<0?'Previous':'Next'} page"><span>${d<0?'‹':'›'}</span></button>`).join('');
-  el.innerHTML = (pg.title ? `<header>${pg.title}</header>` : '') + `<div class="pc">${pg.html}</div>` + (i ? `<footer>${i}</footer>` : '') + tabs;
+  el.innerHTML = (pg.title && !/opener/.test(pg.cls) ? `<header>${(chapters.find(c => c[0] === pg.ch) || [])[1] || ''}</header>` : '') + `<div class="pc">${pg.html}</div>` + (i ? `<footer>${i}</footer>` : '') + tabs;
   const toc = el.querySelector('#toc');
-  if (toc) toc.innerHTML = chapters.slice(1).map(([k,t]) => `<li><button type="button" data-go="${k}"><span>${t}</span><i></i><b>${firstOf[k]}</b></button></li>`).join('');
+  if (toc) toc.innerHTML = chapters.slice(1).map(([k,t,pic]) => `<button type="button" data-go="${k}" style="background-image:linear-gradient(transparent 30%,rgba(13,7,24,.7)),url(shots/${pic}.jpg)"><span>${t}</span><b>${firstOf[k]}</b></button>`).join('');
   return el;
 }
 function blank(side){ const d = document.createElement('div'); d.className = `pg ${side} empty`; return d; }
@@ -98,7 +98,7 @@ document.addEventListener('keydown', e => {
 book.addEventListener('click', e => {
   const tn = e.target.closest('[data-turn]'); if (tn) return go(+tn.dataset.turn);
   const g = e.target.closest('[data-go]'); if (g) return jump(firstOf[g.dataset.go]);
-  const pg = e.target.closest('[data-page]'); if (pg) return jump(pages.findIndex(q => q.title === pg.dataset.page));
+  const pg = e.target.closest('[data-page]'); if (pg) return jump(pages.findIndex(q => q.title === pg.dataset.page && !/opener/.test(q.cls)));
   const b = e.target.closest('[data-act],[data-dye]'); if (!b || b.tagName === 'INPUT') return;
   const fig = b.closest('figure'); if (!fig || !window.WORLD) return;
   if (b.dataset.dye) return window.WORLD.act(fig, 'dye', b.dataset.dye);
