@@ -83,6 +83,32 @@ public final class EyrieGameTests {
                 }
     }
 
+    /** Each variant's yard, on either side of the forecourt: paved throughout, clear of the court, nothing hanging in the air, and no two alike. */
+    @GameTest(template = "empty5")
+    public static void theSpiresYardShowsWhatTheFirstDidThere(GameTestHelper h) {
+        java.util.Set<java.util.Collection<BlockState>> seen = new java.util.HashSet<>();
+        for (int v = 0; v < SpireBlueprint.VARIANTS; v++)
+            for (var spot : io.github.rowena151.endoverhaul.structure.SpireStory.SPOTS) {
+                String what = "the yard of variant " + v + " at " + spot;
+                Map<Long, BlockState> yard = io.github.rowena151.endoverhaul.structure.SpireStory.yard(v, spot), print = SpireBlueprint.get(EndOverhaulConfig.spireDebris(), v);
+                int paved = 0, standing = 0;
+                for (Map.Entry<Long, BlockState> e : yard.entrySet()) {
+                    BlockPos p = BlockPos.of(e.getKey());
+                    h.assertTrue(spot.holds(p.getX(), p.getZ(), 0), what + " reaches out to " + p);
+                    h.assertTrue(p.getY() == -1 || at(yard, p.below()) != null, what + ": " + e.getValue() + " hangs at " + p);
+                    h.assertFalse(overworldFurniture(e.getValue()), what + " has " + e.getValue());
+                    BlockState tower = at(print, p);
+                    h.assertTrue(tower == null, what + " is in the way of " + tower + " at " + p);
+                    if (p.getY() == -1) paved++;
+                    else standing++;
+                }
+                h.assertTrue(paved == io.github.rowena151.endoverhaul.structure.SpireStory.DEEP * io.github.rowena151.endoverhaul.structure.SpireStory.LONG, what + " has " + paved + " blocks of paving");
+                h.assertTrue(standing >= 8, what + " holds only " + standing + " blocks");
+                if (spot.equals(io.github.rowena151.endoverhaul.structure.SpireStory.SPOTS.get(0))) h.assertTrue(seen.add(new java.util.HashSet<>(yard.values())), what + " is another's");
+            }
+        h.succeed();
+    }
+
     /** Overworld furniture and wood, which no End structure holds (Rowen, Round 3); chorus wood and mod blocks are fine. */
     static boolean overworldFurniture(BlockState s) {
         if (s.is(Blocks.CHEST) || s.is(Blocks.TRAPPED_CHEST) || s.is(Blocks.BARREL) || s.is(Blocks.LECTERN) || s.is(Blocks.BOOKSHELF)

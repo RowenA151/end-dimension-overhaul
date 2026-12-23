@@ -1384,6 +1384,15 @@ public final class SmokeTest {
                 BlockPos altar = origin.offset(io.github.rowena151.endoverhaul.structure.EyrieSpirePiece.ALTAR);
                 require(spentWholeAltar(end, altar), "no spent full-strength Void Altar on the forecourt at " + altar + ": " + end.getBlockState(altar));
             }
+            var spire = (io.github.rowena151.endoverhaul.structure.EyrieSpirePiece) end.structureManager().startsForStructure(new net.minecraft.world.level.ChunkPos(origin),
+                    x -> x instanceof io.github.rowena151.endoverhaul.structure.EyrieSpireStructure).get(0).getPieces().get(0);
+            var yard = spire.yard();
+            require(yard != null, "no room for the Spire's yard");
+            var laid = io.github.rowena151.endoverhaul.structure.SpireStory.yard(io.github.rowena151.endoverhaul.structure.SpireBlueprint.variant(end.getSeed(), origin.getX(), origin.getZ()), yard);
+            for (var b : laid.entrySet()) {
+                BlockPos at = origin.offset(BlockPos.of(b.getKey())).above(spire.yardDy());
+                require(end.getBlockState(at).is(b.getValue().getBlock()), "the yard at " + yard + " has " + end.getBlockState(at) + " at " + at + ", not " + b.getValue());
+            }
             int[] portal = io.github.rowena151.endoverhaul.structure.EyriePortal.corner(spawn, e);
             require(portal[1] < origin.getZ() && origin.getZ() < perch[1], "the Spire is not between the portal " + portal[1] + " and the perch " + perch[1]);
             for (var pl : io.github.rowena151.endoverhaul.worldgen.EyriePillars.of(ow.getSeed(), spawn))

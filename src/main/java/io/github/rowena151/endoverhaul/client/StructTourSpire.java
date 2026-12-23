@@ -43,6 +43,8 @@ final class StructTourSpire {
             shot(sink, server, p + "east", x, 33, 14, -6, 0, 20, 0, 80);
             shot(sink, server, p + "back", x, -8, 22, 34, 0, 20, 0, 80);
             shot(sink, server, p + "base", x, 8, 4, -12, 0, 5, 0, 60);
+            shot(sink, server, p + "yard", x, -1, 3, -17, -8, 0, -11, 60);
+            shot(sink, server, p + "yard2", x, -11, 4, -6, -6, 0, -12, 60);
             shot(sink, server, p + "crown", x, 12, 40, -14, ox, 34, 0, 60);
             shot(sink, server, p + "in-lower", x, 0.5, 5.6, -2.2, 0, 5, 3, 50);
             shot(sink, server, p + "in-lower-back", x, 0.5, 6.6, 2.2, -1, 5, -3, 50);
@@ -80,7 +82,8 @@ final class StructTourSpire {
                     m.set(x0 + x, Y + y, z);
                     end.setBlock(m, pad ? stone : air, 2 | 16);
                 }
-        Map<Long, BlockState> print = SpireBlueprint.get(EndOverhaulConfig.spireDebris(), v);
+        Map<Long, BlockState> print = new java.util.HashMap<>(SpireBlueprint.get(EndOverhaulConfig.spireDebris(), v));
+        print.putAll(io.github.rowena151.endoverhaul.structure.SpireStory.yard(v, io.github.rowena151.endoverhaul.structure.SpireStory.SPOTS.get(0)));
         for (Map.Entry<Long, BlockState> e : print.entrySet()) {
             m.set(x0 + BlockPos.getX(e.getKey()), Y + BlockPos.getY(e.getKey()), BlockPos.getZ(e.getKey()));
             end.setBlock(m, e.getValue(), 2 | 16);
