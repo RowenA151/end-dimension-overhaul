@@ -74,7 +74,7 @@ beast('scutter', 'Scutter', 'The End Wastes', ['A small plated forager that nose
  ['From Breath Moss','Berries, pods, Duskcaps, Breath Gel or Fen Ash'],
  ['Away from the End','Seeds, roots and vegetables from soil, flint, clay and nuggets from sand and gravel, quartz, gold and Nether Wart from Nether ground'],
  ['A Fox','Noses it once it has rolled up, listens to it with its head on one side, and trots off.'],
- ['Drops','Up to 1 Chorus Fruit']]),
+ ['Drops','1 Raw Shellmeat']]),
 beast('lith', 'The Lith', 'The Wastes, on a lane between two islands; wandering in the sky biomes', ['A living slab of End Stone, five blocks across. It ferries you between islands and waits at each end.', 'Step on, or use it to sit. There are two seats. Up in the sky it follows a long loop and calls at a few islands.'], [
  ['Health','50 hearts, and only a pickaxe really hurts it'],
  ['Its manners','It waits a little for a player on the way to it, gives under your step, and bows to another Lith in passing. With nobody aboard it plays dead when a dragon flies over.'],
@@ -116,7 +116,7 @@ beast('breath-grazer', 'Breath Grazer', 'Living domains, in herds', ['It drifts 
  ['Coral','Domain Coral grows faster near a herd.'],
  ['Colours','Violet, pale lavender at the Margin, and rose-gold near the Roost'],
  ['Breed','On a Breathbloom. Hold one on a lead for a farm.'],
- ['Drops','1 or 2 Grazer Flank']]),
+ ['Drops','1 or 2 Grazer Flank. Bone Meal one time in four.']]),
 beast('chorus-moth', 'Chorus Moth', 'The Chorus Grove and Lantern Hollows', ['Pale and fuzzy, with a chorus-flower eye on each wing. It flutters low and settles on End Rods and chorus flowers.', 'A flower it rests on sometimes grows a step. Feed one eight Stabilised Chorus Fruit by hand and it hangs itself on a wall and turns into an Elytra. It follows the fruit in your hand, so you can lead it to a wall.'], [
  ['Health','1½ hearts'],
  ['It leads','Moths come to a light in your hand. When three circle you they lead: to a Lantern Hollow’s hidden niche, then to the nearest kind of cave you have not stood in.'],
@@ -143,7 +143,7 @@ beast('void-drifter', 'Void Drifter', 'The tear seas', ['A great glass-bodied fi
  ['Feed it','Driftberries or Tendril Pods, for up to three pips. A leap with a pip goes about 25 blocks higher.'],
  ['Chorus Saddle','Makes it quicker, and closer in its turns and braking.'],
  ['Small ones','Fit in a bucket. Frogs eat them unless they are named or leashed.'],
- ['Drops','1 or 2 Drifter Fillets']]),
+ ['Drops','1 or 2 Drifter Fillets. Bone Meal one time in four.']]),
 
 // ---- Of the dragons ----
 beast('cluster-dragon', 'Eyrie Sovereign', 'The Eyrie at the middle of every living domain', ['One to an Eyrie, crowned with horns, with spiked shoulders and a tail like a mace. It rounds its towers, mends from any End Crystal still standing, and drops to its perch to breathe.', 'Its heart brightens before a charge, so get off its line. Break the crystals, chain it down, and fight it on the ground.'], [
@@ -161,8 +161,8 @@ beast('young-dragon', 'Eyas', 'Islets at the rim of an old Ragwing’s domain', 
  ['Health','12 hearts'],
  ['Left alone','It pounces at small creatures in play and hurts none. Come near and it freezes and stares before it bolts. Once fed, it comes down beside you.'],
  ['If its parent dies','It turns to where the old one fell and calls, then leaves for good.'],
- ['Feed it','Crouch with a Grazer Flank and feed it on its perch. At most once a day it sheds a Wing Membrane.'],
- ['Drops','A Dragon Scale, and sometimes a Wing Membrane']]),
+ ['Feed it','Crouch with a Grazer Flank or Raw Voidfish and feed it on its perch. At most once a day it sheds a Wing Membrane.'],
+ ['Drops','A Dragon Scale, up to 2 Bones, and sometimes a Wing Membrane']]),
 beast('sky-dragon', 'Veilwing', 'Every sky biome', ['A grown dragon of the open sky, storm-blue and slender, with long wings, a second small pair behind them and a tail that ends in streamers. It circles crags, Halos and islets, comes down to perch, and flies over to look you over.', 'Leave it alone and it does the same. Hurt it and it hunts you, spitting breath and diving, until it calms or you drop out of the sky.'], [
  ['Health','40 hearts'],
  ['Dive','4 hearts'],
@@ -170,7 +170,7 @@ beast('sky-dragon', 'Veilwing', 'Every sky biome', ['A grown dragon of the open 
  ['On its perch','It raises its head at whoever comes near and growls. Sneak and you get closer before it sees you. Come right up and it throws its wings up over you: back off within two and a half seconds and it lets you be, or it takes off.'],
  ['Stand still','While it circles you, on level ground, and it lands beside you, lowers its head and sniffs. Run and it is off.'],
  ['The peaceful way','One that leaves its perch sometimes leaves a Dragon Scale there. The nest on the Elder Perch is a favourite.'],
- ['Drops','1 or 2 Dragon Scales, and a Wing Membrane a quarter of the time. No other comes near you for ten minutes.']]),
+ ['Drops','2 to 4 Bones, 1 or 2 Dragon Scales, and a Wing Membrane a quarter of the time. No other comes near you for ten minutes.']]),
 beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin with soft horns, cheek frills and a breath pouch in its throat. In a domain it curls up in small hollows; in the sky it flies in skeins.', 'It is peaceful. Strike it and it rears up for a second, then fights.'], [
  ['Health','12 hearts'],
  ['Left alone','It sleeps curled up, best beside another. A far noise makes it lift its head; walk up and it flies. Two that meet in the air spiral up round each other, and some play at chasing skyfish, which always get away.'],
@@ -197,29 +197,29 @@ beast('rasp', 'The Rasp', 'The Moult, up in the sky', ['A flat gliding lizard th
  ['Company','Two on one rock face show off push-up for push-up, and then play tag. Now and then two doze side by side, or one rides a while on a passing Skyray’s back.'],
  ['Let off','It stays near, scrapes tarnished copper clean unless it is waxed, and now and then takes a scute off an Armadillo.'],
  ['On your back','It comes along wherever you go. Crouch and look straight up to let it off, and use it with an empty hand to take it back.'],
- ['Drops','A Dragon Slough half the time']]),
+ ['Drops','A Dragon Slough half the time. Bone Meal one time in four.']]),
 beast('skyray', 'Skyray', 'The open sky, in packs of a dozen or more', ['Small rays with starlit backs. A pack flies one behind the other in a wide V and turns as one.', 'Glide with three or more close by and they give you Slipstream: it drives you on the way you look, no rockets needed. They have their own way to go and won’t follow you. Dragons and Wyrms scatter them.'], [
  ['Slipstream','Lasts about eight seconds after you leave them'],
  ['Company','It starts if you fly up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a push for whoever glides by. While led they carry nobody.'],
- ['Drops','A Phantom Membrane, about one time in three. It mends an Elytra.']]),
+ ['Drops','1 Raw Voidfish. A Phantom Membrane about one time in three, which mends an Elytra. Bone Meal one in four.']]),
 beast('moonfish', 'Moonfish', 'The sky biomes, thickest at the Halos', ['Living bubbles that hang in schools. Glide in among three or more and they give you Buoyancy, which lifts you.', 'They pop when they die.'], [
  ['Buoyancy','Lasts about eight seconds after you leave them'],
  ['Company','It starts if you fly up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a lift for whoever glides by. While led they carry nobody.'],
- ['Drops','A Phantom Membrane, about one time in three. It mends an Elytra.']]),
+ ['Drops','A Phantom Membrane about one time in three, which mends an Elytra. Bone Meal one in four.']]),
 beast('skylance', 'Skylance', 'High in the sky biomes, round the High Roosts and Wyrm Cradles', ['Long silver fish with a tall sail and a long bill. A school flies in ranks, every bill pointing the same way.', 'Glide up among three or more and the climb costs you no speed. They scatter from dragons and Wyrms.'], [
  ['Health','3 hearts'],
  ['Climbs','They swim loops that rise from an islet to a Skyray flyway. Join one there and you reach the flyway with no rockets.'],
  ['Company','It starts if you fly up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a drive upward for whoever glides by. While led they carry nobody.'],
- ['Drops','A Phantom Membrane, about one time in three']]),
+ ['Drops','1 Raw Voidfish. A Phantom Membrane about one time in three, which mends an Elytra. Bone Meal one in four.']]),
 beast('gloamfish', 'Gloamfish', 'The deep void, low over the tear sea', ['Small dark fish that carry their own light. With three or more close by, you fall slowly.', 'Their schools drift along the undertows. An undertow catches anyone who falls into it, Elytra or not, and carries them round over a shoal. Sneak there and it lets you down.'], [
  ['Health','3 hearts'],
  ['Jumping','A jump on the shoal is left alone.'],
  ['Company','It starts if you come up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['On a lead','It swims beside you and stays where you let it go. Three under a bridge in the deep void slow whoever falls off.'],
- ['Drops','A Glow Ink Sac, about one time in three']]),
+ ['Drops','1 Raw Voidfish. A Glow Ink Sac about one time in three, Bone Meal one in four.']]),
 beast('knucklebone', 'Knucklebone', 'The Bone Shoals', ['A small dark crab with gold eyes that wears a loose bone of the fallen dragon. Walk up to it and it shuts itself in, and you see a bone like any other. Sneak, and it looks out again.', 'Hold out a Bone Block or a Skeleton Skull and it comes to you. Give it one and it moves house, and leaves behind what it had hoarded in the old one.'], [
  ['Health','7 hearts. Shut in, it takes only about a seventh of a blow.'],
  ['Its hoard','Dragon Marrow six times in ten, and two or three more things: bones, Hoard Crystal, an Ender Pearl, Bone Plumes, gold nuggets, amethyst, or an Architectural Fragment. It needs a day to hoard again.'],
@@ -228,21 +228,21 @@ beast('knucklebone', 'Knucklebone', 'The Bone Shoals', ['A small dark crab with 
  ['Hurt one','And every other within 14 blocks gets up, knocks on its house and comes for you.'],
  ['Company','Two that meet raise their claws, and may walk out of their houses and into each other’s. When the breath runs through the marrow they knock on theirs, one after another. Crouch and keep still, and one comes to look at you and waves.'],
  ['Afraid of','A dragon overhead or a Seam Crawler close by. It shuts itself in, and the Crawler drums on the bone, listens, and gives up.'],
- ['Drops','Up to 2 Bones, and its house if that was a Bone Block or a Skeleton Skull']]),
+ ['Drops','1 Raw Shellmeat, up to 2 Bones, and its house if that was a Bone Block or a Skeleton Skull']]),
 // ---- Of the Hanging Waters: the water sisters of the sky's four ----
 beast('tideray', 'Tideray', 'The Hanging Waters, low over the reefs', ['Cousin to the Skyray: one kind took to the air, the other to the water. It is a flat, dark disc, and a ripple running round its edge drives it on.', 'A few trail one another over the reefs, then lie down on the rock. Come close and one shakes off its silt and swims away. Crouch and it stays.'], [
  ['Health','4 hearts'],
  ['A tow','Swim in its wake and you get Dolphin’s Grace, and it swims faster for you.'],
  ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['In a bucket','A Water Bucket catches it, and it tows you in any water you let it go in. Dolphins race it.'],
- ['Drops','A Prismarine Shard, about one time in three']]),
+ ['Drops','1 Raw Voidfish. A Prismarine Shard about one time in three, Bone Meal one in four.']]),
 beast('bellfish', 'Bellfish', 'The Hanging Waters', ['Cousin to the Moonfish. Its skin has gone dark but for a clear brow, and the brow is full of air round a gold heart.', 'Run short of breath near one and it comes to you and gives you all it has. Then its brow hangs slack, until it has been up to the surface to gulp it full again.'], [
  ['Health','3 hearts'],
  ['Has it air to give?','If you can see its gold heart high in a round brow, it has.'],
  ['In danger','It hides among a Deepwisp’s threads, which don’t sting it.'],
  ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['In a bucket','A Water Bucket catches it. Let it go by an Ocean Monument and it brings you air there.'],
- ['Drops','A Pufferfish, about one time in three']]),
+ ['Drops','1 Raw Voidfish. Bone Meal one time in four.']]),
 beast('deepwisp', 'Deepwisp', 'The Hanging Waters', ['Cousin to the Puffwisp, with no gas to float on. It clenches its bell to rise, and sinks between strokes.', 'Swim over the bell and it throws you up, out of the water if the surface is near. Crouch and it lets you be. Don’t swim under it: its long threads sting and slow you.'], [
  ['Health','5 hearts'],
  ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
@@ -252,7 +252,7 @@ beast('reedlance', 'Reedlance', 'The Hanging Waters, in stands of Void Tendrils'
  ['Health','6 hearts'],
  ['Company','It starts if you swim up without crouching. It lives alone, but it greets another if they meet.'],
  ['In a bucket','A Water Bucket catches it. One you keep leaves the wild fish it strikes for you, so it feeds you where fish come by themselves, such as a river mouth. It leaves your own bucketed fish alone.'],
- ['Drops','1 or 2 Raw Cod']]),
+ ['Drops','1 or 2 Raw Voidfish. Bone Meal one time in four.']]),
 
 // ---- Of the caves, the dungeon and the cities ----
 beast('seam-crawler', 'Seam Crawler', 'End caves, dim Duskcaps and the deep layer', ['The stalker, gaunt on high needle legs, with violet slits for eyes. It creeps up on you and holds still while you look at it, but only for about three seconds, and never within three blocks.', 'Its crouch lasts under a second, then it pounces at the spot where you stood. Step aside and it lies sprawled for just over a second, open to a hit. If it lands, you are slowed and it runs back into the dark.'], [

@@ -24,6 +24,8 @@ public final class DungeonsAndTavernsGameTests {
     private DungeonsAndTavernsGameTests() {}
 
     static final String MODID = "mr_dungeons_andtaverns";
+    /** The End Castle and End Ship by themselves (retired by its author, still on Modrinth for 1.21.1). */
+    static final String CASTLE = "mr_dungeons_andtavernsendcastlestandalone";
     static final List<String> END_STRUCTURES = List.of("end_castle", "end_lighthouse", "end_ship");
     static final List<String> END_ADVANCEMENTS = List.of("end/find_end_castle", "end/find_end_lighthouse", "end/find_end_ship", "end/kill_phantom_boss");
 
@@ -33,12 +35,12 @@ public final class DungeonsAndTavernsGameTests {
 
     @GameTest(template = "empty5", batch = "compat")
     public static void dungeonsAndTavernsStaysOutOfTheEnd(GameTestHelper h) {
-        boolean loaded = ModList.get().isLoaded(MODID);
+        boolean loaded = ModList.get().isLoaded(MODID), castle = ModList.get().isLoaded(CASTLE);
         var server = h.getLevel().getServer();
         var structures = server.registryAccess().registryOrThrow(Registries.STRUCTURE);
         for (String s : END_STRUCTURES) {
             var structure = structures.get(dnt(s));
-            if (!loaded) h.assertTrue(structure == null, dnt(s) + " loaded without Dungeons and Taverns");
+            if (!loaded && !(castle && !s.equals("end_lighthouse"))) h.assertTrue(structure == null, dnt(s) + " loaded without Dungeons and Taverns");
             else h.assertTrue(structure != null && structure.biomes().size() == 0, dnt(s) + " can still place: " + (structure == null ? "missing" : structure.biomes().size() + " biomes"));
         }
         var end = server.getLevel(Level.END);
