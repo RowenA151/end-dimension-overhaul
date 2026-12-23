@@ -368,6 +368,34 @@ public final class SlingGameTests {
         });
     }
 
+    /** A Custodian killed the Endermite on its back with its first swing (playtest 2026-12-23): the host can't reach it, and shakes it off alive. */
+    @GameTest(template = "empty27", timeoutTicks = 300)
+    public static void theHostShakesItOffAlive(GameTestHelper h) {
+        ServerPlayer p = shooter(h, ModSling.PITH_SLINGSHOT.get());
+        Mob golem = dummy(h, EntityType.IRON_GOLEM, 11);
+        sling(h, p, beside(h, EntityType.ENDERMITE));
+        Endermite[] on = new Endermite[1];
+        h.startSequence().thenExecuteAfter(20, () -> {
+            h.assertTrue(golem.getFirstPassenger() instanceof Endermite, "no Endermite holds on to it: " + golem.getPassengers());
+            on[0] = (Endermite) golem.getFirstPassenger();
+            float full = on[0].getHealth();
+            golem.doHurtTarget(on[0]);
+            h.assertTrue(on[0].getHealth() == full && on[0].getVehicle() == golem, "the host struck what is on its back");
+            h.assertTrue(on[0].hurt(p.damageSources().playerAttack(p), 1), "nobody else can hurt it either");
+        }).thenExecuteAfter(SlingConfig.clingShakeOffTicks() - 40, () -> h.assertTrue(on[0].getVehicle() == golem, "it let go too soon"))
+        .thenExecuteAfter(40, () -> {
+            h.assertTrue(on[0].isAlive() && on[0].getVehicle() == null && !Clinging.clings(on[0]), "it was not shaken off alive");
+            h.assertTrue(on[0].distanceTo(golem) < 5, "it was thrown " + on[0].distanceTo(golem) + " blocks off");
+            on[0].invulnerableTime = 0;
+            float left = on[0].getHealth();
+            golem.doHurtTarget(on[0]);
+            h.assertTrue(on[0].getHealth() < left, "once off, it still can't be struck");
+            on[0].discard();
+            golem.discard();
+            done(h, p);
+        }).thenSucceed();
+    }
+
     @GameTest(template = "empty27")
     public static void aScutterBowlsItsTargetOverUnhurt(GameTestHelper h) {
         ServerPlayer p = shooter(h, ModSling.PITH_SLINGSHOT.get());

@@ -295,7 +295,7 @@ Code in `sling/`, config `slingshot`, game tests `SlingGameTests`, art `scripts/
 
 | Creature | Landing |
 | --- | --- |
-| Endermite, Silverfish | Hold on to the mob for `clingTicks` (600) and bite. Endermen go for the Endermite, and their blows land on its host |
+| Endermite, Silverfish | Hold on to the mob for `clingShakeOffTicks` (160) and bite, where it can't strike them; then it shakes them off alive. Endermen go for the Endermite, and their blows land on its host |
 | Scutter | A ball: bounces off walls and floors, `scutterKnockback` 2, unhurt |
 | Tiny Tear Cube | Bursts and soaks everything within 4 blocks: hurts Endermen and Blazes, puts out fires |
 | Tiny Slime, tiny Magma Cube | Slows; burns |
