@@ -11,7 +11,9 @@ for s in "${seeds[@]}"; do
   echo "=== smoke test, seed $s ==="
   # runSmokeTest wipes the world but not the config: start each seed from the defaults, as CI does.
   rm -f run-smoke/config/endoverhaul-*.toml
-  ./gradlew runSmokeTest -PsmokeSeed="$s" ${SMOKE_PORT:+-PsmokePort=$SMOKE_PORT} ${SMOKE_ONLY:+"-PsmokeOnly=$SMOKE_ONLY"} --console=plain || failed+=("$s")
+  ./gradlew runSmokeTest -PsmokeSeed="$s" -PsmokeSave=false ${SMOKE_PORT:+-PsmokePort=$SMOKE_PORT} ${SMOKE_ONLY:+"-PsmokeOnly=$SMOKE_ONLY"} --console=plain || failed+=("$s")
+  # Not saved, so only half there: scripts that reuse a world must not find it.
+  rm -rf run-smoke/world
 done
 if [ ${#failed[@]} -gt 0 ]; then
   echo "=== smoke failed on seed(s): ${failed[*]} ==="
