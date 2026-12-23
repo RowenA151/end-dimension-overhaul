@@ -115,6 +115,7 @@
     "AlexsMobsCosmawMixin",
     "AlexsMobsTripMixin",
     "AlexsMobsNeoTripMixin",
+    "PhantasmArrivalMixin",
     "GameTestBatchCleanupMixin"
   ],
   "injectors": {

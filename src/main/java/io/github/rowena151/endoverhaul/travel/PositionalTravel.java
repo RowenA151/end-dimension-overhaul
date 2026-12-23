@@ -14,12 +14,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.levelgen.feature.EndPlatformFeature;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 
@@ -256,7 +257,7 @@ public final class PositionalTravel {
             }
         }
         BlockPos platform = new BlockPos(x, EndOverhaulConfig.endPlatformY(), z);
-        EndPlatformFeature.createEndPlatform(level, platform, true);
+        platform(level, platform);
         return platform.above();
     }
 
@@ -287,8 +288,21 @@ public final class PositionalTravel {
             }
         }
         BlockPos pocket = new BlockPos(x, 70, z);
-        EndPlatformFeature.createEndPlatform(level, pocket.below(), true);
+        platform(level, pocket.below());
         return pocket;
+    }
+
+    /**
+     * The 5x5 obsidian platform an arrival without ground stands on, one below {@code at}, with three blocks of air over it.
+     * Our own: vanilla's EndPlatformFeature is built at the End's vanilla spawn point, wherever it is asked for, with End's Phantasm.
+     */
+    public static void platform(ServerLevel level, BlockPos at) {
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-2, -1, -2), at.offset(2, 2, 2))) {
+            Block block = p.getY() < at.getY() ? Blocks.OBSIDIAN : Blocks.AIR;
+            if (level.getBlockState(p).is(block)) continue;
+            level.destroyBlock(p, true, null);
+            level.setBlock(p, block.defaultBlockState(), Block.UPDATE_ALL);
+        }
     }
 
     /** Marks the player as having seen the credits, so End frames never play them (the vanilla dragon is cut). */
