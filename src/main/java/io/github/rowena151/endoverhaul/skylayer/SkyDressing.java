@@ -167,30 +167,37 @@ public final class SkyDressing {
         return out;
     }
 
-    /** The cots: small tapering stones, each a raised ring round a moss-lined hollow a Wyrm fits ({@code entity.WyrmNook}), a rib curling up over it. */
+    /** The cots of brood rock {@code r}. */
     static void cots(Params p, SkyLayout.Rock r, int x0, int z0, Sink sink) {
         int k = 0;
-        for (int[] c : cots(p, r)) {
-            long seed = SkyLayout.mix(r.seed() + 240 + k++);
-            for (int x = Math.max(x0, c[0] - 4); x <= Math.min(x0 + 15, c[0] + 4); x++)
-                for (int z = Math.max(z0, c[2] - 4); z <= Math.min(z0 + 15, c[2] + 4); z++) {
-                    double d = Math.hypot(x - c[0], z - c[2]), edge = 3.1 + 0.8 * SkyShapes.wobble(seed, Math.atan2(z - c[2], x - c[0]));
-                    if (d > Math.max(1.5, edge)) continue;
-                    boolean hollow = d < 0.5, ring = !hollow && d < 1.5;
-                    int top = ring ? c[1] : c[1] - 1, bottom = c[1] - 1 - (int) Math.round(Math.max(0, 3.2 - d) * (1.3 + 0.9 * SkyShapes.noise(seed + 5, x / 1.5, z / 1.5)));
-                    long h = SkyLayout.hash(seed, x, z, 0xC07);
-                    for (int y = bottom; y <= top; y++)
-                        sink.set(x, y, z, y == top && (hollow || !ring && SkyLayout.unit(h) < 0.35) ? Mat.BREATH_MOSS
-                                : ring && y == top ? Mat.END_STONE_BRICKS : y >= c[1] - 1 ? Mat.END_STONE : Mat.VOID_SLATE);
-                    if (d > 1) vine(p, seed, x, z, bottom, p.vines() * 2, sink);
-                }
-            // the rib, from the ring's side: it never closes over the hollow, which must stay open to the sky
-            int i = (int) (SkyLayout.unit(seed) * 4), sx = SIDES[i][0], sz = SIDES[i][1];
-            for (int y = 0; y <= 2; y++) put(x0, z0, sink, c[0] + sx * 2, c[1] + y, c[2] + sz * 2, Mat.BONE);
-            put(x0, z0, sink, c[0] + sx * 2, c[1] - 1, c[2] + sz * 2, Mat.END_STONE);
-            put(x0, z0, sink, c[0] + sx, c[1] + 3, c[2] + sz, sx != 0 ? Mat.BONE_X : Mat.BONE_Z);
-            put(x0, z0, sink, c[0] + sx * 2, c[1] + 3, c[2] + sz * 2, Mat.BONE);
-        }
+        for (int[] c : cots(p, r)) cot(p, SkyLayout.mix(r.seed() + 240 + k++), c, x0, z0, sink);
+    }
+
+    /** Whether the cot at {@code c} has stone at (x, z). */
+    static boolean inCot(long seed, int[] c, int x, int z) {
+        return Math.hypot(x - c[0], z - c[2]) <= Math.max(1.5, 3.1 + 0.8 * SkyShapes.wobble(seed, Math.atan2(z - c[2], x - c[0])));
+    }
+
+    /** A cot: a small tapering stone, a raised ring round a moss-lined hollow a Wyrm fits ({@code entity.WyrmNook}), a rib curling up over it. */
+    static void cot(Params p, long seed, int[] c, int x0, int z0, Sink sink) {
+        for (int x = Math.max(x0, c[0] - 4); x <= Math.min(x0 + 15, c[0] + 4); x++)
+            for (int z = Math.max(z0, c[2] - 4); z <= Math.min(z0 + 15, c[2] + 4); z++) {
+                if (!inCot(seed, c, x, z)) continue;
+                double d = Math.hypot(x - c[0], z - c[2]);
+                boolean hollow = d < 0.5, ring = !hollow && d < 1.5;
+                int top = ring ? c[1] : c[1] - 1, bottom = c[1] - 1 - (int) Math.round(Math.max(0, 3.2 - d) * (1.3 + 0.9 * SkyShapes.noise(seed + 5, x / 1.5, z / 1.5)));
+                long h = SkyLayout.hash(seed, x, z, 0xC07);
+                for (int y = bottom; y <= top; y++)
+                    sink.set(x, y, z, y == top && (hollow || !ring && SkyLayout.unit(h) < 0.35) ? Mat.BREATH_MOSS
+                            : ring && y == top ? Mat.END_STONE_BRICKS : y >= c[1] - 1 ? Mat.END_STONE : Mat.VOID_SLATE);
+                if (d > 1) vine(p, seed, x, z, bottom, p.vines() * 2, sink);
+            }
+        // the rib, from the ring's side: it never closes over the hollow, which must stay open to the sky
+        int i = (int) (SkyLayout.unit(seed) * 4), sx = SIDES[i][0], sz = SIDES[i][1];
+        for (int y = 0; y <= 2; y++) put(x0, z0, sink, c[0] + sx * 2, c[1] + y, c[2] + sz * 2, Mat.BONE);
+        put(x0, z0, sink, c[0] + sx * 2, c[1] - 1, c[2] + sz * 2, Mat.END_STONE);
+        put(x0, z0, sink, c[0] + sx, c[1] + 3, c[2] + sz, sx != 0 ? Mat.BONE_X : Mat.BONE_Z);
+        put(x0, z0, sink, c[0] + sx * 2, c[1] + 3, c[2] + sz * 2, Mat.BONE);
     }
 
     /** Whether a Breathbloom stands on a brood rock's moss at (x, z): never among the eggs. */

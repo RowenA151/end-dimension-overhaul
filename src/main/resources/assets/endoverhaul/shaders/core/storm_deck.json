@@ -11,6 +11,7 @@
         { "name": "DeckOffset", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
         { "name": "WallOffset", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
         { "name": "Churn", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
-        { "name": "Foot", "type": "float", "count": 1, "values": [ 1.0 ] }
+        { "name": "Foot", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "Clearing", "type": "float", "count": 1, "values": [ 0.0 ] }
     ]
 }
