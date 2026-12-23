@@ -88,6 +88,7 @@ public final class ClientTour {
         float fog = lastFog, yaw = mc.player.getYRot(), pitch = mc.player.getXRot();
         int renderDist = mc.options.getEffectiveRenderDistance() * 16;
         var camera = mc.gameRenderer.getMainCamera().getPosition();
+        LampCount.log(s.name(), 8);
         String near = BlockAir.report();
         Screenshot.grab(mc.gameDirectory, "tour-" + (index + 1) + "-" + s.name() + ".png", mc.getMainRenderTarget(),
                 c -> EndOverhaul.LOGGER.info("TOUR {} (fog far plane {}, render distance {}, camera {} yaw {} pitch {}) near{}", c.getString(), fog,
@@ -278,6 +279,11 @@ public final class ClientTour {
     /** For a stop's action: run {@code r} on the server thread every tick until the next stop. */
     static void eachTick(Runnable r) {
         perTick = r;
+    }
+
+    /** The stop has shown all it has to: on to the next within {@code ticks}. */
+    static void soon(int ticks) {
+        Minecraft.getInstance().execute(() -> timer = Math.min(timer, ticks));
     }
 
     private static void run(Minecraft mc, Stop s) {
@@ -1387,6 +1393,7 @@ public final class ClientTour {
         if (has(onlys, "st-relay")) StructTourRelay.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "waypost")) StructTourWaypost.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-waystone")) StructTourWaystones.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-arrival")) StructTourArrival.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "causeway")) StructTourCauseway.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // w6 A
         if (has(onlys, "well-ages")) StructTourWellAges.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if ((has(onlys, "st-extra") || has(onlys, "st-heart")))
@@ -1431,6 +1438,7 @@ public final class ClientTour {
         if (has(onlys, "trial")) TrialTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Trial Core and Vault looks
         if (has(onlys, "cocoon")) CocoonTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the Moth Cocoon and a ship's wings
         if (has(onlys, "textures")) TextureTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // redrawn block and item textures
+        if (has(onlys, "viewer")) ViewerTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // our recipes in JEI, EMI or REI
         if (has(onlys, "guide")) GuideTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the guide book and creative tabs
         if (has(onlys, "maps")) MapTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: portal icons in the map mods
         if (has(onlys, "play")) PlayTour.stops(server, onlys, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a survival bot plays the End

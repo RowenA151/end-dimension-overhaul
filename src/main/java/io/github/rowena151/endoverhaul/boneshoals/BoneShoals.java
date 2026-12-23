@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.config.BoneShoalsConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.terrain.DragonBones;
 import io.github.rowena151.endoverhaul.terrain.Dragonfall;
@@ -19,9 +20,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -36,7 +35,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
 public final class BoneShoals {
     private BoneShoals() {}
 
-    static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("chests/dragonfall"));
+    static final ResourceKey<LootTable> URN = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/dragonfall")),
+            MARROW_URN = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/dragonfall_marrow"));
 
     private record Noise(MossPatches dust, MossPatches plumes) {}
 
@@ -70,7 +70,7 @@ public final class BoneShoals {
                     byte what = bones.at(x, y, z);
                     if (what != DragonBones.NONE) level.setBlock(m.set(x, y, z), block(what), Block.UPDATE_CLIENTS);
                 }
-        find(level, bones, x0, z0, r);
+        urns(level, bones, x0, z0);
         plumes(level, bones, noise(l.seed()).plumes(), x0, z0, r);
         return true;
     }
@@ -125,15 +125,26 @@ public final class BoneShoals {
         return c.rock() ? (int) Math.ceil(c.hi) - 1 : Integer.MIN_VALUE;
     }
 
-    /** The chest in the brain case, facing the way in. */
-    private static void find(WorldGenLevel level, DragonBones bones, int x0, int z0, RandomSource r) {
-        int[] at = bones.room();
-        if (at[0] >> 4 != x0 >> 4 || at[2] >> 4 != z0 >> 4) return;
-        BlockPos p = new BlockPos(at[0], at[1], at[2]);
-        double[] f = bones.facing();
-        if (!level.getBlockState(p).isAir()) return;
-        level.setBlock(p, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.getNearest(f[0], 0, f[1])), Block.UPDATE_CLIENTS);
-        if (level.getBlockEntity(p) instanceof ChestBlockEntity chest) chest.setLootTable(LOOT, r.nextLong());
+    /** How many urns stand in the brain case: what a dragonfall's old chest held, a stack to an urn. */
+    public static final int URNS = 6;
+
+    /**
+     * The urns in the brain case. The First kept urns for their own who faded; the ones who had served this dragon came down after it
+     * and did the same for what was left of it, where its thoughts had been. The middle one holds its marrow.
+     */
+    private static void urns(WorldGenLevel level, DragonBones bones, int x0, int z0) {
+        boolean first = true;
+        for (int[] at : bones.urns(URNS)) {
+            ResourceKey<LootTable> loot = first ? MARROW_URN : URN;
+            first = false;
+            if (at[0] >> 4 != x0 >> 4 || at[2] >> 4 != z0 >> 4) continue;
+            BlockPos p = new BlockPos(at[0], at[1], at[2]);
+            if (!level.getBlockState(p).isAir()) continue;
+            long h = net.minecraft.util.Mth.getSeed(p) ^ level.getSeed();
+            level.setBlock(p, ModEndStone.FIRST_URN.get().defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,
+                    Direction.from2DDataValue((int) (h >>> 7 & 3))), Block.UPDATE_CLIENTS);
+            if (level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.DecoratedPotBlockEntity urn) urn.setLootTable(loot, h);
+        }
     }
 
     /** Bone Plumes on the bones' open faces, in colonies: tops and sides, never underneath. */

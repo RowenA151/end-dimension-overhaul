@@ -1645,7 +1645,7 @@
   "advancements.endoverhaul.no_ones_dragon.title": "No One's Dragon",
   "advancements.endoverhaul.no_ones_dragon.description": "Slay a Ragwing at its own nest",
   "advancements.endoverhaul.the_custodian_falls.title": "The Custodian Falls",
-  "advancements.endoverhaul.the_custodian_falls.description": "Defeat the Custodian of a Decaying City's tower",
+  "advancements.endoverhaul.the_custodian_falls.description": "Defeat the Custodian in the tallest tower of a Domain City",
   "advancements.endoverhaul.through_the_rift.title": "Through the Rift",
   "advancements.endoverhaul.through_the_rift.description": "Step through a Rift Gate to its other half",
   "advancements.endoverhaul.stored_in_the_dark.title": "Stored in the Dark",
@@ -1937,7 +1937,7 @@
   "biome.endoverhaul.deep_shelf": "Deep Shelf",
   "biome.endoverhaul.hanging_waters": "Hanging Waters",
   "guide.endoverhaul.title.hanging_waters": "Hanging Waters",
-  "info.endoverhaul.hanging_waters": "Real water that hangs in the air between the deep layer's shoals: lakes joined by winding lanes, with nothing but the void under them. In places a second net of rivers runs over the first, and water falls from one to the other.\n\nYou can swim right through, and it stays up whatever you dig. Swim out of its side or bottom and you fall.\n\nVoid Tendrils, fish and Glow Squid live on its reefs, and so do cousins of the creatures of the sky: Tiderays, Bellfish, Deepwisps and Reedlances. Hoard Crystal grows under them, and some lakes hide a drowned cairn: the marker stones of a First well, with a chest in its mouth and one lantern still burning.\n\nThe hollow rocks that stand out of the water are air bells. Swim in from below or through the lit door to breathe, climb out on the ledge and look round.\n\nThe froglights adrift on the lakes send shafts of light down through the water. Any Void Froglight does, over any water at least 3 deep: take one home and set it over your own pool.",
+  "info.endoverhaul.hanging_waters": "Real water that hangs in the air between the deep layer's shoals: lakes joined by winding lanes, with nothing but the void under them. In places a second net of rivers runs over the first, and water falls from one to the other.\n\nYou can swim right through, and it stays up whatever you dig. Swim out of its side or bottom and you fall.\n\nVoid Tendrils, fish and Glow Squid live on its reefs, and so do cousins of the creatures of the sky: Tiderays, Bellfish, Deepwisps and Reedlances. Hoard Crystal grows under them, and some lakes hide a drowned cairn: the marker stones of a First well, with urns in its mouth and one lantern still burning.\n\nThe hollow rocks that stand out of the water are air bells. Swim in from below or through the lit door to breathe, climb out on the ledge and look round.\n\nThe froglights adrift on the lakes send shafts of light down through the water. Any Void Froglight does, over any water at least 3 deep: take one home and set it over your own pool.",
   "advancements.endoverhaul.hanging_waters.title": "Hold Your Breath",
   "advancements.endoverhaul.hanging_waters.description": "Find the water that hangs over the void",
   "biome.endoverhaul.bone_shoals": "Bone Shoals",
@@ -2640,5 +2640,10 @@
   "info.endoverhaul.hushed_peeled_spawn_egg": "A Peeled of the Hushed Shoals, with sculk grown over its face. It has no eyes to meet: stare at it all you like. It hunts by sound.\n\nThe first noise you make turns its head, and it comes to look. Stand still or sneak, and in a while it forgets. Make another noise, or make one right beside it, and it attacks. Then five seconds without a sound and it has lost you.\n\nThrow something that lands far off to send it there. It can be leashed: led to a Void Well the First still live by, it supercharges it.\n\nKilled, it sometimes leaves a Sculk Sensor, rarely an Echo Shard.",
   "jade.endoverhaul.hushed_peeled.listens": "It hears you; it cannot see you",
   "fieldguide.entity.endoverhaul.hushed_peeled.description": "A Peeled of the Hushed Shoals with sculk over its face. Staring does nothing; it hunts by sound. Keep quiet after the first noise and it forgets, keep quiet in the chase and it loses you.",
-  "subtitles.endoverhaul.entity.threshold_keeper.knock": "Something knocks under the floor"
+  "subtitles.endoverhaul.entity.threshold_keeper.knock": "Something knocks under the floor",
+  "subtitles.endoverhaul.entity.cluster_dragon.slam": "Dragon's blow lands",
+  "subtitles.endoverhaul.entity.cluster_dragon.gouge": "Dragon's claws tear the ground",
+  "subtitles.endoverhaul.entity.wild_dragon.slam": "Ragwing's blow lands",
+  "subtitles.endoverhaul.entity.wild_dragon.gouge": "Ragwing's claws tear the ground",
+  "subtitles.endoverhaul.entity.sky_dragon.slam": "Veilwing's claws land"
 }

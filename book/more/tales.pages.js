@@ -27,7 +27,7 @@ window.SESSION = [
 
 window.TALES = {
 lore: [
-  page('What happened here', `<p class="lede">Nobody tells you any of this. It is lying about for you to find.</p>
+  page('Nobody tells you', `<p class="lede">Nobody tells you any of this. It is lying about for you to find.</p>
 <p><b>The First.</b> Pale stone in black air, some chorus, and them, at wells of their own liquid. The islands drifted. It suited them.</p>
 <p><b>The egg.</b> It fell from somewhere above, and round it the ground held still. They set it on a stone and kept it. Then what had laid it came looking.</p>
 <p><b>The country above.</b> The dragons had a world of their own up there, wet and full of life. Through the hole one of them made, all of it came down into the End. Nearly everything that grazes, hunts or swims here came with it. What did not fit is still up there: the sky layer.</p>
@@ -57,7 +57,7 @@ lore: [
     ['Chorus fruit moves you at random','Space is loose. Grown where a dragon holds it still, the fruit goes straight.'],
     ['Sculk, and the Warden','What the First leave behind them, and what became of a lot of it.']])}`)],
 sound: [
-  page('Sound and music', `<p class="lede">The End should make you turn the volume up.</p><p>Most of it is quiet, so what you do hear means something. Every creature has a voice of its own: a call, a step, a hurt, a death, and a sound for each thing it can do to you. You can tell what is behind you without turning round.</p><p>The bestiary’s trailers play them. Press <b>Sound</b> under any one.</p>${tb(['Where','What you hear'],[
+  page('What you will hear', `<p class="lede">The End should make you turn the volume up.</p><p>Most of it is quiet, so what you do hear means something. Every creature has a voice of its own: a call, a step, a hurt, a death, and a sound for each thing it can do to you. You can tell what is behind you without turning round.</p><p>Press <b>Sound</b> on any film in this book to hear them.</p>${tb(['Where','What you hear'],[
     ['A living domain','A low bed that swells with the life round you, wingbeats, chains a long way off'],
     ['A cleared domain','Almost nothing'],
     ['A First well','Sculk, and them talking'],
@@ -72,7 +72,7 @@ sound: [
     ['domain_wingbeat','Wingbeat','A living dragon’s land, on horns'], ['fight_the_chain_breaks','The Chain Breaks','A dragon fight'], ['sky_unchained','Unchained','The sky']])}`),
   filmed('sn-horn', 'The horn', `<p>Blow a goat horn in the End and it comes back twice, lower each time. Blow one within 24 blocks of a well and its First stop and turn to face you. They like Dream best, then Yearn and Sing.</p>`)],
 mods: [
-  page('With other mods', `<p>None of these is needed. Each works better with the End if you have it.</p>${tb(['Mod','What it gets'],[
+  page('What it does with other mods', `<p>None of these is needed. Each works better with the End if you have it.</p>${tb(['Mod','What it gets'],[
     ['Jade','A line on every block and creature that has a state worth knowing'],
     ['JEI, REI, EMI','A page for every item, block and creature, the same text as the guide in this book'],
     ['Curios, Accessories','A slot for the Draconic Compass and Amethyst Spyglass; an elytra slot for the Dragonwing Elytra'],
@@ -80,6 +80,8 @@ mods: [
     ['Aileron','The Dragonwing Elytra flies by its rules'],
     ['Farmer’s Delight','Cutting board recipes for chorus wood and coral'],
     ['Create','Saws, millstones and crushing wheels take the End’s wood and coral'],
+    ['Alex’s Mobs','Its End creatures keep to the lands that suit them, and a Mysterious Worm dropped into the open sea of tears calls the Void Worm'],
+    ['Crafting table, furnace and anvil mods','Chorus wood gets its own tables, and an End Furnace takes the first furnace upgrades'],
     ['Quark','Its chests leave End Cities their vaults'],
     ['Enderman Overhaul','Its End Endermen keep to living domains and leave the First alone'],
     ['Map Atlases, Antique Atlas','An icon for each kind of gate, and art for each biome'],
@@ -87,7 +89,7 @@ mods: [
     ['Field Guide','An entry for every creature'],
     ['C2ME, Distant Horizons, Iris','Tested together: the whole End generates and draws with them on']])}<p class="small">End Remastered is not supported. It replaces the same strongholds and Eyes.</p>`)],
 design: [
-  page('How it is designed', `<p class="lede">The End is a place to live in, cross and change. It is not a dungeon.</p>
+  page('The rules it is built by', `<p class="lede">The End is a place to live in, cross and change. It is not a dungeon.</p>
 <p><b>Nothing is locked behind a kill.</b> Killing a dragon pays, and so does leaving it alone.</p>
 <p><b>The world shows what changed.</b> Coral bleaches, moss greys, chains fall, a light comes on in the sky. You never need a message to know.</p>
 <p><b>No screens.</b> You hardly ever see one out there. You throw things into wells, hang them on crystals, give them to people. Every item says what it does in one line.</p>

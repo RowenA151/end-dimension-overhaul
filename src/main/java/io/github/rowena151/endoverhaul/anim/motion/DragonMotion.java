@@ -12,7 +12,11 @@ import java.util.function.Function;
  */
 public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
     /** What it is doing. */
-    public enum Stance { FLY, HANG, CHARGE, LAND, TAKEOFF, PERCH, WALK, WATCH, ALERT, WARN, REST, REST_WATCH, WAKE, BREATH, ROAR, DEATH, REBORN }
+    public enum Stance { FLY, HANG, CHARGE, LAND, TAKEOFF, PERCH, WALK, WATCH, ALERT, WARN, REST, REST_WATCH, WAKE, BREATH, ROAR, DEATH, REBORN,
+        /** Low over the ground with its claws in it. */
+        RAKE,
+        /** Come down on its mark from high up. */
+        CRASH }
 
     /**
      * One frame's facts.
@@ -47,6 +51,9 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
             new MotionRig.Feel("streamer", 0.38F, 2.1F, 0.42F),
             new MotionRig.Feel("fin_", 0.2F, 4, 0.45F), new MotionRig.Feel("chin", 0.12F, 5, 0.4F), new MotionRig.Feel("toe", 0.08F, 7, 0.55F));
 
+    /** Blows from the air that take its whole body: while one lasts it is what it does, in place of its flight. */
+    public static final List<String> BLOWS = List.of("tail_swipe", "downbeat", "thrash");
+
     /** {@link #FEEL} for a body whose loose parts answer {@code quick} times faster: a smaller one. */
     public static List<MotionRig.Feel> feel(float quick) {
         return quick == 1 ? FEEL : FEEL.stream().map(f -> new MotionRig.Feel(f.prefix(), f.settle() / quick, f.freq() * quick, f.damping())).toList();
@@ -69,6 +76,9 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
     private float in, at;
     private float hang, dive, bank, lift, spent, effort, walk;
     private float habitAt = -1;
+    /** The blow it is in the middle of ({@link #BLOWS}; "": none), and seconds into it. */
+    private String blow = "";
+    private float blowAt;
     private int habits;
 
     public DragonMotion(MotionRig rig, Function<String, MotionClip> clips, Nature nature) {
@@ -91,7 +101,14 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
 
     @Override
     public void call(String name) {
-        overlays.call(name);
+        if (!BLOWS.contains(name)) overlays.call(name);
+        else if (clips.apply(name) != null) {
+            if (!blow.isEmpty()) mover.turned(); // one straight after another
+            overlays.dropHabits();
+            overlays.began(name, 0);
+            blow = name;
+            blowAt = 0;
+        }
     }
 
     @Override
@@ -114,10 +131,16 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
         at += gone;
         follow(now, dt, fresh);
 
+        blowAt += gone;
+        if (!blow.isEmpty() && (blowAt >= clips.apply(blow).length() || !flies(now.stance))) blow = "";
+
         if (now.held != null) {
             show(now.held);
             for (String part : now.held.split("\\+")) loop(part, at, 1);
             overlays.clear();
+        } else if (!blow.isEmpty()) {
+            show(blow);
+            once(blow, blowAt);
         } else {
             base(now, dt);
         }
@@ -131,6 +154,7 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
         stance = now.stance;
         in = fresh ? SETTLED : 0; // come upon already doing it: not just lying down, or landing
         habitAt = -1;
+        if (was == Stance.LAND && flies(stance)) overlays.began("land", -1); // up again before its feet were down
         // what it was about to do of its own accord, it leaves
         if (was != null) overlays.dropHabits();
         if (fresh) return;
@@ -141,6 +165,7 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
             case ROAR -> call("roar");
             case ALERT -> call("notice");
             case WAKE -> overlays.began("wake_up", in);
+            case LAND -> overlays.began("land", 0);
             default -> {}
         }
     }
@@ -163,6 +188,11 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
         effort = toward(effort, wantEffort, fresh ? 1 : dt, 3 * ease);
         spent = toward(spent, now.spent, fresh ? 1 : dt, 0.8F * ease);
         wings.step(dt, effort, hang, nature.beat + (nature.hangBeat - nature.beat) * hang, now.seed);
+    }
+
+    /** In the air of its own strength: where its {@link #BLOWS} belong. */
+    private static boolean flies(Stance s) {
+        return s == Stance.FLY || s == Stance.HANG || s == Stance.CHARGE;
     }
 
     /** Says which move the base pose is; another one than last frame's is joined on by the mover. */
@@ -230,6 +260,8 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
                 loop("walk", walk, 1);
             }
             case PERCH, BREATH, ROAR, WATCH -> held("perch_idle");
+            case RAKE -> held("rake");
+            case CRASH -> into("crash", "alert");
             default -> fly();
         }
     }
@@ -259,12 +291,12 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
     /** What lies over the base pose: leans, gathering, healing, blows and habits. */
     private void over(Now now, float dt) {
         float[] pose = mover.pose();
-        if (now.airborne && now.stance != Stance.DEATH && now.stance != Stance.REBORN) {
+        if (now.airborne && blow.isEmpty() && now.stance != Stance.DEATH && now.stance != Stance.REBORN && now.stance != Stance.RAKE) {
             lean(bank < 0 ? "bank_left" : "bank_right", Math.abs(bank));
             lean(lift > 0 ? "climb" : "sink", Math.abs(lift) * (1 - dive));
         }
         boolean alive = now.stance != Stance.DEATH;
-        overlays.hold("gather", alive && now.airborne && now.gather > 0.02F, dt, 5);
+        overlays.hold("gather", alive && now.airborne && blow.isEmpty() && now.gather > 0.02F, dt, 5);
         overlays.hold("crystal_heal", alive && now.healing, dt, 3);
         overlays.hold("breath_hold", now.stance == Stance.BREATH && in > 1.2F, dt, 7);
         if (now.stance == Stance.BREATH && in - dt <= 0) call("breath");
@@ -308,7 +340,8 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
     public static List<String> names(Nature nature, List<String> calls) {
         List<String> all = new ArrayList<>(List.of("death", "resummon", "land", "perch_idle", "takeoff", "lie_down", "rest_curled", "wake_up", "rest_watch", "alert", "warn",
                 "walk", "fly", "fly_tired", "hover", "glide", "dive", "bank_left", "bank_right", "climb", "sink", "gather", "crystal_heal", "breath", "breath_hold", "roar",
-                "notice", "dream", "look_back", "shake_off", "brake", "stamp", "snap", "tail_slap"));
+                "notice", "dream", "look_back", "shake_off", "brake", "stamp", "snap", "tail_slap", "rake", "crash"));
+        all.addAll(BLOWS);
         all.addAll(nature.habits);
         all.addAll(calls);
         return all;

@@ -10,16 +10,16 @@
   "loot": "endoverhaul:dungeon/drowned_reliquary",
   "waves": [
     [
-      { "entity": "endoverhaul:peeled", "count": 1, "from": "back" },
-      { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "flanks", "after": 100 }
+      { "entity": "endoverhaul:peeled", "count": 1, "from": "back", "fixed": true },
+      { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "flanks", "after": 100, "fixed": true }
     ],
     [
-      { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "flanks" },
-      { "entity": "minecraft:enderman", "count": 1, "from": "gate", "after": 120 }
+      { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "flanks", "fixed": true },
+      { "entity": "minecraft:enderman", "count": 1, "from": "gate", "after": 120, "fixed": true }
     ],
     [
       { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "back", "lead": true },
-      { "entity": "endoverhaul:peeled", "count": 1, "from": "flanks", "after": 80 },
+      { "entity": "endoverhaul:peeled", "count": 1, "from": "flanks", "after": 80, "fixed": true },
       { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "gate", "after": 220 }
     ]
   ],

@@ -67,7 +67,7 @@ public final class SkyConfig {
         CRAG_STEP = b.comment("High Roost: most a crag's top may stand over or under that neighbour's, as a share of the gap.").defineInRange("cragStep", 0.6, 0.0, 2.0);
         CRAG_LINKS = b.comment("High Roost: chance a broken End Stone causeway joins a crag to that neighbour.").defineInRange("cragCauseways", 0.8, 0.0, 1.0);
         NEST_PILES = b.comment("The Elder Perch: Scale Piles lying in the nest (each gives a Dragon Scale).").defineInRange("nestScalePiles", 4, 0, 6);
-        GLASS_MIN = b.comment("High Roost: fewest Stormglass clusters on a crag's windward rim.").defineInRange("stormglassPerCragMin", 4, 0, 64);
+        GLASS_MIN = b.comment("High Roost: fewest Stormglass clusters on a crag's windward rim, before its causeways wear any away.").defineInRange("stormglassPerCragMin", 4, 0, 64);
         GLASS_MAX = b.comment("High Roost: most Stormglass clusters on a crag.").defineInRange("stormglassPerCragMax", 12, 0, 64);
         GLASS_GROW = b.comment("Stormglass: chance a natural cluster grows a block on a random tick while the domain below lives (about",
                 "a block every two in-game days at 0.03).").defineInRange("stormglassGrowChance", 0.03, 0.0, 1.0);

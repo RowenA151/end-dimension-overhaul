@@ -99,6 +99,14 @@ class DragonfallTest {
             assertNotNull(room);
             assertEquals(DragonBones.NONE, a.at(room[0], room[1], room[2]));
             assertTrue(walk(a, room), "no way from the jaws to the room at " + room[0] + " " + room[1] + " " + room[2] + ", seed " + seed);
+            var urns = a.urns(6);
+            assertEquals(6, urns.size(), "room for urns, seed " + seed);
+            assertEquals(java.util.Arrays.toString(room), java.util.Arrays.toString(urns.get(0)));
+            Set<String> own = new HashSet<>();
+            for (int[] u : urns) {
+                assertTrue(own.add(java.util.Arrays.toString(u)), "two urns in one place, seed " + seed);
+                assertTrue(a.at(u[0], u[1], u[2]) == DragonBones.NONE && a.at(u[0], u[1] - 1, u[2]) != DragonBones.NONE, "an urn in bone or in the air, seed " + seed);
+            }
         }
     }
 

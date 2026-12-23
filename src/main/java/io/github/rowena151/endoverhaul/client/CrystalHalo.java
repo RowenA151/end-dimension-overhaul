@@ -26,9 +26,13 @@ final class CrystalHalo {
 
     private static final float[] VIOLET = {0.72F, 0.5F, 1.0F}, PALE = {1.0F, 0.86F, 1.0F};
 
+    /** How many blocks nearer to the eye than the crystal it is drawn: clear of it, by about as much as the light needs to fade. */
+    private static final double PULL = 2.2;
+
     static void register() {
         NeoForge.EVENT_BUS.addListener(CrystalHalo::draw);
         PackPass.replay(CrystalHalo::draw);
+        SoftLight.register();
     }
 
     private static void draw(RenderLevelStageEvent e) {
@@ -53,7 +57,7 @@ final class CrystalHalo {
                 up = new Vector3f(e.getCamera().getUpVector());
             }
             float breath = 0.88F + 0.12F * Mth.sin((c.time + partial) * 0.09F);
-            at = at.scale(Math.max(0.2, 1 - 1.3 / Math.max(1.3, far))); // before the crystal and its cage, not cut by them
+            at = at.scale(Math.max(0.2, 1 - PULL / Math.max(PULL, far))); // before the crystal and its cage, not cut by them
             double size = LookConfig.HALO_SIZE.get() * (0.94 + 0.06 * breath) + far * 0.012; // never lost in the distance
             float a = strength * clear * breath * (float) Mth.clamp((far - 0.5) / 4, 0, 1); // not in the face of who stands at it
             StarfallView.glow(b, at, right, up, size, VIOLET, 0.42F * a);
@@ -62,7 +66,7 @@ final class CrystalHalo {
         }
         var mesh = b == null ? null : b.build();
         if (mesh == null) return;
-        StarfallView.light();
+        SoftLight.light(LookConfig.HALO_SOFT.f());
         RenderSystem.enableDepthTest();
         BufferUploader.drawWithShader(mesh);
         StarfallView.done();

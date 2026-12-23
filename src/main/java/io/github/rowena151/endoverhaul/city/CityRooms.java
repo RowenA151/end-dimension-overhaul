@@ -52,15 +52,17 @@ public final class CityRooms {
     private final WorldGenLevel level;
     private final BlockPos corner;
     private final StructurePlaceSettings settings;
+    private final CityState state;
     private final boolean worn;
     @Nullable
     private final BlockPos kept;
 
-    private CityRooms(WorldGenLevel level, BlockPos corner, StructurePlaceSettings settings, boolean worn, @Nullable BlockPos kept) {
+    private CityRooms(WorldGenLevel level, BlockPos corner, StructurePlaceSettings settings, CityState state, @Nullable BlockPos kept) {
         this.level = level;
         this.corner = corner;
         this.settings = settings;
-        this.worn = worn;
+        this.state = state;
+        this.worn = state == CityState.DECAYING;
         this.kept = kept;
     }
 
@@ -70,7 +72,7 @@ public final class CityRooms {
 
     /** The same, whatever {@code cities.roomsFurnished} says. {@code stairHead}: where one steps off the stair of the undercroft below, if there is one. */
     public static void furnish(WorldGenLevel level, String name, StructureTemplate template, BlockPos at, StructurePlaceSettings settings, CityState state, @Nullable BlockPos stairHead) {
-        CityRooms r = new CityRooms(level, at, settings, state == CityState.DECAYING, CityFolk.standing(level.getSeed(), name, template, at));
+        CityRooms r = new CityRooms(level, at, settings, state, CityFolk.standing(level.getSeed(), name, template, at));
         switch (name) {
             case "base_floor" -> r.groundFloor(stairHead == null || r.towardsTheDoor(stairHead));
             case "second_floor_1" -> r.standingPlaces();
@@ -247,7 +249,7 @@ public final class CityRooms {
             BlockState old = roll < 0.22 + 0.78 * EndOverhaulConfig.cityCrumble() ? ModCities.crumbledShape(s) : null;
             if (old != null) s = old;
         }
-        if (!CityTops.set(level, at, settings, s.rotate(settings.getRotation()))) return false;
+        if (!CityTops.set(level, at, settings, state, s.rotate(settings.getRotation()))) return false;
         if (s.is(ModEndStone.FIRST_URN.get()) && CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), FULL) < EndOverhaulConfig.cityRoomUrnChance())
             RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(level.getSeed() ^ at.asLong()), at, URN);
         return true;
@@ -257,6 +259,6 @@ public final class CityRooms {
     private void floor(int x, int y, int z, BlockState s) {
         BlockPos at = CityTops.at(corner, settings, new BlockPos(x, y, z));
         if (settings.getBoundingBox() != null && !settings.getBoundingBox().isInside(at) || !level.getBlockState(at).is(PURPUR)) return;
-        CityTops.set(level, at, settings, s);
+        CityTops.set(level, at, settings, state, s);
     }
 }

@@ -1,7 +1,8 @@
 name: Smoke
 
 # Real world generation on the eight CI seeds of scripts/smoke-seeds.sh. Too slow for every commit, so it runs only
-# on demand: after several large PRs land, start it on main (Actions > Smoke > Run workflow; any branch works).
+# on demand: after several large PRs land, start it on main (Actions > Smoke > Run workflow; any branch works), and
+# once more with C2ME ticked: Rowen's pack makes chunks on many threads, and that must work before every zip.
 # A failure here is fixed after the fact in a follow-up PR. Locally: scripts/smoke-seeds.sh.
 on:
   workflow_dispatch:
@@ -14,10 +15,15 @@ on:
         description: 'Only the checks whose name holds this text (-PsmokeOnly; empty: every check)'
         required: false
         default: ''
+      c2me:
+        description: 'With C2ME (world gen on many threads at once)'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
-  # A targeted run (seeds or only set) does not cancel a full run on the same branch, nor the other way round.
-  group: smoke-${{ github.ref }}-${{ inputs.seeds }}-${{ inputs.only }}
+  # A targeted run (seeds, only or c2me set) does not cancel a full run on the same branch, nor the other way round.
+  group: smoke-${{ github.ref }}-${{ inputs.seeds }}-${{ inputs.only }}-${{ inputs.c2me }}
   cancel-in-progress: true
 
 permissions:
@@ -25,7 +31,7 @@ permissions:
 
 jobs:
   smoke:
-    name: smoke (${{ matrix.seeds }})
+    name: smoke (${{ matrix.seeds }})${{ inputs.c2me && ' with C2ME' || '' }}
     runs-on: ubuntu-latest
     # Two seeds take 18 to 25 minutes; a shard past this is stuck (it ran out of heap and thrashed for an hour).
     timeout-minutes: 40
@@ -48,6 +54,7 @@ jobs:
           # The dispatch inputs reach the shell only as variables, never pasted into the script.
           SEEDS: ${{ matrix.seeds }}
           SMOKE_ONLY: ${{ inputs.only }}
+          SMOKE_C2ME: ${{ inputs.c2me && '1' || '' }}
         run: |
           read -ra seeds <<< "$SEEDS"
           for s in "${seeds[@]}"; do

@@ -72,6 +72,25 @@ public final class EndJeiPlugin implements IModPlugin {
         r.addRecipes(mezz.jei.api.constants.RecipeTypes.CRAFTING, io.github.rowena151.endoverhaul.brewer.ClumpBottlingRecipe.viewerRecipes());
     }
 
+    private static mezz.jei.api.runtime.IJeiRuntime runtime;
+
+    @Override
+    public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime now) {
+        runtime = now;
+    }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        runtime = null;
+    }
+
+    /** Opens JEI's page of the recipes that use {@code stack}, or that make it (client/ViewerTour). */
+    public static void show(net.minecraft.world.item.ItemStack stack, boolean uses) {
+        if (runtime == null) return;
+        runtime.getRecipesGui().show(runtime.getJeiHelpers().getFocusFactory().createFocus(
+                uses ? mezz.jei.api.recipe.RecipeIngredientRole.INPUT : mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, mezz.jei.api.constants.VanillaTypes.ITEM_STACK, stack));
+    }
+
     /** The End Furnace smelts and burns fuel as vanilla's furnace does. */
     @Override
     public void registerRecipeCatalysts(mezz.jei.api.registration.IRecipeCatalystRegistration r) {

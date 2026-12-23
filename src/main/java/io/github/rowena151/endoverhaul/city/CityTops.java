@@ -103,9 +103,9 @@ public final class CityTops {
         BlockPos local = altarLocal(template);
         if (local == null) return;
         BlockState ladder = ModChorusWood.CHORUS_LADDER.get().defaultBlockState().setValue(LadderBlock.FACING, settings.getRotation().rotate(Direction.SOUTH));
-        for (int y = LADDER_LOCAL.getY(); y <= ROOF; y++) set(level, at(templatePos, settings, LADDER_LOCAL.atY(y)), settings, ladder);
+        for (int y = LADDER_LOCAL.getY(); y <= ROOF; y++) set(level, at(templatePos, settings, LADDER_LOCAL.atY(y)), settings, state, ladder);
         // Moss that a ruin's roof grew before the hatch was cut would lie over it like a lid.
-        for (int y = ROOF + 1; y <= ROOF + 2; y++) set(level, at(templatePos, settings, LADDER_LOCAL.atY(y)), settings, Blocks.AIR.defaultBlockState());
+        for (int y = ROOF + 1; y <= ROOF + 2; y++) set(level, at(templatePos, settings, LADDER_LOCAL.atY(y)), settings, state, Blocks.AIR.defaultBlockState());
         boolean ruin = state == CityState.DECAYING;
         int whole = template.startsWith("fat") ? FAT_POST : POST;
         // One post of a ruin's four always stands whole, lit, so the altar still shows from below.
@@ -119,12 +119,12 @@ public final class CityTops {
                 int height = ruin && n++ != kept ? 1 + (int) (CityState.roll(seed, x, y, z, 80) * whole) : whole;
                 for (int i = 0; i < height; i++) {
                     Block stone = !ruin ? Blocks.AMETHYST_BLOCK : CityState.roll(seed, x, y + i, z, 81) < EndOverhaulConfig.cityCrumble() ? ModCities.CRUMBLED_PURPUR_PILLAR.get() : Blocks.PURPUR_PILLAR;
-                    set(level, foot.above(i), settings, stone.defaultBlockState());
+                    set(level, foot.above(i), settings, state, stone.defaultBlockState());
                 }
-                if (height == whole) set(level, foot.above(height), settings, Blocks.END_ROD.defaultBlockState());
+                if (height == whole) set(level, foot.above(height), settings, state, Blocks.END_ROD.defaultBlockState());
             }
         BlockPos at = at(templatePos, settings, local);
-        if (!set(level, at, settings, ModEnchanting.VOID_ALTAR.get().defaultBlockState())) return;
+        if (!set(level, at, settings, state, ModEnchanting.VOID_ALTAR.get().defaultBlockState())) return;
         if (state != CityState.DOMAIN || !(level.getBlockEntity(at) instanceof VoidAltarBlockEntity altar)) return;
         List<Holder<Enchantment>> all = new ArrayList<>();
         int total = 0;
@@ -161,8 +161,9 @@ public final class CityTops {
         return templatePos.offset(StructureTemplate.calculateRelativePosition(settings, local));
     }
 
-    static boolean set(WorldGenLevel level, BlockPos at, StructurePlaceSettings settings, BlockState s) {
+    /** Sets a block of a city's dressing, in the stone a city in {@code state} is built of ({@link CityStone}). */
+    static boolean set(WorldGenLevel level, BlockPos at, StructurePlaceSettings settings, CityState state, BlockState s) {
         BoundingBox box = settings.getBoundingBox();
-        return (box == null || box.isInside(at)) && level.setBlock(at, s, 2);
+        return (box == null || box.isInside(at)) && level.setBlock(at, CityStone.of(state, s), 2);
     }
 }

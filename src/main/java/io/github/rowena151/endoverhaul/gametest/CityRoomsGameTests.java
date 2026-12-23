@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.city.CityFolk;
 import io.github.rowena151.endoverhaul.city.CityRooms;
 import io.github.rowena151.endoverhaul.city.CityState;
+import io.github.rowena151.endoverhaul.city.CityStone;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import java.util.HashMap;
 import java.util.List;
@@ -75,6 +76,7 @@ public final class CityRoomsGameTests {
             set++;
             h.assertTrue(was.isAir() || e.getValue().is(ModEndStone.CHISELED_END_STONE_BRICKS.get()), what + ": " + was + " gave way to " + e.getValue());
             h.assertTrue(e.getValue().canSurvive(level, e.getKey()), what + ": " + e.getValue() + " cannot stay");
+            h.assertTrue(e.getValue() == CityStone.of(state, e.getValue()), what + ": " + e.getValue() + " is not what this city is built of");
         }
         BlockPos stands = CityFolk.standing(level.getSeed(), name, t, at);
         for (int i = 0; stands != null && i < 3; i++) {

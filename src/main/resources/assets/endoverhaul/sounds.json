@@ -13807,5 +13807,45 @@
       "endoverhaul:entity/threshold_keeper/knock3",
       "endoverhaul:entity/threshold_keeper/knock4"
     ]
+  },
+  "entity.cluster_dragon.slam": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.slam",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/slam1",
+      "endoverhaul:entity/cluster_dragon/slam2",
+      "endoverhaul:entity/cluster_dragon/slam3"
+    ]
+  },
+  "entity.cluster_dragon.gouge": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.gouge",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/gouge1",
+      "endoverhaul:entity/cluster_dragon/gouge2",
+      "endoverhaul:entity/cluster_dragon/gouge3"
+    ]
+  },
+  "entity.wild_dragon.slam": {
+    "subtitle": "subtitles.endoverhaul.entity.wild_dragon.slam",
+    "sounds": [
+      "endoverhaul:entity/wild_dragon/slam1",
+      "endoverhaul:entity/wild_dragon/slam2",
+      "endoverhaul:entity/wild_dragon/slam3"
+    ]
+  },
+  "entity.wild_dragon.gouge": {
+    "subtitle": "subtitles.endoverhaul.entity.wild_dragon.gouge",
+    "sounds": [
+      "endoverhaul:entity/wild_dragon/gouge1",
+      "endoverhaul:entity/wild_dragon/gouge2",
+      "endoverhaul:entity/wild_dragon/gouge3"
+    ]
+  },
+  "entity.sky_dragon.slam": {
+    "subtitle": "subtitles.endoverhaul.entity.sky_dragon.slam",
+    "sounds": [
+      "endoverhaul:entity/sky_dragon/slam1",
+      "endoverhaul:entity/sky_dragon/slam2",
+      "endoverhaul:entity/sky_dragon/slam3"
+    ]
   }
 }

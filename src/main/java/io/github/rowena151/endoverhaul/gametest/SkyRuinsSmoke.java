@@ -11,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.monster.Shulker;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.AABB;
 
@@ -38,12 +37,19 @@ final class SkyRuinsSmoke {
             int loot = 0;
             for (BlockPos q : BlockPos.betweenClosed(r.x() - 14, SkyConfig.biomeBottom(), r.z() - 14, r.x() + 14, r.ground() + 26, r.z() + 14)) {
                 var st = end.getBlockState(q);
-                if (!st.is(Blocks.CHEST) && !st.is(ModEndStone.FIRST_URN.get())) continue;
+                if (end.getBlockEntity(q) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity vault) {
+                    loot++;
+                    require(vault.loot().location().getPath().equals("chests/torn_tower") && end.getServer().reloadableRegistries().getLootTable(vault.loot()) != net.minecraft.world.level.storage.loot.LootTable.EMPTY,
+                            "the tower's vault at " + q + " holds " + vault.loot());
+                    continue;
+                }
+                if (!st.is(ModEndStone.FIRST_URN.get())) continue;
                 loot++;
                 require(end.getBlockEntity(q) instanceof RandomizableContainer c && c.getLootTable() != null, "nothing in the " + st + " at " + q);
                 require(end.getServer().reloadableRegistries().getLootTable(((RandomizableContainer) end.getBlockEntity(q)).getLootTable()) != net.minecraft.world.level.storage.loot.LootTable.EMPTY,
                         "no such loot table at " + q);
             }
+            SmokeTest.noOverworldFurniture(end, "the ruin " + r, new BlockPos(r.x() - 14, r.ground() - 40, r.z() - 14), new BlockPos(r.x() + 14, r.ground() + 26, r.z() + 14));
             boolean tower = kind == SkyRuins.Kind.TORN_TOWER;
             require(loot == (tower ? 1 : r.urns()), r + " holds " + loot);
             var shulkers = end.getEntitiesOfClass(Shulker.class, new AABB(r.x() - 14, r.ground() - 2, r.z() - 14, r.x() + 14, r.ground() + 26, r.z() + 14));

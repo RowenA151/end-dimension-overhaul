@@ -491,6 +491,7 @@ final class FxTour {
             }
             see(SPOT.add(-20, 1.62, -20), SPOT.add(2, 4, 4));
         });
+        sink.add("fx-tr-halo-near", List.of(), 20, () -> see(SPOT.add(-8, 2.6, -12), SPOT.add(-8, 2, -6))); // the ground must not end it in a line
         sink.add("fx-tr-halo-far", List.of(), 20, () -> see(SPOT.add(-60, 20, -70), SPOT.add(2, 4, 4)));
         sink.add("fx-tr-rays", List.of(), 30, () -> { // a dark room eight high, a froglight of each colour in its ceiling
             clear();

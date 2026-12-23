@@ -691,6 +691,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
     public void trail() {
         if (!(level() instanceof ServerLevel sl) || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, this)) return;
         BlockPos feet = blockPosition(), below = feet.below();
+        if (well() != null && io.github.rowena151.endoverhaul.first.Cairns.get(sl).keepsBare(well(), feet)) return;
         BlockState ground = sl.getBlockState(below);
         // Only End ground (End Stone or the Grove's soils) with nothing over it turns to sculk (a heightmap: the End has no sky light). A roofed floor,
         // a base even of End Stone, gets veins at most.

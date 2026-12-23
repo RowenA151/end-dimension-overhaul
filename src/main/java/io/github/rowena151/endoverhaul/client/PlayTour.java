@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.client;
 
+import io.github.rowena151.endoverhaul.registry.ModRift;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.rowena151.endoverhaul.command.LocateStructures;
 import io.github.rowena151.endoverhaul.gametest.TourRoute;
@@ -126,6 +127,7 @@ final class PlayTour {
     private static ServerLevel where;
     /** A block the bot goes to between blows: to break it ({@link #dig}), else to use it. */
     private static volatile BlockPos errand;
+    private static long choreSince;
     private static volatile boolean dig;
     private static boolean breakCore, breakVault;
     /** WALK: where it is going; SEEK: what it last flew to, and when. */
@@ -204,8 +206,9 @@ final class PlayTour {
                 case "moult", "boneshoals", "waters", "cliffglide", "cityaltar", "journey", "eyriebow", "eyriesword" -> PlayPlaces.scene(sink, scene, name, ax, az, perch, c);
                 // creatures put to use as a player would, mostly at home in the Overworld (PlayUses)
                 case "uses_lith", "uses_chime", "uses_shadow", "uses_mole", "uses_moth", "uses_stilled", "uses_hive", "uses_rasp" -> PlayUses.scene(sink, scene, name);
-                case "combat_bench", "combat_sling", "combat_gear", "combat_brew", "combat_fray" -> PlayCombat.scene(sink, scene, name);
-                case "relays", "kelpclimb", "cradleway", "mothlead", "quarrels" -> PlayTreks.scene(sink, scene, name, perch);
+                case "combat_bench", "combat_sling", "combat_gear", "combat_brew", "combat_fray", "combat_struck", "combat_swim", "combat_duels" -> PlayCombat.scene(sink, scene, name);
+                case "relays", "kelpclimb", "cradleway", "mothlead", "quarrels", "wayposts", "wellbed", "waystones" -> PlayTreks.scene(sink, scene, name, perch);
+                case "voidworm" -> scene(sink, scene, () -> PlayWorm.place(perch[0] - 160.5, perch[1] - 160.5), 6000, Bot.USES); // Alex's Mobs' Void Worm (PlayWorm)
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 // the sky's dungeons, their Trial Cores started as the bot comes in
                 case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
@@ -269,6 +272,7 @@ final class PlayTour {
             PlayUses.reset();
             PlayCombat.reset();
             PlayTreks.reset();
+            PlayWorm.reset();
             breaks.clear();
             atRest = false;
             TourRoute.avoid.clear();
@@ -286,7 +290,7 @@ final class PlayTour {
                 "item replace entity @s armor.feet with diamond_boots[enchantments={levels:{'minecraft:protection':3,'minecraft:feather_falling':4}}]",
                 "item replace entity @s hotbar.0 with diamond_sword[enchantments={levels:{'minecraft:sharpness':4}}]",
                 "item replace entity @s hotbar.1 with bow[enchantments={levels:{'minecraft:power':4,'minecraft:infinity':1}}]",
-                "give @s arrow 64", "effect give @s instant_health 1 4", "effect give @s saturation 1 10"));
+                "give @s arrow 64", "xp set @s 0 levels", "effect give @s instant_health 1 4", "effect give @s saturation 1 10"));
         if (scene.contains(IRON)) gear.replaceAll(g -> g.startsWith("item replace") && g.contains("diamond_") ? g.replaceAll("\\[enchantments.*", "").replace("diamond_", "iron_") : g);
         if (scene.startsWith(BREAK_CORE)) gear.addAll(List.of("effect give @s resistance 600 4", "effect give @s haste 600 19")); // or six creatures kill it long before the Core gives
         if (how == Bot.SEEK || how == Bot.TREK) gear.add("advancement grant @s only minecraft:end/kill_dragon"); // or the dragon's chain pulls it down from the sky
@@ -891,6 +895,7 @@ final class PlayTour {
         PlayUses.serverTick();
         PlayCombat.serverTick();
         PlayTreks.serverTick(player());
+        PlayWorm.serverTick();
         if (bot == Bot.SEEK || bot == Bot.GLIDE && perched != null) flight(player());
         // its chunk may have been away while the bot was dead: the one that stands there now
         if (core != null && where.isLoaded(core.getBlockPos()) && where.getBlockEntity(core.getBlockPos()) instanceof TrialCoreBlockEntity t) core = t;
@@ -945,6 +950,16 @@ final class PlayTour {
             route = null;
             bot = Bot.TREK;
         }
+        if (!java.util.Objects.equals(was, errand)) choreSince = end.getGameTime();
+        else if (errand != null && route != null && end.getGameTime() - choreSince > 600) { // it fell off the way, or something holds it: found anew
+            route = null;
+            choreSince = end.getGameTime();
+        } else if (errand != null && route == null && p.onGround() && (end.getGameTime() - choreSince) % 100 == 99) { // up on a gallery, or round a wall: the way there on foot
+            BlockPos from = TourRoute.footing(l, BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
+            leg = 0;
+            route = from == null ? null : TourRoute.find(l, from, errand, 3);
+            note("ROUTE", route == null ? "NO WAY to it on foot" : "to it, " + route.size() + " steps");
+        }
         if (!java.util.Objects.equals(was, errand)) note("CHORE", errand == null ? "done" : (dig ? "break " : "use ") + BuiltInRegistries.BLOCK.getKey(l.getBlockState(errand).getBlock()) + " at " + errand.toShortString());
     }
 
@@ -997,7 +1012,7 @@ final class PlayTour {
     /** Whether it is fighting something on its way. */
     private static volatile boolean busy;
 
-    /** On the islet the nearest ruin of this kind lies off, before its stepping stones, with its chest or urns to visit. */
+    /** On the islet the nearest ruin of this kind lies off, before its stepping stones, with its vault or urns to visit. */
     private static void ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind kind, Cluster c) {
         var lat = EndLattice.get(server);
         double e = lat.settings().endScale(), cx = c.centerX() * e, cz = c.centerZ() * e;
@@ -1014,7 +1029,7 @@ final class PlayTour {
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) end.getChunk((r.x() >> 4) + x, (r.z() >> 4) + z);
         for (BlockPos p : BlockPos.betweenClosed(r.x() - 14, r.ground() - 64, r.z() - 14, r.x() + 14, r.ground() + 26, r.z() + 14)) {
             var s = end.getBlockState(p);
-            if (s.is(net.minecraft.world.level.block.Blocks.CHEST) || s.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) sights.add(p.immutable());
+            if (s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) sights.add(p.immutable());
         }
         BlockPos from = TourRoute.footing(end, new BlockPos(r.x() + (int) Math.round(Math.cos(r.toward()) * 19), r.ground(), r.z() + (int) Math.round(Math.sin(r.toward()) * 19)), 5);
         EndOverhaul.LOGGER.info("PLAY {}: from {} to {}", r, from, sights);
@@ -1066,6 +1081,7 @@ final class PlayTour {
             bot = Bot.HUNT;
             return;
         }
+        if (sight == null && PlayTreks.pitching()) return;
         if (sight == null && PlayPlaces.next()) return;
         if (sight != null && !end.isLoaded(sight)) return; // set down only just now: the land comes a moment later
         lost = 0;
@@ -1073,16 +1089,19 @@ final class PlayTour {
         var way = from == null ? null : TourRoute.find(end, from, to, sight == null ? 2 : 4, PlayPlaces.level);
         note("ROUTE", (sight == null ? "back to " : "to ") + to.toShortString() + (way == null ? ": NO WAY" + (from == null ? "" : " past " + TourRoute.nearest.toShortString()) : ": " + way.size() + " steps"));
         if (way == null) {
-            if (sight == null) bot = Bot.STAND;
-            else sights.remove(0);
+            if (sight == null) {
+                bot = Bot.STAND;
+                ClientTour.soon(100);
+            } else sights.remove(0);
             return;
         }
         leg = 0;
         route = way;
     }
 
-    /** TREK on the client: along the way found, shooting the Shulkers it can see, and at its end the chest is opened and emptied or the urn broken. */
+    /** TREK on the client: along the way found, shooting the Shulkers it can see, and at its end the Cracked Vault is opened or the urn broken. */
     private static void follow(Minecraft mc, LocalPlayer me) {
+        if (PlayTreks.pitching(mc, me)) return;
         Mob foe = null;
         for (Entity e : mc.level.entitiesForRendering())
             if (e instanceof net.minecraft.world.entity.monster.Shulker s && s.isAlive() && s.distanceTo(me) < 16 && (s.getClientPeekAmount(1) > 0.2F || s.distanceTo(me) < 3.4) /* shut, it turns arrows */ && me.hasLineOfSight(s) && (foe == null || s.distanceTo(me) < foe.distanceTo(me))) foe = s;
@@ -1103,6 +1122,7 @@ final class PlayTour {
         if (along(mc, me)) {
             if (sights.isEmpty()) {
                 note("TREK", "back where it began");
+                ClientTour.soon(100);
                 bot = Bot.STAND;
                 return;
             }
@@ -1128,6 +1148,7 @@ final class PlayTour {
                     me.getInventory().selected = 3;
                     note("USE", mc.gameMode.useItemOn(me, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false)).toString());
                 }
+                if (there.is(ModRift.RIFT_GATE.get())) PlayTreks.pitch(at); // before the sight goes: the server asks for the next one
                 sights.remove(0);
                 route = null;
                 return;
@@ -1263,6 +1284,7 @@ final class PlayTour {
             server.execute(() -> {
                 if (PlayWhole.on()) PlayWhole.back();
                 else if (PlayCombat.on()) PlayCombat.stand();
+                else if (PlayWorm.on()) stand(home.x, home.z);
                 else if (bot == Bot.USES) PlayUses.back();
                 else if (inside) beside(BlockPos.containing(home), 8);
                 else stand(at.x, at.z);
@@ -1306,6 +1328,7 @@ final class PlayTour {
             case MARK -> PlayWhole.shoot(mc, me);
             case USES -> {
                 if (PlayCombat.on()) PlayCombat.tick(mc, me);
+                else if (PlayWorm.on()) PlayWorm.tick(mc, me);
                 else PlayUses.tick(mc, me);
             }
             case LISTEN -> {
@@ -1389,6 +1412,10 @@ final class PlayTour {
         BlockPos job = errand;
         if (job != null) {
             mc.options.keyUse.setDown(false);
+            if (route != null) {
+                if (along(mc, me)) route = null;
+                return;
+            }
             if (reach(mc, me, job)) {
                 var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(job), net.minecraft.core.Direction.UP, job, false);
                 if (dig) {
@@ -1454,6 +1481,11 @@ final class PlayTour {
         me.getInventory().selected = 0;
         look(me, foe.getBoundingBox().getCenter(), 0.5F);
         if (foe.distanceTo(me) > 2.5) walk(mc, me, me.getYRot());
+        if (me.isInFluidType()) { // under water it swims at the height of what it is after
+            jump = foe.getY() > me.getY() + 0.4;
+            sneak = foe.getY() < me.getY() - 0.4;
+            forward |= foe.distanceTo(me) > 2.5; // walk sees no floor there
+        } else sneak = false;
         if (foe.distanceTo(me) < 3 + foe.getBbWidth() / 2 && me.getAttackStrengthScale(0) >= 1) {
             mc.gameMode.attack(me, foe);
             me.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -1701,7 +1733,7 @@ final class PlayTour {
         back = Math.abs(off) > 113;
         right = off > 22 && off < 158;
         left = off < -22 && off > -158;
-        jump = me.horizontalCollision || me.isInWater();
+        jump = me.horizontalCollision || me.isInFluidType();
         stuck = me.position().distanceToSqr(lastPos) < 0.001 ? stuck + 1 : 0;
         lastPos = me.position();
         if (stuck > 25) {

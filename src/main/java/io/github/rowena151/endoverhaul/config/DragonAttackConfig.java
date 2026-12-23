@@ -126,6 +126,8 @@ public final class DragonAttackConfig {
     public static final Num SWEEP_T_HEIGHT = d("towerSweep", "triggerHeight", 6.0, 1.0, 64.0, "Only at a climber this far up a tower (above the ground round it).");
     public static final Num SWEEP_T_REACH = d("towerSweep", "towerReach", 6.0, 1.0, 16.0, "A climber within this of a tower crystal's column is on that tower.");
     public static final Num SWEEP_T_STANDOFF = d("towerSweep", "standOff", 14.0, 4.0, 64.0, "It hangs this far out from the tower while it sweeps.");
+    public static final Num SWEEP_T_CLOSE = d("towerSweep", "strikeDistance", 8.5, 4.0, 64.0, "It comes this near the tower's axis as its tail swings round, or as near as a thick tower lets it.");
+    public static final Num SWEEP_T_RUSH = d("towerSweep", "rushSpeed", 0.5, 0.05, 4.0, "How fast it comes in, blocks a tick.");
     public static final Num SWEEP_T_CD = t("towerSweep", "cooldown", 300, 0, 12000, "Ticks before it is picked again.");
 
     // ---- phase 2, the Hunt ----
@@ -148,7 +150,7 @@ public final class DragonAttackConfig {
     public static final Num RAKE_DAMAGE = d("talonRake", "damage", 13.0, 0.0, 100.0, "Damage to anyone in a strip as it passes.");
     public static final Num RAKE_STRIP = d("talonRake", "stripWidth", 2.5, 0.5, 16.0, "Each strip's width.");
     public static final Num RAKE_GAP = d("talonRake", "gap", 4.0, 0.0, 16.0, "The safe gap under its belly between the strips.");
-    public static final Num RAKE_HEIGHT = d("talonRake", "passHeight", 4.0, 1.0, 32.0, "How high over the ground it passes.");
+    public static final Num RAKE_HEIGHT = d("talonRake", "passHeight", 4.0, 1.0, 32.0, "How high over the ground a full-sized dragon passes; a smaller one passes lower.");
     public static final Num RAKE_LENGTH = d("talonRake", "passLength", 30.0, 8.0, 128.0, "How long its pass is (centred on the target).");
     public static final Num RAKE_SPEED = d("talonRake", "passSpeed", 1.2, 0.2, 4.0, "Its speed on the pass, blocks a tick.");
     public static final Num RAKE_SECOND = d("talonRake", "secondPassHealth", 0.6, 0.0, 1.0, "At or under this share of its health it turns and rakes again, across the first pass. 0: never.");
@@ -156,7 +158,7 @@ public final class DragonAttackConfig {
     public static final Num RAKE_CD = t("talonRake", "cooldown", 240, 0, 12000, "Ticks before it is picked again.");
     public static final Num DD_TELE = t("downdraft", "telegraphTicks", 30, 1, 400, "Wings rise and hold, sucking the dust up under it; it rises again before each beat.");
     public static final Num DD_BEATS = t("downdraft", "beats", 3, 1, 16, "Wing beats.");
-    public static final Num DD_EVERY = t("downdraft", "beatEvery", 20, 1, 200, "Ticks between beats.");
+    public static final Num DD_EVERY = t("downdraft", "beatEvery", 20, 10, 200, "Ticks between beats.");
     public static final Num DD_DAMAGE = d("downdraft", "damagePerBeat", 3.0, 0.0, 100.0, "Damage of a beat to anyone standing under it (none crouching).");
     public static final Num DD_RADIUS = d("downdraft", "radius", 10.0, 2.0, 32.0, "How far out a beat reaches.");
     public static final Num DD_PUSH = d("downdraft", "push", 3.0, 0.0, 8.0, "How hard a beat pushes outward.");
@@ -217,7 +219,7 @@ public final class DragonAttackConfig {
     public static final Num TH_COIL = t("anchorThrash", "coilTicks", 20, 0, 400, "Chained by an anchor, it coils this long before it first thrashes.");
     public static final Num TH_DAMAGE = d("anchorThrash", "thrashDamage", 9.0, 0.0, 100.0, "Damage of a thrash to anyone within thrashRadius of its body.");
     public static final Num TH_RADIUS = d("anchorThrash", "thrashRadius", 8.0, 1.0, 32.0, "A thrash's reach.");
-    public static final Num TH_EVERY = t("anchorThrash", "thrashEvery", 30, 5, 400, "Ticks between thrashes.");
+    public static final Num TH_EVERY = t("anchorThrash", "thrashEvery", 30, 10, 400, "Ticks between thrashes.");
     public static final Num TH_FLASH = t("anchorThrash", "flashTicks", 10, 1, 100, "It bunches up this long before each thrash, its lines flaring.");
     public static final Num TH_PUSH = d("anchorThrash", "push", 1.5, 0.0, 8.0, "How hard a thrash throws.");
     public static final Num TH_HEAD = d("anchorThrash", "headMultiplier", 1.5, 1.0, 10.0, "While chained, blows to its glowing head do this much more.");

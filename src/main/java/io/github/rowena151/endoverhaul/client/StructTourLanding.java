@@ -68,6 +68,20 @@ final class StructTourLanding {
             sink.add(p + "spire-front", List.of(tp(sp[0] + 9.5, y + 10, sp[1] - 34.5, sp[0], y + 14, sp[1])), 100, null);
             sink.add(p + "south-close", List.of(tp(ex + 9.5, y + 6, ez + 2.5, ex, y + 3, ez + 10)), 80, null);
             sink.add(p + "east", List.of(tp(ex + 24.5, y + 9, ez + 3.5, ex, y + 2, ez)), 80, null);
+            int[] halves = new int[c.satellites().size() * 2];
+            int i = 0;
+            for (Satellite sat : c.satellites()) {
+                int[] h = RiftLattice.eyrieHalf(c, sat, e);
+                halves[i++] = h[0] - sp[0];
+                halves[i++] = h[1] - sp[1];
+            }
+            var yard = io.github.rowena151.endoverhaul.structure.SpireStory.spot(halves);
+            EndOverhaul.LOGGER.info("TOUR {}: Spire at {} {} yard {}", p, sp[0], sp[1], yard);
+            if (yard != null) {
+                double mx = sp[0] + yard.side() * (yard.near() + 2.5), mz = sp[1] + yard.north() + 3;
+                sink.add(p + "yard", List.of(tp(mx + yard.side() * 7, y + 6, mz - 7, mx, y + 1, mz)), 80, null);
+                sink.add(p + "yard-far", List.of(tp(mx + yard.side() * 9, y + 9, mz - 18, mx - yard.side() * 5, y + 3, mz)), 80, null);
+            }
             sink.add(p + "top", List.of(tp(ex + 0.5, y + 34, ez + 0.5, ex + 0.5, y, ez + 0.6)), 80, null);
         }
     }
