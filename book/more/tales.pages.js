@@ -12,11 +12,11 @@ const filmed = (id, title, html) => ({title, cls:'filmed', html:`${show(id)}<h2>
 
 window.SESSION = [
   filmed('fs-eye', 'Following the Eye', `<p>You throw an Eye of Ender and follow it. It does not lead to a stronghold. It leads to something smaller, a few hundred blocks short of one: a half-buried stair with pillagers camped round it.</p>`),
-  filmed('fs-frame', 'The map and the frame', `<p>In the storeroom below, a chest holds a map of strongholds in a ring, and under the one in the middle, on the far side, sleeps a dragon.</p><p>The portal frame next door already has two Eyes in it. You add what is missing and step in.</p>`),
+  filmed('fs-frame', 'The map and the frame', `<p>In the storeroom below, a chest holds a map: a ring of strongholds. On the other side of the one in the middle, in the End, sleeps a dragon.</p><p>The portal frame next door already has two Eyes in it. You add what is missing and step in.</p>`),
   filmed('fs-arrival', 'A quiet room', `<p>You come out in a roofless room on an island in the dark. A gate in the corner is wrapped in chains. Throw a pearl at it and nothing happens.</p><p>Outside, past the wall, a second gate stands open.</p>`),
   filmed('fs-keeper', 'The Keeper', `<p>The open gate throws you a very long way, to a shaft in an island far out in the Wastes. At the bottom is a tiled hall, and in it a heap of broken stone.</p><p>It gets up. When it is over, it has left a key on the floor.</p>`),
   filmed('fs-kill', 'The kill', `<p>Back in the quiet room the key turns, the chains drop, and the gate opens on the dragon’s island. The dragon lets you be, as long as you let it be. Slow animals graze the clouds with their mouths open.</p><p>You try to glide off the hill, and a post with a chain on it explains why nobody does that. So you come back with friends, and one night you kill it.</p>`),
-  filmed('fs-home', 'From home', `<p>Back in the Overworld, people look up and see lights that were not there yesterday. Every one of them is a gate, a well or a dragon’s island, straight above where it lies in the End.</p>`),
+  filmed('fs-home', 'From home', `<p>Back in the Overworld, people look up and see new lights among the stars. Every one of them is a Rift Gate, hanging where it stands in the End.</p>`),
   page('Or leave it alone', `<p>Nobody has to do the last part. Here is the same week with the dragon left alive.</p>${tb(['Day',''],[
     ['1','A Keeper’s key, a Rift Gate of your own, and one road to the Eyrie.'],
     ['2','An afternoon near the sleeping dragon. Experience falls out of the air, and now and then a scale.'],

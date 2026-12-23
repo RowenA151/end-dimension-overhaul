@@ -17,7 +17,7 @@ const WALL = [['Of the Origin',[['The First',0],['The Hollow',1],['Void Mote',2]
  ['Of the Hanging Waters',[['Tideray',40],['Bellfish',41],['Deepwisp',42],['Reedlance',43]]],
  ['Of the caves, the dungeon and the cities',[['Seam Crawler',28],['Chime Crawler',29],['Chainbound Crawler',30],['Shellward',31],['Threshold Keeper',32],['Shellless Shulker',33],['The Custodian',34],['The Stilled',37],['The Wick',38],['The Yoked',39]]]];
 const N = WALL.reduce((n, g) => n + g[1].length, 0), COLS = 8, ROWS = Math.ceil(N/COLS);
-const tileOf = (n, i) => `<button type="button" data-page="${n}"><i style="background-size:${COLS*100}% ${ROWS*100}%;background-position:${i%COLS/(COLS-1)*100}% ${(i/COLS|0)/(ROWS-1)*100}%"></i><span>${n}</span></button>`;
+const tileOf = (n, i) => `<button type="button" data-ch="bestiary" data-page="${n}"><i style="background-size:${COLS*100}% ${ROWS*100}%;background-position:${i%COLS/(COLS-1)*100}% ${(i/COLS|0)/(ROWS-1)*100}%"></i><span>${n}</span></button>`;
 const AT = Object.fromEntries(WALL.flatMap(g => g[1])); window.BEASTTILE = n => { if (!(n in AT)) console.error('no creature called', n); return tileOf(n, AT[n]); }; // a portrait that opens its page, for any other page
 window.BOOK.add('bestiary', [
 {ch:'bestiary', title:'Bestiary', html:`

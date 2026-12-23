@@ -265,7 +265,7 @@ const CH = [
 ];
 const cover = window.BOOK.pages.slice(0, 2), pages = [...cover], chapters = [['contents', 'Contents']];
 for (const [ch, name, make] of CH){ const L = make().filter(Boolean).map(p => ({...p, ch})); if (!L.length) continue; const [shot, line] = OPEN[ch], T = [...new Set(L.map(p => p.title))].filter(Boolean);
-  chapters.push([ch, name, shot]); pages.push({ch, title:name, cls:'opener', html:`<div class="op" style="background-image:linear-gradient(180deg,transparent 18cqh,rgba(13,7,24,.5) 42cqh,#0d0718 61cqh),url(shots/${shot}.jpg)"><h2>${name}</h2><p>${line}</p><div class="ol${T.length > 12 ? ' many' : ''}">${T.map(t => `<button type="button" data-page="${t}">${t}</button>`).join('')}</div></div>`}, ...L); }
+  chapters.push([ch, name, shot]); pages.push({ch, title:name, cls:'opener', html:`<div class="op" style="background-image:linear-gradient(180deg,transparent 18cqh,rgba(13,7,24,.5) 42cqh,#0d0718 61cqh),url(shots/${shot}.jpg)"><h2>${name}</h2><p>${line}</p><div class="ol${T.length > 12 ? ' many' : ''}">${T.map(t => `<button type="button" data-ch="${ch}" data-page="${t}">${t}</button>`).join('')}</div></div>`}, ...L); }
 // a guide entry nobody placed is a page someone forgot: say so, and give it one at the end of the items it belongs with
 const left = Object.keys(E).filter(k => !seen.has(k)); if (left.length) console.warn('guide.pages: not placed yet:', left.join(' '));
 window.BOOK.pages.splice(0, 1e9, ...pages); window.BOOK.chapters.splice(0, 1e9, ...chapters);

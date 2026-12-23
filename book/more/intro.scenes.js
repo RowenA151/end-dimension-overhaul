@@ -82,7 +82,7 @@ film('fs-frame', ['stronghold'], {...CELLAR, title:'The map and the frame', dur:
     [23.55,X => { X.flash(V3(13,1.4,42), '#8fffe0', 1.6, .5); X.emit('portal', V3(13,1.1,42), {n:16, r:.2, v:[0,.8,0], sp:.9, size:.14, life:.9, col:'#9ff5e6'}); X.snd('threshold_frame/eye'); }],
     [24.4,X => { X.flash(V3(11.5,1.6,42.5), '#aef8ea', 3.2, 1.1); X.shake(.5); X.snd('threshold_frame/light'); X.emit('portal', V3(11.5,.9,42.5), {n:60, r:1, flat:true, v:[0,2.6,0], sp:1.2, size:.16, life:1.5, col:'#9ff5e6'}); }],
     [31.6,X => { X.flash(V3(11.5,1.2,42.5), '#d8fff6', 4, .8); X.emit('portal', V3(11.5,.9,42.5), {n:50, r:.8, v:[0,3,0], sp:2, size:.16, life:1, col:'#c9fff2'}); }]],
-  caps:[[.8,'In the storeroom, a chest.'],[5.4,'A chart: a ring of islands, with a dragon in the middle.'],[10.4,'Next door stands the frame. Someone left two Eyes in it.'],[16,'It wants two more.'],[24.5,'The way is open.'],[31,'']]});
+  caps:[[.8,'In the storeroom, a chest.'],[5.4,'A chart: a ring of strongholds. Over the middle one, in the End, lives a dragon.'],[10.4,'Next door stands the frame. Someone left two Eyes in it.'],[16,'It wants two more.'],[24.5,'The way is open.'],[31,'']]});
 
 // ---------- a quiet room ----------
 const OPEN = {...window.TRSETS.AIR, biome:'end_wastes', haze:'#2c6a74', hazeK:.55, top:'#071c22', shadow:20, amb:.4, ambCol:'#e4dcfa', key:.42, keyCol:'#fff0ea', keyAt:[14,22,12], cave:true, dig:true, fog:[24,96], moteN:60, motes:14};
@@ -197,5 +197,5 @@ film('fs-home', ['stronghold'], {...NIGHT, title:'From home', dur:17, still:11.6
     [9.4,{on:() => V3(9.4,55,20), at:(X, t, u) => V3(15.8, lerp(33,33.4,u), lerp(-30.2,-29,u)), fov:44, fov2:34}],
     [13.6,{on:X => V3(15.7,31.8,-26.6), at:(X, t, u) => V3(lerp(14.4,14.7,u), lerp(31.9,32,u), lerp(-23.4,-23.8,u)), fov:44}]],
   cues:[],
-  caps:[[.6,'Back in the Overworld, people look up.'],[4.2,'There are lights that were not there yesterday.'],[13.8,'']]});
+  caps:[[.6,'Back in the Overworld, people look up.'],[4.2,'There are new lights among the stars.'],[13.8,'']]});
 }
