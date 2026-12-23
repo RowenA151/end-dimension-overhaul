@@ -78,18 +78,18 @@ beast('scutter', 'Scutter', 'The End Wastes', ['A small plated forager that nose
 beast('lith', 'The Lith', 'The Wastes, on a lane between two islands; wandering in the sky biomes', ['A living slab of End Stone, five blocks across. It ferries you between islands and waits at each end.', 'Step on, or use it to sit. There are two seats. Up in the sky it follows a long loop and calls at a few islands.'], [
  ['Health','50 hearts, and only a pickaxe really hurts it'],
  ['Its manners','It waits a little for a player on the way to it, gives under your step, and bows to another Lith in passing. With nobody aboard it plays dead when a dragon flies over.'],
- ['Moorings','A Lith Mooring calls it, holds it with redstone, and can be set as its new shore.'],
+ ['Moorings','Ring a bell near a Lith Mooring and its Lith comes. Redstone on the Mooring holds it there, and a Lodestone Compass linked to one sets it as the Lith’s new shore.'],
  ['Grow your own','Set two Moorings facing each other over open air or water, in any dimension, and pour Dragon’s Breath on one. A small Lith takes shape and is full grown in a day, or sooner with more breath. The block under the Mooring’s Lodestone picks its kind. It carries animals too.'],
  ['Brush it','Once a day a Brush brings loose what has gathered in its pits.'],
  ['Its crown','Chorus, crystal, a crying pool, tendrils, First carvings, a purpur ruin or craters: each lane has its own.'],
  ['Drops','24 to 40 End Stone, once it has crumbled']]),
-beast('end-brewer', 'End Brewer', 'Caged on Domain City ships, feral in Decaying Cities', ['A brewing stand that lives. Feed it one ingredient and it brews with no base. Take the clump by hand, or in a bottle for a longer potion.', 'Crouch with an empty hand to empty it.'], [
+beast('end-brewer', 'End Brewer', 'Caged on Domain City ships, feral in Decaying Cities, and a few wild in the Chorus Grove', ['A brewing stand that lives. Feed it one ingredient and it brews with no base. Take the clump by hand, or in a bottle for a longer potion.', 'Crouch with an empty hand to empty it.'], [
  ['Health','6 hearts'],
- ['Gunpowder','While it brews or holds a potion, one Gunpowder makes its clumps splash ones, to be thrown.'],
- ['Overfull','The fourth Gunpowder is too much. It swells, runs at monsters and bursts with its potion. Some wild ones are Overfull already and run at you: sprint away, shoot it, or settle it with a Chorus Fruit.'],
+ ['Gunpowder','While a calm one brews or holds a potion, one Gunpowder makes its clumps splash ones, to be thrown.'],
+ ['Overfull','The fourth Gunpowder is too much. With a harmful potion it runs at monsters, with a helpful one it runs to you when you are hurt, and there it swells and bursts with its potion. Some wild ones are Overfull already and run at you: sprint away, shoot it, or settle it with a Chorus Fruit.'],
  ['Budding','Feed it Duskcap Sprouts or a Brown Mushroom and it buds a small one, once a day.'],
  ['Grow it','Eight Breath Gel in a living domain make it an Ingestor.'],
- ['Drops','The Potion Clump it was brewing. Most wild ones hold one already. An empty one leaves an Awkward Clump, which a glass bottle turns into an Awkward Potion.']]),
+ ['Drops','The Potion Clump it was brewing. Most wild ones hold one already. An empty one leaves an Awkward Clump, which a glass bottle turns into an Awkward Potion. An Overfull one bursts when it is killed and leaves nothing.']]),
 beast('ingestor', 'The Ingestor', 'Wherever you grow one, in a living domain', ['A Brewer grown huge. It no longer brews. Give it one thing to grow, and it makes one more each day, up to eight.', 'Take them with an empty hand. Crouch to empty it.'], [
  ['Health','30 hearts'],
  ['It will grow','Phantom Membrane, Coral Dust, Chorus Fruit, Stabilised Chorus Fruit, Void Tears, Shelf Crystal, Moth Dust, Wyrm Scale, Breath Gel, Tendril Pods, Driftberries or Husk Segments'],
@@ -324,12 +324,12 @@ beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of 
 ['Tear Frog','Eats Silverfish, Endermites and small Magma Cubes.'],
 ['Knucklebone','Hoards what the place it lives in has.'],
 ['Shellless Shulker','Given a Shulker Shell, it is a Shulker again.'],
-['Chime Crawler','Tuned with an Amethyst Shard, it rings when a monster comes near. Kept on Amethyst Blocks in the dark, it grows buds.'],
+['Chime Crawler','Tuned with an Amethyst Shard, it rings when a monster comes near. Kept on Amethyst Blocks, it grows buds, and a tuned one does not need the dark.'],
 ['The Lith','Two Moorings and Dragon’s Breath grow a ferry over any water or chasm.'],
 ['Chorus Crawler','A hive beside a Chest harvests Sugar Cane and Bamboo.'],
 ['The Rasp','Scrapes tarnished copper clean, and takes scutes off Armadillos.'],
 ['The Stilled','Freed, led home and let go, it rebuilds what a Creeper blows up.'],
-['End Brewer','Four Gunpowder make it a walking splash potion that runs at monsters.'],
+['End Brewer','Four Gunpowder make it a walking splash potion: a harmful one runs at monsters, a helpful one to you when you are hurt.'],
 ['Wyrm Shadow','Caught in a Glass Bottle, it is a Potion of Invisibility.']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
 <div class="shots">${[['use-mole','A Shardmole dug in over ore, throwing up bits of it'],['use-moths','Chorus Moths at work in a field']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`},
 {ch:'bestiary', title:'Who eats, follows and hunts whom', html:`
