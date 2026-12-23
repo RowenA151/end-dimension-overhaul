@@ -177,22 +177,69 @@ class SkyLayoutTest {
     @Test
     void shoalsLieInChainsAHopApart() {
         ClusterLattice l = lattice(20261214L);
-        int chains = 0, islets = 0, crystals = 0;
+        int chains = 0, islets = 0, crystals = 0, hops = 0, easy = 0;
         for (int i = -40; i <= 40; i++)
             for (int j = -40; j <= 40; j++) {
                 List<SkyLayout.Rock> c = SkyLayout.shoals(l, P, i, j);
                 if (c.isEmpty()) continue;
                 chains++;
                 islets += c.size();
+                for (int k = 1; k < c.size(); k++) {
+                    SkyLayout.Rock from = c.get(k - 1), to = c.get(k);
+                    double[] hop = SkyShapes.hop(from, to);
+                    hops++;
+                    int rise = Math.abs(SkyShapes.isletTop(from, (int) hop[1], (int) hop[2]) - SkyShapes.isletTop(to, (int) hop[3], (int) hop[4]));
+                    if (hop[0] >= P.shoalGapMin() - 1 && hop[0] <= P.shoalGapMax() + 1 && rise <= 5) easy++;
+                }
                 for (SkyLayout.Rock r : c) {
                     crystals += r.extra();
                     assertTrue(r.top() >= P.shoalTopMin() && r.top() <= P.shoalTopMax(), "islet top " + r.top());
                     if (r.extra() > 0) assertFalse(SkyLayout.inDomain(l, r.x(), r.z()), "a Drift Crystal lies still over a domain");
                 }
             }
+        System.out.println("shoal hops: " + easy + " of " + hops + " in reach");
+        assertTrue(easy > hops * 0.95, easy + " of " + hops + " hops in reach");
         assertTrue(chains > 1500, "chains " + chains);
         assertTrue(islets > chains * 4, islets + " islets in " + chains + " chains");
         assertTrue(crystals > 500, "crystals " + crystals);
+    }
+
+    /** The Shoals show the way (docs/22): every islet noses toward the nearest Halo's star, its nose standing higher than its tail. */
+    @Test
+    void isletsNoseTowardTheNearestStar() {
+        ClusterLattice l = lattice(20261214L);
+        int seen = 0;
+        for (int i = -30; i <= 30; i++)
+            for (int j = -30; j <= 30; j++)
+                for (SkyLayout.Rock r : SkyLayout.shoals(l, P, i, j)) {
+                    SkyLayout.Halo star = null;
+                    int ci = Math.floorDiv(r.x(), P.haloCell()), cj = Math.floorDiv(r.z(), P.haloCell());
+                    for (int a = ci - 9; a <= ci + 9; a++)
+                        for (int b = cj - 9; b <= cj + 9; b++) {
+                            SkyLayout.Halo h = SkyLayout.halo(l, P, a, b);
+                            if (h != null && (star == null || Math.hypot(h.x() - r.x(), h.z() - r.z()) < Math.hypot(star.x() - r.x(), star.z() - r.z()))) star = h;
+                        }
+                    double off = Math.hypot(star.x() - r.x(), star.z() - r.z());
+                    if (off < 600) continue; // close by, a chain's stones see their star at different bearings
+                    seen++;
+                    double turn = Math.abs(Math.IEEEremainder(r.head() - Math.atan2(star.z() - r.z(), star.x() - r.x()), Math.PI * 2));
+                    if (turn > 0.35) { // a chain half way between two stars may take the other one
+                        SkyLayout.Halo near = star;
+                        boolean other = false;
+                        for (int a = ci - 9; a <= ci + 9 && !other; a++)
+                            for (int b = cj - 9; b <= cj + 9 && !other; b++) {
+                                SkyLayout.Halo h = SkyLayout.halo(l, P, a, b);
+                                other = h != null && h != near && Math.hypot(h.x() - r.x(), h.z() - r.z()) < off + 2 * SkyLayout.CHAIN_REACH
+                                        && Math.abs(Math.IEEEremainder(r.head() - Math.atan2(h.z() - r.z(), h.x() - r.x()), Math.PI * 2)) < 0.35;
+                            }
+                        assertTrue(other, "an islet noses " + turn + " off its star at " + r);
+                    }
+                    double c = Math.cos(r.head()), s = Math.sin(r.head());
+                    int nose = SkyShapes.isletTop(r, r.x() + (int) Math.round(c * r.radius()), r.z() + (int) Math.round(s * r.radius()));
+                    int tail = SkyShapes.isletTop(r, r.x() - (int) Math.round(c * r.radius()), r.z() - (int) Math.round(s * r.radius()));
+                    assertTrue(nose > tail, "nose at " + nose + ", tail at " + tail + " of " + r);
+                }
+        assertTrue(seen > 3000, seen + " islets");
     }
 
     /** What a sky dragon circles (docs/22): the nest and crags over an Eyrie, a Halo, brood rocks, the larger islets; none out of range. */
@@ -354,6 +401,8 @@ class SkyLayoutTest {
                             var n = held(w, k.x(), k.z(), 1);
                             if (grows && n.containsKey(SkyShapes.Mat.CHORUS)) grown++;
                             w.forEach((at, m) -> {
+                                if (m == SkyShapes.Mat.END_ROD) assertTrue(w.get(List.of(at.get(0), at.get(1) - 1, at.get(2))) != null && !w.containsKey(List.of(at.get(0), at.get(1) + 1, at.get(2))),
+                                        "a light on nothing or under rock at " + at);
                                 if (m == SkyShapes.Mat.DRIFT_CRYSTAL) assertFalse(w.containsKey(List.of(at.get(0), at.get(1) + 1, at.get(2))), "a crystal under rock at " + at);
                             });
                         }

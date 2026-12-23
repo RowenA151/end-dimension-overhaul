@@ -28,7 +28,7 @@ public class ChainShotRenderer extends EntityRenderer<ChainShot> {
     /** Half the chain's width, and the length one link of the texture covers (blocks). */
     private static final float HALF_W = 2.5F / 16F, LINK = 0.375F;
     /** Pale star-gold (#E8DFAE). */
-    private static final float R = 0xE8 / 255F, G = 0xDF / 255F, B = 0xAE / 255F;
+    private static final int GOLD = 0xFFE8DFAE;
 
     public ChainShotRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -54,7 +54,12 @@ public class ChainShotRenderer extends EntityRenderer<ChainShot> {
 
     /** Draws a chain of links through {@code points} (relative to the pose), {@code thick} times the thrown chain's size. */
     static void links(PoseStack.Pose pose, MultiBufferSource buffers, java.util.List<Vec3> points, float thick, int light) {
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(TEXTURE);
+        links(pose, buffers, points, thick, light, TEXTURE, GOLD);
+    }
+
+    /** The same of another chain: {@code texture} has six links as the Chain Post's does, times {@code tint}. */
+    static void links(PoseStack.Pose pose, MultiBufferSource buffers, java.util.List<Vec3> points, float thick, int light, ResourceLocation texture, int tint) {
+        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(texture);
         VertexConsumer c = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         Vec3 last = null;
         double linkLen = LINK * thick, run = 0; // how much chain there has been: the texture runs on through every bend
@@ -75,8 +80,8 @@ public class ChainShotRenderer extends EntityRenderer<ChainShot> {
                 int k = (int) (link % 6); // the texture holds six links
                 Vec3 p0 = from.add(dir.scale(at)), p1 = from.add(dir.scale(next));
                 float v0 = sprite.getV((k + f0) * 4 / 32F), v1 = sprite.getV((k + f1) * 4 / 32F);
-                plane(c, pose, p0, p1, a1.scale(thick), sprite.getU(0F), sprite.getU(3 / 16F), v0, v1, light);
-                plane(c, pose, p0, p1, a2.scale(thick), sprite.getU(3 / 16F), sprite.getU(6 / 16F), v0, v1, light);
+                plane(c, pose, p0, p1, a1.scale(thick), sprite.getU(0F), sprite.getU(3 / 16F), v0, v1, light, tint);
+                plane(c, pose, p0, p1, a2.scale(thick), sprite.getU(3 / 16F), sprite.getU(6 / 16F), v0, v1, light, tint);
                 if (next <= at) break;
                 at = next;
             }
@@ -84,16 +89,16 @@ public class ChainShotRenderer extends EntityRenderer<ChainShot> {
         }
     }
 
-    private static void plane(VertexConsumer c, PoseStack.Pose pose, Vec3 p0, Vec3 p1, Vec3 w, float u0, float u1, float v0, float v1, int light) {
-        vertex(c, pose, p0, w, -1, u0, v0, light);
-        vertex(c, pose, p0, w, 1, u1, v0, light);
-        vertex(c, pose, p1, w, 1, u1, v1, light);
-        vertex(c, pose, p1, w, -1, u0, v1, light);
+    private static void plane(VertexConsumer c, PoseStack.Pose pose, Vec3 p0, Vec3 p1, Vec3 w, float u0, float u1, float v0, float v1, int light, int tint) {
+        vertex(c, pose, p0, w, -1, u0, v0, light, tint);
+        vertex(c, pose, p0, w, 1, u1, v0, light, tint);
+        vertex(c, pose, p1, w, 1, u1, v1, light, tint);
+        vertex(c, pose, p1, w, -1, u0, v1, light, tint);
     }
 
-    private static void vertex(VertexConsumer c, PoseStack.Pose pose, Vec3 p, Vec3 w, float side, float u, float v, int light) {
+    private static void vertex(VertexConsumer c, PoseStack.Pose pose, Vec3 p, Vec3 w, float side, float u, float v, int light, int tint) {
         c.addVertex(pose, (float) (p.x + w.x * HALF_W * side), (float) (p.y + w.y * HALF_W * side), (float) (p.z + w.z * HALF_W * side))
-                .setColor(R, G, B, 1F).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0F, 1F, 0F);
+                .setColor(tint).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0F, 1F, 0F);
     }
 
     @Override

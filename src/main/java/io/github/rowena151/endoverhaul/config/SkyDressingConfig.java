@@ -29,7 +29,7 @@ final class SkyDressingConfig {
         ARCHES = b.comment("The Starward Shoals: share of large islets with a wind-worn arch across them.").defineInRange("archShare", D.arches(), 0.0, 1.0);
         NEEDLES = b.comment("The Starward Shoals: share of large islets with leaning needles of rock, an End Rod alight on each.").defineInRange("needleShare", D.needles(), 0.0, 1.0);
         CLEFTS = b.comment("The Starward Shoals: share of the bare large islets left that are split by a cleft with Shelf Crystal along its floor.").defineInRange("cleftShare", D.clefts(), 0.0, 1.0);
-        PEBBLES = b.comment("The Starward Shoals: small stones drifting round a large islet.").defineInRange("pebbles", D.pebbles(), 0, 24);
+        PEBBLES = b.comment("The Starward Shoals: broken stones trailing behind a large islet.").defineInRange("pebbles", D.pebbles(), 0, 24);
         b.pop();
     }
 

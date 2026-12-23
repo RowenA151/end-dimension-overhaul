@@ -41,6 +41,12 @@ Water Bottle + Nether Wart, then Phantom Membrane (vanilla's Slow Falling), then
 - Golden Chorus Fruit (T16): with one in your inventory, sneak-use a spent Void Altar while holding a potion to overcharge it once (a level up by default, or longer, `overchargeMore.potionBoost`). The boosted potion keeps its name, in gold.
 - Every End potion has a name in all four forms (bottle, splash, lingering, arrow) and its brewing steps show in JEI, REI and EMI (they are vanilla brewing mixes).
 
+## Potion of Pinning
+
+Awkward Potion and Pinstone (Rowen, 2026-12-22): 1:30 of Pinned, 4:00 with Redstone. Whoever has it cannot teleport, by any means. Gunpowder and Dragon's Breath make the splash and lingering forms as usual, and the lingering one makes Arrows of Pinning.
+
+An Enderman slips every shot because it teleports. One that can't teleport can't dodge: Pinned, in a Pinstone field (docs/19), a Peeled, or hit by a shot that pins (an Arrow of Pinning, or a bow, crossbow or trident with Pinning), it takes the arrow like anything else (`pinstone/Dodge`).
+
 ## Thrown in a fight (2026-12-22, Rowen: "do the potions or reuse existing")
 
 Three bottles turn a fight without a new brew (`effect.Grounding`, `effect.DazzledEffect`, `sling.ThrownMote`; config `slingshot`):

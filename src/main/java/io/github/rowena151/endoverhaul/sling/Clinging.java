@@ -39,6 +39,7 @@ public final class Clinging {
     /** What dies of it in the next five seconds counts as {@code by}'s, as after a blow of theirs. */
     static void credit(LivingEntity victim, @Nullable Entity by) {
         if (!(by instanceof Player p) || victim == p) return;
+        io.github.rowena151.endoverhaul.fray.Frays.stir(victim, p);
         victim.setLastHurtByPlayer(p);
         ((LastHurtByPlayerAccessor) victim).endoverhaul$setLastHurtByPlayerTime(100);
     }

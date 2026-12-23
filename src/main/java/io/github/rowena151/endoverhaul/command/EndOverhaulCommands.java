@@ -68,6 +68,7 @@ public final class EndOverhaulCommands {
                                                                 java.util.Arrays.stream(DomainState.values()).map(DomainState::id), b))
                                                         .executes(EndOverhaulCommands::setState))))))
                 .then(weatherCommands())
+                .then(starfallCommands())
                 .then(dragonCommands())
                 .then(io.github.rowena151.endoverhaul.life.LifeCatchupCommand.build())
                 .then(Commands.literal("lith").then(Commands.literal("find").executes(EndOverhaulCommands::findLith))));
@@ -257,6 +258,38 @@ public final class EndOverhaulCommands {
                         .then(Commands.argument("type", StringArgumentType.word()).suggests(kinds).executes(c -> forceWeather(c, false, 0))
                                 .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 360000))
                                         .executes(c -> forceWeather(c, false, IntegerArgumentType.getInteger(c, "seconds")))))));
+    }
+
+    /** {@code starfall} tells when it rains stars; {@code starfall start [seconds]} and {@code starfall stop} bring it on and end it; {@code starfall star} drops one star near you. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> starfallCommands() {
+        return Commands.literal("starfall").executes(c -> starfall(c, end -> {
+                    var s = io.github.rowena151.endoverhaul.starfall.Starfall.now(end);
+                    return s == null ? "No Starfall now" : "Starfall: " + (s.until() - end.getGameTime()) / 20 + " s left";
+                }))
+                .then(Commands.literal("start").executes(c -> startStarfall(c, io.github.rowena151.endoverhaul.config.StarfallConfig.minTicks()))
+                        .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 360000)).executes(c -> startStarfall(c, IntegerArgumentType.getInteger(c, "seconds") * 20))))
+                .then(Commands.literal("stop").executes(c -> starfall(c, end ->
+                        io.github.rowena151.endoverhaul.starfall.Starfall.stop(end) ? "The Starfall is over" : "No Starfall now")))
+                .then(Commands.literal("star").executes(c -> starfall(c, end -> c.getSource().getLevel() == end
+                        && io.github.rowena151.endoverhaul.starfall.Starfall.dropNear(end, c.getSource().getPosition()) != null ? "A star falls" : "No star can fall here")));
+    }
+
+    private static int startStarfall(CommandContext<CommandSourceStack> c, int ticks) {
+        return starfall(c, end -> {
+            io.github.rowena151.endoverhaul.starfall.Starfall.start(end, ticks);
+            return "Starfall for " + ticks / 20 + " s";
+        });
+    }
+
+    private static int starfall(CommandContext<CommandSourceStack> c, java.util.function.Function<ServerLevel, String> does) {
+        ServerLevel end = c.getSource().getServer().getLevel(Level.END);
+        if (end == null) {
+            c.getSource().sendFailure(Component.literal("No End"));
+            return 0;
+        }
+        String said = does.apply(end);
+        c.getSource().sendSuccess(() -> Component.literal(said), false);
+        return 1;
     }
 
     private static int weatherHere(CommandContext<CommandSourceStack> c) {

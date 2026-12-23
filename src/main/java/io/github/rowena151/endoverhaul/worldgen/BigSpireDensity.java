@@ -11,7 +11,6 @@ import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
-import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 
 /**
  * Big spires as part of the End's terrain: the noise router takes the max of the islands and this, so a spire is one
@@ -32,14 +31,6 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction, Ce
     private static final int EDGE = 40;
     /** Island height value (vanilla units, 80 is a plateau) a spire's centre needs, and its rim. */
     private static final float CENTRE_LAND = 60, RIM_LAND = 30;
-
-    /** The structure sets whose ground a spire must leave alone: spacing, separation, salt, spread (their JSON). */
-    private record Sites(int spacing, int separation, int salt, RandomSpreadType spread) {}
-
-    private static final Sites[] SITES = {
-            new Sites(20, 11, 10387313, RandomSpreadType.TRIANGULAR), // minecraft:end_cities
-            new Sites(20, 8, 52817361, RandomSpreadType.LINEAR), // endoverhaul:ender_relay
-    };
 
     private record Key(long seed, int ci, int cj) {}
 
@@ -166,18 +157,17 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction, Ce
         return s;
     }
 
-    /** Whether a structure of one of {@link #SITES} could start on land within {@code clear} blocks of (x, z). */
+    /** Whether a structure of one of {@link StructureSpots#citiesAndRelays} could start on land within {@code clear} blocks of (x, z). */
     public static boolean structureSiteNear(ClusterLattice lattice, int x, int z, int clear) {
         long seed = lattice.seed();
         int c0x = (x - clear) >> 4, c1x = (x + clear) >> 4, c0z = (z - clear) >> 4, c1z = (z + clear) >> 4;
-        for (Sites s : SITES)
+        WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
+        for (StructureSpots.Spread s : StructureSpots.citiesAndRelays())
             for (int i = Math.floorDiv(c0x, s.spacing()); i <= Math.floorDiv(c1x, s.spacing()); i++)
                 for (int j = Math.floorDiv(c0z, s.spacing()); j <= Math.floorDiv(c1z, s.spacing()); j++) {
-                    // As RandomSpreadStructurePlacement.getPotentialStructureChunk.
-                    WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
-                    r.setLargeFeatureWithSalt(seed, i, j, s.salt());
-                    int span = s.spacing() - s.separation();
-                    int sx = i * s.spacing() + s.spread().evaluate(r, span), sz = j * s.spacing() + s.spread().evaluate(r, span);
+                    int[] at = s.start(r, seed, i, j);
+                    if (at == null) continue;
+                    int sx = at[0], sz = at[1];
                     if (sx < c0x || sx > c1x || sz < c0z || sz > c1z) continue;
                     if (ClusterIslandsDensity.height(lattice, (sx << 4) + 8, (sz << 4) + 8) > 0) return true;
                 }

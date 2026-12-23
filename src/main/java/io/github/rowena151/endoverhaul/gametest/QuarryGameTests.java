@@ -144,7 +144,7 @@ public class QuarryGameTests {
         h.assertTrue(!structure.get().value().biomes().contains(wastes), "quarries may stand outside the Obsidian Wastes");
         var set = access.registryOrThrow(Registries.STRUCTURE_SET).get(EndOverhaul.id("obsidian_quarry"));
         h.assertTrue(set != null && set.placement() instanceof io.github.rowena151.endoverhaul.worldgen.QuarryPlacement p
-                && p.spacing() == QuarryConfig.spacing() && p.separation() == QuarryConfig.separation() && p.saltValue() == ObsidianQuarryStructure.SALT,
+                && p.spacing() == QuarryConfig.spacing() && p.separation() == QuarryConfig.separation() && p.saltValue() == io.github.rowena151.endoverhaul.worldgen.StructureSpots.quarrySalt(),
                 "the quarry set's placement is not the configured spread on the shared salt");
         h.succeed();
     }
