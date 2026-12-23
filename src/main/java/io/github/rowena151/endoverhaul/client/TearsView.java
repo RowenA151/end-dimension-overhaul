@@ -35,7 +35,7 @@ final class TearsView {
         });
     }
 
-    private static boolean under(Camera camera) {
+    static boolean under(Camera camera) {
         if (!camera.isInitialized() || camera.getEntity() instanceof LivingEntity l && (l.hasEffect(MobEffects.BLINDNESS) || l.hasEffect(MobEffects.DARKNESS))) return false;
         BlockPos at = camera.getBlockPosition();
         var level = camera.getEntity().level();

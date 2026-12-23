@@ -35,7 +35,8 @@ import org.lwjgl.opengl.GL30;
  * Whether a fog of ours closes the view in (the deep layer's gloom, the Starveil's band, a storm bank, a grove's or fen's haze),
  * for the mods that throw the game's fog away: Distant Horizons ({@link FarLand}) and shader packs. A pack has its own idea
  * of the End's air and sky, and lit the deep void behind the rock with its purple sky; so after a pack the fog is laid over
- * its finished frame, worked out per pixel from the depth, and over the sky where that fog is all there is to see.
+ * its finished frame, worked out per pixel from the depth, as far as it hides the sky too. A mere haze (a grove's, a fen's,
+ * the duskcaps' mist) is left to the pack's own air, and what is drawn after the pack meets that ({@link #met}).
  */
 @EventBusSubscriber(modid = EndOverhaul.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class CloseFog {
@@ -44,7 +45,7 @@ public final class CloseFog {
     /** Our fog counts in full from this share of the plain fog's end down. */
     private static final float FULL = 0.7F;
     /** The terrain fog's end before ours changed it, and as a share of it, after. */
-    private static float plain, share = 1;
+    private static float plain, plainStart, share = 1;
     /** How thick our fogs stand all round the camera, 0 to 1: at a short render distance theirs is the plain fog's end, and only this tells. */
     private static float around;
 
@@ -69,6 +70,7 @@ public final class CloseFog {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, ViewportEvent.RenderFog.class, e -> {
             if (e.getMode() == FogRenderer.FogMode.FOG_TERRAIN) plain = e.getFarPlaneDistance();
             EndLight.haze(e);
+            if (e.getMode() == FogRenderer.FogMode.FOG_TERRAIN) plainStart = e.getNearPlaneDistance();
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, ViewportEvent.RenderFog.class, e -> {
             if (e.getMode() != FogRenderer.FogMode.FOG_TERRAIN) return;
@@ -77,7 +79,7 @@ public final class CloseFog {
             share = air && plain > 0 ? Math.min(1, e.getFarPlaneDistance() / plain) : 1;
             // the Hanging Waters' own fog closes in just so: a pack's water is its sky's colour, not the End's teal
             deep = air ? DeepVeil.depth(e.getCamera()) : DeepVeil.underwater(e.getCamera()) && !DeepVeil.blind(e.getCamera()) ? 1 : 0;
-            around = air ? Math.max(deep, Math.max(StormFog.drawn(), Starveil.band(e.getCamera()))) : deep;
+            around = !air ? deep : TearsView.under(e.getCamera()) ? 1 : Math.max(deep, Math.max(StormFog.drawn(), Starveil.band(e.getCamera())));
             EndLight.keepHaze(e);
             FarLand.fog(e);
         });
@@ -99,7 +101,16 @@ public final class CloseFog {
     /** Where this frame's terrain fog has hidden everything, ours or the plain one, in blocks; far past all we draw if there is none. */
     static float end() {
         float[] far = FarLand.closeFog();
-        return far != null ? far[1] : FarLand.airy() || plain <= 0 ? Float.MAX_VALUE : plain * share;
+        return far != null ? far[1] : FarLand.airy() || plain <= 0 ? Float.MAX_VALUE : PackPass.ranLast() ? Mth.lerp(around, plain, plain * share) : plain * share;
+    }
+
+    /**
+     * The planes that show after a pack, of this frame's {@code start} and {@code end}: ours as far as they are laid over its
+     * frame, else the plain ones. What is drawn after it goes by these, or it would end at a haze that isn't there.
+     */
+    static float[] met(float start, float end) {
+        if (!closing() || plain <= 0) return new float[] {start, end};
+        return new float[] {Mth.lerp(around, plainStart, start), Mth.lerp(around, plain, end)};
     }
 
     /** Whether one of our fogs closes in at all. */
@@ -148,7 +159,7 @@ public final class CloseFog {
         GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
         main.bindWrite(true);
 
-        FogReach planes = FogReach.now();
+        FogReach planes = PackPass.ours();
         float[] fog = RenderSystem.getShaderFogColor();
         s.setSampler("DiffuseSampler", copy.getColorTextureId());
         s.setSampler("DepthSampler", copy.getDepthTextureId());

@@ -104,6 +104,11 @@ public final class PackPass {
         return EndOverhaulConfig.packPostEffects() && DeckMesh.shaderPackInUse();
     }
 
+    /** The captured frame's own fog, before {@link CloseFog#met} fits it to what shows. */
+    static FogReach ours() {
+        return FogReach.of(fogStart, fogEnd, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16);
+    }
+
     /** Distant Horizons drew far land this frame, and no pack stands between it and the frame. */
     private static boolean overFarLand() {
         return FarLand.wanted() && !DeckMesh.shaderPackInUse();
@@ -151,8 +156,9 @@ public final class PackPass {
         float oldStart = RenderSystem.getShaderFogStart(), oldEnd = RenderSystem.getShaderFogEnd();
         System.arraycopy(RenderSystem.getShaderFogColor(), 0, oldColour, 0, 4);
         FogShape oldShape = RenderSystem.getShaderFogShape();
-        RenderSystem.setShaderFogStart(fogStart);
-        RenderSystem.setShaderFogEnd(fogEnd);
+        float[] planes = packReplay ? CloseFog.met(fogStart, fogEnd) : new float[] {fogStart, fogEnd};
+        RenderSystem.setShaderFogStart(planes[0]);
+        RenderSystem.setShaderFogEnd(planes[1]);
         RenderSystem.setShaderFogColor(fogColour[0], fogColour[1], fogColour[2], fogColour[3]);
         RenderSystem.setShaderFogShape(fogShape);
         RenderLevelStageEvent translucent = new RenderLevelStageEvent(RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS, e.getLevelRenderer(), null,
