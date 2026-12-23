@@ -268,7 +268,8 @@ public final class EndFolkGameTests {
     public static void aShelllessKnocksAtAShellwardsBox(GameTestHelper h) {
         floor(h, 27);
         Shellward box = put(h, ModKeeperCompanions.SHELLWARD.get(), 13.5, 1, 13.5);
-        put(h, ModShellless.SHELLLESS.get(), 10.5, 1, 13.5);
+        // it takes its time to begin, and would stroll out of sight of the box
+        put(h, ModShellless.SHELLLESS.get(), 10.5, 1, 13.5).restrictTo(box.blockPosition(), 5);
         h.succeedWhen(() -> h.assertTrue(box.isOpen() && !box.isAwake(), "the box never opened to a knock"));
     }
 
