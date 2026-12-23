@@ -111,6 +111,11 @@ public final class StructureSpots {
         return s != null && s.near(seed, cx, cz, chunks);
     }
 
+    /** The End Cities' spread; null when their set is missing or no random spread. */
+    static Spread cities() {
+        return spots.cities;
+    }
+
     /** The End Cities' and the Ender Relays' spreads: the ground the terrain leaves alone. Not to be changed. */
     static Spread[] citiesAndRelays() {
         return spots.both;

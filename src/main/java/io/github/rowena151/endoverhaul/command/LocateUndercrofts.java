@@ -2,7 +2,7 @@ package io.github.rowena151.endoverhaul.command;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import io.github.rowena151.endoverhaul.structure.CityUndercroftPiece;
+import io.github.rowena151.endoverhaul.structure.CityUndercroft;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -30,7 +30,7 @@ public final class LocateUndercrofts {
         private final BlockPos from;
         private final int cities, wanted;
         private final LocateStructures.Search nearest;
-        private final List<CityUndercroftPiece> found = new ArrayList<>();
+        private final List<CityUndercroft> found = new ArrayList<>();
         private List<LocateStructures.Hit> hits;
         private int asked;
 
@@ -52,8 +52,8 @@ public final class LocateUndercrofts {
                 BlockPos at = hits.get(asked++).pos();
                 var chunk = end.getChunk(at.getX() >> 4, at.getZ() >> 4, ChunkStatus.STRUCTURE_STARTS);
                 var start = end.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), city.value(), chunk);
-                if (start != null && start.isValid())
-                    for (var piece : start.getPieces()) if (piece instanceof CityUndercroftPiece u) found.add(u);
+                CityUndercroft u = start != null && start.isValid() ? CityUndercroft.in(start) : null;
+                if (u != null) found.add(u);
                 if (System.nanoTime() > deadline) break;
             }
             return asked >= hits.size() || found.size() >= wanted;
@@ -65,7 +65,7 @@ public final class LocateUndercrofts {
     }
 
     /** The undercrofts under the {@code cities} End Cities nearest {@code from}, nearest city first, all at once. */
-    public static List<CityUndercroftPiece> near(ServerLevel end, BlockPos from, int cities) {
+    public static List<CityUndercroft> near(ServerLevel end, BlockPos from, int cities) {
         Search s = new Search(end, from, cities, cities);
         s.step(Long.MAX_VALUE);
         return s.found;
@@ -93,7 +93,7 @@ public final class LocateUndercrofts {
                     return;
                 }
                 src.sendSuccess(() -> Component.literal("Nearest city undercrofts in the End:").withStyle(ChatFormatting.GOLD), false);
-                for (CityUndercroftPiece u : s.found) {
+                for (CityUndercroft u : s.found) {
                     BlockPos at = u.foot();
                     var f = new Locate.Found("City Undercroft", "Under the middle of the city's base floor", null, at, true,
                             LocateStructures.horizontal(from, at.getX(), at.getZ()), "/execute in minecraft:the_end run tp @s " + at.getX() + " " + at.getY() + " " + at.getZ());

@@ -1,6 +1,9 @@
 package io.github.rowena151.endoverhaul.structure;
 
+import io.github.rowena151.endoverhaul.city.CityState;
+import io.github.rowena151.endoverhaul.city.EndCities;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
+import io.github.rowena151.endoverhaul.config.UndercroftConfig;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.dungeon.TrialHalls;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
@@ -46,11 +49,13 @@ final class TrialHallsPlan {
     private static final int CAVE_STEP = 4;
     /** Blocks between a court and the rim of a cave's way in: what stands over that has its foot in them. */
     private static final int COURT_CLEAR = 10;
+    /** How far from its stair an undercroft's rooms may lie: under half the least way between two End Cities (11 chunks). */
+    private static final int CITY_REACH = 84;
     /** Blocks an arrival room and its ring of waystones take up round their satellite, and an outpost's shrine or crypt round its gate. */
     private static final int ROOM = 40, OUTPOST = 12;
 
     /** What others build near a dungeon that starts at (x, z): other dungeons' starts, and round places to leave alone. All from the seed. */
-    private record Around(int x, int z, List<int[]> dungeons, List<int[]> places) {
+    private record Around(int x, int z, List<int[]> dungeons, List<int[]> places, ChunkPos city) {
         static Around of(ClusterLattice l, int x, int z, RiftExtras.Extra own) {
             List<int[]> dungeons = new ArrayList<>(), places = new ArrayList<>();
             double e = l.settings().endScale();
@@ -64,7 +69,15 @@ final class TrialHallsPlan {
                         else places.add(new int[] {o.farX(), o.farZ(), OUTPOST});
                     }
                 }
-            return new Around(x, z, dungeons, places);
+            if (UndercroftConfig.chance() > 0) for (int[] c : TallTerrainDensity.cityStarts(l, x, z, NEIGHBOURS)) if (EndCities.allowedAt(l.seed(), c[0], c[1])) dungeons.add(c);
+            return new Around(x, z, dungeons, places, null);
+        }
+
+        /** What lies round the End City that starts in chunk {@code city}, seen from its stair at (x, z): the city itself is not in its own way. */
+        static Around under(ClusterLattice l, int x, int z, ChunkPos city) {
+            Around a = of(l, x, z, null);
+            a.dungeons.removeIf(d -> d[0] >> 4 == city.x && d[1] >> 4 == city.z);
+            return new Around(x, z, a.dungeons, a.places, city);
         }
 
         /** Whether a room {@code reach} across round (cx, cz) is clear of them. Of two dungeons each keeps to its own half of the way between, so their halls never meet. */
@@ -136,6 +149,29 @@ final class TrialHallsPlan {
     /** A plan that can be built, and the share of its place that is rock already. */
     private record Fit(BlockPos start, List<TrialHalls.Room> rooms, double rock) {}
 
+    /**
+     * The undercroft of the End City being laid out, down from {@code post}, the middle of the stair in its base floor; null
+     * where the island is too thin for one or something else lies there. The first way that has the ground, from a seeded one on.
+     */
+    static CityUndercroft undercroft(Structure.GenerationContext ctx, BlockPos post, CityState state) {
+        SplittableRandom r = new SplittableRandom(ctx.seed() ^ SALT ^ post.getX() * 0xC2B2AE3D27D4EB4FL ^ post.getZ() * 0x9E3779B97F4A7C15L);
+        Rock rock = new Rock(ctx);
+        ClusterLattice l = EndLattice.forSeed(ctx.seed());
+        Around around = Around.under(l, post.getX(), post.getZ(), ctx.chunkPos());
+        TrialHalls.Rules rules = new TrialHalls.Rules(UndercroftConfig.secondChamberChance(), UndercroftConfig.minSideRooms(), UndercroftConfig.maxSideRooms(), true);
+        int first = r.nextInt(4);
+        Fit best = null;
+        for (int t = 0; t < UndercroftConfig.tries(); t++)
+            for (int d = 0; d < 4; d++) {
+                int dir = (first + d) % 4;
+                int[] in = TrialHalls.turn(dir, 0, -1); // the first room is told from the near side of the stair, not its middle
+                Fit fit = fit(rock, l, around, ctx.chunkPos(), post.offset(in[0], 0, in[1]), TrialHalls.grow(r.nextLong(), dir, rules), UndercroftConfig.solidGround());
+                if (fit != null && fit.rock() > GOOD) return CityUndercroft.of(fit.start(), ctx.seed(), fit.rooms(), state);
+                if (fit != null && (best == null || fit.rock() > best.rock())) best = fit;
+            }
+        return best == null ? null : CityUndercroft.of(best.start(), ctx.seed(), best.rooms(), state);
+    }
+
     /** The first step of the way down, on the court's floor, when the stair leads off {@code dir}; null where the court has no fair ground. */
     private static BlockPos head(Structure.GenerationContext ctx, int x, int z, int dir) {
         int lowest = RiftOutpostStructure.groundFloor(ctx), n = 0;
@@ -201,7 +237,10 @@ final class TrialHallsPlan {
         // all of it, corners, rock round it and the entrance's court (which lies before the stair, not in it) too: no cave's room or way in under that
         BoundingBox all = TrialHallsPiece.bounds(start, room);
         if (nearCave(l, all, room.parent() < 0 ? COURT_CLEAR : 1)) return -1;
-        if (!around.clear(cx, cz, reach) || !clear(l, cx, cz, reach)) return -1;
+        if (!around.clear(cx, cz, reach) || !clear(l, cx, cz, reach, around.city())) return -1;
+        if (around.city() != null && Math.hypot(cx - around.x(), cz - around.z()) + reach > CITY_REACH) return -1;
+        // no city stands where a piece of it meets an outpost (EndCityStructureMixin): the room goes, not the city
+        if (around.city() != null && RiftExtraGates.meets(l.seed(), List.of(all))) return -1;
         if (room.parent() < 0) return 1;
         int in = 0, n = 0;
         for (int x = b.x0() - 1; ; x = Math.min(b.x1() + 1, x + GRID)) {
@@ -232,10 +271,11 @@ final class TrialHallsPlan {
         }
     }
 
-    /** Whether a room this far across may lie here: clear of Keepers' dungeons, wells, quarries, Big Spires, cities and Relays. */
-    private static boolean clear(ClusterLattice l, int x, int z, int reach) {
+    /** Whether a room this far across may lie here: clear of Keepers' dungeons, wells, quarries, Big Spires, cities and Relays; {@code city}: the one it belongs to, or null. */
+    private static boolean clear(ClusterLattice l, int x, int z, int reach, ChunkPos city) {
         int far = reach + 6;
         if (TallTerrainDensity.wellDistance(l, x, z, far) < far || TallTerrainDensity.spireDistance(l, x, z) < reach) return false;
-        return TallTerrainDensity.builtDistance(l, x, z, far) >= far && !ObsidianQuarryStructure.mayStandNear(l, x, z, far);
+        double built = city == null ? TallTerrainDensity.builtDistance(l, x, z, far) : TallTerrainDensity.builtDistance(l, x, z, far, city.x, city.z);
+        return built >= far && !ObsidianQuarryStructure.mayStandNear(l, x, z, far);
     }
 }
