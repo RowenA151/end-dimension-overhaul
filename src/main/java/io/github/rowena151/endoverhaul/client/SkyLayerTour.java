@@ -857,6 +857,7 @@ final class SkyLayerTour {
             });
             sink.add(n + "-dragon", List.of(), 10, () -> beside(nearest(ModSkyLife.SKY_DRAGON.get()), 22, 4));
             sink.add(n + "-wyrm", List.of(), 10, () -> beside(nearest(ModWyrms.WYRM.get()), 7, 2));
+            sink.add(n + "-crab", List.of(), 40, () -> beside(nearest(io.github.rowena151.endoverhaul.registry.ModBoneShoals.KNUCKLEBONE.get()), 4.5, 4));
         }
         sink.add("skyx-life-perch", List.of(), 700, () -> {
             int[] n = roost().nest();
@@ -912,7 +913,7 @@ final class SkyLayerTour {
                     (int) java.util.Arrays.stream(lane.route.points()).mapToDouble(q -> new Vec3(q[0], q[1], q[2]).distanceTo(player().position())).min().orElse(-1));
         for (EntityType<?> t : List.of(ModSkyLife.SKY_DRAGON.get(), ModWyrms.WYRM.get(), io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get(),
                 io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYRAY.get(), io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(), io.github.rowena151.endoverhaul.registry.ModOnlookers.ONLOOKER.get(),
-                io.github.rowena151.endoverhaul.registry.ModPuffwisps.PUFFWISP.get(), io.github.rowena151.endoverhaul.registry.ModLith.LITH.get()))
+                io.github.rowena151.endoverhaul.registry.ModPuffwisps.PUFFWISP.get(), io.github.rowena151.endoverhaul.registry.ModLith.LITH.get(), io.github.rowena151.endoverhaul.registry.ModBoneShoals.KNUCKLEBONE.get()))
             EndOverhaul.LOGGER.info("TOUR skyx life {} {}: {}", biome, EntityType.getKey(t), end.getEntities(t, e -> SkyHold.inSky(end, e.position())).stream()
                     .map(e -> (int) e.distanceTo(player()) + " off at y " + (int) e.getY() + (e instanceof SkyDragon d ? " mode " + d.mode() : "") + " v " + String.format("%.2f", e.getDeltaMovement().length())).toList());
     }

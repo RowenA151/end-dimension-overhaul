@@ -2615,6 +2615,7 @@ public final class SmokeTest {
         }));
         add.accept(new Check("the sky layer's Elder Aerie (docs/22): core, vault, urns and eggs in place, the Roost's own themes", () -> SkyAerieSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer's Moult (docs/22): its needles and skins as planned, urns, biome, a Veilwing growing cut skins back", () -> SkyMoultSmoke.check(end, l, spawn)));
+        add.accept(new Check("the sky layer's Knucklebones (docs/22): ground for them on a High Roost and a brood rock, and by the bones", () -> SkyCrabsSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer's ruins (docs/22): a Torn Tower and a Slipped Mooring with their loot and shulkers", () -> SkyRuinsSmoke.check(end, l)));
         add.accept(new Check("the sky layer's Starward Observatory (docs/22): core, vault and urns in place, the Halo's own theme", () -> SkyObservatorySmoke.check(end, l)));
         add.accept(new Check("the sky layer (docs/22): top y 447, the High Roost's crags and Elder Perch over the Eyrie, a Halo's Fixed Star, sky biomes by height", () -> {

@@ -101,7 +101,7 @@ public class SkyFlyersGameTests {
 
     @GameTest(template = "empty5")
     public static void everySkyBiomeHasItsFlyers(GameTestHelper h) {
-        for (String id : List.of("skyray", "moonfish", "onlooker_flock", "puffwisp_drift")) {
+        for (String id : List.of("skyray", "moonfish", "onlooker_flock", "puffwisp_drift", "knucklebone")) {
             SkySpawner.Kind k = SkySpawner.byId(id);
             h.assertTrue(k != null, id + " is not registered with the sky's spawner");
             int in = 0;
