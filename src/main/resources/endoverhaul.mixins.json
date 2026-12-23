@@ -43,6 +43,7 @@
     "NaturalSpawnerSkyCapMixin",
     "NaturalSpawnerIdleMixin",
     "PathNavigationDeadEndMixin",
+    "EntityManagerAccessor",
     "LevelChunkShapeChangeMixin",
     "ChunkGenSpawnBiomeMixin",
     "DragonBreathAgeMixin",
