@@ -33,7 +33,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * Natural prey spawns (2026-12-17): now and then near each player in the End, a little group of one kind appears in its
- * own biome (Scutters in the Wastes and its Obsidian and Duskcap patches, Chorus Moths in the Chorus Grove, both in the First Margin too, Shardmoles on the Crystal Shelf), up to a cap per
+ * own biome (Scutters in the Wastes and its Obsidian and Duskcap patches, Chorus Moths in the Chorus Grove, both in the First Margin too, Scutters on the Ribbons, Shardmoles on the Crystal Shelf), up to a cap per
  * kind, more often where a living domain's life reaches ({@link PreyLife}).
  */
 public final class PreySpawner {
@@ -43,14 +43,14 @@ public final class PreySpawner {
         return ResourceKey.create(Registries.BIOME, EndOverhaul.id(name));
     }
 
-    private static final ResourceKey<Biome> MARGIN = biome("first_margin");
+    private static final ResourceKey<Biome> MARGIN = biome("first_margin"), RIBBONS = biome("ribbons");
 
     /** One kind of prey: its biome, whether it flies, and its config. */
     public enum Kind {
         SCUTTER(() -> ModPrey.SCUTTER.get(), biome("end_wastes"), false, EndOverhaulConfig::scutterSpawnInterval, EndOverhaulConfig::scutterSpawnChance,
                 EndOverhaulConfig::scutterWildShare, EndOverhaulConfig::scutterSpawnCap, EndOverhaulConfig::scutterGroup,
                 // the Wastes' patch biomes (V1-I) and the Inverted Shelf (1.0.0, End Stone tops over Wastes land) are Wastes ground too
-                biome("obsidian_wastes"), biome("duskcap_forest"), biome("inverted_shelf"), biome("first_margin")),
+                biome("obsidian_wastes"), biome("duskcap_forest"), biome("inverted_shelf"), biome("first_margin"), biome("ribbons")),
         CHORUS_MOTH(() -> ModPrey.CHORUS_MOTH.get(), biome("chorus_grove"), true, EndOverhaulConfig::mothSpawnInterval, EndOverhaulConfig::mothSpawnChance,
                 EndOverhaulConfig::mothWildShare, EndOverhaulConfig::mothSpawnCap, EndOverhaulConfig::mothGroup,
                 biome("first_margin")), // the ring of chorus round a First well
@@ -87,10 +87,12 @@ public final class PreySpawner {
 
         /**
          * Its spawn chance's share in this biome: 1 in its main biome; a Shardmole on the Obsidian Wastes rolls at
-         * {@code shardmoleObsidianShare} of its Shelf rate, a Chorus Moth or Scutter in the First Margin at {@code margin.preyShare}.
+         * {@code shardmoleObsidianShare} of its Shelf rate, a Chorus Moth or Scutter in the First Margin at {@code margin.preyShare},
+         * a Scutter on the Ribbons at {@code openLand.ribbons.scutterShare}.
          */
         double biomeShare(net.minecraft.core.Holder<Biome> b) {
             if (b.is(MARGIN)) return io.github.rowena151.endoverhaul.config.MarginConfig.preyShare();
+            if (b.is(RIBBONS)) return io.github.rowena151.endoverhaul.config.OpenLandConfig.ribbonScutters();
             if (this == SHARDMOLE && !b.is(biome)) return EndOverhaulConfig.shardmoleObsidianShare();
             return 1;
         }
