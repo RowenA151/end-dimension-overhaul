@@ -1985,7 +1985,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("pocketSpacing", 1024, 64, 65536);
         b.pop();
         b.comment("The Eyrie (T13): the nest round the perch, the Eyrie Spire, the Enhanced Grove and the dragon at rest.").push("eyrie");
-        NEST_RADIUS = b.comment("Blocks round the perch where the Roost lays its own patchwork of scorched and worn ground (world gen). The wider lifeless zone is the breath zone below.").defineInRange("nestClearRadius", 26, 0, 96);
+        NEST_RADIUS = b.comment("Blocks round the perch where the Roost lays its own patchwork of scorched and worn ground (world gen); never less than the dragon's hill, whose foot perchRise sets. The wider lifeless zone is the breath zone below.").defineInRange("nestClearRadius", 26, 0, 96);
         BREATH_ZONE_MIN = b.comment("The breath zone round every perch, in every biome: the dragon's breath hangs too thick there for anything to live, so no trees, chorus, flora, coral or moss grow and no creature spawns (world gen and natural spawns; the dragon and its fight's mobs excepted). Its radius wanders round the perch with low noise and differs per Eyrie by luck, never under this many blocks.").defineInRange("breathZoneMinRadius", 48, 0, 256);
         BREATH_ZONE_AVG = b.comment("The breath zone's usual radius: an Eyrie's luck and the noise round it centre here.").defineInRange("breathZoneAverageRadius", 64, 0, 256);
         BREATH_ZONE_MAX = b.comment("The breath zone's radius never passes this many blocks.").defineInRange("breathZoneMaxRadius", 96, 0, 256);

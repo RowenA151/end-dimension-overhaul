@@ -8,12 +8,14 @@ import io.github.rowena151.endoverhaul.registry.ModShelf;
 import io.github.rowena151.endoverhaul.shelf.CathedralSites;
 import io.github.rowena151.endoverhaul.shelf.CrystalCathedralFeature;
 import io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock;
+import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /** The Crystal Cathedrals nearest the origin on their real land: each has its crown and urn, and a player on foot gets from the ground outside to both. */
@@ -45,18 +47,26 @@ final class CathedralSmoke {
             stood++;
             int floor = urn.getY() - 2;
             if (crown == null || crown.getY() < floor + 28) bad.add("no crown" + at);
-            // from the ground well outside the door
+            // from the open ground well outside the door: any of a few spots will do, since one alone may be a floating islet or a cave under it
             int ox = Integer.signum(s[0] - urn.getX()), oz = Integer.signum(s[1] - urn.getZ());
             FootPath feet = new FootPath(end);
-            FootPath.Spot from = null;
-            for (int out = 17; out >= CrystalCathedralFeature.REACH + 1 && from == null; out--) from = feet.standing(new BlockPos(s[0] + ox * out, floor - 2, s[1] + oz * out), 3);
-            if (from == null) {
+            List<FootPath.Spot> starts = new ArrayList<>();
+            for (int out = 17; out >= CrystalCathedralFeature.REACH + 1; out--)
+                for (int side = -4; side <= 4; side += 2) {
+                    int x = s[0] + ox * out - oz * side, z = s[1] + oz * out + ox * side;
+                    int y = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    FootPath.Spot at0 = Math.abs(y - floor) > 12 ? null : feet.standing(new BlockPos(x, y, z), 1);
+                    if (at0 != null && !starts.contains(at0)) starts.add(at0);
+                }
+            if (starts.isEmpty()) {
                 bad.add("nowhere to stand before the door" + at);
                 continue;
             }
             for (BlockPos goal : crown == null ? List.of(urn) : List.of(urn, crown)) {
-                var way = feet.find(from, goal, f -> goal.getCenter().distanceTo(new Vec3(f.x() + 0.5, f.y() + 1.62, f.z() + 0.5)) <= 4, 60000);
-                if (way.path() == null) bad.add("no way on foot to the " + (goal == urn ? "urn" : "crown") + at + ", nearest " + way.best().block().toShortString() + " from " + from.block().toShortString());
+                boolean there = false;
+                for (FootPath.Spot from : starts)
+                    if (there = feet.find(from, goal, f -> goal.getCenter().distanceTo(new Vec3(f.x() + 0.5, f.y() + 1.62, f.z() + 0.5)) <= 4, 60000).path() != null) break;
+                if (!there) bad.add("no way on foot to the " + (goal == urn ? "urn" : "crown") + at + " from any of " + starts.size() + " spots, the first " + starts.get(0).block().toShortString());
             }
         }
         EndOverhaul.LOGGER.info("SMOKE Cathedrals: {} stand of {} sites looked at", stood, Math.min(looked, LOOK_AT));

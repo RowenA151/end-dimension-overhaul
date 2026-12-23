@@ -60,7 +60,7 @@ final class BiomeLifeTour {
                 BlockPos m = stand(end, x, z, y);
                 cmds.add(END + "summon " + b[3] + " " + (m.getX() + 0.5) + " " + m.getY() + " " + (m.getZ() + 0.5) + " {NoAI:1b,PersistenceRequired:1b}");
             }
-            cmds.add(tp(x - 6.5, y + 2.5, z - 5.5, x + 1, y, z + 1));
+            cmds.add(tp(x - 5.5, y + 3, z - 4.5, x + 0.5, y, z + 0.5));
             sink.add("bl-" + name + "-close", cmds, 200, null);
             sink.add("bl-" + name + "-wide", List.of(tp(x - 24.5, y + 12, z - 20.5, x, y, z)), 120, null);
         }
@@ -120,19 +120,28 @@ final class BiomeLifeTour {
             for (int cz = -5; cz <= 5; cz++)
                 for (var be : end.getChunk((at[0] >> 4) + cx, (at[1] >> 4) + cz).getBlockEntities().values())
                     if (be instanceof net.minecraft.world.level.block.entity.DecoratedPotBlockEntity pot && pot.getLootTable() != null
-                            && pot.getLootTable().location().getPath().startsWith("pots/wayfarer_")) {
+                            && pot.getLootTable().location().getPath().startsWith("pots/wayfarer_") && level(end, be.getBlockPos().getX(), be.getBlockPos().getZ())) {
                         io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.info("TOUR bl natural urn in {} at {}", biome, be.getBlockPos());
                         return be.getBlockPos();
                     }
         var r = net.minecraft.util.RandomSource.create(5);
         ground(end, at[0], at[1]);
-        for (int dx = -16; dx <= 16; dx += 2)
-            for (int dz = -16; dz <= 16; dz += 2) {
+        for (int dx = -32; dx <= 32; dx += 2)
+            for (int dz = -32; dz <= 32; dz += 2) {
                 int x = at[0] + dx, z = at[1] + dz;
+                if (!level(end, x, z)) continue;
                 BlockPos p = WayfarerUrnFeature.placeAt(end, x, z, Heightmap.Types.WORLD_SURFACE, r, "endoverhaul:" + biome);
                 if (p != null) return p;
             }
         return null;
+    }
+
+    /** Whether the ground three blocks round (x, z) is level, so what lies beside an urn has room. */
+    private static boolean level(ServerLevel end, int x, int z) {
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x + 3, z + 3);
+        for (int[] o : new int[][] {{-3, -3}, {-3, 3}, {3, -3}, {3, 0}, {-3, 0}, {0, 3}, {0, -3}})
+            if (io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x + o[0], z + o[1]) != y) return false;
+        return true;
     }
 
     /** Open ground three or so blocks from the urn for the biome's mob. */

@@ -118,7 +118,8 @@ public final class SmokeTest {
         }));
         add.accept(new Check("a Ragwing's nest has a whole rim, a bare middle and its plunder", () -> DragonArrivalSmoke.nests(end, l)));
         add.accept(new Check("a new dragon flies in clear of all land, waits to be seen and settles in its nest", () -> DragonArrivalSmoke.run(end, l)));
-        add.accept(new Check("a dragon's fight has its rhythm: strings of attacks with rests, a roar as each phase begins", () -> DragonFightSmoke.run(server, end, l)));
+        add.accept(new Check("a dragon's fight has its rhythm: strings of attacks with rests, a roar as each phase begins", () -> DragonFightSmoke.run(server, end, l, false)));
+        add.accept(new Check("a dragon's fight reaches a player on the First's stair", () -> DragonFightSmoke.run(server, end, l, true)));
         add.accept(new Check("a Breathbloom's power follows its distance from the centre of its living domain", () -> {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
             int bonus = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomTideBonus();
@@ -1516,6 +1517,45 @@ public final class SmokeTest {
             int low = beyond.isEmpty() ? end.getMinBuildHeight() : beyond.get(beyond.size() / 2);
             EndOverhaul.LOGGER.info("SMOKE perch hill: floor y {}, ground beyond the foot (middle) {} of {}, slope{}", fl.getY(), low, beyond, seen);
             require(low <= fl.getY() - rise / 2, "the perch is not up high: floor " + fl.getY() + ", ground beyond the hill " + low);
+        }));
+        add.accept(new Check("Eyries: the First's stair climbs the dragon's hill to the breach, a block a step, with room overhead", () -> {
+            BlockPos fl = io.github.rowena151.endoverhaul.dragon.EyrieRewards.floor(end, perch[0], perch[1]);
+            int rows = 0, last = Integer.MIN_VALUE, lastX = 0, lastZ = 0, lowest = Integer.MAX_VALUE, highest = Integer.MIN_VALUE;
+            for (int z = fl.getZ() - 7; z >= fl.getZ() - 28; z--) {
+                // the treads of this row: whatever is laid in brick there, all at one height
+                java.util.Map<Integer, Integer> heights = new java.util.TreeMap<>(), across = new java.util.HashMap<>();
+                for (int x = fl.getX() - 6; x <= fl.getX() + 6; x++)
+                    // never the Spire's broken bridge, which ends over the stair
+                    for (int y = last == Integer.MIN_VALUE ? fl.getY() + 8 : last + 1; y >= fl.getY() - 40; y--) {
+                        var b = end.getBlockState(new BlockPos(x, y, z));
+                        if (!b.is(net.minecraft.world.level.block.Blocks.END_STONE_BRICK_STAIRS) && !b.is(net.minecraft.world.level.block.Blocks.END_STONE_BRICKS) && !b.is(io.github.rowena151.endoverhaul.registry.ModEndStone.CRACKED_END_STONE_BRICKS.get())) continue;
+                        if (end.getBlockState(new BlockPos(x, y + 1, z)).isAir() && end.getBlockState(new BlockPos(x, y + 2, z)).isAir()) {
+                            heights.merge(y, 1, Integer::sum);
+                            if (Math.abs(x - fl.getX()) < Math.abs(across.getOrDefault(y, 99) - fl.getX())) across.put(y, x);
+                        }
+                        break;
+                    }
+                var most = heights.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).orElse(null);
+                if (most == null || most.getValue() < 2) continue;
+                int y = most.getKey();
+                if (last != Integer.MIN_VALUE && lastZ == z + 1) require(Math.abs(y - last) <= 1, "the stair jumps from " + last + " to " + y + " at z " + z);
+                last = y;
+                lastX = across.get(y);
+                lastZ = z;
+                rows++;
+                lowest = Math.min(lowest, y);
+                highest = Math.max(highest, y);
+            }
+            EndOverhaul.LOGGER.info("SMOKE nest stair: {} rows of treads, from y {} up to {}, the socket at {}", rows, lowest, highest, fl.getY());
+            require(rows >= 8 && highest >= fl.getY() + 2 && highest - lowest >= 5, "only " + rows + " rows of treads, from " + lowest + " to " + highest + ", the socket at " + fl.getY());
+            // and all of it on foot, from the lowest tread to the socket, never leaving the stair for the hill's side
+            var feet = new FootPath(end);
+            var foot = feet.standing(new BlockPos(lastX, last + 1, lastZ), 1);
+            require(foot != null, "nowhere to stand on the lowest tread at " + lastX + " " + last + " " + lastZ);
+            var way = feet.find(foot, fl, s -> Math.hypot(s.x() - fl.getX(), s.z() - fl.getZ()) <= 5, 20000).path();
+            require(way != null, "no way on foot from the lowest tread at " + foot.block().toShortString() + " to the socket at " + fl.toShortString());
+            require(way.stream().allMatch(s -> Math.abs(s.x() - fl.getX()) <= 7), "the way up from " + foot.block().toShortString() + " leaves the stair");
+            EndOverhaul.LOGGER.info("SMOKE nest stair: {} steps on foot from {} to the socket", way.size(), foot.block().toShortString());
         }));
         add.accept(new Check("the kill drops Heart, Head, Wings and scales on the perch and unseals the Eyrie Vault", () -> {
             BlockPos p = io.github.rowena151.endoverhaul.dragon.EyrieRewards.perch(end, spawn.cell());
