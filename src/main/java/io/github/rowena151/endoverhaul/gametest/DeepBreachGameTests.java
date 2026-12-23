@@ -146,11 +146,9 @@ public final class DeepBreachGameTests {
             if (b.phase() != BreachBreath.Phase.OUT) p.moveTo(h.absoluteVec(new Vec3(2.5, 2.5, 2.5)));
             h.assertTrue(b.phase() == BreachBreath.Phase.OUT, "no breath yet");
             h.assertTrue(BreachBreath.speed(b.phase(), 1) > 0, "it lifts nobody");
-            p.setHealth(20);
-            p.invulnerableTime = 0;
-            p.setOnGround(false);
-            p.causeFallDamage(40, 1, level.damageSources().fall());
-            h.assertTrue(p.getHealth() > 15, "a fall of 40 after a breath cost " + (20 - p.getHealth()));
+            // a mock player takes no damage: ask what a fall would count for
+            var fall = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingFallEvent(p, 40, 1));
+            h.assertTrue(fall.getDistance() <= io.github.rowena151.endoverhaul.config.GravityConfig.guardFallCap(), "a fall of 40 blocks out of a breath counts for " + fall.getDistance());
             BreachBreath.close(level, b);
             level.getServer().getPlayerList().remove(p);
         });
