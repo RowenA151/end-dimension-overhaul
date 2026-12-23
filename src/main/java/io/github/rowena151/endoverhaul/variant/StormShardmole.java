@@ -24,6 +24,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -107,9 +108,12 @@ public class StormShardmole extends Shardmole {
                 .stream().min(Comparator.comparingDouble(m -> m.distanceToSqr(at))).orElse(null);
     }
 
+    /** It takes all of the bolt: the fire a bolt has just lit round itself goes out, or one kept at home would burn the house down. */
     @Override
     public void thunderHit(ServerLevel level, LightningBolt bolt) {
-        struck(level);
+        for (BlockPos p : BlockPos.betweenClosed(bolt.blockPosition().offset(-1, -1, -1), bolt.blockPosition().offset(1, 1, 1)))
+            if (level.getBlockState(p).is(BlockTags.FIRE)) level.removeBlock(p, false);
+        if (!charged()) struck(level); // a bolt strikes more than once
     }
 
     @Override

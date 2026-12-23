@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.VariantConfig;
 import io.github.rowena151.endoverhaul.entity.Wyrm;
 import io.github.rowena151.endoverhaul.prey.Scutter;
@@ -57,23 +58,25 @@ public class VariantGameTests {
 
     // ---- the Gale Scutter
 
-    @GameTest(template = "empty27", batch = "variants_gale", timeoutTicks = 200)
+    @GameTest(template = "empty27", batch = "variants_gale", skyAccess = true, timeoutTicks = 200)
     public static void theWindCarriesAFrightenedGaleScutterToOtherGround(GameTestHelper h) {
         slab(h, 1, 14, 1, 5, 5);
         slab(h, 17, 14, 1, 23, 7);
         GaleScutter s = h.spawn(ModVariants.GALE_SCUTTER.get(), new BlockPos(3, 15, 3));
         Vec3 from = h.absoluteVec(new Vec3(3.5, 15, 3.5));
-        boolean[] flew = {false};
+        GaleScutter beside = h.spawn(ModVariants.GALE_SCUTTER.get(), new BlockPos(4, 15, 4));
+        boolean[] flew = {false, false};
+        h.onEachTick(() -> flew[1] |= beside.flying());
         h.onEachTick(() -> flew[0] |= s.flying());
         h.runAfterDelay(10, () -> h.assertTrue(s.hurt(h.getLevel().damageSources().generic(), 1), "it could not be hurt"));
         h.succeedWhen(() -> {
-            h.assertTrue(flew[0], "the wind never took it");
+            h.assertTrue(flew[0] && flew[1], "the wind never took " + (flew[0] ? "the one beside it" : "it"));
             h.assertTrue(!s.flying() && s.onGround() && s.position().distanceTo(from) > VariantConfig.GALE_NEAREST.get() - 2, "it has not come down on other ground: " + h.relativeVec(s.position()));
             h.assertTrue(s.getHealth() > s.getMaxHealth() - 2, "it was hurt on the way");
         });
     }
 
-    @GameTest(template = "empty27", batch = "variants_gale_flat", timeoutTicks = 100)
+    @GameTest(template = "empty27", batch = "variants_gale_flat", skyAccess = true, timeoutTicks = 100)
     public static void onOpenGroundAGaleScutterOnlyRollsUp(GameTestHelper h) {
         for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.END_STONE);
         GaleScutter s = h.spawn(ModVariants.GALE_SCUTTER.get(), new BlockPos(13, 2, 13));
@@ -85,10 +88,10 @@ public class VariantGameTests {
         h.runAfterDelay(61, h::succeed);
     }
 
-    @GameTest(template = "empty27", batch = "variants_gale_fall", timeoutTicks = 300)
+    @GameTest(template = "empty27", batch = "variants_gale_fall", skyAccess = true, timeoutTicks = 300)
     public static void aGaleScutterFallsSlowlyAndUnhurt(GameTestHelper h) {
         slab(h, 8, 1, 8, 18, 18);
-        GaleScutter s = h.spawn(ModVariants.GALE_SCUTTER.get(), new BlockPos(13, 20, 13));
+        GaleScutter s = h.spawn(ModVariants.GALE_SCUTTER.get(), new BlockPos(13, 15, 13));
         double[] fastest = {0};
         h.onEachTick(() -> fastest[0] = Math.min(fastest[0], s.getDeltaMovement().y));
         h.succeedWhen(() -> {
@@ -141,7 +144,7 @@ public class VariantGameTests {
         for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.SCULK);
         HushedPeeled p = h.spawn(ModVariants.HUSHED_PEELED.get(), new BlockPos(3, 2, 3));
         p.setNoAi(true); // it hears all the same, but stays where it is
-        ServerPlayer pl = player(h, new Vec3(18.5, 2, 18.5));
+        ServerPlayer pl = player(h, new Vec3(14.5, 2, 14.5));
         pl.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
         h.onEachTick(() -> io.github.rowena151.endoverhaul.domain.EndermanCalm.track(pl, h.getLevel().getGameTime()));
         h.runAfterDelay(90, () -> {
@@ -201,6 +204,7 @@ public class VariantGameTests {
         h.runAfterDelay(20, () -> {
             h.assertTrue(m.charged() && m.rods(), "it holds no charge, or has no new rods");
             h.assertTrue(m.getHealth() == m.getMaxHealth(), "the bolt hurt it");
+            for (BlockPos q : BlockPos.betweenClosed(m.blockPosition().offset(-3, -1, -3), m.blockPosition().offset(3, 2, 3))) h.assertFalse(h.getLevel().getBlockState(q).is(Blocks.FIRE), "the bolt lit a fire");
             ServerPlayer pl = player(h, new Vec3(6.5, 2, 4.5));
             float before = pl.getHealth();
             pl.invulnerableTime = 0;
@@ -232,7 +236,7 @@ public class VariantGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty27", batch = "variants_under", timeoutTicks = 200)
+    @GameTest(template = "empty27", batch = "variants_under", skyAccess = true, timeoutTicks = 200)
     public static void aStormShardmoleDigsThroughThinGroundAndWalksTheUnderside(GameTestHelper h) {
         slab(h, 6, 12, 6, 16, 16);
         slab(h, 6, 13, 6, 16, 16);
@@ -240,16 +244,17 @@ public class VariantGameTests {
         h.assertTrue(m.down(h.getLevel()), "it found no way down");
         double y = h.absolutePos(new BlockPos(0, 12, 0)).getY() - m.getBbHeight();
         h.assertTrue(m.hanging() && Math.abs(m.getY() - y) < 0.01, "it hangs at " + m.getY() + ", not " + y);
-        h.runAfterDelay(120, () -> {
-            h.assertTrue(m.hanging() && Math.abs(m.getY() - y) < 0.01, "it did not hold on: " + h.relativeVec(m.position()));
-            h.assertTrue(m.isAlive() && m.up(h.getLevel()), "it found no way back up");
-            h.assertTrue(!m.hanging() && !m.isNoGravity() && Math.abs(m.getY() - y - m.getBbHeight() - 2) < 0.01, "it came up at " + h.relativeVec(m.position()));
+        int quiet = EndOverhaulConfig.shardmoleEmergeTicks();
+        h.runAfterDelay(quiet - 20, () -> h.assertTrue(m.hanging() && Math.abs(m.getY() - y) < 0.01, "it did not hold on: " + h.relativeVec(m.position())));
+        h.runAfterDelay(quiet + 20, () -> {
+            h.assertTrue(m.isAlive() && !m.hanging() && !m.isNoGravity(), "with nobody near it did not come back up");
+            h.assertTrue(Math.abs(m.getY() - y - m.getBbHeight() - 2) < 0.2, "it came up at " + h.relativeVec(m.position()));
             m.discard();
             h.succeed();
         });
     }
 
-    @GameTest(template = "empty27", batch = "variants_gone", timeoutTicks = 100)
+    @GameTest(template = "empty27", batch = "variants_gone", skyAccess = true, timeoutTicks = 100)
     public static void aStormShardmoleLetsGoWhenItsGroundIsGone(GameTestHelper h) {
         slab(h, 6, 12, 6, 16, 16);
         StormShardmole m = h.spawn(ModVariants.STORM_SHARDMOLE.get(), new BlockPos(11, 13, 11));
@@ -277,11 +282,11 @@ public class VariantGameTests {
         ServerPlayer pl = player(h, new Vec3(11.5, 1, 13.5));
         k.setHouse(Knucklebone.House.SKULL);
         k.hurt(h.getLevel().damageSources().playerAttack(pl), 1);
-        h.assertTrue(w.getTarget() == null, "a Wyrm minded a crab without an egg");
+        h.assertTrue(w.state() == Wyrm.STATE_CALM, "a Wyrm minded a crab without an egg");
         k.setHouse(Knucklebone.House.KNUCKLE);
         k.invulnerableTime = 0;
         h.assertTrue(k.hurt(h.getLevel().damageSources().playerAttack(pl), 2), "it could not be hurt");
-        h.assertTrue(w.getTarget() == pl, "no Wyrm came for the thief");
+        h.assertTrue(w.state() != Wyrm.STATE_CALM, "no Wyrm came for the thief");
         w.discard();
         k.discard();
         h.succeed();

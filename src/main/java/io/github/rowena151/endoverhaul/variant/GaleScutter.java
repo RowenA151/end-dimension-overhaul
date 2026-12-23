@@ -8,6 +8,11 @@ import io.github.rowena151.endoverhaul.prey.Scutter;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModVariants;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -95,8 +100,10 @@ public class GaleScutter extends Scutter {
         }
         Stir.blow(sl, position(), 1.6, 0.7);
         for (GaleScutter g : sl.getEntitiesOfClass(GaleScutter.class, getBoundingBox().inflate(5, 2, 5), g -> g != this && g.isAlive() && g.onGround() && !g.flying() && !g.isPassenger() && !g.isLeashed() && !g.isNoAi() && g.fedTicks() <= 0)) {
-            BlockPos beside = SkyCrabs.floor(sl, Mth.floor(land.x) + random.nextInt(5) - 2, Mth.floor(land.z) + random.nextInt(5) - 2, (int) land.y - 3);
-            if (beside != null && beside.getY() < land.y + 3 && g.clearWay(sl, Vec3.atBottomCenterOf(beside))) g.fly(sl, Vec3.atBottomCenterOf(beside));
+            for (int i = 0; i < 10 && !g.flying(); i++) {
+                BlockPos beside = SkyCrabs.floor(sl, Mth.floor(land.x) + random.nextInt(7) - 3, Mth.floor(land.z) + random.nextInt(7) - 3, (int) land.y - 3);
+                if (beside != null && beside.getY() < land.y + 3 && g.clearWay(sl, Vec3.atBottomCenterOf(beside))) g.fly(sl, Vec3.atBottomCenterOf(beside));
+            }
         }
         fly(sl, land);
         return true;
@@ -135,10 +142,24 @@ public class GaleScutter extends Scutter {
     private Vec3 landing(ServerLevel sl, @Nullable LivingEntity by, boolean gap) {
         double lo = gap ? VariantConfig.GALE_NEAREST.get() : 1, hi = Math.max(lo, VariantConfig.GALE_FARTHEST.get()) * (gap ? 1 : 1.5), rise = VariantConfig.GALE_RISE.get() * (gap ? 1 : 2);
         double away = by == null ? random.nextDouble() * Math.PI * 2 : Math.atan2(getZ() - by.getZ(), getX() - by.getX());
-        for (int i = 0; i < 40; i++) {
-            // the first tries straight off, the last anywhere at all
-            double a = away + (random.nextDouble() - 0.5) * 2 * Math.PI * Math.min(1, 0.3 + i / 30.0), d = lo + random.nextDouble() * (hi - lo);
-            BlockPos p = SkyCrabs.floor(sl, Mth.floor(getX() + Math.cos(a) * d), Mth.floor(getZ() + Math.sin(a) * d), sl.getMinBuildHeight());
+        // every third column round it: islets are small, and a few guesses would miss most of them
+        List<BlockPos> grounds = new ArrayList<>();
+        int reach = Mth.ceil(hi), ox = random.nextInt(3), oz = random.nextInt(3);
+        for (int dx = ox - reach; dx <= reach; dx += 3)
+            for (int dz = oz - reach; dz <= reach; dz += 3) {
+                int d2 = dx * dx + dz * dz, x = getBlockX() + dx, z = getBlockZ() + dz;
+                if (d2 < lo * lo || d2 > hi * hi || !sl.hasChunk(x >> 4, z >> 4)) continue;
+                int y = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                if (y > sl.getMinBuildHeight() && Math.abs(y - getY()) <= rise) grounds.add(new BlockPos(dx, y, dz));
+            }
+        // straight off first, with some chance in it
+        Map<BlockPos, Double> turn = new HashMap<>();
+        for (BlockPos p : grounds) turn.put(p, Math.abs(Mth.wrapDegrees((Math.atan2(p.getZ(), p.getX()) - away) * Mth.RAD_TO_DEG)) + random.nextInt(50));
+        grounds.sort(Comparator.comparingDouble(turn::get));
+        int left = 60;
+        for (BlockPos g : grounds) {
+            if (left-- == 0) break;
+            BlockPos p = SkyCrabs.floor(sl, getBlockX() + g.getX(), getBlockZ() + g.getZ(), sl.getMinBuildHeight());
             if (p == null || Math.abs(p.getY() - getY()) > rise) continue;
             Vec3 land = Vec3.atBottomCenterOf(p);
             if (by != null && land.distanceToSqr(by.position()) < position().distanceToSqr(by.position())) continue;

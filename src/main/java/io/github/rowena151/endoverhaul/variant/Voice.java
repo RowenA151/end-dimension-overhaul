@@ -10,12 +10,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 
 /** A variant's own voice: where its parent's code plays {@code entity.<parent>.<sound>}, it is heard as {@code entity.<variant>.<sound>}. */
-final class Voice {
+public final class Voice {
     private Voice() {}
 
     private static final Map<EntityType<?>, Map<SoundEvent, SoundEvent>> OWN = new ConcurrentHashMap<>();
 
-    static SoundEvent of(Entity e, SoundEvent sound) {
+    public static SoundEvent of(Entity e, SoundEvent sound) {
         return OWN.computeIfAbsent(e.getType(), t -> new ConcurrentHashMap<>()).computeIfAbsent(sound, s -> own(EntityType.getKey(e.getType()).getPath(), s));
     }
 

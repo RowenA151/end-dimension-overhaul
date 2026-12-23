@@ -225,6 +225,7 @@ the deep, in stretches about `scale` 190 across.
   times in ten) on a Sculk Catalyst. The fangs show against the haze from the next shoal.
 - **The sculk carries noise to it** (`under/HushCharge`): within `chargeReach` 72 blocks of a ring, a sound a player makes on sculk (what a Sculk Sensor would hear, so no sneaking step)
   sends a charge running over the ground to the ring, and souls rise there. Follow it and you find the ring. It comes from the ring's catalyst, not from the biome: break that and it stops.
+- Creatures: the Hushed Scutter and the Hushed Peeled (2026-12-23, docs/12 "Variants").
 - Tests: `DeepLayerGameTests.theHushedShoalsTakeTheirOwnColumns`, `sculkCarriesNoiseToTheRing`, smoke `Deep: Hushed Shoals`, tour `hush`.
 
 ## The Bone Shoals (2026-12-22, Rowen: "maybe 1 more deep biome ... good distinct and feature filled")

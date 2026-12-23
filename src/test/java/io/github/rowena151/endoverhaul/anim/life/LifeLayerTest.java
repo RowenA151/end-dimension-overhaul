@@ -163,7 +163,9 @@ class LifeLayerTest {
      */
     /** Models of things that aren't alive. */
     private static final java.util.Set<String> THINGS = java.util.Set.of("stilled_irons");
-    private static final java.util.Map<String, String> SHARED_RIGS = java.util.Map.of("gale_scutter", "scutter", "hushed_scutter", "scutter", "storm_shardmole", "shardmole",
+    private static final java.util.Map<String, String> SHARED_RIGS = java.util.Map.of();
+    /** Variants play their parent's clips too, on longer legs, feelers or rods of their own: every bone is there, on the same parent. */
+    private static final java.util.Map<String, String> VARIANTS = java.util.Map.of("gale_scutter", "scutter", "hushed_scutter", "scutter", "storm_shardmole", "shardmole",
             "eggshell_knucklebone", "knucklebone", "hushed_peeled", "peeled");
 
     private static java.util.Map<String, String> bonePivots(String model) throws IOException {
@@ -185,6 +187,14 @@ class LifeLayerTest {
             var skin = bonePivots(e.getKey());
             for (var b : base.entrySet()) if (!b.getValue().equals(skin.get(b.getKey()))) bad.add(e.getKey() + ": " + b.getKey());
         }
+        for (var e : VARIANTS.entrySet()) {
+            var base = bonePivots(e.getValue());
+            var skin = bonePivots(e.getKey());
+            for (var b : base.entrySet()) {
+                String own = skin.get(b.getKey()), parent = b.getValue().substring(b.getValue().lastIndexOf(' '));
+                if (own == null || !own.endsWith(parent)) bad.add(e.getKey() + ": " + b.getKey());
+            }
+        }
         assertTrue(bad.isEmpty(), "shared-rig bones missing or moved: " + bad);
     }
 
@@ -194,7 +204,7 @@ class LifeLayerTest {
         try (var files = Files.list(ROOT.resolve("src/main/resources/assets/endoverhaul/geo"))) {
             files.map(f -> f.getFileName().toString()).filter(n -> n.endsWith(".geo.json")).map(n -> n.substring(0, n.length() - 9))
                     .filter(m -> !THINGS.contains(m))
-                    .filter(m -> Lives.get(SHARED_RIGS.getOrDefault(m, m)) == null).forEach(missing::add);
+                    .filter(m -> Lives.get(VARIANTS.getOrDefault(m, SHARED_RIGS.getOrDefault(m, m))) == null).forEach(missing::add);
         }
         assertTrue(missing.isEmpty(), "creatures without a life profile: " + missing);
     }
