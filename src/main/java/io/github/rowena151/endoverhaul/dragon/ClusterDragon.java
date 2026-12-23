@@ -2108,8 +2108,10 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     /** Where its hull stood and faced, move by move, newest last: the one way out of a corner that is sure to be open. */
     private record Pose(Vec3 at, float yaw) {}
 
-    /** Moves it remembers (4 seconds of flight). */
-    private static final int TRAIL = 80;
+    /** Moves and turns it remembers (10 seconds): enough that turning on the spot in a corner does not push out the way in. */
+    private static final int TRAIL = 200;
+    /** Turns on the spot it takes back in one tick. */
+    private static final int TURNS_BACK = 8;
     private final java.util.ArrayDeque<Pose> trail = new java.util.ArrayDeque<>();
     private int retraceLeft;
     private Vec3 retraceFrom = Vec3.ZERO;
@@ -2128,9 +2130,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         trail.clear();
     }
 
-    /** Shut in every way it could back off straight: it breaks off its attack and goes back the way it came, move by move, until it is {@code backOffReach} off. False if it remembers none. */
-    public boolean retrace() {
-        if (trail.size() < 2) return false;
+    /** Shut in every way it could back off straight: it breaks off its attack and goes back the way it came, move by move, until it is {@code backOffReach} off. False if it remembers no way that leads {@code least} blocks off. */
+    public boolean retrace(double least) {
+        if (trail.stream().noneMatch(p -> p.at.distanceToSqr(position()) >= least * least)) return false;
         attacks.giveUp();
         backOff(Vec3.ZERO, 0);
         backOffs = backOffsLately() + 1;
@@ -2144,11 +2146,16 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return retraceLeft > 0;
     }
 
-    /** One move back along its trail: turns its hull as it stood there and returns the way to it, or null when it is through (or something has got in the way). */
+    /** One move back along its trail, with the turns on the spot before it: turns its hull as it stood there and returns the way to it, or null when it is through (or something has got in the way). */
     @org.jetbrains.annotations.Nullable
     Vec3 retraceStep() {
-        retraceLeft--;
+        lastBackOff = tickCount; // the tries in a row count from the end of this one
         Pose p = trail.pollLast();
+        retraceLeft--;
+        for (int i = 1; i < TURNS_BACK && p != null && p.at.distanceToSqr(position()) < 1.0E-4 && !trail.isEmpty(); i++) {
+            p = trail.pollLast();
+            retraceLeft--;
+        }
         Vec3 by = p == null ? null : p.at.subtract(position());
         if (by == null || by.lengthSqr() > 16 || DragonCollision.embeddedAt(this, p.at, p.yaw)) {
             retraceLeft = 0;

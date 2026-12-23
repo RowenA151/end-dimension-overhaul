@@ -295,7 +295,7 @@ public final class DragonCollision {
         } else if (off != null) {
             if (dx * dx + dy * dy + dz * dz < off.lengthSqr() / 4) d.backOff(Vec3.ZERO, 0); // something is in the way after all
         } else if (stuck >= DragonCollisionConfig.backOffAfter() && stuck % 10 == 0 && !d.isBound() && !d.isStaggered()
-                && d.backOffsLately() < DragonCollisionConfig.backOffTries() && (backOff(d) || DragonCollisionConfig.backOffReach() > 0 && d.retrace())) {
+                && d.backOffsLately() < DragonCollisionConfig.backOffTries() && (backOff(d) || DragonCollisionConfig.backOffReach() > 0 && d.retrace(MIN_BACK_OFF))) {
             stuck = 0;
         } else if (stuck >= unstick && stuck % 10 == 0) {
             d.setDeltaMovement(d.getDeltaMovement().add(0, 0.35, 0));
