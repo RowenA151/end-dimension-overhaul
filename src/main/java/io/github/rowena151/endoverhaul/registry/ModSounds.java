@@ -161,6 +161,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_LASH = reg("entity.chainbound_crawler.lash");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_AMBIENT = reg("entity.shellward.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_HURT = reg("entity.shellward.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_KNOCK = reg("entity.threshold_keeper.knock");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_HURT_SHUT = reg("entity.shellward.hurt_shut");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_DEATH = reg("entity.shellward.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_STEP = reg("entity.shellward.step");
@@ -257,6 +258,10 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_REFUSE = reg("entity.vaulter.refuse");
     public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_CHARGE = reg("entity.vaulter.charge");
     public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_BUTT = reg("entity.vaulter.butt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_INHALE = reg("entity.elder_wyrm.inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_BLOW = reg("entity.elder_wyrm.blow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOID_DRIFTER_REAR = reg("entity.void_drifter.rear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOID_DRIFTER_SLAM = reg("entity.void_drifter.slam");
     // The Elder Wyrm (docs/19): deeper, slower takes on the Wyrm's voice.
     public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_AMBIENT = reg("entity.elder_wyrm.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_HURT = reg("entity.elder_wyrm.hurt");

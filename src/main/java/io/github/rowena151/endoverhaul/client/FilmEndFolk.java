@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What vanilla's Endermen and Shulkers do more in the End ({@code endfolk/}), a villager in the player's place:
- * {@code scripts/film.sh folk-hurl folk-bow folk-swap folk-cower folk-snap folk-shelter folk-shell folk-knock}. With
+ * {@code scripts/film.sh folk-hurl folk-bow folk-swap folk-cower folk-snap folk-shelter folk-shell folk-knock folk-crew folk-crewlast folk-crewfall}. With
  * {@code TOUR_GRADLE_ARGS=-PwithEmf} and Fresh Animations in run-tour/resourcepacks (and options.txt): the same over its animations.
  */
 final class FilmEndFolk {
@@ -74,8 +74,35 @@ final class FilmEndFolk {
                 new Scene("knock", 6, 1.9, m -> {
                     m[0] = FilmTour.bring(end, "endoverhaul:shellward", "", X + 1.5, Z + 3.0, 180);
                     m[1] = FilmTour.bring(end, "endoverhaul:shellless_shulker", "", X - 2.0, Z + 1.8, -90);
-                }, 10, m -> {}, 420));
+                }, 10, m -> {}, 420),
+                // the Threshold Keeper's crew: idle, then each phase, one out of each arm and off to the Shellward
+                new Scene("crew", 8, 2.4, m -> {
+                    m[0] = FilmTour.bring(end, "endoverhaul:threshold_keeper", ",Phase:1", X + 0.5, Z + 2.5, 180);
+                    m[1] = FilmTour.bring(end, "endoverhaul:shellward", "", X + 5.5, Z + 5.0, 180);
+                }, 160, m -> {
+                    strike(m[0], 0.61F);
+                }, 200),
+                new Scene("crewlast", 8, 2.4, m -> {
+                    m[0] = FilmTour.bring(end, "endoverhaul:threshold_keeper", ",Phase:2,Crew:3", X + 0.5, Z + 2.5, 180);
+                    m[0].setHealth(m[0].getMaxHealth() * 0.5F);
+                }, 60, m -> strike(m[0], 0.26F), 200),
+                new Scene("crewfall", 8, 2.2, m -> {
+                    m[0] = FilmTour.bring(end, "endoverhaul:threshold_keeper", ",Phase:3,Crew:2", X + 0.5, Z + 2.5, 180);
+                    m[0].setHealth(m[0].getMaxHealth() * 0.2F);
+                    m[1] = FilmTour.bring(end, "minecraft:shulker", "", X + 5.5, Z + 4.5, 0);
+                }, 40, m -> m[0].kill(), 340));
         for (Scene s : scenes) if (onlys.stream().anyMatch(o -> ("film-folk-" + s.name() + "-").startsWith(o))) scene(end, s, sink);
+    }
+
+    /** Down to {@code share} of its health, and one more blow. */
+    private static void strike(Mob m, float share) {
+        m.moveTo(m.getX(), m.getY(), m.getZ(), 180, 0); // facing the camera, and staying so
+        m.setYBodyRot(180);
+        m.setYHeadRot(180);
+        m.setNoAi(true);
+        m.setHealth(m.getMaxHealth() * share);
+        m.invulnerableTime = 0;
+        m.hurt(m.damageSources().generic(), m.getMaxHealth() * 0.05F);
     }
 
     private static ServerPlayer you(ServerLevel end) {

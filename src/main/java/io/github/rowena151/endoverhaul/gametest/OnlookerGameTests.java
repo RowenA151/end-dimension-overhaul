@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.OnlookerConfig;
+import io.github.rowena151.endoverhaul.config.ThrownConfig;
 import io.github.rowena151.endoverhaul.onlooker.CrystalBeds;
 import io.github.rowena151.endoverhaul.onlooker.KeptXp;
 import io.github.rowena151.endoverhaul.onlooker.Onlooker;
@@ -151,6 +152,28 @@ public class OnlookerGameTests {
         });
     }
 
+    /** A sprinting blow in the middle of its beam breaks it off, and it rests before it aims again (anim/Tossed). */
+    @GameTest(template = "empty27", batch = "onlooker_broken_beam", timeoutTicks = 400)
+    public static void aHardBlowBreaksItsBeamOff(GameTestHelper h) {
+        floor(h, 27, Blocks.END_STONE);
+        Onlooker o = h.spawn(ModOnlookers.ONLOOKER.get(), new Vec3(13.5, 6, 6.5));
+        ServerPlayer p = player(h, new Vec3(13.5, 1, 16.5));
+        h.assertTrue(o.provoke(p), "it did not turn on a survival player");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(o.beamEnd() != null, "it never fired"))
+                .thenExecute(() -> {
+                    o.knockback(0.4, 0, 1);
+                    o.knockback(0.5, 0, 1);
+                }).thenIdle(3)
+                .thenExecuteFor(ThrownConfig.tumbleTicks() + OnlookerConfig.beamRestTicks() - 15, () -> h.assertTrue(o.beamEnd() == null && o.state() != Onlooker.AIM, "it fires on, or aims again without a rest"))
+                .thenExecute(() -> h.assertTrue(o.angry(), "one blow made it forget them"))
+                .thenExecute(() -> {
+                    for (BlockPos at : kept(h, p.blockPosition(), 9)) h.getLevel().removeBlock(at, false);
+                    h.getLevel().getEntitiesOfClass(ExperienceOrb.class, h.getBounds().inflate(8)).forEach(ExperienceOrb::discard);
+                    o.discard();
+                    done(h, p);
+                });
+    }
+
     private static final BlockPos HEART = new BlockPos(5, 0, 5);
 
     /** Open End Stone with a well in one corner, a bed founded by it, and a patch of sculk. */
@@ -167,6 +190,10 @@ public class OnlookerGameTests {
         for (int x = 0; x < sculk; x++) for (int z = 0; z < sculk; z++) h.setBlock(new BlockPos(1 + x, 0, 9 + z), Blocks.SCULK);
         h.assertTrue(CrystalBeds.found(h.getLevel(), well), "no bed was laid out on open End Stone");
         CrystalBeds.Bed bed = CrystalBeds.get(h.getLevel()).bedIfAny(well);
+        // They come in all round the bed, some of them past the barrier walls of the test's plot, where they see and reach nothing in it.
+        var in = h.getBounds().deflate(4, 0, 4);
+        for (Onlooker o : bed.live(h.getLevel()))
+            o.moveTo(Math.clamp(o.getX(), in.minX, in.maxX), o.getY(), Math.clamp(o.getZ(), in.minZ, in.maxZ), o.getYRot(), 0);
         return bed;
     }
 
@@ -193,7 +220,7 @@ public class OnlookerGameTests {
         h.assertTrue(h.getLevel().getBlockState(first).isAir() && bed.live(h.getLevel()).stream().noneMatch(Onlooker::angry), "eyes down at the sculk turned on a robber");
         bed.phase = CrystalBeds.Phase.WATCH;
         p.gameMode.destroyBlock(second);
-        h.assertTrue(bed.live(h.getLevel()).stream().anyMatch(Onlooker::angry), "nobody turned on whoever mined the bed");
+        h.assertTrue(bed.live(h.getLevel()).stream().allMatch(Onlooker::angry), "not every eye turned on whoever mined the bed");
         // It survives a save, eyes and stones and all.
         CrystalBeds.Bed back = CrystalBeds.load(CrystalBeds.get(h.getLevel()).save(new net.minecraft.nbt.CompoundTag(), h.getLevel().registryAccess()), h.getLevel().registryAccess()).bedIfAny(bed.well);
         h.assertTrue(back != null && back.stones.equals(bed.stones) && back.eyes.equals(bed.eyes) && bed.centre.equals(back.centre), "the bed was not saved as it was");

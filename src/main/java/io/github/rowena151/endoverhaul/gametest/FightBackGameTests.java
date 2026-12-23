@@ -4,12 +4,18 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.combat.FightBack;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.FightBackConfig;
+import io.github.rowena151.endoverhaul.elder.ElderWyrm;
 import io.github.rowena151.endoverhaul.entity.Vaulter;
+import io.github.rowena151.endoverhaul.entity.VoidDrifter;
+import io.github.rowena151.endoverhaul.registry.ModDrifters;
+import io.github.rowena151.endoverhaul.registry.ModElderWyrms;
+import io.github.rowena151.endoverhaul.registry.ModFluids;
 import io.github.rowena151.endoverhaul.registry.ModSkyfish;
 import io.github.rowena151.endoverhaul.registry.ModVaulters;
 import io.github.rowena151.endoverhaul.registry.ModWaterKin;
 import io.github.rowena151.endoverhaul.skylife.Skyfish;
 import io.github.rowena151.endoverhaul.waterkin.WaterKin;
+import io.github.rowena151.endoverhaul.domain.HeartRegistry;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -278,5 +284,128 @@ public final class FightBackGameTests {
             h.assertTrue(lost(you) <= damage + (poisons ? 5 : 0.1), "it struck more than once: " + lost(you));
             h.assertFalse(k.windingUp(), "it is still at it");
         }).thenSucceed();
+    }
+
+    /** A wild Elder Wyrm, flying if a Heart's breath is there. */
+    private static ElderWyrm elder(GameTestHelper h, double x, double y, double z) {
+        ElderWyrm w = put(h, ModElderWyrms.ELDER_WYRM.get(), x, y, z);
+        w.refreshAirworthy();
+        return w;
+    }
+
+    @GameTest(template = "empty27", batch = "fightback_elder", timeoutTicks = 500)
+    public static void aStruckElderWyrmBreathesInAndBlowsYouAwayOnce(GameTestHelper h) {
+        floor(h);
+        BlockPos heart = h.absolutePos(new BlockPos(13, 0, 13));
+        String dim = h.getLevel().dimension().location().toString();
+        var hearts = HeartRegistry.get(h.getLevel().getServer());
+        hearts.add(dim, heart);
+        ElderWyrm w = elder(h, 13.5, 4, 5.5);
+        Mob pig = you(h, EntityType.PIG, 13.5, 1, 13.5);
+        Vec3 stood = pig.position();
+        int[] warned = {0};
+        double[] thrown = {0};
+        h.startSequence().thenExecuteAfter(12, () -> {
+            h.assertTrue(w.flying(), "it isn't flying");
+            strike(w, pig);
+        }).thenExecuteFor(400, () -> {
+            if (lost(pig) == 0 && w.windingUp()) warned[0]++;
+            thrown[0] = Math.max(thrown[0], pig.position().distanceTo(stood));
+            h.assertTrue(lost(pig) <= FightBackConfig.elderDamage() + 0.1, "it did " + lost(pig));
+        }).thenExecute(() -> {
+            hearts.remove(dim, heart);
+            h.assertTrue(lost(pig) > 0, "it never blew (warned " + warned[0] + ")");
+            h.assertTrue(warned[0] >= 34, "a warning of only " + warned[0] + " ticks");
+            h.assertTrue(thrown[0] > 3, "blown only " + thrown[0]);
+            h.assertFalse(w.windingUp(), "it is still at it");
+            w.discard();
+        }).thenSucceed();
+    }
+
+    /** A pool of tears 23 wide over the room's floor, and a stone edge at its south end. */
+    private static void tears(GameTestHelper h) {
+        MobLifeGameTests.dismiss(h);
+        for (int x = 1; x <= 25; x++) for (int z = 1; z <= 25; z++) {
+            boolean rim = x == 1 || x == 25 || z == 1 || z >= 21;
+            h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+            for (int y = 1; y <= 2; y++) h.setBlock(new BlockPos(x, y, z), rim ? Blocks.STONE : ModFluids.VOID_TEARS_BLOCK.get());
+        }
+    }
+
+    private static VoidDrifter drifter(GameTestHelper h, boolean large, double x, double z) {
+        VoidDrifter d = ModDrifters.VOID_DRIFTER.get().create(h.getLevel()); // not persistent, which would make it somebody's
+        Vec3 at = h.absoluteVec(new Vec3(x, 1.6, z));
+        d.moveTo(at.x, at.y, at.z, 0, 0);
+        h.getLevel().addFreshEntity(d);
+        d.setLarge(large);
+        return d;
+    }
+
+    @GameTest(template = "empty27", batch = "fightback_pod", timeoutTicks = 400)
+    public static void aLargeDrifterStandsUpForItsPodAndTheRestMakeOff(GameTestHelper h) {
+        tears(h);
+        VoidDrifter big = drifter(h, true, 13.5, 8.5), small = drifter(h, false, 13.5, 14.5);
+        Mob pig = you(h, EntityType.PIG, 13.5, 3, 21.8);
+        int[] warned = {0}, stood = {0};
+        h.startSequence().thenExecuteAfter(10, () -> {
+            strike(small, pig);
+            h.assertTrue(small.pod().bolting(), "the struck one stays");
+            h.assertTrue(big.pod().guard().busy() && !big.pod().bolting(), "the large one doesn't stand up to it");
+        }).thenExecuteFor(230, () -> {
+            if (lost(pig) == 0 && big.windingUp()) warned[0]++;
+            h.assertTrue(lost(pig) <= FightBackConfig.drifterDamage() + 0.1, "it did " + lost(pig));
+        }).thenExecute(() -> {
+            h.assertTrue(lost(pig) > 0, "it never slammed (warned " + warned[0] + ", " + big.distanceTo(pig) + " off)");
+            h.assertTrue(warned[0] >= 21, "a warning of only " + warned[0] + " ticks");
+            h.assertFalse(big.windingUp() || big.pod().guard().busy(), "it is still at it");
+            big.discard();
+            small.discard();
+        }).thenSucceed();
+    }
+
+    /** No blow throws anybody into open tears: the shove counts them as no ground. */
+    @GameTest(template = "empty27", batch = "fightback_tears", timeoutTicks = 40)
+    public static void aShoveStopsShortOfOpenTears(GameTestHelper h) {
+        tears(h);
+        Vec3 on = h.absoluteVec(new Vec3(13.5, 3, 23.5));
+        double room = io.github.rowena151.endoverhaul.entity.GrazerPack.footing(h.getLevel(), on, new Vec3(0, 0, -1), 12);
+        h.assertTrue(room > 1 && room <= 3, "it counts " + room + " blocks of ground, there are 2.5");
+        h.succeed();
+    }
+
+    /** One somebody rode or fed is theirs: it never stands up to them. Mounted in the middle of it, it leaves off for good. */
+    @GameTest(template = "empty27", batch = "fightback_mine", timeoutTicks = 60)
+    public static void aKeptDrifterStandsUpToNobody(GameTestHelper h) {
+        tears(h);
+        VoidDrifter big = drifter(h, true, 13.5, 8.5), small = drifter(h, false, 13.5, 14.5);
+        Mob pig = you(h, EntityType.PIG, 13.5, 3, 21.8);
+        h.runAfterDelay(10, () -> {
+            strike(small, pig);
+            h.assertTrue(big.pod().guard().busy(), "a wild one doesn't");
+            big.pod().guard().cancel();
+            h.assertFalse(big.pod().guard().busy() || big.windingUp(), "it is still at it");
+            big.setPersistenceRequired();
+            big.tickCount += 1000; // rested
+            small.invulnerableTime = 0;
+            strike(small, pig);
+            h.assertFalse(big.pod().guard().busy(), "one somebody kept does");
+            big.discard();
+            small.discard();
+            h.succeed();
+        });
+    }
+
+    /** Alone, a Drifter only flees. */
+    @GameTest(template = "empty27", batch = "fightback_lone", timeoutTicks = 60)
+    public static void aLoneDrifterOnlyFlees(GameTestHelper h) {
+        tears(h);
+        VoidDrifter one = drifter(h, true, 13.5, 13.5);
+        Mob pig = you(h, EntityType.PIG, 13.5, 3, 21.8);
+        h.runAfterDelay(10, () -> {
+            strike(one, pig);
+            h.assertTrue(one.pod().bolting() && !one.pod().guard().busy(), "it stood its ground alone");
+            one.discard();
+            h.succeed();
+        });
     }
 }

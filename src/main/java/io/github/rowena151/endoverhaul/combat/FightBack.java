@@ -9,6 +9,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Peaceful creatures that don't take a blow lying down (Rowen 2026-12-23): struck, a Vaulter butts, a school of Skylances
@@ -29,5 +30,19 @@ public final class FightBack {
         return FightBackConfig.enabled() && by != m && by.isAlive() && !by.isRemoved() && by.level() == m.level() && m.level().getDifficulty() != Difficulty.PEACEFUL
                 && !(by instanceof Player p && (p.isCreative() || p.isSpectator())) && !Frays.apart(by) && !Frays.kin(m, by) && !m.isAlliedTo(by) && m.canAttack(by)
                 && !m.isNoAi() && !Strays.kept(m);
+    }
+
+    /**
+     * {@code by}'s breath or wave meets {@code e}: hurts it, without vanilla's own knock. Returns whether it is thrown as well:
+     * not behind a shield, but also when it was hurt a moment ago, or the damage is set to none.
+     */
+    public static boolean sweeps(Mob by, LivingEntity e, double damage) {
+        DamageSource s = by.damageSources().mobAttack(by);
+        if (e.isInvulnerableTo(s)) return false;
+        boolean shielded = e.isDamageSourceBlocked(s), just = e.invulnerableTime > 10;
+        Vec3 motion = e.getDeltaMovement();
+        boolean hurt = e.hurt(s, (float) damage);
+        e.setDeltaMovement(motion);
+        return e.isAlive() && !shielded && (hurt || just || damage <= 0);
     }
 }
