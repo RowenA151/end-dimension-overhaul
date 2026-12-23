@@ -34,6 +34,11 @@ public final class Rookery {
     private static final Map<Long, Double> DEPTH = new ConcurrentHashMap<>();
     private static volatile long depthSeed;
 
+    /** Forgets what is cached ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
+    public static void clearCaches() {
+        DEPTH.clear();
+    }
+
     private static double depth(ClusterLattice l, int cx, int cz) {
         if (depthSeed != l.seed()) {
             DEPTH.clear();

@@ -27,6 +27,11 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 public final class ElderDuskcap {
     private ElderDuskcap() {}
 
+    /** Forgets what is cached ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
+    public static void clearCaches() {
+        DEPTH.clear();
+    }
+
     private static final Map<Long, Double> DEPTH = new ConcurrentHashMap<>();
     private static volatile long depthSeed;
 

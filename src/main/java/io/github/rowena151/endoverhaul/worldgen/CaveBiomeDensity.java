@@ -51,6 +51,12 @@ public record CaveBiomeDensity(DensityFunction island) implements CellFold {
         return c;
     }
 
+    /** Forgets every lattice's sites ({@link WorldGenCaches}); a thread's columns go with them, being kept by the sites they came from. */
+    static void clearCaches() {
+        SITES.clear();
+        last = null;
+    }
+
     /** The last lattice asked for and its sites (perf pass: one volatile read per block instead of a map look-up). */
     private record Last(ClusterLattice lattice, CaveSites sites, IslandRock rock, int breach) {}
 

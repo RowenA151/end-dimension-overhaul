@@ -11,6 +11,7 @@ import io.github.rowena151.endoverhaul.registry.ModQuarry;
 import io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
+import io.github.rowena151.endoverhaul.worldgen.StructureSpots;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -38,10 +39,6 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 public class ObsidianQuarryStructure extends Structure {
     public static final MapCodec<ObsidianQuarryStructure> CODEC = simpleCodec(ObsidianQuarryStructure::new);
     public static final ResourceKey<Structure> KEY = ResourceKey.create(Registries.STRUCTURE, EndOverhaul.id("obsidian_quarry"));
-    /** The structure set's salt (its JSON): {@link io.github.rowena151.endoverhaul.worldgen.BigSpireDensity} keeps spires off the sites. */
-    public static final int SALT = 74125963;
-    /** The Ender Relay set (its JSON): a quarry never cuts into a spot a shrine could start on. */
-    private static final int RELAY_SPACING = 20, RELAY_SEPARATION = 8, RELAY_SALT = 52817361;
 
     public ObsidianQuarryStructure(StructureSettings settings) {
         super(settings);
@@ -99,15 +96,7 @@ public class ObsidianQuarryStructure extends Structure {
 
     /** Whether an Ender Relay set's potential start chunk lies within {@code chunks} of chunk (cx, cz). */
     static boolean relayNear(long seed, int cx, int cz, int chunks) {
-        WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
-        for (int i = Math.floorDiv(cx - chunks, RELAY_SPACING); i <= Math.floorDiv(cx + chunks, RELAY_SPACING); i++)
-            for (int j = Math.floorDiv(cz - chunks, RELAY_SPACING); j <= Math.floorDiv(cz + chunks, RELAY_SPACING); j++) {
-                r.setLargeFeatureWithSalt(seed, i, j, RELAY_SALT);
-                int span = RELAY_SPACING - RELAY_SEPARATION;
-                int sx = i * RELAY_SPACING + RandomSpreadType.LINEAR.evaluate(r, span), sz = j * RELAY_SPACING + RandomSpreadType.LINEAR.evaluate(r, span);
-                if (Math.abs(sx - cx) <= chunks && Math.abs(sz - cz) <= chunks) return true;
-            }
-        return false;
+        return StructureSpots.nearRelay(seed, cx, cz, chunks);
     }
 
     /**
@@ -161,7 +150,7 @@ public class ObsidianQuarryStructure extends Structure {
         long seed = l.seed();
         for (int i = Math.floorDiv(c0x - search, spacing); i <= Math.floorDiv(c1x + search, spacing); i++)
             for (int j = Math.floorDiv(c0z - search, spacing); j <= Math.floorDiv(c1z + search, spacing); j++) {
-                r.setLargeFeatureWithSalt(seed, i, j, SALT);
+                r.setLargeFeatureWithSalt(seed, i, j, StructureSpots.quarrySalt());
                 int sx = i * spacing + RandomSpreadType.LINEAR.evaluate(r, spacing - sep), sz = j * spacing + RandomSpreadType.LINEAR.evaluate(r, spacing - sep);
                 for (int[] d : candidates(search)) {
                     int cx = sx + d[0], cz = sz + d[1];

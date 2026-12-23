@@ -185,6 +185,29 @@ public class OverfullGameTests {
         });
     }
 
+    /** An Aberrant that blinks behind the player as it swells: a player's own Brewer lets go and runs on, or it would burst on them alone. */
+    @GameTest(template = "empty27", batch = "overfull_blinked", timeoutTicks = 200)
+    public static void onesOwnIsNotWastedOnAMonsterThatGotAway(GameTestHelper h) {
+        for (int x = 0; x < 14; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        ServerPlayer p = player(h, new BlockPos(0, 1, 0));
+        EndBrewer b = ready(h, p, new BlockPos(1, 1, 1), Items.FERMENTED_SPIDER_EYE); // Weakness
+        Mob husk = h.spawn(EntityType.HUSK, new BlockPos(4, 1, 2));
+        husk.setNoAi(true);
+        fill(p, b);
+        leave(h, p);
+        b.setNoAi(false);
+        boolean[] away = new boolean[1];
+        h.onEachTick(() -> {
+            if (away[0] || b.overfullness().swell(1) < 0.5F) return;
+            away[0] = true;
+            husk.setPos(b.position().add(5.5, 0, 0));
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(away[0] && b.isRemoved(), "it has not burst");
+            h.assertTrue(husk.hasEffect(MobEffects.WEAKNESS), "it burst with the monster out of reach");
+        });
+    }
+
     @GameTest(template = "empty5", batch = "overfull_undead", timeoutTicks = 120)
     public static void itLeavesAloneWhatItsPotionCannotHurt(GameTestHelper h) {
         ServerPlayer p = player(h, new BlockPos(0, 1, 0));

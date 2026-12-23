@@ -67,6 +67,11 @@ public final class KeeperDungeonSites {
 
     private static final ConcurrentHashMap<Key, List<Site>> PLANNED = new ConcurrentHashMap<>();
 
+    /** Forgets what is cached ({@link WorldGenCaches}). */
+    static void clearCaches() {
+        PLANNED.clear();
+    }
+
     private static List<Site> firstRings(List<Site> all) {
         if (all.isEmpty()) return all;
         int last = all.get(0).ring() + 1;
