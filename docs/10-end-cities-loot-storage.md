@@ -20,6 +20,10 @@ Gravity lifts (Rowen 2026-12-22: "sometimes use the gravvity lifts to push you u
 
 ### The rooms
 
+**End Ships** (`city/CityShip`, docs/23) are fitted out too, every one: a sail of thin glass shaped like a moth's wings under a long yard, a spare spar and bales on deck, lamps astern, a cable let go under the bow, a table and two places to lie in the cabin. The hold says what the ship was for: half are hung with the husks of the cocoons its wings came out of (`moth_husk`, which breaks into String), a quarter are loaded with stone for the next city, a quarter fitted with places for those who could not walk aboard. A wreck's sail hangs in tatters. The stern deck stays clear for riders of the gravity lift. Tour: `scripts/tour.sh st-ship`.
+
+**No city is cut off.** World gen builds a structure only within 8 chunks of its start; about 1 city in 115 reached further, and lost the end of its ship. Such a layout is now rolled again (`cities.layoutTries`).
+
 Vanilla's rooms are bare. Nine in ten (`cities.roomsFurnished`) now show what the First were doing in them as they came to rest (docs/23), by `city/CityRooms`, along the walls only: the stairs, ladders, doors, chests and the spot where a Stilled or a Wick stands stay free. On the ground floor, beside the door: masons' stock (purpur in courses, a pillar lying, a stub of wall), what a ship brought in (tendril bales, chain) or a shelf of the First's Urns. On the second floor: standing places between purpur pillars, a mark in the floor of each, some walled up, some empty with a chain hanging from the lintel, one or two with an urn. On the third: a chorus bed under the west windows and a model of the next tower on a table opposite. Under a wide tower's roof: bales, spare masts and a cable strung under the ceiling. They are places of work, not homes: no beds, no lamps. The two rooms built round their treasure stay as they are. Half the urns hold a little (`cities.roomUrnChance`, `pots/city_room`). In a Decaying City it is crumbled and partly gone. `scripts/tour.sh st-cityrooms` shows them.
 
 ### The undercroft
