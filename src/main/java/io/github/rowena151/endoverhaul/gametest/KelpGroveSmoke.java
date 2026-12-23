@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.patchbiome.PatchSearch;
 import io.github.rowena151.endoverhaul.registry.ModWorldgen;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
+import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature;
 import java.util.HashSet;
 import java.util.Set;
@@ -21,17 +22,25 @@ final class KelpGroveSmoke {
 
     static void check(ServerLevel end, ClusterLattice l) {
         if (KelpBellConfig.towersPerChunk() < 1 || KelpBellConfig.groveShare() < 0.2) return;
+        // rough ground's own shaping runs outside the domains only, and would cut kelp that reached over a chunk's edge
+        grove(end, l, false);
+        grove(end, l, true);
+    }
+
+    private static void grove(ServerLevel end, ClusterLattice l, boolean domain) {
+        String where = domain ? "in a domain" : "outside the domains";
         var c0 = l.cluster(0, 0);
         double sx = c0.centerX() * l.settings().endScale(), sz = c0.centerZ() * l.settings().endScale();
         // the maths finds grove ground over an island's middle before any chunk is loaded
         int[] at = PatchSearch.nearest(l, sx, sz, EndZones.Zone.DEEP, 80000, 40, (x, z) -> {
+            if (EndBiomes.inDomain(l, x, z) != domain) return false;
             for (int k = 0; k < 9; k++) {
                 int gx = (int) x + (k % 3 - 1) * 16, gz = (int) z + (k / 3 - 1) * 16;
                 if (!io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(l.seed(), gx, gz) || !KelpCrownFeature.grove(l.seed(), gx, gz) || Double.isNaN(CaveBiomeDensity.ground(l, gx, gz))) return false;
             }
             return true;
         });
-        SmokeTest.require(at != null, "no grove of the Void Kelp Forest lies on land within 80,000 blocks");
+        SmokeTest.require(at != null, "no grove of the Void Kelp Forest lies on land " + where + " within 80,000 blocks");
         int cx = at[0] >> 4, cz = at[1] >> 4;
         for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) end.getChunk(cx + i, cz + j);
         int high = 0, loose = 0, ways = 0;
@@ -53,8 +62,8 @@ final class KelpGroveSmoke {
                     chunks.add(ChunkPos.asLong(x >> 4, z >> 4));
                 }
             }
-        EndOverhaul.LOGGER.info("SMOKE kelp grove at {}, {}: {} blocks of tall kelp's crowns over {} of 9 chunks, {} ways up", at[0], at[1], high, chunks.size(), ways);
-        SmokeTest.require(high > 60 && chunks.size() >= 2 && ways > 0, "the kelp grove at " + at[0] + ", " + at[1] + " is thin: " + high + " crown blocks over " + chunks.size() + " chunks, " + ways + " ways up");
-        SmokeTest.require(loose == 0, loose + " tendrils in the kelp grove at " + at[0] + ", " + at[1] + " hang from nothing");
+        EndOverhaul.LOGGER.info("SMOKE kelp grove {} at {}, {}: {} blocks of tall kelp's crowns over {} of 9 chunks, {} ways up", where, at[0], at[1], high, chunks.size(), ways);
+        SmokeTest.require(high > 60 && chunks.size() >= 2 && ways > 0, "the kelp grove " + where + " at " + at[0] + ", " + at[1] + " is thin: " + high + " crown blocks over " + chunks.size() + " chunks, " + ways + " ways up");
+        SmokeTest.require(loose == 0, loose + " tendrils in the kelp grove " + where + " at " + at[0] + ", " + at[1] + " hang from nothing");
     }
 }

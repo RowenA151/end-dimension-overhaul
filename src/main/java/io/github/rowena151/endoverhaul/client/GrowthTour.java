@@ -46,13 +46,13 @@ final class GrowthTour {
         double sx = l.cluster(0, 0).centerX() * e, sz = l.cluster(0, 0).centerZ() * e;
         sink.add("grow-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "effect clear @s", "gamerule doMobSpawning true"),
                 40, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
-        Object[][] biomes = {{"grove", EndZones.Zone.GROVE}, {"kelp", EndZones.Zone.DEEP}, {"duskcap", EndZones.Zone.MUSHROOM}, {"fen", EndZones.Zone.FEN}};
+        Object[][] biomes = {{"grove", EndZones.Zone.GROVE}, {"kelp", EndZones.Zone.DEEP}, {"kelpwild", EndZones.Zone.DEEP}, {"duskcap", EndZones.Zone.MUSHROOM}, {"fen", EndZones.Zone.FEN}};
         for (Object[] b : biomes) {
             String name = "grow-" + b[0] + "-";
             if (onlys.stream().noneMatch(o -> name.startsWith(o) || o.startsWith(name))) continue;
             EndZones.Zone zone = (EndZones.Zone) b[1];
             int[] at = zone == EndZones.Zone.FEN ? FenSmoke.spot(l, 80000, true)
-                    : PatchSearch.nearest(l, sx, sz, zone, 80000, 40, (x, z) -> EndBiomes.potential(l, x, z) > 0.6);
+                    : PatchSearch.nearest(l, sx, sz, zone, 80000, 40, (x, z) -> name.contains("wild") ? !EndBiomes.inDomain(l, x, z) : EndBiomes.potential(l, x, z) > 0.6);
             if (at == null) {
                 EndOverhaul.LOGGER.info("TOUR {} no spot", name);
                 continue;

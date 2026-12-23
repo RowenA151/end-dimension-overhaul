@@ -116,7 +116,7 @@ public class KelpForestGameTests {
         for (int k = 0; k < 12; k++) {
             for (int x = 0; x < 27; x++)
                 for (int z = 0; z < 27; z++) for (int y = 0; y < 27; y++) h.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.END_STONE : Blocks.AIR);
-            if (io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.tower(level, 70 + k, foot, p -> true) == 0) continue; // the plot has a ceiling
+            if (io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.tower(level, 7, foot, io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.shape(70 + k)) == 0) continue; // the plot has a ceiling
             grown++;
             int crown = 0, way = 0;
             for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 26, 26, 26)) {
@@ -131,10 +131,9 @@ public class KelpForestGameTests {
             }
             h.assertTrue(crown >= io.github.rowena151.endoverhaul.config.KelpBellConfig.towerMin(), "tall kelp " + k + " is " + crown + " high");
             h.assertTrue(way >= crown - 2, "the way up kelp " + k + " ends at " + way + " under a crown at " + crown);
-            h.assertTrue(io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.tower(level, 70 + k, foot, p -> true) == 0, "tall kelp grew into itself");
+            h.assertTrue(io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.tower(level, 7, foot, io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.shape(70 + k)) == 0, "tall kelp grew into itself");
         }
         h.assertTrue(grown > 6, "only " + grown + " tall kelp grew");
-        h.assertTrue(io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.tower(level, 7, foot, p -> false) == 0, "tall kelp grew by a structure");
         h.succeed();
     }
 

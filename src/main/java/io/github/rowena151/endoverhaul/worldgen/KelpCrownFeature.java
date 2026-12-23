@@ -26,8 +26,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * in the clearings: a leaning stalk of Tendril Mat with a ragged crown and tendrils weeping off its edge, mat creeping
  * over the ground at its foot. <b>The fringe</b>: along runs of an island's rim the
  * kelp grows out over the edge and hangs down the side. Everything comes from hashes of the seed and place, and only
- * the frozen world-gen heights are read. The fringe and the Crowns land in this chunk; tall kelp may reach into the next
- * one, and one with no clear room for its stalk is left out (C2ME safe).
+ * the frozen world-gen heights are read. Every block lands in this chunk: kelp reaching into one
+ * not decorated yet would be cut there, for the ground's own shaping scans its columns from the top. Tall kelp with no
+ * clear room is left out (C2ME safe).
  */
 public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
     private static final ResourceKey<Biome> FOREST = ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
@@ -55,10 +56,12 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         double tall = KelpBellConfig.towersPerChunk();
         for (int i = 0; i < Math.ceil(tall); i++) {
             if (unit(seed ^ TOWER, x0, i, z0) >= tall - i) continue;
-            int x = x0 + (int) (unit(seed ^ TOWER, x0, i + 10, z0) * 16), z = z0 + (int) (unit(seed ^ TOWER, x0, i + 20, z0) * 16);
-            if (!grove(seed, x, z)) continue;
-            BlockPos foot = foot(level, x, z);
-            if (foot != null) any |= tower(level, seed, foot, p -> free(level, p)) > 0;
+            KelpTower kelp = shape(GroundMath.hash(seed ^ TOWER, x0, i + 30, z0));
+            int roomX = 16 - (kelp.maxX - kelp.minX), roomZ = 16 - (kelp.maxZ - kelp.minZ);
+            if (roomX < 1 || roomZ < 1) continue; // only far over the default heights
+            int x = x0 - kelp.minX + (int) (unit(seed ^ TOWER, x0, i + 10, z0) * roomX), z = z0 - kelp.minZ + (int) (unit(seed ^ TOWER, x0, i + 20, z0) * roomZ);
+            BlockPos foot = grove(seed, x, z) ? foot(level, x, z) : null;
+            if (foot != null) any |= tower(level, seed, foot, kelp) > 0;
         }
         double many = KelpBellConfig.crownsPerChunk() * (grove ? 1 : KelpBellConfig.clearingCrowns());
         for (int i = 0; i < Math.ceil(many); i++) {
@@ -81,23 +84,21 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         return top <= level.getMinBuildHeight() + 2 || !level.getBiome(foot).is(FOREST) || !level.getBlockState(foot).is(Blocks.END_STONE) ? null : foot;
     }
 
-    /** Whether no structure stands (or is about to stand) in the chunk at {@code p}. */
-    private static boolean free(WorldGenLevel level, BlockPos p) {
-        return !level.getChunk(p.getX() >> 4, p.getZ() >> 4).hasAnyStructureReferences();
+    /** A tall kelp of the forest: its height, and its bend the way the wind blows. */
+    public static KelpTower shape(long roll) {
+        int lo = KelpBellConfig.towerMin();
+        // most stand middling high, one in several far over the rest
+        int tall = lo + (int) (Math.pow(unit(roll, 1, 0, 0), 1.5) * (KelpBellConfig.towerMax() - lo + 1));
+        double wind = Math.toRadians(io.github.rowena151.endoverhaul.config.OpenLandConfig.windDegrees()) + (unit(roll, 2, 0, 0) - 0.5) * 0.6;
+        return new KelpTower(roll, tall, wind);
     }
 
     /**
-     * Grows a tall kelp from the End Stone at {@code foot}, bent the way the wind blows. Returns the blocks placed: 0 where
-     * its stalk, blades or crown would run into something, or a corner of it is not {@code free}. Any level: public for game tests.
+     * Grows a tall kelp from the End Stone at {@code foot}, its foot's mat within the foot's chunk. Returns the blocks placed:
+     * 0 where its stalk, blades or crown would run into something. Any level: public for game tests.
      */
-    public static int tower(LevelAccessor level, long seed, BlockPos foot, java.util.function.Predicate<BlockPos> free) {
+    public static int tower(LevelAccessor level, long seed, BlockPos foot, KelpTower kelp) {
         long s = seed ^ TOWER;
-        int lo = KelpBellConfig.towerMin(), fx = foot.getX(), fz = foot.getZ();
-        // most stand middling high, one in several far over the rest
-        int tall = lo + (int) (Math.pow(unit(s, fx, 1, fz), 1.5) * (KelpBellConfig.towerMax() - lo + 1));
-        double wind = Math.toRadians(io.github.rowena151.endoverhaul.config.OpenLandConfig.windDegrees()) + (unit(s, fx, 2, fz) - 0.5) * 0.6;
-        KelpTower kelp = new KelpTower(GroundMath.hash(s, fx, 3, fz), tall, wind);
-        for (int c = 0; c < 4; c++) if (!free.test(foot.offset((c & 1) == 0 ? kelp.minX : kelp.maxX, 0, (c & 2) == 0 ? kelp.minZ : kelp.maxZ))) return 0;
         for (KelpTower.At a : kelp.mat)
             if ((a.y() > 2 || a.x() == 0 && a.z() == 0) && !level.getBlockState(foot.offset(a.x(), a.y(), a.z())).isAir()) return 0;
         int n = 0;
@@ -165,6 +166,7 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         for (int dx = -reach; dx <= reach; dx++)
             for (int dz = -reach; dz <= reach; dz++) {
                 double d = Math.hypot(dx, dz);
+                if (foot.getX() + dx >> 4 != foot.getX() >> 4 || foot.getZ() + dz >> 4 != foot.getZ() >> 4) continue;
                 if (d > reach + 0.3 || d > 1.1 && unit(s, foot.getX() + dx, 7, foot.getZ() + dz) >= KelpBellConfig.crownMat() * (1.6 - d * 0.96 / reach)) continue;
                 for (int dy = 2; dy >= -2; dy--) {
                     BlockPos g = foot.offset(dx, dy, dz);

@@ -38,8 +38,8 @@ public final class KelpBellConfig {
         CROWN_MAX = b.comment("Tallest Kelp Crown.").defineInRange("crownMax", 9, 3, 24);
         GROVES = b.comment("The forest grows in groves with open ground between them (Dec 23): the groves' share of it.").defineInRange("groveShare", 0.55, 0.0, 1.0);
         GROVE_SCALE = b.comment("Size of a grove and of the clearings, blocks.").defineInRange("groveScale", 56, 8, 512);
-        TOWERS = b.comment("Tall kelp in a grove: the average in a chunk. Each is a stalk bent the way the wind blows (openLand.windDegrees), with blades",
-                "and a trailing crown, and a tendril to climb it by.").defineInRange("towersPerChunk", 2.0, 0.0, 8.0);
+        TOWERS = b.comment("Tall kelp in a grove: the average tries in a chunk (one with no clear room is left out). Each is a stalk bent the way the wind blows (openLand.windDegrees), with blades",
+                "and a trailing crown, and a tendril to climb it by.").defineInRange("towersPerChunk", 5.0, 0.0, 16.0);
         TOWER_MIN = b.comment("Shortest tall kelp, ground to crown.").defineInRange("towerMin", 12, 10, 48);
         TOWER_MAX = b.comment("Tallest tall kelp.").defineInRange("towerMax", 26, 10, 48);
         CLEARING = b.comment("How many of crownsPerChunk still stand between the groves, as a share.").defineInRange("clearingCrowns", 0.3, 0.0, 1.0);
@@ -86,7 +86,7 @@ public final class KelpBellConfig {
     public static int crownMax() { return get(CROWN_MAX, 9); }
     public static double groveShare() { return get(GROVES, 0.55); }
     public static int groveScale() { return get(GROVE_SCALE, 56); }
-    public static double towersPerChunk() { return get(TOWERS, 2.0); }
+    public static double towersPerChunk() { return get(TOWERS, 5.0); }
     public static int towerMin() { return Math.min(get(TOWER_MIN, 12), get(TOWER_MAX, 26)); }
     public static int towerMax() { return get(TOWER_MAX, 26); }
     public static double clearingCrowns() { return get(CLEARING, 0.3); }
