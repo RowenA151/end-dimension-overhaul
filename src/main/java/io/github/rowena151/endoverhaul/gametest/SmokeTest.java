@@ -2362,6 +2362,43 @@ public final class SmokeTest {
                 p.setData(io.github.rowena151.endoverhaul.registry.ModFirst.CLOUD_GATHERED, 0);
             }
         }));
+        add.accept(new Check("the land round the wells: the three standing wells nearest the origin have an island under them, rings worn into it and chorus on their crest", () -> {
+            var cl = io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(end.getSeed());
+            int reach = io.github.rowena151.endoverhaul.config.MarginConfig.wellIslandRadius() * 3 / 4;
+            if (reach < 30 || io.github.rowena151.endoverhaul.config.MarginConfig.ripples().rings() < 3) return;
+            int wells = 0, plants = 0;
+            for (var site : io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed()).near(0, 0, 12000)) {
+                if (wells == 3) break;
+                if (!io.github.rowena151.endoverhaul.first.Wells.stands(end, site)) continue;
+                wells++;
+                for (int cx = site.x() - reach >> 4; cx <= site.x() + reach >> 4; cx++) for (int cz = site.z() - reach >> 4; cz <= site.z() + reach >> 4; cz++) end.getChunk(cx, cz);
+                var rings = io.github.rowena151.endoverhaul.worldgen.WellLandFeature.ripples(cl, site);
+                var start = end.structureManager().getAllStructuresAt(new BlockPos(site.x(), 64, site.z()));
+                require(!start.isEmpty(), "no structure at the well " + site.x() + ", " + site.z());
+                int land = 0, all = 0, slabs = 0, here = 0;
+                for (int dx = -reach; dx <= reach; dx++)
+                    for (int dz = -reach; dz <= reach; dz++) {
+                        if (dx * dx + dz * dz > reach * reach) continue;
+                        all++;
+                        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, site.x() + dx, site.z() + dz) - 1;
+                        if (y <= end.getMinBuildHeight() + 30) continue;
+                        land++;
+                        BlockPos p = new BlockPos(site.x() + dx, y, site.z() + dz);
+                        if (rings.halves(dx, dz) % 2 == 1 && end.getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModEndStone.END_STONE_SLAB.get())) slabs++;
+                        for (int k = 0; k < 24; k++)
+                            if (end.getBlockState(p.below(k)).is(net.minecraft.world.level.block.Blocks.CHORUS_PLANT) && end.getBlockState(p.below(k + 1)).is(net.minecraft.world.level.block.Blocks.END_STONE)) {
+                                here++;
+                                break;
+                            }
+                    }
+                EndOverhaul.LOGGER.info("SMOKE well land: well {},{} land {}% of {} columns, {} ring slabs, {} chorus plants", site.x(), site.z(), 100 * land / all, all, slabs, here);
+                require(land > 0.75 * all, "the well at " + site.x() + ", " + site.z() + " has land under only " + 100 * land / all + "% of the ground round it");
+                require(slabs > 40, "the well at " + site.x() + ", " + site.z() + " has " + slabs + " slabs in the rings round it");
+                plants += here;
+            }
+            require(wells > 0, "no standing well within 12000 of the origin");
+            require(plants > 0 || io.github.rowena151.endoverhaul.config.MarginConfig.ringChorusShare() < 0.4, "no chorus round " + wells + " wells");
+        }));
         add.accept(new Check("the First's causeways: the standing well nearest the origin has a chain of stepping stones, End Stone at a stone's centre near the islet's height", () -> {
             var cl = io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(end.getSeed());
             var cw = io.github.rowena151.endoverhaul.worldgen.CausewayStones.of(cl);

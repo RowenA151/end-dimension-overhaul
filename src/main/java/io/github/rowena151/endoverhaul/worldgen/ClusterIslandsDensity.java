@@ -148,6 +148,7 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
                 f = cw.height(x, z, edge, f, radius);
                 if (f >= 80f) return f;
             }
+            f = wellIsland(lattice, x, z, edge, f, radius);
         }
 
         // Debris: vanilla's small-island shapes, scattered by a per-cell chance that is higher in a domain.
@@ -183,6 +184,18 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
             }
         }
         return f;
+    }
+
+    /**
+     * The island under each standing First well (Dec 23): full nearly to its ragged edge, not a cone, so there is land to
+     * walk on round the well. It counts as a small one, whatever its size, so nothing tall is raised on it.
+     */
+    private static float wellIsland(ClusterLattice lattice, int x, int z, double edge, float f, double[] radius) {
+        double r = io.github.rowena151.endoverhaul.config.MarginConfig.wellIslandRadius();
+        if (r <= 0) return f;
+        double d = FirstSites.nearest(lattice, x, z, r * 1.3) / (r * edge);
+        if (d >= 1) return f;
+        return biggest(f, (float) Math.min(io.github.rowena151.endoverhaul.config.MarginConfig.wellIslandPeak(), 100 * (1 - d * d * d)), 12, radius);
     }
 
     /** The higher of two heights, noting the radius of the island when the new one wins. */
