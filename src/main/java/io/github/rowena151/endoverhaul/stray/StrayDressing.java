@@ -88,7 +88,7 @@ final class StrayDressing {
     }
 
     /** Ground that stays bare: where travellers arrive, before every door, on the neck between two lumps and the way to a side room's vault. */
-    private static boolean kept(StrayLayout.Plan plan, int room, int x, int z) {
+    static boolean kept(StrayLayout.Plan plan, int room, int x, int z) {
         StrayLayout.Room r = plan.rooms().get(room);
         if (Math.abs(x) <= 3 && z < 6 - r.r() || StrayLayout.neck(r.kind(), x, z) || r.kind() == StrayLayout.Kind.STORE && Math.abs(x) <= 2) return true;
         for (StrayLayout.Door d : plan.doors()) {

@@ -46,7 +46,18 @@ final class FilmFish {
         FilmTour.cut();
         FilmTour.strike(end);
         FilmTour.build(end, FilmTour.Set.FLOOR);
-        if (!f.wet) return;
+        if (f.wet) water(end);
+    }
+
+    /** The stage as a glass tank of water. */
+    static void tank(ServerLevel end) {
+        FilmTour.cut();
+        FilmTour.strike(end);
+        FilmTour.build(end, FilmTour.Set.FLOOR);
+        water(end);
+    }
+
+    private static void water(ServerLevel end) {
         // the camera is in the water with them
         for (BlockPos p : BlockPos.betweenClosed(X - 7, Y, Z - 5, X + 7, Y + 8, Z + 9)) {
             boolean wall = p.getX() == X - 7 || p.getX() == X + 7 || p.getZ() == Z - 5 || p.getZ() == Z + 9;

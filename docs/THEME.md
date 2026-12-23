@@ -28,7 +28,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Pale star-gold is the accent**, used sparingly. Jade verdigris was the runner-up, not in use.
 - **The game looks like its videos** (Rowen 2026-12-22: "look as good and can play as good as these do in the videos").
   Open land is pale and lit from one side, the south-east; the air thickens to teal with distance, and the sky stays dark
-  overhead. Caves and the deep layer keep their dark. It is all `client/EndLight` and `look.light`: no light levels change.
+  overhead. Caves and the deep layer keep their dark. It is all `client/EndLight` and `look.light`: no light levels change. A dragon's shadow falls
+  away from that light (`client/DragonShade`, `look.dragonShade`).
 - **Keep red and orange out of new art.** They are the Nether's colours (Rowen: "be very careful"); ask before
   using any warm red or orange. Existing warm touches (Ember Fall, crying obsidian, scorched ground) stay.
   Purples and End Stone tones stay as the base.
@@ -52,7 +53,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   the things in the biome results in the player having more active choice"). Breath, drafts, gravity, light, mist, drifting motes and the
   like need a source a player can mine, move and use elsewhere; take the source away and the effect stops, set it down somewhere else
   and it starts there. Say in the tooltip or guide what the source is. Left to the biome: fog and sky colour, music, background sound, a faint
-  fleck in the air, and which creatures spawn. A domain's effects are its dragon's, not its biome's. Sources must be cheap: a scheduled tick or a look at the blocks near the player, never a tick for every block.
+  fleck in the air, and which creatures spawn. A domain's effects are its dragon's, not its biome's. Sources must be cheap: a scheduled tick or a look at the blocks near the player
+  (`client/BlockAir`: add a kind there, don't write another search), never a tick for every block.
 - **Biomes are fixed at world gen; life is live.** Biomes are placed by noise and placement rules
   (docs/11), and most can turn up inside or outside a domain. World gen reads only the seeded nests, never
   live domain state. How alive a place looks comes at runtime from the life value (`Domains.life`); after a
@@ -137,7 +139,7 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   the End.
 - **Committed compat:** Aileron, Quark, Curios/Accessories, Farmer's Delight, Create, ETF/EMF, Spyglass
   Improvements, Iris shader packs, Enderman Overhaul, Alex's Mobs, Field Guide, Spelunkery, Metal Bundles, Dungeons and Taverns
-  (its End structures stay out of our End), Sparse Structures, YUNG's Better Strongholds, Map Atlases and Antique Atlas (each kind of portal has its own icon; a new
+  and its standalone overhauls (its End structures stay out of our End, its stronghold stands in as our main one), Sparse Structures, YUNG's Better Strongholds, Map Atlases and Antique Atlas (each kind of portal has its own icon; a new
   kind of portal or End biome needs its art in `scripts/map-icons.py`), the better and extra crafting table, furnace and anvil
   mods (Rowen 2026-12-23; which ones: docs/14, "Crafting tables, furnaces and anvils"). Compat is optional at runtime; GeckoLib is the only required
   library. End Remastered and Nullscape are not supported.
