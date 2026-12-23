@@ -68,6 +68,17 @@ const gild = (o, dim) => { const ms = [], src = []; o.traverse(m => { if (m.isMe
 const jumpy = (X, key, c, R, u) => X.pour(key, 14+u*70, k => { for (let i=0;i<k;i++){ const a = Math.random()*6.283, r = Math.sqrt(Math.random())*R, p = V3(c.x+Math.cos(a)*r, .1, c.z+Math.sin(a)*r); X.bits(i%3 ? 'end_stone_bricks' : 'end_cobblestone', p, 1, {sp:.5, up:1.2+u*2.2}); if (Math.random() < .4) X.emit('poof', p, {...DUST, n:1, r:.1, v:[0,.4+u*.5,0], sp:.25, size:.3+u*.15, life:.5, op:.35+u*.2}); } });
 const ASM = {foot_left:4.95, foot_right:5.1, shin_left:5.3, shin_right:5.45, thigh_left:5.7, thigh_right:5.8, pelvis:6.05, waist:6.4, chest:6.75, upper_arm_left:7.35, upper_arm_right:7.5, forearm_left:7.7, forearm_right:7.85, hand_left:8.0, hand_right:8.12, chain_1:8.3, head:8.5}, AT = .5; // when each piece leaves the floor
 const FALL = {hand_left:.75, forearm_left:.82, chain_1:.8, hand_right:.86, forearm_right:.95, upper_arm_left:1.02, upper_arm_right:1.2, head:1.42, chest:1.5, waist:1.62, pelvis:1.7, thigh_left:1.78, thigh_right:1.8, shin_left:1.84, shin_right:1.88, foot_left:1.9, foot_right:1.95};
+// its crew (anim/motion/CrewMotion, ThresholdKeeperRenderer.crew): degrees laid over whatever clip it is in; s seconds since one got out of its free arm, whole: how long that hangs slack
+const CREW = {
+  shape:u => u < .18 ? u/.18 : Math.cos((u-.18)*11)*(1-(u-.18)/.82)**2, turn(K, n, x, y, z){ const b = K.bone(n), r = Math.PI/180; if (b){ b.rotation.x += x*r; b.rotation.y += y*r; b.rotation.z += z*r; } },
+  slack(K, s, whole){ if (s < 0 || s >= whole) return; const S = q => { q = Math.min(1, q); return q*q*(3-2*q); }, k = S(s/.18)*S((whole-s)/.3), sw = q => q < 0 ? 0 : 34*Math.exp(-1.5*q)*Math.sin(q*6.2), hang = (n, x, z) => { const b = K.bone(n), r = Math.PI/180; b.rotation.set(lerp(b.rotation.x, x*r, k), lerp(b.rotation.y, 0, k), lerp(b.rotation.z, z*r, k)); };
+    CREW.turn(K, 'chest', 9*k, 0, 11*k); CREW.turn(K, 'head', 8*k, -14*k, 0); hang('upper_arm_left', sw(s)-9, -11); hang('forearm_left', .6*sw(s-.12)-4, 0); hang('hand_left', .8*sw(s-.24), 0); K.bone('upper_arm_left').position.y -= 2.2*k; } };
+// X.hole: how many plates they have broken out through, 0 again wherever a part says nothing of it
+const holes = X => { X.hole = 0; let skins = null, shown = 0; const load = K => { skins = []; const base = K.mats[0].map; window.WK.mobLoad('variants', V => { if (!V) return; V['keeper-holes'].forEach((u, i) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'), b = base.image; c.width = b.width; c.height = b.height; const x = c.getContext('2d'); x.drawImage(b, 0, 0); x.drawImage(im, 0, 0, c.width, c.height); const T = new TH.CanvasTexture(c); T.magFilter = T.minFilter = TH.NearestFilter; T.generateMipmaps = false; skins[i+1] = T; }; im.src = u; }); }); skins[0] = base; };
+  X.fresh.push({back(){ X.hole = 0; }, draw(){ const K = X.K; if (K.ready && !skins && K.mats[0].map.image) load(K); const n = X.hole; if (!skins || n === shown || !skins[n]) return; shown = n; K.mats.forEach(m => { if (skins.includes(m.map)) m.map = skins[n]; }); }}); };
+// a part where it stands about in its hall: none of the fight's chain, key or beams
+const quietKeeper = (X, K, kp, t) => { X.key.intensity = X.k3; X.sun.material.uniforms.o.value = .2; X.links.forEach(m => m.visible = false); X.au?.forEach(f => f(0)); [X.key2, X.gl, X.gl2, X.aw].forEach(m => m.visible = false); X.mend.intensity = X.dl3.intensity = 0; X.Pw.g.visible = X.Dw.g.visible = false; if (K.ready && K.bone('chain_1')) K.bone('chain_1').visible = true;
+  const eye = K.ready ? K.bone('head').localToWorld(V3(0,2,-10)) : V3(0,3,-4), b = X.rim.position, h = Math.hypot(b.x, b.z) || 1; X.eyeM.color.set('#5fffc8').multiplyScalar(1.2); X.glow.position.copy(eye).add(V3(0,.1,.5)); X.glow.intensity = .32; X.lan.position.set(kp.x+b.x/h*2.3, 3.6, kp.z+b.z/h*2.3); X.lan.intensity = 1.25; X.torch.intensity = 1.5+Math.sin(t*11)*.1; };
 window.TR.HEAP = {rig, loose, HEAP, ASM, AT, FALL}; // the book's own film of the Keeper lies and falls the same way
 const DIE = 29.95, HIT = [18.35, 18.95, 19.55, 29.73]; // when it starts to come apart; when the sword lands
 trailer('threshold-keeper', {...DUSK, title:'Threshold Keeper', dur:37.5, still:10, slow:[[22.26,22.5,.35],[29.72,29.98,.35]],
@@ -228,6 +239,51 @@ trailer('threshold-keeper', {...DUSK, title:'Threshold Keeper', dur:37.5, still:
     [9.35, {on:X => X.kh.clone().add(V3(.1,-.45,0)), at:(X,t,u) => V3(4.7-u*.5,2.1,-2.3-u*.1), fov:46, dof:.8, focus:X => X.kh}]].map(([t, q]) => [t, {a:[0,0,5], ...q}]),
   caps:[[.7,'Its Shellwards still greet it.'],[3.9,'It never greets them back.'],[5.6,'It looks up when a dragon goes over.'],[7.65,''],[9.35,'It turns to a noise near it.'],[11,'']],
   cues:[...[.15,.4,.65,.9,1.15].map((a,i) => [a, X => X.snd('shellward/step',.6,1.05+(i%2)*.08)]),[1.95,X => X.snd('shellward/ambient',.9)],...[2.45,2.8,3.2,3.5].map(a => [a, X => X.snd('shellward/fidget',.7)]),[5.75,X => X.snd('wild_dragon/flap',.6,.85)],[7.1,X => X.snd('wild_dragon/flap',.35,.85)],[8.95,X => { X.snd('threshold_keeper/glare_miss',.35,1.7); X.shake(.2); X.bits('void_slate_bricks', V3(5.75,2.1,-2.4), 6, {sp:1.8}); }],[9.3,X => { X.snd('threshold_keeper/step',.6,1.1); }],[9.75,X => X.snd('threshold_keeper/step',.6,1.02)]]
+  },{
+  // ---- the fourth part: who moves it (entity/KeeperCrew). Its limbs jerk each in its own time; hurt, one of them breaks out of an arm and runs for the nearest box
+  dur:14.2, uses:X => [X.K, X.P, X.Wa],
+  set(X){ X.Cr = [0,1].map(() => X.mob('shellless-shulker')); X.Cr.forEach(c => { c.still = true; c.g.visible = false; }); X.cl4 = X.lamp(V3(), '#e8dcff', 0, 8); holes(X); },
+  upd(t, X, dt){
+    const K = X.K, P = X.P, B = X.Wa, C = X.Cr[0], OUT = 6.4, RE = OUT + 1.7, kp = V3(0,0,-3.2), bx = V3(5.0,0,1.6); quietKeeper(X, K, kp, t); X.Cr[1].g.visible = false;
+    const PK = [[0,-.2,9.5],[3.9,-.4,4.2],[4.6,-.5,-.9],[OUT+.1,-.5,-.9],[OUT+.5,-.6,-.5],[7.0,-.5,-.9],[8.0,-.5,-.9],[8.8,-1.5,3.0],[30,-1.5,3.0]], pp = glide(PK, t), want = t < 4 ? .12 : yaw(kp, pp); K.fa = dt > 0 && K.fa !== undefined ? K.fa + (want-K.fa)*(1-Math.exp(-dt*5)) : want; K.at(kp, K.fa);
+    K.seq2([[0,'idle_guard'],[3.9,'combat_stance'],[OUT,'vulnerable'],[RE,'combat_stance']], t, .25); K.hurt([5.0,5.6,OUT,7.3].some(h => t > h && t < h+.2) ? .62 : 0);
+    if (K.ready){ const jk = a => t > a && t < a+.55 ? CREW.shape((t-a)/.55) : 0, L = jk(.9) - jk(3.0) + .45*jk(4.4), R = -jk(1.7) + jk(3.2) - .45*jk(9.6), H = jk(2.4) + .45*jk(10.8);
+      CREW.turn(K, 'upper_arm_left', -13*L, 0, -7*Math.abs(L)); CREW.turn(K, 'upper_arm_right', -11*R, 0, 6*Math.abs(R)); CREW.turn(K, 'waist', 0, 4*H, 2.5*H); CREW.slack(K, t-OUT, RE-OUT); K.g.updateMatrixWorld(true); }
+    X.hole = t > OUT ? 1 : 0;
+    // out of the arm, over the floor and in with the Shellward
+    const a0 = kp.clone().add(V3(1.15,1.3,0)), a1 = V3(2.6,0,-2.7), KC = [[OUT+.62,a1.x,a1.z],[OUT+1.0,3.0,-2.4],[OUT+2.6,4.9,.55],[40,4.9,.55]], u = cl((t-OUT)/.62), cp = u < 1 ? a0.clone().lerp(a1, u).setY(1.3*(1-u*u) + .5*Math.sin(u*Math.PI)) : glide(KC, t), IN = OUT+2.75, w = cl((t-IN)/.35); if (w > 0){ cp.lerp(bx, w*.8); cp.y = .75*Math.sin(w*2.2); }
+    C.g.visible = t > OUT && w < 1; C.at(cp, u < 1 ? yaw(a0, a1) : t < OUT+1.0 ? yaw(a1, V3(4.9,0,.55)) : yaw(V3(3,0,-2.4), V3(4.9,0,.55))); C.seq2([[OUT,'leap'],[OUT+.62,'land'],[OUT+.8,'run']], t, .12);
+    B.g.visible = true; B.at(bx, yaw(bx, V3(3,0,-2.4))); B.seq2([[0,'idle'],[OUT+.2,'perk'],[IN-.5,'open',1.2],[IN+.35,'close'],[IN+1.05,'idle_rattle']], t, .2);
+    go(P, PK, t, X, t > 3.5 ? kp : null); sway(P, t); P.look(t > OUT && t < 7 ? cp : kp.clone().add(V3(0,2.4,0))); for (const h of [5.0,5.6,OUT,7.3,7.8]) P.swing(t, h-.13, 1.1); P.hurt(0); P.g.visible = true;
+    X.kc = kp.clone().add(V3(0,1.9,0)); X.cc = cp.clone().add(V3(0,.4,0)); X.bc = bx.clone().add(V3(0,.6,0)); X.pc = pp.clone().add(V3(0,1.1,0)); X.cl4.intensity = .5; X.cl4.position.set(1.6,2.6,.6);
+  },
+  shots:[
+    [0, {on:X => X.kc.clone().add(V3(0,.1,0)), at:(X,t,u) => V3(1.9-.5*u,1.2,.9-.2*u), fov:52, dof:.4}],
+    [3.7, {on:X => X.kc.clone().lerp(X.pc,.45), at:(X,t,u) => V3(4.6-.3*u,1.5,1.0), fov:54, follow:5}],
+    [6.25, {on:X => X.kc.clone().lerp(X.cc,.5).add(V3(0,-.2,0)), at:(X,t,u) => V3(3.6,1.4,2.4), fov:58, follow:8, hand:2}],
+    [7.6, {on:X => X.kc.clone().lerp(X.pc,.3), at:(X,t,u) => V3(3.3-.3*u,1.3,.9), fov:56, dof:.3}],
+    [8.55, {on:X => X.bc.clone().lerp(X.cc,.4), at:(X,t,u) => V3(2.6+.1*u,1.2,4.3), fov:48, follow:6, dof:.4}],
+    [11.0, {on:X => X.kc.clone().add(V3(.7,-.1,0)), at:(X,t,u) => V3(3.6-.3*u,1.9,-1.9+.2*u), fov:40, dof:.4}]].map(([t, q]) => [t, {a:[0,0,5], ...q}]),
+  caps:[[.6,'At rest its limbs twitch, each in its own time.'],[3.8,'Hurt it enough,'],[5.4,'and something breaks out of its arm.'],[7.0,'The arm hangs slack. Strike now.'],[9.3,'There is room for one more in a Shellward.'],[11.3,'The hole stays.'],[13.7,'']],
+  cues:[...[.92,1.72,2.42,3.02].map((a,i) => [a, X => { X.snd('threshold_keeper/knock',.8,.9+i*.08); }]),...[5.0,5.6,7.3,7.8].map((a,i) => [a, X => { X.snd('threshold_keeper/hurt',.8,1-i*.04); X.shake(.4); X.emit('crit', V3(-.2,1.6,-2.4), {n:9, sp:2.6, v:[0,1.1,.4], size:.18, life:.45, g:5}); X.bits('end_stone_bricks', V3(-.2,1.6,-2.4), 5, {sp:2.6}); }]),
+    [6.4,X => { X.snd('threshold_keeper/hurt',1,.7); X.snd('shellless_shulker/leave',1,.9); X.shake(1.3); X.bits('end_stone_bricks', V3(1.15,1.5,-3.1), 34, {sp:5, up:2.6}); X.emit('poof', V3(1.2,1.4,-3), {...DUST, n:18, r:.4, v:[1.6,.4,.4], sp:1.6, size:.6, life:.9, op:.6}); }],...[7.45,7.65,7.85,8.05,8.25,8.45,8.65,8.85].map((a,i) => [a, X => X.snd('shellless_shulker/step',.5,1+(i%2)*.08)]),
+    [9.1,X => { X.snd('shellward/fidget',.9); X.snd('shellless_shulker/ambient',.7,1.1); }],[9.65,X => X.snd('threshold_keeper/knock',.6)],[10.85,X => X.snd('threshold_keeper/knock',.7,1.1)],[12.4,X => X.snd('threshold_keeper/ambient',.7)]]
+  },{
+  // ---- the last part: what climbs out of the rubble
+  dur:8.6, uses:X => [X.K, X.P, ...X.Cr, X.cl4],
+  upd(t, X, dt){
+    const K = X.K, P = X.P, kp = V3(0,0,-3.2), T = [1.3,2.15], at = [[V3(.5,.55,-2.9), V3(1.7,0,-1.9), V3(4.6,0,1.6), 3.5], [V3(-.5,.55,-3.4), V3(-1.8,0,-3.0), V3(-4.7,0,.8), 3.9]], pp = V3(-.3,0,3.6); quietKeeper(X, K, kp, t); X.hole = 2; K.fa = 0; K.at(kp, 0); K.seq2([[0,'death',1,3.9]], t); K.hurt(0); X.eyeM.color.set('#0b1a16'); X.glow.intensity = 0;
+    if (K.ready && X.wreck){ K.g.updateMatrixWorld(true); const j = T.map(a => t > a-.7 && t < a+.1 ? 1 : 0); loose(K, X.wreck, (n, p, q, L) => ({p:L.p.clone().add(V3(0, (n === 'chest' || n === 'waist' ? j[0] : n === 'pelvis' || n === 'thigh_right' ? j[1] : 0)*.05*Math.abs(Math.sin(t*34)), 0)), q:L.q})); K.g.updateMatrixWorld(true); }
+    X.Cr.forEach((c, i) => { const [a, b, e, run] = at[i], u = cl((t-T[i])/.5), go0 = T[i]+.8, v = cl((t-go0)/(run-go0)), p = u < 1 ? a.clone().lerp(b, u).setY(a.y*(1-u*u) + .55*Math.sin(u*Math.PI)) : b.clone().lerp(e, v); c.g.visible = t > T[i]; c.at(p, u < 1 ? yaw(a, b) : v < 1 ? yaw(b, e) : yaw(b, e) + Math.atan2(Math.sin(yaw(e, pp)-yaw(b, e)), Math.cos(yaw(e, pp)-yaw(b, e)))*seg(t,run+.1,run+.5)); c.seq2([[T[i],'emerge',1.6],[T[i]+.5,'land'],[go0,'run'],[run,'idle_shiver'],[5.6+i*.3,'cower']], t, .15); });
+    X.Wa.g.visible = false; P.at(pp.x, 0, pp.z, Math.PI); P.walk(0, 0); sway(P, t); P.look(t < 2.2 ? V3(0,.4,-3) : X.Cr[t < 5 ? 0 : 1].g.position.clone().add(V3(0,.4,0))); P.hurt(0); P.g.visible = true;
+    X.kc = V3(0,.6,-3); X.pc = V3(pp.x,1.2,pp.z); X.c0 = X.Cr[0].g.position.clone().add(V3(0,.4,0)); X.c1 = X.Cr[1].g.position.clone().add(V3(0,.4,0)); X.cl4.intensity = .55; X.cl4.position.set(1.0,2.8,.4);
+  },
+  shots:[
+    [0, {on:X => X.kc, at:(X,t,u) => V3(1.7-.3*u,.9,.6-.3*u), fov:52, dof:.4, hand:1.4}],
+    [2.7, {on:X => X.c0.clone().lerp(X.pc,.2), at:(X,t,u) => V3(2.6,1.1,5.0), fov:56, follow:6}],
+    [5.0, {on:X => X.c1.clone(), at:(X,t,u) => V3(-3.4+.1*u,.6,2.7), fov:42, dof:.6}]].map(([t, q]) => [t, {a:[0,0,5], ...q}]),
+  caps:[[.4,'And when it has fallen,'],[1.5,'the last of them climb out of the rubble.'],[5.0,'They mean nobody harm.'],[8.1,'']],
+  cues:[[.7,X => X.snd('threshold_keeper/knock',.8,1.1)],...[1.3,2.15].map((a,i) => [a, X => { const p = V3(i ? -.6 : .6,.7,i ? -3.3 : -2.8); X.snd('shellless_shulker/leave',.9,.95+i*.1); X.bits('end_stone_bricks', p, 14, {sp:3, up:2}); X.emit('poof', p, {...DUST, n:10, r:.35, v:[0,.6,0], sp:1.2, size:.5, life:.8, op:.5}); X.shake(.3); }]),[2.4,X => X.snd('shellless_shulker/ambient',.6,1.1)],...[2.3,2.5,2.7,2.9,3.1,3.3,3.5,3.7].map((a,i) => [a, X => X.snd('shellless_shulker/step',.5,1+(i%2)*.08)]),[5.8,X => X.snd('shellless_shulker/ambient',.8,1.2)]]
   }]});
 
 // ---------- Shellward: a box by the door that opens an eye behind your back, creeps up, shoves, Glares; and what lives in it ----------
