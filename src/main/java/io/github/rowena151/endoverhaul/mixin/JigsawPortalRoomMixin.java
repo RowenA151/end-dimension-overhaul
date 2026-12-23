@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The portal room of YUNG's Better Strongholds and of Dungeons and Taverns' holds the main stronghold's Rift Gate chest too (as {@link StrongholdPortalRoomMixin}), and one chest high in the latter's library a Threshold Key. */
+/** The portal room of YUNG's Better Strongholds and of Dungeons and Taverns' holds the main stronghold's Rift Gate chest too (as {@link StrongholdPortalRoomMixin}), and one chest high in the latter's library a Threshold Key (config {@code tavernLibraryKey}, off). */
 @Mixin(PoolElementStructurePiece.class)
 public abstract class JigsawPortalRoomMixin {
     @Inject(method = "postProcess", at = @At("TAIL"))

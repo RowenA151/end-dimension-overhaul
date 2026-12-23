@@ -22,7 +22,7 @@ public final class TavernStrongholds {
     /** Where the Rift Gate chest stands in the portal room's template: on the floor before the frame, left of the way in. */
     public static final BlockPos CHEST = new BlockPos(15, 5, 19);
     /**
-     * The chest that gets the Threshold Key, in the great library's template: on the top gallery, the longest climb from
+     * The chest that gets a Threshold Key where {@code tavernLibraryKey} is on (off by default), in the great library's template: on the top gallery, the longest climb from
      * its door. That library hangs on the portal room's south door, so each stronghold has one.
      */
     public static final BlockPos KEY_CHEST = new BlockPos(10, 25, 21);

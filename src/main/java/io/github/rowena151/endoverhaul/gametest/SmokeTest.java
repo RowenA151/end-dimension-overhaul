@@ -1047,7 +1047,7 @@ public final class SmokeTest {
                     "strongholds are placed by more than one structure set");
         }));
 
-        add.accept(new Check("a Dungeons and Taverns stronghold hides one Threshold Key, high in its library", () -> {
+        add.accept(new Check("a Dungeons and Taverns stronghold has one great library, with a Threshold Key only where the config asks for it", () -> {
             int libraries = 0, reach = Integer.getInteger("endoverhaul.strongholds", 1);
             for (int i = -reach; i <= reach; i++)
                 for (int j = -reach; j <= reach; j++) {
@@ -1061,7 +1061,8 @@ public final class SmokeTest {
                     BlockPos p = io.github.rowena151.endoverhaul.compat.TavernStrongholds.keyChest((net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece) rooms.getFirst());
                     ow.getChunk(p.getX() >> 4, p.getZ() >> 4, ChunkStatus.FULL, true);
                     require(ow.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c
-                            && io.github.rowena151.endoverhaul.compat.TavernStrongholds.KEY_LOOT.equals(c.getLootTable()), "no key chest at " + p + " but " + ow.getBlockState(p));
+                            && io.github.rowena151.endoverhaul.config.KeeperCombatConfig.tavernLibraryKey() == io.github.rowena151.endoverhaul.compat.TavernStrongholds.KEY_LOOT.equals(c.getLootTable()),
+                            "the wrong chest for tavernLibraryKey at " + p + ": " + ow.getBlockState(p));
                     var front = p.relative(ow.getBlockState(p).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING));
                     require(ow.getBlockState(p.above()).getCollisionShape(ow, p.above()).isEmpty() && ow.getBlockState(front).getCollisionShape(ow, front).isEmpty(),
                             "the key chest at " + p + " is shut in: " + ow.getBlockState(p.above()) + ", " + ow.getBlockState(front));
