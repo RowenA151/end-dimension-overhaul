@@ -28,7 +28,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class StarfallGameTests {
     private StarfallGameTests() {}
 
-    /** Sends off the players that finished tests of an earlier batch left on this plot: one would catch the star. */
+    /** Sends off the players that finished tests left on this plot: one would catch the star. The tests that ask for it run in a batch of their own, as another's player may still be in use. */
     private static void clear(GameTestHelper h) {
         AABB plot = AABB.ofSize(h.absoluteVec(new Vec3(2.5, 2.5, 2.5)), 5, 7, 5);
         List.copyOf(h.getLevel().players()).stream().filter(p -> plot.intersects(p.getBoundingBox())).forEach(Entity::discard);
@@ -53,7 +53,7 @@ public final class StarfallGameTests {
         return p.totalExperience;
     }
 
-    @GameTest(template = "empty5")
+    @GameTest(template = "empty5", batch = "starfall")
     public static void aStarLandsAndLightsTheGroundAndIsTakenOnce(GameTestHelper h) {
         clear(h);
         FallingStar s = drop(h);
@@ -74,7 +74,7 @@ public final class StarfallGameTests {
         });
     }
 
-    @GameTest(template = "empty5")
+    @GameTest(template = "empty5", batch = "starfall")
     public static void aStarIsCaughtAsItFalls(GameTestHelper h) {
         clear(h);
         ServerPlayer p = player(h, new Vec3(2.5, 1, 2.5));
@@ -89,7 +89,7 @@ public final class StarfallGameTests {
         });
     }
 
-    @GameTest(template = "empty5", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "starfall", timeoutTicks = 200)
     public static void aStarGoesOutWithTheGroundUnderIt(GameTestHelper h) {
         clear(h);
         FallingStar s = drop(h);
@@ -100,7 +100,7 @@ public final class StarfallGameTests {
         });
     }
 
-    @GameTest(template = "empty5")
+    @GameTest(template = "empty5", batch = "starfall")
     public static void aStarThatFallsInWaterIsLost(GameTestHelper h) {
         clear(h);
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
