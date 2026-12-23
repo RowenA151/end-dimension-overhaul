@@ -40,8 +40,8 @@ public final class SkyAerie {
     }
 
     /** What the layout is told of Aeries (config {@code skyLayer.elderAerie}). */
-    public record Params(double chance, int gap, double hollowCrag, double clawCrown, double hangingRibcage, int eggs, int urns, int relief) {
-        public static final Params DEFAULT = new Params(1.0, 16, 1, 1, 1, 3, 2, 3);
+    public record Params(double chance, int gap, double hollowCrag, double clawCrown, double hangingRibcage, int eggs, int urns, int relief, double hoard) {
+        public static final Params DEFAULT = new Params(1.0, 16, 1, 1, 1, 3, 2, 3, 0.75);
 
         /** The form roll {@code u} in [0, 1) falls on, by the weights; the Hanging Ribcage if all are zero. */
         Form form(double u) {
@@ -50,8 +50,8 @@ public final class SkyAerie {
         }
     }
 
-    /** One Aerie: its middle, the y its heights count from, the bearing of the main crag, and what lies in its nests. */
-    public record Aerie(int x, int z, int base, Form form, double toward, int eggs, int urns, int relief, long seed) {
+    /** One Aerie: its middle, the y its heights count from, the bearing of the main crag, and what lies in its nests ({@code hoard}: a cracked vault too). */
+    public record Aerie(int x, int z, int base, Form form, double toward, int eggs, int urns, int relief, boolean hoard, long seed) {
         /** Whether anything of radius {@code r} round (px, pz) comes within {@code spare} of it. */
         boolean near(double px, double pz, double r, double spare) {
             return Math.hypot(px - x, pz - z) < form.reach + r + spare;
@@ -86,7 +86,8 @@ public final class SkyAerie {
             int x = m.x() + (int) Math.round(Math.cos(a) * off), z = m.z() + (int) Math.round(Math.sin(a) * off);
             double d = Math.hypot(x - cx, z - cz);
             if (d - f.reach < inner || d + f.reach > outer) continue;
-            return new Aerie(x, z, Math.min(m.top() + f.rise, 436), f, Math.atan2(m.z() - z, m.x() - x), p.eggs(), p.urns(), p.relief(), SkyLayout.mix(seed + 4));
+            return new Aerie(x, z, Math.min(m.top() + f.rise, 436), f, Math.atan2(m.z() - z, m.x() - x), p.eggs(), p.urns(), p.relief(),
+                    SkyLayout.unit(SkyLayout.mix(seed + 5)) < p.hoard(), SkyLayout.mix(seed + 4));
         }
         return null;
     }
@@ -266,9 +267,50 @@ public final class SkyAerie {
             vault = new int[] {a.x() + x, a.base() + h + 1, a.z() + z};
         }
 
-        /** The lie of the arena's floor at {@code h}, by where a place is toward the main crag and across it. */
-        private void relief(int h, double reach, java.util.function.DoubleBinaryOperator lie) {
-            vol.relief(h, reach, a.relief(), Mat.END_STONE, (x, z) -> lie.applyAsDouble(x * ux + z * uz, z * ux - x * uz));
+        /**
+         * The lie of the arena's floor at {@code h}, worn by the elder that slept there in one of three ways; {@code way} is the
+         * bearing of the way in, off the one to the main crag.
+         */
+        private void relief(int h, double reach, double way) {
+            double c = Math.cos(way), d = Math.sin(way), big = reach / 11;
+            java.util.function.DoubleBinaryOperator lie = switch ((int) (u(95) * 3)) {
+                // two wallows, where its weight wore the ground down on either side
+                case 0 -> (al, ac) -> -Math.max(0, 4.4 * big - Math.min(Math.hypot(al, ac - 6.5 * big), Math.hypot(al, ac + 6.5 * big)));
+                // furrows its claws raked through the floor, in from the way in and past the core on both sides
+                case 1 -> (al, ac) -> {
+                    double bend = Math.abs(ac + 0.8 * Math.sin(al * 0.35)), deep = 2.8 - Math.min(Math.abs(bend - 4.6), Math.abs(bend - 9.4));
+                    return -Math.max(0, Math.min(deep, Math.min(al + reach - 3, reach - 1 - al)));
+                };
+                // the ridge it pushed up round itself, lying coiled: once round, from beside the core out to the side
+                default -> (al, ac) -> {
+                    double t = Math.atan2(ac, al), out = 4.6 + 5.4 * big * (t < 0 ? t + Math.PI * 2 : t) / (Math.PI * 2), high = 2.9 - 1.1 * Math.abs(Math.hypot(al, ac) - out);
+                    return Math.max(0, al > 0 ? Math.min(high, Math.abs(ac) - 1.5) : high);
+                };
+            };
+            vol.relief(h, reach, a.relief(), Mat.END_STONE, (x, z) -> {
+                double al = x * ux + z * uz, ac = z * ux - x * uz;
+                return lie.applyAsDouble(al * c + ac * d, ac * c - al * d);
+            });
+        }
+
+        /** The elder's hoard, if it kept one: a cracked vault on a floor at {@code h}, facing (al2, ac2). */
+        private void hoard(double al, int h, double ac, double al2, double ac2) {
+            if (!a.hoard()) return;
+            double dal = al2 - al, dac = ac2 - ac;
+            put(al, h, ac, Mat.END_STONE_BRICKS);
+            put(al, h + 1, ac, SkyVolume.cracked(dal * ux - dac * uz, dal * uz + dac * ux));
+            for (int y = 2; y <= 3; y++) put(al, h + y, ac, null);
+        }
+
+        /** Numbers below {@code n} in a seeded order. */
+        private int[] order(int n, int k) {
+            int[] out = new int[n];
+            for (int i = 0; i < n; i++) {
+                int j = (int) (u(k + i) * (i + 1));
+                out[i] = out[j];
+                out[j] = i;
+            }
+            return out;
         }
 
         /** Five spires of rock leaning out over a crag's top, from bearing {@code from} on and {@code turn} apart, {@code r} to {@code r + spread} out. */
@@ -290,8 +332,13 @@ public final class SkyAerie {
 
         /** {@code count} of {@code m} on a floor at {@code h}, in a loose curve {@code r} from (al, ac) round bearing {@code b}. */
         private void lay(double al, int h, double ac, double r, double b, int count, Mat m) {
+            lay(al, h, ac, r, b, count, m, 1.9);
+        }
+
+        /** The same, {@code apart} blocks from one to the next. */
+        private void lay(double al, int h, double ac, double r, double b, int count, Mat m, double apart) {
             for (int k = 0; k < count; k++) {
-                double t = b + (k - (count - 1) / 2.0) * Math.min(1.9 / r, Math.PI * 2 / count);
+                double t = b + (k - (count - 1) / 2.0) * Math.min(apart / r, Math.PI * 2 / count);
                 double x = al + Math.cos(t) * r, z = ac + Math.sin(t) * r;
                 if (look(x, h, z) == null) put(x, h, z, Mat.END_STONE);
                 put(x, h + 1, z, m);
@@ -299,12 +346,12 @@ public final class SkyAerie {
             }
         }
 
-        /** A cluster of Stormglass standing on whatever is highest at (al, ac) up to {@code from}: a tall shard and two short ones. */
+        /** A cluster of Stormglass standing on whatever is highest at (al, ac) up to {@code from}: a tall shard and two short ones. None grows on what is kept there. */
         private void glass(double al, double ac, int from, int tall) {
             for (int[] q : new int[][] {{0, 0, tall}, {1, 0, tall - 1}, {0, 1, tall - 2}}) {
                 int x = gx(al, ac) + q[0], z = gz(al, ac) + q[1], h = from;
                 while (h > LOW && get(x, h, z) == null) h--;
-                if (h == LOW || from - h > 8) continue;
+                if (h == LOW || from - h > 8 || SkyVolume.kept(get(x, h, z))) continue;
                 for (int y = 1; y <= q[2]; y++) set(x, h + y, z, y == q[2] ? Mat.STORMGLASS_TIP : Mat.STORMGLASS);
             }
         }
@@ -366,8 +413,9 @@ public final class SkyAerie {
             crag(1, 0, 0, 0, 26, 12, 7);
             // the ribs, two of them snapped; the way in lies between two at the causeway's height
             double door = (-4 - Form.HANGING_RIBCAGE.doorH) / 64.0;
+            int snap = 1 + (int) (u(200) * 4), snap2 = 5 + (int) (u(201) * 4);
             for (int k = 0; k < 10; k++) {
-                boolean snapped = k == 3 || k == 7;
+                boolean snapped = k == snap || k == snap2;
                 double gap = 0.3 + 0.25 * u(k);
                 for (double f = 0; f <= 1; f += 0.006) {
                     if (snapped && f > gap && f < gap + 0.2) continue;
@@ -417,8 +465,12 @@ public final class SkyAerie {
             vault(Math.cos(in) * 11, NEST_FLOOR, Math.sin(in) * 11);
             // what lies in the nests over it
             double b0 = spineAngle(nests[0]), b1 = spineAngle(nests[1]);
-            lay(Math.cos(b0) * 4.5, nests[0], Math.sin(b0) * 4.5, 3, b0 + Math.PI, a.urns(), Mat.URN);
-            lay(Math.cos(b1) * 4.5, nests[1], Math.sin(b1) * 4.5, 2, b1 + Math.PI, a.eggs(), Mat.WYRM_EGG);
+            int store = u(202) < 0.5 ? 0 : 1; // the nest with the urns and the hoard; the other has the eggs
+            for (int k = 0; k < 2; k++) {
+                double b = spineAngle(nests[k]), al = Math.cos(b) * 4.5, ac = Math.sin(b) * 4.5, side = b + (u(203) < 0.5 ? 1 : -1) * Math.PI / 2;
+                lay(al, nests[k], ac, k == store ? 3 : 2, b + Math.PI, k == store ? a.urns() : a.eggs(), k == store ? Mat.URN : Mat.WYRM_EGG);
+                if (k == store) hoard(al + Math.cos(side) * 3.2, nests[k], ac + Math.sin(side) * 3.2, al, ac);
+            }
             // light, chains, and what has grown
             for (int side = -1; side <= 1; side += 2) glass(Math.cos(in + side * 1.0) * 12.6, Math.sin(in + side * 1.0) * 12.6, NEST_FLOOR + 5, 4);
             glass(Math.cos(in + Math.PI - 0.7) * 12.6, Math.sin(in + Math.PI - 0.7) * 12.6, NEST_FLOOR + 5, 3);
@@ -440,9 +492,7 @@ public final class SkyAerie {
                 double b = k * 2.4 + 1, r = 3 + k * 0.7;
                 vine(Math.cos(b) * r, Math.sin(b) * r, k % 2 == 0 ? NEST_FLOOR : nests[k / 2 % 2], 3 + (int) (u(k + 60) * 6), k);
             }
-            // two wallows, where the elder's weight wore the nest down on either side of its jaws
-            double wc = Math.cos(in + Math.PI / 2) * 6.5, ws = Math.sin(in + Math.PI / 2) * 6.5;
-            relief(NEST_FLOOR, 11, (al, ac) -> -Math.max(0, 4.4 - Math.min(Math.hypot(al - wc, ac - ws), Math.hypot(al + wc, ac + ws))));
+            relief(NEST_FLOOR, 11, in + Math.PI);
         }
 
         /** A block {@code y} over the backbone where it is at height {@code h}, {@code o} out from its middle. */
@@ -567,7 +617,8 @@ public final class SkyAerie {
             vault(-13, floor + 1, 0);
             tusks(-14, floor + 1, 0);
             // the way in from the top: a shaft at the hall's side under an arch of old bone, a Driftvine down it to climb by
-            double sa = -4, sc = 8;
+            int hand = u(210) < 0.5 ? 1 : -1; // which side of the hall it is on
+            double sa = -4, sc = 8 * hand;
             for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) if (x * x + z * z < 7) for (int h = floor + 8; h <= 6; h++) set(gx(sa, sc) + x, h, gz(sa, sc) + z, null);
             int foot = ground(sa, sc - 5, 8);
             double pc = sc - 5, ph = foot;
@@ -578,9 +629,8 @@ public final class SkyAerie {
                 ph = h;
             }
             for (int h = under(sa, sc, foot + 9); h > floor + 1; h--) put(sa, h, sc, h == floor + 2 ? Mat.VINE_TIP : h % 5 == 0 ? Mat.VINE_RIPE : Mat.VINE);
-            // side nests in the hall's back corners, and light
-            lay(-7, floor, -13, 1.5, 0, a.eggs(), Mat.WYRM_EGG);
-            lay(-8, floor, 12.5, 1.5, 0, a.urns(), Mat.URN);
+            // two dens dug out of the hall's sides, one for the eggs and one for the urns and the hoard
+            for (int side = -1; side <= 1; side += 2) den(side * (1.62 + 0.5 * u(212 + side)), floor, side == hand);
             for (int side = -1; side <= 1; side += 2) {
                 glass(13, side * 11, floor + 4, 4);
                 glass(-13, side * 6, floor + 4, 3);
@@ -600,11 +650,38 @@ public final class SkyAerie {
                 double b = k * 2.4, r = 5 + k * 1.3;
                 vine(Math.cos(b) * r, Math.sin(b) * r, floor - 1, 3 + (int) (u(k + 60) * 6), k);
             }
-            // furrows its claws raked through the floor, in from the mouth and past the core on both sides
-            relief(floor, 16, (al, ac) -> {
-                double bend = Math.abs(ac + 0.8 * Math.sin(al * 0.35)), deep = 2.8 - Math.min(Math.abs(bend - 4.6), Math.abs(bend - 9.4));
-                return -Math.max(0, Math.min(deep, Math.min(al + 11, 15 - al)));
-            });
+            relief(floor, 16, 0);
+        }
+
+        /** A den off the hall at bearing {@code b}: a low tunnel to a round hole in the rock, with the eggs in it, or the urns and the hoard. */
+        private void den(double b, int floor, boolean store) {
+            double c = Math.cos(b), d = Math.sin(b), out = 21.5, r = 3.4;
+            for (double q = 14; q <= out + r + 1.6; q += 0.5)
+                for (double o = -r - 1.6; o <= r + 1.6; o += 0.5) {
+                    double hole = Math.hypot(q - out, o), al = c * q - d * o, ac = d * q + c * o;
+                    boolean in = hole <= r, way = q < out && Math.abs(o) <= 1.2;
+                    if (!in && !way && hole > r + 1.6) continue;
+                    int roof = in ? 4 - (int) (hole / 2) : way ? 3 : 0;
+                    // rock right round it, whatever the crag's side does here
+                    for (int h = -2; h <= 6; h++) if (h > roof || h <= 0) if (look(al, floor + h, ac) == null && (q > 18.5 || h <= 0)) put(al, floor + h, ac, Mat.END_STONE);
+                    if (!in && !way) {
+                        for (int h = 1; h <= roof + 4; h++) if (q > 18.5 && look(al, floor + h, ac) == null) put(al, floor + h, ac, Mat.END_STONE);
+                        continue;
+                    }
+                    put(al, floor, ac, in && hole < 2.6 ? Mat.BREATH_MOSS : Mat.END_STONE);
+                }
+            for (double q = 14; q <= out + r; q += 0.5)
+                for (double o = -r; o <= r; o += 0.5) {
+                    double hole = Math.hypot(q - out, o);
+                    int roof = hole <= r ? 4 - (int) (hole / 2) : q < out && Math.abs(o) <= 1.2 ? 3 : 0;
+                    for (int h = 1; h <= roof; h++) put(c * q - d * o, floor + h, d * q + c * o, null);
+                }
+            double al = c * out, ac = d * out;
+            // along one side, clear of the hoard's face and the way in; the light stands on the other
+            if (store) lay(al, floor, ac, 2.3, b + Math.PI / 2, a.urns(), Mat.URN, 1.27);
+            else lay(al, floor, ac, 1.8, b + 0.5, a.eggs(), Mat.WYRM_EGG);
+            if (store) hoard(c * (out + 2.4), floor, d * (out + 2.4), 0, 0);
+            glass(c * out + d * 2.6, d * out - c * 2.6, floor + 3, 3);
         }
 
         // ---- B: the Claw Crown ----
@@ -614,6 +691,7 @@ public final class SkyAerie {
             final int floor = 2;
             // the satellites first: perches on small crags round it, clear of the causeway
             int perches = 6;
+            int[] who = order(perches, 220); // the first keeps the eggs, the second the urns, the third the hoard; the rest have only their glass
             double[] bearing = new double[perches], size = new double[perches];
             int[] tops = new int[perches];
             for (int k = 0; k < perches; k++) {
@@ -624,10 +702,11 @@ public final class SkyAerie {
                 crag(20 + k * 5, al, tops[k], ac, size[k], 9 + u(k + 30) * 8, 0);
             }
             // nine great claws lean out and close over the nest, three broken; a gap between two faces the causeway
+            int[] claw = order(9, 230);
             for (int k = 0; k < 9; k++) {
                 double b = (k + 0.5) * Math.PI * 2 / 9;
-                boolean broken = k == 1 || k == 3 || k == 6;
-                int tall = broken ? 7 + k : k == 4 ? 23 : 18 + (int) (u(k) * 4);
+                boolean broken = k == claw[0] || k == claw[1] || k == claw[2];
+                int tall = broken ? 7 + (int) (u(k) * 7) : k == claw[3] ? 23 : 18 + (int) (u(k) * 4);
                 for (double h = -5; h <= tall; h += 0.5) {
                     double t = Math.max(0, h) / 23.0, r = 16 + 5.5 * Math.sin(t * Math.PI * 0.75) - 13 * Math.max(0, t - 0.5), w = 2.7 * (1 - 0.8 * t);
                     boolean tip = !broken && h > tall * 0.55;
@@ -651,7 +730,11 @@ public final class SkyAerie {
             for (int k = 0; k < perches; k++) {
                 double c = Math.cos(bearing[k]), d = Math.sin(bearing[k]), al = c * 34, ac = d * 34;
                 int hi = ground(al, ac, tops[k] + 6);
-                boolean nest = k == 1 || k == 4;
+                boolean eggs = k == who[0], urns = k == who[1], hoard = k == who[2] && a.hoard(), nest = eggs || urns || hoard;
+                if (k == who[5] && u(240) < 0.5) { // its bridge fell long ago
+                    glass(al, ac, hi + 1, 5);
+                    continue;
+                }
                 if (nest)
                     for (double b = 0; b < 6.3; b += 0.1) // a small nest, levelled
                         for (double r = 0; r <= 2.6; r += 0.5) {
@@ -669,7 +752,8 @@ public final class SkyAerie {
                         if (Math.floorMod((int) r, 4) == 1 && look(c * r - d * o, h - 1, d * r + c * o) == null) put(c * r - d * o, h - 1, d * r + c * o, Mat.BONE);
                     }
                 }
-                if (nest) lay(al, hi, ac, 1.4, bearing[k], k == 1 ? a.eggs() : a.urns(), k == 1 ? Mat.WYRM_EGG : Mat.URN);
+                if (hoard) hoard(al + c * 1.2, hi, ac + d * 1.2, 0, 0);
+                else if (nest) lay(al, hi, ac, 1.4, bearing[k], eggs ? a.eggs() : a.urns(), eggs ? Mat.WYRM_EGG : Mat.URN);
                 else glass(al, ac, hi + 1, 5);
             }
             for (int side = -1; side <= 1; side += 2) {
@@ -681,11 +765,7 @@ public final class SkyAerie {
                 if (k % 2 == 0) spike(Math.cos(b) * r, Math.sin(b) * r, -3, 1 + k % 3);
                 else vine(Math.cos(b) * r, Math.sin(b) * r, -3, 3 + (int) (u(k + 60) * 6), k);
             }
-            // the ridge an elder pushed up round itself, lying coiled: once round, from beside the core out to the nest's side
-            relief(floor, 11, (al, ac) -> {
-                double t = Math.atan2(ac, al), out = 4.6 + 5.4 * (t < 0 ? t + Math.PI * 2 : t) / (Math.PI * 2), high = 2.9 - 1.1 * Math.abs(Math.hypot(al, ac) - out);
-                return Math.max(0, al > 0 ? Math.min(high, Math.abs(ac) - 1.5) : high);
-            });
+            relief(floor, 11, 0);
         }
     }
 }

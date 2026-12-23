@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.client;
 
+import io.github.rowena151.endoverhaul.effect.DazzledEffect;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.anim.life.LifeInput;
 import io.github.rowena151.endoverhaul.anim.life.LifeProfile;
@@ -59,6 +60,7 @@ public final class LifeLayer {
         LifeInput in = new LifeInput(((e.tickCount % 24000) + pt) / 20F / slow, e.getUUID().hashCode(), yaw, fwd / slow, side / slow, (float) vy / slow, headYaw, headPitch,
                 living == null || !living.isDeadOrDying(), living != null && living.hurtTime > 0, e.onGround(),
                 Anims.cowering(manager) ? LifeInput.COWERING : e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING ? LifeInput.DOZING
+                        : living != null && DazzledEffect.shows(living) ? LifeInput.DAZED
                         : e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.ALERT ? LifeInput.ALERT : LifeInput.PLAIN);
         Map<String, float[]> offsets = on ? life.update(in, (float) EndOverhaulConfig.animLifeStrength()) : life.updateSpins(in);
         if (on) SmallSounds.drawn(e, life);

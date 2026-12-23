@@ -29,7 +29,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static final ResourceKey<LootTable> AERIE_URN = loot("pots/elder_aerie"), MOORING_URN = loot("pots/slipped_mooring"), STAR_URN = loot("pots/starward_observatory"),
-            TOWER_CHEST = loot("chests/torn_tower"), MOULT_URN = loot("pots/moult");
+            TOWER_CHEST = loot("chests/torn_tower"), MOULT_URN = loot("pots/moult"), HOARD = loot("vault/trial_halls");
 
     private static ResourceKey<LootTable> loot(String path) {
         return ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id(path));
@@ -100,6 +100,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                     core.setGround((m == SkyShapes.Mat.TRIAL_CORE ? SkyLayout.Biome.HIGH_ROOST : SkyLayout.Biome.HALO).id);
                     core.setWild(); // like the other dungeons with no gate home, it pays no Threshold Keys
                 }
+                if (level.getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity hoard) hoard.setLoot(HOARD);
                 ResourceKey<LootTable> loot = loot(m);
                 if (loot != null) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, ctx.random(), p.immutable(), loot);
                 any[0] = true;
@@ -130,6 +131,11 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
     private static BlockState vault(Direction face) {
         return io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT.get().defaultBlockState()
                 .setValue(io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock.FACING, face);
+    }
+
+    private static BlockState cracked(Direction face) {
+        return io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get().defaultBlockState()
+                .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, face);
     }
 
     private static BlockState chest(Direction face) {
@@ -190,6 +196,10 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case CITY_CHEST_EAST -> chest(Direction.EAST);
             case CITY_CHEST_SOUTH -> chest(Direction.SOUTH);
             case CITY_CHEST_WEST -> chest(Direction.WEST);
+            case CRACKED_VAULT_NORTH -> cracked(Direction.NORTH);
+            case CRACKED_VAULT_EAST -> cracked(Direction.EAST);
+            case CRACKED_VAULT_SOUTH -> cracked(Direction.SOUTH);
+            case CRACKED_VAULT_WEST -> cracked(Direction.WEST);
             case SHULKER -> Blocks.AIR.defaultBlockState(); // an entity, not a block: place() adds it
             case SPORE_PUFF -> io.github.rowena151.endoverhaul.registry.ModPatchBiomes.SPORE_PUFF.get().defaultBlockState();
             case WYRM_EGG -> io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get().defaultBlockState()
