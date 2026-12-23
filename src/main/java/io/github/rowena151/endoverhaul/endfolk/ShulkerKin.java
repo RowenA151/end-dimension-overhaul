@@ -275,7 +275,8 @@ public final class ShulkerKin {
         }
     }
 
-    private static boolean takes(Shulker s) {
+    /** Whether {@code s} would let one of its kind in with it now. */
+    public static boolean takes(Shulker s) {
         return s.isAlive() && ours(s) && !hosts(s);
     }
 

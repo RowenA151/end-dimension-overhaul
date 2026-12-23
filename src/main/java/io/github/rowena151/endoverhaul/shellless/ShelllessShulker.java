@@ -95,6 +95,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new LodgedBiteGoal());
         goalSelector.addGoal(1, new SeekLithGoal());
+        io.github.rowena151.endoverhaul.entity.KeeperCrew.goals(this, goalSelector);
         goalSelector.addGoal(2, new SquashLeapGoal());
         goalSelector.addGoal(3, new SwingGoal(this, 1.25, Swing.of(MobCombatConfig.SHELLLESS_BITE, "bite_windup", "bite", "splat", 3,
                 sound("windup"), sound("bite"))) {
@@ -456,6 +457,23 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         playSound(sound("splat").get(), 0.5F, 1.4F);
     }
 
+    /** It got out of a Threshold Keeper (entity/KeeperCrew): it has had enough of fighting. Saved. */
+    private boolean crew;
+
+    public boolean ofCrew() {
+        return crew;
+    }
+
+    public void joinCrew() {
+        crew = true;
+        setTarget(null);
+    }
+
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        super.setTarget(crew ? null : target);
+    }
+
     /** Just shed: it squeezes out of the shell it left. */
     public void emerge() {
         emergeIn = 3;
@@ -500,6 +518,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         }
         if (relodgeCooldown > 0) tag.putInt("RelodgeCooldown", relodgeCooldown);
         if (donning > 0) tag.putInt("Donning", donning);
+        if (crew) tag.putBoolean("KeeperCrew", true);
     }
 
     @Override
@@ -512,6 +531,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         }
         relodgeCooldown = tag.getInt("RelodgeCooldown");
         donning = tag.getInt("Donning");
+        crew = tag.getBoolean("KeeperCrew");
     }
 
     /** Whether it would bite {@code t} (players in creative or spectator are left alone, as by its other goals). */
