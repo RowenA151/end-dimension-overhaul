@@ -6,7 +6,7 @@ import java.util.SplittableRandom;
 
 /**
  * The plan of one Strayed Hall (docs/21), as pure maths: torn platforms hang apart in the void, and only doorways join
- * them. One to four platforms lie on the way, then an arena, now and then a second; one or two side rooms with a small vault
+ * them. One to three platforms lie on the way, then an arena, now and then a second; up to two side rooms with a small vault
  * hang off the way. Every platform on the way holds three doors. One draws the air in and leads on; the other two are still:
  * most lead back to the first platform, a few to a side room. An arena has a pair of doors that lead to each other.
  *

@@ -91,9 +91,10 @@ final class StrayHallChecks {
         stands(p, dl, m, plan, 0);
         require(p.fallDistance == 0, "a caught player still falls");
         // so does a glide past the hall's ground, but never up where the pockets are
-        p.teleportTo(dl, m.getX() - 600, 64, m.getZ() + 0.5, 0, 0);
+        BlockPos off = java.util.stream.Stream.of(m.offset(-600, 0, 0), m.offset(600, 0, 0), m.offset(0, 0, -600), m.offset(0, 0, 900)).filter(q -> halls.indexAt(q) < 0).findFirst().orElseThrow();
+        p.teleportTo(dl, off.getX(), 64, off.getZ() + 0.5, 0, 0);
         require(!StrayHalls.caught(p), "a player at the pockets' height was taken to a hall");
-        p.teleportTo(dl, m.getX() - 600, 20, m.getZ() + 0.5, 0, 0);
+        p.teleportTo(dl, off.getX(), 20, off.getZ() + 0.5, 0, 0);
         require(StrayHalls.caught(p), "a player far off the hall fell on into the void");
         stands(p, dl, m, plan, 0);
         // out again, in front of the doorway
@@ -102,9 +103,20 @@ final class StrayHallChecks {
             require(p.level() == from && p.position().distanceTo(Vec3.atBottomCenterOf(door)) < 3.5, "the way out led to " + p.position() + " in " + p.level().dimension().location() + ", not by " + door);
             require(!from.getBlockState(p.blockPosition()).is(ModStray.STRAY_DOOR.get()), "the way out ends inside the doorway");
             int count = halls.count();
+            // what was broken in it stays broken: a core that came back would pay again
+            StrayLayout.Room a = plan.rooms().get(plan.arena());
+            BlockPos core = m.offset(a.x(), a.y() + 1, a.z());
+            var was = dl.getBlockState(core);
+            var held = dl.getBlockEntity(core).saveWithoutMetadata(dl.registryAccess());
+            dl.removeBlock(core, false);
             through(p, from, door);
+            require(dl.getBlockState(core).isAir(), "the hall was built again round a broken core");
+            dl.setBlockAndUpdate(core, was);
+            dl.getBlockEntity(core).loadWithComponents(held, dl.registryAccess());
             require(halls.count() == count && halls.indexAt(p.blockPosition()) == i, "the same doorway opened another hall");
         }
+        var saved = StrayHalls.Halls.load(halls.save(new net.minecraft.nbt.CompoundTag(), dl.registryAccess()), dl.registryAccess());
+        require(saved.count() == halls.count() && saved.hall(i).equals(halls.hall(i)) && saved.hall(i).built(), "the hall was saved as " + saved.hall(i) + ", not " + halls.hall(i));
         return i;
     }
 

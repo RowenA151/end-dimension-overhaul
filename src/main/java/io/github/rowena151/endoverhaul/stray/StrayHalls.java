@@ -58,7 +58,7 @@ public final class StrayHalls {
         /** From config when the world's first hall is made, then never changed: halls do not move. */
         int spacing;
 
-        static Halls load(CompoundTag tag, HolderLookup.Provider p) {
+        public static Halls load(CompoundTag tag, HolderLookup.Provider p) {
             Halls h = new Halls();
             h.spacing = tag.getInt("spacing");
             for (Tag t : tag.getList("halls", Tag.TAG_COMPOUND)) {
@@ -105,13 +105,18 @@ public final class StrayHalls {
 
         /** The hall behind a doorway, made on first ask. */
         int indexOf(ServerLevel level, BlockPos door) {
+            return indexOf(level, door, null);
+        }
+
+        /** As above; a new hall takes {@code shape} instead of one rolled for it, when there is one (the smoke test's). */
+        public int indexOf(ServerLevel level, BlockPos door, @Nullable StrayLayout.Shape shape) {
             String dim = level.dimension().location().toString();
             for (int i = 0; i < list.size(); i++) if (list.get(i).door.equals(door) && list.get(i).dimension.equals(dim)) return i;
             long seed = level.getSeed() ^ door.asLong() * 0x9E3779B97F4A7C15L;
             StraySkin skin = StrayDoors.skinAt(level, door);
             if (skin == null) skin = StraySkin.of(level.getBiome(door).unwrapKey().map(k -> k.location().toString()).orElse(""));
             if (skin == null) skin = StraySkin.values()[(int) Math.floorMod(seed >>> 17, (long) StraySkin.values().length)];
-            list.add(new Hall(dim, door, DeadLattice.besidePortal(level, door), skin, seed, StrayHallConfig.shape(seed), false));
+            list.add(new Hall(dim, door, DeadLattice.besidePortal(level, door), skin, seed, shape == null ? StrayHallConfig.shape(seed) : shape, false));
             setDirty();
             return list.size() - 1;
         }
@@ -192,7 +197,9 @@ public final class StrayHalls {
             return null;
         }
         StrayLayout.Plan plan = hall.plan();
-        if (!hall.built) {
+        // its way out can't be broken: without it the hall is gone, whatever was saved (its dimension was reset, or never written)
+        StrayLayout.Door out = plan.doors().stream().filter(d -> d.to() == StrayLayout.To.OUT && d.room() == 0).findFirst().orElseThrow();
+        if (!hall.built || !dl.getBlockState(middle.offset(out.x(), out.y(), out.z())).is(ModStray.STRAY_DOOR.get())) {
             long t = System.nanoTime();
             StrayHallBuilder.build(dl, middle, plan, hall.skin, hall.seed);
             halls.standing(i);
