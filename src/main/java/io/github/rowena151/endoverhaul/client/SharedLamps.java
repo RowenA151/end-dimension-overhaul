@@ -36,7 +36,10 @@ import net.neoforged.neoforge.common.NeoForge;
  * ({@link LampPick#share}).
  * <li>A Duskcap Forest's caps would still be thousands of lamps (4,000 in one view, 2026-12-23). In their usual mode these packs draw a
  * glowing block by its picture alone, as bright under any light but 0, so there one lamp, told as brighter, stands for
- * several ({@link LampPick#gather}), and the other caps are told a light too low for a lamp.
+ * several ({@link LampPick#gather}), and the other caps are told a light too low for a lamp. That alone would make walls of them:
+ * a lamp lets light through, any other block stops it, and caps that stop it leave each other and the ground dark (and each
+ * ray creeps along them: 26 frames a second became 21). But these packs leave out a full face whose block is told to be the
+ * one before it, taking it for the inside of a hull. So each face of such a cap names the place it looks at.
  * </ul>
  * Read while sections are built, on their threads ({@code mixin/SodiumSharedLampsMixin}).
  */
@@ -99,7 +102,12 @@ public final class SharedLamps {
     }
 
     /** The place of the lamp a block uses, and the light the pack is told of it. */
-    public record Told(BlockPos lamp, int light) {}
+    public record Told(BlockPos lamp, int light) {
+        /** Neither a lamp nor a wall: each face is to name the place before it as its block. */
+        public boolean clear() {
+            return light == GLOW;
+        }
+    }
 
     /** The lamps of one section, worked out when its first glowing block is built. */
     public static final class Section {
