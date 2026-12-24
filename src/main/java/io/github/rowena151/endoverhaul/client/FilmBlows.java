@@ -64,7 +64,7 @@ final class FilmBlows {
         if (onlys.stream().anyMatch(o -> o.startsWith("film-ragwingblows-"))) reel(end, "ragwingblows", true, sink);
     }
 
-    /** Blows at somebody who stands still, from the side and slowed: scripts/film.sh shadowbite wyrmbite custodianblow keeperblow, and those in {@link #SMALL}. */
+    /** Blows at somebody who stands still, from the side and slowed: scripts/film.sh shadowbite wyrmbite custodianblow keeperblow keeperslam shellwardglare, and those in {@link #SMALL}. */
     private static void blows(ServerLevel end, VisualPassTour.Sink sink, String name, net.minecraft.world.entity.EntityType<?> type, double far, double up, double off, int rate) {
         net.minecraft.world.entity.Mob[] cast = new net.minecraft.world.entity.Mob[2]; // GeckoLib starts a clip a drawn frame or two late: at a high rate a slow machine's film shows it later than a player sees it
         sink.add("film-" + name + "-set", List.of("tick rate 20", "gamemode spectator @s", at(far, far < 6 ? 1.6 : 2.5)), 60, () -> {

@@ -1087,7 +1087,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_SLAM.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
             if (level() instanceof ServerLevel sl) {
                 Stirred.burst(sl, position(), r, 110, 2);
-                io.github.rowena151.endoverhaul.fx.Stir.burst(sl, position(), 0, r * 0.4, 1.0); // the ground right under its fists breaks
+                io.github.rowena151.endoverhaul.fx.Stir.burst(sl, position().add(Vec3.directionFromRotation(0, yBodyRot).scale(2)), 0, 2.4, 1.2); // the ground right under its fists breaks
                 io.github.rowena151.endoverhaul.fx.Stir.blow(sl, position(), r, 1.0); // and the blow drives the dust outward
             }
             slamCooldown = EndOverhaulConfig.keeperSlamCooldown();
