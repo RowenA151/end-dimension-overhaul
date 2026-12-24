@@ -27,6 +27,14 @@ final class Stand extends RemotePlayer {
         setSharedFlag(7, on);
     }
 
+    /** Swimming along, whatever its speed: a player on the client alone never starts by itself. */
+    boolean swims;
+
+    @Override
+    public boolean isSwimming() {
+        return swims || super.isSwimming();
+    }
+
     @Override
     public boolean isSpectator() {
         return false;

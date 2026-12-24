@@ -223,6 +223,15 @@ final class Understudy extends FakePlayer {
             creature(level, o, does);
             return;
         }
+        if (does.equals("breath")) {
+            Deeps.breath(level, o.get("tick").getAsInt());
+            return;
+        }
+        if (does.equals("charge")) {
+            var p = o.getAsJsonArray("pos");
+            Deeps.charge(level, new net.minecraft.core.BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()));
+            return;
+        }
         Understudy u = ALL.get(o.get("by").getAsString());
         Actor a = Director.cast.get(u.name);
         if (a != null) u.follow(a);
