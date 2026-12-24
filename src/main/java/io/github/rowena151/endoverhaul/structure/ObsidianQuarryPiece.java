@@ -58,8 +58,14 @@ public class ObsidianQuarryPiece extends BuildPiece {
         super(ModQuarry.QUARRY_PIECE.get(), tag);
     }
 
-    private static BoundingBox box(BlockPos o) {
-        int s = QuarryConfig.radius() + 5, deep = QuarryConfig.tiersMax() * QuarryConfig.stepHeight() + 8;
+    /** Blocks from its middle a quarry may build. */
+    static int reach() {
+        return QuarryConfig.radius() + 5;
+    }
+
+    /** The place a quarry with its middle at {@code o} may build in. */
+    static BoundingBox box(BlockPos o) {
+        int s = reach(), deep = QuarryConfig.tiersMax() * QuarryConfig.stepHeight() + 8;
         return new BoundingBox(o.getX() - s, o.getY() - deep, o.getZ() - s, o.getX() + s, o.getY() + UP, o.getZ() + s);
     }
 
