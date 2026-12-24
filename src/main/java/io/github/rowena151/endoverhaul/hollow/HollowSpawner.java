@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.hollow;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.domain.Domains;
 import io.github.rowena151.endoverhaul.mote.BottledVoidMoteItem;
 import io.github.rowena151.endoverhaul.registry.ModHollow;
 import net.minecraft.core.BlockPos;
@@ -12,10 +13,14 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
-/** Hollows are rare: now and then one drifts into view of a player out in the Wastes, far from any well. */
+/**
+ * Hollows are rare: now and then one drifts into view of a player out in the Wastes, far from any well. In the days after a
+ * dragon's death they are not rare in its domain, so whoever killed it sees what it held come apart.
+ */
 public final class HollowSpawner {
     private HollowSpawner() {}
 
@@ -38,15 +43,30 @@ public final class HollowSpawner {
         if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
         if (level.getGameTime() % Math.max(1, EndOverhaulConfig.hollowInterval()) != 0) return;
         for (ServerPlayer p : level.players())
-            if (!p.isSpectator() && level.random.nextDouble() < EndOverhaulConfig.hollowChance()) trySpawnNear(level, p);
+            if (!p.isSpectator() && level.random.nextDouble() < chance(level, p.getX(), p.getZ())) trySpawnNear(level, p);
     }
 
-    /** One Hollow 32 to 64 blocks from {@code p}, if it stands in the Wastes far from wells; null if none. */
+    /** The chance a roll brings a Hollow at End block (x, z). */
+    public static double chance(ServerLevel level, double x, double z) {
+        return Domains.latelySlainAt(level, x, z) != null ? EndOverhaulConfig.hollowAfterKillChance() : EndOverhaulConfig.hollowChance();
+    }
+
+    /** One Hollow 32 to 64 blocks from {@code p}, if it stands in the Wastes or a slain domain, far from wells; null if none. */
     public static Hollow trySpawnNear(ServerLevel level, ServerPlayer p) {
+        // a dead domain is hills and towers: more than one look for a place in the open
+        for (int i = Domains.latelySlainAt(level, p.getX(), p.getZ()) != null ? 8 : 1; i > 0; i--) if (oneNear(level, p) instanceof Hollow h) return h;
+        return null;
+    }
+
+    private static Hollow oneNear(ServerLevel level, ServerPlayer p) {
         var r = level.random;
         float a = r.nextFloat() * Mth.TWO_PI;
         int d = 32 + r.nextInt(33);
         BlockPos at = BlockPos.containing(p.getX() + Mth.cos(a) * d, p.getY() + r.nextInt(9) - 4, p.getZ() + Mth.sin(a) * d);
+        if (level.isLoaded(at) && Domains.latelySlainAt(level, at.getX(), at.getZ()) != null) { // low over the ground it comes to, as long as that is in sight
+            int floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ());
+            if (floor > level.getMinBuildHeight() && Math.abs(floor - p.getY()) < 24) at = at.atY(floor + r.nextInt(4));
+        }
         return trySpawnAt(level, at, true);
     }
 
@@ -55,9 +75,9 @@ public final class HollowSpawner {
         var r = level.random;
         if (tickingOnly ? !level.isPositionEntityTicking(at) : !level.isLoaded(at)) return null;
         // Where nothing holds them: the Wastes, and the whole of a domain whose dragon is dead; never a living one (docs/13).
-        var domain = io.github.rowena151.endoverhaul.domain.Domains.at(level, at.getX(), at.getZ());
-        boolean slain = domain != null && !io.github.rowena151.endoverhaul.domain.Domains.living(level, domain);
-        if (slain ? level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) > at.getY() : domain != null || !wastes(level.getBiome(at))) return null;
+        var domain = Domains.at(level, at.getX(), at.getZ());
+        boolean slain = domain != null && !Domains.living(level, domain);
+        if (slain ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) > at.getY() : domain != null || !wastes(level.getBiome(at))) return null;
         if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return null;
         if (BottledVoidMoteItem.nearestWell(level, at, EndOverhaulConfig.hollowWellDistance()).isPresent()) return null;
         if (!level.getEntitiesOfClass(Hollow.class, new AABB(at).inflate(128)).isEmpty()) return null;

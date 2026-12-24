@@ -81,7 +81,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | --- | --- | --- | --- |
 | The First | 1 | Source of First Liquid; the only sculk growers; the well is the exchange | Core |
 | Void Mote | 1 | Drifting lights that mark First territory; bottleable | Core |
-| The Hollow | 1 | A fading First, met in the Wastes and, once its dragon is dead, all over a domain (2026-12-24), never in a living one; save it with Motes and a well, or witness it for an Echo Shard | Core |
+| The Hollow | 1 | A fading First, met in the Wastes and, once its dragon is dead, all over a domain (2026-12-24), five times as likely for `afterKillDays` 3 days after the kill, so a kill shows its cost; never in a living one; save it with Motes and a well, or witness it for an Echo Shard | Core |
 | End Brewer | 2 (city-grown) | A living brewing stand grown in the End Cities' brewing rooms (moved from Sphere 1 on 2026-12-15); leashable | Built |
 | Chorus Crawler | 2 | Reinstated 2026-12-15: hive colonies that grow chorus, seed it stable or unstable and charge its fruit (no taming; trees stay worldgen-only) | Built |
 | Void Drifter | 2 | The End's fish; the large one is the grounded player's boat; drops Drifter Fillets | Core |
