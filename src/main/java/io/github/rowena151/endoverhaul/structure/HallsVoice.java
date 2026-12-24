@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.dungeon.Tune;
 import io.github.rowena151.endoverhaul.dungeon.WarrenTune;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
+import io.github.rowena151.endoverhaul.registry.ModGravity;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -80,8 +81,8 @@ final class HallsVoice {
             p.set(half * s, 2, 2, crystal(s < 0 ? Blocks.LARGE_AMETHYST_BUD : Blocks.AMETHYST_CLUSTER, Direction.UP));
             p.urn(half * s, 1, 1);
         }
-        p.set(0, TrialHalls.Kind.VOICE.high + 1, 2, p.lamp());
-        p.set(0, 3, back + 1, p.lamp()); // a prize is never in the dark
+        // a prize is never in the dark, but one soft light is enough: froglights in so small and pale a room blind whoever opens it
+        p.set(0, 3, back + 1, ModGravity.UPFALL_CRYSTAL.get().defaultBlockState());
         BlockPos at = p.at(0, 1, back);
         p.set(0, 1, back, ModEnchanting.CRACKED_VAULT.get().defaultBlockState().setValue(CrackedVaultBlock.FACING, Direction.NORTH));
         if (p.inClip(0, 1, back) && p.level().getBlockEntity(at) instanceof CrackedVaultBlockEntity v) {

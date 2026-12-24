@@ -25,6 +25,7 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -191,7 +192,14 @@ final class TrialHallsSmoke {
             while (end.getBlockState(c.above(chain + 1)).is(Blocks.CHAIN)) chain++;
             if (!end.getBlockState(c).is(Blocks.AMETHYST_BLOCK) || chain != notes[i] - 1) return "chime " + i + " at " + c.toShortString() + " hangs from " + chain + " chains, not " + (notes[i] - 1);
         }
-        EndOverhaul.LOGGER.info("SMOKE walled-up store at {}, facing {}, waits for {}", vault.toShortString(), out, java.util.Arrays.toString(notes));
+        int least = 15, most = 0;
+        for (int v0 = 1; v0 < WarrenTune.VAULT_V; v0++) {
+            int light = end.getBrightness(LightLayer.BLOCK, vault.relative(out, WarrenTune.VAULT_V - v0));
+            least = Math.min(least, light);
+            most = Math.max(most, light);
+        }
+        EndOverhaul.LOGGER.info("SMOKE walled-up store at {}, facing {}, waits for {}, light {} to {}", vault.toShortString(), out, java.util.Arrays.toString(notes), least, most);
+        if (least < 3 || most > 10) return "the walled-up store at " + vault.toShortString() + " has light " + least + " to " + most + " along its middle, neither dark nor glaring is 3 to 10";
         WarrenTune tune = v.tune();
         List<BlockState> was = WarrenTune.wall(vault, out).stream().map(end::getBlockState).toList();
         tune.open(end, vault, out, v);
