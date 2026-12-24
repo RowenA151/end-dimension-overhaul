@@ -56,9 +56,7 @@ void main() {
         vec3 pos = c + (Corner.xyz - 1.0) * vec3(hx, hy, hx);
         gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
         float u0 = mod(sprite, 2.0) * 0.25, v0 = floor(sprite / 2.0) * 0.5;
-        // Three texels inside the puff's soft rim: with it, the ground shows through in dots where two faces meet.
-        vec2 rim = vec2(3.0 / 256.0, 3.0 / 128.0);
-        texCoord0 = vec2(k > 1.5 ? u0 + 0.25 - rim.x : u0 + rim.x, (k > 0.5 && k < 2.5) ? v0 + rim.y : v0 + 0.5 - rim.y);
+        texCoord0 = vec2(k > 1.5 ? u0 + 0.25 : u0, (k > 0.5 && k < 2.5) ? v0 : v0 + 0.5);
         // As a BufferBuilder stores a float opacity: times 255, truncated.
         float light = face > 1.5 && Corner.y < 0.5 ? Foot : 1.0;
         vertexColor = vec4(Color.rgb * light, floor(a * 255.0) / 255.0);

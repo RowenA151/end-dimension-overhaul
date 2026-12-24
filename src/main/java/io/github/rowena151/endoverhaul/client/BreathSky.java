@@ -52,8 +52,6 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class BreathSky {
     private BreathSky() {}
 
-    /** Three texels of the 256 x 128 puff sheet, left off each side of a box's face (also in the storm_deck shader). */
-    private static final float RIM_U = 3F / 256F, RIM_V = 3F / 128F;
     static final net.minecraft.resources.ResourceLocation PUFF = io.github.rowena151.endoverhaul.EndOverhaul.id("textures/environment/storm_puff.png");
     /** Blocks the camera moves before the boxes are worked out again, and how much farther it may go while that is done. */
     private static final double MOVE_REBUILD = 8.0, MOVE_LATE = 6.0;
@@ -562,8 +560,7 @@ public final class BreathSky {
         float a = puffs[o + 7] * near * alphaScale;
         if (a < 0.01F) return;
         int sprite = (int) puffs[o + 9];
-        // Just inside the puff's soft rim: with it, the ground showed through in dots wherever two faces of a box meet.
-        float u0 = (sprite & 1) * 0.25F + RIM_U, v0 = (sprite >> 1) * 0.5F + RIM_V, u1 = u0 + 0.25F - 2 * RIM_U, v1 = v0 + 0.5F - 2 * RIM_V;
+        float u0 = (sprite & 1) * 0.25F, v0 = (sprite >> 1) * 0.5F, u1 = u0 + 0.25F, v1 = v0 + 0.5F;
         float glow = puffs[o + 8];
         float cr = puffs[o + 4] + (GLOW[0] - puffs[o + 4]) * glow, cg = puffs[o + 5] + (GLOW[1] - puffs[o + 5]) * glow,
                 cb = puffs[o + 6] + (GLOW[2] - puffs[o + 6]) * glow;
