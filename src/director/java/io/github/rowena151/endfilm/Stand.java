@@ -22,6 +22,11 @@ final class Stand extends RemotePlayer {
         return skin;
     }
 
+    /** Wings open (it wears an Elytra), lying on the air. */
+    void glide(boolean on) {
+        setSharedFlag(7, on);
+    }
+
     @Override
     public boolean isSpectator() {
         return false;
