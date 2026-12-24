@@ -23,6 +23,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
+
 /** The variants on real land: the wind finds the next islet, a mole its underside, and the deep ones their sculk. */
 final class VariantSmoke {
     private VariantSmoke() {}
@@ -40,6 +42,23 @@ final class VariantSmoke {
         deep(end, l);
     }
 
+    /** Ground on this islet; a sky way may pass high over it, and that is not it. */
+    @Nullable
+    private static BlockPos on(ServerLevel end, SkyLayout.Rock rock) {
+        return SkyCrabs.spot(end, new Vec3(rock.x(), 0, rock.z()), SkyConfig.biomeBottom(), q -> Math.abs(q.getY() - rock.top()) <= 12 && SkySpawner.skyBiome(end, q) != null);
+    }
+
+    /** One of {@code type} on this islet, at the first of a few spots with room for it; null for none. */
+    @Nullable
+    private static <T extends Mob> T bring(ServerLevel end, SkyLayout.Rock rock, EntityType<T> type) {
+        for (int i = 0; i < 10; i++) {
+            BlockPos p = on(end, rock);
+            T m = p == null ? null : SkySpawner.add(end, type, Vec3.atBottomCenterOf(p));
+            if (m != null) return m;
+        }
+        return null;
+    }
+
     private static void shoals(ServerLevel end, ClusterLattice l, Cluster spawn) {
         SkyLayout.Params p = SkyConfig.layout();
         int e = l.settings().endScale(), ox = Math.floorDiv(spawn.centerX() * e, p.shoalCell()), oz = Math.floorDiv(spawn.centerZ() * e, p.shoalCell());
@@ -51,14 +70,14 @@ final class VariantSmoke {
         int found = 0, flights = 0, through = 0;
         for (SkyLayout.Rock rock : chain) {
             load(end, rock.x(), rock.z(), 48);
-            BlockPos at = SkyCrabs.spot(end, new Vec3(rock.x(), 0, rock.z()), SkyConfig.biomeBottom(), q -> SkySpawner.skyBiome(end, q) != null);
+            BlockPos at = on(end, rock);
             if (at == null) continue;
             found++;
-            StormShardmole m = SkySpawner.add(end, ModVariants.STORM_SHARDMOLE.get(), Vec3.atBottomCenterOf(at));
+            StormShardmole m = bring(end, rock, ModVariants.STORM_SHARDMOLE.get());
             require(m != null, "no Storm Shardmole came to " + at.toShortString());
             boolean dug = false;
             for (int i = 0; i < 40; i++) { // from many spots: plants stand on some
-                BlockPos from = i == 0 ? at : SkyCrabs.spot(end, new Vec3(rock.x(), 0, rock.z()), SkyConfig.biomeBottom(), q -> SkySpawner.skyBiome(end, q) != null);
+                BlockPos from = i == 0 ? at : on(end, rock);
                 if (from == null) continue;
                 m.moveTo(Vec3.atBottomCenterOf(from));
                 if (!m.down(end)) continue;
@@ -67,11 +86,15 @@ final class VariantSmoke {
             }
             if (dug) through++;
             m.discard();
-            GaleScutter s = SkySpawner.add(end, ModVariants.GALE_SCUTTER.get(), Vec3.atBottomCenterOf(at));
-            require(s != null, "no Gale Scutter came to " + at.toShortString());
-            if (s.blowAway(end, null)) flights++;
-            else EndOverhaul.LOGGER.info("SMOKE variants: no wind from {} on {}", at.toShortString(), rock);
-            s.discard(); // or it stands where the next rock's mole is placed
+            boolean flew = false;
+            for (int i = 0; i < 6 && !flew; i++) { // from one spot in ten a bone or a stem is in the way, and a real one looks again from the next
+                GaleScutter s = bring(end, rock, ModVariants.GALE_SCUTTER.get());
+                require(s != null, "no Gale Scutter came to " + at.toShortString());
+                flew = s.blowAway(end, null);
+                s.discard(); // or it stands where the next one is placed
+            }
+            if (flew) flights++;
+            else EndOverhaul.LOGGER.info("SMOKE variants: no wind from {}", rock);
         }
         EndOverhaul.LOGGER.info("SMOKE variants, Starward Shoals at {} {}: {} islets, ground on {}, the wind took {} on, {} moles dug through", chain.getFirst().x(), chain.getFirst().z(), chain.size(), found, flights, through);
         require(found * 2 >= chain.size(), "ground on only " + found + " of " + chain.size() + " islets");
