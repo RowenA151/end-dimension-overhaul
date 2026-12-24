@@ -154,6 +154,7 @@ final class Understudy extends FakePlayer {
                 var p = o.getAsJsonArray("pos");
                 var core = new net.minecraft.core.BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
                 if (!Rooms.gust(level, core, vec(o, "from"), vec(o, "to"), o.has("warn") ? o.get("warn").getAsInt() : 40)) throw new IllegalArgumentException("no Trial Core there: " + o);
+            }
             case "heave" -> { // the pulse of the Trial Core at pos, whose trial must be under way: gathers for 1.5 seconds, then runs out over the floor
                 var p = o.getAsJsonArray("pos");
                 Rooms.heave(level, new net.minecraft.core.BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()));
