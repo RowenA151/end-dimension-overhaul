@@ -59,7 +59,7 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
         rows = [] if s['more'].get('quiet') else list(csv.reader(open(f'{d}/sounds.tsv'), delimiter='\t'))
         for t, path, vol, pitch, rel, reach, x, y, z, ex, ey, ez, lx, lz, name in rows:
             t = (float(t) - t0) * slow
-            if t < -.05 or any(k in path or k in name for k in SKIP): continue
+            if t < -.05 or t >= e - b or any(k in path or k in name for k in SKIP): continue
             file = where(path)
             if not file or not os.path.exists(file): missing.add(path); continue
             vol, pitch = float(vol), min(2, max(.5, float(pitch))); gain, pan = min(vol, 1), 0
@@ -80,7 +80,8 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
 
     def under(file, gain, a=1.2, z=2.5, skip=0):
         x = load(file, ch=2)[int(skip * RATE):]
-        if len(x) < len(mix):
+        if 0 < len(x) < min(4 * RATE, len(mix)) or not x.any(): x = np.resize(x, (len(mix), 2))  # a few notes, or silence: only repeated
+        elif len(x) < len(mix):
             # round again without a hole: the quiet end goes, and the next round comes in under the last seconds of this one
             n = len(x) // RATE; heard = np.sqrt((x[:n * RATE].reshape(n, -1) ** 2).mean(1)); x = x[:(np.flatnonzero(heard > .25 * np.median(heard))[-1] + 1) * RATE]
             k = min(4 * RATE, len(x) // 4); r = np.linspace(0, 1, k, dtype=np.float32)[:, None]; turn = x[k:].copy(); turn[-k:] = turn[-k:] * (1 - r) + x[:k] * r

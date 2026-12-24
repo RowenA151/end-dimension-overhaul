@@ -1,7 +1,7 @@
 """The long film of the gear enhancements: each of the seven charged, on every kind of item, at its three levels, worn plain and with an armor trim, and at work.
 It plays on a ruin built in the air (ruin), open it with: stage.py open iris flat   (items as in the plain game, without the 3D pack)."""
 import math, random
-from studio import Film as Stage
+from studio import Film as Stage, LOOKS
 
 AT = [3224, 100, 2136]  # open sky
 WORLD = 'execute in minecraft:the_end '
@@ -78,6 +78,8 @@ def hang(kind, e, x, y, z=-9.38, size=.92, levels=3):
     return (-1, f'execute in minecraft:the_end run summon minecraft:item_display {AT[0] + .5 + x:.2f} {AT[1] + y:.2f} {AT[2] + .5 + z:.2f} {{Tags:["film"],item:{{id:"{full(kind)}",count:1,{c}}},item_display:"gui",transformation:{{left_rotation:[0f,1f,0f,0f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[{size}f,{size}f,{size}f]}}}}')
 TOUGH = 'attributes:[{id:"minecraft:generic.max_health",base:300}],Health:300f'
 STUCK = 'attributes:[{id:"minecraft:generic.max_health",base:300},{id:"minecraft:generic.movement_speed",base:0},{id:"minecraft:generic.knockback_resistance",base:1}],Health:300f'
+# no resistance here, or the chain lets go at once; and no will of its own, or it pounces and nobody sees who did it
+REELED = 'NoAI:1b,attributes:[{id:"minecraft:generic.max_health",base:300}],Health:300f'
 
 
 def chapter(e, name, line, creature, item, metal, trim, close, does, nbt='', at=(0, 1.7), key=(60, 26), seen={}, rack='A look of its own on every kind of gear', near=-62, more={}, give={}):
@@ -146,7 +148,7 @@ def upfall():
 
 def chained():
     F.shot('chained-crossbow', 4.2, [dict(at=[-2.6, 0, 1], high=1.9, wide=.8, yaw=0), dict(at=[2.9, 0, 1], high=1.9, wide=.8, yaw=0)], start=-14, up=9, pin=1, fov=46, push=.14, light=SIDE, walk=dict(traveler=[(0, -2.7, 1)]), aim=dict(traveler=[(0, [3, .6, 1]), (1, [3, .6, 1]), (2.4, [-1, .5, 1])]),
-           cast=[('foe', 'endoverhaul:seam_crawler', [3, 1], 90, STUCK)], wear=dict(traveler=dict(mainhand=f'minecraft:crossbow[{on(*["chained"] * 3)},minecraft:charged_projectiles=[{{id:"minecraft:arrow",count:1}}]]')), does=[(.7, 'traveler', 'use')], text='The arrow reels in whoever it hits')
+           cast=[('foe', 'endoverhaul:seam_crawler', [3, 1], 90, REELED)], wear=dict(traveler=dict(mainhand=f'minecraft:crossbow[{on("chained")},minecraft:charged_projectiles=[{{id:"minecraft:arrow",count:1}}]]')), does=[(.7, 'traveler', 'use')], text='The arrow reels in whoever it hits')
     F.shot('chained-sword', 3.8, ['traveler', 'foe'], start=66, up=8, push=.1, light=SIDE, walk=dict(traveler=[(0, 0, -1.6), (.5, 0, -.7), (1.2, 0, -.7), (2.4, 0, -3)]), aim=dict(traveler=[(0, 'foe')]), cast=[('foe', 'endoverhaul:peeled', [0, 1.6], 180, TOUGH)],
            wear=dict(traveler=dict(mainhand=three('iron_sword', 'chained'))), does=[(.6, 'traveler', 'attack', 'foe')], text='A full swing chains the target to the ground')
 
@@ -163,7 +165,7 @@ def rebound():
     bullet = f'run summon minecraft:shulker_bullet {AT[0] + 4.3:.2f} {AT[1] + .6:.2f} {AT[2] + 1.5:.2f} {{Tags:["film"],Owner:{ints(77)},Target:{ints(who)},Steps:200,Dir:4,TXD:-0.15d,TYD:0d,TZD:0d}}'
     F.shot('rebound-shield', 4.2, [dict(at=[-3, 0, 1], high=1.9, wide=.8, yaw=0), dict(at=[5, 0, 1], high=1.4, wide=.8, yaw=0)], start=-14, up=9, pin=1, fov=46, push=.1, light=SIDE, walk=dict(traveler=[(0, -3, 1)]), aim=dict(traveler=[(0, [5, .8, 1])]),
            cast=[('house', 'minecraft:shulker', [5, 1], 0, f'NoAI:1b,Peek:100b,AttachFace:0b,UUID:{ints(77)}')], wear=dict(traveler=dict(offhand=three('shield', 'rebound'), mainhand=three('diamond_sword', 'rebound'))),
-           does=[(-.2, WORLD + bullet), (1.0, 'traveler', 'use', dict(off=1)), (3.7, 'traveler', 'stop')], text='What you block goes back')
+           does=[(-.2, WORLD + bullet), (1.0, 'traveler', 'use', dict(off=1)), (3.7, 'traveler', 'stop')], text='Raise it just in time and the shot goes back')
     F.shot('rebound-bow', 3.6, [dict(at=[-3, 0, 3.4], high=1.9, wide=.8, yaw=0), dict(at=[3.4, 0, 1.4], high=1.9, wide=.8, yaw=0)], start=-10, up=26, pin=1, light=SIDE, walk=dict(traveler=[(0, -3, 3.6)]), aim=dict(traveler=[(0, [.4, 1.5, -3.4])]),
            cast=[('foe', 'endoverhaul:seam_crawler', [3.3, 2.6], 90, 'NoAI:1b')], wear=dict(traveler=dict(mainhand=three('bow', 'rebound'))),
            does=[wall(-2, 0, -5, 3, 2, -4), arrows(), (.15, 'traveler', 'use'), (1.35, 'traveler', 'release')], text='Shots bounce off walls')
@@ -199,3 +201,4 @@ def stand(e, metal, x, z):
     kit = ','.join(f'{{id:"minecraft:{metal}_{k}",count:1,components:{{"endoverhaul:enhancements":["{e}"]}}}}' for k in ('boots', 'leggings', 'chestplate', 'helmet'))
     return (-1, WORLD + f'run summon minecraft:armor_stand {AT[0] + .5 + x:.2f} {AT[1]} {AT[2] + .5 + z:.2f} {{Tags:["film"],Rotation:[{-x * 4:.0f}f,0f],NoBasePlate:1b,ArmorItems:[{kit}]}}')
 F.shot('row', 6, [dict(at=[-5, 0, 2.5], high=2.3, wide=.9, yaw=0), dict(at=[5, 0, 2.5], high=2.3, wide=.9, yaw=0)], start=0, up=5, orbit=22, pin=1, fill=.6, fov=46, light=dict(key=[55, 30], sun=[.95, .7, .56], glow=.3, lamp=[.45, .36, .28], fill=.45), does=[stand(e, m, (i - 3) * 1.6, 2.4 - abs(i - 3) * -.25) for i, (e, m) in enumerate(ROW)], text='One look for each, on whatever you wear')
+for s in F.list: s['light'] = dict(dict(haze=LOOKS['low']['haze']), **s['light'])  # shots of a wall or a table have the air of the others
