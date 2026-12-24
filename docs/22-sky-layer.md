@@ -163,9 +163,9 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
     (`dragonWaryDistance`), once it has stood over them with its wings up and its beak clapping (`dragonWarnTicks` 50): back off and it lets you be. Stand still while it circles you (`dragonVisitStillTicks` 100, on level ground) and it comes down beside you,
     lowers its head and sniffs, for `dragonVisitTicks`; run and it is off. It leaves no scale after a visit.
   - **It leads you home** (2026-12-24; a nest is 500 blocks off on average, and nothing pointed to it): once it has looked a player over or eaten, and now and then
-    besides (`dragonHomeChance` 0.15), it calls and flies straight to its nest. It keeps some 30 blocks ahead of a player who comes after it, up to `dragonHomeSpeed` 1.4, and slows
+    besides (`dragonHomeChance` 0.15), it calls and flies straight to its nest. It keeps some `dragonHomeLead` 32 blocks ahead of a player who comes after it, up to `dragonHomeSpeed` 1.4, and slows
     for one who lags; one who falls `dragonHomeFollow` 128 behind, or never sets off, sees it wheel round and come back. It flies in from that side too, so its way always tells where
-    the nest lies. Rising from its own nest it leaves a scale more often (`dragonHomeShedChance` 0.5).
+    the nest lies. Rising from its own nest of its own accord it leaves a scale more often (`dragonHomeShedChance` 0.5); sent up from there by a player, none.
   - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, and every
     `dragonAttackInterval` it draws breath (air streams into its jaws and its glow swells) and spits a dragon's fireball. After `dragonBreathsPerStoop` 2 of them it
     rears up, hangs there roaring for `dragonRearTicks`, and stoops for `dragonDamage` 8 at the spot its quarry stood on, the wind of its fall beating the ground up there (over open air, rushing past them): get clear and it
@@ -177,7 +177,7 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   domain: they shed, never starve or fall, and Wyrm Shadows gather by them. A Wyrm in the sky is never Destabilised.
   Now and then (`wyrmChaseChance`) one chases a skyfish through its school, for play: it never gets it.
 - **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too.
-- **Nothing up there goes out like a lamp**: Wyrms, Elder Wyrms and Rasps are let go only from 128 blocks off (vanilla lets a creature go by chance from 32 on, in plain sight in a clear sky).
+- **Nothing up there goes out like a lamp**: Wyrms (those over the ground excepted), Elder Wyrms and Rasps are let go only from 128 blocks off (vanilla lets a creature go by chance from 32 on, in plain sight in a clear sky).
 - `SkyHold` is the one rule for all of it: the End, from `biomeBottom` up.
 
 ## New blocks (all have a use)

@@ -742,7 +742,11 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         if (isPerched() && visiting == null) { // a visit is no way to farm them
             SkyMoult.Moult moult = moultHere(server);
             boolean moulted = moult != null && modeTicks + rubbed >= SkyMoultConfig.rubTicks(); // called off early, it keeps its skin
-            if (random.nextDouble() < (moulted ? scraped >= SkyMoultConfig.rubTicks() ? RaspConfig.groomedShed() : SkyMoultConfig.shedChance() : atHome() ? SkyLifeConfig.homeShed() : SkyLifeConfig.shedChance())) shed(server);
+            double chance;
+            if (moulted) chance = scraped >= SkyMoultConfig.rubTicks() ? RaspConfig.groomedShed() : SkyMoultConfig.shedChance();
+            else if (!atHome()) chance = SkyLifeConfig.shedChance();
+            else chance = warned > 0 || modeTicks < modeLength ? 0 : SkyLifeConfig.homeShed(); // it always comes home again: sending it up is no way to farm it
+            if (random.nextDouble() < chance) shed(server);
             if (moulted) moult(server, moult);
         }
         rubbed = scraped = 0;
@@ -999,8 +1003,9 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
 
     /** Where it is making for: the middle of its nest, or of the island that nest will lie on. */
     @Nullable private BlockPos homeAt;
-    /** How far before it a player who comes after it is kept, blocks. */
-    private static final double LEAD = 32;
+    /** Ticks it has waited for the sky ahead to be there, and the longest it does. */
+    private int held;
+    private static final int HOLD = 100;
 
     @Nullable
     private BlockPos whereabouts(ServerLevel server) {
@@ -1012,6 +1017,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     public boolean goHome(ServerLevel server) {
         homeAt = whereabouts(server);
         if (homeAt == null) return false;
+        held = 0;
         setMode(HOMING, 2400);
         playAction("roar_air");
         if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 6.0F, 0.95F);
@@ -1032,7 +1038,15 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
             circle = SkyLifeConfig.circleMin();
             return;
         }
-        if (calledBack(server)) return;
+        if (!server.isPositionEntityTicking(BlockPos.containing(position().add(heading().scale(32))))) {
+            // the sky ahead is not there yet, or nobody comes along: it wheels a while, then goes back to them
+            if (++held > HOLD) calledBack(server);
+            else {
+                Vec3 h = heading();
+                steer(new Vec3(h.x - h.z * 0.6, 0, h.z + h.x * 0.6).normalize().scale(SkyLifeConfig.speed() * 0.8), 0.06, true);
+            }
+            if (mode() != HOMING || held > 0 && held <= HOLD) return;
+        } else if (held > 0) held--;
         double x = homeAt.getX() + 0.5 - getX(), z = homeAt.getZ() + 0.5 - getZ();
         if (x * x + z * z < 40 * 40) {
             var home = HomeTie.home(this);
@@ -1043,7 +1057,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
             return;
         }
         double pace = p == null ? 0 : p.getKnownMovement().horizontalDistance();
-        double speed = Mth.clamp(Math.max(pace, SkyLifeConfig.speed()) + (LEAD - behind) * 0.02, SkyLifeConfig.speed() * 0.8, Math.max(SkyLifeConfig.speed(), SkyLifeConfig.homeSpeed()));
+        double speed = Mth.clamp(Math.max(pace, SkyLifeConfig.speed()) + (SkyLifeConfig.homeLead() - behind) * 0.02, SkyLifeConfig.speed() * 0.8, Math.max(SkyLifeConfig.speed(), SkyLifeConfig.homeSpeed()));
         Vec3 to = new Vec3(x, Mth.clamp((Mth.clamp(homeAt.getY() + 14, floor(), ceiling()) - getY()) * 0.4, -5, 6), z);
         // level flight first: its height comes as it goes
         steer(new Vec3(to.x, 0, to.z).normalize().scale(12).add(0, to.y, 0).normalize().scale(speed), 0.06, true);

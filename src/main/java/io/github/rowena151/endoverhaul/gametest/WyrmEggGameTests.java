@@ -280,7 +280,6 @@ public final class WyrmEggGameTests {
             h.assertTrue(!w.isHatchling() && w.home() == null, "the hatchling never grew up");
             h.assertTrue(w.getAttributeValue(Attributes.SCALE) == 1.0, "the grown Wyrm is still small");
             h.assertTrue(!w.shouldBeSaved() && w.removeWhenFarAway(200 * 200), "the grown Wyrm is still kept, not ethereal");
-            h.assertFalse(w.removeWhenFarAway(64 * 64), "a Wyrm 64 blocks off goes out like a lamp");
             w.discard();
         });
     }

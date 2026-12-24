@@ -30,7 +30,7 @@ final class SkyFollow {
     private final Runnable passed;
     private final SkyWatch.Flyer flyer;
     private final List<Vec3> from;
-    private int leg = -1, ticks, turns, waited;
+    private int leg = -1, ticks, waited;
     private double farthest;
     private SkyDragon dragon;
     private String key;
@@ -60,7 +60,7 @@ final class SkyFollow {
     private void next() {
         if (dragon != null) dragon.discard();
         dragon = null;
-        ticks = turns = waited = 0;
+        ticks = waited = 0;
         farthest = 0;
         if (++leg >= from.size()) {
             end("");
@@ -119,17 +119,14 @@ final class SkyFollow {
         if (dragon.isPerched()) {
             var home = SkyHomes.veilwing(end, began.x, began.z);
             double miss = home.nest() == null ? -1 : Math.sqrt(home.nest().distToCenterSqr(dragon.position()));
-            EndOverhaul.LOGGER.info("SKYFOLLOW leg {}: perched after {} ticks, {} blocks from its nest's middle, the player {} off ({} at most), {} times off its way", leg, ticks, String.format("%.1f", miss), (int) off, (int) farthest, turns);
+            EndOverhaul.LOGGER.info("SKYFOLLOW leg {}: perched after {} ticks, {} blocks from its nest's middle, the player {} off ({} at most)", leg, ticks, String.format("%.1f", miss), (int) off, (int) farthest);
             if (home.nest() == null || miss > 6 || off > 80) end("on leg " + leg + " it did not lead to its nest");
             else next();
             return;
         }
         if (dragon.mode() != SkyDragon.HOMING && dragon.mode() != SkyDragon.LANDING) {
-            // called off its way (land still being made ahead of it): it goes again, as it would by itself later
-            if (ticks % 40 == 0) {
-                turns++;
-                dragon.goHome(end);
-            }
+            end("on leg " + leg + " it gave up on the way after " + ticks + " ticks: mode " + dragon.mode() + ", " + (int) off + " off");
+            return;
         }
         if (ticks > GIVE_UP) end("on leg " + leg + " it is not home after " + ticks + " ticks: mode " + dragon.mode() + ", " + off + " off");
     }
