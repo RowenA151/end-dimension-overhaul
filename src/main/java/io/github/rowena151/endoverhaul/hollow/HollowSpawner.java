@@ -60,26 +60,33 @@ public final class HollowSpawner {
         return null;
     }
 
+    /** Whether {@code y} is under the islands, where one that lost its hold on a dead domain sinks past in the open dark. */
+    private static boolean below(int y) {
+        return y < EndOverhaulConfig.hollowDeepBelow();
+    }
+
     private static Hollow oneNear(ServerLevel level, ServerPlayer p) {
         var r = level.random;
         float a = r.nextFloat() * Mth.TWO_PI;
         int d = 32 + r.nextInt(33);
         BlockPos at = BlockPos.containing(p.getX() + Mth.cos(a) * d, p.getY() + r.nextInt(9) - 4, p.getZ() + Mth.sin(a) * d);
-        if (level.isLoaded(at) && Domains.latelySlainAt(level, at.getX(), at.getZ()) != null) { // low over the ground it comes to, as long as that is in sight
+        if (!below(at.getY()) && level.isLoaded(at) && Domains.latelySlainAt(level, at.getX(), at.getZ()) != null) { // low over the ground it comes to, as long as that is in sight
             int floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ());
             if (floor > level.getMinBuildHeight() && Math.abs(floor - p.getY()) < 24) at = at.atY(floor + r.nextInt(4));
         }
         return trySpawnAt(level, at, true);
     }
 
-    /** A Hollow at {@code at} if the spot is in the Wastes or under the open sky of a slain domain, open, far from wells and other Hollows. Public for smoke. */
+    /** A Hollow at {@code at} if the spot is in the Wastes or under the open sky of a slain domain (or, lately slain, in the deep below it), open, far from wells and other Hollows. Public for smoke. */
     public static Hollow trySpawnAt(ServerLevel level, BlockPos at, boolean tickingOnly) {
         var r = level.random;
+        if (at.getY() <= io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL) return null; // in the sea, or under the world
         if (tickingOnly ? !level.isPositionEntityTicking(at) : !level.isLoaded(at)) return null;
         // Where nothing holds them: the Wastes, and the whole of a domain whose dragon is dead; never a living one (docs/13).
         var domain = Domains.at(level, at.getX(), at.getZ());
         boolean slain = domain != null && !Domains.living(level, domain);
-        if (slain ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) > at.getY() : domain != null || !wastes(level.getBiome(at))) return null;
+        boolean sunk = slain && below(at.getY()) && Domains.latelySlainAt(level, at.getX(), at.getZ()) != null; // under the islands no sky is open
+        if (slain ? !sunk && level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) > at.getY() : domain != null || !wastes(level.getBiome(at))) return null;
         if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return null;
         if (!level.getEntitiesOfClass(Hollow.class, new AABB(at).inflate(128)).isEmpty()) return null;
         if (BottledVoidMoteItem.nearestWell(level, at, EndOverhaulConfig.hollowWellDistance()).isPresent()) return null;
