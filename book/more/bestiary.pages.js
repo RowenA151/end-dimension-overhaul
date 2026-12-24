@@ -54,7 +54,7 @@ ${tb(['Role','You know it by','What it does for you'],[
 ['<b>Mourner</b>','Dark-marked, standing apart','Leads the hunt for an Aberrant and raises its cairn.'],
 ['<b>Elder</b>','The longest limbs, a halo of motes, only at big wells','Offerings at its well roll one step kinder.']])}
 <p>If the Wellkeeper dies or turns, the well is quiet for a day. Another of them takes up the role a well needs most.</p>`},
-beast('hollow', 'The Hollow', 'Drifting across the Wastes', ['One of the First that lost its well, coming apart as it goes. Left alone it fades, and if you are there to see it, it leaves an Echo Shard.', 'Give it a Bottled Void Mote and it steadies. Lead it to a well and it is one of the First again.'], [
+beast('hollow', 'The Hollow', 'Drifting across the Wastes', ['One of the First that lost its well, coming apart as it goes. For a few days after a dragon dies more of them drift over its land, and in the deep below it. Left alone it fades, and if you are there to see it, it leaves an Echo Shard.', 'Give it a Bottled Void Mote and it steadies. Lead it to a well and it is one of the First again.'], [
  ['Health','10 hearts'],
  ['Left alone','It still greets the First.'],
  ['Drops','Nothing, if you kill it']]),
@@ -76,7 +76,7 @@ beast('enderman@aberrant', 'Aberrant Enderman', 'Where a dragon was brought back
  ['Drops','Up to 1 Ender Pearl']], 'enderman-aberrant'),
 
 // ---- Of the Wastes and the Shelf ----
-beast('scutter', 'Scutter', 'The End Wastes', ['A small plated forager that noses the dust in groups. It runs from anyone who is not crouching, and rolls into a ball when hurt.', 'Feed it a Chorus Fruit. For five minutes it stops shying and digs up two finds. A Vaulter Husk buys two minutes and one find.'], [
+beast('scutter', 'Scutter', 'The End Wastes and the Void Kelp Forest', ['A small plated forager that noses the dust in groups. It runs from anyone who is not crouching, and rolls into a ball when hurt.', 'Feed it a Chorus Fruit. For five minutes it stops shying and digs up two finds. A Vaulter Husk buys two minutes and one find.'], [
  ['Health','3 hearts'],
  ['From End Stone','Popped Chorus Fruit, Pebbled Loam, crystal buds, sometimes an Ender Pearl, rarely an Architectural Fragment or Pinstone'],
  ['From Breath Moss','Berries, pods, Duskcaps, Breath Gel or Fen Ash'],
@@ -107,7 +107,7 @@ beast('shardmole', 'Shardmole', 'The Crystal Shelf', ['A low digger with the She
  ['Finds ore','Feed it an Amethyst Shard, in any dimension. It walks to the nearest buried ore within about ten blocks, points at the ground like a hunting dog, digs in, and throws up bits of that ore. Dig straight down there.'],
  ['Another shard','Finds another ore. With none below, it shakes itself and you keep the shard.'],
  ['Drops','A Small Shelf Crystal Bud, about one time in three']]),
-beast('puffwisp', 'Puffwisp', 'Over the Wastes and the Shelf, and in the sky biomes', ['A gas sac with a glowing heart. Everything near it floats. Hold it on a lead and you fall as slowly as it does.', 'In the sky they drift in groups of six to ten, most of them round a giant or two. Land on a giant, or glide into it, and it throws you back up with your wings still open. Crouch to pass through.'], [
+beast('puffwisp', 'Puffwisp', 'Over the Wastes, the Shelf and the Void Kelp, and in the sky biomes', ['A gas sac with a glowing heart. Everything near it floats. Hold it on a lead and you fall as slowly as it does.', 'In the sky they drift in groups of six to ten, most of them round a giant or two. Land on a giant, or glide into it, and it throws you back up with your wings still open. Crouch to pass through.'], [
  ['Health','2 hearts, or 20 for a giant'],
  ['Breed','On Breath Gel'],
  ['Drops','1 or 2 Breath Gel, and far more from a giant']]),
@@ -279,9 +279,9 @@ beast('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon, from 
  ['Health','10 hearts'],
  ['Bound Cocoon','Hangs from the dungeon’s ceiling, stirs for two seconds with a player within 16 blocks, then drops one. It keeps at most 4, and rests between them. Break it to stop them.'],
  ['Drops','0 to 2 String, and a Chain one time in five']]),
-beast('shellward', 'Shellward', 'The Keeper’s hall', ['A Shellless Shulker housed in a chained stone box. Shut, it is hard to hurt, and up close it shoves.', 'It opens to charge a small Glare. Step behind a pillar, then strike while the lid is still up.'], [
+beast('shellward', 'Shellward', 'The Keeper’s hall', ['A Shellless Shulker housed in a chained stone box. Shut, it is hard to hurt, and up close it shoves. Turn your back on a sleeping one and the lid creeps up to look at you.', 'It opens to charge a small Glare. Step behind a pillar, then strike while the lid is still up.'], [
  ['Health','12 hearts'],
- ['Left alone','Asleep it knocks about in its box, peeks out and turns over, and it stirs at a noise. Awake, it greets its Keeper.'],
+ ['Left alone','Asleep it knocks about in its box and turns over, and it stirs at a noise. Awake, it greets its Keeper.'],
  ['Elsewhere','Some vaults in End Cities have one standing by.'],
  ['Guests','A Shellless that got out of a broken Keeper squeezes in with it. Break the box and it comes out again.'],
  ['Drops','1 to 3 End Stone Bricks, up to 2 Chains, and rarely a Shulker Shell']]),
@@ -296,13 +296,13 @@ beast('shellless-shulker', 'Shellless Shulker', 'Decaying Cities and the Crystal
  ['The shell','It mostly breaks up. One in four is left whole.'],
  ['A new shell','Use a Shulker Shell on one. It lies flat, pulls the shell on, and is a Shulker again, there to stay.'],
  ['Drops','Rarely a Shulker Shell']]),
-beast('custodian', 'The Custodian', 'The tallest tower of a living Domain City', ['One of the First, set rigid by the space it stands in, still guarding the top vault.', 'While the player it hunts is watching, it is slow and its plates stay shut. Look away and it blinks to you and stands open. That is the moment to hit it.'], [
+beast('custodian', 'The Custodian', 'The tallest tower of a living Domain City', ['One of the First, set rigid by the space it stands in, still guarding the top vault. Left in peace it goes its rounds, mends the walls and looks out of the window.', 'While the player it hunts is watching, it is slow and its plates stay shut. Look away and it blinks to you and stands open. That is the moment to hit it.'], [
  ['Health','40 hearts'],
  ['Pinning or Pinstone','Stops the blink, and its plates never open.'],
  ['Left alone','In the rare case that it meets a Peeled, it salutes.'],
  ['Its death','Opens the top vault.'],
  ['When the domain dies','It comes loose, and walks out as a Peeled.']]),
-beast('stilled', 'The Stilled', 'The rooms of the End Cities', ['An Enderman the dragons held still for so long that it can’t blink. It is chained in their cities to keep the walls: it lifts a block of purpur, carries it over, sets it and rests.', 'It leaves you alone until you strike it. Then it fights, and so does every other within 16 blocks. When its fists go up, grit sifts off them; be elsewhere when they come down.'], [
+beast('stilled', 'The Stilled', 'The rooms of the End Cities', ['An Enderman the dragons held still for so long that it can’t blink. It is chained in their cities to keep the walls: it lifts a block of purpur, carries it over, sets it and rests. When it sees an Enderman blink it tries to do the same. Sparks gather, and it stays where it is.', 'It leaves you alone until you strike it. Then it fights, and so does every other within 16 blocks. When its fists go up, grit sifts off them; be elsewhere when they come down.'], [
  ['Health','15 hearts'],
  ['Its work','About half a minute after you break city blocks near one, it starts putting them back, one at a time.'],
  ['Set free','Its dragon’s death drops its irons, one piece after another. Then you can lead it, and where you let it go it makes crumbled purpur whole and rebuilds what a Creeper or a Ghast blows up nearby.'],
