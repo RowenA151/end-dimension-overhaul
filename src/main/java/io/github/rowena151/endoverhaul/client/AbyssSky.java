@@ -171,6 +171,10 @@ public final class AbyssSky {
         for (int i = 0; i < 3; i++) s[i] = Mth.lerp(deep, s[i], fog[i]);
         float horizon = (float) LookConfig.HORIZON.get(), up = (float) Math.toRadians(LookConfig.HORIZON_UP.get());
         float grain = (float) LookConfig.SKY_TEXTURE.get() * (1 - deep), dark = 0.35F * (1 - deep);
+        // but a storm's sky is not one flat colour: it darkens overhead and is mottled like breath hanging in the air
+        float storm = StormFog.drawn() * (1 - DeepVeil.depth(camera));
+        grain += storm * (float) LookConfig.STORM_MOTTLE.get();
+        dark += storm * (float) LookConfig.STORM_DARK.get();
 
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();

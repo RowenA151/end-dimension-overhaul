@@ -75,8 +75,9 @@ public final class TearPondSpawner {
                 for (int i = 0; i < n; i++) {
                     // the first on the pool that was found, the others on its surface near it (or in its place)
                     BlockPos at = i == 0 ? null : poolSurface(level, x + r.nextInt(7) - 3, z + r.nextInt(7) - 3);
-                    if (spawn(level, ModTearPond.TEAR_CUBE.get().create(level), (at == null || Math.abs(at.getY() - pool.getY()) > 2 ? pool : at).above()) instanceof TearCube cube) {
-                        if (n > 1) cube.setSize(1 + r.nextInt(TearCubeConfig.groupSize()), true);
+                    int size = n > 1 ? 1 + r.nextInt(TearCubeConfig.groupSize()) : 0;
+                    TearCube cube = cube(level, (at == null || Math.abs(at.getY() - pool.getY()) > 2 ? pool : at).above(), size);
+                    if (cube != null) {
                         cube.setDrinkCooldown(TearCubeConfig.drinkTicks() + r.nextInt(TearCubeConfig.drinkTicks()));
                         out.add(cube);
                     }
@@ -133,8 +134,9 @@ public final class TearPondSpawner {
         for (TearCube c : level.getEntitiesOfClass(TearCube.class, around)) there += c.getSize();
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL || level.random.nextDouble() >= EndOverhaulConfig.pondCubeChance()
                 || there >= most) return null;
-        if (!(spawn(level, ModTearPond.TEAR_CUBE.get().create(level), pool.above()) instanceof TearCube cube)) return null;
-        cube.setSize(UnderConfig.grottoCubeSize(), true);
+        TearCube cube = null; // under a low roof a smaller one will do
+        for (int size = UnderConfig.grottoCubeSize(); size > 0 && cube == null; size--) cube = cube(level, pool.above(), size);
+        if (cube == null) return null;
         cube.setDrinkCooldown(TearCubeConfig.drinkTicks() + level.random.nextInt(TearCubeConfig.drinkTicks()));
         return cube;
     }
@@ -151,11 +153,27 @@ public final class TearPondSpawner {
         return spawn(level, ModTearPond.TEAR_CUBE.get().create(level), pool.above());
     }
 
+    /** A Tear Cube at {@code at}, {@code size} big (0: as large as the game makes it), if one that big has room there. */
+    @Nullable
+    private static TearCube cube(ServerLevel level, BlockPos at, int size) {
+        TearCube cube = ModTearPond.TEAR_CUBE.get().create(level);
+        return spawn(level, cube, at, () -> {
+            if (size > 0) cube.setSize(size, true);
+        }) == null ? null : cube;
+    }
+
     @Nullable
     private static Mob spawn(ServerLevel level, @Nullable Mob mob, BlockPos at) {
+        return spawn(level, mob, at, () -> {});
+    }
+
+    /** {@code ready} makes it what it will be before its room is looked at: a slime takes a random size as it spawns. */
+    @Nullable
+    private static Mob spawn(ServerLevel level, @Nullable Mob mob, BlockPos at, Runnable ready) {
         if (mob == null) return null;
         mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
         EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(at), MobSpawnType.NATURAL, null);
+        ready.run();
         if (mob.isSpawnCancelled() || !level.noCollision(mob) || !EventHooks.checkSpawnPosition(mob, level, MobSpawnType.NATURAL)) return null;
         level.addFreshEntity(mob);
         return mob;

@@ -21,7 +21,7 @@ public final class StormFog {
 
     /** The near plane's share of the far plane at the storm's full strength. */
     private static final float FULL_NEAR_RATIO = 0.1F;
-    private static final float VIOLET_R = 0.36F, VIOLET_G = 0.16F, VIOLET_B = 0.50F;
+    private static final float VIOLET_R = 0.25F, VIOLET_G = 0.13F, VIOLET_B = 0.36F;
 
     static void register() {
         // receiveCanceled and registered after GroveFog: a grove's haze already drawn is the base the storm thickens
