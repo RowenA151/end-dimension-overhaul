@@ -135,7 +135,11 @@ public final class BoneShoalsSmoke {
         int travel = BoneShoalsConfig.travelTicks(), glow = BoneShoalsConfig.glowTicks();
         BoneBreath.runForTests(end, bones, 0, Math.min(travel, glow) / 2);
         int[] half = count(end, bones);
-        require(half[1] > marrow / 5 && half[0] > marrow / 5, "half way through the breath " + half[1] + " marrow is lit and " + half[0] + " is dim, of " + marrow);
+        // how much lies in the half the light has gone through depends on how the dragon fell; what matters is that all of it, and nothing else, answered
+        double gone = Math.min(travel, glow) / 2 / (double) travel;
+        long reached = bones.allMarrow().stream().filter(b -> b.when() < gone).count();
+        require(reached > marrow / 10 && reached < marrow, "half way through the breath the light has passed " + reached + " of " + marrow + " marrow");
+        require(Math.abs(half[1] + half[2] - reached) <= marrow * 0.02 + 1, "half way through the breath " + half[1] + " marrow is lit, " + half[2] + " full and " + half[0] + " dim, but the light has passed " + reached + " of " + marrow);
         BoneBreath.runForTests(end, bones, Math.min(travel, glow) / 2, travel + glow + 1);
         int[] after = count(end, bones);
         require(after[1] == 0, after[1] + " marrow still lit after the breath has gone");
