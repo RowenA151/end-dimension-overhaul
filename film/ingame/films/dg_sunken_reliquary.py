@@ -16,7 +16,7 @@ STILL = (-.9, 'execute in minecraft:the_end run data merge block %d %d %d {wave:
 
 
 F.room('court', 5, eye=[(0, -.6, 6.4, 11), (5, -1.2, 5.4, 9.4)], look=[(0, -3, .3, 0)], fov=55, at=[8001, 58, 3068], walk=dict(traveler=[(0, 1.6, 3.6), (3.4, -1.7, .4), (5, -2, .2)]), aim=dict(traveler=[(0, [-6, 1, 0]), (1.2, [-2, 2.4, 8]), (2.4, [-7, 0, 0])]), wear=SW, light=dict(lamp=[.5, .36, .26], glow=1.0, bloom=.2),
-       title='Sunken First Reliquary', text='Under the First Margin. A small court marks the way down.')
+       title='Sunken Reliquary', text='Under the First Margin. A small court marks the way down.')
 F.room('gallery', 4, at=[7984, 43, 3068], eye=[(0, -4.6, 1.7, .9), (4, -5.6, 1.7, .9)], look=[3, 1.3, -.2], light=IN, walk=dict(traveler=[(0, 4, 0), (4, -2.6, 0)]), aim=dict(traveler=[(0, [-8, 1.6, 0]), (1.6, [0, 2.2, -4]), (2.8, [-8, 1.6, 0])]), wear=LIGHT,
        title='The way in', text='A straight hall leads in from the shaft.')
 F.room('work', 5, at=[7954, 43, 3068], eye=[(0, 2.6, 2.1, 2.8), (5, 1.2, 2, 2.4)], look=[(0, -.4, 1.7, -4), (5, -.6, 1.7, -4)], light=IN, walk=dict(traveler=[(0, 3.4, -1.2), (3.4, -1.6, -1.6)]), aim=dict(traveler=[(0, [0, 2, -4]), (3.6, [-2, 1.4, -5])]), wear=LIGHT,
