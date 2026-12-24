@@ -14,6 +14,8 @@ import java.util.SplittableRandom;
  * <li><b>Two levels</b>: in some stretches that body sinks lower and a second net of rivers runs over it.</li>
  * <li><b>Falls</b>: thin columns of falling water from the upper rivers to the lower water, or from a lake into the void.</li>
  * <li><b>Reefs</b>: slate hung in the thick of a lake; now and then a broad one that carries a cairn of the First.</li>
+ * <li><b>Reef heads</b>: rocks hung in the deep parts, with shelves standing out on every side one over another, like table coral; some
+ * are a ring of rock wide enough to swim through.</li>
  * <li><b>Air bells</b>: hollow rocks hung in a lake, open below, their crowns out of the water. Air stands inside, so a swimmer
  * can come up into one, breathe and climb out on its ledge.</li>
  * </ul>
@@ -44,6 +46,10 @@ public final class HangingWaters {
      * @param upperFalls  chance a cell under an upper river holds one
      * @param voidFalls   chance a cell under a lake or lane holds one, into the void
      * @param reefs       how readily reefs form (0: none, 1: everywhere it is deep enough)
+     * @param headCell    grid that may hold one reef head per cell, blocks
+     * @param headChance  chance a cell with room for one holds it
+     * @param headRadius  a reef head's middle radius, blocks
+     * @param ringShare   share of the reef heads with room for it that are a ring
      * @param cairnCell   grid that may hold one cairn reef per cell, blocks
      * @param bellCell    grid that may hold one air bell per cell, blocks
      * @param bellChance  chance a cell with room for one holds it
@@ -53,8 +59,9 @@ public final class HangingWaters {
      */
     public record Settings(boolean enabled, double share, double scale, int level, double levelSwing, double lakeShare, double lakeScale, double lakeDepth,
             double laneScale, double laneWidth, double laneDepth, double upperShare, double upperRise, double lowerDrop, double upperWidth, double upperDepth,
-            int fallCell, double upperFalls, double voidFalls, double reefs, int cairnCell, int bellCell, double bellChance, double bellRadius, int bottomMin, int seaLevel) {
-        public static final Settings DEFAULT = new Settings(true, 0.55, 420, -29, 4, 0.26, 125, 15, 140, 6, 7.5, 0.35, 8, 9, 11, 8, 26, 0.5, 0.12, 0.3, 160, 60, 0.8, 8, -52, -56);
+            int fallCell, double upperFalls, double voidFalls, double reefs, int headCell, double headChance,
+            double headRadius, double ringShare, int cairnCell, int bellCell, double bellChance, double bellRadius, int bottomMin, int seaLevel) {
+        public static final Settings DEFAULT = new Settings(true, 0.55, 420, -29, 4, 0.26, 125, 15, 140, 6, 7.5, 0.35, 8, 9, 11, 8, 26, 0.5, 0.12, 0.3, 34, 0.8, 5.5, 0.5, 160, 60, 0.8, 8, -52, -56);
     }
 
     /** What the waters read of the world: pure functions of the seed and position. */
@@ -79,6 +86,8 @@ public final class HangingWaters {
         /** The cairn reef this column belongs to, or null. */
         public Cairn cairn;
         public double cairnD;
+        /** The reef head this column may belong to, or null. */
+        public Head head;
         /** The air bell this column belongs to, or null, and the column's distance from its middle, its wall's bumps evened out. */
         public Bell bell;
         public double bellD;
@@ -89,6 +98,7 @@ public final class HangingWaters {
             depth = upperDepth = 0;
             top = bottom = upperTop = upperBottom = fallTop = fallBottom = airBottom = airTop = 0;
             cairn = null;
+            head = null;
             bell = null;
         }
 
@@ -116,6 +126,9 @@ public final class HangingWaters {
             return body(y) || y >= fallBottom && y < fallTop;
         }
     }
+
+    /** A reef head: its middle, its lowest and topmost rock's y, its radius, the way it faces (radians), and whether it is a ring. */
+    public record Head(int x, int z, int low, int high, double r, double turn, boolean ring, long seed) {}
 
     /** A cairn's reef: its middle and its floor block's y. */
     public record Cairn(int x, int z, int floor, long seed) {}
@@ -148,6 +161,8 @@ public final class HangingWaters {
     /** The cairn reef's radius, blocks, and how far under the surface its floor lies. */
     public static final double CAIRN_R = 7.5;
     public static final int CAIRN_UNDER = 10;
+    /** The least height of a reef head and of a ring, and the most a head's shelves reach past its radius, blocks. */
+    private static final int HEAD_LEAST = 5, RING_LEAST = 8, HEAD_REACH = 2;
     private static final double MIN_DEPTH = 2, FALL_R = 1.6;
 
     private final long seed;
@@ -156,6 +171,7 @@ public final class HangingWaters {
     private final Simplex region, level, warp, lake, lane, upper, two, coast, wide, reef;
     private final double regionCut, lakeCut, twoCut;
     private final CellCache<Cairn> cairns = new CellCache<>(4096, this::makeCairn);
+    private final CellCache<Head> heads = new CellCache<>(16384, this::makeHead);
     private final CellCache<Bell> bells = new CellCache<>(4096, this::makeBell);
 
     public HangingWaters(long seed, Settings s, Probe probe) {
@@ -231,7 +247,12 @@ public final class HangingWaters {
         if (!c.wet()) return;
         fall(x, z, c);
         if (c.depth > 0) inBell(x, z, c);
-        if (c.bell != null || c.depth < CAIRN_UNDER) return;
+        if (c.bell != null) return;
+        if (c.depth > 5) {
+            Head h = head(Math.floorDiv(x, s.headCell()), Math.floorDiv(z, s.headCell()));
+            if (h != null && Math.hypot(x - h.x(), z - h.z()) <= h.r() + HEAD_REACH) c.head = h;
+        }
+        if (c.depth < CAIRN_UNDER) return;
         int i = Math.floorDiv(x, s.cairnCell()), j = Math.floorDiv(z, s.cairnCell());
         Cairn k = cairns.get(i, j);
         if (k == null) return;
@@ -317,12 +338,40 @@ public final class HangingWaters {
             if (y <= f) return c.cairnD <= CAIRN_R && y > f - 1 - 3 * (1 - c.cairnD * c.cairnD / (CAIRN_R * CAIRN_R)) && y > c.bottom;
             return false; // open water over the cairn
         }
-        if (s.reefs() <= 0 || y > c.top - 3 || y < c.bottom + 2) return false;
+        if (y > c.top - 3 || y < c.bottom + 2) return false;
+        if (c.head != null && headRock(c.head, x, y, z)) return true;
+        if (s.reefs() <= 0) return false;
         double a = x / 16.0, b = y * 1.6 / 16, d = z / 16.0;
         double n = (reef.noise(a, d) + coast.noise(a + 7, b) + wide.noise(d - 9, b)) / 1.9;
         // round off toward the water's faces instead of cut flat there
         double mid = Math.abs((y + 0.5 - c.bottom) / (c.top - c.bottom) * 2 - 1);
-        return n > 0.85 - s.reefs() * 1.1 + 0.35 * mid * mid * mid;
+        // and thin out round a head, so it stands clear
+        double room = c.head == null ? 0 : 0.9 * (1 - Math.hypot(x - c.head.x(), z - c.head.z()) / (c.head.r() + HEAD_REACH));
+        return n > 0.85 - s.reefs() * 1.1 + 0.35 * mid * mid * mid + room;
+    }
+
+    /** A reef head's rock: shelves round a stem, each off to its own side, broad above and drawn in below; or a ring standing on edge. */
+    private boolean headRock(Head h, int x, int y, int z) {
+        if (y < h.low() || y > h.high()) return false;
+        double dx = x - h.x(), dz = z - h.z(), rag = 1 + 0.22 * coast.noise(x / 4.0 + 30, z / 4.0) + 0.12 * wide.noise(x / 2.0, z / 2.0 + y);
+        if (h.ring()) {
+            double along = dx * Math.cos(h.turn()) + dz * Math.sin(h.turn()), off = dz * Math.cos(h.turn()) - dx * Math.sin(h.turn());
+            double half = (h.high() - h.low() + 1) / 2.0, up = y + 0.5 - (h.low() + half), a = Math.atan2(up, along);
+            // thick at its foot, thin and worn at the crown
+            double thick = (1.5 - 0.35 * Math.sin(a)) * rag;
+            return Math.hypot(Math.hypot(along * (half - 1) / (h.r() - 1), up) - (half - 1), off) < thick;
+        }
+        int tiers = Math.max(2, (h.high() - h.low() + 1) / 3);
+        double stem = (1.3 + 0.12 * (h.high() - y)) * rag;
+        if (dx * dx + dz * dz < stem * stem) return true;
+        for (int k = 0; k < tiers; k++) {
+            long m = mix(h.seed() + k * 0x9E3779B97F4A7C15L);
+            double t = h.turn() + k * 2.4, side = h.r() * 0.3, rad = Math.min(h.r() * (0.6 + 0.4 * ((m >>> 11 & 0xFF) / 255.0)) * rag, h.r() * 0.7 + HEAD_REACH);
+            double d = Math.hypot(dx - Math.cos(t) * side, dz - Math.sin(t) * side) / rad;
+            int top = h.high() - k * 3 - (k > 0 ? (int) (m >>> 21 & 1) : 0);
+            if (d < 1 && y <= top && y > top - 1 - 2.2 * (1 - d)) return true;
+        }
+        return false;
     }
 
     /** A bell's rock: a rough dome with a hollow in it, a door on one side of its rim and a ledge at the water inside. */
@@ -353,6 +402,58 @@ public final class HangingWaters {
     /** The air bell of grid cell (i, j), or null. */
     public Bell bell(int i, int j) {
         return s.enabled() && s.bellChance() > 0 ? bells.get(i, j) : null;
+    }
+
+    /** The reef head of grid cell (i, j), or null. */
+    public Head head(int i, int j) {
+        return s.enabled() && s.headChance() > 0 ? heads.get(i, j) : null;
+    }
+
+    private Head makeHead(int i, int j) {
+        long h = mix(seed ^ 0x71C9A3E5D4B82F6DL ^ mix(((long) i << 32) ^ (j & 0xFFFFFFFFL)));
+        SplittableRandom r = new SplittableRandom(h);
+        if (r.nextDouble() >= s.headChance()) return null;
+        double rad = s.headRadius() * (0.75 + 0.5 * r.nextDouble()), turn = r.nextDouble() * Math.PI * 2, kind = r.nextDouble();
+        int q = s.headCell(), pad = (int) Math.ceil(rad) + HEAD_REACH;
+        if (q <= 2 * pad) return null;
+        Column c = new Column();
+        tries:
+        for (int t = 0; t < 10; t++) {
+            int x = i * q + pad + r.nextInt(q - 2 * pad), z = j * q + pad + r.nextInt(q - 2 * pad), low = Integer.MIN_VALUE, high = Integer.MAX_VALUE;
+            for (int k = 0; k <= 8; k++) {
+                double a = k * Math.PI / 4, d = k == 8 ? 0 : rad + 1;
+                int ax = x + (int) Math.round(Math.cos(a) * d), az = z + (int) Math.round(Math.sin(a) * d);
+                bodies(ax, az, c);
+                if (c.depth <= 5 || !probe.open(ax, az)) continue tries;
+                low = Math.max(low, c.bottom + 2);
+                high = Math.min(high, c.top - 3);
+            }
+            if (high - low + 1 < HEAD_LEAST) continue;
+            if (s.cairnCell() > 0 && nearCairn(x, z, rad + HEAD_REACH) || nearBell(x, z, rad + HEAD_REACH)) continue;
+            boolean ring = high - low + 1 >= RING_LEAST && kind < s.ringShare();
+            // a head keeps a little water over it, more in deep lakes
+            if (!ring) high -= r.nextInt(Math.max(1, high - low + 2 - HEAD_LEAST) / 2 + 1);
+            return new Head(x, z, low, high, rad, turn, ring, h);
+        }
+        return null;
+    }
+
+    private boolean nearCairn(int x, int z, double r) {
+        for (int e = -1; e <= 1; e++)
+            for (int f = -1; f <= 1; f++) {
+                Cairn k = cairns.get(Math.floorDiv(x, s.cairnCell()) + e, Math.floorDiv(z, s.cairnCell()) + f);
+                if (k != null && Math.hypot(k.x() - x, k.z() - z) < CAIRN_R + r + 4) return true;
+            }
+        return false;
+    }
+
+    private boolean nearBell(int x, int z, double r) {
+        for (int e = -1; e <= 1; e++)
+            for (int f = -1; f <= 1; f++) {
+                Bell b = bell(Math.floorDiv(x, s.bellCell()) + e, Math.floorDiv(z, s.bellCell()) + f);
+                if (b != null && Math.hypot(b.x() - x, b.z() - z) < b.r() + r + 4) return true;
+            }
+        return false;
     }
 
     private Bell makeBell(int i, int j) {

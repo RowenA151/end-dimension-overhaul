@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The Hanging Waters: where they stand, that they join up, and that the void stays open round them. */
@@ -55,7 +56,7 @@ class HangingWatersTest {
     @Test
     void neverOverItsRoof() {
         HangingWaters.Settings s = new HangingWaters.Settings(true, 1, S.scale(), -20, 10, S.lakeShare(), S.lakeScale(), S.lakeDepth(), S.laneScale(), S.laneWidth(), S.laneDepth(), 1, 12, 0,
-                S.upperWidth(), S.upperDepth(), S.fallCell(), 1, 1, S.reefs(), S.cairnCell(), S.bellCell(), S.bellChance(), S.bellRadius(), S.bottomMin(), S.seaLevel());
+                S.upperWidth(), S.upperDepth(), S.fallCell(), 1, 1, S.reefs(), S.headCell(), S.headChance(), S.headRadius(), S.ringShare(), S.cairnCell(), S.bellCell(), S.bellChance(), S.bellRadius(), S.bottomMin(), S.seaLevel());
         HangingWaters w = new HangingWaters(7, s, free(1e9));
         HangingWaters.Column c = new HangingWaters.Column();
         int most = -99;
@@ -141,6 +142,53 @@ class HangingWatersTest {
                     }
             }
         assertTrue(cairns > 10, "only " + cairns + " cairns in 625 cells");
+    }
+
+    /** Each reef head is one piece of rock with water all round it, and a ring leaves a way through. */
+    @Test
+    void reefHeadsAreWholeAndRingsAreOpen() {
+        // without the lake's thin plates, which may lie against a head
+        HangingWaters w = new HangingWaters(SEEDS[1], new HangingWaters.Settings(true, S.share(), S.scale(), S.level(), S.levelSwing(), S.lakeShare(), S.lakeScale(), S.lakeDepth(), S.laneScale(),
+                S.laneWidth(), S.laneDepth(), S.upperShare(), S.upperRise(), S.lowerDrop(), S.upperWidth(), S.upperDepth(), S.fallCell(), S.upperFalls(), S.voidFalls(), 0, S.headCell(),
+                S.headChance(), S.headRadius(), S.ringShare(), S.cairnCell(), S.bellCell(), S.bellChance(), S.bellRadius(), S.bottomMin(), S.seaLevel()), free(1e9));
+        HangingWaters.Column c = new HangingWaters.Column();
+        int heads = 0, rings = 0, cells = 0;
+        for (int i = -40; i <= 40; i++)
+            for (int j = -40; j <= 40; j++) {
+                cells++;
+                HangingWaters.Head h = w.head(i, j);
+                if (h == null) continue;
+                heads++;
+                int far = (int) h.r() + 6;
+                java.util.Set<List<Integer>> rock = new java.util.HashSet<>();
+                for (int x = h.x() - far; x <= h.x() + far; x++)
+                    for (int z = h.z() - far; z <= h.z() + far; z++) {
+                        w.column(x, z, c);
+                        if (c.head != h) continue;
+                        for (int y = h.low(); y <= h.high(); y++) if (w.rock(c, x, y, z)) rock.add(List.of(x, y, z));
+                    }
+                assertTrue(rock.size() > 30, "only " + rock.size() + " blocks in " + h);
+                if (h.ring()) {
+                    rings++;
+                    int mid = (h.low() + h.high()) / 2;
+                    boolean open = true;
+                    for (int y = mid; y <= mid + 1; y++) open &= !rock.contains(List.of(h.x(), y, h.z()));
+                    assertTrue(open, "no way through " + h);
+                }
+                java.util.ArrayDeque<List<Integer>> next = new java.util.ArrayDeque<>(List.of(rock.iterator().next()));
+                java.util.Set<List<Integer>> seen = new java.util.HashSet<>(next);
+                while (!next.isEmpty()) {
+                    List<Integer> p = next.poll();
+                    for (int[] d : new int[][] {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) {
+                        List<Integer> q = List.of(p.get(0) + d[0], p.get(1) + d[1], p.get(2) + d[2]);
+                        if (rock.contains(q) && seen.add(q)) next.add(q);
+                    }
+                }
+                int whole = Math.max(seen.size(), rock.size() - seen.size());
+                assertTrue(whole >= rock.size() * 0.97, h + " falls apart: " + whole + " of " + rock.size());
+            }
+        System.out.println("HEADS " + heads + " (" + rings + " rings) in " + cells + " cells");
+        assertTrue(heads > cells / 60 && rings > 5, heads + " heads, " + rings + " rings in " + cells + " cells");
     }
 
     /** A bell holds air over its own water, water lies all round and under it, its crown closes over the air, and its door is open. */

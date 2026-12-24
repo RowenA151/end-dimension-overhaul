@@ -314,6 +314,9 @@ is fed to it by `worldgen/HangingWatersSource`.
   the tops and hang from the undersides, no vanilla kelp: Rowen 2026-12-22; kept thin, in small stands, `tendrilStands` 0.3 and `tendrilChance` 0.2, after Rowen asked for fewer the same day) and Hoard Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
   cairn: the marker stones of a First well that sank with their island. Tall Void Slate stones round the well's low curb, some broken, one fallen in, and a gate of two that still carry their
   lintel, where the First who stayed left a Soul Lantern burning under water. Their five or six urns stand together in the well's dry mouth, a stack in each (`pots/drowned_cairn`).
+- **Reef heads** (2026-12-24; `headCell` 34, `headChance` 0.8, `headRadius` 5.5): rocks hung in water deep enough for them, with shelves out to every side one over another, like table coral.
+  Half of those with 8 blocks of height or more (`ringShare`) are a ring standing on edge, wide enough to swim through. Moss, tendrils, froglights and Hoard Crystal grow on them as on any reef;
+  the flat reefs thin out round them, and they keep clear of bells and cairns. Tour `waters-head`.
 - **Air bells** (`bellCell` 60, `bellChance` 0.8, `bellRadius` 8): hollow rocks in the deep lakes, their crowns out of the water, open below, with a door and a lamp over it. Air stands inside
   (`HangingWaters.Column.air`, not part of the held shape, so no water flows in): come up into one to breathe, climb out on its ledge, find Hoard Crystal overhead and, six times in ten, an urn
   (`pots/air_bell`).
