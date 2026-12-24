@@ -24,6 +24,7 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   (`station.py` does so by itself); without one it takes 10 to 20 s a small picture, so draft with our own pack, which has the same lights in the same places. The edited pack is never passed on.
 - How a player moves: Fresh Animations with its Player Extension and Just Expressions (`PLAYER=fm` before `open` for Fresh Moves instead), Better Combat's stances and blows
   (`(1.2, 'traveler', 'attack', 'foe', 'slam')`: right, left, stab, slam, uppercut, wide, back, down, heavy, spin; `BLOWS` in `studio.py`; the blow lands at the time you give).
+  `(2, 'traveler', 'jump')` is a jump (0.6 s, 1.25 blocks); a height in `walk` is no jump, since a player's feet are always set on the ground.
   `films/moves.py` shows them: draft it with `fps=12` after a change.
 - Light: every film has a main light that casts shadows, `light='low'` (or `pale`, `deep`), changed for one shot with `light=dict(key=[70, 26])`: where it stands,
   degrees to the right of the camera (0 behind it, 60 to 120 from the side, 150 nearly against it) and degrees up. Low means long shadows. Faces and things in the hand want
@@ -33,16 +34,24 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
 - Places: `stage.py find duskcap well` prints where the nearest biomes and structures of those names are; a shot takes `at=[x, y, z]` and is filmed there (land that
   was never seen is made first), `see=[dict(at=[0, 4, 0], high=11, wide=16)]` frames the land itself. Example: `films/places.py`. `cut FILM out.mp4 loop=1` makes a loop.
 - A shot may ask for more time before it begins (`preroll=6.4` seconds, 1.2 otherwise), for what takes long to come about. Example: the falling crystal in `films/dg_hive_spire.py`.
+- In the air: a creature's place with three numbers is exactly there. `F.school('ray', 'endoverhaul:skyray', 14, at, to, base)` makes a school that swims from `at` to `to`; `F.glider('flyer')` is a player on
+  open wings whose way is a shot's `fly=dict(flyer=[(time, x, y, z), ...])`; with `beside=dict(flyer='ray0')` those places count from where that creature is as the shot begins (keep the shot's `at` near the
+  school, or the first second is lit wrongly). Wild creatures are gone at once when the traveler is more than 128 blocks off: park them near (`walk`). `gametime=40000` for a film keeps the drifting clouds
+  the same in every take. A creature does something of its own by `(t, dict(do='call', tag='veilwing', what='goFeed'))` (a public method of it), and swims to another by `do='go'`. `ask "flat x y z r"` lists
+  level places up there. Example: `films/eco_sky.py`.
 - Rooms and halls: `stage.py ask "halls hollow_pith"` lists the nearest trial dungeons of a look room by room (Trial Core, vaults, ways in), `ask "pieces X Z"` every piece of
   the structures at a place, `ask "undercrofts X Z 40"` the rooms under the 40 End Cities nearest there, `ask "bells X Z 8"` the Kelp Bells in the 8 squares each way, `ask "endoverhaul locate aerie"` (`observatory`, `skyruin`) the sky's. The stage's search for a camera finds rock in there, so give the camera's
   places: `F.room('store', 4, at=[286, 43, 4430], eye=[(0, -2.5, 2.6, 0), (4, -1, 2.2, 0)], look=[2, 1, -1.5], light=LOOKS['halls'])`. An actor does
   `(1, 'traveler', 'touch', (270, 43, 4430))`: a right-click on that block (coordinates of the world), which wakes a real Trial Core or opens a vault; `ready` in place of `touch` only
-  makes that block new, so that a Core rests and a vault shines before it is opened; `heave` on a Core whose trial is under way sends one pulse over the floor. A shot with `after='touch'` goes on
+  makes that block new, so that a Core rests and a vault shines before it is opened; `heave` on a Core whose trial is under way sends one pulse over the floor,
+  `(1, 'traveler', 'lift', {'pos': CORE, 'to': [x, y, z]})` sets off a lift on that spot (`films/dg_upturned.py`). A shot with `after='touch'` goes on
   from the shot of that name: no creature is sent away in between, and the two are filmed again together.
   Example: `films/dg_hollow_pith.py`.
   `(.4, 'traveler', 'gust', {'pos': CORE, 'from': [x, y, z], 'to': [x, y, z], 'warn': 40})` blows a trial's pushing beam along that line while the trial is on (`films/dg_long_road.py`, which also shows how to hold back the trial's own waves).
 - A player who climbs, jumps or falls: a second actor without `floor` and with `feel=1`, whose path gives every height; the game sees it on the ground only where it stands on
   something, so the pack's climb and fall play. Example: `climber` in `films/pl_kelp.py`.
+- `(1.5, 'traveler', 'mine', (x, y, z))` breaks a block with what is held (an urn with a sword spills what is in it); `ask "ribbons X Z R"` lists the Wayposts and wind fins within R blocks. Example: `films/pl_ribbons.py`.
+  `(.4, 'traveler', 'hole', {'pos': CORE, 'to': [x, y, z]})` lays the trial's one blink trap there while the trial is on; whoever stands on it is gone 0.7 s later, so cut the walk there (`films/dg_lantern_crypt.py`).
 - Another dimension: a shot takes `dim='endoverhaul:dead_lattice'` (everything else as usual). `ask stray` (or `"stray grotto"`, `crystal`, `lantern`, `heart`, `breach`) finds the nearest Stray Doorway
   of each cave, makes the Strayed Hall behind it and lists its platforms, doors, cores and vaults. The halls are only made then, in that order, so a film of them has `first='stray'`. A plain command in `does` runs in the Overworld: put `execute in ... run` before it. Example: `films/dg_strayed_halls.py`.
 - With a graphics card: `python film/ingame/station.py FILM samples=8` does everything on that computer and packs the pictures.

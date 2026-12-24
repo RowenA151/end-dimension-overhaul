@@ -55,7 +55,7 @@ def open_stage(iris):
     if not packs: print('no animation packs: run film/fresh-fetch.sh first for the player\'s animations')
     packs = ['vanilla', 'mod_resources', *packs, 'mod/endoverhaul:resourcepacks/endoverhaul3d']
     with open(f'{RUN}/options.txt', 'w') as f:
-        f.write('onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:9\nsimulationDistance:6\nmaxFps:260\nfov:0.0\npauseOnLostFocus:false\nguiScale:1\n'
+        f.write('onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:9\nsimulationDistance:6\nmaxFps:260\nfov:0.0\npauseOnLostFocus:false\nshowAutosaveIndicator:false\nguiScale:1\n'
                 f'mipmapLevels:0\nentityShadows:true\nresourcePacks:{json.dumps(packs)}\n')
     with open(f'{DIR}/player.txt', 'w') as f: f.write(' '.join(packs))
     with open(f'{RUN}/config/iris.properties', 'w') as f: f.write('enableShaders=false\n')

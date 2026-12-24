@@ -95,12 +95,13 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     T = lambda t: f'{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}'
     style = lambda n, size, align, side, up: f'Style: {n},Cormorant Garamond,{size},&H00FFFFFF,&H0,&H18301020,&H60200A18,-1,0,0,0,100,100,1,0,1,3.4,2.5,{align},{side},{side},{up},1\n'
     ass = '[Script Info]\nPlayResX: 1920\nPlayResY: 1080\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n'
-    ass += style('B', 92, 1, 110, 130) + style('S', 50, 1, 112, 72) + style('K', 28, 2, 60, 34) + '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
+    ass += style('S', 64, 1, 100, 64) + style('K', 28, 2, 60, 34) + '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
     say = lambda a, b, st, text: f'Dialogue: 0,{T(a)},{T(b)},{st},,0,0,0,,{{\\fad(350,300)}}{text}\n'
     black = []
     for s, b, e in zip(shots, begin, ends):
-        if s['title']: ass += say(b + .25, e - .1, 'B', s['title'])
-        if s['text']: ass += say(b + (.6 if s['title'] else .25), e - .1, 'S', s['text'])
+        # one block: a long line may take two rows, and then the title moves up. Large, for a phone held upright shows a film 6 cm wide
+        said = ([r'{\fs92}' + s['title'] + r'{\fs64}'] if s['title'] else []) + ([s['text']] if s['text'] else [])
+        if said: ass += say(b + .25, e - .1, 'S', r'\N'.join(said))
         i, o = s['more'].get('fade', (0, 0))
         if i: black.append(f"fade=t=in:st={b:.3f}:d={i}:enable='between(t,{b:.3f},{b + i:.3f})'")
         if o: black.append(f"fade=t=out:st={e - o:.3f}:d={o}:enable='between(t,{e - o:.3f},{e:.3f})'")
