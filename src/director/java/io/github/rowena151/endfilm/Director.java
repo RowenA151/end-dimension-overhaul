@@ -663,7 +663,7 @@ public final class Director {
                     scene.getAsJsonArray("setup").forEach(c -> command(c.getAsString()));
                     return;
                 }
-                if (cast.values().stream().anyMatch(a -> a.entity.level() != MC.level)) call();
+                if (cast.values().stream().anyMatch(a -> a.entity.level() != MC.level || a.entity.isRemoved())) call(); // also one the game took away: its understudy left the old place before the camera did
                 if (scene.has("clean")) clear(); // what was saved with this land came only now
                 Packs.check(); // some faults of a pack show only once this dimension is drawn
                 hold();
