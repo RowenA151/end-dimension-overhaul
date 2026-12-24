@@ -170,7 +170,7 @@ public final class DungeonConfig {
         RENDER_DISTANCE = b.comment("Blocks away a Trial Core's and Trial Vault's moving, glowing parts are drawn (client side; past it only their stone shows).")
                 .defineInRange("trialRenderDistance", 96, 16, 256);
         PRIZES_SHOWN = b.comment("A Trial Vault shows the prizes it may hold, one after another: at most this many (0: only its crystal).").defineInRange("prizesShown", 8, 0, 32);
-        PRIZE_DISTANCE = b.comment("Blocks away they are seen from; farther off the vault's crystal turns in their place (client side).").defineInRange("prizeDistance", 12, 0, 64);
+        PRIZE_DISTANCE = b.comment("Blocks away they are seen from; farther off the vault's crystal turns in their place. On a server, a vault is told its prizes when somebody comes this near and vaultSearch more.").defineInRange("prizeDistance", 12, 0, 64);
         PRIZE_TICKS = b.comment("Ticks each of them is shown (client side).").defineInRange("prizeTicks", 40, 10, 400);
         b.comment("The halls under a trial dungeon's court (Rowen, Dec 22): rooms joined door to door, one Trial chamber or two, side rooms with",
                 "lesser vaults (world gen).").push("halls");

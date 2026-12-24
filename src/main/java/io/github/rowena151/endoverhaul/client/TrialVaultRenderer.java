@@ -49,7 +49,7 @@ public class TrialVaultRenderer implements BlockEntityRenderer<TrialVaultBlockEn
 
         TrialModels.lamp(buffers, pose, TrialModels.VAULT_LIGHTS, s, s.glow, light);
         float shown = 0F;
-        List<Item> prizes = be.prizes();
+        List<Item> prizes = be.prizes(viewer);
         if (!prizes.isEmpty() && s.prize > 0.02F) {
             float far = DungeonConfig.prizeDistance() - (float) Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(be.getBlockPos().getCenter());
             int each = DungeonConfig.prizeTicks();

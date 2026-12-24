@@ -98,7 +98,7 @@ public class DungeonGameTests {
         for (Entity e : core.liveMobs()) e.kill();
     }
 
-    /** A vault shows the prizes its core's place pays now, the Threshold Key first; a free-standing one's never the key; nothing with nobody near. */
+    /** A vault shows the prizes its core's place pays now, the Threshold Key first; a free-standing one's never the key; a vault set in a broken one's place too. */
     @GameTest(template = "empty27", batch = "dungeon_prizes", timeoutTicks = 300)
     public static void aVaultShowsWhatItMayHold(GameTestHelper h) {
         arena(h);
@@ -107,21 +107,32 @@ public class DungeonGameTests {
         java.util.function.Supplier<TrialVaultBlockEntity> vault = () -> (TrialVaultBlockEntity) h.getLevel().getBlockEntity(vaultAt);
         ServerPlayer p = TestPlayers.survivor(h, Vec3.atBottomCenterOf(STAND));
         h.runAfterDelay(100, () -> {
-            var shown = vault.get().prizes();
+            var shown = vault.get().prizes(null);
             h.assertTrue(shown.size() > 2 && shown.get(0) == ModItems.TRIAL_KEY.get(), "the vault shows " + shown);
             h.assertTrue(shown.contains(net.minecraft.world.item.Items.GOLDEN_APPLE) && !shown.contains(net.minecraft.world.item.Items.ENDER_PEARL), "not the ruin's prizes: " + shown);
             var saved = vault.get().getUpdateTag(h.getLevel().registryAccess());
             var copy = new TrialVaultBlockEntity(vaultAt, vault.get().getBlockState());
             copy.loadWithComponents(saved, h.getLevel().registryAccess());
-            h.assertTrue(copy.prizes().equals(shown), "a client is told " + copy.prizes());
-            vault.get().show(java.util.List.of());
+            h.assertTrue(copy.prizes(null).equals(shown), "a client is told " + copy.prizes(null));
+            // who has won a keyed run sees what that one pays, whatever the core shows the rest
+            vault.get().owe(java.util.List.of(p.getUUID()), "endoverhaul:chain_forge_alive", true, true, false);
+            var won = vault.get().prizes(p.getUUID());
+            h.assertTrue(won.stream().anyMatch(i -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).getPath().equals("pinstone")) && won.contains(net.minecraft.world.item.Items.DIAMOND) && !won.contains(net.minecraft.world.item.Items.GOLDEN_APPLE), "the winner is shown " + won);
+            h.assertTrue(vault.get().prizes(null).equals(shown), "the winner's prizes are shown to all");
+            h.setBlock(VAULT, Blocks.AIR);
+            h.setBlock(VAULT, ModDungeons.TRIAL_VAULT.get());
+        });
+        h.runAfterDelay(150, () -> {
+            h.assertTrue(vault.get().prizes(null).size() > 2, "a new vault in the old one's place shows " + vault.get().prizes(null));
+            h.setBlock(VAULT, Blocks.AIR);
+            h.setBlock(VAULT, ModDungeons.TRIAL_VAULT.get());
             h.setBlock(CORE, Blocks.AIR);
             h.setBlock(CORE, ModDungeons.TRIAL_CORE.get());
             core(h).setGround("");
             core(h).setWild();
         });
-        h.runAfterDelay(200, () -> {
-            var shown = vault.get().prizes();
+        h.runAfterDelay(250, () -> {
+            var shown = vault.get().prizes(null);
             h.assertTrue(shown.size() > 1 && !shown.contains(ModItems.TRIAL_KEY.get()), "a free-standing dungeon's vault shows " + shown);
             h.succeed();
         });

@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.JsonOps;
+import io.github.rowena151.endoverhaul.config.DungeonConfig;
+import io.github.rowena151.endoverhaul.registry.ModItems;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -16,6 +18,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
@@ -25,19 +29,34 @@ import net.minecraft.world.level.storage.loot.LootTable;
 public final class TrialPrizes {
     private TrialPrizes() {}
 
-    /** The prizes of {@code tables}, in their order, each once, at most {@code most}. */
-    public static List<Item> of(ServerLevel sl, Collection<String> tables, int most) {
+    /** What one opening for a run of {@code theme} may pay (see {@link TrialVaultBlockEntity#rewards}). */
+    public static List<Item> ofRun(ServerLevel sl, String theme, boolean keyed, boolean keys) {
+        List<String> tables = new ArrayList<>();
+        DungeonThemes.byId(theme).ifPresent(t -> tables.add(t.loot()));
+        if (keyed) tables.add(DungeonConfig.keyedLoot());
+        return of(sl, tables, keys);
+    }
+
+    /** The prizes of {@code tables} in turn, so that none is left out, each once and at most {@code dungeons.prizesShown}; {@code keys}: the Threshold Key before them all, else never. */
+    public static List<Item> of(ServerLevel sl, Collection<String> tables, boolean keys) {
+        int most = DungeonConfig.prizesShown();
+        if (most == 0) return List.of();
+        List<List<Item>> all = tables.stream().map(t -> of(sl, t)).toList();
         Set<Item> out = new LinkedHashSet<>();
-        for (String name : tables) {
-            ResourceLocation id = name.isEmpty() ? null : ResourceLocation.tryParse(name);
-            if (id == null) continue;
-            LootTable table = sl.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, id));
-            // a table that can't be written out (another mod's own kind of entry) shows nothing
-            LootTable.DIRECT_CODEC.encodeStart(sl.registryAccess().createSerializationContext(JsonOps.INSTANCE), table).result()
-                    .ifPresent(json -> named(json).stream().map(ResourceLocation::tryParse).filter(i -> i != null && BuiltInRegistries.ITEM.containsKey(i))
-                            .map(BuiltInRegistries.ITEM::get).forEach(out::add));
-        }
+        if (keys) out.add(ModItems.TRIAL_KEY.get());
+        for (int i = 0; i < all.stream().mapToInt(List::size).max().orElse(0); i++)
+            for (List<Item> one : all) if (i < one.size() && (keys || !DungeonKeys.opensDragonPortal(new ItemStack(one.get(i))))) out.add(one.get(i));
         return out.stream().limit(most).toList();
+    }
+
+    private static List<Item> of(ServerLevel sl, String name) {
+        ResourceLocation id = name.isEmpty() ? null : ResourceLocation.tryParse(name);
+        if (id == null) return List.of();
+        LootTable table = sl.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, id));
+        // a table that can't be written out (another mod's own kind of entry) shows nothing
+        return LootTable.DIRECT_CODEC.encodeStart(sl.registryAccess().createSerializationContext(JsonOps.INSTANCE), table).result()
+                .map(json -> named(json).stream().map(ResourceLocation::tryParse).filter(i -> i != null && BuiltInRegistries.ITEM.containsKey(i))
+                        .<Item>map(BuiltInRegistries.ITEM::get).map(i -> i == Items.MAP ? Items.FILLED_MAP : i).toList()).orElse(List.of()); // no trial pays an empty map: it is drawn on as it is paid
     }
 
     /** The ids of every item in the first pool of a written-out loot table. */

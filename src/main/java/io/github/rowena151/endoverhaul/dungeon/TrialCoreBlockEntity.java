@@ -105,6 +105,9 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private BlockPos ownVault;
     /** The loot last shown in its vault, or null before the first look. */
     private String shown;
+    /** That vault, and when to look for another if it is gone. */
+    private TrialVaultBlockEntity shownIn;
+    private long lookAgain;
     /** Whether this is a gate dungeon's second chamber. */
     private boolean second;
 
@@ -475,8 +478,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
 
     /** With someone near, tells the vault what a run here could pay: the loot of the run going on or just over, else of every one this place may pick now. */
     private void showPrizes(ServerLevel sl) {
-        int most = DungeonConfig.prizesShown();
-        if (most == 0 || !sl.hasNearbyAlivePlayer(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, DungeonConfig.vaultSearch() + DungeonConfig.prizeDistance())) return;
+        if (DungeonConfig.prizesShown() == 0 || !sl.hasNearbyAlivePlayer(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, DungeonConfig.vaultSearch() + DungeonConfig.prizeDistance())) return;
         Set<String> loot = new java.util.LinkedHashSet<>();
         if (run.phase() == TrialRun.Phase.IDLE)
             for (int i = 0; i < PICKS; i++) {
@@ -487,16 +489,17 @@ public class TrialCoreBlockEntity extends BlockEntity {
             DungeonThemes.byId(theme).ifPresent(t -> loot.add(t.loot()));
             if (run.keyed()) loot.add(DungeonConfig.keyedLoot());
         }
-        String now = String.join(" ", loot);
-        if (now.equals(shown)) return;
-        shown = now;
-        TrialVaultBlockEntity vault = nearestVault(sl);
-        if (vault == null) return;
-        List<net.minecraft.world.item.Item> prizes = new ArrayList<>(TrialPrizes.of(sl, loot, most));
-        prizes.removeIf(i -> DungeonKeys.opensDragonPortal(new ItemStack(i)));
-        if (paysKeys()) prizes.add(0, io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get());
-        vault.show(prizes.subList(0, Math.min(most, prizes.size())));
+        // the tables as they were last loaded: /reload makes them anew
+        String look = System.identityHashCode(sl.getServer().reloadableRegistries()) + " " + String.join(" ", loot);
+        if (look.equals(shown) && (shownIn == null ? sl.getGameTime() < lookAgain : !shownIn.isRemoved())) return;
+        shown = look;
+        lookAgain = sl.getGameTime() + VAULT_LOOK;
+        shownIn = nearestVault(sl);
+        if (shownIn != null) shownIn.show(TrialPrizes.of(sl, loot, paysKeys()));
     }
+
+    /** With no vault, how long until it looks for one again, ticks: that reads every block round it. */
+    private static final int VAULT_LOOK = 400;
 
     /** Evenly spread draws that find every theme a place may pick. */
     private static final int PICKS = 16;
