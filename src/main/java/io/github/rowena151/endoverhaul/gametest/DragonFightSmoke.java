@@ -47,6 +47,9 @@ final class DragonFightSmoke {
         List<CompoundTag> crystals = new ArrayList<>(); // put back after: other checks count them
         try {
             var o = d.getFightOrigin();
+            // six minutes pass here in two seconds: land still loading would come up round a dragon in flight, and hold it (it stays within 105 blocks)
+            for (int cx = (o.getX() - 144) >> 4; cx <= (o.getX() + 144) >> 4; cx++)
+                for (int cz = (o.getZ() - 144) >> 4; cz <= (o.getZ() + 144) >> 4; cz++) end.getChunk(cx, cz);
             int x = onStair ? o.getX() : o.getX() + 12, z = onStair ? o.getZ() - 16 : o.getZ();
             p.teleportTo(end, x + 0.5, SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 0, 0);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
