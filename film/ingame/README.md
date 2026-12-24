@@ -26,11 +26,14 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   both for a shot's `cast`; `F.again('shot', 'shot2', ...)` films the same framing with something else in it. Example: `films/rack.py`.
 - Places: `stage.py find duskcap well` prints where the nearest biomes and structures of those names are; a shot takes `at=[x, y, z]` and is filmed there (land that
   was never seen is made first), `see=[dict(at=[0, 4, 0], high=11, wide=16)]` frames the land itself. Example: `films/places.py`. `cut FILM out.mp4 loop=1` makes a loop.
+- A shot may ask for more time before it begins (`preroll=6.4` seconds, 1.2 otherwise), for what takes long to come about. Example: the falling crystal in `films/dg_hive_spire.py`.
 - Rooms and halls: `stage.py ask "halls hollow_pith"` lists the nearest trial dungeons of a look room by room (Trial Core, vaults, ways in), `ask "pieces X Z"` every piece of
   the structures at a place, `ask "endoverhaul locate aerie"` (`observatory`, `skyruin`) the sky's. The stage's search for a camera finds rock in there, so give the camera's
   places: `F.room('store', 4, at=[286, 43, 4430], eye=[(0, -2.5, 2.6, 0), (4, -1, 2.2, 0)], look=[2, 1, -1.5], light=LOOKS['halls'])`. An actor does
-  `(1, 'traveler', 'touch', (270, 43, 4430))`: a right-click on that block (coordinates of the world), which wakes a real Trial Core; the shots after it see the trial go on.
+  `(1, 'traveler', 'touch', (270, 43, 4430))`: a right-click on that block (coordinates of the world), which wakes a real Trial Core (the shots after it see the trial go on)
+  or opens a vault; `heave` on a Core whose trial is under way sends one pulse over the floor; `ready` in place of `touch` only makes that block new, so that a vault shines before it is opened.
   Example: `films/dg_hollow_pith.py`.
+  `(.4, 'traveler', 'gust', {'pos': CORE, 'from': [x, y, z], 'to': [x, y, z], 'warn': 40})` blows a trial's pushing beam along that line while the trial is on (`films/dg_long_road.py`, which also shows how to hold back the trial's own waves).
 - With a graphics card: `python film/ingame/station.py FILM samples=8` does everything on that computer and packs the pictures.
 - `pack='none'` films the plain game, `pack='NAME.zip'` another shader pack from `run-film/shaderpacks`.
 
@@ -59,6 +62,8 @@ What the game itself is to do (since the enhancements film, `film/ingame/enhance
 - An actor with `"acts": 1` has an understudy: a fake player on the server in the same place, so creatures see it and its items work. Events for it are
   objects instead of commands: `{"do": "attack", "by": actor, "at": tag}`. Acts: `hold` (`item`, `slot`), `carry` (`item`, `n`), `swing`, `attack`, `give`
   (uses the held item on the entity tagged `at`), `use`, `release`, `stop`, `crouch` (`on`), `airjump`; `"off": 1` for the other hand.
+- `{"do": "setting", "name": "moteEatChance", "value": 1}` changes one of the mod's config values for this film only (`feud.everyTicks` where a name stands in two
+  groups), for something that happens too seldom to wait for. It is set back when the film ends.
 - `aim` is a curve of the place an actor looks at; it turns body, head and shots. Two keys at the same time are a cut.
 - Every sound the game plays is written to `out/sounds.tsv` with its scene time, place and the camera's, so the cut can use the game's own.
 - The lineup's stills come from the same stage: `only=gear-upfall,charge-moonfish fps=4`.
