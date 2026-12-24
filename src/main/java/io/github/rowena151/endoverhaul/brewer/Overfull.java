@@ -203,7 +203,6 @@ public final class Overfull {
         }
         int colour = 0xFF000000 | b.liquidColor();
         level.playSound(null, b.getX(), b.getY(), b.getZ(), ModSounds.END_BREWER_BURST.get(), SoundSource.HOSTILE, 2.0F, 0.95F + level.random.nextFloat() * 0.1F);
-        level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 3, 0.5, 0.3, 0.5, 0);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GLASS.defaultBlockState()), at.x, at.y, at.z, 40, 0.4, 0.5, 0.4, 0.25);
         level.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, colour), at.x, at.y, at.z, 70, radius * 0.4, 0.7, radius * 0.4, 1.0);
         level.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, colour), at.x, at.y, at.z, 50, 0.5, 0.6, 0.5, 1.0);

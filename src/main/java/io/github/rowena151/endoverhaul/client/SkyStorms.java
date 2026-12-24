@@ -179,7 +179,7 @@ public final class SkyStorms {
             RenderSystem.setShaderTexture(0, BreathSky.PLAIN);
         } else target = BreathSky.beginLayer(mc);
         // Far to near: a nearer bank goes over a farther one. Then, once all their colours are in, the banks' depth.
-        for (int pass = 0; pass < (mesh && !direct ? 2 : 1); pass++)
+        for (int pass = 0; pass < (mesh && !direct ? 2 : 1); pass++) {
             for (int k = banks.size() - 1; k >= 0; k--) {
                 Seen one = banks.get(k);
                 SkyBanks.Bank b = one.bank();
@@ -202,6 +202,8 @@ public final class SkyStorms {
                 if (m.before != null) draw(m.before, x, y, z, a * smooth(2 - 2 * in), glow, churn(b), heave, swell, clear, direct, opacity, pass == 1);
                 draw(m, x, y, z, m.before != null ? a * smooth(2 * in) : a * in, glow, churn(b), heave, swell, clear, direct, opacity, pass == 1);
             }
+            DeckMesh.done();
+        }
         RenderSystem.setShaderColor(1, 1, 1, 1);
         if (direct) {
             RenderSystem.enableCull();
@@ -215,9 +217,15 @@ public final class SkyStorms {
     /** One bank's boxes at {@code a} of their opacity; {@code depth}: only their depth. */
     private static void draw(Baked m, float x, float y, float z, float a, float glow, float churn, float heave, float swell, float clear, boolean direct, float opacity, boolean depth) {
         if (!m.any || a < 0.01F) return;
+        if (m.buffer != null) {
+            if (!DeckMesh.drawingMany()) DeckMesh.many(heave, swell, clear, depth);
+            DeckMesh.one(m.buffer, x, y, z, churn, glow, direct ? 1 : a);
+            return;
+        }
+        if (m.boxes == null || depth) return;
+        DeckMesh.done();
         RenderSystem.setShaderColor(glow, glow, glow, direct ? 1 : a);
-        if (m.buffer != null) DeckMesh.draw(m.buffer, x, y, z, 0, 0, 0, churn, heave, swell, clear, depth);
-        else if (m.boxes != null && !depth) BreathSky.drawBank(m.boxes, x, y, z, churn, heave, swell, direct ? a * opacity : 1, clear);
+        BreathSky.drawBank(m.boxes, x, y, z, churn, heave, swell, direct ? a * opacity : 1, clear);
     }
 
     private static int timed, bakes;
