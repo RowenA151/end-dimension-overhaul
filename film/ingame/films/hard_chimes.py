@@ -2,7 +2,7 @@
 'chime-crawler' of the book, all of it done by the game's own creatures (under/ChimeCrawler). Seed 20261214."""
 from studio import Film, LOOKS
 CHIME = 'endoverhaul:chime_crawler'
-F = Film('hard_chimes', at=[3507, 25, 4487], music='cave_small_lights', light=dict(LOOKS['deep'], fill=.5, exposure=1.3, lamp=[1.1, .75, .5]))
+F = Film('hard_chimes', at=[3507, 25, 4487], music='cave_small_lights', light=dict(LOOKS['deep'], fill=1, exposure=1.9, lamp=[1.1, .75, .5]))
 F.player('traveler', light=8)
 SW = dict(traveler=dict(mainhand='minecraft:iron_sword'))
 
