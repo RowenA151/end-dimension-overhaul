@@ -64,7 +64,7 @@ tasks.register('speedJar', Jar) {
     from sourceSets.speed.output
     archiveBaseName = 'endspeed'
 }
-tasks.named('check') { dependsOn 'speedClasses' }
+tasks.named('check') { dependsOn 'speedClasses', 'directorClasses' }
 
 neoForge {
     // Specify the version of NeoForge to use.

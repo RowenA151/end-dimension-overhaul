@@ -11,5 +11,5 @@ F.room('store', 4, at=[286, 43, 4430], eye=[(0, -2.5, 2.6, 0), (4, -1, 2.2, 0)],
 F.room('den', 4, at=[237, 46, 4413], eye=[(0, 2, 3, 3), (4, 1, 2.6, 2)], look=[-1, 1, -2], light=IN)
 F.room('chamber', 5, at=[270, 43, 4430], eye=[(0, -8, 6, 9), (5, -5, 5, 7)], look=[0, 1.5, 0], light=IN, title='The Trial Core')
 F.room('touch', 5, at=[270, 43, 4430], eye=[(0, 3.4, 2.6, 3.4), (5, 2.8, 2.4, 3)], look=[0, 1.3, .4], light=IN, walk=dict(traveler=[(0, 0, 2)]), aim=dict(traveler=[(0, [0, 1, 0])]), wear=SW, does=[(1, 'traveler', 'touch', (270, 43, 4430))])
-F.room('wave', 6, at=[270, 43, 4430], eye=[(0, -7, 4, 7)], look=[(0, 0, 1.3, 0)], light=IN, walk=dict(traveler=[(0, 0, 2)]), wear=SW)
-F.room('vault', 4, at=[270, 43, 4430], eye=[(0, 3, 3, -4), (4, 2, 2.6, -6)], look=[0, 1.6, -10], light=IN)
+F.room('wave', 6, after='touch', at=[270, 43, 4430], eye=[(0, -7, 4, 7)], look=[(0, 0, 1.3, 0)], light=IN, walk=dict(traveler=[(0, 0, 2)]), wear=SW)
+F.room('vault', 4, after='wave', at=[270, 43, 4430], eye=[(0, 3, 3, -4), (4, 2, 2.6, -6)], look=[0, 1.6, -10], light=IN)

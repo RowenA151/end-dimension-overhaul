@@ -104,7 +104,10 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
         i, o = s['more'].get('fade', (0, 0))
         if i: black.append(f"fade=t=in:st={b:.3f}:d={i}:enable='between(t,{b:.3f},{b + i:.3f})'")
         if o: black.append(f"fade=t=out:st={e - o:.3f}:d={o}:enable='between(t,{e - o:.3f},{e:.3f})'")
-    if F.actors: ass += say(max(0, length - 3), length - .1, 'K', 'Player animation: Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0). ' + 'Vanilla creatures: Fresh Animations by FreshLX')
+    used = open(f'{take}/pack.txt').read() if os.path.exists(f'{take}/pack.txt') else ''
+    thanks = ['Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0)'] if 'fm.zip' in used else ['Fresh Animations: Player Extension by FreshLX, Just Expressions by saphire.vt (CC BY-NC-SA 4.0)', 'Better Combat by ZsoltMolnarrr']
+    thanks = ('Player: ' + ', '.join(thanks) + '. ' if F.actors else '') + 'Vanilla creatures: Fresh Animations by FreshLX' + ('. Light: Rethinking Voxels by gri573, edited, on Complementary by EminGT' if 'voxels' in used else '')
+    if F.actors or 'voxels' in used: ass += say(max(0, length - 3), length - .1, 'K', thanks)
     open(f'{work}/t.ass', 'w', encoding='utf-8').write(ass); shutil.copytree(f'{ROOT}/film/fonts', f'{work}/fonts')  # ffmpeg's filters can't read a path with a drive in it
     size = f'scale=-2:{height}:flags=lanczos,' if height else ''
     bars = "drawbox=0:0:iw:ih*0.118:black:fill,drawbox=0:ih*0.882:iw:ih*0.118:black:fill," if wide else ''

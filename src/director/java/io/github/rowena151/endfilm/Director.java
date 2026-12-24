@@ -217,8 +217,9 @@ public final class Director {
         MinecraftServer s = MC.getSingleplayerServer();
         try {
             String[] asked = Files.readString(file.toPath()).strip().split("\n", 2); // the question's number, the command
-            String c = asked[1];
             file.delete();
+            if (asked.length < 2) return;
+            String c = asked[1];
             s.execute(() -> {
                 StringBuilder said = new StringBuilder();
                 var listener = new net.minecraft.commands.CommandSource() {
@@ -243,14 +244,18 @@ public final class Director {
                     }
                 };
                 var end = s.getLevel(net.minecraft.world.level.Level.END);
-                if (c.startsWith("ground ")) {
-                    String[] w = c.split(" +");
-                    int x = Integer.parseInt(w[1]), z = Integer.parseInt(w[w.length - 1]);
-                    if (w.length == 3) for (int y : floors(end, x, z)) said.append(y).append(' ');
-                    else said.append(stand(end, new net.minecraft.core.BlockPos(x, Integer.parseInt(w[2]), z)));
-                } else if (c.startsWith("halls ")) said.append(Rooms.halls(s, end, c.substring(6).strip()));
-                else if (c.startsWith("pieces ")) said.append(Rooms.pieces(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
-                else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
+                try {
+                    if (c.startsWith("ground ")) {
+                        String[] w = c.split(" +");
+                        int x = Integer.parseInt(w[1]), z = Integer.parseInt(w[w.length - 1]);
+                        if (w.length == 3) for (int y : floors(end, x, z)) said.append(y).append(' ');
+                        else said.append(stand(end, new net.minecraft.core.BlockPos(x, Integer.parseInt(w[2]), z)));
+                    } else if (c.startsWith("halls ")) said.append(Rooms.halls(s, end, c.substring(6).strip()));
+                    else if (c.startsWith("pieces ")) said.append(Rooms.pieces(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
+                    else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
+                } catch (RuntimeException x) {
+                    said.append("not understood: ").append(x);
+                }
                 try {
                     File part = new File(answer.getPath() + ".part");
                     Files.writeString(part.toPath(), asked[0] + "\n" + (said.isEmpty() ? "(the game said nothing)" : said));
@@ -387,6 +392,11 @@ public final class Director {
         });
     }
 
+    /** Whether a shot begins on an empty stage; not where it goes on from the one before ({@code "after"}: a trial that was woken there). */
+    private static boolean cleaned(JsonObject s) {
+        return scene.has("clean") && !s.has("after");
+    }
+
     private static void clear() {
         MinecraftServer s = MC.getSingleplayerServer();
         s.submit(() -> clear(s)).join();
@@ -424,7 +434,7 @@ public final class Director {
         JsonObject s = shots.get(shot).getAsJsonObject();
         shotStart = s.get("t").getAsJsonArray().get(0).getAsDouble();
         shotEnd = s.get("t").getAsJsonArray().get(1).getAsDouble();
-        if (scene.has("clean")) clear(); // where the last shot was; and again below, where this one is
+        if (cleaned(s)) clear(); // where the last shot was; and again below, where this one is
         call();
         sceneTime = shotStart - preroll;
         lens = null;
@@ -626,7 +636,7 @@ public final class Director {
                     return;
                 }
                 if (cast.values().stream().anyMatch(a -> a.entity.level() != MC.level)) call();
-                if (scene.has("clean")) clear(); // what was saved with this land came only now
+                if (cleaned(shots.get(shot).getAsJsonObject())) clear(); // what was saved with this land came only now
                 Packs.check(); // some faults of a pack show only once this dimension is drawn
                 hold();
                 frame = sub = 0;

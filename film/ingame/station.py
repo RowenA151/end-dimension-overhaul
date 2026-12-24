@@ -16,7 +16,7 @@ FETCH = {  # downloaded, never committed: as film/fresh-fetch.sh has them
     f'{PACKS}/comp.zip': MODRINTH + 'HVnmMxH1/versions/fokAwHpM/ComplementaryReimagined_r5.10.1.zip'}
 for old in ('station-log.txt', 'station-out.zip'):
     if os.path.exists(old): os.remove(old)
-films = [a for a in sys.argv[1:] if '=' not in a]; settings = [a for a in sys.argv[1:] if '=' in a] or ['samples=8', 'pack=voxels-film']
+films = [a for a in sys.argv[1:] if '=' not in a]; given = dict(a.split('=', 1) for a in sys.argv[1:] if '=' in a)
 if not films: sys.exit(__doc__)
 os.environ.update(FRESH_DIR=os.path.abspath(FRESH), LIMIT='1800')
 log = open('station-log.txt', 'a')
@@ -31,7 +31,7 @@ def run(name, cmd, look='low'):
 for path, url in FETCH.items():
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if not os.path.exists(path): urllib.request.urlretrieve(url, path + '.part'); os.replace(path + '.part', path)
-run('voxels', [sys.executable, 'film/ingame/voxels.py'])
+if run('voxels', [sys.executable, 'film/ingame/voxels.py']): sys.exit('no voxels-film')
 gradle = f'{ROOT}/gradlew' + ('.bat' if os.name == 'nt' else '')
 if not os.path.exists('run-film/saves/film') and not os.path.exists('run-smoke/world/level.dat'):
     if run('world', [gradle, 'runSmokeTest', '-PsmokeOnly=benchmark', '--console=plain']): sys.exit('no world')
@@ -39,7 +39,9 @@ stage = [sys.executable, 'film/ingame/stage.py']
 if run('open', [*stage, 'open', 'iris']): sys.exit('it did not open: see run-film/stage.log')
 bad = []
 for f in films:
-    name, _, look = f.partition(':'); bad += [f] * bool(run(f, [*stage, 'take', name, *settings], look or 'low'))
+    name, _, look = f.partition(':')
+    settings = [f'{k}={v}' for k, v in dict(dict(samples=8, **({} if look else {'pack': 'voxels-film'})), **given).items()]  # a LOOK brings its own pack
+    bad += [f] * bool(run(f, [*stage, 'take', name, *settings], look or 'low'))
 run('close', [*stage, 'close'])
 with zipfile.ZipFile('station-out.zip', 'w', zipfile.ZIP_STORED) as z:
     for f in glob.glob('run-film/film/takes/**/*', recursive=True) + ['station-log.txt', 'run-film/stage.log']:
