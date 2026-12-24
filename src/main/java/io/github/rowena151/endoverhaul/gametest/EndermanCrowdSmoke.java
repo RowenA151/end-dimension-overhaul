@@ -8,21 +8,42 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.random.WeightedRandomList;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.neoforged.neoforge.event.EventHooks;
 
-/** {@link EndermanCrowd}: the End's biomes offer Endermen until there are as many as the land's life allows, and other monsters all the same. */
+/**
+ * {@link EndermanCrowd}: Endermen are offered near a player until there are as many as the land's life allows, whatever
+ * stands near another player; another mod's monsters up to the number vanilla's mix would hold.
+ */
 final class EndermanCrowdSmoke {
     private EndermanCrowdSmoke() {}
 
     private static boolean offered(ServerLevel end, BlockPos at, EntityType<?> type) {
-        var biome = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(net.minecraft.resources.ResourceKey.create(
-                net.minecraft.core.registries.Registries.BIOME, io.github.rowena151.endoverhaul.EndOverhaul.id("end_wastes")));
-        var with = new ArrayList<>(biome.getMobSettings().getMobs(MobCategory.MONSTER).unwrap());
-        with.add(new net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData(EntityType.ENDERMITE, 1, 1, 1));
-        return EventHooks.getPotentialSpawns(end, MobCategory.MONSTER, at, net.minecraft.util.random.WeightedRandomList.create(with)).unwrap().stream().anyMatch(d -> d.type == type);
+        var list = WeightedRandomList.create(new SpawnerData(EntityType.ENDERMAN, 10, 4, 4), new SpawnerData(EntityType.ENDERMITE, 1, 1, 1));
+        return EventHooks.getPotentialSpawns(end, MobCategory.MONSTER, at, list).unwrap().stream().anyMatch(d -> d.type == type);
+    }
+
+    /** Sets {@code type} down at {@code at} until none is offered there any more; how many that took. */
+    private static int fill(ServerLevel end, BlockPos at, EntityType<? extends Mob> type, List<Mob> set) {
+        int n = 0;
+        for (; offered(end, at, type); n++) {
+            if (n > 80) throw new IllegalStateException("no end to " + type + " at " + at);
+            Mob m = type.create(end);
+            m.moveTo(at.getX() + 0.5, 150, at.getZ() + 0.5, 0, 0);
+            if (!end.addFreshEntity(m)) throw new IllegalStateException("could not set down " + type);
+            set.add(m);
+        }
+        return n;
+    }
+
+    private static void same(String what, int is, int should) {
+        if (is != should) throw new IllegalStateException(what + ": " + is + " instead of " + should);
     }
 
     static void check(ServerLevel end, ClusterLattice l) {
@@ -36,25 +57,39 @@ final class EndermanCrowdSmoke {
             }
         if (quiet == null || Domains.life(end, alive.getX(), alive.getZ()) < 0.9) throw new IllegalStateException("no place to look at: alive " + alive + ", quiet " + quiet);
         double few = EndFolkConfig.endermanShareAlive(), many = EndFolkConfig.endermanShareQuiet();
-        int atAlive = EndermanCrowd.most(1, 289, many, few), atQuiet = EndermanCrowd.most(0, 289, many, few);
-        List<EnderMan> men = new ArrayList<>();
+        int cap = MobCategory.MONSTER.getMaxInstancesPerChunk();
+        ChunkPos in = new ChunkPos(alive);
+        int atAlive = EndermanCrowd.most(Domains.life(end, in.getMiddleBlockX(), in.getMiddleBlockZ()), cap, many, few);
         end.getChunk(alive);
+        end.getChunk(quiet);
+        List<Mob> set = new ArrayList<>();
+        List<FakeGuest> guests = new ArrayList<>();
         try {
-            int refusedAlive = -1, refusedQuiet = -1;
-            for (int n = 0; n <= 80 && refusedQuiet < 0; n++) {
-                if (refusedAlive < 0 && !offered(end, alive, EntityType.ENDERMAN)) refusedAlive = n;
-                if (!offered(end, quiet, EntityType.ENDERMAN)) refusedQuiet = n;
-                EnderMan m = EntityType.ENDERMAN.create(end);
-                m.moveTo(alive.getX() + 0.5, 150, alive.getZ() + 0.5, 0, 0);
-                if (!end.addFreshEntity(m)) throw new IllegalStateException("could not set down an Enderman");
-                men.add(m);
+            for (BlockPos at : List.of(alive, quiet)) {
+                FakeGuest g = new FakeGuest(end.getServer(), end, "crowd_" + guests.size(), GameType.CREATIVE);
+                guests.add(g);
+                g.player.teleportTo(end, at.getX() + 0.5, 200, at.getZ() + 0.5, 0, 0);
+                g.player.hasChangedDimension();
             }
-            // a few may live in the land the checks before this one made
-            if (refusedAlive < 0 || refusedAlive > atAlive || refusedQuiet - refusedAlive != atQuiet - atAlive)
-                throw new IllegalStateException("Endermen stopped at " + refusedAlive + " in a living domain (" + atAlive + ") and " + refusedQuiet + " in quiet land (" + atQuiet + ")");
-            if (!offered(end, alive, EntityType.ENDERMITE)) throw new IllegalStateException("other monsters are held back too");
+            // some may live in the land the checks before this one made
+            int here = EndermanCrowd.near(guests.get(0).player), there = EndermanCrowd.near(guests.get(1).player);
+            int put = fill(end, alive, EntityType.ENDERMAN, set);
+            same("Endermen in a living domain", here + put, Math.max(here, atAlive));
+            same("counted anew", EndermanCrowd.near(guests.get(0).player), here + put);
+            if (there < EndermanCrowd.most(0, cap, many, few) && !offered(end, quiet, EntityType.ENDERMAN)) throw new IllegalStateException("one player's Endermen keep them from another");
+            if (!offered(end, alive, EntityType.ENDERMITE)) throw new IllegalStateException("another mod's monsters are held back with them");
+            fill(end, alive, EntityType.ENDERMITE, set);
+            int others = (int) set.stream().filter(m -> m.getType() == EntityType.ENDERMITE).count();
+            if (others > EndermanCrowd.mostOthers(cap, 10, 1)) throw new IllegalStateException(others + " others took the room the Endermen left");
+            if (there < atAlive) same("Endermen in quiet land", there + fill(end, quiet, EntityType.ENDERMAN, set), EndermanCrowd.most(0, cap, many, few));
+            // one that dies makes room at once
+            if (put > 0) {
+                set.get(0).discard();
+                if (!offered(end, alive, EntityType.ENDERMAN)) throw new IllegalStateException("one is gone and none may follow");
+            }
         } finally {
-            men.forEach(EnderMan::discard);
+            set.forEach(Mob::discard);
+            guests.forEach(g -> end.getServer().getPlayerList().remove(g.player));
         }
     }
 }
