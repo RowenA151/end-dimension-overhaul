@@ -11,6 +11,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
@@ -48,6 +49,9 @@ public final class LithLanes extends SavedData {
         public boolean grown;
         /** Game time from which there is something to brush off its Lith. */
         public long brushAt;
+        /** The name somebody gave its Lith. */
+        @Nullable
+        public Component name;
         /** The live entity standing for this lane, if any (not saved). */
         @Nullable
         public UUID entity;
@@ -283,6 +287,7 @@ public final class LithLanes extends SavedData {
             l.placed = c.getBoolean("placed");
             l.grown = c.getBoolean("grown");
             l.brushAt = c.getLong("brushAt");
+            if (c.contains("name")) l.name = Component.Serializer.fromJson(c.getString("name"), p);
             if (c.contains("route")) {
                 l.route = route(c.getIntArray("route"), c.getIntArray("stops"));
                 l.cell = c.getLong("cell");
@@ -320,6 +325,7 @@ public final class LithLanes extends SavedData {
             if (l.placed) c.putBoolean("placed", true);
             if (l.grown) c.putBoolean("grown", true);
             if (l.brushAt != 0) c.putLong("brushAt", l.brushAt);
+            if (l.name != null) c.putString("name", Component.Serializer.toJson(l.name, p));
             if (l.route != null) {
                 c.putIntArray("route", points(l.route));
                 c.putIntArray("stops", stops(l.route));

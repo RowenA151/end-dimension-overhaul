@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.under;
 
+import io.github.rowena151.endoverhaul.config.HomesConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.nest.Nests;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
@@ -62,12 +63,17 @@ public class MothRoostBlock extends Block implements Nests.Shearable {
 
     public MothRoostBlock(BlockBehaviour.Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(MOTHS, 0).setValue(DUST, 0));
+        registerDefaultState(stateDefinition.any().setValue(MOTHS, 0).setValue(DUST, 0).setValue(Nests.KEPT, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(MOTHS, DUST);
+        b.add(MOTHS, DUST, Nests.KEPT);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+        return defaultBlockState().setValue(Nests.KEPT, true);
     }
 
     @Override
@@ -107,13 +113,14 @@ public class MothRoostBlock extends Block implements Nests.Shearable {
             if (state.getValue(MOTHS) > 0 && !smoked) release(level, pos, true);
             return;
         }
-        if (r.nextDouble() < UnderConfig.roostTickInterval() / (double) UnderConfig.roostHatchTicks()) hatch(level, pos);
+        if (r.nextDouble() < UnderConfig.roostTickInterval() / (double) HomesConfig.mothHatchTicks()) hatch(level, pos);
     }
 
-    /** A moth goes in: one more inside, and a dust if it carried one. Returns false (it stays out) when the roost is full or someone has fed the moth (a roost doesn't keep its meals). */
+    /** A moth goes in: one more inside, and a dust if it carried one. Returns false (it stays out) when the roost is full or someone has fed or named the moth (a roost keeps neither meals nor names). */
     public static boolean enter(ServerLevel level, BlockPos pos, ChorusMoth moth) {
         BlockState s = level.getBlockState(pos);
-        if (!(s.getBlock() instanceof MothRoostBlock) || !hasRoom(s) || moth.fed() || Nests.burning(level, pos)) return false;
+        if (!(s.getBlock() instanceof MothRoostBlock) || !hasRoom(s) || moth.fed() || moth.hasCustomName() || Nests.burning(level, pos)) return false;
+        if (Nests.kept(s) && !pos.equals(MothFlights.home(moth))) MothFlights.taken(level, moth); // a player has it now; between a hollow's own roosts none is lost
         boolean dusted = MothFlights.takeDust(moth);
         s = s.setValue(MOTHS, s.getValue(MOTHS) + 1);
         if (dusted) s = s.setValue(DUST, Math.min(FULL_DUST, s.getValue(DUST) + 1));
@@ -142,6 +149,7 @@ public class MothRoostBlock extends Block implements Nests.Shearable {
         if (m == null) return null;
         m.moveTo(pos.getX() + 0.5, pos.getY() - 0.6, pos.getZ() + 0.5, level.random.nextFloat() * 360, 0);
         m.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), why, null);
+        if (Nests.kept(level.getBlockState(pos))) m.setPersistenceRequired();
         MothFlights.setHome(m, pos);
         return level.addFreshEntity(m) ? m : null;
     }
@@ -157,11 +165,14 @@ public class MothRoostBlock extends Block implements Nests.Shearable {
         if (out + s.getValue(MOTHS) >= UnderConfig.roostMothCap()) return false;
         if (hasRoom(s)) {
             level.setBlockAndUpdate(pos, s.setValue(MOTHS, s.getValue(MOTHS) + 1));
+        } else if (Nests.kept(s)) {
+            return false; // full: what it saves would pile up round it
         } else {
             ChorusMoth m = ModPrey.CHORUS_MOTH.get().create(level);
             if (m == null) return false;
             m.moveTo(pos.getX() + 0.5, pos.getY() - 0.6, pos.getZ() + 0.5, level.random.nextFloat() * 360, 0);
             m.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.BREEDING, null);
+            MothFlights.setHome(m, pos);
             level.addFreshEntity(m);
         }
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() - 0.2, pos.getZ() + 0.5, 4, 0.2, 0.2, 0.2, 0.01);
@@ -264,6 +275,10 @@ public class MothRoostBlock extends Block implements Nests.Shearable {
             if (m == null) continue;
             m.moveTo(pos.getX() + 0.5, pos.getY() + 0.2, pos.getZ() + 0.5, level.random.nextFloat() * 360, 0);
             m.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.TRIGGERED, null);
+            if (Nests.kept(state)) {
+                m.setPersistenceRequired();
+                MothFlights.setHome(m, pos); // a roost hung there again takes them in
+            }
             level.addFreshEntity(m);
         }
     }

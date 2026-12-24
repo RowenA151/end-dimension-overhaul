@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.under;
 
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.nest.Nests;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
@@ -14,10 +15,10 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.AABB;
 
 /**
- * What keeps a Lantern Hollow full of moths, on each of its roosts' ticks: a roost that has lost moths (killed, or lost
- * far off after a night out) gets them back by day, as many as the life there now allows, and while a player is near a
- * few moths are always out fluttering in the hollow, day and night. Only for roosts in a hollow: one a player hung
- * elsewhere fills by moths coming home and hatching alone.
+ * What keeps a Lantern Hollow full of moths, on each of its roosts' ticks: a roost whose moths strayed far off after a night
+ * out gets them back by day, as many as the life there now allows; ones killed or taken away only one a day ({@link RoostLosses}). And while a player is near a
+ * few moths are always out fluttering in the hollow, day and night. Only for a hollow's own roosts: one a player hung
+ * fills by moths coming home and hatching alone.
  */
 public final class RoostLife {
     private RoostLife() {}
@@ -39,12 +40,13 @@ public final class RoostLife {
     public static void keep(ServerLevel level, BlockPos pos, AABB room, boolean alive, boolean near, boolean night) {
         int most = alive ? UnderConfig.mothsOutAlive() : UnderConfig.mothsOutQuiet();
         boolean sparse = near && flying(level, room) < most;
-        if (level.random.nextDouble() < UnderConfig.roostTickInterval() / (double) UnderConfig.roostRestockTicks()) {
+        if (!Nests.kept(level.getBlockState(pos)) && level.random.nextDouble() < UnderConfig.roostTickInterval() / (double) UnderConfig.roostRestockTicks()) {
+            int lost = RoostLosses.get(level).lost(pos, level.getGameTime());
             // too few in the dome with someone there to see it: any roost may hold one more, whatever its share
-            int allowed = sparse ? Math.max(1, allowed(pos, alive)) : allowed(pos, alive);
+            int allowed = (sparse ? Math.max(1, allowed(pos, alive)) : allowed(pos, alive)) - lost;
             if (!night) restock(level, pos, allowed);
             // by night the roost's own are up on the island: one that stays in the dome comes to an empty roost
-            else if (sparse && level.getBlockState(pos).getValue(MothRoostBlock.MOTHS) == 0) add(level, pos);
+            else if (sparse && lost < UnderConfig.roostCapacity() && level.getBlockState(pos).getValue(MothRoostBlock.MOTHS) == 0) add(level, pos);
         }
         if (near) company(level, pos, room, most);
     }
@@ -74,14 +76,14 @@ public final class RoostLife {
         return ((h >>> 16) & 1023) / 1024.0 < UnderConfig.lanternQuietShare() ? 1 : 0;
     }
 
-    /** One moth back in the roost if it and those of its moths still about are fewer than {@code allowed}. Public for tests. */
+    /** One moth back in the roost if it and those of its moths still about (not the ones that are somebody's now) are fewer than {@code allowed}. Public for tests. */
     public static boolean restock(ServerLevel level, BlockPos pos, int allowed) {
         var b = level.getBlockState(pos);
         if (!(b.getBlock() instanceof MothRoostBlock) || !MothRoostBlock.hasRoom(b)) return false;
         int in = b.getValue(MothRoostBlock.MOTHS);
         if (in >= allowed) return false;
         AABB about = new AABB(pos).inflate(MothFlights.homeRange()).setMinY(level.getMinBuildHeight()).setMaxY(level.getMaxBuildHeight());
-        if (in + level.getEntitiesOfClass(ChorusMoth.class, about, m -> pos.equals(MothFlights.home(m))).size() >= allowed) return false;
+        if (in + level.getEntitiesOfClass(ChorusMoth.class, about, m -> m.isAlive() && !m.isPersistenceRequired() && pos.equals(MothFlights.home(m))).size() >= allowed) return false;
         add(level, pos);
         return true;
     }

@@ -269,6 +269,13 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
 
     // ---- breeding: Chorus Fruit, straight to a new frog ----
 
+    /** Fed by a player, it is theirs and stays. */
+    @Override
+    public void setInLove(@Nullable net.minecraft.world.entity.player.Player player) {
+        super.setInLove(player);
+        if (player != null) setPersistenceRequired();
+    }
+
     @Override
     public boolean isFood(ItemStack stack) {
         return stack.is(Items.CHORUS_FRUIT) || stack.is(io.github.rowena151.endoverhaul.registry.ModWorldgen.TENDRIL_PODS.get());

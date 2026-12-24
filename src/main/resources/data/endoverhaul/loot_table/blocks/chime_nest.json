@@ -4,10 +4,41 @@
     {
       "bonus_rolls": 0.0,
       "conditions": [
-        {"condition": "minecraft:survives_explosion"},
-        {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:match_tool",
+          "predicate": {
+            "predicates": {
+              "minecraft:enchantments": [
+                {
+                  "enchantments": "minecraft:silk_touch",
+                  "levels": {
+                    "min": 1
+                  }
+                }
+              ]
+            }
+          }
+        }
       ],
-      "entries": [{"type": "minecraft:item", "name": "endoverhaul:chime_nest"}],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:chime_nest",
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "endoverhaul:chime_nest",
+              "properties": [
+                "fed",
+                "egg"
+              ]
+            }
+          ]
+        }
+      ],
       "rolls": 1.0
     }
   ],
