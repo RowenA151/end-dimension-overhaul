@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.endfolk;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndFolkConfig;
 import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.prey.OwnLife;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.HashMap;
@@ -35,7 +36,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * How many Endermen the End holds (2026-12-24). They are the only monsters its biomes spawn, so vanilla filled its whole
  * monster cap with them, 70 to a player, wherever that player stood: four creatures in five near anyone were Endermen, in
  * a Grove full of Grazers as in the dead Wastes. Now they come up to a share of that cap: {@code endermanShareQuiet} of it
- * where nothing lives, {@code endermanShareAlive} where a dragon's life is full, a straight line between. Only natural
+ * where nothing lives, {@code endermanShareAlive} where life is full (a dragon's, or the land's own), a straight line between. Only natural
  * spawns are held back; those that are there stay as long as vanilla lets them. Another mod's monsters come as often as before
  * and up to the number vanilla's own mix would hold.
  */
@@ -131,9 +132,14 @@ public final class EndermanCrowd {
         return type.is(CROWD) || full(level, at, OTHERS.get(at.toLong()), n -> n.others);
     }
 
+    /** What the crowd takes for life: a dragon's, or the land's own. */
+    public static double landLife(ServerLevel level, double x, double z) {
+        return Math.max(Domains.life(level, x, z), OwnLife.of(level, x, z));
+    }
+
     private static float life(ServerLevel level, ChunkPos at) {
         long key = at.toLong();
-        if (!LIFE.containsKey(key)) LIFE.put(key, (float) Domains.life(level, at.getMiddleBlockX(), at.getMiddleBlockZ()));
+        if (!LIFE.containsKey(key)) LIFE.put(key, (float) landLife(level, at.getMiddleBlockX(), at.getMiddleBlockZ()));
         return LIFE.get(key);
     }
 

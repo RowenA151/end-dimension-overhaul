@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.combat.AttackTurns;
 import io.github.rowena151.endoverhaul.combat.Swing;
 import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.combat.WindUp;
+import io.github.rowena151.endoverhaul.config.EndFolkConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
@@ -186,6 +187,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && getTarget() != null) super.setTarget(null);
         if (level() instanceof ServerLevel msl) manners.tick(msl);
         if (!isAwake()) {
+            peek();
             if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return; // it stands shut at its post
             Player p = level().getNearestPlayer(this, EndOverhaulConfig.shellwardWakeRange());
             if (p != null && validTarget(p)) wake(p);
@@ -199,6 +201,54 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             playSound(ModSounds.SHELLWARD_CLOSE.get(), 1.0F, 0.8F);
             idle = 0;
         }
+    }
+
+    private static final String PEEK = "dormant_peek";
+    /** Ticks into its peek at which the Eye is open, and shut again. As cosines: your look that near to it has it in view, and catches it; further off than UNSEEN your back is turned; and how far to its side it sees. */
+    private static final int PEEK_FROM = 24, PEEK_TO = 118;
+    private static final double CAUGHT = 0.65, UNSEEN = 0.1, SEES = 0.35;
+    /** When its peek began, and from when it may peek again (its own ticks). */
+    private int peekedAt = -10000, peekAgain = 100;
+
+    /** Shut at its post, it lifts the lid a crack to look at whoever has their back to it; caught at it, the lid drops. */
+    private void peek() {
+        if (peekedAt >= 0) {
+            int in = tickCount - peekedAt;
+            if (in >= PEEK_TO || !PEEK.equals(manners.shown())) peekedAt = -10000;
+            else if (in >= PEEK_FROM && lookedAt(CAUGHT)) {
+                peekedAt = -10000;
+                peekAgain = tickCount + 2 * EndFolkConfig.wardPeekRest();
+                stopTriggeredAnim(Anims.MOOD, PEEK);
+                playSound(ModSounds.SHELLWARD_CLOSE.get(), 0.5F, 1.35F);
+            }
+            return;
+        }
+        if (tickCount < peekAgain || (tickCount + getId()) % 10 != 0 || EndFolkConfig.wardPeeks() <= 0) return;
+        Player p = level().getNearestPlayer(getX(), getY(), getZ(), EndFolkConfig.wardPeeks(), q -> !q.isSpectator() && !q.isInvisible()); // nearer than its wake range it wakes
+        if (p != null && !lookedAt(UNSEEN)) peekAt(p);
+    }
+
+    /** The lid lifts a crack, and the Eye looks at {@code who}. False if it can't see them from where it sits, or has something else on. */
+    public boolean peekAt(LivingEntity who) {
+        Vec3 to = who.getEyePosition().subtract(eyeAt()).normalize();
+        if (isAwake() || to.dot(Vec3.directionFromRotation(0, yBodyRot)) < SEES || !hasLineOfSight(who) || !manners.show(PEEK, who.getEyePosition())) return false;
+        peekedAt = tickCount;
+        peekAgain = tickCount + EndFolkConfig.wardPeekRest() + random.nextInt(EndFolkConfig.wardPeekRest());
+        return true;
+    }
+
+    /** Whether it has its lid up a crack to look at somebody. */
+    public boolean peeking() {
+        return peekedAt >= 0;
+    }
+
+    /** Whether anyone who could see it looks its way, to within {@code cos}. */
+    private boolean lookedAt(double cos) {
+        for (Player p : level().players()) {
+            if (p.isSpectator() || p.distanceToSqr(this) > 32 * 32) continue;
+            if (p.getViewVector(1.0F).dot(getBoundingBox().getCenter().subtract(p.getEyePosition()).normalize()) > cos && p.hasLineOfSight(this)) return true;
+        }
+        return false;
     }
 
     /** Shut and asleep it doesn't stir. */
@@ -511,7 +561,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             CLOSE = Anims.once(MODEL, "close"),
             CHARGE = RawAnimation.begin().thenPlay(Anims.name(MODEL, "charge")).thenLoop(Anims.name(MODEL, "charge_hold"));
     private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_peek", "idle_shift", "idle_rattle"),
-            DORMANTS = Anims.idles(MODEL, "dormant", "dormant_knock", "dormant_peek", "dormant_turn");
+            DORMANTS = Anims.idles(MODEL, "dormant", "dormant_knock", "dormant_turn"); // dormant_peek is for somebody: peek
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
     /**
      * Client side: when it last woke or shut down, opened or closed, began charging (tickCount), its gait, and whether
@@ -584,7 +634,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         return (open ? 0.7F : 0.5F) + 0.06F * (float) Math.sin(t * Math.PI * 2 / 3.0);
     }
 
-    private static final java.util.Map<String, Integer> MOMENTS = java.util.Map.of("perk", 28, "look_up", 60, "greet", 46, "stir", 52);
+    private static final java.util.Map<String, Integer> MOMENTS = java.util.Map.of("perk", 28, "look_up", 60, "greet", 46, "stir", 52, PEEK, 160);
     private final io.github.rowena151.endoverhaul.alive.Manners manners = new io.github.rowena151.endoverhaul.alive.Manners(this, MOMENTS);
 
     @Override
@@ -644,7 +694,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             if (tickCount - openAt < CLOSE_TICKS) return state.setAndContinue(CLOSE);
             return software.bernie.geckolib.animation.PlayState.STOP;
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (s, clip) -> !s.isOpen() && !s.isCharging() && s.isAwake() != clip.equals(STIR), MOMENTS.keySet()));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (s, clip) -> !s.isOpen() && !s.isCharging() && s.isAwake() != (clip.equals(STIR) || clip.equals(PEEK)), MOMENTS.keySet()));
         controllers.add(Anims.actions(this, MODEL, "bash", "bash_windup", "bash_miss", "fire", "hurt_shut", "hurt_open").atOnce("fire"));
     }
 

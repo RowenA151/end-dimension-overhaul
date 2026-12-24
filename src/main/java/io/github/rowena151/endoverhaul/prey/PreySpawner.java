@@ -33,8 +33,8 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * Natural prey spawns (2026-12-17): now and then near each player in the End, a little group of one kind appears in its
- * own biome (Scutters in the Wastes and its Obsidian and Duskcap patches, Chorus Moths in the Chorus Grove, both in the First Margin too, Scutters on the Ribbons, Shardmoles on the Crystal Shelf), up to a cap per
- * kind, more often where a living domain's life reaches ({@link PreyLife}).
+ * own biome (Scutters in the Wastes and its Obsidian and Duskcap patches, Chorus Moths in the Chorus Grove, both in the First Margin too, Scutters on the Ribbons and under the void kelp, Shardmoles on the Crystal Shelf), up to a cap per
+ * kind, more often where a living domain's life reaches ({@link PreyLife}) or the land has its own ({@link OwnLife}).
  */
 public final class PreySpawner {
     private PreySpawner() {}
@@ -50,7 +50,7 @@ public final class PreySpawner {
         SCUTTER(() -> ModPrey.SCUTTER.get(), biome("end_wastes"), false, EndOverhaulConfig::scutterSpawnInterval, EndOverhaulConfig::scutterSpawnChance,
                 EndOverhaulConfig::scutterWildShare, EndOverhaulConfig::scutterSpawnCap, EndOverhaulConfig::scutterGroup,
                 // the Wastes' patch biomes (V1-I) and the Inverted Shelf (1.0.0, End Stone tops over Wastes land) are Wastes ground too
-                biome("obsidian_wastes"), biome("duskcap_forest"), biome("inverted_shelf"), biome("first_margin"), biome("ribbons")),
+                biome("obsidian_wastes"), biome("duskcap_forest"), biome("inverted_shelf"), biome("first_margin"), biome("ribbons"), biome("void_kelp_forest")),
         CHORUS_MOTH(() -> ModPrey.CHORUS_MOTH.get(), biome("chorus_grove"), true, EndOverhaulConfig::mothSpawnInterval, EndOverhaulConfig::mothSpawnChance,
                 EndOverhaulConfig::mothWildShare, EndOverhaulConfig::mothSpawnCap, EndOverhaulConfig::mothGroup,
                 biome("first_margin")), // the ring of chorus round a First well
@@ -151,7 +151,7 @@ public final class PreySpawner {
         var here = level.getBiome(new BlockPos(x, ground, z));
         if (!k.livesIn(here)) return out;
         double boost = near == 0 ? io.github.rowena151.endoverhaul.config.MobLifeConfig.firstComerBoost() : 1; // nobody of its kind about: it is not long before some are
-        if (roll && r.nextDouble() >= boost * k.chance.getAsDouble() * k.biomeShare(here) * PreyLife.share(life(level, x, z), k.wild.getAsDouble())) return out;
+        if (roll && r.nextDouble() >= boost * k.chance.getAsDouble() * k.biomeShare(here) * PreyLife.share(Math.max(life(level, x, z), OwnLife.of(level, x, z)), k.wild.getAsDouble())) return out;
         int n = 1 + r.nextInt(Math.max(1, Math.min(k.group.getAsInt(), cap - near)));
         for (int i = 0; i < n; i++) {
             int mx = x + r.nextInt(5) - 2, mz = z + r.nextInt(5) - 2;
