@@ -131,7 +131,10 @@ public final class EndFolkGameTests {
         EnderMan a = put(h, EntityType.ENDERMAN, 9.5, 1, 13.5), b = put(h, EntityType.ENDERMAN, 15.5, 1, 13.5);
         a.setCarriedBlock(Blocks.GRASS_BLOCK.defaultBlockState());
         // nothing but company on their minds: vanilla's goals would put the block down
-        for (EnderMan m : List.of(a, b)) m.goalSelector.removeAllGoals(g -> !g.getClass().getName().contains("endfolk"));
+        for (EnderMan m : List.of(a, b)) {
+            m.goalSelector.removeAllGoals(g -> !g.getClass().getName().contains("endfolk"));
+            EndermanCompany.keepsToItself(m);
+        }
         h.runAfterDelay(10, () -> h.assertTrue(EndermanCompany.gather(a, EndermanCompany.Act.PASS) == EndermanCompany.Act.PASS, "nobody to pass it to"));
         h.runAfterDelay(12, () -> h.assertTrue(EndermanCompany.gather(b, null) == null, "one that is asked already asks another"));
         h.succeedWhen(() -> {
@@ -144,6 +147,7 @@ public final class EndFolkGameTests {
     public static void endermenGazeTogetherUntilAFoeComes(GameTestHelper h) {
         floor(h, 27);
         List<EnderMan> men = List.of(put(h, EntityType.ENDERMAN, 9.5, 1, 13.5), put(h, EntityType.ENDERMAN, 13.5, 1, 11.5), put(h, EntityType.ENDERMAN, 13.5, 1, 16.5));
+        men.forEach(EndermanCompany::keepsToItself);
         h.runAfterDelay(10, () -> h.assertTrue(EndermanCompany.gather(men.get(0), EndermanCompany.Act.GAZE) == EndermanCompany.Act.GAZE, "nobody to gaze with"));
         h.runAfterDelay(90, () -> {
             for (EnderMan m : men) h.assertTrue(m.getXRot() < -10, "one looks " + m.getXRot() + " down, not up");
@@ -151,7 +155,7 @@ public final class EndFolkGameTests {
             men.get(0).setTarget(prey(h, 5.5, 1, 13.5));
         });
         h.runAfterDelay(94, () -> {
-            for (EnderMan m : men) h.assertTrue(EndermanCompany.gather(m, EndermanCompany.Act.GAZE) == null, "they gaze on, or again, with a foe about");
+            for (EnderMan m : men) h.assertTrue(EndermanCompany.doing(m) == null, "one gazes on with a foe about");
             h.succeed();
         });
     }

@@ -30,9 +30,9 @@ public final class EndermanCompany {
 
     public enum Act { BOW, PASS, GAZE }
 
-    /** Blocks between two that have met; ticks one takes at most to walk over; ticks the bows and the hand-over last. */
-    private static final double NEAR = 2.4;
-    private static final int WALK = 240, BOWS = 78, PASSING = 54;
+    /** Blocks between two that have met, and at which they have parted; ticks one takes at most to walk over; ticks the bows and the hand-over last. */
+    private static final double NEAR = 2.4, APART = 5;
+    private static final int WALK = 240, BOWS = 78, PASSING = 54, PRIORITY = 6;
 
     /** Some of them at one thing. Who asks comes first. */
     private static final class Meeting {
@@ -54,7 +54,7 @@ public final class EndermanCompany {
     }
 
     static void join(EnderMan man) {
-        man.goalSelector.addGoal(6, new CompanyGoal(man)); // before vanilla's stroll and looking about
+        man.goalSelector.addGoal(PRIORITY, new CompanyGoal(man)); // before vanilla's stroll and looking about
     }
 
     @Nullable
@@ -64,20 +64,37 @@ public final class EndermanCompany {
     }
 
     private static boolean calm(EnderMan man) {
-        return man.isAlive() && man.getTarget() == null && man.hurtTime == 0 && !man.isCreepy();
+        return man.isAlive() && man.getTarget() == null && man.hurtTime == 0 && !man.isCreepy() && !man.isNoAi() && !Charging.busy(man);
     }
 
-    private static boolean free(EnderMan man) {
+    /** Nothing better to do. {@code rested}: only one that has had its rest since the last time. */
+    private static boolean free(EnderMan man, boolean rested) {
         CompanyGoal g = goalOf(man);
-        return g != null && g.meeting == null && man.tickCount >= g.readyAt && calm(man) && man.onGround() && !man.isVehicle() && !Charging.busy(man) && EndermanArts.ours(man);
+        return g != null && g.meeting == null && (!rested || man.tickCount >= g.readyAt) && calm(man) && man.onGround() && !man.isVehicle() && EndermanArts.ours(man)
+                && man.goalSelector.getAvailableGoals().stream().noneMatch(o -> o.isRunning() && o.getPriority() < PRIORITY);
+    }
+
+    /** What {@code man} is at with others, or null. */
+    @Nullable
+    public static Act doing(EnderMan man) {
+        CompanyGoal g = goalOf(man);
+        return g == null || g.meeting == null ? null : g.meeting.act;
+    }
+
+    /** From now on it seeks nobody by itself. For tests. */
+    public static void keepsToItself(EnderMan man) {
+        CompanyGoal g = goalOf(man);
+        if (g != null) g.readyAt = Integer.MAX_VALUE;
     }
 
     /** {@code man} looks for company, for {@code act} or whatever suits (null). What they do, or null if nobody is near. Public for tests and films. */
     @Nullable
     public static Act gather(EnderMan man, @Nullable Act act) {
         double r = EndFolkConfig.companyRange();
-        List<EnderMan> near = new ArrayList<>(man.level().getEntitiesOfClass(EnderMan.class, man.getBoundingBox().inflate(r, 4, r), o -> o != man && free(o) && man.hasLineOfSight(o)));
-        if (!free(man) || near.isEmpty()) return null;
+        boolean rested = act == null;
+        if (!free(man, rested)) return null;
+        List<EnderMan> near = new ArrayList<>(man.level().getEntitiesOfClass(EnderMan.class, man.getBoundingBox().inflate(r, 4, r), o -> o != man && free(o, rested) && man.hasLineOfSight(o)));
+        if (near.isEmpty()) return null;
         near.sort(Comparator.comparingDouble(man::distanceToSqr));
         EnderMan first = near.get(0);
         if (act == null) act = man.getRandom().nextFloat() < 0.3F ? Act.GAZE : passes(man, first) ? Act.PASS : Act.BOW;
@@ -131,6 +148,11 @@ public final class EndermanCompany {
             Meeting m = meeting;
             if (m == null || m.over || !calm(man)) return false;
             long now = man.level().getGameTime();
+            if (m.act != Act.GAZE) { // both must still be there
+                EnderMan other = m.who.get(m.who.get(0) == man ? 1 : 0);
+                CompanyGoal its = goalOf(other);
+                if (its == null || its.meeting != m || other.isRemoved() || !calm(other) || m.since >= 0 && man.distanceToSqr(other) > APART * APART) return false;
+            }
             if (m.since < 0) return now - m.asked < WALK;
             return now - m.since < switch (m.act) {
                 case BOW -> BOWS;
@@ -162,7 +184,7 @@ public final class EndermanCompany {
         private void leave() {
             Meeting m = meeting;
             meeting = null;
-            readyAt = man.tickCount + EndFolkConfig.companyRest();
+            readyAt = Math.max(readyAt, man.tickCount + EndFolkConfig.companyRest());
             if (m == null) return;
             if (m.act != Act.GAZE) m.over = true; // two are needed
             else if (man.hurtTime > 0 || man.getTarget() != null) m.over = true; // the rest start too
@@ -170,15 +192,17 @@ public final class EndermanCompany {
 
         @Override
         public void stop() {
+            Meeting m = meeting;
+            boolean cut = m != null && m.act != Act.GAZE && m.since >= 0 && man.level().getGameTime() - m.since < (m.act == Act.BOW ? BOWS : PASSING);
             leave();
             man.getNavigation().stop();
-            if (!calm(man)) Gestures.play(man, Gesture.NONE, 0);
+            if (cut) Gestures.play(man, Gesture.NONE, 0);
         }
 
         @Override
         public void tick() {
             Meeting m = meeting;
-            if (m == null) return;
+            if (m == null || !lasts()) return; // the other may have gone since
             long now = man.level().getGameTime();
             boolean asks = m.who.get(0) == man;
             if (m.act == Act.GAZE) {
