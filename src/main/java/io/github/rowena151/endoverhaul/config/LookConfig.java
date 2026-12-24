@@ -93,6 +93,10 @@ public final class LookConfig {
             "With Distant Horizons: 1 raises its Vertical Quality to High while in the End, if it is lower. The End stacks deep layer, land and sky islands over each other, and with fewer layers a spot it fills the air between them with thin columns (0: leave it be). That mod builds its picture of the land anew when this changes, so on entering and leaving the End.");
     public static final Num SKY_TEXTURE = d("endSky", "textureStrength", 0.55, 0.0, 1.0,
             "How much the End sky's grain shows over its colour (0: flat colour, 1: full grain).");
+    public static final Num STORM_MOTTLE = d("endSky", "stormTexture", 0.8, 0.0, 2.0,
+            "How much of the same grain shows in the violet sky of a breath storm (0: one flat colour).");
+    public static final Num STORM_DARK = d("endSky", "stormZenith", 0.2, 0.0, 1.0,
+            "How much darker a breath storm's sky is straight up than at the horizon.");
     public static final Num HORIZON = d("endSky", "horizonGlow", 0.85, 0.0, 1.0,
             "How strongly the sky melts into the fog colour at the horizon.");
     public static final Num HORIZON_UP = d("endSky", "horizonHeightDeg", 28.0, 1.0, 90.0, "How high over the horizon the glow reaches, degrees.");
