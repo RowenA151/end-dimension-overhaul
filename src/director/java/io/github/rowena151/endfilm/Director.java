@@ -254,6 +254,7 @@ public final class Director {
                     else if (c.startsWith("undercrofts ")) said.append(Rooms.undercrofts(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
                     else if (c.startsWith("pieces ")) said.append(Rooms.pieces(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
                     else if (c.equals("stray") || c.startsWith("stray ")) said.append(Strays.halls(s, end, c.substring(5).strip()));
+                    else if (c.startsWith("nest ")) said.append(Nests.lay(end, c.substring(5).trim()));
                     else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
                 } catch (RuntimeException x) {
                     said.append("not understood: ").append(x);
@@ -377,6 +378,22 @@ public final class Director {
             s.execute(() -> clear(s));
             return;
         }
+        if (does.equals("keep")) { // {"do": "keep", "at": [x, y, z], "wide", "down", "high"}: the land round there is as it was again when the shot is over
+            JsonArray a = o.getAsJsonArray("at");
+            net.minecraft.core.BlockPos m = net.minecraft.core.BlockPos.containing(origin.add(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()));
+            int r = (int) num(o, "wide", 12), down = (int) num(o, "down", 5), high = (int) num(o, "high", 12);
+            s.execute(() -> {
+                var end = s.getLevel(net.minecraft.world.level.Level.END);
+                for (var b : net.minecraft.core.BlockPos.betweenClosed(m.offset(-r, -down, -r), m.offset(r, high, r))) KEPT.putIfAbsent(b.immutable(), end.getBlockState(b));
+            });
+            return;
+        }
+        if (does.equals("land")) {
+            JsonArray a = o.getAsJsonArray("nest");
+            net.minecraft.core.BlockPos nest = new net.minecraft.core.BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt());
+            s.execute(() -> Nests.land(s.getLevel(net.minecraft.world.level.Level.END), o.get("at").getAsString(), nest));
+            return;
+        }
         if (does.equals("setting")) { // {"do": "setting", "name": the mod's config key ("feud.everyTicks" where two share one), "value"}: for this shot (and those after it with "after") only, for what happens too seldom to wait for
             s.execute(() -> setting(o.get("name").getAsString(), o.get("value").getAsDouble()));
             return;
@@ -451,8 +468,14 @@ public final class Director {
         s.submit(() -> clear(s)).join();
     }
 
+    /** The land as it was before a shot that builds something. Server thread. */
+    private static final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> KEPT = new java.util.LinkedHashMap<>();
+
     /** Takes away, without a trace, all that a shot has left behind, also one filmed far from here: the next shot may use the same tags. Server thread. */
     private static void clear(MinecraftServer s) {
+        var land = s.getLevel(net.minecraft.world.level.Level.END);
+        KEPT.forEach((at, was) -> { if (land.getBlockState(at) != was) land.setBlock(at, was, 2 | 16); });
+        KEPT.clear();
         java.util.List<Entity> all = new java.util.ArrayList<>();
         s.getLevel(stage).getAllEntities().forEach(all::add);
         for (Entity e : all) if (!(e instanceof net.minecraft.world.entity.player.Player) && (e.getTags().contains("film") || e.position().distanceTo(eye) < 128)) e.discard();
@@ -624,6 +647,10 @@ public final class Director {
         MC.gui.getChat().clearMessages(false);
         if (MC.screen != null) MC.setScreen(null);
         for (Actor a : cast.values()) {
+            if (a.entity.isRemoved()) { // the server takes a player's understudy, and with it its actor, off this client when a shot is far from the last
+                a.entity.revive();
+                MC.level.addEntity(a.entity);
+            }
             a.place(sceneTime, partial);
             a.entity.setInvisible(!a.shown(sceneTime));
         }

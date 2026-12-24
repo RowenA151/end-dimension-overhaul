@@ -13,11 +13,12 @@ size: wide, full, medium (from the belt up), close (head and shoulders), hand (w
 face, 90 from its right, -90 from its left. The stage looks for a clear view near that side by itself; pin=1 keeps the side exactly.
 side, lift: -1 to 1, where in the picture the subject stands. push, orbit, rise: how the camera moves in the shot. at=[x, y, z]: this shot
 is somewhere else in the End (stage.py find tells where a biome or structure is); everything in it counts from there. A shot of the land:
-see=[dict(at=[0, 5, 0], high=14, wide=24)]. Same shot, other gear:
+see=[dict(at=[0, 5, 0], high=14, wide=24)]. A shot that sets or digs up blocks takes
+builds=1: the land within 12 blocks is as it was again after it.
 preroll=4: the creatures are there 3.8 s before the picture
 begins (0.2 s less than that; 1 s without it), and does may use times from -4 on. A creature that needs luck for its own habit is told to begin: does=[(-1, 'moth', 'begin',
 dict(goal='SettleGoal'))] (a goal's class name), (0, 'moth', 'meet', dict(at='grazer', name='orbs')) (alive/Encounters), (2, 'moth', 'pollinate'), (-1, 'moth', 'rest') (it sits until frightened), (-1, 'grazer', 'nest') (it stays low), (0, 'first', 'hunt', 'grazer'),
-(-1, 'any', 'forget', (x, y, z)) (a block set there anew does not wait for what the last one had planned).
+(-1, 'any', 'forget', (x, y, z)) (a block set there anew does not wait for what the last one had planned). Same shot, other gear:
 F.again('meet', 'meet2', wear=...) keeps camera and moves, so that the two cut together."""
 import copy
 
@@ -40,7 +41,8 @@ BLOWS = dict(right='one_handed_slash_horizontal_right', left='one_handed_slash_h
 
 
 class Film:
-    def __init__(self, name, at, fps=24, music=None, bed=None, pack='endfilm', light=None, **more):
+    def __init__(self, name, at, fps=24, music=None, bed=None, pack='endfilm', light=None, asks=(), **more):
+        self.asks = asks  # what the game is asked to do before any shot, as stage.py ask does
         self.name, self.at, self.fps, self.pack = name, at, fps, pack
         self.first = more.pop('first', None)  # what the stage asks before it films, for places that only stand once somebody looked: first='stray'
         self.music, self.bed, self.more = music, bed, more
@@ -123,7 +125,7 @@ class Film:
                     see.append(dict(tag=w, type=c[1], at=move([c[2][0], 0, c[2][1]]), yaw=c[3], floor=1, **more))
                 else: see.append(dict(w, at=move(w['at'])))
             js = dict(name=s['name'], n=n, t=[t, t + s['dur']], see=see, size=s['size'], up=s['up'], fov=s['fov'], side=s['side'], lift=s['lift'],
-                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k != 'at'}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
+                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'builds')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
             if 'eye' in s['more']:  # told by places, not by what it shows
                 for k in ('see', 'near', 'look', 'from'): js.pop(k, None)
                 js['eye'], js['at'] = ([[k[0], *move(k[1:])] for k in s['more'][q]] for q in ('eye', 'look'))
@@ -143,6 +145,7 @@ class Film:
             early = s['more'].get('preroll', 1.2)
             if early > EARLY - .5 or s['dur'] > SLOT - EARLY: raise ValueError(f"{s['name']}: at most {EARLY - .5} s of preroll and {SLOT - EARLY} s of film")
             events.append([t - 1.15, 'execute as @p at @s run endoverhaul weather here clear'])
+            if s['more'].get('builds'): events.append([t - early + .1, dict(do='keep', at=move([0, 0, 0]))])
             for c in s['cast']:
                 events.append([t - early + .2, dict(do='summon', tag=c[0], type=c[1], at=move([c[2][0], 0, c[2][1]]), yaw=c[3], **({'nbt': c[4]} if len(c) > 4 and c[4] else {}),
                                              **({'rise': c[5].get('lies', c[5]['rise'])} if len(c) > 5 and 'rise' in c[5] else {}))])
