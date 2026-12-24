@@ -160,6 +160,8 @@ public final class WeatherClient {
             int n = Math.round(EndOverhaulConfig.emberParticles() * ember);
             for (int i = 0; i < n; i++) {
                 double x = px + (r.nextDouble() - 0.5) * 40, z = pz + (r.nextDouble() - 0.5) * 40, y = py + 2 + r.nextDouble() * 14;
+                // Out of the open sky only: none in a cave, under a roof or beneath an island.
+                if (y < io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z))) continue;
                 level.addParticle(ModWeather.EMBER_MOTE.get(), x, y, z, (r.nextDouble() - 0.5) * 0.02, -0.008 - r.nextDouble() * 0.01, (r.nextDouble() - 0.5) * 0.02);
             }
             // Coral glows brighter: glints rise off the living coral near the player.

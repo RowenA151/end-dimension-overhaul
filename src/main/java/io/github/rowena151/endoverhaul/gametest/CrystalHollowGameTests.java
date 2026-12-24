@@ -134,4 +134,29 @@ public final class CrystalHollowGameTests {
             h.assertTrue(out.size() == 1 && out.get(0).isPersistenceRequired(), "no lasting crawler hatched: " + out);
         });
     }
+
+    /** Where a hollow's own four live, its nests hatch no more by themselves, but a broken cache still brings them out. */
+    @GameTest(template = "empty5", timeoutTicks = 200, batch = "chime_crowd")
+    public static void aBrokenCacheHatchesBesideTheOnesAtHome(GameTestHelper h) {
+        CaveGameTests.cave(h);
+        BlockPos nest = new BlockPos(2, 1, 2), abs = h.absolutePos(nest);
+        h.setBlock(nest, ModUnder.CHIME_NEST.get());
+        for (int i = 0; i < io.github.rowena151.endoverhaul.config.UnderConfig.nestCap(); i++) {
+            ChimeCrawler c = h.spawn(ModUnder.CHIME_CRAWLER.get(), new BlockPos(1, 2, 1));
+            c.setNoAi(true);
+            c.setPersistenceRequired();
+        }
+        h.succeedWhen(() -> {
+            h.assertFalse(io.github.rowena151.endoverhaul.crawler.SeamCrawler.isBright(h.getLevel(), abs.above()), "still bright");
+            var rule = h.getLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+            boolean was = rule.get();
+            rule.set(true, h.getLevel().getServer());
+            try {
+                h.assertTrue(ChimeNestBlock.hatch(h.getLevel(), abs, false) == null, "it hatched one over its cap");
+                h.assertValueEqual(ChimeNestBlock.alarm(h.getLevel(), abs, 1), 1, "hatched by the alarm");
+            } finally {
+                rule.set(was, h.getLevel().getServer());
+            }
+        });
+    }
 }

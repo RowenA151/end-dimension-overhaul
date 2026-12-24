@@ -36,7 +36,8 @@ Water Bottle + Nether Wart, then Phantom Membrane (vanilla's Slow Falling), then
 
 ## Built (2026-12-16, overnight build)
 
-- Floating (T9): Awkward Potion + Breath Gel brews Floating (3:00); Redstone extends it (8:00), Glowstone makes Floating II (1:30). Floating lowers gravity by 45% a level and cancels fall damage, and it ends Levitation. A Puffwisp gives it to everything near it (T20).
+- Floating (T9): Awkward Potion + Breath Gel brews Floating (3:00); Redstone extends it (8:00), Glowstone makes Floating II (1:30). Floating lowers gravity by 45% a level and cancels fall damage, and it ends Levitation. A Puffwisp gives it to everything near it (T20). An End Brewer outside any living domain brews Breath Gel too; where breath hangs it swells on it instead (2026-12-24).
+- Shifting (2026-12-24): the first step of a Phase brew works by itself. Shifting blinks you like the Chorus Fruit in it, Shifting (Anchored) takes you straight ahead like a Stabilised one; Pinning and Pinstone hold against both. The other unfinished brews say what they still need.
 - Wyrm Scale (T9) brews Slow Falling from an Awkward Potion as Phantom Membrane does; the Potion of Ascent still takes a Phantom Membrane (a scale crafts into one).
 - Golden Chorus Fruit (T16): with one in your inventory, sneak-use a spent Void Altar while holding a potion to overcharge it once (a level up by default, or longer, `overchargeMore.potionBoost`). The boosted potion keeps its name, in gold.
 - Every End potion has a name in all four forms (bottle, splash, lingering, arrow) and its brewing steps show in JEI, REI and EMI (they are vanilla brewing mixes).

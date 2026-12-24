@@ -19,6 +19,12 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
 3. `cut`. Changing titles, sound or order costs no new pictures.
 
 - Say what a shot shows (`see`, `size`, `start`), not where the camera is: the stage looks for a clear view and logs the side it took. `pin=1` keeps yours.
+- **Pictures for showing are taken under Rethinking Voxels** (Rowen's pick, 2026-12-24): `python3 film/ingame/voxels.py` makes `voxels-film` from the pack: lamps that light
+  what is round them, bounced light, our main light, and none of the pack's own End (beams, purple fog, stars). `take FILM pack=voxels-film samples=8` on a computer with a graphics card
+  (`station.py` does so by itself); without one it takes 10 to 20 s a small picture, so draft with our own pack, which has the same lights in the same places. The edited pack is never passed on.
+- How a player moves: Fresh Animations with its Player Extension and Just Expressions (`PLAYER=fm` before `open` for Fresh Moves instead), Better Combat's stances and blows
+  (`(1.2, 'traveler', 'attack', 'foe', 'slam')`: right, left, stab, slam, uppercut, wide, back, down, heavy, spin; `BLOWS` in `studio.py`; the blow lands at the time you give).
+  `films/moves.py` shows them: draft it with `fps=12` after a change.
 - Light: every film has a main light that casts shadows, `light='low'` (or `pale`, `deep`), changed for one shot with `light=dict(key=[70, 26])`: where it stands,
   degrees to the right of the camera (0 behind it, 60 to 120 from the side, 150 nearly against it) and degrees up. Low means long shadows. Faces and things in the hand want
   50 to 70. The other dials (`sun`, `sky`, `fill`, `rim`, `shafts`, `haze`, `exposure`) are in `LOOKS` in `studio.py` and `pack/shaders/lib/stage.glsl`.
@@ -69,4 +75,5 @@ What the game itself is to do (since the enhancements film, `film/ingame/enhance
 - The lineup's stills come from the same stage: `only=gear-upfall,charge-moonfish fps=4`.
 - Give each shot its own stretch of the clock, and summon creatures on the ground's real height: one block too low and they suffocate, flashing red.
 
-Credits: Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0) and Fresh Animations by FreshLX must be named wherever a film made with them is shown. No pack files here.
+Credits, wherever a film made with them is shown: Fresh Animations and its Player Extension by FreshLX, Just Expressions by saphire.vt (CC BY-NC-SA 4.0), Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), Better Combat by ZsoltMolnarrr,
+Rethinking Voxels by gri573 on Complementary Shaders by EminGT. No pack files here.

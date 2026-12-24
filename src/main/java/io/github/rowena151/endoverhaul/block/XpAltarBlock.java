@@ -56,7 +56,7 @@ public class XpAltarBlock extends Block {
         }
         var r = RiftRegistry.edit(sl.getServer(), n -> n.repair(d.loose()));
         if (!r.ok()) {
-            player.displayClientMessage(Component.translatable("message.endoverhaul.rift.refused." + r.refusal().name().toLowerCase()), true);
+            player.displayClientMessage(Component.translatable("message.endoverhaul.rift.refused." + r.refusal().name().toLowerCase(java.util.Locale.ROOT)), true);
             return ItemInteractionResult.FAIL;
         }
         burn(sl, fuel, cost);

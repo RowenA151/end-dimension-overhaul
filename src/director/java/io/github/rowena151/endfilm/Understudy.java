@@ -224,7 +224,7 @@ final class Understudy extends FakePlayer {
             case "swing" -> u.swing(hand, true);
             case "attack" -> {
                 for (int i = 0; i < 40; i++) u.attackStrengthTicker++;
-                u.swing(hand, true);
+                if (!Blows.here()) u.swing(hand, true); // otherwise its wind has begun already
                 u.attack(to);
             }
             case "give" -> u.interactOn(to, hand);
