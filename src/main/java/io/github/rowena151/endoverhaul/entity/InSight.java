@@ -1,6 +1,8 @@
 package io.github.rowena151.endoverhaul.entity;
 
 import io.github.rowena151.endoverhaul.config.HomesConfig;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -9,11 +11,28 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Whether somebody is looking at a creature. The deep is open and clear, so one that the game takes away by chance 32
- * blocks off would be seen to blink out: ask this in {@code removeWhenFarAway}. The game calls that only when it is about
+ * blocks off would be seen to blink out: ask {@link #lately} in {@code removeWhenFarAway}. The game calls that only when it is about
  * to take the creature away, but past its kind's own despawn distance it asks every tick: there, look now and then only.
  */
 public final class InSight {
     private InSight() {}
+
+    /** Who was last found looked at, and when (game time). Server thread only; the dead and gone fall out by themselves. */
+    private static final Map<Mob, Long> SEEN = new WeakHashMap<>();
+
+    /**
+     * Whether somebody looks at it, or did within the last {@code seenFor} ticks: one who glances aside must not find the
+     * sky empty as they look back. Only as good as how often it is asked, which past the despawn distance is all the time.
+     */
+    public static boolean lately(Mob m) {
+        long now = m.level().getGameTime();
+        if (of(m)) {
+            SEEN.put(m, now);
+            return true;
+        }
+        Long last = SEEN.get(m);
+        return last != null && now >= last && now - last < HomesConfig.seenFor();
+    }
 
     public static boolean of(Mob m) {
         double far = HomesConfig.seenRange(), view = Math.cos(Math.toRadians(HomesConfig.seenAngle()));

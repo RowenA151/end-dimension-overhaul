@@ -436,7 +436,7 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
     /** Nobody sees one blink out. */
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return super.removeWhenFarAway(distance) && !io.github.rowena151.endoverhaul.entity.InSight.of(this);
+        return super.removeWhenFarAway(distance) && !io.github.rowena151.endoverhaul.entity.InSight.lately(this);
     }
 
     @Override

@@ -380,7 +380,7 @@ public class VoidDrifter extends Animal implements io.github.rowena151.endoverha
     public boolean removeWhenFarAway(double distance) {
         if (fromBucket() || hasCustomName() || isLeashed()) return false;
         // past 64 blocks the game asks every tick: one look a second is enough there
-        return (distance < 64 * 64 || tickCount % 20 == getId() % 20) && !InSight.of(this);
+        return (distance < 64 * 64 || tickCount % 20 == getId() % 20) && !InSight.lately(this);
     }
 
     // ---- the tears ----

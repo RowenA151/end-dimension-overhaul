@@ -304,7 +304,7 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
     /** A Peeled on a lead is being taken somewhere: it never despawns, nor in Peaceful (it only fights back). Nobody sees one blink out. */
     @Override
     public boolean removeWhenFarAway(double distSqr) {
-        return !isLeashed() && !io.github.rowena151.endoverhaul.entity.InSight.of(this);
+        return !isLeashed() && !io.github.rowena151.endoverhaul.entity.InSight.lately(this);
     }
 
     @Override

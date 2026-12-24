@@ -164,7 +164,7 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return !hasCustomName() && !isLeashed() && !io.github.rowena151.endoverhaul.entity.InSight.of(this);
+        return !hasCustomName() && !isLeashed() && !io.github.rowena151.endoverhaul.entity.InSight.lately(this);
     }
 
     @Override
