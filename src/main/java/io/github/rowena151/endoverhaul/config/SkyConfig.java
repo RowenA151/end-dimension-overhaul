@@ -21,7 +21,7 @@ public final class SkyConfig {
             LIFT_REACH, THERMALS_MIN, THERMALS_MAX, THERMAL_BOTTOM, THERMAL_FIGHT, CATCH_TICKS, CHAIN_FLOOR,
             NEST_SCALES, NEST_RIDE, NEST_REACH, CRAG_GAP_MIN, CRAG_GAP_MAX, NEST_PILES, CHAIN_MIN, CHAIN_MAX, SHOAL_GAP_MIN, SHOAL_GAP_MAX,
             VEIL_REACH, VEIL_CLOUD_CLEAR, THERMAL_VIEW, THERMAL_PUFFS, THERMAL_PUFF_TICKS, THERMAL_SOFT;
-    private static ModConfigSpec.DoubleValue ROOST_SHARE, HALO_CHANCE, HALO_CLEAR, CRADLE_CHANCE, WAY_CHANCE, WAY_BLOOMS, SHOAL_CHANCE, SHOAL_CRYSTAL,
+    private static ModConfigSpec.DoubleValue ROOST_SHARE, HALO_CHANCE, HALO_CLEAR, CRADLE_CHANCE, WAY_CHANCE, WAY_BLOOMS, SHOAL_CHANCE, SHOAL_DRIFT, SHOAL_CRYSTAL,
             GLASS_GROW, THERMAL_RISE, THERMAL_DOWN, CATCH_SPEED, CATCH_FALL, VEIL_ABOVE, VEIL_BELOW,
             CRAG_STEP, CRAG_LINKS, VEIL_SWELL, VEIL_AIR, VEIL_STORM, THERMAL_PUFF_SIZE;
 
@@ -92,6 +92,9 @@ public final class SkyConfig {
 
         SHOAL_CELL = b.comment("The Starward Shoals: at most one chain of islets per square of this many End blocks.").defineInRange("shoalCell", 144, 32, 2048);
         SHOAL_CHANCE = b.comment("The Starward Shoals: chance a square holds a chain.").defineInRange("shoalChance", 0.6, 0.0, 1.0);
+        SHOAL_DRIFT = b.comment("The Starward Shoals: how unevenly the chains lie: 0 the same everywhere, 1 crowded stretches (up to twice shoalChance) and empty ones.",
+                        "With shoalChance far over 0.6 the crowded stretches are full already, so this only thins the rest.")
+                .defineInRange("shoalDrift", SkyLayout.Params.DEFAULT.shoalDrift(), 0.0, 1.0);
         SHOAL_CRYSTAL = b.comment("The Starward Shoals: chance an islet carries a natural Drift Crystal (a chain's first and largest always do; none over",
                 "a dragon domain, where the crystals are still).").defineInRange("shoalCrystalChance", 0.35, 0.0, 1.0);
         CHAIN_MIN = b.comment("The Starward Shoals: fewest islets in a chain.").defineInRange("shoalChainMin", 5, 1, 16);
@@ -133,6 +136,7 @@ public final class SkyConfig {
         SkyMoultConfig.define(b);
         SkyRuinsConfig.define(b);
         SkyObservatoryConfig.define(b);
+        SkyGreatConfig.define(b);
         SkyStormConfig.define(b);
         b.pop();
     }
@@ -218,7 +222,7 @@ public final class SkyConfig {
                 i(SHOAL_CELL, 144), d(SHOAL_CHANCE, 0.6), d(SHOAL_CRYSTAL, 0.35), syMin, Math.max(syMin, i(SHOAL_Y_MAX, 380)),
                 tMin, Math.max(tMin, i(THERMALS_MAX, 6)), gapMin, Math.max(gapMin, i(CRAG_GAP_MAX, 20)), d(CRAG_STEP, 0.6), d(CRAG_LINKS, 0.8),
                 i(NEST_PILES, 4), chMin, Math.max(chMin, i(CHAIN_MAX, 9)), sgMin, Math.max(sgMin, i(SHOAL_GAP_MAX, 9)), SkyDressingConfig.params(biomeBottom()), SkyAerieConfig.params(), SkyMoultConfig.params(), SkyRuinsConfig.params(), SkyObservatoryConfig.params(),
-                new SkyWays.Params(d(WAY_CHANCE, w.chance()), i(WAY_BREAKS, w.breaks()), i(WAY_RIBS, w.ribs()), d(WAY_BLOOMS, w.blooms())));
+                new SkyWays.Params(d(WAY_CHANCE, w.chance()), i(WAY_BREAKS, w.breaks()), i(WAY_RIBS, w.ribs()), d(WAY_BLOOMS, w.blooms())), SkyGreatConfig.params(), d(SHOAL_DRIFT, SkyLayout.Params.DEFAULT.shoalDrift()));
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) cache = p;
         return p;
     }
