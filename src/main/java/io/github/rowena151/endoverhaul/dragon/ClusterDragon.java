@@ -2413,6 +2413,13 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_HURT.get();
     }
 
+    /** Client: the roar on its perch before it breathes (DragonPerchVoiceMixin, once a breath). */
+    public void roarOnPerch() {
+        if (isSilent()) return;
+        level().playLocalSound(getX(), getY(), getZ(), io.github.rowena151.endoverhaul.sound.DragonVoice.of(this, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get()),
+                getSoundSource(), 2.5F, 0.8F + random.nextFloat() * 0.3F, false);
+    }
+
     @Override
     public void onFlap() {
         // drawn, its wings sound as they beat (sound/MotionSounds); this clock is for one behind you

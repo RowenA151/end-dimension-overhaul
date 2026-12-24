@@ -253,7 +253,7 @@ public final class RiftGates {
         }
         var r = RiftRegistry.edit(level.getServer(), net -> net.recall(ref.get().pair(), ref.get().side()));
         if (!r.ok()) {
-            say(player, "refused." + r.refusal().name().toLowerCase());
+            say(player, "refused." + r.refusal().name().toLowerCase(java.util.Locale.ROOT));
             return;
         }
         String tuning = n.pair(ref.get().pair()).map(RiftNetwork.Pair::tuning).orElse(RiftNetwork.END);
@@ -292,7 +292,7 @@ public final class RiftGates {
         String key = linkedKey(level.getServer(), ref.get());
         var dungeon = r == Refusal.NONE && key.equals("linked.dungeon") ? dungeon(level.getServer(), ref.get()) : null;
         if (dungeon != null) say(player, "linked.dungeon_named", dungeon);
-        else say(player, r == Refusal.NONE ? key : "refused." + r.name().toLowerCase());
+        else say(player, r == Refusal.NONE ? key : "refused." + r.name().toLowerCase(java.util.Locale.ROOT));
     }
 
     /**
@@ -470,7 +470,7 @@ public final class RiftGates {
         Optional<BlockPos> other = halfPos(server, pair, 1 - ref.get().side(), out);
         Refusal r = n.canTravel(ref.get().pair(), ref.get().side());
         if (r != Refusal.NONE || other.isEmpty()) {
-            say(player, "refused." + (r == Refusal.NONE ? "partner_missing" : r.name().toLowerCase()));
+            say(player, "refused." + (r == Refusal.NONE ? "partner_missing" : r.name().toLowerCase(java.util.Locale.ROOT)));
             return false;
         }
         ServerLevel dest = out[0];
