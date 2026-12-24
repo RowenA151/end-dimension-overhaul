@@ -9,7 +9,7 @@ package io.github.rowena151.endoverhaul.worldgen;
 public final class RoughShapes {
     private RoughShapes() {}
 
-    /** A sheared slip: a straight cut through (cx, cz) with normal (nx, nz); the side the normal points to rises by {@code rise}. */
+    /** A sheared slip: a cut through (cx, cz) with normal (nx, nz), a crack's line and not a ruler's; the side the normal points to rises by {@code rise}. */
     public record Shear(double cx, double cz, double nx, double nz, int rise, double radius) {
         /**
          * How far the column at (x, z) rises: the full {@code rise} on the raised side within 70% of the radius, then
@@ -17,7 +17,8 @@ public final class RoughShapes {
          */
         public int shift(int x, int z) {
             double dx = x + 0.5 - cx, dz = z + 0.5 - cz;
-            if (dx * nx + dz * nz <= 0) return 0;
+            double along = dz * nx - dx * nz, turn = (cx + cz) * 0.37;
+            if (dx * nx + dz * nz <= 2.6 * Math.sin(along * 0.09 + turn) - 2.6 * Math.sin(turn) + 1.1 * (Math.sin(along * 0.31 + 2 * turn) - Math.sin(2 * turn))) return 0;
             double d = Math.sqrt(dx * dx + dz * dz);
             if (d >= radius) return 0;
             double full = radius * 0.7;

@@ -72,7 +72,7 @@ public final class EndOverhaulConfig {
             BIG_SPIRE_CLEARANCE;
     private static final ModConfigSpec.DoubleValue ROUGH_MARGIN, ROUGH_WASTES, ROUGH_DEEP, ROUGH_SHEAR_CHANCE, ROUGH_TERRACE_SHARE, ROUGH_SPIRE_CHANCE,
             ROUGH_HANGING_CHANCE, ROUGH_CRATER_CHANCE;
-    private static final ModConfigSpec.IntValue ROUGH_SHEAR_CELL, ROUGH_SHEAR_RADIUS, ROUGH_SHEAR_MIN, ROUGH_SHEAR_MAX, ROUGH_TERRACE_STEP,
+    private static final ModConfigSpec.IntValue ROUGH_SHEAR_CELL, ROUGH_SHEAR_RADIUS, ROUGH_SHEAR_MIN, ROUGH_SHEAR_MAX, ROUGH_TERRACE_STEP, ROUGH_FADE, ROUGH_STRUCTURE_CLEAR,
             ROUGH_SPIRE_MIN, ROUGH_SPIRE_MAX, ROUGH_CRATER_DEPTH;
 
     private static final ModConfigSpec.IntValue END_SEARCH_RADIUS, FRAME_SNAP, END_PLATFORM_Y, NETHER_SCAN_TOP;
@@ -476,6 +476,8 @@ public final class EndOverhaulConfig {
         ROUGH_SHEAR_RADIUS = b.comment("Reach of a shear from its centre, End blocks (at most the cell size).").defineInRange("shearRadius", 72, 8, 512);
         ROUGH_SHEAR_MIN = b.comment("Least rise of the slipped side, blocks.").defineInRange("shearMinRise", 2, 1, 16);
         ROUGH_SHEAR_MAX = b.comment("Greatest rise of the slipped side, blocks.").defineInRange("shearMaxRise", 6, 1, 16);
+        ROUGH_FADE = b.comment("Blocks over which shears and steps die away toward a structure, a domain, a lifted island or a hanging range.").defineInRange("fade", 24, 1, 32);
+        ROUGH_STRUCTURE_CLEAR = b.comment("Blocks round a structure whose ground is neither sheared nor stepped.").defineInRange("structureClear", 8, 0, 32);
         ROUGH_TERRACE_STEP = b.comment("Height of a step where slopes come out stepped.").defineInRange("terraceStep", 3, 2, 8);
         ROUGH_TERRACE_SHARE = b.comment("Share of the land with stepped slopes at full roughness.").defineInRange("terraceShare", 0.5, 0.0, 1.0);
         ROUGH_SPIRE_CHANCE = b.comment("Chance per chunk of a wind-worn stack (and at times a hanging spire under it) at full roughness; more in a stack field, less outside (openLand.stacks).").defineInRange("spireChance", 0.25, 0.0, 1.0);
@@ -2598,6 +2600,8 @@ public final class EndOverhaulConfig {
     public static int roughShearRadius() { return Math.min(safe(ROUGH_SHEAR_RADIUS, 72), roughShearCell()); }
     public static int roughShearMin() { return safe(ROUGH_SHEAR_MIN, 2); }
     public static int roughShearMax() { return Math.max(roughShearMin(), safe(ROUGH_SHEAR_MAX, 6)); }
+    public static int roughFade() { return safe(ROUGH_FADE, 24); }
+    public static int roughStructureClear() { return safe(ROUGH_STRUCTURE_CLEAR, 8); }
     public static int roughTerraceStep() { return safe(ROUGH_TERRACE_STEP, 3); }
     public static double roughTerraceShare() { return safeD(ROUGH_TERRACE_SHARE, 0.5); }
     public static double roughSpireChance() { return safeD(ROUGH_SPIRE_CHANCE, 0.25); }

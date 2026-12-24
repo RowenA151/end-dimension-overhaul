@@ -66,6 +66,13 @@ public final class SmokeTest {
             BrewerWatch.start(server, () -> failed = !(finished = true));
             return;
         }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("surfacemap")) { // pictures, no check
+            failed = true; // a crash on the way must not read as a pass
+            SurfaceSurvey.maps(server);
+            failed = !(finished = true);
+            server.halt(false);
+            return;
+        }
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("angrycrowd")) { // and this
             failed = true;
             AngryCrowd.start(server, () -> failed = !(finished = true));

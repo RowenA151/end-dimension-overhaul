@@ -23,6 +23,7 @@ public final class WorldGenCaches {
         CausewayStones.clearCaches();
         CausewayWaymarkFeature.clearCaches();
         TallTerrainDensity.clearCaches();
+        RoughCalm.clearCaches();
         BigSpireDensity.clearCaches();
         CaveBiomeDensity.clearCaches();
         KeeperDungeonSites.clearCaches();
