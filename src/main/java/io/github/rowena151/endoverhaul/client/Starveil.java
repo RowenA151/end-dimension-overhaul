@@ -162,7 +162,6 @@ public final class Starveil {
         // a grid fixed in the world (so the cloud patches don't swim as you move), drawn round the camera
         int cell = CELL * Math.max(1, Mth.ceil(reach / 400)), n = (int) Math.ceil(reach / cell) + 1;
         int gx = Mth.floor(cam.x / cell), gz = Mth.floor(cam.z / cell);
-        Matrix4f pose = new Matrix4f();
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -170,20 +169,17 @@ public final class Starveil {
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.depthMask(false);
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        Sheet sh = new Sheet(b, pose, cam.x, cam.z, y, alpha, fog, fogStart, fogEnd, reach);
-        for (int i = -n; i < n; i++)
-            for (int j = -n; j < n; j++) {
-                int wx = (gx + i) * cell, wz = (gz + j) * cell;
-                double nx = Math.min(Math.abs(wx - cam.x), Math.abs(wx + cell - cam.x)), nz = Math.min(Math.abs(wz - cam.z), Math.abs(wz + cell - cam.z));
-                if (wx <= cam.x && cam.x <= wx + cell) nx = 0;
-                if (wz <= cam.z && cam.z <= wz + cell) nz = 0;
-                if (nx * nx + nz * nz > reach * reach) continue;
-                sh.vert(wx, wz);
-                sh.vert(wx + cell, wz);
-                sh.vert(wx + cell, wz + cell);
-                sh.vert(wx, wz + cell);
-            }
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
+        Sheet sh = new Sheet(b, view(), cam.x, cam.z, y, alpha, fog, fogStart, fogEnd, reach);
+        Corners here = new Corners(2 * n + 1), next = new Corners(2 * n + 1);
+        sh.row(here, (gx - n) * cell, (gz - n) * cell, cell);
+        for (int i = -n; i < n; i++) {
+            sh.row(next, (gx + i + 1) * cell, (gz - n) * cell, cell);
+            sh.strip(here, next);
+            Corners t = here;
+            here = next;
+            next = t;
+        }
         var mesh = b.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
         RenderSystem.depthMask(true);
@@ -195,19 +191,71 @@ public final class Starveil {
     /** The sheet's grid cell, blocks. */
     private static final int CELL = 12;
 
-    /** One frame's sheet: colours each world-grid vertex. */
-    private record Sheet(BufferBuilder b, Matrix4f pose, double cx, double cz, float y, float alpha, float[] fog, float fogStart, float fogEnd,
-            float reach) {
-        void vert(int wx, int wz) {
-            float x = (float) (wx - cx), z = (float) (wz - cz);
-            float d = (float) Math.sqrt(x * x + z * z);
-            float f = Mth.clamp((d - fogStart) / (fogEnd - fogStart), 0, 1);
-            // the sheet's edge melts away, so no rim stands against the sky
-            float edge = 1 - smooth(Mth.clamp((d / reach - 0.72F) / 0.28F, 0, 1));
-            // a faint tint that fades out with distance
-            float k = alpha * (1 - f * f) * edge;
-            b.addVertex(pose, x, y, z).setColor(Mth.lerp(f, NR, fog[0]), Mth.lerp(f, NG, fog[1]), Mth.lerp(f, NB, fog[2]), k);
+    /** A row of the sheet's corners: how far from the eye, the colour, and which edges of the screen each lies past. */
+    private static final class Corners {
+        float x;
+        final float[] z;
+        final int[] colour, past;
+
+        Corners(int many) {
+            z = new float[many];
+            colour = new int[many];
+            past = new int[many];
         }
+    }
+
+    /** One frame's sheet: colours each world-grid corner, and draws the cells that show. */
+    private record Sheet(BufferBuilder b, Matrix4f view, double cx, double cz, float y, float alpha, float[] fog, float fogStart, float fogEnd, float reach) {
+        void row(Corners r, int wx, int wz, int cell) {
+            r.x = (float) (wx - cx);
+            for (int k = 0; k < r.z.length; k++) {
+                float x = r.x, z = r.z[k] = (float) (wz + k * cell - cz);
+                float d = (float) Math.sqrt(x * x + z * z);
+                float f = Mth.clamp((d - fogStart) / (fogEnd - fogStart), 0, 1);
+                // the sheet's edge melts away, so no rim stands against the sky
+                float edge = 1 - smooth(Mth.clamp((d / reach - 0.72F) / 0.28F, 0, 1));
+                // a faint tint that fades out with distance
+                float a = alpha * (1 - f * f) * edge;
+                r.colour[k] = (int) (a * 255) << 24 | (int) (Mth.lerp(f, NR, fog[0]) * 255) << 16 | (int) (Mth.lerp(f, NG, fog[1]) * 255) << 8 | (int) (Mth.lerp(f, NB, fog[2]) * 255);
+                r.past[k] = past(view, x, y, z);
+            }
+        }
+
+        /** The cells between two rows, without those that are clear at every corner or off the screen. */
+        void strip(Corners p, Corners q) {
+            boolean on = false;
+            for (int k = 0; k + 1 < p.z.length; k++) {
+                boolean shows = ((p.colour[k] | p.colour[k + 1] | q.colour[k] | q.colour[k + 1]) >>> 24) != 0
+                        && (p.past[k] & p.past[k + 1] & q.past[k] & q.past[k + 1]) == 0;
+                if (shows && !on) { // a corner said twice, here and at the end, lifts the strip to its next piece
+                    put(q, k);
+                    put(q, k);
+                    put(p, k);
+                }
+                if (shows) {
+                    put(q, k + 1);
+                    put(p, k + 1);
+                } else if (on) put(p, k);
+                on = shows;
+            }
+            if (on) put(p, p.z.length - 1);
+        }
+
+        private void put(Corners c, int k) {
+            b.addVertex(c.x, y, c.z[k]).setColor(c.colour[k]);
+        }
+    }
+
+    /** From places beside the eye to the screen, for what is drawn now. */
+    private static Matrix4f view() {
+        return new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix());
+    }
+
+    /** Which edges of the screen a place lies past, a bit for each. What lies past one edge with every corner can't be seen. */
+    private static int past(Matrix4f view, float x, float y, float z) {
+        float cx = view.m00() * x + view.m10() * y + view.m20() * z + view.m30(), cy = view.m01() * x + view.m11() * y + view.m21() * z + view.m31(),
+                cz = view.m02() * x + view.m12() * y + view.m22() * z + view.m32(), cw = view.m03() * x + view.m13() * y + view.m23() * z + view.m33();
+        return (cx < -cw ? 1 : 0) | (cx > cw ? 2 : 0) | (cy < -cw ? 4 : 0) | (cy > cw ? 8 : 0) | (cz < -cw ? 16 : 0);
     }
 
     /** The cloud sea's mesh: rings of corners round the eye, each {@link #GROW} times wider than the last, shared so it has no seams. */
@@ -279,7 +327,7 @@ public final class Starveil {
 
     /** Marks the slices of the sea that can be in view; false: none. */
     private static boolean look(float up, float reach, float swell) {
-        Matrix4f view = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix());
+        Matrix4f view = view();
         // under the eye the sea is flat but for its swells; it climbs to its end, never over the straight line to the skirt's top
         float low = -up - swell, near = -up + swell, high = Math.max(near, reach * 0.28F);
         java.util.Arrays.fill(SPOKE, false);
@@ -298,9 +346,7 @@ public final class Starveil {
         int past = 0b11111;
         for (int k = 0; k < 6 && past != 0; k++) {
             float x = k < 2 ? 0 : k < 4 ? x0 : x1, y = (k & 1) == 0 ? low : k < 2 ? near : high, z = k < 2 ? 0 : k < 4 ? z0 : z1;
-            float cx = view.m00() * x + view.m10() * y + view.m20() * z + view.m30(), cy = view.m01() * x + view.m11() * y + view.m21() * z + view.m31(),
-                    cz = view.m02() * x + view.m12() * y + view.m22() * z + view.m32(), cw = view.m03() * x + view.m13() * y + view.m23() * z + view.m33();
-            past &= (cx < -cw ? 1 : 0) | (cx > cw ? 2 : 0) | (cy < -cw ? 4 : 0) | (cy > cw ? 8 : 0) | (cz < -cw ? 16 : 0);
+            past &= past(view, x, y, z);
         }
         return past == 0;
     }
