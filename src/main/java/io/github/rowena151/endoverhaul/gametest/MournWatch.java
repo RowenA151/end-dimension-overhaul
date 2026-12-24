@@ -32,11 +32,11 @@ final class MournWatch {
     private final MinecraftServer server;
     private final ServerLevel end;
     private final Runnable passed;
-    private final SkyWatch.Flyer flyer;
+    private final SkyWatch.Flyer flyer, second;
     private final CellPos cell;
     private final BlockPos over;
     private SkyDragon dragon;
-    private int ticks, came = -1, sank = Integer.MAX_VALUE, rose = Integer.MIN_VALUE, far, gone = -1;
+    private int ticks, came = -1, sank = Integer.MAX_VALUE, rose = Integer.MIN_VALUE, far, top, gone = -1;
     private boolean done;
 
     private MournWatch(MinecraftServer server, Runnable passed) {
@@ -52,6 +52,8 @@ final class MournWatch {
         for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) end.getChunk((perch[0] >> 4) + x, (perch[1] >> 4) + z);
         over = SkyGround.heightmapPos(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(perch[0], 0, perch[1]));
         flyer.goTo(end, Vec3.atCenterOf(over).add(30, 6, 0));
+        second = SkyWatch.player(server, end, "mourn_second"); // two are there, and still only one comes
+        second.goTo(end, Vec3.atCenterOf(over).add(-30, 6, 0));
     }
 
     static void start(MinecraftServer server, Runnable passed) {
@@ -63,6 +65,7 @@ final class MournWatch {
     private void tick() {
         if (done) return;
         flyer.tick();
+        second.tick();
         if (++ticks == 200) {
             end.getAllEntities().forEach(e -> {
                 if (e instanceof ClusterDragon d) d.discard();
@@ -95,14 +98,17 @@ final class MournWatch {
             if (since == WATCH) {
                 EndOverhaul.LOGGER.info("MOURNWATCH it kept {} to {} over the perch, at most {} from its middle", sank, rose, far);
                 if (sank < 15 || rose < 40 || far > 90) finish("it does not keep over the perch");
-                int about = end.getEntitiesOfClass(SkyDragon.class, new net.minecraft.world.phys.AABB(over).inflate(200, 128, 200), d -> d.mourns() != null).size();
-                if (about > 2) finish(about + " mourn there at once");
+                long homes = end.getEntities(io.github.rowena151.endoverhaul.registry.ModSkyLife.SKY_DRAGON.get(), d -> d.mourns() != null).stream()
+                        .map(d -> io.github.rowena151.endoverhaul.home.HomeTie.home(d)).distinct().count();
+                if (homes != 1) finish("Veilwings of " + homes + " nests mourn there at once");
                 DomainRegistry.get(server).setState(cell, DomainState.ACTIVE, end.getGameTime());
                 gone = ticks;
             }
             return;
         }
-        if (dragon.isRemoved() || SkyHold.inSky(end, dragon.position())) {
+        if (!dragon.isRemoved()) top = (int) dragon.getY() - over.getY();
+        if (dragon.isRemoved() && top < 100) finish("it was gone " + top + " over the perch: " + dragon.getRemovalReason());
+        else if (dragon.isRemoved() || SkyHold.inSky(end, dragon.position())) {
             EndOverhaul.LOGGER.info("MOURNWATCH it was back in the sky after {} ticks ({})", ticks - gone, dragon.isRemoved() ? dragon.getRemovalReason() : "flying");
             finish(null);
         } else if (ticks - gone > 3000) finish("it never went back up: " + (int) (dragon.getY() - over.getY()) + " over the perch");

@@ -206,8 +206,12 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         if (angerTicks <= 0) turnAngry();
     }
 
+    /** It was in the sky when it turned on someone: it never follows them down out of it, where nothing may hold it up. */
+    private boolean fromSky;
+
     private void turnAngry() {
         setState(STATE_ANGRY);
+        fromSky = io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position());
         aggroTicks = EndOverhaulConfig.wyrmAggroTicks();
         setTarget(angeredBy);
     }
@@ -216,7 +220,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     private void done(@Nullable net.minecraft.world.entity.LivingEntity with) {
         Player p = before;
         before = null;
-        if (p == null || with == p || !p.isAlive() || p.isRemoved() || p.level() != level() || p.isSpectator() || p.getAbilities().instabuild || distanceToSqr(p) > 48 * 48) {
+        if (p == null || with == p || !p.isAlive() || p.isRemoved() || p.level() != level() || p.isSpectator() || p.getAbilities().instabuild || distanceToSqr(p) > Mth.square(giveUp())) {
             calmDown();
             return;
         }
@@ -563,6 +567,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         }
 
         private void fly(Vec3 v, double turn) {
+            if (fromSky && v.y < 0 && getY() < io.github.rowena151.endoverhaul.config.SkyConfig.biomeBottom() + 3) v = new Vec3(v.x, 0.2, v.z);
             setDeltaMovement(getDeltaMovement().lerp(v, turn));
             if (v.horizontalDistanceSqr() > 1.0E-4) face(v, 12.0F);
         }
@@ -989,6 +994,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             case STATE_ANGRY -> {
                 net.minecraft.world.entity.LivingEntity t = getTarget();
                 if (--aggroTicks <= 0 || t == null || !t.isAlive() || t.level() != level() || distanceToSqr(t) > Mth.square(giveUp())
+                        || fromSky && t.getY() < io.github.rowena151.endoverhaul.config.SkyConfig.biomeBottom()
                         || (t instanceof Player pl && (pl.isSpectator() || pl.getAbilities().instabuild))) done(t);
                 return;
             }

@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.domain.DomainRegistry;
 import io.github.rowena151.endoverhaul.domain.DomainState;
 import io.github.rowena151.endoverhaul.dragon.DragonArena;
 import io.github.rowena151.endoverhaul.home.BigHomes;
+import io.github.rowena151.endoverhaul.home.Homes;
 import io.github.rowena151.endoverhaul.home.SkyHomes;
 import io.github.rowena151.endoverhaul.lattice.CellPos;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
@@ -53,28 +54,48 @@ public final class Mourning {
         return since >= MourningConfig.after() && since < MourningConfig.after() + MourningConfig.ticks();
     }
 
+    /** Whether {@code p} is where one at the perch {@code over} is seen from: about the Eyrie, not in the sky or deep under it. */
+    private static boolean about(ServerPlayer p, BlockPos over, double range) {
+        double x = p.getX() - over.getX(), z = p.getZ() - over.getZ();
+        return !p.isSpectator() && p.getY() < SkyConfig.biomeBottom() && Math.abs(p.getY() - over.getY()) < range && x * x + z * z < range * range;
+    }
+
+    /** Whether anyone is there still for whom one at the perch {@code over} stays, a little farther off than it came for. */
+    static boolean watched(ServerLevel end, BlockPos over) {
+        for (ServerPlayer p : end.players()) if (about(p, over, MourningConfig.range() * 1.25)) return true;
+        return false;
+    }
+
     /** Brings the mourner to the Eyrie {@code p} is at, if that one is mourned and nobody is there yet; returns who came. */
     public static List<SkyDragon> come(ServerLevel end, ServerPlayer p) {
         ClusterLattice l = EndLattice.get(end.getServer());
         int e = l.settings().endScale();
         var c = l.nearestCluster(p.getX() / e, p.getZ() / e);
+        if (!mourned(end, c.cell()) || SkyDragon.shunned(end, p)) return List.of();
         int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
-        double r = MourningConfig.range();
-        if (Math.pow(p.getX() - perch[0], 2) + Math.pow(p.getZ() - perch[1], 2) > r * r || !mourned(end, c.cell()) || SkyDragon.shunned(end, p)) return List.of();
         if (!end.isPositionEntityTicking(new BlockPos(perch[0], 64, perch[1]))) return List.of();
         BlockPos over = SkyGround.heightmapPos(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(perch[0], 0, perch[1]));
-        if (!end.getEntitiesOfClass(SkyDragon.class, new net.minecraft.world.phys.AABB(over).inflate(r, 128, r), d -> d.isAlive() && d.mourns() != null).isEmpty()) return List.of();
+        if (!about(p, over, MourningConfig.range())) return List.of();
+        if (!end.getEntities(ModSkyLife.SKY_DRAGON.get(), d -> d.isAlive() && c.cell().equals(d.mourns())).isEmpty()) return List.of();
         int size = HomesConfig.veilwingStretch();
         int[][] by = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+        Homes homes = Homes.get(end);
         for (int[] n : by) {
             double x = perch[0] + n[0] * size, z = perch[1] + n[1] * size;
             if (SkyHomes.bare(end, x, z)) continue;
             var home = SkyHomes.veilwing(end, x, z);
+            if (!homes.lived(home, end.getGameTime())) continue; // slain: a neighbour comes in its stead
+            // it is on its way back up from here already: it turns round
+            if (homes.out(end, home, 0) instanceof SkyDragon d && d.level() == end && !d.isHunting() && !SkyHold.inSky(end, d.position()) && !d.hasCustomName()) {
+                d.mourn(over, c.cell());
+                return List.of(d);
+            }
             Vec3 from = from(end, over, SkyHomes.whereabouts(end, home.key), p);
             if (from == null) return List.of();
-            List<SkyDragon> out = BigHomes.bring(end, home, ModSkyLife.SKY_DRAGON.get(), i -> from.add(i * 14, i * 6, 0));
+            Vec3 in = Vec3.atCenterOf(over).subtract(from).multiply(1, 0, 1).normalize().scale(14); // of a pair, the second comes a little nearer
+            List<SkyDragon> out = BigHomes.bring(end, home, ModSkyLife.SKY_DRAGON.get(), i -> from.add(in.scale(i)).add(0, i * 6, 0));
             for (SkyDragon d : out) d.mourn(over, c.cell());
-            if (!out.isEmpty()) return out;
+            return out;
         }
         return List.of();
     }
@@ -86,7 +107,8 @@ public final class Mourning {
             for (int k = 0; k < 8; k++) {
                 double b = a + (k + 1) / 2 * (k % 2 == 0 ? 1 : -1) * Math.PI / 4;
                 Vec3 at = new Vec3(over.getX() + Math.cos(b) * far, over.getY() + MourningConfig.height() + 4, over.getZ() + Math.sin(b) * far);
-                if (at.distanceTo(p.position()) >= io.github.rowena151.endoverhaul.config.SkyLifeConfig.dragonSpawnMin() && end.isPositionEntityTicking(BlockPos.containing(at))
+                double off = at.distanceTo(p.position());
+                if (off < io.github.rowena151.endoverhaul.config.SkyLifeConfig.despawnDistance() - 16 && off >= io.github.rowena151.endoverhaul.config.SkyLifeConfig.dragonSpawnMin() && end.isPositionEntityTicking(BlockPos.containing(at))
                         && SkySpawner.clear(end, new net.minecraft.world.phys.AABB(at, at).inflate(8, 5, 8))) return at;
             }
         return null;

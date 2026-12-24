@@ -245,7 +245,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     /** The Eyrie it mourns at, and the middle of its perch; null for one that goes about its own ways. */
     @Nullable
     private io.github.rowena151.endoverhaul.lattice.CellPos mourns;
-    private int lowTicks;
+    private int lowTicks, unseen;
 
     @Nullable
     public io.github.rowena151.endoverhaul.lattice.CellPos mourns() {
@@ -255,13 +255,16 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     /** Sets it to circle over the empty perch {@code over} of {@code cell} ({@link Mourning}). */
     public void mourn(BlockPos over, io.github.rowena151.endoverhaul.lattice.CellPos cell) {
         mourns = cell;
+        unseen = 0;
         keepTo(over, 0);
         soar();
     }
 
     /** One tick of its circles over the empty Eyrie: now and then it comes lower and calls, and gets no answer. */
     private void mourn(ServerLevel server) {
-        if (tickCount % 40 == 0 && !Mourning.mourned(server, mourns)) { // its days are over, or someone sits there again: back up where it belongs
+        if (tickCount % 40 == 0) unseen = Mourning.watched(server, island) ? 0 : unseen + 1;
+        // its days are over, someone sits there again, or nobody has been about for ten seconds: back up where it belongs
+        if (unseen >= 5 || tickCount % 40 == 0 && !Mourning.mourned(server, mourns)) {
             mourns = null;
             keepTo(new BlockPos(island.getX(), (int) SkyHold.clampY(SkyConfig.biomeBottom() + 24), island.getZ()), 0);
             soar();
@@ -1497,6 +1500,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         if (islandRadius >= 0) {
             tag.putLong("Island", island.asLong());
             tag.putInt("IslandRadius", islandRadius);
+            if (mourns != null) tag.putLong("Mourns", mourns.key());
         }
     }
 
@@ -1505,6 +1509,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         super.readAdditionalSaveData(tag);
         if (tag.contains("Island")) {
             keepTo(BlockPos.of(tag.getLong("Island")), tag.getInt("IslandRadius"));
+            mourns = tag.contains("Mourns") ? io.github.rowena151.endoverhaul.lattice.CellPos.fromKey(tag.getLong("Mourns")) : null;
             soar();
         }
     }
