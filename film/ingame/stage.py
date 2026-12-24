@@ -145,7 +145,7 @@ def shoot(F, kind, only, settings):
     names = [s['name'] for s in F.list]
     if len(set(names)) != len(names): sys.exit('two shots with one name')
     # the light pack belongs to the picture too
-    look = b''.join(open(f, 'rb').read() for f in sorted(glob.glob(f'{HERE}/pack/shaders/**/*.*', recursive=True))) if settings.get('pack', F.pack) == 'endfilm' else open(f'{RUN}/shaderpacks/voxels-film/recipe.txt', 'rb').read() if settings.get('pack', F.pack) == 'voxels-film' else b''
+    look = b''.join(open(f, 'rb').read() for f in sorted(glob.glob(f'{HERE}/pack/shaders/**/*.*', recursive=True))) if settings.get('pack', F.pack) == 'endfilm' else open(f'{RUN}/shaderpacks/{settings.get("pack", F.pack)}/recipe.txt', 'rb').read() if settings.get('pack', F.pack).startswith('voxels-') else b''
     if os.path.exists(f'{RUN}/saves/film/made.txt'): look += open(f'{RUN}/saves/film/made.txt', 'rb').read()
     seal = {n: hashlib.md5(look + json.dumps({k: v for k, v in F.scene(only=[n], alone=True, **settings).items()}, sort_keys=True).encode()).hexdigest() for n in names}
     todo = [n for n in names if (n in only if only else seals.get(n) != seal[n])]

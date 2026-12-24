@@ -93,7 +93,7 @@ def shakes(pose, size=1, side='R'):
     out = {}
     for k, v in pose.get('shake', {}).items():
         k = k.replace('shoulders', 'shoulder')
-        for one in ([k + 'R', k + 'L'] if k in ('arm', 'shoulder') else [k[:-1] + 'L' if side == 'L' and k[-1] == 'R' else k]): out[one] = [(i, a * size, hz) for i, a, hz in v]
+        for one in ([k + 'R', k + 'L'] if k in ('arm', 'shoulder') else [k[:-1] + ('L' if k[-1] == 'R' else 'R') if side == 'L' and k[-1] in 'RL' else k]): out[one] = [(i, a * size, hz) for i, a, hz in v]
     return out
 
 
@@ -104,9 +104,9 @@ def speech(says, dur, start):
         line = lines().get(what); text = line['text'] if line else what
         if line: env, rate = line['mouth'], 24; voices.append((at, what))
         else:
-            letters = [c for c in text.lower() if c.isalpha() or c in ' ,.!?']; long_ = rest[0] if rest else max(.4, len(text) / 15); rate = 24; m = max(2, int(long_ * rate))
+            letters = [c for c in text.lower() if c.isalpha() or c in ' ,.!?'] or ['.']; long_ = rest[0] if rest else max(.4, len(text) / 15); rate = 24; m = max(2, int(long_ * rate))
             env = [(lambda c: 0 if c in ' ,.!?mbp' else 1 if c in 'aeiou' else .35)(letters[min(len(letters) - 1, int(i / m * len(letters)))]) for i in range(m)]
-        letters = [c for c in text.lower() if c in SOUNDS]
+        letters = [c for c in text.lower() if c in SOUNDS] or ['m']
         total = sum(e + .08 for e in env); gone = 0
         for i in range(int(len(env) * FPS / rate)):
             k = i * rate / FPS; j = min(len(env) - 1, int(k)); e = env[j] + (env[min(len(env) - 1, j + 1)] - env[j]) * (k - j)

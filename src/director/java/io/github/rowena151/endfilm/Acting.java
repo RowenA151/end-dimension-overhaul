@@ -161,19 +161,20 @@ public final class Acting {
 
     private record Was(GeoBone bone, float rx, float ry, float rz, float px, float py, float pz) {}
 
-    private static final List<Was> LENT = new ArrayList<>();
+    /** By model: GeckoLib skips a model's second drawing in one picture, so another kind drawn in between must leave this one's bones alone. */
+    private static final java.util.Map<Object, List<Was>> LENT = new java.util.HashMap<>();
 
     /** Before GeckoLib moves a model's bones: they are shared by all of its kind, so what was added for one is taken off again. */
-    public static void clean() {
-        for (Was w : LENT) {
+    public static void clean(Object model) {
+        List<Was> lent = LENT.remove(model);
+        if (lent != null) for (Was w : lent) {
             w.bone.updateRotation(w.rx, w.ry, w.rz);
             w.bone.updatePosition(w.px, w.py, w.pz);
             w.bone.resetStateChanges();
         }
-        LENT.clear();
     }
 
-    public static void bones(Object who, java.util.function.Function<String, java.util.Optional<GeoBone>> find) {
+    public static void bones(Object model, Object who, java.util.function.Function<String, java.util.Optional<GeoBone>> find) {
         if (!(who instanceof Entity)) return;
         for (Actor a : Director.cast.values()) {
             if (a.entity != who || a.rig == null) continue;
@@ -182,7 +183,7 @@ public final class Acting {
                 if (!name.startsWith("bone:")) continue;
                 GeoBone b = find.apply(name.substring(5)).orElseThrow(() -> new IllegalArgumentException("no " + name + " in " + a.name));
                 float[] v = a.rig.at(name, t);
-                LENT.add(new Was(b, b.getRotX(), b.getRotY(), b.getRotZ(), b.getPosX(), b.getPosY(), b.getPosZ()));
+                LENT.computeIfAbsent(model, m -> new ArrayList<>()).add(new Was(b, b.getRotX(), b.getRotY(), b.getRotZ(), b.getPosX(), b.getPosY(), b.getPosZ()));
                 b.updateRotation(b.getRotX() - rad(v[0]), b.getRotY() - rad(v[1]), b.getRotZ() + rad(v[2]));
                 b.updatePosition(b.getPosX() + v[3], b.getPosY() + v[4], b.getPosZ() + v[5]);
             }

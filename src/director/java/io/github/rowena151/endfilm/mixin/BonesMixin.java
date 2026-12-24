@@ -14,11 +14,11 @@ import software.bernie.geckolib.model.GeoModel;
 public class BonesMixin {
     @Inject(method = "handleAnimations", at = @At(value = "INVOKE", target = "Lsoftware/bernie/geckolib/animation/AnimationProcessor;preAnimationSetup(Lsoftware/bernie/geckolib/animation/AnimationState;D)V"))
     private void endfilm$clean(GeoAnimatable who, long id, AnimationState<?> state, float partial, CallbackInfo ci) {
-        Acting.clean();
+        Acting.clean(this);
     }
 
     @Inject(method = "handleAnimations", at = @At("TAIL"))
     private void endfilm$bones(GeoAnimatable who, long id, AnimationState<?> state, float partial, CallbackInfo ci) {
-        Acting.bones(who, ((GeoModel<?>) (Object) this)::getBone);
+        Acting.bones(this, who, ((GeoModel<?>) (Object) this)::getBone);
     }
 }

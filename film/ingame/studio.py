@@ -186,6 +186,7 @@ class Film:
             def place(who):
                 if isinstance(who, str):
                     if who in spot: c = spot[who]; return move([c[2][0], .9, c[2][-1]] if len(c[2]) == 2 else c[2])
+                    if who in s['more'].get('fly', {}): return move(s['more']['fly'][who][-1][1:4])
                     w = s['walk'][who][-1]; return move([w[1], 1.4, w[-1]])
                 return move(who)
             see = []
@@ -235,7 +236,7 @@ class Film:
                 # two keys at one time are a cut: a place far off in the last shot doesn't pull at this one
                 for keys, out in ((w, path[a]), (g, aim[a])):
                     out += 2 * [[t - max(3, s['more'].get('preroll', 0) + 1), *keys[0][1:]]] + ([[t + k[0], *k[1:]] for k in keys] if len(keys) > 1 else []) + 2 * [[t + s['dur'] + 1, *keys[-1][1:]]]
-                if 'puppet' in self.actors[a]: facts[a] += [[t + k[0], *k[1:]] for k in s['more'].get('facts', {}).get(a, [])]
+                if 'puppet' in self.actors[a]: facts[a] += [[t - s['more'].get('preroll', 1.2) + .05, 'hold', '']] + [[t + k[0], *k[1:]] for k in s['more'].get('facts', {}).get(a, [])]
                 flies[a] += [[t + b, t + e] for b, e in s['more'].get('off', {}).get(a, [])]
                 if self.actors[a]['type'] != 'player': continue
                 for slot, item in ({'mainhand': 'minecraft:air', 'offhand': 'minecraft:air', 'head': 'minecraft:air', 'chest': 'minecraft:air', 'legs': 'minecraft:air', 'feet': 'minecraft:air'} | s['wear'].get(a, {})).items():

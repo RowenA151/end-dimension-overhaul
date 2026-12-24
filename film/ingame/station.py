@@ -44,7 +44,8 @@ for path, url in FETCH.items():
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if not os.path.exists(path): urllib.request.urlretrieve(url, path + '.part'); os.replace(path + '.part', path)
 if not os.path.isdir(f'{FRESH}/fm'):
-    with zipfile.ZipFile(f'{FRESH}/fm.zip') as z: z.extractall(f'{FRESH}/fm')
+    with zipfile.ZipFile(f'{FRESH}/fm.zip') as z: z.extractall(f'{FRESH}/fm.part')
+    os.replace(f'{FRESH}/fm.part', f'{FRESH}/fm')
 for how in ([], ['high']):
     if run('voxels', [sys.executable, 'film/ingame/voxels.py', *how]): sys.exit('no Rethinking Voxels')
 gradle = f'{ROOT}/gradlew' + ('.bat' if os.name == 'nt' else '')
@@ -54,7 +55,8 @@ if fresh or not os.path.exists('run-film/saves/film') and not os.path.exists('ru
     if run('world', [gradle, 'runSmokeTest', '-PsmokeOnly=benchmark', '--console=plain']): sys.exit('no world')
 # the game's own nine faces, for people beside the traveler
 for jar in glob.glob('build/moddev/artifacts/*.jar') if not os.path.isdir(f'{FRESH}/mc') else []:
-    with zipfile.ZipFile(jar) as z: z.extractall(f'{FRESH}/mc', [n for n in z.namelist() if n.startswith('assets/minecraft/textures/entity/player/')])
+    with zipfile.ZipFile(jar) as z: z.extractall(f'{FRESH}/mc.part', [n for n in z.namelist() if n.startswith('assets/minecraft/textures/entity/player/')])
+if os.path.isdir(f'{FRESH}/mc.part'): os.replace(f'{FRESH}/mc.part', f'{FRESH}/mc')
 stage = [sys.executable, 'film/ingame/stage.py']
 if run('open', [*stage, 'open', 'iris']): sys.exit('it did not open: see run-film/stage.log')
 bad = []; names = []

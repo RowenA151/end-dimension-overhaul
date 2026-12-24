@@ -376,6 +376,7 @@ public final class Director {
     private static void leave() {
         for (Actor a : cast.values()) a.entity.discard();
         cast.clear();
+        Acting.HELD.clear();
         MinecraftServer s = MC.getSingleplayerServer();
         if (s == null) return;
         boolean clean = scene != null && scene.has("clean");
@@ -707,6 +708,7 @@ public final class Director {
     private static void call() {
         for (Actor a : cast.values()) a.entity.discard();
         cast.clear();
+        Acting.HELD.clear();
         understudies();
         int id = -7001;
         try {
