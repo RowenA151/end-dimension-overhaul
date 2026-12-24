@@ -236,7 +236,7 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
             if (ticks % 8 == 4 && level() instanceof ServerLevel sl) {
                 BlockState below = level().getBlockState(blockPosition().below());
                 if (below.isAir()) return;
-                double yaw = Math.toRadians(getYRot());
+                double yaw = Math.toRadians(yBodyRot); // as it is seen: at a stop the body turns after the head, not with getYRot()
                 sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, below), getX() - Math.sin(yaw) * 0.45, getY() + 0.05,
                         getZ() + Math.cos(yaw) * 0.45, 3, 0.1, 0.02, 0.1, 0.05);
             }
@@ -283,7 +283,7 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
         digsLeft = io.github.rowena151.endoverhaul.config.CommonGoodsConfig.huskScutterDigs();
         feeder = player.getUUID();
         if (level() instanceof ServerLevel sl) {
-            double yaw = Math.toRadians(getYRot());
+            double yaw = Math.toRadians(yBodyRot); // as it is seen: at a stop the body turns after the head, not with getYRot()
             sl.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, bite), getX() - Math.sin(yaw) * 0.4, getY() + 0.15, getZ() + Math.cos(yaw) * 0.4, 8, 0.08, 0.05, 0.08, 0.04);
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.4, getZ(), 3, 0.25, 0.15, 0.25, 0.0);
         }
@@ -323,7 +323,7 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
         java.util.List<ItemStack> found = ground.is(DIGS_IN) && level.random.nextDouble() < io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterFragmentChance()
                 ? java.util.List.of(new ItemStack(io.github.rowena151.endoverhaul.registry.ModFirst.ARCHITECTURAL_FRAGMENT.get()))
                 : table.getRandomItems(params);
-        double yaw = Math.toRadians(getYRot());
+        double yaw = Math.toRadians(yBodyRot); // as it is seen: at a stop the body turns after the head, not with getYRot()
         for (ItemStack st : found) {
             var item = new net.minecraft.world.entity.item.ItemEntity(level, getX() - Math.sin(yaw) * 0.5, getY() + 0.3, getZ() + Math.cos(yaw) * 0.5, st);
             item.setDeltaMovement(-Math.sin(yaw) * 0.12, 0.25, Math.cos(yaw) * 0.12);
