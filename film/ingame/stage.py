@@ -57,8 +57,9 @@ def open_stage(iris):
     with open(f'{RUN}/options.txt', 'w') as f:
         f.write('onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:9\nsimulationDistance:6\nmaxFps:260\nfov:0.0\npauseOnLostFocus:false\nshowAutosaveIndicator:false\nguiScale:1\n'
                 f'mipmapLevels:0\nentityShadows:true\nresourcePacks:{json.dumps(packs)}\n')
+    with open(f'{DIR}/player.txt', 'w') as f: f.write(' '.join(packs))
     with open(f'{RUN}/config/iris.properties', 'w') as f: f.write('enableShaders=false\n')
-    for old in ('next.json', 'game.pid', 'close'):
+    for old in ('next.json', 'game.pid', 'close', 'ask.txt'):
         if os.path.exists(f'{DIR}/{old}'): os.remove(f'{DIR}/{old}')
     args = [f'{ROOT}/gradlew' + ('.bat' if os.name == 'nt' else ''), 'runFilmClient', '-PwithDirector', '-PfilmStay', '-PwithEmf', '-PwithFilmPacks', '--console=plain'] + (['-PwithIris'] if iris else [])
     if os.name != 'nt' and not os.environ.get('DISPLAY'): args = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24'] + args
@@ -78,6 +79,7 @@ def close():
 
 
 def ask(command, limit=240):
+    if not command.strip(): sys.exit('ask what?')
     if not is_open(): sys.exit('the stage is not open')
     if os.path.exists(f'{DIR}/answer.txt'): os.remove(f'{DIR}/answer.txt')
     with open(f'{DIR}/ask.tmp', 'w') as f: number = str(time.time_ns()); f.write(f'{number}\n{command}')
@@ -117,12 +119,15 @@ def shoot(F, kind, only, settings):
     names = [s['name'] for s in F.list]
     if len(set(names)) != len(names): sys.exit('two shots with one name')
     # the light pack belongs to the picture too
-    look = b''.join(open(f, 'rb').read() for f in sorted(glob.glob(f'{HERE}/pack/shaders/**/*.*', recursive=True))) if settings.get('pack', F.pack) == 'endfilm' else open(f'{HERE}/voxels.py', 'rb').read() if settings.get('pack', F.pack) == 'voxels-film' else b''
+    look = b''.join(open(f, 'rb').read() for f in sorted(glob.glob(f'{HERE}/pack/shaders/**/*.*', recursive=True))) if settings.get('pack', F.pack) == 'endfilm' else open(f'{RUN}/shaderpacks/voxels-film/recipe.txt', 'rb').read() if settings.get('pack', F.pack) == 'voxels-film' else b''
     seal = {n: hashlib.md5(look + json.dumps({k: v for k, v in F.scene(only=[n], alone=True, **settings).items()}, sort_keys=True).encode()).hexdigest() for n in names}
     todo = [n for n in names if (n in only if only else seals.get(n) != seal[n])]
+    follows = {s['name']: s['more']['after'] for s in F.list if 'after' in s['more']}
+    while more := [n for n in names if n not in todo and (follows.get(n) in todo or any(follows.get(m) == n for m in todo))]: todo = [n for n in names if n in todo + more]
     if not todo: return take, []
     if settings.get('fps', 1) < 1: sys.exit('at least 1 fps')
     if not is_open(): sys.exit('the stage is not open: python3 film/ingame/stage.py open')
+    if F.first: ask(F.first)
     shutil.copytree(f'{HERE}/pack', f'{RUN}/shaderpacks/endfilm', dirs_exist_ok=True)
     mine = f'out-{os.getpid()}-{time.time():.0f}'; out = f'{DIR}/{mine}'  # each run its own: another one may still be filming
     scene = F.scene(only=todo, out=f'film/{mine}', **settings)
@@ -149,6 +154,7 @@ def shoot(F, kind, only, settings):
         if abs(got - due) < 2: seals[n] = seal[n]
         else: seals.pop(n, None); print(f'{n}: {got} pictures instead of {due:.0f}, it will be filmed again')
     with open(f'{take}/seals.json', 'w') as f: json.dump(seals, f)
+    with open(f'{take}/pack.txt', 'w') as f: f.write(scene['pack'] + ' ' + (open(f'{DIR}/player.txt').read() if os.path.exists(f'{DIR}/player.txt') else ''))
     shutil.rmtree(out, ignore_errors=True)
     print(f'{len(todo)} shots in {time.time() - t:.0f} s' + (f' ({", ".join(todo)})' if len(todo) < len(names) else ''))
     for w in sorted(set(wrong))[-4:]: print('  game:', w[-220:])

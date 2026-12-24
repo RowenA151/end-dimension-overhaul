@@ -263,7 +263,7 @@ final class Lens {
         if (s.live != null && !s.live.isRemoved()) return s.live;
         MinecraftServer server = MC.getSingleplayerServer();
         Integer id = server.submit(() -> {
-            for (Entity e : server.getLevel(Level.END).getAllEntities()) if (e.getTags().contains(s.name)) return e.getId();
+            for (Entity e : server.getLevel(Director.stage).getAllEntities()) if (e.getTags().contains(s.name)) return e.getId();
             return null;
         }).join();
         s.live = id == null ? null : MC.level.getEntity(id);
