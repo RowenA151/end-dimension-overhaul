@@ -329,6 +329,8 @@ public final class FightBackGameTests {
         boolean[] back = {false};
         h.startSequence().thenExecuteAfter(12, () -> {
             h.assertTrue(w.flying(), "it isn't flying");
+            var guard = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get().create(h.getLevel());
+            h.assertTrue(io.github.rowena151.endoverhaul.fray.Frays.kin(w, guard), "its breath would strike the Wyrms that stand by it");
             strike(w, pig);
         }).thenExecuteFor(400, () -> {
             if (lost(pig) == 0 && w.windingUp()) warned[0]++;
