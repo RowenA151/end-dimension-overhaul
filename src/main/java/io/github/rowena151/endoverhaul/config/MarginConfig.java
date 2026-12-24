@@ -10,7 +10,7 @@ public final class MarginConfig {
     private MarginConfig() {}
 
     private static ModConfigSpec.IntValue MAST, MAST_OLD, MAST_BORDER, MAST_OFFSET, WAYMARK_EVERY, ROAD_OVERHANG, PYLONS, ARCH, TOTEM_ROLLS, SYNC_RANGE, ISLAND, RIPPLE_RINGS;
-    private static ModConfigSpec.DoubleValue ROAD_SHARE, ISLAND_PEAK, RIPPLE_FROM, RIPPLE_WAVE, RIPPLE_HEIGHT, CHORUS_GAP, CHORUS_SHARE, PREY;
+    private static ModConfigSpec.DoubleValue ROAD_SHARE, ISLAND_PEAK, ISLAND_BAYS, RIPPLE_FROM, RIPPLE_WAVE, RIPPLE_HEIGHT, CHORUS_GAP, CHORUS_SHARE, PREY;
     private static ModConfigSpec.BooleanValue MAST_ON, TOTEM_GROWS;
 
     static void define(ModConfigSpec.Builder b) {
@@ -31,6 +31,7 @@ public final class MarginConfig {
         TOTEM_ROLLS = b.comment("Extra reward rolls of an answered ask at a well whose totem stands at full height.").defineInRange("totemBonusRolls", 1, 0, 8);
         ISLAND = b.comment("Radius of the island every standing well has under it, blocks, before its ragged edge (0: none, a well over the void stands on a small islet).",
                 "Dec 23: most wells stood alone on a disc 24 blocks across.").defineInRange("wellIslandRadius", 46, 0, 96);
+        ISLAND_BAYS = b.comment("How far bays and capes reach into and out of that island's shore, share of its radius.").defineInRange("wellIslandBays", 0.2, 0.0, 0.4);
         ISLAND_PEAK = b.comment("How high that island's middle stands, in the island field's units (80: a full plateau).").defineInRange("wellIslandPeak", 66.0, 20.0, 80.0);
         RIPPLE_RINGS = b.comment("Low rings in the ground round a well, one outside the other, where its beat has run out through the End Stone (0: none).").defineInRange("rippleRings", 3, 0, 8);
         RIPPLE_FROM = b.comment("Blocks from the Heart to the first ring.").defineInRange("rippleFrom", 18.0, 16.0, 64.0);
@@ -51,6 +52,7 @@ public final class MarginConfig {
     }
 
     public static int wellIslandRadius() { return get(ISLAND, 46); }
+    public static double wellIslandBays() { return get(ISLAND_BAYS, 0.2); }
     public static double wellIslandPeak() { return get(ISLAND_PEAK, 66.0); }
     public static io.github.rowena151.endoverhaul.terrain.WellRipples.Settings ripples() {
         return new io.github.rowena151.endoverhaul.terrain.WellRipples.Settings(get(RIPPLE_FROM, 18.0), get(RIPPLE_WAVE, 7.0), get(RIPPLE_RINGS, 3), get(RIPPLE_HEIGHT, 2.0));

@@ -289,6 +289,18 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
         return f;
     }
 
+    /** Fills {@code out} with the vertical terrain of End column (x, z) as world gen makes it, from scratch, with the same blends as {@link #fill}; returns the island height there. */
+    public static double column(ClusterLattice l, TallTerrain.Settings ts, int x, int z, TallTerrain.Column out) {
+        double[] rad = {0};
+        double f = quartHeight(l, x, z, rad);
+        int x0 = x & ~15, z0 = z & ~15;
+        double fx = (x & 15) / 16.0, fz = (z & 15) / 16.0;
+        double m = f > ts.keelF() - 8 ? (corner(l, ts, x0, z0).mask() * (1 - fz) + corner(l, ts, x0, z0 + 16).mask() * fz) * (1 - fx)
+                + (corner(l, ts, x0 + 16, z0).mask() * (1 - fz) + corner(l, ts, x0 + 16, z0 + 16).mask() * fz) * fx : 0;
+        TallTerrain.of(l.seed(), ts).column(x, z, f, rad[0], m, out);
+        return f;
+    }
+
     /**
      * The bottom of the V1-J keel left under End column (x, z) where the Inverted Shelf's range of strength
      * {@code strength} hangs ({@link InvertedShelf.Column#strength}), as world gen leaves it ({@link #fadeKeel}), or
@@ -297,14 +309,8 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
     public static double fadedKeelBottom(ClusterLattice l, int x, int z, double strength) {
         TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
         if (!ts.enabled()) return Double.POSITIVE_INFINITY;
-        double[] rad = {0};
-        double f = quartHeight(l, x, z, rad);
-        int x0 = x & ~15, z0 = z & ~15;
-        double fx = (x & 15) / 16.0, fz = (z & 15) / 16.0;
-        double m = f > ts.keelF() - 8 ? (corner(l, ts, x0, z0).mask() * (1 - fz) + corner(l, ts, x0, z0 + 16).mask() * fz) * (1 - fx)
-                + (corner(l, ts, x0 + 16, z0).mask() * (1 - fz) + corner(l, ts, x0 + 16, z0 + 16).mask() * fz) * fx : 0;
         TallTerrain.Column tc = new TallTerrain.Column();
-        TallTerrain.of(l.seed(), ts).column(x, z, f, rad[0], m, tc);
+        column(l, ts, x, z, tc);
         fadeKeel(tc, strength);
         return tc.keelTop > tc.keelBottom ? tc.keelBottom : Double.POSITIVE_INFINITY;
     }

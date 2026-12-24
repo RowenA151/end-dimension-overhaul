@@ -8,9 +8,9 @@ public final class BoneShoalsConfig {
     private BoneShoalsConfig() {}
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue CELL, TRIES, BREATH, TRAVEL, GLOW, FULL_MOST, FULL_LIGHT, LIT_LIGHT, DIM_LIGHT, PLUME_LIGHT, PLUME_SHUT, MARROW_MOST, CREAK, INHALE, BLOW, BLOW_REACH, FOG, BREATH_LIGHT, BREATH_IDLE_LIGHT, OWN_EVERY, OWN_REST, OWN_INHALE, OWN_BLOW, OWN_REACH, OWN_MARROW, OWN_GLOW;
+    private static ModConfigSpec.IntValue CELL, TRIES, SPLINTER_MIN, SPLINTER_MAX, BREATH, TRAVEL, GLOW, FULL_MOST, FULL_LIGHT, LIT_LIGHT, DIM_LIGHT, PLUME_LIGHT, PLUME_SHUT, MARROW_MOST, CREAK, INHALE, BLOW, BLOW_REACH, FOG, BREATH_LIGHT, BREATH_IDLE_LIGHT, OWN_EVERY, OWN_REST, OWN_INHALE, OWN_BLOW, OWN_REACH, OWN_MARROW, OWN_GLOW;
     private static ModConfigSpec.DoubleValue CHANCE, SCALE_MIN, SCALE_MAX, HALF, REACH, TOP, TOP_VARY, PLATE, CRACK, TILT, TROUGH, HEAVE, THICK_MIN, THICK_MAX, KEEL, GONE, BOTTOM;
-    private static ModConfigSpec.DoubleValue MARROW_SHARE, FULL_CHANCE, DUST, BOULDER, BOULDER_MIN, BOULDER_MAX, SCRAP, PLUMES, PLUME_CHANCE, PLUME_NEAR, PLUME_SNEAK, MARROW_HEAL, MARROW_HEALTH, BLOW_PUSH, OWN_PUSH, OWN_FULL;
+    private static ModConfigSpec.DoubleValue MARROW_SHARE, FULL_CHANCE, DUST, BROKEN, BOULDER, BOULDER_MIN, BOULDER_MAX, SCRAP, SPLINTER, PLUMES, PLUME_CHANCE, PLUME_NEAR, PLUME_SNEAK, MARROW_HEAL, MARROW_HEALTH, BLOW_PUSH, OWN_PUSH, OWN_FULL;
 
     static void define(ModConfigSpec.Builder b) {
         Dragonfall.Settings d = Dragonfall.Settings.DEFAULT;
@@ -38,10 +38,14 @@ public final class BoneShoalsConfig {
         GONE = b.comment("Share of the plates at the edge that fell away.").defineInRange("gone", d.gone(), 0.0, 1.0);
         BOTTOM = b.comment("No rock hangs below this y.").defineInRange("bottomMin", d.bottomMin(), -56.0, -40.0);
         DUST = b.comment("Share of the ground under pale dust: End Stone ground to powder, in patches.").defineInRange("dustCover", 0.2, 0.0, 1.0);
+        BROKEN = b.comment("Share of the ground that lies in rubble, in patches: Cobbled Void Slate, and End Cobblestone where the dust is.").defineInRange("brokenCover", 0.3, 0.0, 1.0);
         BOULDER = b.comment("Chance a chunk's ground holds a lump of the End Stone the dragon brought down with it.").defineInRange("boulderChance", 0.35, 0.0, 1.0);
         BOULDER_MIN = b.comment("Smallest such lump, blocks from its middle.").defineInRange("boulderMin", 1.3, 0.5, 3.0);
         BOULDER_MAX = b.comment("Greatest.").defineInRange("boulderMax", 2.8, 0.5, 3.0);
         SCRAP = b.comment("Chance a block of the ground carries a loose scrap of bone.").defineInRange("scrapChance", 0.004, 0.0, 1.0);
+        SPLINTER = b.comment("Chance a chunk out of the skeleton's reach holds the end of a rib that flew off and stands in the ground.").defineInRange("splinterChance", 0.4, 0.0, 1.0);
+        SPLINTER_MIN = b.comment("Shortest such rib end, blocks.").defineInRange("splinterMin", 5, 2, 16);
+        SPLINTER_MAX = b.comment("Tallest.").defineInRange("splinterMax", 11, 2, 16);
         b.pop();
         b.comment("The marrow, and the breath still in the bones: a light that runs from the tail to the skull.").push("marrow");
         MARROW_SHARE = b.comment("Share of the bones' open faces with marrow showing, in streaks.").defineInRange("share", 0.07, 0.0, 1.0);
@@ -112,9 +116,13 @@ public final class BoneShoalsConfig {
 
     public static int fogColor() { return get(FOG, 0x46525B); }
     public static double dustCover() { return get(DUST, 0.2); }
+    public static double brokenCover() { return get(BROKEN, 0.3); }
     public static double boulderChance() { return get(BOULDER, 0.35); }
     public static double boulderMin() { return get(BOULDER_MIN, 1.3); }
     public static double boulderMax() { return Math.max(boulderMin(), get(BOULDER_MAX, 2.8)); }
+    public static double splinterChance() { return get(SPLINTER, 0.4); }
+    public static int splinterMin() { return get(SPLINTER_MIN, 5); }
+    public static int splinterMax() { return get(SPLINTER_MAX, 11); }
     public static double scrapChance() { return get(SCRAP, 0.004); }
     public static double marrowShare() { return get(MARROW_SHARE, 0.07); }
     public static int breathTicks() { return Math.max(get(BREATH, 3600), travelTicks() + Math.max(glowTicks(), blowTicks()) + 20); }

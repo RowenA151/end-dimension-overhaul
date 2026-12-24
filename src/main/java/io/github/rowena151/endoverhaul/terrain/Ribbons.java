@@ -155,15 +155,17 @@ public final class Ribbons {
          */
         public final int[] lumpX = new int[MAX_INTERVALS], lumpZ = new int[MAX_INTERVALS];
         public final double[] lumpY = new double[MAX_INTERVALS], lumpExtent = new double[MAX_INTERVALS];
-        /** Least distance to a strip's smooth edge minus its width (negative inside a strip): what the biome reads. */
+        /** Least distance to a strip's smooth edge minus its width (negative inside a strip). */
         public double nearest = Double.POSITIVE_INFINITY;
+        /** The same to a strip wide enough here to be rock ({@code minHalfWidth}), what the biome reads: where one breaks off there is none. */
+        public double strip = Double.POSITIVE_INFINITY;
         final Probe here = new Probe(), cell = new Probe();
         final Rubble.Lump lump = new Rubble.Lump();
         final double[] span = new double[3];
 
         public void clear() {
             layers = 0;
-            nearest = Double.POSITIVE_INFINITY;
+            nearest = strip = Double.POSITIVE_INFINITY;
         }
 
         /** How many of the intervals are strips (not loose chunks). */
@@ -316,12 +318,12 @@ public final class Ribbons {
         return reg * Math.min(1, Math.max(0, (GroundMath.patchRank(seed ^ STACK_SALT, x, z, s.regionScale() / 2) - (1 - s.stackShare())) / Math.max(1e-3, s.stackRamp())));
     }
 
-    /** Whether End (x, z) is Ribbon biome: within {@code biomeMargin} of a ribbon. */
+    /** Whether End (x, z) is Ribbon biome: within {@code biomeMargin} of a ribbon that is there (not of the line where one has broken off or thinned to nothing). */
     public boolean biome(int x, int z, double past) {
         if (region(x, z, past) <= 0) return false;
         Column c = SCRATCH.get();
         column(x, z, past, c);
-        return c.nearest < s.biomeMargin();
+        return c.strip < s.biomeMargin();
     }
 
     /** One strip's geometry at a point: its half width, the distance from its centre line and the way in toward it. */
@@ -457,6 +459,7 @@ public final class Ribbons {
         if (!probe(i, x, z, strength, reach, p)) return;
         double w = p.w, d = p.d;
         out.nearest = Math.min(out.nearest, d - w);
+        if (w >= s.minHalfWidth()) out.strip = Math.min(out.strip, d - w);
         double we = edge(i, x, z, p);
         // a stretch narrower than minHalfWidth (where a strip breaks) ends bluntly instead of trailing off in a
         // dotted line of single blocks

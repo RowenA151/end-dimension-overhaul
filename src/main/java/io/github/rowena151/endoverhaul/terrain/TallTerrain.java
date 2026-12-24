@@ -57,7 +57,7 @@ public final class TallTerrain {
             double overhang, int wobbleScale, double flare, double keelMax, int keelScale, double keelCover, double keelF, double keelFloor,
             double domainShare, double eyrieClear, double satClear, double pathClear, double clearRamp, double liftMinRadius, double liftFullRadius, double originClear,
             double heightCap, int varietyScale, int tierScale, int topBumpScale, int keelJagScale, int keelJagFine) {
-        public static final Settings DEFAULT = new Settings(true, 38, 380, 0.55, 46, 70, 0.45, 2.5, 18, 0.04, 40, 300, 0.6, 22, -30, 0.6, 160,
+        public static final Settings DEFAULT = new Settings(true, 38, 380, 0.55, 29, 50, 0.45, 2.5, 18, 0.04, 40, 300, 0.6, 22, -30, 0.6, 160,
                 1.5, 72, 96, 24, 56, 128, 123, 150, 240, 11, 41, 6);
 
         /** These settings with the terrain turned on or off. */
@@ -107,7 +107,7 @@ public final class TallTerrain {
             int archMaxHalf, int archMinRise, int archMaxRise, double archCap, double archThick, double archThickVar, double archWidth, double archWidthVar,
             double stackLand, double archLand, double archFootLand, double minMask, int edge, int step) {
         public static final Features DEFAULT = new Features(72, 40, 48, 16, 32, 320, 0.2, 9, 20, 8, 18, 120, 7, 0.15, 12, 24, 14, 28, 121, 4, 2.5, 4, 3,
-                64, 72, 52, 0.85, 56, 16);
+                46, 54, 40, 0.85, 56, 16);
 
         /** Farthest a stacked island's or arch's rock can reach from its cell's spot (so a chunk knows which cells to ask). */
         public double maxReach() {

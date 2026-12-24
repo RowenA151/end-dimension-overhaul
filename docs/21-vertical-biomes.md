@@ -190,6 +190,17 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
   a keel near `slabBottomMin` is squeezed, never cut flat. One in `greatShoalChance` is a great shoal, 1.6x the size.
   Under an ordinary island a shoal keeps `keelClearance` under terrain `keelFloor`; only under the Inverted Shelf does
   it sink to clear the Shelf's deeper range.
+- **Spans** (2026-12-24): a slim, sagging bridge of slate from one shoal's rim to a near one's (`forms.spanChance` 0.9 of the pairs whose
+  rims stand `spanGapMin` 6 to `spanGapMax` 60 apart and are no steeper than `spanSlope` 0.4). About half are broken
+  in the middle (`spanBroken`; never where they climb steeply), with a few pieces left hanging near enough to jump, both ways, so the deep can be crossed on foot. Never near a spout, a breach or the Bone
+  Shoals; sea stacks stop short under them, shards and needles keep off them. About one for every three shoals. Tour `deepx-span`.
+- **Hollows** (2026-12-24): a shoal with room for one (mostly great shoals; `hollowChance` 0.9) holds a chamber `hollowHeightMin` 4 to `hollowHeightMax` 9 high in its middle. A cleft runs down into it from the top, open to the sky
+  first and then a tunnel, thick with Abyss Moss, so its glow shows from above. In the middle lies a heap of broken slate with Hoard Crystal in
+  it (`hollowHoardShare` 0.4). About one shoal in twenty-five has one, some 700 blocks apart. Never in a shoal with a Tearspout. Tour `deepx-hollow`.
+- **Scree** (2026-12-24): `screeCover` 0.16 of the tops lie broken, in patches of Cobbled Void Slate; on the Bone Shoals `brokenCover` 0.3 do, with End
+  Cobblestone where the pale dust is.
+- **Sea arches** (2026-12-24): two free sea stacks within `archMost` 52 of each other may be joined by an arch (`archChance` 0.45) that climbs `archRise` 0.16 of its length
+  over their tops. Only over open sea, clear of Tearspouts and with free air under any shoal above; about one for every seven stacks. Tour `deepx-arch`.
 - **Sea stacks** (`stackCell`, `stackChance`) rise out of the tear sea with bulging ledges and a broken top. Under a
   shoal most (`tetherChance`) climb into it as **tethers**, flaring into its keel.
 - **Shards**: small spinning-top rocks floating higher (`shardTopMin`-`shardTopMax`), in open void only, never resting
@@ -257,6 +268,8 @@ down, and the deep has been living off it since. The design is Claude's (Rowen l
 - **The skeleton** (`terrain/DragonBones`, pure) is about 185 blocks from horns to tail, one of a kind each time: walk up the
   tail, through the ribs like a nave, along the neck to the skull. The ground under the head is pressed flat and whole, the chin has sprung open along its seam, and the tongue bone runs from the ground between the jaws up into the brain case, the way in on foot. One wing's fingers bridge the cracks; the other is broken. Some ribs are
   snapped. In the brain case stand six First Urns: the First who had served this dragon came down after it and kept what was left of it as they keep their own (Claude, 2026-12-23). The middle one holds its Marrow (`pots/dragonfall_marrow`), the others a stack each (`pots/dragonfall`: wing membrane, now and then a Dragon Scale).
+- **Rib ends** (2026-12-24; `splinterChance` 0.4 a chunk): out where the skeleton doesn't reach, the ends of ribs that flew off as it struck stand in the plates, `splinterMin` 5 to
+  `splinterMax` 11 tall, curving away from the body: bone on the horizon from any edge of the ground. Tour `bones-splinter`.
 - **The breath still in it** (`boneshoals/BoneBreath`). While someone is there, every `breathTicks` 3600 a pale star-gold light runs through the Marrow
   Bones from the tail to the skull in `travelTicks` 260, creaking as it goes. The eyes light; the jaws draw air in and breathe out, `blowReach` 18
   blocks, and push whoever stands before them. A little of the marrow swells full (`fullMost` 10), and pistons do not move it. The time comes from the game's clock and the seed, so nothing is saved.
@@ -304,6 +317,9 @@ is fed to it by `worldgen/HangingWatersSource`.
   the tops and hang from the undersides, no vanilla kelp: Rowen 2026-12-22; kept thin, in small stands, `tendrilStands` 0.3 and `tendrilChance` 0.2, after Rowen asked for fewer the same day) and Hoard Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
   cairn: the marker stones of a First well that sank with their island. Tall Void Slate stones round the well's low curb, some broken, one fallen in, and a gate of two that still carry their
   lintel, where the First who stayed left a Soul Lantern burning under water. Of their five or six urns two stand together in the well's dry mouth and one each at the foot of a stone, a stack in each (`pots/drowned_cairn`).
+- **Reef heads** (2026-12-24; `headCell` 34, `headChance` 0.8, `headRadius` 5.5): rocks hung in water deep enough for them, with shelves out to every side one over another, like table coral.
+  Half of those with 8 blocks of height or more (`ringShare`) are a ring standing on edge, wide enough to swim through. Moss, tendrils, froglights and Hoard Crystal grow on them as on any reef;
+  the flat reefs thin out round them, and they keep clear of bells and cairns. Tour `waters-head`.
 - **Air bells** (`bellCell` 60, `bellChance` 0.8, `bellRadius` 8): hollow rocks in the deep lakes, their crowns out of the water, open below, with a door and a lamp over it. Air stands inside
   (`HangingWaters.Column.air`, not part of the held shape, so no water flows in): come up into one to breathe, climb out on its ledge, find Hoard Crystal overhead and, six times in ten, an urn
   (`pots/air_bell`).
