@@ -289,18 +289,44 @@ class SkyAerieTest {
             Map<Long, Mat> b = new HashMap<>();
             for (int x = -4; x < 4; x++) for (int z = -4; z < 4; z++) new SkyAerie.AerieShape(a).fill(x * 16, z * 16, (bx, by, bz, m) -> b.put(key(bx, by + 200, bz), m));
             for (long q : b.keySet()) assertTrue(Math.hypot((int) (q >> 38), (int) (q << 26 >> 38)) <= SkyAerie.Form.HOLLOW_CRAG.reach() + 6, "the rock stands out too far on " + a);
+            int lips = 0; // rock with two blocks of air right behind it, then rock again
+            for (long q : b.keySet()) {
+                int x = (int) (q >> 38), z = (int) (q << 26 >> 38), y = (int) (q & 0xFFF);
+                double r = Math.hypot(x, z);
+                if (y > 196 || y < 155 || r < 12 || x > 0 || b.get(q) != Mat.END_STONE) continue;
+                Mat[] in = new Mat[5];
+                for (int i = 1; i < 5; i++) in[i] = b.get(key((int) Math.round(x * (r - i) / r), y, (int) Math.round(z * (r - i) / r)));
+                if (in[1] == null && in[2] == null && in[4] != null) lips++;
+            }
+            assertTrue(lips < 130, lips + " blocks stand loose before the grooves of " + a);
+            double deep = 0;
             int sides = 0, seen = 0;
             for (int deg = 60; deg <= 300; deg += 5) { // the mouth is before that and after it
                 double c = Math.cos(Math.toRadians(deg)), d = Math.sin(Math.toRadians(deg));
                 boolean line = false;
-                for (int h = 9; h < 24; h++) {
+                int[] out = new int[40];
+                for (int h = 0; h < out.length; h++) {
                     Mat m = null;
-                    for (int r = 43; r > 0 && m == null; r--) m = b.get(key((int) Math.round(c * r), 200 - h, (int) Math.round(d * r)));
-                    line |= m == Mat.OBSIDIAN;
+                    for (int r = 43; r > 0 && m == null; r--) {
+                        m = b.get(key((int) Math.round(c * r), 200 - h, (int) Math.round(d * r)));
+                        out[h] = r;
+                    }
+                    line |= h >= 9 && h < 24 && m == Mat.OBSIDIAN;
                 }
+                int most = 0;
+                for (int h = 13; h < 25; h++) { // outside the hall, where no groove can be cut
+                    int above = 0, below = 0;
+                    for (int q = 1; q <= 8; q++) {
+                        above = Math.max(above, out[h - q]);
+                        below = Math.max(below, out[h + q]);
+                    }
+                    most = Math.max(most, Math.min(above, below) - out[h]);
+                }
+                deep += most;
                 sides++;
                 if (line) seen++;
             }
+            assertTrue(deep / sides > 2.6, "the turns stand out by only " + deep / sides + " blocks on " + a);
             assertTrue(seen >= sides * 0.7, "the groove shows on only " + seen + " of " + sides + " sides of " + a);
         }
     }

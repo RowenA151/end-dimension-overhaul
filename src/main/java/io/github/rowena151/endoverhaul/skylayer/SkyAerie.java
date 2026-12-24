@@ -921,11 +921,12 @@ public final class SkyAerie {
                         double ease = Math.min(1, Math.min((top - h) / 4.0, (h - low) / 6.0));
                         if (get(x, h, z) == null) { // the coil itself: rock standing out up to three blocks, also where the hall behind lets no groove in
                             int out = (int) Math.round(SWELL * ease * Math.sqrt(Math.max(0, 0.35 - turn) / 1.35));
-                            for (int k = 1; k <= out && !byYard(al, h, ac); k++)
-                                if (get((int) Math.round(x * (d - k) / d), h, (int) Math.round(z * (d - k) / d)) != null) {
-                                    swollen.add(new int[] {x, h, z});
-                                    break;
-                                }
+                            for (int k = 1; k <= out && !byYard(al, h, ac); k++) {
+                                int bx = (int) Math.round(x * (d - k) / d), bz = (int) Math.round(z * (d - k) / d);
+                                if (get(bx, h, bz) == null) continue;
+                                swollen.add(new int[] {x, h, z, bx, bz});
+                                break;
+                            }
                             continue;
                         }
                         if (turn > 0.9 && ease > 0.6) vein.add(new int[] {x, h, z});
@@ -937,6 +938,7 @@ public final class SkyAerie {
                     }
                 }
             for (int[] q : worn) set(q[0], q[1], q[2], null);
+            swollen.removeIf(q -> get(q[3], q[1], q[4]) == null); // what it stood out from is worn away
             for (int[] q : swollen) set(q[0], q[1], q[2], Mat.END_STONE);
             for (int[] q : vein) {
                 if (get(q[0], q[1], q[2]) == null) continue;
