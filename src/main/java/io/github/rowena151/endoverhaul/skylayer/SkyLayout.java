@@ -30,9 +30,10 @@ public final class SkyLayout {
             int glassMin, int glassMax, int haloCell, double haloChance, double haloClear, int haloY, int haloRadius,
             int cradleBottom, int cradleCell, double cradleChance, int shoalCell, double shoalChance, double shoalCrystal, int shoalTopMin, int shoalTopMax,
             int thermalsMin, int thermalsMax, int cragGapMin, int cragGapMax, double cragStep, double cragLinks, int nestScalePiles,
-            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax, SkyDressing.Params dressing, SkyAerie.Params aerie, SkyMoult.Params moult, SkyRuins.Params ruins, SkyObservatory.Params observatory, SkyWays.Params ways) {
+            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax, SkyDressing.Params dressing, SkyAerie.Params aerie, SkyMoult.Params moult, SkyRuins.Params ruins, SkyObservatory.Params observatory, SkyWays.Params ways,
+            SkyGreat.Params great, double shoalDrift) {
         public static final Params DEFAULT = new Params(304, 0.45, 320, 64, 6, 14, 352, 392, 4, 12, 1536, 0.35, 1.15, 364, 64,
-                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9, SkyDressing.Params.DEFAULT, SkyAerie.Params.DEFAULT, SkyMoult.Params.DEFAULT, SkyRuins.Params.DEFAULT, SkyObservatory.Params.DEFAULT, SkyWays.Params.DEFAULT);
+                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9, SkyDressing.Params.DEFAULT, SkyAerie.Params.DEFAULT, SkyMoult.Params.DEFAULT, SkyRuins.Params.DEFAULT, SkyObservatory.Params.DEFAULT, SkyWays.Params.DEFAULT, SkyGreat.Params.DEFAULT, 0.8);
     }
 
     /** What a sky column is, from above {@code biomeBottom}. */
@@ -425,9 +426,18 @@ public final class SkyLayout {
         return best == null ? unit(mix(lattice.seed() ^ SHOAL_SALT)) * Math.PI * 2 : Math.atan2(best.z() - z, best.x() - x);
     }
 
+    /** How many Shoals cells one crowded or empty stretch of the sky measures. */
+    private static final double STRETCH = 5.5;
+
+    /** How crowded the Shoals are round cell (i, j): under 1 in the open stretches between them, over it where they gather. */
+    static double crowd(ClusterLattice lattice, Params p, int i, int j) {
+        double n = SkyShapes.noise(lattice.seed() ^ SHOAL_SALT, i / STRETCH, j / STRETCH);
+        return 1 + p.shoalDrift() * Math.max(-1, Math.min(1, (n - 0.5) * 3.2));
+    }
+
     private static List<Rock> buildChain(ClusterLattice lattice, Params p, int i, int j) {
         long h = hash(lattice.seed(), i, j, SHOAL_SALT);
-        if (unit(h) >= p.shoalChance()) return List.of();
+        if (unit(h) >= p.shoalChance() * crowd(lattice, p, i, j)) return List.of();
         int cell = p.shoalCell();
         double mx = i * cell + unit(mix(h + 1)) * cell, mz = j * cell + unit(mix(h + 2)) * cell;
         int n = p.shoalChainMin() + (int) (unit(mix(h + 3)) * (p.shoalChainMax() - p.shoalChainMin() + 1));
@@ -465,7 +475,8 @@ public final class SkyLayout {
             last = next;
             if (Math.hypot(x - mx, z - mz) > CHAIN_SPAN) break;
             int ix = (int) Math.round(x), iz = (int) Math.round(z);
-            if (nearRoost(lattice, p, ix, iz, 16) || haloAt(lattice, p, ix, iz, 16) != null || SkyMoult.at(lattice, p, ix, iz, 16) != null) continue;
+            if (nearRoost(lattice, p, ix, iz, 16) || haloAt(lattice, p, ix, iz, 16) != null || SkyMoult.at(lattice, p, ix, iz, 24) != null
+                    || SkyGreat.at(lattice, p, ix, iz, (int) Math.ceil(SkyShapes.farthest(next)) + p.shoalGapMin()) != null) continue;
             boolean crystal = (out.isEmpty() || k == big || unit(mix(q + 4)) < p.shoalCrystal()) && !inDomain(lattice, ix, iz);
             out.add(new Rock(ix, iz, next.top(), r, (int) Math.round(r * (1.2 + unit(mix(q + 5)) * 0.8)) + 1, false, crystal ? 1 : 0, next.head(), next.seed()));
         }
@@ -492,6 +503,12 @@ public final class SkyLayout {
             for (int j = Math.floorDiv((int) Math.floor(z) - range, mc); j <= Math.floorDiv((int) Math.floor(z) + range, mc); j++) {
                 SkyMoult.Moult m = SkyMoult.moult(lattice, p, i, j);
                 if (m != null) for (int[] s : m.seats()) landmark(out, x, z, range, s[0], s[1], s[2], s[3]);
+            }
+        int gc = p.great().cell();
+        for (int i = Math.floorDiv((int) Math.floor(x) - range, gc); i <= Math.floorDiv((int) Math.floor(x) + range, gc); i++)
+            for (int j = Math.floorDiv((int) Math.floor(z) - range, gc); j <= Math.floorDiv((int) Math.floor(z) + range, gc); j++) {
+                SkyGreat.Great g = SkyGreat.great(lattice, p, i, j);
+                if (g != null) landmark(out, x, z, range, g.flat()[0], g.flat()[1], g.flat()[2], SkyGreat.FLAT_R);
             }
         int[] cells = {p.haloCell(), p.cradleCell(), p.shoalCell()};
         for (int k = 0; k < 3; k++) {
@@ -562,6 +579,14 @@ public final class SkyLayout {
             }
         SkyMoult.Moult moult = SkyMoult.at(lattice, p, x0 + 8, z0 + 8, 12);
         if (moult != null) out.add(new SkyMoult.MoultShape(moult));
+        int gc = p.great().cell();
+        for (int i = Math.floorDiv(x0 - SkyGreat.REACH, gc); i <= Math.floorDiv(x1 + SkyGreat.REACH, gc); i++)
+            for (int j = Math.floorDiv(z0 - SkyGreat.REACH, gc); j <= Math.floorDiv(z1 + SkyGreat.REACH, gc); j++) {
+                SkyGreat.Great g = SkyGreat.great(lattice, p, i, j);
+                if (g == null) continue;
+                if (Math.hypot(g.x() - x0 - 8, g.z() - z0 - 8) < g.length() * 1.1 + 12) out.add(new SkyGreat.GreatShape(g, p.dressing()));
+                for (Rock r : SkyGreat.stones(p, g)) addRock(out, r, p, x0, z0);
+            }
         // cradle rocks and shoal islets
         int cc = p.cradleCell();
         for (int i = Math.floorDiv(x0 - 24, cc); i <= Math.floorDiv(x1 + 24, cc); i++)

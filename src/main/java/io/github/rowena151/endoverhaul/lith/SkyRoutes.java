@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.lith;
 
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.skylayer.SkyGreat;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
 import io.github.rowena151.endoverhaul.skylayer.SkySolid;
 import java.util.ArrayList;
@@ -97,6 +98,12 @@ public final class SkyRoutes {
         for (int i = Math.floorDiv((int) cx - range, sc); i <= Math.floorDiv((int) cx + range, sc); i++)
             for (int j = Math.floorDiv((int) cz - range, sc); j <= Math.floorDiv((int) cz + range, sc); j++)
                 for (SkyLayout.Rock k : SkyLayout.shoals(lattice, sky, i, j)) if (k.radius() >= 5) out.add(new Land(k.x(), k.z(), k.radius(), k.top()));
+        int gc = sky.great().cell(); // a Great Shoal, at the flat by its tail
+        for (int i = Math.floorDiv((int) cx - range - gc / 4, gc); i <= Math.floorDiv((int) cx + range + gc / 4, gc); i++)
+            for (int j = Math.floorDiv((int) cz - range - gc / 4, gc); j <= Math.floorDiv((int) cz + range + gc / 4, gc); j++) {
+                SkyGreat.Great g = SkyGreat.great(lattice, sky, i, j);
+                if (g != null) out.add(new Land(g.flat()[0], g.flat()[2], g.width() / 2, g.flat()[1]));
+            }
         if (nests) for (int i = Math.floorDiv((int) cx - range, cc); i <= Math.floorDiv((int) cx + range, cc); i++)
             for (int j = Math.floorDiv((int) cz - range, cc); j <= Math.floorDiv((int) cz + range, cc); j++) {
                 SkyLayout.Rock k = SkyLayout.cradleRock(lattice, sky, i, j);

@@ -66,6 +66,17 @@ costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a 
   An islet is long and leaning, like a fish: a blunt raised nose, a back that slopes down to a narrow tail, a slate fin under it. Every one
   noses toward the nearest Halo's star (`SkyLayout.starward`), so a chain looks like a shoal under way and shows the way to a Fixed Star. A large one
   has an End Rod alight on its nose and trails broken stones behind it.
+  They don't lie evenly: `shoalDrift` 0.8 bends the chance over stretches of some 800 blocks (`SkyLayout.crowd`), from a fifth of it to nearly twice, so there are crowded
+  skies and wide empty ones, and as many islets as before on the whole.
+- **Great Shoals** (`skylayer/SkyGreat`, config `skyLayer.greatShoals`): what the others are splinters of, and the thing to head for in the Shoals. At most one per `greatCell` 640
+  square at `greatChance` 0.6, clear of Roosts, Halos and Moults: 92-120 blocks long, 36-46 wide, nose toward the star like the rest. A hump
+  before, a long back, a ragged tail; ledges on its weather side, a smooth slope on its lee; a furrowed belly of Void Slate. No chain or ruin lies within a hop of it.
+  - *The cave*: in at the mouth under its nose, a chamber with `greatHoardVeins` 4 of Hoard Crystal, and an Upfall Cluster on the floor whose beam (24 blocks) goes up the
+    vent over it: it carries a walker out on to the back and throws a glider into the sky. Mined, it is gone, and what is left is a shaft to fall down.
+  - *Its back*: broken blades of rock behind the vent (seen from far off), a tear pool, up to `greatChorus` 8 chorus plants, Breath Moss on the lee, and a bare flat by the
+    tail that dragons circle and may nest on (it is one of `SkyLayout.landmarks`). Three slits in each flank glint with Shelf Crystal.
+  - *Its stones*: up to `greatStones` 4 small islets off each flank, a hop apart, some with a Drift Crystal.
+  - `/endoverhaul locate greatshoal`, tour `skyx-great`. `SkyGreatTest` walks from the flat to the vent and from the mouth to the beam in four worlds.
 
 ## The Moult (`skylayer/SkyMoult`, config `skyLayer.moult`)
 Where the sky's dragons come to rub off their old skins (Rowen, 2026-12-22: one more air biome, "good distinct and feature filled").
@@ -377,14 +388,14 @@ Two or three side rooms (`observatoryMinRooms`, `observatoryMaxRooms`, 0 to 3) a
 the chart room, with the sky in crystal on one wall, a count of dragons in obsidian on the other and a cracked vault (the trial halls' modest loot);
 the second is where the watchers stood, a niche each round a dry well, with a free Stilled in one by `observatoryWatcherChance` (0.8), which keeps within `stilled.watcherRadius` (3) so it stays out of the fight; in the third lies a star
 that fell through its outer wall, Hoard Crystal in its rock. Why: [docs/23](23-dungeon-makers.md). Where they open varies a little.
-The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair; every other time it holds a First Trinket. One theme,
+The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair; it always holds a First Trinket or a Star Chart, a map to one of the two nearest Elder Aeries (`loot/StarChartFunction`, `starChartScale`, `starChartAmong`). One theme,
 `starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shellless Shulkers (not Shulkers: their bullets float a player out of the open bowl and the trial fails) and the Stilled who kept its watch,
 a Shellward last; crystal falls from the sphere. Its Glare can only be hidden from, so four sighting stones stand on the map, each notched
 where a star was lined up, a few steps from nearly anywhere in the fight (`SkyObservatoryTest`). It pays no
 Threshold Keys. `SkyObservatoryTest` walks from the landing to the core, vault and urns and back up. Tour: `skyx-observatory`.
 
 ## Not built yet
-A First-sight map from the Halo, Wing Membrane shedding at the Roost,
+Wing Membrane shedding at the Roost,
 Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star through the veil with First-sight.
 
 ## Tests
