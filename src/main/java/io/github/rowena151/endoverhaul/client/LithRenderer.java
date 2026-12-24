@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /**
  * The Lith's final model (GeckoLib): a pitted slab of end stone five blocks across with crying obsidian seams that
@@ -18,7 +17,7 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 public class LithRenderer extends GeoEntityRenderer<Lith> implements QuickCubes<Lith> {
     public LithRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("lith"));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this)); // the seams, the pool, the tendril tips
+        addRenderLayer(new MaskGlowLayer<>(this)); // the seams, the pool, the tendril tips
         shadowRadius = 2.0F;
     }
 

@@ -144,7 +144,7 @@ final class TrialModels {
     static void glow(MultiBufferSource buffers, PoseStack pose, ModelResourceLocation model, TrialPose.State s, float k) {
         if (PackGlow.covers()) k = model == CHARGE ? 2F * k : 0F;
         if (k <= 0.004F) return;
-        VertexConsumer c = buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS));
+        VertexConsumer c = buffers.getBuffer(GlowTypes.added(InventoryMenu.BLOCK_ATLAS));
         boolean pack = PackGlow.world() && DeckMesh.shaderPackInUse();
         float lit = pack ? 1F : k, alpha = pack ? Math.min(1F, k) : 1F;
         for (BakedQuad q : Minecraft.getInstance().getModelManager().getModel(model).getQuads(null, null, RandomSource.create(42), ModelData.EMPTY, null))

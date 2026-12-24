@@ -13,7 +13,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
 
 /** The Stilled's model (GeckoLib, scripts/models/stilled.py). A freed one wears none of its irons once they have fallen ({@link CastOff}); the block shows only while it carries one. */
@@ -24,7 +23,7 @@ public class StilledRenderer extends GeoEntityRenderer<Stilled> implements Quick
     public StilledRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("stilled"));
         shadowRadius = 0.45F;
-        addRenderLayer(new AutoGlowingGeoLayer<>(this)); // its eyes
+        addRenderLayer(new MaskGlowLayer<>(this)); // its eyes
         addRenderLayer(new GlowLayer<>(this, LookConfig.CITY_GLOW::get));
         addRenderLayer(new BlockAndItemGeoLayer<>(this, (bone, s) -> null, (bone, s) -> bone.getName().equals("load") ? s.load() : null) {
             @Override

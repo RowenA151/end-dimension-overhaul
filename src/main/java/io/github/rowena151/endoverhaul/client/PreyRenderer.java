@@ -16,7 +16,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.LivingEntity;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The prey (2026-12-17): code-made GeckoLib models (scripts/models/scutter.py, chorus_moth.py, shardmole.py), eyes and crystals glowing. */
 public class PreyRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityRenderer<T> implements QuickCubes<T> {
@@ -29,7 +28,7 @@ public class PreyRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityR
     /** A variant ({@code variant/}): its own body and skin over its parent's clips. */
     private PreyRenderer(EntityRendererProvider.Context ctx, String parent, String model, float shadow) {
         super(ctx, new NamedGeoModel<>(parent, model, model, false));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new MaskGlowLayer<>(this));
         this.shadow = shadow;
         shadowRadius = shadow;
     }

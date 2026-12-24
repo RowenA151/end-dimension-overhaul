@@ -10,7 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /**
  * A Tear Cube's final model (GeckoLib): a translucent cube of dark violet tears round a slowly turning black core,
@@ -27,7 +26,7 @@ public class TearCubeRenderer extends GeoEntityRenderer<TearCube> implements Qui
                 return cube.looksWatery() ? WATERY : super.getTextureResource(cube);
             }
         });
-        addRenderLayer(new AutoGlowingGeoLayer<>(this)); // the core's faint seams
+        addRenderLayer(new MaskGlowLayer<>(this)); // the core's faint seams
         shadowRadius = 0.25F;
     }
 
