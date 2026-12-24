@@ -136,12 +136,12 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                 if (w != null) w.setHome(p);
                 yield w;
             }
-            case STILLED -> {
+            case STILLED, MENDER -> {
                 var s = ModCityFolk.STILLED.get().create(in);
                 if (s == null) yield null;
                 s.setHome(p);
                 s.setFree();
-                s.keepWithin(io.github.rowena151.endoverhaul.config.StilledConfig.watcherRadius());
+                if (m == SkyShapes.Mat.STILLED) s.keepWithin(io.github.rowena151.endoverhaul.config.StilledConfig.watcherRadius());
                 yield s;
             }
             default -> {
@@ -228,6 +228,8 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case PURPUR -> Blocks.PURPUR_BLOCK.defaultBlockState();
             case CRUMBLED_PURPUR -> io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get().defaultBlockState();
             case PURPUR_PILLAR -> Blocks.PURPUR_PILLAR.defaultBlockState();
+            case PURPUR_BEAM_X -> Blocks.PURPUR_PILLAR.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X);
+            case PURPUR_BEAM_Z -> Blocks.PURPUR_PILLAR.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Z);
             case PURPUR_SLAB -> Blocks.PURPUR_SLAB.defaultBlockState();
             case MAGENTA_GLASS -> Blocks.MAGENTA_STAINED_GLASS.defaultBlockState();
             case CRACKED_BRICKS -> io.github.rowena151.endoverhaul.registry.ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState();
@@ -254,7 +256,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                     .setValue(io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.NATURAL, true)
                     .setValue(io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN, SkyGreat.BEAM);
             case SCULK -> Blocks.SCULK.defaultBlockState();
-            case SHULKER, YOKED, STILLED, WICK -> Blocks.AIR.defaultBlockState(); // an entity, not a block: place() adds it
+            case SHULKER, YOKED, STILLED, WICK, MENDER -> Blocks.AIR.defaultBlockState(); // an entity, not a block: place() adds it
             case SPORE_PUFF -> io.github.rowena151.endoverhaul.registry.ModPatchBiomes.SPORE_PUFF.get().defaultBlockState();
             case WYRM_EGG -> io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get().defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.FRESH, true);

@@ -44,6 +44,13 @@ public final class SkyShipwreck {
         return new double[] {r.x() + 0.5 + a * w[0] - f * b * w[1], r.ground() + h, r.z() + 0.5 + a * w[1] + f * b * w[0]};
     }
 
+    /** The block that point falls in. */
+    static int[] cell(SkyRuins.Ruin r, int x, int y, int z) {
+        int[] w = SkyRuins.way(r);
+        int a = across(x, y), f = along(y, z) * bow(r, w[0], w[1]);
+        return new int[] {r.x() + a * w[0] - f * w[1], r.ground() + up(x, y, z), r.z() + a * w[1] + f * w[0]};
+    }
+
     private double u(int k) {
         return SkyLayout.unit(SkyLayout.mix(r.seed() + 3000 + k));
     }
@@ -68,7 +75,7 @@ public final class SkyShipwreck {
     }
 
     private static int along(int y, int z) {
-        return MID - z - (int) Math.round((y - 4) * PITCH);
+        return MID - z - (int) Math.round((y - 4) * PITCH - 0.15); // never slips a block at the same course as across() does, or a course would hang by its corners
     }
 
     private static int up(int x, int y, int z) {
@@ -121,9 +128,23 @@ public final class SkyShipwreck {
         return n(13, (x + z) / 2.4 + 50, y / 2.4 + 50) > 0.62 ? Mat.CRACKED_BRICKS : Mat.END_STONE_BRICKS;
     }
 
+    /** Where the way from its islet comes in, in ground coordinates. */
+    private double doorA() {
+        return 7 * (Math.cos(r.toward()) * ax + Math.sin(r.toward()) * az);
+    }
+
+    private double doorF() {
+        return 7 * bow * (Math.sin(r.toward()) * ax - Math.cos(r.toward()) * az);
+    }
+
+    /** A timber lying across the ship, or along it. */
+    private Mat beam(boolean across) {
+        return across == (ax != 0) ? Mat.PURPUR_BEAM_X : Mat.PURPUR_BEAM_Z;
+    }
+
     /** What it ran up on: longer than it is broad, from under the bow to amidships, so that the stern hangs out over nothing. The bow has heaped it up. */
     private void ground() {
-        double doorA = 7 * (Math.cos(r.toward()) * ax + Math.sin(r.toward()) * az), doorF = 7 * bow * (Math.sin(r.toward()) * ax - Math.cos(r.toward()) * az);
+        double doorA = doorA(), doorF = doorF();
         for (int a = -13; a <= 13; a++)
             for (int f = -9; f <= 17; f++) {
                 double x = a / 11.0, z = (f - 4.5) / 10.5, b = Math.atan2(z, x), t = Math.hypot(x, z) / (0.86 + 0.34 * n(1, 3 + 2.2 * Math.cos(b), 3 + 2.2 * Math.sin(b)));
@@ -146,7 +167,7 @@ public final class SkyShipwreck {
                     if (!in(x, y, z)) continue;
                     boolean side = !in(x - 1, y, z) || !in(x + 1, y, z) || !in(x, y, z - 1) || !in(x, y, z + 1);
                     if (!side && y > 2 && y < DECK) put(x, y, z, null);
-                    else put(x, y, z, y == 0 ? Mat.PURPUR_PILLAR : side && y == DECK ? brick(x, y, z) : purpur(x, y, z)); // a course of brick round the deck's edge, as on the cities' floors
+                    else put(x, y, z, y == 0 ? beam(false) : side && y == DECK ? brick(x, y, z) : purpur(x, y, z)); // a course of brick round the deck's edge, as on the cities' floors
                 }
         // the bulwark round the deck, and the beak with its figurehead
         for (int z = 7; z < 20; z++)
@@ -198,7 +219,7 @@ public final class SkyShipwreck {
         for (int y = 3; y <= MAST; y++) put(0, y, 14, Mat.PURPUR_PILLAR);
         put(0, MAST + 1, 14, Mat.END_ROD);
         int gone = u(60) < 0.5 ? 1 : -1; // one arm of the yard has come down
-        for (int x = -5; x <= 5; x++) if (x * gone < 4) put(x, YARD, 13, Mat.PURPUR_PILLAR);
+        for (int x = -5; x <= 5; x++) if (x * gone < 4) put(x, YARD, 13, beam(true));
         boolean sailX = ax != 0;
         for (int i = 0; i < WING.length; i++)
             for (int x = -WING[i]; x <= WING[i]; x++) {
@@ -209,7 +230,7 @@ public final class SkyShipwreck {
                 put(x, y, 13, rim ? sailX ? Mat.PINK_PANE_X : Mat.PINK_PANE_Z : sailX ? Mat.MAGENTA_PANE_X : Mat.MAGENTA_PANE_Z);
             }
         // the spar that came down lies on deck
-        for (int z = 10; z <= 15; z++) if (in(-2, DECK, z)) put(-2, 8, z, Mat.PURPUR_PILLAR);
+        for (int z = 10; z <= 15; z++) if (in(-2, DECK, z)) put(-2, 8, z, beam(false));
         // its anchor, let go from the stern to hold it there
         int f = along(5, 27), h = up(0, 5, 27), length = 9 + (int) (u(61) * 5);
         land(0, h, f, Mat.PURPUR);
@@ -232,7 +253,7 @@ public final class SkyShipwreck {
     private void hold() {
         for (int z : new int[] {12, 13, 15, 16, 18})
             for (int x = -3; x <= 3; x += 6)
-                if (look(x * 4 / 3, 5, z) != null && look(x, 5, z) == null && u(200 + x * 31 + z) > 0.12) put(x, 5, z, facing("HUSK", x < 0 ? 1 : -1, 0));
+                if (onLand(across(x, 5) + x / 3, up(x, 5, z), along(5, z)) != null && look(x, 5, z) == null) put(x, 5, z, facing("HUSK", x < 0 ? 1 : -1, 0));
         for (int z = 9; z <= 12; z++) for (int x = -1; x <= 1; x++) if (in(x, 2, z) && Math.hypot(x, z - 9.5) < 2.2) put(x, 2, z, Mat.SCULK);
         put(0, 3, 9, Mat.CHISELED_BRICKS);
         int[][] urns = {{-1, 10}, {2, 18}, {1, 10}, {-2, 18}};
@@ -243,23 +264,39 @@ public final class SkyShipwreck {
 
     /** What the crew did: propped it up on its low side, threw out the stone it carried, and one of the Stilled sometimes goes on mending it. */
     private void ashore() {
-        for (int z = 11; z <= 17; z += 3) {
-            int f = along(3, z), h = up(-4, 3, z);
-            for (; h > 0; h--) if (onLand(-4, h, f) == null) land(-4, h, f, Mat.END_STONE_BRICKS);
+        for (int z = 8; z <= 14; z += 3) {
+            int f = along(5, z), a = -5; // a post up against its lowest course but one, and a foot to it
+            for (int h = 1; h <= up(-4, 6, z); h++) if (onLand(a, 0, f) != null && onLand(a, h, f) == null) land(a, h, f, Mat.PURPUR_PILLAR);
+            if (onLand(a - 1, 0, f) != null && onLand(a - 1, 1, f) == null) land(a - 1, 1, f, Mat.END_STONE_BRICKS);
         }
-        Mat[][] thrown = {{Mat.PURPUR_PILLAR, Mat.PURPUR_PILLAR}, {Mat.PURPUR_PILLAR}, {Mat.END_STONE_BRICKS, Mat.END_STONE_BRICKS}, {Mat.PURPUR}, {Mat.CHISELED_BRICKS}, {Mat.END_STONE_BRICKS}, {Mat.PURPUR, Mat.PURPUR_SLAB}};
-        int[][] at = {{6, -4}, {7, -4}, {6, -3}, {8, -3}, {8, -1}, {7, -5}, {9, -2}};
-        for (int k = 0; k < at.length; k++) {
-            int a = at[k][0], f = at[k][1], h = 0;
-            if (onLand(a, h, f) == null) h--;
-            if (onLand(a, h, f) == null || onLand(a, h + 1, f) != null) continue;
-            for (Mat m : thrown[k]) land(a, ++h, f, m);
+        Mat[][] thrown = {{Mat.PURPUR_PILLAR, Mat.PURPUR_PILLAR}, {beam(false)}, {Mat.END_STONE_BRICKS, Mat.END_STONE_BRICKS}, {Mat.PURPUR}, {Mat.CHISELED_BRICKS}, {Mat.END_STONE_BRICKS}, {Mat.PURPUR, Mat.PURPUR_SLAB}};
+        for (Mat[] stack : thrown) {
+            int[] to = free(7, -4, -2);
+            for (int k = 0; to != null && k < stack.length; k++) land(to[0], to[1] + k, to[2], stack[k]);
         }
-        if (!r.resident()) return;
-        for (int a = 6; a <= 8; a++) {
-            if (onLand(a, 0, -2) == null || onLand(a, 1, -2) != null) continue;
-            land(a, 1, -2, Mat.STILLED);
-            return;
-        }
+        int[] by = r.resident() ? free(6, -2, 5) : null;
+        if (by != null) land(by[0], by[1], by[2], Mat.MENDER);
+    }
+
+    /** The free ground outside the hole nearest to (a, f) and no nearer the bow than {@code before}, off the way in; {a, h, f}, null for none. */
+    private int[] free(int a0, int f0, int before) {
+        int[] best = null;
+        double least = Double.MAX_VALUE;
+        for (int a = 5; a <= 11; a++)
+            for (int f = -8; f <= before; f++) {
+                double far = Math.hypot(a - a0, f - f0) + 0.01 * a;
+                if (far >= least || Math.hypot(a - doorA(), f - doorF()) < 2.2) continue;
+                for (int h = 1; h >= 0; h--)
+                    if (ground(onLand(a, h - 1, f)) && onLand(a, h, f) == null && onLand(a, h + 1, f) == null && onLand(a, h + 2, f) == null) {
+                        best = new int[] {a, h, f};
+                        least = far;
+                        break;
+                    }
+            }
+        return best;
+    }
+
+    private static boolean ground(Mat m) {
+        return m == Mat.END_STONE || m == Mat.BREATH_MOSS || m == Mat.END_COBBLE || m == Mat.VOID_SLATE;
     }
 }

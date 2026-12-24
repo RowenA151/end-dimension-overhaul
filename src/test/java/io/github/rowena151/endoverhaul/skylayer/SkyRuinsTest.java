@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.LatticeSettings;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes.Mat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -121,7 +122,7 @@ class SkyRuinsTest {
                 assertTrue(p.y() >= P.biomeBottom() && p.y() <= 447, m + " out of the sky at " + p);
                 if (m == Mat.SHULKER) shulkers++;
                 if (m == Mat.WICK) wicks++;
-                if (m == Mat.STILLED) stilled++;
+                if (m == Mat.STILLED || m == Mat.MENDER) stilled++;
                 if (m.living() || m == Mat.RUIN_URN) assertTrue(w.land.solid(p.x(), p.y() - 1, p.z()), m + " on nothing at " + p);
                 if (SkyWalk.VINES.contains(m)) assertTrue(w.land.blocks().get(new SkyWalk.At(p.x(), p.y() + 1, p.z())) != null, "a vine from nothing at " + p + " of " + w.r);
             }
@@ -157,11 +158,33 @@ class SkyRuinsTest {
             for (int y = d[1] + 4; y >= d[1] - 1 && in == null; y--) if (w.land.hold(d[0], y, d[2])) in = new SkyWalk.At(d[0], y, d[2]);
             assertNotNull(in, "nowhere to stand at the way in to " + w.r);
             Set<SkyWalk.At> on = w.land.reach(in);
-            int heads = 0, high = 0;
-            for (var b : w.land.blocks().entrySet()) if (b.getValue().name().startsWith("HEAD_")) heads++;
-            for (SkyWalk.At p : on) if (Math.hypot(p.x() - w.r.x(), p.z() - w.r.z()) < 14) high = Math.max(high, p.y() - w.r.ground());
+            for (int[] place : new int[][] {{0, 3, 12}, {0, 6, 23}, {1, 8, 11}, {1, 10, 24}}) { // hold, cabin, deck, after deck
+                int[] c = SkyShipwreck.cell(w.r, place[0], place[1], place[2]);
+                assertTrue(on.contains(new SkyWalk.At(c[0], c[1], c[2])), "no way to " + Arrays.toString(place) + " of " + w.r);
+            }
+            int heads = 0, husks = 0, cargo = 0, props = 0;
+            for (var b : w.land.blocks().entrySet()) {
+                SkyWalk.At p = b.getKey();
+                String m = b.getValue().name();
+                if (Math.hypot(p.x() - w.r.x(), p.z() - w.r.z()) > w.r.kind().reach) continue;
+                if (m.startsWith("HEAD_")) heads++;
+                if (!m.startsWith("HUSK_") && !m.startsWith("HEAD_")) continue;
+                if (m.startsWith("HUSK_")) husks++;
+                int[] face = m.endsWith("EAST") ? new int[] {1, 0} : m.endsWith("WEST") ? new int[] {-1, 0} : m.endsWith("SOUTH") ? new int[] {0, 1} : new int[] {0, -1};
+                assertTrue(w.land.solid(p.x() - face[0], p.y(), p.z() - face[1]), m + " hangs on nothing at " + p + " of " + w.r);
+                assertFalse(w.land.solid(p.x() + face[0], p.y(), p.z() + face[1]), m + " looks at a wall at " + p + " of " + w.r);
+            }
+            // beside it on the ground: props on the side away from its islet, what was thrown out on the other
+            int[] way = SkyRuins.way(w.r);
+            for (var b : w.land.blocks().entrySet()) {
+                int dx = b.getKey().x() - w.r.x(), dz = b.getKey().z() - w.r.z(), a = dx * way[0] + dz * way[1], c = Math.abs(dx * way[1]) + Math.abs(dz * way[0]);
+                if (a == -5 && c < 9 && b.getValue() == Mat.PURPUR_PILLAR) props++;
+                if (a >= 5 && a <= 11 && c < 9 && Set.of(Mat.PURPUR_PILLAR, Mat.PURPUR_BEAM_X, Mat.PURPUR_BEAM_Z, Mat.PURPUR, Mat.PURPUR_SLAB, Mat.END_STONE_BRICKS, Mat.CHISELED_BRICKS).contains(b.getValue())) cargo++;
+            }
             assertEquals(1, heads, "figureheads of " + w.r);
-            assertTrue(high >= 7, "no way up on deck of " + w.r + ": " + high);
+            assertTrue(husks >= 5, husks + " husks of " + w.r);
+            assertTrue(props >= 6, props + " blocks of props of " + w.r);
+            assertTrue(cargo >= 7, cargo + " blocks of cargo of " + w.r);
         }
     }
 }

@@ -20,11 +20,11 @@ public final class SkyShapes {
         CRACKED_VAULT_NORTH, CRACKED_VAULT_EAST, CRACKED_VAULT_SOUTH, CRACKED_VAULT_WEST,
         END_COBBLE, CHISELED_BRICKS, SCULK, UPFALL_BEAM, YOKED, STILLED, WICK,
         SHIP_VAULT_NORTH, SHIP_VAULT_EAST, SHIP_VAULT_SOUTH, SHIP_VAULT_WEST, HEAD_NORTH, HEAD_EAST, HEAD_SOUTH, HEAD_WEST, HUSK_NORTH, HUSK_EAST, HUSK_SOUTH, HUSK_WEST,
-        MAGENTA_PANE_X, MAGENTA_PANE_Z, PINK_PANE_X, PINK_PANE_Z;
+        MAGENTA_PANE_X, MAGENTA_PANE_Z, PINK_PANE_X, PINK_PANE_Z, PURPUR_BEAM_X, PURPUR_BEAM_Z, MENDER;
 
         /** Whether it is somebody who stands there, not a block. */
         public boolean living() {
-            return this == SHULKER || this == YOKED || this == STILLED || this == WICK;
+            return this == SHULKER || this == YOKED || this == STILLED || this == WICK || this == MENDER;
         }
     }
 

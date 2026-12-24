@@ -32,13 +32,13 @@ public final class SkyPreview {
         if (s.contains("URN")) return "first_urn_front";
         return switch (s) {
             case "BONE", "BONE_X", "BONE_Z" -> "bone_block_side";
-            case "BRICK_POST" -> "end_stone_bricks"; case "PURPUR" , "PURPUR_SLAB" -> "purpur_block";
+            case "BRICK_POST" -> "end_stone_bricks"; case "PURPUR_BEAM_X", "PURPUR_BEAM_Z" -> "purpur_pillar"; case "PURPUR" , "PURPUR_SLAB" -> "purpur_block";
             case "CRACKED_BRICKS" -> "cracked_end_stone_bricks"; case "END_COBBLE" -> "end_cobblestone"; case "CHISELED_BRICKS" -> "chiseled_end_stone_bricks";
             case "SLOUGH" -> "dragon_slough"; case "TATTERS" -> "slough_tatters"; case "TATTERS_TIP" -> "slough_tatters_tip";
             case "SCORCHED" -> "scorched_end_stone"; case "HOARD" -> "hoard_crystal"; case "VINE", "VINE_RIPE" -> "driftvine"; case "VINE_TIP" -> "driftvine_tip";
             case "WYRM_EGG" -> "wyrm_egg_not_cracked_north"; case "SCALE_PILE", "SCALE_HEAP" -> "scale_pile"; case "TRIAL_CORE", "OBSERVATORY_CORE" -> "trial_spawner_side_active";
             case "MAGENTA_GLASS" -> "magenta_stained_glass"; case "TEARS" -> "warped_wart_block"; case "STORMGLASS", "STORMGLASS_TIP" -> "stormglass"; case "CHORUS" -> "chorus_plant";
-            case "SHULKER", "YOKED", "STILLED", "WICK" -> "magenta_concrete"; case "FIXED_STAR" -> "sea_lantern"; case "CRYSTAL_CLUSTER_DOWN" -> "shelf_crystal_cluster"; case "BREATHBLOOM" -> "warped_fungus"; case "SPORE_PUFF" -> "mushroom_stem";
+            case "SHULKER", "YOKED", "STILLED", "WICK", "MENDER" -> "magenta_concrete"; case "FIXED_STAR" -> "sea_lantern"; case "CRYSTAL_CLUSTER_DOWN" -> "shelf_crystal_cluster"; case "BREATHBLOOM" -> "warped_fungus"; case "SPORE_PUFF" -> "mushroom_stem";
             default -> s.toLowerCase();
         };
     }
