@@ -29,6 +29,10 @@ LOOKS = dict(
     halls=dict(key=[125, 60], sun=[.3, .5, .65], sky=[.05, .07, .11], ground=[.04, .05, .07], rim=[.25, .4, .55], fill=.2, lamp=[.62, .44, .3], glow=.85, bloom=.2, shafts=0, haze=.003, contrast=.22, exposure=1.0, saturation=.8),
 )
 
+# How a blow is struck: (1.2, 'traveler', 'attack', 'foe', 'slam'). Without a name: right, left, stab, in turn.
+BLOWS = dict(right='one_handed_slash_horizontal_right', left='one_handed_slash_horizontal_left', stab='one_handed_stab', slam='one_handed_slam', uppercut='one_handed_uppercut_right',
+             wide='two_handed_slash_horizontal_right', back='two_handed_slash_horizontal_left', down='two_handed_slash_vertical_right', heavy='two_handed_slam_heavy', spin='two_handed_spin')
+
 
 class Film:
     def __init__(self, name, at, fps=24, music=None, bed=None, pack='endfilm', light=None, **more):
@@ -136,9 +140,14 @@ class Film:
                 if len(c) > 5 and c[5].get('turn'):
                     # the game glides from one turn to the next
                     events += [[t - .9 + i * .1, f'execute as @e[tag={c[0]}] at @s run tp @s ~ ~ ~ {(c[3] + c[5]["turn"] * i * .1) % 360:.1f} 0'] for i in range(int((s['dur'] + 1.2) * 10))]
+            blow = 0
             for d in s['does']:
                 if len(d) == 2: events.append([t + d[0], d[1]]); continue
                 when, who, what, *rest = d
+                if what == 'attack':  # its swing begins earlier, so that it lands on time
+                    move = BLOWS[rest.pop()] if len(rest) > 1 else list(BLOWS.values())[blow % 3]; blow += 1
+                    ticks = 22 if 'heavy' in move or 'spin' in move else 15
+                    events.append([t + when - ticks * .5 / 20, dict(do='wind', by=who, move=move, ticks=ticks, lands=.5, sound='bettercombat:sword_slash')])
                 e = dict(do=what, by=who)
                 if rest and isinstance(rest[0], dict): e.update(rest[0])
                 elif rest: e['at' if isinstance(rest[0], str) else 'pos'] = rest[0]

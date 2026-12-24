@@ -1,7 +1,7 @@
 """Joins a take's shots into a film (stage.py cut): the game's own sounds where and when they played, music, a bed of air, titles and credits.
 In a film: music='grove_grown_thick' (a file of assets/endoverhaul/sounds/music), bed='ambient/domain/loop'; a shot's title, text, and in its {more}:
 fade=(in, out) seconds, slow=2 (half speed), sound=[(time, 'endoverhaul:sounds/...ogg', loudness)], quiet=1 (without the game's sounds)."""
-import csv, glob, json, math, os, shutil, subprocess, tempfile
+import csv, glob, json, math, os, shutil, subprocess, tempfile, zipfile
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = f'{HERE}/../..'; RATE = 48000
@@ -29,7 +29,16 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     def where(path):
         space, p = path.split(':', 1)
         if space == 'endoverhaul': return f'{ROOT}/src/main/resources/assets/endoverhaul/{p}'
-        h = idx.get(f'{space}/{p}'); return h and f'{ASSETS}/objects/{h[:2]}/{h}'
+        h = idx.get(f'{space}/{p}')
+        if h or space == 'minecraft': return h and f'{ASSETS}/objects/{h[:2]}/{h}'
+        kept = f'{work}/{space}-{p.replace("/", "-")}'
+        if not os.path.exists(kept):  # another mod's, out of its jar
+            for jar in glob.glob(os.path.expanduser('~/.gradle/caches/modules-2/files-2.1/maven.modrinth/*/*/*/*.jar')):
+                with zipfile.ZipFile(jar) as z:
+                    if f'assets/{space}/{p}' in z.namelist():
+                        with open(kept, 'wb') as f: f.write(z.read(f'assets/{space}/{p}'))
+                        break
+        return kept
 
     def load(file, pitch=1.0, ch=1):
         r = subprocess.run(['ffmpeg', '-v', 'error', '-i', file, '-af', f'aresample={RATE},asetrate={RATE * pitch:.0f},aresample={RATE}', '-ac', str(ch), '-f', 'f32le', '-'], capture_output=True, check=True)

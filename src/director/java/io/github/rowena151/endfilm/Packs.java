@@ -5,12 +5,13 @@ import com.mojang.logging.LogUtils;
 /** Changes the shader pack while the game runs, by Iris's own classes (looked up by name: the stage also runs without Iris). */
 final class Packs {
     private static String now, film = "none";
+    private static long made;
 
     private Packs() {}
 
-    /** Whether our own pack is on. Another one works out its light's side by itself, and turned shadows would not fit it. */
+    /** Whether the pack takes its light from {@link Stagelight}: ours, or one made to (voxels.py). Others work out its side by themselves, and turned shadows would not fit them. */
     static boolean ours() {
-        return "endfilm".equals(now);
+        return now != null && now.endsWith("film");
     }
 
     /** Iris itself only logs a pack it can't use, and goes on without shaders. */
@@ -28,7 +29,9 @@ final class Packs {
 
     /** A pack's file name in {@code shaderpacks/}, or "none". */
     static void use(String pack) {
-        if (pack.equals(now) && !pack.equals("endfilm")) return; // ours is read again each time: it is being worked on
+        long age = new java.io.File(net.minecraft.client.Minecraft.getInstance().gameDirectory, "shaderpacks/" + pack).lastModified();
+        if (pack.equals(now) && !pack.equals("endfilm") && age == made) return; // ours is read again each time: it is being worked on
+        made = age;
         try {
             Class<?> iris = Class.forName("net.irisshaders.iris.Iris");
             Object config = iris.getMethod("getIrisConfig").invoke(null);

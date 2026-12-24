@@ -366,6 +366,10 @@ public final class Director {
             s.execute(() -> clear(s));
             return;
         }
+        if (does.equals("wind")) {
+            Blows.wind(o);
+            return;
+        }
         if (does.equals("summon")) { // {"do": "summon", "type", "tag", "at": [x, y, z], "yaw", "nbt", "rise"}: on the ground there, or that far above it
             JsonArray a = o.getAsJsonArray("at");
             Vec3 p = floored(origin.add(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()), !o.has("air")).add(0, num(o, "rise", 0), 0);

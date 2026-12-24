@@ -409,6 +409,13 @@ dependencies {
         localRuntime "maven.modrinth:iris:KduFYu4t"
         sodiumClientRuntime "maven.modrinth:sodium:uMOpc5uV"
     }
+    // -PwithFilmPacks: how a player moves on the film stage (scripts and films in film/ingame): Better Combat's blows and stances (its library, its bridge to
+    // the animation packs), held things shown as others see them, and a skin with depth. Only for pictures, never in our jar.
+    if (project.hasProperty('withFilmPacks')) {
+        localRuntime "maven.modrinth:cloth-config:hKRoaPL6"
+        ['playeranimator:HJZB6bmA', 'better-combat:VhIOvcXP', 'emf-compat-core:upzqIWB0', 'emf-compat-better-combat:J3iuwAGp', 'not-enough-animations:wu7rqD9A',
+         'not-enough-animations-emf-compat:5woW9GNz', '3dskinlayers:OoBtZ9io'].each { localRuntime "maven.modrinth:${it}" }
+    }
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
     // Built with the oldest GeckoLib we run on, but QuickCubes draws flat sides as 4.9.4 and later do: QuickCubesTest asks one of those.
