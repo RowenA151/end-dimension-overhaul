@@ -4,13 +4,13 @@ from studio import Film
 _W = 'execute in minecraft:overworld run '
 # the trees near them go, and the high grass that would hide their legs
 CLEAR = ['gamerule commandModificationBlockLimit 400000', _W + 'forceload add 140 -1920 210 -1856'] + [_W + f'fill 146 112 -1918 200 142 -1862 air replace {b}' for b in ('#minecraft:logs', '#minecraft:leaves', 'minecraft:tall_grass', 'minecraft:bee_nest')] + [_W + 'fill 166 112 -1896 180 122 -1880 air replace minecraft:short_grass', _W + 'forceload remove all']
-F = Film('act_hill', at=[172, 117, -1890], music='margin_they_remember', setup=['time set 1500', 'gamerule doFireTick false', 'weather clear'], light=dict(exposure=1), asks=CLEAR)
+F = Film('act_hill', at=[172, 117, -1890], music='margin_they_remember', setup=['time set 2800', 'gamerule doFireTick false', 'weather clear'], light=dict(exposure=1), asks=CLEAR)
 F.player('corrie', skin='ari-deep.png'); F.player('bett', skin='sunny-deep.png'); F.player('hob', skin='zuri-wide-deep.png', slim=False, scale=1.05); F.player('tuck', skin='kai-deep.png', scale=.8, moves='fm')
 OW = dict(dim='minecraft:overworld')
 STAND = dict(corrie=[(0, 0, 0)], bett=[(0, 1.6, -.5)], hob=[(0, 2.4, -2.6)], tuck=[(0, -1.6, -2.2)])
 AIM = dict(corrie=[(0, [0, 1.6, 12])], bett=[(0, 'corrie')], hob=[(0, 'corrie')], tuck=[(0, [-2, 1.6, 12])])
 MAP = dict(corrie=dict(mainhand='minecraft:filled_map'))
-F.shot('arrive', 5, ['corrie', 'bett', 'hob', 'tuck'], 'full', start=35, up=4, lift=-.1, pin=1, push=.08, **OW,
+F.shot('arrive', 5, ['corrie', 'bett', 'hob', 'tuck'], 'full', start=35, up=2, lift=-.45, pin=1, push=.08, **OW,
        walk=dict(corrie=[(0, 0, -7), (3.4, 0, 0)], bett=[(0, 1.6, -8.6), (4, 1.6, -.5)], hob=[(0, 2.6, -11), (5, 2.4, -2.8)], tuck=[(0, -1.8, -11), (4.6, -1.6, -2.2)]), aim=dict(corrie=[(0, [0, 1.6, 12])], bett=[(0, [1.6, 1.6, 12])], hob=[(0, [2.5, 1.6, 12])], tuck=[(0, [-1.7, 1.6, 12])]),
        wear=MAP, act=dict(corrie=[(3.9, 'peer', dict(side='L')), (3.8, 'mood', 'worried'), (4.2, 'look', [-8, 1, 10])], hob=[(0, 'mood', 'tired')], tuck=[(0, 'mood', 'happy'), (1, 'look', [-10, 3, 8]), (2.6, 'look', 'hob')], bett=[(0, 'mood', 'tired')]),
        title='Which way?', text='Voices, faces, gestures')
@@ -25,6 +25,6 @@ F.shot('trees', 3.4, ['tuck'], 'full', start=25, up=1, pin=1, push=.06, **OW, wa
        act=dict(tuck=[(0, 'mood', 'shocked'), (.4, 'point', dict(size=1.1, quick=.18)), (1.3, 'mood', 'happy'), (1.5, 'cheer', dict(quick=.2)), (2.6, 'wound_up', dict(quick=.35))]))
 F.shot('no', 2.6, ['bett'], 'medium', start=-15, up=3, push=.14, **OW, walk=dict(STAND, bett=[(0, 1.6, -.5), (1.4, 1.6, -.5), (2.6, 2.6, 1.2)]), aim=dict(AIM, bett=[(0, [6, 1.6, 12])]), says=dict(bett=[(.2, 'b5_no')]),
        act=dict(bett=[(0, 'mood', 'shocked'), (.3, 'stop', dict(quick=.18)), (.9, 'mood', 'furious'), (1.15, 'grab_head', dict(quick=.2, size=1.1)), (1.9, 'fists')]))
-F.shot('off', 5, ['corrie', 'hob'], 'full', start=-140, up=5, pin=1, push=-.05, **OW,
+F.shot('off', 5, ['corrie', 'hob'], 'full', start=-140, up=-4, lift=-.3, pin=1, push=-.05, **OW,
        walk=dict(tuck=[(0, -3, 0), (3.2, -17, 6)], bett=[(0, 1, .6), (.4, .6, .8), (4.4, -15, 6)], hob=[(0, 2.4, -2.6), (2.6, 2.4, -2.6), (5, -3, 1.5)], corrie=[(0, 0, 0)]), aim=dict(tuck=[(0, [-26, 1.5, 9])], bett=[(0, [-26, 1.6, 9])], hob=[(0, 'corrie'), (2.4, 'corrie'), (2.8, [-20, 1.5, 6])], corrie=[(0, [-14, 1.6, 6])]), wear=MAP,
        act=dict(tuck=[(0, 'cheer')], bett=[(0, 'mood', 'furious'), (.8, 'rant')], hob=[(.4, 'mood', 'tired'), (.9, 'shrug', dict(size=1.2)), (2.2, 'rest'), (.5, 'look', 'corrie')], corrie=[(1.2, 'look', 'hob'), (1.5, 'shrug'), (2.8, 'rest'), (3.2, 'look', [-2, 1.6, -9]), (4, 'slump')]))
