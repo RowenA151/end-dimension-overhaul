@@ -12,6 +12,7 @@ import io.github.rowena151.endoverhaul.mixin.LivingEntityJumpingAccessor;
 import io.github.rowena151.endoverhaul.mount.MountMath;
 import io.github.rowena151.endoverhaul.mount.Mounts;
 import io.github.rowena151.endoverhaul.mount.RidingLessons;
+import io.github.rowena151.endoverhaul.home.HomeTie;
 import io.github.rowena151.endoverhaul.registry.ModCoral;
 import io.github.rowena151.endoverhaul.registry.ModElderWyrms;
 import io.github.rowena151.endoverhaul.registry.ModMaterials;
@@ -76,7 +77,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * rider bare-handed (Rowen 2026-12-22; config riding.elderWyrmNeedsStick asks for the stick again): forward goes where the
  * rider looks, jump climbs straight up; let go, it hovers. A Breathbloom on a Stick spurs it. A wild one goes where it likes. Neither it nor its rider takes fall damage. Sheds Wyrm Scales like a Wyrm.
  */
-public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.rowena151.endoverhaul.combat.WindUp, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingAnimal, io.github.rowena151.endoverhaul.combat.WindUp, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     public static final String MODEL = "elder_wyrm";
     /** Its links and how it swims, and what it does of its own accord while it hangs about ({@link SerpentMotion}): all of it slower than a young one's. */
     public static final SerpentMotion.Nature NATURE = new SerpentMotion.Nature(20, 0.3125F, 5.6F, 24, 0.9F, 4.5F, 1,
@@ -705,6 +706,8 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
         useControls(flying());
+        if (tie != null && tickCount % 20 == 0) tie = tie.keep(sl, this);
+        if (grudge != null) nurse();
         rebuke.tick(sl);
         if (!flyMode && isOrderedToSit()) navigation.stop();
         if (entityData.get(DATA_BOOST) != boostLeft && boostLeft == 0) entityData.set(DATA_BOOST, 0);
@@ -855,6 +858,44 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
 
     /** Server: what it does about somebody who struck it. */
     private final ElderRebuke rebuke = new ElderRebuke(this);
+
+    /** The nest it came from; null for one with none. */
+    @Nullable
+    private HomeTie tie;
+    /** Who broke its nest's heart, and until when it goes on coming for them. */
+    @Nullable
+    private LivingEntity grudge;
+    private int grudgeUntil;
+
+    @Override
+    public void homeTie(HomeTie tie) {
+        this.tie = tie;
+    }
+
+    @Override
+    public void avenge(LivingEntity by) {
+        grudge = by;
+        grudgeUntil = tickCount + io.github.rowena151.endoverhaul.config.HomesConfig.angerTicks();
+        rebuke.struck(by);
+    }
+
+    /** It goes after whom it bears a grudge, breath after breath, until its anger is spent. */
+    private void nurse() {
+        if (tickCount > grudgeUntil || isTame() || !grudge.isAlive() || grudge.level() != level() || distanceTo(grudge) > 96) {
+            grudge = null;
+            return;
+        }
+        if (tickCount % 10 != 0 || rebuke.busy()) return;
+        rebuke.struck(grudge);
+        if (!rebuke.busy() && navigation.isDone()) navigation.moveTo(grudge.getX(), grudge.getY() + 3, grudge.getZ(), 1.3);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (tie != null && level() instanceof ServerLevel server) tie.died(server);
+        tie = null;
+    }
 
     @Override
     public boolean windingUp() {

@@ -1004,6 +1004,13 @@ def _(R, v):
     return mix((lowpass(hit("pipe_thump", v, 0.4, 0.6), 400), 0, 1), (hit("meat", 4 * v, 0.3, 0.6), 0.02, 0.4), (rec("bowl_mid", 0, 1.2, 0.7, fade=(0.05, 0.7)), 0.05, 0.4))
 
 
+@sound("block.brood_heart.beat", -23, 3, "Brood Heart beats")
+def _(R, v):  # lub, dub, inside a shell: the egg ticks and the crystal answers
+    skin = lambda p: lowpass(rec("pipe_thump", 0, 0.4, p), 320)
+    return mix(
+        (skin(0.6), 0, 1), (hit("eggshell", v, 0.08, 0.7), 0, 0.12), (skin(0.52), 0.26, 0.7), (rec("crystal_bell", 0, 0.9, 0.55 + 0.02 * v, fade=(0.01, 0.6)), 0.02, 0.16))
+
+
 @sound("block.spore_puff.burst", -18, 3, "Spore Puff bursts")
 def _(R, v):
     return mix((hit("foam_cup", 4 * v, 0.2, 0.6), 0, 0.8), (highpass(rec(pick(v, "spray_a", "spray_b", "spray_c"), 0, 0.35, 0.6), 200), 0.02, 0.6))

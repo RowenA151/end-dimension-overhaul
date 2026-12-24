@@ -99,7 +99,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
 | Breath Grazer | 3 | Filter feeder; Domain Coral and Chorus Hives near it grow and work faster; needs an active domain or a Heart | Core |
 | Wyrm | 3 | Wingless lesser draconic; sheds Wyrm Scales (a scale crafts into Phantom Membrane); curls up in ground hollows; warns for a second before it fights back | Core |
-| Elder Wyrm | 3 | A rare, long, pale Wyrm of old living domains and the only ridable one: slow vertical flight in breath, lands and slithers outside it; tamed with Coral Dust fed from its back in breath, steered bare-handed, spurred with a Breathbloom on a Stick | Built (2026-12-18) |
+| Elder Wyrm | 3 | A rare, long, pale Wyrm of old living domains, one to each, its Brood Heart in the crown of a large chorus tree there, and the only ridable one: slow vertical flight in breath, lands and slithers outside it; tamed with Coral Dust fed from its back in breath, steered bare-handed, spurred with a Breathbloom on a Stick | Built (2026-12-18) |
 | Wyrm-shadow Phantom | 3 | Weaker End phantom; spawns near Wyrms, never from insomnia; cats suppress | Committed |
 | Shellless Shulker | 3 | What Destabilised shulkers become; seldom leaves a whole shell | Core |
 | Ender Dragon (per cluster) | 3 | Patrols, perches, trails XP, sheds scales, replants posts; see The dragon | Core |

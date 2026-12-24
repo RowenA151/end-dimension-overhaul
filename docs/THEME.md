@@ -137,6 +137,8 @@ These aren't just boxes to kill creatures. Something at some point in time must 
 - **What has a nest comes back to it, until a player destroys it** (Rowen 2026-12-23: "continue to respawn when their nest", "but give players
   the ability to destroy that"). A wild nest makes up for its dead slowly, about one creature an in-game day; break it and that ends for good.
   A nest a player set down is a beehive: it keeps who lives there and never refills for free (`nest/Nests.KEPT`).
+  The great ones (Ragwing, Veilwing, Elder Wyrm) come back by the **Brood Heart** in their nest (`home/`): nothing big appears
+  at random. The heart's light and beat say whether its owner lives and how soon the next one comes; no GUI does.
 - **Creatures do not eat a biome away** (Rowen, 2026-12-23, of the Onlookers and sculk): what one feeds on stays or grows back; feeding never thins the ground.
 - The First are neutral to players. All roles are still called "the First"; roles show in looks and builds.
 - All dungeons share one timed, repeatable system (key, timer, waves, per-player cooldown), themed per place.

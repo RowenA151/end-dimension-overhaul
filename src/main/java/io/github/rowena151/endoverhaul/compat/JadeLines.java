@@ -920,6 +920,35 @@ final class JadeLines {
         }
     }
 
+    /** A Brood Heart: whose nest it keeps, and how long until the next one comes (the server's to tell). */
+    enum BroodHeartInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            if (!(a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+            var pulse = io.github.rowena151.endoverhaul.home.Homes.get(sl).pulse(sl, a.getPosition());
+            data.putString("Owner", pulse.owner().getSerializedName());
+            long wait = a.getBlockState().getValue(io.github.rowena151.endoverhaul.home.BroodHeartBlock.KIND).returnTicks();
+            data.putInt("Days", (int) Math.ceil((1 - pulse.near()) * wait / 24000.0));
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            Component kind = Component.translatable("brood_heart.endoverhaul." + a.getBlockState().getValue(io.github.rowena151.endoverhaul.home.BroodHeartBlock.KIND).getSerializedName());
+            if (!d.contains("Owner")) return;
+            String owner = d.getString("Owner");
+            if (owner.equals("waiting")) grey(t, d.getInt("Days") <= 1 ? "brood_heart.soon" : "brood_heart.waiting", kind, d.getInt("Days"));
+            else grey(t, "brood_heart." + owner, kind);
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("brood_heart");
+        }
+    }
+
     /** A Wyrm Egg (ticket E): its cracks, and whether it is warm enough to go on (the server's to tell). */
     enum WyrmEggInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;

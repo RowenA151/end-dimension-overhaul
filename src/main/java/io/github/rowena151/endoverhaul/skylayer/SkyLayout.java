@@ -58,12 +58,12 @@ public final class SkyLayout {
         return h ^ (h >>> 31);
     }
 
-    static long hash(long seed, long a, long b, long salt) {
+    public static long hash(long seed, long a, long b, long salt) {
         return mix(seed ^ mix(a * 0x9E3779B97F4A7C15L + b * 0xC2B2AE3D27D4EB4FL + salt));
     }
 
     /** A hash as a double in [0, 1). */
-    static double unit(long h) {
+    public static double unit(long h) {
         return (h >>> 11) * 0x1.0p-53;
     }
 
