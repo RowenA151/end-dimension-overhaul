@@ -48,6 +48,8 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   from the shot of that name: no creature is sent away in between, and the two are filmed again together.
   Example: `films/dg_hollow_pith.py`.
   `(.4, 'traveler', 'gust', {'pos': CORE, 'from': [x, y, z], 'to': [x, y, z], 'warn': 40})` blows a trial's pushing beam along that line while the trial is on (`films/dg_long_road.py`, which also shows how to hold back the trial's own waves).
+- Caves: `ask "caves heart 3"` (any part of a cave biome's name) lists the nearest three with their middle, reach, roof, shaft, niche and giant crystals; `ask "plan X Y Z 16"` draws the floor round any place as steps from Y,
+  `ask "blocks X Y Z 20 moth_roost"` finds blocks by a part of their name. `F.lifted('rider')` is a player off the ground whose walk's heights count, for whoever rises or sinks. Example: `films/pl_caves.py`.
 - Another dimension: a shot takes `dim='endoverhaul:dead_lattice'` (everything else as usual). `ask stray` (or `"stray grotto"`, `crystal`, `lantern`, `heart`, `breach`) finds the nearest Stray Doorway
   of each cave, makes the Strayed Hall behind it and lists its platforms, doors, cores and vaults. The halls are only made then, in that order, so a film of them has `first='stray'`. A plain command in `does` runs in the Overworld: put `execute in ... run` before it. Example: `films/dg_strayed_halls.py`.
 - With a graphics card: `python film/ingame/station.py FILM samples=8` does everything on that computer and packs the pictures.

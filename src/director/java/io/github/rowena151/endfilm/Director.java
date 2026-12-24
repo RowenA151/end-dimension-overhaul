@@ -271,6 +271,16 @@ public final class Director {
                     } else if (c.startsWith("halls ")) said.append(Rooms.halls(s, end, c.substring(6).strip()));
                     else if (c.startsWith("undercrofts ")) said.append(Rooms.undercrofts(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
                     else if (c.startsWith("pieces ")) said.append(Rooms.pieces(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
+                    else if (c.startsWith("caves ")) {
+                        String[] w = c.split(" +");
+                        said.append(Caves.sites(s, end, w[1], w.length > 2 ? Integer.parseInt(w[2]) : 1));
+                    } else if (c.startsWith("plan ")) {
+                        String[] w = c.split(" +");
+                        said.append(Caves.plan(end, Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4])));
+                    } else if (c.startsWith("blocks ")) {
+                        String[] w = c.split(" +");
+                        said.append(Caves.blocks(end, Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]), w[5]));
+                    }
                     else if (c.equals("stray") || c.startsWith("stray ")) said.append(Strays.halls(s, end, c.substring(5).strip()));
                     else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
                 } catch (RuntimeException x) {

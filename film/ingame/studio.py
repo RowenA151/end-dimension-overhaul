@@ -58,6 +58,10 @@ class Film:
         """A player on open wings. Only seen: nothing on the server knows of it."""
         self.actors[name] = dict(type='player', glide=1, skin=skin, slim=slim, wear=dict({'chest': 'minecraft:elytra'}, **(wear or {})), **more)
 
+    def lifted(self, name, skin='traveler.png', slim=True, **more):
+        """A player off the ground, whose walk's heights count: (time, x, y, z). For whoever rises, sinks or climbs."""
+        self.actors[name] = dict(type='player', acts=1, skin=skin, slim=slim, ground=[1e9, 1e9], **more)
+
     @staticmethod
     def school(tag, kind, n, at, to, base, radius=30, gap=2, nbt=''):
         """For cast: {n} wild skyfish about {at} (tags: {tag}0, {tag}1 ...), whose patch of air lies round {to}: that is the way they swim.
@@ -190,7 +194,7 @@ class Film:
                 if rest and isinstance(rest[0], dict): e.update(rest[0])
                 elif rest: e['at' if isinstance(rest[0], str) else 'pos'] = rest[0]
                 events.append([t + when, e])
-        actors = {a: dict(d, path=path[a], jumps=jumps[a], **({} if 'glide' in d else dict(aim=aim[a], ground=[-1e9, 1e9]))) for a, d in self.actors.items()}
+        actors = {a: dict(d, path=path[a], jumps=jumps[a], **({} if 'glide' in d else dict(aim=aim[a], ground=d.get('ground', [-1e9, 1e9])))) for a, d in self.actors.items()}
         o = self.at
         return dict(dict(origin=[o[0] + .5, o[1], o[2] + .5], fps=self.fps, samples=4, shutter=.5, preroll=1.2, width=1920, height=1080, firstWait=20, wait=5, gamma=1.0, clean=1, quit=0,
                     setup=['time set 6000', 'gamerule doFireTick false', 'weather clear'], pack=self.pack, light=self.light, actors=actors, shots=shots, events=sorted(events, key=lambda e: e[0])), **{**self.more, **settings})
