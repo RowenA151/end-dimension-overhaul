@@ -25,4 +25,4 @@ F.room('ring', 7, eye=[(0, 3.8, 3.6, 5), (7, 5, 3.3, 3.2)], look=[0, .5, 0], fov
 F.room('note', 6.4, eye=[(0, 1.7, 1.1, -5.6), (3, 1.4, 1, -5), (6.4, 1.7, 1.1, -5.4)], look=[(0, -.5, .8, 0), (6.4, -.3, .8, 0)], fov=46, wear=SW, preroll=2,
        cast=[('d', CHIME, [-1.7, -.4], -90, STAYS), ('a', CHIME, [-3.6, 3.4], 230, STAYS), ('b', CHIME, [3.6, 3], 130, STAYS)],
        walk=dict(traveler=[(0, 1.2, .3), (2.8, 1.2, .3), (3.3, -.2, 0), (4.4, -.2, 0), (5, .5, .3)]), aim=dict(traveler=[(0, 'd')]),
-       does=says(-1.9, burstWindup=64, burstCooldown=600) + hunt(.1, 'd') + [(3.4, 'traveler', 'attack', 'd', 'slam')], text='One hums up a burst. A hard blow breaks the note.')
+       does=says(-1.9, burstTrigger=0, burstWindup=80, **{'chime.burstCooldown': 600}) + says(.1, burstTrigger=3.5) + hunt(.1, 'd') + [(3.4, 'traveler', 'attack', 'd', 'slam')], text='One hums up a burst. A hard blow breaks the note.')
