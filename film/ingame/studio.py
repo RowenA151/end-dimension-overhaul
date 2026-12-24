@@ -25,9 +25,15 @@ preroll=4: the creatures are there 3.8 s before the picture
 begins (0.2 s less than that; 1 s without it), and does may use times from -4 on. A creature that needs luck for its own habit is told to begin: does=[(-1, 'moth', 'begin',
 dict(goal='SettleGoal'))] (a goal's class name), (0, 'moth', 'meet', dict(at='grazer', name='orbs')) (alive/Encounters), (2, 'moth', 'pollinate'), (-1, 'moth', 'rest') (it sits until frightened), (-1, 'grazer', 'nest') (it stays low), (0, 'first', 'hunt', 'grazer'),
 (-1, 'any', 'forget', (x, y, z)) (a block set there anew does not wait for what the last one had planned). Same shot, other gear:
-F.again('meet', 'meet2', wear=...) keeps camera and moves, so that the two cut together."""
-import copy, math
+F.again('meet', 'meet2', wear=...) keeps camera and moves, so that the two cut together.
+Acting: act=dict(traveler=[(1, 'point'), (2, 'mood', 'shocked')]), says=dict(traveler=[(.5, 'Who are you?')]) lay gestures, a face and speech over the animations (acting.py lists
+them). F.puppet('mole', 'endoverhaul:shardmole') is a creature that only does what the shot tells it: walk and aim as a player's, facts=dict(mole=[(1, 'anim', 'dig')]) its clips,
+act its single bones. light=dict(over=[(0, dict(exposure=.4)), (2, dict(exposure=1, key=[60, 30]))]) changes any dial within a shot; lamps=[dict(of='traveler', at=[0, 2, 1],
+color=[2, 1, .4], reach=7, flicker=.3)] are up to two lamps that go along with an actor (without of: a place); lamp0 and lamp1 in over dim them."""
+import copy, json, math, os
+import acting
 
+FILM = os.path.abspath(f'{os.path.dirname(os.path.abspath(__file__))}/../../run-film/film')
 SLOT = 20.0
 CUT = ('fade', 'slow', 'sound', 'quiet', 'keep')  # of a shot, only for cutting.py
 
@@ -55,7 +61,13 @@ class Film:
         self.actors, self.list = {}, []
 
     def player(self, name, skin='traveler-deep.png', slim=True, **more):
+        """moves='fm': this one moves by Fresh Moves, whatever the others do. scale=.8: a child."""
+        if more.pop('moves', None) == 'fm': more['called'] = 'Fresh ' + name
         self.actors[name] = dict(type='player', acts=1, skin=skin, slim=slim, floor=1, **more)
+
+    def puppet(self, name, kind, nbt='', **more):
+        """A creature that does only what a shot tells it. Only seen: nothing on the server knows of it."""
+        self.actors[name] = dict(type=kind, told=1, nbt='{' + nbt + '}', floor=1, puppet=1, **more)
 
     def glider(self, name, skin='traveler-deep.png', slim=True, wear=None, **more):
         """A player on open wings. Only seen: nothing on the server knows of it."""
@@ -131,6 +143,10 @@ class Film:
             k, v = o.split('=', 1)
             yield (k.strip() if ':' in k else 'minecraft:' + k.strip()), v
 
+    def eyes(self, who):
+        """How high the eyes of an actor are."""
+        return self.actors[who].get('eyes', 1.62 * self.actors[who].get('scale', 1)) if who in self.actors else .9
+
     def shot(self, name, dur, see, size='full', start=35, up=8, fov=40, side=0, lift=0, push=0, orbit=0, rise=0, cast=(), walk={}, aim={}, wear={}, does=(),
              title=None, text=None, light=None, air=(), **more):
         self.list.append(dict(name=name, dur=dur, see=see, size=size, start=start, up=up, fov=fov, side=side, lift=lift, push=push, orbit=orbit, rise=rise, cast=list(cast),
@@ -152,11 +168,12 @@ class Film:
 
     def scene(self, only=None, alone=False, **settings):
         """The director's scene file. {only}: these shots; each keeps its number and its own stretch of the clock ({alone}: as if it were the first)."""
-        shots, events = [], []
+        shots, events = [], []; rigs = {a: [] for a in self.actors}
         path = {a: [] for a in self.actors}
         aim = {a: [] for a in self.actors}
         jumps = {a: [] for a in self.actors}; falls = {a: [] for a in self.actors}
         flies = {a: [] for a in self.actors}
+        facts = {a: [] for a in self.actors}
         rides = {a: dict(facts=[], off=[], look=[]) for a in self.actors if 'saddle' in self.actors[a]}
         for n, s in enumerate(self.list):
             if only is not None and s['name'] not in only: continue
@@ -178,8 +195,24 @@ class Film:
                     c = spot[w]; more = c[5] if len(c) > 5 else {}
                     see.append(dict(tag=w, type=c[1], at=move([c[2][0], 0, c[2][1]] if len(c[2]) == 2 else c[2]), yaw=c[3], **({'floor': 1} if len(c[2]) == 2 else {}), **more))
                 else: see.append(dict(w, at=move(w['at'])))
+            for a in {**s['more'].get('act', {}), **s['more'].get('says', {})}:
+                def angle(when, who):
+                    """Where {who} is for {a}, from the way {a} faces."""
+                    def spot_of(b):
+                        w = s['walk'].get(b) if isinstance(b, str) else None
+                        if w:
+                            k = [q for q in w if q[0] <= when][-1:] or w[:1]; nx = [q for q in w if q[0] > when][:1] or k; u = (when - k[0][0]) / (nx[0][0] - k[0][0]) if nx[0][0] > k[0][0] else 0
+                            return move([k[0][1] + (nx[0][1] - k[0][1]) * u, (k[0][2] if len(k[0]) == 4 else 0) + self.eyes(b), k[0][-1] + (nx[0][-1] - k[0][-1]) * u])
+                        return place(b)
+                    me, it = spot_of(a), spot_of(who); g = [k for k in s['aim'].get(a, []) if k[0] <= when][-1:] or s['aim'].get(a, [])[:1]
+                    ahead = spot_of(g[0][1]) if g else [me[0], me[1], me[2] + 8]
+                    yaw = lambda p: math.degrees(math.atan2(p[2] - me[2], p[0] - me[0]))
+                    return (yaw(it) - yaw(ahead) + 180) % 360 - 180, -math.degrees(math.atan2(it[1] - me[1], math.hypot(it[0] - me[0], it[2] - me[2])))
+                run = -min(1.0, s['more'].get('preroll', 1.2)); own, _ = acting.tracks(s['more'].get('act', {}).get(a, []), s['more'].get('says', {}).get(a, []), s['dur'] + .2, run, seed=n * 7 + sum(map(ord, a)),
+                                                                                         creature=self.actors[a]['type'] != 'player', angle=angle)
+                rigs[a].append(dict(t=t + run, fps=acting.FPS, tracks=own))
             js = dict(name=s['name'], n=n, t=[t, t + s['dur']], see=see, size=s['size'], up=s['up'], fov=s['fov'], side=s['side'], lift=s['lift'],
-                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'fly', 'builds', 'facts', 'off', 'heads')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
+                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'fly', 'builds', 'facts', 'off', 'heads', 'act', 'says')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
             if 'eye' in s['more']:  # told by places, not by what it shows; with eyeOf='name', atOf='name' counted from that actor
                 for k in ('see', 'near', 'look', 'from'): js.pop(k, None)
                 js['eye'], js['at'] = ([[k[0], *(k[1:] if of in js else move(k[1:]))] for k in s['more'][q]] for q, of in (('eye', 'eyeOf'), ('look', 'atOf')))
@@ -202,6 +235,7 @@ class Film:
                 # two keys at one time are a cut: a place far off in the last shot doesn't pull at this one
                 for keys, out in ((w, path[a]), (g, aim[a])):
                     out += 2 * [[t - max(3, s['more'].get('preroll', 0) + 1), *keys[0][1:]]] + ([[t + k[0], *k[1:]] for k in keys] if len(keys) > 1 else []) + 2 * [[t + s['dur'] + 1, *keys[-1][1:]]]
+                if 'puppet' in self.actors[a]: facts[a] += [[t + k[0], *k[1:]] for k in s['more'].get('facts', {}).get(a, [])]
                 flies[a] += [[t + b, t + e] for b, e in s['more'].get('off', {}).get(a, [])]
                 if self.actors[a]['type'] != 'player': continue
                 for slot, item in ({'mainhand': 'minecraft:air', 'offhand': 'minecraft:air', 'head': 'minecraft:air', 'chest': 'minecraft:air', 'legs': 'minecraft:air', 'feet': 'minecraft:air'} | s['wear'].get(a, {})).items():
@@ -230,6 +264,12 @@ class Film:
                 elif rest: e['at' if isinstance(rest[0], str) else 'pos'] = rest[0]
                 events.append([t + when, e])
         actors = {a: dict(d, path=path[a], jumps=jumps[a], falls=falls[a], flies=flies[a], **{k: v for k, v in rides.get(a, {}).items() if v}, **({} if {'glide', 'swim'} & set(d) or a in rides else dict(aim=aim[a], ground=d.get('ground', [-1e9, 1e9])))) for a, d in self.actors.items()}
+        for a, d in actors.items():
+            if facts[a]: d['facts'] = facts[a]
+            if not rigs[a]: continue
+            d['rig'] = rigs[a]
+            told = f"{FILM}/{d.get('skin', '').replace('-deep.png', '-face.json')}"
+            if d['type'] == 'player' and os.path.exists(told): d.update(skin=d['skin'].replace('-deep.png', '-face.png'), features=json.load(open(told)))
         o = self.at
         return dict(dict(origin=[o[0] + .5, o[1], o[2] + .5], fps=self.fps, samples=4, shutter=.5, preroll=1.2, width=1920, height=1080, firstWait=20, wait=5, gamma=1.0, clean=1, quit=0,
                     setup=['time set 6000', 'gamerule doFireTick false', 'weather clear'], pack=self.pack, light=self.light, actors=actors, shots=shots, events=sorted(events, key=lambda e: e[0])), **{**self.more, **settings})

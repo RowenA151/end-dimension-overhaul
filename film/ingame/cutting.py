@@ -3,6 +3,7 @@ In a film: music='grove_grown_thick' (a file of assets/endoverhaul/sounds/music)
 keep=2.6 (only the take's first seconds), fade=(in, out) seconds, slow=2 (half speed), sound=[(time, 'endoverhaul:sounds/...ogg', loudness)], quiet=1 (without the game's sounds)."""
 import csv, glob, json, math, os, shutil, subprocess, tempfile, zipfile
 import numpy as np
+import acting
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = f'{HERE}/../..'; RATE = 48000
 ASSETS = os.environ.get('ASSETS', os.path.expanduser('~/.gradle/caches/neoformruntime/assets'))
@@ -71,6 +72,9 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
             if (path, pitch) not in cache: cache[path, pitch] = load(file, pitch)
             lay(b + t, cache[path, pitch], gain * math.sqrt((1 - pan) / 2) * 1.3, gain * math.sqrt((1 + pan) / 2) * 1.3, e)
         for t, path, g in s['more'].get('sound', []): lay(b + t, load(where(path)), g, g, length)
+        for said in s['more'].get('says', {}).values():
+            for t, what, *_ in said:
+                if what in acting.lines(): x = load(f'{acting.VOICES}/{what}.mp3'); x = x * (.16 / max(.01, float(np.sqrt((x[np.abs(x) > .02] ** 2).mean())))); lay(b + t, x, 1, 1, length)
 
     # nobody listens before it is shown: say which shots have nothing of their own to hear, and which are far too loud
     level = {s['name']: float(np.sqrt((mix[int(b * RATE):int(e * RATE)] ** 2).mean())) for s, b, e in zip(shots, begin, ends)}
@@ -116,6 +120,8 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     thanks = ['Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0)'] if 'fm.zip' in used else ['Fresh Animations: Player Extension by FreshLX, Just Expressions by saphire.vt (CC BY-NC-SA 4.0)', 'Better Combat by ZsoltMolnarrr']
     if 'mb3d.zip' in used: thanks.append('Items: MB-3D by mbanders')
     thanks = ('Player: ' + ', '.join(thanks) + '. ' if F.actors else '') + 'Vanilla creatures: Fresh Animations by FreshLX' + ('. Light: Rethinking Voxels by gri573, edited, on Complementary by EminGT' if 'voxels' in used else '')
+    if any(s['more'].get('dim') == 'minecraft:overworld' for s in F.shots): thanks += '. Clouds: Better Clouds by Qendolin'
+    if any('Fresh ' in a.get('called', '') for a in F.actors.values()) and 'fm.zip' not in used: thanks += '. Also Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0)'
     if F.actors or 'voxels' in used: ass += say(max(0, length - 3), length - .1, 'K', thanks)
     open(f'{work}/t.ass', 'w', encoding='utf-8').write(ass); shutil.copytree(f'{ROOT}/film/fonts', f'{work}/fonts')  # ffmpeg's filters can't read a path with a drive in it
     size = f'scale=-2:{height}:flags=lanczos,' if height else ''

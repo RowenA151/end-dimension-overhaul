@@ -25,6 +25,7 @@ public final class Stagelight {
     private static JsonObject scene = new JsonObject(), shot = new JsonObject();
     private static boolean turned;
     private static float angle, tilt;
+    private static double shotFrom;
 
     private Stagelight() {}
 
@@ -55,6 +56,10 @@ public final class Stagelight {
         dial("stars", 33, 0.8);
     }
 
+    /** Two lamps that stand or walk in the picture, 7 numbers each: where (from the camera), colour, reach in blocks (0: out). */
+    private static final int LAMPS = 34;
+    private static Vec3 eye0 = Vec3.ZERO, at0 = Vec3.ZERO;
+
     static void ready() {
         if (texture != null) return;
         texture = new DynamicTexture(new NativeImage(64, 1, false));
@@ -63,11 +68,41 @@ public final class Stagelight {
 
     private static double[] value(String name) {
         JsonElement e = shot.has(name) ? shot.get(name) : scene.get(name);
-        if (e == null) return PLAIN.get(name);
+        return e == null ? PLAIN.get(name) : numbers(e);
+    }
+
+    private static double[] numbers(JsonElement e) {
         if (!e.isJsonArray()) return new double[] {e.getAsDouble()};
         JsonArray a = e.getAsJsonArray();
         double[] v = new double[a.size()];
         for (int i = 0; i < v.length; i++) v[i] = a.get(i).getAsDouble();
+        return v;
+    }
+
+    /** {@code "over": [[seconds into the shot, {dial: value}], ...]}: a dial's value on the way from one of its keys to the next, or null if it stays. */
+    private static double[] over(String name, double t) {
+        if (!shot.has("over")) return null;
+        double[] before = null, after = null;
+        double from = 0, to = 0;
+        for (JsonElement k : shot.getAsJsonArray("over")) {
+            JsonObject o = k.getAsJsonArray().get(1).getAsJsonObject();
+            if (!o.has(name)) continue;
+            double when = k.getAsJsonArray().get(0).getAsDouble();
+            if (when <= t || before == null) {
+                before = numbers(o.get(name));
+                from = when;
+            }
+            if (when > t) {
+                after = numbers(o.get(name));
+                to = when;
+                break;
+            }
+        }
+        if (before == null || after == null || t <= from) return before;
+        double u = (t - from) / (to - from);
+        u = u * u * (3 - 2 * u);
+        double[] v = new double[before.length];
+        for (int i = 0; i < v.length; i++) v[i] = before[i] + (after[i] - before[i]) * u;
         return v;
     }
 
@@ -78,7 +113,8 @@ public final class Stagelight {
     }
 
     /** A new shot: its lamps, set from where its camera first looks. */
-    static void set(JsonObject inScene, JsonObject inShot, Vec3 eye, Vec3 at) {
+    static void set(JsonObject inScene, JsonObject inShot, Vec3 eye, Vec3 at, double from) {
+        shotFrom = from;
         scene = inScene == null ? new JsonObject() : inScene;
         shot = inShot == null ? new JsonObject() : inShot;
         ready();
@@ -86,23 +122,55 @@ public final class Stagelight {
             double[] v = value(name);
             for (int k = 0; k < v.length; k++) put(i + k, v[k]);
         });
-        turned = Packs.ours() && (shot.has("key") || scene.has("key"));
-        if (turned) {
-            JsonArray k = (shot.has("key") ? shot : scene).getAsJsonArray("key");
-            // from what the camera looks at: straight back to the camera, then round to its right
-            double yaw = Math.atan2(eye.z - at.z, eye.x - at.x) - k.get(0).getAsDouble() * Mth.DEG_TO_RAD, up = k.get(1).getAsDouble() * Mth.DEG_TO_RAD;
-            double x = Math.cos(yaw) * Math.cos(up), y = Math.sin(up), z = Math.sin(yaw) * Math.cos(up);
-            // Iris turns its shadow camera by 90 about x, by this angle about z, and by the sun's tilt about x: solved for our direction
-            double about = -Math.toDegrees(Math.asin(x)) / 360;
-            about -= Math.floor(about);
-            angle = (float) (about < 0.75 ? about + 0.25 : about - 0.75);
-            tilt = (float) Math.toDegrees(Math.atan2(-z, y));
-        }
+        eye0 = eye;
+        at0 = at;
+        // the Overworld has a sun of its own
+        turned = Packs.ours() && Director.stage != net.minecraft.world.level.Level.OVERWORLD && (shot.has("key") || scene.has("key"));
+        if (turned) turn(numbers((shot.has("key") ? shot : scene).get("key")));
+    }
+
+    private static void turn(double[] k) {
+        // from what the camera looks at: straight back to the camera, then round to its right
+        double yaw = Math.atan2(eye0.z - at0.z, eye0.x - at0.x) - k[0] * Mth.DEG_TO_RAD, up = k[1] * Mth.DEG_TO_RAD;
+        double x = Math.cos(yaw) * Math.cos(up), y = Math.sin(up), z = Math.sin(yaw) * Math.cos(up);
+        // Iris turns its shadow camera by 90 about x, by this angle about z, and by the sun's tilt about x: solved for our direction
+        double about = -Math.toDegrees(Math.asin(x)) / 360;
+        about -= Math.floor(about);
+        angle = (float) (about < 0.75 ? about + 0.25 : about - 0.75);
+        tilt = (float) Math.toDegrees(Math.atan2(-z, y));
     }
 
     /** Each drawing: its number, so that the samples of one picture differ. */
-    static void take(int sample) {
+    static void take(int sample, Vec3 eye, double t) {
         if (texture == null) return;
+        if (shot.has("over")) {
+            DIALS.forEach((name, i) -> {
+                double[] v = over(name, t);
+                for (int k = 0; v != null && k < v.length; k++) put(i + k, v[k]);
+            });
+            double[] key = over("key", t);
+            if (turned && key != null) turn(key);
+        }
+        JsonArray lamps = shot.has("lamps") ? shot.getAsJsonArray("lamps") : new JsonArray();
+        for (int i = 0; i < 2; i++) {
+            int n = LAMPS + i * 7;
+            if (i >= lamps.size()) {
+                put(n + 6, 0);
+                continue;
+            }
+            // {"of": actor, "at": [x, y, z] from it (or from the origin), "color": [r, g, b], "reach": blocks, "flicker": share}; "lamp0" and "lamp1" in "over" dim them
+            JsonObject l = lamps.get(i).getAsJsonObject();
+            Actor of = l.has("of") ? Director.cast.get(l.get("of").getAsString()) : null;
+            double[] by = numbers(l.get("at")), color = numbers(l.get("color")), dim = over("lamp" + i, t);
+            Vec3 at = (of == null ? Director.origin : of.pos(t + shotFrom, Director.cast)).add(by[0], by[1], by[2]).subtract(eye);
+            double flame = l.has("flicker") ? l.get("flicker").getAsDouble() : 0;
+            double f = (dim == null ? 1 : dim[0]) * (1 - flame * (0.5 + 0.25 * Math.sin(t * 23 + i) + 0.25 * Math.sin(t * 37.7 + 2 * i)));
+            for (int k = 0; k < 3; k++) {
+                put(n + k, new double[] {at.x, at.y, at.z}[k]);
+                put(n + 3 + k, color[k] * f);
+            }
+            put(n + 6, l.get("reach").getAsDouble());
+        }
         put(30, sample);
         texture.upload();
     }
