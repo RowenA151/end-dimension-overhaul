@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pictures of a sky build in seconds, straight from its shape maths (src/test/.../skylayer/SkyPreview): for trying out a shape before the tour.
 # Usage: scripts/sky-preview.sh OUT.jpg KIND INDEX NAME:BEARING:DIST:HEIGHT:AT_BEARING:AT_DIST:AT_HEIGHT ...
-#   KIND: aerieHOLLOW_CRAG, aerieCLAW_CROWN, aerieHANGING_RIBCAGE, TORN_TOWER, SLIPPED_MOORING or obs; INDEX: the how-manieth one found.
+#   KIND: aerieHOLLOW_CRAG, aerieCLAW_CROWN, aerieHANGING_RIBCAGE, TORN_TOWER, SLIPPED_MOORING, STRANDED_SHIP or obs; INDEX: the how-manieth one found.
 #   A view is where the eye stands and what it looks at, each as degrees off the way in, blocks from the middle and blocks over its base.
 #   e.g. scripts/sky-preview.sh /tmp/tower.jpg TORN_TOWER 2 front:40:32:12:0:0:9 back:220:32:12:0:0:9
 # Needs ./gradlew classes once; then it compiles only the sky layer itself, so it also works while a tour runs.

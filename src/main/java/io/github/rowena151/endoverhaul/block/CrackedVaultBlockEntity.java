@@ -1,5 +1,7 @@
 package io.github.rowena151.endoverhaul.block;
 
+import io.github.rowena151.endoverhaul.dungeon.Tune;
+import io.github.rowena151.endoverhaul.dungeon.WarrenTune;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.HashSet;
@@ -21,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -36,6 +39,8 @@ public class CrackedVaultBlockEntity extends BlockEntity {
 
     private final Set<UUID> opened = new HashSet<>();
     private ResourceKey<LootTable> loot = DEFAULT_LOOT;
+    /** What must be played before it opens for anyone; null for a vault that waits for nothing. */
+    private WarrenTune tune;
 
     public CrackedVaultBlockEntity(BlockPos pos, BlockState state) {
         this(ModEnchanting.CRACKED_VAULT_ENTITY.get(), pos, state);
@@ -65,12 +70,30 @@ public class CrackedVaultBlockEntity extends BlockEntity {
         return loot;
     }
 
+    public WarrenTune tune() {
+        return tune;
+    }
+
+    public void setTune(WarrenTune tune) {
+        this.tune = tune;
+        setChanged();
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, CrackedVaultBlockEntity v) {
+        if (v.tune != null && level instanceof ServerLevel sl) v.tune.tick(sl, pos, state.getValue(CrackedVaultBlock.FACING), v);
+    }
+
     public boolean hasOpenedFor(UUID player) {
         return opened.contains(player);
     }
 
     /** Opens once for {@code player}: rolls the loot and ejects it out of the front. */
     public void open(ServerLevel level, ServerPlayer player, Direction facing) {
+        if (tune != null) {
+            tune.refuse(level, worldPosition);
+            player.displayClientMessage(Component.translatable("message.endoverhaul.cracked_vault.tune"), true);
+            return;
+        }
         if (!opened.add(player.getUUID())) {
             level.playSound(null, worldPosition, ModSounds.VAULT_REFUSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             player.displayClientMessage(Component.translatable("message.endoverhaul.cracked_vault.empty"), true);
@@ -98,6 +121,10 @@ public class CrackedVaultBlockEntity extends BlockEntity {
         for (UUID id : opened) list.add(NbtUtils.createUUID(id));
         tag.put("opened", list);
         tag.putString("loot", loot.location().toString());
+        if (tune != null) {
+            tag.putIntArray("tune", tune.notes());
+            tag.putBoolean("played", tune.played());
+        }
     }
 
     @Override
@@ -105,6 +132,8 @@ public class CrackedVaultBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         opened.clear();
         for (Tag t : tag.getList("opened", Tag.TAG_INT_ARRAY)) opened.add(NbtUtils.loadUUID(t));
+        int[] notes = tag.getIntArray("tune");
+        tune = notes.length == Tune.NOTES ? new WarrenTune(notes, tag.getBoolean("played")) : null;
         if (tag.contains("loot")) {
             ResourceLocation id = ResourceLocation.tryParse(tag.getString("loot"));
             if (id != null) loot = ResourceKey.create(Registries.LOOT_TABLE, id);

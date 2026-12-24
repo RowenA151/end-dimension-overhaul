@@ -22,7 +22,9 @@ public final class SkySolid {
             SkyShapes.Mat.CRYSTAL_CLUSTER_DOWN, SkyShapes.Mat.BREATHBLOOM, SkyShapes.Mat.CHORUS, SkyShapes.Mat.CHORUS_FLOWER, SkyShapes.Mat.TEARS,
             SkyShapes.Mat.SPORE_PUFF, SkyShapes.Mat.DRIFT_CRYSTAL, SkyShapes.Mat.WYRM_EGG, SkyShapes.Mat.UPFALL_BEAM, SkyShapes.Mat.END_ROD, SkyShapes.Mat.CHAIN, SkyShapes.Mat.URN,
             SkyShapes.Mat.TATTERS, SkyShapes.Mat.TATTERS_TIP, SkyShapes.Mat.MOULT_URN,
-            SkyShapes.Mat.RUIN_URN, SkyShapes.Mat.STAR_URN, SkyShapes.Mat.SHULKER, SkyShapes.Mat.YOKED, SkyShapes.Mat.STILLED, SkyShapes.Mat.WICK, SkyShapes.Mat.CITY_VAULT_NORTH, SkyShapes.Mat.CITY_VAULT_EAST, SkyShapes.Mat.CITY_VAULT_SOUTH, SkyShapes.Mat.CITY_VAULT_WEST);
+            SkyShapes.Mat.RUIN_URN, SkyShapes.Mat.STAR_URN, SkyShapes.Mat.SHULKER, SkyShapes.Mat.YOKED, SkyShapes.Mat.STILLED, SkyShapes.Mat.WICK, SkyShapes.Mat.CITY_VAULT_NORTH, SkyShapes.Mat.CITY_VAULT_EAST, SkyShapes.Mat.CITY_VAULT_SOUTH, SkyShapes.Mat.CITY_VAULT_WEST,
+            SkyShapes.Mat.SHIP_VAULT_NORTH, SkyShapes.Mat.SHIP_VAULT_EAST, SkyShapes.Mat.SHIP_VAULT_SOUTH, SkyShapes.Mat.SHIP_VAULT_WEST, SkyShapes.Mat.HEAD_NORTH, SkyShapes.Mat.HEAD_EAST, SkyShapes.Mat.HEAD_SOUTH, SkyShapes.Mat.HEAD_WEST,
+            SkyShapes.Mat.HUSK_NORTH, SkyShapes.Mat.HUSK_EAST, SkyShapes.Mat.HUSK_SOUTH, SkyShapes.Mat.HUSK_WEST, SkyShapes.Mat.MAGENTA_PANE_X, SkyShapes.Mat.MAGENTA_PANE_Z, SkyShapes.Mat.PINK_PANE_X, SkyShapes.Mat.PINK_PANE_Z, SkyShapes.Mat.MENDER);
 
     public SkySolid(ClusterLattice lattice, SkyLayout.Params sky) {
         this.lattice = lattice;

@@ -15,7 +15,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "enhancement"))
 from armor import G  # noqa: E402  (every picture; armor.py builds on weapons.py and tools.py)
-from grid import PAL  # noqa: E402
+from grid import PAL, WORN  # noqa: E402
 from parts import PARTS, W  # noqa: E402
 from worn import wings, worn  # noqa: E402
 
@@ -24,6 +24,10 @@ ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/end
 
 def rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+
+
+for old in (ASSETS / "textures/enhancement").glob("*_lit.png"):
+    old.unlink()  # which ones there are changes with the colours that shine
 
 
 def save(im, name):
@@ -41,6 +45,8 @@ def model(name, data):
 # How far a pixel stands off the gear, in eighths of a pixel, and which ones shine; written into the alpha as 255 - depth - 16 if it shines.
 DEPTH = {"1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "w": 5, "v": 3, "e": 6, "t": 2, "u": 3, "y": 2, "z": 1, "p": 3, "q": 4}
 SHINES = {"anchored": "e", "drift": "345v", "upfall": "45", "pinned": "56"}
+WORN_SHINES = {"drift": "5", "upfall": "5"}
+ARMOR = ("helmet", "chestplate", "leggings", "boots")
 LOOSE = ("drift", "hushed", "upfall")  # specks of these that touch nothing hang in the air and move
 GEAR = {  # the outline each kind was drawn for: gear of another shape gets its edge lined instead (client/EnhanceArt)
     "sword": "iron_sword", "pickaxe": "iron_pickaxe", "axe": "iron_axe", "shovel": "iron_shovel", "hoe": "iron_hoe", "bow": "bow", "bow_drawn": "bow_pulling_1",
@@ -48,9 +54,9 @@ GEAR = {  # the outline each kind was drawn for: gear of another shape gets its 
     "helmet": "iron_helmet", "chestplate": "iron_chestplate", "leggings": "iron_leggings", "boots": "iron_boots", "elytra": "elytra", "shield": "", "trident_held": ""}
 
 
-def pixel(e, c, coded=True):
-    r = rgb(PAL[e][c])
-    return r[:3] + (255 - DEPTH[c] - (16 if c in SHINES.get(e, "") else 0),) if coded else r
+def pixel(e, c, coded=True, worn=False):
+    r = rgb((WORN if worn else PAL)[e][c])
+    return r[:3] + (255 - DEPTH[c] - (16 if c in (WORN_SHINES if worn else SHINES).get(e, "") else 0),) if coded else r
 
 
 def specks(rows, solid):
@@ -88,11 +94,11 @@ def sheet():
             for col, e in enumerate(PAL):
                 if e not in by:
                     continue
-                loose = specks(by[e], solid) if e in LOOSE and solid else set()
+                loose = specks(by[e], solid) if e in LOOSE and solid and kind not in ARMOR else set()
                 for y, row in enumerate(by[e]):
                     for x, c in enumerate(row):
                         if c != ".":
-                            im.putpixel(((col * 3 + zone) * 16 + x + (336 if (x, y) in loose else 0), y0 + y), pixel(e, c))
+                            im.putpixel(((col * 3 + zone) * 16 + x + (336 if (x, y) in loose else 0), y0 + y), pixel(e, c, worn=kind in ARMOR))
         y0 += h
     x0, low = 0, 0
     for e, parts in PARTS.items():
@@ -105,10 +111,10 @@ def sheet():
             for y, row in enumerate(rows):
                 for x, c in enumerate(row):
                     if c != ".":
-                        im.putpixel((x0 + x, y0 + y), pixel(e, c))
+                        im.putpixel((x0 + x, y0 + y), pixel(e, c, worn=True))
             index["parts"][e][name] = [x0, y0, w, len(rows)]
             x0, low = x0 + w, max(low, len(rows))
-        index["worn"][e] = {slot: [{"part": p, "bone": b, "at": at, "turn": turn, "both": bool(both), "motion": m} for p, b, at, turn, both, m in places] for slot, places in W[e].items()}
+        index["worn"][e] = {slot: [{"part": p, "bone": b, "at": at, "turn": turn, "both": bool(both), "motion": m} for p, b, at, turn, both, m in W[e].get(slot, [])] for slot in ("head", "chest", "legs", "feet")}
     im = im.crop((0, 0, 704, y0 + low))
     index["size"] = list(im.size)
     save(im, "enhancement/gear")
@@ -121,14 +127,15 @@ def bodies():
     """What is painted on worn armor and wings, in the layout of vanilla's sheets; what shines goes on a sheet of its own."""
     wing = Image.open(VANILLA / "entity/elytra.png").convert("RGBA")
     for e in PAL:
-        outer, inner = worn(e)
-        for name, rows in (("outer", outer), ("inner", inner), ("wings", wings(e, G["elytra"][0][e]))):
+        (outer, inner), (outer_trim, inner_trim) = worn(e, False), worn(e, True)
+        for name, rows in (("outer", outer), ("inner", inner), ("outer_trim", outer_trim), ("inner_trim", inner_trim), ("wings", wings(e, G["elytra"][0][e]))):
+            shines = (SHINES if name == "wings" else WORN_SHINES).get(e, "")
             for lit in (False, True):
                 im = Image.new("RGBA", (64, 32))
                 for y, row in enumerate(rows):
                     for x, c in enumerate(row):
-                        if c != "." and (c in SHINES.get(e, "")) == lit and (name != "wings" or wing.getpixel((x, y))[3] > 25):
-                            im.putpixel((x, y), pixel(e, c, False))
+                        if c != "." and (c in shines) == lit and (name != "wings" or wing.getpixel((x, y))[3] > 25):
+                            im.putpixel((x, y), pixel(e, c, False, name != "wings"))
                 if not lit or im.getbbox():
                     save(im, f"enhancement/{e}_{name}{'_lit' if lit else ''}")
 

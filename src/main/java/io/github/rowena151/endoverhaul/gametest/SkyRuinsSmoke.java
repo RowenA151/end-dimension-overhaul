@@ -39,8 +39,8 @@ final class SkyRuinsSmoke {
                 var st = end.getBlockState(q);
                 if (end.getBlockEntity(q) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity vault) {
                     loot++;
-                    require(vault.loot().location().getPath().equals("chests/torn_tower") && end.getServer().reloadableRegistries().getLootTable(vault.loot()) != net.minecraft.world.level.storage.loot.LootTable.EMPTY,
-                            "the tower's vault at " + q + " holds " + vault.loot());
+                    require(vault.loot().location().getPath().equals(kind == SkyRuins.Kind.STRANDED_SHIP ? "chests/stranded_ship" : "chests/torn_tower") && end.getServer().reloadableRegistries().getLootTable(vault.loot()) != net.minecraft.world.level.storage.loot.LootTable.EMPTY,
+                            "the vault at " + q + " holds " + vault.loot());
                     continue;
                 }
                 if (!st.is(ModEndStone.FIRST_URN.get())) continue;
@@ -51,7 +51,10 @@ final class SkyRuinsSmoke {
             }
             SmokeTest.noOverworldFurniture(end, "the ruin " + r, new BlockPos(r.x() - 17, r.ground() - 40, r.z() - 17), new BlockPos(r.x() + 17, r.ground() + 26, r.z() + 17));
             boolean tower = kind == SkyRuins.Kind.TORN_TOWER;
-            require(loot == (tower ? r.turret() ? 2 : 1 : r.urns()), r + " holds " + loot);
+            int husks = 0;
+            for (BlockPos q : BlockPos.betweenClosed(r.x() - 17, r.ground() - 4, r.z() - 17, r.x() + 17, r.ground() + 12, r.z() + 17)) if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModUnder.MOTH_HUSK.get())) husks++;
+            require(husks >= 3 == (kind == SkyRuins.Kind.STRANDED_SHIP), husks + " husks in " + r);
+            require(loot == (tower ? r.turret() ? 2 : 1 : r.urns() + (kind == SkyRuins.Kind.STRANDED_SHIP ? 1 : 0)), r + " holds " + loot);
             var shulkers = end.getEntitiesOfClass(Shulker.class, new AABB(r.x() - 17, r.ground() - 2, r.z() - 17, r.x() + 17, r.ground() + 26, r.z() + 17));
             // a chunk's entities come in a tick or more after its blocks, so none yet is no fault; one off its floor is
             for (Shulker s : shulkers) require(!end.getBlockState(s.blockPosition().relative(s.getAttachFace())).isAir(), "a shulker on nothing at " + s.blockPosition());

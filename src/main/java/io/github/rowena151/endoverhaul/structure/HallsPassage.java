@@ -18,7 +18,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  */
 final class HallsPassage {
     /** How high a crypt's places and a warren's are cut. */
-    private static final int PLACE = 3, SCALE = 4;
+    private static final int PLACE = 3, SCALE = 5;
 
     private final TrialHallsPiece p;
     /** The wall it is cut in, and the first of its two cells along the way. */
@@ -38,6 +38,7 @@ final class HallsPassage {
 
     /** What is cut out of the walls of this room, in its own frame (its door's middle at 0), so that no room beside it fills it with rock again. */
     static List<BoundingBox> cuts(HallsPurpose purpose, TrialHalls.Room room) {
+        if (room.kind() == TrialHalls.Kind.VOICE) return HallsVoice.cuts();
         int high = room.kind() == TrialHalls.Kind.HALLWAY ? high(purpose) : 0;
         List<BoundingBox> out = new ArrayList<>();
         if (high > 0) for (int v = 1; v + 1 < room.len(); v += 3) for (int s = -1; s <= 1; s += 2) out.add(new BoundingBox(2 * s, 1, v, 2 * s, high, v + 1));
@@ -85,11 +86,11 @@ final class HallsPassage {
         }
     }
 
-    /** Two bars of a scale that climbs along the way, the same on both walls, crystal grown on their ends; a cracked one was cut down and left to grow again. */
+    /** Two bars of a scale that climbs along the way, the same on both walls, crystal grown on their ends, so that they still ring ({@code under.CrystalBars}); a cracked one was cut down and left to grow again. */
     private void scale() {
         cut(SCALE);
         for (int i = 0; i <= 1; i++) {
-            int n = Math.min(SCALE - 1, (v / 3) * 2 + i + 1);
+            int n = (v / 3) * 2 + i + 1;
             boolean cracked = p.roll(2 * s, f, v + i, 142) < 0.15;
             for (int y = 1; y <= (cracked ? 1 : n); y++) set(i, y, Blocks.AMETHYST_BLOCK.defaultBlockState());
             set(i, (cracked ? 1 : n) + 1, (cracked ? Blocks.MEDIUM_AMETHYST_BUD : Blocks.AMETHYST_CLUSTER).defaultBlockState().setValue(AmethystClusterBlock.FACING, Direction.UP));

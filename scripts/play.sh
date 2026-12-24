@@ -8,7 +8,7 @@
 # halls_<arena> (a trial dungeon on foot from open ground outside, past the side rooms and their Cracked Vaults, through each trial, and out again; _iron too),
 # undercroft (under an End City), stray (a cave's stray doorway, its hall and fight; stray_grotto, _crystal, _lantern, _heart or _breach for one cave's), breakcore and breakvault (an arena's Core or Vault mined),
 # cocoon (a moth fed until it is an Elytra), skyglide (an elytra among the sky's packs and giants), shelfglide (in an Inverted Shelf's pull),
-# torntower and mooring (on foot from the islet to a Starward Shoals ruin's loot and back),
+# torntower, mooring and strandedship (on foot from the islet to a Starward Shoals ruin's loot and back),
 # relays (eight Ender Relay shrines on foot), kelpclimb (tall kelps up to their crowns), cradleway (the ridges between a Wyrm Cradle's nests), mothlead (Chorus
 # Moths followed from their hollow), quarrels (each pair that quarrels, side by side),
 # moult (through the Great Skin to its urns, then a Rasp fed and flown with), boneshoals (up into the fallen dragon's skull, its breath, a

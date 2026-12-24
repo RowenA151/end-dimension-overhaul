@@ -206,6 +206,7 @@ final class PlayTour {
                 // from the islet over the stepping stones into a ruin of the Starward Shoals, to its loot and back
                 case "torntower" -> scene(sink, scene, () -> ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind.TORN_TOWER, c), 2400, Bot.TREK);
                 case "mooring" -> scene(sink, scene, () -> ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind.SLIPPED_MOORING, c), 2400, Bot.TREK);
+                case "strandedship" -> scene(sink, scene, () -> ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind.STRANDED_SHIP, c), 2400, Bot.TREK);
                 // the newest places, on foot, in the water and on the wing (PlayPlaces)
                 case "moult", "boneshoals", "waters", "cliffglide", "cityaltar", "journey", "eyriebow", "eyriesword" -> PlayPlaces.scene(sink, scene, name, ax, az, perch, c);
                 // creatures put to use as a player would, mostly at home in the Overworld (PlayUses)

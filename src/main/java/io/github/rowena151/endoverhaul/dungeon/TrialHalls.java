@@ -39,6 +39,8 @@ public final class TrialHalls {
         /** Where whoever lives here now has settled. */
         DEN(3, 8, 5, 0),
         SHRINE(2, 8, 5, 0), STORE(3, 6, 4, 0), POOL(3, 8, 5, 1), CELLS(3, 9, 4, 0), FALLEN(1, 6, 4, 0),
+        /** The tuners' own store, walled up: it opens to a tune ({@link WarrenTune}). Always off a side of the work room. */
+        VOICE(2, 5, 4, 0),
         /** Under an End City: the stair down through its base floor, round a post. */
         STAIR(1, 3, 3, CITY_DEPTH),
         /** Under an End City: niches a Shulker's wide, one of them still slept in. */
@@ -58,7 +60,7 @@ public final class TrialHalls {
 
         /** A side room: a dead end. */
         public boolean side() {
-            return this == SHRINE || this == STORE || this == POOL || this == CELLS || this == FALLEN || this == DEN || this == ROOST || this == NURSERY;
+            return this == SHRINE || this == STORE || this == POOL || this == CELLS || this == FALLEN || this == DEN || this == ROOST || this == NURSERY || this == VOICE;
         }
 
         /** Holds a lesser vault. */
@@ -204,6 +206,7 @@ public final class TrialHalls {
         List<Room> plain = new ArrayList<>();
         for (Kind k : new Kind[] {rules.city() ? Kind.STAIR : Kind.FLIGHT, Kind.WORK, Kind.CHAMBER})
             join(plain, plain.size() - 1, k, k == Kind.CHAMBER ? rules.purpose().chambers.get(0) : null, 0, dir, 1);
+        if (rules.purpose() == HallsPurpose.TUNING) voice(plain, r);
         return plain;
     }
 
@@ -231,6 +234,7 @@ public final class TrialHalls {
             int before = out.size(), chamber = before - 1;
             if (!join(out, chamber, r) || !lead(out, r, Kind.CHAMBER, other)) while (out.size() > before) drop(out);
         }
+        if (rules.purpose() == HallsPurpose.TUNING && !voice(out, r)) return null;
         // the side rooms, off whatever ways are left
         int sides = rules.minSides() + r.nextInt(Math.max(1, rules.maxSides() - rules.minSides() + 1)), made = 0;
         // one that holds a lesser vault, whoever lives here now, and then whatever else the place needed
@@ -251,6 +255,15 @@ public final class TrialHalls {
             if (join(out, f[0], k, null, f[1], dir, r.nextInt())) made++;
         }
         return made < Math.min(1, rules.minSides()) ? null : out;
+    }
+
+    /** The walled-up store, off either side of the work room. */
+    private static boolean voice(List<Room> out, SplittableRandom r) {
+        int work = 0;
+        while (out.get(work).kind() != Kind.WORK) work++;
+        int first = r.nextInt(2);
+        for (int i = 0; i < 2; i++) if (join(out, work, Kind.VOICE, null, 1 + (first + i) % 2, 0, r.nextInt())) return true;
+        return false;
     }
 
     /** A second chamber's hall, out of a side of the first. */
