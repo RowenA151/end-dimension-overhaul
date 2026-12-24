@@ -12,7 +12,7 @@ final class Stand extends RemotePlayer {
     private final PlayerSkin skin;
 
     Stand(ClientLevel level, ResourceLocation texture, boolean slim) {
-        super(level, new GameProfile(UUID.nameUUIDFromBytes("endfilm:traveler".getBytes()), "Traveler"));
+        super(level, new GameProfile(UUID.nameUUIDFromBytes(("endfilm:" + texture.getPath().substring("skin/".length())).getBytes()), "Traveler"));
         skin = new PlayerSkin(texture, null, null, null, slim ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE, true);
         getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, (byte) 0x7F);
     }

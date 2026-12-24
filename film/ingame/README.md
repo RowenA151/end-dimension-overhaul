@@ -37,7 +37,7 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   the structures at a place, `ask "endoverhaul locate aerie"` (`observatory`, `skyruin`) the sky's. The stage's search for a camera finds rock in there, so give the camera's
   places: `F.room('store', 4, at=[286, 43, 4430], eye=[(0, -2.5, 2.6, 0), (4, -1, 2.2, 0)], look=[2, 1, -1.5], light=LOOKS['halls'])`. An actor does
   `(1, 'traveler', 'touch', (270, 43, 4430))`: a right-click on that block (coordinates of the world), which wakes a real Trial Core (the shots after it see the trial go on)
-  or opens a vault; `heave` on a Core whose trial is under way sends one pulse over the floor; `ready` in place of `touch` only makes that block new, so that a vault shines before it is opened.
+  or opens a vault; `heave` on a Core whose trial is under way sends one pulse over the floor, `(1, 'traveler', 'lift', {'pos': CORE, 'to': [x, y, z]})` sets off a lift on that spot (`films/dg_upturned.py`); `ready` in place of `touch` only makes that block new, so that a vault shines before it is opened.
   Example: `films/dg_hollow_pith.py`.
   `(.4, 'traveler', 'gust', {'pos': CORE, 'from': [x, y, z], 'to': [x, y, z], 'warn': 40})` blows a trial's pushing beam along that line while the trial is on (`films/dg_long_road.py`, which also shows how to hold back the trial's own waves).
 - With a graphics card: `python film/ingame/station.py FILM samples=8` does everything on that computer and packs the pictures.
