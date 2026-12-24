@@ -214,7 +214,7 @@ public final class SmallLifeGameTests {
     public static void theIngestorTakesEveryMobDropSeedAndFenAshHasRecipes(GameTestHelper h) {
         List<String> bad = new ArrayList<>();
         for (String id : List.of("endoverhaul:moth_dust", "endoverhaul:wyrm_scale", "endoverhaul:breath_gel", "endoverhaul:tendril_pods", "endoverhaul:driftberries",
-                "endoverhaul:husk_segment"))
+                "endoverhaul:vaulter_husk"))
             if (!new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))).is(Ingestor.SEEDS)) bad.add(id + " is not an Ingestor seed");
         Map<String, Item> want = Map.of("breath_moss_from_fen_ash", ModBloom.BREATH_MOSS.get().asItem(), "breath_moss_from_ashen_moss",
                 ModBloom.BREATH_MOSS.get().asItem(), "light_gray_dye_from_fen_ash", Items.LIGHT_GRAY_DYE);

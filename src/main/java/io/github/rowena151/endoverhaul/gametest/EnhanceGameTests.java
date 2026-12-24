@@ -266,6 +266,18 @@ public final class EnhanceGameTests {
         }).thenSucceed();
     }
 
+    /** After a bounce a shot moves on blindly for a tick; between two near walls it must still stay. */
+    @GameTest(template = "empty27", timeoutTicks = 100, batch = "enhance_shots")
+    public static void aReboundArrowStaysBetweenTwoWalls(GameTestHelper h) {
+        floor(h, 27);
+        for (int y = 1; y < 8; y++) for (int z = 9; z < 19; z++) for (int x : new int[] {12, 15}) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        ServerPlayer p = player(h, 13.5, 1, 11.5);
+        Arrow a = shoot(h, p, with(Items.BOW, Enhancement.REBOUND, Enhancement.REBOUND, Enhancement.REBOUND), new Vec3(1, 0.1, 0.05), 3);
+        double lo = h.absoluteVec(new Vec3(12.9, 0, 0)).x, hi = h.absoluteVec(new Vec3(15.1, 0, 0)).x;
+        h.startSequence().thenExecuteFor(20, () -> h.assertTrue(a.getX() > lo && a.getX() < hi, "it went through a wall, to " + (a.getX() - lo))).thenExecute(() ->
+                h.assertTrue(ShotEffects.of(a).bounces() < 3, "it never bounced")).thenSucceed();
+    }
+
     @GameTest(template = "empty27", timeoutTicks = 100, batch = "enhance_shots")
     public static void anAnchoredArrowThatMissedComesBack(GameTestHelper h) {
         floor(h, 27);
@@ -385,6 +397,22 @@ public final class EnhanceGameTests {
     @GameTest(template = "empty5", timeoutTicks = 300, batch = "charge_enderman")
     public static void anEndermanChargesAPinstone(GameTestHelper h) {
         charges(h, keeper(h, EntityType.ENDERMAN), Enhancement.PINNED);
+    }
+
+    /** What it charges is somebody's: it neither swaps it for another block nor leaves with a dying school. */
+    @GameTest(template = "empty5", timeoutTicks = 40, batch = "charge_kept")
+    public static void aChargingCreatureKeepsWhatItWasGiven(GameTestHelper h) {
+        var man = (net.minecraft.world.entity.monster.EnderMan) keeper(h, EntityType.ENDERMAN);
+        ServerPlayer p = player(h, 2.5, 1, 3.5);
+        Charging.begin(man, new ItemStack(Enhancement.PINNED.material()), p);
+        h.assertFalse(io.github.rowena151.endoverhaul.endfolk.EndermanArts.offer(man, p, new ItemStack(Items.END_STONE)), "it gives the Pinstone away");
+        man.discard();
+        var fish = h.spawn(io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(), 2, 2, 2);
+        Charging.begin(fish, new ItemStack(Enhancement.DRIFT.material()), p);
+        h.assertTrue(fish.shouldBeSaved(), "a crystal goes with a fish that isn't saved");
+        fish.discard();
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
     }
 
     @GameTest(template = "empty5", timeoutTicks = 300, batch = "charge_knucklebone")

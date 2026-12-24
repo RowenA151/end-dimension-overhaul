@@ -18,7 +18,7 @@ import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Jade names a First's role (the role is synced, so no server data), and on a Wellkeeper what its well asks of the player
- * looking (w6 ticket B): "Asks for 4 more Husk Segments" or "Answered today" (server data: the ask is the server's), and
+ * looking (w6 ticket B): "Asks for 4 more Vaulter Husks" or "Answered today" (server data: the ask is the server's), and
  * how the well's First hold that player: "Knows you", "Trusts you", "Turns from you".
  * Loaded by Jade only when it is installed.
  */

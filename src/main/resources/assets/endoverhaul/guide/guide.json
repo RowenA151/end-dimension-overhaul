@@ -540,7 +540,7 @@
           "page": "vaulter_spawn_egg"
         },
         {
-          "page": "husk_segment"
+          "page": "vaulter_husk"
         },
         {
           "page": "chorus_saddle"
@@ -572,6 +572,9 @@
         },
         {
           "page": "moth_dust"
+        },
+        {
+          "page": "dust_cake"
         },
         {
           "page": "shardmole_spawn_egg",
@@ -1026,6 +1029,33 @@
         },
         {
           "page": "cooked_shellmeat"
+        },
+        {
+          "page": "knucklebone_claw"
+        },
+        {
+          "page": "cooked_knucklebone_claw"
+        },
+        {
+          "page": "skyfin"
+        },
+        {
+          "page": "cooked_skyfin"
+        },
+        {
+          "page": "shellmeat_skewer"
+        },
+        {
+          "page": "claw_boil"
+        },
+        {
+          "page": "skyfin_roll"
+        },
+        {
+          "page": "voidfish_soup"
+        },
+        {
+          "page": "smoked_fillet"
         },
         {
           "page": "driftberries"

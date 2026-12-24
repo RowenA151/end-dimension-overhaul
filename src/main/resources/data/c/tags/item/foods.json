@@ -13,6 +13,15 @@
     "endoverhaul:voidfish",
     "endoverhaul:cooked_voidfish",
     "endoverhaul:shellmeat",
-    "endoverhaul:cooked_shellmeat"
+    "endoverhaul:cooked_shellmeat",
+    "endoverhaul:skyfin",
+    "endoverhaul:cooked_skyfin",
+    "endoverhaul:knucklebone_claw",
+    "endoverhaul:cooked_knucklebone_claw",
+    "endoverhaul:shellmeat_skewer",
+    "endoverhaul:claw_boil",
+    "endoverhaul:skyfin_roll",
+    "endoverhaul:voidfish_soup",
+    "endoverhaul:smoked_fillet"
   ]
 }

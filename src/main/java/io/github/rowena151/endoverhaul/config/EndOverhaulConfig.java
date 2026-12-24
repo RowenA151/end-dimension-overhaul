@@ -2307,6 +2307,7 @@ public final class EndOverhaulConfig {
         FirstDaysConfig.define(b); // docs/07 (2026-12-22): firstDays, firstRegard
         TearCubeConfig.define(b);
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
+        CommonGoodsConfig.define(b); // docs/12: commonGoods
         MobUsesConfig.define(b); // 2026-12-22: mobUses
         EndFolkConfig.define(b); // 2026-12-23: endFolk
         CocoonConfig.define(b); // docs/12 (2026-12-22): cocoon

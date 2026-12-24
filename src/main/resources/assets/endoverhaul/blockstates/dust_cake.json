@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "layers=1": {
+      "model": "endoverhaul:block/dust_cake_1"
+    },
+    "layers=2": {
+      "model": "endoverhaul:block/dust_cake_2"
+    },
+    "layers=3": {
+      "model": "endoverhaul:block/dust_cake_3"
+    },
+    "layers=4": {
+      "model": "endoverhaul:block/dust_cake_4"
+    },
+    "layers=5": {
+      "model": "endoverhaul:block/dust_cake_5"
+    },
+    "layers=6": {
+      "model": "endoverhaul:block/dust_cake_6"
+    },
+    "layers=7": {
+      "model": "endoverhaul:block/dust_cake_7"
+    },
+    "layers=8": {
+      "model": "endoverhaul:block/dust_cake_8"
+    }
+  }
+}

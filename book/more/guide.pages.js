@@ -68,7 +68,7 @@ Right-click the core and three waves come, against a clock. Clear them and the T
 Dodge: part of every blow goes through armour.
 
 Hold a Threshold Key as you wake the core and the waves are tougher and the loot better. The first dungeon you clear past a gate always pays you a key. Those that stand free on the islands never do.`,
-  food_and_brewing:`Grazer Flank, Drifter Fillets, Voidfish, Shellmeat, Driftberries, Tendril Pods and Duskcaps are the End’s food. An End Furnace cooks them twice as fast.
+  food_and_brewing:`Grazer Flank, Drifter Fillets, Voidfish, Skyfin, Shellmeat, Knucklebone Claws, Driftberries, Tendril Pods and Duskcaps are the End’s food. An End Furnace cooks them twice as fast, and each kind of meat makes a dish that does more than fill you.
 
 An End Brewer does without a stand. Feed it one ingredient and it makes a Potion Clump: eat it, or bottle it. One Gunpowder makes its brew a splash one. The fourth makes it Overfull, and it runs at monsters and bursts.
 
@@ -325,7 +325,7 @@ const CH = [
   ...cards('Caps to bounce on', ['duskcap','duskcap_stem','duskcap_sprouts','spore_puff']),
   ...cards('Shelf crystals and tendrils', ['small_shelf_crystal_bud','medium_shelf_crystal_bud','large_shelf_crystal_bud','shelf_crystal_cluster','void_tendril']),
   ...cards('Nests, and what waits in them', ['chorus_nest','crawler_sac','seam_cache','bound_cocoon','brewer_cage']),
-  ...cards('Shed, dropped or shorn', ['coral_dust','moth_dust','wyrm_scale','husk_segment']),
+  ...cards('Shed, dropped or shorn', ['coral_dust','moth_dust','dust_cake','wyrm_scale','vaulter_husk']),
   ...cards('Caught in a bucket', ['void_drifter_bucket','tideray_bucket','bellfish_bucket','reedlance_bucket','deepwisp_bucket']),
   ...cards('To lead and to steer', ['tether_lead','chorus_saddle','chorus_fruit_on_a_stick','breathbloom_on_a_stick'])]],
 ['potions', 'Food and brewing', () => [
@@ -341,8 +341,9 @@ const CH = [
     ['Floating', [['awkward','Awkward Potion'],['breath-gel','Breath Gel']], 'You fall slowly and land unhurt. A monster with it is knocked three times as far.'],
     ['Pinning', [['awkward','Awkward Potion'],['pinstone','Pinstone']], 'Whoever it hits can’t teleport, for 1:30.']])}<p>Redstone makes any of these last longer, and Glowstone makes Drifting, Weight and Floating stronger.</p>`),
   ...cards('Picked, not cooked', ['tendril_pods','driftberries','driftberry_jelly','stabilised_chorus_fruit','unstable_chorus_fruit']),
-  ...cards('Fish and shell', ['drifter_fillet','cooked_drifter_fillet','voidfish','cooked_voidfish','shellmeat','cooked_shellmeat']),
+  ...cards('Fish and shell', ['drifter_fillet','cooked_drifter_fillet','voidfish','cooked_voidfish','skyfin','cooked_skyfin','shellmeat','cooked_shellmeat','knucklebone_claw','cooked_knucklebone_claw']),
   ...cards('Grazer, and something warm', ['grazer_flank','cooked_grazer_flank','seared_grazer_flank','breath_glazed_grazer','breath_glazed_grazer_block','grazer_stew','duskcap_stew']),
+  ...cards('A dish for each catch', ['shellmeat_skewer','claw_boil','skyfin_roll','voidfish_soup','smoked_fillet']),
   ...cards('For the stand and the fire', ['breath_gel','breath_gel_block','potion_clump','bottled_culture','end_furnace'])]],
 ['gear', 'Building', () => [
   one('building', {title:'What you can build with'}),

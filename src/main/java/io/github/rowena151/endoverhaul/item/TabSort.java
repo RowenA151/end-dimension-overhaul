@@ -42,7 +42,7 @@ public final class TabSort {
     static final Set<String> FUNCTIONAL = Set.of("xp_altar", "chain_post", "dragon_heart", "void_well", "well_heart", "cracked_vault",
             "guarded_vault", "top_vault", "eyrie_vault", "ruin_vault", "void_altar", "ender_relay", "crafted_ender_relay", "end_respawn_anchor",
             "lift_pad", "end_furnace", "pinstone", "void_anchor", "ward_lantern", "drift_crystal", "hoard_crystal", "scale_pile",
-            "violet_void_froglight", "teal_void_froglight", "pale_void_froglight", "tendril_mat");
+            "violet_void_froglight", "teal_void_froglight", "pale_void_froglight", "tendril_mat", "dust_cake");
     static final Set<String> FOOD_BLOCKS = Set.of("breath_glazed_grazer_block", "breath_gel_block");
     /** Blocks that are building blocks though no suffix says so. */
     static final Set<String> BUILDING_BLOCKS = Set.of("worn_end_stone", "scorched_end_stone", "chorus_bale", "crumbled_purpur",

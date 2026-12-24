@@ -62,7 +62,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * under a stare. Fed Driftberries where it cannot see you looking, it may take you as its owner. Ridden, a held jump
  * charges it (the end-rod nubs along its spine light one by one, tail to head, and it draws itself into an arch);
  * released, it snaps straight and leaps, about five normal jumps high at a full charge, then glides down. Neither it nor
- * its rider takes fall damage. Struck, a wild one butts back once with that same leap ({@link ButtGoal}). Wild ones hop about on their own, only toward ground they can reach. Drops husk segments.
+ * its rider takes fall damage. Struck, a wild one butts back once with that same leap ({@link ButtGoal}). Wild ones hop about on their own, only toward ground they can reach. Drops Vaulter Husks.
  */
 public class Vaulter extends TamableAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.mount.ChorusSaddleable,
         net.minecraft.world.entity.PlayerRideableJumping {

@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:voidfish",
+          "name": "endoverhaul:skyfin",
           "functions": [
             {
               "function": "minecraft:furnace_smelt",

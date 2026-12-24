@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:shellmeat",
+          "name": "endoverhaul:knucklebone_claw",
           "functions": [
             {
               "function": "minecraft:furnace_smelt",

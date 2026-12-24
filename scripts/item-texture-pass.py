@@ -22,7 +22,7 @@ ICONS = {
         '.LllCclOrcCrrO..', '..lllclOrcrrO...', '...OlllOrrOO....', '.....OlOO.......'],
         {'T': 'b3c2c0', 't': '94a5a4', 'L': '7d8f90', 'l': '677879', 'r': '49585c', 'O': '263236', 'c': '2bb0a8', 'C': '9ff5ea'}),
     # three overlapping plates of a shed Vaulter husk, arched over the hollow
-    'husk_segment': (2, [
+    'vaulter_husk': (2, [
         '.....hhhhhh.....', '...hhlllllmhh...', '..hllmdllmdlmd..', '.hllmdllmdllmdd.', '.hlmdOlmdOlmddO.',
         'hllmdOlmdOllmddO', 'hlmdOOOOOOOOmddO', 'hlmdOkkkkkkkOmdO', 'llmOkk....kkOmdO', 'lmdOk......kOmdO',
         'mdO..........OdO', '.O............O.'],

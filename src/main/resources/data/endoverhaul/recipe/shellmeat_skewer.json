@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "food",
+  "ingredients": [
+    {
+      "item": "minecraft:stick"
+    },
+    {
+      "item": "endoverhaul:cooked_shellmeat"
+    },
+    {
+      "item": "endoverhaul:cooked_shellmeat"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:shellmeat_skewer"
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "endoverhaul:dust_cake",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "endoverhaul:dust_cake",
+                  "properties": {
+                    "layers": "8"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "endoverhaul:moth_dust",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "endoverhaul:dust_cake",
+                  "properties": {
+                    "layers": "7"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "add": false,
+                  "count": 7.0
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "endoverhaul:moth_dust",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "endoverhaul:dust_cake",
+                  "properties": {
+                    "layers": "6"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "add": false,
+                  "count": 6.0
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "endoverhaul:moth_dust",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "endoverhaul:dust_cake",
+                  "properties": {
+                    "layers": "5"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "add": false,
+                  "count": 5.0
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "endoverhaul:moth_dust",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "endoverhaul:dust_cake",
+                  "properties": {
+                    "layers": "4"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "add": false,
+                  "count": 4.0
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "endoverhaul:moth_dust",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "endoverhaul:dust_cake",
+                  "properties": {
+                    "layers": "3"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "add": false,
+                  "count": 3.0
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "endoverhaul:moth_dust",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "endoverhaul:dust_cake",
+                  "properties": {
+                    "layers": "2"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "add": false,
+                  "count": 2.0
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "endoverhaul:moth_dust",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "endoverhaul:dust_cake",
+                  "properties": {
+                    "layers": "1"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "add": false,
+                  "count": 1.0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "endoverhaul:blocks/dust_cake"
+}
