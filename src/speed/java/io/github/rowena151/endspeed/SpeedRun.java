@@ -56,6 +56,9 @@ final class SpeedRun extends Thread {
 
         default void close(SpeedRun run, String where) {}
 
+        /** Called every few ms while a stand or a flight is measured. */
+        default void look(SpeedRun run) {}
+
         /** Whether there is a client, whose player takes the walk. */
         default boolean see() {
             return false;
@@ -71,7 +74,8 @@ final class SpeedRun extends Thread {
     private volatile boolean measuring;
     private volatile Runnable every;
     private volatile int ticked;
-    private long tickStart;
+    private volatile long tickStart;
+    private volatile boolean ticking;
     private ServerPlayer player;
     private EmbeddedChannel wire;
 
@@ -80,7 +84,10 @@ final class SpeedRun extends Thread {
         setDaemon(true);
         this.server = server;
         this.eyes = eyes;
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre e) -> tickStart = System.nanoTime());
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre e) -> {
+            tickStart = System.nanoTime();
+            ticking = true;
+        });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> ticked());
     }
 
@@ -94,6 +101,7 @@ final class SpeedRun extends Thread {
     }
 
     private void ticked() {
+        ticking = false;
         if (measuring) ticks.add((System.nanoTime() - tickStart) / 1e6);
         if (wire != null) { // what its client's packets would do
             wire.releaseOutbound();
@@ -208,6 +216,7 @@ final class SpeedRun extends Thread {
     /** Ticks, frames, processor and collections while {@code step} lasts. */
     private void measure(String where, Step step) throws InterruptedException {
         on(ticks::clear);
+        hung.again();
         measuring = true;
         eyes.open();
         long t0 = System.nanoTime(), c0 = cpu(), g0 = collected();
@@ -340,9 +349,39 @@ final class SpeedRun extends Thread {
         level.getChunkSource().move(player);
     }
 
+    /** Writes down what a thread is at when a tick or a frame of its hangs, every 10 ms while it does. */
+    static final class Hung {
+        private static final int DEEP = 28, MOST = 60;
+        private long next;
+        private int told;
+
+        /** Each place measured has its own {@link #MOST}. */
+        void again() {
+            told = 0;
+        }
+
+        void look(Thread t, String what, long since, int ms) {
+            long now = System.nanoTime(), took = (now - since) / 1_000_000;
+            if (took < ms || now < next || told >= MOST) return;
+            next = now + 10_000_000;
+            told++;
+            StringBuilder at = new StringBuilder();
+            StackTraceElement[] stack = t.getStackTrace();
+            for (int i = 0; i < Math.min(DEEP, stack.length); i++) at.append("\n    ").append(stack[i]);
+            LOG.info("ENDSPEED a {} has taken {} ms already, at{}", what, took, at);
+        }
+    }
+
+    private final Hung hung = new Hung();
+
     private void await(int n) throws InterruptedException {
         int until = ticked + n;
-        while (ticked < until) sleep(2);
+        while (ticked < until) {
+            sleep(2);
+            if (!measuring) continue;
+            if (ticking) hung.look(server.getRunningThread(), "tick", tickStart, 30); // in this order, or a tick just begun is taken for the one before it
+            eyes.look(this);
+        }
     }
 
     private void on(Runnable r) {

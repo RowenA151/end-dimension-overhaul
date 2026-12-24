@@ -19,10 +19,14 @@ import net.neoforged.neoforge.common.NeoForge;
 final class SpeedClient implements SpeedRun.Eyes {
     /** Degrees a tick: once round in 12 seconds. */
     private static final float TURN = 1.5f;
+    /** Milliseconds from which a frame counts as hanging. */
+    private static final int HANGS = Integer.getInteger("endspeed.hangs", 12);
 
     private final long[] frames = new long[1 << 20];
     private volatile int count;
-    private long last;
+    private volatile long last;
+    private final SpeedRun.Hung hung = new SpeedRun.Hung();
+    private volatile Thread drawer;
     private boolean making;
     /** Ticks another mod's screen has stood where the title screen belongs (Distant Horizons asks about updates there). */
     private int other;
@@ -73,12 +77,14 @@ final class SpeedClient implements SpeedRun.Eyes {
             frames[n] = now - last;
             count = n + 1;
         }
+        drawer = Thread.currentThread();
         last = now;
     }
 
     @Override
     public void open() {
         if (stages != null) stages.open();
+        hung.again();
         count = 0;
     }
 
@@ -95,6 +101,11 @@ final class SpeedClient implements SpeedRun.Eyes {
         run.note(where, "fps", all.length / (sum / 1e9));
         run.note(where, "fps, slowest 1%", worst / (slow / 1e9));
         run.note(where, "longest frame ms", all[all.length - 1] / 1e6);
+    }
+
+    @Override
+    public void look(SpeedRun run) {
+        if (drawer != null) hung.look(drawer, "frame", last, HANGS);
     }
 
     @Override
