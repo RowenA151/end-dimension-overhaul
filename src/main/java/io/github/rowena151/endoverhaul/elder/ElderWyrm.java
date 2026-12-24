@@ -756,7 +756,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
 
         @Override
         public boolean canUse() {
-            if (!flyMode || isTame() || rebuke.busy() || !navigation.isDone() || random.nextInt(isVehicle() ? 10 : io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position()) ? io.github.rowena151.endoverhaul.config.SkyLifeConfig.elderDriftOdds() : 50) != 0) return false;
+            if (!flyMode || isTame() || grudge != null || rebuke.busy() || !navigation.isDone() || random.nextInt(isVehicle() ? 10 : io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position()) ? io.github.rowena151.endoverhaul.config.SkyLifeConfig.elderDriftOdds() : 50) != 0) return false;
             target = pick();
             return target != null;
         }
@@ -777,10 +777,10 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
         /** Up there it goes its rounds: from island to island about the nearest player (about itself, with none near), slow and in no hurry. */
         @Nullable
         private Vec3 round(ServerLevel sl) {
-            if (goal != null && goal.distanceToSqr(position()) > 12 * 12 && goal.distanceToSqr(position()) < 160 * 160) return goal;
+            if (goal != null && goal.distanceToSqr(position()) > 12 * 12 && goal.distanceToSqr(position()) < Mth.square(2.0 * io.github.rowena151.endoverhaul.config.SkyLifeConfig.elderRoundRange())) return goal;
             Player p = sl.getNearestPlayer(ElderWyrm.this, 128);
             Vec3 at = p != null && io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, p.position()) ? p.position() : position();
-            var near = io.github.rowena151.endoverhaul.skylayer.SkyLayout.landmarks(io.github.rowena151.endoverhaul.lattice.EndLattice.get(sl.getServer()), io.github.rowena151.endoverhaul.config.SkyConfig.layout(), at.x, at.z, 80);
+            var near = io.github.rowena151.endoverhaul.skylayer.SkyLayout.landmarks(io.github.rowena151.endoverhaul.lattice.EndLattice.get(sl.getServer()), io.github.rowena151.endoverhaul.config.SkyConfig.layout(), at.x, at.z, io.github.rowena151.endoverhaul.config.SkyLifeConfig.elderRoundRange());
             goal = null;
             if (near.isEmpty()) return null;
             int[] n = near.get(random.nextInt(near.size()));

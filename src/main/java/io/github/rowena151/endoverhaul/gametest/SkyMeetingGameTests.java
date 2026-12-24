@@ -95,6 +95,7 @@ public class SkyMeetingGameTests {
     public static void aDragonPullsOutBeforeAGiantsTendrils(GameTestHelper h) {
         TestChunks.force(h, 128);
         Vec3 at = h.absoluteVec(new Vec3(2.5, 50, 2.5));
+        List.copyOf(h.getLevel().players()).forEach(Entity::discard); // or the wild fish are gone, too far from them
         Puffwisp giant = add(h, ModPuffwisps.PUFFWISP.get().create(h.getLevel()), at.add(8, 0, 0));
         giant.makeGiant(7);
         List<Skyfish> school = Skyfish.place(h.getLevel(), Skyfish.type(Skyfish.Species.MOONFISH), Skyfish.Species.MOONFISH, at, 6);
@@ -235,6 +236,10 @@ public class SkyMeetingGameTests {
             h.assertFalse(tended.isAfter(p), "a tended Wyrm turned on a player");
             h.assertTrue(io.github.rowena151.endoverhaul.skylife.Skein.answer(h.getLevel(), wyrms.getFirst(), p) == 0, "more came at the next blow");
             h.assertTrue(wyrms.stream().filter(w -> w.isAfter(p)).count() == most, "not " + most + " are after them");
+            Wyrm apart = add(h, ModWyrms.WYRM.get().create(h.getLevel()), at.add(0, 0, 70)), by = add(h, ModWyrms.WYRM.get().create(h.getLevel()), at.add(5, 0, 70));
+            wyrms.addAll(List.of(apart, by));
+            io.github.rowena151.endoverhaul.skylife.Skein.answer(h.getLevel(), apart, p);
+            h.assertFalse(by.isAfter(p), "one far from the others was struck, and more than " + most + " came");
             h.assertFalse(io.github.rowena151.endoverhaul.skylife.Skein.shunned(h.getLevel(), p), "shunned with none killed");
             io.github.rowena151.endoverhaul.skylife.Skein.slain(h.getLevel(), wyrms.getFirst(), p);
             h.assertTrue(io.github.rowena151.endoverhaul.skylife.Skein.shunned(h.getLevel(), p), "more would come at once after a kill");

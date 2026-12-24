@@ -242,7 +242,46 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         return level().dimension() == Level.END && island.getY() >= SkyConfig.biomeBottom() - 8;
     }
 
+    /** The Eyrie it mourns at, and the middle of its perch; null for one that goes about its own ways. */
+    @Nullable
+    private io.github.rowena151.endoverhaul.lattice.CellPos mourns;
+    private int lowTicks;
+
+    @Nullable
+    public io.github.rowena151.endoverhaul.lattice.CellPos mourns() {
+        return mourns;
+    }
+
+    /** Sets it to circle over the empty perch {@code over} of {@code cell} ({@link Mourning}). */
+    public void mourn(BlockPos over, io.github.rowena151.endoverhaul.lattice.CellPos cell) {
+        mourns = cell;
+        keepTo(over, 0);
+        soar();
+    }
+
+    /** One tick of its circles over the empty Eyrie: now and then it comes lower and calls, and gets no answer. */
+    private void mourn(ServerLevel server) {
+        if (tickCount % 40 == 0 && !Mourning.mourned(server, mourns)) { // its days are over, or someone sits there again: back up where it belongs
+            mourns = null;
+            keepTo(new BlockPos(island.getX(), (int) SkyHold.clampY(SkyConfig.biomeBottom() + 24), island.getZ()), 0);
+            soar();
+            return;
+        }
+        // never out where nothing ticks, to hang there: round the other way
+        if (modeTicks % 20 == 0 && !server.isPositionEntityTicking(BlockPos.containing(position().add(heading().scale(28))))) clockwise = !clockwise;
+        if (modeTicks % io.github.rowena151.endoverhaul.config.MourningConfig.callInterval() == io.github.rowena151.endoverhaul.config.MourningConfig.callInterval() / 2) {
+            lowTicks = io.github.rowena151.endoverhaul.config.MourningConfig.lowTicks();
+        }
+        if (lowTicks > 0 && --lowTicks == io.github.rowena151.endoverhaul.config.MourningConfig.lowTicks() / 3) { // down there by now
+            playAction("roar_air");
+            if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 8.0F, 0.7F);
+        }
+        circle(Vec3.atBottomCenterOf(island), io.github.rowena151.endoverhaul.config.MourningConfig.radius(),
+                lowTicks > 0 ? io.github.rowena151.endoverhaul.config.MourningConfig.lowHeight() : io.github.rowena151.endoverhaul.config.MourningConfig.height(), SkyLifeConfig.speed() * 0.8);
+    }
+
     private double floor() {
+        if (mourns != null) return island.getY() - 40; // down among the towers after whoever hurts it
         return ofTheSky() ? SkyConfig.biomeBottom() + 6 : island.getY() + 4;
     }
 
@@ -434,6 +473,10 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     }
 
     private void glide(ServerLevel server) {
+        if (mourns != null) {
+            mourn(server);
+            return;
+        }
         if (modeTicks >= modeLength) {
             if (random.nextDouble() < SkyLifeConfig.feedChance() && goFeed(server)) return;
             if (random.nextDouble() < SkyLifeConfig.pairChance() && pairUp(server)) return;
@@ -1135,6 +1178,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
             return;
         }
         boolean fresh = quarry != by;
+        if (!isHunting()) slipping = 0;
         ejectPassengers(); // it lets a catch go
         prey = null;
         partner = null;
@@ -1246,7 +1290,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         Vec3 mid = getBoundingBox().getCenter();
         for (var arrow : server.getEntitiesOfClass(net.minecraft.world.entity.projectile.AbstractArrow.class, getBoundingBox().inflate(SkyLifeConfig.slipRange()), a -> a.getOwner() != this)) {
             Vec3 way = arrow.getDeltaMovement(), to = mid.subtract(arrow.position());
-            if (way.lengthSqr() < 0.25) continue; // it lies or sticks somewhere
+            if (way.lengthSqr() < 0.25 || ((io.github.rowena151.endoverhaul.mixin.ArrowGroundAccessor) arrow).endoverhaul$inGroundTime() > 0) continue; // it lies or sticks somewhere
             Vec3 past = way.subtract(getDeltaMovement()); // as it sees it come, its own flight taken off: archers lead it
             double ticks = to.dot(past) / Math.max(0.25, past.lengthSqr());
             if (ticks < 2 || to.subtract(past.scale(ticks)).length() > getBbWidth()) continue;
@@ -1254,7 +1298,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
             Vec3 over = way.cross(getDeltaMovement());
             over = over.lengthSqr() < 1.0e-3 ? new Vec3(0, 1, 0) : over.scale(over.y < 0 ? -1 : 1).normalize();
             slipTo = over.scale(SkyLifeConfig.stoopSpeed() * 1.2).add(getDeltaMovement().scale(0.6));
-            slipping = 12;
+            slipping = SkyLifeConfig.slipTicks();
             slips++;
             slipRest = SkyLifeConfig.slipInterval();
             playAction("wingover");

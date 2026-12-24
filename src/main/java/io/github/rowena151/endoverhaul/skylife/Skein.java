@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.skylife;
 
 import io.github.rowena151.endoverhaul.config.SkyLifeConfig;
+import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.entity.Wyrm;
 import java.util.Comparator;
 import java.util.List;
@@ -14,22 +15,24 @@ public final class Skein {
 
     private static final String SLAIN = "EndoverhaulSkyWyrmSlain";
 
-    /** Whether {@code w} is one of the sky's own: up there, wild and grown. */
+    /** Whether {@code w} is one of the sky's own, dead or alive: wild and grown, nobody's and no trial's. */
     private static boolean wild(Wyrm w) {
-        return w.isAlive() && !w.isTended() && !w.isHatchling() && !w.isFalling() && !w.isLeashed() && !w.hasCustomName();
+        return !w.isTended() && !w.isHatchling() && !w.isFalling() && !w.isLeashed() && !w.hasCustomName() && !w.getTags().contains(TrialCoreBlockEntity.MOB_TAG);
     }
 
-    /** {@code by} struck {@code hit}: in the sky, others near turn on them too, {@code skyLife.wyrmKin} in all; returns how many it brought. */
-    public static int struck(ServerLevel level, Wyrm hit, Player by) {
-        return SkyHold.inSky(level, hit.position()) ? answer(level, hit, by) : 0;
+    /** {@code by} struck {@code hit}, perhaps dead: in the sky its kin turn on them too, and after a kill no more come for a while. */
+    public static void struck(ServerLevel level, Wyrm hit, Player by) {
+        if (!SkyHold.inSky(level, hit.position()) || !wild(hit) || by.isSpectator() || by.getAbilities().instabuild) return;
+        answer(level, hit, by);
+        if (!hit.isAlive()) slain(level, hit, by);
     }
 
-    /** As {@link #struck}, wherever it is. Public for tests. */
+    /** The nearest of its kin turn on {@code by}, {@code skyLife.wyrmKin} after them in all; returns how many it brought. Public for tests. */
     public static int answer(ServerLevel level, Wyrm hit, Player by) {
-        if (!wild(hit) && hit.isAlive() || by.isSpectator() || by.getAbilities().instabuild || level.getDifficulty() == Difficulty.PEACEFUL) return 0;
-        List<Wyrm> near = level.getEntitiesOfClass(Wyrm.class, hit.getBoundingBox().inflate(SkyLifeConfig.wyrmKinRange()), w -> w != hit && wild(w));
-        int after = 1 + (int) near.stream().filter(w -> w.isAfter(by)).count(), n = 0;
-        near.removeIf(w -> !w.free());
+        if (level.getDifficulty() == Difficulty.PEACEFUL) return 0;
+        int after = 1 + level.getEntitiesOfClass(Wyrm.class, by.getBoundingBox().inflate(SkyLifeConfig.wyrmSkyGiveUp()), w -> w != hit && w.isAlive() && w.isAfter(by)).size(), n = 0;
+        if (after >= SkyLifeConfig.wyrmKin()) return 0;
+        List<Wyrm> near = level.getEntitiesOfClass(Wyrm.class, hit.getBoundingBox().inflate(SkyLifeConfig.wyrmKinRange()), w -> w != hit && wild(w) && w.free());
         near.sort(Comparator.comparingDouble(w -> w.distanceToSqr(hit)));
         for (Wyrm w : near) {
             if (after + n >= SkyLifeConfig.wyrmKin()) break;

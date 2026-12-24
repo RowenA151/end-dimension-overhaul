@@ -2298,6 +2298,7 @@ public final class EndOverhaulConfig {
         YoungDragonConfig.define(b); // docs/20: youngDragons, dragonAge
         SkyLifeConfig.define(b); // docs/22: skyLife
         SkyMeetingsConfig.define(b);
+        MourningConfig.define(b);
         ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
         HomeConfig.define(b); // docs/08 (2026-12-23): home
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms

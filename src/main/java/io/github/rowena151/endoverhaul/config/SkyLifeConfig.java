@@ -18,7 +18,7 @@ public final class SkyLifeConfig {
             ESCORT_RADIUS, WARY, NOTICE, SNAP, AGGRO, ATTACK_EVERY, BREATHS, INHALE, REAR, STOOP_LOCK, MISS_TICKS, FURY_GAP, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HOME_FOLLOW, HOME_LEAD, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN, WARN;
     private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, STOOP_REACH, FURY, MISS_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, HOME_CHANCE, HOME_SHED, HOME_SPEED, ESCORT_CHANCE, SHED, WYRM_SPEED;
 
-    private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS, ELDER_ODDS, SLIP_EVERY, SLIP_RANGE, BREATH_TICKS, KIN, KIN_RANGE, WYRM_COOLDOWN;
+    private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS, ELDER_ODDS, SLIP_EVERY, SLIP_RANGE, BREATH_TICKS, SLIP_TICKS, GIVE_UP, ROUND_RANGE, KIN, KIN_RANGE, WYRM_COOLDOWN;
     private static ModConfigSpec.DoubleValue BREATH_SPREAD, RUSH, WEAVE;
     private static ModConfigSpec.IntValue FEED_RANGE, FEED_TICKS, CARRY, PAIR_RANGE, PAIR_TICKS, SLEEP_TICKS;
     private static ModConfigSpec.DoubleValue DRAGON_CHANCE, COUPLE, BROOD_DRAW, FEED, PAIR, SLEEP, WYRM_CHASE, WYRM_REST, ELDER_TRAIN, VISIT_OFF, VISIT_MOVE, VISIT_STARTLE;
@@ -94,6 +94,9 @@ public final class SkyLifeConfig {
         INHALE = b.comment("Ticks it draws breath, air streaming into its jaws, before it spits.").defineInRange("dragonInhaleTicks", 14, 1, 200);
         RUSH = b.comment("How fast an angry Wyrm in the sky comes at someone far off, blocks a tick (near them, and on the ground, flyerCombat's circleSpeed).").defineInRange("wyrmSkyRush", 0.75, 0.05, 2.0);
         WEAVE = b.comment("How far it snakes from side to side as it comes, as a share of that speed.").defineInRange("wyrmSkyWeave", 0.8, 0.0, 2.0);
+        SLIP_TICKS = b.comment("Ticks such a roll takes.").defineInRange("dragonSlipTicks", 12, 2, 100);
+        GIVE_UP = b.comment("How far off an angry Wyrm in the sky lets you be, blocks (48 over the ground).").defineInRange("wyrmSkyGiveUp", 80, 8, 128);
+        ROUND_RANGE = b.comment("How far round the nearest player the islands lie that a wild Elder Wyrm of the sky goes to in turn, blocks.").defineInRange("elderWyrmRoundRange", 80, 32, 256);
         KIN = b.comment("Most wild Wyrms in the sky that are after a player at once because one of them was struck, that one included (1: each for itself).").defineInRange("wyrmKin", 3, 1, 32);
         KIN_RANGE = b.comment("How far off a Wyrm of the sky still comes to help one that was struck, blocks.").defineInRange("wyrmKinRange", 32, 4, 128);
         WYRM_COOLDOWN = b.comment("Ticks after a player killed a Wyrm in the sky during which no more come to them and to whoever was near.").defineInRange("wyrmKillCooldown", 2400, 0, 72000);
@@ -129,7 +132,7 @@ public final class SkyLifeConfig {
         SLEEP_TICKS = b.comment("Ticks it sleeps, if nobody wakes it.").defineInRange("dragonSleepTicks", 1600, 20, 72000);
         WYRM_REST = b.comment("Share of wyrm.restChance at which a Wyrm in the sky curls up in a nook: up there they are out to be seen.").defineInRange("wyrmSkyRest", 0.3, 0.0, 1.0);
         ELDER_TRAIN = b.comment("Chance that a Wyrm in the sky with a wild Elder Wyrm near makes its next drift to its side.").defineInRange("elderTrainChance", 0.6, 0.0, 1.0);
-        ELDER_ODDS = b.comment("An Elder Wyrm in the sky sets off again with a chance of 1 in this many a tick (over land it is 1 in 50).").defineInRange("elderWyrmSkyDriftChance", 8, 1, 1000);
+        ELDER_ODDS = b.comment("An Elder Wyrm in the sky sets off again with a chance of 1 in this many each time it looks, every other tick (over land it is 1 in 50).").defineInRange("elderWyrmSkyDriftChance", 8, 1, 1000);
         WYRM_CHASE = b.comment("Chance that a Wyrm in the sky with a skyfish near spends its next drift chasing it.").defineInRange("wyrmChaseChance", 0.3, 0.0, 1.0);
         DESPAWN = b.comment("A wild sky dragon with no player this near is gone, blocks.").defineInRange("dragonDespawnDistance", 208, 32, 1024);
         b.pop();
@@ -220,6 +223,9 @@ public final class SkyLifeConfig {
     public static int escortHeight() { return i(OVER_PLAYER, 7); }
     public static double wyrmSkyRush() { return d(RUSH, 0.75); }
     public static double wyrmSkyWeave() { return d(WEAVE, 0.8); }
+    public static int slipTicks() { return i(SLIP_TICKS, 12); }
+    public static int wyrmSkyGiveUp() { return i(GIVE_UP, 80); }
+    public static int elderRoundRange() { return i(ROUND_RANGE, 80); }
     public static int wyrmKin() { return i(KIN, 3); }
     public static int wyrmKinRange() { return i(KIN_RANGE, 32); }
     public static int wyrmKillCooldown() { return i(WYRM_COOLDOWN, 2400); }

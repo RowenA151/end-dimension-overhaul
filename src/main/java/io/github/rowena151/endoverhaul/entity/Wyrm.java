@@ -163,6 +163,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         return isCurled() ? net.minecraft.world.entity.EntityDimensions.scalable(0.9F, 0.55F).withEyeHeight(0.4F) : d;
     }
 
+    /** How far off it lets whoever it is after be, blocks. */
+    private double giveUp() {
+        return io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position()) ? io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyGiveUp() : 48;
+    }
+
     /** Whether it is after {@code who}, or giving them its warning. */
     public boolean isAfter(net.minecraft.world.entity.LivingEntity who) {
         return state() == STATE_ANGRY && getTarget() == who || state() == STATE_WARNING && angeredBy == who;
@@ -474,11 +479,12 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             double r = FlyerCombatConfig.circleRadius(), flat = off.horizontalDistance();
             boolean seen = hasLineOfSight(t);
             Vec3 to;
-            if (!seen || flat > r * 2) {
+            boolean sky = seen && io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position());
+            if (!seen || flat > r * 2 || sky && off.length() > r * 2.5) {
                 to = heart.add(0, seen ? FlyerCombatConfig.circleHeight() : 0, 0).subtract(position());
-                if (seen && io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position())) {
+                if (sky) {
                     // through the open air it snakes at them, fast and hard to hit
-                    Vec3 on = to.normalize(), aside = new Vec3(-on.z, 0, on.x);
+                    Vec3 on = to.normalize(), aside = Math.abs(on.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(-on.z, 0, on.x).normalize();
                     fly(on.add(aside.scale(Math.sin((tickCount + getId() * 7) * 0.35) * io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyWeave())).normalize()
                             .scale(io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyRush()), 0.5);
                     if (time > 0) time--;
@@ -682,10 +688,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
-        if (hit && source.getEntity() instanceof Player p && !tended && level() instanceof ServerLevel sl) {
-            io.github.rowena151.endoverhaul.skylife.Skein.struck(sl, this, p);
-            if (!isAlive() && io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, position())) io.github.rowena151.endoverhaul.skylife.Skein.slain(sl, this, p);
-        }
+        if (hit && source.getEntity() instanceof Player p && level() instanceof ServerLevel sl) io.github.rowena151.endoverhaul.skylife.Skein.struck(sl, this, p);
         if (hit && isAlive()) {
             if (isCurled()) wake(); // anything that hurts it in its nook wakes it
             if (source.getEntity() instanceof net.minecraft.world.entity.LivingEntity by && by != this) provoke(by);
@@ -985,7 +988,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             }
             case STATE_ANGRY -> {
                 net.minecraft.world.entity.LivingEntity t = getTarget();
-                if (--aggroTicks <= 0 || t == null || !t.isAlive() || t.level() != level() || distanceToSqr(t) > 48 * 48
+                if (--aggroTicks <= 0 || t == null || !t.isAlive() || t.level() != level() || distanceToSqr(t) > Mth.square(giveUp())
                         || (t instanceof Player pl && (pl.isSpectator() || pl.getAbilities().instabuild))) done(t);
                 return;
             }
@@ -1068,7 +1071,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
                 // an elder of its kind goes by: it falls in beside it
                 if (!homed && random.nextDouble() < io.github.rowena151.endoverhaul.config.SkyLifeConfig.elderTrain()) {
                     Vec3 t = besideElder(sl, far);
-                    if (t != null) return t;
+                    if (t != null && t.y >= io.github.rowena151.endoverhaul.skylife.SkyHold.clampY(t.y)) return t; // never down out of the sky after it
                 }
                 // it plays at hunting: after a skyfish, which gets away
                 if (!homed && random.nextDouble() < io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmChaseChance()) {
