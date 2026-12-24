@@ -18,7 +18,9 @@ public final class SkyRuins {
         /** The stump of an End City tower that a dragon tore loose with the ground it stood on: raked and burned, a bridge still sticking out of it, its lamp-keeper sometimes still at its lamp. */
         TORN_TOWER(17, 26),
         /** Where the First moored a stone below the way up, so that ships could find it. The land it was chained to went down; the chain came up with a piece of it, a well's rim and all. */
-        SLIPPED_MOORING(13, 9);
+        SLIPPED_MOORING(13, 9),
+        /** An End Ship that steered by a mooring's lamp once the stone had slipped, and ran up on an islet with its side torn open ({@link SkyShipwreck}). */
+        STRANDED_SHIP(17, 26);
 
         /** How far it reaches from its middle, and how high over its ground. */
         final int reach, tall;
@@ -30,12 +32,17 @@ public final class SkyRuins {
     }
 
     /** What the layout is told of ruins (config {@code skyLayer.ruins}). */
-    public record Params(double chance, double tornTower, double slippedMooring, int shulkers, int urns, double wick, double turret) {
-        public static final Params DEFAULT = new Params(0.33, 1, 1, 2, 2, 0.5, 0.65);
+    public record Params(double chance, double tornTower, double slippedMooring, int shulkers, int urns, double wick, double turret, Ship ship) {
+        public static final Params DEFAULT = new Params(0.42, 1, 1, 2, 2, 0.5, 0.65, Ship.DEFAULT);
     }
 
-    /** One ruin: its middle, the y of its ground, the way (radians) and distance to the islet it lies off, the way to the nearest fixed star, and what is in it. */
-    public record Ruin(Kind kind, int x, int z, int ground, double toward, int off, double star, int links, int shulkers, int urns, boolean wick, boolean turret, long seed) {
+    /** What the layout is told of the Stranded Ship: its weight beside the others, its Shulkers and Urns, and the chance somebody still mends it. */
+    public record Ship(double weight, int shulkers, int urns, double mender) {
+        public static final Ship DEFAULT = new Ship(1, 2, 2, 0.5);
+    }
+
+    /** One ruin: its middle, the y of its ground, the way (radians) and distance to the islet it lies off, the way to the nearest fixed star, and what is in it; {@code resident}: whether one of the First is still there, a tower's Wick or a ship's Stilled. */
+    public record Ruin(Kind kind, int x, int z, int ground, double toward, int off, double star, int links, int shulkers, int urns, boolean resident, boolean turret, long seed) {
         /** Where the way in stands, {x, y, z}: the ground on the side of its islet. */
         public int[] door() {
             int d = kind == Kind.SLIPPED_MOORING ? 9 : 7; // out past the mooring's leaning post
@@ -75,9 +82,11 @@ public final class SkyRuins {
         for (SkyLayout.Rock r : SkyLayout.shoals(lattice, p, i, j)) if (by == null || r.radius() > by.radius()) by = r;
         if (by == null) return null;
         int links = Math.min(6, 1 + Math.floorDiv(by.top() - 8 - p.biomeBottom() - CHAIN_CLEAR, LINK_PITCH));
-        double tower = q.tornTower(), mooring = links < 3 ? 0 : q.slippedMooring();
-        if (tower + mooring <= 0) return null;
-        Kind kind = SkyLayout.unit(SkyLayout.mix(h + 1)) * (tower + mooring) < tower ? Kind.TORN_TOWER : Kind.SLIPPED_MOORING;
+        double tower = q.tornTower(), mooring = links < 3 ? 0 : q.slippedMooring(), all = tower + mooring + q.ship().weight();
+        if (all <= 0) return null;
+        double pick = SkyLayout.unit(SkyLayout.mix(h + 1)) * all;
+        Kind kind = pick < tower ? Kind.TORN_TOWER : pick < tower + mooring ? Kind.SLIPPED_MOORING : Kind.STRANDED_SHIP;
+        boolean ship = kind == Kind.STRANDED_SHIP;
         List<SkyLayout.Rock> others = new ArrayList<>();
         for (int a = i - 1; a <= i + 1; a++) for (int b = j - 1; b <= j + 1; b++) others.addAll(SkyLayout.shoals(lattice, p, a, b));
         others.remove(by);
@@ -98,7 +107,7 @@ public final class SkyRuins {
             if (SkyLayout.nearRoost(lattice, p, x, z, 24) || SkyLayout.haloAt(lattice, p, x, z, 24) != null || SkyMoult.at(lattice, p, x, z, reach + 4) != null || SkyGreat.at(lattice, p, x, z, reach + 4) != null) continue;
             if (edge + 1 + kind.tall >= p.cradleBottom() - CRADLE_CLEAR && SkyLayout.inDomain(lattice, x, z)) continue;
             for (SkyLayout.Rock o : others) if (Math.hypot(o.x() - x, o.z() - z) < reach + SkyShapes.farthest(o) + 2) continue next;
-            return new Ruin(kind, x, z, edge + 1, Math.atan2(by.z() - z, by.x() - x), off, SkyLayout.starward(lattice, p, x, z), links, q.shulkers(), q.urns(), SkyLayout.unit(SkyLayout.mix(h + 4)) < q.wick(), turret, SkyLayout.mix(h + 3));
+            return new Ruin(kind, x, z, edge + 1, Math.atan2(by.z() - z, by.x() - x), off, SkyLayout.starward(lattice, p, x, z), links, ship ? q.ship().shulkers() : q.shulkers(), ship ? q.ship().urns() : q.urns(), SkyLayout.unit(SkyLayout.mix(h + 4)) < (ship ? q.ship().mender() : q.wick()), turret, SkyLayout.mix(h + 3));
         }
         return null;
     }
@@ -126,6 +135,12 @@ public final class SkyRuins {
         return b;
     }
 
+    /** The nearest of the four ways to a ruin's islet, {x, z}. */
+    static int[] way(Ruin r) {
+        double x = Math.cos(r.toward()), z = Math.sin(r.toward());
+        return Math.abs(x) >= Math.abs(z) ? new int[] {(int) Math.signum(x), 0} : new int[] {0, (int) Math.signum(z)};
+    }
+
     /** One ruin under construction, in its own axes: {@code a} toward the islet it lies off (the nearest of the four ways), {@code c} across, {@code h} over its ground. */
     private static final class Work {
         private final Ruin r;
@@ -136,14 +151,15 @@ public final class SkyRuins {
         Work(Ruin r) {
             this.r = r;
             s = r.seed();
-            double x = Math.cos(r.toward()), z = Math.sin(r.toward());
-            ax = Math.abs(x) >= Math.abs(z) ? (int) Math.signum(x) : 0;
-            az = ax != 0 ? 0 : (int) Math.signum(z);
+            int[] w = way(r);
+            ax = w[0];
+            az = w[1];
         }
 
         SkyVolume.Packed build() {
             if (r.kind() == Kind.TORN_TOWER) tornTower();
-            else slippedMooring();
+            else if (r.kind() == Kind.SLIPPED_MOORING) slippedMooring();
+            else new SkyShipwreck(r, v, ax, az).lay();
             stones();
             return v.pack(r.x(), r.z(), r.ground());
         }
@@ -349,7 +365,7 @@ public final class SkyRuins {
                 stand(0, f, -2 * side + slide, Mat.MAGENTA_GLASS, 1);
             }
             int c = 2 * slide - side;
-            if (r.wick() && look(2, 2 * STOREY, c) != null) {
+            if (r.resident() && look(2, 2 * STOREY, c) != null) {
                 for (int h = 1; h <= 3; h++) put(2, 2 * STOREY + h, c, null);
                 put(2, 2 * STOREY + 1, c, Mat.WICK);
             }

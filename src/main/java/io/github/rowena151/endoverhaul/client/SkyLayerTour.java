@@ -80,7 +80,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "moult", "shoal", "veil", "thermal", "life", "fly", "carry", "migrate", "storms", "dress", "forms", "deeds", "film", "aerie", "ruins", "observatory", "great", "stair", "survey")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "moult", "shoal", "veil", "thermal", "life", "fly", "carry", "migrate", "storms", "dress", "forms", "deeds", "film", "aerie", "ruins", "ship", "observatory", "great", "stair", "survey")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -104,6 +104,7 @@ final class SkyLayerTour {
                 case "film" -> film(sink);
                 case "aerie" -> aerie(sink);
                 case "ruins" -> ruins(sink);
+                case "ship" -> ship(sink);
                 case "observatory" -> observatory(sink);
                 case "great" -> great(sink);
                 case "stair" -> stair(sink);
@@ -269,6 +270,7 @@ final class SkyLayerTour {
     /** The Torn Tower and the Slipped Mooring nearest the first Eyrie: from their islet, from the far side, from over and under, and from where the loot is. */
     private static void ruins(VisualPassTour.Sink sink) {
         for (SkyRuins.Kind kind : SkyRuins.Kind.values()) {
+            if (kind == SkyRuins.Kind.STRANDED_SHIP) continue; // stops of its own, below
             boolean tower = kind == SkyRuins.Kind.TORN_TOWER;
             String n = "skyx-ruins-" + (tower ? "tower" : "mooring");
             var at = new java.util.concurrent.atomic.AtomicReference<SkyRuins.Ruin>();
@@ -301,6 +303,36 @@ final class SkyLayerTour {
                 eye(at.get().x() + 0.5 + c * 20 - s * 6, at.get().ground() + 6, at.get().z() + 0.5 + s * 20 + c * 6, at.get().x() + 0.5 + c * 9, at.get().ground(), at.get().z() + 0.5 + s * 9);
             });
             sink.add(n + "-far", List.of(), 160, () -> see(at.get(), 60, 10, 50, 0, 0, 0));
+        }
+    }
+
+    /** The nearest Stranded Ship: from its islet, all round, from under its stern, at the hole, in its hold, up the steps and in its cabin. */
+    private static void ship(VisualPassTour.Sink sink) {
+        var at = new java.util.concurrent.atomic.AtomicReference<SkyRuins.Ruin>();
+        double[][] eyes = {{26, 9, 6, 0, 6, 0}, {10, 10, 30, 0, 6, 0}, {-28, 14, 14, 0, 7, 0}, {-8, -8, -30, 0, 5, 0}, {20, 8, -26, 0, 6, 0}, {12, 26, 6, 0, 4, 0}, {60, 14, 50, 0, 5, 0}};
+        String[] names = {"", "-one", "-back", "-other", "-two", "-over", "-far"};
+        for (int k = 0; k < eyes.length; k++) {
+            double[] e = eyes[k];
+            boolean first = k == 0;
+            sink.add("skyx-ship" + names[k], List.of(), first ? 520 : 160, () -> {
+                if (first) {
+                    List<SkyRuins.Ruin> all = new java.util.ArrayList<>();
+                    for (int i = -14; i <= 14; i++) for (int j = -14; j <= 14; j++) if (SkyRuins.ruin(lat, p, i, j) != null) all.add(SkyRuins.ruin(lat, p, i, j));
+                    at.set(all.stream().filter(r -> r.kind() == SkyRuins.Kind.STRANDED_SHIP).min(java.util.Comparator.comparingDouble(r -> Math.hypot(r.x(), r.z()))).orElseThrow());
+                    load(at.get().x(), at.get().z(), 90);
+                }
+                see(at.get(), e[0], e[1], e[2], e[3], e[4], e[5]);
+            });
+        }
+        // in the ship's own coordinates: across, up, from the bow
+        double[][] in = {{9, 4.6, 12, 2, 4, 15}, {1, 4.7, 17, -1, 4, 8}, {0, 4.7, 11, 0, 6, 20}, {-2, 10, 9, 0, 9, 22}, {0, 7.7, 21, 0, 6.5, 25}};
+        String[] rooms = {"-hole", "-hold", "-steps", "-deck", "-cabin"};
+        for (int k = 0; k < in.length; k++) {
+            double[] e = in[k];
+            sink.add("skyx-ship" + rooms[k], List.of(), 160, () -> {
+                double[] a = io.github.rowena151.endoverhaul.skylayer.SkyShipwreck.at(at.get(), e[0], e[1], e[2]), b = io.github.rowena151.endoverhaul.skylayer.SkyShipwreck.at(at.get(), e[3], e[4], e[5]);
+                eye(a[0], a[1], a[2], b[0], b[1], b[2]);
+            });
         }
     }
 
