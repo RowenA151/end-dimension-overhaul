@@ -23,7 +23,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 /**
  * The surface as a player happens on it: places drawn by lot from the whole End, not the best ones near spawn that the other
  * tours go to. {@code runSmokeTest -PsmokeOnly=surfacemap} draws each from above into {@code run-smoke/surfacemap/}
- * ({@code -PsmokeJvmArgs=-Dendoverhaul.survey=2} for another draw, {@code -Dendoverhaul.surveyAt=X,Z} for one named place); {@code scripts/tour.sh survey} ({@code client/SurveyTour}) films them.
+ * ({@code -PsmokeJvmArgs=-Dendoverhaul.survey=2} for another draw, {@code -Dendoverhaul.surveyAt=X,Z/X,Z} for named places); {@code scripts/tour.sh survey} ({@code client/SurveyTour}) films them.
  */
 public final class SurfaceSurvey {
     private SurfaceSurvey() {}
@@ -44,6 +44,11 @@ public final class SurfaceSurvey {
 
     /** {@code each} places in every surface zone, or {@code each} borders of every zone with another, by lot. Seed maths only. */
     public static List<Spot> spots(ClusterLattice l, int draw, int each, boolean borders) {
+        String at = System.getProperty("endoverhaul.surveyAt", "");
+        if (!at.isEmpty()) return borders ? List.of() : java.util.Arrays.stream(at.split("/")).map(p -> {
+            int x = Integer.parseInt(p.split(",")[0].trim()), z = Integer.parseInt(p.split(",")[1].trim());
+            return new Spot(EndBiomes.zone(l, x, z), null, x, z, 0, 0);
+        }).toList();
         Random r = new Random(l.seed() * 31 + draw * 0x9E3779B97F4A7C15L);
         int[] have = new int[EndZones.Zone.values().length];
         List<Spot> out = new ArrayList<>();
@@ -71,11 +76,6 @@ public final class SurfaceSurvey {
         List<Spot> all = new ArrayList<>(spots(l, draw(), 1, false));
         all.addAll(spots(l, draw(), 1, true));
         String only = System.getProperty("endoverhaul.surveyZone", "");
-        String at = System.getProperty("endoverhaul.surveyAt", ""); // "x,z": one named place instead of the draw
-        if (!at.isEmpty()) {
-            int x = Integer.parseInt(at.split(",")[0].trim()), z = Integer.parseInt(at.split(",")[1].trim());
-            all = List.of(new Spot(EndBiomes.zone(l, x, z), null, x, z, 0, 0));
-        }
         for (Spot s : all) {
             if (!s.name().contains(only)) continue;
             BufferedImage img = new BufferedImage(4 * HALF, 4 * HALF, BufferedImage.TYPE_INT_RGB);
