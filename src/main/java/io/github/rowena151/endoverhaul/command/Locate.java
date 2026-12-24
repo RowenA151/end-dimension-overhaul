@@ -94,7 +94,7 @@ public final class Locate {
         var root = Commands.literal("locate").executes(Locate::help);
         root.then(Commands.literal("cancel").executes(c -> {
             boolean had = LocateJobs.cancel(c.getSource());
-            c.getSource().sendSuccess(() -> Component.literal(had ? "Search cancelled" : "No search is running"), false);
+            answer(c.getSource(), Component.literal(had ? "Search cancelled" : "No search is running"));
             return had ? 1 : 0;
         }));
         var structure = Commands.literal("structure");
@@ -339,7 +339,7 @@ public final class Locate {
 
     /** An answer the player asked for: they get it with sendCommandFeedback off too, or a search would end without a word. */
     public static void answer(CommandSourceStack src, Component said) {
-        if (src.getEntity() instanceof net.minecraft.server.level.ServerPlayer p && !p.acceptsSuccess()) p.sendSystemMessage(said);
+        if (src.source instanceof net.minecraft.server.level.ServerPlayer p && !src.isSilent() && !p.acceptsSuccess()) p.sendSystemMessage(said);
         else src.sendSuccess(() -> said, false);
     }
 

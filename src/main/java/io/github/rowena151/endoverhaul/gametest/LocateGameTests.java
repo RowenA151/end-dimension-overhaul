@@ -268,6 +268,11 @@ public final class LocateGameTests {
                 io.github.rowena151.endoverhaul.command.Locate.answer(p.createCommandSourceStack(), net.minecraft.network.chat.Component.literal("found"));
                 long heard = sent.stream().filter(m -> m instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket c && c.content().getString().equals("found")).count();
                 h.assertTrue(heard == 1, "feedback " + on + ": heard " + heard + " answers");
+                // run as the player by the console: the console's answer, not theirs
+                sent.clear();
+                io.github.rowena151.endoverhaul.command.Locate.answer(h.getLevel().getServer().createCommandSourceStack().withEntity(p), net.minecraft.network.chat.Component.literal("found"));
+                h.assertTrue(sent.stream().noneMatch(m -> m instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket c && c.content().getString().equals("found")),
+                        "feedback " + on + ": the player heard the console's answer");
             }
         } finally {
             rule.set(was, h.getLevel().getServer());
