@@ -109,7 +109,7 @@ final class HallsWork {
 
     /** The ceiling's lowest block over the bay's floor. */
     private int ceiling() {
-        return TrialHalls.ceiling(p.room, bay.u(), bay.v()) - f;
+        return p.roof(bay.u(), bay.v()) - f;
     }
 
     private void build() {

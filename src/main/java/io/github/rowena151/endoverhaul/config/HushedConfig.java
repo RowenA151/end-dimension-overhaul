@@ -6,7 +6,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class HushedConfig {
     private HushedConfig() {}
 
-    private static ModConfigSpec.IntValue DRIFTER_CAP, PEELED_CAP, PEELED_INTERVAL, PEELED_APART, FROG_CAP, FROG_INTERVAL, LIFE_TRIES, CHARGE_REACH, CHARGE_PACE, CHARGE_WAIT;
+    private static ModConfigSpec.IntValue DRIFTER_CAP, PEELED_CAP, PEELED_INTERVAL, PEELED_APART, FROG_CAP, FROG_INTERVAL, LIFE_TRIES, RING_TRAIL, CHARGE_REACH, CHARGE_PACE, CHARGE_WAIT;
     private static ModConfigSpec.DoubleValue SHARE, SCALE, COVER, PATCH, CATALYST, SENSOR, SHRIEKER, VEIN, RING, RING_SHOAL;
 
     static void define(ModConfigSpec.Builder b) {
@@ -21,6 +21,7 @@ public final class HushedConfig {
         SHRIEKER = b.comment("Chance a sculk top carries a Sculk Shrieker (it only shrieks: it never calls a Warden).").defineInRange("shriekerChance", 0.003, 0.0, 1.0);
         RING = b.comment("Chance a shoal there, wide and level enough and with no Tearspout, holds a sunk ring of the First.").defineInRange("ringChance", 0.7, 0.0, 1.0);
         RING_SHOAL = b.comment("Least radius of such a shoal, blocks.").defineInRange("ringShoalMin", 11.0, 9.0, 64.0);
+        RING_TRAIL = b.comment("How far from a sunk ring's empty place the slabs of the one that went away may lead, blocks (0: none).").defineInRange("ringTrail", 40, 0, 64);
         CHARGE_REACH = b.comment("How far from a sunk ring the sculk carries a player's noise to it, blocks (0: never).").defineInRange("chargeReach", 72, 0, 256);
         CHARGE_PACE = b.comment("Ticks such a charge takes for each block.").defineInRange("chargePace", 2, 1, 20);
         CHARGE_WAIT = b.comment("Least time between two charges from the same player, ticks.").defineInRange("chargeWait", 60, 1, 12000);
@@ -53,6 +54,7 @@ public final class HushedConfig {
     public static double sensorChance() { return get(SENSOR, 0.012); }
     public static double shriekerChance() { return get(SHRIEKER, 0.003); }
     public static double ringChance() { return get(RING, 0.7); }
+    public static int ringTrail() { return get(RING_TRAIL, 40); }
     public static double ringShoal() { return get(RING_SHOAL, 11.0); }
     public static int chargeReach() { return get(CHARGE_REACH, 72); }
     public static int chargePace() { return get(CHARGE_PACE, 2); }

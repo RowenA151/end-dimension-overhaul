@@ -41,7 +41,9 @@ import net.minecraft.world.level.block.ChainBlock;
 import net.minecraft.world.level.block.EndRodBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
@@ -142,6 +144,11 @@ public class TrialHallsPiece extends RuinBuild {
     /** All rooms of a dungeon, whose court's way down starts at {@code start}. {@code gate}: the gate home's pair, null for a free-standing one. */
     public static List<TrialHallsPiece> of(BlockPos start, long seed, List<TrialHalls.Room> rooms, ArenaStyle style, boolean alive, RiftExtras.Extra gate) {
         List<BoundingBox> opens = opens(start, rooms);
+        for (TrialHalls.Room r : rooms) for (BoundingBox b : HallsPassage.cuts(HallsPurpose.of(style), r)) {
+            Rotation t = Rotation.values()[r.dir()];
+            BlockPos at = start.offset(r.x(), r.y(), r.z());
+            opens.add(BoundingBox.fromCorners(at.offset(new BlockPos(b.minX(), b.minY(), b.minZ()).rotate(t)), at.offset(new BlockPos(b.maxX(), b.maxY(), b.maxZ()).rotate(t))));
+        }
         List<TrialHallsPiece> out = new ArrayList<>();
         boolean first = true;
         for (TrialHalls.Room r : rooms) {
@@ -440,7 +447,8 @@ public class TrialHallsPiece extends RuinBuild {
                     set(u, f, v, climbs >= 0 ? stair(look.stairs(), Direction.from2DDataValue(climbs), false) : tread(u, f, v));
                     for (int y = f + 1; y < (sky ? 8 : c); y++) set(u, y, v, AIR);
                     if (sky) continue;
-                    set(u, c, v, room.chamber() == Chamber.CAVERN ? rock(u, c, v) : wall(u, c, v));
+                    set(u, c, v, room.chamber() == Chamber.CAVERN ? rock(u, c, v) : flipped() ? paved(u, c, v) : wall(u, c, v));
+                    if (flipped()) dais(u, c, v);
                     for (int y = c + 1; y <= Math.max(top, c) + mound(u, v); y++) seal(u, y, v);
                     continue;
                 }
@@ -454,6 +462,99 @@ public class TrialHallsPiece extends RuinBuild {
                     else if (out <= 1 || out == 2 && patch(u, y, v, 61) < 0.75 || out == 3 && patch(u, y, v, 61) < 0.4) seal(u, y, v);
                 }
             }
+    }
+
+    // ---------------------------------------------------------------- the wrong way up
+
+    /** Whether this room was built on its ceiling (docs/23, the Upturned): the paving, the steps and the lamp posts overhead, beams, capitals and chandeliers underfoot. The ways down are for whoever walks in, and stand as they should. */
+    boolean flipped() {
+        return purpose == HallsPurpose.INVERTED && room.kind() != Kind.FLIGHT && room.kind() != Kind.WELL && room.kind() != Kind.STEPS && room.chamber() != Chamber.CAVERN;
+    }
+
+    /** The paving overhead: the look's floor, worn where they would have walked, with the way through it and a ring where a core would stand. */
+    private BlockState paved(int u, int y, int v) {
+        Chamber c = room.chamber();
+        if (u == 0 || c != null && Math.abs(Math.hypot(u, v - c.coreV()) - 3) < 0.5) return look.accent();
+        // plain, for Suspended End Stone shows its crystal from below; and cut, or the veins that come after would take it for rock
+        return patch(u, y, v, 26) < 0.16 ? b(ModEndStone.END_COBBLESTONE.get()) : b(ModEndStone.END_STONE_SLAB.get()).setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+    }
+
+    /** How far what they laid on the ceiling hangs under it at (u, v): a chamber's own platform or terrace, the other way up. */
+    private int hung(int u, int v) {
+        if (!flipped() || room.chamber() == null) return 0;
+        int w = v - room.chamber().coreV(), au = Math.abs(u), aw = Math.abs(w), far = Math.max(au, aw);
+        return switch (room.chamber()) {
+            case PLATFORM -> far <= 4 ? 2 : Math.min(au, aw) <= 1 && far <= 6 ? 7 - far : 0;
+            case PIT -> far <= 3 ? 1 : 0;
+            // over the low side, so that there is headroom under it
+            case TERRACE -> u <= -5 ? 3 : u <= -2 && aw >= 5 && aw <= 7 ? -u - 1 : 0;
+            default -> 0;
+        };
+    }
+
+    private void dais(int u, int c, int v) {
+        int h = hung(u, v), w = room.chamber() == null ? 0 : v - room.chamber().coreV(), au = Math.abs(u), aw = Math.abs(w);
+        if (h == 0) return;
+        boolean stairs = room.chamber() == Chamber.PLATFORM && Math.max(au, aw) > 4 || room.chamber() == Chamber.TERRACE && u > -5;
+        boolean lip = hung(u + 1, v) < h || hung(u - 1, v) < h || hung(u, v + 1) < h || hung(u, v - 1) < h;
+        Direction in = room.chamber() == Chamber.TERRACE ? Direction.WEST : au > aw ? u > 0 ? Direction.WEST : Direction.EAST : w > 0 ? Direction.NORTH : Direction.SOUTH;
+        for (int i = 1; i <= h; i++)
+            set(u, c - i, v, i < h ? course(u, c - i, v, 3) : stairs ? stair(look.stairs(), in, true) : lip ? look.accent() : paved(u, c - i, v));
+    }
+
+    /** The lowest block over (u, v), whatever hangs there counted in. */
+    int roof(int u, int v) {
+        return TrialHalls.ceiling(room, u, v) - hung(u, v);
+    }
+
+    /** A door of theirs in the wall at v, its sill on the ceiling and its arch at the bottom, walled up behind: nobody but a Shulker ever went through it. */
+    private void doorAbove(int v, int in) {
+        int c = roof(0, v + in), high = doorHigh(), behind = v - in;
+        if (c - high - 1 < 4) return;
+        boolean deep = true;
+        for (int u = -2; u <= 2; u++) for (int y = c - high - 1; y < c; y++) {
+            if (inside(u, y, v)) return;
+            deep &= !inside(u, y, behind);
+        }
+        for (int u = -2; u <= 2; u++) for (int y = c - high - 1; y < c; y++) {
+            boolean way = Math.abs(u) <= TrialHalls.DOOR_HALF && y >= c - high;
+            if (way) {
+                BlockState fill = roll(u, y, v, 77) < 0.5 ? b(ModEndStone.CRACKED_END_STONE_BRICKS.get()) : b(ModEndStone.END_COBBLESTONE.get());
+                set(u, y, v, deep ? AIR : fill);
+                if (deep) set(u, y, behind, fill);
+            } else set(u, y, v, y < c - high ? look.accent() : look.pillar());
+        }
+        if (deep) for (int s = -1; s <= 1; s += 2) set(s, c - high, v, stair(look.stairs(), s < 0 ? Direction.WEST : Direction.EAST, false));
+    }
+
+    /** A step's block at the foot of something, never on the way through or in the place of anything else. */
+    private void foot(int u, int y, int v, Direction toward) {
+        if (!open(u, v) || way(u, v) || floor(u, v) != y - 1 || TrialHalls.climbs(room, u, v) >= 0) return;
+        if (inClip(u, y, v) && level().getBlockState(at(u, y, v)).isAir()) set(u, y, v, stair(look.stairs(), toward, false));
+    }
+
+    /** A chandelier that stands: its chain up from the floor, stiff as a post, the lamp and its rod on top. */
+    private void standingLamp(int u, int v) {
+        int f = floor(u, v);
+        if (f == TrialHalls.ROCK || way(u, v) || TrialHalls.climbs(room, u, v) >= 0) return;
+        for (int i = 1; i <= 2; i++) set(u, f + i, v, chain());
+        set(u, f + 3, v, lit(u, 0, v) ? lamp() : look.accent());
+        if (lit(u, 0, v)) set(u, f + 4, v, b(Blocks.END_ROD).setValue(EndRodBlock.FACING, Direction.UP));
+    }
+
+    @Override
+    protected void pilaster(int x, int z, int y0, int y1, Direction out) {
+        if (!flipped()) {
+            super.pilaster(x, z, y0, y1, out);
+            return;
+        }
+        int top = Math.min(y1, roof(x, z) - 1);
+        for (int y = y0; y < top; y++) set(x, y, z, pillar(x, y, z));
+        set(x, top, z, slab(plinthSlab(), true));
+        Direction side = out.getClockWise();
+        foot(x + out.getStepX(), y0, z + out.getStepZ(), out.getOpposite());
+        foot(x + side.getStepX(), y0, z + side.getStepZ(), side.getOpposite());
+        foot(x - side.getStepX(), y0, z - side.getStepZ(), side);
     }
 
     /** How far the rock over a room swells where it lies bare: more over its middle, in soft lumps. */
@@ -515,6 +616,9 @@ public class TrialHallsPiece extends RuinBuild {
                 int g = floor(u + n[0], v + n[1]);
                 if (g != TrialHalls.ROCK && g < y) return look.accent(); // the lip of a step
             }
+            if (flipped()) return Math.floorMod(v - c.coreV() - 3, 6) == 0 ? look.dado() : wall(u, y, v);
+        } else if (flipped()) {
+            return v % 3 == 0 ? look.dado() : wall(u, y, v); // beams, as every ceiling has
         } else if (room.kind() == Kind.JUNCTION ? Math.abs(u) + Math.abs(v - 4) == 3 : u == 0) return look.accent();
         if (wear < 0.16) return look.worn();
         return laid(u, v);
@@ -705,7 +809,16 @@ public class TrialHallsPiece extends RuinBuild {
 
     /** A lamp on a chain from the ceiling, its rod hanging {@code drop} under it. */
     void hangLamp(int u, int v, int drop) {
-        int c = TrialHalls.ceiling(room, u, v);
+        int c = roof(u, v);
+        if (flipped()) {
+            // a lamp post on the ceiling's paving, and here and there a chandelier under it
+            boolean burns = lit(u, 0, v) || lasting(v);
+            for (int i = 1; i < drop; i++) set(u, c - i, v, b(look.fence()));
+            if (burns) set(u, c - drop, v, lamp());
+            else if (drop == 1) set(u, c - 1, v, slab(look.slab(), true));
+            if (room.chamber() != null && Math.hypot(u, v - room.chamber().coreV()) > 4.5) standingLamp(u, v);
+            return;
+        }
         if (!lit(u, 0, v) && !lasting(v)) {
             if (roll(u, 0, v, 75) < 0.5) for (int i = 1; i < drop; i++) set(u, c - i, v, chain());
             return;
@@ -720,10 +833,12 @@ public class TrialHallsPiece extends RuinBuild {
         for (int v = 0; v < len; v += 3) {
             int f = floor(0, v), c = TrialHalls.ceiling(room, 0, v);
             for (int s = -1; s <= 1; s += 2) {
-                set(s, c - 1, v, stair(look.stairs(), s < 0 ? Direction.WEST : Direction.EAST, true));
+                if (!flipped()) set(s, c - 1, v, stair(look.stairs(), s < 0 ? Direction.WEST : Direction.EAST, true));
+                else if (v > 0 && v < len - 1) set(s, f + 1, v, stair(look.stairs(), s < 0 ? Direction.WEST : Direction.EAST, false));
                 sconceLamp(2 * s, f + 3, v, (v / 3 + room.salt() & 1) == (s > 0 ? 1 : 0));
             }
         }
+        if (room.kind() == Kind.HALLWAY) HallsPassage.line(this);
         grow(0.12);
     }
 
@@ -732,8 +847,6 @@ public class TrialHallsPiece extends RuinBuild {
         int top = room.high();
         for (int s = -1; s <= 1; s += 2) for (int v : new int[] {0, 10}) pilaster(4 * s, v, 1, top, s < 0 ? Direction.EAST : Direction.WEST);
         for (int v = 2; v <= 8; v += 6) hangLamp(0, v, 2);
-        // the way through runs overhead, where it was practised
-        if (purpose == HallsPurpose.INVERTED) for (int v = 0; v < room.len(); v++) set(0, top + 1, v, look.accent());
         HallsWork.stand(this);
         // where the tower broke through the roof, on a side nothing opens from
         if (purpose == HallsPurpose.FOOTING) for (int s = -1; s <= 1; s += 2)
@@ -765,9 +878,15 @@ public class TrialHallsPiece extends RuinBuild {
         for (int su = -1; su <= 1; su += 2) for (int v : new int[] {1, 7}) {
             int u = 3 * su;
             for (int y = 1; y <= top; y++) set(u, y, v, y == 3 && lit(u, y, v) ? lamp() : pillar(u, y, v));
-            for (Direction d : Direction.Plane.HORIZONTAL) set(u + d.getStepX(), top, v + d.getStepZ(), stair(look.stairs(), d.getOpposite(), true));
+            for (Direction d : Direction.Plane.HORIZONTAL)
+                if (flipped()) foot(u + d.getStepX(), 1, v + d.getStepZ(), d.getOpposite());
+                else set(u + d.getStepX(), top, v + d.getStepZ(), stair(look.stairs(), d.getOpposite(), true));
         }
-        corbels(-4, 0, 4, 8, top);
+        if (!flipped()) corbels(-4, 0, 4, 8, top);
+        else for (int i = 0; i <= 8; i++) for (int s = -1; s <= 1; s += 2) {
+            foot(4 * s, 1, i, s < 0 ? Direction.WEST : Direction.EAST);
+            foot(i - 4, 1, 4 + 4 * s, s < 0 ? Direction.NORTH : Direction.SOUTH);
+        }
         hangLamp(0, 4, 2);
         // the ways that lead nowhere now: walled up long ago
         for (TrialHalls.Exit x : TrialHalls.ways(room)) {
@@ -902,10 +1021,10 @@ public class TrialHallsPiece extends RuinBuild {
                 int f = floor(u, v);
                 if (f == TrialHalls.ROCK || TrialHalls.climbs(room, u, v) >= 0 || !nearClip(u, v, 0)) continue;
                 boolean edge = edge(u, v);
-                int c = TrialHalls.ceiling(room, u, v);
+                int c = roof(u, v);
                 BlockState sprout = look.sprout(roll(u, 1, v, 92)), hang = look.hang(roll(u, 2, v, 92));
                 if (sprout != null && edge && !way(u, v) && roll(u, 1, v, 91) < chance * 2 && empty(u, f + 1, v)) set(u, f + 1, v, sprout);
-                if (hang != null && c - f > 5 && patch(u, 9, v, 93) < chance * 1.5 && roll(u, 2, v, 94) < 0.5 && empty(u, c - 1, v) && solid(u, c, v)) {
+                if (hang != null && c - f > 5 && patch(u, 9, v, 93) < chance * 1.5 && roll(u, 2, v, 94) < 0.5 && empty(u, c - 1, v) && solid(u, c, v) && level().getBlockState(at(u, c, v)).isFaceSturdy(level(), at(u, c, v), Direction.DOWN)) {
                     set(u, c - 1, v, hang);
                     if (hang.is(Blocks.CHAIN)) for (int i = 2; i <= 1 + (int) (roll(u, 3, v, 95) * Math.min(3, c - f - 5)); i++) set(u, c - i, v, hang);
                 }
@@ -925,7 +1044,8 @@ public class TrialHallsPiece extends RuinBuild {
         for (int y = f + 1; y < c; y++) set(u, y, v, lamps && y == f + 4 && lit(u, y, v) ? lamp() : pillar(u, y, v));
         for (Direction d : Direction.Plane.HORIZONTAL) {
             int x = u + d.getStepX(), z = v + d.getStepZ();
-            if (open(x, z) && TrialHalls.ceiling(room, x, z) >= c) set(x, c - 1, z, stair(look.stairs(), d.getOpposite(), true));
+            if (flipped()) foot(x, f + 1, z, d.getOpposite());
+            else if (open(x, z) && TrialHalls.ceiling(room, x, z) >= c) set(x, c - 1, z, stair(look.stairs(), d.getOpposite(), true));
         }
     }
 
@@ -966,7 +1086,7 @@ public class TrialHallsPiece extends RuinBuild {
                 for (int su = -1; su <= 1; su += 2) for (int sw = -1; sw <= 1; sw += 2) {
                     column(7 * su, m + 7 * sw, true);
                     hangLamp(3 * su, m + 3 * sw, 3);
-                    set(4 * su, 3, m + 4 * sw, b(look.fence()));
+                    set(4 * su, 3, m + 4 * sw, flipped() ? chain() : b(look.fence()));
                     set(4 * su, 4, m + 4 * sw, b(Blocks.END_ROD).setValue(EndRodBlock.FACING, Direction.UP));
                     for (int v = 4; v <= 18; v += 7) sconceLamp((half + 1) * su, 2, v, true);
                 }
@@ -1036,6 +1156,10 @@ public class TrialHallsPiece extends RuinBuild {
             default -> moreFurnish(m);
         }
         if (c != Chamber.ROTUNDA && c != Chamber.CAVERN && c != Chamber.HALL) ribs(m);
+        if (flipped()) {
+            doorAbove(-1, 1);
+            doorAbove(room.len(), -1);
+        }
         HallsWork.stand(this);
         grow(0.16);
         // the way in stays clear whatever was set beside it
@@ -1051,11 +1175,17 @@ public class TrialHallsPiece extends RuinBuild {
             for (int u = -room.half(); u <= room.half(); u++) {
                 if (!open(u, v)) continue;
                 int y = TrialHalls.ceiling(room, u, v) - 1;
-                if (inClip(u, y, v) && level().getBlockState(at(u, y, v)).isAir()) set(u, y, v, look.dado());
+                if (!flipped() && inClip(u, y, v) && level().getBlockState(at(u, y, v)).isAir()) set(u, y, v, look.dado());
                 boolean end = !open(u - 1, v) || !open(u + 1, v);
                 if (!end || room.chamber() == Chamber.PIT) continue;
-                for (int k = floor(u, v) + 1; k < y; k++) set(u, k, v, k == floor(u, v) + 1 ? look.accent() : look.pillar());
                 int in = open(u + 1, v) ? 1 : -1;
+                if (flipped()) {
+                    int f = floor(u, v), t = roof(u, v);
+                    for (int k = f + 1; k < t; k++) set(u, k, v, k == t - 1 ? look.accent() : look.pillar());
+                    foot(u + in, f + 1, v, in > 0 ? Direction.WEST : Direction.EAST);
+                    continue;
+                }
+                for (int k = floor(u, v) + 1; k < y; k++) set(u, k, v, k == floor(u, v) + 1 ? look.accent() : look.pillar());
                 if (open(u + in, v)) set(u + in, y - 1, v, stair(look.stairs(), in > 0 ? Direction.WEST : Direction.EAST, true));
             }
         }
