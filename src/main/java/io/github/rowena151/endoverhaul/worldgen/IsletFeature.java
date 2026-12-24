@@ -3,11 +3,14 @@ package io.github.rowena151.endoverhaul.worldgen;
 import io.github.rowena151.endoverhaul.city.LiftBeams;
 import io.github.rowena151.endoverhaul.config.OpenLandConfig;
 import io.github.rowena151.endoverhaul.ground.GroundMath;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.patchbiome.BladeFan;
 import io.github.rowena151.endoverhaul.patchbiome.PatchLand;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModHoard;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
+import io.github.rowena151.endoverhaul.shelf.CathedralSites;
+import io.github.rowena151.endoverhaul.shelf.CrystalCathedralFeature;
 import io.github.rowena151.endoverhaul.terrain.Rubble;
 import io.github.rowena151.endoverhaul.terrain.SplitStone;
 import net.minecraft.core.BlockPos;
@@ -104,10 +107,11 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
         return o.atY(low + (int) (rise * (OpenLandConfig.isletDriftHigh() - low)) + r.nextInt(2 * stray + 1) - stray);
     }
 
-    /** Whether an islet at {@code o} could stick into a structure (an End City's bridge, its ship) or hang in the beam of a city's gravity lift. */
+    /** Whether an islet at {@code o} could stick into a structure (an End City's bridge, its ship), hang in the beam of a city's gravity lift or lie over the stair of a Crystal Cathedral. */
     private static boolean built(WorldGenLevel level, BlockPos o) {
         int cx = o.getX() >> 4, cz = o.getZ() >> 4, low = o.getY() - TALL;
         if (LiftBeams.meets(LiftBeams.near(level, cx, cz), o.getX(), low, o.getZ(), REACH, 2 * TALL)) return true;
+        if (CathedralSites.near(EndLattice.forSeed(level.getSeed()), o.getX(), o.getZ(), REACH + CrystalCathedralFeature.REACH)) return true;
         var pieces = PatchLand.built(level, cx, cz);
         return pieces != null && LiftBeams.meets(pieces, o.getX(), low, o.getZ(), REACH, 2 * TALL);
     }

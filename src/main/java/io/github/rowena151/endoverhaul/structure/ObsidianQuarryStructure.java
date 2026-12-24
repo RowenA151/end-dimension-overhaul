@@ -84,14 +84,14 @@ public class ObsidianQuarryStructure extends Structure {
         return true;
     }
 
-    /** Clear of First wells, the Eyries' ground and every spot an Ender Relay shrine could start. Seed maths only. */
+    /** Clear of First wells, the Eyries' ground and every spot an End City or Ender Relay shrine could start. Seed maths only. */
     static boolean clearOfOthers(ClusterLattice l, long seed, int x, int z, int cx, int cz) {
         if (!EndLattice.wells(seed).near(x, z, QuarryConfig.wellClearance()).isEmpty()) return false;
         if (!EyrieGen.clear(seed, x, z)) return false;
         int e = l.settings().endScale();
         Cluster c = l.nearestCluster((double) x / e, (double) z / e);
         if (c.distance((double) x / e, (double) z / e) * e < QuarryConfig.eyrieClearance()) return false;
-        return !relayNear(seed, cx, cz, 2);
+        return !relayNear(seed, cx, cz, 2) && !StructureSpots.nearEndCity(seed, cx, cz, QuarryConfig.cityClearance());
     }
 
     /** Whether an Ender Relay set's potential start chunk lies within {@code chunks} of chunk (cx, cz). */

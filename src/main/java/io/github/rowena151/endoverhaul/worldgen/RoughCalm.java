@@ -3,6 +3,8 @@ package io.github.rowena151.endoverhaul.worldgen;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.shelf.CathedralSites;
+import io.github.rowena151.endoverhaul.shelf.CrystalCathedralFeature;
 import io.github.rowena151.endoverhaul.terrain.CellCache;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,6 +81,11 @@ final class RoughCalm {
                     if (b.intersects(x0 - far, z0 - far, x0 + 15 + far, z0 + 15 + far)) c.boxes.add(new double[] {b.minX(), b.minZ(), b.maxX() + 1, b.maxZ() + 1, clear});
                 }
             }
+        // a Crystal Cathedral is no structure, but people walk up to it from every side
+        for (int[] s : CathedralSites.around(l, x0 + 8, z0 + 8, far + CrystalCathedralFeature.REACH + 8)) {
+            int w = CrystalCathedralFeature.REACH;
+            c.boxes.add(new double[] {s[0] - w, s[1] - w, s[0] + w + 1, s[1] + w + 1, clear});
+        }
         return c;
     }
 
