@@ -179,6 +179,7 @@ final class Actor {
         Actor m = mount == null ? null : Director.cast.get(mount);
         if (m != null && riding(t) && entity.getVehicle() != m.entity) entity.startRiding(m.entity, true);
         if (m != null && !riding(t) && entity.isPassenger()) entity.stopRiding();
+        if (def.has("glide") && entity instanceof Stand s) s.glide(true);
         if (def.has("pose")) entity.setPose(Pose.valueOf(def.get("pose").getAsString()));
     }
 
@@ -192,7 +193,8 @@ final class Actor {
         entity.zo = entity.zOld = old.z;
         entity.setDeltaMovement(v);
         float[] a = riding(t) ? Director.cast.get(mount).angles(t) : angles(t);
-        float yaw = a[0], pitch = riding(t) ? 0 : a[1], head = yaw;
+        // wings open, looking exactly along its flight, the game's own turn of the body divides by nothing and it is not drawn
+        float yaw = a[0] + (def.has("glide") ? 1 : 0), pitch = riding(t) ? 0 : a[1], head = yaw;
         if (look != null) {
             double[] l = look.at(t);
             head = yaw + (float) l[0];
