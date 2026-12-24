@@ -31,7 +31,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
  * with a Cracked Vault in its bottom face and a Peeled holding it. One may start per {@code quarry.spacing} square
  * ({@link io.github.rowena151.endoverhaul.worldgen.QuarryPlacement}); the start looks up to {@code quarry.searchChunks}
  * out for a spot in a biome of {@code #endoverhaul:has_structure/obsidian_quarry} (the patches are small) with level,
- * thick ground, clear of wells, Eyries and Ender Relay sites, and gives up where there is none.
+ * thick ground, clear of wells, Eyries, End City and Ender Relay sites, and gives up where there is none.
  *
  * <p>Thread safe: reads only the immutable lattice, the seed, startup config, the biome source and the generator's
  * noise columns.

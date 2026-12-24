@@ -115,7 +115,7 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
         for (int out = STEPS; out <= WALK; out++) {
             int g = SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, at.getX() + d.getStepX() * out, at.getZ() + d.getStepZ() * out) - 1;
             if (out <= STEPS + 1) g = Math.min(g, h); // cut back for the landing
-            if (out <= REACH) g = Math.max(g, h - 1); // a step
+            if (out <= REACH) g = Math.max(g, out == STEPS ? h : h - 1); // the landing, then a step at a time
             if (Math.abs(g - h) > 1) return false;
             h = g;
         }

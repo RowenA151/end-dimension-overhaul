@@ -3824,7 +3824,7 @@ public final class SmokeTest {
                                     if (pass == 1 && st.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP_STEM.get())) stems++;
                                     if (pass == 1 && st.is(net.minecraft.world.level.block.Blocks.MYCELIUM)) mycelium++;
                                 }
-                                if (pass == 0) {
+                                if (pass == 0 && ch.getNoiseBiome(wx >> 2, top >> 2, wz >> 2).is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.OBSIDIAN_WASTES)) {
                                     var st = ch.getBlockState(new BlockPos(wx, top, wz));
                                     if (st.is(net.minecraft.world.level.block.Blocks.END_STONE)) { tops++; endTops++; }
                                     else if (st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || st.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) { tops++; obsTops++; }
