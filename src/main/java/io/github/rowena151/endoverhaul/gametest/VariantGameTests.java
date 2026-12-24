@@ -76,7 +76,6 @@ public class VariantGameTests {
         slab(h, 17, 14, 1, 23, 7);
         walls(h, 10, 26);
         GaleScutter s = h.spawn(ModVariants.GALE_SCUTTER.get(), new BlockPos(3, 15, 3));
-        Vec3 from = h.absoluteVec(new Vec3(3.5, 15, 3.5));
         GaleScutter beside = h.spawn(ModVariants.GALE_SCUTTER.get(), new BlockPos(4, 15, 4));
         boolean[] flew = {false, false};
         h.onEachTick(() -> flew[1] |= beside.flying());
@@ -86,7 +85,7 @@ public class VariantGameTests {
         h.runAfterDelay(10, () -> h.assertTrue(s.hurt(h.getLevel().damageSources().mobAttack(by), 1), "it could not be hurt"));
         h.succeedWhen(() -> {
             h.assertTrue(flew[0] && flew[1], "the wind never took " + (flew[0] ? "the one beside it" : "it"));
-            h.assertTrue(!s.flying() && s.onGround() && s.position().distanceTo(from) > VariantConfig.GALE_NEAREST.get() - 2 && h.relativeVec(s.position()).z > 0, "it has not come down on other ground: " + h.relativeVec(s.position()));
+            h.assertTrue(!s.flying() && s.onGround() && h.relativeVec(s.position()).x > 16 && h.relativeVec(s.position()).y > 14, "it has not come down on other ground: " + h.relativeVec(s.position()));
             h.assertTrue(s.getHealth() > s.getMaxHealth() - 2, "it was hurt on the way");
         });
     }
