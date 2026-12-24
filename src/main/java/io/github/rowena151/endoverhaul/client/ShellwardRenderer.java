@@ -14,7 +14,6 @@ import net.minecraft.util.FastColor;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.GeoRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
 /**
@@ -27,7 +26,7 @@ public class ShellwardRenderer extends GeoEntityRenderer<Shellward> implements Q
 
     public ShellwardRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("shellward"));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new MaskGlowLayer<>(this));
         addRenderLayer(new SeamLayer(this));
         shadowRadius = 0.5F;
     }
@@ -48,7 +47,7 @@ public class ShellwardRenderer extends GeoEntityRenderer<Shellward> implements Q
             if (ward.isInvisible()) return;
             int v = Math.round(255 * PackGlow.fade(Math.max(0, Math.min(1, ward.seamGlow(partialTick)))));
             if (v <= 0) return;
-            RenderType glow = RenderType.eyes(SEAMS);
+            RenderType glow = GlowTypes.added(SEAMS);
             getRenderer().reRender(model, pose, buffers, ward, glow, buffers.getBuffer(glow), partialTick, LightTexture.FULL_BRIGHT,
                     OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color(255, v, v, v));
         }

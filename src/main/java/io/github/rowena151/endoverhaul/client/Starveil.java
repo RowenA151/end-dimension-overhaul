@@ -216,6 +216,9 @@ public final class Starveil {
     private static final float[] COS = new float[AROUND], SIN = new float[AROUND];
     /** Two rings' corners: x, y, z, r, g, b, a. */
     private static float[] inner = new float[AROUND * 7], outer = new float[AROUND * 7];
+    /** Whether the slice between a spoke and the next can be in view, and whether a spoke bounds such a slice. */
+    private static final boolean[] SLICE = new boolean[AROUND], SPOKE = new boolean[AROUND];
+    private static final PatchGrid BROAD = new PatchGrid(), BODY = new PatchGrid(), FINE = new PatchGrid();
 
     static {
         for (int i = 0; i < AROUND; i++) {
@@ -234,7 +237,11 @@ public final class Starveil {
         if (alpha <= 0.001F || show <= 0) return;
         float[] fog = RenderSystem.getShaderFogColor();
         float reach = Math.min(SkyConfig.veilReach(), mc.gameRenderer.getDepthFar() * 0.94F), swell = (float) SkyConfig.veilSwell() * Mth.clamp(up / 40, 0.2F, 1);
+        if (!look(up, reach, swell)) return;
         double time = (mc.level.getGameTime() + e.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20.0;
+        BROAD.over(cam.x / 210 + time * 0.006, cam.z / 210 - 3.7, reach / 210);
+        BODY.over(cam.x / 52 + time * 0.018, cam.z / 52, FINE_TO / 52 + 0.35);
+        FINE.over(cam.x / 21 - time * 0.03, cam.z / 21 + 7.3, FINE_TO / 21);
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -242,11 +249,11 @@ public final class Starveil {
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.depthMask(false);
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        for (int i = 0; i < AROUND; i++) sea(inner, i, 0, cam.x, cam.z, up, reach, swell, alpha, show, fog, time);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 0; i < AROUND; i++) if (SPOKE[i]) sea(inner, i, 0, cam.x, cam.z, up, reach, swell, alpha, show, fog, time);
         for (float d = FIRST; ; d *= GROW) {
             float at = Math.min(d, reach);
-            for (int i = 0; i < AROUND; i++) sea(outer, i, at, cam.x, cam.z, up, reach, swell, alpha, show, fog, time);
+            for (int i = 0; i < AROUND; i++) if (SPOKE[i]) sea(outer, i, at, cam.x, cam.z, up, reach, swell, alpha, show, fog, time);
             band(b);
             if (at >= reach) break;
         }
@@ -270,14 +277,47 @@ public final class Starveil {
 
     private static final int SKIRT = 6;
 
-    /** Draws the band between the two rings; the outer one is then the next band's inner. */
-    private static void band(BufferBuilder b) {
+    /** Marks the slices of the sea that can be in view; false: none. */
+    private static boolean look(float up, float reach, float swell) {
+        Matrix4f view = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix());
+        // under the eye the sea is flat but for its swells; it climbs to its end, never over the straight line to the skirt's top
+        float low = -up - swell, near = -up + swell, high = Math.max(near, reach * 0.28F);
+        java.util.Arrays.fill(SPOKE, false);
+        boolean any = false;
         for (int i = 0; i < AROUND; i++) {
             int j = (i + 1) % AROUND;
-            put(b, inner, i);
-            put(b, outer, i);
+            if (!(SLICE[i] = inView(view, low, near, high, COS[i] * reach, SIN[i] * reach, COS[j] * reach, SIN[j] * reach))) continue;
+            SPOKE[i] = SPOKE[j] = any = true;
+        }
+        return any;
+    }
+
+    /** Whether any of the wedge can be on the screen that goes from under the eye ({@code low} to {@code near}) out to two corners
+     *  ({@code low} to {@code high}): false only when all of it lies past one edge. */
+    static boolean inView(Matrix4f view, float low, float near, float high, float x0, float z0, float x1, float z1) {
+        int past = 0b11111;
+        for (int k = 0; k < 6 && past != 0; k++) {
+            float x = k < 2 ? 0 : k < 4 ? x0 : x1, y = (k & 1) == 0 ? low : k < 2 ? near : high, z = k < 2 ? 0 : k < 4 ? z0 : z1;
+            float cx = view.m00() * x + view.m10() * y + view.m20() * z + view.m30(), cy = view.m01() * x + view.m11() * y + view.m21() * z + view.m31(),
+                    cz = view.m02() * x + view.m12() * y + view.m22() * z + view.m32(), cw = view.m03() * x + view.m13() * y + view.m23() * z + view.m33();
+            past &= (cx < -cw ? 1 : 0) | (cx > cw ? 2 : 0) | (cy < -cw ? 4 : 0) | (cy > cw ? 8 : 0) | (cz < -cw ? 16 : 0);
+        }
+        return past == 0;
+    }
+
+    /** Draws the band between the two rings where it is in view; the outer one is then the next band's inner. */
+    private static void band(BufferBuilder b) {
+        for (int i = 0; i < AROUND; i++) {
+            if (!SLICE[i]) continue;
+            int j = (i + 1) % AROUND;
+            if (i == 0 || !SLICE[i - 1]) { // a corner said twice, here and at the end, lifts the strip to its next piece
+                put(b, outer, i);
+                put(b, outer, i);
+                put(b, inner, i);
+            }
             put(b, outer, j);
             put(b, inner, j);
+            if (j == 0 || !SLICE[j]) put(b, inner, j);
         }
         float[] t = inner;
         inner = outer;
@@ -297,13 +337,13 @@ public final class Starveil {
         int o = i * 7;
         float x = COS[i] * d, z = SIN[i] * d;
         double wx = x + cx, wz = z + cz;
-        float broad = (float) patch(wx / 210 + time * 0.006, wz / 210 - 3.7), near = 1 - smooth(Mth.clamp((d - 60) / (FINE_TO - 60), 0, 1));
+        float broad = BROAD.at(wx / 210 + time * 0.006, wz / 210 - 3.7), near = 1 - smooth(Mth.clamp((d - 60) / (FINE_TO - 60), 0, 1));
         float cloud = broad, lit = 0;
         if (near > 0) {
             double px = wx / 52 + time * 0.018, pz = wz / 52;
-            float body = (float) patch(px, pz), fine = (float) patch(wx / 21 - time * 0.03, wz / 21 + 7.3);
+            float body = BODY.at(px, pz), fine = FINE.at(wx / 21 - time * 0.03, wz / 21 + 7.3);
             cloud = Mth.lerp(near, broad, 0.3F * broad + 0.48F * body + 0.22F * fine);
-            lit = near * (body - (float) patch(px + 0.35, pz + 0.25)); // the side toward the light
+            lit = near * (body - BODY.at(px + 0.35, pz + 0.25)); // the side toward the light
         }
         float t = smooth(Mth.clamp((cloud - 0.22F) / 0.56F, 0, 1)), far = smooth(Mth.clamp((d - 90) / (reach * 0.8F - 90), 0, 1));
         // nor may a bright bank stand edge-on at the horizon, where a hundred blocks fold into a line: by how flat the eye looks, too
@@ -337,7 +377,7 @@ public final class Starveil {
         return Mth.lerp(fz, Mth.lerp(fx, a, b), Mth.lerp(fx, c, d));
     }
 
-    private static double rnd(int x, int z) {
+    static double rnd(int x, int z) {
         long h = x * 0x9E3779B97F4A7C15L + z * 0xC2B2AE3D27D4EB4FL;
         h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L;
         h = (h ^ (h >>> 27)) * 0x94D049BB133111EBL;

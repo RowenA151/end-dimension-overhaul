@@ -27,8 +27,8 @@ import software.bernie.geckolib.util.RenderUtil;
 /**
  * Draws a model's cubes as GeckoLib does, corner for corner, in about half the time (the Eyrie Sovereign has 733 cubes,
  * drawn again for every strength of its glow): a cube's own turn never changes, so it is worked out once per model and
- * not again every frame, and a bone's sides lie in one array. A {@link GlowLayer} pass also leaves out the sides its
- * texture is black on, since they add nothing. (It reads our texture: a variant that ETF puts in its place must be black on the same sides.)
+ * not again every frame, and a bone's sides lie in one array. A {@link GlowLayer} or {@link MaskGlowLayer} pass
+ * also leaves out the sides its texture has nothing on. (It reads our texture: a variant that ETF puts in its place must be empty on the same sides.)
  *
  * <p>Leaving out the sides that face away from the camera was tried too: it saved no time, as finding them costs as much.
  *
@@ -51,7 +51,17 @@ public interface QuickCubes<T extends GeoAnimatable> extends GeoRenderer<T> {
 
     /** From here until {@link #everySide}, only the sides that {@code texture} has any light on are drawn. */
     static void onlyLit(ResourceLocation texture) {
-        Baked.glow = Texels.READ.computeIfAbsent(texture, Texels::read);
+        Baked.glow = Texels.READ.computeIfAbsent(texture, t -> Texels.read(t, 0xFFFFFF));
+    }
+
+    /** From here until {@link #everySide}, only the sides that a GeckoLib glow mask has something on are drawn. */
+    static void onlyMasked(ResourceLocation mask) {
+        Baked.glow = Texels.READ.computeIfAbsent(mask, Texels::readMask);
+    }
+
+    /** Whether no texel of a GeckoLib glow mask is see-through: each is drawn whole or not at all. */
+    static boolean solidMask(ResourceLocation mask) {
+        return Texels.READ.computeIfAbsent(mask, Texels::readMask).solid();
     }
 
     static void everySide() {
@@ -162,19 +172,30 @@ public interface QuickCubes<T extends GeoAnimatable> extends GeoRenderer<T> {
         return RenderSystem.getVertexSorting() == VertexSorting.ORTHOGRAPHIC_Z ? normal.z() >= 0 : normal.dot(at) <= 0;
     }
 
-    /** A glow texture's texels. {@code rgb} null: it could not be read, so any side may be lit. */
-    record Texels(int width, int height, @Nullable int[] rgb) {
+    /** A glow texture's texels, and which of their bits count as light. {@code rgb} null: it could not be read, so any side may be lit. */
+    record Texels(int width, int height, @Nullable int[] rgb, int counts) {
         private static final Map<ResourceLocation, Texels> READ = new HashMap<>();
 
-        private static Texels read(ResourceLocation texture) {
+        /** In a mask any texel that is not all zero counts, a black one too: it hides what is behind it. */
+        private static Texels readMask(ResourceLocation mask) {
+            return read(mask, -1);
+        }
+
+        private static Texels read(ResourceLocation texture, int counts) {
             var resource = Minecraft.getInstance().getResourceManager().getResource(texture);
             // an animated one shows a part of its file at a time: its texels are not where a side's corners say
-            if (resource.isEmpty() || Minecraft.getInstance().getResourceManager().getResource(texture.withSuffix(".mcmeta")).isPresent()) return new Texels(0, 0, null);
+            if (resource.isEmpty() || Minecraft.getInstance().getResourceManager().getResource(texture.withSuffix(".mcmeta")).isPresent()) return new Texels(0, 0, null, counts);
             try (var in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
-                return new Texels(image.getWidth(), image.getHeight(), image.getPixelsRGBA());
+                return new Texels(image.getWidth(), image.getHeight(), image.getPixelsRGBA(), counts);
             } catch (IOException e) {
-                return new Texels(0, 0, null);
+                return new Texels(0, 0, null, counts);
             }
+        }
+
+        boolean solid() {
+            if (rgb == null) return false;
+            for (int texel : rgb) if (texel != 0 && texel >>> 24 != 0xFF) return false;
+            return true;
         }
 
         /** Whether the part of the texture between a side's corners ({@code x y z u v} each, from {@code from}) has any light on it. */
@@ -193,7 +214,7 @@ public interface QuickCubes<T extends GeoAnimatable> extends GeoRenderer<T> {
                     x1 = Math.min(width, Mth.ceil(u1 * width - 0.01F)), y1 = Math.min(height, Mth.ceil(v1 * height - 0.01F));
             if (x1 <= x0 || y1 <= y0) return true; // a side stretched from the edge of one texel
             for (int y = y0; y < y1; y++)
-                for (int x = x0; x < x1; x++) if ((rgb[y * width + x] & 0xFFFFFF) != 0) return true;
+                for (int x = x0; x < x1; x++) if ((rgb[y * width + x] & counts) != 0) return true;
             return false;
         }
     }

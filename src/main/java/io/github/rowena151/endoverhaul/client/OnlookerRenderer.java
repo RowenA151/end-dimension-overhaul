@@ -12,7 +12,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 import software.bernie.geckolib.util.Color;
 
 /**
@@ -22,7 +21,7 @@ import software.bernie.geckolib.util.Color;
 public class OnlookerRenderer extends GeoEntityRenderer<Onlooker> implements QuickCubes<Onlooker> {
     public OnlookerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("onlooker", "onlooker", true));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this)); // its iris, the stars in its pupil and its threads
+        addRenderLayer(new MaskGlowLayer<>(this)); // its iris, the stars in its pupil and its threads
         shadowRadius = 0.0F; // it hangs high in the open sky
     }
 
