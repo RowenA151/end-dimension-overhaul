@@ -36,6 +36,11 @@ final class Understudy extends FakePlayer {
 
     /** The one for the player actor {@code name}, made on first call. Server thread. */
     static Understudy of(ServerLevel level, String name, Vec3 at) {
+        Understudy old = ALL.get(name);
+        if (old != null && old.serverLevel() != level) { // the last shot was in another dimension
+            old.serverLevel().removePlayerImmediately(old, Entity.RemovalReason.DISCARDED);
+            ALL.remove(name);
+        }
         return ALL.computeIfAbsent(name, n -> {
             Understudy u = new Understudy(level, n);
             new EmbeddedChannel(u.connection.getConnection()); // mods look for a channel before they send it anything
@@ -105,12 +110,18 @@ final class Understudy extends FakePlayer {
         yBodyRot = f[0];
         setYHeadRot(f[1]);
         setDeltaMovement(Vec3.ZERO);
-        setOnGround(true);
+        setOnGround(!serverLevel().noCollision(this, getBoundingBox().move(0, -0.1, 0))); // off it in a jump: what runs over the floor passes under
         resetFallDistance();
     }
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
+        return false;
+    }
+
+    /** A shot that walks into a portal ends there; the next one says where it goes on. */
+    @Override
+    public boolean canUsePortal(boolean allowPassengers) {
         return false;
     }
 

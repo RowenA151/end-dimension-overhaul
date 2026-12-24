@@ -47,7 +47,7 @@ final class DeepLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("deepx"));
-        for (String part : List.of("vista", "shoal", "crag", "spout", "keel", "stack", "shard", "rel", "nv")) {
+        for (String part : List.of("vista", "shoal", "crag", "spout", "keel", "stack", "shard", "reef", "rel", "nv")) {
             String p = "deepx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(p) || p.startsWith(o))) continue;
             switch (part) {
@@ -58,6 +58,7 @@ final class DeepLayerTour {
                 case "keel" -> keel(sink);
                 case "stack" -> stack(sink);
                 case "shard" -> shard(sink);
+                case "reef" -> reef(sink);
                 case "rel" -> reliquary(sink);
                 case "nv" -> nightVision(sink);
                 default -> {}
@@ -125,6 +126,33 @@ final class DeepLayerTour {
     }
 
     // ---- stops ----
+
+    /** The nearest bed of the tears' crystals to the first Eyrie: from its edge at eye height over the sea, from inside and from a shoal's height. */
+    private static void reef(VisualPassTour.Sink sink) {
+        int[][] bed = new int[1][];
+        sink.add("deepx-reef-load", List.of(), 300, () -> {
+            Cluster c0 = lat.cluster(0, 0);
+            int e = lat.settings().endScale();
+            bed[0] = io.github.rowena151.endoverhaul.worldgen.TearSpireFeature.nearestBed(end.registryAccess(), lat, c0.centerX() * e, c0.centerZ() * e, DeepLayerTour::bare);
+            if (bed[0] == null) return;
+            load(bed[0][0], bed[0][1], 96);
+            eye(bed[0][0] + 60, -44, bed[0][1] + 20, bed[0][0], -50, bed[0][1]);
+        });
+        sink.add("deepx-reef", List.of(), 100, () -> { if (bed[0] != null) eye(bed[0][0] + 60, -44, bed[0][1] + 20, bed[0][0], -50, bed[0][1]); });
+        sink.add("deepx-reef-in", List.of(), 100, () -> { if (bed[0] != null) eye(bed[0][0] + 14, -52, bed[0][1] - 10, bed[0][0] - 10, -48, bed[0][1] + 8); });
+        sink.add("deepx-reef-high", List.of(), 100, () -> { if (bed[0] != null) eye(bed[0][0] - 50, -20, bed[0][1] - 40, bed[0][0], -52, bed[0][1]); });
+    }
+
+    /** Whether nothing of the deep layer hangs over the sea within 40 blocks, so the whole bed is in sight. */
+    private static boolean bare(int x, int z) {
+        for (int dx = -40; dx <= 40; dx += 10)
+            for (int dz = -40; dz <= 40; dz += 10) {
+                DeepLayer.Column col = new DeepLayer.Column();
+                layer.column(x + dx, z + dz, col);
+                if (col.n > 0 || ClusterIslandsDensity.height(lat, x + dx, z + dz) > 0) return false;
+            }
+        return true;
+    }
 
     private static void vista(VisualPassTour.Sink sink) {
         sink.add("deepx-vista", List.of(), 420, () -> {
