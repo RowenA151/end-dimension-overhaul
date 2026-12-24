@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.entity;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.skylife.SkyDragon;
 import java.util.Set;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,8 +15,9 @@ import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What the chat says of somebody the End killed: a line of their own for the creatures that hunt, and one for a dragon's
- * breath, instead of vanilla's "was killed by ... using magic". Only the words: the damage itself keeps its vanilla type.
+ * What the chat says of somebody the End killed: a line of their own for the creatures that hunt, and one for the
+ * breath a dragon leaves lying, instead of vanilla's "was killed by ... using magic". (A blast of it keeps vanilla's
+ * "was roasted in dragon's breath".) Only the words: the damage itself keeps its vanilla type.
  */
 public final class DeathLines {
     /**
@@ -23,7 +25,7 @@ public final class DeathLines {
      * named item keeps vanilla's line, which shows the item.
      */
     public static final Set<String> KILLERS = Set.of("cluster_dragon", "sky_dragon", "threshold_keeper", "custodian", "stilled", "shellward", "peeled",
-            "hushed_peeled", "aberrant_enderman", "seam_crawler", "chime_crawler", "chainbound_crawler", "elder_wyrm", "wyrm", "wyrm_shadow", "tear_cube", "onlooker");
+            "hushed_peeled", "aberrant_enderman", "seam_crawler", "chime_crawler", "chainbound_crawler", "wyrm", "wyrm_shadow", "tear_cube", "onlooker");
 
     private DeathLines() {}
 
@@ -31,7 +33,7 @@ public final class DeathLines {
     public static @Nullable Component of(DamageSource source, LivingEntity victim) {
         Entity by = source.getEntity();
         if (by == null) return null;
-        if (by instanceof ClusterDragon && source.getDirectEntity() instanceof AreaEffectCloud)
+        if ((by instanceof ClusterDragon || by instanceof SkyDragon) && source.getDirectEntity() instanceof AreaEffectCloud)
             return Component.translatable("death.endoverhaul.breath", victim.getDisplayName(), by.getDisplayName());
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(by.getType());
         if (!id.getNamespace().equals(EndOverhaul.MODID) || !KILLERS.contains(id.getPath())) return null;

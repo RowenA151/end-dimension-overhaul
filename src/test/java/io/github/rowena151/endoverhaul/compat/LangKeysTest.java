@@ -51,7 +51,7 @@ class LangKeysTest {
     @Test
     void theWordsAreMinecrafts() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
-        var not = java.util.regex.Pattern.compile("\\b([Cc]rouch(ing|ed)?|[RrLl](igh|ef)t-click|[Cc]entred|\\w*[Tt]abilis\\w*|\\w*([Cc]olour|[Aa]rmour|[Nn]eighbour)\\w*|[Gg]rey(ed|s)?)\\b");
+        var not = java.util.regex.Pattern.compile("\\b([Cc]rouch(ing|ed)?|[RrLl](igh|ef)t-click|[Cc]entred|[Ff]ibres?|\\w*[Tt]abilis\\w*|\\w*([Cc]olour|[Aa]rmour|[Nn]eighbour)\\w*|[Gg]rey(ed|s)?)\\b");
         List<String> bad = new ArrayList<>();
         for (String k : lang.keySet()) {
             var m = not.matcher(lang.get(k).getAsString());

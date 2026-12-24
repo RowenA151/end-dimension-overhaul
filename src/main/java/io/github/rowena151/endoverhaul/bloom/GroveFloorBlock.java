@@ -40,7 +40,7 @@ public class GroveFloorBlock extends TooltipBlock {
     }
 
     /** Whether the moss under a plant only went gray with its domain: the plant stays on it, or every slain domain would be littered with sprouts. */
-    static boolean greyed(BlockState below) {
+    public static boolean greyed(BlockState below) {
         return below.is(io.github.rowena151.endoverhaul.registry.ModFen.ASHEN_MOSS.get());
     }
 

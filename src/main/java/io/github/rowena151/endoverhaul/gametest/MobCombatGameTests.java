@@ -356,8 +356,8 @@ public final class MobCombatGameTests {
         ClusterDragon ragwing = ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
         ragwing.setWild(1);
         line(h, h.getLevel().damageSources().mobAttack(ragwing), victim, "death.endoverhaul.wild_dragon");
-        Entity dragon = ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
-        line(h, h.getLevel().damageSources().indirectMagic(new AreaEffectCloud(h.getLevel(), 0, 0, 0), dragon), victim, "death.endoverhaul.breath");
+        for (EntityType<?> dragon : List.of(ModDragon.CLUSTER_DRAGON.get(), BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "sky_dragon"))))
+            line(h, h.getLevel().damageSources().indirectMagic(new AreaEffectCloud(h.getLevel(), 0, 0, 0), dragon.create(h.getLevel())), victim, "death.endoverhaul.breath");
         line(h, h.getLevel().damageSources().mobAttack(EntityType.ZOMBIE.create(h.getLevel())), victim, "death.attack.mob");
         h.succeed();
     }

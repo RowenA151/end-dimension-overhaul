@@ -282,10 +282,12 @@ public class BloomGameTests {
     @GameTest(template = "empty5")
     public static void sproutsStandOnGrayedMoss(GameTestHelper h) {
         var level = h.getLevel();
-        var up = new net.minecraft.core.BlockPos[] {h.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1)), h.absolutePos(new net.minecraft.core.BlockPos(3, 2, 1))};
-        var plants = new net.minecraft.world.level.block.Block[] {io.github.rowena151.endoverhaul.registry.ModChorus.STABLE_GROVE_SPROUT.get(), ModBloom.BREATHBLOOM.get()};
+        var up = new net.minecraft.core.BlockPos[] {h.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1)), h.absolutePos(new net.minecraft.core.BlockPos(3, 2, 1)),
+                h.absolutePos(new net.minecraft.core.BlockPos(1, 2, 3))};
+        var plants = new net.minecraft.world.level.block.Block[] {io.github.rowena151.endoverhaul.registry.ModChorus.STABLE_GROVE_SPROUT.get(), ModBloom.BREATHBLOOM.get(),
+                io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE_BLOOM.get()};
         var ashen = io.github.rowena151.endoverhaul.registry.ModFen.ASHEN_MOSS.get().defaultBlockState();
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < up.length; i++) {
             level.setBlockAndUpdate(up[i].below(), ModBloom.BREATH_MOSS.get().defaultBlockState());
             level.setBlockAndUpdate(up[i], plants[i].defaultBlockState());
             level.setBlockAndUpdate(up[i].below(), ashen);
