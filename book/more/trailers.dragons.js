@@ -559,9 +559,9 @@ trailer('cluster-dragon', {...AIR, title:'Eyrie Sovereign', dur:29.4, biome:'cho
   ]});
 
 // ---------- the Brood Heart in a great one's nest (home/BroodHeartBlock): bright and slow while its owner lives; dim once it is dead, its beat quickening until the next one comes ----------
-const HEART = (X, x, y, z, ry=0) => { const m = ['brood_heart_dim','brood_heart_glow','brood_heart_bright'].map(n => { const q = X.blk(n, x, y+.5, z, {ry}); q.castShadow = true; return q; }), at = V3(x, y+.5, z), L = X.lamp(V3(x, y+1.1, z+.3), '#7ff5ea', 0, 6), H = {m, at, L};
+const HEART = (X, x, y, z, ry=0) => { const m = ['brood_heart','brood_heart_dim','brood_heart_glow','brood_heart_bright'].map(n => { const q = X.blk(n, x, y+.5, z, {ry}); q.castShadow = true; return q; }), at = V3(x, y+.5, z), L = X.lamp(V3(x, y+1.1, z+.3), '#7ff5ea', 0, 6), H = {m, at, L};
   // lives: its owner does; beats: when it beat. off: it is broken or taken
-  H.set = (t, lives, beats, off) => { const last = beats.reduce((q, b) => b <= t && b > q ? b : q, -99), k = Math.exp(-(t-last)*4.5), i = (lives ? 1 : 0) + (k > .3 ? 1 : 0); m.forEach((q, j) => { q.visible = !off && j === i; q.scale.setScalar(1 + .07*k); }); L.intensity = off ? 0 : (lives ? .3 : .06) + .55*k; }; H.set(0, true, []); return H; };
+  H.set = (t, lives, beats, off) => { const last = beats.reduce((q, b) => b <= t && b > q ? b : q, -99), k = Math.exp(-(t-last)*4.5), i = (lives ? 2 : 0) + (k > .3 ? 1 : 0); m.forEach((q, j) => { q.visible = !off && j === i; q.scale.setScalar(1 + .07*k); }); L.intensity = off ? 0 : (lives ? .3 : .06) + .55*k; }; H.set(0, true, []); return H; };
 const HBEAT = (H, T, v=.9) => T.map((b, i) => [b, X => { X.snd('brood_heart/beat', v, 1); X.emit('end_rod', H(X).at.clone().add(V3(0,.3,0)), {n:3, r:.25, v:[0,.5,0], sp:.3, size:.1, life:.9, col:'#9ffbf0'}); }]);
 // how a dead one's Heart beats on: slow, then faster and faster
 const QUICK = (a, b, d0=1.15, d1=.26) => { const T = []; for (let t=a;t<b;){ T.push(+t.toFixed(3)); t += lerp(d0, d1, (t-a)/(b-a)); } return T; };
@@ -750,7 +750,7 @@ trailer('wild-dragon', {...AIR, title:'Ragwing', dur:26, biome:'end_wastes', haz
     [13.1,X => X.snd('wild_dragon/flap',.8,.85)],[14.3,X => X.snd('wild_dragon/death')],...[17.7,18.1,18.5].map((a, i) => [a, X => { X.emit('explosion', X.ct.clone().add(V3((i-1)*2,(i%2)*1.2,.7)), {n:4, r:1.1, v:[0,.3,0], sp:2, size:1.8, life:.5, add:false, op:.95}); X.shake(1); }]),[18.95,X => { X.flash(X.ct, '#dff8ff', 4, 1); X.emit('explosion', X.ct, {n:10, r:1.6, v:[0,.3,0], sp:4, size:2.6, life:.7, add:false, op:.95}); X.emit('end_rod', X.ct, {n:50, r:1, v:[0,1,0], sp:12, life:1, size:.38, col:'#bff4ff'}); X.shake(2.6); }]]},
   // ---- the Brood Heart in its nest: while it beats, another Ragwing comes; break it, and that is the last one, and the one that lives there comes for you
   {dur:20.4, slow:[[17.0,17.2,.4]], uses:X => [X.D, X.P],
-  set(X){ X.pk = X.P.hold('pickaxe', .05); X.hbA = [.6,2.4]; X.hbQ = QUICK(4.5,9.2); X.hbC = [12.6,14.4]; },
+  set(X){ X.pk = X.P.hold('pickaxe', .05); X.fresh.push({back(){ X.pk.visible = false; }, draw(){}}); X.hbA = [.6,2.4]; X.hbQ = QUICK(4.5,9.2); X.hbC = [12.6,14.4]; },
   upd(t, X){ const D = X.D, P = X.P, k = t < 4.1 ? 0 : t < 9.3 ? 1 : t < 13.5 ? 2 : 3, B = X.bh.at, HITS = [15.0,15.6,16.2], GONE = 16.25; DF.quiet(X); X.sw.visible = false; X.pk.visible = k === 3; DF.cut(X, 'h'+k); D.hurt(0); P.hurt(0); X.fl.intensity = 0; D.g.visible = k !== 1; P.g.visible = k === 3;
     X.bh.set(t, k !== 1, [...X.hbA, ...X.hbQ, ...X.hbC], t > GONE);
     if (k === 0) RG(D, t, {id:'h0', K:[[0,0,0,0]], face:[[0,.3]], st:[[0,'REST']]});
