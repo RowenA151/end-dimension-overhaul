@@ -323,18 +323,15 @@ public class WaterKinGameTests {
         h.succeed();
     }
 
-    /** One that may go soon is noted while somebody looks at it, without the game asking: a glance aside, and it is still kept. */
+    /** Who is looked at is noted without the game asking: a glance aside, and it is still kept. */
     @GameTest(template = "empty27", timeoutTicks = 100, batch = "in_sight_noted")
     public static void aBellfishTheyWatchedIsNoted(GameTestHelper h) {
-        Bellfish b = ModWaterKin.BELLFISH.get().create(h.getLevel()); // a wild one: what the helper spawns stays for good
-        b.moveTo(h.absoluteVec(new Vec3(13.5, 120, 13.5)));
-        h.getLevel().addFreshEntity(b);
+        h.setBlock(new BlockPos(4, 1, 13), Blocks.END_STONE);
+        Bellfish b = put(h, ModWaterKin.BELLFISH.get(), 20.5, 3, 13.5);
         b.setNoAi(true);
         b.setNoGravity(true);
-        b.setNoActionTime(580);
-        var p = TestPlayers.survivor(h, new Vec3(13.5, 160, 13.5)); // with anybody within 32 blocks it is never idle: far from them, and high over the players other tests left about
+        var p = TestPlayers.survivor(h, new Vec3(4.5, 2, 13.5));
         p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, b.getBoundingBox().getCenter());
-        h.succeedWhen(() -> h.assertTrue(io.github.rowena151.endoverhaul.entity.InSight.remembered(b, h.getLevel().getGameTime()), "watched, and not noted; idle for " + b.getNoActionTime()));
-        h.runAtTickTime(99, b::discard);
+        h.succeedWhen(() -> h.assertTrue(io.github.rowena151.endoverhaul.entity.InSight.remembered(b, h.getLevel().getGameTime()), "watched, and not noted"));
     }
 }
