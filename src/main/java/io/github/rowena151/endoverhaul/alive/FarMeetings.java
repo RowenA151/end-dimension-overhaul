@@ -105,20 +105,27 @@ final class FarMeetings {
         return e instanceof EnderMan man && EndermanArts.ours(man) && man.getTarget() == null && !man.isCreepy() && man.getCarriedBlock() == null && EndermanCompany.doing(man) == null;
     }
 
+    /** Whether {@code o} stands or floats where {@code me}, on its feet, gets its hands on it, and is nobody's just now. */
+    static boolean inReach(LivingEntity me, LivingEntity o) {
+        return Math.abs(o.getY() - me.getY()) < (o instanceof Scutter ? 0.6 : 1) && !o.isPassenger() && !o.isVehicle() && !(o instanceof PathfinderMob m && (m.isLeashed() || Mind.tempted(m)));
+    }
+
     /** Ticks an Enderman holds a Scutter, bending down for it and setting it down again included; ticks it strokes a Grazer. */
     static final int LIFT = 150, STROKE = 110;
 
     /** An Enderman picks a Scutter up like a block. It rolls up; it is looked at for a while, and set down where it was. */
     static boolean lift(Meet g, PathfinderMob me, LivingEntity o, int t) {
         Scutter ball = (Scutter) o;
-        if (!gentle(me)) return false;
+        if (!gentle(me) || Encounters.taken(o, me)) return false;
         g.hold(o, 20);
         if (g.there == 0) {
             if (!Encounters.reach(me, o, 0.35, 0.8, t)) return t < 200;
             Vec3 way = o.position().subtract(me.position()).multiply(1, 0, 1).normalize();
             me.setYRot(Mth.approachDegrees(me.getYRot(), (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90, 12));
             if (Vec3.directionFromRotation(0, me.yBodyRot).dot(way) < 0.96) return t < 240; // it turns to it first
-            if (!me.level().noCollision(o, o.getBoundingBox().expandTowards(0, 2, 0))) return false;
+            // room for it all the way up, and ground under it in case it is dropped
+            Vec3 out = before(me).subtract(o.position()).multiply(1, 0, 1);
+            if (!inReach(me, o) || !o.onGround() || ball.curled() || !Encounters.ground(o, out) || !me.level().noCollision(o, o.getBoundingBox().expandTowards(out.x, 1.9, out.z).move(0, 0.01, 0))) return false;
             g.at = o.position();
             Gestures.play(me, Gestures.Gesture.CRADLE, LIFT);
         }
@@ -129,14 +136,15 @@ final class FarMeetings {
         if (n == EndermanPose.GRIP || n == LIFT - EndermanPose.GRIP) o.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SCUTTER_STEP.get(), 0.8F, 0.9F);
         if (n == LIFT / 2) me.playSound(SoundEvents.ENDERMAN_AMBIENT, 0.6F, 0.8F);
         if (n >= EndermanPose.GRIP && n <= LIFT - EndermanPose.GRIP) {
-            if (!ball.curled() || o.distanceToSqr(me) > 9) return false; // somebody hit it out of its hands
+            if (!ball.curled() || o.hurtTime > 0 || o.distanceToSqr(me) > 9) return false; // it was hit, or one of them is gone
             float up = EndermanPose.at(Gestures.Gesture.CRADLE, Math.min(n + SHOWN, LIFT - EndermanPose.GRIP), LIFT).hands()[1], low = EndermanPose.at(Gestures.Gesture.CRADLE, EndermanPose.GRIP, LIFT).hands()[1];
             double part = Mth.clamp((up - low) / 1.4, 0, 1);
-            Vec3 before = me.position().add(Vec3.directionFromRotation(0, me.yBodyRot).scale(CARRY));
+            Vec3 before = before(me);
             o.setPos(Mth.lerp(part, g.at.x, before.x), Math.max(g.at.y, me.getY() + (up - low)), Mth.lerp(part, g.at.z, before.z));
             o.setDeltaMovement(Vec3.ZERO);
             o.resetFallDistance();
         }
+        if (n == LIFT) g.times = 1; // all of it done
         if (n < LIFT + 26) return true;
         Encounters.answer(o, "greet", me); // no harm done
         return false;
@@ -147,15 +155,20 @@ final class FarMeetings {
     /** How far before its middle an Enderman holds a small creature: as far as its hands are out. */
     private static final double CARRY = 1.45;
 
+    private static Vec3 before(LivingEntity me) {
+        return me.position().add(Vec3.directionFromRotation(0, me.yBodyRot).scale(CARRY));
+    }
+
     /** An Enderman bends down to a Grazer and strokes its back with both hands, and the Grazer likes it. */
     static boolean stroke(Meet g, PathfinderMob me, LivingEntity o, int t) {
-        if (!gentle(me)) return false;
+        if (!gentle(me) || Encounters.taken(o, me)) return false;
         g.hold(o, 20);
         if (g.there == 0) {
             if (!Encounters.reach(me, o, 0.45, 0.8, t)) return t < 200;
             Vec3 way = o.position().subtract(me.position()).multiply(1, 0, 1).normalize();
             me.setYRot(Mth.approachDegrees(me.getYRot(), (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90, 12));
             if (Vec3.directionFromRotation(0, me.yBodyRot).dot(way) < 0.9) return t < 240;
+            if (!inReach(me, o)) return false;
             Gestures.play(me, Gestures.Gesture.STROKE, STROKE);
         }
         int n = ++g.there;
@@ -163,6 +176,7 @@ final class FarMeetings {
         me.getLookControl().setLookAt(o, 30, 40);
         if (n == 20) me.playSound(SoundEvents.ENDERMAN_AMBIENT, 0.6F, 0.7F);
         if (n == 45) Encounters.answer(o, "greet", me);
+        if (n == STROKE) g.times = 1;
         return n < STROKE;
     }
 

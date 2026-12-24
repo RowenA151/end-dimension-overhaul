@@ -154,6 +154,21 @@ public final class EndFolkGameTests {
         lifts(h, true);
     }
 
+    /** Where it would hold it over a brink, or in a wall, it lets it be. */
+    @GameTest(template = "empty27", batch = "end_folk_lift_brink", timeoutTicks = 500)
+    public static void anEndermanLiftsNothingOverABrink(GameTestHelper h) {
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
+        EnderMan man = put(h, EntityType.ENDERMAN, 10.5, 1, 13.5);
+        var ball = put(h, io.github.rowena151.endoverhaul.registry.ModPrey.SCUTTER.get(), 15.6, 1, 13.5);
+        ball.setNoAi(true);
+        ball.setOnGround(true);
+        EndermanCompany.keepsToItself(man);
+        double y = ball.getY();
+        h.onEachTick(() -> h.assertTrue(ball.getY() < y + 0.1 && !ball.curled(), "it picked it up"));
+        h.runAfterDelay(5, () -> h.assertTrue(io.github.rowena151.endoverhaul.alive.Encounters.ask(man, "lift", ball), "it has no such meeting"));
+        h.runAfterDelay(300, h::succeed);
+    }
+
     @GameTest(template = "empty27", batch = "end_folk_stroke", timeoutTicks = 900)
     public static void anEndermanStrokesAGrazer(GameTestHelper h) {
         floor(h, 27);

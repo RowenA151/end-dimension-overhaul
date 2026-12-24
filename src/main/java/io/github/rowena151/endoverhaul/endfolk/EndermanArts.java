@@ -167,7 +167,7 @@ public final class EndermanArts {
     }
 
     /** Whether it stands bowed or giving to a player. */
-    static boolean courteous(EnderMan man) {
+    public static boolean courteous(EnderMan man) {
         return COURTESY.containsKey(man);
     }
 
