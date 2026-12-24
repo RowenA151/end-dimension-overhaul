@@ -214,6 +214,7 @@ public class SkyMeetingGameTests {
 
     @GameTest(template = "empty5", batch = "skymeet_kin")
     public static void struckWyrmsAreHelpedByTheirKin(GameTestHelper h) {
+        List.copyOf(h.getLevel().players()).forEach(net.minecraft.world.entity.Entity::discard); // one left by another test, far off, would have wild Wyrms despawn
         TestChunks.force(h, 96);
         Vec3 at = h.absoluteVec(new Vec3(2.5, 50, 2.5));
         List<Wyrm> wyrms = new ArrayList<>();

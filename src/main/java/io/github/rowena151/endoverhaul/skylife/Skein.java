@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 
 /** Wyrms of the sky stand by each other (docs/22): strike one and the nearest come with it, kill one and for a while no more come to you. */
@@ -27,8 +28,13 @@ public final class Skein {
         if (!hit.isAlive()) slain(level, hit, by);
     }
 
+    /** {@code by} struck an old one: the Wyrms that swim beside it turn on them. */
+    public static void guard(ServerLevel level, Mob elder, Player by) {
+        if (SkyHold.inSky(level, elder.position()) && !by.isSpectator() && !by.getAbilities().instabuild) answer(level, elder, by);
+    }
+
     /** The nearest of its kin turn on {@code by}, {@code skyLife.wyrmKin} after them in all; returns how many it brought. Public for tests. */
-    public static int answer(ServerLevel level, Wyrm hit, Player by) {
+    public static int answer(ServerLevel level, Mob hit, Player by) {
         if (level.getDifficulty() == Difficulty.PEACEFUL) return 0;
         int after = 1 + level.getEntitiesOfClass(Wyrm.class, by.getBoundingBox().inflate(SkyLifeConfig.wyrmSkyGiveUp()), w -> w != hit && w.isAlive() && w.isAfter(by)).size(), n = 0;
         if (after >= SkyLifeConfig.wyrmKin()) return 0;

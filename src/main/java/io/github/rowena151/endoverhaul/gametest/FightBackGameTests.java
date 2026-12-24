@@ -324,11 +324,22 @@ public final class FightBackGameTests {
         Vec3 stood = pig.position();
         int[] warned = {0};
         double[] thrown = {0};
+        var shot = new net.minecraft.world.entity.projectile.Projectile[1];
+        Vec3[] aimed = {null};
+        boolean[] back = {false};
         h.startSequence().thenExecuteAfter(12, () -> {
             h.assertTrue(w.flying(), "it isn't flying");
             strike(w, pig);
         }).thenExecuteFor(400, () -> {
             if (lost(pig) == 0 && w.windingUp()) warned[0]++;
+            if (lost(pig) > 0 && shot[0] == null) { // shot into its breath: it comes back
+                Vec3 from = pig.position().add(0, 0.6, 0), to = w.getEyePosition().subtract(from).normalize();
+                shot[0] = EntityType.ARROW.create(h.getLevel());
+                shot[0].setPos(from);
+                shot[0].setDeltaMovement(to.scale(0.4));
+                aimed[0] = to;
+                h.getLevel().addFreshEntity(shot[0]);
+            } else if (shot[0] != null && shot[0].getDeltaMovement().dot(aimed[0]) < -0.2) back[0] = true;
             thrown[0] = Math.max(thrown[0], pig.position().distanceTo(stood));
             h.assertTrue(lost(pig) <= FightBackConfig.elderDamage() + 0.1, "it did " + lost(pig));
         }).thenExecute(() -> {
@@ -337,6 +348,7 @@ public final class FightBackGameTests {
             h.assertTrue(warned[0] >= 34, "a warning of only " + warned[0] + " ticks");
             h.assertTrue(thrown[0] > 3, "blown only " + thrown[0]);
             h.assertFalse(w.windingUp(), "it is still at it");
+            h.assertTrue(back[0], "an arrow flew through its breath");
             w.discard();
         }).thenSucceed();
     }

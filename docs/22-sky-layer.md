@@ -184,6 +184,7 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 - **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too. A wild
   one goes its rounds from island to island about you, in no hurry (`elderWyrmSkyDriftChance` 8), and the Wyrms it passes fall in beside
   it (`elderTrainChance` 0.6). In the sky a Wyrm curls up less than on the ground (`wyrmSkyRest` 0.3 of `wyrm.restChance`), and a sleeping one no longer sends the others to sleep.
+  Strike it and those beside it turn on you, as they do for each other, while it comes over to blow you off your island.
 - **Nothing up there goes out like a lamp**: Wyrms (those over the ground excepted), Elder Wyrms and Rasps are let go only from 128 blocks off (vanilla lets a creature go by chance from 32 on, in plain sight in a clear sky).
 - **Who meets whom up there** (2026-12-24, config `skyMeetings`; nobody is hurt and nothing is gained by it):
   - *Moonfish and giant Puffwisps*: with a dragon after them, a school makes for a giant within `shelterRange` 48 and hides among its tendrils (`shelterTicks` 160 past their fright).

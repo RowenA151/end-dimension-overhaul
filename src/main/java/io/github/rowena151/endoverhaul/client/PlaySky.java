@@ -47,7 +47,7 @@ final class PlaySky {
         on = true;
         foes = switch (scene) {
             case "fightwyrms" -> new Mob[] {ModWyrms.WYRM.get().create(PlayTour.end), ModWyrms.WYRM.get().create(PlayTour.end)};
-            case "fightelder" -> new Mob[] {ModElderWyrms.ELDER_WYRM.get().create(PlayTour.end)};
+            case "fightelder" -> new Mob[] {ModElderWyrms.ELDER_WYRM.get().create(PlayTour.end), ModWyrms.WYRM.get().create(PlayTour.end), ModWyrms.WYRM.get().create(PlayTour.end)};
             default -> new Mob[] {ModSkyLife.SKY_DRAGON.get().create(PlayTour.end)};
         };
     }

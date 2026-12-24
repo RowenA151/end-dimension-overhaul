@@ -153,7 +153,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 60.0).add(Attributes.MOVEMENT_SPEED, 0.12)
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 100.0).add(Attributes.MOVEMENT_SPEED, 0.12)
                 .add(Attributes.FLYING_SPEED, 0.12).add(Attributes.FOLLOW_RANGE, 32.0).add(Attributes.STEP_HEIGHT, 1.0);
     }
 
@@ -878,7 +878,10 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive() && !rebuke.windingUp()) playAction("hurt");
-        if (hit && !level().isClientSide && isAlive() && io.github.rowena151.endoverhaul.combat.FightBack.culprit(this, source) instanceof LivingEntity by) rebuke.struck(by);
+        if (hit && !level().isClientSide && isAlive() && io.github.rowena151.endoverhaul.combat.FightBack.culprit(this, source) instanceof LivingEntity by) {
+            rebuke.struck(by);
+            if (by instanceof Player p && !isTame() && !isVehicle()) io.github.rowena151.endoverhaul.skylife.Skein.guard((ServerLevel) level(), this, p);
+        }
         return hit;
     }
 
