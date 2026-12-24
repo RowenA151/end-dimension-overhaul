@@ -2,6 +2,7 @@ package io.github.rowena151.endspeed;
 
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
@@ -23,8 +24,11 @@ final class SpeedClient implements SpeedRun.Eyes {
     private volatile int count;
     private long last;
     private boolean making;
+    /** Ticks another mod's screen has stood where the title screen belongs (Distant Horizons asks about updates there). */
+    private int other;
     private double title, madeAt;
     private SpeedRun run;
+    private final StageClock stages = Boolean.getBoolean("endspeed.stages") ? new StageClock() : null;
 
     static void register() {
         SpeedClient c = new SpeedClient();
@@ -33,9 +37,10 @@ final class SpeedClient implements SpeedRun.Eyes {
     }
 
     private void tick(Minecraft mc) {
-        if (!making && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
+        if (other == 1) title = SpeedRun.uptime();
+        if (!making && mc.getOverlay() == null && mc.level == null && (mc.screen instanceof TitleScreen || mc.screen != null && ++other > 100)) {
             making = true;
-            title = SpeedRun.uptime();
+            if (other == 0) title = SpeedRun.uptime();
             mc.options.enableVsync().set(false);
             mc.options.framerateLimit().set(260);
             mc.options.pauseOnLostFocus = false;
@@ -48,6 +53,7 @@ final class SpeedClient implements SpeedRun.Eyes {
                     WorldPresets::createNormalWorldDimensions, mc.screen);
             return;
         }
+        if (mc.player != null && mc.screen != null && !(mc.screen instanceof ReceivingLevelScreen)) mc.setScreen(null); // some mods greet a player with one
         if (run == null && mc.player != null && mc.screen == null && mc.getSingleplayerServer() != null) {
             run = new SpeedRun(mc.getSingleplayerServer(), this);
             run.note("start", "seconds", title);
@@ -72,11 +78,13 @@ final class SpeedClient implements SpeedRun.Eyes {
 
     @Override
     public void open() {
+        if (stages != null) stages.open();
         count = 0;
     }
 
     @Override
     public void close(SpeedRun run, String where) {
+        if (stages != null) stages.close(run, where);
         long[] all = Arrays.copyOf(frames, count);
         if (all.length == 0) return;
         Arrays.sort(all);
