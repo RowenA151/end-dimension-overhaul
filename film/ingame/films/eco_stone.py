@@ -34,7 +34,7 @@ F.shot('ball', 5, ['cr', 's1', ROOM(.3, 1, 4.5)], 'full', at=G, start=-40, up=8,
        text="A Scutter that lives through a Seam Crawler's bite rolls into a ball.")
 F.shot('mole', 5, ['mo', 'cr', ROOM(0, 0, 5)], 'full', at=G, start=-60, up=12, lift=.2, follow=0, cast=[('mo', MO, [2, 0], 90), ('cr', CR, [-3, 0], 270)], does=[*bare(G), (.6, 'cr', 'hunt', 'mo')],
        text='A Shardmole digs in when a Seam Crawler bites, and is left alone.')
-F.shot('first', 5, ['fi', 's1', ROOM(.2, .4, 6.5, 3.6)], 'full', at=K, start=75, up=9, follow=0, cast=[('fi', FI, [0, -4.5], 0, 'Role:"gatherer"'), ('s1', SC, [0, 0], 0, 'Health:1f,Curl:200')], does=[*bare(K), (.2, 'fi', 'hunt', 's1')],
+F.shot('first', 5, ['fi', 's1', ROOM(.2, .4, 6.5, 3.6)], 'full', at=K, start=75, up=9, follow=0, cast=[('fi', FI, [0, -5], 0, 'Role:"gatherer"'), ('s1', SC, [0, 0], 0, 'Health:1f,Curl:200')], does=[*bare(K), (-.9, 'fi', 'hunt', 's1'), (-.4, 'fi', 'hunt', 's1')],
        text='The First hunt Scutters too, even one rolled into a ball.')
 F.shot('search', 7, ['fi', 'mo', ROOM(.4, 0, 4, 3)], 'full', at=K, start=-120, up=8, follow=0, cast=[('fi', FI, [-4, -1], 270, 'Role:"gatherer"'), ('mo', MO, [1.5, 0], 90, SLOW(0))], does=[*bare(K), (-.8, 'fi', 'hunt', 'mo'), (0, 'fi', 'hunt', 'mo')],
        text="A Shardmole hides from the First in the ground. They search, but don't find it.")
