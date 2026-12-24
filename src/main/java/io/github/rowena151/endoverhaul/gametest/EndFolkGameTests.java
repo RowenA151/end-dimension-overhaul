@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.EndermanCalm;
 import io.github.rowena151.endoverhaul.endfolk.EndFolk;
 import io.github.rowena151.endoverhaul.endfolk.EndermanArts;
+import io.github.rowena151.endoverhaul.endfolk.EndermanCompany;
 import io.github.rowena151.endoverhaul.endfolk.HurledBlock;
 import io.github.rowena151.endoverhaul.endfolk.HurlGoal;
 import io.github.rowena151.endoverhaul.endfolk.ShulkerKin;
@@ -13,6 +14,7 @@ import io.github.rowena151.endoverhaul.entity.Shellward;
 import io.github.rowena151.endoverhaul.registry.ModKeeperCompanions;
 import io.github.rowena151.endoverhaul.registry.ModShellless;
 import io.github.rowena151.endoverhaul.shellless.ShelllessShulker;
+import java.util.List;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -120,6 +122,42 @@ public final class EndFolkGameTests {
         man.setTarget(foe);
         h.onEachTick(() -> h.assertTrue(man.getCarriedBlock() == null, "it tore up the ground though it could walk there"));
         h.succeedWhen(() -> h.assertTrue(foe.getLastHurtByMob() == man, "it never got to its foe"));
+    }
+
+    /** Two that meet bow in turn, a block goes from hand to hand, and a gaze takes in all that are near; a foe ends it. */
+    @GameTest(template = "empty27", batch = "end_folk_company", timeoutTicks = 500)
+    public static void endermenKeepEachOtherCompany(GameTestHelper h) {
+        floor(h, 27);
+        EnderMan a = put(h, EntityType.ENDERMAN, 9.5, 1, 13.5), b = put(h, EntityType.ENDERMAN, 15.5, 1, 13.5);
+        a.setCarriedBlock(Blocks.GRASS_BLOCK.defaultBlockState());
+        // nothing but company on their minds: vanilla's goals would put the block down
+        for (EnderMan m : List.of(a, b)) {
+            m.goalSelector.removeAllGoals(g -> !g.getClass().getName().contains("endfolk"));
+            EndermanCompany.keepsToItself(m);
+        }
+        h.runAfterDelay(10, () -> h.assertTrue(EndermanCompany.gather(a, EndermanCompany.Act.PASS) == EndermanCompany.Act.PASS, "nobody to pass it to"));
+        h.runAfterDelay(12, () -> h.assertTrue(EndermanCompany.gather(b, null) == null, "one that is asked already asks another"));
+        h.succeedWhen(() -> {
+            h.assertTrue(a.getCarriedBlock() == null && b.getCarriedBlock() != null && b.getCarriedBlock().is(Blocks.GRASS_BLOCK), "the block was not passed on: " + a.getCarriedBlock() + ", " + b.getCarriedBlock());
+            h.assertTrue(a.distanceTo(b) < 3.5, "they did not walk up to each other");
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "end_folk_gaze", timeoutTicks = 200)
+    public static void endermenGazeTogetherUntilAFoeComes(GameTestHelper h) {
+        floor(h, 27);
+        List<EnderMan> men = List.of(put(h, EntityType.ENDERMAN, 9.5, 1, 13.5), put(h, EntityType.ENDERMAN, 13.5, 1, 11.5), put(h, EntityType.ENDERMAN, 13.5, 1, 16.5));
+        men.forEach(EndermanCompany::keepsToItself);
+        h.runAfterDelay(10, () -> h.assertTrue(EndermanCompany.gather(men.get(0), EndermanCompany.Act.GAZE) == EndermanCompany.Act.GAZE, "nobody to gaze with"));
+        h.runAfterDelay(90, () -> {
+            for (EnderMan m : men) h.assertTrue(m.getXRot() < -10, "one looks " + m.getXRot() + " down, not up");
+            for (EnderMan m : men) h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(m.getYHeadRot() - men.get(0).getYHeadRot())) < 25, "they look different ways");
+            men.get(0).setTarget(prey(h, 5.5, 1, 13.5));
+        });
+        h.runAfterDelay(94, () -> {
+            for (EnderMan m : men) h.assertTrue(EndermanCompany.doing(m) == null, "one gazes on with a foe about");
+            h.succeed();
+        });
     }
 
     @GameTest(template = "empty5", batch = "end_folk_bow")
