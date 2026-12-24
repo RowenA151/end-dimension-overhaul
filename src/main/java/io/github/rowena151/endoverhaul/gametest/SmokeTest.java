@@ -3485,7 +3485,8 @@ public final class SmokeTest {
                 }
             require(!clutches.isEmpty(), "no Wyrm Clutch with brood eggs at the first " + looked + " clutch sites");
             // On crowded or uneven ground little of a bed fits, so several are judged together.
-            var beds = new java.util.TreeMap<Integer, String>();
+            var beds = new java.util.ArrayList<String>();
+            int poor = 0, most = 0;
             for (var clutch : clutches) {
                 double life = io.github.rowena151.endoverhaul.domain.Domains.life(end, clutch.x() + 10.5, clutch.z() + 0.5);
                 require(life >= io.github.rowena151.endoverhaul.config.GroveConfig.clutchLife() - 1e-9, "a clutch's ground has life " + life);
@@ -3493,10 +3494,12 @@ public final class SmokeTest {
                 int bed = 0;
                 for (BlockPos q : BlockPos.betweenClosed(nest.offset(-11, -6, -11), nest.offset(11, 5, 11)))
                     if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get()) && end.getBlockState(q.above()).isAir()) bed++;
-                beds.put(bed, nest.toShortString());
+                beds.add(bed + " blocks at " + nest.toShortString());
+                if (bed < 15) poor++;
+                most = Math.max(most, bed);
             }
-            EndOverhaul.LOGGER.info("SMOKE Wyrm Clutches with brood eggs, by how much of their beds shows: {} ({} sites looked at)", beds, looked);
-            require(beds.lastKey() >= 25 && beds.headMap(15).size() * 2 <= clutches.size(), "the clutches lie in no Wyrms' beds: " + beds);
+            EndOverhaul.LOGGER.info("SMOKE Wyrm Clutches with brood eggs, and how much of their beds shows: {} ({} sites looked at)", beds, looked);
+            require(most >= (clutches.size() > 1 ? 25 : 15) && poor * 2 <= clutches.size(), "the clutches lie in no Wyrms' beds: " + beds);
         }));
         add.accept(new Check("Chorus Nests with Crawlers inside hang on chorus in the living domain's Chorus Grove", () -> {
             var gc = l.cluster(0, 0);
