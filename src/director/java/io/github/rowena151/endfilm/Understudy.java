@@ -139,6 +139,12 @@ final class Understudy extends FakePlayer {
             }
             case "give" -> u.interactOn(to, hand);
             case "use" -> u.gameMode.useItem(u, level, u.getItemInHand(hand), hand);
+            case "touch" -> { // the block at pos, in the world's own coordinates, as a right-click does
+                var p = o.getAsJsonArray("pos");
+                var pos = new net.minecraft.core.BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
+                u.swing(hand, true);
+                u.gameMode.useItemOn(u, level, u.getItemInHand(hand), hand, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
+            }
             case "release" -> u.releaseUsingItem();
             case "stop" -> u.stopUsingItem();
             case "crouch" -> u.setShiftKeyDown(o.get("on").getAsBoolean());

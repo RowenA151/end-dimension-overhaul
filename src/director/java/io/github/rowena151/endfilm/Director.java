@@ -242,7 +242,9 @@ public final class Director {
                     int x = Integer.parseInt(w[1]), z = Integer.parseInt(w[w.length - 1]);
                     if (w.length == 3) for (int y : floors(end, x, z)) said.append(y).append(' ');
                     else said.append(stand(end, new net.minecraft.core.BlockPos(x, Integer.parseInt(w[2]), z)));
-                } else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
+                } else if (c.startsWith("halls ")) said.append(Rooms.halls(s, end, c.substring(6).strip()));
+                else if (c.startsWith("pieces ")) said.append(Rooms.pieces(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
+                else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
                 try {
                     File part = new File(answer.getPath() + ".part");
                     Files.writeString(part.toPath(), said.isEmpty() ? "(the game said nothing)" : said.toString());
