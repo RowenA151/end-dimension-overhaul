@@ -21,13 +21,13 @@ F = Film('eco_stone', at=A, music='obsidian_black_glass', light='low', wait=25)
 F.player('traveler', light=6)
 F.shot('land', 5, ['s1', 's2', 's3', ROOM(0, 1, 8, 4)], 'full', start=-90, up=9, push=.12, follow=0, cast=[('s1', SC, [0, 0], 150, FED), ('s2', SC, [2, 1], 200, FED), ('s3', SC, [-1, 2], 120, FED)],
        title='The Obsidian Wastes', text='Scutters live here on what they find in the ground.')
-F.shot('dig', 4, ['s1'], 'full', at=B, light=dict(fill=.5, exposure=1.25), start=35, up=8, push=.15, cast=[('s1', SC, [0, 0], 180, FED), ('s2', SC, [2, 2], 220, FED)], text='A Scutter noses the ground for its food.')
+F.shot('dig', 4, ['s1'], 'full', at=B, light=dict(fill=.5, exposure=1.25), start=35, up=8, push=.15, cast=[('s1', SC, [0, 0], 180, FED), ('s2', SC, [3.5, 4], 40, FED)], does=[(.2, 's1', 'begin', dict(goal='ForageGoal'))], text='A Scutter noses the ground for its food.')
 F.shot('shy', 4, ['s1', 's2', 'traveler', ROOM(0, 0, 6)], 'full', at=G, start=60, up=10, follow=0, cast=[('s1', SC, [0, 0], 0), ('s2', SC, [1.5, 1], 30), ('s3', SC, [-1.5, .6], 330)], walk=dict(traveler=[(0, 0, -5), (4, 0, 2)]), does=bare(G),
        text='Walk up to Scutters and they run.')
 F.shot('feed', 4, ['s1', 'traveler'], 'full', at=B, start=60, up=8, cast=[('s1', SC, [0, 0], 0, 'Age:6000')], walk=dict(traveler=[(0, 0, -2.6), (1.4, 0, -1.5)]), aim=dict(traveler=[(0, 's1')]), wear=dict(traveler=dict(mainhand='minecraft:chorus_fruit')),
        does=[(-.9, 'traveler', 'crouch', dict(on=True)), (1.6, 'traveler', 'give', 's1')], text='Sneak up to a Scutter and give it a Chorus Fruit.')
-F.shot('find', 5, ['s1', 's2', 'traveler', ROOM(.6, .4, 3.4)], 'full', at=B, start=-50, up=12, follow=0, cast=[('s1', SC, [0, .4], 20, FINDS), ('s2', SC, [1.4, .8], 340, FINDS)], walk=dict(traveler=[(0, 0, -1.6)]), aim=dict(traveler=[(0, 's1')]),
-       does=[(-.9, 'traveler', 'crouch', dict(on=True)), (4.98, 'traveler', 'crouch', dict(on=False))], text='A fed Scutter digs things up for you.')
+F.shot('find', 5, ['s1', 'traveler', ROOM(.6, .2, 2.8)], 'full', at=B, start=-50, up=12, light=dict(fill=.5, exposure=1.25), follow=0, preroll=3, cast=[('s1', SC, [0, .3], 300, FINDS + ',' + SLOW(.02))], walk=dict(traveler=[(0, -.5, -1.7)]), aim=dict(traveler=[(0, [.6, .2, .6])]),
+       does=[(-2.7, 'traveler', 'crouch', dict(on=True)), (-2.4, 's1', 'begin', dict(goal='ForageGoal')), (4.98, 'traveler', 'crouch', dict(on=False))], text='A fed Scutter digs things up for you.')
 F.shot('stalk', 6, ['cr', 's1', ROOM(1.2, .8, 6)], 'full', at=G, start=60, up=10, follow=0, cast=[('cr', CR, [-3.5, -1], 290), ('s1', SC, [1.5, 0], 290, WEAK), ('s2', SC, [2.6, 2], 300, SLOW(.08)), ('s3', SC, [1.2, 2.6], 320, SLOW(.08))],
        does=[*bare(G), (-.3, 'cr', 'hunt', 's1')], text='A Seam Crawler takes one Scutter, then leaves the rest alone for a while.')
 F.shot('ball', 5, ['cr', 's1', ROOM(.3, 1, 4.5)], 'full', at=G, start=-40, up=8, lift=.2, follow=0, cast=[('cr', CR, [-3.5, 1], 270), ('s1', SC, [1, 1], 270)], does=[*bare(G), (-.3, 'cr', 'hunt', 's1')],
