@@ -14,7 +14,8 @@ import java.util.SplittableRandom;
  * keel under every lobe, deepest under its middle) with drip spikes reaching for the sea. A few are great shoals,
  * {@code greatShoalScale} times the size.</li>
  * <li><b>Sea stacks</b>: Void Slate columns rising out of the tear sea, tapering, with bulging ledges and a broken top.
- * Under a shoal most become <b>tethers</b> that flare into its keel, as if the shoal grew on them.</li>
+ * Under a shoal most become <b>tethers</b> that flare into its keel, as if the shoal grew on them. Two free ones near each
+ * other may still be joined by an <b>arch</b>.</li>
  * <li><b>Shards</b>: small spinning-top rocks floating higher, between the shoals and the islands' keels.</li>
  * <li><b>Spans</b>: a slim, sagging bridge of rock from one shoal's rim to a near one's. Most are broken in the middle,
  * with a few pieces still hanging in the gap: a way across on foot for whoever jumps.</li>
@@ -97,6 +98,9 @@ public final class DeepLayer {
      * @param hollowHeightMin least height of a hollow's chamber, blocks (a shoal with less room holds none)
      * @param hollowHeightMax greatest such height
      * @param hollowSlope     how steeply the cleft climbs out of the chamber, blocks up per block across
+     * @param archChance      chance two free sea stacks near enough to each other are joined by an arch
+     * @param archMost        farthest such a pair may stand apart, blocks
+     * @param archRise        how high an arch climbs over its stacks' tops, share of its length
      * @param ceilingSoftness depth over which a shoal's top eases into its cap (0: cut flat), blocks
      */
     public record Forms(int lobesMin, int lobesMax, double lobeSpread, double lobeStep, double topNoise, double topNoiseScale, double tiltMax, double keelMin, double keelMax,
@@ -105,9 +109,10 @@ public final class DeepLayer {
             double shardRadiusMax, double shardTopMin, double shardTopMax, int seaLevel, double stackGap, double tetherBody, double tetherRoot,
             double tetherFlare, double stackUnderClear, double shardClear, double spanChance, double spanGapMin, double spanGapMax,
             double spanSlope, double spanWidth, double spanThick, double spanSag, double spanBroken, double spanBreakMax, double hollowChance,
-            double hollowHeightMin, double hollowHeightMax, double hollowSlope, double ceilingSoftness) {
+            double hollowHeightMin, double hollowHeightMax, double hollowSlope,
+            double archChance, double archMost, double archRise, double ceilingSoftness) {
         public static final Forms DEFAULT = new Forms(3, 5, 1.0, 4, 2.2, 14, 0.2, 5, 15, 7, 0.14, 0.12, 1.6, 48, 0.32, 3.5, 7.5, -46, -26, 0.7, 0.4, 3, 8,
-                -24, -14, -56, 5, 6, 2, 1.6, 4, 6, 0.9, 6, 60, 0.4, 3.4, 5, 0.04, 0.75, 0.4, 0.9, 4, 9, 0.7, 5);
+                -24, -14, -56, 5, 6, 2, 1.6, 4, 6, 0.9, 6, 60, 0.4, 3.4, 5, 0.04, 0.75, 0.4, 0.9, 4, 9, 0.7, 0.45, 52, 0.16, 5);
     }
 
     /** What the layer reads of the world: pure functions of the seed and position. */
@@ -191,6 +196,12 @@ public final class DeepLayer {
         /** How far its middle line stands off the straight line there. */
         public double side(double s) {
             return bow * Math.sin(Math.PI * Math.max(0, Math.min(1, s / len)));
+        }
+
+        /** The block column of its middle line there, as {x, z}. */
+        public double[] at(double s) {
+            double a = side(s);
+            return new double[] {x + dx * s - dz * a, z + dz * s + dx * a};
         }
 
         /** How many pieces still hang in the break: near enough to each other to jump. */
@@ -307,7 +318,7 @@ public final class DeepLayer {
     private static final Span[] NO_SPANS = new Span[0];
     private static final int[] NO_SPOT = new int[0];
     private static final long SLAB_SALT = 0x2D5B1E9C7A43F861L, GREAT_SALT = 0x51F0C3A9E7B2D615L, SHARD_SALT = 0x6A09E667F3BCC909L,
-            STACK_SALT = 0x3C6EF372FE94F82BL, SPAN_SALT = 0x1B873593CC9E2D51L, HOLLOW_SALT = 0x4CF5AD432745937FL;
+            STACK_SALT = 0x3C6EF372FE94F82BL, SPAN_SALT = 0x1B873593CC9E2D51L, HOLLOW_SALT = 0x4CF5AD432745937FL, ARCH_SALT = 0x7FEDCB1A2C4D5E63L;
 
     private final long seed;
     private final Settings s;
@@ -321,6 +332,8 @@ public final class DeepLayer {
     /** The spans a cell's shoal starts, and the spans that pass over a cell. */
     private final CellCache<Span[]> spans = new CellCache<>(65536, this::makeSpans), over = new CellCache<>(65536, this::spansOver);
     private final CellCache<Hollow> hollows = new CellCache<>(65536, this::makeHollow);
+    /** The arches a stack cell's sea stack starts. */
+    private final CellCache<Span[]> arches = new CellCache<>(65536, this::makeArches);
     private final CellCache<int[]> greats = new CellCache<>(16384, this::findGreat);
 
     public DeepLayer(long seed, Settings s, Probe probe) {
@@ -852,6 +865,55 @@ public final class DeepLayer {
         return false;
     }
 
+    /** The arches that the sea stack of stack cell (cx, cz) starts (each pair of stacks is asked for once). */
+    public Span[] arches(int cx, int cz) {
+        return arches.get(cx, cz);
+    }
+
+    private Span[] makeArches(int cx, int cz) {
+        Stack a = stack(cx, cz);
+        if (a == null || a.tether() || f.archChance() <= 0) return NO_SPANS;
+        List<Span> out = new ArrayList<>();
+        for (int[] d : new int[][] {{1, 0}, {0, 1}, {1, 1}, {1, -1}}) {
+            Stack b = stack(cx + d[0], cz + d[1]);
+            Span sp = b == null || b.tether() ? null : makeArch(a, b, mix(seed ^ ARCH_SALT ^ mix(key(cx, cz)) + mix(key(d[0], d[1]))));
+            if (sp != null) out.add(sp);
+        }
+        return out.isEmpty() ? NO_SPANS : out.toArray(NO_SPANS);
+    }
+
+    private Span makeArch(Stack a, Stack b, long salt) {
+        SplittableRandom r = new SplittableRandom(salt);
+        if (r.nextDouble() >= f.archChance()) return null;
+        double bow = (r.nextDouble() - 0.5) * 0.12, dx = b.x() - a.x(), dz = b.z() - a.z(), len = Math.hypot(dx, dz);
+        if (len > f.archMost() || len < a.r() + b.r() + 6) return null;
+        dx /= len;
+        dz /= len;
+        double top0 = a.top() - 3, top1 = b.top() - 3, side = Math.abs(bow) * len + f.spanWidth() + 2;
+        Span sp = new Span(a.x(), a.z(), dx, dz, len, top0, top1, -f.archRise() * len, bow * len, len / 2, len / 2, salt);
+        if (Math.abs(top0 - top1) > len * 0.4 || probe.keepOut((int) sp.at(len / 2)[0], (int) sp.at(len / 2)[1], len / 2 + side)) return null;
+        Column c = new Column();
+        for (double t = 0; t <= len; t += 3) {
+            double[] p = sp.at(t);
+            // it stands free: under open void, clear of what hangs there
+            if (probe.islandHeight((int) p[0], (int) p[1]) > s.islandF() || nearSpout(p[0], p[1], side + s.spoutRadius())) return null;
+            for (int k = -1; k <= 1; k++) {
+                c.clear();
+                shoals(p[0] - dz * k * 4, p[1] + dx * k * 4, c, true);
+                for (int i = 0; i < c.n; i++) if (c.lo[i] < sp.top(t) + 4) return null;
+            }
+        }
+        return sp;
+    }
+
+    private void arches(double px, double pz, Column col) {
+        int cell = f.stackCell(), x0 = (int) Math.floor(px / cell), z0 = (int) Math.floor(pz / cell);
+        // an arch runs from its own cell to a neighbour's, one up or down on z, and bows a little out of them
+        for (int cx = x0 - 2; cx <= x0 + 1; cx++)
+            for (int cz = z0 - 2; cz <= z0 + 2; cz++)
+                for (Span sp : arches.get(cx, cz)) span(sp, px, pz, col);
+    }
+
     /** The widest a stack reaches from its axis, as a share of its radius (the tether's flare). */
     private static final double STACK_REACH = 2.6;
 
@@ -940,6 +1002,7 @@ public final class DeepLayer {
         // a spout's hole goes through every shoal and shard there, so an overlapping neighbour never plugs it
         if (inHole(x, z)) return;
         shoals(px, pz, col, true);
+        arches(px, pz, col);
         // a tether flares only where its shoal is over it, and stops just inside the shoal's underside: never a cap of its own
         if (col.stack != null && col.stack.tether()) {
             double lo = Double.NaN;

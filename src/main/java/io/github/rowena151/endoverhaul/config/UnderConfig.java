@@ -25,7 +25,7 @@ public final class UnderConfig {
             F_SHARD_RMAX, F_SHARD_TOP_MIN, F_SHARD_TOP_MAX, D_MOSS_COVER, D_MOSS_SCALE, D_SPRAY_REACH, D_NEEDLE_CHANCE, D_CLUSTER_CHANCE, D_VINE_CHANCE,
             D_ROD_CHANCE, D_BLEND, D_CLOUDS, D_LIGHT, D_FOG_NEAR, D_SPRAY_COVER, D_VINE_LIFE, F_STACK_GAP, F_TETHER_BODY, F_TETHER_ROOT, F_TETHER_FLARE, F_STACK_UNDER,
             F_SHARD_CLEAR, F_CEIL_SOFT, D_TIDE_SPRAY, F_SPAN_CHANCE, F_SPAN_GAP_MIN, F_SPAN_GAP_MAX, F_SPAN_SLOPE, F_SPAN_WIDTH, F_SPAN_THICK, F_SPAN_SAG, F_SPAN_BROKEN,
-            F_SPAN_BREAK, F_HOLLOW, F_HOLLOW_MIN, F_HOLLOW_MAX, F_HOLLOW_SLOPE, F_HOLLOW_HOARD, D_SCREE;
+            F_SPAN_BREAK, F_HOLLOW, F_HOLLOW_MIN, F_HOLLOW_MAX, F_HOLLOW_SLOPE, F_HOLLOW_HOARD, D_SCREE, F_ARCH, F_ARCH_MOST, F_ARCH_RISE;
     private static ModConfigSpec.IntValue CELL, WIDTH_MIN, WIDTH_MAX, SPOUT_MIN_WIDTH, SPOUT_RADIUS, CROWN_MIN, CROWN_MAX, GREAT_CELL, GREAT_SEARCH,
             BIOME_TOP, BIOME_BOTTOM, CLEARANCE, HOARD_TRIES, POOL_MIN, POOL_MAX, VEIL_BOTTOM, VEIL_TOP, VEIL_SAMPLES, DEEP_FOG, GREAT_REACH;
     private static ModConfigSpec.DoubleValue COVER, COVER_DENSE, COVER_INNER, THICK_MIN, THICK_MAX, TOP_MIN, TOP_MAX, BOTTOM_MIN, SPOUT_CHANCE,
@@ -147,6 +147,9 @@ public final class UnderConfig {
         F_HOLLOW_MAX = b.comment("Greatest height of such a chamber, blocks.").defineInRange("hollowHeightMax", fd.hollowHeightMax(), 3.0, 24.0);
         F_HOLLOW_SLOPE = b.comment("How steeply the cleft climbs out of the chamber, blocks up per block across.").defineInRange("hollowSlope", fd.hollowSlope(), 0.2, 1.0);
         F_HOLLOW_HOARD = b.comment("Share of Hoard Crystal in the heap of broken slate in such a chamber's middle (0: no heap).").defineInRange("hollowHoardShare", 0.4, 0.0, 1.0);
+        F_ARCH = b.comment("Chance two free sea stacks near enough to each other are joined by a stone arch (0: none).").defineInRange("archChance", fd.archChance(), 0.0, 1.0);
+        F_ARCH_MOST = b.comment("Farthest two such stacks may stand apart, blocks (an arch only reaches the next stack cell).").defineInRange("archMost", fd.archMost(), 8.0, 128.0);
+        F_ARCH_RISE = b.comment("How high an arch climbs over its stacks' tops, share of its length.").defineInRange("archRise", fd.archRise(), 0.0, 0.5);
         F_CEIL_SOFT = b.comment("Depth over which a shoal's top eases into its cap instead of being cut flat there, blocks (0: cut flat).").defineInRange("ceilingSoftness", fd.ceilingSoftness(), 0.0, 16.0);
         b.pop();
         BIOME_TOP = b.comment("Highest y the deep_shelf biome claims (it lies under every surface biome below this).").defineInRange("biomeTop", -8, -60, 40);
@@ -1136,7 +1139,8 @@ public final class UnderConfig {
                 get(F_STACK_UNDER, d.stackUnderClear()), get(F_SHARD_CLEAR, d.shardClear()), get(F_SPAN_CHANCE, d.spanChance()),
                 get(F_SPAN_GAP_MIN, d.spanGapMin()), get(F_SPAN_GAP_MAX, d.spanGapMax()), get(F_SPAN_SLOPE, d.spanSlope()), get(F_SPAN_WIDTH, d.spanWidth()),
                 get(F_SPAN_THICK, d.spanThick()), get(F_SPAN_SAG, d.spanSag()), get(F_SPAN_BROKEN, d.spanBroken()), get(F_SPAN_BREAK, d.spanBreakMax()),
-                get(F_HOLLOW, d.hollowChance()), get(F_HOLLOW_MIN, d.hollowHeightMin()), get(F_HOLLOW_MAX, d.hollowHeightMax()), get(F_HOLLOW_SLOPE, d.hollowSlope()), get(F_CEIL_SOFT, d.ceilingSoftness()));
+                get(F_HOLLOW, d.hollowChance()), get(F_HOLLOW_MIN, d.hollowHeightMin()), get(F_HOLLOW_MAX, d.hollowHeightMax()), get(F_HOLLOW_SLOPE, d.hollowSlope()),
+                get(F_ARCH, d.archChance()), get(F_ARCH_MOST, d.archMost()), get(F_ARCH_RISE, d.archRise()), get(F_CEIL_SOFT, d.ceilingSoftness()));
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) formsCache = c;
         return c;
     }

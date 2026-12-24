@@ -47,7 +47,7 @@ final class DeepLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("deepx"));
-        for (String part : List.of("vista", "shoal", "crag", "spout", "keel", "stack", "shard", "reef", "span", "hollow", "rel", "nv")) {
+        for (String part : List.of("vista", "shoal", "crag", "spout", "keel", "stack", "shard", "reef", "span", "hollow", "arch", "rel", "nv")) {
             String p = "deepx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(p) || p.startsWith(o))) continue;
             switch (part) {
@@ -61,6 +61,7 @@ final class DeepLayerTour {
                 case "reef" -> reef(sink);
                 case "span" -> spans(sink);
                 case "hollow" -> hollows(sink);
+                case "arch" -> arches(sink);
                 case "rel" -> reliquary(sink);
                 case "nv" -> nightVision(sink);
                 default -> {}
@@ -169,6 +170,41 @@ final class DeepLayerTour {
                 eye(a[0], layer.forms().seaLevel() + 5, a[1], b[0], at[n].top(at[n].len() * 0.6) - 2, b[1]);
             });
         }
+    }
+
+    /** The two arches between sea stacks nearest the first Eyrie: from the side over the sea, and from under the first stack looking through. */
+    private static void arches(VisualPassTour.Sink sink) {
+        DeepLayer.Span[] at = new DeepLayer.Span[2];
+        for (int k = 0; k < at.length; k++) {
+            int n = k;
+            sink.add("deepx-arch" + (k + 1), List.of(), 320, () -> {
+                if (at[0] == null) findArches(at);
+                if (at[n] == null) return;
+                double[] m = along(at[n], at[n].len() / 2, at[n].len() * 0.7 + 12), c = at[n].at(at[n].len() / 2);
+                load(m[0], m[1], (int) at[n].len() + 48);
+                eye(m[0], layer.forms().seaLevel() + 7, m[1], c[0], at[n].top(at[n].len() / 2) - 6, c[1]);
+            });
+            sink.add("deepx-arch" + (k + 1) + "-high", List.of(), 100, () -> {
+                if (at[n] == null) return;
+                double[] m = along(at[n], -8, -22), c = at[n].at(at[n].len() / 2);
+                eye(m[0], at[n].top(at[n].len() / 2) + 9, m[1], c[0], at[n].top(at[n].len() / 2) - 2, c[1]);
+            });
+        }
+    }
+
+    private static void findArches(DeepLayer.Span[] at) {
+        Cluster c0 = lat.cluster(0, 0);
+        int e = lat.settings().endScale(), cell = layer.forms().stackCell(), ox = Math.floorDiv(c0.centerX() * e, cell), oz = Math.floorDiv(c0.centerZ() * e, cell), n = 0;
+        for (int r = 0; r < 90; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    for (DeepLayer.Span sp : layer.arches(ox + dx, oz + dz)) {
+                        at[n++] = sp;
+                        EndOverhaul.LOGGER.info("TOUR deepx arch {}", sp);
+                        if (n == at.length) return;
+                    }
+                }
     }
 
     /** The two hollows nearest the first Eyrie: the cleft from above, from inside it, the chamber, and back out of it. */

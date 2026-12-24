@@ -361,4 +361,30 @@ class DeepLayerTest {
         l.column(x, z, col);
         return l.density(col, y - 1) > 0 && l.density(col, y) <= 0 && l.density(col, y + 1) <= 0;
     }
+
+    @Test
+    void archesStandOnTwoStacksOverOpenSea() {
+        DeepLayer.Column col = new DeepLayer.Column();
+        int stacks = 0, arches = 0;
+        for (long seed = 1; seed <= 6; seed++) {
+            DeepLayer l = new DeepLayer(seed, DeepLayer.Settings.DEFAULT, WORLD);
+            for (int cx = -14; cx <= 14; cx++)
+                for (int cz = -14; cz <= 14; cz++) {
+                    if (l.stack(cx, cz) != null) stacks++;
+                    for (DeepLayer.Span sp : l.arches(cx, cz)) {
+                        arches++;
+                        for (double s = 0; s <= sp.len(); s++) {
+                            double[] p = sp.at(s);
+                            int x = (int) Math.floor(p[0]), z = (int) Math.floor(p[1]);
+                            l.column(x, z, col);
+                            boolean rock = false;
+                            for (int y = -3; y <= 1; y++) rock |= l.density(col, (int) Math.floor(sp.top(s)) + y) > 0;
+                            assertTrue(rock, "a gap at " + s + " in the arch " + sp + " on seed " + seed);
+                        }
+                    }
+                }
+        }
+        System.out.println("ARCHES " + arches + " for " + stacks + " stacks");
+        assertTrue(arches > stacks / 40 && arches < stacks / 3, arches + " arches for " + stacks + " stacks");
+    }
 }

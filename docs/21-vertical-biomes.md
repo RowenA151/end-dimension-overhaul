@@ -199,6 +199,8 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
   it (`hollowHoardShare` 0.4). About one shoal in twenty-five has one, some 700 blocks apart. Never in a shoal with a Tearspout. Tour `deepx-hollow`.
 - **Scree** (2026-12-24): `screeCover` 0.16 of the tops lie broken, in patches of Cobbled Void Slate; on the Bone Shoals `brokenCover` 0.3 do, with End
   Cobblestone where the pale dust is.
+- **Sea arches** (2026-12-24): two free sea stacks within `archMost` 52 of each other may be joined by an arch (`archChance` 0.45) that climbs `archRise` 0.16 of its length
+  over their tops. Only over open sea, clear of shoals and Tearspouts; about one for every seven stacks. Tour `deepx-arch`.
 - **Sea stacks** (`stackCell`, `stackChance`) rise out of the tear sea with bulging ledges and a broken top. Under a
   shoal most (`tetherChance`) climb into it as **tethers**, flaring into its keel.
 - **Shards**: small spinning-top rocks floating higher (`shardTopMin`-`shardTopMax`), in open void only, never resting
