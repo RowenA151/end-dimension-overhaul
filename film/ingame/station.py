@@ -5,6 +5,7 @@ free shader packs (Rethinking Voxels made ready by voxels.py), opens the game, f
 station-out/FILM.tar.0, .1 ... of at most 380 MB (put together: cat FILM.tar.*; unpack in run-film/film/takes; then stage.py cut). world=new makes a fresh world from this code first, and keeps the old one beside it.
 world=copy films in a fresh copy of the world made last, for films that change the land. give=cut (needs ffmpeg and numpy) hands over the finished film
 station-out/FILM.mp4 and a sheet of its pictures, station-out/FILM.jpg, in place of the pictures themselves, which stay in run-film/film/takes.
+At its end it names the shots filmed in this run whose camera stood inside a block (with numpy and Pillow there; else nothing is looked at).
 LOOK sets the variable LOOK for films that read it (films/bench.py). A shader pack that is not fetched here: put it in run-film/shaderpacks."""
 from stage import is_open as stage_open
 import os, shutil, subprocess, sys, tarfile, time, urllib.request
