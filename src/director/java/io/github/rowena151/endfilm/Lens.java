@@ -222,6 +222,28 @@ final class Lens {
         }
     }
 
+    /** The shot begins: with a preroll of its own, its creatures have gone their way since they came. It looks again, from where they are and the way they go now. */
+    void begin() {
+        if (!shot.has("preroll")) return;
+        for (Subject s : cast) {
+            Entity e = s.actor == null && s.name != null ? entity(s) : null;
+            if (e == null) continue;
+            s.yaw = e.getYRot();
+            s.at = e.position().subtract(0, s.hang, 0);
+            // as far behind as it will stay, so that the picture doesn't start with a jerk
+            s.smooth = s.at.subtract(e.position().subtract(e.xo, e.yo, e.zo).scale(20 / Math.max(0.5, num(shot, "follow", 2.5))));
+        }
+        if (shot.has("beside")) for (var w : shot.getAsJsonObject("beside").entrySet()) { // its way counts from where that creature is now
+            Subject of = new Subject();
+            of.name = w.getValue().getAsString();
+            Entity e = entity(of);
+            Vec3 base = Director.origin;
+            if (shot.has("near")) base = base.add(shot.getAsJsonArray("near").get(0).getAsDouble(), shot.getAsJsonArray("near").get(1).getAsDouble(), shot.getAsJsonArray("near").get(2).getAsDouble());
+            if (e != null) Director.cast.get(w.getKey()).shift = e.position().subtract(base);
+        }
+        find();
+    }
+
     /** Eye and look at a time of the film. */
     Vec3[] at(double t) {
         for (Subject s : cast) if (s.actor == null && s.name != null && num(shot, "follow", 2.5) > 0) {
@@ -281,7 +303,8 @@ final class Lens {
                 BlockHitResult g = MC.level.clip(new ClipContext(p.add(0, 0.6, 0), p.add(0, -4, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, MC.player));
                 feet = p.y - (g.getType() == HitResult.Type.MISS ? p.y - 4 : g.getLocation().y);
             }
-            out.add(String.format(Locale.ROOT, "%d\t%d\t%.3f\t%s\t%.3f\t%.3f\t%.3f\t%.3f\t%.2f\t%.0f\t%.2f\t%b", shot, frame, t, s.name == null ? "place" : s.name, x0, y0, x1, y1, seen(eye, b), face, feet, stuck));
+            out.add(String.format(Locale.ROOT, "%d\t%d\t%.3f\t%s\t%.3f\t%.3f\t%.3f\t%.3f\t%.2f\t%.0f\t%.2f\t%b\t%.1f %.1f %.1f", shot, frame, t, s.name == null ? "place" : s.name, x0, y0, x1, y1, seen(eye, b), face, feet, stuck,
+                    e == null ? 0 : e.getX(), e == null ? 0 : e.getY(), e == null ? 0 : e.getZ()));
         }
     }
 

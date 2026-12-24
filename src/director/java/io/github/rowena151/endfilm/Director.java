@@ -210,6 +210,21 @@ public final class Director {
         return "";
     }
 
+    /** Level places {@code wide} blocks out to each side, within {@code r} sideways and 40 up or down, the nearest first. */
+    private static String flat(net.minecraft.server.level.ServerLevel end, int x0, int y0, int z0, int r, int wide) {
+        java.util.List<int[]> all = new java.util.ArrayList<>();
+        for (int x = x0 - r; x <= x0 + r; x += 4) for (int z = z0 - r; z <= z0 + r; z += 4) for (int y : floors(end, x, z)) {
+            if (Math.abs(y - y0) > 40) continue;
+            boolean level = true;
+            for (int i = -1; i <= 1 && level; i++) for (int j = -1; j <= 1 && level; j++) level = floors(end, x + i * wide, z + j * wide).stream().anyMatch(q -> Math.abs(q - y) <= 1);
+            if (level) all.add(new int[] {x, y, z});
+        }
+        all.sort(java.util.Comparator.comparingInt(p -> (p[0] - x0) * (p[0] - x0) + (p[2] - z0) * (p[2] - z0)));
+        StringBuilder s = new StringBuilder();
+        for (int[] p : all.subList(0, Math.min(30, all.size()))) s.append(p[0]).append(' ').append(p[1]).append(' ').append(p[2]).append('\n');
+        return s.toString();
+    }
+
     /** A command put at film/ask.txt is run in the End, and what the game says goes to film/answer.txt (stage.py ask, find). */
     private static void ask() {
         File file = new File(MC.gameDirectory, "film/ask.txt"), answer = new File(MC.gameDirectory, "film/answer.txt");
@@ -250,6 +265,9 @@ public final class Director {
                         int x = Integer.parseInt(w[1]), z = Integer.parseInt(w[w.length - 1]);
                         if (w.length == 3) for (int y : floors(end, x, z)) said.append(y).append(' ');
                         else said.append(stand(end, new net.minecraft.core.BlockPos(x, Integer.parseInt(w[2]), z)));
+                    } else if (c.startsWith("flat ")) {
+                        String[] w = c.split(" +");
+                        said.append(flat(end, Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]), w.length > 5 ? Integer.parseInt(w[5]) : 4));
                     } else if (c.startsWith("halls ")) said.append(Rooms.halls(s, end, c.substring(6).strip()));
                     else if (c.startsWith("undercrofts ")) said.append(Rooms.undercrofts(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
                     else if (c.startsWith("pieces ")) said.append(Rooms.pieces(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
@@ -395,6 +413,16 @@ public final class Director {
                     o.get("type").getAsString(), p.x, p.y, p.z, o.has("tag") ? o.get("tag").getAsString() : "extra", num(o, "yaw", 0), more));
             return;
         }
+        if (does.equals("call") || does.equals("go")) {
+            s.execute(() -> {
+                try {
+                    creature(s.getLevel(stage), o);
+                } catch (ReflectiveOperationException | RuntimeException x) {
+                    LOG.error("FILM could not do {}", e, x);
+                }
+            });
+            return;
+        }
         s.execute(() -> {
             try {
                 Understudy.act(s.getLevel(stage), e.getAsJsonObject());
@@ -402,6 +430,35 @@ public final class Director {
                 LOG.error("FILM could not do {}", e, x);
             }
         });
+    }
+
+    /**
+     * Has a creature do now what it does by itself sooner or later. {"do": "call", "tag", "what": "goFeed", "with"}: a public method of its own that
+     * takes the level, another creature (the one tagged {@code with}), or nothing. {"do": "go", "tag", "with", "speed"}: it swims or walks to where that one is.
+     */
+    private static void creature(net.minecraft.server.level.ServerLevel level, JsonObject o) throws ReflectiveOperationException {
+        Entity who = tagged(level, o.get("tag").getAsString()), with = o.has("with") ? tagged(level, o.get("with").getAsString()) : null;
+        if (o.get("do").getAsString().equals("go")) {
+            ((net.minecraft.world.entity.Mob) who).getNavigation().moveTo(with.getX(), with.getY(), with.getZ(), num(o, "speed", 1));
+            return;
+        }
+        String what = o.get("what").getAsString();
+        for (var m : who.getClass().getMethods()) {
+            if (!m.getName().equals(what) || m.getParameterCount() > 1) continue;
+            Object[] in = new Object[m.getParameterCount()];
+            if (in.length == 1) {
+                in[0] = m.getParameterTypes()[0].isInstance(level) ? level : with;
+                if (!m.getParameterTypes()[0].isInstance(in[0])) continue;
+            }
+            if (Boolean.FALSE.equals(m.invoke(who, in))) LOG.warn("FILM {} would not {}", o.get("tag"), what);
+            return;
+        }
+        throw new NoSuchMethodException(who.getClass().getSimpleName() + "." + what);
+    }
+
+    private static Entity tagged(net.minecraft.server.level.ServerLevel level, String tag) {
+        for (Entity e : level.getAllEntities()) if (e.getTags().contains(tag)) return e;
+        throw new IllegalStateException("nobody called " + tag);
     }
 
     /** Whether a shot begins on an empty stage; not where it goes on from the one before ({@code "after"}: a trial that was woken there). */
@@ -445,11 +502,11 @@ public final class Director {
         s.submit(() -> clear(s)).join();
     }
 
-    /** Takes away, without a trace, all that a shot has left behind. Server thread. */
+    /** Takes away, without a trace, all that a shot has left behind, also one filmed far from here: the next shot may use the same tags. Server thread. */
     private static void clear(MinecraftServer s) {
         java.util.List<Entity> all = new java.util.ArrayList<>();
         s.getLevel(stage).getAllEntities().forEach(all::add);
-        for (Entity e : all) if (!(e instanceof net.minecraft.world.entity.player.Player) && e.position().distanceTo(eye) < 128) e.discard();
+        for (Entity e : all) if (!(e instanceof net.minecraft.world.entity.player.Player) && (e.getTags().contains("film") || e.position().distanceTo(eye) < 128)) e.discard();
     }
 
     static double now() {
@@ -488,6 +545,11 @@ public final class Director {
         else camera(shotStart);
         if (scene.has("clean")) clear();
         command(String.format(java.util.Locale.ROOT, "execute in " + stage.location() + " run tp @a %.3f %.3f %.3f", eye.x, eye.y - 1.62, eye.z));
+        if (scene.has("gametime")) { // the sky's clouds drift by the world's age: the same for every take
+            MinecraftServer server = MC.getSingleplayerServer();
+            long age = scene.get("gametime").getAsLong();
+            server.execute(() -> server.getWorldData().overworldData().setGameTime(age));
+        }
         if (s.has("setup")) s.getAsJsonArray("setup").forEach(c -> command(c.getAsString()));
         release();
         wait = (int) num(scene, shot == (int) num(scene, "firstShot", 0) ? "firstWait" : "wait", 60);
@@ -697,6 +759,7 @@ public final class Director {
                 advance(Math.min(0.05, Math.max(1.0 / fps / Math.min(subs, 4), shotStart - sceneTime - 0.2))); // a tick a drawing, then finer
                 if (sceneTime >= shotStart) {
                     sceneTime = shotStart;
+                    if (lens != null) lens.begin();
                     step = Step.ROLL;
                 }
             }
