@@ -160,8 +160,8 @@ class Film:
         rides = {a: dict(facts=[], off=[], look=[]) for a in self.actors if 'saddle' in self.actors[a]}
         for n, s in enumerate(self.list):
             if only is not None and s['name'] not in only: continue
-            nxt = self.list[n + 1] if n + 1 < len(self.list) else s
-            if s['dur'] + 1 + max(3, nxt['more'].get('preroll', 0) + 1) > SLOT: raise ValueError(f"{s['name']}: too long before {nxt['name']}'s run-up")
+            nxt = self.list[n + 1] if n + 1 < len(self.list) else None
+            if nxt and s['dur'] + 1 + max(3, nxt['more'].get('preroll', 0) + 1) > SLOT: raise ValueError(f"{s['name']}: too long before {nxt['name']}'s run-up")
             if alone: n = 0
             t = SLOT * (n + 1); here = s['more'].get('at', self.at); dx, dy, dz = (a - b for a, b in zip(here, self.at))
             move = lambda p: [p[0] + dx, p[1] + dy, p[2] + dz]
