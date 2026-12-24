@@ -459,9 +459,11 @@ public final class DeepLayer {
                 double way = cleft(h, q);
                 // the ramp reaches into the chamber: no ledge at its wall
                 from = Double.isNaN(from) ? way : Math.max(from, way);
-                to = Math.max(to == 0 ? -1e9 : to, way + CLEFT_HIGH);
-                // too little rock left over it: the cleft lies open to the sky
-                if (to > v[1] - ROOF) to = v[1] + 1;
+                // over the chamber's middle the roof stays whole; past it, with too little rock left over the cleft, it lies open to the sky
+                if (d >= h.r() * CLEFT_FROM) {
+                    to = Math.max(to == 0 ? -1e9 : to, way + CLEFT_HIGH);
+                    if (to > v[1] - ROOF) to = v[1] + 1;
+                }
             }
         }
         if (Double.isNaN(from)) {
@@ -483,9 +485,12 @@ public final class DeepLayer {
     /** How far a hollow's wall may bulge past its radius, and the least share of its shoal's radius it may have. */
     private static final double HOLLOW_ROUGH = 1.16, HOLLOW_LEAST = 0.2;
 
+    /** Where a cleft begins to climb, share of its chamber's radius. */
+    private static final double CLEFT_FROM = 0.6;
+
     /** The height of the cleft's floor {@code q} blocks from the hollow's middle. */
     private double cleft(Hollow h, double q) {
-        return h.floor() + Math.max(0, q - h.r() * 0.6) * f.hollowSlope();
+        return h.floor() + Math.max(0, q - h.r() * CLEFT_FROM) * f.hollowSlope();
     }
 
     /** The hollow in the shoal of grid cell (cx, cz), or null. */
@@ -522,6 +527,7 @@ public final class DeepLayer {
                 low = Math.max(low, v[0]);
                 if (d < rad * 0.4) high = Math.min(high, v[1]);
             }
+        if (high == 1e9) return null; // too small a shoal for any
         double height = Math.min(f.hollowHeightMax(), high - low - ROOF - FLOOR);
         if (height < f.hollowHeightMin()) return null;
         // as high in the rock as its roof lets it, so the cleft is short
@@ -530,7 +536,7 @@ public final class DeepLayer {
         for (int k = 0; k < 12; k++) {
             double a = a0 + k * Math.PI / 6, dx = Math.cos(a), dz = Math.sin(a);
             Hollow h = new Hollow(sl.x(), sl.z(), rad, floor, height, dx, dz, 0);
-            for (double q = rad * 0.6; q < sl.r() * 2; q++) {
+            for (double q = rad * CLEFT_FROM; q < sl.r() * 2; q++) {
                 double way = cleft(h, q);
                 // its whole width lies in rock with a floor under it until it comes out on top
                 boolean out = true;

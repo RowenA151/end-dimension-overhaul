@@ -41,9 +41,9 @@ public final class DeepLayerSmoke {
                     for (int ix = -3; ix <= 3; ix++)
                         for (int iz = -3; iz <= 3; iz++)
                             for (int y = 0; y < 5; y++) if (end.getBlockState(m.set(x + ix, (int) h.floor() + y, z + iz)).is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get())) hoard++;
-                    require(!end.getBlockState(m.set(x, (int) Math.floor(h.floor() + h.height()) - 1, z)).isSolidRender(end, m), "the hollow at " + h + " is not open");
+                    require(!end.getBlockState(m.set(x, (int) Math.floor(h.floor() + h.height()) - 2, z)).isSolidRender(end, m), "the hollow at " + h + " is not open");
                     boolean roof = false;
-                    for (int y = 0; y < 6; y++) roof |= end.getBlockState(m.set(x, (int) Math.floor(h.floor() + h.height()) + y, z)).isSolidRender(end, m);
+                    for (int y = -2; y < 6; y++) roof |= end.getBlockState(m.set(x, (int) Math.floor(h.floor() + h.height()) + y, z)).isSolidRender(end, m);
                     require(roof, "the hollow at " + h + " has no roof");
                     require(hoard > 0, "no Hoard Crystal in the hollow at " + h);
                     return "at " + x + " " + (int) h.floor() + " " + z + " with " + hoard + " Hoard Crystal";

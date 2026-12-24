@@ -304,7 +304,7 @@ class DeepLayerTest {
                     hollows++;
                     assertTrue(l.inHollow((int) Math.floor(h.x()), h.floor() + 1, (int) Math.floor(h.z())) > 0.8, "its middle isn't in it: " + h);
                     if (!walkedOut(l, h)) blocked++;
-                    assertTrue(walled(l, h), "a hole in the wall of " + h + " on seed " + seed);
+                    assertTrue(walled(l, h), "a hole in the wall or the roof of " + h + " on seed " + seed);
                 }
         }
         assertTrue(hollows > shoals / 40 && hollows < shoals / 8, hollows + " hollows in " + shoals + " shoals");
@@ -342,6 +342,8 @@ class DeepLayerTest {
             for (int z = (int) h.z() - far; z <= h.z() + far; z++) {
                 if (Math.hypot(x - h.x(), z - h.z()) > far) continue;
                 l.column(x, z, c);
+                // a roof over its middle
+                if (Math.hypot(x + 0.5 - h.x(), z + 0.5 - h.z()) < h.r() * 0.55 && !(c.top() > h.floor() + 2.6)) return false;
                 for (int y = (int) h.floor() - 1; y < h.floor() + h.height(); y++) {
                     if (l.density(c, y) > 0 || l.inHollow(x, y, z) <= 0) continue;
                     for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
