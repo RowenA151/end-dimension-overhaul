@@ -3,28 +3,12 @@
   "pools": [
     {
       "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.35
-        }
-      ],
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:architectural_fragment"
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.2
-        }
-      ],
-      "entries": [
+          "name": "endoverhaul:architectural_fragment",
+          "weight": 15
+        },
         {
           "type": "minecraft:item",
           "name": "minecraft:disc_fragment_5",
@@ -37,28 +21,14 @@
                 "max": 2
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.05
-        }
-      ],
-      "entries": [
+          ],
+          "weight": 8
+        },
         {
           "type": "minecraft:item",
-          "name": "minecraft:recovery_compass"
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
+          "name": "minecraft:recovery_compass",
+          "weight": 2
+        },
         {
           "type": "minecraft:item",
           "name": "endoverhaul:hoard_crystal",
