@@ -79,6 +79,11 @@ final class Rooms {
             core.hazards().mark(level, DungeonHazards.Kind.PULSE, Vec3.atBottomCenterOf(pos), DungeonConfig.pulseWarnTicks());
     }
 
+    /** One lift of the Trial Core at {@code core}, on the floor at {@code at}: grit floats up there, then it throws whoever stands on it. As {@link #heave}, only while a trial is on. */
+    static void lift(ServerLevel level, BlockPos core, Vec3 at) {
+        if (level.getBlockEntity(core) instanceof TrialCoreBlockEntity c) c.hazards().mark(level, DungeonHazards.Kind.LIFT, at, DungeonConfig.liftWarnTicks());
+    }
+
     private static final int REACH = 40_000, MOST = 3;
 
     /** The nearest trial dungeons of one look ({@code wayfarer}, {@code chain_forge} ...) with halls, room by room; or the nearest open arena if none has any. */
