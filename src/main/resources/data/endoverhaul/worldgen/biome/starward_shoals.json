@@ -14,7 +14,7 @@
     },
     "particle": {
       "options": {
-        "type": "endoverhaul:ember_mote"
+        "type": "endoverhaul:star_mote"
       },
       "probability": 0.0008
     },
