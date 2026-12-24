@@ -14,7 +14,7 @@ window.STORIES = [
 window.CHAINS = {id:'chains', title:'Who eats whom', lede:'What feeds what, one stretch of the End at a time.', scenes:[
     {n:'The Chorus Grove', f:'chain-breath', t:'2:04', u:'/_blob/6fcfd5bdcf7d72c69c5b1e875c5388c7', who:['Eyrie Sovereign','Breath Grazer','Chorus Moth','Chorus Crawler','The First']},
     {n:'A tear pool', f:'chain-tears', t:'0:53', u:'/_blob/5cc009fc99a1d29567bec98cc636380a', who:['Tear Cube','Tear Frog','Void Mote','The First']},
-    {n:'The Obsidian Wastes', f:'chain-stone', t:'1:02', u:'/_blob/292cfa3f7b30fb27f603e6e222e9d89c', who:['Scutter','Seam Crawler','Shardmole','The First']}, {n:'The open sky', f:'chain-sky', t:'1:33', u:'/_blob/b7f804f43f971a36487599dd38d24fdc', who:['Skyray','Moonfish','Skylance','Wyrm','Veilwing']}]};
+    {n:'The Obsidian Wastes', f:'chain-stone', t:'1:02', u:'/_blob/292cfa3f7b30fb27f603e6e222e9d89c', who:['Scutter','Seam Crawler','Shardmole','The First']}, {n:'The open sky', f:'chain-sky', t:'0:48', u:'/_blob/8dbd1044bc3600172f4a13cfbaf8b118', who:['Skyray','Moonfish','Skylance','Wyrm','Veilwing','Rasp']}]};
 
 {
 const row = (s, i) => s.f ? `<li><button type="button" data-film="${s.f}"${s.u ? ` data-src="${s.u}"` : ''} aria-pressed="false"><b>${i + 1}. ${s.n}</b><i>${s.t}</i></button></li>` : `<li class="soon"><span><b>${i + 1}. ${s.n}</b><i>In the making</i></span></li>`;
