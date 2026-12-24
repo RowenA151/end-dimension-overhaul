@@ -34,6 +34,8 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   or opens a vault; `heave` on a Core whose trial is under way sends one pulse over the floor; `ready` in place of `touch` only makes that block new, so that a vault shines before it is opened.
   Example: `films/dg_hollow_pith.py`.
   `(.4, 'traveler', 'gust', {'pos': CORE, 'from': [x, y, z], 'to': [x, y, z], 'warn': 40})` blows a trial's pushing beam along that line while the trial is on (`films/dg_long_road.py`, which also shows how to hold back the trial's own waves).
+- Another dimension: a shot takes `dim='endoverhaul:dead_lattice'` (everything else as usual). `ask stray` (or `"stray grotto"`, `crystal`, `lantern`, `heart`, `breach`) finds the nearest Stray Doorway
+  of each cave, makes the Strayed Hall behind it and lists its platforms, doors, cores and vaults. A plain command in `does` runs in the Overworld: put `execute in ... run` before it. Example: `films/dg_strayed_halls.py`.
 - With a graphics card: `python film/ingame/station.py FILM samples=8` does everything on that computer and packs the pictures.
 - `pack='none'` films the plain game, `pack='NAME.zip'` another shader pack from `run-film/shaderpacks`.
 
