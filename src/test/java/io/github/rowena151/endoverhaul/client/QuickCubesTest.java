@@ -6,18 +6,25 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import java.io.IOException;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
+import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.lwjgl.system.MemoryUtil;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.loading.json.raw.Model;
 import software.bernie.geckolib.loading.json.typeadapter.KeyFramesAdapter;
@@ -55,7 +62,39 @@ class QuickCubesTest {
         QuickCubes.Baked.of(bone).draw(pose.last(), b, 0xF000F0, 0xA0000, 0xFF80C0E0, null);
         assertEquals(a.rows.size(), b.rows.size(), where + bone.getName());
         for (int i = 0; i < a.rows.size(); i++) assertArrayEquals(a.rows.get(i), b.rows.get(i), 1.0E-4F, where + bone.getName() + " corner " + i);
+        assertArrayEquals(handed(pose, bone), written(pose, bone), where + bone.getName() + " written in one go");
         for (GeoBone child : bone.getChildBones()) compare(where, child, theirs);
+    }
+
+    /** A bone's corners in the game's own buffer, given one by one. */
+    private static byte[] handed(PoseStack pose, GeoBone bone) {
+        try (ByteBufferBuilder memory = new ByteBufferBuilder(1024)) {
+            BufferBuilder buffer = new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
+            QuickCubes.Baked b = QuickCubes.Baked.of(bone);
+            b.hand(pose.last(), buffer, 0xF000A0, 0xA0003, 0x7F80C0E1, b.sides());
+            MeshData mesh = buffer.build();
+            if (mesh == null) return new byte[0];
+            try (mesh) {
+                byte[] all = new byte[mesh.vertexBuffer().remaining()];
+                mesh.vertexBuffer().get(all);
+                for (int i = 35; i < all.length; i += 36) all[i] = 0; // the game never writes the spare byte
+                return all;
+            }
+        }
+    }
+
+    /** The same as {@link QuickCubes.Baked#write} puts them. */
+    private static byte[] written(PoseStack pose, GeoBone bone) {
+        QuickCubes.Baked b = QuickCubes.Baked.of(bone);
+        byte[] all = new byte[bone.getCubes().isEmpty() ? 0 : handed(pose, bone).length];
+        ByteBuffer to = MemoryUtil.memAlloc(all.length + 1);
+        try {
+            b.write(pose.last(), MemoryUtil.memAddress(to), 0xF000A0, 0xA0003, 0x7F80C0E1, b.sides());
+            to.get(0, all);
+            return all;
+        } finally {
+            MemoryUtil.memFree(to);
+        }
     }
 
     /** Only a side with a lit texel of its own counts, not one lit just past its edge. */
