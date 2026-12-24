@@ -190,8 +190,15 @@ final class CaveLandmarks {
         int n = 5 + r.nextInt(3);
         double thick = UnderConfig.landmarkThickness(), t0 = firm(pen, a, rim + thick + 1.5, r.nextDouble() * Math.PI * 2);
         for (int i = 0; i < n; i++) {
-            double t = t0 + (i + (i == 0 ? 0 : 0.5 * r.nextDouble())) * Math.PI * 2 / n, h = height(r) * (i == 0 ? 1 : 0.45 + 0.35 * r.nextDouble()), out = rim + thick + 1.5;
-            double[] foot = pen.foot(a[0] + Math.cos(t) * out, a[1] + Math.sin(t) * out);
+            double t = t0 + (i + (i == 0 ? 0 : 0.5 * r.nextDouble())) * Math.PI * 2 / n, h = height(r) * (i == 0 ? 1 : 0.5 + 0.35 * r.nextDouble()), out = rim + thick + 1.5;
+            double[] foot = null;
+            // where its own spot is over a brink, a little to the side or farther out, then on a steeper slope: a ring, not three on one side
+            for (int drop = DROP; foot == null && drop <= DROP * 3; drop += DROP)
+                for (int k = 0; foot == null && k < 9; k++) {
+                    double u = t + (k % 3 == 0 ? 0 : k % 3 == 1 ? 0.22 : -0.22), o = out + k / 3 * 2;
+                    foot = CaveLandmarks.foot(pen.s, a[0] + Math.cos(u) * o, a[1] + Math.sin(u) * o, drop);
+                    if (foot != null) t = u;
+                }
             if (foot == null) continue;
             pen.root(foot, thick, slate);
             double[] b = {foot[0] + Math.cos(t) * 3.5, foot[1] + h * 0.5, foot[2] + Math.sin(t) * 3.5}, c = {foot[0] + Math.cos(t) * 2.5, foot[1] + h, foot[2] + Math.sin(t) * 2.5};

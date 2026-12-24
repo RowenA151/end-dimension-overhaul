@@ -238,7 +238,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue BUNDLE_STACKS;
     private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_RECEPTIVE, MOTE_SENSE,
             MOTE_CAP_RADIUS, MOTE_RELEASE_RANGE, MOTE_SHAKE_COOLDOWN;
-    private static final ModConfigSpec.IntValue HOLLOW_INTERVAL, HOLLOW_FADE, HOLLOW_WINDOW, HOLLOW_WELL_DISTANCE, HOLLOW_RESTORE, HOLLOW_WITNESS, HOLLOW_STEADY_RANGE;
+    private static final ModConfigSpec.IntValue HOLLOW_INTERVAL, HOLLOW_DEEP, HOLLOW_FADE, HOLLOW_WINDOW, HOLLOW_WELL_DISTANCE, HOLLOW_RESTORE, HOLLOW_WITNESS, HOLLOW_STEADY_RANGE;
     private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_AFTER_CHANCE, HOLLOW_AFTER_DAYS, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE, PEELED_DOMAIN_CHANCE, PEELED_OVERWORLD;
     private static final ModConfigSpec.DoubleValue TEAR_CHANCE, TEAR_SKIP;
     private static final ModConfigSpec.IntValue TEAR_CORRECT;
@@ -256,6 +256,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CUSTODIAN_WATCH_RANGE, CUSTODIAN_ATTACK_COOLDOWN, CUSTODIAN_WINDUP, CUSTODIAN_OPEN, CUSTODIAN_BLINK_COOLDOWN,
             CUSTODIAN_HOME_RADIUS, CUSTODIAN_HOME_BELOW, CUSTODIAN_HOME_ABOVE, CUSTODIAN_TOWER_DEPTH, CUSTODIAN_LEASH, CUSTODIAN_XP, CUSTODIAN_CHECK,
             CUSTODIAN_REACH_CHECK, CUSTODIAN_TEND, CUSTODIAN_MAX_FIGHTERS, CUSTODIAN_SWING;
+    private static final ModConfigSpec.DoubleValue CUSTODIAN_TEND_VOLUME;
     private static final ModConfigSpec.BooleanValue CUSTODIAN_ANY_WATCHER;
     private static final ModConfigSpec.DoubleValue CUSTODIAN_PER_FIGHTER;
     private static final ModConfigSpec.DoubleValue CUSTODIAN_HEALTH, CUSTODIAN_SPEED, CUSTODIAN_WATCHED_SPEED, CUSTODIAN_SHUT_DAMAGE, CUSTODIAN_DAMAGE,
@@ -1396,6 +1397,7 @@ public final class EndOverhaulConfig {
         HOLLOW_CHANCE = b.comment("Chance per roll that a Hollow drifts in near a player in the Wastes (0 turns them off).").defineInRange("spawnChance", 0.05, 0.0, 1.0);
         HOLLOW_AFTER_CHANCE = b.comment("The same chance in a domain whose dragon died within afterKillDays: what it held is coming loose.").defineInRange("afterKillChance", 0.25, 0.0, 1.0);
         HOLLOW_AFTER_DAYS = b.comment("Game days after a dragon's death in which Hollows are that much likelier in its domain (0: never).").defineInRange("afterKillDays", 3.0, 0.0, 365.0);
+        HOLLOW_DEEP = b.comment("Below this y one needs no open sky over it, while a dead domain still shows its cost: it drifts past in the deep (-64: never).").defineInRange("deepBelow", 8, -64, 320);
         HOLLOW_WELL_DISTANCE = b.comment("Hollows appear only this many blocks or more from any Void Well (wells in chunks not loaded are not seen).").defineInRange("wellDistance", 96, 0, 512);
         HOLLOW_FADE = b.comment("Ticks a Hollow takes to fade from whole to gone.").defineInRange("fadeTicks", 12000, 200, 240000);
         HOLLOW_WINDOW = b.comment("Ticks a released Bottled Void Mote steadies a Hollow (it fades back, slowly, meanwhile).").defineInRange("steadyTicks", 1200, 20, 72000);
@@ -1456,6 +1458,7 @@ public final class EndOverhaulConfig {
         CUSTODIAN_REACH_CHECK = b.comment("Ticks between its checks that it can still reach whoever is hurting it.").defineInRange("reachCheckTicks", 20, 1, 400);
         CUSTODIAN_CHECK = b.comment("Ticks between its slower checks: Endermen on its floor, and how far its city's decay has come.").defineInRange("checkTicks", 20, 1, 1200);
         CUSTODIAN_TEND = b.comment("Ticks between its stops on its round (the top vault, a window, fallen purpur put back).").defineInRange("roundTicks", 240, 20, 12000);
+        CUSTODIAN_TEND_VOLUME = b.comment("How loud it is as it presses a piece back into a wall: heard 16 blocks off at 1, 32 at 2 (0: silent).").defineInRange("tendVolume", 2.0, 0.0, 8.0);
         CUSTODIAN_XP = b.comment("XP it drops. It drops nothing else.").defineInRange("xp", 40, 0, 10000);
         CUSTODIAN_ANY_WATCHER = b.comment("Whether any player's crosshair keeps its plates shut (the old rule: in a group it almost never opens). Off: only the player it",
                 "is after holds it shut by watching, so one player can bait a blink while another strikes its open plates.").define("anyWatcherShuts", false);
@@ -3119,6 +3122,7 @@ public final class EndOverhaulConfig {
     public static double custodianHealPerSecond() { return safeD(CUSTODIAN_HEAL, 4.0); }
     public static int custodianReachCheckTicks() { return safe(CUSTODIAN_REACH_CHECK, 20); }
     public static int custodianCheckTicks() { return safe(CUSTODIAN_CHECK, 20); }
+    public static double custodianTendVolume() { return safeD(CUSTODIAN_TEND_VOLUME, 2.0); }
     public static int custodianRoundTicks() { return safe(CUSTODIAN_TEND, 240); }
     public static int custodianXp() { return safe(CUSTODIAN_XP, 40); }
     public static boolean custodianAnyWatcherShuts() { return safeB(CUSTODIAN_ANY_WATCHER, false); }
@@ -3157,6 +3161,7 @@ public final class EndOverhaulConfig {
     public static double hollowAfterKillDays() { return safeD(HOLLOW_AFTER_DAYS, 3); }
     public static double hollowChance() { return safeD(HOLLOW_CHANCE, 0.05); }
     public static int hollowWellDistance() { return safe(HOLLOW_WELL_DISTANCE, 96); }
+    public static int hollowDeepBelow() { return safe(HOLLOW_DEEP, 8); }
     public static int hollowFadeTicks() { return safe(HOLLOW_FADE, 12000); }
     public static int hollowWindow() { return safe(HOLLOW_WINDOW, 1200); }
     public static int hollowSteadyRange() { return safe(HOLLOW_STEADY_RANGE, 16); }

@@ -11,7 +11,7 @@ public final class MobLifeConfig {
 
     private static ModConfigSpec.BooleanValue ENABLED;
     private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, POD_RANGE, BREACH_INTERVAL, POD_BOLT_TICKS, FROG_ANSWER_RANGE, FROG_HUSH_RANGE, FROG_HUSH_TICKS, ONLOOKER_HEAR_RANGE, ONLOOKER_GLANCE_TICKS, MOTE_SCATTER_RANGE, ENCOUNTER_COOLDOWN, WAKE_LOOK_TICKS, LITH_BREACH_INTERVAL, DEATH_LOOK_RANGE, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS, DUCK_RANGE, DUCK_TICKS, MOTH_DOZE_TICKS, CUBE_RIDE_TICKS, WYRM_DANCE_TICKS, WYRM_WELCOME_AFTER, LITH_WAIT_TICKS, LITH_WAIT_RANGE, LITH_GREET_RANGE, CUBE_COMPANY_RANGE, WYRM_DANCE_RANGE, WYRM_DANCE_RISE, FISH_NOTICE_RANGE, FISH_PLAY_INTERVAL, FISH_PLAY_SPREAD, FISH_SEEN, FISH_GREET_RANGE, FISH_PLAY_RANGE, FISH_LOOK_HEIGHT, FISH_START_COOLDOWN, FISH_LOOK_COOLDOWN, FOLK_SEEN, FOLK_NOTICE_RANGE, FOLK_START_COOLDOWN, FOLK_GREET_RANGE, FOLK_AWAY_RANGE, FOLK_MISS_TICKS, FOLK_HOME_RANGE, MANNERS_SEEN, MANNERS_NOTICE_RANGE, MANNERS_START_COOLDOWN, MANNERS_GREET_RANGE, RAIN_LOOK, SUNRISE, FIRE_RANGE;
-    private static ModConfigSpec.DoubleValue YOUNG_CHANCE, ENCOUNTER_RATE, MOTE_SLEEPER_CHANCE, BOLT_SPEED, BREACH_POWER, FIRST_COMER_BOOST, MOTH_DOZE_CHANCE, WYRM_REST_COMPANY;
+    private static ModConfigSpec.DoubleValue YOUNG_CHANCE, ENCOUNTER_RATE, MOTE_SLEEPER_CHANCE, BOLT_SPEED, BREACH_POWER, FIRST_COMER_BOOST, MOTH_DOZE_CHANCE, WYRM_REST_COMPANY, KELP_LIFE, SHELF_LIFE;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -55,6 +55,8 @@ public final class MobLifeConfig {
         DEATH_LOOK_RANGE = b.comment("Blocks within which Onlookers turn to the place where a great creature died.").defineInRange("deathLookRange", 48, 1, 128);
         BREACH_POWER = b.comment("How hard a Void Drifter leaps clear of the tears of its own accord, as a share of a ridden one's full leap.").defineInRange("breachPower", 0.28, 0.05, 1.0);
         FIRST_COMER_BOOST = b.comment("Scutters, Chorus Moths and Shardmoles: how many times likelier a group is to turn up while there are none of its kind near a player (1: no likelier).").defineInRange("firstComerBoost", 4.0, 1.0, 100.0);
+        KELP_LIFE = b.comment("How alive the Void Kelp Forest is by itself, far from any dragon: Scutters come as often and Endermen as seldom as in a domain this alive (0: only a dragon counts).").defineInRange("kelpLife", 1.0, 0.0, 1.0);
+        SHELF_LIFE = b.comment("The same for the Crystal Shelf, whose crystals need no dragon: its Shardmoles.").defineInRange("shelfLife", 0.7, 0.0, 1.0);
         ENCOUNTER_RATE = b.comment("How often creatures of different kinds that meet do something together, as a multiple (0: never).").defineInRange("encounterRate", 1.0, 0.0, 100.0);
         ENCOUNTER_COOLDOWN = b.comment("About how many ticks before the same creature does it again.").defineInRange("encounterCooldown", 4800, 0, 720000);
         RAIN_LOOK = b.comment("The End has no weather and no day. Where there is some: ticks one of its creatures stares up at the first drops of a rain before it goes to find a roof (0: rain is nothing to it).").defineInRange("rainLookTicks", 60, 0, 1200);
@@ -154,6 +156,9 @@ public final class MobLifeConfig {
     public static int moteScatterRange() { return safe(MOTE_SCATTER_RANGE, 3); }
     public static int deathLookRange() { return safe(DEATH_LOOK_RANGE, 48); }
     public static double breachPower() { return safe(BREACH_POWER, 0.28); }
+    public static double kelpLife() { return safe(KELP_LIFE, 1.0); }
+    public static double shelfLife() { return safe(SHELF_LIFE, 0.7); }
+    public static boolean anyOwnLife() { return kelpLife() > 0 || shelfLife() > 0; }
     public static double firstComerBoost() { return enabled() ? safe(FIRST_COMER_BOOST, 4.0) : 1; }
     public static double encounterRate() { return enabled() ? safe(ENCOUNTER_RATE, 1.0) : 0; }
     public static int encounterCooldown() { return safe(ENCOUNTER_COOLDOWN, 4800); }

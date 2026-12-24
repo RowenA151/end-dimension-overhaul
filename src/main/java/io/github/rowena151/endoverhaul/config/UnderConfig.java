@@ -714,7 +714,7 @@ public final class UnderConfig {
     // ---- Deep Breach ----
     public static final CaveSites.Breach BREACH_SHAPE = new CaveSites.Breach(3.0, 150, 2.0, 50, 5.0, 0.45, 6, -25, -15, 12, 20, 8.0);
     public static final CaveSites.Kind BREACH = new CaveSites.Kind("endoverhaul:deep_breach", 0x2D7BE5A1C9F04E63L, 576, 10, 14, 1.0, 20, 28, 0, 6,
-            4.5, 0.25, 6.5, 8, BREACH_SHAPE);
+            4.5, 0.6, 9.5, 8, BREACH_SHAPE);
     /** A breach in about every third 576-block cell with an island that fits: rarer than the hollows (Rowen, Dec 22: commoner than it was, still a find). */
     static final Map<EndZones.Zone, Double> BREACH_CHANCE = Map.of(EndZones.Zone.WASTES, 0.35, EndZones.Zone.OBSIDIAN, 0.35, EndZones.Zone.MUSHROOM, 0.35, EndZones.Zone.FEN, 0.35, EndZones.Zone.SHELF, 0.35);
     private static ModConfigSpec.IntValue B_MOUTH_FROM, B_KEEL_UP, B_SLAB_TOP_MIN, B_SLAB_TOP_MAX, B_SLAB_R_MIN, B_SLAB_R_MAX, B_CLEAR, B_RIM, B_SHARDS,
@@ -751,7 +751,7 @@ public final class UnderConfig {
         B_SLAB_R_MAX = b.comment("Greatest landing slab radius.").defineInRange("slabRadiusMax", BREACH_SHAPE.slabRMax(), 4, 40);
         B_SLAB_THICK = b.comment("The landing slab's depth at its middle, blocks.").defineInRange("slabThickness", BREACH_SHAPE.slabThick(), 3.0, 20.0);
         B_CLEAR = b.comment("Blocks a breach keeps from any structure (cities, relays, Keeper dungeons, rift outposts).").defineInRange("structureClearance", 24, 0, 256);
-        B_RIM = b.comment("Width of the mouth's Void Slate rim, blocks.").defineInRange("rimWidth", 2, 0, 8);
+        B_RIM = b.comment("Longest crack of Void Slate that runs out from the mouth over the pale ground, blocks (0: none).").defineInRange("rimCrackLength", 7, 0, 12);
         B_SHARDS = b.comment("Breathing Slate shards set in the mouth's rim.").defineInRange("rimShards", 4, 0, 16);
         B_FANGS_MIN = b.comment("Fewest Void Slate fangs hanging round the Throat's lip.").defineInRange("fangsMin", 12, 0, 48);
         B_FANGS_MAX = b.comment("Most fangs.").defineInRange("fangsMax", 16, 0, 48);
@@ -764,8 +764,8 @@ public final class UnderConfig {
         B_VINE_MAX = b.comment("Longest ledge Driftvine.").defineInRange("vineLengthMax", 8, 1, 24);
         B_MOSS_BELOW = b.comment("Abyss Moss carpets the ledges below this y.").defineInRange("mossBelowY", 0, -64, 200);
         B_THROAT_MOSS = b.comment("Share of the Throat's open wall faces grown with Abyss Moss (it lights the bell cyan).").defineInRange("throatMoss", 0.25, 0.0, 1.0);
-        B_SLATE_STRATA = b.comment("Beds of Void Slate run through the shaft's walls below this y, thicker the deeper.").defineInRange("slateStrataBelowY", 52, -64, 200);
-        B_SLATE_SOLID = b.comment("The shaft's and the Throat's walls are solid Void Slate below this y.").defineInRange("slateSolidBelowY", 16, -64, 200);
+        B_SLATE_STRATA = b.comment("Beds of Void Slate run through the shaft's walls below this y, thicker the deeper.").defineInRange("slateStrataBelowY", 80, -64, 200);
+        B_SLATE_SOLID = b.comment("The shaft's and the Throat's walls are solid Void Slate below this y.").defineInRange("slateSolidBelowY", 58, -64, 200);
         B_POOL_R = b.comment("The catch pool's radius on the landing slab (2: five across).").defineInRange("catchPoolRadius", 2, 1, 6);
         B_POOL_DEPTH = b.comment("The catch pool's depth of Void Tears (keep it within weepingGrotto.sealedPoolDepth: a sealed pool never carries you home).")
                 .defineInRange("catchPoolDepth", 3, 1, 8);
@@ -812,7 +812,7 @@ public final class UnderConfig {
     }
 
     public static int breachStructureClearance() { return get(B_CLEAR, 24); }
-    public static int breachRimWidth() { return get(B_RIM, 2); }
+    public static int breachRimCracks() { return get(B_RIM, 7); }
     public static int breachRimShards() { return get(B_SHARDS, 4); }
     public static int breachFallenMin() { return get(B_FALLEN_MIN, 6); }
     public static int breachFallenMax() { return Math.max(breachFallenMin(), get(B_FALLEN_MAX, 10)); }
@@ -830,8 +830,8 @@ public final class UnderConfig {
     public static int breachVineMax() { return Math.max(breachVineMin(), get(B_VINE_MAX, 8)); }
     public static int breachMossBelowY() { return get(B_MOSS_BELOW, 0); }
     public static double breachThroatMoss() { return get(B_THROAT_MOSS, 0.25); }
-    public static int breachStrataBelowY() { return get(B_SLATE_STRATA, 52); }
-    public static int breachSolidBelowY() { return get(B_SLATE_SOLID, 16); }
+    public static int breachStrataBelowY() { return get(B_SLATE_STRATA, 80); }
+    public static int breachSolidBelowY() { return get(B_SLATE_SOLID, 58); }
     public static int breachPoolRadius() { return get(B_POOL_R, 2); }
     public static int breachPoolDepth() { return get(B_POOL_DEPTH, 3); }
     public static int breachQuietSacs() { return get(B_QUIET_SACS, 2); }

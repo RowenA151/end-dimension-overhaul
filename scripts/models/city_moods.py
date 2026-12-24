@@ -720,6 +720,29 @@ def stilled_lean(t):
     return chain(p, t, 3.9, 14)
 
 
+def stilled_try_blink(t):
+    """Another has just blinked. It knows how that goes: the head up, the back straight as far as the hod lets it, arms in,
+    everything drawn together, a shiver that grows; now. The chain snaps straight. It stands where it stood, and lets it go
+    out of itself from the top down."""
+    p = {}
+    up = held(t, 0.15, 0.75, 1.0, 1.5)
+    draw = sst(0.8, 1.7, t) * (1 - sst(2.3, 2.42, t))
+    go = snap(t, 2.3, 0.05, 0.22) * (1 - sst(2.5, 2.8, t))
+    slump = held(t, 2.42, 2.95, 3.5, 4.3)
+    sh = math.sin(TAU * 8 * t) * draw * sst(1.0, 2.3, t)
+    pos(p, "pelvis", 0, 0.5 * up - 1.6 * draw + 2.1 * go - 1.7 * slump, 0.4 * draw)
+    rot(p, "torso", -5 * up + 7 * draw - 9 * go + 9 * slump, 0, 0.8 * sh)
+    rot(p, "chest", -6 * up + 12 * draw - 12 * go + 12 * slump, 0, 0.6 * sh)
+    rot(p, "neck", -5 * up + 4 * draw - 6 * go + 6 * slump)
+    rot(p, "head", -13 * up + 16 * draw - 18 * go + 20 * slump, 1.4 * sh, 0)
+    for s, sg in SIDES:
+        rot(p, "upper_arm_" + s, -16 * draw + 12 * go + 5 * slump, 0, (8 * draw - 20 * go) * sg)
+        rot(p, "forearm_" + s, -62 * draw - 8 * go, 0, 9 * sg * draw)
+        rot(p, "hand_" + s, -20 * draw + 10 * slump)
+    pos(p, "hod", 0, 1.3 * settle(t, 2.42, 1.0, 2.8, 4.0), 0)
+    return chain(p, t, 2.36, 30)
+
+
 def stilled_free_perk(t):
     """The head up, at its full height, and one hand half raised with the palm out: it doesn't know yet what for."""
     p = {}
@@ -852,6 +875,7 @@ def stilled():
     write("stilled", {
         "perk": k.once(2.4, stilled_perk), "cringe": k.once(4.1, stilled_cringe, fps=28), "greet": k.once(2.0, stilled_greet),
         "idle_wrists": k.once(5.6, stilled_wrists, fps=20), "idle_lean": k.once(4.8, stilled_lean, fps=20), "idle_heft": c.once(2.3, stilled_heft),
+        "try_blink": k.once(4.5, stilled_try_blink, fps=30),
         "free_perk": f.once(2.0, stilled_free_perk), "free_look_up": f.once(4.4, stilled_free_look_up, fps=28),
         "free_greet": f.once(2.8, stilled_free_greet, fps=24),
         "free_hands": f.once(5.0, stilled_hands, fps=20), "free_stretch": f.once(4.7, stilled_stretch, fps=20), "free_far": f.once(5.7, stilled_far, fps=16),
