@@ -105,6 +105,7 @@
     "UpfallJumpMixin",
     "UpfallPoseMixin",
     "UpfallRiderMixin",
+    "UpfallDismountMixin",
     "ServerGamePacketListenerAccessor",
     "LithMoveCheckMixin",
     "SculkCatalystWellMixin",

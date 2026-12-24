@@ -68,7 +68,7 @@ public final class UpfallClient {
     }
 
     private static boolean drawnFlipped(LivingEntity le) {
-        return Upfall.headDown(le) && (le instanceof Player || le.isVehicle());
+        return Upfall.headDown(le) && (le instanceof Player || le.isVehicle() || le.isPassenger());
     }
 
     /** Who {@link #preRender} has turned and {@link #postRender} not yet turned back; null between creatures. */

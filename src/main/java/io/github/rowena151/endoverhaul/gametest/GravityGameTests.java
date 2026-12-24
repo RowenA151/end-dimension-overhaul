@@ -509,6 +509,21 @@ public final class GravityGameTests {
         pig.positionRider(rider);
         double fromCeiling = pig.getBoundingBox().maxY - rider.getBoundingBox().maxY;
         h.assertTrue(Math.abs(fromCeiling - seat) < 1e-6, "on a ceiling it sits " + fromCeiling + " off it, on the ground " + seat);
+        h.assertTrue(Upfall.headDown(rider), "the rider does not hang with its mount");
+        double ceiling = pig.getBoundingBox().maxY;
+        rider.stopRiding();
+        h.assertTrue(rider.getBoundingBox().maxY <= ceiling + 1e-6, "it got off " + (rider.getBoundingBox().maxY - ceiling) + " into the ceiling");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aRiderStaysUprightOnAMountThatDoesNotFlip(GameTestHelper h) {
+        var boat = h.spawn(net.minecraft.world.entity.EntityType.BOAT, new BlockPos(2, 2, 2));
+        var rider = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(2, 2, 2));
+        rider.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY).setBaseValue(-0.08);
+        h.assertTrue(Upfall.headDown(rider), "on foot it should hang");
+        rider.startRiding(boat, true);
+        h.assertTrue(!Upfall.headDown(rider), "it hangs head-down in an upright boat");
         h.succeed();
     }
 
