@@ -107,7 +107,7 @@ final class EnhanceArt {
                 slots.put(EquipmentSlot.byName(s.getKey()), on);
             });
             worn.put(e, slots);
-            for (String on : new String[] {"_outer", "_inner", "_wings"}) if (from.getResource(sheet(id + on + "_lit")).isPresent()) lit.add(id + on);
+            for (String on : new String[] {"_outer", "_inner", "_outer_trim", "_inner_trim", "_wings"}) if (from.getResource(sheet(id + on + "_lit")).isPresent()) lit.add(id + on);
         }
     }
 
