@@ -14331,6 +14331,14 @@
       "endoverhaul:block/void_anchor/catch2"
     ]
   },
+  "block.brood_heart.beat": {
+    "subtitle": "subtitles.endoverhaul.block.brood_heart.beat",
+    "sounds": [
+      "endoverhaul:block/brood_heart/beat1",
+      "endoverhaul:block/brood_heart/beat2",
+      "endoverhaul:block/brood_heart/beat3"
+    ]
+  },
   "item.gear_chain.reel": {
     "subtitle": "subtitles.endoverhaul.item.gear_chain.reel",
     "sounds": [

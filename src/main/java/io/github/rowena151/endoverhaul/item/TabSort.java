@@ -39,7 +39,7 @@ public final class TabSort {
             "breathbloom_on_a_stick", "gravity_crystal", "chorus_saddle", "tether_lead", "trial_key", "second_skin", "music_disc_lattice", "void_tears_bucket");
     static final Set<String> MAGIC = Set.of("void_enchantment", "potion_clump", "bottled_culture", "first_liquid",
             "sealed_first_liquid", "void_tears_bottle", "first_trinket", "golden_chorus_fruit");
-    static final Set<String> FUNCTIONAL = Set.of("xp_altar", "chain_post", "dragon_heart", "void_well", "well_heart", "cracked_vault",
+    static final Set<String> FUNCTIONAL = Set.of("xp_altar", "chain_post", "dragon_heart", "brood_heart", "void_well", "well_heart", "cracked_vault",
             "guarded_vault", "top_vault", "eyrie_vault", "ruin_vault", "void_altar", "ender_relay", "crafted_ender_relay", "end_respawn_anchor",
             "lift_pad", "end_furnace", "pinstone", "void_anchor", "ward_lantern", "drift_crystal", "hoard_crystal", "scale_pile",
             "violet_void_froglight", "teal_void_froglight", "pale_void_froglight", "tendril_mat", "dust_cake");

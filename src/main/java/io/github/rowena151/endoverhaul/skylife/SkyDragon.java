@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.config.SkyLifeConfig;
 import io.github.rowena151.endoverhaul.config.RaspConfig;
 import io.github.rowena151.endoverhaul.config.SkyMoultConfig;
+import io.github.rowena151.endoverhaul.home.HomeTie;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
@@ -62,7 +63,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * drop out of the sky. No fight of the Eyrie's: no boss bar, no domain, and killing one opens nothing. Ethereal: a wild
  * one is not saved, only a named one is. To players it is the Veilwing.
  */
-public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     /** Its own model, clips and life layer, on the dragons' shared rig. */
     public static final String MODEL = "sky_dragon";
     /** Its ways (client/DragonPoser plays it): a slow beat on long wings, and long spells of standing still. */
@@ -263,6 +264,11 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         }
         Player p = level.getNearestPlayer(this, SkyLifeConfig.despawnDistance());
         Vec3 round = p != null && SkyHold.inSky(level, p.position()) ? p.position() : position();
+        BlockPos nest = ownNest(level, round);
+        if (nest != null && random.nextDouble() < SkyLifeConfig.nestChance()) {
+            keepTo(nest.below(), SkyLayout.NEST);
+            return;
+        }
         List<int[]> near = SkyLayout.landmarks(EndLattice.get(level.getServer()), SkyConfig.layout(), round.x, round.z, SkyLifeConfig.islandRange());
         if (near.isEmpty()) {
             keepTo(BlockPos.containing(round.x, SkyHold.clampY(round.y), round.z), 0);
@@ -330,6 +336,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (tickCount % 20 == 0 && !HomeTie.keep(this)) return;
         if (!(level() instanceof ServerLevel server)) return;
         if (islandRadius < 0) {
             nextIsland(server);
@@ -1186,6 +1193,20 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     public void die(DamageSource source) {
         offTheMark();
         super.die(source);
+        HomeTie.lost(this);
+    }
+
+    @Override
+    public void avenge(LivingEntity by) {
+        hunt(by);
+        angerTicks = Math.max(angerTicks, io.github.rowena151.endoverhaul.config.HomesConfig.angerTicks());
+    }
+
+    /** The middle of its own nest, if that lies within reach of {@code round}. */
+    @Nullable
+    private BlockPos ownNest(ServerLevel level, Vec3 round) {
+        var home = HomeTie.home(this);
+        return home == null || home.nest() == null || home.nest().distToCenterSqr(round) > Mth.square((double) SkyLifeConfig.islandRange()) ? null : home.nest();
     }
 
     /** Spits a dragon's fireball at {@code at}: breath where it lands. */

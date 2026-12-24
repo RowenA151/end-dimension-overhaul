@@ -122,6 +122,7 @@ public final class SmokeTest {
             }
         }));
         add.accept(new Check("a Ragwing's nest has a whole rim, a bare middle and its plunder", () -> DragonArrivalSmoke.nests(end, l)));
+        add.accept(new Check("Brood Hearts lie in the nests of Veilwings and Elder Wyrms", () -> BroodHomesSmoke.check(end, l)));
         add.accept(new Check("a new dragon flies in clear of all land, waits to be seen and settles in its nest", () -> DragonArrivalSmoke.run(end, l)));
         add.accept(new Check("a dragon's fight has its rhythm: strings of attacks with rests, a roar as each phase begins", () -> DragonFightSmoke.run(server, end, l, false)));
         add.accept(new Check("a dragon's fight reaches a player on the First's stair", () -> DragonFightSmoke.run(server, end, l, true)));

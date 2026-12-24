@@ -4,6 +4,8 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.DomainRegistry;
 import io.github.rowena151.endoverhaul.domain.DomainState;
 import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.home.BigHomes;
+import io.github.rowena151.endoverhaul.home.SkyHomes;
 import io.github.rowena151.endoverhaul.registry.ModElderWyrms;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -11,17 +13,18 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * Natural Elder Wyrm spawns: rare, one at a time, near players in the heart of an old living domain (it must have
  * stood alive {@code elderWyrm.oldDomainDays}, and the spot's life must reach {@code minLife}). Never in a slain
- * domain, the Wastes or the Roost, and never over the void.
+ * domain, the Wastes or the Roost, and never over the void. A domain has one, with a nest and a Brood Heart in a large
+ * chorus tree ({@link SkyHomes#elderBelow}).
  */
 public final class ElderWyrmSpawner {
     private ElderWyrmSpawner() {}
@@ -52,6 +55,7 @@ public final class ElderWyrmSpawner {
         if (cap <= 0) return null;
         AABB box = new AABB(p.getX() - range, level.getMinBuildHeight(), p.getZ() - range, p.getX() + range, level.getMaxBuildHeight(), p.getZ() + range);
         if (level.getEntitiesOfClass(ElderWyrm.class, box, w -> !w.isTame()).size() >= cap) return null;
+        var home = SkyHomes.elderBelow(level, d, p.blockPosition());
         RandomSource r = level.random;
         double angle = r.nextDouble() * Math.PI * 2, dist = range / 3.0 + r.nextDouble() * range * 2 / 3.0;
         int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
@@ -63,12 +67,8 @@ public final class ElderWyrmSpawner {
         int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
         if (ground <= Math.max(level.getMinBuildHeight(), 0) + 1) return null;
         int lo = EndOverhaulConfig.elderWyrmHeightMin(), hi = EndOverhaulConfig.elderWyrmHeightMax();
-        ElderWyrm w = ModElderWyrms.ELDER_WYRM.get().create(level);
-        if (w == null) return null;
-        w.moveTo(x + 0.5, ground + lo + r.nextInt(hi - lo + 1), z + 0.5, r.nextFloat() * 360.0F, 0.0F);
-        if (!level.noCollision(w) || !net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(w, level, MobSpawnType.NATURAL)) return null;
-        net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(w, level, level.getCurrentDifficultyAt(w.blockPosition()), MobSpawnType.NATURAL, null);
-        if (w.isSpawnCancelled()) return null;
-        return level.addFreshEntity(w) ? w : null;
+        Vec3 at = new Vec3(x + 0.5, ground + lo + r.nextInt(hi - lo + 1), z + 0.5);
+        // the domain's own: hurt if it was, and none while its nest waits for the next
+        return BigHomes.bring(level, home, ModElderWyrms.ELDER_WYRM.get(), i -> at).stream().findFirst().orElse(null);
     }
 }

@@ -109,7 +109,12 @@ public final class WyrmNests extends SavedData {
      */
     @Nullable
     public static BlockPos crownNear(ServerLevel level, BlockPos from) {
-        int r = EndOverhaulConfig.wyrmEggTreeRange(), d = EndOverhaulConfig.wyrmEggTreeDepth();
+        return crownNear(level, from, EndOverhaulConfig.wyrmEggTreeRange(), EndOverhaulConfig.wyrmEggTreeDepth());
+    }
+
+    /** As {@link #crownNear(ServerLevel, BlockPos)}, within {@code r} across and {@code d} up or down. */
+    @Nullable
+    public static BlockPos crownNear(ServerLevel level, BlockPos from, int r, int d) {
         int yTop = Math.min(level.getMaxBuildHeight() - 2, from.getY() + d), yBottom = Math.max(level.getMinBuildHeight() + 1, from.getY() - d);
         if (yTop < yBottom) return null;
         int x0 = from.getX() - r, x1 = from.getX() + r, z0 = from.getZ() - r, z1 = from.getZ() + r;

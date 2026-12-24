@@ -54,6 +54,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockDataProvider(WellAgeJade.INSTANCE, io.github.rowena151.endoverhaul.block.WellHeartBlock.class);
         r.registerBlockDataProvider(JadeLines.SteepedInfo.INSTANCE, io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlock.class);
         r.registerBlockDataProvider(JadeLines.HoardInfo.INSTANCE, io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.class);
+        r.registerBlockDataProvider(JadeLines.BroodHeartInfo.INSTANCE, io.github.rowena151.endoverhaul.home.BroodHeartBlock.class);
         r.registerBlockDataProvider(JadeLines.WyrmEggInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.WyrmEggBlock.class);
         r.registerEntityDataProvider(JadeLines.WyrmInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.Wyrm.class);
         r.registerEntityDataProvider(JadeLines.YoungDragonInfo.INSTANCE, io.github.rowena151.endoverhaul.young.YoungDragon.class);
@@ -124,6 +125,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerEntityComponent(JadeLines.ChimeCrawlerInfo.INSTANCE, io.github.rowena151.endoverhaul.under.ChimeCrawler.class);
         r.registerEntityComponent(JadeLines.WyrmShadowInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.WyrmShadow.class);
         r.registerEntityComponent(JadeLines.AberrantInfo.INSTANCE, io.github.rowena151.endoverhaul.aberrant.Aberrant.class);
+        r.registerBlockComponent(JadeLines.BroodHeartInfo.INSTANCE, io.github.rowena151.endoverhaul.home.BroodHeartBlock.class);
         r.registerBlockComponent(JadeLines.WyrmEggInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.WyrmEggBlock.class);
         r.registerEntityComponent(JadeLines.YoungDragonInfo.INSTANCE, io.github.rowena151.endoverhaul.young.YoungDragon.class);
         r.registerEntityComponent(JadeLines.SkyDragonInfo.INSTANCE, io.github.rowena151.endoverhaul.skylife.SkyDragon.class);

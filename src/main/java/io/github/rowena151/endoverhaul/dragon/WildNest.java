@@ -5,12 +5,15 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import io.github.rowena151.endoverhaul.registry.ModDragon;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
+import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModHoard;
+import io.github.rowena151.endoverhaul.registry.ModHomes;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntBinaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -44,10 +47,17 @@ public final class WildNest {
     public static BlockPos lay(ServerLevel end, int x, int z) {
         int y = ground(end, x, z);
         if (y <= end.getMinBuildHeight() + 10) return null;
-        RagwingNest.Plan plan = plan(end.getSeed(), x, z);
+        BlockPos nest = new BlockPos(x, y, z);
+        lay(end, nest, plan(end.getSeed(), x, z), (gx, gz) -> ground(end, gx, gz), false);
+        return nest;
+    }
+
+    /** Lays {@code plan} round {@code nest}; {@code heights} is the first air over the land in a column, {@code sky} a Veilwing's, lined with moss. */
+    public static void lay(ServerLevel end, BlockPos nest, RagwingNest.Plan plan, IntBinaryOperator heights, boolean sky) {
+        int x = nest.getX(), y = nest.getY(), z = nest.getZ();
         Map<Long, Integer> ground = new HashMap<>();
         for (var c : plan.cells())
-            ground.computeIfAbsent(RagwingNest.key(c.x(), 0, c.z()), k -> ground(end, x + c.x(), z + c.z()));
+            ground.computeIfAbsent(RagwingNest.key(c.x(), 0, c.z()), k -> heights.applyAsInt(x + c.x(), z + c.z()));
         List<int[]> under = new ArrayList<>();
         for (var c : plan.cells()) {
             int rise = ground.get(RagwingNest.key(c.x(), 0, c.z())) - y;
@@ -58,20 +68,24 @@ public final class WildNest {
             int top = ground.get(RagwingNest.key(c.x(), 0, c.z()));
             if (Math.abs(top - y) > DIP) continue; // off the island's edge or up a slope: leave it
             BlockPos at = new BlockPos(x + c.x(), (c.stands() ? top : y + (int) Math.round(lean[0] * c.x() + lean[1] * c.z() + lean[2])) + c.y(), z + c.z());
-            BlockState state = state(c);
+            BlockState state = sky && c.kind() == RagwingNest.Kind.LITTER ? ModGround.BREATH_MOSS_CARPET.get().defaultBlockState() : state(c);
             if (!end.getBlockState(at).isAir() || !state.canSurvive(end, at)) continue;
             end.setBlock(at, state, Block.UPDATE_CLIENTS);
             if (c.kind() == RagwingNest.Kind.URN) RandomizableContainer.setBlockEntityLootTable(end, RandomSource.create(end.getSeed() ^ at.asLong()), at, URN_LOOT);
             // the lowest course rests on the ground, not over a dip in it
             if (!c.stands() && c.y() == 0) for (BlockPos p = at.below(); p.getY() >= top && end.getBlockState(p).isAir(); p = p.below()) end.setBlock(p, state, Block.UPDATE_CLIENTS);
         }
-        return new BlockPos(x, y, z);
     }
 
     /** The first air over the land at End (x, z), under whatever of a nest already lies there: a second lay must not stack on the first. */
-    private static int ground(ServerLevel end, int x, int z) {
+    public static int ground(ServerLevel end, int x, int z) {
         int top = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, top - 1, z);
+        return under(end, x, top - 1, z);
+    }
+
+    /** The first air over the land at or under {@code from}, under whatever of a nest lies on it. */
+    public static int under(ServerLevel end, int x, int from, int z) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, from, z);
         while (p.getY() > end.getMinBuildHeight() && ofNest(end.getBlockState(p))) {
             // under the nest's block: on to the next thing below, over any air a bough bridges
             do p.move(Direction.DOWN); while (p.getY() > end.getMinBuildHeight() && end.getBlockState(p).isAir());
@@ -79,8 +93,18 @@ public final class WildNest {
         return p.getY() + 1;
     }
 
+    /** What lies loose in a nest: a heart may take its place. */
+    public static boolean loose(BlockState s) {
+        return s.is(ModChorusWood.CHORUS_LITTER.get()) || s.is(ModDragon.SCALE_PILE.get());
+    }
+
+    /** From the nest's middle to the middle of its rim. */
+    public static int radius() {
+        return EndOverhaulConfig.wildNestRadius();
+    }
+
     private static boolean ofNest(BlockState s) {
-        return s.is(ModChorusWood.CHORUS_WOOD.get()) || s.is(Blocks.BONE_BLOCK) || s.is(Blocks.PURPUR_PILLAR) || s.is(Blocks.END_ROD)
+        return s.is(ModHomes.BROOD_HEART.get()) || s.is(ModChorusWood.CHORUS_WOOD.get()) || s.is(Blocks.BONE_BLOCK) || s.is(Blocks.PURPUR_PILLAR) || s.is(Blocks.END_ROD)
                 || s.is(ModChorusWood.CHORUS_LITTER.get()) || s.is(ModDragon.SCALE_PILE.get()) || s.is(ModHoard.HOARD_CRYSTAL.get()) || s.is(ModEndStone.FIRST_URN.get());
     }
 

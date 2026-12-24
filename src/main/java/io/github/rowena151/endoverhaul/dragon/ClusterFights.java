@@ -275,12 +275,15 @@ public final class ClusterFights {
             return near.get(0);
         }
         if (!spawn && data.dragon(w.key()) != null) return null;
+        // its nest's Brood Heart is gone: no other comes (home.BigHomes)
+        if (!spawn && io.github.rowena151.endoverhaul.home.Homes.get(end).ragwingEnded(w.key())) return null;
         if (!landReady(end, x, z, spawn)) return null; // its sky is planned over land not loaded yet: next second
         BlockPos nest = WildNest.lay(end, x, z);
         if (nest == null) {
             EndOverhaul.LOGGER.warn("Wild nest {} has no ground at {} {} (void); no dragon", w, x, z);
             return null;
         }
+        io.github.rowena151.endoverhaul.home.BigHomes.ragwing(end, w.key(), nest);
         d = ModDragon.CLUSTER_DRAGON.get().create(end);
         if (d == null) return null;
         d.setCell(w.cell());
@@ -371,7 +374,7 @@ public final class ClusterFights {
         for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++)
             for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++)
                 if (load) end.getChunk(cx, cz, ChunkStatus.FULL, true);
-                else if (!end.hasChunk(cx, cz)) return false;
+                else if (end.getChunkSource().getChunkNow(cx, cz) == null) return false; // hasChunk is true of one still being made too
         return true;
     }
 
@@ -448,7 +451,7 @@ public final class ClusterFights {
     }
 
     /**
-     * Slain wild domains recover (docs/04, wildDragons.returns): {@code wildDragons.returnDays} after its kill, with no
+     * Slain wild domains recover while their nest's Brood Heart is whole (docs/04, wildDragons.returns): {@code wildDragons.returnDays} after its kill, with no
      * player within {@code wildDragons.wakeDistance} of its nest, a wild domain lives again. Its life comes back full
      * from now, its posts hold and are replanted, its coral and creatures recover as in any living domain, and a new
      * wild dragon rises over the nest the next time a player comes near (as the first one did). A First colony that
@@ -465,13 +468,15 @@ public final class ClusterFights {
         for (var ref : domains.wilds().entrySet()) {
             DomainRegistry.Entry entry = domains.peek(ref.getKey());
             if (entry == null || entry.state() == DomainState.ACTIVE) continue;
+            long waited = io.github.rowena151.endoverhaul.home.Homes.get(end).ragwingWaited(ref.getKey(), entry.stateSince(), now);
+            if (waited < 0) continue; // its Brood Heart is gone
             var w = l.cluster(CellPos.fromKey(ref.getValue().cell())).domain(ref.getValue().wild());
             if (w == null || w.key() != ref.getKey()) continue;
             boolean watched = false;
             double wake = EndOverhaulConfig.wildWakeDistance();
             for (ServerPlayer p : end.players())
                 if (!p.isSpectator() && Math.hypot(p.getX() - w.centerX() * e, p.getZ() - w.centerZ() * e) <= wake) watched = true;
-            if (!io.github.rowena151.endoverhaul.lattice.DomainLife.wildReturnDue(true, now - entry.stateSince(), EndOverhaulConfig.wildReturnTicks(), watched)) continue;
+            if (!io.github.rowena151.endoverhaul.lattice.DomainLife.wildReturnDue(true, waited, EndOverhaulConfig.wildReturnTicks(), watched)) continue;
             returnWild(end, w);
             back++;
         }
