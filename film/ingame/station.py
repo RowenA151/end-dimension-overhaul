@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""The stage on a computer with a graphics card, all in one go: python film/ingame/station.py FILM[:LOOK] ... [samples=8] [pack=voxels-film] [world=new]
+"""The stage on a computer with a graphics card, all in one go: python film/ingame/station.py FILM[:LOOK] ... [samples=8] [pack=voxels-film] [world=new|copy] [give=cut|take]
 Needs Python 3, git, JAVA_HOME at a JDK 21 and the skin at run-film/film/traveler.png. It makes the world, fetches the player's animations and the
 free shader packs (Rethinking Voxels made ready by voxels.py), opens the game, films, closes it, and packs each film's pictures, sounds and times into
 station-out/FILM.tar.0, .1 ... of at most 380 MB (put together: cat FILM.tar.*; unpack in run-film/film/takes; then stage.py cut). world=new makes a fresh world from this code first, and keeps the old one beside it.
+world=copy films in a fresh copy of the world made last, for films that change the land. give=cut (needs ffmpeg and numpy) hands over the finished film
+station-out/FILM.mp4 and a sheet of its pictures, station-out/FILM.jpg, in place of the pictures themselves, which stay in run-film/film/takes.
 LOOK sets the variable LOOK for films that read it (films/bench.py). A shader pack that is not fetched here: put it in run-film/shaderpacks."""
 from stage import is_open as stage_open
-import os, subprocess, sys, tarfile, time, urllib.request
+import os, shutil, subprocess, sys, tarfile, time, urllib.request
 
 ROOT = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..'); os.chdir(ROOT)
 FRESH = 'run-film/fresh'; PACKS = 'run-film/shaderpacks'
@@ -20,7 +22,9 @@ OUT = 'station-out'; PART = 380_000_000
 films = [a for a in sys.argv[1:] if '=' not in a]; given = dict(a.split('=', 1) for a in sys.argv[1:] if '=' in a)
 if not films: sys.exit(__doc__)
 os.environ.update(FRESH_DIR=os.path.abspath(FRESH), LIMIT='1800')
-fresh = given.pop('world', '') == 'new'
+world = given.pop('world', ''); fresh = world == 'new'; give = given.pop('give', 'take')
+if world not in ('', 'new', 'copy') or give not in ('take', 'cut'): sys.exit(__doc__)
+if give == 'cut' and not shutil.which('ffmpeg'): sys.exit('give=cut needs ffmpeg')
 log = open('station-log.txt', 'w')
 
 
@@ -35,8 +39,8 @@ for path, url in FETCH.items():
     if not os.path.exists(path): urllib.request.urlretrieve(url, path + '.part'); os.replace(path + '.part', path)
 if run('voxels', [sys.executable, 'film/ingame/voxels.py']): sys.exit('no voxels-film')
 gradle = f'{ROOT}/gradlew' + ('.bat' if os.name == 'nt' else '')
-if fresh and stage_open(): sys.exit('a stage is open here: stage.py close first')
-if fresh and os.path.exists('run-film/saves/film'): os.rename('run-film/saves/film', time.strftime('run-film/film-world-until-%Y%m%d-%H%M%S'))
+if world and stage_open(): sys.exit('a stage is open here: stage.py close first')
+if world and os.path.exists('run-film/saves/film'): os.rename('run-film/saves/film', time.strftime('run-film/film-world-until-%Y%m%d-%H%M%S'))
 if fresh or not os.path.exists('run-film/saves/film') and not os.path.exists('run-smoke/world/level.dat'):
     if run('world', [gradle, 'runSmokeTest', '-PsmokeOnly=benchmark', '--console=plain']): sys.exit('no world')
 stage = [sys.executable, 'film/ingame/stage.py']
@@ -69,6 +73,10 @@ for name in dict.fromkeys(names):
     if not os.path.isdir(f'run-film/film/takes/{name}-take'): bad.append(f'{name} (no take)'); continue
     for old in os.listdir(OUT):
         if old.startswith(f'{name}.tar.'): os.remove(f'{OUT}/{old}')
+    if give == 'cut':
+        if run(f'{name} cut', [*stage, 'cut', name, f'{OUT}/{name}.mp4']): bad.append(f'{name} (not cut)'); continue
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{OUT}/{name}.mp4', '-vf', 'fps=1/1.5,scale=480:-1,tile=6x8', '-frames:v', '1', '-update', '1', f'{OUT}/{name}.jpg'])
+        continue
     out = Parts(f'{OUT}/{name}.tar')
     with tarfile.open(fileobj=out, mode='w|') as z:
         z.add(f'run-film/film/takes/{name}-take', f'{name}-take')
