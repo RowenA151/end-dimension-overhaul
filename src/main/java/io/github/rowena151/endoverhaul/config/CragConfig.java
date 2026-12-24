@@ -18,7 +18,7 @@ public final class CragConfig {
         MIN = b.comment("Smallest crag's radius, blocks.").defineInRange("radiusMin", 3.8, 2.0, 7.0);
         MAX = b.comment("Greatest crag's radius, blocks.").defineInRange("radiusMax", 6.4, 2.0, 7.0);
         UNDER = b.comment("Greatest radius right under an island, where its keel hangs low, blocks.").defineInRange("radiusMaxUnderIsland", 4.2, 2.0, 7.0);
-        RUIN = b.comment("Share of crags that carry a stump of the First's wall, with urns.").defineInRange("ruinShare", 0.3, 0.0, 1.0);
+        RUIN = b.comment("Share of crags that carry the corner of a hall of the First, with urns.").defineInRange("ruinShare", 0.3, 0.0, 1.0);
         SPLIT = b.comment("Share of crags split open on a heart of Hoard Crystal (the rest carry chorus).").defineInRange("splitShare", 0.3, 0.0, 1.0);
         b.pop();
     }

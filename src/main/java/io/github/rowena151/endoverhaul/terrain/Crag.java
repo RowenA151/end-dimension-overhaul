@@ -49,7 +49,7 @@ public record Crag(double x, double z, double r, double dirX, double dirZ, doubl
         // turned back upright: its old top is level at w2 = rise
         double c = Math.cos(tilt), s = Math.sin(tilt), u2 = u * c - w * s, w2 = u * s + w * c, under = rise() - w2;
         if (kind == Kind.RUIN && under <= 0) {
-            return hall(bx, y, bz, u2, v, -under);
+            return hall(bx, y, bz, u, v);
         }
         if (under <= 0) return Part.NONE;
         double deep = under / (r * 1.75);
@@ -63,7 +63,7 @@ public record Crag(double x, double z, double r, double dirX, double dirZ, doubl
         }
         if (kind != Kind.RUIN || under >= 1.1) return Part.ROCK;
         // its floor, the way out of the door laid darker
-        if (Math.abs(v - door()) < 1 && u2 > -r * 0.15) return Part.TRIM;
+        if (Math.abs(v - door()) < 1 && u > wall() - 0.95) return Part.TRIM;
         return (hash(bx, y, bz) & 3) != 0 ? Part.BRICK : Part.ROCK;
     }
 
@@ -71,28 +71,30 @@ public record Crag(double x, double z, double r, double dirX, double dirZ, doubl
         return -r * 0.2;
     }
 
-    /** The corner of a hall that came down with it, {@code h} over its floor: a wall across the old top with a door in it, broken lower past it, and a stub of the wall it met, running forward from their corner. */
-    private Part hall(int bx, int y, int bz, double u, double v, double h) {
-        double from = Math.abs(v - door()), rough = 0.7 * Math.sin(v * 1.7 + u * 1.3 + (seed & 7)), corner = r * 0.85 - 1.9;
-        if (Math.abs(u + r * 0.15) < 0.95 && Math.abs(v) < r * 0.85) {
-            if (from < 1 && h < 2.9) return Part.NONE;
-            if (from < 1) return h < 4.2 && carried(bx, y, bz, v < door() ? -1 : 1) ? Part.TRIM : Part.NONE;
-            if (from < 1.95) return h < 4.2 && at(bx, y - 1, bz) != Part.NONE ? Part.TRIM : Part.NONE;
-            double high = Math.max(r * (1.15 - 0.6 * (from - 1.95) / (r * 0.4)), v > corner ? r * 0.75 : 0) + rough;
-            return h < high && at(bx, y - 1, bz) != Part.NONE ? Part.BRICK : Part.NONE;
-        }
-        if (v > corner && v < r * 0.85 && u > -r * 0.15 && u < r * 0.8) return h < r * 0.75 * (1 - (u + r * 0.15) / r) + rough && at(bx, y - 1, bz) != Part.NONE ? Part.BRICK : Part.NONE;
-        return Part.NONE;
+    /** How far along its way ({@code u}) the hall's wall stands. */
+    public double wall() {
+        return Math.sin(tilt) * rise() - Math.cos(tilt) * r * 0.15;
     }
 
-    /** Whether the lintel's block here is held by the jamb on side {@code s}, block to block. */
-    private boolean carried(int bx, int y, int bz, int s) {
-        double vx = -dirZ * s, vz = dirX * s;
-        // one step along whichever axis lies more that way, as long as it stays over the door
-        int nx = bx, nz = bz;
-        if (Math.abs(vx) > Math.abs(vz)) nx += vx > 0 ? 1 : -1;
-        else nz += vz > 0 ? 1 : -1;
-        return at(nx, y, nz) != Part.NONE;
+    /**
+     * The corner of a hall that came down with it: a wall across the old top with a door in it, broken lower past it, and a stub of
+     * the wall it met, running forward from their corner. The ground tipped under it, but it stands plumb: a wall of blocks that
+     * leaned with the ground would lose its footing a few courses up.
+     */
+    private Part hall(int bx, int y, int bz, double u, double v) {
+        double line = wall(), h = y + 0.5 - r * 0.3 - (rise() - line * Math.sin(tilt)) / Math.cos(tilt);
+        double from = Math.abs(v - door()), rough = 0.7 * Math.sin(v * 1.7 + u * 1.3 + (seed & 7)), corner = r * 0.85 - 1.9;
+        boolean wall = Math.abs(u - line) < 0.95 && Math.abs(v) < r * 0.85;
+        if (wall && from < 1) return h > 2.9 && h < 4.2 && jamb(line, -1, y) && jamb(line, 1, y) ? Part.TRIM : Part.NONE;
+        if (!wall && !(v > corner && v < r * 0.85 && u > line && u < line + r * 0.95)) return Part.NONE;
+        double high = !wall ? r * 0.75 * (1 - (u - line) / r) + rough : from < 1.95 ? 4.2 : Math.max(r * (1.15 - 0.6 * (from - 1.95) / (r * 0.4)), v > corner ? r * 0.75 : 0) + rough;
+        return h < high && at(bx, y - 1, bz) != Part.NONE ? wall && from < 1.95 ? Part.TRIM : Part.BRICK : Part.NONE;
+    }
+
+    /** Whether the door's jamb on side {@code s} still stands at height {@code y}, to carry the lintel. */
+    private boolean jamb(double line, int s, int y) {
+        double v = door() + s * 1.8; // far enough that no rounding lands in the opening
+        return at((int) Math.floor(x + line * dirX - v * dirZ), y, (int) Math.floor(z + line * dirZ + v * dirX)) != Part.NONE;
     }
 
     /** The highest block of it over column (bx, bz), or below {@code -SUNK} if none. */

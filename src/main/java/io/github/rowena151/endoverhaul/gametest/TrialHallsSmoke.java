@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
+import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.dungeon.TrialHalls;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
@@ -22,7 +23,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /**
- * The smoke test's trial halls: the free-standing dungeons nearest the spawn Eyrie ({@code -Dendoverhaul.halls=N}, 4) are as
+ * The smoke test's trial halls: the free-standing dungeons nearest the spawn Eyrie ({@code -Dendoverhaul.halls=N}, 4), and the nearest Upturned, are as
  * they were planned, their creatures' ring is floor, and one can walk from the court to every core and vault.
  */
 final class TrialHallsSmoke {
@@ -33,12 +34,16 @@ final class TrialHallsSmoke {
         int want = Integer.getInteger("endoverhaul.halls", 4), built = 0, sites = 0, open = 0, two = 0;
         Cluster c0 = l.cluster(0, 0);
         double e = l.settings().endScale();
+        boolean upturned = false;
         List<String> bad = new ArrayList<>();
         String cave = besideCaves(end, l, c0.centerX() * e, c0.centerZ() * e);
         if (cave != null) bad.add(cave);
         Map<TrialHalls.Chamber, Integer> kinds = new EnumMap<>(TrialHalls.Chamber.class);
         for (WildDungeonSites.Site s : WildDungeonSites.near(l, c0.centerX() * e, c0.centerZ() * e, 40_000)) {
-            if (built >= want) break;
+            // the nearest few, and one that lies the wrong way up: no other look builds its rooms so
+            boolean flipped = s.style() == ArenaStyle.UPTURNED;
+            if (built >= want && upturned) break;
+            if (built >= want && !flipped) continue;
             sites++;
             List<TrialHallsPiece> halls = TrialHallsPiece.in(end, s.chunkX(), s.chunkZ());
             if (halls.isEmpty()) {
@@ -46,6 +51,7 @@ final class TrialHallsSmoke {
                 continue;
             }
             built++;
+            upturned |= flipped;
             int chambers = 0;
             for (TrialHallsPiece p : halls) if (p.chamber() != null) {
                 chambers++;

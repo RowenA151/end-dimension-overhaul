@@ -30,7 +30,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
  * The fallen crags of the deep layer's ordinary shoals: pale pieces of the islands above, lying where they ploughed into the
- * dark slate, each with what it carried: chorus still growing, a stump of the First's wall and its urns, or a split heart of
+ * dark slate, each with what it carried: chorus still growing, the corner of a hall of the First and its urns, or a split heart of
  * Hoard Crystal. The shape is {@link Crag}'s.
  *
  * <p>Where they lie is pure (the seed and the config), and a column's ground is moved from its own height alone, so a chunk
@@ -221,7 +221,9 @@ public final class FallenCrags {
             long h = c.hash(n, 7, n);
             if (c.kind() == Crag.Kind.WILD && n == 2) break; // two plants, not a thicket
             // urns in the lee of the wall, up on the crag; chorus anywhere on it
-            double u = c.kind() == Crag.Kind.RUIN ? c.r() * 0.45 : c.r() * 0.5 * ((h & 255) / 127.5 - 1), v = c.kind() == Crag.Kind.RUIN ? new double[] {-0.62, 0.05, 0.27}[n] * c.r() : c.r() * 0.45 * (n - 1);
+            boolean ruin = c.kind() == Crag.Kind.RUIN;
+            double u = ruin ? c.wall() + 1.8 : c.r() * 0.5 * ((h & 255) / 127.5 - 1);
+            double v = !ruin ? c.r() * 0.45 * (n - 1) : n == 2 ? c.r() * 0.25 : -c.r() * 0.7 + 1.6 * n; // two together, one across the door
             int x = (int) Math.floor(c.x() + c.dirX() * u - c.dirZ() * v), z = (int) Math.floor(c.z() + c.dirZ() * u + c.dirX() * v);
             if (x < x0 || x > x0 + 15 || z < z0 || z > z0 + 15) continue;
             BlockPos on = new BlockPos(x, s.y + c.top(x, z) + 1, z);

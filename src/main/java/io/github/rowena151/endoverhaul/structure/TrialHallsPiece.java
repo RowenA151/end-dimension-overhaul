@@ -1013,7 +1013,7 @@ public class TrialHallsPiece extends RuinBuild {
                 int c = roof(u, v);
                 BlockState sprout = look.sprout(roll(u, 1, v, 92)), hang = look.hang(roll(u, 2, v, 92));
                 if (sprout != null && edge && !way(u, v) && roll(u, 1, v, 91) < chance * 2 && empty(u, f + 1, v)) set(u, f + 1, v, sprout);
-                if (hang != null && c - f > 5 && patch(u, 9, v, 93) < chance * 1.5 && roll(u, 2, v, 94) < 0.5 && empty(u, c - 1, v) && solid(u, c, v)) {
+                if (hang != null && c - f > 5 && patch(u, 9, v, 93) < chance * 1.5 && roll(u, 2, v, 94) < 0.5 && empty(u, c - 1, v) && solid(u, c, v) && level().getBlockState(at(u, c, v)).isFaceSturdy(level(), at(u, c, v), Direction.DOWN)) {
                     set(u, c - 1, v, hang);
                     if (hang.is(Blocks.CHAIN)) for (int i = 2; i <= 1 + (int) (roll(u, 3, v, 95) * Math.min(3, c - f - 5)); i++) set(u, c - i, v, hang);
                 }
