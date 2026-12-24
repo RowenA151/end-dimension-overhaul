@@ -132,8 +132,25 @@ const REEL = {
   enderman: ['/_blob/712f1892cd80959bf3242339a8f1e1c1', '/_blob/57d74568246829c5e780f5a6a97a50ab'],
   ho_home: ['/_blob/6568a364b5ccd8761ccad7708978d98c', '/_blob/f8c47378286d0d347583f3d3ea429a77'],
   ho_uses: ['/_blob/939148d2a4e230bc2645cf188b208752', '/_blob/3299b80a74b0ad24c09cd213efdb25a6'],
+  folk_meetings: ['/_blob/f241591fdd5de2b88bd92ba664cb0171', '/_blob/cb081b9d71cfd816f7efc91db0306bcc'],
+  folk_city: ['/_blob/b2905cc6037f416fc257b588d5c91e03', '/_blob/5fdf41872f64ac2625cfa86947d6dd39'],
+  folk_deep: ['/_blob/ae550292f40508d0e2761b9efb9750cd', '/_blob/d24668ff627cc7edea46dc2bd26ccf5d'],
+  folk_dodge: ['/_blob/d7c7cbc97549e46b89816b646049b442', '/_blob/69009bb01ea22e37a026144871494227'],
   hearts: ['/_blob/b4f71122d5b05bfe498d8561fb2b3a7b', '/_blob/f07adb8c98c303c4d7bf20315c8418a3'],
 };
+// short films of what creatures do by themselves, at the foot of their pages; one film shows several of them
+const HABIT = {
+  'End Brewers in the wild': ['folk_meetings', 'It picks from a plant, brews one potion, carries it about and drinks it'],
+  'Endermen of the End': ['folk_meetings', 'After the Brewer: one lifts a Scutter to look at it, one strokes a Breath Grazer'],
+  'The Custodian': ['folk_city', 'On its round it presses the stones of its walls'],
+  'The Stilled': ['folk_city', 'An Enderman blinks. In its chains, it tries to do the same'],
+  'Shellward': ['folk_city', 'Turn your back and it peeks. Look round and the lid drops'],
+  'Tear Frog': ['folk_deep', 'It hops up on a Knucklebone and rides'],
+  'Knucklebone': ['folk_deep', 'It carries a Tear Frog about on its house'],
+  'The Peeled': ['folk_deep', 'It leads a blind one a few steps at a time, and watches a light it remembers'],
+  'Changed by the deep': ['folk_deep', 'A Peeled that still sees leads a Hushed one'],
+  'Void Mote': ['folk_deep', 'It circles a Peeled’s head'],
+  'Veilwing': ['folk_dodge', 'It sees the arrow come and rolls out of its way']};
 const reel = (id, cap, still, was = cap) => { const r = REEL[id]; if (!r) return still ? pic('g-' + still, was) : '';
   return `<figure class="reel" data-reel="${r[0]}"><video muted loop playsinline preload="none" poster="${r[1]}" aria-label="${cap}"></video><button type="button" class="big" aria-label="Play with sound">\u25B6</button><p class="wait" role="status"></p><figcaption>${cap}</figcaption></figure>`; };
 // one page for one guide entry. o.reel: a film, as reel() takes it; o.shot: an in-game shot in place of the guide's own picture; o.who: creatures to link to
@@ -450,7 +467,7 @@ const CH = [
   L.splice(at + 1, 0,
   one('frays', {}), one('meetings', {film:'meetings'}),
   one('end_endermen', {reel:['enderman', 'Stare, trade, hand it Pinstone, and climb out of its reach'], who:['Aberrant Enderman','The Peeled','The Stilled']}),
-  one('end_shulkers', {film:'shulker', more:pic('g-folk-knock', 'A Shellless knocks, and the Shellward lifts its lid', 1), who:['Shellless Shulker','Shellward']})); return L; }],
+  one('end_shulkers', {film:'shulker', more:pic('g-folk-knock', 'A Shellless knocks, and the Shellward lifts its lid', 1), who:['Shellless Shulker','Shellward']})); for (const p of L) if (HABIT[p.title]) p.html += `<h4 class="wh">Seen in the game</h4>${reel(...HABIT[p.title])}`; return L; }],
 ['stories', 'Three stories', () => window.TALES.stories],
 ['lore', 'What happened here', () => window.TALES.lore],
 ['sound', 'Sound and music', () => window.TALES.sound],
