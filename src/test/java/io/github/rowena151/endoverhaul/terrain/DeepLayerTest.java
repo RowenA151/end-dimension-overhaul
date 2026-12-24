@@ -227,4 +227,67 @@ class DeepLayerTest {
         assertEquals(2, g.length, "no Great Spout beside the island");
         assertTrue(g[0] >= 0 && g[0] <= 16, "Great Spout not by the rim: " + g[0]);
     }
+
+    /** The world's own share of cells with a shoal, in open void. */
+    private static final DeepLayer.Probe WORLD = new DeepLayer.Probe() {
+        @Override public double islandHeight(int x, int z) { return 0; }
+        @Override public double cover(int x, int z) { return 0.18; }
+    };
+
+    @Test
+    void spansJoinShoalsAndCanBeCrossed() {
+        DeepLayer.Column col = new DeepLayer.Column();
+        int shoals = 0, spans = 0, broken = 0, blocked = 0;
+        for (long seed = 1; seed <= 6; seed++) {
+            DeepLayer l = new DeepLayer(seed, DeepLayer.Settings.DEFAULT, WORLD);
+            for (int cx = -12; cx <= 12; cx++)
+                for (int cz = -12; cz <= 12; cz++) {
+                    if (l.slab(cx, cz) != null) shoals++;
+                    for (DeepLayer.Span sp : l.spansFrom(cx, cz)) {
+                        spans++;
+                        if (sp.broken()) broken++;
+                        if (!crossed(l, sp, true) || !crossed(l, sp, false)) blocked++;
+                    }
+                }
+        }
+        System.out.println("SPANS " + spans + " (" + broken + " broken, " + blocked + " blocked) for " + shoals + " shoals");
+        assertTrue(spans > shoals * 0.25, "only " + spans + " spans for " + shoals + " shoals");
+        // a third shoal or a ledge may stand in one now and then; every other can be walked and jumped, both ways
+        assertTrue(blocked < spans * 0.06, blocked + " of " + spans + " spans can't be crossed both ways");
+        assertTrue(broken > spans / 3 && broken < spans, broken + " of " + spans + " broken");
+    }
+
+    /** Whether a player walks and jumps from one end of a span to the other: up one block over a gap of two, level or down over three. */
+    private static boolean crossed(DeepLayer l, DeepLayer.Span sp, boolean there) {
+        DeepLayer.Column col = new DeepLayer.Column();
+        java.util.Map<Long, Integer> ground = new java.util.HashMap<>();
+        java.util.ArrayDeque<int[]> open = new java.util.ArrayDeque<>();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        double s0 = there ? 1 : sp.len() - 1, s1 = there ? sp.len() - 1 : 1;
+        for (double s = 0; s <= sp.len(); s += 0.5)
+            for (double w = -6; w <= 6; w += 0.5) {
+                double a = sp.side(s) + w;
+                int x = (int) Math.floor(sp.x() + sp.dx() * s - sp.dz() * a), z = (int) Math.floor(sp.z() + sp.dz() * s + sp.dx() * a);
+                l.column(x, z, col);
+                for (int i = 0; i < col.n; i++)
+                    if (Math.abs(col.hi[i] - sp.top(s)) < 3) {
+                        long k = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+                        if (ground.putIfAbsent(k, (int) Math.ceil(col.hi[i])) == null && Math.abs(s - s0) < 1 && seen.add(k)) open.add(new int[] {x, z});
+                    }
+            }
+        while (!open.isEmpty()) {
+            int[] p = open.poll();
+            double along = (p[0] + 0.5 - sp.x()) * sp.dx() + (p[1] + 0.5 - sp.z()) * sp.dz();
+            if (there ? along >= s1 - 1 : along <= s1 + 1) return true;
+            int y = ground.get(((long) p[0] << 32) ^ (p[1] & 0xFFFFFFFFL));
+            for (int dx = -4; dx <= 4; dx++)
+                for (int dz = -4; dz <= 4; dz++) {
+                    long k = ((long) (p[0] + dx) << 32) ^ ((p[1] + dz) & 0xFFFFFFFFL);
+                    Integer t = ground.get(k);
+                    if (t == null || t > y + 1 || Math.hypot(dx, dz) > (t > y ? 3.2 : 4.2) || !seen.add(k)) continue;
+                    open.add(new int[] {p[0] + dx, p[1] + dz});
+                }
+        }
+        return false;
+    }
 }

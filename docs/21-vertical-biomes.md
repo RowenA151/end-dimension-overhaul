@@ -190,6 +190,10 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
   a keel near `slabBottomMin` is squeezed, never cut flat. One in `greatShoalChance` is a great shoal, 1.6x the size.
   Under an ordinary island a shoal keeps `keelClearance` under terrain `keelFloor`; only under the Inverted Shelf does
   it sink to clear the Shelf's deeper range.
+- **Spans** (2026-12-24): a slim, sagging bridge of slate from one shoal's rim to a near one's (`forms.spanChance` 0.9 of the pairs whose
+  rims stand `spanGapMin` 6 to `spanGapMax` 60 apart and are no steeper than `spanSlope` 0.4). About half are broken
+  in the middle (`spanBroken`; never where they climb steeply), with a few pieces left hanging near enough to jump, both ways, so the deep can be crossed on foot. Never near a spout, a breach or the Bone
+  Shoals; sea stacks stop short under them, shards and needles keep off them. About one for every three shoals. Tour `deepx-span`.
 - **Sea stacks** (`stackCell`, `stackChance`) rise out of the tear sea with bulging ledges and a broken top. Under a
   shoal most (`tetherChance`) climb into it as **tethers**, flaring into its keel.
 - **Shards**: small spinning-top rocks floating higher (`shardTopMin`-`shardTopMax`), in open void only, never resting

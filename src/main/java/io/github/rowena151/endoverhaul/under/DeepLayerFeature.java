@@ -254,6 +254,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                     }
             if (!flat) continue;
             int h = hMin + r.nextInt(Math.max(1, hMax - hMin + 1)), x = x0 + lx, z = z0 + lz;
+            if (DeepLayerDensity.layer(l).spanWithin(x, z, 1)) continue; // the way across stays free
             double turn = r.nextDouble() * Math.PI * 2, lean = Math.min(3, h * (0.1 + 0.25 * r.nextDouble()));
             Fang fang = new Fang(x + r.nextDouble(), z + r.nextDouble(), h, Math.min(2, 0.8 + h * 0.12), 0.72, Math.cos(turn) * lean, Math.sin(turn) * lean);
             boolean crowded = false;

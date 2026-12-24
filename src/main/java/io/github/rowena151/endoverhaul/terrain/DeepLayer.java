@@ -16,6 +16,8 @@ import java.util.SplittableRandom;
  * <li><b>Sea stacks</b>: Void Slate columns rising out of the tear sea, tapering, with bulging ledges and a broken top.
  * Under a shoal most become <b>tethers</b> that flare into its keel, as if the shoal grew on them.</li>
  * <li><b>Shards</b>: small spinning-top rocks floating higher, between the shoals and the islands' keels.</li>
+ * <li><b>Spans</b>: a slim, sagging bridge of rock from one shoal's rim to a near one's. Most are broken in the middle,
+ * with a few pieces still hanging in the gap: a way across on foot for whoever jumps.</li>
  * <li><b>Spouts</b>: some wide shoals have a Tearspout through a round hole; one rare Great Spout per {@code greatCell}
  * region rises from the sea beside a big island's rim, the way back up. Nothing stands in a spout's column.</li>
  * </ul>
@@ -80,15 +82,25 @@ public final class DeepLayer {
      * @param tetherFlare     how wide a tether flares into its shoal, as a share of its radius
      * @param stackUnderClear how far a stack under an island stays below the shoals' cap there, blocks
      * @param shardClear      how far a shard floats clear above any shoal under it, blocks
+     * @param spanChance      chance two shoals near enough to each other are joined by a span
+     * @param spanGapMin      least gap between two shoals' rims for a span, blocks
+     * @param spanGapMax      greatest such gap
+     * @param spanSlope       steepest a span may climb from one rim to the other, blocks up per block across
+     * @param spanWidth       half the width of a span at its roots, blocks (it is about half that in the middle)
+     * @param spanThick       depth of a span at its roots, blocks
+     * @param spanSag         how far a span sags in the middle, share of its length
+     * @param spanBroken      chance a span is broken in the middle
+     * @param spanBreakMax    widest break, share of the span's length
      * @param ceilingSoftness depth over which a shoal's top eases into its cap (0: cut flat), blocks
      */
     public record Forms(int lobesMin, int lobesMax, double lobeSpread, double lobeStep, double topNoise, double topNoiseScale, double tiltMax, double keelMin, double keelMax,
             double dripLength, double dripShare, double greatShoalChance, double greatShoalScale, int stackCell, double stackChance, double stackRadiusMin,
             double stackRadiusMax, double stackTopMin, double stackTopMax, double tetherChance, double shardChance, double shardRadiusMin,
             double shardRadiusMax, double shardTopMin, double shardTopMax, int seaLevel, double stackGap, double tetherBody, double tetherRoot,
-            double tetherFlare, double stackUnderClear, double shardClear, double ceilingSoftness) {
+            double tetherFlare, double stackUnderClear, double shardClear, double spanChance, double spanGapMin, double spanGapMax,
+            double spanSlope, double spanWidth, double spanThick, double spanSag, double spanBroken, double spanBreakMax, double ceilingSoftness) {
         public static final Forms DEFAULT = new Forms(3, 5, 1.0, 4, 2.2, 14, 0.2, 5, 15, 7, 0.14, 0.12, 1.6, 48, 0.32, 3.5, 7.5, -46, -26, 0.7, 0.4, 3, 8,
-                -24, -14, -56, 5, 6, 2, 1.6, 4, 6, 5);
+                -24, -14, -56, 5, 6, 2, 1.6, 4, 6, 0.9, 6, 60, 0.4, 3.4, 5, 0.04, 0.75, 0.4, 5);
     }
 
     /** What the layer reads of the world: pure functions of the seed and position. */
@@ -135,6 +147,62 @@ public final class DeepLayer {
 
     /** A sea stack: its axis, radius at the sea, top y, whether it is a tether into a shoal, two phases. */
     public record Stack(double x, double z, double r, double top, boolean tether, double ph1, double ph2) {}
+
+    /**
+     * A bridge of rock between two shoals: where it starts (inside the first rim) and its direction, its length, its top at
+     * both ends, the sag in the middle, how far it bows sideways, where it is broken (from, to; blocks along it, equal:
+     * whole), and a salt for its raggedness.
+     */
+    public record Span(double x, double z, double dx, double dz, double len, double top0, double top1, double sag, double bow, double from, double to, long salt) {
+        public boolean broken() {
+            return to > from;
+        }
+
+        /** The height of its way {@code s} blocks along it. */
+        public double top(double s) {
+            double u = way(s);
+            return top0 + (top1 - top0) * u - 4 * sag * u * (1 - u);
+        }
+
+        /** How steeply its way climbs there, blocks up per block along. */
+        double slope(double s) {
+            double u = way(s);
+            return u <= 0 || u >= 1 ? 0 : (top1 - top0 + 4 * sag * (2 * u - 1)) / (len - 2 * LANDING);
+        }
+
+        /** The share of the climb done there: it lies level on both rims, so it meets their coasts without a step. */
+        private double way(double s) {
+            return Math.max(0, Math.min(1, (s - LANDING) / Math.max(1, len - 2 * LANDING)));
+        }
+
+        /** How far its middle line stands off the straight line there. */
+        public double side(double s) {
+            return bow * Math.sin(Math.PI * Math.max(0, Math.min(1, s / len)));
+        }
+
+        /** How many pieces still hang in the break: near enough to each other to jump. */
+        public int pieces() {
+            if (!broken()) return 0;
+            // on a slope they hang closer, so no jump climbs more than one block
+            double steep = Math.max(Math.abs(slope(from)), Math.abs(slope(to))), step = steep > 0 ? Math.min(PIECE_STEP, PIECE_RISE / steep) : PIECE_STEP;
+            return Math.max(0, (int) Math.ceil((to - from) / step) - 1);
+        }
+
+        /** Piece {@code i} as {along, across (from the straight line), top, radius}. */
+        public double[] piece(int i) {
+            double s = from + (to - from) * (i + 1) / (pieces() + 1);
+            long h = mix(salt + 31L * (i + 1));
+            double a = (h & 0xFFFF) / 65535.0, b = (h >>> 16 & 0xFFFF) / 65535.0, c = (h >>> 32 & 0xFFFF) / 65535.0;
+            return new double[] {s, side(s) + (a - 0.5) * 1.6, top(s) + (b - 0.5) * 0.3, 1.6 + 0.6 * c};
+        }
+    }
+
+    /** Pieces in a break hang at most this far apart, middle to middle, blocks. */
+    private static final double PIECE_STEP = 4.5;
+    /** The most the way climbs from one piece to the next, blocks. */
+    private static final double PIECE_RISE = 0.8;
+    /** A span only breaks where its way is no steeper than this. */
+    private static final double BREAK_SLOPE = 0.25;
 
     /**
      * One column of the layer: up to {@link #SPANS} rock spans (shoals and shards; {@code lo} bottom y, {@code hi} top y),
@@ -219,9 +287,10 @@ public final class DeepLayer {
     private static final Slab NONE = new Slab(0, 0, 0, 0, 0, 0, 0, 0, new double[0], new double[0], new double[0], new double[0], 0, 0, 0, false, false, 0, 0, 0);
     private static final Shard NO_SHARD = new Shard(0, 0, 0, 0, 0, 0, 0);
     private static final Stack NO_STACK = new Stack(0, 0, 0, 0, false, 0, 0);
+    private static final Span[] NO_SPANS = new Span[0];
     private static final int[] NO_SPOT = new int[0];
     private static final long SLAB_SALT = 0x2D5B1E9C7A43F861L, GREAT_SALT = 0x51F0C3A9E7B2D615L, SHARD_SALT = 0x6A09E667F3BCC909L,
-            STACK_SALT = 0x3C6EF372FE94F82BL;
+            STACK_SALT = 0x3C6EF372FE94F82BL, SPAN_SALT = 0x1B873593CC9E2D51L;
 
     private final long seed;
     private final Settings s;
@@ -232,6 +301,8 @@ public final class DeepLayer {
     private final CellCache<Slab> slabs = new CellCache<>(65536, this::make);
     private final CellCache<Shard> shards = new CellCache<>(65536, this::makeShard);
     private final CellCache<Stack> stacks = new CellCache<>(65536, this::makeStack);
+    /** The spans a cell's shoal starts, and the spans that pass over a cell. */
+    private final CellCache<Span[]> spans = new CellCache<>(65536, this::makeSpans), over = new CellCache<>(65536, this::spansOver);
     private final CellCache<int[]> greats = new CellCache<>(16384, this::findGreat);
 
     public DeepLayer(long seed, Settings s, Probe probe) {
@@ -398,6 +469,147 @@ public final class DeepLayer {
         col.add(bottom, top);
     }
 
+    // ---- spans ----
+
+    /** How far off a span looks for its second shoal, cells. */
+    private static final int SPAN_CELLS = 2;
+
+    /** The spans that the shoal of cell (cx, cz) starts (each pair of shoals is asked for once). */
+    public Span[] spansFrom(int cx, int cz) {
+        return spans.get(cx, cz);
+    }
+
+    private Span[] makeSpans(int cx, int cz) {
+        Slab a = slab(cx, cz);
+        if (a == null || f.spanChance() <= 0) return NO_SPANS;
+        List<Span> out = new ArrayList<>();
+        for (int i = 0; i <= SPAN_CELLS; i++)
+            for (int j = i == 0 ? 1 : -SPAN_CELLS; j <= SPAN_CELLS; j++) {
+                Slab b = slab(cx + i, cz + j);
+                Span sp = b == null ? null : makeSpan(a, b, mix(seed ^ SPAN_SALT ^ mix(key(cx, cz)) + mix(key(i, j))));
+                if (sp != null) out.add(sp);
+            }
+        return out.isEmpty() ? NO_SPANS : out.toArray(NO_SPANS);
+    }
+
+    private Span makeSpan(Slab a, Slab b, long salt) {
+        SplittableRandom r = new SplittableRandom(salt);
+        if (r.nextDouble() >= f.spanChance()) return null;
+        double breakRoll = r.nextDouble(), breakAt = 0.18 * r.nextDouble(), breakWide = r.nextDouble(), bow = (r.nextDouble() - 0.5) * 0.24;
+        double dx = b.x() - a.x(), dz = b.z() - a.z(), dist = Math.hypot(dx, dz);
+        if (dist < 1) return null;
+        dx /= dist;
+        dz /= dist;
+        double[] ra = root(a, a.x(), a.z(), dx, dz, dist), rb = root(b, b.x(), b.z(), -dx, -dz, dist);
+        if (ra == null || rb == null) return null;
+        double len = dist - ra[0] - rb[0], gap = len - 2 * ROOT;
+        if (gap < f.spanGapMin() || gap > f.spanGapMax() || Math.abs(ra[1] - rb[1]) > f.spanSlope() * gap) return null;
+        double sx = a.x() + dx * ra[0], sz = a.z() + dz * ra[0], mx = sx + dx * len / 2, mz = sz + dz * len / 2, w = f.spanWidth() + 2;
+        double high = Math.max(ra[1], rb[1]), out = len / 2 + w;
+        if (probe.keepOut((int) mx, (int) mz, out)) return null;
+        if (under(mx, mz, out) && high > probe.underTop((int) mx, (int) mz, out, s.underTop())) return null;
+        double side = Math.abs(bow) * len;
+        for (double t = 0; t <= len; t += 6) if (nearSpout(sx + dx * t, sz + dz * t, side + w + s.spoutRadius() + 2)) return null;
+        double low = s.bottomMin() + f.spanThick();
+        double sag = Math.max(0, Math.min(f.spanSag() * len, Math.min(ra[1], rb[1]) - low));
+        double from = len / 2, to = from;
+        if (breakRoll < f.spanBroken()) {
+            double wide = Math.min(gap * 0.7, Math.max(5, len * f.spanBreakMax() * (0.4 + 0.6 * breakWide)));
+            // toward the lower rim, where the sag lies flattest
+            from = Math.max(ROOT + 1, len * (ra[1] > rb[1] ? 0.5 + breakAt : 0.5 - breakAt) - wide / 2);
+            to = Math.min(len - ROOT - 1, from + wide);
+            from = Math.max(ROOT + 1, to - wide);
+            Span way = new Span(sx, sz, dx, dz, len, ra[1], rb[1], sag, bow * len, from, to, salt);
+            if (Math.max(Math.abs(way.slope(from)), Math.abs(way.slope(to))) <= BREAK_SLOPE) return way;
+            from = to = len / 2;
+        }
+        return new Span(sx, sz, dx, dz, len, ra[1], rb[1], sag, bow * len, from, to, salt);
+    }
+
+    /** How far inside a shoal's rim a span roots, blocks. */
+    private static final double ROOT = 4;
+    /** How far a span lies level at both ends, blocks: over its root and just past the rim. */
+    private static final double LANDING = ROOT + 1.5;
+
+    /** Where a span roots in shoal {@code sl} on the way (dx, dz) from its middle: {blocks from the middle, top y at the rim}, or null. */
+    private double[] root(Slab sl, double x, double z, double dx, double dz, double dist) {
+        Column c = new Column();
+        for (double t = Math.min(dist, reach); t > ROOT; t--) {
+            c.clear();
+            shoal(sl, x + dx * t, z + dz * t, c);
+            if (c.n == 0) continue;
+            double in = t - ROOT, rim = c.hi[0];
+            c.clear();
+            shoal(sl, x + dx * in, z + dz * in, c);
+            // a sliver of coast with nothing behind it holds nothing, and a cliff at the rim lets nobody up
+            if (c.n == 0 || c.hi[0] - c.lo[0] < 2) continue;
+            if (Math.abs(c.hi[0] - rim) > 2.5) return null;
+            return new double[] {in, rim};
+        }
+        return null;
+    }
+
+    private Span[] spansOver(int cx, int cz) {
+        List<Span> out = new ArrayList<>();
+        double x0 = cx * (double) s.cell(), z0 = cz * (double) s.cell(), x1 = x0 + s.cell(), z1 = z0 + s.cell();
+        for (int i = -SPAN_CELLS - 1; i <= 1; i++)
+            for (int j = -SPAN_CELLS - 1; j <= SPAN_CELLS + 1; j++)
+                for (Span sp : spansFrom(cx + i, cz + j)) {
+                    double ex = sp.x() + sp.dx() * sp.len(), ez = sp.z() + sp.dz() * sp.len(), m = Math.abs(sp.bow()) + 2 * f.spanWidth() + 2;
+                    if (Math.max(sp.x(), ex) + m >= x0 && Math.min(sp.x(), ex) - m <= x1 && Math.max(sp.z(), ez) + m >= z0 && Math.min(sp.z(), ez) - m <= z1) out.add(sp);
+                }
+        return out.isEmpty() ? NO_SPANS : out.toArray(NO_SPANS);
+    }
+
+    /** Adds a span's rock at block column (px, pz) (block centre) to {@code col}. */
+    private void span(Span sp, double px, double pz, Column col) {
+        double ox = px - sp.x(), oz = pz - sp.z(), along = ox * sp.dx() + oz * sp.dz(), across = oz * sp.dx() - ox * sp.dz();
+        double rootR = f.spanWidth();
+        if (along < 0 || along > sp.len() || Math.abs(across) > Math.abs(sp.bow()) + 1.5 * rootR + 1) return;
+        if (along > sp.from() && along < sp.to()) {
+            for (int i = 0, n = sp.pieces(); i < n; i++) {
+                double[] q = sp.piece(i);
+                double d = Math.hypot(along - q[0], across - q[1]) / (q[3] * (1 + 0.15 * keelNoise.noise(px / 2.5, pz / 2.5)));
+                if (d < 1) col.add(Math.max(s.bottomMin(), q[2] - 1.4 - 3 * Math.pow(1 - d, 1.5)), q[2]);
+            }
+            return;
+        }
+        // broad where it leaves a shoal, slim in the middle, and torn to a point at a break
+        double mid = Math.sin(Math.PI * along / sp.len()), wide = rootR * (1 - 0.45 * mid) * (1 + 0.3 * keelNoise.noise(px / 5.0 - 90, pz / 5.0 + 90));
+        double left = 1;
+        if (sp.broken()) {
+            double end = along <= sp.from() ? sp.from() - along : along - sp.to();
+            left = Math.min(1, (end + 1.5) / 6);
+            wide *= Math.sqrt(Math.max(0, left));
+        }
+        double d = Math.abs(across - sp.side(along)) / wide;
+        if (d >= 1) return;
+        double top = sp.top(along) + 0.5 * left * mid * topNoise.noise(px / 7.0, pz / 7.0) - 0.8 * d * d;
+        double depth = f.spanThick() * (1 - 0.5 * mid) * (0.4 + 0.6 * left) * Math.sqrt(1 - d * d) * (1 + 0.35 * dripNoise.noise(px / 4.0, pz / 4.0));
+        col.add(Math.max(s.bottomMin(), top - Math.max(1.2, depth)), top);
+    }
+
+    /** Whether a span passes within {@code r} blocks of (x, z). */
+    public boolean spanWithin(double x, double z, double r) {
+        return !Double.isNaN(spanNear(x, z, r));
+    }
+
+    /** The lowest top of the spans passing within {@code r} blocks of (x, z), or NaN. */
+    private double spanNear(double x, double z, double r) {
+        double low = Double.NaN;
+        int c0x = (int) Math.floor((x - r) / s.cell()), c1x = (int) Math.floor((x + r) / s.cell());
+        int c0z = (int) Math.floor((z - r) / s.cell()), c1z = (int) Math.floor((z + r) / s.cell());
+        for (int cx = c0x; cx <= c1x; cx++)
+            for (int cz = c0z; cz <= c1z; cz++)
+                for (Span sp : over.get(cx, cz)) {
+                    double ox = x - sp.x(), oz = z - sp.z(), along = ox * sp.dx() + oz * sp.dz(), across = oz * sp.dx() - ox * sp.dz();
+                    if (along < -r || along > sp.len() + r || Math.abs(across - sp.side(along)) > r + 1.3 * f.spanWidth()) continue;
+                    double t = sp.top(along);
+                    if (Double.isNaN(low) || t < low) low = t;
+                }
+        return low;
+    }
+
     // ---- shards ----
 
     /** The shard of grid cell (cx, cz), or null. */
@@ -426,6 +638,8 @@ public final class DeepLayer {
             double t = below.top();
             if (!Double.isNaN(t) && t > top - thick - point - f.shardClear()) return NO_SHARD;
         }
+        // nor over (or in) a way between shoals
+        if (!Double.isNaN(spanNear(x, z, rad * 1.3 + 1))) return NO_SHARD;
         return new Shard(x, z, rad, top, thick, point, ph);
     }
 
@@ -475,6 +689,9 @@ public final class DeepLayer {
                 tether = true;
             } else top = Math.min(top, over - f.stackGap());
         }
+        // a stack never stands up through a span: it stops short under it
+        double way = spanNear(x, z, rad + 1);
+        if (!tether && !Double.isNaN(way)) top = Math.min(top, way - f.spanThick() - f.stackGap());
         if (top < f.seaLevel() + 5) return NO_STACK;
         return new Stack(x, z, rad, top, tether, ph1, ph2);
     }
@@ -536,7 +753,7 @@ public final class DeepLayer {
 
     // ---- columns ----
 
-    /** Adds every shoal and (with {@code shards}) shard over block column (px, pz) to {@code col}. */
+    /** Adds every shoal, span and (with {@code shards}) shard over block column (px, pz) to {@code col}. */
     private void shoals(double px, double pz, Column col, boolean withShards) {
         int c0x = (int) Math.floor((px - reach) / s.cell()), c1x = (int) Math.floor((px + reach) / s.cell());
         int c0z = (int) Math.floor((pz - reach) / s.cell()), c1z = (int) Math.floor((pz + reach) / s.cell());
@@ -552,6 +769,7 @@ public final class DeepLayer {
                     if (sh != null) shard(sh, px, pz, col);
                 }
             }
+        for (Span sp : over.get((int) Math.floor(px / s.cell()), (int) Math.floor(pz / s.cell()))) span(sp, px, pz, col);
     }
 
     /** Whether block column (x, z) lies in a spout's (or the Great Spout's) hole. */

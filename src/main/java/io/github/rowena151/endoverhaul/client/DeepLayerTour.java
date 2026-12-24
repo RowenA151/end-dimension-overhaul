@@ -47,7 +47,7 @@ final class DeepLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("deepx"));
-        for (String part : List.of("vista", "shoal", "crag", "spout", "keel", "stack", "shard", "reef", "rel", "nv")) {
+        for (String part : List.of("vista", "shoal", "crag", "spout", "keel", "stack", "shard", "reef", "span", "rel", "nv")) {
             String p = "deepx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(p) || p.startsWith(o))) continue;
             switch (part) {
@@ -59,6 +59,7 @@ final class DeepLayerTour {
                 case "stack" -> stack(sink);
                 case "shard" -> shard(sink);
                 case "reef" -> reef(sink);
+                case "span" -> spans(sink);
                 case "rel" -> reliquary(sink);
                 case "nv" -> nightVision(sink);
                 default -> {}
@@ -141,6 +142,55 @@ final class DeepLayerTour {
         sink.add("deepx-reef", List.of(), 100, () -> { if (bed[0] != null) eye(bed[0][0] + 60, -44, bed[0][1] + 20, bed[0][0], -50, bed[0][1]); });
         sink.add("deepx-reef-in", List.of(), 100, () -> { if (bed[0] != null) eye(bed[0][0] + 14, -52, bed[0][1] - 10, bed[0][0] - 10, -48, bed[0][1] + 8); });
         sink.add("deepx-reef-high", List.of(), 100, () -> { if (bed[0] != null) eye(bed[0][0] - 50, -20, bed[0][1] - 40, bed[0][0], -52, bed[0][1]); });
+    }
+
+    /** The spans nearest the first Eyrie, two broken ones and a whole one: from the side, from its root at eye height, and from under it. */
+    private static void spans(VisualPassTour.Sink sink) {
+        DeepLayer.Span[] at = new DeepLayer.Span[3];
+        for (int k = 0; k < at.length; k++) {
+            int n = k;
+            String name = "deepx-span-" + (k == 2 ? "whole" : "broken" + (k + 1));
+            sink.add(name, List.of(), 320, () -> {
+                if (at[0] == null) findSpans(at);
+                if (at[n] == null) return;
+                double[] m = along(at[n], at[n].len() / 2, at[n].len() * 0.6 + 14);
+                load(m[0], m[1], (int) at[n].len() + 40);
+                eye(m[0], at[n].top(at[n].len() / 2) + 7, m[1], along(at[n], at[n].len() / 2, 0)[0], at[n].top(at[n].len() / 2), along(at[n], at[n].len() / 2, 0)[1]);
+            });
+            sink.add(name + "-on", List.of(), 100, () -> {
+                if (at[n] == null) return;
+                double[] a = along(at[n], 1, 0), b = along(at[n], at[n].len() / 2, 0);
+                eye(a[0], at[n].top(1) + 2.6, a[1], b[0], at[n].top(at[n].len() / 2), b[1]);
+            });
+            sink.add(name + "-under", List.of(), 100, () -> {
+                if (at[n] == null) return;
+                double[] a = along(at[n], at[n].len() * 0.15, -18), b = along(at[n], at[n].len() * 0.6, 0);
+                eye(a[0], layer.forms().seaLevel() + 5, a[1], b[0], at[n].top(at[n].len() * 0.6) - 2, b[1]);
+            });
+        }
+    }
+
+    /** The spot {@code s} blocks along a span and {@code side} blocks off its middle line, as {x, z}. */
+    private static double[] along(DeepLayer.Span sp, double s, double side) {
+        double a = sp.side(s) + side;
+        return new double[] {sp.x() + sp.dx() * s - sp.dz() * a, sp.z() + sp.dz() * s + sp.dx() * a};
+    }
+
+    private static void findSpans(DeepLayer.Span[] at) {
+        Cluster c0 = lat.cluster(0, 0);
+        int e = lat.settings().endScale(), cell = layer.settings().cell(), ox = Math.floorDiv(c0.centerX() * e, cell), oz = Math.floorDiv(c0.centerZ() * e, cell);
+        for (int r = 0; r < 60; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    for (DeepLayer.Span sp : layer.spansFrom(ox + dx, oz + dz)) {
+                        double[] m = along(sp, sp.len() / 2, 0);
+                        if (ClusterIslandsDensity.height(lat, (int) m[0], (int) m[1]) > 0) continue;
+                        int k = !sp.broken() ? 2 : at[0] == null ? 0 : 1;
+                        if (at[k] == null) at[k] = sp;
+                    }
+                    if (at[0] != null && at[1] != null && at[2] != null) return;
+                }
     }
 
     /** Whether nothing of the deep layer hangs over the sea within 40 blocks, so the whole bed is in sight. */
