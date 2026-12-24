@@ -55,7 +55,7 @@ public final class DragonSense {
 
     /**
      * What a used Draconic Compass says of the nearest living dragon, which its needle and a plain compass can't: the way, about
-     * how far, how old it is (the older, the stronger) and, once near enough, whether it rests.
+     * how far, how old it is (an old one is slower, with a heavier breath) and, once near enough, whether it rests.
      */
     public static Component tell(ServerLevel level, double x, double z) {
         if (level.dimension() != Level.END) return Component.translatable("message.endoverhaul.draconic_compass.elsewhere");
