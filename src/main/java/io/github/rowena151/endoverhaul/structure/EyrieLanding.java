@@ -106,9 +106,9 @@ public final class EyrieLanding {
     private static final double RAKE = 4.5, CLAWS = 2.5;
 
     /** The First's bench outside the walk, on the side the furrows cross: how far out it stands, and how far it runs to either side of them. */
-    private static final double BENCH = 3.8, BENCH_RUN = 9;
+    private static final double BENCH = 3.8, BENCH_RUN = 11.5;
 
-    /** What the court has at a place; a bench stands on the ground as it is, its ends whole blocks. */
+    /** What the court has at a place; a bench stands on the ground as it is, its seat purpur like the kerb (brick is lost on End Stone), its ends whole blocks. */
     enum Paving { NONE, BRICK, KERB, FURROW, BENCH, BENCH_END }
 
     /**
@@ -183,7 +183,7 @@ public final class EyrieLanding {
                 }
                 double k = hash(seed, cx + x, cz + z, 1);
                 if (p == Paving.BENCH || p == Paving.BENCH_END) {
-                    set.set(x, y + 1, z, (p == Paving.BENCH ? Blocks.END_STONE_BRICK_SLAB : k < 0.5 ? Blocks.END_STONE_BRICKS : ModEndStone.CRACKED_END_STONE_BRICKS.get()).defaultBlockState());
+                    set.set(x, y + 1, z, (p == Paving.BENCH ? Blocks.PURPUR_SLAB : ModEndStone.CHISELED_END_STONE_BRICKS.get()).defaultBlockState());
                     continue;
                 }
                 set.set(x, y, z, (p == Paving.KERB ? Blocks.PURPUR_BLOCK : k < 0.62 ? Blocks.END_STONE_BRICKS : k < 0.88 ? ModEndStone.CRACKED_END_STONE_BRICKS.get() : ModLith.WORN_END_STONE.get()).defaultBlockState());

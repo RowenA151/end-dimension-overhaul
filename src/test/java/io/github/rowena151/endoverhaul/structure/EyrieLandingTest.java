@@ -30,7 +30,7 @@ class EyrieLandingTest {
             assertTrue(kerb >= 25, "seed " + seed + ": only " + kerb + " of the kerb left");
             assertTrue(brick >= 80, "seed " + seed + ": only " + brick + " paving stones left");
             assertTrue(furrow >= 12 && furrow <= 45, "seed " + seed + ": furrows of " + furrow + " blocks");
-            assertTrue(bench >= 7 && bench <= 18, "seed " + seed + ": " + bench + " blocks of the bench left");
+            assertTrue(bench >= 10 && bench <= 24, "seed " + seed + ": " + bench + " blocks of the bench left");
             assertTrue(stray == 0, "seed " + seed + ": " + stray + " columns outside the piece's box");
         }
     }
