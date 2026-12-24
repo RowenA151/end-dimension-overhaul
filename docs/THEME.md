@@ -95,7 +95,7 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   gear at a smithing table without a template (docs/24). Each one has a picture of its own for every
   kind of gear, drawn to read on a flat 16-pixel item (Rowen, 2026-12-24: one small lump for all was "extremely lazy").
   Nothing charged is found in loot. A trim hides an enhancement's look on armor and never its effect. Players read "enhancement", never "upgrade".
-- **Tooltips, never UI.** Items get a one-line tooltip saying what they do (no lore, no numbers). Nothing the
+- **Tooltips, never UI.** Items get a one-line tooltip saying what they do (no lore, no numbers), 60 characters at most; a Jade line 42 (Rowen, 2026-12-24: they ran off the page; `LangKeysTest`). Nothing the
   mod adds or generates opens a screen (players may still place vanilla screen blocks). The one exception is the guide book; new info pages go in `guide.json`.
 - **Anything can be broken, not everything can be taken** (Rowen 2026-12-22: "anything can be broken just not
   everthing taken"). Every block mines in survival. Special ones (vaults, Trial Cores, altars, frames, found Relays)

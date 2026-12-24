@@ -244,6 +244,15 @@ public final class BreathSky {
         // Placed Dragon Hearts breathe clouds of their own, deck or no deck (V1-F).
         java.util.List<net.minecraft.core.BlockPos> hearts = heartsNear(mc, cam, view + EndOverhaulConfig.heartCloudRadius());
         if (!deck && hearts.isEmpty()) return;
+        // From the deep layer the clouds are lost in its fog; those of a Heart set down in it still show, alone.
+        double left = DeepVeil.cloudsLeft(cam.y);
+        boolean deep = left <= 0;
+        if (deep) {
+            deck = false;
+            hearts = hearts.stream().filter(h -> h.getY() < io.github.rowena151.endoverhaul.config.UnderConfig.veilBottom()).toList();
+            if (hearts.isEmpty()) return;
+            left = 1;
+        }
         int radius = deck ? DomainSync.clientLayerRadius : 0;
         double cx = DomainSync.clientLayerX + 0.5, cz = DomainSync.clientLayerZ + 0.5;
         double wallReach = EndOverhaulConfig.deckWallOpacity() > 0 ? EndOverhaulConfig.deckWallParams().reach() : 0;
@@ -275,7 +284,7 @@ public final class BreathSky {
             pending = start(scene(mc, cam, time, cx, cz, radius, view, fast, p, deck, hearts, key, cached));
             if (!EndOverhaulConfig.deckOffThread()) take();
         }
-        if (puffCount == 0) return;
+        if (puffCount == 0 || deep && shown.scene.deck()) return; // on the way down the domain's clouds never flash back while the Heart's alone are worked out
         // Between builds every puff glides with the drift where the camera is: the cells in view all move very
         // nearly that way, and a build is never more than a few ticks old.
         double[] drift = deck ? BreathDeck.drift(cam.x - cx, cam.z - cz, radius, p) : new double[] {0, 0};
@@ -291,7 +300,7 @@ public final class BreathSky {
         // vanilla's, so the layer below comes out empty (the deck vanished): the boxes are then drawn straight over the
         // world, each at the layer's opacity (a little denser where they overlap).
         if (DeckMesh.shaderPackInUse() && !PackPass.replaying()) {
-            drawDirect(mc, ox, oy, oz, churn, heavePhase, swellPhase, cam, built.cam());
+            drawDirect(mc, ox, oy, oz, churn, heavePhase, swellPhase, cam, built.cam(), left);
             return;
         }
         // The boxes are drawn into a layer of their own first (with the world's depth, so the ground still hides them), far
@@ -322,7 +331,7 @@ public final class BreathSky {
             }
         }
         // Nothing drawn: laid at no opacity, only putting the target and the state back.
-        float op = (float) (EndOverhaulConfig.deckCloudOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())));
+        float op = (float) (EndOverhaulConfig.deckCloudOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())) * left);
         layLayer(mc, target, drawn ? op : 0.0F);
     }
 
@@ -485,7 +494,7 @@ public final class BreathSky {
     private static float clearing;
 
     /** The shader-pack path: the same boxes, built this frame, drawn over the world at {@code deckCloudOpacity} each. */
-    private static void drawDirect(Minecraft mc, float ox, float oy, float oz, float churn, float heavePhase, float swellPhase, Vec3 cam, Vec3 built) {
+    private static void drawDirect(Minecraft mc, float ox, float oy, float oz, float churn, float heavePhase, float swellPhase, Vec3 cam, Vec3 built, double left) {
         float mx = (float) (built.x - cam.x), my = (float) (built.y - cam.y), mz = (float) (built.z - cam.z);
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
@@ -497,7 +506,7 @@ public final class BreathSky {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, PLAIN);
         long g0 = System.nanoTime();
-        alphaScale = (float) (EndOverhaulConfig.deckCloudOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())));
+        alphaScale = (float) (EndOverhaulConfig.deckCloudOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())) * left);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         try {
             for (int i = 0; i < puffCount; i++) {

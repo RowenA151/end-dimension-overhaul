@@ -90,6 +90,10 @@ public final class LookConfig {
             "With Distant Horizons: 1 raises its Vertical Quality to High while in the End, if it is lower. The End stacks deep layer, land and sky islands over each other, and with fewer layers a spot it fills the air between them with thin columns (0: leave it be). That mod builds its picture of the land anew when this changes, so on entering and leaving the End.");
     public static final Num SKY_TEXTURE = d("endSky", "textureStrength", 0.55, 0.0, 1.0,
             "How much the End sky's grain shows over its colour (0: flat colour, 1: full grain).");
+    public static final Num STORM_MOTTLE = d("endSky", "stormTexture", 0.8, 0.0, 2.0,
+            "How much of the same grain shows in the violet sky of a breath storm (0: one flat colour).");
+    public static final Num STORM_DARK = d("endSky", "stormZenith", 0.2, 0.0, 1.0,
+            "How much darker a breath storm's sky is straight up than at the horizon.");
     public static final Num HORIZON = d("endSky", "horizonGlow", 0.85, 0.0, 1.0,
             "How strongly the sky melts into the fog colour at the horizon.");
     public static final Num HORIZON_UP = d("endSky", "horizonHeightDeg", 28.0, 1.0, 90.0, "How high over the horizon the glow reaches, degrees.");
@@ -138,6 +142,7 @@ public final class LookConfig {
     public static final Num DRIFTER_SPARKS = d("drifter", "glideSparks", 0.35, 0.0, 4.0, "Client: sparks a gliding Void Drifter sheds from its tail each tick.");
     public static final Num DRIFTER_FLARE = d("drifter", "flareDegrees", 22.0, 0.0, 60.0, "Client: how far its fins flare as a glide opens, as it pulls up, and now and then on the way down.");
     public static final Num DRIFTER_WING = d("drifter", "wingSize", 1.0, 0.0, 2.0, "Client: size of the small wings a Void Drifter unfolds from under its fins as it glides (0: none).");
+    public static final Num DRIFTER_RIDER_RISE = d("drifter", "riderRise", 0.3, 0.0, 1.0, "Client: how much of its rearing up you see from its back, in first person, as it leaps: at 1 its head covers what you leap at.");
     public static final Num DRIFTER_FED = t("drifter", "fedTicks", 34, 0, 200, "Client: ticks the light of a berry takes to run through a Void Drifter that was fed (0: none).");
     public static final Num CITY_GLOW = d("glow", "cityFolk", 1.0, 0.0, 1.0, "Strength of the light in the Wick's cage and lamp, and of its eyes and the Stilled's.");
     public static final Num BREWER_GLOW = d("glow", "brewer", 1.0, 0.0, 1.0, "Strength of the End Brewer's and the Ingestor's glints (eyes, stopper, buds, the shine on their glass).");
@@ -249,6 +254,7 @@ public final class LookConfig {
     public static final Num BREATH_SIZE = d("breath", "puffSize", 0.6, 0.05, 4.0, "A billow of the dragon's burning breath: its size, blocks.");
     public static final Num BREATH_TICKS = t("breath", "puffTicks", 18, 2, 200, "How long such a billow lasts, ticks, give or take a third.");
     public static final Num BREATH_ALPHA = d("breath", "puffOpacity", 0.7, 0.0, 1.0, "How solid such a billow is.");
+    public static final Num BREATH_CLEAR = d("breath", "clearNearCamera", 3.5, 0.0, 16.0, "Client: burning breath closer to your eyes than this many blocks thins out, so you can see what breathes it (0: never).");
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("How the End looks: its abyss-cyan sky and fog, glows that let dark creatures read, and attack warnings.").push("look");

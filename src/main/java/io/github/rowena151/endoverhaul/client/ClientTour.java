@@ -773,6 +773,16 @@ public final class ClientTour {
         String spireSetup = "gamemode spectator @s";
         STOPS.add(new Stop("spire-far", List.of(spireSetup, "effect give @s minecraft:night_vision infinite 0 true", "time set noon",
                 end + "tp @s " + (sp[0] - 44.5) + " " + (spy + 22) + " " + (sp[1] - 30.5) + " facing " + sp[0] + " " + (spy + 20) + " " + sp[1]), 300));
+        // The storm a killed dragon leaves over its Eyrie: the Spire must sink into it, not stand as a flat shape on a clear sky.
+        BlockPos stormAt = new BlockPos(perch[0], io.github.rowena151.endoverhaul.skylayer.SkyGround.height(endLevel, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, perch[0] + 6, perch[1]), perch[1]);
+        STOPS.add(new Stop("spire-storm", List.of("effect clear @s", end + "tp @s " + (perch[0] + 8.5) + " " + (stormAt.getY() + 16) + " " + (perch[1] + 0.5) + " facing " + sp[0] + " " + (spy + 24) + " " + sp[1]), 340,
+                () -> {
+                    // its clouds first: the fog clears without them
+                    io.github.rowena151.endoverhaul.domain.Breath.storm(endLevel, stormAt, 12, 2400);
+                    io.github.rowena151.endoverhaul.domain.BreathStormFog.begin(endLevel, stormAt, 0);
+                }));
+        STOPS.add(new Stop("spire-storm-end", List.of("effect give @s minecraft:night_vision infinite 0 true"), 5,
+                () -> io.github.rowena151.endoverhaul.domain.BreathStormFog.end(endLevel, stormAt)));
         STOPS.add(new Stop("spire-court", List.of(spireSetup,
                 end + "tp @s " + (sp[0] + 6.5) + " " + (spy + 3) + " " + (sp[1] - 24.5) + " facing " + sp[0] + " " + (spy + 8) + " " + (sp[1] - 4)), 160));
         STOPS.add(new Stop("spire-break", List.of(spireSetup,
@@ -1413,6 +1423,7 @@ public final class ClientTour {
         if (has(onlys, "swim")) SwimTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // swimming in the End's water and tears
         if (has(onlys, "sling")) SlingTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the slingshots and what they shoot
         if (has(onlys, "deepx")) DeepLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the reshaped deep layer
+        if (has(onlys, "deepwalk")) DeepWalkTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // random spots of the deep and the caves
         if (has(onlys, "starfall")) StarfallTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/11: Starfall
         if (has(onlys, "skyx")) SkyLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/22: the sky layer
         if (has(onlys, "inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
