@@ -40,6 +40,15 @@ final class VariantSmoke {
         deep(end, l);
     }
 
+    /** Ground on that islet itself: a ridge between two nests can hang 60 blocks over a chain of them, with nothing for the wind to reach. */
+    private static BlockPos islet(ServerLevel end, SkyLayout.Rock rock) {
+        for (int i = 0; i < 5; i++) {
+            BlockPos at = SkyCrabs.spot(end, new Vec3(rock.x(), 0, rock.z()), SkyConfig.biomeBottom(), q -> Math.abs(q.getY() - rock.top()) <= 20 && SkySpawner.skyBiome(end, q) != null);
+            if (at != null) return at;
+        }
+        return null;
+    }
+
     private static void shoals(ServerLevel end, ClusterLattice l, Cluster spawn) {
         SkyLayout.Params p = SkyConfig.layout();
         int e = l.settings().endScale(), ox = Math.floorDiv(spawn.centerX() * e, p.shoalCell()), oz = Math.floorDiv(spawn.centerZ() * e, p.shoalCell());
@@ -51,14 +60,14 @@ final class VariantSmoke {
         int found = 0, flights = 0, through = 0;
         for (SkyLayout.Rock rock : chain) {
             load(end, rock.x(), rock.z(), 48);
-            BlockPos at = SkyCrabs.spot(end, new Vec3(rock.x(), 0, rock.z()), SkyConfig.biomeBottom(), q -> SkySpawner.skyBiome(end, q) != null);
+            BlockPos at = islet(end, rock);
             if (at == null) continue;
             found++;
             StormShardmole m = SkySpawner.add(end, ModVariants.STORM_SHARDMOLE.get(), Vec3.atBottomCenterOf(at));
             require(m != null, "no Storm Shardmole came to " + at.toShortString());
             boolean dug = false;
             for (int i = 0; i < 40; i++) { // from many spots: plants stand on some
-                BlockPos from = i == 0 ? at : SkyCrabs.spot(end, new Vec3(rock.x(), 0, rock.z()), SkyConfig.biomeBottom(), q -> SkySpawner.skyBiome(end, q) != null);
+                BlockPos from = i == 0 ? at : islet(end, rock);
                 if (from == null) continue;
                 m.moveTo(Vec3.atBottomCenterOf(from));
                 if (!m.down(end)) continue;
