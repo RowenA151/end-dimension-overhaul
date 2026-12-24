@@ -17,6 +17,8 @@ import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.prey.Scutter;
 import io.github.rowena151.endoverhaul.puffwisp.Puffwisp;
 import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
+import io.github.rowena151.endoverhaul.endfolk.EndermanArts;
+import io.github.rowena151.endoverhaul.endfolk.Gestures;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
 import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModCityFolk;
@@ -104,6 +106,8 @@ public final class Encounters {
                 new Row("wake", ModPrey.SCUTTER.get(), ModGrazers.BREATH_GRAZER.get(), 14, 700, (a, b) -> true, Encounters::wake),
                 new Row("orbs", ModPrey.CHORUS_MOTH.get(), ModGrazers.BREATH_GRAZER.get(), 14, 500, (a, b) -> !((ChorusMoth) a).resting(), Encounters::circle),
                 new Row("brew", ModPrey.CHORUS_MOTH.get(), ModBrewer.END_BREWER.get(), 12, 200, (a, b) -> !((ChorusMoth) a).resting() && ((EndBrewer) b).state() == EndBrewer.BREWING, Encounters::circle),
+                new Row("lift", EntityType.ENDERMAN, ModPrey.SCUTTER.get(), 12, 2400, (a, b) -> !b.isBaby() && awake(b) && !((Scutter) b).curled() && FarMeetings.gentle(a) && FarMeetings.inReach(a, b), FarMeetings::lift),
+                new Row("stroke", EntityType.ENDERMAN, ModGrazers.BREATH_GRAZER.get(), 12, 2400, (a, b) -> !b.isBaby() && awake(b) && FarMeetings.gentle(a) && FarMeetings.inReach(a, b), FarMeetings::stroke),
                 new Row("creep", ModCrawlers.CHORUS_CRAWLER.get(), ModPrey.CHORUS_MOTH.get(), 9, 300, (a, b) -> ((ChorusMoth) b).resting() && Math.abs(b.getY() - a.getY()) < 3, Encounters::creep),
                 // in the Overworld, where somebody has brought one
                 new Row("nose", EntityType.FOX, ModPrey.SCUTTER.get(), 12, 200, (a, b) -> !b.isBaby() && !a.isSleeping(), Encounters::nose),
@@ -164,6 +168,11 @@ public final class Encounters {
         if (!(ABOUT.get(level) instanceof Map<EntityType<?>, Set<Entity>> m) || !(m.get(type) instanceof Set<Entity> all)) return false;
         all.removeIf(e -> e.isRemoved() || e.level() != level);
         return !all.isEmpty();
+    }
+
+    /** Whether somebody else than {@code me} is with {@code o} already. */
+    static boolean taken(LivingEntity o, PathfinderMob me) {
+        return o instanceof PathfinderMob m && m.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.getGoal() instanceof Held h && h.by != null && h.by != me && m.tickCount < h.until);
     }
 
     /** Whether {@code mob} is at a meeting, as either of the two. */
@@ -340,6 +349,7 @@ public final class Encounters {
         @Override
         public void stop() {
             if (other instanceof Frog f) unpose(f);
+            if (mob instanceof EnderMan m && there > 0 && times == 0 && !EndermanArts.courteous(m)) Gestures.play(mob, Gestures.Gesture.NONE, 0); // cut short
             if (other instanceof Shulker s && times > 0 && s.getTarget() == null) ((ShulkerPeekInvoker) s).endoverhaul$peek(0);
             other = null;
             mob.getNavigation().stop();

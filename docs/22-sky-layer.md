@@ -40,25 +40,28 @@ costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a 
 - **Crags** (6-14 a Roost, never within `roostPerchClear` 64 of the Eyrie). They stand as one broken mass: the main crag
   first, then each new one `cragGapMin`-`cragGapMax` (10-20) off one already there, its top at most `cragStep` 0.6 of that
   gap over or under it. Four in five (`cragCauseways`) are joined to that neighbour by a broken causeway, a run of End
-  Stone with a missing step here and there, so the Roost can be crossed on foot. Each crag: End Stone with obsidian bands, a lumpy hanging
-  keel, wind grooves every fourth layer on the rims, storm-cut ridges up to 3 high across the wind on the tops (Void Slate
-  cores at their steps; the main crag's middle stays flat for the perch and bones), loose boulders, Stormglass clusters (1-3 tall) on the windward rim, small Breath Moss patches in the lee.
+  Stone with a missing step here and there, so the Roost can be crossed on foot. Each crag: End Stone with one dark course of obsidian under its rim, a lumpy, spurred hanging
+  keel, wind grooves every fourth layer on the rims, storm-cut ridges up to 3 high across the wind on the tops (the
+  main crag's middle stays flat for the perch and bones), loose boulders, Stormglass clusters (1-3 tall) on the windward rim, small Breath Moss patches in the lee.
 - **Elder Perch** on the main crag: a 30-block twisted spire, broad at its foot, three obsidian buttresses winding up it; on
   top a nest of End Stone Bricks (radius 5) lined with Breath Moss, seven tusks round its lip and `nestScalePiles` 4 Scale
   Piles in it (a Dragon Scale each: a first offering, and a hint at what the nest takes). **Old Bones** across the crag
   from it: a whole dragon lying down, its backbone rising from the tail over six pairs of curved ribs (some snapped) and
   down the neck to a horned skull with dark eye sockets and teeth.
-- **Halo**: 2-3 broken rings of End Stone over ragged Void Slate undersides (radius 22 to about 48, 20-30% missing, broken
-  pieces still drifting in the gaps, a few End Rod lamps on top), stepped up and down by at most 5, a one-block spoke from the inner ring to a platform under the **Fixed Star**, which hangs in a crown of
+- **Halo**: 2-3 broken rings of End Stone over ragged Void Slate undersides (radius 22 to about 57, 20-30% missing, broken
+  pieces still drifting in the gaps, a few End Rod lamps on top; between its gaps a ring swells by up to `haloSwell` 6 blocks into islets with a low back, moss and a deep keel, strung on it like beads), stepped up and down by at most 5, a one-block spoke from the inner ring to a platform under the **Fixed Star**, which hangs in a crown of
   End Rods.
 - **Brood rocks** (Wyrm Cradle): small rocks shaped as a nest: a bowl lined with Breath Moss, a woven lip of End Stone
-  Bricks with a course of obsidian along its foot and long bones laid askew through it, curved tusks closing over 3-5 natural Wyrm Eggs. The feature lays them `fresh`: an egg's first tick starts its clock (world gen skips
+  Bricks with long bones laid askew through it, curved tusks closing over 3-5 natural Wyrm Eggs. The feature lays them `fresh`: an egg's first tick starts its clock (world gen skips
   `onPlace`). They hatch up there whatever the domain below does ("The dragons' sky").
 - **Ways** (`SkyWays`, Wyrm Cradle): two neighbouring brood rocks are joined (`wayChance` 0.9, where their sky is clear and the climb
   gentle) by a ridge of End Stone over Void Slate that winds from rim to rim like a Wyrm swimming, up to 8 blocks wide, with pairs
   of curved ribs along it (`wayRibSpacing` 8), Breath Moss with Breathblooms (`wayBreathbloomChance` 0.12), Driftvines under it, a cot for a
   Wyrm half way and up to `wayBreaks` 3 breaks where it runs level, a leap each. It leaves a nest past the cots round it. So the Cradle is a net of nests you can walk, not lone rocks. A
   wandering Lith's loop calls at nests in every other try only, and among the islets passes under them.
+- **Stairs** (`SkyStairs`, Wyrm Cradle): the way up from the Shoals on foot. What crumbled off a brood rock hangs under it as it broke away: 30 to 120 stones, a hop and
+  at most a step up from each to the next, that coil from an islet round the nest and in over its lip. Every `stairRest` 11th is wide, with moss, Breathblooms and Driftvines. `stairChance` 0.7 where an islet lies 18-72 blocks off and the coil stays clear of ways, cots, ruins and other islets: about one nest in ten, some hundreds over a
+  whole domain. `SkyStairsTest` climbs them from islet to eggs. Tour: `skyx-stair`.
 - **Shoals chains** (`shoals`): at most one per `shoalCell` 144 square at `shoalChance` 0.6, each 5-9 islets
   (`shoalChainMin/Max`) a hop of `shoalGapMin`-`shoalGapMax` (4-9) blocks apart, winding, one or two large among stepping
   stones. Outside the dragon domains (where a Drift Crystal lies still) a chain's first and largest islet carry a natural
@@ -66,6 +69,17 @@ costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a 
   An islet is long and leaning, like a fish: a blunt raised nose, a back that slopes down to a narrow tail, a slate fin under it. Every one
   noses toward the nearest Halo's star (`SkyLayout.starward`), so a chain looks like a shoal under way and shows the way to a Fixed Star. A large one
   has an End Rod alight on its nose and trails broken stones behind it.
+  They don't lie evenly: `shoalDrift` 0.8 bends the chance over stretches of some 800 blocks (`SkyLayout.crowd`), from a fifth of it to nearly twice, so there are crowded
+  skies and wide empty ones, and as many islets as before on the whole.
+- **Great Shoals** (`skylayer/SkyGreat`, config `skyLayer.greatShoals`): what the others are splinters of, and the thing to head for in the Shoals. At most one per `greatCell` 640
+  square at `greatChance` 0.6, clear of Roosts, Halos and Moults: 92-120 blocks long, 36-46 wide, nose toward the star like the rest. A hump
+  before, a long back, a ragged tail; ledges on its weather side, a smooth slope on its lee; a furrowed belly of Void Slate. No chain or ruin lies within a hop of it.
+  - *The cave*: in at the mouth under its nose, a chamber with `greatHoardVeins` 4 of Hoard Crystal, and an Upfall Cluster on the floor whose beam (24 blocks) goes up the
+    vent over it: it carries a walker out on to the back and throws a glider into the sky. Mined, it is gone, and what is left is a shaft to fall down.
+  - *Its back*: broken blades of rock behind the vent (seen from far off), a tear pool, up to `greatChorus` 8 chorus plants, Breath Moss on the lee, and a bare flat by the
+    tail that dragons circle and may nest on (it is one of `SkyLayout.landmarks`). Three slits in each flank glint with Shelf Crystal.
+  - *Its stones*: up to `greatStones` 4 small islets off each flank, a hop apart, some with a Drift Crystal.
+  - `/endoverhaul locate greatshoal`, tour `skyx-great`. `SkyGreatTest` walks from the flat to the vent and from the mouth to the beam in four worlds.
 
 ## The Moult (`skylayer/SkyMoult`, config `skyLayer.moult`)
 Where the sky's dragons come to rub off their old skins (Rowen, 2026-12-22: one more air biome, "good distinct and feature filled").
@@ -246,13 +260,15 @@ Rowen, 2026-12-22: the dragon domain's clouds in the sky biomes too, at random, 
   hang at every height; it gathers and thins away over `bankLifeTicks` 36000 and is rolled again elsewhere.
 - **The storm sea** (Rowen, 2026-12-22: "domain clouds up top even when not in a domain, its the land of the dragons"): the domain's
   storm deck under every sky biome, over a living domain or not. The same banks, broad and close (`seaCell` 150 at `seaChance` 0.95),
-  their feet at y 300-310 and their towers standing up to about 360 among the islands, with rents that show the veil. Its boxes grow
-  coarser from `seaDetail` 0.35 of the drifting banks' distance on, at most `seaDrawMax` 28 banks are drawn, and `sea` turns it off.
+  their feet at y 298-306 and their towers standing up among the lowest islands, with rents that show the veil. Its blocks grow
+  coarser from `seaFineness` 0.65 of the drifting banks' distance on, at most `seaBanksMax` 72 banks are drawn, and `sea` turns it off.
 - A pure function of game time, the same for every player, nothing sent. The server can ask `SkyBanks.density(x, y, z, time, params)`.
 - They touch nothing (no effect, no damage); inside one the storm's violet fog closes to `bankFogDistance` 88. Seen only from
   over the Starveil. Clouds: Off hides them, Fast thins them.
 - **They never wall off the islands**: boxes within `bankClearing` 64 blocks of the eye shrink away, so none stands as a flat face before
   you, and islands and creatures up to half of `bankLandShows` 280 blocks off show through a bank with `bankLandLeft` 0.4 of it left.
+- A bank is one cloud of small see-through blocks, as the domain's (docs/04, `domain/CloudForm`), and turns from one level of detail to the next over
+  half a second.
 - Cost: a bank's boxes go to the graphics card once and are only moved; two banks a frame at most are made, or made again as the
   eye goes round them (`deckTimingLog` logs it). Under a shader pack they are built every frame, as the deck is. Config: `skyLayer.storms`. Tour: `scripts/tour.sh skyx-storms`; film: `scripts/tour.sh skyx-film` (frames in `run-tour/film/sky-*`).
 
@@ -377,14 +393,14 @@ Two or three side rooms (`observatoryMinRooms`, `observatoryMaxRooms`, 0 to 3) a
 the chart room, with the sky in crystal on one wall, a count of dragons in obsidian on the other and a cracked vault (the trial halls' modest loot);
 the second is where the watchers stood, a niche each round a dry well, with a free Stilled in one by `observatoryWatcherChance` (0.8), which keeps within `stilled.watcherRadius` (3) so it stays out of the fight; in the third lies a star
 that fell through its outer wall, Hoard Crystal in its rock. Why: [docs/23](23-dungeon-makers.md). Where they open varies a little.
-The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair; every other time it holds a First Trinket. One theme,
+The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair; it always holds a First Trinket or a Star Chart, a map to one of the two nearest Elder Aeries (`loot/StarChartFunction`, `starChartScale`, `starChartAmong`). One theme,
 `starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shellless Shulkers (not Shulkers: their bullets float a player out of the open bowl and the trial fails) and the Stilled who kept its watch,
 a Shellward last; crystal falls from the sphere. Its Glare can only be hidden from, so four sighting stones stand on the map, each notched
 where a star was lined up, a few steps from nearly anywhere in the fight (`SkyObservatoryTest`). It pays no
 Threshold Keys. `SkyObservatoryTest` walks from the landing to the core, vault and urns and back up. Tour: `skyx-observatory`.
 
 ## Not built yet
-A First-sight map from the Halo, Wing Membrane shedding at the Roost,
+Wing Membrane shedding at the Roost,
 Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star through the veil with First-sight.
 
 ## Tests
