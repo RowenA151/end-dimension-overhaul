@@ -424,6 +424,8 @@ public final class Director {
                 var world = s.getWorldData().overworldData();
                 world.setGameTime(world.getGameTime() + Math.floorMod(o.get("ticks").getAsLong() - world.getGameTime(), o.get("every").getAsLong()));
             });
+            return;
+        }
         if (does.equals("home")) { // a Ragwing's nest as nobody has touched it (Nests.home)
             s.execute(() -> Nests.home(s.getLevel(stage), o));
             return;
