@@ -1,5 +1,13 @@
 package io.github.rowena151.endfilm;
 
+import io.github.rowena151.endoverhaul.config.SkyConfig;
+import io.github.rowena151.endoverhaul.skylayer.SkyDressing;
+import io.github.rowena151.endoverhaul.skylayer.SkyGreat;
+import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylayer.SkyMoult;
+import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
+import io.github.rowena151.endoverhaul.skylayer.SkyStairs;
+import io.github.rowena151.endoverhaul.skylayer.SkyWays;
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlock;
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
 import io.github.rowena151.endoverhaul.city.CityLiftPiece;
@@ -44,7 +52,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
 
-/** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>}, {@code undercrofts <x> <z> <cities>}, {@code cities <x> <z> <cities>}, {@code ribbons <x> <z> <r>} and {@code pieces <x> <z>}. */
+/** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>}, {@code undercrofts <x> <z> <cities>}, {@code cities <x> <z> <cities>}, {@code ribbons <x> <z> <r>}, {@code sky <x> <z> <r>} and {@code pieces <x> <z>}. */
 final class Rooms {
     private Rooms() {}
 
@@ -232,5 +240,59 @@ final class Rooms {
         for (var f : io.github.rowena151.endoverhaul.worldgen.RibbonEdgeFeature.fins(l, x, z, r >> 4))
             s.append("fin ").append(f.x()).append(' ').append(f.y()).append(' ').append(f.z()).append(", ").append(f.shape().height).append(" high").append(f.shape().eye ? ", with an eye" : "").append('\n');
         return s.isEmpty() ? "none" : s.toString();
+    }
+
+    /** What hangs in the sky within {@code r} blocks: a Roost's crags and Elder Perch, Halos, Moults, brood rocks with the ways between them, and the larger Shoals islets. From the seed alone, no land is made. */
+    static String sky(ServerLevel end, int x, int z, int r) {
+        ClusterLattice l = EndLattice.get(end.getServer());
+        SkyLayout.Params p = SkyConfig.layout();
+        double e = l.settings().endScale();
+        StringBuilder s = new StringBuilder();
+        SkyLayout.Roost roost = SkyLayout.roost(l, p, l.nearestCluster(x / e, z / e));
+        if (Math.hypot(roost.x() - x, roost.z() - z) < r) {
+            s.append("roost ").append(spot(roost.x(), 0, roost.z())).append(", Elder Perch nest ").append(spot(roost.nest())).append('\n');
+            for (var c : roost.crags()) s.append("  crag ").append(spot(c.x(), c.top(), c.z())).append(", radius ").append(c.radius()).append(c.main() ? ", the main one" : "").append('\n');
+        }
+        int c = p.haloCell();
+        for (int i = Math.floorDiv(x - r, c); i <= Math.floorDiv(x + r, c); i++) for (int j = Math.floorDiv(z - r, c); j <= Math.floorDiv(z + r, c); j++) {
+            SkyLayout.Halo h = SkyLayout.halo(l, p, i, j);
+            if (h != null) s.append("halo ").append(spot(h.x(), h.y(), h.z())).append(", star ").append(spot(SkyShapes.fixedStar(h))).append(", landing ").append(spot(SkyLayout.haloLanding(h))).append('\n');
+        }
+        c = p.moult().cell();
+        for (int i = Math.floorDiv(x - r, c); i <= Math.floorDiv(x + r, c); i++) for (int j = Math.floorDiv(z - r, c); j <= Math.floorDiv(z + r, c); j++) {
+            SkyMoult.Moult m = SkyMoult.moult(l, p, i, j);
+            if (m == null) continue;
+            s.append("moult ").append(spot(m.x(), m.needles().get(0).collar(), m.z())).append(", tail ").append(spot(m.tail())).append(", jaws ").append(spot(m.jaws())).append("\n  seats");
+            for (int[] q : m.seats()) s.append(' ').append(spot(q));
+            s.append("\n  urns");
+            for (int[] q : m.urns()) s.append(' ').append(spot(q));
+            s.append('\n');
+        }
+        c = p.great().cell();
+        for (int i = Math.floorDiv(x - r, c); i <= Math.floorDiv(x + r, c); i++) for (int j = Math.floorDiv(z - r, c); j <= Math.floorDiv(z + r, c); j++) {
+            SkyGreat.Great g = SkyGreat.great(l, p, i, j);
+            if (g != null) s.append("great shoal ").append(spot(g.x(), g.base(), g.z())).append(", noses along ").append(Math.round(Math.toDegrees(g.head()))).append(" degrees from east to south, mouth ").append(spot(g.mouth())).append(", cave ").append(spot(g.cave()))
+                    .append(", vent ").append(spot(g.vent())).append(", flat ").append(spot(g.flat())).append('\n');
+        }
+        c = p.cradleCell();
+        for (int i = Math.floorDiv(x - r, c); i <= Math.floorDiv(x + r, c); i++) for (int j = Math.floorDiv(z - r, c); j <= Math.floorDiv(z + r, c); j++) {
+            SkyLayout.Rock k = SkyLayout.cradleRock(l, p, i, j);
+            if (k != null) s.append("brood rock ").append(spot(k.x(), k.top(), k.z())).append(", radius ").append(k.radius()).append('\n');
+            var up = SkyStairs.stair(l, p, i, j);
+            if (up != null) s.append("  stair to it from ").append(spot(up.foot().x(), up.foot().top(), up.foot().z())).append(", ").append(up.stones().size()).append(" stones, every fifth, then the last dozen: ").append(java.util.stream.IntStream.range(0, up.stones().size()).filter(q -> q % 5 == 0 || q > up.stones().size() - 12).mapToObj(up.stones()::get).map(q -> spot((int) Math.floor(q.x()), q.y(), (int) Math.floor(q.z()))).collect(Collectors.joining(" "))).append('\n');
+            for (var w : SkyWays.from(l, p, i, j)) s.append("  way ").append(spot(w.a().x(), w.a().top(), w.a().z())).append(" to ").append(spot(w.b().x(), w.b().top(), w.b().z())).append(" by ").append(spot(w.cot())).append('\n');
+        }
+        c = p.shoalCell();
+        for (int i = Math.floorDiv(x - r, c); i <= Math.floorDiv(x + r, c); i++) for (int j = Math.floorDiv(z - r, c); j <= Math.floorDiv(z + r, c); j++) {
+            var chain = SkyLayout.shoals(l, p, i, j);
+            if (!chain.isEmpty()) s.append("shoal");
+            for (var k : chain) s.append(' ').append(spot(k.x(), k.top(), k.z())).append(" r").append(k.radius()).append(k.radius() >= 6 ? " " + SkyDressing.form(p.dressing(), k) : "");
+            if (!chain.isEmpty()) s.append('\n');
+        }
+        return s.isEmpty() ? "none" : s.toString();
+    }
+
+    private static String spot(int... p) {
+        return java.util.Arrays.toString(p);
     }
 }
