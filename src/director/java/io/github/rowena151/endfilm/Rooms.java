@@ -34,7 +34,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
 
-/** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>}, {@code undercrofts <x> <z> <cities>} and {@code pieces <x> <z>}. */
+/** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>}, {@code undercrofts <x> <z> <cities>}, {@code ribbons <x> <z> <r>} and {@code pieces <x> <z>}. */
 final class Rooms {
     private Rooms() {}
 
@@ -148,5 +148,17 @@ final class Rooms {
 
     private static String at(BlockPos p) {
         return "[" + p.getX() + ", " + p.getY() + ", " + p.getZ() + "]";
+    }
+
+    /** What stands on the Ribbons within {@code r} blocks: Wayposts (door 0..3: north, east, south, west) and wind fins, nearest first. From the seed alone, no land is made. */
+    static String ribbons(ServerLevel end, int x, int z, int r) {
+        ClusterLattice l = EndLattice.get(end.getServer());
+        StringBuilder s = new StringBuilder();
+        for (var w : io.github.rowena151.endoverhaul.worldgen.WaypostSites.near(l, x, z, r))
+            s.append("waypost ").append(w.x()).append(' ').append(w.floor()).append(' ').append(w.z()).append(", upper walk ").append(w.upper()).append(", door ").append(w.door())
+                    .append(", upper landing ").append(w.landX()).append(' ').append(w.landZ()).append('\n');
+        for (var f : io.github.rowena151.endoverhaul.worldgen.RibbonEdgeFeature.fins(l, x, z, r >> 4))
+            s.append("fin ").append(f.x()).append(' ').append(f.y()).append(' ').append(f.z()).append(", ").append(f.shape().height).append(" high").append(f.shape().eye ? ", with an eye" : "").append('\n');
+        return s.isEmpty() ? "none" : s.toString();
     }
 }
