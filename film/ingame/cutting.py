@@ -1,5 +1,5 @@
 """Joins a take's shots into a film (stage.py cut): the game's own sounds where and when they played, music, a bed of air, titles and credits.
-In a film: music='grove_grown_thick' (a file of assets/endoverhaul/sounds/music), bed='ambient/domain/loop'; a shot's title, text, and in its {more}:
+In a film: music='grove_grown_thick' (a file of assets/endoverhaul/sounds/music), bed='ambient/domain/loop' (or a file of ours: 'film/audio/sfx/hill.mp3'; bedloud=.35); a shot's title, text, and in its {more}:
 keep=2.6 (only the take's first seconds), fade=(in, out) seconds, slow=2 (half speed), sound=[(time, 'endoverhaul:sounds/...ogg', loudness)], quiet=1 (without the game's sounds)."""
 import csv, glob, json, math, os, shutil, subprocess, tempfile, zipfile
 import numpy as np
@@ -13,6 +13,17 @@ SKIP = ('/music/', 'empty', 'armor/equip', 'entity.item.pickup')
 
 def index():
     return {k: v['hash'] for f in glob.glob(f'{ASSETS}/indexes/*.json') for k, v in json.load(open(f))['objects'].items()}
+
+
+def dry(x, tail=.5):
+    """A voice without the room it was recorded in: takes away, tone by tone, what is only the ring of 50 ms before. {tail}: how long the room rings, in seconds."""
+    n, hop = 2048, 512; w = np.hanning(n + 1)[:-1].astype(np.float32); y = np.pad(x[:, 0], n); frames = (len(y) - n) // hop + 1
+    S = np.fft.rfft(np.stack([y[i * hop:i * hop + n] for i in range(frames)]) * w); P = np.abs(S) ** 2; late = np.zeros_like(P); back = round(.05 * RATE / hop); fall = 10 ** (-6 * back * hop / RATE / tail)
+    for i in range(back, frames): late[i] = fall * np.maximum(P[i - back], late[i - back])
+    g = np.sqrt(np.clip(1 - 1.4 * late / np.maximum(P, 1e-12), .015, 1)); g[:, 1:-1] = (g[:, :-2] + g[:, 1:-1] + g[:, 2:]) / 3
+    out = np.zeros(len(y), np.float32); s = np.fft.irfft(S * g, n) * w
+    for i in range(frames): out[i * hop:i * hop + n] += s[i]
+    return (out / 1.5)[n:n + len(x), None].astype(np.float32)
 
 
 def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0):
@@ -54,7 +65,7 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
         if n < len(x): y[-k:] *= np.linspace(1, 0, k, dtype=np.float32)[:, None]
         mix[i:i + n] += y * np.array([left, right], np.float32)
 
-    missing = set()
+    missing = set(); spoken = []
     for s, b, e in zip(shots, begin, ends):
         d = f'{take}/{s["name"]}'; t0 = json.load(open(f'{d}/shot.json'))['t'][0]; slow = float(s['more'].get('slow', 1))
         rows = [] if s['more'].get('quiet') else list(csv.reader(open(f'{d}/sounds.tsv'), delimiter='\t'))
@@ -72,9 +83,19 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
             if (path, pitch) not in cache: cache[path, pitch] = load(file, pitch)
             lay(b + t, cache[path, pitch], gain * math.sqrt((1 - pan) / 2) * 1.3, gain * math.sqrt((1 + pan) / 2) * 1.3, e)
         for t, path, g in s['more'].get('sound', []): lay(b + t, load(where(path)), g, g, length)
-        for said in s['more'].get('says', {}).values():
+        # a voice stands where its mouth is in the picture, softer and duller the smaller that person is
+        seen = {}
+        if os.path.exists(f'{d}/marks.tsv'):
+            for m in csv.reader(open(f'{d}/marks.tsv'), delimiter='\t'):
+                if m[0] != 'camera' and m[3] != 'gone': seen.setdefault(m[2], []).append(((float(m[1]) - t0) * slow, *map(float, m[3:7])))
+        for who, said in s['more'].get('says', {}).items():
             for t, what, *_ in said:
-                if what in acting.lines(): x = load(f'{acting.VOICES}/{what}.mp3'); x = x * (.16 / max(.01, float(np.sqrt((x[np.abs(x) > .02] ** 2).mean())))); lay(b + t, x, 1, 1, length)
+                if what not in acting.lines(): continue
+                x = dry(load(f'{acting.VOICES}/{what}.mp3')); x = x * (.17 / max(.01, float(np.sqrt((x[np.abs(x) > .02] ** 2).mean())))); pan, far = 0, 0
+                if who in seen:
+                    _, x0, y0, x1, y1 = min(seen[who], key=lambda m: abs(m[0] - t)); pan = max(-.5, min(.5, (x0 + x1 - 1) * .55)); far = max(0, min(1, (.75 - (y1 - y0)) / .6))
+                if far: k = 1 + int(far * 6); x = (1 - .4 * far) * np.convolve(x[:, 0], np.ones(k, np.float32) / k, 'same')[:, None]
+                spoken.append((b + t, b + t + len(x) / RATE)); lay(b + t, x, math.sqrt(1 - pan), math.sqrt(1 + pan), length)
 
     # nobody listens before it is shown: say which shots have nothing of their own to hear, and which are far too loud
     level = {s['name']: float(np.sqrt((mix[int(b * RATE):int(e * RATE)] ** 2).mean())) for s, b, e in zip(shots, begin, ends)}
@@ -94,13 +115,20 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
         if not loop: e[:i] = np.linspace(0, 1, i); e[n - o:n] = np.linspace(1, 0, o)
         e[n:] = 0
         return x * (e * gain)[:, None]
-    if F.bed: mix += under(where(f'endoverhaul:sounds/{F.bed}.ogg'), .35)
+    if F.bed: mix += under(f'{ROOT}/{F.bed}' if F.bed.startswith('film/') else where(f'endoverhaul:sounds/{F.bed}.ogg'), F.more.get('bedloud', .35))
     if F.music and music:
         m = under(where(f'endoverhaul:sounds/music/{F.music}.ogg'), .7 * music, skip=F.more.get('musicfrom', 0))
         # the music gives way while something is heard
         k = RATE // 20; n = len(mix) // k; loud = np.sqrt((mix[:n * k].mean(1).reshape(n, k) ** 2).mean(1)); loud = np.convolve(loud, np.ones(9) / 9, 'same')
-        m *= np.interp(np.arange(len(m)), np.arange(n) * k, 1 - .5 * np.clip(loud / .08, 0, 1)).astype(np.float32)[:, None]; mix += m
+        m *= np.interp(np.arange(len(m)), np.arange(n) * k, 1 - .5 * np.clip(loud / .08, 0, 1)).astype(np.float32)[:, None]
+        # and much more under words, from a little before the first to a little after the last: no swelling in between them
+        t = np.arange(len(m)) / RATE; low = np.zeros(len(m), np.float32)
+        for a, z in spoken: low = np.maximum(low, np.clip(np.minimum((t - a + .5) / .4, (z + .9 - t) / .8), 0, 1).astype(np.float32))
+        m *= (1 - .6 * low)[:, None]; mix += m
     np.tanh(mix[:int(length * RATE)] * .9).astype(np.float32).tofile(f'{work}/m.f32')
+    # one loudness for the whole film: ffmpeg's own second by second one lifts the music and every breath between two words
+    told = subprocess.run(['ffmpeg', '-hide_banner', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', f'{work}/m.f32', '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    heard = [float(w.split()[1]) for w in told.splitlines() if w.strip().startswith('I:')]; lift = min(24, -16 - heard[-1]) if heard and heard[-1] > -60 else 0
     if missing: print('sounds not found:', *sorted(missing)[:6])
 
     T = lambda t: f'{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}'
@@ -127,7 +155,7 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     size = f'scale=-2:{height}:flags=lanczos,' if height else ''
     bars = "drawbox=0:0:iw:ih*0.118:black:fill,drawbox=0:ih*0.882:iw:ih*0.118:black:fill," if wide else ''
     vf = f"fps={fps},{size}{bars}{''.join(b + ',' for b in black)}ass=t.ass:fontsdir=fonts,{'' if loop else f'fade=t=in:d=0.4,fade=t=out:st={length - .6:.3f}:d=0.6,'}format=yuv420p"
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{work}/p.txt', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', f'{work}/m.f32', '-vf', vf, '-af', 'loudnorm=I=-16:TP=-1.5', '-ar', '48000',
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{work}/p.txt', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', f'{work}/m.f32', '-vf', vf, '-af', f'volume={lift:.2f}dB,alimiter=limit=.84:level=0', '-ar', '48000',
                     '-c:v', 'libx264', '-preset', 'medium', '-crf', str(crf), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{length:.3f}', f'{work}/whole.mp4' if loop else os.path.abspath(out)], check=True, cwd=work)
     if loop:  # the first moments come in over the last ones, and the film begins after them
         d = min(.8, length / 4)

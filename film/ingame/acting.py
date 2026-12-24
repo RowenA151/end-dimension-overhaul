@@ -3,9 +3,13 @@
     act=dict(corrie=[(.4, 'point'), (1.5, 'shrug', dict(size=1.3)), (2.2, 'look', 'bett'), (2.6, 'mood', 'worried'), (3.4, 'rest')]),
     says=dict(corrie=[(.2, 'c5_hang'), (2, 'Any words at all.')])      # a line of film/audio/friends/lines.json with its voice, or words that only move the mouth
 
-A time is when the pose is reached; the body starts before that, swings past it a little and settles, by itself. Of a pose: quick (seconds to get there, .3), size (1: as
+A time is when the pose is reached; the body starts before that and settles, by itself. Of a pose: quick (seconds to get there, .45), size (1: as
 written; 1.5: overblown), side ('L': mirrored). A pose may also be a dict of numbers (below), and `film/ingame/films/act_*.py` show them all at work.
 Poses hold until the next one; 'rest' gives the arms back to the animation pack. 'look' turns the head (and eyes) to an actor, a creature or a place; 'look', None ends it.
+
+How much: people act small here, as in talk (Rowen, 2026-12-24: "overblown, overdramatic, and don't really fit"). Moods come at about half, bodies settle without a swing, a head barely moves in
+speech; the first poses of POSES (hand, little_shrug, tilt, nod, lean_in, turn_away, map) are the ones for ordinary scenes, one or two a shot, and most of the time nobody does anything
+but look at who speaks. Film(..., flair=1) is the full cartoon, for a joke that asks for it.
 
 What a pose is made of (degrees; pixels, 16 a block): arm=[forward, out, in, twist, elbow] (armR, armL: one of them; twist turns the elbow's bend inward), shoulders=[up, out, forward],
 torso=[lean forward, turn right, tip left], head=[down, right, tip left], hips=[left, up, forward] (the feet stay: knees bend by themselves), leg=[forward, out, turn, knee],
@@ -18,6 +22,10 @@ FPS = 48
 
 POSES = dict(
     rest=dict(),
+    hand=dict(armR=[34, 12, 0, 20, 58], torso=[2, -4, 0]),
+    little_shrug=dict(arm=[12, 12, 0, 40, 40], shoulders=[.8, 0, 0], head=[0, 0, 6]),
+    tilt=dict(head=[2, 0, 9]), nod=dict(head=[9, 0, 0]), lean_in=dict(torso=[7, 0, 0], head=[-4, 0, 0]), turn_away=dict(torso=[0, 14, 0], head=[6, 16, 0]),
+    map=dict(armR=[30, -2, 10, 0, 42], armL=[30, -2, 10, 0, 42], head=[16, 0, 0]),
     point=dict(armR=[88, 6, 4, 0, 3], shouldersR=[.4, 0, 1.2], torso=[4, -14, 0], hips=[0, -.2, .6]),
     point_up=dict(armR=[150, 8, 0, 0, 6], torso=[-6, -6, 0], head=[-8, 0, 0]),
     behind=dict(armR=[-20, 60, 0, 70, 75], torso=[2, 16, 0]),
@@ -118,20 +126,20 @@ def speech(says, dur, start):
     return soft(open_, 2), soft([1 if w is None else w for w in wide], 3), soft(loud, 6), teeth, voices
 
 
-def tracks(acts, says, dur, start=-1.0, seed=0, creature=False, angle=lambda t, who: (0, 0)):
+def tracks(acts, says, dur, start=-1.0, seed=0, creature=False, flair=0.0, angle=lambda t, who: (0, 0)):
     """{track: rows} for one actor in one shot, FPS rows a second from {start}. {angle}(time, who): (right, down) in degrees from where its body faces to who it looks at."""
-    n = int((dur - start) * FPS) + 1; rnd = random.Random(seed); aims = {}; shake = []
+    n = int((dur - start) * FPS) + 1; rnd = random.Random(seed); aims = {}; shake = []; flair = 1 if creature else flair; felt = .55 + .45 * flair; talk = .4 + .6 * flair
     moods = [(-9, {})]; looks = [(-9, None)]
     for when, what, *rest in sorted(acts, key=lambda a: a[0]):
         o = rest[0] if rest and isinstance(rest[0], dict) else rest[1] if len(rest) > 1 else {}
         if what == 'mood': moods.append((when, dict(MOODS[rest[0]]) if isinstance(rest[0], str) else rest[0], o if isinstance(rest[0], str) else {})); continue
         if what == 'look': looks.append((when, rest[0] if rest else None)); continue
-        pose = what if isinstance(what, dict) else POSES[what]; size, side, quick = o.get('size', 1), o.get('side', 'R'), o.get('quick', .3)
+        pose = what if isinstance(what, dict) else POSES[what]; size, side, quick = o.get('size', 1), o.get('side', 'R'), o.get('quick', .45 - .15 * flair)
         to = spread(pose, size, side)
         for k in set(to) | {k for k in aims if k not in ('eyes', 'brows', 'mouth')}: aims.setdefault(k, []).append((when - quick, quick, to.get(k)))
         shake.append((when - quick * .4, shakes(pose, size, side)))
     for m in moods[1:]:
-        for k in ('eyes', 'brows', 'mouth'): aims.setdefault(k, []).append((m[0] - .15, m[2].get('quick', .18), m[1].get(k)))
+        for k in ('eyes', 'brows', 'mouth'): aims.setdefault(k, []).append((m[0] - .15, m[2].get('quick', .3 - .12 * flair), m[1].get(k) and [q + (v - q) * (felt if v or q == 0 else 1) for v, q in zip(m[1][k], PLAIN[k])]))
     open_, wide, loud, teeth, voices = speech(says, dur, start)
     out = {}
     for k in set(aims) | ({k for _, s in shake for k in s}) | (set() if creature else {'eyes', 'brows', 'mouth', 'head'}):
@@ -142,8 +150,8 @@ def tracks(acts, says, dur, start=-1.0, seed=0, creature=False, angle=lambda t, 
                 began, quick, to = todo.pop(0); was = list(now); now = list(to) if to else (now[:-1] + [0] if bends else list(plain))
                 if bends and to and x[-1] < .05: x[:-1] = [a * .35 for a in to[:-1]]  # out of the pack's own pose: only the weight brings it in
             # it first goes a little the other way
-            back = .16 if t - began < quick * .4 and k not in ('eyes', 'brows', 'mouth') else 0
-            f = min(60, 5.2 / max(.08, quick) * SPEED.get(k, 1)); z = SPRING.get(k, .55)
+            back = .16 * flair if t - began < quick * .4 and k not in ('eyes', 'brows', 'mouth') else 0
+            f = min(60, 5.2 / max(.08, quick) * SPEED.get(k, 1)); z = SPRING.get(k, .55); z += (max(z, .9) - z) * (1 - flair)
             for c in range(w):
                 aim = now[c] - (now[c] - was[c]) * back if not (bends and c == w - 1) else now[c]; damp = 1 if bends and c == w - 1 else z
                 for _ in range(2): v[c] += (f * f * (aim - x[c]) - 2 * damp * f * v[c]) / FPS / 2; x[c] += v[c] / FPS / 2
@@ -166,12 +174,12 @@ def tracks(acts, says, dur, start=-1.0, seed=0, creature=False, angle=lambda t, 
         t = start + i / FPS; who = [l for l in looks if l[0] - .2 <= t][-1][1]; ty, tp = angle(t, who) if who is not None else (0, 0)
         ty, tp = max(-78, min(78, ty)), max(-40, min(45, tp))
         for _ in range(2): vy += (121 * (ty - yaw) - 17 * vy) / FPS / 2; yaw += vy / FPS / 2; vp += (121 * (tp - pitch) - 17 * vp) / FPS / 2; pitch += vp / FPS / 2
-        h = out['head'][i]; h[0] += pitch + 5 * loud[i] * math.sin(t * 7.3 + seed); h[1] += yaw + 3 * loud[i] * math.sin(t * 4.1); h[2] += 2.5 * loud[i] * math.sin(t * 5.2 + 1)
+        h = out['head'][i]; h[0] += pitch + 5 * talk * loud[i] * math.sin(t * 7.3 + seed); h[1] += yaw + 3 * talk * loud[i] * math.sin(t * 4.1); h[2] += 2.5 * talk * loud[i] * math.sin(t * 5.2 + 1)
         e = out['eyes'][i]; e[2] += max(-1, min(1, (ty - yaw) / 22 + ty / 160)); e[3] -= max(-.8, min(.8, (tp - pitch) / 20 + tp / 90))
         if e[0] > 1.35: blink = max(blink, t + .5)  # eyes torn open stay open
         if t > blink + .13: blink = t + rnd.choice((.25, 1.4, 2.3, 3.1, 4))
         if t >= blink: s = abs((t - blink) / .13 * 2 - 1); e[0] *= s; e[1] *= s
-        for c in (0, 1): out['brows'][i][c] += .45 * loud[i]
+        for c in (0, 1): out['brows'][i][c] += .45 * talk * loud[i]
         m = out['mouth'][i]
         if loud[i] > .01: k = min(1, loud[i] * 5); m[0] = m[0] * (1 - k) + open_[i] * 1.15 * k; m[1] = m[1] * (1 - k * .8) + wide[i] * k * .8; m[4] = max(m[4] * (1 - k), teeth[i] * k)
         m[0] = max(0, m[0])
