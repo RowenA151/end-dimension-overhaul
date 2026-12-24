@@ -40,25 +40,28 @@ costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a 
 - **Crags** (6-14 a Roost, never within `roostPerchClear` 64 of the Eyrie). They stand as one broken mass: the main crag
   first, then each new one `cragGapMin`-`cragGapMax` (10-20) off one already there, its top at most `cragStep` 0.6 of that
   gap over or under it. Four in five (`cragCauseways`) are joined to that neighbour by a broken causeway, a run of End
-  Stone with a missing step here and there, so the Roost can be crossed on foot. Each crag: End Stone with obsidian bands, a lumpy hanging
-  keel, wind grooves every fourth layer on the rims, storm-cut ridges up to 3 high across the wind on the tops (Void Slate
-  cores at their steps; the main crag's middle stays flat for the perch and bones), loose boulders, Stormglass clusters (1-3 tall) on the windward rim, small Breath Moss patches in the lee.
+  Stone with a missing step here and there, so the Roost can be crossed on foot. Each crag: End Stone with one dark course of obsidian under its rim, a lumpy, spurred hanging
+  keel, wind grooves every fourth layer on the rims, storm-cut ridges up to 3 high across the wind on the tops (the
+  main crag's middle stays flat for the perch and bones), loose boulders, Stormglass clusters (1-3 tall) on the windward rim, small Breath Moss patches in the lee.
 - **Elder Perch** on the main crag: a 30-block twisted spire, broad at its foot, three obsidian buttresses winding up it; on
   top a nest of End Stone Bricks (radius 5) lined with Breath Moss, seven tusks round its lip and `nestScalePiles` 4 Scale
   Piles in it (a Dragon Scale each: a first offering, and a hint at what the nest takes). **Old Bones** across the crag
   from it: a whole dragon lying down, its backbone rising from the tail over six pairs of curved ribs (some snapped) and
   down the neck to a horned skull with dark eye sockets and teeth.
-- **Halo**: 2-3 broken rings of End Stone over ragged Void Slate undersides (radius 22 to about 48, 20-30% missing, broken
-  pieces still drifting in the gaps, a few End Rod lamps on top), stepped up and down by at most 5, a one-block spoke from the inner ring to a platform under the **Fixed Star**, which hangs in a crown of
+- **Halo**: 2-3 broken rings of End Stone over ragged Void Slate undersides (radius 22 to about 57, 20-30% missing, broken
+  pieces still drifting in the gaps, a few End Rod lamps on top; between its gaps a ring swells by up to `haloSwell` 6 blocks into islets with a low back, moss and a deep keel, strung on it like beads), stepped up and down by at most 5, a one-block spoke from the inner ring to a platform under the **Fixed Star**, which hangs in a crown of
   End Rods.
 - **Brood rocks** (Wyrm Cradle): small rocks shaped as a nest: a bowl lined with Breath Moss, a woven lip of End Stone
-  Bricks with a course of obsidian along its foot and long bones laid askew through it, curved tusks closing over 3-5 natural Wyrm Eggs. The feature lays them `fresh`: an egg's first tick starts its clock (world gen skips
+  Bricks with long bones laid askew through it, curved tusks closing over 3-5 natural Wyrm Eggs. The feature lays them `fresh`: an egg's first tick starts its clock (world gen skips
   `onPlace`). They hatch up there whatever the domain below does ("The dragons' sky").
 - **Ways** (`SkyWays`, Wyrm Cradle): two neighbouring brood rocks are joined (`wayChance` 0.9, where their sky is clear and the climb
   gentle) by a ridge of End Stone over Void Slate that winds from rim to rim like a Wyrm swimming, up to 8 blocks wide, with pairs
   of curved ribs along it (`wayRibSpacing` 8), Breath Moss with Breathblooms (`wayBreathbloomChance` 0.12), Driftvines under it, a cot for a
   Wyrm half way and up to `wayBreaks` 3 breaks where it runs level, a leap each. It leaves a nest past the cots round it. So the Cradle is a net of nests you can walk, not lone rocks. A
   wandering Lith's loop calls at nests in every other try only, and among the islets passes under them.
+- **Stairs** (`SkyStairs`, Wyrm Cradle): the way up from the Shoals on foot. What crumbled off a brood rock hangs under it as it broke away: 30 to 120 stones, a hop and
+  at most a step up from each to the next, that coil from an islet round the nest and in over its lip. Every `stairRest` 11th is wide, with moss, Breathblooms and Driftvines. `stairChance` 0.7 where an islet lies 18-72 blocks off and the coil stays clear of ways, cots, ruins and other islets: about one nest in ten, some twenty over a
+  domain. `SkyStairsTest` climbs them from islet to eggs. Tour: `skyx-stair`.
 - **Shoals chains** (`shoals`): at most one per `shoalCell` 144 square at `shoalChance` 0.6, each 5-9 islets
   (`shoalChainMin/Max`) a hop of `shoalGapMin`-`shoalGapMax` (4-9) blocks apart, winding, one or two large among stepping
   stones. Outside the dragon domains (where a Drift Crystal lies still) a chain's first and largest islet carry a natural
