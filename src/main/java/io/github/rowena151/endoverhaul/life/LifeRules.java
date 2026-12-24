@@ -192,7 +192,10 @@ public final class LifeRules {
                 level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 n++;
             }
-            if (where.inFen(pos)) return n + layDeadFenFloor(level, pos, Block.UPDATE_ALL);
+            if (where.inFen(pos)) {
+                if (up.is(ModBloom.BREATHBLOOM.get())) level.destroyBlock(pos.above(), true); // a dead fen's floor is bare
+                return n + layDeadFenFloor(level, pos, Block.UPDATE_ALL);
+            }
             level.setBlock(pos, ModFen.ASHEN_MOSS.get().defaultBlockState(), Block.UPDATE_ALL);
             return n + 1;
         }

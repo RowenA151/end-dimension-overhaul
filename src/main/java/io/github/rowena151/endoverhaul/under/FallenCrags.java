@@ -30,7 +30,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
  * The fallen crags of the deep layer's ordinary shoals: pale pieces of the islands above, lying where they ploughed into the
- * dark slate, each with what it carried: chorus still growing, a stump of the First's wall and its urns, or a split heart of
+ * dark slate, each with what it carried: chorus still growing, the corner of a hall of the First and its urns, or a split heart of
  * Hoard Crystal. The shape is {@link Crag}'s.
  *
  * <p>Where they lie is pure (the seed and the config), and a column's ground is moved from its own height alone, so a chunk
@@ -98,6 +98,9 @@ public final class FallenCrags {
         if (kind == Crag.Kind.RUIN) size = 0.5 + size / 2; // a wall needs ground to stand on
         Crag c = new Crag(x, z, CragConfig.radiusMin() + size * (most - CragConfig.radiusMin()), Math.cos(a), Math.sin(a), tilt, kind, seed);
         if (layer.nearSpout(x, z, c.reach() + layer.settings().spoutRadius() + 2) || SunkRing.nearest(l, bx, bz, c.reach() + SunkRing.REACH) != null) return null;
+        // nor on the slabs that lead away from one
+        int far = c.reach() + 1;
+        for (SunkRing.Site ring : SunkRing.led(l, bx - far, bz - far, bx + far, bz + far)) for (BlockPos at : ring.trail()) if (c.near(at.getX(), at.getZ(), 1)) return null;
         DeepLayer.Column col = new DeepLayer.Column();
         layer.column(bx, bz, col);
         double top = col.top();
@@ -206,7 +209,10 @@ public final class FallenCrags {
             if (!DeepLayerFeature.slate(old) && !old.is(ModGround.COBBLED_VOID_SLATE.get()) && (k < 0 || !old.isAir() && !loose(old))) continue;
             level.setBlock(m, switch (part) {
                 case BRICK -> (s.crag.hash(x, k + 50, z) & 3) == 0 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState();
+                case TRIM -> ModGround.POLISHED_VOID_SLATE.get().defaultBlockState();
                 case CRYSTAL -> ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
+                case SEAM -> ModEndStone.END_COBBLESTONE.get().defaultBlockState();
+                case TURF -> ((s.crag.hash(x, k + 51, z) & 7) < 5 ? ModGround.CHORUS_LOAM : ModGround.CRUSTED_END_STONE).get().defaultBlockState();
                 default -> Blocks.END_STONE.defaultBlockState();
             }, Block.UPDATE_CLIENTS);
         }
@@ -220,13 +226,16 @@ public final class FallenCrags {
             long h = c.hash(n, 7, n);
             if (c.kind() == Crag.Kind.WILD && n == 2) break; // two plants, not a thicket
             // urns in the lee of the wall, up on the crag; chorus anywhere on it
-            double u = c.kind() == Crag.Kind.RUIN ? c.r() * 0.45 : c.r() * 0.5 * ((h & 255) / 127.5 - 1), v = c.r() * 0.45 * (n - 1);
+            boolean ruin = c.kind() == Crag.Kind.RUIN;
+            double u = ruin ? c.wall() + 1.8 : c.r() * 0.5 * ((h & 255) / 127.5 - 1);
+            double v = !ruin ? c.r() * 0.45 * (n - 1) : n == 2 ? c.r() * 0.25 : -c.r() * 0.7 + 1.6 * n; // two together, one across the door
             int x = (int) Math.floor(c.x() + c.dirX() * u - c.dirZ() * v), z = (int) Math.floor(c.z() + c.dirZ() * u + c.dirX() * v);
             if (x < x0 || x > x0 + 15 || z < z0 || z > z0 + 15) continue;
             BlockPos on = new BlockPos(x, s.y + c.top(x, z) + 1, z);
             if (!level.getBlockState(on).isAir() || !level.getBlockState(on.below()).isSolidRender(level, on.below())) continue;
             if (c.kind() == Crag.Kind.WILD) {
-                if (level.getBlockState(on.below()).is(Blocks.END_STONE)) ChorusFlowerBlock.generatePlant(level, on, RandomSource.create(h), SPREAD);
+                level.setBlock(on.below(), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS); // what a wild plant holds on to
+                ChorusFlowerBlock.generatePlant(level, on, RandomSource.create(h), SPREAD);
                 continue;
             }
             level.getChunk(on).removeBlockEntity(on); // a ProtoChunk keeps stale block entities

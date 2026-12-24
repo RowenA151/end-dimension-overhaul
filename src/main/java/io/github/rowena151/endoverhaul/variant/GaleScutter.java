@@ -105,8 +105,10 @@ public class GaleScutter extends Scutter {
         }
         Stir.blow(sl, position(), 1.6, 0.7);
         for (GaleScutter g : sl.getEntitiesOfClass(GaleScutter.class, getBoundingBox().inflate(5, 2, 5), g -> g != this && g.isAlive() && g.onGround() && !g.flying() && !g.isPassenger() && !g.isLeashed() && !g.isNoAi() && g.fedTicks() <= 0)) {
-            for (int i = 0; i < 10 && !g.flying(); i++) {
-                BlockPos beside = SkyCrabs.floor(sl, Mth.floor(land.x) + random.nextInt(7) - 3, Mth.floor(land.z) + random.nextInt(7) - 3, (int) land.y - 3);
+            // every column within three blocks, from a random one on: none is left behind while there is room
+            for (int i = 0, first = random.nextInt(49); i < 49 && !g.flying(); i++) {
+                int c = (first + i * 17) % 49;
+                BlockPos beside = SkyCrabs.floor(sl, Mth.floor(land.x) + c % 7 - 3, Mth.floor(land.z) + c / 7 - 3, (int) land.y - 3);
                 if (beside != null && beside.getY() < land.y + 3 && g.clearWay(sl, Vec3.atBottomCenterOf(beside))) g.fly(sl, Vec3.atBottomCenterOf(beside));
             }
         }

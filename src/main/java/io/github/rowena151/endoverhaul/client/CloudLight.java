@@ -27,7 +27,7 @@ import org.lwjgl.opengl.GL30;
 
 /**
  * The light on the storm clouds. {@link BreathSky} and {@link SkyStorms} draw their boxes into a layer of their own, each
- * face one flat colour; when that layer is laid over the world, this lights every pixel by the shape of the cloud round it
+ * in the light its place in the cloud gets; when that layer is laid over the world, this deepens it by the shape of the cloud round every pixel
  * (folds between heaps go dark, crests catch the light), lets far clouds melt into the sky behind them, and thins a cloud
  * where it meets the land instead of cutting it off in a line, and before what stands close to the eye. All of it from the layer's own depth, so it costs the same
  * however many boxes there are, and looks the same after a shader pack.
@@ -149,7 +149,6 @@ final class CloudLight {
         s.safeGetUniform("Focal").set(Math.abs(projection.m00()) * 0.5F, Math.abs(projection.m11()) * 0.5F);
         s.safeGetUniform("Opacity").set(opacity);
         s.safeGetUniform("Body").set(LookConfig.CLOUD_BODY.f());
-        s.safeGetUniform("Soften").set(LookConfig.CLOUD_SOFTEN.f(), LookConfig.CLOUD_SOFTEN_SIZE.f());
         s.safeGetUniform("Relief").set(LookConfig.CLOUD_RELIEF_SIZE.f(), LookConfig.CLOUD_FOLDS.f(), LookConfig.CLOUD_CRESTS.f());
         // (wrapped, or the numbers grow too big for the graphics card to tell blocks apart)
         var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();

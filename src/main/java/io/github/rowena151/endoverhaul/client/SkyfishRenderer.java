@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The skyfish (scripts/models/skyray.py, moonfish.py, skylance.py, gloamfish.py): nose along their flight, glowing marks, the Moonfish see-through. */
 public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> implements QuickCubes<Skyfish> {
@@ -17,7 +16,7 @@ public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> implements Quick
 
     private SkyfishRenderer(EntityRendererProvider.Context ctx, String model, boolean translucent) {
         super(ctx, new NamedGeoModel<>(model, model, translucent));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new MaskGlowLayer<>(this));
         shadowRadius = 0;
     }
 

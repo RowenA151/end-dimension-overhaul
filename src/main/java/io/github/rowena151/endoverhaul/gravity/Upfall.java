@@ -115,8 +115,12 @@ public final class Upfall {
         return e instanceof LivingEntity && e.getGravity() < 0;
     }
 
-    /** Whether {@code e} hangs head-down from its flipped gravity (on either side): not while it glides, when up stays up. */
+    /**
+     * Whether {@code e} hangs head-down from its flipped gravity (on either side): not while it glides, when up stays up. A
+     * rider hangs only with what it rides: a boat, a Lith or a flying Elder Wyrm keeps its seats upright in any field.
+     */
     public static boolean headDown(Entity e) {
+        if (e.isPassenger()) return headDown(e.getRootVehicle());
         return flipped(e) && !((LivingEntity) e).isFallFlying();
     }
 

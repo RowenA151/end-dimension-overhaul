@@ -15,7 +15,7 @@ public final class SkyRuins {
     private SkyRuins() {}
 
     public enum Kind {
-        /** The stump of an End City tower that dragons tore loose with the ground it stood on: raked and burned, a bridge still sticking out of it, its lamp-keeper sometimes still at its lamp. */
+        /** The stump of an End City tower that a dragon tore loose with the ground it stood on: raked and burned, a bridge still sticking out of it, its lamp-keeper sometimes still at its lamp. */
         TORN_TOWER(17, 26),
         /** Where the First moored a stone below the way up, so that ships could find it. The land it was chained to went down; the chain came up with a piece of it, a well's rim and all. */
         SLIPPED_MOORING(13, 9);
