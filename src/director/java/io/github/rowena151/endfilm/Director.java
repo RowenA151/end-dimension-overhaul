@@ -272,6 +272,7 @@ public final class Director {
                     else if (c.startsWith("undercrofts ")) said.append(Rooms.undercrofts(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
                     else if (c.startsWith("bells ")) said.append(Rooms.bells(s, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
                     else if (c.startsWith("ribbons ")) said.append(Rooms.ribbons(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
+                    else if (c.startsWith("wells ")) said.append(WellActs.near(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
                     else if (c.startsWith("pieces ")) said.append(Rooms.pieces(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
                     else if (c.startsWith("cathedrals ")) said.append(Rooms.cathedrals(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
                     else if (c.startsWith("caves ")) {
