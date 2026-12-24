@@ -181,17 +181,33 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
     for one who lags; one who falls `dragonHomeFollow` 128 behind, or never sets off, sees it wheel round and come back. It flies in from that side too, so its way always tells where
     the nest lies. Rising from its own nest of its own accord it leaves a scale more often (`dragonHomeShedChance` 0.5); sent up from there by a player, none.
   - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, and every
-    `dragonAttackInterval` it draws breath (air streams into its jaws and its glow swells) and spits a dragon's fireball. After `dragonBreathsPerStoop` 2 of them it
+    `dragonAttackInterval` it draws breath (air streams into its jaws and its glow swells) and spits a dragon's fireball, whose breath lies thinner and shorter than vanilla's (`dragonBreathTicks` 160, `dragonBreathSpread` 4.5), for the islands are small. An arrow on its way to it while it circles
+    makes it roll up and over out of the line, at most every `dragonSlipInterval` 90 ticks: shoot as it draws breath, rears up or labours. After `dragonBreathsPerStoop` 2 of them it
     rears up, hangs there roaring for `dragonRearTicks`, and stoops for `dragonDamage` 8 at the spot its quarry stood on, the wind of its fall beating the ground up there (over open air, rushing past them): get clear and it
     misses, then labours back up for `dragonMissTicks`, slow and near. Below `dragonFuryBelow` half its health it stoops twice in a row. It gives up on whoever drops out of the sky.
   - Killed by a player: 1-2 Dragon Scales, 25% a Wing Membrane, at the killer's feet (it dies in
     mid-air), and no other comes to the players who were near for `dragonKillCooldown` (10 minutes): no farm. No boss bar, no gates opened, no domain. Ethereal: gone
     past `dragonDespawnDistance`, never saved unless named.
+- **Over an empty Eyrie** (Rowen, 2026-12-24; `skylife/Mourning`, config `mourning`): from `after` 2,400 ticks after a cluster's dragon is slain and for `days` 3, the Veilwing that lives in the sky above (or
+  a neighbour, if that one is dead) circles high over the empty perch while a player is within `range` 112 of it. It is kin come to look, never a rival and never an avenger: every `callInterval` 700 ticks it
+  comes lower and calls, and gets no answer. It leaves everyone alone who leaves it alone, and fights as ever if hurt. When its days are over, a new dragon sits there or nobody is about any more, it goes back up. Check: `-PsmokeOnly=mournwatch`.
 - **Wyrms** come in skeins of up to `wyrmSkein` 3 and swim through the open air (`wyrmSkySpeed`), fed as in a living
   domain: they shed, never starve or fall, and Wyrm Shadows gather by them. A Wyrm in the sky is never Destabilised.
+  **Strike one and its kin come too** (`skylife/Skein`): the nearest within `wyrmKinRange` 32, `wyrmKin` 3 after you at once, snaking at you fast through the open air (`wyrmSkyRush`, `wyrmSkyWeave`). After a kill no more come to you for `wyrmKillCooldown` (2 minutes): no shooting gallery.
   Now and then (`wyrmChaseChance`) one chases a skyfish through its school, for play: it never gets it.
-- **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too. They take Coral Dust from their rider up there as they do in breath.
+- **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too. They take Coral Dust from their rider up there as they do in breath. A wild
+  one goes its rounds from island to island about you, in no hurry (`elderWyrmSkyDriftChance` 8), and the Wyrms it passes fall in beside
+  it (`elderTrainChance` 0.6). In the sky a Wyrm curls up less than on the ground (`wyrmSkyRest` 0.3 of `wyrm.restChance`), and a sleeping one no longer sends the others to sleep.
+  Strike it and those beside it turn on you, as they do for each other, while it comes over to blow you off your island.
 - **Nothing up there goes out like a lamp**: Wyrms (those over the ground excepted), Elder Wyrms and Rasps are let go only from 128 blocks off (vanilla lets a creature go by chance from 32 on, in plain sight in a clear sky).
+- **Who meets whom up there** (2026-12-24, config `skyMeetings`; nobody is hurt and nothing is gained by it):
+  - *Moonfish and giant Puffwisps*: with a dragon after them, a school makes for a giant within `shelterRange` 48 and hides among its tendrils (`shelterTicks` 160 past their fright, `shelterMost` 500 in all, then not for `shelterRest` 1,600).
+    The dragon pulls out before them with an empty snap, and the giant swells and lights. From a Wyrm, which only plays, they scatter as ever.
+  - *Skyrays and Liths*: a school with a Lith going by (`bowRange` 48) comes and plays before its bow like dolphins, from side to side, for `bowTicks` 700. Best seen from its deck.
+  - *Wyrms and Veilwings*: a Veilwing that comes within `mobRange` 44 of a brood rock is mobbed, as small birds mob a hawk: up to `mobWyrms` 4 fly at it in turn, close past its back, hissing. After `mobPasses` 10 it has had
+    enough, roars and goes, and is left alone for `mobRest`. Sent off its perch like that it leaves no scale.
+  - *Onlookers and dragons*: a flock's eyes all follow a Veilwing or an Elder Wyrm within `eyesRange` 56, unless a player is nearer.
+  - Code: `skylife/School`, `BowPlay`, `BroodWatch`; tests `SkyMeetingGameTests`; films `scripts/film.sh sky-shelter sky-bow sky-mob`.
 - `SkyHold` is the one rule for all of it: the End, from `biomeBottom` up.
 
 ## New blocks (all have a use)

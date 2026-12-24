@@ -2144,7 +2144,7 @@ public final class EndOverhaulConfig {
         b.comment("The Elder Wyrm (docs/19): a rare, larger Wyrm of old living domains, the only one that can be ridden. It hovers and climbs",
                 "slowly (heights, not distance) and flies only in a living domain or a Heart's zone; outside one it lands and slithers.",
                 "Tamed by feeding it Coral Dust while riding it through breath; then it goes where its rider looks, and a Breathbloom on a Stick spurs it.").push("elderWyrm");
-        EW_HEALTH = b.comment("Its health points.").defineInRange("health", 60.0, 1.0, 1024.0);
+        EW_HEALTH = b.comment("Its health points.").defineInRange("health", 100.0, 1.0, 1024.0);
         EW_WALK = b.comment("Its movement speed attribute on the ground, where it slithers (a horse walks at about 0.17-0.25).").defineInRange("walkSpeed", 0.12, 0.01, 1.0);
         EW_FLY = b.comment("Most blocks a tick a ridden Elder Wyrm flies forward (0.2 is 4 blocks a second: it is slow on purpose).").defineInRange("flySpeed", 0.2, 0.01, 2.0);
         EW_RISE = b.comment("Blocks a tick a ridden Elder Wyrm climbs straight up while its rider holds jump.").defineInRange("riseSpeed", 0.3, 0.01, 2.0);
@@ -2300,6 +2300,8 @@ public final class EndOverhaulConfig {
         FenConfig.define(b); // docs/20: breathFen
         YoungDragonConfig.define(b); // docs/20: youngDragons, dragonAge
         SkyLifeConfig.define(b); // docs/22: skyLife
+        SkyMeetingsConfig.define(b);
+        MourningConfig.define(b);
         ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
         HomeConfig.define(b); // docs/08 (2026-12-23): home
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
@@ -4172,7 +4174,7 @@ public final class EndOverhaulConfig {
             EW_HEAL, EWS_CHANCE, EW_LIFE, EW_CAMERA;
     private static final ModConfigSpec.IntValue EW_BOOST, EW_TAME_FEEDS, EW_BREATH_BAND, EW_DISMOUNT_FALL, EW_HEIGHT_MIN, EW_HEIGHT_MAX, EW_SEEK,
             EW_INTERVAL, EW_DAYS, EW_CAP, EW_RANGE, EW_SHED_MIN, EW_SHED_MAX;
-    public static double elderWyrmHealth() { return safeD(EW_HEALTH, 60.0); }
+    public static double elderWyrmHealth() { return safeD(EW_HEALTH, 100.0); }
     public static double elderWyrmWalkSpeed() { return safeD(EW_WALK, 0.12); }
     public static double elderWyrmFlySpeed() { return safeD(EW_FLY, 0.2); }
     public static double elderWyrmRiseSpeed() { return safeD(EW_RISE, 0.3); }
