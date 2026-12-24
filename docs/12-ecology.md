@@ -36,6 +36,8 @@ Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encoun
 | Chorus Moth, Breath Grazer (`orbs`) | the moth circles it, and the Grazer looks up | neighbours |
 | Chorus Moth, brewing End Brewer (`brew`) | it circles, breathes too much of the brew and flies off anything but straight, in the potion's colour | neighbours |
 | Chorus Crawler, resting Chorus Moth (`creep`) | it steals up a step at a time; the moth is always gone in time, and it stares after it | neighbours |
+| Enderman, Scutter (`lift`) | it picks it up like a block; the Scutter rolls up, is held before its chest and looked at, and set down where it was | neighbours |
+| Enderman, Breath Grazer (`stroke`) | it bends down and strokes its back with both hands; the Grazer greets it | neighbours |
 | Vaulter, Breath Grazer (`vault`) | it squares up and leaps clean over; the Grazer perks up, and greets it once it is down | seldom |
 | young Vaulter, small Tear Cube (`pounce`) | it pounces, the cube hops out from under it; the last time the cube springs and the Vaulter hops back | seldom |
 | Chorus Moth, Tear Frog (`snap`) | two snaps of the tongue, both a miss; then the moth sits down on the frog's own head, where no tongue reaches | where Grove and pools meet |

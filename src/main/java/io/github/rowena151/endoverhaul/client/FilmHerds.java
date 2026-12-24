@@ -45,6 +45,8 @@ final class FilmHerds {
         if (wanted(onlys, "film-cubelife-")) cubeLife(end, sink);
         if (wanted(onlys, "film-wyrmlife-")) wyrmLife(end, sink);
         if (wanted(onlys, "film-lithlife-")) lithLife(end, sink);
+        meet(end, onlys, "lift", "minecraft:enderman", "", "endoverhaul:scutter", "", 5, 290, sink);
+        meet(end, onlys, "stroke", "minecraft:enderman", "", "endoverhaul:breath_grazer", "", 6, 240, sink);
         meet(end, onlys, "vault", "endoverhaul:vaulter", "", "endoverhaul:breath_grazer", "", 9, 220, sink);
         meet(end, onlys, "pounce", "endoverhaul:vaulter", ",Age:-24000", "endoverhaul:tear_cube", ",Size:0", 5, 300, sink);
         meet(end, onlys, "regard", "endoverhaul:peeled", "", "minecraft:enderman", "", 6, 300, sink);
