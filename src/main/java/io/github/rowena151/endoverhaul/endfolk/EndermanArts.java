@@ -84,6 +84,7 @@ public final class EndermanArts {
             man.goalSelector.addGoal(0, new HurlGoal(man));
             man.goalSelector.addGoal(1, new CourtesyGoal(man));
             man.goalSelector.addGoal(1, new CowerGoal(man));
+            EndermanCompany.join(man);
         });
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
             if (e.getEntity() instanceof ServerPlayer p && p.level().dimension() == Level.END) eyes(p, p.level().getGameTime());

@@ -148,6 +148,8 @@
     "IrisNightVisionMixin",
     "SodiumSkyCullMixin",
     "SodiumSharedLampsMixin",
-    "LevelRendererRiderMixin"
+    "LevelRendererRiderMixin",
+    "PackedFramesMixin",
+    "PackedFramesLookupMixin"
   ]
 }
