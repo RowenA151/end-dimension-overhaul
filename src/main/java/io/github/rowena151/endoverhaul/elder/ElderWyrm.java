@@ -586,7 +586,8 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
     }
 
     /**
-     * {@code player}, riding it, offers it the Coral Dust in {@code hand}. Wild, it eats only in breath, and after
+     * {@code player}, riding it, offers it the Coral Dust in {@code hand}. Wild, it eats only where it can fly (in breath, or
+     * anywhere in the sky biomes it lives in), and after
      * {@code elderWyrm.tameFeeds} of them takes its feeder as its rider; tamed, it eats to heal. True if the offer was
      * taken up (eaten or refused); false if this is not its rider or not Coral Dust.
      */
@@ -598,7 +599,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
             eat(player, held, hand);
             return true;
         }
-        if (!inBreath(sl)) {
+        if (!inBreath(sl) && !io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, position())) {
             playAction("refuse");
             playSound(ModSounds.ELDER_WYRM_REFUSE.get(), 1.0F, 1.0F);
             level().broadcastEntityEvent(this, (byte) 6); // smoke
@@ -908,7 +909,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return !isTame() && !hasCustomName() && !isLeashed() && !isVehicle() && !isPersistenceRequired();
+        return distance > 128 * 128 && !isTame() && !hasCustomName() && !isLeashed() && !isVehicle() && !isPersistenceRequired();
     }
 
     @Override

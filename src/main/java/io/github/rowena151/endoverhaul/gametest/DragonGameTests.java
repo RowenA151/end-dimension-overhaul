@@ -91,6 +91,11 @@ public final class DragonGameTests {
         h.assertTrue(p.getAdvancements().getOrStartProgress(free).isDone(), "Free the End not earned");
         h.assertTrue(p.getAdvancements().getOrStartProgress(hunted).getCriterion("minecraft:ender_dragon").isDone(),
                 "Monsters Hunted has no dragon");
+        // and is told what that changes: the sky's chain is off them
+        var sent = ((io.netty.channel.embedded.EmbeddedChannel) p.connection.getConnection().channel()).outboundMessages();
+        long told = sent.stream().filter(m -> m instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket c
+                && c.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals("message.endoverhaul.sky.opened")).count();
+        h.assertTrue(told == 1, "told " + told + " times that the sky is open, of " + sent.size() + " messages");
         h.succeed();
     }
 

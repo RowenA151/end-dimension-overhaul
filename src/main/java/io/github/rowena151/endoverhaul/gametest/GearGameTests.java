@@ -311,14 +311,13 @@ public class GearGameTests {
     @GameTest(template = "empty27", timeoutTicks = 60)
     public static void aShieldTappedBlindlyOnlyBlocks(GameTestHelper h) {
         floor(h, 27);
-        ServerPlayer p = player(h, 6.5, 1, 13.5);
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(6.5, 1, 13.5));
         var foe = mob(h, EntityType.IRON_GOLEM, 14.5, 1, 13.5, false);
         p.setItemInHand(InteractionHand.OFF_HAND, rebounding(new ItemStack(Items.SHIELD)));
         int[] t = {0};
         h.onEachTick(() -> { // 8 ticks up, 2 down
             if (t[0] % 10 == 0) p.startUsingItem(InteractionHand.OFF_HAND);
             if (t[0] % 10 == 8) p.stopUsingItem();
-            p.doTick();
             if (t[0]++ == 26) shoot(arrow(h), foe, p.getEyePosition().add(1.6, -0.3, 0), p.getEyePosition().add(0, -0.3, 0), 1.5F);
         });
         h.runAfterDelay(45, () -> {

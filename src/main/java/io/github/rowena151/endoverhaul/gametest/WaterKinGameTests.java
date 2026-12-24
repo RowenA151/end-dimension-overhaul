@@ -265,4 +265,42 @@ public class WaterKinGameTests {
             h.succeed();
         });
     }
+
+    /** Washed up beside its water, a Bellfish flops back into it. */
+    @GameTest(template = "empty27", timeoutTicks = 200)
+    public static void aStrandedBellfishFlopsHome(GameTestHelper h) {
+        for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 14, 1, 8)) h.setBlock(p, Blocks.END_STONE);
+        for (BlockPos p : BlockPos.betweenClosed(9, 1, 1, 13, 1, 7)) {
+            h.setBlock(p.below(), Blocks.END_STONE);
+            h.setBlock(p, Blocks.WATER);
+        }
+        Bellfish b = put(h, ModWaterKin.BELLFISH.get(), 5.5, 2, 4.5);
+        h.assertFalse(b.isInWater(), "it began in the water");
+        h.succeedWhen(() -> h.assertTrue(b.isInWater(), "still on the dry at " + h.relativeVec(b.position())));
+    }
+
+    /** One somebody looks at is never taken away by chance; behind their back or behind a wall it may be. */
+    @GameTest(template = "empty27", timeoutTicks = 100, batch = "in_sight")
+    public static void nobodySeesABellfishVanish(GameTestHelper h) {
+        h.setBlock(new BlockPos(4, 1, 13), Blocks.END_STONE);
+        Bellfish b = put(h, ModWaterKin.BELLFISH.get(), 20.5, 3, 13.5);
+        b.setNoAi(true);
+        b.setNoGravity(true);
+        var p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(h.absoluteVec(new Vec3(4.5, 2, 13.5)));
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, b.getBoundingBox().getCenter());
+        try {
+            h.assertTrue(io.github.rowena151.endoverhaul.entity.InSight.of(b), "in plain sight, and not seen");
+            h.assertFalse(b.removeWhenFarAway(40 * 40), "it would vanish before their eyes");
+            for (BlockPos w : BlockPos.betweenClosed(12, 1, 8, 12, 9, 19)) h.setBlock(w, Blocks.END_STONE);
+            h.assertFalse(io.github.rowena151.endoverhaul.entity.InSight.of(b), "seen through a wall");
+            for (BlockPos w : BlockPos.betweenClosed(12, 1, 8, 12, 9, 19)) h.setBlock(w, Blocks.AIR);
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition().scale(2).subtract(b.getBoundingBox().getCenter()));
+            h.assertFalse(io.github.rowena151.endoverhaul.entity.InSight.of(b), "seen behind their back");
+        } finally {
+            h.getLevel().getServer().getPlayerList().remove(p);
+        }
+        h.succeed();
+    }
 }

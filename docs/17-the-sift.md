@@ -6,7 +6,7 @@ The Sift is Mojang's fourth dimension, shown at Minecraft Live on 2026-09-26, pl
 
 The mod uses the Sift five ways.
 
-1. The lore points at it without naming it. The End was the First's home; the Ancient City frames were their door onward. The Sift's red sculk reads as First residue changed by souls. See [Lore](13-lore.md).
+1. The lore points at it without naming it. The End was the First's home; the Ancient City frames were their door onward. The Sift's red sculk can be read as what is left of the First, changed by souls (the mod never says whose sculk it is). See [Lore](13-lore.md).
 2. The mod never touches the Ancient City's central frame. Its Dead Lattice portals sit in a side frame beside it, and they are built last, after Mojang shows its hand.
 3. The hierarchy reserves a slot. The Sift sits at Overworld tier, 1:1, with its own tuning material and a pink sky colour, all filled in once it exists on the target version.
 4. The breath tide borrows the idea of tides as a dimension rule: the domain cloud rises and falls with the moon. See [Dragon domains](04-dragon-domains.md).

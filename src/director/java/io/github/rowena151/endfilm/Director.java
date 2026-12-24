@@ -142,16 +142,8 @@ public final class Director {
                 LOG.warn("FILM could not write its process number", x);
             }
         }
-        if (stay && inWorld >= 60 && inWorld % 20 == 0) {
-            File close = new File(MC.gameDirectory, "film/close"), pid = new File(MC.gameDirectory, "film/game.pid");
-            if (close.delete()) {
-                pid.delete();
-                MC.stop();
-                return;
-            }
-            ask();
-            pid.setLastModified(System.currentTimeMillis()); // still here
-        }
+        if (stay && inWorld >= 60) beat();
+        if (stay && inWorld % 20 == 0 && (step == Step.IDLE || step == Step.DONE)) ask();
         // between takes it only waits: no need to draw as fast as it can
         if (stay && inWorld >= 60 && (step == Step.IDLE || step == Step.DONE) && MC.options.framerateLimit().get() != 10) MC.options.framerateLimit().set(10);
         if (stay ? inWorld >= 60 && inWorld % 5 == 0 && (step == Step.IDLE || step == Step.DONE) && next.exists() : step == Step.IDLE && ++inWorld == 60) {
@@ -173,6 +165,19 @@ public final class Director {
             while (s.getTickCount() - serverBase < due && System.nanoTime() < until) Thread.onSpinWait();
             if (s.getTickCount() - serverBase < due) LOG.warn("FILM the server fell behind: tick {} of {}", s.getTickCount() - serverBase, due);
         }
+    }
+
+    private static long beaten;
+
+    /** Every few seconds, also while a slow picture is made: says that the game is still here, and goes if it is asked to. */
+    private static void beat() {
+        if (System.nanoTime() - beaten < 3_000_000_000L) return;
+        beaten = System.nanoTime();
+        File close = new File(MC.gameDirectory, "film/close"), pid = new File(MC.gameDirectory, "film/game.pid");
+        if (close.delete()) {
+            pid.delete();
+            MC.stop();
+        } else pid.setLastModified(System.currentTimeMillis());
     }
 
     /** Every floor of a column with room to stand on it, from the top down. */
@@ -211,7 +216,8 @@ public final class Director {
         if (!file.exists()) return;
         MinecraftServer s = MC.getSingleplayerServer();
         try {
-            String c = Files.readString(file.toPath()).strip();
+            String[] asked = Files.readString(file.toPath()).strip().split("\n", 2); // the question's number, the command
+            String c = asked[1];
             file.delete();
             s.execute(() -> {
                 StringBuilder said = new StringBuilder();
@@ -248,7 +254,7 @@ public final class Director {
                 else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
                 try {
                     File part = new File(answer.getPath() + ".part");
-                    Files.writeString(part.toPath(), said.isEmpty() ? "(the game said nothing)" : said.toString());
+                    Files.writeString(part.toPath(), asked[0] + "\n" + (said.isEmpty() ? "(the game said nothing)" : said));
                     Files.move(part.toPath(), answer.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 } catch (java.io.IOException x) {
                     LOG.error("FILM", x);
@@ -367,6 +373,10 @@ public final class Director {
             s.execute(() -> setting(o.get("name").getAsString(), o.get("value").getAsDouble()));
             return;
         }
+        if (does.equals("wind")) {
+            Blows.wind(o);
+            return;
+        }
         if (does.equals("summon")) { // {"do": "summon", "type", "tag", "at": [x, y, z], "yaw", "nbt", "rise"}: on the ground there, or that far above it
             JsonArray a = o.getAsJsonArray("at");
             Vec3 p = floored(origin.add(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()), !o.has("air")).add(0, num(o, "rise", 0), 0);
@@ -452,6 +462,7 @@ public final class Director {
         JsonObject s = shots.get(shot).getAsJsonObject();
         shotStart = s.get("t").getAsJsonArray().get(0).getAsDouble();
         shotEnd = s.get("t").getAsJsonArray().get(1).getAsDouble();
+        if (scene.has("clean")) clear(); // where the last shot was; and again below, where this one is
         call();
         // a shot may ask for more time before it begins, for something that takes long to come about (a trial's falling crystal)
         sceneTime = shotStart - num(s, "preroll", preroll);
@@ -633,6 +644,7 @@ public final class Director {
     }
 
     private static void after() {
+        if (step != Step.IDLE && step != Step.DONE && Boolean.getBoolean("endfilm.stay")) beat();
         try {
             picture();
         } catch (RuntimeException e) {
@@ -654,6 +666,7 @@ public final class Director {
                 }
                 if (cast.values().stream().anyMatch(a -> a.entity.level() != MC.level)) call();
                 if (scene.has("clean")) clear(); // what was saved with this land came only now
+                Packs.check(); // some faults of a pack show only once this dimension is drawn
                 hold();
                 frame = sub = 0;
                 nextEvent = 0;
