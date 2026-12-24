@@ -14,16 +14,14 @@ import io.github.rowena151.endoverhaul.lattice.Satellite;
 import io.github.rowena151.endoverhaul.rift.RiftExtraGates;
 import io.github.rowena151.endoverhaul.rift.RiftExtras;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
+import io.github.rowena151.endoverhaul.worldgen.LandColumns;
 import io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -90,19 +88,14 @@ final class TrialHallsPlan {
         }
     }
 
-    /** One place's columns, each read once. */
-    private static final class Rock {
-        private final Structure.GenerationContext ctx;
-        private final Map<Long, NoiseColumn> columns = new HashMap<>();
-
+    /** The land to be, read at every {@link #GRID}th block. */
+    private record Rock(LandColumns land) {
         Rock(Structure.GenerationContext ctx) {
-            this.ctx = ctx;
+            this(new LandColumns(ctx.chunkGenerator(), ctx.heightAccessor(), ctx.randomState()));
         }
 
         boolean solid(int x, int y, int z) {
-            int gx = Math.floorDiv(x, GRID) * GRID, gz = Math.floorDiv(z, GRID) * GRID;
-            var s = columns.computeIfAbsent(((long) gx << 32) ^ (gz & 0xFFFFFFFFL), k -> ctx.chunkGenerator().getBaseColumn(gx, gz, ctx.heightAccessor(), ctx.randomState())).getBlock(y);
-            return !s.isAir() && s.getFluidState().isEmpty();
+            return land.solid(Math.floorDiv(x, GRID) * GRID, y, Math.floorDiv(z, GRID) * GRID);
         }
     }
 
@@ -126,7 +119,7 @@ final class TrialHallsPlan {
             int sx = x + (int) Math.round(Math.cos(a) * out), sz = z + (int) Math.round(Math.sin(a) * out);
             for (int d = 0; d < 4; d++) {
                 int dir = (first + d) % 4;
-                BlockPos head = head(ctx, sx, sz, dir);
+                BlockPos head = head(ctx, rock, sx, sz, dir);
                 long[] seeds = r.longs(tries).toArray();
                 if (head == null) continue;
                 for (long s : seeds) {
@@ -174,14 +167,14 @@ final class TrialHallsPlan {
     }
 
     /** The first step of the way down, on the court's floor, when the stair leads off {@code dir}; null where the court has no fair ground. */
-    private static BlockPos head(Structure.GenerationContext ctx, int x, int z, int dir) {
+    private static BlockPos head(Structure.GenerationContext ctx, Rock rock, int x, int z, int dir) {
         int lowest = RiftOutpostStructure.groundFloor(ctx), n = 0;
         int[] ys = new int[7];
         int[] g = TrialHalls.turn(dir, 0, -TrialHallsPiece.GATE);
         int r = TrialHallsPiece.COURT_R;
         for (int[] c : new int[][] {{0, 0}, {-r, 2}, {r, 2}, {0, -3}, {0, 5}, {0, 10}, {0, 14}}) {
             int[] t = TrialHalls.turn(dir, c[0], c[1]);
-            int y = ctx.chunkGenerator().getFirstOccupiedHeight(x + t[0], z + t[1], Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+            int y = rock.land().top(x + t[0], z + t[1]); // the sea lies below the lowest
             if (y <= lowest) return null;
             ys[n++] = y;
         }

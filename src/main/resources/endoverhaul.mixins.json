@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlockSoundAccessor",
+    "NoiseChunkInvoker",
     "EffectParticlesAccessor",
     "PhantomAnchorAccessor",
     "PhantomSweepAccessor",
