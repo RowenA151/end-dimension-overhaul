@@ -362,9 +362,10 @@ the islet to each vault and urn and back. Tour: `skyx-ruins`.
 `skylayer/SkyObservatory`, config `skyLayer.observatory`; the Halo's dungeon, one under every Fixed Star by default
 (`observatoryChance`). `/endoverhaul locate observatory`. The First read the sky here. A stepped bowl hangs inside the inner ring, 19
 blocks under the platform: its floor is a star map (constellations of Shelf Crystal joined by slate), twelve pillars stand round
-the rim for the hours, one side has broken away. Underneath it is
-as carefully built: rings stepping down to a hub, eight ribs, one course of slate, and a crystal plumb bob on a chain that points straight down at the hole. Two broken bands of an armillary sphere and four worlds stand round the star
-overhead. A stair winds down from the spoke, so a trip to a Fixed Star lands a player on the way in.
+the rim for the hours, one side has broken away. Underneath it is as carefully built: rings stepping down to a hub, eight ribs,
+one course of slate, and a crystal plumb bob on a chain that points straight down at the hole. Two broken bands of an armillary
+sphere and four worlds stand round the star overhead. A stair winds down from the spoke, so a trip to a Fixed Star lands a player
+on the way in.
 The floor lies one of three ways (up to `observatoryRelief`, 3): a dial, each hour a step higher from the glass round both sides
 and down again; orbits, a ring of raised floor and one of sunken round the core; or benches that climb toward the glass.
 Two or three side rooms (`observatoryMinRooms`, `observatoryMaxRooms`, 0 to 3) are cut into the bowl's tiers behind arches. The first is

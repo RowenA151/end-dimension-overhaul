@@ -68,6 +68,8 @@ public final class SkyObservatory {
     static final int R = 22;
     /** The course of slate that runs through the bowl's underside. */
     private static final int JOINT = FLOOR - 4;
+    /** How much deeper than the outermost each ring of the underside lies, inward. */
+    private static final int[] DEEPER = {0, 2, 3, 4, 5, 6};
 
     /** The Observatory of Halo {@code h}, or null. */
     public static Observatory at(Params p, SkyLayout.Halo h) {
@@ -322,9 +324,9 @@ public final class SkyObservatory {
                     // built from under as from over: rings stepping down to a hub, eight ribs across them, one joint of slate all round
                     double step = Math.max(0, (14 - d) / 2.8);
                     boolean rib = x == 0 || z == 0 || Math.abs(x) == Math.abs(z), worn = d > 3 && n(3, x / 2.8, z / 2.8) > 0.66;
-                    int low = (d < 14 ? FLOOR - 3 - 2 * (int) step : top - 3) + (worn ? 1 : 0) - (rib ? 1 : 0);
+                    int low = (d < 14 ? FLOOR - 3 - DEEPER[(int) step] : top - 3) + (worn ? 1 : 0) - (rib ? 1 : 0);
                     for (int h = low; h <= top; h++)
-                        v.set(x, h, z, h == top || rib || h == low && step % 1 < 0.4 ? brick(x, h, z) : h == JOINT && d < 14 ? Mat.VOID_SLATE : Mat.END_STONE);
+                        v.set(x, h, z, h == top || rib || h == low && step % 1 < 0.4 ? brick(x, h, z) : h == JOINT && h > low && d < 14 ? Mat.VOID_SLATE : Mat.END_STONE);
                     if (d > INNER && d < TIERS && n(5, x / 3.2, z / 3.2) > 0.74) v.set(x, top, z, Mat.BREATH_MOSS);
                 }
         }
