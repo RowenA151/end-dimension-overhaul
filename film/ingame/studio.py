@@ -199,7 +199,7 @@ class Film:
                 if rest and isinstance(rest[0], dict): e.update(rest[0])
                 elif rest: e['at' if isinstance(rest[0], str) else 'pos'] = rest[0]
                 events.append([t + when, e])
-        actors = {a: dict(d, path=path[a], **({} if 'glide' in d else dict(aim=aim[a], ground=[-1e9, 1e9], jumps=jumps[a], flies=flies[a]))) for a, d in self.actors.items()}
+        actors = {a: dict(d, path=path[a], jumps=jumps[a], flies=flies[a], **({} if 'glide' in d else dict(aim=aim[a], ground=[-1e9, 1e9]))) for a, d in self.actors.items()}
         o = self.at
         return dict(dict(origin=[o[0] + .5, o[1], o[2] + .5], fps=self.fps, samples=4, shutter=.5, preroll=1.2, width=1920, height=1080, firstWait=20, wait=5, gamma=1.0, clean=1, quit=0,
                     setup=['time set 6000', 'gamerule doFireTick false', 'weather clear'], pack=self.pack, light=self.light, actors=actors, shots=shots, events=sorted(events, key=lambda e: e[0])), **{**self.more, **settings})

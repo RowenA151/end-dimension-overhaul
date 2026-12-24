@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.command.LocateUndercrofts;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.dungeon.DungeonHazards;
+import io.github.rowena151.endoverhaul.dungeon.ThemeTable;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlock;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlockEntity;
@@ -34,7 +35,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
 
-/** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>}, {@code undercrofts <x> <z> <cities>} and {@code pieces <x> <z>}. */
+/** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>}, {@code undercrofts <x> <z> <cities>}, {@code ribbons <x> <z> <r>} and {@code pieces <x> <z>}. */
 final class Rooms {
     private Rooms() {}
 
@@ -66,6 +67,13 @@ final class Rooms {
         return true;
     }
 
+    /** The one blink trap of the core at {@code pos}, whose trial must be under way, on the floor block's top at {@code at}: whoever stands there is blinked away as by the trial's own. False without a core there. */
+    static boolean hole(ServerLevel level, BlockPos pos, BlockPos at) {
+        if (!(level.getBlockEntity(pos) instanceof TrialCoreBlockEntity core)) return false;
+        core.hazards().lay(level, pos, new ThemeTable.Hazards(1, 0), () -> at);
+        return true;
+    }
+
     /** What a right-click by {@code by} on the block at {@code pos} does where the block itself asks for a real player. True if it did it. */
     static boolean opened(ServerLevel level, BlockPos pos, ServerPlayer by) {
         if (!(level.getBlockEntity(pos) instanceof CrackedVaultBlockEntity cracked)) return false;
@@ -77,6 +85,11 @@ final class Rooms {
     static void heave(ServerLevel level, BlockPos pos) {
         if (level.getBlockEntity(pos) instanceof TrialCoreBlockEntity core)
             core.hazards().mark(level, DungeonHazards.Kind.PULSE, Vec3.atBottomCenterOf(pos), DungeonConfig.pulseWarnTicks());
+    }
+
+    /** One lift of the Trial Core at {@code core}, on the floor at {@code at}: grit floats up there, then it throws whoever stands on it. As {@link #heave}, only while a trial is on. */
+    static void lift(ServerLevel level, BlockPos core, Vec3 at) {
+        if (level.getBlockEntity(core) instanceof TrialCoreBlockEntity c) c.hazards().mark(level, DungeonHazards.Kind.LIFT, at, DungeonConfig.liftWarnTicks());
     }
 
     private static final int REACH = 40_000, MOST = 3;
@@ -143,5 +156,17 @@ final class Rooms {
 
     private static String at(BlockPos p) {
         return "[" + p.getX() + ", " + p.getY() + ", " + p.getZ() + "]";
+    }
+
+    /** What stands on the Ribbons within {@code r} blocks: Wayposts (door 0..3: north, east, south, west) and wind fins, nearest first. From the seed alone, no land is made. */
+    static String ribbons(ServerLevel end, int x, int z, int r) {
+        ClusterLattice l = EndLattice.get(end.getServer());
+        StringBuilder s = new StringBuilder();
+        for (var w : io.github.rowena151.endoverhaul.worldgen.WaypostSites.near(l, x, z, r))
+            s.append("waypost ").append(w.x()).append(' ').append(w.floor()).append(' ').append(w.z()).append(", upper walk ").append(w.upper()).append(", door ").append(w.door())
+                    .append(", upper landing ").append(w.landX()).append(' ').append(w.landZ()).append('\n');
+        for (var f : io.github.rowena151.endoverhaul.worldgen.RibbonEdgeFeature.fins(l, x, z, r >> 4))
+            s.append("fin ").append(f.x()).append(' ').append(f.y()).append(' ').append(f.z()).append(", ").append(f.shape().height).append(" high").append(f.shape().eye ? ", with an eye" : "").append('\n');
+        return s.isEmpty() ? "none" : s.toString();
     }
 }
