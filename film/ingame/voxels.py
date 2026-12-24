@@ -72,7 +72,8 @@ def main(args):
     edit('lib/util/commonFunctions.glsl', (r'float ang = 0\.0;\s*return normalize\(\(gbufferModelView \* vec4\(vec3\(0\.0, sunRotationData \* 2000\.0\), 1\.0\)\)\.xyz\);',
                                            'return normalize(mat3(gbufferModelView) * vec3(shadowModelView[0][2], shadowModelView[1][2], shadowModelView[2][2]));'))
     edit('lib/colors/lightAndAmbientColors.glsl', (r'vec3 endLightColor = [^;]*;\s*float endLightBalancer[^;]*;\s*vec3 lightColor[^;]*;\s*vec3 ambientColor[^;]*;',
-                                                   'vec3 lightColor = 1.6 * pow(stageColor(0), vec3(1.4)) * stageDial(21);\n        vec3 ambientColor = 1.35 * stageColor(3) * stageDial(21);'))
+                                                   # light that bounces twice as strongly turns pale End Stone white unless less of it comes in
+                                                   f'vec3 lightColor = {.95 if high else 1.6} * pow(stageColor(0), vec3(1.4)) * stageDial(21);\n        vec3 ambientColor = {1 if high else 1.35} * stageColor(3) * stageDial(21);'))
     edit('lib/lighting/mainLighting.glsl', (r'NdotLM = sqrt3\(NdotLM\);', ''),
          # the rim behind and the soft light beside the camera, on bodies
          (r'(vec3 sceneLighting = lightColorM \* shadowMult \+ ambientColorM \* ambientMult;)', r'''\1

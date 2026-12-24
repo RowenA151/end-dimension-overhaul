@@ -83,12 +83,12 @@ class Parts:
         return done
 
 
-for name in dict.fromkeys(names):
+for name, (f, look) in dict(zip(names, [(f.partition(':')[0], f.partition(':')[2]) for f in films])).items():
     if not os.path.isdir(f'run-film/film/takes/{name}-take'): bad.append(f'{name} (no take)'); continue
     for old in os.listdir(OUT):
         if old.startswith(f'{name}.tar.'): os.remove(f'{OUT}/{old}')
     if give == 'cut':
-        if run(f'{name} cut', [*stage, 'cut', name, f'{OUT}/{name}.mp4']): bad.append(f'{name} (not cut)'); continue
+        if run(f'{name} cut', [*stage, 'cut', f, f'{OUT}/{name}.mp4'], look or 'low'): bad.append(f'{name} (not cut)'); continue
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{OUT}/{name}.mp4', '-vf', 'fps=1/1.5,scale=480:-1,tile=6x8', '-frames:v', '1', '-update', '1', f'{OUT}/{name}.jpg'])
         continue
     out = Parts(f'{OUT}/{name}.tar')

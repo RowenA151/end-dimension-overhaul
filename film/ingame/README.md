@@ -39,7 +39,7 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
 - **In the Overworld**: `dim='minecraft:overworld'` on a shot; the sun is the game's (`setup=['time set 1500', ...]`), the clouds are the Better Clouds mod's (Rowen, 2026-12-24), and Rethinking Voxels' own are off.
   Drafts in our own pack have a dark sky there: it was made for the End. `films/act_hill.py`.
 - Two ways to move in one picture: `F.player('tuck', moves='fm')` goes by Fresh Moves while the others keep Fresh Animations.
-- `python3 film/ingame/voxels.py high` makes `voxels-high`: the same with the settings turned up (sharper shadows, stronger bounced light, longer rays, relief on blocks). `films/act_compare.py` shows both.
+- `python3 film/ingame/voxels.py high` makes `voxels-high`: the same with the settings turned up (and less key and sky light, which its stronger bounce would turn to glare on pale ground) (sharper shadows, stronger bounced light, longer rays, relief on blocks). `films/act_compare.py` shows both.
 - Pace (blocks a second, the way in `walk` over its time): up to 2.5 is a stroll, from 3.2 the animations jog, from 5 the player sprints. Stroll unless the scene is a chase or a fight.
   The films taken before the evening of 2026-12-24 show a run at any pace: the game was told a far too great speed.
 - Things in 3D: the skin's hair, boots and belt are lifted to its outer layer by `skin.py` on every `open` (`traveler-deep.png`), which the 3D Skin Layers mod builds up in cubes. Vanilla items
