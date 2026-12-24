@@ -157,7 +157,13 @@ public final class WeepingGrottoGameTests {
         var box = h.getBounds();
         int[] came = {0};
         for (int i = 1; i <= 60; i++) h.runAfterDelay(i, () -> {
-            if (!(io.github.rowena151.endoverhaul.pond.TearPondSpawner.inGrotto(h.getLevel(), pool, box) instanceof TearCube c)) return;
+            if (!(io.github.rowena151.endoverhaul.pond.TearPondSpawner.inGrotto(h.getLevel(), pool, box) instanceof TearCube c)) {
+                for (var f : h.getLevel().getEntitiesOfClass(io.github.rowena151.endoverhaul.pond.TearFrog.class, box)) {
+                    f.setNoAi(true); // out of the pool, or no cube would have room in it
+                    f.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 2, 0.5)));
+                }
+                return;
+            }
             h.assertTrue(h.getLevel().noCollision(c), "a cube of size " + c.getSize() + " came up in the rock");
             c.discard();
             came[0]++;

@@ -53,7 +53,7 @@ final class DeepWatch {
         String type;
         Vec3 last, before;
         int since;
-        boolean stuck, inSight;
+        boolean watched, stuck, inSight;
         double far;
     }
 
@@ -286,6 +286,7 @@ final class DeepWatch {
             }
             s.far = m.distanceTo(watcher);
             s.inSight = watcher.hasLineOfSight(m);
+            s.watched = io.github.rowena151.endoverhaul.entity.InSight.of(m);
             if (s.far <= SIGHT && s.inSight && t.first < 0) t.first = at;
             t.way += m.position().distanceTo(s.before);
             s.before = m.position();
@@ -311,7 +312,7 @@ final class DeepWatch {
             Mob m = e.getKey();
             if (m.isAlive() && !m.isRemoved()) continue;
             Tally t = tallies.get(e.getValue().type);
-            if (!m.isDeadOrDying() && e.getValue().inSight && e.getValue().far <= ABOUT) t.vanished++;
+            if (!m.isDeadOrDying() && e.getValue().watched) t.vanished++;
             t.left.merge(m.isDeadOrDying() ? "died of " + deaths.get(m) : String.valueOf(m.getRemovalReason()), 1, Integer::sum);
             it.remove();
         }

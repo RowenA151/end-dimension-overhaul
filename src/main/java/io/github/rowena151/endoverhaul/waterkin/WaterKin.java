@@ -116,10 +116,11 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
 
     /** On dry land: it flops, as vanilla's fish do, but back toward water if there is any near. */
     protected void stranded() {
+        haven = null; // whatever water it gets back to is another
         if (!onGround()) return;
         int far = WaterKinConfig.flopReach();
         Vec3 home = far <= 0 ? null : BlockPos.findClosestMatch(blockPosition(), far, 4, p -> wet(level(), p)).map(p -> p.getCenter().subtract(position()).multiply(1, 0, 1)).orElse(null);
-        Vec3 way = home == null || home.lengthSqr() < 0.01 ? new Vec3(random.nextFloat() * 2 - 1, 0, random.nextFloat() * 2 - 1).scale(0.05) : home.normalize().scale(0.2);
+        Vec3 way = home == null || home.lengthSqr() < 0.01 ? new Vec3(random.nextFloat() * 2 - 1, 0, random.nextFloat() * 2 - 1).scale(0.05) : home.normalize().scale(WaterKinConfig.flopSpeed());
         setDeltaMovement(getDeltaMovement().add(way.x, 0.4, way.z));
         setOnGround(false);
         hasImpulse = true;

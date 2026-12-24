@@ -535,7 +535,7 @@ public final class UnderConfig {
     static final Map<EndZones.Zone, Double> CRYSTAL_CHANCE = Map.of(EndZones.Zone.WASTES, 0.32, EndZones.Zone.OBSIDIAN, 0.85, EndZones.Zone.SHELF, 0.6);
     private static ModConfigSpec.IntValue C_NESTS_MIN, C_NESTS_MAX, C_DWELLERS_MIN, C_DWELLERS_MAX, C_BRANCHES, C_BRANCH_MIN, C_BRANCH_MAX,
             C_LIP_MIN, C_LIP_MAX, C_VENT_WEBS_MIN, C_VENT_WEBS_MAX, C_HUSH_RANGE, C_HUSH_TICKS, C_DULL_TICKS, C_CHOIR_RANGE, C_CHOIR_COOLDOWN, C_CHOIR_MIN,
-            C_CHIME_RANGE, C_TEND_INTERVAL, C_NEST_CAP, C_NEST_RANGE, C_BREED_COUNT, C_BREED_COOLDOWN, C_EGG_HATCH, C_NEST_STRING_MIN, C_NEST_STRING_MAX,
+            C_CHIME_RANGE, C_TEND_INTERVAL, C_NEST_CROWD, C_NEST_CAP, C_NEST_RANGE, C_BREED_COUNT, C_BREED_COOLDOWN, C_EGG_HATCH, C_NEST_STRING_MIN, C_NEST_STRING_MAX,
             C_NEST_SHARD_MAX, C_XP;
     private static ModConfigSpec.DoubleValue C_WALL_CLUSTERS, C_ALIVE, C_CALCITE, C_POOL, C_QUIET_WEBS, C_HEALTH, C_DAMAGE, C_ARMOR, C_SPEED, C_NEST_HATCH, C_QUIET_HATCH;
 
@@ -603,6 +603,7 @@ public final class UnderConfig {
         C_CHIME_RANGE = b.comment("A hurt Chime Crawler wakes every Chime Crawler within this many blocks against its attacker.").defineInRange("chimeRange", 12, 0, 48);
         C_TEND_INTERVAL = b.comment("Ticks between a crawler growing a bud on the same Amethyst Block it stands on or climbs.").defineInRange("tendInterval", 1200, 20, 72000);
         C_NEST_CAP = b.comment("Chime Crawlers a nest keeps (those within nestRange count).").defineInRange("nestCap", 4, 0, 16);
+        C_NEST_CROWD = b.comment("The same where a nest was fed, or its hollow's cache was broken: these hatch beside the ones that already live there.").defineInRange("nestCrowd", 8, 0, 32);
         C_NEST_RANGE = b.comment("Blocks round a nest its crawlers count.").defineInRange("nestRange", 24, 1, 64);
         C_BREED_COUNT = b.comment("Amethyst Shards fed to a nest to breed it.").defineInRange("breedCount", 2, 1, 64);
         C_BREED_COOLDOWN = b.comment("Ticks from feeding to the egg.").defineInRange("breedCooldown", 6000, 1, 1000000);
@@ -673,6 +674,7 @@ public final class UnderConfig {
     public static double choirSongGlow() { return get(CH_SONG_GLOW, 1.5); }
     public static int chimeRange() { return get(C_CHIME_RANGE, 12); }
     public static int tendInterval() { return get(C_TEND_INTERVAL, 1200); }
+    public static int nestCrowd() { return Math.max(nestCap(), get(C_NEST_CROWD, 8)); }
     public static int nestCap() { return get(C_NEST_CAP, 4); }
     public static int nestRange() { return get(C_NEST_RANGE, 24); }
     public static int breedCount() { return get(C_BREED_COUNT, 2); }

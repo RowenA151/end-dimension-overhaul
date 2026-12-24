@@ -140,7 +140,7 @@ Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Frogli
   (`nest/Nests.KEPT`): it holds who lives there like a beehive, saves them while they are out, and never gets new ones for free. They are
   bred: Chorus Flowers for Crawlers, a chorus flower near for moths (`mothHatchTicks`), raw meat for a sac's egg, Amethyst Shards for a Chime Nest.
 - **Nobody sees one vanish** (2026-12-24): the game takes wild creatures away by chance once nobody has been within 32 blocks for a while, and the deep is
-  open enough to watch that happen. Void Drifters, Tear Frogs and all that swims in the Hanging Waters now go only when no player looks at them (`entity/InSight`).
+  open enough to watch that happen. Void Drifters, Tear Frogs and all that swims in the Hanging Waters now go only when no player looks at them (`entity/InSight`, `homes.seenRange`).
 - **Out of the water** (2026-12-24): hemmed in at a hanging lake's edge, the water kin turn back to where they last swam freely (before, they sank out of its floor
   and drowned below), and one lying on dry land flops toward water within `flopReach` blocks. Tear Frogs take no harm from a fall.
 - **What a player named or fed stays** (2026-12-23): a fed Chorus Crawler or Tear Frog is kept like its young, a named moth never goes into a
