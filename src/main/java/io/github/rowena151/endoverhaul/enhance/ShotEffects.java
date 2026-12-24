@@ -27,6 +27,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /** What enhancements do to a shot: on its way, on a wall and on whoever it hits. The drops of what it kills are {@link HeldEffects}'. */
@@ -37,11 +38,14 @@ public final class ShotEffects {
     private static final String SPEED = "endoverhaul:hung_speed", SINCE = "endoverhaul:hung_since";
     /** On a shot whose weight Drift took: since when it has flown straight. */
     private static final String STRAIGHT = "endoverhaul:straight_since";
+    /** On every arrow of a volley that went together: they land in the same moment, and each of them counts. */
+    private static final String VOLLEY = "endoverhaul:volley";
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(ShotEffects::leaves);
         NeoForge.EVENT_BUS.addListener(ShotEffects::ticks);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, ShotEffects::lands); // whatever sends it back or stops it comes first
+        NeoForge.EVENT_BUS.addListener(ShotEffects::volleyLands);
         NeoForge.EVENT_BUS.addListener(ShotEffects::hits);
     }
 
@@ -78,7 +82,7 @@ public final class ShotEffects {
         }
         if (!(shot instanceof AbstractArrow arrow) || arrow instanceof ThrownTrident) return;
         if (by.isCrouching()) hang(level, arrow, by, drift);
-        else loose(level, by, shot.getDeltaMovement());
+        else loose(level, by, arrow);
     }
 
     // ---- Drift: arrows that hang
@@ -115,10 +119,12 @@ public final class ShotEffects {
         p.xRotO = p.getXRot();
     }
 
-    /** Every arrow {@code by} left hanging goes to what they are looking at. */
-    private static void loose(ServerLevel level, LivingEntity by, Vec3 way) {
+    /** Every arrow {@code by} left hanging goes to what they are looking at, along with {@code shot}. */
+    private static void loose(ServerLevel level, LivingEntity by, AbstractArrow shot) {
+        Vec3 way = shot.getDeltaMovement();
         List<AbstractArrow> up = hanging(level, by);
         if (up.isEmpty()) return;
+        shot.getPersistentData().putBoolean(VOLLEY, true);
         Vec3 eye = by.getEyePosition(), far = eye.add(way.normalize().scale(EnhanceConfig.ARROWS_REACH.get()));
         HitResult seen = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(level, by, eye, far, by.getBoundingBox().expandTowards(far.subtract(eye)).inflate(1),
                 t -> t instanceof LivingEntity && t.isPickable() && !t.isSpectator(), 0.5F);
@@ -129,6 +135,7 @@ public final class ShotEffects {
             Vec3 to = aim.subtract(a.position());
             Vec3 dir = to.lengthSqr() < 1 ? way.normalize() : to.normalize();
             a.setData(ModEnhance.SHOT, of(a).hang(false));
+            a.getPersistentData().putBoolean(VOLLEY, true);
             a.setDeltaMovement(dir.scale(Math.max(0.5, a.getPersistentData().getDouble(SPEED))));
             point(a, dir);
             a.hasImpulse = true;
@@ -195,6 +202,11 @@ public final class ShotEffects {
         shot.setData(ModEnhance.SHOT, s.bounced());
         shot.hasImpulse = true;
         level.playSound(null, shot.getX(), shot.getY(), shot.getZ(), ModSounds.SHIELD_REBOUND.get(), SoundSource.PLAYERS, 0.5F, 1.5F);
+    }
+
+    /** The half second after a hit would let only the first of a volley through. */
+    private static void volleyLands(LivingIncomingDamageEvent e) {
+        if (e.getSource().getDirectEntity() instanceof AbstractArrow a && a.getPersistentData().getBoolean(VOLLEY)) e.getEntity().invulnerableTime = 0;
     }
 
     private static void hits(LivingDamageEvent.Post e) {

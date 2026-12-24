@@ -248,7 +248,7 @@ public final class EnhanceGameTests {
             shoot(h, p, bow, way, 3);
         }).thenExecuteAfter(12, () -> {
             for (Arrow a : up) h.assertTrue(a.isRemoved() || !ShotEffects.of(a).hung(), "it still hangs");
-            h.assertTrue(foe.getHealth() < 200, "none of them hit");
+            h.assertTrue(foe.getHealth() <= 176.5F, "not every one of the four hurt it: " + foe.getHealth() + " of 200 left");
         }).thenSucceed();
     }
 
