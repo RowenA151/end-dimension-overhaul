@@ -24,8 +24,15 @@ def film(name):
     return m.F
 
 
+def alive(pid):
+    if os.name == 'nt': return str(pid) in subprocess.run(['tasklist', '/FI', f'PID eq {pid}', '/NH'], capture_output=True, text=True).stdout.split()
+    try: os.kill(pid, 0); return True
+    except OSError: return False
+
+
 def is_open():
-    try: os.killpg(int(open(f'{RUN}/stage.pid').read()), 0); return True
+    """The game writes its own process number once it is ready."""
+    try: return alive(int(open(f'{DIR}/game.pid').read()))
     except (OSError, ValueError): return False
 
 
@@ -48,28 +55,21 @@ def open_stage(iris):
         f.write('onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:9\nsimulationDistance:6\nmaxFps:260\nfov:0.0\npauseOnLostFocus:false\nguiScale:1\n'
                 f'mipmapLevels:0\nentityShadows:true\nresourcePacks:{json.dumps(packs)}\n')
     with open(f'{RUN}/config/iris.properties', 'w') as f: f.write('enableShaders=false\n')
-    for old in ('next.json',): 
+    for old in ('next.json', 'game.pid'):
         if os.path.exists(f'{DIR}/{old}'): os.remove(f'{DIR}/{old}')
-    args = ['./gradlew', 'runFilmClient', '-PwithDirector', '-PfilmStay', '-PwithEmf', '--console=plain'] + (['-PwithIris'] if iris else [])
-    if not os.environ.get('DISPLAY'): args = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24'] + args
+    args = [f'{ROOT}/gradlew' + ('.bat' if os.name == 'nt' else ''), 'runFilmClient', '-PwithDirector', '-PfilmStay', '-PwithEmf', '--console=plain'] + (['-PwithIris'] if iris else [])
+    if os.name != 'nt' and not os.environ.get('DISPLAY'): args = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24'] + args
     p = subprocess.Popen(args, cwd=ROOT, stdout=open(LOG, 'w'), stderr=subprocess.STDOUT, start_new_session=True, env=dict(os.environ, ALSOFT_DRIVERS='null'))
-    open(f'{RUN}/stage.pid', 'w').write(str(p.pid))
     t = time.time()
-    while 'FILM stage open' not in open(LOG, errors='replace').read():
-        if p.poll() is not None or time.time() - t > 540: sys.exit('it did not open:\n' + tail(None))
+    while not os.path.exists(f'{DIR}/game.pid'):
+        if p.poll() is not None or time.time() - t > float(os.environ.get('LIMIT', 540)): sys.exit('it did not open:\n' + tail(None))
         time.sleep(1)
     print(f'open after {time.time() - t:.0f} s')
 
 
 def close():
-    # the gradle daemon starts the game outside this group: the game goes by its own folder
-    for p in glob.glob('/proc/[0-9]*/cmdline'):
-        try: c = open(p).read()
-        except OSError: continue
-        if 'endfilm.stay' in c and 'java' in c.split('\0')[0]: os.kill(int(p.split('/')[2]), signal.SIGTERM)
-    try: os.killpg(int(open(f'{RUN}/stage.pid').read()), signal.SIGTERM)
-    except OSError: pass
-    if os.path.exists(f'{RUN}/stage.pid'): os.remove(f'{RUN}/stage.pid')
+    if is_open(): os.kill(int(open(f'{DIR}/game.pid').read()), signal.SIGTERM)
+    if os.path.exists(f'{DIR}/game.pid'): os.remove(f'{DIR}/game.pid')
     print('closed')
 
 
@@ -170,6 +170,8 @@ def sheet(F, take, names, out):
 
 
 def look(F, take, names):
+    try: import numpy, PIL
+    except ImportError: print('no numpy or Pillow here: faults and the sheet are left out'); return
     for n in names:
         bad, cam = faults(F, take, n)
         print(f'{n}: ' + ('; '.join(bad) if bad else 'ok') + (f'   [{cam}]' if cam else ''))

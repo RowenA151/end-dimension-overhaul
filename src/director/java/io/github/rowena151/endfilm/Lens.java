@@ -76,7 +76,7 @@ final class Lens {
                 JsonObject o = e.getAsJsonObject();
                 JsonArray p = o.getAsJsonArray("at");
                 s.name = o.has("tag") ? o.get("tag").getAsString() : null;
-                s.at = Director.floored(new Vec3(p.get(0).getAsDouble(), p.get(1).getAsDouble(), p.get(2).getAsDouble()).add(Director.origin), o.has("floor"));
+                s.at = Director.floored(new Vec3(p.get(0).getAsDouble(), p.get(1).getAsDouble(), p.get(2).getAsDouble()).add(Director.origin), o.has("floor")).add(0, num(o, "rise", 0), 0);
                 // as big as its kind is; legs and wings reach past the box the game gives it
                 var size = o.has("type") ? net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse(o.get("type").getAsString())).getDimensions() : null;
                 s.high = num(o, "high", size == null ? 1 : size.height() * 1.1);
@@ -218,11 +218,11 @@ final class Lens {
 
     /** Eye and look at a time of the film. */
     Vec3[] at(double t) {
-        for (Subject s : cast) if (s.actor == null && s.name != null && shot.has("follow")) {
+        for (Subject s : cast) if (s.actor == null && s.name != null && num(shot, "follow", 2.5) > 0) {
             Entity e = entity(s);
             if (e != null && t > s.smoothed) {
                 Vec3 to = e.position();
-                s.smooth = s.smooth == null ? s.at : s.smooth.lerp(to, 1 - Math.exp(-Math.min(1, t - Math.max(s.smoothed, start - 1)) * num(shot, "follow", 5)));
+                s.smooth = s.smooth == null ? s.at : s.smooth.lerp(to, 1 - Math.exp(-Math.min(1, t - Math.max(s.smoothed, start - 1)) * num(shot, "follow", 2.5)));
             }
             s.smoothed = Math.max(t, s.smoothed);
         }
@@ -253,7 +253,7 @@ final class Lens {
                 out.add(String.format(Locale.ROOT, "%d\t%d\t%.3f\t%s\tgone", shot, frame, t, s.name));
                 continue;
             }
-            AABB b = e == null ? lens.part(s, t) : AABB.ofSize(e.position().add(0, e.getBbHeight() / 2, 0), e.getBbWidth(), e.getBbHeight(), e.getBbWidth());
+            AABB b = e == null || lens != null && e.getBbHeight() < 0.05F ? lens.part(s, t) : AABB.ofSize(e.position().add(0, e.getBbHeight() / 2, 0), e.getBbWidth(), e.getBbHeight(), e.getBbWidth());
             if (lens != null && s.actor != null) b = lens.part(s, t); // what the shot is about, not all of it
             double x0 = 9, y0 = 9, x1 = -9, y1 = -9;
             for (int i = 0; i < 8; i++) {

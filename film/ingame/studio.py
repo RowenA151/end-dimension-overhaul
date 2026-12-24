@@ -36,6 +36,36 @@ class Film:
     def player(self, name, skin='traveler.png', slim=True, **more):
         self.actors[name] = dict(type='player', acts=1, skin=skin, slim=slim, floor=1, **more)
 
+    @staticmethod
+    def item(tag, item, at, yaw=180, rise=1.0, scale=1.0, turn=0, flat=False):
+        """For cast: an item by itself in the air, {rise} blocks up; {turn}: degrees a second; {flat}: lying on its side. {item}: with [components] as in /give."""
+        lay = 'left_rotation:[.7071f,0f,0f,.7071f]' if flat else 'left_rotation:[0f,0f,0f,1f]'
+        kind, comp = item.split('[', 1) if '[' in item else (item, None)
+        comp = '' if comp is None else ',components:{' + ','.join(f'"{k}":{v}' for k, v in Film.components(comp[:-1])) + '}'
+        nbt = (f'item:{{id:"{kind}",count:1{comp}}},item_display:"fixed",teleport_duration:2,brightness:{{sky:12,block:0}},'
+               f'transformation:{{{lay},right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[{scale}f,{scale}f,{scale}f]}}')
+        return (tag, 'minecraft:item_display', at, yaw, nbt, dict(high=1e-3 + scale * (.3 if flat else 1), wide=scale, rise=rise - (0 if flat else scale / 2), lies=rise, turn=turn))
+
+    @staticmethod
+    def stand(tag, at, yaw=180, head=None, chest=None, legs=None, feet=None):
+        """For cast: an armor stand in this armor."""
+        put = lambda i: '{}' if not i else '{id:"%s",count:1%s}' % (i.split('[', 1)[0], ',components:{' + ','.join(f'"{k}":{v}' for k, v in Film.components(i.split('[', 1)[1][:-1])) + '}' if '[' in i else '')
+        return (tag, 'minecraft:armor_stand', at, yaw, 'NoBasePlate:1b,ShowArms:1b,ArmorItems:[' + ','.join(put(i) for i in (feet, legs, chest, head)) + ']')
+
+    @staticmethod
+    def components(text):
+        """a=1,b={c:[1,2]} in its parts: the commas between components only."""
+        out, deep, last, quote = [], 0, 0, False
+        for i, c in enumerate(text + ','):
+            if c == '"': quote = not quote
+            elif quote: continue
+            elif c in '[{(': deep += 1
+            elif c in ']})': deep -= 1
+            elif c == ',' and deep == 0: out.append(text[last:i]); last = i + 1
+        for o in out:
+            k, v = o.split('=', 1)
+            yield (k.strip() if ':' in k else 'minecraft:' + k.strip()), v
+
     def shot(self, name, dur, see, size='full', start=35, up=8, fov=40, side=0, lift=0, push=0, orbit=0, rise=0, cast=(), walk={}, aim={}, wear={}, does=(),
              title=None, text=None, light=None, air=(), **more):
         self.list.append(dict(name=name, dur=dur, see=see, size=size, start=start, up=up, fov=fov, side=side, lift=lift, push=push, orbit=orbit, rise=rise, cast=list(cast),
@@ -83,7 +113,11 @@ class Film:
                     events.append([t - 1.1, dict(do='hold', by=a, slot=slot, item=item)])
             events.append([t - 1.15, 'execute as @p at @s run endoverhaul weather here clear'])
             for c in s['cast']:
-                events.append([t - 1.0, dict(do='summon', tag=c[0], type=c[1], at=[c[2][0], 0, c[2][1]], yaw=c[3], **({'nbt': c[4]} if len(c) > 4 and c[4] else {}))])
+                events.append([t - 1.0, dict(do='summon', tag=c[0], type=c[1], at=[c[2][0], 0, c[2][1]], yaw=c[3], **({'nbt': c[4]} if len(c) > 4 and c[4] else {}),
+                                             **({'rise': c[5].get('lies', c[5]['rise'])} if len(c) > 5 and 'rise' in c[5] else {}))])
+                if len(c) > 5 and c[5].get('turn'):
+                    # the game glides from one turn to the next
+                    events += [[t - .9 + i * .1, f'execute as @e[tag={c[0]}] at @s run tp @s ~ ~ ~ {(c[3] + c[5]["turn"] * i * .1) % 360:.1f} 0'] for i in range(int((s['dur'] + 1.2) * 10))]
             for d in s['does']:
                 if len(d) == 2: events.append([t + d[0], d[1]]); continue
                 when, who, what, *rest = d

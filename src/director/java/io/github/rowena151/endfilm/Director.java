@@ -134,7 +134,14 @@ public final class Director {
         // an open stage (endfilm.stay) takes one scene after another: whatever is put at film/next.json
         boolean stay = Boolean.getBoolean("endfilm.stay");
         File next = new File(MC.gameDirectory, "film/next.json");
-        if (stay && ++inWorld == 60) LOG.info("FILM stage open");
+        if (stay && ++inWorld == 60) {
+            LOG.info("FILM stage open");
+            try {
+                Files.writeString(new File(MC.gameDirectory, "film/game.pid").toPath(), Long.toString(ProcessHandle.current().pid()));
+            } catch (java.io.IOException x) {
+                LOG.warn("FILM could not write its process number", x);
+            }
+        }
         if (stay ? inWorld >= 60 && inWorld % 5 == 0 && (step == Step.IDLE || step == Step.DONE) && next.exists() : step == Step.IDLE && ++inWorld == 60) {
             String name = stay ? "film/scene.json" : System.getProperty("endfilm.scene", new File(MC.gameDirectory, "film/GO").exists() ? "film/scene.json" : null);
             if (name != null) try {
@@ -244,9 +251,9 @@ public final class Director {
             s.execute(() -> clear(s));
             return;
         }
-        if (does.equals("summon")) { // {"do": "summon", "type", "tag", "at": [x, y, z], "yaw", "nbt"}: on the ground there
+        if (does.equals("summon")) { // {"do": "summon", "type", "tag", "at": [x, y, z], "yaw", "nbt", "rise"}: on the ground there, or that far above it
             JsonArray a = o.getAsJsonArray("at");
-            Vec3 p = floored(origin.add(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()), !o.has("air"));
+            Vec3 p = floored(origin.add(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()), !o.has("air")).add(0, num(o, "rise", 0), 0);
             String more = o.has("nbt") ? "," + o.get("nbt").getAsString() : "";
             command(String.format(java.util.Locale.ROOT, "execute in minecraft:the_end run summon %s %.3f %.3f %.3f {Tags:[\"film\",\"%s\"],PersistenceRequired:1b,Rotation:[%.1ff,0f]%s}",
                     o.get("type").getAsString(), p.x, p.y, p.z, o.has("tag") ? o.get("tag").getAsString() : "extra", num(o, "yaw", 0), more));
