@@ -68,17 +68,17 @@ NAME = dict(open=('Enhancements', 'New things for the gear you already have'), s
     table=(None, 'One charged material, any weapon, at the smithing table'), mace=('Upfall', 'A mace throws its target into the air'),
     enderman=(None, 'An Enderman tries to teleport away with a Pinstone, and charges it'), bow=('Drift', 'Crouch and the arrows hang. The next shot sends them all'),
     bite=(None, 'A Chainbound Crawler bites the chain, and charges it'), crossbow=('Chained', 'The arrow reels in whoever it hits'),
-    shield=('Rebound', 'What you block goes back'), jumps=('Upfall, worn', 'Every piece of armor adds a jump in the air'))
+    shield=('Rebound', 'What you block goes back'), jumps=('Upfall, worn', 'Each piece adds a jump in the air, up to three'))
 T = lambda t: f'{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}'
 ass = '''[Script Info]
 PlayResX: 1920
 PlayResY: 1080
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: B,Cormorant Garamond,92,&H00FFFFFF,&H0,&H60301020,&H80200A18,-1,0,0,0,100,100,2,0,1,2.5,3,1,110,110,130,1
-Style: S,Cormorant Garamond,50,&H00F4F0F2,&H0,&H60301020,&H80200A18,-1,0,0,0,100,100,.5,0,1,2.2,2.5,1,112,110,72,1
-Style: N,Cormorant Garamond,58,&H00FFFFFF,&H0,&H60301020,&H80200A18,-1,0,0,0,100,100,1,0,1,2.5,3,2,60,60,150,1
-Style: K,Cormorant Garamond,28,&H20F0F2E8,&H0,&H60301020,&H80200A18,-1,0,0,0,100,100,.3,0,1,1.6,1.5,3,60,60,34,1
+Style: B,Cormorant Garamond,92,&H00FFFFFF,&H0,&H18301020,&H60200A18,-1,0,0,0,100,100,2,0,1,4,3,1,110,110,130,1
+Style: S,Cormorant Garamond,50,&H00F4F0F2,&H0,&H18301020,&H60200A18,-1,0,0,0,100,100,.5,0,1,3.4,2.5,1,112,110,72,1
+Style: N,Cormorant Garamond,58,&H00FFFFFF,&H0,&H18301020,&H60200A18,-1,0,0,0,100,100,1,0,1,4,3,2,60,60,150,1
+Style: K,Cormorant Garamond,28,&H20F0F2E8,&H0,&H18301020,&H60200A18,-1,0,0,0,100,100,.3,0,1,2.4,1.5,3,60,60,34,1
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 '''
@@ -96,6 +96,6 @@ for n, s in enumerate(S['shots']):
         ass += say(a, b, 'K', 'Player animation: Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0)')
 open(f'{work}/t.ass', 'w').write(ass)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{work}/pics.txt', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', f'{work}/mix.f32',
-                '-vf', f"scale=1920:1080,fps=24,ass={work}/t.ass:fontsdir={here}/../fonts,fade=t=in:d=.6,fade=t=out:st={length - .8}:d=.8,format=yuv420p", '-af', 'loudnorm=I=-16:TP=-1.5', '-ar', '48000',
+                '-vf', f"scale=1920:1080,fps=24,ass={work}/t.ass:fontsdir={here}/../fonts,fade=t=in:d=0.6,fade=t=out:st={length - .8}:d=0.8,format=yuv420p", '-af', 'loudnorm=I=-16:TP=-1.5', '-ar', '48000',
                 '-c:v', 'libx264', '-preset', 'medium', '-crf', os.environ.get('CRF', '19'), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{length:.3f}', out], check=True)
 print(out, f'{length:.1f} s', os.path.getsize(out) // 1024, 'KB')

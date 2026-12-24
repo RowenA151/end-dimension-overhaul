@@ -601,8 +601,6 @@ const D = {
  'cracked-vault':['vault',{O:'#5a5560',G:'#1a1622',c:'#2a2630'}],
  'overcharged':['pick',{P:'#b48ee8',h:'#f2e6ff',H:'#6b3d2a'}],
  'pickaxe':['pick',{P:'#6fe3e0',h:'#e6ffff',H:'#6b3d2a'}],
- 'book-homing':['book',{B:'#6a3fd0',b:'#b9a8ff',R:'#3fd0b0',r:'#c6fff4'}],
- 'book-pinning':['book',{B:'#6a3fd0',b:'#b9a8ff',R:'#e07fc2',r:'#ffd6f1'}],
  'spyglass':['tether',{C:'#c9a27a',G:'#b48ee8',h:'#f2e6ff'}],
  'chorus-hive':['block',{O:'#a596b0',o:'#c4b8cc',G:'#6a4e7a',g:'#d0c0dc'}],
  'ender-chest':['block',{O:'#1f3a3a',o:'#2a5a55',G:'#0f2222',g:'#3fd0b0'}],
@@ -625,10 +623,7 @@ const D = {
  'scale-pile':['block',{O:'#3d2650',o:'#9a6cc0',G:'#22132f',g:'#d14fc8'}],
  'mote-light':['bottle',{L:'#c9b8ff',D:'#8f7ad8',l:'#ffffff'}],
  'brewer-cage':['vault',{O:'#5a5560',G:'#a77ba7',c:'#d8b8d8'}],
- 'pith-joint':['log',{B:'#6a4e7a',R:'#e2ccff',r:'#b49ac4',c:'#d8b8e8',C:'#ffffff'}],
- 'book-voidstep':['book',{B:'#1a1036',b:'#6a3fd0',R:'#5ad0c8',r:'#d6fff6'}],
- 'book-firstsight':['book',{B:'#1a1036',b:'#6a3fd0',R:'#f0b648',r:'#fff0bf'}],
- 'book-voidbane':['book',{B:'#1a1036',b:'#6a3fd0',R:'#d14fc8',r:'#ffd6f1'}]
+ 'pith-joint':['log',{B:'#6a4e7a',R:'#e2ccff',r:'#b49ac4',c:'#d8b8e8',C:'#ffffff'}]
 };
 const cache = {};
 // Real textures (tex.js, made by scripts/book-textures.py) win over the hand-drawn art when an icon has one.

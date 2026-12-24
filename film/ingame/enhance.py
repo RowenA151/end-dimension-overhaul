@@ -104,6 +104,19 @@ shot('row', 6.4, [[0, -4.4, 1.7, 2.9], [6.4, 4.4, 1.7, 2.9]], [[0, -3.9, 1.5, 0]
      [[-1, end(f'summon minecraft:item_display {pos((i - 3) * 1.45, 1.55, 0)} {{Tags:["film"],item:{{id:"minecraft:{k}",count:1,components:{{"endoverhaul:enhancements":["{e}","{e}","{e}"]}}}},item_display:"fixed",brightness:{{sky:12,block:12}}}}')] for i, (e, k) in enumerate(row)],
      [[0, 0, -20, -12]], [[0, 0, -20, 0]])
 
+# The lineup's pictures: python3 film/ingame/enhance.py OUT.json only=gear-anchored,...,charge-moonfish,... fps=4
+MADE = len(shots)
+for e, _ in row:
+    kit = [('netherite_sword', -1.9, 1.75), ('mace' if e == 'upfall' else 'bow', -.95, 1.2), ('trident' if e == 'anchored' else 'crossbow', -1.95, .72), ('shield', 1.55, 1.25)]
+    stand = f'summon minecraft:armor_stand {pos(.35, 0, 0)} {{Tags:["film"],Rotation:[0f,0f],NoBasePlate:1b,ArmorItems:[' + ','.join(f'{{id:"minecraft:diamond_{k}",count:1,components:{{"endoverhaul:enhancements":["{e}"]}}}}' for k in ('boots', 'leggings', 'chestplate', 'helmet')) + ']}'
+    shot('gear-' + e, .5, [[0, -.15, 1.35, 3.6]], [[0, -.15, 1.05, 0]], 44,
+         [[-1, end(stand)]] + [[-1, end(f'summon minecraft:item_display {pos(x, y, .15)} {{Tags:["film"],item:{{id:"minecraft:{k}",count:1,components:{{"endoverhaul:enhancements":["{e}","{e}","{e}"]}}}},item_display:"fixed",brightness:{{sky:13,block:13}}}}')] for k, x, y in kit],
+         [[0, 0, -20, -12]], [[0, 0, -20, 0]])
+for who_, item, more, y, near in [('stilled', 'endoverhaul:dragon_scale', 'Free:1b', 1.3, 3.4), ('moonfish', 'endoverhaul:drift_crystal', '', 1.7, 4.2), ('knucklebone', 'minecraft:shulker_shell', '', .45, 2.1), ('hushed_scutter', 'endoverhaul:moth_dust', '', .35, 1.9)]:
+    shot('charge-' + who_, 6, [[0, near, y + .35, .5]], [[0, 0, y, .45]], 50,
+         [[-1.1, me('hold', item=item)], [-.9, summon('endoverhaul:' + who_, 'mole', 0, .7 if who_ == 'moonfish' else 0, 1.5, 180, more)], [.3, me('give', at='mole')], [.45, me('hold', item='minecraft:air')]],
+         [[0, 0, 0, -1.3]], [[0, 0, y, 1.4]])
+
 
 scene = dict(origin=O, fps=24, samples=4, shutter=.5, preroll=1.2, width=1920, height=1080, firstWait=400, wait=50, quit=1, gamma=1.0, setup=['time set 6000', 'gamerule doFireTick false', 'weather clear'],
     actors=dict(traveler=dict(type='player', acts=1, skin='traveler.png', slim=True, light=9, path=cuts(path), aim=cuts(aim), ground=[-1e9, ground[0][0]])), shots=shots, events=sorted(events, key=lambda e: e[0]))
@@ -112,5 +125,5 @@ for a in sys.argv[2:]:
     k, v = a.split('=')
     if k == 'only': only = v.split(','); continue
     scene[k] = json.loads(v if v[0] != '.' else '0' + v)
-if only: scene['shots'] = [s for s in shots if s['name'] in only]
+scene['shots'] = [s for s in shots if s['name'] in only] if only else shots[:MADE]
 json.dump(scene, open(sys.argv[1], 'w'))
