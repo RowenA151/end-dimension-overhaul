@@ -55,6 +55,8 @@ final class FilmBlows {
         if (onlys.stream().anyMatch(o -> "film-wyrmbite-".startsWith(o))) blows(end, sink, "wyrmbite", io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get(), 11, 9, 9, 10);
         if (onlys.stream().anyMatch(o -> "film-custodianblow-".startsWith(o))) blows(end, sink, "custodianblow", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse("endoverhaul:custodian")), 7, 0, 2, 4);
         if (onlys.stream().anyMatch(o -> "film-keeperblow-".startsWith(o))) blows(end, sink, "keeperblow", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse("endoverhaul:threshold_keeper")), 10, 0, 3, 4);
+        if (onlys.stream().anyMatch(o -> "film-keeperslam-".startsWith(o))) blows(end, sink, "keeperslam", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse("endoverhaul:threshold_keeper")), 10, 0, 3, 4);
+        if (onlys.stream().anyMatch(o -> "film-shellwardglare-".startsWith(o))) blows(end, sink, "shellwardglare", io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.SHELLWARD.get(), 9, 0, 6, 4);
         SMALL.forEach((name, id) -> {
             if (onlys.stream().anyMatch(o -> ("film-" + name + "-").startsWith(o)))
                 blows(end, sink, name, net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse("endoverhaul:" + id)), 5, 0, 2, 4);
@@ -85,10 +87,20 @@ final class FilmBlows {
                 k.setCrew(0);
                 k.awaken();
                 k.setHealth(k.getMaxHealth() * 0.6F);
+                if (name.equals("keeperslam")) { // unbound already, and with a mind to slam
+                    var tag = new net.minecraft.nbt.CompoundTag();
+                    k.addAdditionalSaveData(tag);
+                    tag.putInt("Phase", io.github.rowena151.endoverhaul.entity.ThresholdKeeper.UNBOUND);
+                    k.readAdditionalSaveData(tag);
+                    k.setCooldowns(400, 0, 400);
+                }
             }
             if (cast[1] instanceof io.github.rowena151.endoverhaul.pond.TearCube c) c.setSize(4, true);
-            if (cast[1] instanceof io.github.rowena151.endoverhaul.entity.Shellward w) w.wake(null);
-            FilmTour.fixed = SPOT.add(0, far < 6 ? 1.2 : 2.5, 0);
+            if (cast[1] instanceof io.github.rowena151.endoverhaul.entity.Shellward w) {
+                w.wake(null);
+                w.setGlareCooldown(0);
+            }
+            FilmTour.fixed = SPOT.add(0, far < 6 || up == 0 && off > 4 ? 1.2 : 2.5, up == 0 && off > 4 ? -off / 2 : 0); // two far apart: between them
         });
         sink.add("film-" + name + "-roll", List.of("tick rate " + rate), 10, () -> FilmTour.roll(name));
         for (int i = 0; i < 60; i++) sink.add("film-" + name + "-go-" + i, List.of(), 5, () -> {

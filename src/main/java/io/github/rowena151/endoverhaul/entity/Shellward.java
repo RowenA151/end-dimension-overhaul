@@ -8,6 +8,8 @@ import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
+import io.github.rowena151.endoverhaul.telegraph.Stirred;
 import io.github.rowena151.endoverhaul.shellless.ShelllessShulker;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
@@ -47,8 +49,8 @@ import software.bernie.geckolib.animation.RawAnimation;
  * it walks home and shuts again.
  * <ul>
  * <li>Shut, it takes only {@code shutDamageTaken} of any damage.
- * <li>To attack at range it opens its lid and its Eye charges a small Glare ({@code glareWindup} ticks, a line of light
- *     growing toward the target) that only lands if the target is still in sight when it fires: the hall's pillars are
+ * <li>To attack at range it opens its lid and its Eye charges a small Glare ({@code glareWindup} ticks: air streams into
+ *     it, faster and faster, and its seams flicker) that only lands if the target is still in sight when it fires: the hall's pillars are
  *     the answer, as with the Keeper's own Glare. It stays open {@code openAfterGlare} ticks after; open, it takes full
  *     damage.
  * <li>Up close it shoves with its shell (a heavy knockback).
@@ -345,7 +347,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         }
     }
 
-    /** The small Glare: open, charge a line of light toward the target, and burn it if it is still in sight. */
+    /** The small Glare: open, gather air into its Eye (see trackStates), and burn the target if it is still in sight. */
     private class GlareGoal extends Goal {
         GlareGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -391,20 +393,12 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         public void tick() {
             getNavigation().stop();
             getLookControl().setLookAt(aim, 30.0F, 30.0F);
-            int total = Math.max(1, EndOverhaulConfig.shellwardGlareWindup());
-            if (level() instanceof ServerLevel sl && glareWindup % 2 == 0) {
-                Vec3 from = eyeAt(), to = aim.position().add(0, aim.getBbHeight() / 2, 0);
-                double reach = 1.0 - Math.max(0, glareWindup) / (double) total;
-                for (int i = 0; i <= 8; i++) {
-                    Vec3 p = from.lerp(to, reach * i / 8.0);
-                    sl.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-                }
-            }
             if (--glareWindup >= 0) return;
             playAction("fire");
             if (hasLineOfSight(aim) && distanceTo(aim) <= EndOverhaulConfig.shellwardGlareRange()) {
                 // the first in the light takes it
                 LivingEntity first = io.github.rowena151.endoverhaul.fray.Strays.between(Shellward.this, eyeAt(), aim), struck = first != null ? first : aim;
+                if (level() instanceof ServerLevel sl) breatheOut(sl, struck);
                 struck.hurt(damageSources().indirectMagic(Shellward.this, Shellward.this), (float) EndOverhaulConfig.shellwardGlareDamage());
                 level().playSound(null, struck.blockPosition(), ModSounds.SHELLWARD_GLARE_HIT.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
             } else {
@@ -412,6 +406,16 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             }
             glareCooldown = EndOverhaulConfig.shellwardGlareCooldown();
             openFor = EndOverhaulConfig.shellwardOpenAfter();
+        }
+    }
+
+    /** What its Eye drew in goes out again, loose, all the way to whoever it burns (as with the Keeper's own Glare). */
+    private void breatheOut(ServerLevel level, LivingEntity struck) {
+        Vec3 from = eyeAt(), to = struck.position().add(0, struck.getBbHeight() * 0.6, 0);
+        for (int i = 0; i < 18; i++) {
+            double far = random.nextDouble();
+            Vec3 at = from.lerp(to, far).offsetRandom(random, (float) (0.9 - 0.4 * far)), left = to.subtract(at);
+            level.sendParticles(ModWeather.DRAWN_AIR.get(), at.x, at.y, at.z, 0, left.x, left.y, left.z, 1.0);
         }
     }
 
@@ -543,6 +547,10 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         if (charging != seenCharging) {
             seenCharging = charging;
             if (charging) chargeAt = tickCount;
+        }
+        if (charging && isAlive()) { // air streams into its Eye from the side it stares to, thicker and thicker: whoever is there sees it coming
+            float far = Math.min(1, (tickCount - chargeAt) / (float) Math.max(1, EndOverhaulConfig.shellwardGlareWindup()));
+            Stirred.air(level(), eyeAt(), getViewVector(1.0F), 3.5, 1.2, getDeltaMovement(), 2 + (int) (4 * far));
         }
     }
 
