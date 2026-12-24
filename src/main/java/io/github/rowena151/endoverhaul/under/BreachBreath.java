@@ -278,7 +278,7 @@ public final class BreachBreath {
         Arrays.sort(ground);
         int mouth = Math.max(s.top() + 4, ground[ground.length / 2]);
         List<BlockPos> vents = new ArrayList<>();
-        for (int i = 1; i <= DeepBreachFeature.ledgeCount(s); i++) {
+        for (int i = 1; i <= DeepBreachFeature.ventCount(s); i++) {
             BlockPos v = DeepBreachFeature.ventSpot(s, s.top() + i * Math.max(1, s.kind().ledgeStep()));
             if (vent(level, v)) vents.add(v);
         }

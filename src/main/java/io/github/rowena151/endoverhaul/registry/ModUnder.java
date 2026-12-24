@@ -141,6 +141,7 @@ public final class ModUnder {
         UnderBiomes.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.HangingWatersLife::onLevelTick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.HangingWatersLife::onEntityTick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.entity.InSight::onEntityTick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.SpoutBottles::onUse);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.BreathingSlateBlock::onTick);
     }

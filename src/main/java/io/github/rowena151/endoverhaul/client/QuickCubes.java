@@ -13,8 +13,8 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoAnimatable;
@@ -149,21 +149,54 @@ public interface QuickCubes<T extends GeoAnimatable> extends GeoRenderer<T> {
         /** {@code glow}: draw only the sides it has light on (null: all). */
         void draw(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, int colour, @Nullable Texels glow) {
             float[] f = glow == null ? sides : lit(glow);
-            Matrix3f turn = pose.normal();
+            if (f.length == 0) return;
+            long to = BulkVertices.room(buffer, f.length / SIDE * 4);
+            if (to != 0) write(pose, to, light, overlay, colour, f);
+            else hand(pose, buffer, light, overlay, colour, f);
+        }
+
+        /** Corner by corner through the buffer's own method: for a buffer {@link BulkVertices} can't write into. */
+        void hand(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, int colour, float[] f) {
             Matrix4f place = pose.pose();
             float xx = place.m00(), xy = place.m01(), xz = place.m02(), yx = place.m10(), yy = place.m11(), yz = place.m12(),
                     zx = place.m20(), zy = place.m21(), zz = place.m22(), x0 = place.m30(), y0 = place.m31(), z0 = place.m32();
             for (int s = 0; s < f.length; s += SIDE) {
-                turn.transform(f[s], f[s + 1], f[s + 2], normal);
-                int c = s + CORNERS;
-                if (f[s + FLAT] != 0 && !facesCamera(normal, place.transformPosition(f[c], f[c + 1], f[c + 2], at))) normal.negate();
+                turnNormal(pose, f, s);
                 float nx = normal.x, ny = normal.y, nz = normal.z;
-                for (; c < s + SIDE; c += CORNER) {
+                for (int c = s + CORNERS; c < s + SIDE; c += CORNER) {
                     float x = f[c], y = f[c + 1], z = f[c + 2];
                     buffer.addVertex(xx * x + yx * y + zx * z + x0, xy * x + yy * y + zy * z + y0, xz * x + yz * y + zz * z + z0, colour, f[c + 3], f[c + 4],
                             overlay, light, nx, ny, nz);
                 }
             }
+        }
+
+        /** The same corners straight into the buffer's memory, each side's colour, light and normal packed only once. */
+        void write(PoseStack.Pose pose, long to, int light, int overlay, int colour, float[] f) {
+            int abgr = FastColor.ABGR32.fromArgb32(colour);
+            Matrix4f place = pose.pose();
+            float xx = place.m00(), xy = place.m01(), xz = place.m02(), yx = place.m10(), yy = place.m11(), yz = place.m12(),
+                    zx = place.m20(), zy = place.m21(), zz = place.m22(), x0 = place.m30(), y0 = place.m31(), z0 = place.m32();
+            for (int s = 0; s < f.length; s += SIDE) {
+                turnNormal(pose, f, s);
+                int n = BulkVertices.normal(normal.x, normal.y, normal.z);
+                for (int c = s + CORNERS; c < s + SIDE; c += CORNER, to += BulkVertices.SIZE) {
+                    float x = f[c], y = f[c + 1], z = f[c + 2];
+                    BulkVertices.put(to, xx * x + yx * y + zx * z + x0, xy * x + yy * y + zy * z + y0, xz * x + yz * y + zz * z + z0, abgr, f[c + 3], f[c + 4],
+                            overlay, light, n);
+                }
+            }
+        }
+
+        float[] sides() {
+            return sides;
+        }
+
+        /** Leaves in {@link #normal} which way the side at {@code s} looks. */
+        private void turnNormal(PoseStack.Pose pose, float[] f, int s) {
+            pose.normal().transform(f[s], f[s + 1], f[s + 2], normal);
+            int c = s + CORNERS;
+            if (f[s + FLAT] != 0 && !facesCamera(normal, pose.pose().transformPosition(f[c], f[c + 1], f[c + 2], at))) normal.negate();
         }
     }
 
