@@ -9,7 +9,7 @@
 #                                        effects by itself (under a shader pack or Distant Horizons all as one, PackPass); fps come out a little lower. A step
 #                                        that costs the same in a smaller window is held up by its corners, one that gets cheaper by its pixels.
 #   -Dendspeed.places=4 -Dendspeed.stands=1 (in SPEED_JVM) for fewer places (two at least). Look for a leftover game first: stopping Gradle does not stop it.
-#   -Dendspeed.landonly=true -Dendspeed.at=3000:0,6329:-4024 (in SPEED_JVM): only make land, round these spots (block x:z; the first warms up)
+#   -Dendspeed.landonly=true -Dendspeed.at=3000:0,6329:-4024 (in SPEED_JVM): only make land, round these spots (block x:z, two at least; the first warms up)
 #   scripts/speed.sh server -PwithC2me   any Gradle flags after the first word
 # In a whole modpack: ./gradlew speedJar, put build/libs/endspeed-*.jar in its mods folder and start the game. It makes its own new world from the title screen,
 # writes endspeed.json into the game's folder and quits. Take the jar and the world endspeed-<number> out again afterwards.
