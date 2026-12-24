@@ -2,6 +2,7 @@ package io.github.rowena151.endfilm;
 
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlock;
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
+import io.github.rowena151.endoverhaul.command.LocateUndercrofts;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.dungeon.DungeonHazards;
@@ -11,6 +12,7 @@ import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlockEntity;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.structure.CityUndercroft;
 import io.github.rowena151.endoverhaul.structure.TrialHallsPiece;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
 import java.util.List;
@@ -32,7 +34,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
 
-/** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>} and {@code pieces <x> <z>}. */
+/** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>}, {@code undercrofts <x> <z> <cities>} and {@code pieces <x> <z>}. */
 final class Rooms {
     private Rooms() {}
 
@@ -96,16 +98,28 @@ final class Rooms {
                 continue;
             }
             out.append("dungeon at x ").append(site.x()).append(" z ").append(site.z()).append(", court ").append(at(rooms.get(0).court())).append('\n');
-            for (TrialHallsPiece p : rooms) {
-                out.append("  ").append(p.chamber() == null ? p.kind().name().toLowerCase(Locale.ROOT) : "CHAMBER " + p.chamber().name().toLowerCase(Locale.ROOT));
-                out.append(": middle ").append(at(floor(p.inside()))).append(size(p.inside())).append(", in by ").append(at(p.doorway()));
-                if (p.core() != null) out.append(", core ").append(at(p.core())).append(", vault ").append(at(p.vault()));
-                if (p.lesserVault() != null) out.append(", cracked vault ").append(at(p.lesserVault()));
-                out.append('\n');
-            }
+            rooms.forEach(p -> room(out, p));
             if (++found == MOST) break;
         }
         return out.append(open).toString();
+    }
+
+    /** The undercrofts under the {@code cities} End Cities nearest (x, z), room by room. */
+    static String undercrofts(ServerLevel end, int x, int z, int cities) {
+        StringBuilder out = new StringBuilder();
+        for (CityUndercroft u : LocateUndercrofts.near(end, new BlockPos(x, 64, z), cities)) {
+            out.append(u.state().name().toLowerCase(Locale.ROOT)).append(" city, foot of the stair ").append(at(u.foot())).append('\n');
+            u.rooms().forEach(p -> room(out, p));
+        }
+        return out.toString();
+    }
+
+    private static void room(StringBuilder out, TrialHallsPiece p) {
+        out.append("  ").append(p.chamber() == null ? p.kind().name().toLowerCase(Locale.ROOT) : "CHAMBER " + p.chamber().name().toLowerCase(Locale.ROOT));
+        out.append(": middle ").append(at(floor(p.inside()))).append(size(p.inside())).append(", in by ").append(at(p.doorway()));
+        if (p.core() != null) out.append(", core ").append(at(p.core())).append(", vault ").append(at(p.vault()));
+        if (p.lesserVault() != null) out.append(", cracked vault ").append(at(p.lesserVault()));
+        out.append('\n');
     }
 
     /** Every piece of the structures that reach into the chunk of (x, z). */
