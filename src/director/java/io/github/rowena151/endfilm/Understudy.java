@@ -110,7 +110,7 @@ final class Understudy extends FakePlayer {
         yBodyRot = f[0];
         setYHeadRot(f[1]);
         setDeltaMovement(Vec3.ZERO);
-        setOnGround(true);
+        setOnGround(!serverLevel().noCollision(this, getBoundingBox().move(0, -0.1, 0))); // off it in a jump: what runs over the floor passes under
         resetFallDistance();
     }
 
