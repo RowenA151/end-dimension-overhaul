@@ -632,7 +632,8 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     /** Fed, named or led away, it is somebody's: its roost has lost it. */
     @Override
     public void setPersistenceRequired() {
-        if (!isPersistenceRequired() && level() instanceof ServerLevel sl) io.github.rowena151.endoverhaul.under.MothFlights.taken(sl, this);
+        // Not one that world gen is still making (a Lantern Hollow's): nobody took it, and reading the world from there waits for ever.
+        if (!isPersistenceRequired() && isAddedToLevel() && level() instanceof ServerLevel sl) io.github.rowena151.endoverhaul.under.MothFlights.taken(sl, this);
         super.setPersistenceRequired();
     }
 

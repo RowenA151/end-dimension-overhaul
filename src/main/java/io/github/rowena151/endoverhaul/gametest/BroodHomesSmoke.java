@@ -37,7 +37,7 @@ final class BroodHomesSmoke {
             for (int j = -1; j <= 1 && seen < 5; j++) {
                 var islands = SkyHomes.islands(end, i, j);
                 BlockPos nest = null;
-                for (int k = 0; k < islands.size() && k < 6 && nest == null; k++) {
+                for (int k = 0; k < islands.size() && nest == null; k++) {
                     int[] s = islands.get(k);
                     int r = HomesConfig.veilwingNest() + RagwingNest.SPREAD;
                     for (int cx = s[0] - r >> 4; cx <= s[0] + r >> 4; cx++) for (int cz = s[2] - r >> 4; cz <= s[2] + r >> 4; cz++) end.getChunk(cx, cz);

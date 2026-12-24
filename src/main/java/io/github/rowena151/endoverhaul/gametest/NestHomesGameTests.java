@@ -130,6 +130,22 @@ public final class NestHomesGameTests {
         h.succeed();
     }
 
+    /**
+     * World gen sets a moth by a hollow's roost and makes it stay before it is in the world. Nobody took it: it keeps its home, and
+     * the world is not read (that froze the server for good, 2026-12-24).
+     */
+    @GameTest(template = "empty5", batch = "homes_roost")
+    public static void aMothStillBeingMadeIsNotTakenFromItsRoost(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos roost = h.absolutePos(AT).offset(1 << 20, 0, 0); // land that was never made
+        ChorusMoth m = ModPrey.CHORUS_MOTH.get().create(level);
+        MothFlights.setHome(m, roost);
+        m.setPersistenceRequired();
+        h.assertTrue(roost.equals(MothFlights.home(m)), "the moth lost its home");
+        h.assertTrue(RoostLosses.get(level).lost(roost, level.getGameTime()) == 0, "the roost counts it as lost");
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "homes_roost")
     public static void aKeptRoostIsNeverRestockedAndItsMothsAreSaved(GameTestHelper h) {
         var level = h.getLevel();
