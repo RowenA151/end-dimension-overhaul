@@ -63,6 +63,8 @@ public class Aberrant extends EnderMan {
     private int moodTicks;
     @Nullable private Vec3 mark;
     @Nullable private LivingEntity markTarget;
+    /** How far from the mark it still hits: less where it had to reckon with a walk. */
+    private double markReach;
     private long lastBlink = Long.MIN_VALUE / 2, lastShriek = Long.MIN_VALUE / 2, huntSince = -1;
     @Nullable private Boolean lastBlinkHit;
 
@@ -244,10 +246,13 @@ public class Aberrant extends EnderMan {
     public boolean beginBlink(LivingEntity target) {
         if (!(level() instanceof ServerLevel sl)) return false;
         // where they will be if they walk on: somebody who comes at it would otherwise be out of its reach every time
-        Vec3 walk = target.getKnownMovement();
-        double[] on = AberrantRules.ahead(target.getX() - getX(), target.getZ() - getZ(), walk.x, walk.z, AberrantConfig.blinkWindup() * AberrantConfig.blinkLead(), STOP);
-        Vec3 spot = landingSpot(target, target.position().add(on[0], 0, on[1]));
-        if (spot == null && (on[0] != 0 || on[1] != 0)) spot = landingSpot(target, target.position());
+        Vec3 there = walkedOn(target);
+        boolean led = there.distanceToSqr(target.position()) > 0.25;
+        Vec3 spot = landingSpot(target, there);
+        if (spot == null && led) {
+            led = false;
+            spot = landingSpot(target, target.position());
+        }
         if (spot == null) {
             lastBlink = level().getGameTime() - AberrantConfig.blinkCooldown() / 2; // no room: try again a little later
             return false;
@@ -256,6 +261,7 @@ public class Aberrant extends EnderMan {
         setMood(MARKING, AberrantConfig.blinkWindup());
         mark = spot;
         markTarget = target;
+        markReach = led ? AberrantConfig.blinkLedReach() : AberrantConfig.blinkReach();
         getNavigation().stop();
         sl.playSound(null, spot.x, spot.y, spot.z, ModSounds.ABERRANT_SCREAM.get(), SoundSource.HOSTILE, 1.2F, 1.1F);
         return true;
@@ -280,6 +286,29 @@ public class Aberrant extends EnderMan {
 
     /** Blocks before it at which somebody who comes at it is reckoned to stop. */
     private static final double STOP = 2.5;
+    /** The fastest walk it reckons with, blocks a tick: a sprint with jumps. A shove or a dive for a moment is no walk. */
+    private static final double FASTEST = 0.4;
+
+    /** Where {@code t} will stand when the strike lands if it walks on as it does now: up to the first wall on its way. A glider is not reckoned with. */
+    private Vec3 walkedOn(LivingEntity t) {
+        if (t.isFallFlying()) return t.position();
+        // a creature's own movement is already slowed by the ground when it is read; what it really went last tick is not
+        Vec3 walk = t instanceof Player ? t.getKnownMovement() : new Vec3(t.getX() - t.xo, 0, t.getZ() - t.zo);
+        double speed = walk.horizontalDistance(), share = speed > FASTEST ? FASTEST / speed : 1;
+        double[] on = AberrantRules.ahead(t.getX() - getX(), t.getZ() - getZ(), walk.x * share, walk.z * share, (AberrantConfig.blinkWindup() - 1) * AberrantConfig.blinkLead(), STOP);
+        Vec3 way = new Vec3(on[0], 0, on[1]);
+        double longest = AberrantConfig.blinkMaxRange();
+        if (way.length() > longest) way = way.scale(longest / way.length());
+        // its body above the knee: a step up is no wall
+        net.minecraft.world.phys.AABB box = t.getBoundingBox();
+        return t.position().add(collideBoundingBox(t, way, box.setMinY(Math.min(box.minY + 1.1, box.maxY - 0.1)), level(), java.util.List.of()));
+    }
+
+    /** Whether it would see a target standing {@code there} from {@code spot}: with a wall between them the strike is always a miss. */
+    private boolean clear(LivingEntity t, Vec3 there, Vec3 spot) {
+        return level().clip(new net.minecraft.world.level.ClipContext(spot.add(0, getEyeHeight(), 0), there.add(0, t.getEyeHeight(), 0),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
 
     /** A clear spot to land: {@code blinkBehind} blocks behind the target once it is {@code there}, else turned round it; null if none is clear. */
     @Nullable
@@ -293,7 +322,7 @@ public class Aberrant extends EnderMan {
                 Vec3 at = new Vec3(xz[0], feet.getY(), xz[1]);
                 if (!level().getWorldBorder().isWithinBounds(BlockPos.containing(at))) continue;
                 if (!level().getFluidState(feet).isEmpty()) continue;
-                if (level().noCollision(this, getDimensions(getPose()).makeBoundingBox(at))) return at;
+                if (level().noCollision(this, getDimensions(getPose()).makeBoundingBox(at)) && clear(t, there, at)) return at;
             }
         }
         return null;
@@ -342,7 +371,7 @@ public class Aberrant extends EnderMan {
         sl.playSound(null, spot.x, spot.y, spot.z, ModSounds.ABERRANT_BLINK.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
         sl.sendParticles(ModWeather.VOID_SPARK.get(), spot.x, spot.y + 1.0, spot.z, 40, 0.3, 0.8, 0.3, 0.06);
         // A wall between them (the player ducked behind cover) is a dodge too: no strike through blocks.
-        boolean hit = t != null && huntable(t) && hasLineOfSight(t) && !AberrantRules.dodged(t.getX() - spot.x, t.getY() - spot.y, t.getZ() - spot.z, AberrantConfig.blinkReach());
+        boolean hit = t != null && huntable(t) && hasLineOfSight(t) && !AberrantRules.dodged(t.getX() - spot.x, t.getY() - spot.y, t.getZ() - spot.z, markReach);
         lastBlinkHit = hit;
         if (t != null) lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, t.getEyePosition());
         swing(InteractionHand.MAIN_HAND);

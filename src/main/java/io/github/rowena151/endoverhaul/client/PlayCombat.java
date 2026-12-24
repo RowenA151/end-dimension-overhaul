@@ -244,10 +244,14 @@ final class PlayCombat {
                 "endoverhaul:seam_crawler", "endoverhaul:chime_crawler", "endoverhaul:chorus_crawler", "endoverhaul:chainbound_crawler", "endoverhaul:shellward", "endoverhaul:shellless_shulker",
                 "endoverhaul:custodian", "endoverhaul:yoked", "endoverhaul:stilled", "endoverhaul:ingestor", "endoverhaul:tear_cube", "endoverhaul:wyrm_shadow", "minecraft:phantom"};
         String only = System.getProperty("endoverhaul.duels", "");
-        int often = only.contains("*") ? Integer.parseInt(only.substring(only.indexOf('*') + 1)) : 1;
-        var names = java.util.Set.of(only.replaceAll("\\*.*", "").split(","));
-        for (String who : all) for (int i = 0; i < often; i++)
-            if (only.isEmpty() || names.contains(who.replaceAll(".*:", "")))
+        var often = new java.util.HashMap<String, Integer>();
+        for (String one : only.isBlank() ? new String[0] : only.split(",")) {
+            String[] part = one.trim().split("\\*", 2);
+            if (java.util.Arrays.stream(all).noneMatch(who -> who.endsWith(":" + part[0])) || part.length > 1 && !part[1].matches("[1-9]\\d?"))
+                throw new IllegalArgumentException("endoverhaul.duels: \"" + one + "\" is not NAME or NAME*TIMES of " + String.join(", ", all));
+            often.put(part[0], part.length > 1 ? Integer.parseInt(part[1]) : 1);
+        }
+        for (String who : all) for (int i = often.isEmpty() ? 1 : often.getOrDefault(who.replaceAll(".*:", ""), 0); i > 0; i--)
                 add("duel: " + who.replaceAll(".*:", ""), "minecraft:diamond_sword", "", 900, () -> foe(who), PlayCombat::strike);
     }
 
