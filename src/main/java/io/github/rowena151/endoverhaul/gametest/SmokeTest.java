@@ -3117,6 +3117,7 @@ public final class SmokeTest {
                 // Both the rider and the mount touch the tears: neither carries the rider home.
                 end.getBlockState(top).entityInside(end, top, fp);
                 end.getBlockState(top).entityInside(end, top, d);
+                server.managedBlock(() -> server.getPendingTasksCount() == 0); // a trip home waits in the queue
                 require(fp.level() == end && fp.getVehicle() == d, "the tears carried a Drifter's rider to " + fp.level().dimension().location());
                 // A rider on a mount that rides the Drifter is kept too.
                 var pig = net.minecraft.world.entity.EntityType.PIG.create(end);
@@ -3126,6 +3127,7 @@ public final class SmokeTest {
                 require(pig.startRiding(d, true) && fp.startRiding(pig, true), "could not stack a pig on the Drifter");
                 end.getBlockState(top).entityInside(end, top, pig);
                 end.getBlockState(top).entityInside(end, top, fp);
+                server.managedBlock(() -> server.getPendingTasksCount() == 0); // a trip home waits in the queue
                 require(fp.level() == end, "the tears carried home a rider whose mount rides a Drifter");
                 fp.stopRiding();
                 pig.discard();

@@ -86,13 +86,14 @@ public final class TearsFallGameTests {
         int[] landed = {0};
         h.succeedWhen(() -> {
             h.assertTrue(p.level() == ow, "still in " + p.level().dimension().location() + " at " + p.position());
+            if (landed[0] == 0) // out of the End: its tears go, whatever becomes of the test
+                for (BlockPos q : BlockPos.betweenClosed(pool.offset(-1, -5, -1), pool.offset(1, 0, 1))) end.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
             answer(p);
             vulnerable(p);
             step(p, -0.05, true);
             step(p, 0, true);
             h.assertTrue(p.isAlive() && p.getHealth() >= whole, "the fall came along: " + p.getHealth() + " of " + whole + " left, " + p.fallDistance + " fallen");
             h.assertTrue(++landed[0] >= 5, "waiting a few steps");
-            for (BlockPos q : BlockPos.betweenClosed(pool.offset(-1, -5, -1), pool.offset(1, 0, 1))) end.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
             ow.getServer().getPlayerList().remove(p);
         });
     }
@@ -112,11 +113,9 @@ public final class TearsFallGameTests {
     /** So does the Phase potion, down to the Overworld. */
     @GameTest(template = "empty5", timeoutTicks = 200)
     public static void aPhasePotionDrunkInAFallLeavesTheFallBehind(GameTestHelper h) {
-        ServerLevel end = h.getLevel().getServer().getLevel(Level.END), ow = h.getLevel();
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
         fallsAndLives(h, false, p -> {
-            var t = io.github.rowena151.endoverhaul.travel.PositionalTravel.to(end, ow, p, p.position(), 1.0);
-            h.assertTrue(t.isPresent(), "no way from the End to the Overworld");
-            p.changeDimension(t.get());
+            h.assertTrue(io.github.rowena151.endoverhaul.effect.DimensionalPhaseEffect.shift(end, p, -1, 1.0), "the potion fizzled in the End");
         });
     }
 
