@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The in-game film stage. It stays open, so a new take costs only its own pictures, and it keeps the shots that did not change.
 
-  python3 film/ingame/stage.py open [iris]      starts the game on the stage (once; about two minutes). "iris": with shader packs
+  python3 film/ingame/stage.py open [iris]      starts the game on the stage (once; about two minutes). "iris": with shader packs; "flat": items without our 3D pack
   python3 film/ingame/stage.py draft FILM [shot ...]   a few small pictures a shot, a sheet of them and a list of faults
   python3 film/ingame/stage.py take FILM [shot ...]    the real pictures, only of shots that changed since the last take
   python3 film/ingame/stage.py cut FILM [OUT.mp4]      joins them with the game's own sounds, music and titles (draft=1: the draft's; loop=1: its end runs into its start)
@@ -14,7 +14,7 @@ It needs a smoke world (./gradlew runSmokeTest -PsmokeOnly=benchmark) for its fi
 import csv, glob, hashlib, importlib.util, json, os, re, shutil, signal, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(f'{HERE}/../..'); RUN = f'{ROOT}/run-film'; DIR = f'{RUN}/film'
-sys.path.insert(0, HERE)
+sys.path[:0] = [HERE, f"{HERE}/films"]
 LOG = f'{RUN}/stage.log'
 DRAFT = dict(width=640, height=360, samples=1, fps=4)
 
@@ -43,7 +43,7 @@ def tail(what, lines=25):
     return '\n'.join(l for l in open(LOG, errors='replace').read().split('\n') if what in l)[-4000:] if what else ''.join(open(LOG, errors='replace').readlines()[-lines:])
 
 
-def open_stage(iris):
+def open_stage(iris, flat=False):
     if is_open(): print('open already'); return
     for d in ('saves', 'film', 'resourcepacks', 'shaderpacks', 'config'): os.makedirs(f'{RUN}/{d}', exist_ok=True)
     if not os.path.exists(f'{RUN}/saves/film'): new_world()
@@ -53,7 +53,7 @@ def open_stage(iris):
         src = f'{os.environ.get("FRESH_DIR", "/tmp/packs")}/{short}.zip'
         if os.path.exists(src): shutil.copy(src, f'{RUN}/resourcepacks/{name}'); packs.append(f'file/{name}')
     if not packs: print('no animation packs: run film/fresh-fetch.sh first for the player\'s animations')
-    packs = ['vanilla', 'mod_resources', *packs, 'mod/endoverhaul:resourcepacks/endoverhaul3d']
+    packs = ['vanilla', 'mod_resources', *packs] + ([] if flat else ['mod/endoverhaul:resourcepacks/endoverhaul3d'])
     with open(f'{RUN}/options.txt', 'w') as f:
         f.write('onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:9\nsimulationDistance:6\nmaxFps:260\nfov:0.0\npauseOnLostFocus:false\nshowAutosaveIndicator:false\nguiScale:1\n'
                 f'mipmapLevels:0\nentityShadows:true\nresourcePacks:{json.dumps(packs)}\n')
@@ -241,7 +241,7 @@ if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if '=' not in a]
     opts = {k: json.loads(v if v[0] != '.' else '0' + v) if v[0] in '.0123456789[-' else v for k, v in (a.split('=', 1) for a in sys.argv[1:] if '=' in a)}
     if not args: sys.exit(__doc__)
-    if args[0] == 'open': open_stage('iris' in args)
+    if args[0] == 'open': open_stage('iris' in args, 'flat' in args)
     elif args[0] == 'close': close()
     elif args[0] == 'ask': print(ask(' '.join(args[1:])))
     elif args[0] == 'find':
