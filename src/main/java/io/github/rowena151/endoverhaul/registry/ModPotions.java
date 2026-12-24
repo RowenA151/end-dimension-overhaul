@@ -116,6 +116,8 @@ public final class ModPotions {
             if (c == null) return;
             String line = c.is(DIMENSIONAL_PHASE) ? "tooltip.endoverhaul.dimensional_phase" : c.is(PHASE_ANCHORED) ? "tooltip.endoverhaul.dimensional_phase_anchored"
                     : c.is(PHASE_CHARGED) ? "tooltip.endoverhaul.phase_charged" : null;
+            // only the drinkable brew takes the next step in the stand
+            if (!c.is(DIMENSIONAL_PHASE) && !e.getItemStack().is(net.minecraft.world.item.Items.POTION)) line = null;
             if (line != null) e.getToolTip().add(net.minecraft.network.chat.Component.translatable(line).withStyle(net.minecraft.ChatFormatting.GRAY));
         });
         NeoForge.EVENT_BUS.addListener((RegisterBrewingRecipesEvent e) -> {

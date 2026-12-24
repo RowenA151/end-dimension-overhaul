@@ -1,6 +1,8 @@
 package io.github.rowena151.endoverhaul.effect;
 
 import io.github.rowena151.endoverhaul.item.StabilisedChorusFruitItem;
+import io.github.rowena151.endoverhaul.registry.ModBrewer;
+import io.github.rowena151.endoverhaul.registry.ModGear;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -34,8 +36,21 @@ public class ShiftingEffect extends InstantenousMobEffect {
         if (target.level() instanceof ServerLevel level) blink(level, target);
     }
 
+    /** An arrow gives its effect this way. */
+    @Override
+    public boolean applyEffectTick(LivingEntity target, int amplifier) {
+        if (target.level() instanceof ServerLevel level) blink(level, target);
+        return true;
+    }
+
+    /** What a splash can't move: bosses and other giants, what hangs in the air by itself (it would be put on the ground), a Brewer in its cage. */
+    private static boolean stays(ServerLevel level, LivingEntity e) {
+        return !(e instanceof Player) && (e.getType().is(ModGear.SHRUGS_OFF_CHAINS) || e.isNoGravity() || level.getBlockState(e.blockPosition()).is(ModBrewer.BREWER_CAGE.get()));
+    }
+
     /** Moves {@code e}; false if there was nowhere to go or something held it. */
     public boolean blink(ServerLevel level, LivingEntity e) {
+        if (stays(level, e)) return false;
         Vec3 from = e.position();
         boolean moved = false;
         for (int i = 0; i < (ahead ? 1 : 16) && !moved; i++) {

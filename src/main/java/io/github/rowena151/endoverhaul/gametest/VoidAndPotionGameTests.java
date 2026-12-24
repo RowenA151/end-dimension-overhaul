@@ -73,6 +73,9 @@ public final class VoidAndPotionGameTests {
         for (var e : ModPotions.SHIFTING_ANCHORED.get().getEffects()) e.getEffect().value().applyInstantenousEffect(null, null, pig, 0, 1);
         var to = pig.position();
         pig.discard();
+        var lith = h.spawn(io.github.rowena151.endoverhaul.registry.ModLith.LITH.get(), new BlockPos(1, 2, 0));
+        h.assertFalse(ModPotions.SHIFT_AHEAD.get().blink(h.getLevel(), lith), "a Lith was blinked away");
+        lith.discard();
         h.assertTrue(to.z - from.z > 1.5 && Math.abs(to.x - from.x) < 1, "Shifting (Anchored) went from " + from + " to " + to);
         h.assertFalse(ModPotions.SHIFTING.get().getEffects().isEmpty(), "Shifting does nothing");
         h.succeed();

@@ -290,7 +290,8 @@ public final class EndOverhaulClient {
     private static net.minecraft.client.particle.ParticleProvider<net.minecraft.core.particles.SimpleParticleType> breath(net.minecraft.client.particle.SpriteSet sprites) {
         var breath = new net.minecraft.client.particle.DragonBreathParticle.Provider(sprites);
         return (o, level, x, y, z, vx, vy, vz) -> {
-            if (level.random.nextFloat() >= Billow.clear(x, y, z)) return null; // right in front of the camera
+            // right in front of the camera; these are small, so only close by, and a pool at your feet stays whole
+            if (!Billow.leaves(x, y, z, vx, vy, vz) && level.random.nextFloat() >= Billow.clear(x, y, z, 0.4F)) return null;
             var p = breath.createParticle(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, level, x, y, z, vx, vy, vz);
             if (p == null) return null;
             int a = io.github.rowena151.endoverhaul.config.LookConfig.BREATH_FROM.i(), b = io.github.rowena151.endoverhaul.config.LookConfig.BREATH_TO.i();
