@@ -265,7 +265,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     /** Its school's journey ends here (the edge of the ticking world): a wild fish goes with it, a kept one stays. */
     void letGo() {
         school = null;
-        if (!isPersistenceRequired() && !hasCustomName()) discard();
+        if (!isPersistenceRequired() && !hasCustomName() && !Charging.busy(this)) discard();
     }
 
     /** A wild Skyray is a size of its own. */
@@ -626,13 +626,13 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     @Override
     public boolean shouldBeSaved() {
-        return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName());
+        return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName() || Charging.busy(this)); // it has somebody's crystal
     }
 
     /** No chance despawn in sight: a school goes as one, past 144 blocks. */
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return !isPersistenceRequired() && !hasCustomName() && distance > 144 * 144;
+        return !isPersistenceRequired() && !hasCustomName() && !Charging.busy(this) && distance > 144 * 144;
     }
 
     /** A small body, but a school is worth seeing from afar. */

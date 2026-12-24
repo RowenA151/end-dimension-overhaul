@@ -298,7 +298,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     /** Phases straight to {@code to} (or the nearest free spot by it), as far as one hop reaches. True if it hopped. */
     public boolean hopTo(ServerLevel level, Vec3 to) {
         // In or into a Pinstone field (docs/19) it cannot phase: it walks instead.
-        if (io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(this) || io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(level, to)) return false;
+        if (io.github.rowena151.endoverhaul.enhance.WornEffects.held(this) || io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(level, to)) return false;
         Vec3 d = to.subtract(position());
         double range = hopRange();
         boolean whole = d.length() <= range;
@@ -1235,7 +1235,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     /** As a Chorus Fruit, but only onto ground about as high as it stands, so never over the edge. */
     private boolean blink(ServerLevel level, LivingEntity e) {
-        if (Pinstone.pinned(e)) return false;
+        if (io.github.rowena151.endoverhaul.enhance.WornEffects.held(e)) return false;
         net.minecraft.world.entity.Entity mount = e.getVehicle();
         int r = CrawlerCombatConfig.puffBlinkRange(), drop = CrawlerCombatConfig.puffBlinkDrop();
         double near = CrawlerCombatConfig.puffRadius();

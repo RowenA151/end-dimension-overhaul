@@ -21,6 +21,7 @@ public final class EnhanceSetup {
         Unseen.register();
         Charging.register();
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> Blows.endOfTick());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> Blows.forget());
         NeoForge.EVENT_BUS.addListener(EnhanceSetup::tooltip);
         // A Pinstone, a Drift Crystal, a chain or dust used on a block would be gone with its charge.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> {

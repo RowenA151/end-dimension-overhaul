@@ -80,15 +80,14 @@ if (way.path() == null) bad.add("no way on foot to " + goal.subtract(c).toShortS
     }
 
     @GameTest(template = "empty", timeoutTicks = 20)
-    public static void theCathedralUrnAlwaysHoldsFirstSight(GameTestHelper h) {
+    public static void theCathedralUrnHoldsNoEndBook(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         var table = level.getServer().reloadableRegistries().getLootTable(CrystalCathedralFeature.URN_LOOT);
         var sight = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(SightGlass.KEY);
         for (int i = 0; i < 20; i++) {
             List<ItemStack> all = new ArrayList<>(table.getRandomItems(new LootParams.Builder(level)
                     .withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST)));
-            h.assertTrue(all.stream().anyMatch(s -> s.is(Items.ENCHANTED_BOOK)
-                    && EnchantmentHelper.getEnchantmentsForCrafting(s).getLevel(sight) == 1), "no First-sight book in " + all);
+            h.assertTrue(all.stream().noneMatch(s -> s.is(Items.ENCHANTED_BOOK) && EnchantmentHelper.getEnchantmentsForCrafting(s).getLevel(sight) > 0), "only the First give First-sight, but " + all);
             h.assertTrue(all.size() >= 2, "the urn holds only " + all);
         }
         h.succeed();

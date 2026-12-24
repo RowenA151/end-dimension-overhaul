@@ -6,6 +6,7 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 
 /** Adrift: no weight, and nothing to push off from. It comes to rest in the air and hangs there until it wears off. */
 public class AdriftEffect extends MobEffect {
@@ -22,7 +23,7 @@ public class AdriftEffect extends MobEffect {
     @Override
     public boolean applyEffectTick(LivingEntity e, int amplifier) {
         var v = e.getDeltaMovement();
-        if (!(e instanceof net.minecraft.world.entity.player.Player)) e.setDeltaMovement(v.x * 0.85, v.y * 0.84, v.z * 0.85); // a player's own client moves them
+        if (!(e instanceof Player p) || p.isLocalPlayer()) e.setDeltaMovement(v.x * 0.85, v.y * 0.84, v.z * 0.85); // a player's own client moves them
         e.resetFallDistance();
         return true;
     }

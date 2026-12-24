@@ -26,6 +26,9 @@ final class Unseen {
         LOST.remove(mob);
         LOST.put(mob, new Lost(by.getUUID(), mob.level().getGameTime() + ticks));
         if (m.getTarget() == by) m.setTarget(null);
+        Blows.later(() -> { // the hit says who after this; it would tell its kin
+            if (m.getLastHurtByMob() == by) m.setLastHurtByMob(null);
+        });
         if (m.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET)) m.getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
         m.getNavigation().stop();
     }

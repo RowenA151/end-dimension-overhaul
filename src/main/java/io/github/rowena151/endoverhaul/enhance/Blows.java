@@ -32,6 +32,10 @@ final class Blows {
         LATER.add(r);
     }
 
+    static void forget() {
+        LATER.clear();
+    }
+
     static void endOfTick() {
         if (LATER.isEmpty()) return;
         List<Runnable> now = List.copyOf(LATER);

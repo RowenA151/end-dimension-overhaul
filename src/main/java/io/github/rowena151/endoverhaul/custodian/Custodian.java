@@ -200,9 +200,9 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         domainKey = key;
     }
 
-    /** Pinned (the enchantment's effect) or in a Pinstone field: no blink, plates never open. */
+    /** Pinned (the effect, a Pinstone field or a player's armor near it): no blink, plates never open. */
     public boolean isPinned() {
-        return hasEffect(io.github.rowena151.endoverhaul.registry.ModOvercharge.PINNED) || io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(this);
+        return io.github.rowena151.endoverhaul.enhance.WornEffects.held(this);
     }
 
     /** Whether {@code at} is on its floors, widened by {@code margin}. Anywhere, if it has no place yet. */

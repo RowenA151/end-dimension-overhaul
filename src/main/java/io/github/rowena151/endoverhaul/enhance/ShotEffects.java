@@ -185,7 +185,11 @@ public final class ShotEffects {
         e.setCanceled(true);
         Direction.Axis a = hit.getDirection().getAxis();
         Vec3 out = new Vec3(a == Direction.Axis.X ? -v.x : v.x, a == Direction.Axis.Y ? -v.y : v.y, a == Direction.Axis.Z ? -v.z : v.z).scale(keeps);
-        shot.setPos(hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.08)));
+        // a shot moves by its whole new speed after this, looking at nothing: put it so that it ends short of the next wall
+        Vec3 at = hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.08)), to = at.add(out);
+        var next = shot.level().clip(new ClipContext(at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shot));
+        if (next.getType() != HitResult.Type.MISS) to = next.getLocation().subtract(out.normalize().scale(Math.min(0.1, at.distanceTo(next.getLocation()))));
+        shot.setPos(to.subtract(out));
         shot.setDeltaMovement(out);
         if (!(shot.level() instanceof ServerLevel level)) return;
         shot.setData(ModEnhance.SHOT, s.bounced());

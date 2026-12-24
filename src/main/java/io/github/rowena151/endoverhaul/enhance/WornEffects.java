@@ -2,6 +2,8 @@ package io.github.rowena151.endoverhaul.enhance;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EnhanceConfig;
+import io.github.rowena151.endoverhaul.gear.Rebound;
+import io.github.rowena151.endoverhaul.pinstone.Pinstone;
 import io.github.rowena151.endoverhaul.registry.ModEnhance;
 import io.github.rowena151.endoverhaul.registry.ModGear;
 import io.github.rowena151.endoverhaul.registry.ModOvercharge;
@@ -30,6 +32,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
@@ -45,6 +48,7 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -76,6 +80,8 @@ public final class WornEffects {
         NeoForge.EVENT_BUS.addListener(WornEffects::heard);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, WornEffects::dies);
         NeoForge.EVENT_BUS.addListener(WornEffects::returns);
+        // a landing between two ticks, when somebody hops on at once
+        NeoForge.EVENT_BUS.addListener((LivingFallEvent e) -> JUMPED.remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> forget(e.getEntity().getUUID()));
     }
 
@@ -89,7 +95,7 @@ public final class WornEffects {
     private static void ticks(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         rescue(p);
-        if (p.onGround() || p.isInWater() || p.onClimbable() || p.isPassenger()) JUMPED.remove(p.getUUID());
+        if (p.onGround() || p.isInWater() || p.isInLava() || p.onClimbable() || p.isPassenger() || p.getAbilities().flying) JUMPED.remove(p.getUUID());
         int drift = Enhancements.worn(p, Enhancement.DRIFT);
         double fell = p.getKnownMovement().y;
         // floating, by its own client's doing: a fall this slow hurts nobody
@@ -199,6 +205,11 @@ public final class WornEffects {
         return false;
     }
 
+    /** Whether anything keeps {@code e} from teleporting: a Pinstone's field, the effect or somebody's armor. For creatures that go without a teleport event. */
+    public static boolean held(Entity e) {
+        return Pinstone.pinned(e) || e instanceof LivingEntity l && l.hasEffect(ModOvercharge.PINNED) || pinned(e);
+    }
+
     /** Nor does anything Pinned: by a blow, a shot, a shield or the potion. */
     private static void teleports(EntityTeleportEvent e) {
         if (e instanceof EntityTeleportEvent.TeleportCommand || e instanceof EntityTeleportEvent.SpreadPlayersCommand) return;
@@ -222,10 +233,12 @@ public final class WornEffects {
         e.setCanceled(true);
         Vec3 v = shot.getDeltaMovement(), from = shot.position().subtract(who.getBoundingBox().getCenter());
         double[] off = EnhanceMath.glance(v.x, v.y, v.z, from.x, from.y, from.z);
+        AbstractArrow.Pickup pickup = shot instanceof AbstractArrow a ? a.pickup : null;
         shot.deflect((p, by, random) -> {
             p.setDeltaMovement(off[0] * 0.8, off[1] * 0.8, off[2] * 0.8);
             p.hasImpulse = true;
         }, who, who, true);
+        Rebound.nobodys(shot, pickup);
         level.playSound(null, who.getX(), who.getY(), who.getZ(), ModSounds.SHIELD_REBOUND.get(), who.getSoundSource(), 0.8F, 1.2F);
         level.sendParticles(ModWeather.VOID_SPARK.get(), shot.getX(), shot.getY(), shot.getZ(), 6, 0.1, 0.1, 0.1, 0.06);
         EquipmentSlot slot = Enhancements.wornOn(who, Enhancement.REBOUND);

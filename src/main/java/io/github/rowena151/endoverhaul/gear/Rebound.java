@@ -12,6 +12,7 @@ import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.Map;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -111,6 +112,15 @@ public final class Rebound {
         return from.x * look.x + from.z * look.z > 0;
     }
 
+    /** After a shot was turned round: an arrow nobody could keep still can't be kept, and a Shulker's bullet seeks nobody. */
+    public static void nobodys(Projectile shot, @Nullable AbstractArrow.Pickup pickup) {
+        if (pickup != null) ((AbstractArrow) shot).pickup = pickup;
+        if (shot instanceof ShulkerBullet bullet) {
+            ((ShulkerBulletAccessor) bullet).endoverhaul$setTargetId(null);
+            ((ShulkerBulletAccessor) bullet).endoverhaul$setTarget(null);
+        }
+    }
+
     private static void sendBack(ServerLevel level, Projectile shot, LivingEntity who) {
         Entity shooter = shot.getOwner();
         Vec3 v = shot.getDeltaMovement();
@@ -127,11 +137,7 @@ public final class Rebound {
             p.hasImpulse = true;
         }, who, who, true);
         shot.getPersistentData().putBoolean(SENT_BACK, true);
-        if (pickup != null) ((AbstractArrow) shot).pickup = pickup; // still nobody's arrow to keep
-        if (shot instanceof ShulkerBullet bullet) {
-            ((ShulkerBulletAccessor) bullet).endoverhaul$setTargetId(null);
-            ((ShulkerBulletAccessor) bullet).endoverhaul$setTarget(null); // it seeks nobody now
-        }
+        nobodys(shot, pickup);
         level.playSound(null, who.getX(), who.getY(), who.getZ(), ModSounds.SHIELD_REBOUND.get(), who.getSoundSource(), 1.0F, 0.95F + level.random.nextFloat() * 0.1F);
         level.sendParticles(ModWeather.VOID_SPARK.get(), shot.getX(), shot.getY(), shot.getZ(), 8, 0.1, 0.1, 0.1, 0.08);
     }

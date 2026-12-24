@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.Minds;
 import io.github.rowena151.endoverhaul.config.EndFolkConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.enhance.Charging;
 import io.github.rowena151.endoverhaul.domain.EndermanCalm;
 import io.github.rowena151.endoverhaul.endfolk.Gestures.Gesture;
 import java.util.EnumSet;
@@ -168,7 +169,7 @@ public final class EndermanArts {
 
     /** {@code p} holds {@code stack} out to it. True if it takes it (on the client: if it would, as far as can be seen). */
     public static boolean offer(EnderMan man, Player p, ItemStack stack) {
-        if (!EndFolkConfig.swaps() || !ours(man) || !man.isAlive() || man.isCreepy() || p.isSpectator() || !(stack.getItem() instanceof BlockItem item)) return false;
+        if (!EndFolkConfig.swaps() || Charging.busy(man) || !ours(man) || !man.isAlive() || man.isCreepy() || p.isSpectator() || !(stack.getItem() instanceof BlockItem item)) return false;
         BlockState given = item.getBlock().defaultBlockState();
         if (!given.is(TEARS)) return false;
         BlockState had = man.getCarriedBlock();

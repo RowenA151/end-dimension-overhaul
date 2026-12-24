@@ -10,6 +10,9 @@ import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,6 +28,7 @@ import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
@@ -40,7 +44,7 @@ public final class HeldEffects {
 
     /** A player's swing: whom it was at, how far it had recovered, and when the last one from rest began. Server thread only. */
     private static final class Swing {
-        Entity at;
+        int at = -1; // its id: an entity kept here would keep its world
         boolean full;
         long hit = Long.MIN_VALUE / 2, from = Long.MIN_VALUE / 2;
         float rested;
@@ -72,7 +76,7 @@ public final class HeldEffects {
     private static void swings(AttackEntityEvent e) {
         if (e.isCanceled() || e.getEntity().level().isClientSide) return;
         Swing s = swing(e.getEntity());
-        s.at = e.getTarget();
+        s.at = e.getTarget().getId();
         s.full = e.getEntity().getAttackStrengthScale(0.5F) >= EnhanceConfig.FULL_SWING.get();
         s.hit = e.getEntity().level().getGameTime();
     }
@@ -81,7 +85,7 @@ public final class HeldEffects {
     private static boolean full(LivingEntity by, LivingEntity hit) {
         if (!(by instanceof Player p)) return true;
         Swing s = SWINGS.get(p);
-        return s != null && s.full && s.at == hit && s.hit == p.level().getGameTime();
+        return s != null && s.full && s.at == hit.getId() && s.hit == p.level().getGameTime();
     }
 
     /** Ticks since {@code who} began a swing from rest; a very long time if the last one came too soon after another. */
@@ -102,9 +106,14 @@ public final class HeldEffects {
         if (p.isUsingItem() && Enhancements.level(p.getUseItem(), Enhancement.ANCHORED, GearKind.SHIELD) >= 2) draw(level, p);
     }
 
+    /** Whether {@code source} is a blow struck with what is in the hand, and not a breath, a blast or thorns. */
+    private static boolean struck(DamageSource source) {
+        return !source.is(DamageTypes.DRAGON_BREATH) && !source.is(DamageTypes.THORNS) && !source.is(DamageTypeTags.IS_EXPLOSION);
+    }
+
     /** What an unwary creature is hit for. */
     private static void ambush(LivingIncomingDamageEvent e) {
-        if (!(e.getSource().getDirectEntity() instanceof LivingEntity by) || by.level().isClientSide || !(e.getEntity() instanceof Mob m) || !unaware(m)) return;
+        if (!(e.getSource().getDirectEntity() instanceof LivingEntity by) || by.level().isClientSide || !(e.getEntity() instanceof Mob m) || !struck(e.getSource()) || !unaware(m)) return;
         int level = Enhancements.level(by.getMainHandItem(), Enhancement.HUSHED, GearKind.MELEE);
         if (level <= 0) return;
         e.setAmount((float) (e.getAmount() * EnhanceConfig.AMBUSH.at(level)));
@@ -117,7 +126,7 @@ public final class HeldEffects {
     }
 
     private static void strikes(LivingDamageEvent.Post e) {
-        if (e.getNewDamage() <= 0 || !(e.getEntity().level() instanceof ServerLevel level) || !(e.getSource().getDirectEntity() instanceof LivingEntity by) || by == e.getEntity()) return;
+        if (e.getNewDamage() <= 0 || !(e.getEntity().level() instanceof ServerLevel level) || !(e.getSource().getDirectEntity() instanceof LivingEntity by) || by == e.getEntity() || !struck(e.getSource())) return;
         ItemStack weapon = by.getMainHandItem();
         if (Enhancements.on(weapon).all().isEmpty() || e.getSource().getWeaponItem() != weapon && e.getSource().getWeaponItem() != null) return;
         LivingEntity hit = e.getEntity();
@@ -178,14 +187,15 @@ public final class HeldEffects {
     // ---- Anchored: drops
 
     /** Whether the drops of what {@code source} killed go to {@code p}, and at which level; 0 for no. */
-    private static int carries(net.minecraft.world.damagesource.DamageSource source, Player p) {
+    private static int carries(DamageSource source, Player p) {
+        if (p instanceof FakePlayer) return 0; // a machine takes its drops from the ground
         Entity direct = source.getDirectEntity();
-        if (direct == p) return Enhancements.level(p.getMainHandItem(), Enhancement.ANCHORED, GearKind.MELEE);
+        if (direct == p) return !struck(source) ? 0 : Enhancements.level(p.getMainHandItem(), Enhancement.ANCHORED, GearKind.MELEE);
         return direct instanceof Projectile ? ShotEffects.of(direct).on().level(Enhancement.ANCHORED) : 0;
     }
 
     private static void blockDrops(BlockDropsEvent e) {
-        if (e.isCanceled() || !(e.getBreaker() instanceof Player p)) return;
+        if (e.isCanceled() || !(e.getBreaker() instanceof Player p) || p instanceof FakePlayer) return;
         int level = Enhancements.level(e.getTool(), Enhancement.ANCHORED, GearKind.MELEE);
         if (level <= 0) return;
         carry(p, e.getDrops().iterator());

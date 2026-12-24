@@ -251,8 +251,6 @@
   "message.endoverhaul.void.unsupported": "%s cannot go on that item",
   "message.endoverhaul.void.conflict": "%s clashes with an enchantment already on that item",
   "message.endoverhaul.void.already": "That item already holds %s",
-  "tooltip.endoverhaul.void_book": "Void enchantment: bind it at any Void Altar, item in your other hand",
-  "tooltip.endoverhaul.void_book.rare": "Rare Void enchantment: bind it at any Void Altar, item in your other hand",
   "block.endoverhaul.void_altar": "Void Altar",
   "tooltip.endoverhaul.void_altar": "Use it once with an item in your main hand: one enchantment goes past its limit",
   "message.endoverhaul.altar.one": "The altar takes one item at a time",

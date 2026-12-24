@@ -781,7 +781,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
     /** A hop out of phase to (x, y, z) if there is ground; true if it went. Never into or out of a Pinstone field. */
     public boolean phaseTo(double x, double y, double z) {
         double fx = getX(), fy = getY(), fz = getZ();
-        if (io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(this) || io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(level(), x, y + 1, z)) return false;
+        if (io.github.rowena151.endoverhaul.enhance.WornEffects.held(this) || io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(level(), x, y + 1, z)) return false;
         if (!randomTeleport(x, y, z, true)) return false;
         playAction("phase_in");
         level().playSound(null, fx, fy, fz, io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), getSoundSource(), 0.6F, 1.0F);
