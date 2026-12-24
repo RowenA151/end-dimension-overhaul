@@ -87,13 +87,34 @@ final class Actor {
         return def.has(key) ? new Curve((JsonArray) def.get(key)) : null;
     }
 
+    /** How far its way in this shot is moved, to begin beside a creature (a shot's "beside") or to stay by it ("along"): then it goes on at {@code drift} from {@code shiftAt}. */
+    Vec3 shift = Vec3.ZERO, drift = Vec3.ZERO;
+    private double shiftAt;
+    /** Where it looks, in place of its own {@code aim} (a shot's "watch"). */
+    private Vec3 gaze;
+    private double gazeAt;
+
+    /** Its way goes along with something that is {@code by} blocks from where the way counts from, and goes at {@code speed}. */
+    void along(Vec3 by, Vec3 speed, double t, boolean first) {
+        double dt = t - shiftAt, k = 1 - Math.exp(-dt * 3);
+        if (!first && dt <= 0) return;
+        Vec3 now = shift.add(drift.scale(dt));
+        shift = first ? by : now.lerp(by, k);
+        drift = first ? speed : drift.lerp(speed, k);
+        shiftAt = t;
+    }
+
+    void watch(Vec3 it, double t) {
+        if (gaze != null && t <= gazeAt) return;
+        gaze = gaze == null ? it : gaze.lerp(it, 1 - Math.exp(-(t - gazeAt) * 7));
+        gazeAt = t;
+    }
+
     /** {@code "floor": 1} sets the feet on the land under the path, steps taken smoothly. */
-    /** How far its way in this shot is moved, to begin beside a creature (a shot's "beside"). */
-    Vec3 shift = Vec3.ZERO;
 
     private Vec3 path(double t) {
         double[] p = path.at(t);
-        Vec3 v = Director.origin.add(p[0], p[1], p[2]).add(shift);
+        Vec3 v = Director.origin.add(p[0], p[1], p[2]).add(shift).add(drift.scale(t - shiftAt));
         if (!floor) return v;
         double y = 0;
         for (int i = -2; i <= 2; i++) {
@@ -133,7 +154,7 @@ final class Actor {
     float[] angles(double t) {
         if (aim != null) {
             double[] g = aim.at(t);
-            Vec3 d = Director.origin.add(g[0], g[1], g[2]).subtract(path(t).add(0, 1.62, 0));
+            Vec3 d = (gaze != null ? gaze : Director.origin.add(g[0], g[1], g[2])).subtract(path(t).add(0, 1.62, 0));
             return new float[] {(float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90, (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG)};
         }
         if (face != null) {
