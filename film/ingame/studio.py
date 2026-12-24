@@ -23,7 +23,6 @@ F.again('meet', 'meet2', wear=...) keeps camera and moves, so that the two cut t
 import copy
 
 SLOT = 20.0
-EARLY = 8  # of it are for the run-up to the next shot
 CUT = ('fade', 'slow', 'sound', 'quiet')  # of a shot, only for cutting.py
 
 # The stage's light, for a whole film (light=LOOKS['noon'] or a dict of changes) or one shot (light=dict(key=[-120, 25])). key: where the main light stands, degrees to
@@ -108,6 +107,9 @@ class Film:
         aim = {a: [] for a in self.actors}
         for n, s in enumerate(self.list):
             if only is not None and s['name'] not in only: continue
+            # when the actors leave their last place for this shot's, and when they leave this one
+            early, gone = (max(3, x['more'].get('preroll', 0) + .5) if x else 3 for x in (s, None if alone or n + 1 == len(self.list) else self.list[n + 1]))
+            if s['dur'] > SLOT - gone: raise ValueError(f"{s['name']}: too long, at most {SLOT - gone} s")
             if alone: n = 0
             t = SLOT * (n + 1); here = s['more'].get('at', self.at); dx, dy, dz = (a - b for a, b in zip(here, self.at))
             move = lambda p: [p[0] + dx, p[1] + dy, p[2] + dz]
@@ -138,16 +140,15 @@ class Film:
                 for keys, out in ((w, path[a]), (g, aim[a])):
                     first, last = keys[0][1:], keys[-1][1:]
                     # held before and after, and each end twice: two keys at one time cut a shot's stretch off from the others'
-                    out += [[t - EARLY, *first]] * 2 + ([[t + k[0], *k[1:]] for k in keys] if len(keys) > 1 else []) + [[t + SLOT - EARLY, *last]] * 2
+                    out += [[t - early, *first]] * 2 + ([[t + k[0], *k[1:]] for k in keys] if len(keys) > 1 else []) + [[t + SLOT - gone, *last]] * 2
                 if self.actors[a]['type'] != 'player': continue
                 for slot, item in ({'mainhand': 'minecraft:air', 'offhand': 'minecraft:air', 'head': 'minecraft:air', 'chest': 'minecraft:air', 'legs': 'minecraft:air', 'feet': 'minecraft:air'} | s['wear'].get(a, {})).items():
                     events.append([t - 1.1, dict(do='hold', by=a, slot=slot, item=item)])
-            early = s['more'].get('preroll', 1.2)
-            if early > EARLY - .5 or s['dur'] > SLOT - EARLY: raise ValueError(f"{s['name']}: at most {EARLY - .5} s of preroll and {SLOT - EARLY} s of film")
+            run = s['more'].get('preroll', 1.2)
             events.append([t - 1.15, 'execute as @p at @s run endoverhaul weather here clear'])
-            if s['more'].get('builds'): events.append([t - early + .1, dict(do='keep', at=move([0, 0, 0]))])
+            if s['more'].get('builds'): events.append([t - run + .1, dict(do='keep', at=move([0, 0, 0]))])
             for c in s['cast']:
-                events.append([t - early + .2, dict(do='summon', tag=c[0], type=c[1], at=move([c[2][0], 0, c[2][1]]), yaw=c[3], **({'nbt': c[4]} if len(c) > 4 and c[4] else {}),
+                events.append([t - run + .2, dict(do='summon', tag=c[0], type=c[1], at=move([c[2][0], 0, c[2][1]]), yaw=c[3], **({'nbt': c[4]} if len(c) > 4 and c[4] else {}),
                                              **({'rise': c[5].get('lies', c[5]['rise'])} if len(c) > 5 and 'rise' in c[5] else {}))])
                 if len(c) > 5 and c[5].get('turn'):
                     # the game glides from one turn to the next
