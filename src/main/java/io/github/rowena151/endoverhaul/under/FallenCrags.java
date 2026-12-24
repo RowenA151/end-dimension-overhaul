@@ -208,6 +208,8 @@ public final class FallenCrags {
                 case BRICK -> (s.crag.hash(x, k + 50, z) & 3) == 0 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState();
                 case TRIM -> ModGround.POLISHED_VOID_SLATE.get().defaultBlockState();
                 case CRYSTAL -> ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
+                case SEAM -> ModEndStone.END_COBBLESTONE.get().defaultBlockState();
+                case TURF -> ((s.crag.hash(x, k + 51, z) & 7) < 5 ? ModGround.CHORUS_LOAM : ModGround.CRUSTED_END_STONE).get().defaultBlockState();
                 default -> Blocks.END_STONE.defaultBlockState();
             }, Block.UPDATE_CLIENTS);
         }
@@ -229,7 +231,8 @@ public final class FallenCrags {
             BlockPos on = new BlockPos(x, s.y + c.top(x, z) + 1, z);
             if (!level.getBlockState(on).isAir() || !level.getBlockState(on.below()).isSolidRender(level, on.below())) continue;
             if (c.kind() == Crag.Kind.WILD) {
-                if (level.getBlockState(on.below()).is(Blocks.END_STONE)) ChorusFlowerBlock.generatePlant(level, on, RandomSource.create(h), SPREAD);
+                level.setBlock(on.below(), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS); // what a wild plant holds on to
+                ChorusFlowerBlock.generatePlant(level, on, RandomSource.create(h), SPREAD);
                 continue;
             }
             level.getChunk(on).removeBlockEntity(on); // a ProtoChunk keeps stale block entities

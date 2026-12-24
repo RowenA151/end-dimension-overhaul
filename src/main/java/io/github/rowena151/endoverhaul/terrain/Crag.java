@@ -15,16 +15,26 @@ public record Crag(double x, double z, double r, double dirX, double dirZ, doubl
     public enum Kind { WILD, RUIN, SPLIT }
 
     /** What a block of it is made of. */
-    public enum Part { NONE, ROCK, BRICK, TRIM, CRYSTAL }
+    public enum Part { NONE, ROCK, SEAM, TURF, BRICK, TRIM, CRYSTAL }
 
     /** How deep its foot lies under the ground, and how deep it ploughed. */
     public static final int SUNK = 3, DEEP = 2;
     /** Half the split's width, and how thick the crystal lies along it. */
     private static final double SLIT = 1.05, LINING = 1.1;
 
-    private double wobble(double t) {
-        double p = (seed & 1023) / 163.0, q = (seed >>> 10 & 1023) / 163.0;
-        return 1 + 0.13 * Math.sin(2 * t + p) + 0.1 * Math.sin(3 * t + q) + 0.06 * Math.sin(7 * t - p);
+    /** The flat faces it broke along, and how thick its layers are. */
+    private static final int FACES = 7;
+    private static final double LAYER = 2.8;
+
+    /** How far its broken side stands from its middle in the direction {@code t}, in radii: flat faces with corners between them, each layer broken back a little further or less far than the next. */
+    private double broken(double t, int layer) {
+        double least = 1.28, near = kind == Kind.RUIN ? 0.94 : 0.8; // a hall's corner needs its floor
+        for (int i = 0; i < FACES; i++) {
+            long h = hash(i, 71, 3);
+            double c = Math.cos(t - (i + 0.3 * ((h & 255) / 127.5 - 1)) * Math.PI * 2 / FACES);
+            if (c > 0.2) least = Math.min(least, (near + 0.3 * ((h >>> 8 & 255) / 255.0) + (kind == Kind.RUIN ? 0 : 0.1) * ((hash(i, 72, layer) & 255) / 255.0 - 0.5)) / c);
+        }
+        return least;
     }
 
     /** How high the old top's middle stands over the piece's own middle. */
@@ -44,6 +54,13 @@ public record Crag(double x, double z, double r, double dirX, double dirZ, doubl
 
     /** What stands at column (bx, bz), {@code y} blocks over the ground. */
     public Part at(int bx, int y, int bz) {
+        Part part = whole(bx, y, bz);
+        if (part == Part.NONE || y <= 0 || part == Part.BRICK || part == Part.TRIM) return part;
+        // no block of a broken corner that nothing under it or further in holds
+        return whole(bx, y - 1, bz) != Part.NONE || whole(bx + (bx + 0.5 < x ? 1 : -1), y, bz) != Part.NONE || whole(bx, y, bz + (bz + 0.5 < z ? 1 : -1)) != Part.NONE ? part : Part.NONE;
+    }
+
+    private Part whole(int bx, int y, int bz) {
         double dx = bx + 0.5 - x, dz = bz + 0.5 - z, u = dx * dirX + dz * dirZ, v = dz * dirX - dx * dirZ, w = y + 0.5 - r * 0.3;
         if (y < -SUNK || Math.abs(u) > r * 1.7 || Math.abs(v) > r * 1.5) return Part.NONE;
         // turned back upright: its old top is level at w2 = rise
@@ -54,13 +71,17 @@ public record Crag(double x, double z, double r, double dirX, double dirZ, doubl
         if (under <= 0) return Part.NONE;
         double deep = under / (r * 1.75);
         if (deep >= 1) return Part.NONE;
-        double edge = r * wobble(Math.atan2(v, u2)) * Math.sqrt(1 - Math.pow(deep, 1.5));
+        int layer = (int) (under / LAYER);
+        double edge = r * broken(Math.atan2(v, u2), layer) * Math.sqrt(1 - Math.pow(deep, 1.5));
         if (u2 * u2 + v * v >= edge * edge) return Part.NONE;
         if (kind == Kind.SPLIT && y >= 0) {
             double off = Math.abs(v - 0.7 * Math.sin(u * 0.55 + (seed & 7)));
             if (off < SLIT) return Part.NONE;
             if (off < SLIT + LINING && y < r * 0.9 && (hash(bx, y, bz) & 7) < 3) return Part.CRYSTAL;
         }
+        // its layers slant with it, and the ground that was its top still lies on the higher end
+        if (kind == Kind.WILD && under < 1.1 && (u2 < 0 || (hash(bx, y, bz) & 3) == 0)) return Part.TURF;
+        if (layer > 0 && under - layer * LAYER < 0.8) return Part.SEAM;
         if (kind != Kind.RUIN || under >= 1.1) return Part.ROCK;
         // its floor, the way out of the door laid darker
         if (Math.abs(v - door()) < 1 && u > wall() - 0.95) return Part.TRIM;
