@@ -1,7 +1,10 @@
 package io.github.rowena151.endoverhaul.stray;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What still stands of the hall round each platform of a Strayed Hall, as pure maths (docs/21): the outer wall that joined
@@ -26,8 +29,12 @@ final class StrayShell {
         TIP
     }
 
-    /** A block of the shell, from its platform's middle; its floor is y 0. */
-    record Bit(int x, int y, int z, Part part) {}
+    /** A block of the shell, from its platform's middle; its floor is y 0. A foot is the lowest of what still stands, and needs ground under it. */
+    record Bit(int x, int y, int z, Part part, boolean foot) {
+        Bit(int x, int y, int z, Part part) {
+            this(x, y, z, part, false);
+        }
+    }
 
     /** A side the hall tore open at: its bearing and half its width, in radians. */
     private record Tear(double bearing, double half) {}
@@ -46,7 +53,9 @@ final class StrayShell {
         List<Bit> out = new ArrayList<>();
         for (Round w : rounds(r)) {
             List<Tear> tears = tears(r, w, seed);
-            wall(plan, room, w, tears, seed, out);
+            List<Bit> wall = new ArrayList<>();
+            wall(plan, room, w, tears, seed, wall);
+            out.addAll(held(wall));
             dome(plan, room, w, tears, seed, out);
         }
         return out;
@@ -56,8 +65,8 @@ final class StrayShell {
         return switch (r.kind()) {
             case ROUND -> List.of(new Round(0, r.r() + 0.8, 0xFF, 0.55));
             case RING -> List.of(new Round(0, r.r() + 0.8, 0xFF, 0.45));
-            // seats down both sides and an apse behind the top of the steps
-            case STEPS -> List.of(new Round(0, r.r() + 0.8, 0b00011111, 0.6));
+            // an apse behind the top of the steps; none over the side doors, which stand three blocks lower
+            case STEPS -> List.of(new Round(0, r.r() + 0.8, 0b00001110, 0.8));
             case SPAN -> List.of(new Round(-8, 5.8, 0b10100000, 0), new Round(8, 6.8, 0xFF, 0.35));
             // the great dome: hardly more than its springing is left, so the fight has the sky
             case ARENA -> List.of(new Round(0, r.r() + 0.8, 0xFF, 0.2));
@@ -118,7 +127,7 @@ final class StrayShell {
     /** Where the piece at bearing {@code t} of a tear has got to: each tear broke in two. */
     private static int[] drift(Tear tear, int i, double t, double r, long seed) {
         int half = turn(t - tear.bearing) < 0 ? 0 : 1;
-        double a = tear.bearing + (half == 0 ? -1 : 1) * tear.half * 0.7, out = 3.5 + r * 0.15 + StrayHallBuilder.hash(seed, i, half, 203) * 3.5;
+        double a = tear.bearing + (half == 0 ? -1 : 1) * tear.half * 0.7, out = 3.5 + Math.min(r, 13) * 0.15 + StrayHallBuilder.hash(seed, i, half, 203) * 3.5;
         return new int[] {(int) Math.round(Math.cos(a) * out), (int) Math.round(StrayHallBuilder.hash(seed, i, half, 204) * 7 - 2.5), (int) Math.round(Math.sin(a) * out)};
     }
 
@@ -181,9 +190,25 @@ final class StrayShell {
                 for (int y = 1; y <= h; y++) {
                     // a window between two posts, where the wall still stands over it
                     if (open && (y == 2 || y == 3) && h >= 4) continue;
-                    out.add(new Bit(x + px, y + py, z + pz, lit && y == 3 ? Part.LAMP : y == 1 && !post ? Part.COURSE : post ? Part.POST : Part.WALL));
+                    out.add(new Bit(x + px, y + py, z + pz, lit && y == 3 ? Part.LAMP : y == 1 && !post ? Part.COURSE : post ? Part.POST : Part.WALL, y == 1 && !torn));
                 }
             }
+    }
+
+    /** What of a wall hangs together with a foot of it or with the rock it drifts on: not what was left over a window when both sides had come down. */
+    private static List<Bit> held(List<Bit> wall) {
+        Map<List<Integer>, Bit> loose = new HashMap<>();
+        ArrayDeque<Bit> next = new ArrayDeque<>();
+        for (Bit b : wall) if (b.foot || b.part == Part.ROCK) next.add(b);
+            else loose.put(List.of(b.x, b.y, b.z), b);
+        while (!next.isEmpty()) {
+            Bit b = next.poll();
+            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
+                Bit n = loose.remove(List.of(b.x + dx, b.y + dy, b.z + dz));
+                if (n != null) next.add(n);
+            }
+        }
+        return wall.stream().filter(b -> !loose.containsKey(List.of(b.x, b.y, b.z))).toList();
     }
 
     private static void dome(StrayLayout.Plan plan, int room, Round w, List<Tear> tears, long seed, List<Bit> out) {
@@ -204,7 +229,9 @@ final class StrayShell {
             // a rib springs from a post of its own; over a door the frame carries it, and only a whole one still hangs there
             int fx = (int) Math.round(Math.cos(t) * rim), fz = w.cz + (int) Math.round(Math.sin(t) * rim);
             boolean door = clear(plan, room, fx, fz);
-            if (!door) for (int y = 1 - up + StrayLayout.lie(kind, fx, fz); y <= SPRING; y++) out.add(new Bit(fx + o[0], y + o[1], fz + o[2], Part.RIB));
+            int foot = 1 - up + StrayLayout.lie(kind, fx, fz);
+            if (!door) for (int y = foot; y <= SPRING; y++) out.add(new Bit(fx + o[0], y + o[1], fz + o[2], Part.RIB, y == foot && !torn));
+            if (torn) for (int y = 1; y <= 2; y++) out.add(new Bit(fx + o[0], foot - y + o[1], fz + o[2], Part.ROCK));
             else if (!full) continue;
             double last = Math.acos(crown / rim) * keep;
             int lx = 99, ly = 99, lz = 99;
@@ -221,12 +248,13 @@ final class StrayShell {
         }
         // the crown still hangs where the ribs met, held up by two of them or by nothing
         if (whole < 2) return;
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (x == 0 || z == 0) out.add(new Bit(x, up + high, w.cz + z, x == 0 && z == 0 ? Part.LAMP : Part.RIB));
+        int arm = Math.max(1, (int) Math.round(crown) - 1);
+        for (int x = -arm; x <= arm; x++) for (int z = -arm; z <= arm; z++) if (x == 0 || z == 0) out.add(new Bit(x, up + high, w.cz + z, x == 0 && z == 0 ? Part.LAMP : Part.RIB));
         int c = (int) Math.ceil(crown) + 1;
         for (int x = -c; x <= c; x++)
             for (int z = -c; z <= c; z++) {
                 double d = Math.hypot(x, z);
-                if (Math.abs(d - crown) > 0.6 || StrayHallBuilder.hash(seed, x, 208, z) < 0.12) continue;
+                if (Math.abs(d - crown) > 0.6 || Math.abs(x) == Math.abs(z) && StrayHallBuilder.hash(seed, x, 208, z) < 0.4) continue;
                 out.add(new Bit(x, up + high, w.cz + z, Part.COURSE));
                 if (StrayHallBuilder.hash(seed, x, 209, z) < 0.3) out.add(new Bit(x, up + high - 1, w.cz + z, Part.TIP));
             }

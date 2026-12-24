@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class StrayShellTest {
     private static StrayLayout.Plan plan(long seed) {
-        return StrayLayout.plan(seed, new StrayLayout.Shape(12, 3, (int) (seed % 3), 1 + (int) (seed % 2)));
+        return StrayLayout.plan(seed, new StrayLayout.Shape(new int[] {8, 12, 20}[(int) (seed / 6 % 3)], 3, (int) (seed % 3), 1 + (int) (seed % 2)));
     }
 
     /** Walls and ribs leave every way through a door open, from where travellers come out to over their heads. */
@@ -46,23 +46,57 @@ class StrayShellTest {
         }
     }
 
-    /** Every platform on the way keeps most of its wall, and an arena is more open than closed. */
+    /** Every platform on the way keeps a good part of its wall after the tear, and an arena is more open than closed. */
     @Test
     void theWallStandsRoundTheSmallOnesAndTheArenaIsOpen() {
-        for (long seed = 0; seed < 100; seed++) {
+        for (long seed = 0; seed < 200; seed++) {
             StrayLayout.Plan p = plan(seed);
             for (int room = 0; room <= p.lastArena(); room++) {
                 StrayLayout.Room r = p.rooms().get(room);
-                int high = 0, all = 0;
+                if (r.kind() == StrayLayout.Kind.SPAN) continue;
+                Set<List<Integer>> feet = new HashSet<>();
+                for (StrayShell.Bit b : StrayShell.of(p, room, seed * 31 + room)) if (b.foot()) feet.add(List.of(b.x(), b.z()));
+                int closed = 0;
                 for (int i = 0; i < 180; i++) {
                     double t = i * Math.PI / 90;
-                    int x = (int) Math.round(Math.cos(t) * r.r()), z = (int) Math.round(Math.sin(t) * r.r());
-                    all++;
-                    if (StrayShell.tall(p, room, x, z, seed * 31 + room) >= 2) high++;
+                    if (feet.contains(List.of((int) Math.round(Math.cos(t) * r.r()), (int) Math.round(Math.sin(t) * r.r())))) closed++;
                 }
-                double share = (double) high / all;
+                double share = closed / 180.0;
                 if (r.kind() == StrayLayout.Kind.ARENA) assertTrue(share < 0.6, "seed " + seed + ": the arena is shut in, " + share);
-                else if (r.kind() != StrayLayout.Kind.SPAN) assertTrue(share > 0.3, "seed " + seed + ": hardly a wall round " + r + ", " + share);
+                else assertTrue(share > 0.2, "seed " + seed + ": hardly a wall round " + r + ", " + share);
+            }
+        }
+    }
+
+    /** All that stands is joined to a foot on the ground or to a door's frame; only what tore off with its rock floats. */
+    @Test
+    void nothingFloatsButWhatToreOff() {
+        for (long seed = 0; seed < 200; seed++) {
+            StrayLayout.Plan p = plan(seed);
+            for (int room = 0; room < p.rooms().size(); room++) {
+                StrayLayout.Room r = p.rooms().get(room);
+                java.util.Map<List<Integer>, StrayShell.Bit> left = new java.util.HashMap<>();
+                for (StrayShell.Bit b : StrayShell.of(p, room, seed * 31 + room)) left.merge(List.of(b.x(), b.y(), b.z()), b, (a, c) -> a.foot() || a.part() == StrayShell.Part.ROCK ? a : c);
+                while (!left.isEmpty()) {
+                    java.util.ArrayDeque<StrayShell.Bit> next = new java.util.ArrayDeque<>();
+                    StrayShell.Bit first = left.values().iterator().next();
+                    next.add(first);
+                    left.remove(List.of(first.x(), first.y(), first.z()));
+                    boolean held = false;
+                    int size = 0;
+                    while (!next.isEmpty()) {
+                        StrayShell.Bit b = next.poll();
+                        size++;
+                        held |= b.foot() || b.part() == StrayShell.Part.ROCK;
+                        for (StrayLayout.Door d : p.doors())
+                            held |= d.room() == room && Math.hypot(b.x() + r.x() - d.x(), b.z() + r.z() - d.z()) < 2.5 && b.y() + r.y() - d.y() <= 5;
+                        for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
+                            StrayShell.Bit n = left.remove(List.of(b.x() + dx, b.y() + dy, b.z() + dz));
+                            if (n != null) next.add(n);
+                        }
+                    }
+                    assertTrue(held, "seed " + seed + ": " + size + " blocks float round " + r + ", from " + first);
+                }
             }
         }
     }

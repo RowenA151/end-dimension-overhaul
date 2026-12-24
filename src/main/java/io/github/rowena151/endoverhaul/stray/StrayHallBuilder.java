@@ -169,7 +169,7 @@ final class StrayHallBuilder {
                 default -> skin.pillar();
             }, QUIET);
             // down to the floor where it lies lower, and onto rock of its own where the edge has crumbled away
-            if (b.y() == 1) for (int y = 0; y > -4 && level.getBlockState(m.move(Direction.DOWN)).isAir(); y--) level.setBlock(m, y == 0 ? skin.accent() : skin.rock(), QUIET);
+            if (b.foot()) for (int y = 0; y > -4 && level.getBlockState(m.move(Direction.DOWN)).isAir(); y--) level.setBlock(m, y == 0 ? skin.accent() : skin.rock(), QUIET);
         }
     }
 
@@ -225,9 +225,9 @@ final class StrayHallBuilder {
             for (int dx = -k; dx <= k; dx++)
                 for (int dz = -k; dz <= k; dz++)
                     for (int dy = -k * 2; dy <= 0; dy++)
-                        if (dx * dx + dz * dz + dy * dy * 0.45 <= r * r - 0.4 * hash(seed + i, dx, dy, dz) * r)
+                        if (dx * dx + dz * dz + dy * dy * 0.45 <= r * r - 0.4 * hash(seed + i, dx, dy, dz) * r && level.getBlockState(m.setWithOffset(middle, x + dx, y + dy, z + dz)).isAir())
                             level.setBlock(m.setWithOffset(middle, x + dx, y + dy, z + dz), hash(seed + i, dx, dy + 50, dz) < 0.15 ? skin.vein() : skin.rock(), QUIET);
-            if (i % 4 == 0) level.setBlock(m.setWithOffset(middle, x, y + 1, z), skin.lamp(), QUIET);
+            if (i % 4 == 0 && level.getBlockState(m.setWithOffset(middle, x, y + 1, z)).isAir()) level.setBlock(m.setWithOffset(middle, x, y + 1, z), skin.lamp(), QUIET);
         }
     }
 }
