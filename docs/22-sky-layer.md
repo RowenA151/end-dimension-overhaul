@@ -337,7 +337,7 @@ shapes "maybe all of those"). `skylayer/SkyAerie`, config `skyLayer.elderAerie`;
 default, over a broken causeway, clear of the other crags, the thermals and the Eyrie. `/endoverhaul locate aerie`.
 - **Hanging Ribcage**: an elder's ribs hung under a crag. Its backbone is the stair: from tusks on the crag's top, or from
   the causeway halfway down, past two smaller nests (one with the hoard, one with the eggs) to the great nest, whose vault stands in the elder's jaws.
-- **Hollow Crag**: a rock worn into the coils of the elder that lay wound round it (`SkyAerie.coils`: one long groove, obsidian laid bare in it).
+- **Hollow Crag**: a rock worn into the coils of the elder that lay wound round it (`SkyAerie.coils`: one long groove, a line of obsidian laid bare in it, and the turns between stand out up to three blocks, so it shows from every side).
   In it a hall behind a mouth of teeth, ribs along its walls and two dens dug out of its sides, each a domed nest with a woven rim under bent ribs, one with the eggs and one for the hoard. A back door cut square through the rock leads to the haulers' yard in its outer face. A Driftvine hangs down a shaft in the roof, on either side, under an arch of bone.
 - **Claw Crown**: an open nest in nine great claws, two broken and one never finished, with bone bridges to six perches, the ones with something in them woven nests; which hold
   the eggs, the yard and the hoard changes, and the bridge to an empty one has sometimes fallen.

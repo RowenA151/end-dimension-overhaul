@@ -281,6 +281,30 @@ class SkyAerieTest {
         }
     }
 
+    /** From nearly every side a Hollow Crag is seen to be wound round: the groove's dark line runs right round it, also outside the hall. */
+    @Test
+    void theCoilsShowFromEverySide() {
+        for (int k = 0; k < 20; k++) {
+            SkyAerie.Aerie a = new SkyAerie.Aerie(0, 0, 0, SkyAerie.Form.HOLLOW_CRAG, 0, 3, 2, 3, true, true, SkyLayout.mix(900000 + k));
+            Map<Long, Mat> b = new HashMap<>();
+            for (int x = -4; x < 4; x++) for (int z = -4; z < 4; z++) new SkyAerie.AerieShape(a).fill(x * 16, z * 16, (bx, by, bz, m) -> b.put(key(bx, by + 200, bz), m));
+            for (long q : b.keySet()) assertTrue(Math.hypot((int) (q >> 38), (int) (q << 26 >> 38)) <= SkyAerie.Form.HOLLOW_CRAG.reach() + 6, "the rock stands out too far on " + a);
+            int sides = 0, seen = 0;
+            for (int deg = 60; deg <= 300; deg += 5) { // the mouth is before that and after it
+                double c = Math.cos(Math.toRadians(deg)), d = Math.sin(Math.toRadians(deg));
+                boolean line = false;
+                for (int h = 9; h < 24; h++) {
+                    Mat m = null;
+                    for (int r = 43; r > 0 && m == null; r--) m = b.get(key((int) Math.round(c * r), 200 - h, (int) Math.round(d * r)));
+                    line |= m == Mat.OBSIDIAN;
+                }
+                sides++;
+                if (line) seen++;
+            }
+            assertTrue(seen >= sides * 0.7, "the groove shows on only " + seen + " of " + sides + " sides of " + a);
+        }
+    }
+
     /** Half the width of the strip behind the hall in which its back door lies. */
     private static final int BACK_DOOR = 9;
 

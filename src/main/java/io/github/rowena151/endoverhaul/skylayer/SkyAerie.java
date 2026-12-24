@@ -910,26 +910,40 @@ public final class SkyAerie {
          */
         private void coils(int top, int low) {
             final int far = 6;
-            java.util.List<int[]> worn = new java.util.ArrayList<>(), bare = new java.util.ArrayList<>();
+            java.util.List<int[]> worn = new java.util.ArrayList<>(), swollen = new java.util.ArrayList<>(), vein = new java.util.ArrayList<>();
             for (int x = -R + 1; x < R; x++)
                 for (int z = -R + 1; z < R; z++) {
                     double d = Math.hypot(x, z), b = Math.atan2(z, x);
                     if (d < 6) continue;
                     double al = x * ux + z * uz, ac = -x * uz + z * ux;
                     for (int h = low; h <= top; h++) {
-                        if (get(x, h, z) == null) continue;
-                        int in = 1; // how deep in the rock it lies, straight out from the middle
-                        while (in <= far && get((int) Math.round(x * (d + in) / d), h, (int) Math.round(z * (d + in) / d)) != null) in++;
-                        if (in > far) continue;
                         double turn = Math.cos((h + 1.2 * n(46, x / 7.0 + 40, z / 7.0 + 40)) * Math.PI * 2 / COIL + b * coilHand());
                         double ease = Math.min(1, Math.min((top - h) / 4.0, (h - low) / 6.0));
+                        if (get(x, h, z) == null) { // the coil itself: rock standing out up to three blocks, also where the hall behind lets no groove in
+                            int out = (int) Math.round(SWELL * ease * Math.sqrt(Math.max(0, 0.35 - turn) / 1.35));
+                            for (int k = 1; k <= out && !byYard(al, h, ac); k++)
+                                if (get((int) Math.round(x * (d - k) / d), h, (int) Math.round(z * (d - k) / d)) != null) {
+                                    swollen.add(new int[] {x, h, z});
+                                    break;
+                                }
+                            continue;
+                        }
+                        if (turn > 0.9 && ease > 0.6) vein.add(new int[] {x, h, z});
+                        else if (get(x, h, z) == Mat.OBSIDIAN) set(x, h, z, Mat.END_STONE);
+                        int in = 1; // how deep in the rock it lies, straight out from the middle
+                        while (in <= far && get((int) Math.round(x * (d + in) / d), h, (int) Math.round(z * (d + in) / d)) != null) in++;
                         int cut = (int) Math.round(5.2 * ease * Math.pow(Math.max(0, turn * 0.6 + 0.4), 2.2));
                         if (in <= cut && !hallWall(al, h, ac)) worn.add(new int[] {x, h, z});
-                        else bare.add(new int[] {x, h, z, in == cut + 1 && turn > 0.93 && ease > 0.6 ? 1 : 0});
                     }
                 }
             for (int[] q : worn) set(q[0], q[1], q[2], null);
-            for (int[] q : bare) if (q[3] == 1 || get(q[0], q[1], q[2]) == Mat.OBSIDIAN) set(q[0], q[1], q[2], q[3] == 1 ? Mat.OBSIDIAN : Mat.END_STONE);
+            for (int[] q : swollen) set(q[0], q[1], q[2], Mat.END_STONE);
+            for (int[] q : vein) {
+                if (get(q[0], q[1], q[2]) == null) continue;
+                boolean open = false;
+                for (int i = 0; i < 4; i++) open |= get(q[0] + (i - 1) % 2, q[1], q[2] + (i - 2) % 2) == null;
+                set(q[0], q[1], q[2], open ? Mat.OBSIDIAN : Mat.END_STONE);
+            }
             vol.trim(0, low / 2, 0);
         }
 
@@ -939,6 +953,14 @@ public final class SkyAerie {
             if (al < -8 && h > Form.HOLLOW_CRAG.doorH - 4 && h < Form.HOLLOW_CRAG.doorH + 10) return true; // the haulers' yard is cut in from this side
             return h > Form.HOLLOW_CRAG.doorH - 4 && Math.sqrt(al * al / (22.5 * 22.5) + ac * ac / (22.0 * 22.0) + up * up) < 1;
         }
+
+        /** Whether this lies before the crag's back where the haulers' yard may be cut in, on either side: nothing may stand out over it. */
+        private boolean byYard(double al, int h, double ac) {
+            return h > Form.HOLLOW_CRAG.doorH - 4 && h < Form.HOLLOW_CRAG.doorH + 10 && Math.abs(Math.abs(Math.atan2(ac, al)) - 2.62) < 0.4;
+        }
+
+        /** How far the coil stands out from the crag's side, at most. */
+        private static final double SWELL = 3.4;
 
         /** From one turn of the coil to the next. */
         private static final double COIL = 12;
