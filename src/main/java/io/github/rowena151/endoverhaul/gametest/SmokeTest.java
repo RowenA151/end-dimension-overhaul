@@ -1784,6 +1784,13 @@ public final class SmokeTest {
             require(io.github.rowena151.endoverhaul.domain.Domains.latelySlainAt(end, drift.getX(), drift.getZ()) != null
                     && io.github.rowena151.endoverhaul.hollow.HollowSpawner.chance(end, drift.getX(), drift.getZ()) == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hollowAfterKillChance(),
                     "a kill does not show its cost at " + drift);
+            var dead = fates.peek(io.github.rowena151.endoverhaul.domain.Domains.at(end, drift.getX(), drift.getZ()));
+            long today = end.getGameTime();
+            var time = (net.minecraft.world.level.storage.ServerLevelData) server.getWorldData().overworldData();
+            time.setGameTime(dead.stateSince() + (long) (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hollowAfterKillDays() * 24000) + 1);
+            boolean still = io.github.rowena151.endoverhaul.domain.Domains.latelySlainAt(end, drift.getX(), drift.getZ()) != null;
+            time.setGameTime(today);
+            require(!still, "a kill shows its cost for ever");
             // The egg and the compass find a living dragon: not this slain cluster's.
             var sensed = io.github.rowena151.endoverhaul.dragon.DragonSense.nearestLiving(end, floor.getX(), floor.getY(), floor.getZ());
             require(sensed != null && Math.hypot(sensed.getX() - floor.getX(), sensed.getZ() - floor.getZ()) > 1000, "the egg senses the slain dragon at " + sensed);

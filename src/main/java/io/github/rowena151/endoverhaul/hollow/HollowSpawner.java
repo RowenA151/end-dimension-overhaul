@@ -48,12 +48,14 @@ public final class HollowSpawner {
 
     /** The chance a roll brings a Hollow at End block (x, z). */
     public static double chance(ServerLevel level, double x, double z) {
-        return Domains.latelySlainAt(level, x, z) != null ? EndOverhaulConfig.hollowAfterKillChance() : EndOverhaulConfig.hollowChance();
+        double usual = EndOverhaulConfig.hollowChance();
+        return usual > 0 && Domains.latelySlainAt(level, x, z) != null ? Math.max(usual, EndOverhaulConfig.hollowAfterKillChance()) : usual;
     }
 
     /** One Hollow 32 to 64 blocks from {@code p}, if it stands in the Wastes or a slain domain, far from wells; null if none. */
     public static Hollow trySpawnNear(ServerLevel level, ServerPlayer p) {
         // a dead domain is hills and towers: more than one look for a place in the open
+        if (!level.getEntitiesOfClass(Hollow.class, new AABB(p.blockPosition()).inflate(64)).isEmpty()) return null; // there is one wherever it might go
         for (int i = Domains.latelySlainAt(level, p.getX(), p.getZ()) != null ? 8 : 1; i > 0; i--) if (oneNear(level, p) instanceof Hollow h) return h;
         return null;
     }
@@ -79,8 +81,8 @@ public final class HollowSpawner {
         boolean slain = domain != null && !Domains.living(level, domain);
         if (slain ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) > at.getY() : domain != null || !wastes(level.getBiome(at))) return null;
         if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return null;
-        if (BottledVoidMoteItem.nearestWell(level, at, EndOverhaulConfig.hollowWellDistance()).isPresent()) return null;
         if (!level.getEntitiesOfClass(Hollow.class, new AABB(at).inflate(128)).isEmpty()) return null;
+        if (BottledVoidMoteItem.nearestWell(level, at, EndOverhaulConfig.hollowWellDistance()).isPresent()) return null;
         Hollow h = ModHollow.HOLLOW.get().create(level);
         if (h == null) return null;
         h.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, r.nextFloat() * 360F, 0);
