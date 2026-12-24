@@ -61,6 +61,12 @@ final class Rooms {
         return true;
     }
 
+    /** Makes the floor of the trial running at {@code pos} heave: the core drags the grit in, and {@code warn} ticks on the pulse runs out from it. Server thread. */
+    static void heave(ServerLevel level, BlockPos pos, int warn) {
+        if (level.getBlockEntity(pos) instanceof TrialCoreBlockEntity core)
+            core.hazards().mark(level, io.github.rowena151.endoverhaul.dungeon.DungeonHazards.Kind.PULSE, net.minecraft.world.phys.Vec3.atBottomCenterOf(pos), warn);
+    }
+
     private static final int REACH = 40_000, MOST = 3;
 
     /** The nearest trial dungeons of one look ({@code wayfarer}, {@code chain_forge} ...) with halls, room by room; or the nearest open arena if none has any. */

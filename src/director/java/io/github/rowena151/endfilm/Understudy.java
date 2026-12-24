@@ -105,7 +105,7 @@ final class Understudy extends FakePlayer {
         yBodyRot = f[0];
         setYHeadRot(f[1]);
         setDeltaMovement(Vec3.ZERO);
-        setOnGround(true);
+        setOnGround(!serverLevel().noCollision(this, getBoundingBox().move(0, -0.1, 0))); // off it in a jump: what runs over the floor passes under
         resetFallDistance();
     }
 
@@ -142,6 +142,10 @@ final class Understudy extends FakePlayer {
             case "ready" -> { // a dungeon's block at pos as this actor's first time there; touch does it too
                 var p = o.getAsJsonArray("pos");
                 Rooms.ready(level, new net.minecraft.core.BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()), u);
+            }
+            case "heave" -> { // the trial's floor at pos, on cue: the game's own traps come when they like
+                var p = o.getAsJsonArray("pos");
+                Rooms.heave(level, new net.minecraft.core.BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()), io.github.rowena151.endoverhaul.config.DungeonConfig.pulseWarnTicks());
             }
             case "touch" -> { // the block at pos, in the world's own coordinates, as a right-click does
                 var p = o.getAsJsonArray("pos");

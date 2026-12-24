@@ -31,7 +31,7 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   places: `F.room('store', 4, at=[286, 43, 4430], eye=[(0, -2.5, 2.6, 0), (4, -1, 2.2, 0)], look=[2, 1, -1.5], light=LOOKS['halls'])`. An actor does
   `(1, 'traveler', 'touch', (270, 43, 4430))`: a right-click on that block (coordinates of the world), which wakes a real Trial Core (the shots after it see the trial go on)
   or opens a vault; `ready` in place of `touch` only makes that block new, so that a vault shines before it is opened.
-  Example: `films/dg_hollow_pith.py`.
+  `(1.5, who, 'heave', core)` makes a running trial's floor heave 1.5 s after that, on cue. Example: `films/dg_hollow_pith.py`; the heave: `films/dg_sunken_reliquary.py`.
 - With a graphics card: `python film/ingame/station.py FILM samples=8` does everything on that computer and packs the pictures.
 - `pack='none'` films the plain game, `pack='NAME.zip'` another shader pack from `run-film/shaderpacks`.
 
