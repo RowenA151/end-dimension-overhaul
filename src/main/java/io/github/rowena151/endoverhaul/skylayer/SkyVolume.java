@@ -57,6 +57,29 @@ final class SkyVolume {
         return m == Mat.URN || m == Mat.STAR_URN || m == Mat.RUIN_URN || m != null && m.living() || m == Mat.WYRM_EGG || m != null && m.name().contains("VAULT");
     }
 
+    /** Takes away whatever hangs on by no face to what stands at (x, h, z). */
+    void trim(int x, int h, int z) {
+        int tall = high - low + 1, from = at(x, h, z);
+        boolean[] held = new boolean[vol.length];
+        int[] next = new int[vol.length];
+        int n = 0;
+        if (vol[from] != 0) {
+            held[from] = true;
+            next[n++] = from;
+        }
+        for (int k = 0; k < n; k++) {
+            int i = next[k], up = i % tall, across = i / tall % w, along = i / tall / w;
+            for (int side = 0; side < 6; side++) {
+                if (side == 0 && up == 0 || side == 1 && up == tall - 1 || side == 2 && across == 0 || side == 3 && across == w - 1 || side == 4 && along == 0 || side == 5 && along == w - 1) continue;
+                int step = side < 2 ? 1 : side < 4 ? tall : tall * w, j = side % 2 == 0 ? i - step : i + step;
+                if (vol[j] == 0 || held[j]) continue;
+                held[j] = true;
+                next[n++] = j;
+            }
+        }
+        for (int i = 0; i < vol.length; i++) if (!held[i]) vol[i] = 0;
+    }
+
     /** How far a fight's floor should rise or sink at (x, z) from the middle. */
     @FunctionalInterface
     interface Lie {

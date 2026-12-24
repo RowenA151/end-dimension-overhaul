@@ -131,6 +131,12 @@
           "picture": "starward_observatory"
         },
         {
+          "page": "sky_ruins",
+          "icon": "minecraft:chain",
+          "title": "guide.endoverhaul.title.sky_ruins",
+          "picture": "sky_ruins"
+        },
+        {
           "page": "rift_gate"
         },
         {

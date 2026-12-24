@@ -82,10 +82,12 @@ public final class CrystalHollowSmoke {
         for (int i = 0; i < hollow.size(); i++) if (io.github.rowena151.endoverhaul.under.AmethystHush.ring(end, hollow.middle(i)) >= 0) rang++;
         require(hollow.singing(), "ringing " + rang + " of " + hollow.size() + " crystals did not wake the Choir Tree at " + mid);
         require(nests > 0, "no Chime Nest in the hollow at " + mid);
+        long dwellers = CrystalHollowFeature.SETTLED.stream().filter(p -> p.closerThan(mid, 48)).count();
+        require(dwellers > 0, "no Chime Crawler lives in the hollow at " + mid);
         double[] a = CaveSites.axis(s, s.top() + 6);
         BlockPos flue = BlockPos.containing(a[0], s.top() + 6, a[1]);
         require(end.getBlockState(flue).isAir() || end.getBlockState(flue).getBlock() instanceof net.minecraft.world.level.block.AmethystClusterBlock, "the flue at " + flue + " is shut: " + end.getBlockState(flue));
-        EndOverhaul.LOGGER.info("SMOKE crystal hollow at {} (r {}, floor {}, top {}): {} open columns, trunk {}, {} nests, {} clusters, {} dressed",
-                mid, (int) s.rx(), s.floor(), s.top(), open, trunk, nests, clusters, CrystalHollowFeature.DRESSED.size());
+        EndOverhaul.LOGGER.info("SMOKE crystal hollow at {} (r {}, floor {}, top {}): {} open columns, trunk {}, {} nests, {} crawlers, {} clusters, {} dressed",
+                mid, (int) s.rx(), s.floor(), s.top(), open, trunk, nests, dwellers, clusters, CrystalHollowFeature.DRESSED.size());
     }
 }

@@ -727,11 +727,13 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             return level() instanceof ServerLevel sl ? addGunpowder(sl, player, held) : InteractionResult.SUCCESS;
         if (state() != IDLE || feral() || isBaby() || held.is(Items.LEAD) || held.is(Items.NAME_TAG)) return super.mobInteract(player, hand);
         if (held.is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get())) {
-            // Breath Gel, where breath hangs (a living domain or a Heart's zone): it swells toward an Ingestor.
+            // Breath Gel, where breath hangs (a living domain or a Heart's zone): it swells toward an Ingestor. Anywhere else a
+            // Brewer that hasn't begun to swell brews it like any ingredient (Floating).
             if (level().isClientSide) return InteractionResult.SUCCESS;
             ServerLevel sl = (ServerLevel) level();
             boolean breathy = Boolean.TRUE.equals(BREATHY_FOR_TESTS.get()) || sl.dimension() == Level.END && (io.github.rowena151.endoverhaul.domain.Domains.isActive(sl, getX(), getZ())
                     || io.github.rowena151.endoverhaul.domain.Destabilisation.inHeartZone(sl, position()));
+            if (!breathy && breathFed() == 0) return feedIngredient(player, hand, held);
             // The last bottle needs room for what it grows into, and no cage around it.
             boolean last = breathFed() + 1 >= EndOverhaulConfig.ingestorGel();
             if (breathy && last && (sl.getBlockState(blockPosition()).is(ModBrewer.BREWER_CAGE.get())
@@ -770,6 +772,11 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             level().playSound(null, blockPosition(), ModSounds.END_BREWER_START.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             return InteractionResult.SUCCESS;
         }
+        return feedIngredient(player, hand, held);
+    }
+
+    /** Starts the brew that {@code held} makes; passes the click on if it makes none. */
+    private InteractionResult feedIngredient(Player player, InteractionHand hand, ItemStack held) {
         ItemStack real = Cultures.real(held); // a bottled culture brews as the ingredient in it
         if (brew(level(), real).isEmpty()) return super.mobInteract(player, hand);
         if (level().isClientSide) return InteractionResult.SUCCESS;

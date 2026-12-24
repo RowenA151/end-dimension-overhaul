@@ -67,11 +67,17 @@ public final class ModPotions {
     public static final DeferredHolder<Potion, Potion> PINNING = POTIONS.register("pinning", () -> new Potion("pinning", new MobEffectInstance(ModOvercharge.PINNED, 1800, 0)));
     public static final DeferredHolder<Potion, Potion> LONG_PINNING = POTIONS.register("long_pinning", () -> new Potion("pinning", new MobEffectInstance(ModOvercharge.PINNED, 4800, 0)));
 
-    public static final DeferredHolder<Potion, Potion> SHIFTING = POTIONS.register("shifting", () -> new Potion("shifting"));
+    // The chorus fruit in a bottle: it blinks you as the fruit does, and starts the Dimensional Phase brews.
+    public static final DeferredHolder<MobEffect, io.github.rowena151.endoverhaul.effect.ShiftingEffect> SHIFT = EFFECTS.register("shifting",
+            () -> new io.github.rowena151.endoverhaul.effect.ShiftingEffect(false));
+    public static final DeferredHolder<MobEffect, io.github.rowena151.endoverhaul.effect.ShiftingEffect> SHIFT_AHEAD = EFFECTS.register("shifting_anchored",
+            () -> new io.github.rowena151.endoverhaul.effect.ShiftingEffect(true));
+    public static final DeferredHolder<Potion, Potion> SHIFTING = POTIONS.register("shifting", () -> new Potion("shifting", new MobEffectInstance(SHIFT, 1, 0)));
     // The Anchoring branch (docs/09): a domain, the void, a dragon and the First, in that order.
     public static final DeferredHolder<MobEffect, io.github.rowena151.endoverhaul.effect.SpatialAnchoringEffect> ANCHORING = EFFECTS.register("spatial_anchoring",
             io.github.rowena151.endoverhaul.effect.SpatialAnchoringEffect::new);
-    public static final DeferredHolder<Potion, Potion> SHIFTING_ANCHORED = POTIONS.register("shifting_anchored", () -> new Potion("shifting_anchored"));
+    public static final DeferredHolder<Potion, Potion> SHIFTING_ANCHORED = POTIONS.register("shifting_anchored",
+            () -> new Potion("shifting_anchored", new MobEffectInstance(SHIFT_AHEAD, 1, 0)));
     public static final DeferredHolder<Potion, Potion> PHASE_ANCHORED = POTIONS.register("dimensional_phase_anchored", () -> new Potion("dimensional_phase_anchored"));
     public static final DeferredHolder<Potion, Potion> PHASE_CHARGED = POTIONS.register("phase_charged", () -> new Potion("phase_charged"));
     public static final DeferredHolder<Potion, Potion> SPATIAL_ANCHORING = POTIONS.register("spatial_anchoring",
@@ -104,12 +110,15 @@ public final class ModPotions {
             POTIONS.addAlias(EndOverhaul.id(gone), EndOverhaul.id("dimensional_phase"));
         }
         io.github.rowena151.endoverhaul.effect.Ascent.register();
-        // One line on a Phase potion (any form): it can be aimed.
+        // One line on a Phase potion (any form): what it does. On the two brews that do nothing yet: what they still need.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> {
             var c = e.getItemStack().get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
-            if (c != null && c.is(DIMENSIONAL_PHASE))
-                e.getToolTip().add(net.minecraft.network.chat.Component.translatable("tooltip.endoverhaul.dimensional_phase")
-                        .withStyle(net.minecraft.ChatFormatting.GRAY));
+            if (c == null) return;
+            String line = c.is(DIMENSIONAL_PHASE) ? "tooltip.endoverhaul.dimensional_phase" : c.is(PHASE_ANCHORED) ? "tooltip.endoverhaul.dimensional_phase_anchored"
+                    : c.is(PHASE_CHARGED) ? "tooltip.endoverhaul.phase_charged" : null;
+            // only the drinkable brew takes the next step in the stand
+            if (!c.is(DIMENSIONAL_PHASE) && !e.getItemStack().is(net.minecraft.world.item.Items.POTION)) line = null;
+            if (line != null) e.getToolTip().add(net.minecraft.network.chat.Component.translatable(line).withStyle(net.minecraft.ChatFormatting.GRAY));
         });
         NeoForge.EVENT_BUS.addListener((RegisterBrewingRecipesEvent e) -> {
             var b = e.getBuilder();
