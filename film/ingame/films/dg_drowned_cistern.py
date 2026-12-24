@@ -39,7 +39,7 @@ F.room('wave', 6, at=[7901, 38, 6281], eye=[(0, -2.4, 4.6, 6.8), (6, -1.8, 4.3, 
        title='Three waves', text='Here it is Tear Cubes that come.')
 F.room('floor', 9, at=[7901, 38, 6281], eye=[(0, 3.6, 4.6, 6.6), (4.8, 3.1, 4.3, 6), (4.8, -3.8, 3.8, 6.6), (9, -3.4, 3.6, 6)], look=[(0, -.6, 2.8, 3), (4.8, -.6, 2.8, 3), (4.8, 1.2, 3, 2.4), (9, 1.2, 3, 2.4)], light=IN,
        cast=[('bait', 'endoverhaul:tear_cube', [-2, 3], 270, 'Size:2,Health:1f')], walk=dict(traveler=[(0, 1, 2, 3), (6.2, 1, 2, 3), (7, -1.8, 2, 3.6)]), aim=dict(traveler=[(0, 'bait'), (6.3, 'bait')]), wear=SW,
-       does=REST + [wake(-1.1), (-1.05, END + f'data merge block {C} {{wave:1}}'), (-.8, 'tag @e[tag=bait] add endoverhaul.trial_mob'), (1.6, 'traveler', 'attack', 'bait')], text='Strike one and it splits. When sparks rise from the floor, step away.')
+       does=REST + [wake(-1.1), (-1.05, END + f'data merge block {C} {{wave:1}}'), (-.8, 'tag @e[tag=bait] add endoverhaul.trial_mob'), (1.6, 'traveler', 'attack', 'bait')], text='Kill a big one and it splits. When sparks rise from the floor, step away.')
 F.room('vault', 6, at=[7901, 38, 6271], eye=[(0, 2.6, 2.2, 3.8), (6, 2.1, 1.9, 3.2)], look=[0, .7, .6], light=IN, walk=dict(traveler=[(0, -1.9, 0, 1.3)]), aim=dict(traveler=[(0, [0, .7, 0])]), wear=SW,
        does=REST + [(-1.1, END + f'data merge block {C} {{phase:"RESTING",cleared:1b,wave:3,waves:3,restsUntil:9000000000L}}'),
                     (-1, END + f'data modify block {V} owed append value {{theme:"endoverhaul:drowned_cistern_alive",keyed:0b,keys:0b,swift:0b,until:0L,player:{TRAVELER}}}'), *owe(.6, 'owed'),
