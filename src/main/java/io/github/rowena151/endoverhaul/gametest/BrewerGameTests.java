@@ -349,8 +349,12 @@ public class BrewerGameTests {
         b.setNoAi(true);
         ServerPlayer p = player(h);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get(), 64));
-        p.interactOn(b, InteractionHand.MAIN_HAND);
-        h.assertTrue(b.breathFed() == 0 && p.getMainHandItem().getCount() == 64, "a Brewer outside any domain took breath");
+        EndBrewer plain = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
+        plain.setNoAi(true);
+        p.interactOn(plain, InteractionHand.MAIN_HAND);
+        h.assertTrue(plain.breathFed() == 0 && plain.state() == EndBrewer.BREWING && p.getMainHandItem().getCount() == 63, "a Brewer outside any domain did not brew Breath Gel");
+        plain.discard();
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get(), 64));
         EndBrewer.BREATHY_FOR_TESTS.set(true);
         try {
             int need = EndOverhaulConfig.ingestorGel();

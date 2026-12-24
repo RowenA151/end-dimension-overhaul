@@ -31,7 +31,7 @@ final class JadeLines {
     private JadeLines() {}
 
     private static void grey(ITooltip t, String key, Object... args) {
-        t.add(Component.translatable("jade.endoverhaul." + key, args).withStyle(ChatFormatting.GRAY));
+        JadeText.add(t, Component.translatable("jade.endoverhaul." + key, args).withStyle(ChatFormatting.GRAY));
     }
 
     enum Blocks implements IBlockComponentProvider {
@@ -137,8 +137,8 @@ final class JadeLines {
 
         @Override
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
-            t.add(Component.translatable("jade.endoverhaul.tear.skip").withStyle(ChatFormatting.GRAY));
-            t.add(Component.translatable(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.hintKey(a.getLevel(), a.getPosition())).withStyle(ChatFormatting.GRAY));
+            JadeText.add(t, Component.translatable("jade.endoverhaul.tear.skip").withStyle(ChatFormatting.GRAY));
+            JadeText.add(t, Component.translatable(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.hintKey(a.getLevel(), a.getPosition())).withStyle(ChatFormatting.GRAY));
         }
 
         @Override
@@ -231,7 +231,7 @@ final class JadeLines {
         }
 
         private static void line(ITooltip t, String what, int n, int most) {
-            t.add(Component.translatable("tooltip.endoverhaul.nest." + what, n, most).withStyle(ChatFormatting.GRAY));
+            JadeText.add(t, Component.translatable("tooltip.endoverhaul.nest." + what, n, most).withStyle(ChatFormatting.GRAY));
         }
 
         @Override
@@ -807,7 +807,7 @@ final class JadeLines {
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.yoked.Yoked y)) return;
             grey(t, !y.isOpen() ? "yoked.held" : y.isKneeling() ? "yoked.kneeling" : "yoked.free");
-            if (y.isOpen()) t.add(Component.translatable("jade.endoverhaul.yoked.load", y.carried(), io.github.rowena151.endoverhaul.config.YokedConfig.packSlots()).withStyle(ChatFormatting.GRAY));
+            if (y.isOpen()) JadeText.add(t, Component.translatable("jade.endoverhaul.yoked.load", y.carried(), io.github.rowena151.endoverhaul.config.YokedConfig.packSlots()).withStyle(ChatFormatting.GRAY));
         }
 
         @Override

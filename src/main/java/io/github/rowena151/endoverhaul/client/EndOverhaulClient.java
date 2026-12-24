@@ -231,6 +231,7 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.EMBER_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STAR_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SLOUGH_FLAKE.get(), SloughFlake.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_DUST.get(), sprites -> new WindDust.Provider(sprites, 0.98F, 0.98F, 0.86F));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_ASH.get(), sprites -> new WindDust.Provider(sprites, 0.62F, 0.5F, 0.8F));
@@ -289,6 +290,7 @@ public final class EndOverhaulClient {
     private static net.minecraft.client.particle.ParticleProvider<net.minecraft.core.particles.SimpleParticleType> breath(net.minecraft.client.particle.SpriteSet sprites) {
         var breath = new net.minecraft.client.particle.DragonBreathParticle.Provider(sprites);
         return (o, level, x, y, z, vx, vy, vz) -> {
+            if (level.random.nextFloat() >= Billow.clear(x, y, z)) return null; // right in front of the camera
             var p = breath.createParticle(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, level, x, y, z, vx, vy, vz);
             if (p == null) return null;
             int a = io.github.rowena151.endoverhaul.config.LookConfig.BREATH_FROM.i(), b = io.github.rowena151.endoverhaul.config.LookConfig.BREATH_TO.i();

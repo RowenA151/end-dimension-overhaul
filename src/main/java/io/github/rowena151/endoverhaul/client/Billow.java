@@ -53,7 +53,15 @@ final class Billow extends TextureSheetParticle {
         super.tick();
         if (removed) return;
         setSpriteFromAge(sprites);
-        alpha = solid * Math.min(1F, (1F - (float) age / lifetime) * 2.5F);
+        alpha = solid * Math.min(1F, (1F - (float) age / lifetime) * 2.5F) * (lit ? 1F : clear(x, y, z));
+    }
+
+    /** How much of a breath's puff is left at this place: it thins out in front of the camera, so it never blinds you. */
+    static float clear(double x, double y, double z) {
+        float within = LookConfig.BREATH_CLEAR.f();
+        if (within <= 0) return 1F;
+        double d = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(new net.minecraft.world.phys.Vec3(x, y, z));
+        return (float) Mth.clamp((d - within * 0.3) / (within * 0.7), 0.0, 1.0);
     }
 
     @Override
