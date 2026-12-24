@@ -316,13 +316,15 @@ public class FarMeetingGameTests {
         inTheRain(h, ModPrey.SCUTTER.get(), (s, t) -> {
             looked[0] |= s.getPose() == Mind.ALERT && s.getXRot() < -30;
             boolean wet = h.getLevel().isRainingAt(s.blockPosition().above());
-            if (!looked[0] && !wet) { // it strolled in before it noticed: out again
+            boolean seeks = MobLifeGameTests.doing(s, "Rain");
+            if (!wet && !(looked[0] && seeks)) { // it only strolled in: out again
                 var out = h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 1.5));
                 s.getNavigation().stop();
                 s.moveTo(out.x, out.y, out.z);
             }
             h.assertTrue(looked[0], "it never looked up: " + s.getXRot() + ", raining on it " + wet);
             h.assertTrue(!wet, "it stands in the rain");
+            h.assertTrue(seeks, "it came under the roof by chance");
             MobLifeWaterGameTests.clear(h);
         });
     }
