@@ -196,7 +196,7 @@ public final class EndermanCompany {
             boolean cut = m != null && m.act != Act.GAZE && m.since >= 0 && man.level().getGameTime() - m.since < (m.act == Act.BOW ? BOWS : PASSING);
             leave();
             man.getNavigation().stop();
-            if (cut) Gestures.play(man, Gesture.NONE, 0);
+            if (cut && !EndermanArts.courteous(man)) Gestures.play(man, Gesture.NONE, 0);
         }
 
         @Override

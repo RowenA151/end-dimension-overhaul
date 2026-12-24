@@ -1805,6 +1805,17 @@ public final class SmokeTest {
                 hollow.discard();
             }
             require(drift != null, "no Hollow could appear anywhere over the dead domain");
+            // and for some days after the death it is far likelier to
+            require(io.github.rowena151.endoverhaul.domain.Domains.latelySlainAt(end, drift.getX(), drift.getZ()) != null
+                    && io.github.rowena151.endoverhaul.hollow.HollowSpawner.chance(end, drift.getX(), drift.getZ()) == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hollowAfterKillChance(),
+                    "a kill does not show its cost at " + drift);
+            var dead = fates.peek(io.github.rowena151.endoverhaul.domain.Domains.at(end, drift.getX(), drift.getZ()));
+            long today = end.getGameTime();
+            var time = (net.minecraft.world.level.storage.ServerLevelData) server.getWorldData().overworldData();
+            time.setGameTime(dead.stateSince() + (long) (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hollowAfterKillDays() * 24000) + 1);
+            boolean still = io.github.rowena151.endoverhaul.domain.Domains.latelySlainAt(end, drift.getX(), drift.getZ()) != null;
+            time.setGameTime(today);
+            require(!still, "a kill shows its cost for ever");
             // The egg and the compass find a living dragon: not this slain cluster's.
             var sensed = io.github.rowena151.endoverhaul.dragon.DragonSense.nearestLiving(end, floor.getX(), floor.getY(), floor.getZ());
             require(sensed != null && Math.hypot(sensed.getX() - floor.getX(), sensed.getZ() - floor.getZ()) > 1000, "the egg senses the slain dragon at " + sensed);
@@ -1898,6 +1909,7 @@ public final class SmokeTest {
             require(settler.isRemoved() && !closedOver.isEmpty(), "the First who settled the dead domain is no Aberrant after the dragon came back");
             closedOver.forEach(net.minecraft.world.entity.Entity::discard);
             require(io.github.rowena151.endoverhaul.hollow.HollowSpawner.trySpawnAt(end, drift, false) == null, "a Hollow appeared in a living domain");
+            require(io.github.rowena151.endoverhaul.domain.Domains.latelySlainAt(end, drift.getX(), drift.getZ()) == null, "a domain whose dragon lives counts as lately slain");
             require(d.getFightOrigin().getY() == pedestal.getY(), "the dragon lands at y " + d.getFightOrigin().getY() + ", not on the socket at " + pedestal.getY());
             d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING);
             d.getPhaseManager().getCurrentPhase().doServerTick();

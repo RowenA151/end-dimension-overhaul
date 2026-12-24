@@ -124,6 +124,64 @@ public final class EndFolkGameTests {
         h.succeedWhen(() -> h.assertTrue(foe.getLastHurtByMob() == man, "it never got to its foe"));
     }
 
+    /** A Scutter goes up to an Enderman's chest and comes down again where it was, unhurt; {@code cut}: a foe comes in the middle of it. */
+    private static void lifts(GameTestHelper h, boolean cut) {
+        floor(h, 27);
+        EnderMan man = put(h, EntityType.ENDERMAN, 11.5, 1, 13.5);
+        var ball = put(h, io.github.rowena151.endoverhaul.registry.ModPrey.SCUTTER.get(), 15.5, 1, 13.5);
+        EndermanCompany.keepsToItself(man);
+        double floor = ball.getY();
+        double[] top = {floor, 0, 0};
+        h.onEachTick(() -> {
+            if (ball.getY() > top[0] + 1e-4) top[0] = ball.getY();
+            if (top[1] == 0 && ball.curled()) {
+                top[1] = ball.getX();
+                top[2] = ball.getZ();
+            }
+            if (cut && top[0] > floor + 1.2 && man.getTarget() == null) man.setTarget(put(h, EntityType.ZOMBIE, 3.5, 1, 3.5));
+        });
+        MobLifeWaterGameTests.meet(h, "lift", man, ball, () -> top[0] > floor + 1.2 && top[0] < floor + 1.7 && ball.onGround() && ball.getY() < floor + 0.01 && !ball.curled()
+                && ball.getHealth() == ball.getMaxHealth() && (cut || Math.hypot(ball.getX() - top[1], ball.getZ() - top[2]) < 1.5));
+    }
+
+    @GameTest(template = "empty27", batch = "end_folk_lift", timeoutTicks = 900)
+    public static void anEndermanPicksUpAScutter(GameTestHelper h) {
+        lifts(h, false);
+    }
+
+    @GameTest(template = "empty27", batch = "end_folk_lift_cut", timeoutTicks = 900)
+    public static void aScutterFallsUnhurtFromAnEndermansHands(GameTestHelper h) {
+        lifts(h, true);
+    }
+
+    /** Where it would hold it over a brink, or in a wall, it lets it be. */
+    @GameTest(template = "empty27", batch = "end_folk_lift_brink", timeoutTicks = 500)
+    public static void anEndermanLiftsNothingOverABrink(GameTestHelper h) {
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
+        EnderMan man = put(h, EntityType.ENDERMAN, 10.5, 1, 13.5);
+        var ball = put(h, io.github.rowena151.endoverhaul.registry.ModPrey.SCUTTER.get(), 15.6, 1, 13.5);
+        ball.setNoAi(true);
+        ball.setOnGround(true);
+        EndermanCompany.keepsToItself(man);
+        double y = ball.getY();
+        h.onEachTick(() -> h.assertTrue(ball.getY() < y + 0.1 && !ball.curled(), "it picked it up"));
+        h.runAfterDelay(5, () -> h.assertTrue(io.github.rowena151.endoverhaul.alive.Encounters.ask(man, "lift", ball), "it has no such meeting"));
+        h.runAfterDelay(300, h::succeed);
+    }
+
+    @GameTest(template = "empty27", batch = "end_folk_stroke", timeoutTicks = 900)
+    public static void anEndermanStrokesAGrazer(GameTestHelper h) {
+        floor(h, 27);
+        EnderMan man = put(h, EntityType.ENDERMAN, 10.5, 1, 13.5);
+        var grazer = put(h, io.github.rowena151.endoverhaul.registry.ModGrazers.BREATH_GRAZER.get(), 15.5, 1, 13.5);
+        EndermanCompany.keepsToItself(man);
+        int[] near = {0};
+        h.onEachTick(() -> {
+            if (io.github.rowena151.endoverhaul.alive.Encounters.at(man, "stroke") && man.distanceTo(grazer) < 2.2) near[0]++;
+        });
+        MobLifeWaterGameTests.meet(h, "stroke", man, grazer, () -> near[0] > 100);
+    }
+
     /** Two that meet bow in turn, a block goes from hand to hand, and a gaze takes in all that are near; a foe ends it. */
     @GameTest(template = "empty27", batch = "end_folk_company", timeoutTicks = 500)
     public static void endermenKeepEachOtherCompany(GameTestHelper h) {

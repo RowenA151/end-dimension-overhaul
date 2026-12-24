@@ -186,6 +186,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BREWING_DROP, BREWER_EMPTY_DROP, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_GEL, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_POUR_RANGE, INGESTOR_POUR_INTERVAL, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
     private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
     private static final ModConfigSpec.DoubleValue BREWER_WILD, BREWER_BOTTLE;
+    private static final ModConfigSpec.IntValue BREWER_WILD_EVERY, BREWER_WILD_REST;
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
     private static final ModConfigSpec.IntValue TREE_HEIGHT_MIN, TREE_HEIGHT_MAX, TREE_CORE,
             TREE_LITTER, LITTER_BURN;
@@ -238,7 +239,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_RECEPTIVE, MOTE_SENSE,
             MOTE_CAP_RADIUS, MOTE_RELEASE_RANGE, MOTE_SHAKE_COOLDOWN;
     private static final ModConfigSpec.IntValue HOLLOW_INTERVAL, HOLLOW_FADE, HOLLOW_WINDOW, HOLLOW_WELL_DISTANCE, HOLLOW_RESTORE, HOLLOW_WITNESS, HOLLOW_STEADY_RANGE;
-    private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE, PEELED_DOMAIN_CHANCE, PEELED_OVERWORLD;
+    private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_AFTER_CHANCE, HOLLOW_AFTER_DAYS, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE, PEELED_DOMAIN_CHANCE, PEELED_OVERWORLD;
     private static final ModConfigSpec.DoubleValue TEAR_CHANCE, TEAR_SKIP;
     private static final ModConfigSpec.IntValue TEAR_CORRECT;
     private static final ModConfigSpec.BooleanValue VISITS_ON;
@@ -1387,6 +1388,8 @@ public final class EndOverhaulConfig {
         b.comment("The Hollow (bestiary sphere 1): a First that lost its well, fading").push("hollow");
         HOLLOW_INTERVAL = b.comment("Ticks between Hollow spawn rolls per player in the End.").defineInRange("spawnInterval", 1200, 20, 72000);
         HOLLOW_CHANCE = b.comment("Chance per roll that a Hollow drifts in near a player in the Wastes (0 turns them off).").defineInRange("spawnChance", 0.05, 0.0, 1.0);
+        HOLLOW_AFTER_CHANCE = b.comment("The same chance in a domain whose dragon died within afterKillDays: what it held is coming loose.").defineInRange("afterKillChance", 0.25, 0.0, 1.0);
+        HOLLOW_AFTER_DAYS = b.comment("Game days after a dragon's death in which Hollows are that much likelier in its domain (0: never).").defineInRange("afterKillDays", 3.0, 0.0, 365.0);
         HOLLOW_WELL_DISTANCE = b.comment("Hollows appear only this many blocks or more from any Void Well (wells in chunks not loaded are not seen).").defineInRange("wellDistance", 96, 0, 512);
         HOLLOW_FADE = b.comment("Ticks a Hollow takes to fade from whole to gone.").defineInRange("fadeTicks", 12000, 200, 240000);
         HOLLOW_WINDOW = b.comment("Ticks a released Bottled Void Mote steadies a Hollow (it fades back, slowly, meanwhile).").defineInRange("steadyTicks", 1200, 20, 72000);
@@ -1709,6 +1712,8 @@ public final class EndOverhaulConfig {
         BREWER_TICKS = b.comment("Ticks a Brewer takes to brew one ingredient.").defineInRange("brewTicks", 400, 1, 72000);
         BREWER_CLUMPS = b.comment("Potion clumps one brew yields.").defineInRange("clumps", 3, 1, 64);
         BREWER_WILD = b.comment("Chance that a wild (feral) Brewer holds a clump of a potion (potion tag wild_brews): caught or killed, it gives it up.").defineInRange("wildBrewChance", 0.75, 0.0, 1.0);
+        BREWER_WILD_EVERY = b.comment("Ticks, on average, until a wild Brewer drinks the potion it holds, or an empty one goes to pick a plant (block tag brewer_picks) and brews a clump from it (0: never).").defineInRange("wildBrewInterval", 900, 0, 1728000);
+        BREWER_WILD_REST = b.comment("Ticks a wild Brewer brews nothing for itself after a player took its clump.").defineInRange("wildBrewRest", 24000, 0, 1728000);
         BREWER_BOTTLE = b.comment("A clump bottled with a glass bottle keeps its lasting effects this many times longer.").defineInRange("bottleFactor", 1.5, 1.0, 16.0);
         BREWER_DOMAIN_SPEED = b.comment("How many times faster a Brewer brews inside a living domain (breath in the air).").defineInRange("domainSpeed", 2.0, 1.0, 16.0);
         BREWER_FERAL_FLEE = b.comment("A feral Brewer (a Decaying City's) runs from a player within this many blocks, until a lead or a Chorus Fruit calms it.").defineInRange("feralFleeDistance", 8.0, 0.0, 32.0);
@@ -3134,6 +3139,8 @@ public final class EndOverhaulConfig {
     public static int shelllessRelodgeCooldown() { return safe(SHELLLESS_RELODGE, 200); }
     public static double shulkerMissChance() { return safeD(SHULKER_MISS, 0.35); }
     public static int hollowInterval() { return safe(HOLLOW_INTERVAL, 1200); }
+    public static double hollowAfterKillChance() { return safeD(HOLLOW_AFTER_CHANCE, 0.25); }
+    public static double hollowAfterKillDays() { return safeD(HOLLOW_AFTER_DAYS, 3); }
     public static double hollowChance() { return safeD(HOLLOW_CHANCE, 0.05); }
     public static int hollowWellDistance() { return safe(HOLLOW_WELL_DISTANCE, 96); }
     public static int hollowFadeTicks() { return safe(HOLLOW_FADE, 12000); }
@@ -3618,6 +3625,8 @@ public final class EndOverhaulConfig {
     public static double brewerBottleFactor() { return safeD(BREWER_BOTTLE, 1.5); }
     public static double brewerDomainSpeed() { return safeD(BREWER_DOMAIN_SPEED, 2.0); }
     public static double brewerFeralFlee() { return safeD(BREWER_FERAL_FLEE, 8.0); }
+    public static int brewerWildBrewInterval() { return safe(BREWER_WILD_EVERY, 900); }
+    public static int brewerWildBrewRest() { return safe(BREWER_WILD_REST, 24000); }
     public static double brewerWildBrewChance() { return safeD(BREWER_WILD, 0.75); }
     public static int brewerBrewingDrop() { return safe(BREWER_BREWING_DROP, 1); }
     public static int brewerEmptyDrop() { return safe(BREWER_EMPTY_DROP, 1); }
