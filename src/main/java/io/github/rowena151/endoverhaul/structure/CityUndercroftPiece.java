@@ -398,7 +398,7 @@ public class CityUndercroftPiece extends TrialHallsPiece implements CityPiece {
                 // only under open air: what stands on the floor keeps its footing
                 if (!inClip(u, f + 1, v) || !level().getBlockState(at(u, f + 1, v)).isAir() || level().getBlockState(at(u, f, v)).is(look.lamp().getBlock())) continue;
                 // over pale stone, with the froglight that grows in such water: over dark slate it looks like a hole in the floor
-                set(u, f - 1, v, roll(u, 0, v, 120) < 0.3 ? b(ModTearPond.TEAL_FROGLIGHT.get()) : END_STONE);
+                set(u, f - 1, v, roll(u, 0, v, 120) < 0.5 ? b(ModTearPond.TEAL_FROGLIGHT.get()) : END_STONE);
                 set(u, f, v, b(ModFluids.VOID_TEARS_BLOCK.get()));
             }
     }

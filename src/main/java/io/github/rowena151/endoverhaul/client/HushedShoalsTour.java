@@ -30,6 +30,8 @@ final class HushedShoalsTour {
             ring[0] = HushedShoalsSmoke.nearestRing(EndLattice.get(server), 1500);
             ring(server, end, ring[0], 26, 9, 5);
         });
+        // back along the slabs of the one that went away, from past the last of them
+        sink.add("hush-ring-trail", List.of(), 160, () -> ring(server, end, ring[0], 9 + Math.min(30, ring[0].trail().size() * 2.4), 7, 1));
         sink.add("hush-ring", List.of(), 80, () -> ring(server, end, ring[0], 10, 7, 2));
         sink.add("hush-ring-in", List.of(), 80, () -> ring(server, end, ring[0], 7.5, 5, 0.8));
         sink.add("hush-ring-up", List.of(), 80, () -> ring(server, end, ring[0], 2, 2.2, 9));

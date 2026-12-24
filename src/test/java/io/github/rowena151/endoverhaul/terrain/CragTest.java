@@ -47,6 +47,31 @@ class CragTest {
         }
     }
 
+    /** The hall's door came down whole on nearly every ruin: a lintel over an opening one can see through, joined to both jambs. */
+    @Test
+    void aRuinKeepsItsDoor() {
+        SplittableRandom r = new SplittableRandom(12);
+        int doors = 0, all = 300;
+        for (int i = 0; i < all; i++) {
+            double a = r.nextDouble() * Math.PI * 2;
+            Crag c = new Crag(r.nextDouble(), r.nextDouble(), 4 + r.nextDouble() * 2.4, Math.cos(a), Math.sin(a), 0.28 + 0.34 * r.nextDouble(), Crag.Kind.RUIN, r.nextLong());
+            boolean whole = false;
+            for (int y = 2; y < 16 && !whole; y++) {
+                whole = true;
+                for (double v = -1.2; v <= 1.2; v += 0.3) whole &= part(c, y, v) == Crag.Part.TRIM;
+                whole &= part(c, y - 1, 0) == Crag.Part.NONE && part(c, y - 2, 0) == Crag.Part.NONE;
+            }
+            if (whole) doors++;
+        }
+        assertTrue(doors > all * 0.9, "only " + doors + " of " + all + " ruins have a whole door");
+    }
+
+    /** The block in the hall's wall, {@code v} blocks along it from the door's middle. */
+    private static Crag.Part part(Crag c, int y, double v) {
+        double w = v - c.r() * 0.2;
+        return c.at((int) Math.floor(c.x() + c.wall() * c.dirX() - w * c.dirZ()), y, (int) Math.floor(c.z() + c.wall() * c.dirZ() + w * c.dirX()));
+    }
+
     private static long key(int x, int y, int z) {
         return (x + 512L) << 40 | (y + 512L) << 20 | z + 512L;
     }

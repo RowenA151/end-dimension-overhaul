@@ -106,12 +106,16 @@ public final class FirstWellSites {
      * Empty if there is none within {@code max}.
      */
     public Optional<Site> nearestOutward(double x, double z, double first, double max) {
+        return nearestOutward(x, z, first, max, s -> true);
+    }
+
+    /** {@link #nearestOutward(double, double, double, double)}, only of the wells {@code fit} takes. */
+    public Optional<Site> nearestOutward(double x, double z, double first, double max, java.util.function.Predicate<Site> fit) {
         if (max <= 0) return Optional.empty();
         // Widening rings (first, then half as far again each time, up to max): a well found within r is the nearest.
         double r = first > 0 ? Math.min(first, max) : Math.min(max, region * 8.0);
         while (true) {
-            List<Site> near = near(x, z, r);
-            if (!near.isEmpty()) return Optional.of(near.get(0));
+            for (Site s : near(x, z, r)) if (fit.test(s)) return Optional.of(s);
             if (r >= max) return Optional.empty();
             r = Math.min(max, r * 1.5);
         }
