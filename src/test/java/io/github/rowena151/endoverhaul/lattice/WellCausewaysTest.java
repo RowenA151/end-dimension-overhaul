@@ -110,6 +110,27 @@ class WellCausewaysTest {
         }
     }
 
+    /** The stones are looked up by square: a column must get what a walk over every stone there is gives it. */
+    @Test
+    void heightCountsEveryStoneInReach() {
+        WellCauseways c = make(20261214L);
+        List<WellCauseways.Stone> all = new ArrayList<>();
+        for (int i = -46; i < -30; i++) for (int j = 30; j < 46; j++) for (WellCauseways.Link l : c.links(i, j)) all.addAll(List.of(l.stones()));
+        int land = 0;
+        for (int x = -42 * 256; x < -34 * 256; x += 5)
+            for (int z = 34 * 256; z < 42 * 256; z += 5) {
+                double edge = 0.7 + 0.6 * ((x * 31 + z * 17 & 63) / 63.0);
+                float want = -100f;
+                for (WellCauseways.Stone s : all) {
+                    double dx = x - s.x(), dz = z - s.z();
+                    if (Math.abs(dx) < 40 && Math.abs(dz) < 40) want = Math.max(want, dx * dx + dz * dz < Math.pow(s.r() * s.k() * edge, 2) ? s.at(dx, dz, edge) : -100f);
+                }
+                assertEquals(want, c.height(x, z, edge, -100f, null), "at " + x + ", " + z);
+                if (want > 0) land++;
+            }
+        assertTrue(land > 200, "only " + land + " columns on a stone");
+    }
+
     @Test
     void heightIsTheIslandProfileAndReportsTheRadius() {
         WellCauseways c = make(20261214L);
