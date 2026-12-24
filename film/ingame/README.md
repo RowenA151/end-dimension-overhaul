@@ -34,6 +34,9 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   both for a shot's `cast`; `F.again('shot', 'shot2', ...)` films the same framing with something else in it. Example: `films/rack.py`.
 - Places: `stage.py find duskcap well` prints where the nearest biomes and structures of those names are; a shot takes `at=[x, y, z]` and is filmed there (land that
   was never seen is made first), `see=[dict(at=[0, 4, 0], high=11, wide=16)]` frames the land itself. Example: `films/places.py`. `cut FILM out.mp4 loop=1` makes a loop.
+  A place holds only for the land it was found in: a change to world gen moves dungeons and lifts the ground, and the camera then stands in rock ("camera inside a block" in a draft or take; `station.py` names such shots of its run at its end).
+  So after pulling one, draft each film once in a new world before its take. The films of 2026-12-24 were found in the land before the rolling hills: to film `dg_upturned`, `dg_keeper`, `dg_fallen_spire`, `dg_hive_spire`,
+  `dg_sporehall`, `enderman`, `brewers`, `dustcake`, `ho_uses` or `ho_home` again, first `git revert --no-commit 9780e554` (as long as that applies) and make a new world, or find them new places.
 - A shot may ask for more time before it begins (`preroll=6.4` seconds, 1.2 otherwise), for what takes long to come about. Example: the falling crystal in `films/dg_hive_spire.py`.
 - In the air: a creature's place with three numbers is exactly there. `F.school('ray', 'endoverhaul:skyray', 14, at, to, base)` makes a school that swims from `at` to `to`; `F.glider('flyer')` is a player on
   open wings whose way is a shot's `fly=dict(flyer=[(time, x, y, z), ...])`; with `beside=dict(flyer='ray0')` those places count from where that creature is as the shot begins (keep the shot's `at` near the
