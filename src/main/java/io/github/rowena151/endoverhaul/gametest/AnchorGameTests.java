@@ -46,11 +46,26 @@ public class AnchorGameTests {
         h.setBlock(ANCHOR, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState().setValue(EndRespawnAnchorBlock.CHARGE, 3));
         ServerPlayer p = player(h, ANCHOR);
         p.die(h.getLevel().damageSources().generic());
-        h.assertTrue(EndRespawnAnchorBlock.charge(h.getBlockState(ANCHOR)) == 0, "the death left charge " + EndRespawnAnchorBlock.charge(h.getBlockState(ANCHOR)));
+        h.assertTrue(EndRespawnAnchorBlock.charge(h.getBlockState(ANCHOR)) == 2, "the death left charge " + EndRespawnAnchorBlock.charge(h.getBlockState(ANCHOR)));
         h.assertTrue(count(h, ANCHOR.above(), 1.5, Items.DIAMOND) == 3 && count(h, ANCHOR.above(), 1.5, Items.STICK) == 5, "the items are not at the anchor");
         h.assertTrue(count(h, new BlockPos(0, 1, 0), 1.5, Items.DIAMOND) + count(h, new BlockPos(0, 1, 0), 1.5, Items.STICK) == 0, "items stayed where the player fell");
         h.assertTrue(h.getEntities(EntityType.ITEM, ANCHOR.above(), 1.5).stream().allMatch(i -> i.getAge() == -32768),
                 "the returned items will despawn");
+        h.succeed();
+    }
+
+    /** Each death spends one charge: two charges bring back two deaths' items, and the third death's stay where the player fell. */
+    @GameTest(template = "empty5")
+    public static void everyChargeCoversOneDeath(GameTestHelper h) {
+        h.setBlock(ANCHOR, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState().setValue(EndRespawnAnchorBlock.CHARGE, 2));
+        BlockPos fell = new BlockPos(0, 1, 0);
+        for (int death = 1; death <= 3; death++) {
+            player(h, ANCHOR).die(h.getLevel().damageSources().generic());
+            int left = EndRespawnAnchorBlock.charge(h.getBlockState(ANCHOR)), home = Math.min(death, 2);
+            h.assertTrue(left == 2 - home, "death " + death + " left charge " + left);
+            h.assertTrue(count(h, ANCHOR.above(), 1.5, Items.DIAMOND) == 3 * home, "death " + death + ": " + count(h, ANCHOR.above(), 1.5, Items.DIAMOND) + " diamonds at the anchor");
+        }
+        h.assertTrue(count(h, fell, 2.5, Items.DIAMOND) == 3, "an empty anchor still took the items");
         h.succeed();
     }
 

@@ -13,7 +13,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 
 /**
  * Dying with a charged End Respawn Anchor as your spawn (docs/08): everything you carried is returned to the anchor,
- * and every charge it held is spent. The items wait there without despawning.
+ * and one of its charges is spent ({@code anchor.chargesPerDeath}). The items wait there without despawning.
  */
 public final class AnchorDeaths {
     private AnchorDeaths() {}
