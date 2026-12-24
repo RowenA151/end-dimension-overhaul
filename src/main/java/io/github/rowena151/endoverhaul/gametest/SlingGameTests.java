@@ -281,8 +281,11 @@ public final class SlingGameTests {
         Vec3 was = husk.position();
         shoot(h, p);
         h.succeedWhen(() -> {
-            // where it goes is chance, and now and then it finds nowhere: another
-            if (husk.position().distanceTo(was) < 1 && h.getTick() % 25 == 24) shoot(h, p);
+            // where it goes is chance: now and then nowhere, or half a step aside, out of the line of fire. Aim again
+            if (husk.position().distanceTo(was) < 1 && h.getTick() % 25 == 24) {
+                aim(p, husk.getBoundingBox().getCenter());
+                shoot(h, p);
+            }
             h.assertTrue(husk.position().distanceTo(was) >= 1, "it stands where it stood");
             husk.discard();
             done(h, p);

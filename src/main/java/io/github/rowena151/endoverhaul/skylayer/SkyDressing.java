@@ -17,8 +17,8 @@ public final class SkyDressing {
     /** Every number here (config {@code skyLayer.dressing}; the vines' berries and floor are {@code driftvineGenBerries} and the sky's own bottom). */
     public record Params(int scorchFans, int hoardVeins, double preyBones, double vines, int vineLength, double vineBerries, int vineFloor, int haloCrystals, double haloSpires,
             int cotsMin, int cotsMax, double cradleBlooms, double chorusShare, double poolShare, double sporePuffs,
-            double arches, double needles, double clefts, int pebbles) {
-        public static final Params DEFAULT = new Params(2, 3, 0.45, 0.03, 9, 0.3, 304, 10, 0.05, 2, 4, 0.12, 0.45, 0.3, 0.3, 0.35, 0.3, 0.6, 5);
+            double arches, double needles, double clefts, int pebbles, double haloSwell) {
+        public static final Params DEFAULT = new Params(2, 3, 0.45, 0.03, 9, 0.3, 304, 10, 0.05, 2, 4, 0.12, 0.45, 0.3, 0.3, 0.35, 0.3, 0.6, 5, 6);
     }
 
     private static double unit(long h) {
@@ -110,7 +110,12 @@ public final class SkyDressing {
     /** Whether ring {@code k} of Halo {@code h} is broken away at bearing {@code a}. */
     static boolean gap(SkyLayout.Halo h, int k, double a) {
         boolean atSpoke = k == 0 && Math.abs(Math.IEEEremainder(a - SkyShapes.spoke(h), Math.PI * 2)) < 0.25;
-        return !atSpoke && SkyShapes.wobble(SkyLayout.mix(h.seed() + 60 + k), a) > 0.42;
+        return !atSpoke && gapWobble(h, k, a) > 0.42;
+    }
+
+    /** What ring {@code k}'s gaps and swells go by: broken where it is highest, widest where it is lowest. */
+    static double gapWobble(SkyLayout.Halo h, int k, double a) {
+        return SkyShapes.wobble(SkyLayout.mix(h.seed() + 60 + k), a);
     }
 
     /** The natural Drift Crystals of ring {@code k} (mean radius {@code r}), {x, y, z} each: one on either brink of a gap, where the ring is whole enough to stand on, so a player can leap it. The most a ring carries is spent gap by gap. */
@@ -235,15 +240,15 @@ public final class SkyDressing {
         return g == Growth.NONE && unit(r.seed() + 402) < p.clefts() ? Form.CLEFT : Form.PLAIN;
     }
 
-    /** A rough ball of rock at (x, y, z), inside the chunk only: End Stone, Void Slate where its noise passes {@code slate}. */
-    private static void lump(int x0, int z0, Sink sink, long seed, double x, double y, double z, double r, double slate) {
+    /** A rough ball of End Stone at (x, y, z), inside the chunk only; all of one stone, since dark blotches against the sky read as holes. */
+    private static void lump(int x0, int z0, Sink sink, double x, double y, double z, double r) {
         int cx = (int) Math.round(x), cy = (int) Math.round(y), cz = (int) Math.round(z), n = (int) Math.ceil(r);
         for (int i = -n; i <= n; i++)
             for (int j = -n; j <= n; j++) {
                 if (!in(cx + i, cz + j, x0, z0)) continue;
                 for (int k = -n; k <= n; k++)
                     if (Math.sqrt(i * i + j * j + k * k) <= r)
-                        sink.set(cx + i, cy + k, cz + j, SkyShapes.noise(seed + 61, (cx + i + cz + j) / 5.0, (cy + k) / 2.2) > slate ? Mat.VOID_SLATE : Mat.END_STONE);
+                        sink.set(cx + i, cy + k, cz + j, Mat.END_STONE);
             }
     }
 
@@ -259,7 +264,7 @@ public final class SkyDressing {
             double f = k / (double) n, a = f * Math.PI, up = Math.sin(a), along = Math.cos(a) * span;
             if (broken && f > 0.4 && f < 0.62) continue;
             double x = r.x() + dx * along - dz * lean * up, z = r.z() + dz * along + dx * lean * up, y = one + (two - one) * f - 0.5 + tall * up;
-            lump(x0, z0, sink, r.seed(), x, y, z, 1.75 - 0.65 * up, 0.55);
+            lump(x0, z0, sink, x, y, z, 1.75 - 0.65 * up);
         }
         if (broken) return;
         for (int k = 0; k < 3; k++) {
@@ -280,7 +285,7 @@ public final class SkyDressing {
             double x = r.x() + Math.cos(a) * d, z = r.z() + Math.sin(a) * d, lx = 0.16 * Math.cos(a), lz = 0.16 * Math.sin(a);
             int foot = land.applyAsInt((int) Math.round(x), (int) Math.round(z)), tall = (k == 0 ? 10 : 5) + (int) (unit(r.seed() + 436 + k) * 5);
             double wide = Math.min(2.7, d - 1.1); // its foot stays off the crystal in the middle
-            for (int y = 0; y <= tall; y++) lump(x0, z0, sink, r.seed() + k, x + lx * y, foot + y, z + lz * y, wide * Math.pow(1 - y / (tall + 1.0), 0.85), 0.68);
+            for (int y = 0; y <= tall; y++) lump(x0, z0, sink, x + lx * y, foot + y, z + lz * y, wide * Math.pow(1 - y / (tall + 1.0), 0.85));
             put(x0, z0, sink, (int) Math.round(x + lx * tall), foot + tall + 1, (int) Math.round(z + lz * tall), Mat.END_ROD);
         }
     }

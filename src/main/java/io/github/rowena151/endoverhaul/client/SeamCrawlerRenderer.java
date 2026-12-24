@@ -4,7 +4,6 @@ import io.github.rowena151.endoverhaul.crawler.ChainboundCrawler;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /**
  * The hunting Crawlers (GeckoLib, redesigned 2026-12-22), one renderer and a model each over the same bones: the Seam
@@ -21,7 +20,7 @@ public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRendere
 
     private SeamCrawlerRenderer(EntityRendererProvider.Context ctx, NamedGeoModel<T> model) {
         super(ctx, model);
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new MaskGlowLayer<>(this));
         model.grip((e, id) -> grip.pose(model, e, id));
         shadowRadius = 0.7F;
     }

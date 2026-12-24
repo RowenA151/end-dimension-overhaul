@@ -1,9 +1,7 @@
 {
     "vertex": "endoverhaul:storm_deck",
     "fragment": "endoverhaul:storm_deck",
-    "samplers": [
-        { "name": "Sampler0" }
-    ],
+    "samplers": [],
     "uniforms": [
         { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
         { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
@@ -11,7 +9,7 @@
         { "name": "DeckOffset", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
         { "name": "WallOffset", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
         { "name": "Churn", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
-        { "name": "Foot", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "Least", "type": "float", "count": 1, "values": [ 0.004 ] },
         { "name": "Clearing", "type": "float", "count": 1, "values": [ 0.0 ] }
     ]
 }

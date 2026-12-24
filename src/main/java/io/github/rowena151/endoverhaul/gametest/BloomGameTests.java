@@ -277,4 +277,24 @@ public class BloomGameTests {
         }
         h.succeed();
     }
+
+    /** Moss that goes gray with its domain keeps its sprouts and blooms: they don't pop off as litter. Dug out, they do. */
+    @GameTest(template = "empty5")
+    public static void sproutsStandOnGrayedMoss(GameTestHelper h) {
+        var level = h.getLevel();
+        var up = new net.minecraft.core.BlockPos[] {h.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1)), h.absolutePos(new net.minecraft.core.BlockPos(3, 2, 1)),
+                h.absolutePos(new net.minecraft.core.BlockPos(1, 2, 3))};
+        var plants = new net.minecraft.world.level.block.Block[] {io.github.rowena151.endoverhaul.registry.ModChorus.STABLE_GROVE_SPROUT.get(), ModBloom.BREATHBLOOM.get(),
+                io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE_BLOOM.get()};
+        var ashen = io.github.rowena151.endoverhaul.registry.ModFen.ASHEN_MOSS.get().defaultBlockState();
+        for (int i = 0; i < up.length; i++) {
+            level.setBlockAndUpdate(up[i].below(), ModBloom.BREATH_MOSS.get().defaultBlockState());
+            level.setBlockAndUpdate(up[i], plants[i].defaultBlockState());
+            level.setBlockAndUpdate(up[i].below(), ashen);
+            h.assertTrue(level.getBlockState(up[i]).is(plants[i]), plants[i] + " popped off when its moss went gray");
+            level.setBlockAndUpdate(up[i].below(), net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState());
+            h.assertTrue(level.getBlockState(up[i]).isAir(), plants[i] + " stands on bare End Stone");
+        }
+        h.succeed();
+    }
 }
