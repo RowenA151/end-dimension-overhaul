@@ -249,6 +249,7 @@ public final class EndInfo {
             "dragon_marrow",
             "chime_crawler_spawn_egg",
             "wyrm_egg",
+            "brood_heart",
             "unstable_chorus_plant",
             "unstable_chorus_flower",
             "unstable_chorus_fruit",

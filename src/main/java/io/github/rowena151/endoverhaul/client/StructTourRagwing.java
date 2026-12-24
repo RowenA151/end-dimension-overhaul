@@ -34,7 +34,9 @@ final class StructTourRagwing {
             int x = w.centerX() * e, z = w.centerZ() * e;
             BlockPos nest = server.submit(() -> { // the level is the server thread's to change
                 for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 2; cz++) end.getChunk((x >> 4) + cx, (z >> 4) + cz);
-                return WildNest.lay(end, x, z);
+                BlockPos laid = WildNest.lay(end, x, z);
+                if (laid != null) io.github.rowena151.endoverhaul.home.BigHomes.ragwing(end, w.key(), laid);
+                return laid;
             }).join();
             if (nest == null) continue;
             int y = nest.getY();

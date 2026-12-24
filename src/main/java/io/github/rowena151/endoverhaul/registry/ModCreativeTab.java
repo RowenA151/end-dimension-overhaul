@@ -113,7 +113,10 @@ public final class ModCreativeTab {
             items.remove(ModItems.END_GUIDE.get());
             items.addFirst(ModItems.END_GUIDE.get());
         }
-        items.forEach(out::accept);
+        for (Item i : items) {
+            if (i != ModHomes.BROOD_HEART_ITEM.get()) out.accept(i);
+            else for (var kind : io.github.rowena151.endoverhaul.home.HomeKind.values()) out.accept(io.github.rowena151.endoverhaul.home.BroodHeartBlock.of(i, kind));
+        }
         if (t != TabSort.Tab.MAGIC) return;
         for (var e : io.github.rowena151.endoverhaul.enhance.Enhancement.values()) out.accept(io.github.rowena151.endoverhaul.enhance.Charged.of(e));
         io.github.rowena151.endoverhaul.brewer.Cultures.examples().forEach(out::accept);

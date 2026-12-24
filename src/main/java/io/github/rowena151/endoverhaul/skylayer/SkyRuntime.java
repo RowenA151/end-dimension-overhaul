@@ -8,6 +8,8 @@ import io.github.rowena151.endoverhaul.elder.ElderWyrm;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.home.HomeTie;
+import io.github.rowena151.endoverhaul.home.SkyHomes;
 import io.github.rowena151.endoverhaul.registry.ModElderWyrms;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
@@ -25,7 +27,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -374,21 +375,18 @@ public final class SkyRuntime {
         if (!p.getAbilities().instabuild) held.shrink(need);
     }
 
-    /** The nest at {@code nest} takes {@code p}'s offering: an Elder Wyrm comes and is theirs for a while. Public for tests. */
+    /** The nest at {@code nest} takes {@code p}'s offering: the Elder Wyrm that lives there comes and is theirs for a while; null if none does. Public for tests. */
     public static ElderWyrm offer(ServerLevel level, ServerPlayer p, BlockPos nest) {
         ElderWyrm w = level.getEntitiesOfClass(ElderWyrm.class, new net.minecraft.world.phys.AABB(nest).inflate(64),
                 x -> x.isAlive() && !x.isTame()).stream().findFirst().orElse(null);
+        if (w == null) w = SkyHomes.answer(level, net.minecraft.world.phys.Vec3.atBottomCenterOf(nest.above(2)));
         if (w == null) {
-            w = ModElderWyrms.ELDER_WYRM.get().create(level);
-            if (w == null) return null;
-            w.moveTo(nest.getX() + 0.5, nest.getY() + 2, nest.getZ() + 0.5, level.random.nextFloat() * 360, 0);
-            w.finalizeSpawn(level, level.getCurrentDifficultyAt(nest), MobSpawnType.EVENT, null);
-            level.addFreshEntity(w);
+            p.displayClientMessage(Component.translatable("message.endoverhaul.sky.nest_empty").withStyle(ChatFormatting.GRAY), true);
+            return null;
         }
         w.tame(p);
         w.setOrderedToSit(false);
-        w.setPersistenceRequired();
-        w.getPersistentData().putLong(LENT_TAG, level.getGameTime() + SkyConfig.nestRideTicks());
+        HomeTie.lend(w, level.getGameTime() + SkyConfig.nestRideTicks());
         level.sendParticles(ParticleTypes.END_ROD, nest.getX() + 0.5, nest.getY() + 1.5, nest.getZ() + 0.5, 30, 1.2, 0.8, 1.2, 0.03);
         level.playSound(null, nest, ModSounds.ELDER_WYRM_TAME.get(), SoundSource.NEUTRAL, 1.2F, 1.0F);
         p.displayClientMessage(Component.translatable("message.endoverhaul.sky.nest_taken").withStyle(ChatFormatting.AQUA), true);

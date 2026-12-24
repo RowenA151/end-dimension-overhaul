@@ -18,6 +18,22 @@ Ids and config keys keep the old words.
 | Veilwing | `sky_dragon` | Very long narrow wings, a second small pair at the hips, one tall sail of a crest, two long tail ribbons; storm blue | Calm, seldom beats its wings, aloof on a perch |
 | Eyas (a Ragwing's young) | `young_dragon` | Round and bare-bellied in loose white down, great dark eyes, big ears, a nestling's pale gape, egg tooth, wings too short; cream and lilac (`eyas.py`, `eyas_anims.py`) | Too fast, too big or late: practises its wings, chases its tail, sneezes, begs, slips in its glide, naps |
 
+### Where they come from: the Brood Heart (Rowen, 2026-12-23)
+
+"Continue to respawn when their nest", "but give players the ability to destroy that". Ragwings, Veilwings and Elder Wyrms each
+live by a nest, and in it, against the hoard or the rim, lies a **Brood Heart** (`home/`, art `scripts/brood-heart.py`): a pale
+egg broken open over a cluster of cyan crystal. The Eyrie Sovereign has none; it is resummoned.
+
+- **Its owner lives**: bright, a slow beat (`homes.beatLiving`).
+- **Its owner is dead or tamed**: dim, a beat that quickens until the next one comes: a Ragwing after `wildDragons.returnDays` (7) in-game
+  days, a Veilwing after `homes.veilwingReturnDays` (20), an Elder Wyrm after `homes.elderWyrmReturnDays` (20). Of a pair, both must be gone.
+- **Broken**: nothing ever comes to that nest again. A living owner goes for whoever did it (`homes.heartAngerTicks`) and stays until it is killed.
+- **Silk Touch** takes it along. Set down within `homes.heartReach` (8) blocks of another empty nest of its kind it brings that nest to life, and the wait
+  starts anew. No explosion, dragon or Wither breaks it.
+- Homes are saved with the world (`Homes`, pure state in `HomeState`): everyone meets the same creature, and its wounds last.
+- An old domain without a large chorus tree near has an Elder Wyrm but no nest, until a player comes near one that will do.
+- Checks: `BroodHeartGameTests`, `HomeStateTest`, `-PsmokeOnly="Brood Hearts"`, `scripts/tour.sh st-brood`.
+
 ## What a living dragon gives
 
 | Service | How | Status |

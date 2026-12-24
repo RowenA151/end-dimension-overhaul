@@ -676,6 +676,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_MOTE_RELEASE = reg("item.void_mote.release");
     public static final DeferredHolder<SoundEvent, SoundEvent> ALTAR_BIND = reg("block.altar.bind");
     public static final DeferredHolder<SoundEvent, SoundEvent> HEARTVEIN_PULSE = reg("block.heartvein.pulse");
+    /** A Brood Heart, once a beat. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BROOD_HEART_BEAT = reg("block.brood_heart.beat");
     public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_STRIKE = reg("weather.strike");
     public static final DeferredHolder<SoundEvent, SoundEvent> HAZARD_ARM = reg("block.hazard.arm");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_ARRIVALS = reg("block.trial_core.arrivals");

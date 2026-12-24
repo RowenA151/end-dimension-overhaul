@@ -136,13 +136,16 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 
 | Most near a player | High Roost | Halo | Wyrm Cradle | Shoals | Moult |
 |---|---|---|---|---|---|
-| Veilwings (`sky_dragon`) | 1 | 1 | 1 | 1 | 1 |
+| Veilwings (`sky_dragon`), by their nest | 1 or 2 | 1 or 2 | 1 or 2 | 1 or 2 | 1 or 2 |
 | Wyrms | 5 | 4 | 8 | 4 | 3 |
-| Elder Wyrms (rare) | 1 | 0 | 1 | 0 | 0 |
+| Elder Wyrms (rare), from the Elder Perch | 1 | 0 | 1 | 0 | 0 |
 
-- **How rare a dragon is** (Rowen, 2026-12-22: "fewer dragons", four had been seen at once): one at a time. With none about, each
-  `dragonInterval` 200 ticks has a `dragonChance` 0.08 of bringing one, so about two minutes apart; `dragonCoupleChance` 0.15 of those are
-  a pair, the only way to see two. Dragons in chunks that no longer tick count too: they used not to, which is how four gathered.
+- **How rare a dragon is** (Rowen, 2026-12-22: "fewer dragons"; 2026-12-23: they come from a nest a player can destroy): no Veilwing appears at
+  random any more. Each stretch of sky (`homes.veilwingStretch`, 1,024 blocks) holds one nest (`home/SkyHomes`), laid on one of its islands
+  once that land is loaded: never the Elder Perch, a Halo or the Wyrms' brood rocks. One Veilwing lives there, or a pair
+  (`dragonCoupleChance` 0.15). It is the same one each time: its wounds last, and tamed or slain it is gone. In the nest lies its
+  **Brood Heart** ([The dragon](05-the-dragon.md)): `homes.veilwingReturnDays` (20) in-game days later it calls another, unless a player has broken it.
+- **The Elder Wyrm of the sky** is the one of the nearest Elder Perch, met about there and in the Cradle, with a heart of its own in the Perch and the same rule (`homes.elderWyrmReturnDays`, 20).
 - **Veilwing** (`sky_dragon`, `SkyDragon`): a grown dragon at `dragonScale` 0.8 of the Eyrie dragon (a wild one is 0.6),
   with its own model (`scripts/models/veilwing.py`: a storm-blue hide, stars in its wings) and moves (`veilwing_anims.py`: heron-still on a perch, wide quiet glides). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
   - It circles an island (`SkyLayout.landmarks`: crags, the Elder Perch, Halos, brood rocks, the larger islets), rolling
@@ -202,8 +205,8 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   fights (hurt within `thermalFightTicks`) the smoke sinks and they lift nobody: Slow Falling brings you down. Levitation
   doesn't move gliders and mounts, so those are pushed up at `thermalRise`, or down at `thermalDowndraft` 0.6 in a fight.
 - **The Elder Perch's offering** (`nestOffering`): `nestScales` 3 Dragon Scales used on the nest (within `nestReach`)
-  call the nearest wild Elder Wyrm (or a new one) to the offerer, tamed for `nestRideTicks` (a day), then it goes its own
-  way. The Dragon Scale sink the audit asked for.
+  call the nearest wild Elder Wyrm, or the one that lives by this nest from wherever it is, to the offerer, tamed for
+  `nestRideTicks` (a day), then it goes its own way. Nobody comes (and nothing is taken) while the nest is empty. The Dragon Scale sink the audit asked for.
 
 ## Ground below the veil (`skylayer/SkyGround`)
 Heightmaps now see the sky's islands. Every run-time heightmap user (spawners, wyrm and elder wyrm heights, dragon
