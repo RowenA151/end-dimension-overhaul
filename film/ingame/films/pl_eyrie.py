@@ -19,7 +19,7 @@ AWAKE = ('dragon', 'endoverhaul:cluster_dragon', [0, 14, 38], 0, f'Perch:[I;{X},
 LIVES = [(-1.1, 'endoverhaul domain set 0 0 active')]
 
 F.room('eyrie', 4.5, eye=[(0, -52, 33, -36), (4.5, -47, 31, -32)], look=[0, 17, 14], fov=62, light=OPEN, cast=CRYSTALS, does=LIVES,
-       walk=dict(sovereign=[(0, -46, 33, 14), (4.5, 16, 30, -30)]), aim=dict(sovereign=[(0, [260, 15, -200])]), title='The Eyrie', text='Crystal towers stand round a Spire and a nest on a hill.')
+       walk=dict(sovereign=[(0, -46, 33, 14), (4.5, 16, 30, -30)]), aim=dict(sovereign=[(0, [-320, 15, 215])]), title='The Eyrie', text='Crystal towers stand round a Spire and a nest on a hill.')
 F.room('spire', 4, eye=[(0, 3.2, 2.6, -25), (4, 2.8, 2.5, -24)], look=[-.4, 9.6, 0], fov=80, light=OPEN, cast=CRYSTALS, does=LIVES, walk=dict(traveler=[(0, -2.6, 4, -20), (2.8, -2.2, 4, -14), (4, -1.6, 4, -12.6)]), aim=dict(traveler=[(0, [0, 3, 0]), (1.4, [0, 3, 0]), (2.4, [0, 24, 0])]), wear=dict(traveler=SW),
        title='The Eyrie Spire', text='It is broken in two. The upper half hangs in the air.')
 F.room('lift', 4, eye=[(0, -.8, 13.4, -1.6), (1.7, -.8, 14, -1.6), (1.7, 3, 20.6, 2), (4, 2.8, 20.6, 1.8)], look=[(0, 1, 10, 0), (.6, 1, 10, 0), (1.7, 1, 15, 0), (1.7, .5, 19.4, -1), (4, .5, 19.4, -1)], fov=75, light=dict(OPEN, lamp=[.7, .5, .35], glow=.8), does=LIVES,
@@ -29,7 +29,7 @@ F.room('beam', 4, eye=[(0, 43, 9, -26), (.7, 43, 9, -26), (2.9, 44, 48, -26), (4
        walk=dict(rider=[(0, 50, 4, -18), (.4, 52, 5, -18), (2.6, 52, 46, -18), (2.9, 52.8, 48.4, -18), (3.4, 55.6, 46, -18), (4, 56, 46, -18)]), aim=dict(rider=[(0, [60, 60, -18]), (2.4, [60, 60, -18]), (3, [62, 47, -18])]), wear=dict(rider=SW),
        title='A crystal tower', text='The gravity crystal at its foot turns you over and lifts you up.')
 F.room('crystal', 4.5, eye=[(0, 51, 49, -20.6), (4.5, 51.6, 48.6, -20.4)], look=[60, 48, -18.6], fov=66, light=OPEN, cast=CRYSTALS, does=LIVES, walk=dict(rider=[(0, 56, 46, -17)], sovereign=[(0, 100, 57, -44), (4.5, 77, 54, -36)]),
-       aim=dict(rider=[(0, [60, 48, -18]), (1, [60, 48, -18]), (1.8, [88, 55, -40]), (4.5, [77, 54, -36])], sovereign=[(0, [-130, 30, 36])]), wear=dict(rider=SW), text='The End Crystal up here heals the dragon until you break it.')
+       aim=dict(rider=[(0, [60, 48, -18]), (1, [60, 48, -18]), (1.8, [88, 55, -40]), (4.5, [77, 54, -36])], sovereign=[(0, [300, 57, -114])]), wear=dict(rider=SW), text='The End Crystal up here heals the dragon until you break it.')
 F.room('nest', 4.5, eye=[(0, 3, 20.4, 17), (4.5, 2.6, 20.6, 18.6)], look=[-.4, 16, 36], fov=56, light=SHADE, cast=[*CRYSTALS, ASLEEP], preroll=.5, does=LIVES, walk=dict(traveler=[(0, -.6, 14, 24.8), (2.2, -.8, 16, 27.4), (4.5, -.8, 16, 27.4)]), aim=dict(traveler=[(0, [0, 17, 38])]), wear=dict(traveler=SW),
        title='The nest', text='The Eyrie Sovereign rests here, and watches who comes.')
 F.room('warn', 4.5, eye=[(0, 3.6, 21.8, 25.6), (4.5, 3.2, 21.6, 26.2)], look=[-1, 16.6, 35], fov=66, light=SHADE, cast=[*CRYSTALS, AWAKE], preroll=1.6, does=LIVES, walk=dict(traveler=[(0, -1.6, 17, 31), (1.6, -1.6, 17, 31), (2.4, -1.8, 17, 29.6), (4.5, -1.8, 17, 29.4)]), aim=dict(traveler=[(0, [0, 18, 36])]), wear=dict(traveler=SW),
