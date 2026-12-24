@@ -374,6 +374,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     @Override
     public void aiStep() {
         super.aiStep();
+        if (breathOut > 0 && level() instanceof ServerLevel sl && !isDeadOrDying()) puff(sl);
         if (!level().isClientSide || isDeadOrDying()) return;
         drawIn();
         // A turn held a moment plays its banking turn clip (with hysteresis, so it doesn't flicker in and out). From its
@@ -686,10 +687,24 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         }
     }
 
+    /** Ticks into {@code exhale} at which the breath leaves its mouth, and for how long it does. */
+    private static final int BREATH_FROM = 22, BREATH_FOR = 18;
+    /** Ticks of that clip still to go until the breath is out; server only. */
+    private int breathOut;
+
+    /** The breath leaves its mouth as the clip pushes it out, thins and hangs in the air. */
+    private void puff(ServerLevel level) {
+        if (breathOut-- > BREATH_FOR) return;
+        float rad = yBodyRot * net.minecraft.util.Mth.DEG_TO_RAD, size = getScale();
+        double fx = -net.minecraft.util.Mth.sin(rad), fz = net.minecraft.util.Mth.cos(rad), push = 0.09 * size;
+        for (int i = 0; i < 2; i++) // no count: the rest is each one's way
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, getX() + fx * 1.15 * size, getY() + 0.58 * size, getZ() + fz * 1.15 * size, 0,
+                    fx * push + (random.nextDouble() - 0.5) * 0.04, (random.nextDouble() - 0.4) * 0.03, fz * push + (random.nextDouble() - 0.5) * 0.04, 1);
+    }
+
     /** Breathes out: a puff at its mouth that thins away in the air, never a cloud on the ground. */
     public void exhale(ServerLevel level) {
-        Vec3 mouth = position().add(getLookAngle().scale(getBbWidth() * 0.6)).add(0, getBbHeight() * 0.5, 0);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, mouth.x, mouth.y, mouth.z, 8, 0.2, 0.15, 0.2, 0.01);
+        breathOut = BREATH_FROM + BREATH_FOR;
         level.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.BREATH_GRAZER_EXHALE.get(), SoundSource.NEUTRAL, 0.8F, 1.0F);
         triggerAnim(ACTION, "exhale");
     }
