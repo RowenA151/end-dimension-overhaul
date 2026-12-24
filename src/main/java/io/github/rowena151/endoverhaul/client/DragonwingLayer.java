@@ -44,5 +44,6 @@ public class DragonwingLayer<T extends LivingEntity, M extends EntityModel<T>> e
         var vc = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.armorCutoutNoCull(TEXTURE), stack.hasFoil());
         model.renderToBuffer(pose, vc, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
+        EnhanceLook.onWings(pose, buffer, entity, light, model);
     }
 }

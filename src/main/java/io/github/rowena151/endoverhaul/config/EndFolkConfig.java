@@ -7,11 +7,13 @@ public final class EndFolkConfig {
     private EndFolkConfig() {}
 
     private static ModConfigSpec.BooleanValue SWAP, COWER, THROWN_SHELL, ALARM;
-    private static ModConfigSpec.IntValue HURL_WINDUP, HURL_REST, BOW_PITCH, BOW_HOLD, PEACE, GIFT_REST, SNAP_WINDUP, SNAP_SHUT, SNAP_REST, SHELTER_MOST, SHELTER_HEAL, SHELL_RANGE, KIN_REST, KNOCK_REST;
-    private static ModConfigSpec.DoubleValue HURL_MIN, HURL_MAX, HURL_DAMAGE, HURL_SPEED, SNAP_REACH, SNAP_DAMAGE, SNAP_PUSH, SHELTER_RANGE, SHELTER_AT, KIN_RANGE, ALARM_RANGE, WARD_HEARS, WARD_CITY;
+    private static ModConfigSpec.IntValue HURL_WINDUP, HURL_REST, BOW_PITCH, BOW_HOLD, PEACE, GIFT_REST, SNAP_WINDUP, SNAP_SHUT, SNAP_REST, SHELTER_MOST, SHELTER_HEAL, SHELL_RANGE, KIN_REST, KNOCK_REST, COMPANY, COMPANY_REST, GAZE, GAZERS;
+    private static ModConfigSpec.DoubleValue HURL_MIN, HURL_MAX, HURL_DAMAGE, HURL_SPEED, SNAP_REACH, SNAP_DAMAGE, SNAP_PUSH, SHELTER_RANGE, SHELTER_AT, KIN_RANGE, ALARM_RANGE, WARD_HEARS, WARD_CITY, CROWD_QUIET, CROWD_ALIVE, COMPANY_RANGE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("Vanilla's Endermen and Shulkers in the End, and the Shulkers' kin. Elsewhere, and in Trials, they are as in vanilla.").push("endFolk");
+        CROWD_QUIET = b.comment("Endermen that spawn in the End, as a share of vanilla's cap of 70 to a player, where nothing lives. 1: as in vanilla.").defineInRange("endermanShareQuiet", 0.5, 0.0, 1.0);
+        CROWD_ALIVE = b.comment("The same in the middle of a living dragon's domain, where the End's own creatures live. 1: as in vanilla.").defineInRange("endermanShareAlive", 0.25, 0.0, 1.0);
         HURL_WINDUP = b.comment("Ticks an Enderman takes to tear a block out of the ground and lift it before it throws it at a foe it can't reach (0: it never throws).").defineInRange("hurlWindupTicks", 36, 0, 1200);
         HURL_REST = b.comment("Ticks before it throws again.").defineInRange("hurlCooldownTicks", 130, 0, 12000);
         HURL_MIN = b.comment("Blocks its foe is off at least...").defineInRange("hurlMin", 4.0, 0.0, 64.0);
@@ -24,6 +26,11 @@ public final class EndFolkConfig {
         SWAP = b.comment("Whether a calm Enderman takes a block you hold out, for the one it carries or, once in a while, something it found.").define("endermanSwaps", true);
         GIFT_REST = b.comment("Ticks before the same empty-handed Enderman has something again (loot table gameplay/enderman_offering).").defineInRange("offeringTicks", 24000, 0, 1728000);
         COWER = b.comment("Whether Endermen bend low while a dragon passes over.").define("endermanCowers", true);
+        COMPANY = b.comment("Ticks, on average, until a calm Enderman seeks another's company: they bow to each other, pass a block on, or gaze at the nearest Eyrie together (0: never).").defineInRange("companyInterval", 2400, 0, 1728000);
+        COMPANY_REST = b.comment("Ticks before the same one does again.").defineInRange("companyRest", 600, 0, 1728000);
+        COMPANY_RANGE = b.comment("Blocks within which it looks for others.").defineInRange("companyRange", 12.0, 1.0, 32.0);
+        GAZE = b.comment("Ticks they gaze.").defineInRange("gazeTicks", 180, 20, 12000);
+        GAZERS = b.comment("Most that gaze together.").defineInRange("gazers", 6, 2, 32);
         SNAP_WINDUP = b.comment("Ticks a Shulker gapes and shivers before it snaps its shell shut on who stands against it (0: it never does).").defineInRange("snapWindupTicks", 18, 0, 1200);
         SNAP_SHUT = b.comment("Ticks it stays shut after.").defineInRange("snapShutTicks", 14, 0, 1200);
         SNAP_REST = b.comment("Ticks before it snaps again.").defineInRange("snapCooldownTicks", 70, 0, 12000);
@@ -46,6 +53,8 @@ public final class EndFolkConfig {
         b.pop();
     }
 
+    public static double endermanShareQuiet() { return CROWD_QUIET.get(); }
+    public static double endermanShareAlive() { return CROWD_ALIVE.get(); }
     public static int hurlWindup() { return HURL_WINDUP.get(); }
     public static int hurlCooldown() { return HURL_REST.get(); }
     public static double hurlMin() { return HURL_MIN.get(); }
@@ -58,6 +67,11 @@ public final class EndFolkConfig {
     public static boolean swaps() { return SWAP.get(); }
     public static int offeringTicks() { return GIFT_REST.get(); }
     public static boolean cowers() { return COWER.get(); }
+    public static int companyInterval() { return COMPANY.get(); }
+    public static int companyRest() { return COMPANY_REST.get(); }
+    public static double companyRange() { return COMPANY_RANGE.get(); }
+    public static int gazeTicks() { return GAZE.get(); }
+    public static int companyGazers() { return GAZERS.get(); }
     public static int snapWindup() { return SNAP_WINDUP.get(); }
     public static int snapShut() { return SNAP_SHUT.get(); }
     public static int snapCooldown() { return SNAP_REST.get(); }
