@@ -87,29 +87,53 @@ final class Actor {
         return def.has(key) ? new Curve((JsonArray) def.get(key)) : null;
     }
 
-    /** {@code "floor": 1} sets the feet on the land under the path, steps taken smoothly. */
     /** How far its way in this shot is moved, to begin beside a creature (a shot's "beside"). */
     Vec3 shift = Vec3.ZERO;
 
+    /** {@code "floor": 1} sets the feet on the land under the path. */
     private Vec3 path(double t) {
         double[] p = path.at(t);
         Vec3 v = Director.origin.add(p[0], p[1], p[2]).add(shift);
-        if (!floor) return v;
+        return floor ? new Vec3(v.x, ground(t) + leap(t), v.z) : v;
+    }
+
+    /** The land under its way at {@code t}, steps taken smoothly. */
+    private double ground(double t) {
         double y = 0;
         for (int i = -2; i <= 2; i++) {
             double[] q = path.at(t + i * 0.05);
             y += Director.floored(Director.origin.add(q[0], q[1], q[2]), true).y / 5;
         }
-        return new Vec3(v.x, y + leap(t), v.z);
+        return y;
     }
 
-    /** How high a jump has it over the ground at {@code t}: {@code "jumps"} are the times it leaves the ground; as high and as long as the game's own. */
+    /**
+     * How high a jump has it over the ground at {@code t}. {@code "jumps"} are the times it leaves the ground, as high and as long as the game's own;
+     * {@code [time, gravity]} is one where only that share of gravity pulls (0.25 by a Drift Crystal): it comes down wherever its way meets land, a drop included.
+     */
     private double leap(double t) {
         if (def.has("jumps")) for (var j : def.getAsJsonArray("jumps")) {
+            if (j instanceof JsonArray low) {
+                double from = low.get(0).getAsDouble();
+                if (t <= from || t > from + 8) continue;
+                double foot = ground(from);
+                for (double u = from + 0.2; u < t; u += 0.05) if (foot + drift(u - from, low.get(1).getAsDouble()) <= ground(u)) return 0; // down already
+                return Math.max(0, foot + drift(t - from, low.get(1).getAsDouble()) - ground(t));
+            }
             double k = (t - j.getAsDouble()) / 0.6;
             if (k > 0 && k < 1) return 1.25 * 4 * k * (1 - k);
         }
         return 0;
+    }
+
+    /** The game's own fall, tick by tick: height over the take-off {@code s} seconds after it. */
+    private static double drift(double s, double gravity) {
+        double y = 0, v = 0.42;
+        for (double ticks = s * 20; ticks > 0; ticks--) {
+            y += v * Math.min(1, ticks);
+            v = (v - 0.08 * gravity) * 0.98;
+        }
+        return y;
     }
 
     boolean shown(double t) {

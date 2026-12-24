@@ -181,7 +181,7 @@ class Film:
             for d in s['does']:
                 if len(d) == 2: events.append([t + d[0], d[1]]); continue
                 when, who, what, *rest = d
-                if what == 'jump': jumps[who].append(t + when); continue
+                if what == 'jump': jumps[who].append([t + when, rest[0]['gravity']] if rest else t + when); continue
                 if what == 'attack':  # its swing begins earlier, so that it lands on time
                     move = BLOWS[rest.pop()] if len(rest) > 1 else list(BLOWS.values())[blow % 3]; blow += 1
                     ticks = 22 if 'heavy' in move or 'spin' in move else 15

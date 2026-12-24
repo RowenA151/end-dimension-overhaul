@@ -3,6 +3,7 @@ package io.github.rowena151.endfilm;
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlock;
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
 import io.github.rowena151.endoverhaul.command.LocateUndercrofts;
+import io.github.rowena151.endoverhaul.config.CathedralConfig;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.dungeon.DungeonHazards;
@@ -13,6 +14,9 @@ import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlockEntity;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
+import io.github.rowena151.endoverhaul.registry.ModShelf;
+import io.github.rowena151.endoverhaul.shelf.CathedralSites;
 import io.github.rowena151.endoverhaul.structure.CityUndercroft;
 import io.github.rowena151.endoverhaul.structure.TrialHallsPiece;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
@@ -133,6 +137,28 @@ final class Rooms {
         if (p.core() != null) out.append(", core ").append(at(p.core())).append(", vault ").append(at(p.vault()));
         if (p.lesserVault() != null) out.append(", cracked vault ").append(at(p.lesserVault()));
         out.append('\n');
+    }
+
+    /** The Crystal Cathedrals standing nearest (x, z): the hall's floor in its middle, the way its door faces, its urn and the crown's crystal. */
+    static String cathedrals(ServerLevel end, int x, int z) {
+        ClusterLattice l = EndLattice.forSeed(end.getSeed());
+        int cell = CathedralConfig.cell(), ci = Math.floorDiv(x, cell), cj = Math.floorDiv(z, cell), reach = 6;
+        List<int[]> sites = new java.util.ArrayList<>();
+        for (int i = ci - reach; i <= ci + reach; i++) for (int j = cj - reach; j <= cj + reach; j++) CathedralSites.site(l, i, j).ifPresent(sites::add);
+        sites.sort(java.util.Comparator.comparingDouble(s -> Math.hypot(s[0] - x, s[1] - z)));
+        StringBuilder out = new StringBuilder();
+        for (int[] s : sites.subList(0, Math.min(MOST, sites.size()))) {
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) end.getChunk((s[0] >> 4) + dx, (s[1] >> 4) + dz);
+            BlockPos urn = null, crown = null;
+            for (BlockPos p : BlockPos.betweenClosed(s[0] - 6, end.getMinBuildHeight(), s[1] - 6, s[0] + 6, end.getMaxBuildHeight() - 1, s[1] + 6)) {
+                if (end.getBlockState(p).is(ModEndStone.FIRST_URN.get())) urn = p.immutable();
+                if (end.getBlockState(p).is(ModShelf.DRIFT_CRYSTAL.get())) crown = p.immutable(); // from below upward: the last is the highest
+            }
+            if (urn == null) continue;
+            out.append("cathedral at ").append(at(new BlockPos(s[0], urn.getY() - 2, s[1]))).append(", door to x ").append(-Integer.signum(urn.getX() - s[0])).append(" z ").append(-Integer.signum(urn.getZ() - s[1]))
+                    .append(", urn ").append(at(urn)).append(", crown ").append(crown == null ? "none" : at(crown)).append('\n');
+        }
+        return out.toString();
     }
 
     /** Every piece of the structures that reach into the chunk of (x, z). */
