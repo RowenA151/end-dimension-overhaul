@@ -189,4 +189,25 @@ public class SkyMeetingGameTests {
             d.discard();
         });
     }
+
+    @GameTest(template = "empty5", batch = "skymeet_train")
+    public static void aWyrmFallsInBesideAnElder(GameTestHelper h) {
+        TestChunks.force(h, 96);
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 50, 2.5));
+        var elder = add(h, io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get().create(h.getLevel()), at);
+        elder.setNoAi(true);
+        Wyrm near = add(h, ModWyrms.WYRM.get().create(h.getLevel()), at.add(15, 0, 0)), far = add(h, ModWyrms.WYRM.get().create(h.getLevel()), at.add(35, 0, 0));
+        near.setNoAi(true);
+        far.setNoAi(true);
+        h.runAfterDelay(20, () -> {
+            Vec3 n = near.besideElder(h.getLevel(), 20), f = far.besideElder(h.getLevel(), 20);
+            h.assertTrue(n != null && n.distanceTo(elder.position()) < 10 && n.x > elder.getX(), "not at its side: " + n);
+            h.assertTrue(f != null && f.distanceTo(far.position()) < 20.1 && f.distanceTo(elder.position()) < 20, "not on its way there: " + f);
+            elder.discard();
+            h.assertTrue(near.besideElder(h.getLevel(), 20) == null, "beside nobody");
+            near.discard();
+            far.discard();
+            h.succeed();
+        });
+    }
 }

@@ -206,6 +206,7 @@ final class SkyWatch {
         if (m instanceof SkyDragon d) return d.mode() < MODES.length ? MODES[d.mode()] : "mode " + d.mode();
         if (m instanceof io.github.rowena151.endoverhaul.skylife.Skyfish f && (f.shelter() != null || f.atBow())) return f.atBow() ? "at a Lith's bow" : "hides under a giant";
         if (m instanceof io.github.rowena151.endoverhaul.onlooker.Onlooker o && o.lookTarget() instanceof Mob seen) return "eyes " + EntityType.getKey(seen.getType()).getPath();
+        if (m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w && w.free() && !m.level().getEntitiesOfClass(io.github.rowena151.endoverhaul.elder.ElderWyrm.class, m.getBoundingBox().inflate(14)).isEmpty()) return "beside the elder";
         String goals = m.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).filter(s -> !s.isEmpty()).sorted().collect(Collectors.joining("+"));
         String pose = m.getPose() == Pose.STANDING ? "" : m.getPose().name().toLowerCase(java.util.Locale.ROOT) + " ";
         return pose + (goals.isEmpty() ? m.getDeltaMovement().length() > 0.03 ? "moves" : "still" : goals);

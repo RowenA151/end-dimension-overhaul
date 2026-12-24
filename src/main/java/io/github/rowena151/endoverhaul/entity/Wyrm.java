@@ -582,9 +582,15 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             if (stormy(sl)) {
                 // A Dragon Storm sends every Wyrm to hide in a nook (T14).
                 if ((tickCount + getId()) % 20 != 0) return false;
-            } else if ((tickCount + getId()) % EndOverhaulConfig.wyrmRestCheckTicks() != 0 || random.nextDouble() >= EndOverhaulConfig.wyrmRestChance() * (sleeper() != null ? io.github.rowena151.endoverhaul.config.MobLifeConfig.wyrmRestCompany() : 1)) return false;
+            } else if ((tickCount + getId()) % EndOverhaulConfig.wyrmRestCheckTicks() != 0 || random.nextDouble() >= restChance(sl)) return false;
             target = findNook(sl);
             return target != null;
+        }
+
+        /** On the ground company makes sleepy; in the sky they are out to be seen, so a whole flight never lies down together. */
+        private double restChance(ServerLevel sl) {
+            if (io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, position())) return EndOverhaulConfig.wyrmRestChance() * io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyRest();
+            return EndOverhaulConfig.wyrmRestChance() * (sleeper() != null ? io.github.rowena151.endoverhaul.config.MobLifeConfig.wyrmRestCompany() : 1);
         }
 
         @Override
@@ -985,6 +991,19 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         }
     }
 
+    /** A spot at the side of the nearest wild Elder Wyrm about, on the side it is on and where that one will be in two seconds, at most {@code far} off; null without one, or with no room there. */
+    @Nullable
+    public Vec3 besideElder(ServerLevel sl, double far) {
+        var elder = sl.getEntitiesOfClass(io.github.rowena151.endoverhaul.elder.ElderWyrm.class, getBoundingBox().inflate(far * 2), e -> e.isAlive() && !e.isTame() && !e.isVehicle())
+                .stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        if (elder == null) return null;
+        Vec3 side = position().subtract(elder.position()).multiply(1, 0, 1);
+        side = side.lengthSqr() < 1 ? new Vec3(1, 0, 0) : side.normalize();
+        Vec3 to = elder.position().add(elder.getDeltaMovement().multiply(1, 0, 1).scale(40)).add(side.scale(4.5 + random.nextDouble() * 4)).add(0, random.nextInt(5) - 2, 0).subtract(position());
+        Vec3 t = position().add(to.length() > far ? to.scale(far / to.length()) : to);
+        return sl.isPositionEntityTicking(BlockPos.containing(t)) && sl.noCollision(this, getBoundingBox().move(t.subtract(position()))) ? t : null;
+    }
+
     /**
      * Drifts at mid-height over land, toward breath when there is some near: inside an active domain or a Heart's zone
      * when it is in one, never out over the void or the tear ocean.
@@ -1027,6 +1046,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
                 // In the sky (docs/22) it needs no land under it: off through the open air, up there to stay (a tended one round its home).
                 Vec3 from = homed ? Vec3.atCenterOf(home).add(0, 6, 0) : position();
                 double lo = homed ? 0 : 6, far = homed ? io.github.rowena151.endoverhaul.config.WyrmConfig.homeRange() : io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyReach();
+                // an elder of its kind goes by: it falls in beside it
+                if (!homed && random.nextDouble() < io.github.rowena151.endoverhaul.config.SkyLifeConfig.elderTrain()) {
+                    Vec3 t = besideElder(sl, far);
+                    if (t != null) return t;
+                }
                 // it plays at hunting: after a skyfish, which gets away
                 if (!homed && random.nextDouble() < io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmChaseChance()) {
                     var fish = sl.getEntitiesOfClass(io.github.rowena151.endoverhaul.skylife.Skyfish.class, getBoundingBox().inflate(far), f -> f.isAlive() && !f.isPassenger() && hasLineOfSight(f));

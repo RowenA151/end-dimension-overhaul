@@ -18,9 +18,9 @@ public final class SkyLifeConfig {
             ESCORT_RADIUS, WARY, NOTICE, SNAP, AGGRO, ATTACK_EVERY, BREATHS, INHALE, REAR, STOOP_LOCK, MISS_TICKS, FURY_GAP, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HOME_FOLLOW, HOME_LEAD, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN, WARN;
     private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, STOOP_REACH, FURY, MISS_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, HOME_CHANCE, HOME_SHED, HOME_SPEED, ESCORT_CHANCE, SHED, WYRM_SPEED;
 
-    private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS;
+    private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS, ELDER_ODDS;
     private static ModConfigSpec.IntValue FEED_RANGE, FEED_TICKS, CARRY, PAIR_RANGE, PAIR_TICKS, SLEEP_TICKS;
-    private static ModConfigSpec.DoubleValue DRAGON_CHANCE, COUPLE, BROOD_DRAW, FEED, PAIR, SLEEP, WYRM_CHASE, VISIT_OFF, VISIT_MOVE, VISIT_STARTLE;
+    private static ModConfigSpec.DoubleValue DRAGON_CHANCE, COUPLE, BROOD_DRAW, FEED, PAIR, SLEEP, WYRM_CHASE, WYRM_REST, ELDER_TRAIN, VISIT_OFF, VISIT_MOVE, VISIT_STARTLE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The dragons' sky (docs/22): sky dragons, Wyrms and Elder Wyrms that fly in the sky biomes round a player who is up there,",
@@ -117,6 +117,9 @@ public final class SkyLifeConfig {
         PAIR_TICKS = b.comment("Ticks two sky dragons fly together.").defineInRange("dragonPairTicks", 640, 20, 72000);
         SLEEP = b.comment("Chance that a sky dragon come down to perch curls up and sleeps there.").defineInRange("dragonSleepChance", 0.4, 0.0, 1.0);
         SLEEP_TICKS = b.comment("Ticks it sleeps, if nobody wakes it.").defineInRange("dragonSleepTicks", 1600, 20, 72000);
+        WYRM_REST = b.comment("Share of wyrm.restChance at which a Wyrm in the sky curls up in a nook: up there they are out to be seen.").defineInRange("wyrmSkyRest", 0.3, 0.0, 1.0);
+        ELDER_TRAIN = b.comment("Chance that a Wyrm in the sky with a wild Elder Wyrm near makes its next drift to its side.").defineInRange("elderTrainChance", 0.6, 0.0, 1.0);
+        ELDER_ODDS = b.comment("An Elder Wyrm in the sky sets off again with a chance of 1 in this many a tick (over land it is 1 in 50).").defineInRange("elderWyrmSkyDriftChance", 8, 1, 1000);
         WYRM_CHASE = b.comment("Chance that a Wyrm in the sky with a skyfish near spends its next drift chasing it.").defineInRange("wyrmChaseChance", 0.3, 0.0, 1.0);
         DESPAWN = b.comment("A wild sky dragon with no player this near is gone, blocks.").defineInRange("dragonDespawnDistance", 208, 32, 1024);
         b.pop();
@@ -202,6 +205,7 @@ public final class SkyLifeConfig {
     public static int despawnDistance() { return i(DESPAWN, 208); }
     public static int flightCeiling() { return i(TOP, 438); }
     public static int wyrmDriftOdds() { return i(WYRM_DRIFT, 10); }
+    public static int elderDriftOdds() { return i(ELDER_ODDS, 8); }
     public static int elderReach() { return i(ELDER_FAR, 26); }
     public static int escortHeight() { return i(OVER_PLAYER, 7); }
     public static int huntRadius() { return i(HUNT_R, 28); }
@@ -222,6 +226,8 @@ public final class SkyLifeConfig {
     public static int pairTicks() { return i(PAIR_TICKS, 640); }
     public static double sleepChance() { return d(SLEEP, 0.4); }
     public static int sleepTicks() { return i(SLEEP_TICKS, 1600); }
+    public static double wyrmSkyRest() { return d(WYRM_REST, 0.3); }
+    public static double elderTrain() { return d(ELDER_TRAIN, 0.6); }
     public static double wyrmChaseChance() { return d(WYRM_CHASE, 0.3); }
     public static double nestChance() { return d(NEST_CHANCE, 0.35); }
     public static double homeChance() { return d(HOME_CHANCE, 0.15); }
