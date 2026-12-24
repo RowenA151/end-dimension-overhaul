@@ -12,6 +12,8 @@ FETCH = {  # downloaded, never committed: the first two as film/fresh-fetch.sh h
     f'{FRESH}/fm.zip': MODRINTH + 'slufHzC2/versions/4uyHvhnf/-1.21.2%20Fresh%20Moves%20v3.1%20%28With%20Animated%20Eyes%29.zip',
     f'{FRESH}/fa.zip': MODRINTH + '50dA9Sha/versions/HC1XRKGD/FreshAnimations_v1.11.2_1.20%2B.zip',
     f'{PACKS}/comp.zip': MODRINTH + 'HVnmMxH1/versions/fokAwHpM/ComplementaryReimagined_r5.10.1.zip'}
+for old in ('station-log.txt', 'station-out.zip'):
+    if os.path.exists(old): os.remove(old)
 films = [a for a in sys.argv[1:] if '=' not in a]; settings = [a for a in sys.argv[1:] if '=' in a] or ['samples=8']
 if not films: sys.exit(__doc__)
 os.environ.update(FRESH_DIR=os.path.abspath(FRESH), LIMIT='1800')
@@ -26,16 +28,18 @@ def run(name, cmd, look='low'):
 
 for path, url in FETCH.items():
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    if not os.path.exists(path): urllib.request.urlretrieve(url, path)
+    if not os.path.exists(path): urllib.request.urlretrieve(url, path + '.part'); os.replace(path + '.part', path)
 gradle = f'{ROOT}/gradlew' + ('.bat' if os.name == 'nt' else '')
 if not os.path.exists('run-film/saves/film') and not os.path.exists('run-smoke/world/level.dat'):
     if run('world', [gradle, 'runSmokeTest', '-PsmokeOnly=benchmark', '--console=plain']): sys.exit('no world')
 stage = [sys.executable, 'film/ingame/stage.py']
 if run('open', [*stage, 'open', 'iris']): sys.exit('it did not open: see run-film/stage.log')
+bad = []
 for f in films:
-    name, _, look = f.partition(':'); run(f, [*stage, 'take', name, *settings], look or 'low')
+    name, _, look = f.partition(':'); bad += [f] * bool(run(f, [*stage, 'take', name, *settings], look or 'low'))
 run('close', [*stage, 'close'])
 with zipfile.ZipFile('station-out.zip', 'w', zipfile.ZIP_STORED) as z:
     for f in glob.glob('run-film/film/takes/**/*', recursive=True) + ['station-log.txt', 'run-film/stage.log']:
         if os.path.isfile(f): z.write(f)
 print('station-out.zip', os.path.getsize('station-out.zip') // 1000000, 'MB')
+if bad: sys.exit('not filmed: ' + ', '.join(bad))

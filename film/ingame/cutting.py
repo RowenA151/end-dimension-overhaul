@@ -1,7 +1,7 @@
 """Joins a take's shots into a film (stage.py cut): the game's own sounds where and when they played, music, a bed of air, titles and credits.
 In a film: music='grove_grown_thick' (a file of assets/endoverhaul/sounds/music), bed='ambient/domain/loop'; a shot's title, text, and in its {more}:
 fade=(in, out) seconds, slow=2 (half speed), sound=[(time, 'endoverhaul:sounds/...ogg', loudness)], quiet=1 (without the game's sounds)."""
-import csv, glob, json, math, os, subprocess, tempfile
+import csv, glob, json, math, os, shutil, subprocess, tempfile
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = f'{HERE}/../..'; RATE = 48000
@@ -23,7 +23,7 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0):
         p = sorted(glob.glob(f'{take}/{s["name"]}/s*.jpg')); each = s['dur'] * float(s['more'].get('slow', 1)) / len(p)
         fps = fps or round(len(p) / s['dur']); begin.append(length); pics += [(q, each) for q in p]; length += each * len(p)
     ends = begin[1:] + [length]
-    with open(f'{work}/p.txt', 'w') as f:
+    with open(f'{work}/p.txt', 'w', encoding='utf-8') as f:
         for q, e in pics: f.write(f"file '{os.path.abspath(q)}'\nduration {e:.6f}\n")
 
     def where(path):
@@ -95,10 +95,10 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0):
         if i: black.append(f"fade=t=in:st={b:.3f}:d={i}:enable='between(t,{b:.3f},{b + i:.3f})'")
         if o: black.append(f"fade=t=out:st={e - o:.3f}:d={o}:enable='between(t,{e - o:.3f},{e:.3f})'")
     if F.actors: ass += say(max(0, length - 3), length - .1, 'K', 'Player animation: Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0). ' + 'Vanilla creatures: Fresh Animations by FreshLX')
-    open(f'{work}/t.ass', 'w').write(ass)
+    open(f'{work}/t.ass', 'w', encoding='utf-8').write(ass); shutil.copytree(f'{ROOT}/film/fonts', f'{work}/fonts')  # ffmpeg's filters can't read a path with a drive in it
     size = f'scale=-2:{height}:flags=lanczos,' if height else ''
     bars = "drawbox=0:0:iw:ih*0.118:black:fill,drawbox=0:ih*0.882:iw:ih*0.118:black:fill," if wide else ''
-    vf = f"fps={fps},{size}{bars}{''.join(b + ',' for b in black)}ass={work}/t.ass:fontsdir={ROOT}/film/fonts,fade=t=in:d=0.4,fade=t=out:st={length - .6:.3f}:d=0.6,format=yuv420p"
+    vf = f"fps={fps},{size}{bars}{''.join(b + ',' for b in black)}ass=t.ass:fontsdir=fonts,fade=t=in:d=0.4,fade=t=out:st={length - .6:.3f}:d=0.6,format=yuv420p"
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{work}/p.txt', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', f'{work}/m.f32', '-vf', vf, '-af', 'loudnorm=I=-16:TP=-1.5', '-ar', '48000',
-                    '-c:v', 'libx264', '-preset', 'medium', '-crf', str(crf), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{length:.3f}', out], check=True)
+                    '-c:v', 'libx264', '-preset', 'medium', '-crf', str(crf), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{length:.3f}', os.path.abspath(out)], check=True, cwd=work)
     print(out, f'{length:.1f} s, {len(shots)} shots,', os.path.getsize(out) // 1024, 'KB')

@@ -31,8 +31,9 @@ def alive(pid):
 
 
 def is_open():
-    """The game writes its own process number once it is ready."""
-    try: return alive(int(open(f'{DIR}/game.pid').read()))
+    """The game writes its process number when it is ready, and touches that file as long as it runs."""
+    pid = f'{DIR}/game.pid'
+    try: return time.time() - os.path.getmtime(pid) < 180 and alive(int(open(pid).read()))
     except (OSError, ValueError): return False
 
 
@@ -55,7 +56,7 @@ def open_stage(iris):
         f.write('onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:9\nsimulationDistance:6\nmaxFps:260\nfov:0.0\npauseOnLostFocus:false\nguiScale:1\n'
                 f'mipmapLevels:0\nentityShadows:true\nresourcePacks:{json.dumps(packs)}\n')
     with open(f'{RUN}/config/iris.properties', 'w') as f: f.write('enableShaders=false\n')
-    for old in ('next.json', 'game.pid'):
+    for old in ('next.json', 'game.pid', 'close'):
         if os.path.exists(f'{DIR}/{old}'): os.remove(f'{DIR}/{old}')
     args = [f'{ROOT}/gradlew' + ('.bat' if os.name == 'nt' else ''), 'runFilmClient', '-PwithDirector', '-PfilmStay', '-PwithEmf', '--console=plain'] + (['-PwithIris'] if iris else [])
     if os.name != 'nt' and not os.environ.get('DISPLAY'): args = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24'] + args
@@ -68,9 +69,10 @@ def open_stage(iris):
 
 
 def close():
-    if is_open(): os.kill(int(open(f'{DIR}/game.pid').read()), signal.SIGTERM)
-    if os.path.exists(f'{DIR}/game.pid'): os.remove(f'{DIR}/game.pid')
-    print('closed')
+    if not is_open(): print('not open'); return
+    open(f'{DIR}/close', 'w').close(); t = time.time()  # the game goes by itself
+    while is_open() and time.time() - t < 60: time.sleep(.5)
+    print('closed' if not is_open() else 'it does not answer: process ' + open(f'{DIR}/game.pid').read())
 
 
 def rows(path):
@@ -85,15 +87,19 @@ def shoot(F, kind, only, settings):
     if len(set(names)) != len(names): sys.exit('two shots with one name')
     # the light pack belongs to the picture too
     look = b''.join(open(f, 'rb').read() for f in sorted(glob.glob(f'{HERE}/pack/shaders/**/*.*', recursive=True))) if settings.get('pack', F.pack) == 'endfilm' else b''
-    seal = {n: hashlib.md5(look + json.dumps({k: v for k, v in F.scene(only=[n], **settings).items()}, sort_keys=True).encode()).hexdigest() for n in names}
+    seal = {n: hashlib.md5(look + json.dumps({k: v for k, v in F.scene(only=[n], alone=True, **settings).items()}, sort_keys=True).encode()).hexdigest() for n in names}
     todo = [n for n in names if (n in only if only else seals.get(n) != seal[n])]
     if not todo: return take, []
     if not is_open(): sys.exit('the stage is not open: python3 film/ingame/stage.py open')
     shutil.copytree(f'{HERE}/pack', f'{RUN}/shaderpacks/endfilm', dirs_exist_ok=True)
-    out = f'{DIR}/out'; shutil.rmtree(out, ignore_errors=True)
-    scene = F.scene(only=todo, **settings)
-    json.dump(scene, open(f'{DIR}/next.tmp', 'w')); os.rename(f'{DIR}/next.tmp', f'{DIR}/next.json')
+    mine = f'out-{os.getpid()}-{time.time():.0f}'; out = f'{DIR}/{mine}'  # each run its own: another one may still be filming
+    scene = F.scene(only=todo, out=f'film/{mine}', **settings)
     t = time.time(); limit = float(os.environ.get('LIMIT', 3000))
+    while os.path.exists(f'{DIR}/next.json'):
+        if not is_open() or time.time() - t > limit: sys.exit('the stage does not take a new scene')
+        time.sleep(.3)
+    with open(f'{DIR}/{mine}.tmp', 'w') as f: json.dump(scene, f)
+    os.replace(f'{DIR}/{mine}.tmp', f'{DIR}/next.json')
     while not os.path.exists(f'{out}/DONE.txt'):
         if os.path.exists(f'{out}/FAILED.txt'): sys.exit('FAILED\n' + open(f'{out}/FAILED.txt').read()[:1800])
         if not is_open() or time.time() - t > limit: sys.exit('the stage stopped:\n' + tail(None))
@@ -107,8 +113,11 @@ def shoot(F, kind, only, settings):
         for table in ('marks', 'sounds'):
             with open(f'{d}/{table}.tsv', 'w') as f: f.writelines('\t'.join(r[1:]) + '\n' for r in rows(f'{out}/{table}.tsv') if r[0] == str(num[n]))
         json.dump(next(s for s in scene['shots'] if s['name'] == n), open(f'{d}/shot.json', 'w'))
-        seals[n] = seal[n]
-    json.dump(seals, open(f'{take}/seals.json', 'w'))
+        got, due = len(glob.glob(f'{d}/s*.jpg')), next(s for s in F.list if s['name'] == n)['dur'] * scene['fps']
+        if abs(got - due) < 2: seals[n] = seal[n]
+        else: seals.pop(n, None); print(f'{n}: {got} pictures instead of {due:.0f}, it will be filmed again')
+    with open(f'{take}/seals.json', 'w') as f: json.dump(seals, f)
+    shutil.rmtree(out, ignore_errors=True)
     print(f'{len(todo)} shots in {time.time() - t:.0f} s' + (f' ({", ".join(todo)})' if len(todo) < len(names) else ''))
     for w in sorted(set(wrong))[-4:]: print('  game:', w[-220:])
     return take, todo

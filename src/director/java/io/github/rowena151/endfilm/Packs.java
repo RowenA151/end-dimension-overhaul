@@ -8,6 +8,11 @@ final class Packs {
 
     private Packs() {}
 
+    /** Whether our own pack is on. Another one works out its light's side by itself, and turned shadows would not fit it. */
+    static boolean ours() {
+        return "endfilm".equals(now);
+    }
+
     /** A pack's file name in {@code shaderpacks/}, or "none". */
     static void use(String pack) {
         if (pack.equals(now) && !pack.equals("endfilm")) return; // ours is read again each time: it is being worked on
@@ -20,6 +25,10 @@ final class Packs {
             config.getClass().getMethod("setShadersEnabled", boolean.class).invoke(config, on);
             config.getClass().getMethod("save").invoke(config);
             iris.getMethod("reload").invoke(null);
+            now = null;
+            // Iris itself only logs it and goes on without shaders
+            if (on && (((java.util.Optional<?>) iris.getMethod("getCurrentPack").invoke(null)).isEmpty() || (boolean) iris.getMethod("isFallback").invoke(null)))
+                throw new IllegalStateException("the shader pack " + pack + " is not in shaderpacks/, or does not work here");
             now = pack;
         } catch (ClassNotFoundException e) {
             if (!pack.equals("none")) throw new IllegalStateException("no Iris here: open the stage with it for " + pack);

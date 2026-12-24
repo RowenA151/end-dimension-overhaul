@@ -10,12 +10,13 @@
            does=[(1.2, 'traveler', 'attack', 'crab')], title='Name', text='One line')
 
 size: wide, full, medium (from the belt up), close (head and shoulders), hand (what it holds). start: the side it is seen from, 0 in its
-face, 90 from its left. The stage looks for a clear view near that side by itself; pin=1 keeps the side exactly.
+face, 90 from its right, -90 from its left. The stage looks for a clear view near that side by itself; pin=1 keeps the side exactly.
 side, lift: -1 to 1, where in the picture the subject stands. push, orbit, rise: how the camera moves in the shot. Same shot, other gear:
 F.again('meet', 'meet2', wear=...) keeps camera and moves, so that the two cut together."""
 import copy
 
 SLOT = 20.0
+CUT = ('fade', 'slow', 'sound', 'quiet')  # of a shot, only for cutting.py
 
 # The stage's light, for a whole film (light=LOOKS['noon'] or a dict of changes) or one shot (light=dict(key=[-120, 25])). key: where the main light stands, degrees to
 # the right of the camera (0 behind it, 90 side light, 150 almost against it) and degrees up. Colours are red, green, blue; the rest is explained in pack/shaders/lib/stage.glsl.
@@ -79,13 +80,14 @@ class Film:
             else: s['more'][k] = v
         self.list.append(s)
 
-    def scene(self, only=None, **settings):
-        """The director's scene file. {only}: these shots; each keeps its number and its own stretch of the clock."""
+    def scene(self, only=None, alone=False, **settings):
+        """The director's scene file. {only}: these shots; each keeps its number and its own stretch of the clock ({alone}: as if it were the first)."""
         shots, events = [], []
         path = {a: [] for a in self.actors}
         aim = {a: [] for a in self.actors}
         for n, s in enumerate(self.list):
             if only is not None and s['name'] not in only: continue
+            if alone: n = 0
             t = SLOT * (n + 1)
             spot = {c[0]: c for c in s['cast']}
             def place(who):
@@ -101,7 +103,7 @@ class Film:
                     see.append(dict(tag=w, type=c[1], at=[c[2][0], 0, c[2][1]], yaw=c[3], floor=1, **more))
                 else: see.append(w)
             js = dict(name=s['name'], n=n, t=[t, t + s['dur']], see=see, size=s['size'], up=s['up'], fov=s['fov'], side=s['side'], lift=s['lift'],
-                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'], **{'from': s['start']}, **s['more'])
+                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'], **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT})
             shots.append(js)
             for a in self.actors:
                 w = [[k[0], k[1], k[2], k[3]] if len(k) == 4 else [k[0], k[1], 0, k[2]] for k in s['walk'].get(a, [(0, 0, -150, 0)])]

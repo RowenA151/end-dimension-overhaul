@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The lamps of the stage: a scene's and a shot's {@code light}, told to our shader pack (film/ingame/pack) as numbers in a small texture.
- * {@code key} is where the main light stands, [degrees to the right of the camera, degrees up]; it turns the shadows of any pack.
+ * {@code key} is where the main light stands, [degrees to the right of the camera, degrees up]; it turns the shadow map.
  */
 public final class Stagelight {
     static final ResourceLocation PLACE = ResourceLocation.fromNamespaceAndPath("endfilm", "stagelight");
@@ -86,7 +86,7 @@ public final class Stagelight {
             double[] v = value(name);
             for (int k = 0; k < v.length; k++) put(i + k, v[k]);
         });
-        turned = shot.has("key") || scene.has("key");
+        turned = Packs.ours() && (shot.has("key") || scene.has("key"));
         if (turned) {
             JsonArray k = (shot.has("key") ? shot : scene).getAsJsonArray("key");
             // from what the camera looks at: straight back to the camera, then round to its right

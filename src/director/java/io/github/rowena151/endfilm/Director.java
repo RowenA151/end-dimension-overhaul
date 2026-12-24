@@ -142,6 +142,15 @@ public final class Director {
                 LOG.warn("FILM could not write its process number", x);
             }
         }
+        if (stay && inWorld >= 60 && inWorld % 20 == 0) {
+            File close = new File(MC.gameDirectory, "film/close"), pid = new File(MC.gameDirectory, "film/game.pid");
+            if (close.delete()) {
+                pid.delete();
+                MC.stop();
+                return;
+            }
+            pid.setLastModified(System.currentTimeMillis()); // still here
+        }
         // between takes it only waits: no need to draw as fast as it can
         if (stay && inWorld >= 60 && (step == Step.IDLE || step == Step.DONE) && MC.options.framerateLimit().get() != 10) MC.options.framerateLimit().set(10);
         if (stay ? inWorld >= 60 && inWorld % 5 == 0 && (step == Step.IDLE || step == Step.DONE) && next.exists() : step == Step.IDLE && ++inWorld == 60) {
@@ -210,13 +219,27 @@ public final class Director {
         e.printStackTrace(new java.io.PrintWriter(w));
         step = Step.DONE;
         release();
-        for (Actor a : cast.values()) a.entity.discard();
-        cast.clear();
+        leave();
+        if (writer != null) writer.shutdownNow();
         try {
             if (out != null) Files.writeString(new File(out, "FAILED.txt").toPath(), w.toString());
         } catch (java.io.IOException x) {
             LOG.error("FILM", x);
         }
+        if (!Boolean.getBoolean("endfilm.stay") && (scene == null || num(scene, "quit", 1) > 0)) MC.stop();
+    }
+
+    /** Everybody off the stage, so that the next film finds it empty. */
+    private static void leave() {
+        for (Actor a : cast.values()) a.entity.discard();
+        cast.clear();
+        MinecraftServer s = MC.getSingleplayerServer();
+        if (s == null) return;
+        boolean clean = scene != null && scene.has("clean");
+        s.execute(() -> {
+            Understudy.keep(java.util.Set.of());
+            if (clean) clear(s);
+        });
     }
 
     /** The place on the ground under (or just above) a point, where that is asked for. */
@@ -270,6 +293,11 @@ public final class Director {
         });
     }
 
+    private static void clear() {
+        MinecraftServer s = MC.getSingleplayerServer();
+        s.submit(() -> clear(s)).join();
+    }
+
     /** Takes away, without a trace, all that a shot has left behind. Server thread. */
     private static void clear(MinecraftServer s) {
         java.util.List<Entity> all = new java.util.ArrayList<>();
@@ -302,13 +330,13 @@ public final class Director {
         JsonObject s = shots.get(shot).getAsJsonObject();
         shotStart = s.get("t").getAsJsonArray().get(0).getAsDouble();
         shotEnd = s.get("t").getAsJsonArray().get(1).getAsDouble();
-        if (scene.has("clean")) MC.getSingleplayerServer().submit(() -> clear(MC.getSingleplayerServer())).join();
         call();
         sceneTime = shotStart - preroll;
         lens = null;
         // before the land is there nobody can say what is in the way: only roughly where to go
         if (s.has("see")) eye = origin.add(s.has("near") ? new Vec3(s.getAsJsonArray("near").get(0).getAsDouble(), s.getAsJsonArray("near").get(1).getAsDouble(), s.getAsJsonArray("near").get(2).getAsDouble()) : Vec3.ZERO).add(0, 3, 0);
         else camera(shotStart);
+        if (scene.has("clean")) clear();
         command(String.format(java.util.Locale.ROOT, "execute in minecraft:the_end run tp @a %.3f %.3f %.3f", eye.x, eye.y - 1.62, eye.z));
         if (s.has("setup")) s.getAsJsonArray("setup").forEach(c -> command(c.getAsString()));
         release();
@@ -336,6 +364,7 @@ public final class Director {
         MinecraftServer s = MC.getSingleplayerServer();
         boolean fresh = shot == (int) num(scene, "firstShot", 0) || scene.has("clean");
         s.submit(() -> {
+            Understudy.keep(scene.getAsJsonObject("actors").keySet());
             for (var e : scene.getAsJsonObject("actors").entrySet()) {
                 JsonObject o = e.getValue().getAsJsonObject();
                 if (o.has("acts")) {
@@ -501,6 +530,7 @@ public final class Director {
                     return;
                 }
                 if (cast.values().stream().anyMatch(a -> a.entity.level() != MC.level)) call();
+                if (scene.has("clean")) clear(); // what was saved with this land came only now
                 hold();
                 frame = sub = 0;
                 nextEvent = 0;
@@ -593,8 +623,7 @@ public final class Director {
     private static void done() {
         step = Step.DONE;
         release();
-        for (Actor a : cast.values()) a.entity.discard();
-        cast.clear();
+        leave();
         writer.shutdown();
         try {
             writer.awaitTermination(2, TimeUnit.MINUTES);

@@ -54,6 +54,15 @@ final class Understudy extends FakePlayer {
         });
     }
 
+    /** Sends away all but these: creatures would go on seeing one that has no actor any more. Server thread. */
+    static void keep(java.util.Set<String> names) {
+        ALL.values().removeIf(u -> {
+            if (names.contains(u.name)) return false;
+            u.serverLevel().removePlayerImmediately(u, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            return true;
+        });
+    }
+
     static ItemStack item(net.minecraft.core.HolderLookup.Provider lookup, String s) {
         try {
             var i = new ItemParser(lookup).parse(new StringReader(s));
