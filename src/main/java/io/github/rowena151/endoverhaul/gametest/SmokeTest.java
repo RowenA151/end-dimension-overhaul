@@ -3994,7 +3994,7 @@ public final class SmokeTest {
             var rnd = new java.util.Random(17);
             int crystals = 0, tried = 0;
             BlockPos drift = null;
-            for (int i = 0; i < 60000 && tried < 60 && drift == null; i++) {
+            for (int i = 0; i < 60000 && tried < 40 && drift == null; i++) {
                 int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;
                 if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, x, z)
                         != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.SHELF) continue;
@@ -4008,14 +4008,17 @@ public final class SmokeTest {
                 String b = end.getBiome(new BlockPos(x, 64, z)).unwrapKey().map(k -> k.location().getPath()).orElse("?");
                 require(b.equals("crystal_shelf"), "a Shelf-zone column at " + x + ", " + z + " has biome " + b);
                 tried++;
-                var ch = end.getChunk(x >> 4, z >> 4);
-                for (BlockPos q : BlockPos.betweenClosed(ch.getPos().getMinBlockX(), end.getMinBuildHeight(), ch.getPos().getMinBlockZ(),
-                        ch.getPos().getMaxBlockX(), 160, ch.getPos().getMaxBlockZ())) {
-                    var st = ch.getBlockState(q);
-                    if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL.get())) crystals++;
-                    // Shelf patches lie in domains too (Dec 21), where a grown crystal holds no field: look for one out past them
-                    else if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL.get())
-                            && io.github.rowena151.endoverhaul.shelf.DriftFields.activeAt(end, q)) drift = q.immutable();
+                // one crystal in ten bears one: the chunks round it too, which cost little once this one is made
+                for (int nb = 0; nb < 9 && drift == null; nb++) {
+                    var ch = end.getChunk((x >> 4) + nb % 3 - 1, (z >> 4) + nb / 3 - 1);
+                    for (BlockPos q : BlockPos.betweenClosed(ch.getPos().getMinBlockX(), end.getMinBuildHeight(), ch.getPos().getMinBlockZ(),
+                            ch.getPos().getMaxBlockX(), 160, ch.getPos().getMaxBlockZ())) {
+                        var st = ch.getBlockState(q);
+                        if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL.get())) crystals++;
+                        // Shelf patches lie in domains too (Dec 21), where a grown crystal holds no field: look for one out past them
+                        else if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL.get())
+                                && io.github.rowena151.endoverhaul.shelf.DriftFields.activeAt(end, q)) drift = q.immutable();
+                    }
                 }
             }
             require(tried > 0, "found no Crystal Shelf island");
