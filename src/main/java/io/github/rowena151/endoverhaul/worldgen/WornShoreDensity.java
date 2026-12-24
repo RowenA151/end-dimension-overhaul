@@ -37,6 +37,8 @@ public final class WornShoreDensity implements DensityFunction {
 
     private static final ThreadLocal<Columns> LAST = ThreadLocal.withInitial(Columns::new);
 
+    private static final ThreadLocal<CellFold.Cell> CELL = ThreadLocal.withInitial(CellFold.Cell::new);
+
     private WornShoreDensity() {}
 
     /** This thread's columns for the chunk of (x, z), or null over open void and islands that keep their ground. */
@@ -129,12 +131,27 @@ public final class WornShoreDensity implements DensityFunction {
     @Override
     public void fillArray(double[] array, ContextProvider provider) {
         if (array.length == 0) return;
-        FunctionContext c = provider.forIndex(0);
-        int x = c.blockX(), z = c.blockZ();
-        c = provider.forIndex(array.length - 1);
-        // many cells lie over open void
-        if (x >> 4 == c.blockX() >> 4 && z >> 4 == c.blockZ() >> 4 && chunk(x, z) == null) Arrays.fill(array, 0);
-        else provider.fillAllDirectly(array, this);
+        CellFold.Cell cell = CELL.get();
+        boolean whole = cell.set(provider, array.length);
+        cell.provider = null; // never keep a closed world's noise on an idle thread
+        if (!whole) {
+            provider.fillAllDirectly(array, this);
+            return;
+        }
+        // many cells lie over open void, or above and below the slides
+        double[] v = slide(cell.y0) == 0 && slide(cell.yTop()) == 0 ? null : chunk(cell.x0, cell.z0);
+        if (v == null) {
+            Arrays.fill(array, 0);
+            return;
+        }
+        int i = 0;
+        for (int y = cell.yTop(); y >= cell.y0; y--) {
+            double slide = slide(y);
+            for (int dx = 0; dx < cell.w; dx++) {
+                int at = (cell.x0 + dx & 15) << 4 | cell.z0 & 15;
+                for (int dz = 0; dz < cell.w; dz++) array[i++] = v[at + dz] * slide;
+            }
+        }
     }
 
     @Override

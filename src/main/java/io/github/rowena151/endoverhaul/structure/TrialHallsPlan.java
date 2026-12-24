@@ -50,8 +50,8 @@ final class TrialHallsPlan {
     private static final int COURT_CLEAR = 10;
     /** How far from its stair an undercroft's rooms may lie: under half the least way between two End Cities (11 chunks). */
     private static final int CITY_REACH = 84;
-    /** Blocks an arrival room and its ring of waystones take up round their satellite, and an outpost's shrine or crypt round its gate. */
-    private static final int ROOM = 40, OUTPOST = 12;
+    /** Blocks an outpost's shrine or crypt takes up round its gate. */
+    private static final int OUTPOST = 12;
 
     /** What others build near a dungeon that starts at (x, z): other dungeons' starts, and round places to leave alone. All from the seed. */
     private record Around(int x, int z, List<int[]> dungeons, List<int[]> places, ChunkPos city) {
@@ -61,7 +61,7 @@ final class TrialHallsPlan {
             for (WildDungeonSites.Site s : WildDungeonSites.near(l, x, z, NEIGHBOURS)) if (s.x() != x || s.z() != z) dungeons.add(new int[] {s.x(), s.z()});
             for (Cluster c : l.clustersAround(x / e, z / e, 1))
                 for (Satellite sat : c.satellites()) {
-                    places.add(new int[] {(int) Math.round(sat.x() * e), (int) Math.round(sat.z() * e), ROOM});
+                    places.add(new int[] {(int) Math.round(sat.x() * e), (int) Math.round(sat.z() * e), ArrivalRoomStructure.reach()});
                     for (RiftExtras.Extra o : RiftExtraGates.plan(l, sat)) {
                         if (o.kind().setOnUse() || o.equals(own) || Math.hypot(o.farX() - x, o.farZ() - z) > NEIGHBOURS) continue;
                         if (o.kind() == RiftExtras.Kind.DUNGEON) dungeons.add(new int[] {o.farX(), o.farZ()});
@@ -77,6 +77,15 @@ final class TrialHallsPlan {
             Around a = of(l, x, z, null);
             a.dungeons.removeIf(d -> d[0] >> 4 == city.x && d[1] >> 4 == city.z);
             return new Around(x, z, a.dungeons, a.places, city);
+        }
+
+        /** Whether a box, seen from above, keeps off the places to leave alone. */
+        boolean clear(BoundingBox b) {
+            for (int[] p : places) {
+                int dx = Math.max(0, Math.max(b.minX() - p[0], p[0] - b.maxX())), dz = Math.max(0, Math.max(b.minZ() - p[1], p[1] - b.maxZ()));
+                if (Math.hypot(dx, dz) < p[2]) return false;
+            }
+            return true;
         }
 
         /** Whether a room {@code reach} across round (cx, cz) is clear of them. Of two dungeons each keeps to its own half of the way between, so their halls never meet. */
@@ -123,7 +132,7 @@ final class TrialHallsPlan {
                 long[] seeds = r.longs(tries).toArray();
                 if (head == null) continue;
                 for (long s : seeds) {
-                    Fit fit = fit(rock, l, around, ctx.chunkPos(), head, TrialHalls.grow(s, dir, rules), DungeonConfig.hallSolidGround());
+                    Fit fit = fit(rock, l, around, ctx.chunkPos(), head, TrialHalls.grow(s, dir, rules), DungeonConfig.hallSolidGround(), best);
                     if (fit != null && (best == null || fit.rock() > best.rock())) best = fit;
                 }
                 if (best != null && best.rock() > GOOD) return TrialHallsPiece.of(best.start(), seed, best.rooms(), style, alive, gate);
@@ -133,7 +142,7 @@ final class TrialHallsPlan {
         for (int d = 0; d < 4 && best == null && gate != null; d++) {
             int dir = (first + d) % 4;
             for (long s : r.longs(tries).toArray()) {
-                Fit fit = fit(rock, l, around, ctx.chunkPos(), hanging(ctx, x, z, dir), TrialHalls.grow(s, dir, rules), 0);
+                Fit fit = fit(rock, l, around, ctx.chunkPos(), hanging(ctx, x, z, dir), TrialHalls.grow(s, dir, rules), 0, best);
                 if (fit != null && (best == null || fit.rock() > best.rock())) best = fit;
             }
         }
@@ -159,7 +168,7 @@ final class TrialHallsPlan {
             for (int d = 0; d < 4; d++) {
                 int dir = (first + d) % 4;
                 int[] in = TrialHalls.turn(dir, 0, -1); // the first room is told from the near side of the stair, not its middle
-                Fit fit = fit(rock, l, around, ctx.chunkPos(), post.offset(in[0], 0, in[1]), TrialHalls.grow(r.nextLong(), dir, rules), UndercroftConfig.solidGround());
+                Fit fit = fit(rock, l, around, ctx.chunkPos(), post.offset(in[0], 0, in[1]), TrialHalls.grow(r.nextLong(), dir, rules), UndercroftConfig.solidGround(), best);
                 if (fit != null && fit.rock() > GOOD) return CityUndercroft.of(fit.start(), ctx.seed(), fit.rooms(), state);
                 if (fit != null && (best == null || fit.rock() > best.rock())) best = fit;
             }
@@ -199,17 +208,32 @@ final class TrialHallsPlan {
         return new BlockPos(x + g[0], land >= 3 ? top : io.github.rowena151.endoverhaul.config.EndOverhaulConfig.riftExtraHangY(), z + g[1]);
     }
 
-    /** The plan laid at {@code start}, without the side rooms that find no rock there; null if one of its other rooms doesn't, or no lesser vault is left. */
-    private static Fit fit(Rock rock, ClusterLattice l, Around around, ChunkPos at, BlockPos start, List<TrialHalls.Room> plan, double need) {
+    /**
+     * The plan laid at {@code start}, without the side rooms that find no rock there; null if one of its other rooms doesn't, or no lesser vault is
+     * left, or it can't lie better in the rock than {@code best} (null: none yet): most plans are known to lose long before all their rock is read.
+     */
+    private static Fit fit(Rock rock, ClusterLattice l, Around around, ChunkPos at, BlockPos start, List<TrialHalls.Room> plan, double need, Fit best) {
+        boolean[] free = new boolean[plan.size()];
+        int left = 0;
+        for (int i = 0; i < free.length; i++) {
+            TrialHalls.Room room = plan.get(i);
+            free[i] = reached(at, TrialHallsPiece.bounds(start, room)) && free(l, around, start, room);
+            if (free[i]) left++;
+            else if (!room.kind().side()) return null;
+        }
         List<TrialHalls.Room> rooms = plan;
         double sum = 0;
         int n = 0;
         // from the last back: side rooms come after what they open from, so dropping one moves no other's number
         for (int i = plan.size() - 1; i >= 0; i--) {
-            TrialHalls.Room room = plan.get(i);
-            double in = reached(at, TrialHallsPiece.bounds(start, room)) ? solid(rock, l, around, start, room) : -1;
+            double in = -1;
+            if (free[i]) {
+                if (best != null && (sum + left) / (n + left) < best.rock() - 1.0E-9) return null; // not even with all the rest in solid rock
+                in = solid(rock, start, plan.get(i), need);
+                left--;
+            }
             if (in < need) {
-                if (!room.kind().side()) return null;
+                if (!plan.get(i).kind().side()) return null;
                 rooms = TrialHalls.without(rooms, i);
                 continue;
             }
@@ -224,30 +248,50 @@ final class TrialHallsPlan {
         return b.minX() >> 4 >= at.x - FAR && b.maxX() >> 4 <= at.x + FAR && b.minZ() >> 4 >= at.z - FAR && b.maxZ() >> 4 <= at.z + FAR;
     }
 
-    /** The share of a room's place, and of what lies right round it, that is rock already; -1 where something else lies there. The entrance comes up to the surface: only its place counts. */
-    private static double solid(Rock rock, ClusterLattice l, Around around, BlockPos start, TrialHalls.Room room) {
+    /** Whether nothing else lies in a room's place or right round it. */
+    private static boolean free(ClusterLattice l, Around around, BlockPos start, TrialHalls.Room room) {
         TrialHalls.Box b = room.inside();
         int cx = start.getX() + (b.x0() + b.x1()) / 2, cz = start.getZ() + (b.z0() + b.z1()) / 2, reach = Math.max(b.x1() - b.x0(), b.z1() - b.z0()) / 2 + 4;
         // all of it, corners, rock round it and the entrance's court (which lies before the stair, not in it) too: no cave's room or way in under that
         BoundingBox all = TrialHallsPiece.bounds(start, room);
-        if (nearCave(l, all, room.parent() < 0 ? COURT_CLEAR : 1)) return -1;
-        if (!around.clear(cx, cz, reach) || !clear(l, cx, cz, reach, around.city())) return -1;
-        if (around.city() != null && Math.hypot(cx - around.x(), cz - around.z()) + reach > CITY_REACH) return -1;
+        if (nearCave(l, all, room.parent() < 0 ? COURT_CLEAR : 1)) return false;
+        if (!around.clear(cx, cz, reach) || !clear(l, cx, cz, reach, around.city())) return false;
+        if (around.city() == null) {
+            if (room.parent() >= 0) return true;
+            // the entrance's court lies before its stair, off the room's own middle: a free-standing one, which looks round for its ground, asks for all of it
+            BlockPos middle = all.getCenter();
+            return around.clear(all) && !ObsidianQuarryStructure.mayStandNear(l, middle.getX(), middle.getZ(), (int) Math.ceil(Math.hypot(all.getXSpan(), all.getZSpan()) / 2) + 6);
+        }
+        if (Math.hypot(cx - around.x(), cz - around.z()) + reach > CITY_REACH) return false;
         // no city stands where a piece of it meets an outpost (EndCityStructureMixin): the room goes, not the city
-        if (around.city() != null && RiftExtraGates.meets(l.seed(), List.of(all))) return -1;
+        return !RiftExtraGates.meets(l.seed(), List.of(all));
+    }
+
+    /**
+     * The share of a room's place, and of what lies right round it, that is rock already; -1 as soon as it can't come to {@code need}.
+     * The entrance comes up to the surface: only its place counts.
+     */
+    private static double solid(Rock rock, BlockPos start, TrialHalls.Room room, double need) {
         if (room.parent() < 0) return 1;
-        int in = 0, n = 0;
+        TrialHalls.Box b = room.inside();
+        int in = 0, n = steps(b.x0() - 1, b.x1() + 1, GRID) * steps(b.z0() - 1, b.z1() + 1, GRID) * ((b.y1() + 3 - (b.y0() - 2)) / 3 + 1), left = n;
         for (int x = b.x0() - 1; ; x = Math.min(b.x1() + 1, x + GRID)) {
             for (int z = b.z0() - 1; ; z = Math.min(b.z1() + 1, z + GRID)) {
                 for (int y = b.y0() - 2; y <= b.y1() + 3; y += 3) {
-                    n++;
+                    left--;
                     if (rock.solid(start.getX() + x, start.getY() + y, start.getZ() + z)) in++;
                 }
+                if ((in + left) / (double) n < need) return -1;
                 if (z >= b.z1() + 1) break;
             }
             if (x >= b.x1() + 1) break;
         }
         return in / (double) n;
+    }
+
+    /** How many places a walk from {@code from} in steps of {@code step} stops at, the last one at {@code to}. */
+    private static int steps(int from, int to, int step) {
+        return Math.max(0, -Math.floorDiv(from - to, step)) + 1;
     }
 
     /** Whether a cave biome's room or way in comes within {@code clear} blocks of a box, seen from above. */

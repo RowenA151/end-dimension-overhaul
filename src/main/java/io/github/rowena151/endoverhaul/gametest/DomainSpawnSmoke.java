@@ -133,7 +133,8 @@ final class DomainSpawnSmoke {
             // Since biomes lie anywhere by noise (PR 385) a domain can hold ground that refuses Endermen by its own design:
             // a sky, cave or deep biome's quart over the land (NO_ENDERMEN: they list none), or the glow of a giant Duskcap's cap
             // (light 11, over domainEndermanLight) over the floor of a Duskcap Forest. Those spots are not counted.
-            if (r.equals("biome") && NO_ENDERMEN.contains(biome) || r.startsWith("light ") && biome.equals("duskcap_forest")) excused++;
+            // Nor is Worn End Stone, which nothing spawns on wherever it lies (a wind stack's beds, a causeway).
+            if (r.equals("placement") && end.getBlockState(p.below()).is(io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get()) || r.equals("biome") && NO_ENDERMEN.contains(biome) || r.startsWith("light ") && biome.equals("duskcap_forest")) excused++;
         }
         EndOverhaul.LOGGER.info("SMOKE Endermen in a {} domain: {} of {} land spots pass ({} of {} on Breath Moss, {} refused by their biome's design); refused: {}", label, pass, spots.size(),
                 mossPass, moss, excused, why);
