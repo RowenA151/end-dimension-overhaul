@@ -289,7 +289,10 @@ public final class RiftGates {
             halfPos(level.getServer(), RiftRegistry.network(level.getServer()).pair(ref.get().pair()).get(), 1 - ref.get().side(), out);
             r = RiftRegistry.network(level.getServer()).canTravel(ref.get().pair(), ref.get().side());
         }
-        say(player, r == Refusal.NONE ? linkedKey(level.getServer(), ref.get()) : "refused." + r.name().toLowerCase());
+        String key = linkedKey(level.getServer(), ref.get());
+        var dungeon = r == Refusal.NONE && key.equals("linked.dungeon") ? dungeon(level.getServer(), ref.get()) : null;
+        if (dungeon != null) say(player, "linked.dungeon_named", dungeon);
+        else say(player, r == Refusal.NONE ? key : "refused." + r.name().toLowerCase());
     }
 
     /**
@@ -315,6 +318,20 @@ public final class RiftGates {
         RiftNetwork.Pair p = RiftRegistry.network(server).pair(ref.pair()).orElse(null);
         if (p == null || p.half(0).moved() || p.half(1).moved()) return null;
         return leads(server, p.extra(), ref.side());
+    }
+
+    /** The name of the dungeon behind a satellite's dungeon gate, as its Trial Core will say it; null for any other half. */
+    @org.jetbrains.annotations.Nullable
+    public static Component dungeon(MinecraftServer server, Ref ref) {
+        String extra = RiftRegistry.network(server).pair(ref.pair()).map(RiftNetwork.Pair::extra).orElse(null);
+        if (!"dungeon".equals(leads(server, ref))) return null;
+        RiftExtras.Extra x = RiftExtraGates.fromRef(EndLattice.get(server), extra);
+        ServerLevel end = server.getLevel(Level.END);
+        if (x == null || end == null) return null;
+        var theme = io.github.rowena151.endoverhaul.dungeon.ThemeTable.pickFor(io.github.rowena151.endoverhaul.dungeon.DungeonThemes.all(),
+                io.github.rowena151.endoverhaul.structure.DungeonIslandPlan.beyond(end, x).ground(),
+                io.github.rowena151.endoverhaul.domain.Domains.life(end, x.farX() + 0.5, x.farZ() + 0.5) >= io.github.rowena151.endoverhaul.config.DungeonConfig.aliveLife(), 0.5);
+        return theme == null ? null : io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.themeName(theme.id());
     }
 
     /** As {@link #leads(MinecraftServer, Ref)}, from an extra gate's ref and a side (a half's block entity has both). */
@@ -468,7 +485,8 @@ public final class RiftGates {
         // The crossing's residue can leave an Endermite at the half left behind, more often the more it is cracked.
         io.github.rowena151.endoverhaul.mite.Endermites.residue(level, player.blockPosition(),
                 io.github.rowena151.endoverhaul.mite.Endermites.gateChance(n.crackStage(pair.half(ref.get().side()).moves())));
-        player.teleportTo(dest, arrive.x, arrive.y, arrive.z, player.getYRot(), player.getXRot());
+        var view = ArrivalView.yaw(dest, other.get(), arrive, pair, 1 - ref.get().side());
+        player.teleportTo(dest, arrive.x, arrive.y, arrive.z, (float) view.orElse(player.getYRot()), view.isPresent() ? 0 : player.getXRot());
         player.resetFallDistance();
         io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.RIFT_TRAVEL);
         for (Mob m : leashed) {

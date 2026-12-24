@@ -1915,6 +1915,8 @@
   "message.endoverhaul.rift.linked.dungeon": "The link is open to a dungeon island far out (a Trial Core waits there, not the dragon): throw an ender pearl",
   "jade.endoverhaul.rift.leads.dungeon": "Leads to a dungeon island far out, not to the dragon",
   "message.endoverhaul.dungeon.peaceful": "The core stays asleep on Peaceful: its creatures would not stay to fight",
+  "message.endoverhaul.rift.linked.dungeon_named": "Open to a dungeon, %s: throw an ender pearl",
+  "jade.endoverhaul.rift.leads.dungeon_named": "Leads to a dungeon: %s",
   "item.endoverhaul.swingline": "Swingline",
   "tooltip.endoverhaul.swingline": "Hooks a block and holds: swing, jump climbs, crouch lowers",
   "entity.endoverhaul.swingline_hook": "Swingline Hook",

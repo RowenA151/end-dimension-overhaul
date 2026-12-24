@@ -962,6 +962,18 @@ public final class SmokeTest {
                             core |= end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE.get());
                             vault |= end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT.get());
                         }
+                        // The gate names the dungeon it was planned as, and whoever steps out looks at its way in.
+                        var named = io.github.rowena151.endoverhaul.structure.DungeonIslandPlan.beyond(end, x);
+                        if (!halls.isEmpty() && halls.get(0).style() != named) bad.add(x.ref() + " says it leads to " + named + " and leads to " + halls.get(0).style());
+                        var stand = io.github.rowena151.endoverhaul.rift.RiftGates.standNear(end, b);
+                        var pair = io.github.rowena151.endoverhaul.rift.RiftRegistry.edit(server, n -> n.ensureExtra(id, x.ref()));
+                        var yaw = io.github.rowena151.endoverhaul.rift.ArrivalView.yaw(end, b, stand, pair, 1);
+                        if (yaw.isEmpty()) bad.add(x.ref() + " turns nobody toward its dungeon");
+                        else for (var room : halls) {
+                            if (room.kind() != io.github.rowena151.endoverhaul.dungeon.TrialHalls.Kind.FLIGHT && room.kind() != io.github.rowena151.endoverhaul.dungeon.TrialHalls.Kind.WELL) continue;
+                            var way = net.minecraft.world.phys.Vec3.atCenterOf(room.inside().getCenter()).subtract(stand).multiply(1, 0, 1).normalize();
+                            if (way.dot(net.minecraft.world.phys.Vec3.directionFromRotation(0, (float) yaw.getAsDouble())) < 0.95) bad.add(x.ref() + ": the stair is not in sight on arrival");
+                        }
                         if (!core || !vault) bad.add(x.ref() + " dungeon at " + b + " has core " + core + ", vault " + vault);
                         double out = Math.hypot(x.farX() - s.x() * (double) e, x.farZ() - s.z() * (double) e);
                         if (out < 900) bad.add(x.ref() + " dungeon only " + (int) out + " blocks from its satellite");

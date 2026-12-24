@@ -100,12 +100,15 @@ final class JadeLines {
             String leads = io.github.rowena151.endoverhaul.rift.RiftGates.leads(sl.getServer(),
                     new io.github.rowena151.endoverhaul.rift.RiftGates.Ref(be.pair(), be.side()));
             if (leads != null) data.putString("Leads", leads);
+            var dungeon = io.github.rowena151.endoverhaul.rift.RiftGates.dungeon(sl.getServer(), new io.github.rowena151.endoverhaul.rift.RiftGates.Ref(be.pair(), be.side()));
+            if (dungeon != null) data.putString("Dungeon", net.minecraft.network.chat.Component.Serializer.toJson(dungeon, sl.registryAccess()));
         }
 
         @Override
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
             CompoundTag d = a.getServerData();
-            if (d.contains("Leads")) grey(t, "rift.leads." + d.getString("Leads"));
+            if (d.contains("Dungeon")) grey(t, "rift.leads.dungeon_named", net.minecraft.network.chat.Component.Serializer.fromJson(d.getString("Dungeon"), a.getLevel().registryAccess()));
+            else if (d.contains("Leads")) grey(t, "rift.leads." + d.getString("Leads"));
             if (d.getBoolean("Sealed")) grey(t, "rift.sealed");
         }
 
