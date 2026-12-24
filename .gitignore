@@ -53,4 +53,5 @@ run-film/
 # real terrain baked for the films (film/world.py)
 film/worlds/
 station-log.txt
+station-out
 station-out.zip

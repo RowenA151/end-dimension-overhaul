@@ -45,7 +45,7 @@ final class Actor {
             try (var in = new FileInputStream(new File(Minecraft.getInstance().gameDirectory, "film/" + def.get("skin").getAsString()))) {
                 Minecraft.getInstance().getTextureManager().register(tex, new DynamicTexture(NativeImage.read(in)));
             }
-            entity = new Stand(level, tex, def.has("slim") && def.get("slim").getAsBoolean());
+            entity = new Stand(level, name, tex, def.has("slim") && def.get("slim").getAsBoolean());
         } else {
             entity = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(type)).create(level);
         }
@@ -97,7 +97,16 @@ final class Actor {
             double[] q = path.at(t + i * 0.05);
             y += Director.floored(Director.origin.add(q[0], q[1], q[2]), true).y / 5;
         }
-        return new Vec3(v.x, y, v.z);
+        return new Vec3(v.x, y + leap(t), v.z);
+    }
+
+    /** How high a jump has it over the ground at {@code t}: {@code "jumps"} are the times it leaves the ground; as high and as long as the game's own. */
+    private double leap(double t) {
+        if (def.has("jumps")) for (var j : def.getAsJsonArray("jumps")) {
+            double k = (t - j.getAsDouble()) / 0.6;
+            if (k > 0 && k < 1) return 1.25 * 4 * k * (1 - k);
+        }
+        return 0;
     }
 
     boolean shown(double t) {
@@ -172,7 +181,7 @@ final class Actor {
     /** Before its tick: at this tick's place, having come from the last one's, so it reads its own speed right. */
     void beforeTick(double t) {
         place(t, 1.0F);
-        boolean ground = def.has("ground") && t >= def.getAsJsonArray("ground").get(0).getAsDouble() && t < def.getAsJsonArray("ground").get(1).getAsDouble();
+        boolean ground = def.has("ground") && t >= def.getAsJsonArray("ground").get(0).getAsDouble() && t < def.getAsJsonArray("ground").get(1).getAsDouble() && leap(t) == 0;
         entity.setOnGround(ground);
         entity.setSprinting(ground && entity.getDeltaMovement().horizontalDistance() > 0.2);
         entity.setInvisible(!shown(t));
