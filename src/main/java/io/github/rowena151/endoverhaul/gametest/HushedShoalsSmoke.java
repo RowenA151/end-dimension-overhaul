@@ -36,11 +36,16 @@ public final class HushedShoalsSmoke {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
                     DeepLayer.Slab s = layer.slab(ox + dx, oz + dz);
                     if (s == null || s.r() < minRadius) continue;
-                    boolean in = HushedShoals.in(l, (int) s.x(), (int) s.z());
-                    for (int k = 0; k < 8 && in; k++) in = HushedShoals.in(l, (int) (s.x() + Math.cos(k * Math.PI / 4) * s.r()), (int) (s.z() + Math.sin(k * Math.PI / 4) * s.r()));
+                    boolean in = hushed(l, (int) s.x(), (int) s.z());
+                    for (int k = 0; k < 8 && in; k++) in = hushed(l, (int) (s.x() + Math.cos(k * Math.PI / 4) * s.r()), (int) (s.z() + Math.sin(k * Math.PI / 4) * s.r()));
                     if (in) return s;
                 }
         return null;
+    }
+
+    /** Whether the biome at the shoals' height here is the Hushed Shoals: the Hanging Waters and the Bone Shoals go before it where they meet. */
+    private static boolean hushed(ClusterLattice l, int x, int z) {
+        return HushedShoals.in(l, x, z) && !io.github.rowena151.endoverhaul.worldgen.HangingWatersSource.wet(l, x, z) && !io.github.rowena151.endoverhaul.worldgen.DragonfallSource.in(l, x, z);
     }
 
     /** The sunk ring nearest the spawn Eyrie, or null within {@code reach} blocks. */

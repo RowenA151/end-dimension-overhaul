@@ -2,17 +2,20 @@ package io.github.rowena151.endoverhaul.structure;
 
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.config.QuarryConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.registry.ModQuarry;
+import io.github.rowena151.endoverhaul.rift.RiftExtraGates;
 import io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
 import io.github.rowena151.endoverhaul.worldgen.LandColumns;
 import io.github.rowena151.endoverhaul.worldgen.StructureSpots;
+import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -32,7 +35,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
  * with a Cracked Vault in its bottom face and a Peeled holding it. One may start per {@code quarry.spacing} square
  * ({@link io.github.rowena151.endoverhaul.worldgen.QuarryPlacement}); the start looks up to {@code quarry.searchChunks}
  * out for a spot in a biome of {@code #endoverhaul:has_structure/obsidian_quarry} (the patches are small) with level,
- * thick ground, clear of wells, Eyries, End City and Ender Relay sites, and gives up where there is none.
+ * thick ground, clear of wells, Eyries, satellites, trial dungeons, rift outposts, End City and Ender Relay sites, and gives up where there is none.
  *
  * <p>Thread safe: reads only the immutable lattice, the seed, startup config, the biome source and the generator's
  * noise columns.
@@ -85,14 +88,25 @@ public class ObsidianQuarryStructure extends Structure {
         return true;
     }
 
-    /** Clear of First wells, the Eyries' ground and every spot an End City or Ender Relay shrine could start. Seed maths only. */
+    /** Clear of First wells, the Eyries' ground, the satellites' arrival rooms and waystones, trial dungeons, rift outposts, and every spot an End City or Ender Relay shrine could start. Seed maths only. */
     static boolean clearOfOthers(ClusterLattice l, long seed, int x, int z, int cx, int cz) {
         if (!EndLattice.wells(seed).near(x, z, QuarryConfig.wellClearance()).isEmpty()) return false;
         if (!EyrieGen.clear(seed, x, z)) return false;
         int e = l.settings().endScale();
         Cluster c = l.nearestCluster((double) x / e, (double) z / e);
         if (c.distance((double) x / e, (double) z / e) * e < QuarryConfig.eyrieClearance()) return false;
-        return !relayNear(seed, cx, cz, 2) && !StructureSpots.nearEndCity(seed, cx, cz, QuarryConfig.cityClearance());
+        var s = l.nearestSatellite((double) x / e, (double) z / e);
+        if (s != null && Math.hypot(s.x() * (double) e - x, s.z() * (double) e - z) < QuarryConfig.satelliteClearance()) return false;
+        if (relayNear(seed, cx, cz, 2) || StructureSpots.nearEndCity(seed, cx, cz, QuarryConfig.cityClearance())) return false;
+        // The quarry gives way, not the dungeon's site: that asks for Big Spires, which ask mayStandNear, so mayStandNear must never ask for dungeons.
+        return !RiftExtraGates.meets(seed, List.of(ObsidianQuarryPiece.box(new BlockPos(x, 0, z))))
+                && WildDungeonSites.near(l, x, z, dungeonClearance()).isEmpty();
+    }
+
+    /** Blocks between a quarry's middle and a free-standing dungeon's: the config's, but at least both their boxes, corner to corner. */
+    private static int dungeonClearance() {
+        int both = DungeonIslandPiece.reach(DungeonConfig.islandRadius()) + ObsidianQuarryPiece.reach();
+        return Math.max(QuarryConfig.dungeonClearance(), (int) Math.ceil(both * Math.sqrt(2)));
     }
 
     /** Whether an Ender Relay set's potential start chunk lies within {@code chunks} of chunk (cx, cz). */
