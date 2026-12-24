@@ -59,7 +59,7 @@ PARTICLES = '''portal end_rod reverse_portal dragon_breath witch effect enchant 
 sonic_boom flash flame soul_fire_flame smoke large_smoke cloud poof explosion crit enchanted_hit 
 bubble bubble_pop dripping_water falling_water ash white_ash spore_blossom_air warped_spore electric_spark
 note heart angry_villager happy_villager totem_of_undying firework'''.split()
-MOD_PARTICLES = ['ember_mote', 'swarm_mote']
+MOD_PARTICLES = ['ember_mote_0', 'swarm_mote']
 
 def jload(ns, kind, name):
     p = os.path.join(ASSETS[ns], kind, name + '.json')

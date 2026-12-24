@@ -56,4 +56,28 @@ public final class VoidAndPotionGameTests {
         h.assertFalse(DimensionalPhaseEffect.shift(end, top, 1, 1.0), "shifting up from the End did not fizzle");
         h.succeedWhen(() -> h.assertTrue(up.isRemoved(), "armor stand still in the Overworld"));
     }
+
+    /** The two Shifting brews do what the fruit in them does: Shifting (Anchored) straight ahead, and Pinning holds against it. */
+    @GameTest(template = "empty")
+    public static void shiftingBrewsMoveTheDrinker(GameTestHelper h) {
+        for (int z = 0; z <= 2; z++) h.setBlock(1, 1, z, net.minecraft.world.level.block.Blocks.END_STONE);
+        var pig = h.spawn(EntityType.PIG, new BlockPos(1, 2, 0));
+        pig.setNoAi(true);
+        pig.setYRot(0);
+        pig.setXRot(0);
+        pig.addEffect(new net.minecraft.world.effect.MobEffectInstance(io.github.rowena151.endoverhaul.registry.ModOvercharge.PINNED, 200));
+        var from = pig.position();
+        for (var e : ModPotions.SHIFTING_ANCHORED.get().getEffects()) e.getEffect().value().applyInstantenousEffect(null, null, pig, 0, 1);
+        h.assertTrue(pig.position().equals(from), "Pinning did not hold against Shifting (Anchored)");
+        pig.removeAllEffects();
+        for (var e : ModPotions.SHIFTING_ANCHORED.get().getEffects()) e.getEffect().value().applyInstantenousEffect(null, null, pig, 0, 1);
+        var to = pig.position();
+        pig.discard();
+        var lith = h.spawn(io.github.rowena151.endoverhaul.registry.ModLith.LITH.get(), new BlockPos(1, 2, 0));
+        h.assertFalse(ModPotions.SHIFT_AHEAD.get().blink(h.getLevel(), lith), "a Lith was blinked away");
+        lith.discard();
+        h.assertTrue(to.z - from.z > 1.5 && Math.abs(to.x - from.x) < 1, "Shifting (Anchored) went from " + from + " to " + to);
+        h.assertFalse(ModPotions.SHIFTING.get().getEffects().isEmpty(), "Shifting does nothing");
+        h.succeed();
+    }
 }

@@ -149,6 +149,7 @@
     "SodiumSkyCullMixin",
     "SodiumSharedLampsMixin",
     "LevelRendererRiderMixin",
+    "ClipReaderMixin",
     "PackedFramesMixin",
     "PackedFramesLookupMixin"
   ]

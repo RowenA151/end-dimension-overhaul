@@ -56,9 +56,14 @@ public enum HallsPurpose {
     final List<Kind> vaults, sides;
     final List<Chamber> chambers;
 
+    /** Whether the Overworld's builders built the place themselves; anywhere else they set their Trial Core in another people's floor. */
+    public boolean theirs() {
+        return this == FORGE || this == SURVEY;
+    }
+
     /** Whether a Shellward was left to mind the store: the Overworld's builders made them, and left some in the cities. */
     public boolean minded() {
-        return this == FORGE || this == SURVEY || this == YARDS;
+        return theirs() || this == YARDS;
     }
 
     HallsPurpose(ArenaStyle style, Dweller alive, Dweller quiet, List<Kind> vaults, List<Kind> sides, List<Chamber> chambers) {

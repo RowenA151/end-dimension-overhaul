@@ -31,7 +31,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * Chime Nest (plan Dec 21, Crystal Hollow): Calcite-white webbing with lilac eggs, found in the hollow's calcite pods.
- * It keeps up to {@code nestCap} Chime Crawlers (those within {@code nestRange}). Feed it {@code breedCount} Amethyst
+ * It keeps up to {@code nestCap} Chime Crawlers (those within {@code nestRange}), fed or alarmed up to {@code nestCrowd}. Feed it {@code breedCount} Amethyst
  * Shards and after {@code breedCooldown} ticks it lays an egg ({@link #EGG}); the egg hatches {@code eggHatchTicks}
  * later onto a face darker than the crawlers' light limit, under the cap, as a persistent, fully hostile crawler. Now
  * and then it also hatches one on its own while a player is near (more often where the dragons around are gone).
@@ -146,9 +146,14 @@ public class ChimeNestBlock extends Block {
      */
     @Nullable
     public static ChimeCrawler hatch(ServerLevel level, BlockPos pos, boolean bred) {
+        return hatch(level, pos, bred, bred ? UnderConfig.nestCrowd() : UnderConfig.nestCap());
+    }
+
+    @Nullable
+    private static ChimeCrawler hatch(ServerLevel level, BlockPos pos, boolean bred, int cap) {
         if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return null;
         int r = UnderConfig.nestRange();
-        if (level.getEntitiesOfClass(ChimeCrawler.class, new AABB(pos).inflate(r), c -> c.isAlive() && !c.isTuned()).size() >= UnderConfig.nestCap()) return null;
+        if (level.getEntitiesOfClass(ChimeCrawler.class, new AABB(pos).inflate(r), c -> c.isAlive() && !c.isTuned()).size() >= cap) return null;
         BlockPos exit = null;
         for (Direction d : Direction.values()) {
             BlockPos q = pos.relative(d);
@@ -174,7 +179,7 @@ public class ChimeNestBlock extends Block {
     public static int alarm(ServerLevel level, BlockPos pos, int range) {
         int n = 0;
         for (BlockPos p : BlockPos.betweenClosed(pos.offset(-range, -range, -range), pos.offset(range, range, range)))
-            if (level.getBlockState(p).is(ModUnder.CHIME_NEST.get()) && !Nests.kept(level.getBlockState(p)) && hatch(level, p.immutable(), false) != null) n++;
+            if (level.getBlockState(p).is(ModUnder.CHIME_NEST.get()) && !Nests.kept(level.getBlockState(p)) && hatch(level, p.immutable(), false, UnderConfig.nestCrowd()) != null) n++;
         return n;
     }
 }
