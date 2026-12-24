@@ -148,6 +148,11 @@ the First with a lamp in its lintel, built of that cave's stone, whose air strea
   lead back to the first platform, and so does a fall (`fallDepth`). A way out stands at both ends.
 - **It was one hall once** (Rowen 2026-12-23: somebody made every dungeon; docs/23, `stray/StrayRooms`): the round platform keeps the seats built round its pillars, the ring the broken kerb of the hall's well,
   the neck the arches of the way between two rooms, the steps two tiers of seats down both sides. Nothing of it stands before a door.
+- **Its shell still stands in part** (2026-12-24, `stray/StrayShell`, pure): round outer walls join the doors of a platform, highest by the doors, lit posts and
+  windows; ribs of the dome rise from them, and where two or more are whole they still hold the crown with its lamp. One sector is torn off, and its wall and rib drift
+  outside. At the last tear before the arena a First stands as sculk with an urn beside it, whoever stayed (`StrayRooms.stayed`). A storeroom has urns on one side
+  and on the other what this hall kept (`StrayRooms.stock`): tear troughs, crystals short to long, unhung lamps, spent vessels, dressed stone. No purpur: the halls tore
+  loose before the First had it. The urns hold a little (`pots/strayed_hall`).
 - **Side rooms**: `minSideRooms` 1 to `maxSideRooms` 2 of the still doors lead to a storeroom of the First instead: broken walls, urns and a cracked vault with the trial
   dungeons' modest loot (`vault/trial_halls`). Its one door leads back to where you left the way. So a wrong door is worth trying.
 - **A second arena** stands behind the first in one hall in five (`secondArenaChance`), with a core and a vault of its own.
