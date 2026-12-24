@@ -92,12 +92,12 @@ public final class LocateUndercrofts {
                     src.sendFailure(Component.literal("No undercroft under the End Cities nearest you" + (partial ? " (the search ran out of time)" : "")));
                     return;
                 }
-                src.sendSuccess(() -> Component.literal("Nearest city undercrofts in the End:").withStyle(ChatFormatting.GOLD), false);
+                Locate.answer(src, Component.literal("Nearest city undercrofts in the End:").withStyle(ChatFormatting.GOLD));
                 for (CityUndercroft u : s.found) {
                     BlockPos at = u.foot();
                     var f = new Locate.Found("City Undercroft", "Under the middle of the city's base floor", null, at, true,
                             LocateStructures.horizontal(from, at.getX(), at.getZ()), "/execute in minecraft:the_end run tp @s " + at.getX() + " " + at.getY() + " " + at.getZ());
-                    src.sendSuccess(() -> Locate.line(from, f), false);
+                    Locate.answer(src, Locate.line(from, f));
                 }
             }
         });

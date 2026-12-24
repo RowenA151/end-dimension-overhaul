@@ -18,6 +18,7 @@ PACK = f'{ROOT}/packs/endoverhaul3d/pack/assets'
 ROOTS = [PACK, f'{ROOT}/src/main/resources/assets', f'{CLIENT}/assets']
 # held things that are no icon in the book
 MORE = {'bow': 'v:item/bow', 'bow-0': 'v:item/bow_pulling_0', 'bow-1': 'v:item/bow_pulling_1', 'bow-2': 'v:item/bow_pulling_2', 'yk-bone': 'v:item/bone', 'fishing-rod': 'v:item/fishing_rod',
+        'chain': 'v:item/chain', 'dragon-scale': 'm:item/dragon_scale', 'charged-stable-fruit': 'm:item/charged_stabilised_chorus_fruit', 'charged-unstable-fruit': 'm:item/charged_unstable_chorus_fruit',
         **{f + '-bucket': bt.ICONS[f + '-bucket'] for f in ('bellfish', 'deepwisp', 'reedlance', 'tideray')}}  # trailers.water.js puts these names together
 DIRS = ['north', 'south', 'west', 'east', 'up', 'down']
 pictures = []  # each texture once, as a data address

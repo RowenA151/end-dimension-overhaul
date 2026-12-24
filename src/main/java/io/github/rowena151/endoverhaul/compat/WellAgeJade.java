@@ -31,7 +31,7 @@ enum WellAgeJade implements IBlockComponentProvider, IServerDataProvider<BlockAc
     @Override
     public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
         CompoundTag d = a.getServerData();
-        if (d.contains("Age")) t.add(Component.translatable("jade.endoverhaul.well_age." + d.getString("Age")).withStyle(ChatFormatting.GRAY));
+        if (d.contains("Age")) JadeText.add(t, Component.translatable("jade.endoverhaul.well_age." + d.getString("Age")).withStyle(ChatFormatting.GRAY));
     }
 
     @Override

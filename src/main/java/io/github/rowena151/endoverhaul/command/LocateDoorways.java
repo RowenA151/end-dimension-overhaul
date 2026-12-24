@@ -31,7 +31,7 @@ public final class LocateDoorways {
         BlockPos from = Locate.originIn(src, LocateStructures.Dim.END);
         CaveSites sites = CaveBiomeDensity.sites(EndLattice.get(end.getServer()));
         int range = LocateConfig.doorwayRange(), shown = LocateConfig.defaultCount();
-        src.sendSuccess(() -> Component.literal("Looking for stray doorways..."), false);
+        Locate.answer(src, Component.literal("Looking for stray doorways..."));
         CompletableFuture.supplyAsync(() -> find(sites, from, range, shown), Util.backgroundExecutor()).whenCompleteAsync((found, error) -> {
             if (error != null) {
                 io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.error("Doorway search failed", error);
@@ -42,12 +42,12 @@ public final class LocateDoorways {
                 src.sendFailure(Component.literal("No cave within " + Locate.blocks(range) + " holds a stray doorway"));
                 return;
             }
-            src.sendSuccess(() -> Component.literal("Nearest stray doorways in the End:").withStyle(net.minecraft.ChatFormatting.GOLD), false);
+            Locate.answer(src, Component.literal("Nearest stray doorways in the End:").withStyle(net.minecraft.ChatFormatting.GOLD));
             for (Place p : found) {
                 BlockPos at = p.pos();
                 Locate.Found f = new Locate.Found(p.site().kind().id().replace("endoverhaul:", "").replace('_', ' '), "A doorway into a Strayed Hall", null, at, true,
                         Math.sqrt(at.distSqr(from)), "/endoverhaul goto end pos " + p.before().getX() + " " + p.before().getY() + " " + p.before().getZ());
-                src.sendSuccess(() -> Locate.line(from, f), false);
+                Locate.answer(src, Locate.line(from, f));
             }
         }, end.getServer());
         return 1;

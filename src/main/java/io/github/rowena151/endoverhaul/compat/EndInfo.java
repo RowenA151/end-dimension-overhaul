@@ -334,6 +334,7 @@ public final class EndInfo {
             {"end_endermen", "minecraft:ender_pearl"},
             {"end_shulkers", "minecraft:shulker_shell"},
             {"starward_observatory", "minecraft:spyglass"},
+            {"sky_ruins", "minecraft:chain"},
             {"gravity_set", "drift_crystal"},
             {"crystal_towers", "minecraft:end_crystal"},
             {"chain_anchor", "minecraft:chain"},
