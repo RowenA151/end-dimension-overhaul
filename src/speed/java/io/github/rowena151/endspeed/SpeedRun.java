@@ -138,6 +138,11 @@ final class SpeedRun extends Thread {
             double a = i * 2.4, r = 3000 + 9000.0 * i / PLACES;
             places.add(new ChunkPos((int) (r * Math.cos(a)) >> 4, (int) (r * Math.sin(a)) >> 4));
         }
+        String[] list = System.getProperty("endspeed.at", "").split(","); // to look closer at some spots, the first only to warm up
+        if (list[0].contains(":")) {
+            places.clear();
+            for (String spot : list) places.add(new ChunkPos(Integer.parseInt(spot.split(":")[0]) >> 4, Integer.parseInt(spot.split(":")[1]) >> 4));
+        }
         int side = 2 * REACH + 1, chunks = side * side;
         double wall = 0, cpu = 0, makers = 0, warm = 0;
         List<Double> each = new ArrayList<>();
@@ -150,27 +155,29 @@ final class SpeedRun extends Thread {
             until(level, p, REACH);
             double ms = (System.nanoTime() - t0) / 1e6 / chunks;
             each.add(ms);
+            LOG.info("ENDSPEED {} place {} at chunk {}: {} ms a chunk, threads that make land {}", name, i, p, ms, (makers() - m0) / 1e6 / chunks);
             if (i > 0) { // the first place warms the code up
                 wall += ms;
                 cpu += (cpu() - c0) / 1e6 / chunks;
                 makers += (makers() - m0) / 1e6 / chunks;
-                if (i >= PLACES / 2) warm += (makers() - m0) / 1e6 / chunks;
+                if (i >= places.size() / 2) warm += (makers() - m0) / 1e6 / chunks;
             }
         }
         measuring = false;
-        note(name + " land", "ms a chunk", wall / (PLACES - 1));
-        note(name + " land", "processor ms a chunk", cpu / (PLACES - 1));
-        note(name + " land", "of that the threads that make land", makers / (PLACES - 1)); // the rest: ticks, saving, memory, and Java compiling what is new to it
-        note(name + " land", "the same in the second half of the places", warm / (PLACES - Math.max(1, PLACES / 2))); // Java has compiled most of it by then
+        note(name + " land", "ms a chunk", wall / (places.size() - 1));
+        note(name + " land", "processor ms a chunk", cpu / (places.size() - 1));
+        note(name + " land", "of that the threads that make land", makers / (places.size() - 1)); // the rest: ticks, saving, memory, and Java compiling what is new to it
+        note(name + " land", "the same in the second half of the places", warm / (places.size() - Math.max(1, places.size() / 2))); // Java has compiled most of it by then
         note(name + " land", "slowest place, ms a chunk", each.stream().skip(1).mapToDouble(d -> d).max().orElse(0));
         LOG.info("ENDSPEED {} places, ms a chunk: {}", name, each);
         ticks(name + " land");
+        if (Boolean.getBoolean("endspeed.landonly")) return;
         for (ChunkPos p : places) on(() -> level.getChunkSource().removeRegionTicket(TICKET, p, REACH, p, true));
 
         List<double[]> stood = new ArrayList<>();
         double[] sum = null;
         for (int i = 0; i < STANDS; i++) {
-            ChunkPos p = places.get(1 + i * (PLACES - 1) / STANDS);
+            ChunkPos p = places.get(1 + i * (places.size() - 1) / STANDS);
             arriveAt(level, p, 200);
             until(level, p, 3);
             on(() -> onGround(level, p));

@@ -4356,6 +4356,7 @@ public final class SmokeTest {
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
         add.accept(new Check("dragon domains (Rowen, Dec 21): Endermen, Grazers and Wyrms spawn in a living domain, Endermen in a quiet one, none in the breath zone", () -> DomainSpawnSmoke.check(end, l)));
         add.accept(new Check("terrain stack (perf, Dec 22): the End's shapes laid over whole noise cells give what they give block by block", () -> TerrainStackSmoke.check(end, l)));
+        add.accept(new Check("land columns (perf, Dec 24): what dungeons and quarries read of land to be is the land the game makes", () -> TerrainStackSmoke.columns(end, l)));
         add.accept(new Check("idle spawns (perf, Dec 23): only what no biome or structure of the End spawns is left out, and a mod that adds some brings it back", () -> IdleSpawnsSmoke.check(end)));
         add.accept(new Check("world-gen timing (logged only)", () -> {
             int[] rib = VerticalTerrainSmoke.ribbonSpot(l), lift = VerticalTerrainSmoke.liftedSpot(l);
