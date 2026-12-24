@@ -149,6 +149,18 @@ public final class DeepVeil {
     }
 
     /**
+     * How much of what hangs far over the islands (a domain's storm clouds) an eye at {@code y} still sees: all of it from above the
+     * veil, {@code deepCloudShow} of it from the deep layer, in air or water. The clouds have no fog of their own, and shone
+     * through the deep's as a bright ceiling.
+     */
+    static float cloudsLeft(double y) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || level.dimension() != Level.END || !UnderConfig.deepOn() || y >= UnderConfig.veilBottom()) return 1;
+        float deep = Mth.clamp((float) ((UnderConfig.veilBottom() - y) / UnderConfig.deepBlend()), 0, 1);
+        return Mth.lerp(deep, 1, (float) UnderConfig.deepCloudShow());
+    }
+
+    /**
      * The sea's glow on the rock: lifts the darkest light toward {@code deepLightColor} while the camera is in the deep
      * layer, and leaves lit places alone, so lamps and moss still stand out.
      */

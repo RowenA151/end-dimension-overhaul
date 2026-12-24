@@ -1413,6 +1413,7 @@ public final class ClientTour {
         if (has(onlys, "swim")) SwimTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // swimming in the End's water and tears
         if (has(onlys, "sling")) SlingTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the slingshots and what they shoot
         if (has(onlys, "deepx")) DeepLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the reshaped deep layer
+        if (has(onlys, "deepwalk")) DeepWalkTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // random spots of the deep and the caves
         if (has(onlys, "starfall")) StarfallTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/11: Starfall
         if (has(onlys, "skyx")) SkyLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/22: the sky layer
         if (has(onlys, "inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));

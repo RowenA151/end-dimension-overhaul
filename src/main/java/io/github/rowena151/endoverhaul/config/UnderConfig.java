@@ -23,7 +23,7 @@ public final class UnderConfig {
     private static ModConfigSpec.DoubleValue D_KEEL_COVER, CATCH_FALL, F_SPREAD, F_STEP, F_TOP_NOISE, F_TOP_SCALE, F_TILT, F_KEEL_MIN, F_KEEL_MAX, F_DRIP_LEN, F_DRIP_SHARE, F_GREAT_CHANCE,
             F_GREAT_SCALE, F_STACK_CHANCE, F_STACK_RMIN, F_STACK_RMAX, F_STACK_TOP_MIN, F_STACK_TOP_MAX, F_TETHER, F_SHARD_CHANCE, F_SHARD_RMIN,
             F_SHARD_RMAX, F_SHARD_TOP_MIN, F_SHARD_TOP_MAX, D_MOSS_COVER, D_MOSS_SCALE, D_SPRAY_REACH, D_NEEDLE_CHANCE, D_CLUSTER_CHANCE, D_VINE_CHANCE,
-            D_ROD_CHANCE, D_BLEND, D_LIGHT, D_FOG_NEAR, D_SPRAY_COVER, D_VINE_LIFE, F_STACK_GAP, F_TETHER_BODY, F_TETHER_ROOT, F_TETHER_FLARE, F_STACK_UNDER,
+            D_ROD_CHANCE, D_BLEND, D_CLOUDS, D_LIGHT, D_FOG_NEAR, D_SPRAY_COVER, D_VINE_LIFE, F_STACK_GAP, F_TETHER_BODY, F_TETHER_ROOT, F_TETHER_FLARE, F_STACK_UNDER,
             F_SHARD_CLEAR, F_CEIL_SOFT, D_TIDE_SPRAY;
     private static ModConfigSpec.IntValue CELL, WIDTH_MIN, WIDTH_MAX, SPOUT_MIN_WIDTH, SPOUT_RADIUS, CROWN_MIN, CROWN_MAX, GREAT_CELL, GREAT_SEARCH,
             BIOME_TOP, BIOME_BOTTOM, CLEARANCE, HOARD_TRIES, POOL_MIN, POOL_MAX, VEIL_BOTTOM, VEIL_TOP, VEIL_SAMPLES, DEEP_FOG, GREAT_REACH;
@@ -149,6 +149,7 @@ public final class UnderConfig {
                 .defineInRange("deepFogColor", 0x14324A, 0, 0xFFFFFF);
         FOG_SEA = b.comment("Client: the fog colour down at the tear sea, as 0xRRGGBB (default 0x1B4A57, a deep teal); it blends between the two by height.")
                 .defineInRange("deepFogColorSea", 0x1B4A57, 0, 0xFFFFFF);
+        D_CLOUDS = b.comment("Client: how much of a domain's storm clouds, far over the islands, still shows from inside the deep layer (0 none, 1 all).").defineInRange("deepCloudShow", 0.0, 0.0, 1.0);
         D_BLEND = b.comment("Client: blocks under veilBottom over which the deep layer's fog, sky and light ease in.").defineInRange("deepBlend", 6.0, 0.1, 64.0);
         D_LIGHT = b.comment("Client: a faint glow on dark rock while you are in the deep layer (0: none). Lit places barely change.").defineInRange("deepLight", 0.4, 0.0, 1.0);
         LIGHT_COLOR = b.comment("Client: the colour of that glow, as 0xRRGGBB (default 0x8FD6E2).").defineInRange("deepLightColor", 0x8FD6E2, 0, 0xFFFFFF);
@@ -1064,6 +1065,7 @@ public final class UnderConfig {
     public static int tideMossHeight() { return get(D_TIDE_HEIGHT, 3); }
     public static double tideMossSpray() { return get(D_TIDE_SPRAY, 0.8); }
     public static int deepFogColor() { return get(FOG_HIGH, 0x14324A); }
+    public static double deepCloudShow() { return get(D_CLOUDS, 0.0); }
     public static double deepBlend() { return get(D_BLEND, 6.0); }
     public static double deepLight() { return get(D_LIGHT, 0.4); }
     public static int deepLightColor() { return get(LIGHT_COLOR, 0x8FD6E2); }

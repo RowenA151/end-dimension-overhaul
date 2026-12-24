@@ -232,6 +232,9 @@ public final class BreathSky {
         }
     }
 
+    /** A placed Heart this far over the eye or nearer keeps its own clouds in sight from the deep layer. */
+    private static final int DEEP_HEART = 48;
+
     private static void draw(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
@@ -244,6 +247,9 @@ public final class BreathSky {
         // Placed Dragon Hearts breathe clouds of their own, deck or no deck (V1-F).
         java.util.List<net.minecraft.core.BlockPos> hearts = heartsNear(mc, cam, view + EndOverhaulConfig.heartCloudRadius());
         if (!deck && hearts.isEmpty()) return;
+        // From the deep layer the clouds are lost in its fog; those of a Heart set down there still show.
+        double left = hearts.stream().anyMatch(h -> h.getY() < cam.y + DEEP_HEART) ? 1 : DeepVeil.cloudsLeft(cam.y);
+        if (left <= 0) return;
         int radius = deck ? DomainSync.clientLayerRadius : 0;
         double cx = DomainSync.clientLayerX + 0.5, cz = DomainSync.clientLayerZ + 0.5;
         double wallReach = EndOverhaulConfig.deckWallOpacity() > 0 ? EndOverhaulConfig.deckWallParams().reach() : 0;
@@ -291,7 +297,7 @@ public final class BreathSky {
         // vanilla's, so the layer below comes out empty (the deck vanished): the boxes are then drawn straight over the
         // world, each at the layer's opacity (a little denser where they overlap).
         if (DeckMesh.shaderPackInUse() && !PackPass.replaying()) {
-            drawDirect(mc, ox, oy, oz, churn, heavePhase, swellPhase, cam, built.cam());
+            drawDirect(mc, ox, oy, oz, churn, heavePhase, swellPhase, cam, built.cam(), left);
             return;
         }
         // The boxes are drawn into a layer of their own first (with the world's depth, so the ground still hides them),
@@ -321,7 +327,7 @@ public final class BreathSky {
             }
         }
         // Nothing drawn: laid at no opacity, only putting the target and the state back.
-        float op = (float) (EndOverhaulConfig.deckLayerOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())));
+        float op = (float) (EndOverhaulConfig.deckLayerOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())) * left);
         layLayer(mc, target, drawn ? op : 0.0F);
     }
 
@@ -484,7 +490,7 @@ public final class BreathSky {
     private static float clearing;
 
     /** The shader-pack path: the same boxes, built this frame, drawn over the world at {@code deckLayerOpacity} each. */
-    private static void drawDirect(Minecraft mc, float ox, float oy, float oz, float churn, float heavePhase, float swellPhase, Vec3 cam, Vec3 built) {
+    private static void drawDirect(Minecraft mc, float ox, float oy, float oz, float churn, float heavePhase, float swellPhase, Vec3 cam, Vec3 built, double left) {
         float mx = (float) (built.x - cam.x), my = (float) (built.y - cam.y), mz = (float) (built.z - cam.z);
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
@@ -496,7 +502,7 @@ public final class BreathSky {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, PUFF);
         long g0 = System.nanoTime();
-        alphaScale = (float) (EndOverhaulConfig.deckLayerOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())));
+        alphaScale = (float) (EndOverhaulConfig.deckLayerOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())) * left);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         try {
             for (int i = 0; i < puffCount; i++) {
