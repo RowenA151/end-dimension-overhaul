@@ -209,7 +209,7 @@ class Film:
                     ahead = spot_of(g[0][1]) if g else [me[0], me[1], me[2] + 8]
                     yaw = lambda p: math.degrees(math.atan2(p[2] - me[2], p[0] - me[0]))
                     return (yaw(it) - yaw(ahead) + 180) % 360 - 180, -math.degrees(math.atan2(it[1] - me[1], math.hypot(it[0] - me[0], it[2] - me[2])))
-                run = -min(1.0, s['more'].get('preroll', 1.2)); own, _ = acting.tracks(s['more'].get('act', {}).get(a, []), s['more'].get('says', {}).get(a, []), s['dur'] + .2, run, seed=n * 7 + sum(map(ord, a)),
+                run = -min(1.0, s['more'].get('preroll', 1.2)); own, _ = acting.tracks(s['more'].get('act', {}).get(a, []), s['more'].get('says', {}).get(a, []), s['dur'] + .2, run, seed=n * 7 + sum(map(ord, a)), flair=self.more.get('flair', 0),
                                                                                          creature=self.actors[a]['type'] != 'player', angle=angle)
                 rigs[a].append(dict(t=t + run, fps=acting.FPS, tracks=own))
             js = dict(name=s['name'], n=n, t=[t, t + s['dur']], see=see, size=s['size'], up=s['up'], fov=s['fov'], side=s['side'], lift=s['lift'],

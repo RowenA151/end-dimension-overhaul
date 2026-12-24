@@ -1,6 +1,6 @@
 """Light that acts: a lamp that goes along with the traveler, goes out in a gust and wakes again blue, then a dawn and a storm, each within one shot."""
 from studio import Film, LOOKS
-F = Film('act_light', at=[3392, 59, 2030], music='alone_the_long_dark', light=dict(LOOKS['low'], exposure=.9))
+F = Film('act_light', flair=1, at=[3392, 59, 2030], music='alone_the_long_dark', light=dict(LOOKS['low'], exposure=.9))
 F.player('traveler'); F.puppet('mole', 'endoverhaul:shardmole', scale=1.2)
 LAMP = dict(traveler=dict(mainhand='minecraft:lantern'))
 DARK = dict(key=[150, 20], sun=[.1, .16, .3], sky=[.02, .03, .06], ground=[.01, .01, .02], fill=.2, exposure=.9, horizon=[.008, .035, .05], zenith=[.004, .008, .02])

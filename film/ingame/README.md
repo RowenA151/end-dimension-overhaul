@@ -36,6 +36,10 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   (`films/act_beast.py`; `films/act_cues.py` for small ones). Give such shots `eye` and `look` yourself: the stage measures a creature by its box, not by its looks.
 - **Light within a shot**: `light=dict(over=[(0, dict(exposure=.4)), (2, dict(exposure=1, key=[60, 30]))])` moves any dial; `lamps=[dict(of='traveler', at=[0, 1.5, 1.6], color=[3, 1.6, .6], reach=9, flicker=.2)]`
   are up to two lamps that go along with an actor (`lamp0`, `lamp1` in `over` dim them). `films/act_light.py`. In the End only: in the Overworld the lamps and `key` do nothing under Rethinking Voxels.
+- **How much** (Rowen, 2026-12-24: "overblown, overdramatic, and don't really fit"): act small. Moods and settling are toned down by themselves; use the quiet poses (`hand`, `little_shrug`, `tilt`, `nod`, `lean_in`, `turn_away`, `map`),
+  one or two a shot, and let people mostly look at who speaks. `Film(..., flair=1)` gives the full cartoon. Creatures do what the game has them do: no `bones` made up for a film.
+- **Voices** (`says`): the cut takes the recording room's ring out, puts each voice where its speaker is in the picture and lowers the music under it. Show the speaker's face, or nobody knows whose voice it is: let them look past
+  the camera's side of the other one (`TO_BETT` in `films/act_hill.py`). `bed='film/audio/sfx/hill.mp3'` is open air; puppets' steps are given by `sound`.
 - **In the Overworld**: `dim='minecraft:overworld'` on a shot; the sun is the game's (`setup=['time set 1500', ...]`), the clouds are the Better Clouds mod's (Rowen, 2026-12-24), and Rethinking Voxels' own are off.
   Drafts in our own pack have a dark sky there: it was made for the End. `films/act_hill.py`.
 - Two ways to move in one picture: `F.player('tuck', moves='fm')` goes by Fresh Moves while the others keep Fresh Animations.
