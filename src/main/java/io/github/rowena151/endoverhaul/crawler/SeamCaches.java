@@ -112,7 +112,7 @@ public final class SeamCaches {
         return be instanceof DecoratedPotBlockEntity pot && (pot.getPersistentData().getBoolean(TAG) || LOOT.equals(pot.getLootTable()));
     }
 
-    /** A cache's pot is sealed: nothing goes in (that would spill its table into the pot's one slot). */
+    /** A cache's pot is sealed: nothing goes in (that would roll its table before it is broken). */
     public static void onUse(PlayerInteractEvent.RightClickBlock e) {
         if (e.getLevel().isClientSide() || !e.getLevel().getBlockState(e.getPos()).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) return;
         if (e.getLevel().getBlockEntity(e.getPos()) instanceof DecoratedPotBlockEntity pot && (LOOT.equals(pot.getLootTable()) || pot.getPersistentData().getBoolean(TAG))) e.setCanceled(true);

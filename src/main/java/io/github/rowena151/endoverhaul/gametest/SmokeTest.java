@@ -2437,7 +2437,7 @@ public final class SmokeTest {
                 reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
             }
         }));
-        add.accept(new Check("spawn-cluster arrival rooms get an arrival court (the old gate ruins' stones) with a Wayfinder stone that never points up and an urn, and no portal of any kind", () -> {
+        add.accept(new Check("spawn-cluster arrival rooms get an arrival court (the old gate ruins' stones) with a Wayfinder stone that never points up, nor does a rod set there again, and an urn, and no portal of any kind", () -> {
             var reg = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var room = reg.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "arrival_room")));
@@ -2464,6 +2464,14 @@ public final class SmokeTest {
                             && end.getBlockState(q.below(2)).is(net.minecraft.world.level.block.Blocks.OBSIDIAN)) {
                         rods++;
                         if (st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING) == net.minecraft.core.Direction.UP) up++;
+                        // broken and set again, the rod finds the way too (it looked less far, and pointed up)
+                        BlockPos rod = q.immutable();
+                        end.setBlock(rod, net.minecraft.world.level.block.Blocks.END_ROD.defaultBlockState(), 2);
+                        var well = io.github.rowena151.endoverhaul.lift.EndRodUses.orient(end, rod);
+                        var again = end.getBlockState(rod).getValue(net.minecraft.world.level.block.EndRodBlock.FACING);
+                        if (well == null || again == net.minecraft.core.Direction.UP) up++;
+                        else require(again == st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING), "the court's rod at " + rod + " was made pointing " + st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING) + ", but the nearest standing well is " + again + ": " + well);
+                        EndOverhaul.LOGGER.info("SMOKE arrival rod at {}: made {}, set again {} to {}", rod.toShortString(), st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING), again, well);
                     }
                     if (st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) pots++;
                 }

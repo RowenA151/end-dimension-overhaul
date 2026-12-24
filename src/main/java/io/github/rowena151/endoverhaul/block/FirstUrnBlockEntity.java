@@ -68,6 +68,12 @@ public class FirstUrnBlockEntity extends DecoratedPotBlockEntity {
     }
 
     @Override
+    public void setTheItem(ItemStack item) {
+        super.setTheItem(item);
+        next(); // taken out by a mod's pipe, say
+    }
+
+    @Override
     public void clearContent() {
         setLootTable(null);
         under.clear();

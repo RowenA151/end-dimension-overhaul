@@ -1280,7 +1280,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("wayfinderRange", 4096, 0, 100000);
         WELL_LOCATE_FAR = b.comment("With no well within wayfinderRange, a Drifting Ender Eye and an unaimed Sealed First Liquid look on outward (in widening",
                 "rings, seeded sites only) to this many End blocks, so the dragon's reward still finds the First from deep in a domain.",
-                "The End Rod Wayfinder keeps the short range.").defineInRange("locateFar", 12288, 0, 100000);
+                "The End Rod Wayfinder keeps the short range, but for the arrival court's own stone.").defineInRange("locateFar", 12288, 0, 100000);
         WELL_RETURN_DISTANCE = b.comment("A First idle farther than this from its well walks back to it.").defineInRange("returnDistance", 10, 2, 128);
         WELL_EDGE_INTERVAL = b.comment("Average ticks between a Wayfinder's walks to the edge of its well's ground, to look out toward the next well.").defineInRange("wayfinderEdgeTicks", 1200, 20, 240000);
         CAIRNS_ON = b.comment("Whether the First raise cairns and totems round their wells (off: never place a block).").define("cairns", true);

@@ -108,6 +108,9 @@ public final class UrnGameTests {
         urn.clearContent();
         h.assertTrue(broken(h).isEmpty(), "a cleared urn still spilled");
         urn = urn(h, CrystalCathedralFeature.URN_LOOT, 5);
+        urn.setTheItem(ItemStack.EMPTY);
+        h.assertTrue(!urn.getTheItem().isEmpty() && !urn.getTheItem().is(ModShelf.DRIFT_CRYSTAL_ITEM.get()), "nothing came up under the crystal that was taken: " + urn.getTheItem());
+        urn = urn(h, CrystalCathedralFeature.URN_LOOT, 5);
         BlockPos below = AT.below();
         h.setBlock(below, Blocks.HOPPER);
         h.runAfterDelay(120, () -> {

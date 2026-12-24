@@ -2,8 +2,10 @@ package io.github.rowena151.endoverhaul.lift;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.first.Wayfinder;
+import io.github.rowena151.endoverhaul.first.Wells;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.structure.ArrivalRoomStructure;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -64,15 +66,22 @@ public final class EndRodUses {
     /**
      * Turns the rod at {@code rod} toward the nearest First well (by the larger axis), or straight up if there is none in reach. Returns the target. Targets
      * closer than {@code endRods.wayfinderIgnoreWithin} are passed over, so a stone built at a well points on to the next one.
+     * The arrival court's own stone looks out to {@code firstWells.locateFar}: its rod was turned by as wide a search, and one set in its place must not lose the way.
      */
     @Nullable
     public static FirstWellSites.Site orient(ServerLevel level, BlockPos rod) {
-        FirstWellSites.Site g = io.github.rowena151.endoverhaul.first.Wells.locate(level, rod.getX(), rod.getZ(), EndOverhaulConfig.rodWayfinderIgnoreWithin()).orElse(null);
+        int skip = EndOverhaulConfig.rodWayfinderIgnoreWithin();
+        FirstWellSites.Site g = (atArrival(level, rod) ? Wells.locateFar(level, rod.getX(), rod.getZ(), skip) : Wells.locate(level, rod.getX(), rod.getZ(), skip)).orElse(null);
         Direction d = g == null ? Direction.UP : Wayfinder.pointing(g.x() - rod.getX(), g.z() - rod.getZ());
         var state = level.getBlockState(rod);
         if (state.is(Blocks.END_ROD) && state.getValue(EndRodBlock.FACING) != d)
             level.setBlock(rod, state.setValue(EndRodBlock.FACING, d), Block.UPDATE_ALL);
         return g;
+    }
+
+    /** Whether {@code pos} lies in an arrival hall or its court. */
+    private static boolean atArrival(ServerLevel level, BlockPos pos) {
+        return level.structureManager().getStructureWithPieceAt(pos, s -> s.value() instanceof ArrivalRoomStructure).isValid();
     }
 
     /** {@link #nearestRod(Level, BlockPos, int, int, int)} in a flattened box: {@code range} / 2 + 1 up and down. */
