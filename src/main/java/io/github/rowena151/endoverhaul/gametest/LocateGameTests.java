@@ -253,4 +253,26 @@ public final class LocateGameTests {
         h.assertTrue(room.isPresent() && room.get().equals(pocket), "room found at " + room + ", not the pocket " + pocket);
         h.succeed();
     }
+
+    /** With command feedback off the search still answers whoever asked: once, as with it on. */
+    @GameTest(template = "empty5")
+    public static void aSearchAnswersWithCommandFeedbackOff(GameTestHelper h) {
+        var p = h.makeMockServerPlayerInLevel();
+        var sent = ((io.netty.channel.embedded.EmbeddedChannel) p.connection.getConnection().channel()).outboundMessages();
+        var rule = h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_SENDCOMMANDFEEDBACK);
+        boolean was = rule.get();
+        try {
+            for (boolean on : new boolean[] {true, false}) {
+                rule.set(on, h.getLevel().getServer());
+                sent.clear();
+                io.github.rowena151.endoverhaul.command.Locate.answer(p.createCommandSourceStack(), net.minecraft.network.chat.Component.literal("found"));
+                long heard = sent.stream().filter(m -> m instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket c && c.content().getString().equals("found")).count();
+                h.assertTrue(heard == 1, "feedback " + on + ": heard " + heard + " answers");
+            }
+        } finally {
+            rule.set(was, h.getLevel().getServer());
+            h.getLevel().getServer().getPlayerList().remove(p);
+        }
+        h.succeed();
+    }
 }
