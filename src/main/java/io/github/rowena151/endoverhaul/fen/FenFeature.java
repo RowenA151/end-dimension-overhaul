@@ -95,7 +95,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
         boolean[] alives = new boolean[256];
         List<BlockPos> blooms = new ArrayList<>();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        double mossShare = FenConfig.mossShare();
+        double mossShare = FenConfig.mossShare(), mossRamp = FenConfig.mossRamp();
         int mossScale = FenConfig.mossNoiseScale();
         for (int dx = 0; dx < 16; dx++)
             for (int dz = 0; dz < 16; dz++) {
@@ -128,7 +128,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
                 if (h > 0) STATS.incrementAndGet(HOLLOW_COLUMNS);
                 hollow[dx * 16 + dz] = h;
                 floors[dx * 16 + dz] = top - h;
-                strengths[dx * 16 + dz] = BreathFen.strength(s, d, Math.max(m, FenConfig.flatStrength())); // moss needs no clearance as a hollow does
+                strengths[dx * 16 + dz] = BreathFen.strength(mossRamp, d, Math.max(m, FenConfig.flatStrength())); // moss needs no clearance as a hollow does
                 alives[dx * 16 + dz] = lerp2(pot, i, j, tx, tz) >= aliveGen;
             }
         // The floors, once every column is cut: a terrace's lip (a column beside a deeper one) is always moss, the rest in ragged patches.
