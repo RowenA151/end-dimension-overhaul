@@ -289,6 +289,7 @@ public final class Director {
                         String[] w = c.split(" +");
                         said.append(Caves.blocks(end, Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]), w[5]));
                     }
+                    else if (c.startsWith("ragnests ")) said.append(Nests.list(end, Integer.parseInt(c.split(" +")[1])));
                     else if (c.equals("stray") || c.startsWith("stray ")) said.append(Strays.halls(s, end, c.substring(5).strip()));
                     else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
                 } catch (RuntimeException x) {
@@ -423,6 +424,8 @@ public final class Director {
                 var world = s.getWorldData().overworldData();
                 world.setGameTime(world.getGameTime() + Math.floorMod(o.get("ticks").getAsLong() - world.getGameTime(), o.get("every").getAsLong()));
             });
+        if (does.equals("home")) { // a Ragwing's nest as nobody has touched it (Nests.home)
+            s.execute(() -> Nests.home(s.getLevel(stage), o));
             return;
         }
         if (does.equals("wind")) {

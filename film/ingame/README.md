@@ -54,6 +54,8 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
 - A player who climbs, jumps or falls: a second actor without `floor` and with `feel=1`, whose path gives every height; the game sees it on the ground only where it stands on
   something, so the pack's climb and fall play. Example: `climber` in `films/pl_kelp.py`.
 - `(1.5, 'traveler', 'mine', (x, y, z))` breaks a block with what is held (an urn with a sword spills what is in it); `ask "ribbons X Z R"` lists the Wayposts and wind fins within R blocks. Example: `films/pl_ribbons.py`.
+- A Ragwing's nest: `ask "ragnests 5"` lists the nests nearest the spawn; `{"do": "home", "pos": [x, y, z], "state": "living"}` lays the one there new, its Brood Heart `living`, `waiting`
+  (its dragon is dead) or `soon` (dead, and the next one nearly due), and keeps the game's own dragon away, so the shot casts its own. Do it before the shot starts. Example: `films/pl_nests.py`.
   `(.4, 'traveler', 'hole', {'pos': CORE, 'to': [x, y, z]})` lays the trial's one blink trap there while the trial is on; whoever stands on it is gone 0.7 s later, so cut the walk there (`films/dg_lantern_crypt.py`).
 - Caves: `ask "caves heart 3"` (any part of a cave biome's name) lists the nearest three with their middle, reach, roof, shaft, niche and giant crystals; `ask "plan X Y Z 16"` draws the floor round any place as steps from Y,
   `ask "blocks X Y Z 20 moth_roost"` finds blocks by a part of their name. `F.lifted('rider')` is a player off the ground whose walk's heights count, for whoever rises or sinks. Example: `films/pl_caves.py`.
