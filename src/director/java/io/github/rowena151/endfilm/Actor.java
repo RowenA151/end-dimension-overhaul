@@ -304,11 +304,13 @@ final class Actor {
     /** Before its tick: at this tick's place, having come from the last one's, so it reads its own speed right. */
     void beforeTick(double t) {
         place(t, 1.0F);
+        // what the server says of its place (its understudy stands elsewhere) must not pull at it: the pull reads as great speed, and whoever strolls then runs
+        if (entity instanceof LivingEntity l) l.lerpTo(l.getX(), l.getY(), l.getZ(), l.getYRot(), l.getXRot(), 0);
         boolean ground = def.has("ground") && t >= def.getAsJsonArray("ground").get(0).getAsDouble() && t < def.getAsJsonArray("ground").get(1).getAsDouble() && leap(t) == 0 && !flies(t);
         // "feel": 1: on the ground only where something is under its feet, so that it climbs, jumps and falls as a player does
         if (def.has("feel")) ground &= !entity.level().noCollision(entity, entity.getBoundingBox().move(0, -0.1, 0));
         entity.setOnGround(ground);
-        entity.setSprinting(ground && entity.getDeltaMovement().horizontalDistance() > 0.2);
+        entity.setSprinting(ground && entity.getDeltaMovement().horizontalDistance() > 0.25); // 5 blocks a second: walking is 4.3, sprinting 5.6
         entity.setInvisible(!shown(t));
         facts(t);
         if (floor && ground && shown(t)) steps(t);

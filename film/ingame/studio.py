@@ -2,7 +2,7 @@
 
     from studio import Film
     F = Film('demo', at=[3352, 62, 2028], music='grove_grown_thick')      # a place in the End; y only roughly, feet find the ground
-    F.player('traveler', skin='traveler.png', light=7)
+    F.player('traveler', light=7)
     F.shot('meet', 4, see=['traveler', 'crab'], size='full', start=35, side=1, push=.15,
            cast=[('crab', 'endoverhaul:knucklebone', [0, 3], 180)],       # creatures of the server: tag, kind, [x, z], yaw[, nbt]
            walk=dict(traveler=[(0, 0, -3), (2, 0, 0)]),                    # (time, x, z) or (time, x, y, z); on the ground by itself
@@ -54,18 +54,18 @@ class Film:
         self.light = dict(LOOKS['pale'], **(LOOKS[light] if isinstance(light, str) else light or {}))
         self.actors, self.list = {}, []
 
-    def player(self, name, skin='traveler.png', slim=True, **more):
+    def player(self, name, skin='traveler-deep.png', slim=True, **more):
         self.actors[name] = dict(type='player', acts=1, skin=skin, slim=slim, floor=1, **more)
 
-    def glider(self, name, skin='traveler.png', slim=True, wear=None, **more):
+    def glider(self, name, skin='traveler-deep.png', slim=True, wear=None, **more):
         """A player on open wings. Only seen: nothing on the server knows of it."""
         self.actors[name] = dict(type='player', glide=1, skin=skin, slim=slim, wear=dict({'chest': 'minecraft:elytra'}, **(wear or {})), **more)
 
-    def lifted(self, name, skin='traveler.png', slim=True, **more):
+    def lifted(self, name, skin='traveler-deep.png', slim=True, **more):
         """A player off the ground, whose walk's heights count: (time, x, y, z). For whoever rises, sinks or climbs."""
         self.actors[name] = dict(type='player', acts=1, skin=skin, slim=slim, ground=[1e9, 1e9], **more)
 
-    def mount(self, name, kind, nbt='', rider='rider', skin='traveler.png', slim=True, wear=None):
+    def mount(self, name, kind, nbt='', rider='rider', skin='traveler-deep.png', slim=True, wear=None):
         """A creature that is ridden, and its rider ({rider}), who sits where the game seats a player. The creature's way is a shot's fly, like a glider's
         (times from -1 on, so that it is under way as the picture begins); it moves and turns by itself along it. In a shot: facts=dict(name=[(1, 'DATA_CHARGE', 20), (2, 'anim', 'land'),
         ...]) for what the game would tell of it, off=dict(rider=[(from, to)]) with a fly for the rider while it is not in the saddle, heads=dict(rider=[(time, yaw, pitch)]) for
@@ -80,7 +80,7 @@ class Film:
         up = (2 * high / pull) ** .5; lasts = up + (2 * (high + a[1] - b[1]) / pull) ** .5
         return [(round(t + lasts * k / 12, 4), a[0] + (b[0] - a[0]) * k / 12, a[1] + pull * up * lasts * k / 12 - pull / 2 * (lasts * k / 12) ** 2, a[2] + (b[2] - a[2]) * k / 12) for k in range(13)], round(t + lasts, 4)
 
-    def swimmer(self, name, skin='traveler.png', slim=True, wear=None, **more):
+    def swimmer(self, name, skin='traveler-deep.png', slim=True, wear=None, **more):
         """A player swimming; its way is a shot's fly, as a glider's. Creatures know of it: (1, dict(do='call', tag='bell', what='give', **{'with': 'name'}))."""
         self.actors[name] = dict(type='player', acts=1, swim=1, skin=skin, slim=slim, wear=wear or {}, **more)
 
