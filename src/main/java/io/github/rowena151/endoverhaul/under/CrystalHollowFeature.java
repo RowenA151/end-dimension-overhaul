@@ -382,7 +382,7 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
         double[] a = CaveSites.axis(s, s.top() + 10);
         int ax = (int) Math.floor(a[0]), az = (int) Math.floor(a[1]);
         int wide = (int) Math.ceil(s.kind().mouthR() * 1.3), far = wide + 6;
-        if (x0 + 16 < ax - far || x0 > ax + far || z0 + 16 < az - far || z0 > az + far) return false;
+        if (x0 + 16 < ax - far || x0 > ax + far || z0 + 16 < az - far || z0 > az + far) return CaveLandmarks.place(level, s, x0, z0); // a tall crystal leans out farther
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = CaveWalls.crags(level, s, x0, z0, Blocks.AMETHYST_BLOCK.defaultBlockState(), cluster(Direction.UP));
         any |= CaveLandmarks.place(level, s, x0, z0);

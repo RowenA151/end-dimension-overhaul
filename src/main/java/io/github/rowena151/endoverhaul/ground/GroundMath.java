@@ -41,7 +41,11 @@ public final class GroundMath {
     public static double noise(long seed, int x, int z, int scale) {
         int s = Math.max(1, scale);
         int gx = Math.floorDiv(x, s), gz = Math.floorDiv(z, s);
-        double fx = (x - gx * (double) s) / s, fz = (z - gz * (double) s) / s;
+        return noise(seed, gx, gz, (x - gx * (double) s) / s, (z - gz * (double) s) / s);
+    }
+
+    /** The noise in grid square (gx, gz), at (fx, fz) of the way through it. */
+    private static double noise(long seed, int gx, int gz, double fx, double fz) {
         fx = fx * fx * (3 - 2 * fx);
         fz = fz * fz * (3 - 2 * fz);
         double a = unit(seed, gx, 0, gz), b = unit(seed, gx + 1, 0, gz), c = unit(seed, gx, 0, gz + 1), d = unit(seed, gx + 1, 0, gz + 1);
@@ -73,19 +77,36 @@ public final class GroundMath {
         return Soil.LOAM;
     }
 
-    /** Two octaves of {@link #noise}: blobs about {@code scale} blocks across with ragged edges, in [-1, 1]. */
+    /** {@link #noise} on a grid turned to the direction (cos, sin). */
+    private static double turned(long seed, int x, int z, int scale, double cos, double sin) {
+        double s = Math.max(1, scale), u = (x * cos - z * sin) / s, v = (x * sin + z * cos) / s;
+        double gu = Math.floor(u), gv = Math.floor(v);
+        return noise(seed, (int) gu, (int) gv, u - gu, v - gv);
+    }
+
+    /** The two octaves' grids: 45 degrees apart, the farthest two square grids can be, and both off the world's own. */
+    private static final double COS_A = StrictMath.cos(Math.toRadians(22)), SIN_A = StrictMath.sin(Math.toRadians(22)),
+            COS_B = StrictMath.cos(Math.toRadians(-23)), SIN_B = StrictMath.sin(Math.toRadians(-23));
+
+    /**
+     * Two octaves of {@link #noise}: blobs about {@code scale} blocks across with ragged edges, in [-1, 1]. Each octave's
+     * grid is turned its own way: an edge of such noise likes to run along its grid, and on the world's own grid a patch
+     * (or a whole biome) came out as a box or a plus sign with straight north-south and east-west sides.
+     */
     public static double patchNoise(long seed, int x, int z, int scale) {
-        return 0.7 * noise(seed, x, z, scale) + 0.3 * noise(seed ^ 0x5DEECE66DL, x, z, Math.max(1, scale / 3));
+        return 0.7 * turned(seed, x, z, scale, COS_A, SIN_A) + 0.3 * turned(seed ^ 0x5DEECE66DL, x, z, scale / 3, COS_B, SIN_B);
     }
 
     /** The patch field's ranks: sorted samples of {@link #patchNoise}, so a value maps to the share of ground below it. */
     private static final double[] RANKS;
 
     static {
-        int n = 4096;
+        int n = 4096, each = 16;
+        double[] all = new double[n * each];
+        for (int i = 0; i < all.length; i++) all[i] = patchNoise(i * 0x9E3779B97F4A7C15L, i * 7919 % 4099, i * 6101 % 4091, 48);
+        java.util.Arrays.sort(all);
         RANKS = new double[n];
-        for (int i = 0; i < n; i++) RANKS[i] = patchNoise(0x2545F4914F6CDD1DL, (i * 7919) % 4099 * 3, (i * 104729) % 4091 * 5, 16);
-        java.util.Arrays.sort(RANKS);
+        for (int i = 0; i < n; i++) RANKS[i] = all[i * each + each / 2];
     }
 
     /** Where column (x, z) ranks in the patch field, 0..1 and evenly spread: the top {@code s} of ranks covers about {@code s} of the ground. */
