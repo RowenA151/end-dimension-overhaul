@@ -248,10 +248,14 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         setDeltaMovement(0, 0.2, 0);
         rising = tickCount + 40;
         squeezing = 100;
+        away = null;
     }
 
     /** Ticks it still has to get out of its hollow. */
     private int squeezing;
+    /** Where it makes off to once it is out. */
+    @Nullable
+    private Vec3 away;
 
     /** Walls two high or more would hold its uncoiled body fast, so it slips up between them until all of it is clear. */
     private void squeezeOut() {
@@ -259,6 +263,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         if (--squeezing == 0 || isCurled() || isFalling() || isPassenger() || level().noCollision(this)) {
             squeezing = 0;
             noPhysics = false;
+            if (away != null && state() == STATE_CALM) getNavigation().moveTo(away.x, away.y, away.z, 1.5);
+            away = null;
             return;
         }
         noPhysics = true;
@@ -340,7 +346,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         Vec3 off = position().subtract(from).multiply(1, 0, 1);
         off = off.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : off.normalize().scale(7);
         if (!(level() instanceof ServerLevel sl && overLand(sl, getX() + off.x, getZ() + off.z))) off = Vec3.ZERO;
-        getNavigation().moveTo(getX() + off.x, getY() + 6, getZ() + off.z, 1.5);
+        away = new Vec3(getX() + off.x, getY() + 6, getZ() + off.z);
     }
 
     /** Once a tick while it lies curled: somebody walking up wakes it, somebody sneaking is only looked at. */
@@ -1226,6 +1232,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         super.addAdditionalSaveData(tag);
         tag.putInt("ShedTicks", shedTicks);
         tag.putBoolean("Falling", isFalling());
+        if (squeezing > 0) tag.putInt("Squeezing", squeezing);
         if (isCurled() && nook != null) {
             tag.putLong("Nook", nook.asLong());
             tag.putInt("RestTicks", restTicks);
@@ -1241,6 +1248,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         super.readAdditionalSaveData(tag);
         if (tag.contains("ShedTicks")) shedTicks = tag.getInt("ShedTicks");
         if (tag.getBoolean("Falling")) entityData.set(DATA_FALLING, true);
+        squeezing = tag.getInt("Squeezing");
         if (tag.contains("Nook")) {
             nook = BlockPos.of(tag.getLong("Nook"));
             restTicks = Math.max(1, tag.getInt("RestTicks"));
