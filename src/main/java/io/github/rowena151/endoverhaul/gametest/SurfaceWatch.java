@@ -140,8 +140,11 @@ final class SurfaceWatch {
     }
 
     private void died(LivingDeathEvent e) {
-        if (!over && e.getEntity().level() == end)
+        if (!over && e.getEntity().level() == end) {
             events.merge("died: " + name(e.getEntity()) + " by " + (e.getSource().getEntity() instanceof LivingEntity by ? name(by) : e.getSource().getMsgId()), 1, Integer::sum);
+            if (e.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL))
+                EndOverhaul.LOGGER.info("SURFACEWATCH fell {} blocks to its death, {} ticks old: {} at {}", Math.round(e.getEntity().fallDistance), e.getEntity().tickCount, name(e.getEntity()), e.getEntity().blockPosition().toShortString());
+        }
     }
 
     private void next() {

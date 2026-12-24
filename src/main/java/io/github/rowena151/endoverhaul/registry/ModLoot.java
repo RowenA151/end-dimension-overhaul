@@ -37,6 +37,9 @@ public final class ModLoot {
     public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<io.github.rowena151.endoverhaul.loot.KeeperSurveyFunction>> KEEPER_SURVEY =
             FUNCTIONS.register("keeper_survey", () -> new LootItemFunctionType<>(io.github.rowena151.endoverhaul.loot.KeeperSurveyFunction.CODEC));
 
+    public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<io.github.rowena151.endoverhaul.loot.StarChartFunction>> STAR_CHART =
+            FUNCTIONS.register("star_chart", () -> new LootItemFunctionType<>(io.github.rowena151.endoverhaul.loot.StarChartFunction.CODEC));
+
     public static void register(IEventBus bus) {
         FUNCTIONS.register(bus);
         CONDITIONS.register(bus);

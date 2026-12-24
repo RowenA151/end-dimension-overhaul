@@ -58,9 +58,21 @@ public record EndermanPose(float lean, float nod, float arm, float hold, float s
                 float d = ease(t / 6) * (1 - ease((t - (total - 7)) / 7));
                 yield new EndermanPose(0.35F * d, 0.15F * d, -1.15F, d, -0.06F);
             }
+            case CRADLE -> {
+                float down = ease(t / BENT) - ease((t - GRIP) / RISE) + ease((t - (total - GRIP - RISE)) / RISE) - ease((t - (total - BENT)) / BENT);
+                float hold = ease(t / 10) * (1 - ease((t - (total - 10)) / 10));
+                yield new EndermanPose(1.15F * down, mix(down, 0.45F, 0.3F) * hold, mix(down, -1.2F, -0.25F), hold, 0);
+            }
+            case STROKE -> {
+                float d = ease(t / 10) * (1 - ease((t - (total - 10)) / 10));
+                yield new EndermanPose(0.4F * d, 0.35F * d, -0.8F + 0.14F * (float) Math.sin(t * 0.22), d, 0);
+            }
             default -> NONE;
         };
     }
+
+    /** Of taking a small creature up and setting it down again, in ticks: its hands are at the ground by {@code BENT}, close until {@code GRIP}, and are up {@code RISE} later. */
+    public static final int BENT = 14, GRIP = 20, RISE = 18;
 
     // ---- its hands ----
 
@@ -72,6 +84,12 @@ public record EndermanPose(float lean, float nod, float arm, float hold, float s
         float rest = -0.5F, turn = mix(hold, rest, arm);
         float y = WAIST + (SHOULDER - WAIST) * (float) Math.cos(lean), z = (SHOULDER - WAIST) * (float) Math.sin(lean);
         return new float[] {y + REACH * (float) Math.cos(turn) - (SHOULDER + REACH * (float) Math.cos(rest)), z + REACH * (float) Math.sin(turn) - REACH * (float) Math.sin(rest)};
+    }
+
+    /** Where its hands are in the world, in blocks: {before its middle, over its feet}. */
+    public float[] hands() {
+        float y = WAIST + (SHOULDER - WAIST) * (float) Math.cos(lean) + REACH * (float) Math.cos(arm), z = (SHOULDER - WAIST) * (float) Math.sin(lean) + REACH * (float) Math.sin(arm);
+        return new float[] {-z / 16, (24 - y) / 16};
     }
 
     /** {@code y}, {@code z} (model pixels) turned about its waist as it leans: {y, z}. */
