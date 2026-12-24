@@ -77,10 +77,10 @@ def open_stage(iris, flat=False):
         f.write('onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:9\nsimulationDistance:6\nmaxFps:260\nfov:0.0\npauseOnLostFocus:false\nshowAutosaveIndicator:false\nguiScale:1\n'
                 f'mipmapLevels:0\nentityShadows:true\nresourcePacks:{json.dumps(packs)}\n')
     with open(f'{DIR}/player.txt', 'w') as f: f.write(' '.join(packs))
-    # Better Clouds would send what computer this is, and ask to report faults; and by itself its clouds are all but lost in Rethinking Voxels' bright sky
+    # Better Clouds would send what computer this is, and ask to report faults; and by itself its clouds are all but lost in Rethinking Voxels' bright sky. They stand still, so that a draft and a take have the same ones
     with open(f'{RUN}/config/betterclouds-v1.json', 'w') as f:
-        json.dump(dict(lastTelemetryVersion=3, issueReportEnabled=False, gpuIncompatibleMessageEnabled=False, cloudsDisabledMessageEnabled=False, selectedPreset=0,
-                       presets=[dict(title='Film', key=None, editable=True, gamma=1.5, day_brightness=2.4, saturation=.75, opacity=.4)]), f)
+        json.dump(dict(lastTelemetryVersion=3, issueReportEnabled=False, gpuIncompatibleMessageEnabled=False, cloudsDisabledMessageEnabled=False, selectedPreset=0, travelSpeed=0, yOffset=-24,
+                       presets=[dict(title='Film', key=None, editable=True, gamma=1.5, day_brightness=2.4, saturation=.75, opacity=.75)]), f)
     with open(f'{RUN}/config/iris.properties', 'w') as f: f.write('enableShaders=false\n')
     for old in ('next.json', 'game.pid', 'close', 'ask.txt'):
         if os.path.exists(f'{DIR}/{old}'): os.remove(f'{DIR}/{old}')

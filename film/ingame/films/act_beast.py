@@ -1,6 +1,6 @@
 """Overblown acting in the End: a proud traveler, a hill that breathes, and the run for it. Every move is written (acting.py); the dragon is a puppet."""
 from studio import Film, LOOKS
-F = Film('act_beast', at=[3392, 59, 2030], music='domain_what_sleeps', light=dict(LOOKS['low'], key=[45, 26], fill=.5, exposure=.95))
+F = Film('act_beast', flair=1, at=[3392, 59, 2030], music='domain_what_sleeps', light=dict(LOOKS['low'], key=[45, 26], fill=.5, exposure=.95))
 F.player('traveler'); F.puppet('dragon', 'endoverhaul:cluster_dragon', 'NoAI:1b')
 V = lambda a, b, look, dur, **k: dict(eye=[(0, *a), (dur, *b)], look=[(0, *look)], **k)  # a camera that glides from a to b
 AWAY = [0, 1.6, 12]

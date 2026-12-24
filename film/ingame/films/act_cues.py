@@ -1,6 +1,6 @@
 """Creatures on exact marks and cues: a Shardmole knocks at a chest that is a Shellward. Both are puppets: every step, clip, eye and jaw is told by the shot, nothing is left to luck."""
 from studio import Film, LOOKS
-F = Film('act_cues', at=[3392, 59, 2030], music='cave_small_lights', light=dict(LOOKS['low'], key=[48, 34], fill=.3, exposure=.75))
+F = Film('act_cues', flair=1, at=[3392, 59, 2030], music='cave_small_lights', light=dict(LOOKS['low'], key=[48, 34], fill=.3, exposure=.75))
 F.puppet('mole', 'endoverhaul:shardmole', scale=.85); F.puppet('chest', 'endoverhaul:shellward')
 V = lambda a, b, look, dur, to=None: dict(eye=[(0, *a), (dur, *b)], look=[(0, *look)] + ([(dur, *to)] if to else []))  # a camera that glides from a to b
 ON = dict(mole=[(0, 0, 0)], chest=[(0, 0, 2)])
