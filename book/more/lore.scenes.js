@@ -27,7 +27,7 @@ film('lr-arch', ['well','city','eyrie','stronghold'], {...LAND, title:'Four buil
     [ST[3],{on:X => X.P.g.position.clone().add(V3(0,1.3,.6)), at:(X, t, u) => V3(S+11, lerp(2.2,1.9,u), X.P.g.position.z + lerp(3.6,3.2,u)), fov:60}],
     [24.6,{on:() => V3(S+11,1.9,25.4), at:(X, t, u) => V3(S + lerp(6.6,7.2,u), lerp(1.5,1.3,u), lerp(29,28.6,u)), fov:60}]],
   cues:[[.3,X => X.snd('well/pulse', .5)],[3.5,X => { X.snd('end_stone/place', .5, .8); X.emit('portal', V3(-2,1.4,-7.4), {n:14, r:.3, v:[0,.4,0], sp:.3, size:.12, life:1.2, col:'#c9a4ff'}); }],[4.6,X => X.snd('the_first/ambient', .6)],[10.2,X => X.snd('end_stone/place', .5, .7)],[17.9,X => { X.snd('end_stone/place', .4, 1.2); X.snd('cluster_dragon/murmur', .7); }],[ST[3]+3.4,X => X.snd('chain/snap', .25, .8)]],
-  caps:[[.6,'The First stood stones on end round their wells.'],[ST[1]+.5,'Near the end they built square and heavy, to be held down.'],[ST[2]+.5,'The dragons’ own ground is ribs, pillars and growth.'],[ST[3]+.5,'And the last ones came with corridors, brick and chains.']]});
+  caps:[[.6,'The First stood stones on end round their wells.'],[ST[1]+.5,'Near the end they built square and heavy, and as high as they could.'],[ST[2]+.5,'The dragons’ own ground is ribs, furrows and growth.'],[ST[3]+.5,'And the last ones came with corridors, brick and chains.']]});
 
 // ---------- the horn ----------
 const BLOW = 5, E1 = BLOW + 2.6, E2 = BLOW + 5.4;

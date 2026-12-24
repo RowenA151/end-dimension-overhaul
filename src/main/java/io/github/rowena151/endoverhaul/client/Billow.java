@@ -19,6 +19,7 @@ final class Billow extends TextureSheetParticle {
     private final SpriteSet sprites;
     private final float size, solid;
     private final boolean lit;
+    private final boolean thins;
 
     private Billow(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, SpriteSet sprites, int rgb, float size, float solid, int ticks, boolean lit) {
         super(level, x, y, z);
@@ -34,7 +35,8 @@ final class Billow extends TextureSheetParticle {
         lifetime = Math.max(2, (int) (ticks * (0.7F + random.nextFloat() * 0.6F)));
         oRoll = roll = random.nextInt(4) * Mth.HALF_PI;
         setColor((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F);
-        alpha = solid;
+        thins = !lit && !leaves(x, y, z, vx, vy, vz);
+        alpha = solid * (thins ? clear(x, y, z, 1) : 1F);
         setSpriteFromAge(sprites);
     }
 
@@ -53,7 +55,22 @@ final class Billow extends TextureSheetParticle {
         super.tick();
         if (removed) return;
         setSpriteFromAge(sprites);
-        alpha = solid * Math.min(1F, (1F - (float) age / lifetime) * 2.5F);
+        alpha = solid * Math.min(1F, (1F - (float) age / lifetime) * 2.5F) * (thins ? clear(x, y, z, 1) : 1F);
+    }
+
+    /** How much of a breath's puff is left at this place: it thins out in front of the camera, so it never blinds you. {@code share}: of the configured distance. */
+    static float clear(double x, double y, double z, float share) {
+        float within = LookConfig.BREATH_CLEAR.f() * share;
+        if (within <= 0) return 1F;
+        double d = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(new net.minecraft.world.phys.Vec3(x, y, z));
+        return (float) Mth.clamp((d - within * 0.3) / (within * 0.7), 0.0, 1.0);
+    }
+
+    /** Blown away from the camera, as from your own Breath Horn: that never hides what is coming at you. */
+    static boolean leaves(double x, double y, double z, double vx, double vy, double vz) {
+        var off = new net.minecraft.world.phys.Vec3(x, y, z).subtract(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+        var way = new net.minecraft.world.phys.Vec3(vx, vy, vz);
+        return way.lengthSqr() > 0.01 && off.normalize().dot(way.normalize()) > 0.5;
     }
 
     @Override

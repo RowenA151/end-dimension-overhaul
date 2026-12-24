@@ -10,8 +10,8 @@ import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
 
 /**
- * The weather's glowing motes (T14), full-bright and fading in and out. An ember drifts slowly down and sideways with
- * a wobble; a swarm mote given a sideways push swims a Mote Swarm river ({@link MoteRiver}), one given none rises
+ * The weather's glowing motes (T14), full-bright and fading in and out. An ember falls, swaying, and flickers like a
+ * spark; a swarm mote given a sideways push swims a Mote Swarm river ({@link MoteRiver}), one given none rises
  * gently (the glint over a mote set down as a light).
  */
 public class WeatherParticle extends TextureSheetParticle {
@@ -32,7 +32,7 @@ public class WeatherParticle extends TextureSheetParticle {
         yd = vy;
         zd = vz;
         lifetime = swarm ? 160 + random.nextInt(100) : 100 + random.nextInt(80);
-        quadSize = swarm ? 0.12F + random.nextFloat() * 0.08F : 0.08F + random.nextFloat() * 0.05F;
+        quadSize = swarm ? 0.12F + random.nextFloat() * 0.08F : 0.1F + random.nextFloat() * 0.06F;
         alpha = 0;
     }
 
@@ -50,6 +50,7 @@ public class WeatherParticle extends TextureSheetParticle {
             // an ember: a slow sway on its drift
             xd += Math.sin(age * 0.1 + phase) * 0.0015;
             zd += Math.cos(age * 0.09 + phase) * 0.0015;
+            if (random.nextInt(4) == 0) alpha *= 0.35F;
         }
     }
 

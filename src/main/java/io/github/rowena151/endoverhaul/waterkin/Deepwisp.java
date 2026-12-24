@@ -80,8 +80,15 @@ public class Deepwisp extends WaterKin {
     /** A height to keep: its bell under the surface and its threads clear of the rock. */
     private double depth() {
         double top = surface(48), floor = floor(position(), 24);
-        double hi = (top < -900 ? getY() + 1 : top) - getBbHeight() - 0.8, lo = Double.isNaN(floor) ? hi - 7 : floor + 0.6;
+        double hi = (top < -900 ? getY() + 1 : top) - getBbHeight() - 0.8, lo = Double.isNaN(floor) ? Math.max(hi - 7, bottom() + 1) : floor + 0.6;
         return hi <= lo ? hi : lo + (hi - lo) * (0.35 + 0.6 * random.nextDouble());
+    }
+
+    /** Where a lake that hangs over the void ends under it, at most 24 blocks down. */
+    private double bottom() {
+        var p = blockPosition().mutable();
+        for (int i = 0; i < 24 && wet(level(), p); i++) p.move(0, -1, 0);
+        return p.getY() + 1;
     }
 
     /** The water just over its bell. */

@@ -41,6 +41,7 @@ public final class WorldGenCaches {
         InvertedShelfFeature.clearCaches();
         KeeperSurvey.clearCaches();
         RiftExtraGates.clearCaches();
+        io.github.rowena151.endoverhaul.structure.DungeonIslandPlan.clearCaches();
         SunkRing.clearCaches();
         io.github.rowena151.endoverhaul.under.DrownedReliquary.clearCaches();
     }

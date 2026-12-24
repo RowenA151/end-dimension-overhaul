@@ -102,6 +102,9 @@ the site's seed; each chunk sets only its own columns.
   and it glows for `choirHold`. While `choirShare` of them ring at once the Choir Tree sings them all in turn: Chime Crawlers
   sleep for `choirSleep` (a blow wakes one), the cache can be broken without waking the nests, every bud on the crystals
   and the tree opens into a cluster and `choirBuds` new ones grow. Then the tree rests for `choirRest` (saved). Left alone, a crystal now and then hums and its neighbour answers.
+  **Lived in from the start** (2026-12-24): `podCrawlersMin`-`podCrawlersMax` grown Chime Crawlers live before each nest pod when the hollow is made,
+  and stay. Before, only the nests' rare hatching brought any, and a first visit met none.
+  They fill the nests' own cap (`nestCap`), so a fed nest and a broken cache hatch up to `nestCrowd`.
 - **Weeping Grotto** (`under.weepingGrotto`): thick stalactites with stalagmites under the longest, `pillarsMin`-`pillarsMax`
   pillars, wet runs in long streaks. A Void Tear is heard where it is seen to land.
   **The Weep** (`weepFalls`): tears well out of the tip of the horn over the way in and fall down the shaft into the pools, seen
@@ -148,6 +151,11 @@ the First with a lamp in its lintel, built of that cave's stone, whose air strea
   lead back to the first platform, and so does a fall (`fallDepth`). A way out stands at both ends.
 - **It was one hall once** (Rowen 2026-12-23: somebody made every dungeon; docs/23, `stray/StrayRooms`): the round platform keeps the seats built round its pillars, the ring the broken kerb of the hall's well,
   the neck the arches of the way between two rooms, the steps two tiers of seats down both sides. Nothing of it stands before a door.
+- **Its shell still stands in part** (2026-12-24, `stray/StrayShell`, pure): round outer walls join the doors of a platform, highest by the doors, lit posts and
+  windows; ribs of the dome rise from them, and where two or more are whole they still hold the crown with its lamp. One sector is torn off, and its wall and rib drift
+  outside. At the last tear before the arena a First stands as sculk with an urn beside it, whoever stayed (`StrayRooms.stayed`). A storeroom has urns on one side
+  and on the other what this hall kept (`StrayRooms.stock`): tear troughs, crystals short to long, unhung lamps, spent vessels, dressed stone. No purpur: the halls tore
+  loose before the First had it. The urns hold a little (`pots/strayed_hall`).
 - **Side rooms**: `minSideRooms` 1 to `maxSideRooms` 2 of the still doors lead to a storeroom of the First instead: broken walls, urns and a cracked vault with the trial
   dungeons' modest loot (`vault/trial_halls`). Its one door leads back to where you left the way. So a wrong door is worth trying.
 - **A second arena** stands behind the first in one hall in five (`secondArenaChance`), with a core and a vault of its own.
@@ -201,8 +209,12 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
   spray, highest in the middle (`spoutCrownDome` 2, light `spoutCrownLight` 12). A quiet one is dark and has no spray.
 - **Sound** (`scripts/deep-sounds.py`): each of the three biomes has its own bed and far-off noises; Tearspouts rush and the
   Hanging Waters' falls pour where they stand (`client/DeepSounds`), and a spout is heard when it catches someone falling.
-- Crystal spires (`worldgen/TearSpireFeature`) stand on the sea floor wherever there is open air over the tears, also (shorter) under a
-  shoal or a lake, never within `spout_clear` of a Tearspout.
+- **Crystal reefs** (`worldgen/TearSpireFeature`, shape `terrain/CrystalReef`, numbers in `configured_feature/tear_spire`; 2026-12-24: the same small cone had
+  stood every few chunks over the whole sea). The tears' amethyst grows in beds over `bed_share` 0.25 of the sea, about `bed_scale` 190 across, with bare black sea between. A stand is one
+  great six-sided crystal and up to `others` 5 smaller ones leaning out of one foot of obsidian: up to `rise_max` 17 over the tears in a bed's middle, `rise_min` 3 at its edge, shorter under a
+  shoal or a lake, never within `spout_clear` of a Tearspout. `budding_on_top` blocks of each are budding. Tour `deepx-reef`.
+- A domain's storm clouds hang some 200 blocks over the deep and don't show from inside it (`deepCloudShow` 0, 2026-12-24): they have no fog of their own and
+  lay over every view of it as a bright purple ceiling. The clouds of a Dragon Heart set down in the deep still show there.
 - The deep fog reaches `deepFogEnd` 128 blocks (was 64), starting at `deepFogStart` 0.3 of it.
 - The veil is one bank of navy fog between `veilBottom` and `veilTop`, worked out per pixel from the frame's depth
   (`shaders/core/deep_veil`, `veilSamples` 8), so it thickens smoothly down a pillar that stands in it; the flat sheets it
@@ -290,7 +302,7 @@ is fed to it by `worldgen/HangingWatersSource`.
 - **Reefs** of Void Slate hang in the deep parts, with Abyss Moss, Teal Void Froglights, Void Tendrils (waterlogged; they rise from
   the tops and hang from the undersides, no vanilla kelp: Rowen 2026-12-22; kept thin, in small stands, `tendrilStands` 0.3 and `tendrilChance` 0.2, after Rowen asked for fewer the same day) and Hoard Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
   cairn: the marker stones of a First well that sank with their island. Tall Void Slate stones round the well's low curb, some broken, one fallen in, and a gate of two that still carry their
-  lintel, where whoever of the First stayed keeps a Soul Lantern burning under water. Their five or six urns stand together in the well's dry mouth, a stack in each (`pots/drowned_cairn`).
+  lintel, where the First who stayed left a Soul Lantern burning under water. Their five or six urns stand together in the well's dry mouth, a stack in each (`pots/drowned_cairn`).
 - **Air bells** (`bellCell` 60, `bellChance` 0.8, `bellRadius` 8): hollow rocks in the deep lakes, their crowns out of the water, open below, with a door and a lamp over it. Air stands inside
   (`HangingWaters.Column.air`, not part of the held shape, so no water flows in): come up into one to breathe, climb out on its ledge, find Hoard Crystal overhead and, six times in ten, an urn
   (`pots/air_bell`).
