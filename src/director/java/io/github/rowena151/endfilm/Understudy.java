@@ -150,6 +150,10 @@ final class Understudy extends FakePlayer {
                 u.swing(hand, true);
                 if (!Rooms.opened(level, pos, u)) u.gameMode.useItemOn(u, level, u.getItemInHand(hand), hand, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
             }
+            case "heave" -> { // the pulse of the Trial Core at pos, whose trial must be under way: gathers for 1.5 seconds, then runs out over the floor
+                var p = o.getAsJsonArray("pos");
+                Rooms.heave(level, new net.minecraft.core.BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()));
+            }
             case "release" -> u.releaseUsingItem();
             case "stop" -> u.stopUsingItem();
             case "crouch" -> u.setShiftKeyDown(o.get("on").getAsBoolean());

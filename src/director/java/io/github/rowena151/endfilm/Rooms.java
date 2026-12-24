@@ -2,7 +2,9 @@ package io.github.rowena151.endfilm;
 
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlock;
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
+import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
+import io.github.rowena151.endoverhaul.dungeon.DungeonHazards;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlock;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlockEntity;
@@ -28,6 +30,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.phys.Vec3;
 
 /** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>} and {@code pieces <x> <z>}. */
 final class Rooms {
@@ -59,6 +62,12 @@ final class Rooms {
         if (!(level.getBlockEntity(pos) instanceof CrackedVaultBlockEntity cracked)) return false;
         cracked.open(level, by, cracked.getBlockState().getValue(CrackedVaultBlock.FACING));
         return true;
+    }
+
+    /** One pulse of the Trial Core at {@code pos}, as its waves with that hazard send them. Nothing comes of it at rest or in a trial without hazards. */
+    static void heave(ServerLevel level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof TrialCoreBlockEntity core)
+            core.hazards().mark(level, DungeonHazards.Kind.PULSE, Vec3.atBottomCenterOf(pos), DungeonConfig.pulseWarnTicks());
     }
 
     private static final int REACH = 40_000, MOST = 3;
