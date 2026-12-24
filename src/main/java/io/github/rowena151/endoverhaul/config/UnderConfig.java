@@ -755,7 +755,7 @@ public final class UnderConfig {
         B_VINE_MAX = b.comment("Longest ledge Driftvine.").defineInRange("vineLengthMax", 8, 1, 24);
         B_MOSS_BELOW = b.comment("Abyss Moss carpets the ledges below this y.").defineInRange("mossBelowY", 0, -64, 200);
         B_THROAT_MOSS = b.comment("Share of the Throat's open wall faces grown with Abyss Moss (it lights the bell cyan).").defineInRange("throatMoss", 0.25, 0.0, 1.0);
-        B_SLATE_STRATA = b.comment("The shaft's walls turn to Void Slate strata below this y.").defineInRange("slateStrataBelowY", 30, -64, 200);
+        B_SLATE_STRATA = b.comment("Beds of Void Slate run through the shaft's walls below this y, thicker the deeper.").defineInRange("slateStrataBelowY", 52, -64, 200);
         B_SLATE_SOLID = b.comment("The shaft's and the Throat's walls are solid Void Slate below this y.").defineInRange("slateSolidBelowY", 16, -64, 200);
         B_POOL_R = b.comment("The catch pool's radius on the landing slab (2: five across).").defineInRange("catchPoolRadius", 2, 1, 6);
         B_POOL_DEPTH = b.comment("The catch pool's depth of Void Tears (keep it within weepingGrotto.sealedPoolDepth: a sealed pool never carries you home).")
@@ -821,7 +821,7 @@ public final class UnderConfig {
     public static int breachVineMax() { return Math.max(breachVineMin(), get(B_VINE_MAX, 8)); }
     public static int breachMossBelowY() { return get(B_MOSS_BELOW, 0); }
     public static double breachThroatMoss() { return get(B_THROAT_MOSS, 0.25); }
-    public static int breachStrataBelowY() { return get(B_SLATE_STRATA, 30); }
+    public static int breachStrataBelowY() { return get(B_SLATE_STRATA, 52); }
     public static int breachSolidBelowY() { return get(B_SLATE_SOLID, 16); }
     public static int breachPoolRadius() { return get(B_POOL_R, 2); }
     public static int breachPoolDepth() { return get(B_POOL_DEPTH, 3); }
