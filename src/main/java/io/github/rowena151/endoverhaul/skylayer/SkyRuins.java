@@ -95,7 +95,7 @@ public final class SkyRuins {
             int x = by.x() + (int) Math.round(Math.cos(a) * off), z = by.z() + (int) Math.round(Math.sin(a) * off);
             // inside its own cell, so no two ruins ever meet
             if (x - reach < i * cell || x + reach >= (i + 1) * cell || z - reach < j * cell || z + reach >= (j + 1) * cell) continue;
-            if (SkyLayout.nearRoost(lattice, p, x, z, 24) || SkyLayout.haloAt(lattice, p, x, z, 24) != null || SkyMoult.at(lattice, p, x, z, reach + 4) != null) continue;
+            if (SkyLayout.nearRoost(lattice, p, x, z, 24) || SkyLayout.haloAt(lattice, p, x, z, 24) != null || SkyMoult.at(lattice, p, x, z, reach + 4) != null || SkyGreat.at(lattice, p, x, z, reach + 4) != null) continue;
             if (edge + 1 + kind.tall >= p.cradleBottom() - CRADLE_CLEAR && SkyLayout.inDomain(lattice, x, z)) continue;
             for (SkyLayout.Rock o : others) if (Math.hypot(o.x() - x, o.z() - z) < reach + SkyShapes.farthest(o) + 2) continue next;
             return new Ruin(kind, x, z, edge + 1, Math.atan2(by.z() - z, by.x() - x), off, SkyLayout.starward(lattice, p, x, z), links, q.shulkers(), q.urns(), SkyLayout.unit(SkyLayout.mix(h + 4)) < q.wick(), turret, SkyLayout.mix(h + 3));
