@@ -147,4 +147,25 @@ public final class WeepingGrottoGameTests {
         h.assertTrue(bud.getSize() == 1, "the bud is not tiny: " + bud.getSize());
         h.succeed();
     }
+
+    /** Under a roof two blocks over the pool a Tear Cube still comes up, and none of them in the rock. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aCubeComesUpUnderALowRoof(GameTestHelper h) {
+        for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 4, 4, 4)) h.setBlock(p, p.getY() == 1 || p.getY() == 4 ? io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get() : net.minecraft.world.level.block.Blocks.AIR);
+        h.setBlock(new BlockPos(2, 1, 2), ModFluids.VOID_TEARS_BLOCK.get());
+        BlockPos pool = h.absolutePos(new BlockPos(2, 1, 2));
+        var box = h.getBounds();
+        int[] came = {0};
+        for (int i = 1; i <= 60; i++) h.runAfterDelay(i, () -> {
+            if (!(io.github.rowena151.endoverhaul.pond.TearPondSpawner.inGrotto(h.getLevel(), pool, box) instanceof TearCube c)) return;
+            h.assertTrue(h.getLevel().noCollision(c), "a cube of size " + c.getSize() + " came up in the rock");
+            c.discard();
+            came[0]++;
+        });
+        // one time in four, once its two frogs are there
+        h.runAfterDelay(65, () -> {
+            h.assertTrue(came[0] > 2, "only " + came[0] + " cubes came up in 60 tries");
+            h.succeed();
+        });
+    }
 }

@@ -533,7 +533,7 @@ public final class UnderConfig {
     public static final CaveSites.Kind CRYSTAL = new CaveSites.Kind("endoverhaul:crystal_hollow", 0x6C1F0B93AE5D2741L, 192, 15, 21, 0.75, 17, 24, 20, 25,
             1.5, 0.35, 4.0, 0);
     static final Map<EndZones.Zone, Double> CRYSTAL_CHANCE = Map.of(EndZones.Zone.WASTES, 0.32, EndZones.Zone.OBSIDIAN, 0.85, EndZones.Zone.SHELF, 0.6);
-    private static ModConfigSpec.IntValue C_NESTS_MIN, C_NESTS_MAX, C_BRANCHES, C_BRANCH_MIN, C_BRANCH_MAX,
+    private static ModConfigSpec.IntValue C_NESTS_MIN, C_NESTS_MAX, C_DWELLERS_MIN, C_DWELLERS_MAX, C_BRANCHES, C_BRANCH_MIN, C_BRANCH_MAX,
             C_LIP_MIN, C_LIP_MAX, C_VENT_WEBS_MIN, C_VENT_WEBS_MAX, C_HUSH_RANGE, C_HUSH_TICKS, C_DULL_TICKS, C_CHOIR_RANGE, C_CHOIR_COOLDOWN, C_CHOIR_MIN,
             C_CHIME_RANGE, C_TEND_INTERVAL, C_NEST_CAP, C_NEST_RANGE, C_BREED_COUNT, C_BREED_COOLDOWN, C_EGG_HATCH, C_NEST_STRING_MIN, C_NEST_STRING_MAX,
             C_NEST_SHARD_MAX, C_XP;
@@ -567,6 +567,8 @@ public final class UnderConfig {
         C_WALL_CLUSTERS = b.comment("Chance an open block beside the hollow's wall holds an amethyst cluster or bud growing from it (they light the walls).").defineInRange("wallClusters", 0.05, 0.0, 1.0);
         C_NESTS_MIN = b.comment("Fewest nest pods (Calcite and amethyst shells, 2 Chime Nests and cobwebs inside).").defineInRange("nestsMin", 2, 0, 8);
         C_NESTS_MAX = b.comment("Most nest pods.").defineInRange("nestsMax", 4, 0, 8);
+        C_DWELLERS_MIN = b.comment("Fewest grown Chime Crawlers living by each nest pod from the start (world gen; they stay, and the nests make up slowly for those that die).").defineInRange("podCrawlersMin", 1, 0, 8);
+        C_DWELLERS_MAX = b.comment("Most grown Chime Crawlers living by each nest pod from the start.").defineInRange("podCrawlersMax", 2, 0, 8);
         C_POOL = b.comment("Chance of one small tear pool on the floor (Tear Frogs come to it when the hollow is alive).").defineInRange("poolChance", 0.5, 0.0, 1.0);
         C_LIP_MIN = b.comment("Fewest amethyst clusters on the Chime Vent's lip.").defineInRange("ventClustersMin", 6, 0, 32);
         C_LIP_MAX = b.comment("Most amethyst clusters on the lip.").defineInRange("ventClustersMax", 10, 0, 32);
@@ -634,6 +636,8 @@ public final class UnderConfig {
     public static int choirBranchMax() { return Math.max(choirBranchMin(), get(C_BRANCH_MAX, 10)); }
     public static double crystalAlivePotential() { return get(C_ALIVE, 0.25); }
     public static double calciteCover() { return get(C_CALCITE, 0.3); }
+    public static int crystalDwellersMin() { return get(C_DWELLERS_MIN, 1); }
+    public static int crystalDwellersMax() { return Math.max(crystalDwellersMin(), get(C_DWELLERS_MAX, 2)); }
     public static int crystalNestsMin() { return get(C_NESTS_MIN, 2); }
     public static int crystalNestsMax() { return Math.max(crystalNestsMin(), get(C_NESTS_MAX, 4)); }
     public static double crystalPoolChance() { return get(C_POOL, 0.5); }

@@ -378,7 +378,7 @@ public class VoidDrifter extends Animal implements io.github.rowena151.endoverha
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return !fromBucket() && !hasCustomName() && !isLeashed();
+        return !fromBucket() && !hasCustomName() && !isLeashed() && !InSight.of(this);
     }
 
     // ---- the tears ----

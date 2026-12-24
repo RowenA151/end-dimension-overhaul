@@ -66,6 +66,11 @@ public final class SmokeTest {
             BrewerWatch.start(server, () -> failed = !(finished = true));
             return;
         }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("deepwatch")) { // and this
+            failed = true;
+            DeepWatch.start(server, () -> failed = !(finished = true));
+            return;
+        }
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("angrycrowd")) { // and this
             failed = true;
             AngryCrowd.start(server, () -> failed = !(finished = true));
