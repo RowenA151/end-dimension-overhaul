@@ -166,6 +166,11 @@ public final class EndermanArts {
         man.playSound(SoundEvents.ENDERMAN_AMBIENT, 1.0F, 0.7F);
     }
 
+    /** Whether it stands bowed or giving to a player. */
+    public static boolean courteous(EnderMan man) {
+        return COURTESY.containsKey(man);
+    }
+
     // ---- a block for a block ----
 
     /** {@code p} holds {@code stack} out to it. True if it takes it (on the client: if it would, as far as can be seen). */
