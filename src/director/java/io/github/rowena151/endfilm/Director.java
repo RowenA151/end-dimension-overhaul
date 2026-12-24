@@ -483,7 +483,7 @@ public final class Director {
      * takes the level, another creature (the one tagged {@code with}), or nothing. {"do": "go", "tag", "with", "speed"}: it swims or walks to where that one is.
      * {"do": "swim", "tag", "pos"}: one of the water kin sets out for that place. {"do": "blink", "tag", "pos"}: it is there at once, as an Enderman goes, which others may notice.
      * {"do": "arrow", "tag", "with"}: an arrow flies at it from that one's eyes, led as an archer leads it.
-     * A call with "args" is of a method that takes just those: words, numbers, and places as [x, y, z] in the world.
+     * A call with "args" is of a method that takes just those: words, whole numbers, and places as [x, y, z] in the world.
      */
     private static void creature(net.minecraft.server.level.ServerLevel level, JsonObject o) throws ReflectiveOperationException {
         Entity who = tagged(level, o.get("tag").getAsString()), with = o.has("with") ? tagged(level, o.get("with").getAsString()) : null;
@@ -531,6 +531,7 @@ public final class Director {
                 if (Boolean.FALSE.equals(m.invoke(who, in))) LOG.warn("FILM {} would not {}", o.get("tag"), what);
                 return;
             }
+            throw new NoSuchMethodException(who.getClass().getSimpleName() + "." + what + given);
         }
         for (var m : who.getClass().getMethods()) {
             if (!m.getName().equals(what) || m.getParameterCount() > 1) continue;
