@@ -15,7 +15,7 @@ public final class FenConfig {
     private static ModConfigSpec.IntValue SCALE, BASIN_SCALE, SOLID_BELOW, MOSS_NOISE, POOL_MIN_HOLLOW, POOL_DEPTH, POOL_TRIES, POOL_LEVEL, BLOOM_SPACING, PARTICLE_RANGE,
             HAZE_DISTANCE, ASH_DISTANCE, HAZE_CLEAR, POOL_MAX, POOL_CELLS;
     private static ModConfigSpec.DoubleValue COVER, COVER_DOMAIN, DOMAIN_BAND, CLEAR_RAMP, MAX_DEPTH, EDGE_RAMP, MIN_R, FULL_R, RIM_F, FULL_F, BASIN_SHARE,
-            MOSS_SHARE, ALIVE_POTENTIAL, CRUMBLE_SHARE, ASH_SHARE, CARPET_SHARE, BLOOM_GEN, POOL_CHANCE, TRUNK, POOL_RADIUS_MIN, POOL_RADIUS_MAX, POOL_ISLET, SHORE_MOSS, SHORE_BLOOM,
+            MOSS_SHARE, ALIVE_POTENTIAL, CRUMBLE_SHARE, ASH_SHARE, CARPET_SHARE, BLOOM_GEN, POOL_CHANCE, SEEP, FLAT, TRUNK, POOL_RADIUS_MIN, POOL_RADIUS_MAX, POOL_ISLET, SHORE_MOSS, SHORE_BLOOM,
             DEAD_LIFE, ALIVE_LIFE, GREY_CHANCE, RECOVER_CHANCE, CRUMBLE_CHANCE, ASH_SETTLE, ASH_CLEAR, POOL_TICK, BLOOM_GROW, HEART_LIFE,
             SPAWN_LIFE, GRAZER_FACTOR, HAZE_MOTES, ASH_FALL, SOUND_CHANCE, TEAR_LIFT, HOME_REFILL, PEELED_CHANCE;
     private static ModConfigSpec.BooleanValue ROOKERY;
@@ -62,6 +62,8 @@ public final class FenConfig {
         CARPET_SHARE = b.comment("Share of an alive fen's moss that carries a Breath Moss Carpet when generated.").defineInRange("carpetShare", 0.1, 0.0, 1.0);
         BLOOM_GEN = b.comment("Chance an alive fen's moss block grows a Breathbloom bud when generated.").defineInRange("bloomChance", 0.025, 0.0, 1.0);
         POOL_CHANCE = b.comment("Chance a chunk of fen with a deep enough hollow holds a tear pool.").defineInRange("poolChance", 0.7, 0.0, 1.0);
+        SEEP = b.comment("Chance (times poolChance) of a tear pool in a chunk of fen that lies flat, where the island is too small or a building too near for a hollow.").defineInRange("seepShare", 0.35, 0.0, 1.0);
+        FLAT = b.comment("How much of its moss a fen keeps on such flat ground.").defineInRange("flatStrength", 0.75, 0.0, 1.0);
         HUMMOCKS = b.comment("Most hummocks tried on a chunk of fen's hollow floor: mounds of moss a block or two high.").defineInRange("hummocks", 4, 0, 16);
         TRUNK = b.comment("Chance an old willow trunk lies across a pool, bank to bank, where two banks lie level.").defineInRange("trunkChance", 0.35, 0.0, 1.0);
         POOL_MIN_HOLLOW = b.comment("Least hollow depth (blocks) at a spot for a tear pool there.").defineInRange("poolMinHollow", 2, 0, 16);
@@ -167,6 +169,8 @@ public final class FenConfig {
     public static double carpetShare() { return v(CARPET_SHARE, 0.1); }
     public static double bloomChance() { return v(BLOOM_GEN, 0.025); }
     public static double poolChance() { return v(POOL_CHANCE, 0.7); }
+    public static double seepShare() { return v(SEEP, 0.35); }
+    public static double flatStrength() { return v(FLAT, 0.75); }
     public static int hummocks() { return i(HUMMOCKS, 4); }
     public static double trunkChance() { return v(TRUNK, 0.35); }
     public static int poolMinHollow() { return i(POOL_MIN_HOLLOW, 2); }

@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.worldgen;
 
 import io.github.rowena151.endoverhaul.city.LiftBeams;
 import io.github.rowena151.endoverhaul.config.OpenLandConfig;
+import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.patchbiome.BladeFan;
 import io.github.rowena151.endoverhaul.patchbiome.PatchLand;
 import io.github.rowena151.endoverhaul.registry.ModGround;
@@ -30,6 +31,9 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
     static final int REACH = 15;
     /** Blocks above and below its middle that {@link #built} counts as an islet's. */
     private static final int TALL = 16;
+    /** The heights a drift runs at, and how far an islet strays from its drift's, blocks. */
+    private static final int LOW = 44, HIGH = 86, STRAY = 5;
+    private static final long DRIFT_SALT = 0x5E1D0C4A7B93F268L;
 
     public IsletFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -40,7 +44,8 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos o = ctx.origin();
-        if (built(level, o)) return false;
+        o = drift(level, r, o);
+        if (o == null || built(level, o)) return false;
         boolean obsidian = level.getBiome(o).is(ModPatchBiomes.OBSIDIAN_WASTES);
         if (obsidian && r.nextDouble() < OpenLandConfig.isletSplitShare()) return split(level, r, o);
         double kind = r.nextDouble();
@@ -83,6 +88,21 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         return placed;
+    }
+
+    /**
+     * Islets lie in long drifts down the wind and hardly any between them, so there is open void to see and a way to hop
+     * along: a drift's islets keep near one height, which rises and falls along it. Where this one goes, or null for none.
+     */
+    private static BlockPos drift(WorldGenLevel level, RandomSource r, BlockPos o) {
+        double wind = Math.toRadians(OpenLandConfig.windDegrees()), c = Math.cos(wind), s = Math.sin(wind);
+        int along = (int) Math.round((o.getX() * c + o.getZ() * s) / OpenLandConfig.isletDriftLength()), across = (int) Math.round(o.getZ() * c - o.getX() * s);
+        long seed = level.getSeed() ^ DRIFT_SALT;
+        double rank = GroundMath.patchRank(seed, along, across, OpenLandConfig.isletDriftScale());
+        if (r.nextDouble() >= (rank > 1 - OpenLandConfig.isletDriftCover() ? OpenLandConfig.isletDriftDense() : OpenLandConfig.isletDriftLone())) return null;
+        if (level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, o.getX(), o.getZ()) > LOW) return o; // over land it stays where the placement cleared it
+        double rise = GroundMath.patchRank(~seed, along, across, OpenLandConfig.isletDriftScale() * 2);
+        return o.atY(LOW + (int) (rise * (HIGH - LOW)) + r.nextInt(2 * STRAY + 1) - STRAY);
     }
 
     /** Whether an islet at {@code o} could stick into a structure (an End City's bridge, its ship) or hang in the beam of a city's gravity lift. */

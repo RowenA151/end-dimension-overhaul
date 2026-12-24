@@ -49,6 +49,9 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             CARPET_SALT = 0x7F4E1A2B9C6D3058L, BLOOM_SALT = 0x1B5C8D2E7A9F3064L, POOL_SALT = 0x6A2D9F1C4E7B5038L, WILLOW_SALT = 0x4D83B1F6E20C9A75L,
             SHORE_SALT = 0x2B7E94D05A1CF683L, SHORE_BLOOM_SALT = 0x65F0A3C81D9E2B47L, HUMMOCK_SALT = 0x3C6EF372FE94F82BL;
 
+    /** How strongly a spot belongs to the fen before a seep opens on its flat ground. */
+    private static final double SEEP_FROM = 0.5;
+
     /** Hollows carved and pools made so far, alive and dead (the smoke test logs them). */
     public static final java.util.concurrent.atomic.AtomicLongArray STATS = new java.util.concurrent.atomic.AtomicLongArray(8);
     public static final int CHUNKS = 0, HOLLOW_COLUMNS = 1, MOSS_ALIVE = 2, MOSS_DEAD = 3, POOLS_ALIVE = 4, POOLS_DEAD = 5, HUMMOCKS = 6, TRUNKS = 7;
@@ -82,7 +85,6 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
         TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
         double[] mask = new double[4];
         for (int k = 0; k < 4; k++) mask[k] = mask(l, ts, x0 + (k >> 1) * 16, z0 + (k & 1) * 16);
-        if (mask[0] <= 0 && mask[1] <= 0 && mask[2] <= 0 && mask[3] <= 0) return false;
         STATS.incrementAndGet(CHUNKS);
 
         double aliveGen = FenConfig.aliveGenLife();
@@ -107,7 +109,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
                 if (d <= 0) continue;
                 double mx = dx / 16.0, mz = dz / 16.0;
                 double m = (mask[0] * (1 - mz) + mask[1] * mz) * (1 - mx) + (mask[2] * (1 - mz) + mask[3] * mz) * mx;
-                if (m <= 0 || !EyrieGen.clear(seed, x, z)) continue;
+                if (!EyrieGen.clear(seed, x, z)) continue;
                 double basin = GroundMath.noise(seed ^ BASIN_SALT, x, z, s.basinScale()) * 0.5 + 0.5;
                 int h = BreathFen.terraced(BreathFen.hollow(s, d, lerp2(f, i, j, tx, tz), lerp2(rad, i, j, tx, tz), m, basin), s.maxDepth(),
                         FenConfig.terraceSteps(), FenConfig.terraceHeight());
@@ -128,7 +130,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
                 if (h > 0) STATS.incrementAndGet(HOLLOW_COLUMNS);
                 hollow[dx * 16 + dz] = h;
                 floors[dx * 16 + dz] = top - h;
-                strengths[dx * 16 + dz] = BreathFen.strength(s, d, m);
+                strengths[dx * 16 + dz] = BreathFen.strength(s, d, Math.max(m, FenConfig.flatStrength())); // moss needs no clearance as a hollow does
                 alives[dx * 16 + dz] = lerp2(pot, i, j, tx, tz) >= aliveGen;
             }
         // The floors, once every column is cut: a terrace's lip (a column beside a deeper one) is always moss, the rest in ragged patches.
@@ -170,7 +172,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             boolean built = Rookery.build(level, seed, cx, cz, hollow, aliveHere);
             if (built) prime(level, cx, cz);
         }
-        List<Pool> pools = pool(level, seed, cx, cz, hollow, floors, aliveHere, blooms);
+        List<Pool> pools = pool(level, seed, cx, cz, hollow, floors, strengths, aliveHere, blooms);
         BlockState bud = ModBloom.BREATHBLOOM.get().defaultBlockState();
         for (BlockPos b : blooms)
             if (level.getBlockState(b).isAir() && level.getBlockState(b.below()).is(ModBloom.BREATH_MOSS.get()) && bud.canSurvive(level, b)) level.setBlock(b, bud, 2);
@@ -237,7 +239,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
      * took ({@link FenPool} draws them): tears over Fen Silt where the fen is generated alive, dry and cracked where not, with
      * a mossy shore ({@link #shore}). Leaves room in some for a willow's foot ({@code willowChance}).
      */
-    private static List<Pool> pool(WorldGenLevel level, long seed, int cx, int cz, int[] hollow, int[] floors, boolean alive, List<BlockPos> blooms) {
+    private static List<Pool> pool(WorldGenLevel level, long seed, int cx, int cz, int[] hollow, int[] floors, double[] strengths, boolean alive, List<BlockPos> blooms) {
         // Pools come before structures (lakes step); none in a chunk a structure reaches (as TearPoolFeature).
         if (level.getChunk(cx, cz).hasAnyStructureReferences()) return List.of();
         RandomSource r = RandomSource.create(seed ^ POOL_SALT ^ (cx * 341873128712L + cz * 132897987541L));
@@ -259,11 +261,14 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
         int deep = -1;
         for (int dx = 4; dx < 12; dx++)
             for (int dz = 4; dz < 12; dz++) if (deep < 0 || hollow[dx * 16 + dz] > hollow[deep]) deep = dx * 16 + dz;
+        // a fen on ground too small or too near a building for hollows still has a seep here and there
+        boolean flat = hollow[deep] == 0 && r.nextDouble() < FenConfig.seepShare();
         java.util.Set<Integer> taken = new java.util.HashSet<>();
         List<Pool> made = new ArrayList<>();
         for (int t = 0; t < FenConfig.poolTries() * FenConfig.terracePools() && made.size() < FenConfig.terracePools(); t++) {
             int dx = t == 0 ? deep / 16 : 4 + r.nextInt(8), dz = t == 0 ? deep % 16 : 4 + r.nextInt(8), at = dx * 16 + dz;
-            if (hollow[at] < minHollow || taken.contains(hollow[at])) continue;
+            if (flat ? strengths[at] < SEEP_FROM : hollow[at] < minHollow) continue;
+            if (taken.contains(hollow[at])) continue;
             int foot = -1;
             if (r.nextDouble() < FenConfig.willowChance()) {
                 int fx = lo + r.nextInt(hi - lo + 1), fz = lo + r.nextInt(hi - lo + 1);
