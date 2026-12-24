@@ -21,7 +21,7 @@ SLOT = 20.0
 # the right of the camera (0 behind it, 90 side light, 150 almost against it) and degrees up. Colours are red, green, blue; the rest is explained in pack/shaders/lib/stage.glsl.
 LOOKS = dict(
     pale=dict(key=[60, 32], sun=[1.25, 1.02, .82], sky=[.13, .19, .31], ground=[.1, .07, .11], rim=[.3, .42, .6], fill=.07, lamp=[1.1, .82, .6], shafts=.05, haze=.007, saturation=.88),
-    low=dict(key=[115, 16], sun=[1.7, .98, .62], sky=[.11, .13, .22], ground=[.08, .05, .1], rim=[.6, .45, .6], fill=.34, lamp=[1.2, .82, .55], shafts=.16, haze=.011, contrast=.25, saturation=.86),
+    low=dict(key=[115, 16], sun=[1.55, 1.05, .74], horizon=[.035, .17, .205], sky=[.11, .13, .22], ground=[.08, .05, .1], rim=[.6, .45, .6], fill=.34, lamp=[1.2, .82, .55], shafts=.12, haze=.011, contrast=.25, saturation=.86),
     deep=dict(key=[130, 48], sun=[.32, .62, .85], sky=[.035, .07, .12], ground=[.02, .05, .06], rim=[.3, .75, 1], fill=.12, lamp=[2, 1.1, .5], shafts=.22, haze=.016, horizon=[.012, .06, .08], zenith=[.004, .008, .02], exposure=1.1, saturation=.95),
 )
 

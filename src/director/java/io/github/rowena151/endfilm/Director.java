@@ -142,6 +142,8 @@ public final class Director {
                 LOG.warn("FILM could not write its process number", x);
             }
         }
+        // between takes it only waits: no need to draw as fast as it can
+        if (stay && inWorld >= 60 && (step == Step.IDLE || step == Step.DONE) && MC.options.framerateLimit().get() != 10) MC.options.framerateLimit().set(10);
         if (stay ? inWorld >= 60 && inWorld % 5 == 0 && (step == Step.IDLE || step == Step.DONE) && next.exists() : step == Step.IDLE && ++inWorld == 60) {
             String name = stay ? "film/scene.json" : System.getProperty("endfilm.scene", new File(MC.gameDirectory, "film/GO").exists() ? "film/scene.json" : null);
             if (name != null) try {

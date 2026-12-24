@@ -54,7 +54,7 @@ final class Lens {
     private final double start, end, fov, aspect;
     private final List<Subject> cast = new ArrayList<>();
     private final String size;
-    private double az, el, near = 1;
+    private double az, el, near = 1, room;
     private boolean found;
     String told = "";
 
@@ -149,6 +149,9 @@ final class Lens {
             double flat = Math.hypot(a.getXsize(), a.getZsize()) / 2;
             far = Math.max(far, Math.max(a.getYsize() / 2 / (fill() * v), flat / (0.82 * h)) + (cast.size() > 1 ? 0 : a.getXsize() / 2));
         }
+        // somebody thrown far off is let go rather than pulled after: the shot keeps its size
+        if (t <= start || room == 0) room = far;
+        far = Math.min(far, room * 1.3);
         far *= near * (1 - move("push")[0] * u);
         double yaw = (az + move("orbit")[0] * (u - 0.5)) * Mth.DEG_TO_RAD, pitch = (el + move("rise")[0] * (u - 0.5)) * Mth.DEG_TO_RAD;
         Vec3 dir = new Vec3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));

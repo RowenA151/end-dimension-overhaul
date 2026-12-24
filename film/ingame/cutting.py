@@ -63,6 +63,12 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0):
             lay(b + t, cache[path, pitch], gain * math.sqrt((1 - pan) / 2) * 1.3, gain * math.sqrt((1 + pan) / 2) * 1.3, e)
         for t, path, g in s['more'].get('sound', []): lay(b + t, load(where(path)), g, g, length)
 
+    # nobody listens before it is shown: say which shots have nothing of their own to hear, and which are far too loud
+    level = {s['name']: float(np.sqrt((mix[int(b * RATE):int(e * RATE)] ** 2).mean())) for s, b, e in zip(shots, begin, ends)}
+    still = [n for n, v in level.items() if v < .002]; loud = [n for n, v in level.items() if v > .35]
+    if still: print('no sound of their own:', ', '.join(still))
+    if loud: print('very loud:', ', '.join(loud))
+
     def under(file, gain, a=1.2, z=2.5, skip=0):
         x = load(file, ch=2)[int(skip * RATE):]; x = np.tile(x, (len(mix) // len(x) + 1, 1))[:len(mix)]; e = np.ones(len(x), np.float32); i, o, n = int(a * RATE), int(min(z, length / 2) * RATE), int(length * RATE)
         e[:i] = np.linspace(0, 1, i); e[n - o:n] = np.linspace(1, 0, o); e[n:] = 0
