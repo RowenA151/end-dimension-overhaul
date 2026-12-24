@@ -87,28 +87,61 @@ final class Actor {
         return def.has(key) ? new Curve((JsonArray) def.get(key)) : null;
     }
 
-    /** {@code "floor": 1} sets the feet on the land under the path, steps taken smoothly. */
-    /** How far its way in this shot is moved, to begin beside a creature (a shot's "beside"). */
-    Vec3 shift = Vec3.ZERO;
+    /** How far its way in this shot is moved, to begin beside a creature (a shot's "beside") or to stay by it ("along"): then it goes on at {@code drift} from {@code shiftAt}. */
+    Vec3 shift = Vec3.ZERO, drift = Vec3.ZERO;
+    private double shiftAt;
+    /** Where it looks, in place of its own {@code aim} (a shot's "watch"). */
+    private Vec3 gaze;
+    private double gazeAt;
 
+    /** Its way goes along with something that is {@code by} blocks from where the way counts from, and goes at {@code speed}. */
+    void along(Vec3 by, Vec3 speed, double t, boolean first) {
+        double dt = t - shiftAt, k = 1 - Math.exp(-dt * 3);
+        if (!first && dt <= 0) return;
+        Vec3 now = shift.add(drift.scale(dt));
+        shift = first ? by : now.lerp(by, k);
+        drift = first ? speed : drift.lerp(speed, k);
+        shiftAt = t;
+    }
+
+    void watch(Vec3 it, double t) {
+        if (gaze != null && t <= gazeAt) return;
+        gaze = gaze == null ? it : gaze.lerp(it, 1 - Math.exp(-(t - gazeAt) * 7));
+        gazeAt = t;
+    }
+
+    /** {@code "floor": 1} sets the feet on the land under the path. */
     private Vec3 path(double t) {
         double[] p = path.at(t);
-        Vec3 v = Director.origin.add(p[0], p[1], p[2]).add(shift);
-        if (!floor) return v;
+        Vec3 v = Director.origin.add(p[0], p[1], p[2]).add(shift).add(drift.scale(t - shiftAt));
+        return floor ? new Vec3(v.x, ground(t) + leap(t), v.z) : v;
+    }
+
+    /** The land under its way at {@code t}, steps taken smoothly. */
+    private double ground(double t) {
         double y = 0;
         for (int i = -2; i <= 2; i++) {
             double[] q = path.at(t + i * 0.05);
             y += Director.floored(Director.origin.add(q[0], q[1], q[2]), true).y / 5;
         }
-        return new Vec3(v.x, y + leap(t), v.z);
+        return y;
     }
 
-    /** How high a jump has it over the ground at {@code t}: {@code "jumps"} are the times it leaves the ground; as high and as long as the game's own; its {@code "falls"} end there. */
+    /**
+     * How high a jump has it over the ground at {@code t}. {@code "jumps"} are the times it leaves the ground, as high and as long as the game's own;
+     * {@code [time, gravity]} is one where only that share of gravity pulls (0.25 by a Drift Crystal): it comes down wherever its way meets land, a drop included. Its {@code "falls"} end at their time.
+     */
     private double leap(double t) {
         if (def.has("jumps")) for (var j : def.getAsJsonArray("jumps")) {
-            var own = j.isJsonArray() ? j.getAsJsonArray() : null; // [when, how high, how long], as in a Drift field
-            double k = (t - (own == null ? j.getAsDouble() : own.get(0).getAsDouble())) / (own == null ? 0.6 : own.get(2).getAsDouble());
-            if (k > 0 && k < 1) return (own == null ? 1.25 : own.get(1).getAsDouble()) * 4 * k * (1 - k);
+            if (j instanceof JsonArray low) {
+                double from = low.get(0).getAsDouble();
+                if (t <= from || t > from + 8) continue;
+                double foot = ground(from);
+                for (double u = from + 0.2; u < t; u += 0.05) if (foot + drift(u - from, low.get(1).getAsDouble()) <= ground(u)) return 0; // down already
+                return Math.max(0, foot + drift(t - from, low.get(1).getAsDouble()) - ground(t));
+            }
+            double k = (t - j.getAsDouble()) / 0.6;
+            if (k > 0 && k < 1) return 1.25 * 4 * k * (1 - k);
         }
         if (def.has("falls")) for (var f : def.getAsJsonArray("falls")) { // [when it lands, from how high, the share of its speed the ground gives back]
             double k = t - f.getAsJsonArray().get(0).getAsDouble(), high = f.getAsJsonArray().get(1).getAsDouble(), back = f.getAsJsonArray().get(2).getAsDouble();
@@ -116,6 +149,16 @@ final class Actor {
             for (double v = 24 * Math.sqrt(high / 12) * back, long_ = v / 12; k > 0 && long_ > 0.15; k -= long_, v *= back, long_ = v / 12) if (k < long_) return v * k - 12 * k * k;
         }
         return 0;
+    }
+
+    /** The game's own fall, tick by tick: height over the take-off {@code s} seconds after it. */
+    private static double drift(double s, double gravity) {
+        double y = 0, v = 0.42;
+        for (double ticks = s * 20; ticks > 0; ticks--) {
+            y += v * Math.min(1, ticks);
+            v = (v - 0.08 * gravity) * 0.98;
+        }
+        return y;
     }
 
     boolean shown(double t) {
@@ -139,7 +182,7 @@ final class Actor {
     float[] angles(double t) {
         if (aim != null) {
             double[] g = aim.at(t);
-            Vec3 d = Director.origin.add(g[0], g[1], g[2]).subtract(path(t).add(0, 1.62, 0));
+            Vec3 d = (gaze != null ? gaze : Director.origin.add(g[0], g[1], g[2])).subtract(path(t).add(0, 1.62, 0));
             return new float[] {(float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90, (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG)};
         }
         if (face != null) {
@@ -191,6 +234,8 @@ final class Actor {
     void beforeTick(double t) {
         place(t, 1.0F);
         boolean ground = def.has("ground") && t >= def.getAsJsonArray("ground").get(0).getAsDouble() && t < def.getAsJsonArray("ground").get(1).getAsDouble() && leap(t) == 0;
+        // "feel": 1: on the ground only where something is under its feet, so that it climbs, jumps and falls as a player does
+        if (def.has("feel")) ground &= !entity.level().noCollision(entity, entity.getBoundingBox().move(0, -0.1, 0));
         entity.setOnGround(ground);
         entity.setSprinting(ground && entity.getDeltaMovement().horizontalDistance() > 0.2);
         entity.setInvisible(!shown(t));

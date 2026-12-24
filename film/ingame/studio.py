@@ -19,6 +19,7 @@ way; F.glider('name') is a player on open wings, and a shot's fly=dict(name=[(ti
 (with beside=dict(name='ray0') and a preroll counted from where that creature is as the shot begins, for a school never swims the same way twice). preroll=5: seconds a shot runs before it is
 filmed, its creatures there from the start. does=[(1, dict(do='call', tag='dragon', what='goFeed'))] has a creature do now what it does by itself sooner or
 later (a public method of its own), {'do': 'go', 'tag': 'wyrm', 'with': 'fish1', 'speed': 5} sends it to another.
+along=dict(name='ray0') is beside= all through the shot; watch=dict(name='lance') looks at the Skylance about to strike; facing=0 fixes the heading start= counts from.
 preroll=4: the creatures are there 3.8 s before the picture
 begins (0.2 s less than that; 1 s without it), and does may use times from -4 on. A creature that needs luck for its own habit is told to begin: does=[(-1, 'moth', 'begin',
 dict(goal='SettleGoal'))] (a goal's class name), (0, 'moth', 'meet', dict(at='grazer', name='orbs')) (alive/Encounters), (2, 'moth', 'pollinate'), (-1, 'moth', 'rest') (it sits until frightened), (-1, 'grazer', 'nest') (it stays low), (0, 'first', 'hunt', 'grazer'),
@@ -57,6 +58,10 @@ class Film:
     def glider(self, name, skin='traveler.png', slim=True, wear=None, **more):
         """A player on open wings. Only seen: nothing on the server knows of it."""
         self.actors[name] = dict(type='player', glide=1, skin=skin, slim=slim, wear=dict({'chest': 'minecraft:elytra'}, **(wear or {})), **more)
+
+    def lifted(self, name, skin='traveler.png', slim=True, **more):
+        """A player off the ground, whose walk's heights count: (time, x, y, z). For whoever rises, sinks or climbs."""
+        self.actors[name] = dict(type='player', acts=1, skin=skin, slim=slim, ground=[1e9, 1e9], **more)
 
     @staticmethod
     def school(tag, kind, n, at, to, base, radius=30, gap=2, nbt=''):
@@ -181,7 +186,7 @@ class Film:
             for d in s['does']:
                 if len(d) == 2: events.append([t + d[0], d[1]]); continue
                 when, who, what, *rest = d
-                if what == 'jump': jumps[who].append([t + when, rest[0].get('high', 1.25), rest[0].get('long', .6)] if rest else t + when); continue
+                if what == 'jump': jumps[who].append([t + when, rest[0]['gravity']] if rest else t + when); continue
                 if what == 'fall': falls[who].append([t + when, rest[0].get('high', 8), rest[0].get('back', 0)]); continue
                 if what == 'attack':  # its swing begins earlier, so that it lands on time
                     move = BLOWS[rest.pop()] if len(rest) > 1 else list(BLOWS.values())[blow % 3]; blow += 1
@@ -191,7 +196,7 @@ class Film:
                 if rest and isinstance(rest[0], dict): e.update(rest[0])
                 elif rest: e['at' if isinstance(rest[0], str) else 'pos'] = rest[0]
                 events.append([t + when, e])
-        actors = {a: dict(d, path=path[a], jumps=jumps[a], falls=falls[a], **({} if 'glide' in d else dict(aim=aim[a], ground=[-1e9, 1e9]))) for a, d in self.actors.items()}
+        actors = {a: dict(d, path=path[a], jumps=jumps[a], falls=falls[a], **({} if 'glide' in d else dict(aim=aim[a], ground=d.get('ground', [-1e9, 1e9])))) for a, d in self.actors.items()}
         o = self.at
         return dict(dict(origin=[o[0] + .5, o[1], o[2] + .5], fps=self.fps, samples=4, shutter=.5, preroll=1.2, width=1920, height=1080, firstWait=20, wait=5, gamma=1.0, clean=1, quit=0,
                     setup=['time set 6000', 'gamerule doFireTick false', 'weather clear'], pack=self.pack, light=self.light, actors=actors, shots=shots, events=sorted(events, key=lambda e: e[0])), **{**self.more, **settings})
