@@ -276,7 +276,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                         layer.column(x, z, col);
                         for (int i = 0; i < col.n; i++) {
                             if (Math.abs(col.hi[i] - h.floor()) > 2.5) continue;
-                            int y = (int) Math.ceil(col.hi[i]), high = (int) Math.round(Math.min(h.height() - 3, 2.4 * (1 - d) + r.nextDouble() * 0.8)); // room to step over it
+                            int y = (int) Math.ceil(col.hi[i]), high = (int) Math.min(Math.floor(h.height() - 3), Math.round(2.4 * (1 - d) + r.nextDouble() * 0.8)); // room to step over it
                             for (int k = 0; k < high && (level.getBlockState(m.set(x, y + k, z)).isAir() || level.getBlockState(m).is(Blocks.WATER)); k++) {
                                 level.setBlock(m, (r.nextDouble() < share ? ModHoard.HOARD_CRYSTAL : ModGround.COBBLED_VOID_SLATE).get().defaultBlockState(), Block.UPDATE_CLIENTS);
                                 any = true;

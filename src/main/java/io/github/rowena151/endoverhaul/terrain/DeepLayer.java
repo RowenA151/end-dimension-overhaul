@@ -362,7 +362,8 @@ public final class DeepLayer {
 
     /** The highest y any rock of the layer reaches. */
     public double ceiling() {
-        return Math.max(Math.max(s.topMax(), f.shardTopMax()), f.stackTopMax()) + 1;
+        double arch = f.archChance() > 0 ? f.stackTopMax() - 3 + f.archRise() * f.archMost() : f.stackTopMax();
+        return Math.max(Math.max(s.topMax(), f.shardTopMax()), Math.max(f.stackTopMax(), arch)) + 1;
     }
 
     private static long mix(long z) {
@@ -713,8 +714,8 @@ public final class DeepLayer {
         return out.isEmpty() ? NO_SPANS : out.toArray(NO_SPANS);
     }
 
-    /** Adds a span's rock at block column (px, pz) (block centre) to {@code col}. */
-    private void span(Span sp, double px, double pz, Column col) {
+    /** Adds a span's (or, rounded off inside its stacks, an arch's) rock at block column (px, pz) (block centre) to {@code col}. */
+    private void span(Span sp, double px, double pz, boolean arch, Column col) {
         double ox = px - sp.x(), oz = pz - sp.z(), along = ox * sp.dx() + oz * sp.dz(), across = oz * sp.dx() - ox * sp.dz();
         double rootR = f.spanWidth();
         if (along < 0 || along > sp.len() || Math.abs(across) > Math.abs(sp.bow()) + 1.5 * rootR + 1) return;
@@ -728,7 +729,8 @@ public final class DeepLayer {
         }
         // broad where it leaves a shoal, slim in the middle, and torn to a point at a break
         double mid = Math.sin(Math.PI * along / sp.len()), wide = rootR * (1 - 0.45 * mid) * (1 + 0.3 * keelNoise.noise(px / 5.0 - 90, pz / 5.0 + 90));
-        double left = 1;
+        double left = 1, end0 = Math.min(along, sp.len() - along) / rootR;
+        if (arch && end0 < 1) wide *= Math.sqrt(Math.max(0.01, end0 * (2 - end0)));
         if (sp.broken()) {
             double end = along <= sp.from() ? sp.from() - along : along - sp.to();
             left = Math.min(1, (end + 1.5) / 6);
@@ -741,9 +743,19 @@ public final class DeepLayer {
         col.add(Math.max(s.bottomMin(), top - Math.max(1.2, depth)), top);
     }
 
-    /** Whether a span passes within {@code r} blocks of (x, z). */
+    /** Whether a span or an arch passes within {@code r} blocks (less than a stack cell) of (x, z). */
     public boolean spanWithin(double x, double z, double r) {
-        return !Double.isNaN(spanNear(x, z, r));
+        if (!Double.isNaN(spanNear(x, z, r))) return true;
+        int cell = f.stackCell(), x0 = (int) Math.floor(x / cell), z0 = (int) Math.floor(z / cell);
+        for (int cx = x0 - 2; cx <= x0 + 1; cx++)
+            for (int cz = z0 - 2; cz <= z0 + 2; cz++)
+                for (Span sp : arches.get(cx, cz)) if (passes(sp, x, z, r)) return true;
+        return false;
+    }
+
+    private boolean passes(Span sp, double x, double z, double r) {
+        double ox = x - sp.x(), oz = z - sp.z(), along = ox * sp.dx() + oz * sp.dz(), across = oz * sp.dx() - ox * sp.dz();
+        return along >= -r && along <= sp.len() + r && Math.abs(across - sp.side(along)) <= r + 1.3 * f.spanWidth();
     }
 
     /** The lowest top of the spans passing within {@code r} blocks of (x, z), or NaN. */
@@ -754,9 +766,8 @@ public final class DeepLayer {
         for (int cx = c0x; cx <= c1x; cx++)
             for (int cz = c0z; cz <= c1z; cz++)
                 for (Span sp : over.get(cx, cz)) {
-                    double ox = x - sp.x(), oz = z - sp.z(), along = ox * sp.dx() + oz * sp.dz(), across = oz * sp.dx() - ox * sp.dz();
-                    if (along < -r || along > sp.len() + r || Math.abs(across - sp.side(along)) > r + 1.3 * f.spanWidth()) continue;
-                    double t = sp.top(along);
+                    if (!passes(sp, x, z, r)) continue;
+                    double t = sp.top((x - sp.x()) * sp.dx() + (z - sp.z()) * sp.dz());
                     if (Double.isNaN(low) || t < low) low = t;
                 }
         return low;
@@ -889,7 +900,9 @@ public final class DeepLayer {
         if (len > f.archMost() || len < a.r() + b.r() + 6) return null;
         dx /= len;
         dz /= len;
-        double top0 = a.top() - 3, top1 = b.top() - 3, side = Math.abs(bow) * len + f.spanWidth() + 2;
+        double top0 = a.top() - 3, top1 = b.top() - 3;
+        if (Math.min(top0, top1) < s.bottomMin() + 3) return null;
+        double side = Math.abs(bow) * len + f.spanWidth() + 2;
         Span sp = new Span(a.x(), a.z(), dx, dz, len, top0, top1, -f.archRise() * len, bow * len, len / 2, len / 2, salt);
         if (Math.abs(top0 - top1) > len * 0.4 || probe.keepOut((int) sp.at(len / 2)[0], (int) sp.at(len / 2)[1], len / 2 + side)) return null;
         Column c = new Column();
@@ -911,7 +924,7 @@ public final class DeepLayer {
         // an arch runs from its own cell to a neighbour's, one up or down on z, and bows a little out of them
         for (int cx = x0 - 2; cx <= x0 + 1; cx++)
             for (int cz = z0 - 2; cz <= z0 + 2; cz++)
-                for (Span sp : arches.get(cx, cz)) span(sp, px, pz, col);
+                for (Span sp : arches.get(cx, cz)) span(sp, px, pz, true, col);
     }
 
     /** The widest a stack reaches from its axis, as a share of its radius (the tether's flare). */
@@ -970,7 +983,7 @@ public final class DeepLayer {
                     if (sh != null) shard(sh, px, pz, col);
                 }
             }
-        for (Span sp : over.get((int) Math.floor(px / s.cell()), (int) Math.floor(pz / s.cell()))) span(sp, px, pz, col);
+        for (Span sp : over.get((int) Math.floor(px / s.cell()), (int) Math.floor(pz / s.cell()))) span(sp, px, pz, false, col);
     }
 
     /** Whether block column (x, z) lies in a spout's (or the Great Spout's) hole. */

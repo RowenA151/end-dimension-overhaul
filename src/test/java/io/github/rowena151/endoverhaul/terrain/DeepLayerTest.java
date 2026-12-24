@@ -373,6 +373,9 @@ class DeepLayerTest {
                     if (l.stack(cx, cz) != null) stacks++;
                     for (DeepLayer.Span sp : l.arches(cx, cz)) {
                         arches++;
+                        double[] m = sp.at(sp.len() / 2);
+                        assertTrue(l.spanWithin(m[0], m[1], 1), "nothing keeps needles off the arch " + sp);
+                        assertTrue(sp.top(sp.len() / 2) < l.ceiling(), "the arch is cut off at the layer's ceiling: " + sp);
                         for (double s = 0; s <= sp.len(); s++) {
                             double[] p = sp.at(s);
                             int x = (int) Math.floor(p[0]), z = (int) Math.floor(p[1]);
