@@ -14,6 +14,19 @@ public final class AberrantRules {
     public static final int[] TURNS = {0, 40, -40, 80, -80, 120, -120, 180};
 
     /**
+     * How far a target ({@code tx}, {@code tz} off its hunter) that moves ({@code vx}, {@code vz}) a tick will have come {@code ticks} later, {x, z}.
+     * One on its way to the hunter stops {@code stop} blocks before it.
+     */
+    public static double[] ahead(double tx, double tz, double vx, double vz, double ticks, double stop) {
+        double speed = Math.hypot(vx, vz), way = speed * ticks;
+        if (way < 1.0E-3) return new double[] {0, 0};
+        double ux = vx / speed, uz = vz / speed, nearest = -(tx * ux + tz * uz); // along its way, where it is closest to the hunter
+        double past = Math.hypot(tx + ux * nearest, tz + uz * nearest);
+        if (nearest > 0 && past < stop) way = Math.min(way, Math.max(0, nearest - Math.sqrt(stop * stop - past * past)));
+        return new double[] {ux * way, uz * way};
+    }
+
+    /**
      * The spot {@code dist} blocks behind a target at ({@code tx}, {@code tz}) facing {@code yawDeg} (Minecraft yaw:
      * 0 faces +Z, 90 faces -X), turned {@code turnDeg} round it. Returns {x, z}.
      */
@@ -34,6 +47,13 @@ public final class AberrantRules {
      */
     public static boolean dodged(double dx, double dy, double dz, double reach) {
         return dx * dx + dy * dy + dz * dz > reach * reach;
+    }
+
+    /** How far ({@code x}, {@code z}) is from the stretch between two points on the ground. */
+    public static double off(double x, double z, double x0, double z0, double x1, double z1) {
+        double dx = x1 - x0, dz = z1 - z0, len = dx * dx + dz * dz;
+        double t = len < 1.0E-9 ? 0 : Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / len));
+        return Math.hypot(x - x0 - dx * t, z - z0 - dz * t);
     }
 
     /** Damage a hit deals an Aberrant: {@code scale} times as much while it is dazed (a missed blink). */

@@ -46,7 +46,7 @@ final class CrystalChain {
             var o = p.pose().getTranslation(new org.joml.Vector3f());
             Vec3 side = new Vec3(o.x, o.y, o.z).add(from).cross(dir);
             side = side.lengthSqr() > 1e-4 ? side.normalize() : w1;
-            VertexConsumer g = buffers.getBuffer(RenderType.eyes(GLOW));
+            VertexConsumer g = buffers.getBuffer(GlowTypes.added(GLOW));
             plane(g, p, from, dir, len, side, half * 3.2F, 0, 1, two, 0, beat);
         }
         VertexConsumer c = buffers.getBuffer(RenderType.entityCutoutNoCull(LINKS));

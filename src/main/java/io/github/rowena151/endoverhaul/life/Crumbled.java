@@ -13,7 +13,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
  * A dead fen loses a share of its moss for good to look at; without this the land that came back was thinner than the
  * land that died (2026-12-22, finding 21), because End Stone does not remember it was moss. When life returns the spots
  * here turn back to Breath Moss ({@link LifeRules#regrow}) and leave the list. World gen writes it for a fen generated
- * dead, in the chunk being decorated only.
+ * dead, in the chunk being decorated or, under an islet, one beside it.
  */
 public final class Crumbled {
     // Never changed once made: each change puts a new one on the chunk, so a chunk saved on another thread (C2ME) is whole.

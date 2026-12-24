@@ -61,6 +61,11 @@ public final class SmokeTest {
             LifeWatch.start(server, () -> failed = !(finished = true));
             return;
         }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("mournwatch")) { // this too
+            failed = true;
+            MournWatch.start(server, () -> failed = !(finished = true));
+            return;
+        }
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("skywatch")) { // this too
             failed = true;
             SkyWatch.start(server, () -> failed = !(finished = true));
@@ -74,6 +79,13 @@ public final class SmokeTest {
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("brewerwatch")) { // and this
             failed = true;
             BrewerWatch.start(server, () -> failed = !(finished = true));
+            return;
+        }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("surfacemap")) { // pictures, no check
+            failed = true; // a crash on the way must not read as a pass
+            SurfaceSurvey.maps(server);
+            failed = !(finished = true);
+            server.halt(false);
             return;
         }
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("surfacewatch")) { // and this
@@ -212,8 +224,8 @@ public final class SmokeTest {
             int[] deepGrove = {0}; // land columns near the centre deep in a Grove pocket (V1-D: the soil lies in pockets)
             int[] pocket = new int[3]; // land columns in a Grove pocket, per ring (Dec 21: pockets lie anywhere, the moss only in them)
             for (int ring = 0; ring < 3; ring++)
-                for (int k = 0; k < 10; k++) {
-                    double a = k * Math.PI / 5 + 0.2;
+                for (int k = 0; k < 10 || ring == 0 && land[0] <= 200 && k < 40; k++) { // ten spots round the Eyrie can lie over the void
+                    double a = k * Math.PI / 5 + 0.2 + k / 10 * 0.157;
                     var ch = end.getChunk((cx + (int) (Math.cos(a) * rad * at[ring])) >> 4, (cz + (int) (Math.sin(a) * rad * at[ring])) >> 4);
                     for (int bx = 0; bx < 16; bx++)
                         for (int bz = 0; bz < 16; bz++) {
@@ -294,11 +306,11 @@ public final class SmokeTest {
             // the outer third of the ramp, the rest of it, and past it. More rays are walked until the outer third, a
             // narrow band, has land enough to judge by.
             int[] walked = new int[3], soiled = new int[3], byType = new int[12];
-            int rays = 48, pockets = 0;
+            int rays = 96, pockets = 0;
             var walkedChunks = new java.util.LinkedHashSet<Long>();
             for (int k = 0; k < rays && pockets < 24 && (pockets < 6 || walked[0] <= 400); k++) {
-                // three turns of 16 rays, each turn offset by a third of a ray's spacing
-                double a = (k % 16 + (k / 16) / 3.0) * Math.PI * 2 / 16 + 0.13;
+                // six turns of 16 rays, each of the first three offset by a third of a ray's spacing, the next three between those
+                double a = (k % 16 + (k / 16 % 3) / 3.0 + k / 48 / 6.0) * Math.PI * 2 / 16 + 0.13;
                 double hit = -1;
                 for (double r = 160; r < spawn.domainRadius() * e * 0.7; r += 16) {
                     int x = cx + (int) Math.round(Math.cos(a) * r), z = cz + (int) Math.round(Math.sin(a) * r);
@@ -663,7 +675,7 @@ public final class SmokeTest {
             require(end.getBiome(mid).is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.OBSIDIAN_WASTES), "the quarry at " + mid + " is not in the Obsidian Wastes");
             var plan = piece.layout();
             BlockPos floor = mid.offset(0, -plan.maxDepth, 0);
-            int cut = 0, obsidian = 0;
+            int cut = 0, obsidian = 0, worked = 0;
             for (int x = -plan.radius; x <= plan.radius; x++)
                 for (int z = -plan.radius; z <= plan.radius; z++) {
                     int d = plan.depth(x, z);
@@ -671,6 +683,9 @@ public final class SmokeTest {
                     if (end.getBlockState(mid.offset(x, -d + 1, z)).isAir() || !end.getBlockState(mid.offset(x, -d + 1, z)).isCollisionShapeFullBlock(end, mid.offset(x, -d + 1, z))) cut++;
                     var fl = end.getBlockState(mid.offset(x, -d, z));
                     if (fl.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || fl.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN) || fl.is(net.minecraft.world.level.block.Blocks.SCULK)) obsidian++;
+                    // chips of void slate, and the brick along each bench's brink
+                    else if (fl.is(io.github.rowena151.endoverhaul.registry.ModGround.COBBLED_VOID_SLATE.get()) || fl.is(net.minecraft.world.level.block.Blocks.END_STONE_BRICKS)
+                            || fl.is(io.github.rowena151.endoverhaul.registry.ModEndStone.CRACKED_END_STONE_BRICKS.get())) worked++;
                 }
             // On real ground: no floor hangs over the void (its foundation ran out before it met the island), no face stands in the open.
             int hanging = 0, openFaces = 0;
@@ -687,7 +702,7 @@ public final class SmokeTest {
             EndOverhaul.LOGGER.info("SMOKE First quarry ground: {} floor columns hang over air, {} rim columns open", hanging, openFaces);
             require(hanging <= 2 && openFaces <= 2, "the quarry at " + mid + " is not on solid ground: " + hanging + " floor columns hang, " + openFaces + " rim columns open");
             require(cut >= 60, "the quarry at " + mid + " is barely cut: " + cut + " open columns");
-            require(obsidian >= cut / 2, "the quarry's floors are not obsidian: " + obsidian + " of " + cut);
+            require(obsidian >= cut * 0.4 && obsidian + worked >= cut * 0.85, "the quarry's floors are not worked obsidian: " + obsidian + " obsidian and " + worked + " slate or brick of " + cut);
             BlockPos v = piece.vaultPos();
             require(end.getBlockState(v).is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get()), "no Cracked Vault at " + v + ": " + end.getBlockState(v));
             require(end.getBlockState(floor).isSolid() || end.getBlockState(floor).is(net.minecraft.world.level.block.Blocks.SCULK), "the quarry's floor at " + floor + " is open");
@@ -2254,6 +2269,8 @@ public final class SmokeTest {
                             rubble++;
                             require(end.getBlockState(q.below()).isFaceSturdy(end, q.below(), net.minecraft.core.Direction.UP), "Fragment Rubble at " + q + " lies on nothing");
                         } else if (st.is(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get())) {
+                            // a Weeping Grotto under the city drips by itself
+                            if (end.getBiome(q).unwrapKey().map(b -> b.location().getPath()).orElse("").equals("weeping_grotto")) continue;
                             // the undercroft's forge under a living city keeps its quenching trough full: no decay
                             BlockPos w = q.immutable();
                             if (!alive || start.getPieces().stream().noneMatch(p -> p instanceof io.github.rowena151.endoverhaul.structure.CityUndercroftPiece && p.getBoundingBox().isInside(w))) pools++;
@@ -3369,16 +3386,16 @@ public final class SmokeTest {
             var pith = io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_PITH.get();
             int looked = 0;
             BlockPos found = null;
-            // Only chunks the seed's roll gives a tree, nearest the Eyrie first (the coral check has loaded most of them).
+            // Only chunks in a Grove's pocket, nearest the Eyrie first (the coral check has loaded most of them).
             search:
             for (int ring = 0; ring <= 64; ring++) // out past the Eyrie's own Wastes to the Grove's pockets (V1-D)
                 for (int cx = -ring; cx <= ring; cx++) for (int cz = -ring; cz <= ring; cz++) {
                     if (Math.max(Math.abs(cx), Math.abs(cz)) != ring) continue;
                     int ccx = (x0 >> 4) + cx, ccz = (z0 >> 4) + cz;
-                    if (!io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature.holdsTree(l.seed(), l, ccx, ccz)) continue;
+                    if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.groveDepth(l, ccx * 16 + 8.0, ccz * 16 + 8.0) <= 0) continue;
                     if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(end.getSeed(), ccx * 16 + 8.5, ccz * 16 + 8.5) > 0) continue; // the perch's breath zone grows none (T13)
                     var ch = end.getChunk(ccx, ccz);
-                    // A tree needs dry island ground: a tree chunk under the void-tear sea or over the void grows none, so
+                    // A tree needs dry island ground: a chunk under the void-tear sea or over the void grows none, so
                     // it is not counted. Most trees are slim, with no geode (slimShare), so look at enough dry chunks.
                     int dry = 0;
                     for (int x = 4; x < 12; x++) for (int z = 4; z < 12; z++) {
@@ -3387,7 +3404,7 @@ public final class SmokeTest {
                         if (top > end.getMinBuildHeight() + 1 && ch.getFluidState(ground).isEmpty() && ch.getFluidState(ground.below()).isEmpty()) dry++;
                     }
                     if (dry < 32) continue;
-                    if (looked++ >= 32) break search;
+                    if (looked++ >= 80) break search;
                     // A trunk stands anywhere in its chunk; its geode's cluster sits two above the base.
                     for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
                         int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
@@ -3466,7 +3483,7 @@ public final class SmokeTest {
             EndOverhaul.LOGGER.info("SMOKE Elder Pith crown at {} ({} sites looked at)", elder, sites);
             var cs = io.github.rowena151.endoverhaul.config.GroveConfig.clutchSites();
             int looked = 0;
-            io.github.rowena151.endoverhaul.lattice.ClutchSites.Site clutch = null;
+            var clutches = new java.util.ArrayList<io.github.rowena151.endoverhaul.lattice.ClutchSites.Site>();
             int ci0 = io.github.rowena151.endoverhaul.lattice.ClutchSites.cell(x0, cs.spacing()), cj0 = io.github.rowena151.endoverhaul.lattice.ClutchSites.cell(z0, cs.spacing());
             search2:
             for (int ring = 0; ring <= 12; ring++)
@@ -3478,19 +3495,27 @@ public final class SmokeTest {
                     end.getChunk(site.x() >> 4, site.z() >> 4);
                     io.github.rowena151.endoverhaul.chorus.WyrmClutches.clear();
                     if (io.github.rowena151.endoverhaul.chorus.WyrmClutches.eggs(end, site) > 0) {
-                        clutch = site;
-                        break search2;
+                        clutches.add(site);
+                        if (clutches.size() == 4) break search2;
                     }
                 }
-            require(clutch != null, "no Wyrm Clutch with brood eggs at the first " + looked + " clutch sites");
-            double life = io.github.rowena151.endoverhaul.domain.Domains.life(end, clutch.x() + 10.5, clutch.z() + 0.5);
-            require(life >= io.github.rowena151.endoverhaul.config.GroveConfig.clutchLife() - 1e-9, "a clutch's ground has life " + life);
-            BlockPos nest = io.github.rowena151.endoverhaul.chorus.WyrmClutches.find(end, clutch);
-            int bed = 0;
-            for (BlockPos q : BlockPos.betweenClosed(nest.offset(-11, -6, -11), nest.offset(11, 5, 11)))
-                if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get()) && end.getBlockState(q.above()).isAir()) bed++;
-            require(bed >= 15, "the clutch at " + nest.toShortString() + " lies in no Wyrm's bed: " + bed + " blocks of it");
-            EndOverhaul.LOGGER.info("SMOKE Wyrm Clutch with brood eggs at {} in a bed of {} ({} sites looked at)", nest.toShortString(), bed, looked);
+            require(!clutches.isEmpty(), "no Wyrm Clutch with brood eggs at the first " + looked + " clutch sites");
+            // On crowded or uneven ground little of a bed fits, so several are judged together.
+            var beds = new java.util.ArrayList<String>();
+            int poor = 0, most = 0;
+            for (var clutch : clutches) {
+                double life = io.github.rowena151.endoverhaul.domain.Domains.life(end, clutch.x() + 10.5, clutch.z() + 0.5);
+                require(life >= io.github.rowena151.endoverhaul.config.GroveConfig.clutchLife() - 1e-9, "a clutch's ground has life " + life);
+                BlockPos nest = io.github.rowena151.endoverhaul.chorus.WyrmClutches.find(end, clutch);
+                int bed = 0;
+                for (BlockPos q : BlockPos.betweenClosed(nest.offset(-11, -6, -11), nest.offset(11, 5, 11)))
+                    if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get()) && end.getBlockState(q.above()).isAir()) bed++;
+                beds.add(bed + " blocks at " + nest.toShortString());
+                if (bed < 15) poor++;
+                most = Math.max(most, bed);
+            }
+            EndOverhaul.LOGGER.info("SMOKE Wyrm Clutches with brood eggs, and how much of their beds shows: {} ({} sites looked at)", beds, looked);
+            require(most >= (clutches.size() > 1 ? 25 : 15) && poor * 2 <= clutches.size(), "the clutches lie in no Wyrms' beds: " + beds);
         }));
         add.accept(new Check("Chorus Nests with Crawlers inside hang on chorus in the living domain's Chorus Grove", () -> {
             var gc = l.cluster(0, 0);
@@ -3904,8 +3929,9 @@ public final class SmokeTest {
             int tops = 0, obsTops = 0, endTops = 0, obsidian = 0, caps = 0, stems = 0, mycelium = 0;
             for (int pass = 0; pass < 2; pass++) {
                 int[] at = pass == 0 ? obs : mush;
-                for (int cdx = -1; cdx <= 1; cdx++)
-                    for (int cdz = -1; cdz <= 1; cdz++) {
+                int by = pass == 0 ? 3 : 1; // one scorched patch can fill a chunk or two: the ground is judged wider
+                for (int cdx = -by; cdx <= by; cdx++)
+                    for (int cdz = -by; cdz <= by; cdz++) {
                         var ch = end.getChunk((at[0] >> 4) + cdx, (at[1] >> 4) + cdz);
                         for (int bx = 0; bx < 16; bx++)
                             for (int bz = 0; bz < 16; bz++) {
@@ -3919,7 +3945,7 @@ public final class SmokeTest {
                                     if (pass == 1 && st.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP_STEM.get())) stems++;
                                     if (pass == 1 && st.is(net.minecraft.world.level.block.Blocks.MYCELIUM)) mycelium++;
                                 }
-                                if (pass == 0) {
+                                if (pass == 0 && ch.getNoiseBiome(wx >> 2, top >> 2, wz >> 2).is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.OBSIDIAN_WASTES)) {
                                     var st = ch.getBlockState(new BlockPos(wx, top, wz));
                                     if (st.is(net.minecraft.world.level.block.Blocks.END_STONE)) { tops++; endTops++; }
                                     else if (st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || st.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) { tops++; obsTops++; }
@@ -3987,7 +4013,7 @@ public final class SmokeTest {
             var rnd = new java.util.Random(17);
             int crystals = 0, tried = 0;
             BlockPos drift = null;
-            for (int i = 0; i < 60000 && tried < 60 && drift == null; i++) {
+            for (int i = 0; i < 60000 && tried < 40 && drift == null; i++) {
                 int x = rnd.nextInt(400000) - 200000, z = rnd.nextInt(400000) - 200000;
                 if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, x, z)
                         != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.SHELF) continue;
@@ -4001,14 +4027,17 @@ public final class SmokeTest {
                 String b = end.getBiome(new BlockPos(x, 64, z)).unwrapKey().map(k -> k.location().getPath()).orElse("?");
                 require(b.equals("crystal_shelf"), "a Shelf-zone column at " + x + ", " + z + " has biome " + b);
                 tried++;
-                var ch = end.getChunk(x >> 4, z >> 4);
-                for (BlockPos q : BlockPos.betweenClosed(ch.getPos().getMinBlockX(), end.getMinBuildHeight(), ch.getPos().getMinBlockZ(),
-                        ch.getPos().getMaxBlockX(), 160, ch.getPos().getMaxBlockZ())) {
-                    var st = ch.getBlockState(q);
-                    if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL.get())) crystals++;
-                    // Shelf patches lie in domains too (Dec 21), where a grown crystal holds no field: look for one out past them
-                    else if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL.get())
-                            && io.github.rowena151.endoverhaul.shelf.DriftFields.activeAt(end, q)) drift = q.immutable();
+                // one crystal in ten bears one: the chunks round it too, which cost little once this one is made
+                for (int nb = 0; nb < 9 && drift == null; nb++) {
+                    var ch = end.getChunk((x >> 4) + nb % 3 - 1, (z >> 4) + nb / 3 - 1);
+                    for (BlockPos q : BlockPos.betweenClosed(ch.getPos().getMinBlockX(), end.getMinBuildHeight(), ch.getPos().getMinBlockZ(),
+                            ch.getPos().getMaxBlockX(), 160, ch.getPos().getMaxBlockZ())) {
+                        var st = ch.getBlockState(q);
+                        if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL.get())) crystals++;
+                        // Shelf patches lie in domains too (Dec 21), where a grown crystal holds no field: look for one out past them
+                        else if (st.is(io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL.get())
+                                && io.github.rowena151.endoverhaul.shelf.DriftFields.activeAt(end, q)) drift = q.immutable();
+                    }
                 }
             }
             require(tried > 0, "found no Crystal Shelf island");

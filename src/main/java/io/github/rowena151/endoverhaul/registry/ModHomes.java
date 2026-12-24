@@ -34,5 +34,6 @@ public final class ModHomes {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         SkyHomes.register();
+        io.github.rowena151.endoverhaul.skylife.Mourning.register();
     }
 }

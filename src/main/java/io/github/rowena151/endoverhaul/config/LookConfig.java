@@ -256,6 +256,10 @@ public final class LookConfig {
 
     public static final Num BREATH_SIZE = d("breath", "puffSize", 0.6, 0.05, 4.0, "A billow of the dragon's burning breath: its size, blocks.");
     public static final Num BREATH_TICKS = t("breath", "puffTicks", 18, 2, 200, "How long such a billow lasts, ticks, give or take a third.");
+    public static final Num HAZE_COLOUR = t("wellHaze", "colour", 0x12454C, 0, 0xFFFFFF, "The haze over a First's well, and the dark an Aberrant shrieks: its colour.");
+    public static final Num HAZE_SIZE = d("wellHaze", "size", 0.9, 0.05, 4.0, "The haze over a First's well: the size of a puff, blocks.");
+    public static final Num HAZE_TICKS = t("wellHaze", "ticks", 70, 2, 400, "How long such a puff hangs, ticks, give or take a third.");
+    public static final Num HAZE_ALPHA = d("wellHaze", "opacity", 0.25, 0.0, 1.0, "How solid such a puff is at its thickest.");
     public static final Num BREATH_ALPHA = d("breath", "puffOpacity", 0.7, 0.0, 1.0, "How solid such a billow is.");
     public static final Num BREATH_CLEAR = d("breath", "clearNearCamera", 3.5, 0.0, 16.0, "Client: burning breath closer to your eyes than this many blocks thins out, so you can see what breathes it (0: never).");
 

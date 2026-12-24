@@ -65,10 +65,10 @@ public final class BreathFen {
         return (int) Math.floor(hollow + 0.5);
     }
 
-    /** How strongly a column belongs to the fen, 0..1: what its moss cover follows (thin at a patch's edge). */
-    public static double strength(Settings s, double depth, double mask) {
+    /** How strongly a column belongs to the fen, 0..1: what its moss cover follows (thin over {@code ramp} rank units at a patch's edge). */
+    public static double strength(double ramp, double depth, double mask) {
         if (!(depth > 0) || !(mask > 0)) return 0;
-        return smooth(depth / Math.max(1e-6, s.edgeRamp())) * Math.min(1, mask);
+        return smooth(depth / Math.max(1e-6, ramp)) * Math.min(1, mask);
     }
 
     /**

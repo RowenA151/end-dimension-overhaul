@@ -36,7 +36,8 @@ public final class SkyDragonkind {
             WYRM = SkySpawner.kind("sky_wyrm", ModWyrms.WYRM).every(SkyLifeConfig::wyrmInterval, () -> 1)
                     .distance(SkyLifeConfig::wyrmSpawnMin, SkyLifeConfig::wyrmSpawnMax, false).count(() -> 1, SkyLifeConfig::wyrmSkein).air(() -> 4, () -> 3)
                     // the wild, grown ones: a rock of hatchlings or a player's own never keeps the skeins away
-                    .counting(m -> !(m instanceof Wyrm w && (w.isHatchling() || w.isTended()))),
+                    .counting(m -> !(m instanceof Wyrm w && (w.isHatchling() || w.isTended())))
+                    .shunning(Skein::shunned),
             ELDER = SkySpawner.kind("sky_elder_wyrm", ModElderWyrms.ELDER_WYRM).every(SkyLifeConfig::elderInterval, SkyLifeConfig::elderChance)
                     .distance(SkyLifeConfig::elderSpawnMin, SkyLifeConfig::elderSpawnMax, true).air(() -> 4, () -> 3)
                     .counting(m -> !(m instanceof ElderWyrm w && w.isTame()))

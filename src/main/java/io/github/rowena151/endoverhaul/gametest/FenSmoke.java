@@ -70,7 +70,8 @@ public final class FenSmoke {
         int[] d = look(end, dead, "dead");
         // d: breathMoss, ashen, ash, endStone, wetTears, drySilt, wetSilt, hollowed
         if (d[1] + d[2] == 0) throw new AssertionError("the dead fen at " + dead[0] + "," + dead[1] + " has no Ashen Moss or ash");
-        if (d[0] > 0) throw new AssertionError("the dead fen at " + dead[0] + "," + dead[1] + " has " + d[0] + " Breath Moss tops");
+        // a few blocks of moss come over the edge from a Grove beside it, with its trees and Breathblooms
+        if (d[0] * 10 > d[1]) throw new AssertionError("the dead fen at " + dead[0] + "," + dead[1] + " has " + d[0] + " Breath Moss tops");
         if (d[4] > 0 || d[6] > 0) throw new AssertionError("the dead fen at " + dead[0] + "," + dead[1] + " has wet pools");
         if (d[7] == 0) throw new AssertionError("the dead fen at " + dead[0] + "," + dead[1] + " has no hollows");
         if (alive != null) {
@@ -156,6 +157,8 @@ public final class FenSmoke {
             for (int z = at[1] - 20; z <= at[1] + 20; z++) {
                 // a cave biome's way in is not the fen's ground: its room's pool shows down the shaft
                 if (io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.roofsMouth(io.github.rowena151.endoverhaul.lattice.EndLattice.activeOrNull(), x, z, 0)) continue;
+                // the window can reach over the fen's edge, into a Grove's own moss
+                if (EndBiomes.zone(io.github.rowena151.endoverhaul.lattice.EndLattice.activeOrNull(), x, z) != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.FEN) continue;
                 ChunkAccess ch = end.getChunk(x >> 4, z >> 4);
                 // The column's real top, scanned down, then under a thin ash layer. (This once read the WORLD_SURFACE height and took
                 // 1 off it, but getHeight is already the top block: every top was one too low, so an ash-covered column read as Ashen

@@ -14,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
 
 /**
@@ -49,7 +48,7 @@ public class ChorusCrawlerRenderer extends GeoEntityRenderer<ChorusCrawler> impl
                 }
             }
         });
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new MaskGlowLayer<>(this));
         addRenderLayer(new BlockAndItemGeoLayer<>(this, (bone, c) -> bone.getName().equals("head") && !c.cut().isEmpty() ? c.cut() : null, (bone, c) -> null) {
             @Override
             protected void renderStackForBone(PoseStack pose, GeoBone bone, ItemStack stack, ChorusCrawler c, MultiBufferSource buffers, float partialTick, int light, int overlay) {
