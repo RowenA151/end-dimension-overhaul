@@ -240,7 +240,7 @@ public final class SkyDressing {
         return g == Growth.NONE && unit(r.seed() + 402) < p.clefts() ? Form.CLEFT : Form.PLAIN;
     }
 
-    /** A rough ball of rock at (x, y, z), inside the chunk only of End Stone. All of one stone: dark blotches against the sky read as holes. */
+    /** A rough ball of End Stone at (x, y, z), inside the chunk only; all of one stone, since dark blotches against the sky read as holes. */
     private static void lump(int x0, int z0, Sink sink, double x, double y, double z, double r) {
         int cx = (int) Math.round(x), cy = (int) Math.round(y), cz = (int) Math.round(z), n = (int) Math.ceil(r);
         for (int i = -n; i <= n; i++)

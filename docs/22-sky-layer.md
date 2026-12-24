@@ -60,8 +60,8 @@ costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a 
   Wyrm half way and up to `wayBreaks` 3 breaks where it runs level, a leap each. It leaves a nest past the cots round it. So the Cradle is a net of nests you can walk, not lone rocks. A
   wandering Lith's loop calls at nests in every other try only, and among the islets passes under them.
 - **Stairs** (`SkyStairs`, Wyrm Cradle): the way up from the Shoals on foot. What crumbled off a brood rock hangs under it as it broke away: 30 to 120 stones, a hop and
-  at most a step up from each to the next, that coil from an islet round the nest and in over its lip. Every `stairRest` 11th is wide, with moss, Breathblooms and Driftvines. `stairChance` 0.7 where an islet lies 18-72 blocks off and the coil stays clear of ways, cots, ruins and other islets: about one nest in ten, some twenty over a
-  domain. `SkyStairsTest` climbs them from islet to eggs. Tour: `skyx-stair`.
+  at most a step up from each to the next, that coil from an islet round the nest and in over its lip. Every `stairRest` 11th is wide, with moss, Breathblooms and Driftvines. `stairChance` 0.7 where an islet lies 18-72 blocks off and the coil stays clear of ways, cots, ruins and other islets: about one nest in ten, some hundreds over a
+  whole domain. `SkyStairsTest` climbs them from islet to eggs. Tour: `skyx-stair`.
 - **Shoals chains** (`shoals`): at most one per `shoalCell` 144 square at `shoalChance` 0.6, each 5-9 islets
   (`shoalChainMin/Max`) a hop of `shoalGapMin`-`shoalGapMax` (4-9) blocks apart, winding, one or two large among stepping
   stones. Outside the dragon domains (where a Drift Crystal lies still) a chain's first and largest islet carry a natural

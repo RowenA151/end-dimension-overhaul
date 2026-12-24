@@ -177,7 +177,7 @@ public final class SkyShapes {
             double keel = c.depth() * Math.pow(1 - t, 1.3) * (0.8 + 0.2 * wobble(SkyLayout.mix(c.seed() + 7), a * 2 + t * 3));
             // what tore off with it: spurs and teeth of rock under the keel, longest near the middle
             keel += c.depth() * 0.95 * Math.sqrt(1 - t) * Math.max(0, noise(c.seed() + 13, x / 3.4, z / 3.4) - 0.56);
-            int bottom = Math.min(raw - Math.max(2, (int) Math.round(keel)), top - 1);
+            int bottom = Math.min(Math.max(dress.vineFloor(), raw - Math.max(2, (int) Math.round(keel))), top - 1);
             for (int y = bottom; y <= top; y++) {
                 // wind grooves: every fourth layer cut back on the rim
                 if (t > 0.9 && Math.floorMod(y, 4) == 0 && y < top) continue;

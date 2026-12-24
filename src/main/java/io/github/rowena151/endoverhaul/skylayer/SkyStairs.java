@@ -30,14 +30,51 @@ public final class SkyStairs {
     private static final long SALT = 0x57A1_25L;
     private static final Stair NONE = new Stair(null, null, List.of(), 0);
     private static final ConcurrentHashMap<Long, Stair> STAIRS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Long, Boolean> STANDS = new ConcurrentHashMap<>();
     /** Nearest and farthest an islet may lie from the nest's middle, and how far under it, to be its foot. */
     private static final int NEAR = 18, FAR = 72, UNDER = 14;
+    /** Farthest a stone lies from its nest's middle: a nest keeps 12 blocks inside its cell. */
+    private static final int REACH = FAR + 8;
     /** From stone to stone, middle to middle, and the most a stone rises over the last. */
-    private static final double STRIDE = 3.3, RISE = 0.85;
+    /** The longest hop from one stone's middle column to the next's. */
+    private static final double HOP = 3.7, WIDE = 3.2; // past WIDE the stone landed on is a broad one
+    private static final double STRIDE = 3, RISE = 0.85;
     private static final double[] LEAVES = {0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2, -2, 2.4, -2.4, 2.8, -2.8};
 
-    /** The stair of the brood rock of Wyrm Cradle cell (i, j), or null if it has none. */
+    /** The stair of the brood rock of Wyrm Cradle cell (i, j), or null if it has none. Where two would meet, only the one with the lower seed is there. */
     public static Stair stair(ClusterLattice lattice, SkyLayout.Params p, int i, int j) {
+        Stair s = alone(lattice, p, i, j);
+        if (s == null) return null;
+        long key = SkyLayout.hash(lattice.seed(), i, j, SALT ^ p.hashCode());
+        Boolean stands = STANDS.get(key);
+        if (stands == null) {
+            stands = true;
+            int n = (2 * REACH + p.cradleCell()) / p.cradleCell();
+            for (int a = i - n; a <= i + n && stands; a++)
+                for (int b = j - n; b <= j + n && stands; b++) {
+                    SkyLayout.Rock other = a == i && b == j ? null : SkyLayout.cradleRock(lattice, p, a, b);
+                    if (other == null || off(other, s.nest()) > 2 * REACH || SkyLayout.hash(lattice.seed(), a, b, SALT) >= s.seed()) continue;
+                    Stair o = alone(lattice, p, a, b);
+                    stands = o == null || !meet(s, o);
+                }
+            if (STANDS.size() > 16384) STANDS.clear();
+            STANDS.putIfAbsent(key, stands);
+        }
+        return stands ? s : null;
+    }
+
+    /** Whether a stone of one lies over, under or beside a stone of the other. */
+    private static boolean meet(Stair a, Stair b) {
+        for (Stone s : a.stones())
+            for (Stone t : b.stones()) {
+                double dx = s.x() - t.x(), dz = s.z() - t.z(), far = (s.half() + t.half()) * 1.2 + 1;
+                if (dx * dx + dz * dz < far * far && Math.abs(s.y() - t.y()) < 10) return true;
+            }
+        return false;
+    }
+
+    /** The stair cell (i, j) would have if no other stood near. */
+    private static Stair alone(ClusterLattice lattice, SkyLayout.Params p, int i, int j) {
         long key = SkyLayout.hash(lattice.seed(), i, j, SALT ^ p.hashCode());
         Stair s = STAIRS.get(key);
         if (s == null) {
@@ -107,20 +144,31 @@ public final class SkyStairs {
         double road = length(pieces, turn);
         int n = (int) Math.round(road / STRIDE);
         List<Stone> out = new ArrayList<>(n + 1);
-        double gone = 0, px = x0, pz = z0;
+        double gone = 0, step = 0, px = x0, pz = z0, bx = x0, bz = z0;
+        int lastX = Integer.MIN_VALUE, lastZ = 0;
         for (int k = 0, fine = 0; k <= n; k++) {
-            double x = px, z = pz;
-            while (fine < FINE && gone < k * road / n) {
+            double mark = k * road / n;
+            while (fine < FINE && gone < mark) {
                 fine++;
+                bx = px;
+                bz = pz;
                 double s = fine / (double) FINE, r = out(far, near, s), a = from + way * turn * s;
-                x = nest.x() + Math.cos(a) * r;
-                z = nest.z() + Math.sin(a) * r;
-                gone += Math.hypot(x - px, z - pz);
-                px = x;
-                pz = z;
+                px = nest.x() + Math.cos(a) * r;
+                pz = nest.z() + Math.sin(a) * r;
+                gone += step = Math.hypot(px - bx, pz - bz);
             }
+            // just where the mark lies between the last two fine steps, so every hop is as long as the next
+            double back = step > 0 ? Math.max(0, Math.min(1, (gone - mark) / step)) : 0, x = px + (bx - px) * back, z = pz + (bz - pz) * back;
+            // a stone that would come to lie a block too far on is drawn in toward the last
+            for (int q = 0; q < 9 && k > 0 && Math.hypot(Math.round(x) - lastX, Math.round(z) - lastZ) > HOP; q++) {
+                x += (lastX - x) * 0.1;
+                z += (lastZ - z) * 0.1;
+            }
+            boolean broad = k > 0 && Math.hypot(Math.round(x) - lastX, Math.round(z) - lastZ) > WIDE;
+            lastX = (int) Math.round(x);
+            lastZ = (int) Math.round(z);
             boolean rest = p.stairs().rest() > 0 && k > 3 && k < n - 3 && k % p.stairs().rest() == 0;
-            Stone stone = new Stone(x, low + (int) Math.round(climb * (k / (double) n)), z, rest ? 2.7 : k > n - 6 ? 1.7 : 0.75 + 1.25 * SkyLayout.unit(SkyLayout.mix(seed + 40 + k)), rest);
+            Stone stone = new Stone(x, low + (int) Math.round(climb * (k / (double) n)), z, rest ? 2.7 : k > n - 6 || broad ? 1.7 : 0.75 + 1.25 * SkyLayout.unit(SkyLayout.mix(seed + 40 + k)), rest);
             if (!around.clear(stone, foot)) return null;
             out.add(stone);
         }
@@ -157,8 +205,9 @@ public final class SkyStairs {
                           java.util.Map<Long, Boolean> open, double[] wide) {
         Around(ClusterLattice lattice, SkyLayout.Params p, SkyLayout.Rock nest, List<SkyLayout.Rock> islets, int i, int j) {
             this(lattice, p, nest, islets, new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new java.util.HashMap<>(), islets.stream().mapToDouble(SkyShapes::farthest).toArray());
-            for (int a = i - 2; a <= i + 2; a++)
-                for (int b = j - 2; b <= j + 2; b++) {
+            int cells = Math.max(2, (int) Math.ceil((FAR + 30.0) / p.cradleCell()));
+            for (int a = i - cells; a <= i + cells; a++)
+                for (int b = j - cells; b <= j + cells; b++) {
                     for (SkyWays.Way y : SkyWays.from(lattice, p, a, b)) // only what a coil can reach
                         for (SkyWays.Spot t : y.path()) if (Math.hypot(t.x() - nest.x(), t.z() - nest.z()) < FAR + 16) ways.add(t);
                     SkyLayout.Rock r = SkyLayout.cradleRock(lattice, p, a, b);
@@ -208,7 +257,7 @@ public final class SkyStairs {
 
     /** Adds every stair with a stone in the chunk at block (x0, z0). */
     static void addNear(List<SkyShapes.Shape> out, ClusterLattice lattice, SkyLayout.Params p, int x0, int z0) {
-        int cell = p.cradleCell(), reach = FAR + 8; // enough, since a nest keeps 12 blocks inside its cell
+        int cell = p.cradleCell(), reach = REACH;
         for (int i = Math.floorDiv(x0 - reach, cell); i <= Math.floorDiv(x0 + 15 + reach, cell); i++)
             for (int j = Math.floorDiv(z0 - reach, cell); j <= Math.floorDiv(z0 + 15 + reach, cell); j++) {
                 Stair s = stair(lattice, p, i, j);

@@ -32,25 +32,42 @@ class SkyStairsTest {
                     found++;
                     SkyStairs.Stone last = null;
                     for (SkyStairs.Stone t : s.stones()) {
-                        assertTrue(last == null || t.y() - last.y() <= 1 && t.y() >= last.y() && Math.hypot(t.x() - last.x(), t.z() - last.z()) < 4, "a stone out of reach " + t + " after " + last);
+                        assertTrue(last == null || t.y() - last.y() <= 1 && t.y() >= last.y() && Math.hypot(Math.round(t.x()) - Math.round(last.x()), Math.round(t.z()) - Math.round(last.z())) < 3.7, "a stone out of reach " + t + " after " + last);
                         last = t;
                     }
                     if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) > 6) continue; // walking one takes a while: every one of the inner nests
                     walked++;
-                    SkyLayout.Rock n = s.nest(), f = s.foot();
-                    SkyWalk w = SkyWalk.of(l, P, n.x(), n.z(), 90);
-                    int x = f.x(), z = f.z(), y = f.top() + 12;
-                    while (!w.hold(x, y, z) || !w.solid(x, y - 1, z)) if (--y < 300) break;
-                    Set<SkyWalk.At> to = w.reach(new SkyWalk.At(x, y, z));
-                    if (to.stream().noneMatch(a -> Math.hypot(a.x() - n.x(), a.z() - n.z()) < n.radius() * 0.6 && a.y() >= n.top() - 4)) {
-                        int high = to.stream().mapToInt(SkyWalk.At::y).max().orElse(0);
-                        bad.add("seed " + seed + " nest " + n + " foot " + f + " climbed to y " + high + " of " + n.top());
-                    }
+                    if (!climbs(l, s)) bad.add("seed " + seed + " nest " + s.nest() + " foot " + s.foot());
                 }
         }
         System.out.println("stairs " + found + " of " + nests + " nests, " + walked + " walked, " + bad.size() + " not climbed");
         assertTrue(bad.isEmpty(), bad.size() + " of " + walked + " not climbed: " + String.join("\n", bad));
         assertTrue(found > nests * 0.08, "stairs: " + found + " for " + nests + " nests");
+    }
+
+    /** Nests whose stairs once had a hop too long, or another stair's stone at head height. */
+    @Test
+    void theOnesThatOnceFailed() {
+        ClusterLattice l = new ClusterLattice(1000, LatticeSettings.DEFAULT);
+        for (int[] at : new int[][] {{1755, 3961}, {-1777, 513}, {462, 8105}, {880, 2153}})
+            for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++) {
+                    SkyStairs.Stair s = SkyStairs.stair(l, P, Math.floorDiv(at[0], P.cradleCell()) + i, Math.floorDiv(at[1], P.cradleCell()) + j);
+                    if (s == null) continue;
+                    assertTrue(climbs(l, s), "not climbed: " + s.nest() + " from " + s.foot() + ", up to y " + high);
+                }
+    }
+
+    private static int high;
+
+    private static boolean climbs(ClusterLattice l, SkyStairs.Stair s) {
+        SkyLayout.Rock n = s.nest(), f = s.foot();
+        SkyWalk w = SkyWalk.of(l, P, n.x(), n.z(), 90);
+        int x = f.x(), z = f.z(), y = f.top() + 12;
+        while (!w.hold(x, y, z) || !w.solid(x, y - 1, z)) if (--y < 300) break;
+        Set<SkyWalk.At> to = w.reach(new SkyWalk.At(x, y, z));
+        high = to.stream().mapToInt(SkyWalk.At::y).max().orElse(0);
+        return to.stream().anyMatch(a -> Math.hypot(a.x() - n.x(), a.z() - n.z()) < n.radius() * 0.6 && a.y() >= n.top() - 4);
     }
 
     @Test
@@ -78,7 +95,8 @@ class SkyStairsTest {
                             if (m == SkyShapes.Mat.END_STONE || m == SkyShapes.Mat.BREATH_MOSS) top.add(new SkyWalk.At(x, y, z));
                         });
                         for (SkyShapes.Shape o : SkyLayout.shapesNear(l, P, x0, z0))
-                            if (!(o instanceof SkyStairs.StairShape k && k.s().equals(s))) o.fill(x0, z0, (x, y, z, m) -> {
+                            if (!(o instanceof SkyStairs.StairShape k && k.s().equals(s)) && !(o instanceof SkyShapes.RockShape q && q.r().equals(s.foot()))) o.fill( // (its own foot it may lean on)
+                                    x0, z0, (x, y, z, m) -> {
                                 if ((own.contains(new SkyWalk.At(x, y, z)) || top.contains(new SkyWalk.At(x, y - 1, z)) || top.contains(new SkyWalk.At(x, y - 2, z))) && !SkyWalk.VINES.contains(m) && y < n.top() - 2 && hit.add(new SkyWalk.At(x, y, z))) kinds.add(o.getClass().getSimpleName());
                             });
                     }
