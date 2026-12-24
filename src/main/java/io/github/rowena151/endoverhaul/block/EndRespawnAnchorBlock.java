@@ -33,7 +33,7 @@ import net.minecraft.world.phys.BlockHitResult;
 /**
  * The End Respawn Anchor (docs/08): First-origin, a respawn point in any dimension that never explodes. Its charges
  * do not pay for respawning; they pay for a death. Charged, it pulls everything a player carried back to itself when
- * they die, and that death spends every charge. Uncharged it is only a place to wake. Setting it never touches the
+ * they die, and that death spends one charge. Uncharged it is only a place to wake. Setting it never touches the
  * sleep timer (phantoms still come).
  */
 public class EndRespawnAnchorBlock extends TooltipBlock {

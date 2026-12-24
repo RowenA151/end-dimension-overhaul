@@ -33,6 +33,7 @@ public final class AnchorDeaths {
         if (level == null) return null;
         BlockState state = level.getBlockState(pos);
         if (!EndRespawnAnchorBlock.isCharged(state)) return null;
+        if (drops.stream().allMatch(d -> d.getItem().isEmpty())) return null; // nothing to bring back, so nothing to pay for
         EndRespawnAnchorBlock.spend(level, pos, state);
         List<ItemEntity> moved = new ArrayList<>();
         double x = pos.getX() + 0.5, y = pos.getY() + 1.05, z = pos.getZ() + 0.5;

@@ -15,7 +15,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -25,12 +24,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class AnchorGameTests {
     private static final BlockPos ANCHOR = new BlockPos(4, 1, 4);
 
-    @SuppressWarnings("removal")
     private static ServerPlayer player(GameTestHelper h, BlockPos anchor) {
-        ServerPlayer p = h.makeMockServerPlayerInLevel();
-        p.setGameMode(GameType.SURVIVAL);
-        var at = h.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5));
-        p.moveTo(at.x, at.y, at.z, 0, 0);
+        ServerPlayer p = TestPlayers.survivor(h, new net.minecraft.world.phys.Vec3(0.5, 1, 0.5));
         p.setRespawnPosition(h.getLevel().dimension(), h.absolutePos(anchor), 0, false, false);
         p.getInventory().add(new ItemStack(Items.DIAMOND, 3));
         p.getInventory().add(new ItemStack(Items.STICK, 5));
@@ -66,6 +61,16 @@ public class AnchorGameTests {
             h.assertTrue(count(h, ANCHOR.above(), 1.5, Items.DIAMOND) == 3 * home, "death " + death + ": " + count(h, ANCHOR.above(), 1.5, Items.DIAMOND) + " diamonds at the anchor");
         }
         h.assertTrue(count(h, fell, 2.5, Items.DIAMOND) == 3, "an empty anchor still took the items");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void dyingWithNothingCostsNoCharge(GameTestHelper h) {
+        h.setBlock(ANCHOR, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState().setValue(EndRespawnAnchorBlock.CHARGE, 2));
+        ServerPlayer p = player(h, ANCHOR);
+        p.getInventory().clearContent();
+        p.die(h.getLevel().damageSources().generic());
+        h.assertTrue(EndRespawnAnchorBlock.charge(h.getBlockState(ANCHOR)) == 2, "an empty-handed death spent a charge");
         h.succeed();
     }
 
