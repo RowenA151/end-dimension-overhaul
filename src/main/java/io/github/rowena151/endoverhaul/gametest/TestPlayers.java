@@ -16,7 +16,7 @@ import net.neoforged.testframework.gametest.GameTestPlayer;
  * where its client last said it was, and there is no client: it neither falls nor walks, move it with {@code moveTo}.
  *
  * <p>Only {@code runGameTestServer} has NeoForge's test framework. Its types stay inside this class, so that the test classes
- * still load in the other runs.
+ * still load in the other runs; a test that uses it can't be run there with {@code /test}.
  */
 final class TestPlayers {
     private TestPlayers() {}

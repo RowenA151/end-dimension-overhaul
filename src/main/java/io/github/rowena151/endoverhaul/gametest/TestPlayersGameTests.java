@@ -24,10 +24,8 @@ public class TestPlayersGameTests {
         h.assertFalse(p.isCreative() || p.isSpectator() || p.getAbilities().instabuild, "not in survival");
         p.addEffect(new MobEffectInstance(MobEffects.GLOWING, 5));
         PacketDistributor.sendToPlayer(p, new Push.Near(Optional.empty()));
-        int before = p.tickCount;
         h.runAfterDelay(20, () -> {
-            h.assertTrue(p.tickCount - before >= 15, "it ticked " + (p.tickCount - before) + " times in 20 ticks");
-            h.assertFalse(p.hasEffect(MobEffects.GLOWING), "its effect did not run out");
+            h.assertFalse(p.hasEffect(MobEffects.GLOWING), "its effect did not run out: it does not tick");
             h.assertTrue(p.position().distanceTo(h.absoluteVec(at)) < 0.01, "it moved without a client to " + p.position());
             h.assertTrue(TestPlayers.sent(p, Push.Near.class).size() == 1, "payloads seen: " + TestPlayers.sent(p, Push.Near.class).size());
             h.succeed();

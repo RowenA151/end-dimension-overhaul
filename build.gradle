@@ -532,6 +532,8 @@ tasks.register('bugCheck', JavaCompile) {
     source = sourceSets.main.java
     classpath = sourceSets.main.compileClasspath
     destinationDirectory = layout.buildDirectory.dir('bugCheck')
+    outputs.upToDateWhen { false } // its warnings are the point: a run answered from the cache would print none
+    outputs.cacheIf { false }
     options.incremental = false
     options.annotationProcessorPath = configurations.bugFinder
     options.fork = true
