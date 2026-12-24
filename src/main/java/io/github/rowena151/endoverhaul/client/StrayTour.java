@@ -76,13 +76,30 @@ final class StrayTour {
                 sink.add(n + "-room" + i, List.of(), 60, () -> {
                     if (foot != null && way < plan.arena()) room(server, dl, way, 3);
                 });
+                sink.add(n + "-in" + i, List.of(), 60, () -> {
+                    if (foot != null && way < plan.arena()) from(server, dl, way);
+                });
                 sink.add(n + "-store" + i, List.of(), 60, () -> {
                     if (foot != null && plan.lastArena() + way < plan.rooms().size()) inside(server, dl, plan.rooms().get(plan.lastArena() + way));
                 });
             }
+            sink.add(n + "-edge", List.of(), 60, () -> {
+                if (foot == null) return;
+                StrayLayout.Room r = plan.rooms().get(plan.arena() - 1);
+                BlockPos c = middle.offset(r.x(), r.y(), r.z());
+                for (BlockPos q : BlockPos.betweenClosed(c.offset(-r.r(), 2, -r.r()), c.offset(r.r(), 5, r.r())))
+                    if (dl.getBlockState(q).is(net.minecraft.world.level.block.Blocks.SCULK)) {
+                        double x = q.getX() - middle.getX(), y = q.getY() - middle.getY(), z = q.getZ() - middle.getZ(), d = Math.hypot(x - r.x(), z - r.z());
+                        eye(server, dl, x - (x - r.x()) / d * 5, y + 1.2, z - (z - r.z()) / d * 5, x + 0.5, y, z + 0.5);
+                        return;
+                    }
+            });
             sink.add(n + "-over", List.of(), 100, () -> eye(server, dl, -40, 34, -30, 4, -6, 48));
             sink.add(n + "-arena", List.of(), 100, () -> {
                 if (foot != null) room(server, dl, plan.arena(), 6);
+            });
+            sink.add(n + "-inarena", List.of(), 60, () -> {
+                if (foot != null) from(server, dl, plan.arena());
             });
             sink.add(n + "-fight", List.of(), DungeonConfig.arriveWarnTicks() + 70, () -> {
                 if (foot == null) return;
@@ -120,9 +137,15 @@ final class StrayTour {
         eye(server, dl, r.x() + 2.5, r.y() + (r.kind() == StrayLayout.Kind.ARENA ? 4.5 : 7), r.z() - r.r() - back, r.x() + 0.5, r.y() + 1, r.z() + 2);
     }
 
+    /** What someone who has just come into a room sees. */
+    private static void from(MinecraftServer server, ServerLevel dl, int i) {
+        StrayLayout.Spot s = plan.arrival(i);
+        eye(server, dl, s.x(), s.y() + 1.62, s.z(), s.x(), s.y() + 3.4, s.z() + 8);
+    }
+
     /** A side room, from beside the door it is entered by. */
     private static void inside(MinecraftServer server, ServerLevel dl, StrayLayout.Room r) {
-        eye(server, dl, r.x() - 3.5, r.y() + 5, r.z() - 6.5, r.x() + 1, r.y() + 1, r.z() + 2);
+        eye(server, dl, r.x() + 0.5, r.y() + 3.2, r.z() - 2.5, r.x() + 0.5, r.y() + 0.8, r.z() + 3);
     }
 
     /** As {@link #aim}, from the hall's middle. */
