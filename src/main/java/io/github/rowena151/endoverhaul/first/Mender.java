@@ -43,7 +43,7 @@ public final class Mender {
         }
         var r = RiftRegistry.edit(sl.getServer(), n -> n.repair(d.loose()));
         if (!r.ok()) {
-            player.displayClientMessage(Component.translatable("message.endoverhaul.rift.refused." + r.refusal().name().toLowerCase()), true);
+            player.displayClientMessage(Component.translatable("message.endoverhaul.rift.refused." + r.refusal().name().toLowerCase(java.util.Locale.ROOT)), true);
             return InteractionResult.FAIL;
         }
         if (slot >= 0 && !player.getAbilities().instabuild) {

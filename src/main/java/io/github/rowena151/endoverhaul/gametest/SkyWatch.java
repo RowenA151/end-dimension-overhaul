@@ -1,0 +1,237 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import com.mojang.authlib.GameProfile;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.SkyConfig;
+import io.github.rowena151.endoverhaul.home.SkyHomes;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylayer.SkyMoult;
+import io.github.rowena151.endoverhaul.skylife.SkyDragon;
+import io.github.rowena151.endoverhaul.skylife.SkyHold;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * What lives in the sky, as a player up there finds it: {@code ./gradlew runSmokeTest -PsmokeOnly=skywatch} (a few minutes;
+ * {@code -PsmokeJvmArgs=-Dendoverhaul.skyStay=N} for N ticks a place). A player hangs in the air by an island of each sky
+ * biome, on a server that runs as fast as it can, and the log tells for every kind how soon it was in sight, how much of the
+ * time, how many and how near, what they were doing, and how each one left; and how far the nest of the Veilwing there lies.
+ * Fails if a sky biome shows no Veilwing or no Wyrm.
+ */
+final class SkyWatch {
+    private static final int STAY = Integer.getInteger("endoverhaul.skyStay", 6000), LOOK = 40, LOAD = 200, SIGHT = 160;
+    private static final String[] MODES = {"soars", "looks over", "lands", "perched", "hunts", "stoops", "feeds", "in a pair", "asleep", "rears", "labours", "flies home"};
+
+    private final MinecraftServer server;
+    private final ServerLevel end;
+    private final Flyer flyer;
+    private final ServerPlayer watcher;
+    private final Runnable passed;
+    private final Map<SkyLayout.Biome, Vec3> spots;
+    private final List<SkyLayout.Biome> order;
+    private int spot = -1, at, looks;
+    private long began;
+    private final Map<String, Kind> kinds = new TreeMap<>();
+    private final Map<Mob, String> seen = new HashMap<>();
+    private final Map<String, Integer> left = new TreeMap<>();
+    private final Map<Mob, String> deaths = new HashMap<>();
+    private final List<String> wrong = new ArrayList<>();
+    private boolean over;
+
+    /** What was seen of one kind at one place. */
+    private static final class Kind {
+        int first = -1, about, sum, most, nearest = Integer.MAX_VALUE, total;
+        final Map<String, Integer> doing = new TreeMap<>();
+    }
+
+    private SkyWatch(MinecraftServer server, Runnable passed) {
+        this.server = server;
+        this.passed = passed;
+        end = server.getLevel(Level.END);
+        spots = spots(end);
+        order = List.copyOf(spots.keySet());
+        flyer = player(server, end, "sky_watcher");
+        watcher = flyer.player();
+        next();
+    }
+
+    /** A player with a connection nobody reads the other end of. */
+    record Flyer(ServerPlayer player, EmbeddedChannel wire) {
+        /** Before each tick: what a client would have done. */
+        void tick() {
+            wire.releaseOutbound(); // no client reads them
+            player.doTick();
+            player.connection.chunkSender.onChunkBatchReceivedByClient(64);
+        }
+
+        void goTo(ServerLevel end, Vec3 at) {
+            player.teleportTo(end, at.x, at.y, at.z, 0, 0);
+            end.getChunkSource().move(player);
+            player.hasChangedDimension();
+        }
+    }
+
+    /** Whether the sky ticks {@code r} blocks out from {@code at} on every side. */
+    static boolean ticks(ServerLevel end, Vec3 at, int r) {
+        for (int i = 0; i < 8; i++)
+            if (!end.isPositionEntityTicking(BlockPos.containing(at.x + Math.cos(i * Math.PI / 4) * r, at.y, at.z + Math.sin(i * Math.PI / 4) * r))) return false;
+        return true;
+    }
+
+    /** One who hangs in the air, in Creative, on a server that shows and runs as much land as a player's own game does (the smoke server's 4 chunks are no sky). */
+    static Flyer player(MinecraftServer server, ServerLevel end, String name) {
+        server.getPlayerList().setViewDistance(10);
+        server.getPlayerList().setSimulationDistance(10);
+        var sees = new ClientInformation("en_us", 12, net.minecraft.world.entity.player.ChatVisiblity.FULL, true, 0, net.minecraft.world.entity.player.Player.DEFAULT_MAIN_HAND, false, false);
+        var cookie = new CommonListenerCookie(new GameProfile(UUID.randomUUID(), name), 0, sees, false);
+        ServerPlayer p = new ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
+        var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        EmbeddedChannel wire = new EmbeddedChannel(conn);
+        server.getPlayerList().placeNewPlayer(conn, p, cookie);
+        p.setGameMode(GameType.CREATIVE);
+        p.getAbilities().flying = true;
+        p.setNoGravity(true);
+        return new Flyer(p, wire);
+    }
+
+    static void start(MinecraftServer server, Runnable passed) {
+        SkyWatch w = new SkyWatch(server, passed);
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> w.tick());
+        NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
+            if (e.getEntity() instanceof Mob m && w.seen.containsKey(m)) w.deaths.put(m, e.getSource().getMsgId() + (e.getSource().getEntity() == null ? "" : " by " + e.getSource().getEntity().getType().toShortString()));
+        });
+        server.tickRateManager().requestGameToSprint(w.order.size() * (STAY + LOAD) * 2 + 1000);
+    }
+
+    /** A place in the open air beside an island of each sky biome, the nearest to the origin on a coarse look. */
+    static Map<SkyLayout.Biome, Vec3> spots(ServerLevel end) {
+        Map<SkyLayout.Biome, Vec3> spots = new TreeMap<>();
+        var l = EndLattice.forSeed(end.getSeed());
+        SkyLayout.Params p = SkyConfig.layout();
+        Set<SkyLayout.Biome> missing = EnumSet.allOf(SkyLayout.Biome.class);
+        for (int r = 1; r < 10 && !missing.isEmpty(); r++)
+            for (int i = -r; i <= r; i++)
+                for (int j = -r; j <= r; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != r) continue;
+                    double x = i * 512, z = j * 512;
+                    SkyMoult.Moult m = SkyMoult.at(l, p, x, z, 512);
+                    if (m != null && missing.remove(SkyLayout.Biome.MOULT)) spots.put(SkyLayout.Biome.MOULT, new Vec3(m.seats().get(0)[0], m.seats().get(0)[1] + 8, m.seats().get(0)[2]));
+                    for (int[] s : SkyLayout.landmarks(l, p, x, z, 256)) {
+                        SkyLayout.Biome b = SkyLayout.biomeAt(l, p, s[0], s[1], s[2]);
+                        if (missing.remove(b)) spots.put(b, new Vec3(s[0] + s[3] + 6, s[1] + 6, s[2]));
+                    }
+                }
+        return spots;
+    }
+
+    private void next() {
+        spot++;
+        at = -LOAD;
+        looks = 0;
+        kinds.clear();
+        left.clear();
+        seen.clear();
+        deaths.clear();
+        if (spot >= order.size()) return;
+        Vec3 s = spots.get(order.get(spot));
+        flyer.goTo(end, s);
+    }
+
+    private void tick() {
+        if (over) return;
+        flyer.tick();
+        if (at == 0 && !ticks(end, watcher.position(), 120)) return; // until the air round the watcher ticks
+        if (at == 0) began = System.nanoTime();
+        if (++at < 0 || at % LOOK != 0) return;
+        look();
+        if (at < STAY) return;
+        tell();
+        next();
+        if (spot >= order.size()) finish();
+    }
+
+    private void look() {
+        looks++;
+        Map<String, Integer> now = new HashMap<>();
+        for (Mob m : end.getEntitiesOfClass(Mob.class, new AABB(watcher.blockPosition()).inflate(SIGHT, 96, SIGHT), m -> m.isAlive() && SkyHold.inSky(end, m.position()))) {
+            String id = EntityType.getKey(m.getType()).getPath();
+            Kind k = kinds.computeIfAbsent(id, x -> new Kind());
+            if (k.first < 0) k.first = at;
+            if (seen.put(m, id) == null) k.total++;
+            now.merge(id, 1, Integer::sum);
+            k.nearest = Math.min(k.nearest, (int) m.distanceTo(watcher));
+            k.doing.merge(doing(m), 1, Integer::sum);
+        }
+        now.forEach((id, n) -> {
+            Kind k = kinds.get(id);
+            k.about++;
+            k.sum += n;
+            k.most = Math.max(k.most, n);
+        });
+        for (var it = seen.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            Mob m = e.getKey();
+            if (m.isAlive() && !m.isRemoved()) continue;
+            left.merge(e.getValue() + " " + (m.isDeadOrDying() ? "died of " + deaths.get(m) : m.getRemovalReason() + (m.distanceTo(watcher) < 100 ? " in plain sight" : " far off")), 1, Integer::sum);
+            it.remove();
+        }
+    }
+
+    private static String doing(Mob m) {
+        if (m instanceof SkyDragon d) return d.mode() < MODES.length ? MODES[d.mode()] : "mode " + d.mode();
+        String goals = m.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).filter(s -> !s.isEmpty()).sorted().collect(Collectors.joining("+"));
+        String pose = m.getPose() == Pose.STANDING ? "" : m.getPose().name().toLowerCase(java.util.Locale.ROOT) + " ";
+        return pose + (goals.isEmpty() ? m.getDeltaMovement().length() > 0.03 ? "moves" : "still" : goals);
+    }
+
+    private void tell() {
+        SkyLayout.Biome b = order.get(spot);
+        BlockPos p = watcher.blockPosition();
+        kinds.forEach((id, k) -> EndOverhaul.LOGGER.info("SKYWATCH {} {}: first after {} ticks, {}% of the time, {} on average, {} at most, {} in all, nearest {} blocks; {}", b, id, k.first, 100 * k.about / looks,
+                String.format("%.1f", k.sum / (double) looks), k.most, k.total, k.nearest, k.doing));
+        var home = SkyHomes.veilwing(end, p.getX(), p.getZ());
+        EndOverhaul.LOGGER.info("SKYWATCH {} at {}: left by {}; the Veilwing's nest {}; {} ms a tick", b, p.toShortString(), left,
+                nestOff(home.key, p), String.format("%.1f", (System.nanoTime() - began) / 1e6 / STAY));
+        for (String id : List.of("sky_dragon", "wyrm")) if (!kinds.containsKey(id)) wrong.add("no " + id + " in " + b);
+    }
+
+    private String nestOff(String key, BlockPos p) {
+        BlockPos nest = SkyHomes.whereabouts(end, key);
+        return nest == null ? "is nowhere" : "is " + (int) Math.hypot(nest.getX() - p.getX(), nest.getZ() - p.getZ()) + " blocks off";
+    }
+
+    private void finish() {
+        over = true;
+        for (SkyLayout.Biome b : SkyLayout.Biome.values()) if (!spots.containsKey(b)) wrong.add("found no " + b);
+        if (wrong.isEmpty()) {
+            passed.run();
+            EndOverhaul.LOGGER.info("SMOKE PASS: skywatch");
+        } else EndOverhaul.LOGGER.error("SMOKE FAIL: skywatch: {}", wrong);
+        server.halt(false);
+    }
+}

@@ -176,10 +176,26 @@ final class Actor {
         entity.setOnGround(ground);
         entity.setSprinting(ground && entity.getDeltaMovement().horizontalDistance() > 0.2);
         entity.setInvisible(!shown(t));
+        if (floor && ground && shown(t)) steps(t);
         Actor m = mount == null ? null : Director.cast.get(mount);
         if (m != null && riding(t) && entity.getVehicle() != m.entity) entity.startRiding(m.entity, true);
         if (m != null && !riding(t) && entity.isPassenger()) entity.stopRiding();
         if (def.has("pose")) entity.setPose(Pose.valueOf(def.get("pose").getAsString()));
+    }
+
+    private Vec3 last;
+    private double walked;
+
+    /** Its footsteps, as often and as loud as the game makes a player's: this entity is set in its place and never walks by itself. */
+    private void steps(double t) {
+        Vec3 p = path(t);
+        if (last != null && last.distanceTo(p) < 2) walked += last.subtract(p).horizontalDistance() * 0.6;
+        last = p;
+        if (walked < 1) return;
+        walked -= Math.floor(walked);
+        net.minecraft.core.BlockPos on = net.minecraft.core.BlockPos.containing(p.x, p.y - 0.2, p.z);
+        var sound = entity.level().getBlockState(on).getSoundType(entity.level(), on, entity);
+        entity.level().playLocalSound(p.x, p.y, p.z, sound.getStepSound(), net.minecraft.sounds.SoundSource.PLAYERS, sound.getVolume() * 0.15F, sound.getPitch(), false);
     }
 
     /** Set so that the game's blend between two ticks lands exactly on the curve at time t, with the true speed kept. */

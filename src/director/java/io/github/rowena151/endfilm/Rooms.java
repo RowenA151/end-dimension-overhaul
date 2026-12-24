@@ -1,6 +1,13 @@
 package io.github.rowena151.endfilm;
 
+import io.github.rowena151.endoverhaul.block.CrackedVaultBlock;
+import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
+import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
+import io.github.rowena151.endoverhaul.dungeon.DungeonHazards;
+import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlock;
+import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
+import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlockEntity;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
@@ -8,19 +15,68 @@ import io.github.rowena151.endoverhaul.structure.TrialHallsPiece;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.LongStream;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.SectionPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.phys.Vec3;
 
-/** Where the rooms of a dungeon are, for stage.py ask: {@code halls <look>} and {@code pieces <x> <z>}. */
+/** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>} and {@code pieces <x> <z>}. */
 final class Rooms {
     private Rooms() {}
+
+    /** Makes a dungeon's block new for {@code by}, so that a shot can be filmed again: a Trial Core at rest, a Trial Vault that owes them its prize, a Cracked Vault they never opened. Server thread. */
+    static void ready(ServerLevel level, BlockPos pos, ServerPlayer by) {
+        BlockEntity b = level.getBlockEntity(pos);
+        if (b instanceof TrialCoreBlockEntity core) {
+            core.liveMobs().forEach(Entity::discard);
+            CompoundTag tag = core.saveWithoutMetadata(level.registryAccess());
+            for (String gone : List.of("phase", "fighters", "cooldowns", "mobs", "arrivals", "lead", "cleared", "nextWaveAt")) tag.remove(gone);
+            core.loadWithComponents(tag, level.registryAccess());
+            level.setBlock(pos, core.getBlockState().setValue(TrialCoreBlock.STATE, TrialCoreBlock.CoreState.IDLE), 3);
+        } else if (b instanceof TrialVaultBlockEntity vault) {
+            String theme = BlockPos.findClosestMatch(pos, 24, 8, p -> level.getBlockEntity(p) instanceof TrialCoreBlockEntity)
+                    .map(p -> (TrialCoreBlockEntity) level.getBlockEntity(p)).map(TrialCoreBlockEntity::theme).orElse("");
+            List<UUID> all = Stream.concat(Stream.of(by), level.players().stream()).map(Entity::getUUID).distinct().toList(); // the camera too: who isn't owed sees it shut
+            vault.owe(all, theme, false, false, false);
+        } else if (b instanceof CrackedVaultBlockEntity cracked) {
+            CompoundTag tag = cracked.saveWithoutMetadata(level.registryAccess());
+            tag.remove("opened");
+            cracked.loadWithComponents(tag, level.registryAccess());
+        }
+    }
+
+    /** A pushing beam of the core at {@code pos} from {@code from} to {@code to} (feet height, in the world's coordinates), its gust {@code warn} ticks from now. False without a core there. */
+    static boolean gust(ServerLevel level, BlockPos pos, Vec3 from, Vec3 to, int warn) {
+        if (!(level.getBlockEntity(pos) instanceof TrialCoreBlockEntity core)) return false;
+        core.hazards().aim(level, from, to, warn);
+        return true;
+    }
+
+    /** What a right-click by {@code by} on the block at {@code pos} does where the block itself asks for a real player. True if it did it. */
+    static boolean opened(ServerLevel level, BlockPos pos, ServerPlayer by) {
+        if (!(level.getBlockEntity(pos) instanceof CrackedVaultBlockEntity cracked)) return false;
+        cracked.open(level, by, cracked.getBlockState().getValue(CrackedVaultBlock.FACING));
+        return true;
+    }
+
+    /** One pulse of the Trial Core at {@code pos}, as its waves with that hazard send them. Nothing comes of it at rest or in a trial without hazards. */
+    static void heave(ServerLevel level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof TrialCoreBlockEntity core)
+            core.hazards().mark(level, DungeonHazards.Kind.PULSE, Vec3.atBottomCenterOf(pos), DungeonConfig.pulseWarnTicks());
+    }
 
     private static final int REACH = 40_000, MOST = 3;
 

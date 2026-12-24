@@ -142,16 +142,8 @@ public final class Director {
                 LOG.warn("FILM could not write its process number", x);
             }
         }
-        if (stay && inWorld >= 60 && inWorld % 20 == 0) {
-            File close = new File(MC.gameDirectory, "film/close"), pid = new File(MC.gameDirectory, "film/game.pid");
-            if (close.delete()) {
-                pid.delete();
-                MC.stop();
-                return;
-            }
-            ask();
-            pid.setLastModified(System.currentTimeMillis()); // still here
-        }
+        if (stay && inWorld >= 60) beat();
+        if (stay && inWorld % 20 == 0 && (step == Step.IDLE || step == Step.DONE)) ask();
         // between takes it only waits: no need to draw as fast as it can
         if (stay && inWorld >= 60 && (step == Step.IDLE || step == Step.DONE) && MC.options.framerateLimit().get() != 10) MC.options.framerateLimit().set(10);
         if (stay ? inWorld >= 60 && inWorld % 5 == 0 && (step == Step.IDLE || step == Step.DONE) && next.exists() : step == Step.IDLE && ++inWorld == 60) {
@@ -173,6 +165,19 @@ public final class Director {
             while (s.getTickCount() - serverBase < due && System.nanoTime() < until) Thread.onSpinWait();
             if (s.getTickCount() - serverBase < due) LOG.warn("FILM the server fell behind: tick {} of {}", s.getTickCount() - serverBase, due);
         }
+    }
+
+    private static long beaten;
+
+    /** Every few seconds, also while a slow picture is made: says that the game is still here, and goes if it is asked to. */
+    private static void beat() {
+        if (System.nanoTime() - beaten < 3_000_000_000L) return;
+        beaten = System.nanoTime();
+        File close = new File(MC.gameDirectory, "film/close"), pid = new File(MC.gameDirectory, "film/game.pid");
+        if (close.delete()) {
+            pid.delete();
+            MC.stop();
+        } else pid.setLastModified(System.currentTimeMillis());
     }
 
     /** Every floor of a column with room to stand on it, from the top down. */
@@ -211,7 +216,8 @@ public final class Director {
         if (!file.exists()) return;
         MinecraftServer s = MC.getSingleplayerServer();
         try {
-            String c = Files.readString(file.toPath()).strip();
+            String[] asked = Files.readString(file.toPath()).strip().split("\n", 2); // the question's number, the command
+            String c = asked[1];
             file.delete();
             s.execute(() -> {
                 StringBuilder said = new StringBuilder();
@@ -247,7 +253,7 @@ public final class Director {
                 else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
                 try {
                     File part = new File(answer.getPath() + ".part");
-                    Files.writeString(part.toPath(), said.isEmpty() ? "(the game said nothing)" : said.toString());
+                    Files.writeString(part.toPath(), asked[0] + "\n" + (said.isEmpty() ? "(the game said nothing)" : said));
                     Files.move(part.toPath(), answer.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 } catch (java.io.IOException x) {
                     LOG.error("FILM", x);
@@ -322,6 +328,8 @@ public final class Director {
         boolean clean = scene != null && scene.has("clean");
         s.execute(() -> {
             Understudy.keep(java.util.Set.of());
+            settings.forEach((v, was) -> v.set(was));
+            settings.clear();
             if (clean) clear(s);
         });
     }
@@ -360,20 +368,20 @@ public final class Director {
             s.execute(() -> clear(s));
             return;
         }
+        if (does.equals("setting")) { // {"do": "setting", "name": the mod's config key ("feud.everyTicks" where two share one), "value"}: for this film only, for what happens too seldom to wait for
+            s.execute(() -> setting(o.get("name").getAsString(), o.get("value").getAsDouble()));
+            return;
+        }
+        if (does.equals("wind")) {
+            Blows.wind(o);
+            return;
+        }
         if (does.equals("summon")) { // {"do": "summon", "type", "tag", "at": [x, y, z], "yaw", "nbt", "rise"}: on the ground there, or that far above it
             JsonArray a = o.getAsJsonArray("at");
             Vec3 p = floored(origin.add(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()), !o.has("air")).add(0, num(o, "rise", 0), 0);
             String more = o.has("nbt") ? "," + o.get("nbt").getAsString() : "";
             command(String.format(java.util.Locale.ROOT, "execute in minecraft:the_end run summon %s %.3f %.3f %.3f {Tags:[\"film\",\"%s\"],PersistenceRequired:1b,Rotation:[%.1ff,0f]%s}",
                     o.get("type").getAsString(), p.x, p.y, p.z, o.has("tag") ? o.get("tag").getAsString() : "extra", num(o, "yaw", 0), more));
-            return;
-        }
-        if (does.equals("target")) { // {"do": "target", "by": tag, "at": tag}: a hunter takes up its hunt now, not when its next look round falls due
-            s.execute(() -> {
-                Entity by = tagged(s, o.get("by").getAsString()), at = tagged(s, o.get("at").getAsString());
-                if (by instanceof net.minecraft.world.entity.Mob m && at instanceof net.minecraft.world.entity.LivingEntity prey) m.setTarget(prey);
-                else LOG.error("FILM could not do {}", e);
-            });
             return;
         }
         s.execute(() -> {
@@ -385,9 +393,34 @@ public final class Director {
         });
     }
 
-    /** The creature of a shot's cast with this tag, or null. Server thread. */
-    private static Entity tagged(MinecraftServer s, String tag) {
-        for (Entity e : s.getLevel(net.minecraft.world.level.Level.END).getAllEntities()) if (e.getTags().contains(tag)) return e;
+    /** The mod's settings a film has changed, as they were. Server thread. */
+    private static final Map<net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<Object>, Object> settings = new LinkedHashMap<>();
+
+    private static void setting(String name, double value) {
+        for (var c : net.neoforged.fml.config.ModConfigs.getModConfigs("endoverhaul")) {
+            if (!(c.getSpec() instanceof net.neoforged.neoforge.common.ModConfigSpec spec) || !spec.isLoaded()) continue;
+            var v = find(spec.getValues(), "", name);
+            if (v == null) continue;
+            settings.putIfAbsent(v, v.get());
+            Object now = v.get();
+            if (now instanceof Integer) v.set((int) value);
+            else if (now instanceof Long) v.set((long) value);
+            else if (now instanceof Boolean) v.set(value != 0);
+            else v.set(value);
+            return;
+        }
+        LOG.error("FILM no setting called {}", name);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<Object> find(com.electronwill.nightconfig.core.UnmodifiableConfig in, String under, String name) {
+        for (var e : in.valueMap().entrySet()) {
+            if (e.getValue() instanceof net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<?> v && (under + "." + e.getKey()).endsWith("." + name)) return (net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<Object>) v;
+            if (e.getValue() instanceof com.electronwill.nightconfig.core.UnmodifiableConfig c) {
+                var v = find(c, under + "." + e.getKey(), name);
+                if (v != null) return v;
+            }
+        }
         return null;
     }
 
@@ -428,8 +461,10 @@ public final class Director {
         JsonObject s = shots.get(shot).getAsJsonObject();
         shotStart = s.get("t").getAsJsonArray().get(0).getAsDouble();
         shotEnd = s.get("t").getAsJsonArray().get(1).getAsDouble();
+        if (scene.has("clean")) clear(); // where the last shot was; and again below, where this one is
         call();
-        sceneTime = shotStart - preroll;
+        // a shot may ask for more time before it begins, for something that takes long to come about (a trial's falling crystal)
+        sceneTime = shotStart - num(s, "preroll", preroll);
         lens = null;
         // before the land is there nobody can say what is in the way: only roughly where to go
         if (s.has("see")) eye = origin.add(s.has("near") ? new Vec3(s.getAsJsonArray("near").get(0).getAsDouble(), s.getAsJsonArray("near").get(1).getAsDouble(), s.getAsJsonArray("near").get(2).getAsDouble()) : Vec3.ZERO).add(0, 3, 0);
@@ -608,6 +643,7 @@ public final class Director {
     }
 
     private static void after() {
+        if (step != Step.IDLE && step != Step.DONE && Boolean.getBoolean("endfilm.stay")) beat();
         try {
             picture();
         } catch (RuntimeException e) {
@@ -629,6 +665,7 @@ public final class Director {
                 }
                 if (cast.values().stream().anyMatch(a -> a.entity.level() != MC.level)) call();
                 if (scene.has("clean")) clear(); // what was saved with this land came only now
+                Packs.check(); // some faults of a pack show only once this dimension is drawn
                 hold();
                 frame = sub = 0;
                 nextEvent = 0;
