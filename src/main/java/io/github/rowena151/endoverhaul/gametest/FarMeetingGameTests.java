@@ -457,6 +457,20 @@ public class FarMeetingGameTests {
         });
     }
 
+    /** A light worth staying by turns up in the middle of it: the mote thinks again where to go, and nothing breaks. */
+    @GameTest(template = "empty5", batch = "far_reach_rod", timeoutTicks = 900)
+    public static void aRodBesideAMoteThatIsDrawn(GameTestHelper h) {
+        two(h, io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get(), (peeled, mote) -> {
+            boolean[] set = {false};
+            h.onEachTick(() -> {
+                if (set[0] || !Encounters.at(peeled, "reach") || mote.distanceTo(peeled) > 4) return;
+                set[0] = true;
+                h.setBlock(2, 1, 2, net.minecraft.world.level.block.Blocks.END_ROD);
+            });
+            meet(h, "reach", peeled, mote, () -> set[0] && mote.perch() != null && mote.isAlive());
+        });
+    }
+
     @GameTest(template = "empty5", batch = "far_reach", timeoutTicks = 900)
     public static void aMoteGoesRoundAPeeledsHead(GameTestHelper h) {
         two(h, io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get(), (peeled, mote) -> {

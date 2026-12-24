@@ -292,7 +292,7 @@ public class VoidMote extends AmbientCreature implements io.github.rowena151.end
             }
         }
         if (drawn > 0) drawn--;
-        else if (target == null || target.distanceToSqr(position()) < 0.25 || random.nextInt(200) == 0) {
+        if (target == null || drawn == 0 && (target.distanceToSqr(position()) < 0.25 || random.nextInt(200) == 0)) {
             double r = perch != null || lure != null ? EndOverhaulConfig.rodMotePerchRoam() : EndOverhaulConfig.moteRoam();
             Vec3 next = Vec3.atCenterOf(home).add((random.nextDouble() * 2 - 1) * r, (random.nextDouble() * 2 - 1) * r * 0.4, (random.nextDouble() * 2 - 1) * r);
             // Motes avoid the End caves (never a lit path down): a mote whose home is out in the open never wanders under an island.

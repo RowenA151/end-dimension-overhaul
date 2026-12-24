@@ -27,10 +27,12 @@ import net.minecraft.world.level.gameevent.GameEvent;
  * dimension. One that stays about and hunts nobody it grows used to. Endermen and others that hunt nobody just then don't trouble it.
  */
 public class HushedScutter extends Scutter {
+    /** Ticks between two times it listens. */
+    private static final int LOOK = 10;
     /** Until it warns again (server). */
     private int warned;
 
-    /** Monsters it has heard about it: when each came, and when it was last heard, by entity id (server). */
+    /** Monsters it has heard about it: for how many ticks, and when last, by entity id (server). */
     private final Map<Integer, int[]> known = new HashMap<>();
 
     public HushedScutter(EntityType<? extends HushedScutter> type, Level level) {
@@ -54,7 +56,7 @@ public class HushedScutter extends Scutter {
         super.aiStep();
         if (!(level() instanceof ServerLevel sl) || !isAlive() || isNoAi() || isPassenger()) return;
         if (warned > 0) warned--;
-        if ((tickCount + getId()) % 10 != 0 || !startled(sl)) return;
+        if ((tickCount + getId()) % LOOK != 0 || !startled(sl)) return;
         curl(40);
         if (warned > 0) return;
         warned = VariantConfig.ALARM_AGAIN.i();
@@ -71,9 +73,10 @@ public class HushedScutter extends Scutter {
         known.values().removeIf(k -> now - k[1] > VariantConfig.ALARM_KNOWS.i());
         boolean fright = false;
         for (Mob m : dangers(sl)) {
-            int[] k = known.computeIfAbsent(m.getId(), id -> new int[]{now, now});
+            int[] k = known.computeIfAbsent(m.getId(), id -> new int[2]);
+            k[0] += LOOK;
             k[1] = now;
-            fright |= m.getTarget() != null || now - k[0] < VariantConfig.ALARM_USED.i();
+            fright |= m.getTarget() != null || m instanceof HushedPeeled p && p.heard() != null || k[0] <= VariantConfig.ALARM_USED.i();
         }
         return fright;
     }

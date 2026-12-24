@@ -151,10 +151,13 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
         return haven == null || haven.distanceToSqr(position()) < 0.09 ? want.scale(0.1) : toward(haven, Math.max(fast, 0.04));
     }
 
+    /** A pull faster than this (a fishing rod's, blocks a tick) takes it out of the water all the same. */
+    private static final double PULLED = 0.6;
+
     /** It turns in a curve, and near the water's edge that curve may lead out through it, into the void under a lake: there it stops short. */
     private void heldIn() {
         Vec3 v = getDeltaMovement(), mid = position().add(0, getBbHeight() / 2, 0);
-        if (v.lengthSqr() < 1.0E-6 || !wet(mid) || !dry(mid.add(v))) return;
+        if (v.lengthSqr() < 1.0E-6 || v.lengthSqr() > PULLED * PULLED || !wet(mid) || !dry(mid.add(v))) return;
         for (Vec3 along : new Vec3[] {new Vec3(v.x, 0, v.z), new Vec3(v.x, v.y, 0), new Vec3(0, v.y, v.z), new Vec3(0, v.y, 0), new Vec3(v.x, 0, 0), new Vec3(0, 0, v.z)})
             if (!dry(mid.add(along))) {
                 setDeltaMovement(along);
