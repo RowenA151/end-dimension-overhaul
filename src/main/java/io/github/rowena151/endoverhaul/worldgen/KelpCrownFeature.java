@@ -246,7 +246,7 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         // the rim of a cave biome's way in is no brink: a skirt there would stop the shaft up
-        if (CaveBiomeDensity.sites(io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(level.getSeed())).nearMouth(x, z, 2)) return false;
+        if (CaveBiomeDensity.sites(io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(level.getSeed())).nearMouth(x, z, 5)) return false; // 5: a breach's shaft wanders
         if (from != null && rim > floor && rim - here >= drop) return level.getBiome(from).is(FOREST) && over(level, seed, new BlockPos(x, rim, z), in) > 0;
         if (here <= floor) return false;
         // On top: the rim's own block, and in the thick of a clump the one behind it.

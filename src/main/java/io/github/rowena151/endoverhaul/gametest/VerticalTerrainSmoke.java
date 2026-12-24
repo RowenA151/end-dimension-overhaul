@@ -59,8 +59,11 @@ public final class VerticalTerrainSmoke {
         ChunkAccess chunk = end.getChunk(at[0] >> 4, at[1] >> 4, ChunkStatus.FULL, true);
         BlockPos p = new BlockPos(at[0], at[2], at[1]);
         int top = -999;
+        // A Rough Wastes shear (RoughWastesFeature) may lift a ribbon's column after the noise: by as much as the shears
+        // seeded round it say (pure RoughShapes maths), not more.
+        int lift = io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature.shearRiseBound(l, at[0], at[1]), most = at[2] + 3 + lift;
         // from just over the strip: a wind fin may stand on it, and its eye leaves air between
-        for (int y = at[2] + 3 + io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature.shearRiseBound(l, at[0], at[1]); y > io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; y--)
+        for (int y = most; y > io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; y--)
             if (chunk.getBlockState(p.atY(y)).is(Blocks.END_STONE)) { // over any chorus growing on it
                 top = y;
                 break;
@@ -70,10 +73,12 @@ public final class VerticalTerrainSmoke {
         String biome = end.getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2).unwrapKey().map(k -> k.location().toString()).orElse("?");
         EndOverhaul.LOGGER.info("SMOKE Ribbon at {} {}: predicted crown {}, top block {} ({}), biome {}", at[0], at[1], at[2], top,
                 top > -999 ? chunk.getBlockState(p.atY(top)) : "-", biome);
-        // A Rough Wastes shear (RoughWastesFeature) may lift a ribbon's column after the noise: by as much as the shears
-        // seeded round it say (pure RoughShapes maths), not more.
-        int lift = io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature.shearRiseBound(l, at[0], at[1]);
-        if (top < at[2] - 3 || top > at[2] + 3 + lift) {
+        // a fin is thin: where rock runs on over the strip here and all round, the strip is buried or lies too high
+        boolean buried = chunk.getBlockState(p.atY(most + 1)).is(Blocks.END_STONE);
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) buried &= end.getBlockState(p.atY(most + 1).relative(d, 6)).is(Blocks.END_STONE);
+        // and its middle lies where it was planned, so it wasn't lifted whole
+        boolean lifted = lift == 0 && chunk.getBlockState(p.atY(at[2] - 2)).isAir();
+        if (top < at[2] - 3 || buried || lifted) {
             StringBuilder col = new StringBuilder();
             int hi = Math.max(top, at[2]) + 2, lo = Math.max(end.getMinBuildHeight(), Math.min(top == -999 ? at[2] : top, at[2]) - 6);
             for (int y = hi; y >= lo; y--) col.append(' ').append(y).append('=').append(chunk.getBlockState(p.atY(y)).getBlock().getDescriptionId());
@@ -85,7 +90,7 @@ public final class VerticalTerrainSmoke {
             col.append("; ribbon layers ").append(rc.layers);
             for (int k = 0; k < rc.layers; k++) col.append(String.format(" [%.1f..%.1f]", rc.bottom[k], rc.top[k]));
             col.append("; island height ").append(String.format("%.1f", ClusterIslandsDensity.height(l, at[0], at[1])));
-            throw new AssertionError("ribbon at " + at[0] + "," + at[1] + ": top " + top + ", expected about " + at[2] + " (up to " + lift + " more where a shear lifts it); column" + col);
+            throw new AssertionError("ribbon at " + at[0] + "," + at[1] + ": top " + top + ", expected about " + at[2] + " (up to " + lift + " more where a shear lifts it)" + (buried ? ", buried" : lifted ? ", lifted whole" : "") + "; column" + col);
         }
         if (!chunk.getBlockState(p.atY(top)).is(Blocks.END_STONE)) throw new AssertionError("ribbon top is " + chunk.getBlockState(p.atY(top)));
         if (!biome.equals("endoverhaul:ribbons")) throw new AssertionError("ribbon biome is " + biome);
