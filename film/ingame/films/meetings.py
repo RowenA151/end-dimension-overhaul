@@ -7,7 +7,7 @@ SIDE = dict(key=[70, 26])
 END = 'execute in minecraft:the_end run '
 BREWER = 'Feral:1b,Loose:1b'
 SPROUTS = [(-2.9, END + f'execute positioned {G[0] + x} {G[1] + 1} {G[2] + z} if block ~ ~-1 ~ air run setblock ~ ~-1 ~ endoverhaul:duskcap_sprouts') for x, z in ((2, 0), (1, 1), (2, 2))]
-F.shot('picks', 6.5, ['brewer'], 'full', start=120, up=8, push=.08, builds=1, preroll=1.6, follow=2, light=SIDE, cast=[('brewer', E + 'end_brewer', [-1, .8], -90, BREWER)],
+F.shot('picks', 6.5, ['brewer'], 'full', start=120, up=8, push=.08, builds=1, preroll=1.6, follow=2, light=dict(key=[45, 35], fill=.9, exposure=1.35), cast=[('brewer', E + 'end_brewer', [-1, .8], -90, BREWER)],
        does=SPROUTS + [(-.6, dict(do='call', tag='brewer', what='brewsNow'))], title='A Brewer’s day', text='A wild Brewer picks from a plant and leaves it standing.')
 F.shot('drinks', 5, ['brewer'], 'full', start=30, up=5, push=.12, light=SIDE, cast=[('brewer', E + 'end_brewer', [0, 0], 180, BREWER + ',BrewState:2,Clumps:1,BrewTicks:0,Potion:"minecraft:swiftness"')],
        does=[(.6, dict(do='call', tag='brewer', what='brewsNow'))], text='It brews one potion, carries it about, and drinks it.')
