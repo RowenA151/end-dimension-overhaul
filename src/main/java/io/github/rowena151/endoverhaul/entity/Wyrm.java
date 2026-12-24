@@ -229,6 +229,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     }
 
     private void calmDown() {
+        if (fromSky) { // it pulls out of its dive, or it would sink out of the sky
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(v.x, Math.max(v.y, 0.2), v.z);
+            fromSky = false;
+        }
         before = null;
         setState(STATE_CALM);
         setTarget(null);

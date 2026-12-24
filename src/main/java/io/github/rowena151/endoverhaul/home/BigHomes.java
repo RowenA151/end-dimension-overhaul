@@ -90,7 +90,8 @@ public final class BigHomes {
         }
         // one that is away comes back for this, also from an empty Eyrie far below
         for (int i = 0; i < h.state.owners(); i++)
-            if (homes.out(level, h, i) instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon d && d.mourns() != null) d.discard();
+            if (homes.out(level, h, i) instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon d && d.level() == level && !d.isHunting() && !d.isVehicle()
+                    && (d.mourns() != null || !io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level, d.position()))) d.discard();
         SkyHomes.callHome(level, h, pos);
         for (int i = 0; i < h.state.owners(); i++)
             if (homes.out(level, h, i) instanceof HomeTie.Dweller d) d.avenge(by);
