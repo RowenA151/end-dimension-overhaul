@@ -31,6 +31,7 @@ PHOTOS = {
     'elder_aerie': ('hanging-ribcage-outside.png', 0.52, 0.50, 0.85, 1.45),
     'strayed_halls': ('crystal-doorway.png', 0.47, 0.46, 0.72, 1.2),
     'starward_observatory': ('observatory-outside.png', 0.47, 0.52, 0.72, 1.45),
+    'sky_ruins': ('sky/slipped-mooring.png', 0.64, 0.42, 0.72, 1.3),
     'domains': ('surface/26-revived-fen-from-above.png', 0.50, 0.45, 1.00, 1.2),
     'the_dragon': ('shots/sovereign-hovering.png', 0.50, 0.325, 0.42, 1.5),
     'crystal_towers': ('after/ctower-caged-ladder-foot.png', 0.55, 0.62, 0.78, 1.45),

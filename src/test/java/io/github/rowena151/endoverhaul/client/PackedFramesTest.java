@@ -2,17 +2,22 @@ package io.github.rowena151.endoverhaul.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import software.bernie.geckolib.animation.Animation;
 import software.bernie.geckolib.animation.EasingType;
 import software.bernie.geckolib.animation.keyframe.AnimationPoint;
 import software.bernie.geckolib.animation.keyframe.Keyframe;
@@ -63,6 +68,12 @@ class PackedFramesTest {
         for (Path file : files) {
             JsonObject json = JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonObject("animations");
             BakedAnimations baked = KeyFramesAdapter.GEO_GSON.fromJson(json, BakedAnimations.class);
+            BakedAnimations read;
+            try (var in = Files.newBufferedReader(file)) {
+                read = ClipReader.read(in);
+            }
+            assertNotNull(read, file + " is left to GeckoLib's slow reader");
+            sameFile(baked, read);
             for (var clip : baked.animations().values())
                 for (var bone : clip.boneAnimations()) {
                     JsonObject told = json.getAsJsonObject(clip.name()).getAsJsonObject("bones").getAsJsonObject(bone.boneName());
@@ -73,6 +84,70 @@ class PackedFramesTest {
                 }
         }
         assertTrue(packed > 50_000 && plain < packed / 200, packed + " packed, " + plain + " not");
+    }
+
+    /** {@link ClipReader} makes of a file what GeckoLib's reader and {@link PackedFrames#pack} make of it, number for number. */
+    private static void sameFile(BakedAnimations slow, BakedAnimations fast) {
+        assertEquals(slow.animations().keySet(), fast.animations().keySet());
+        for (var clip : slow.animations().values()) {
+            var other = fast.getAnimation(clip.name());
+            assertEquals(clip.length(), other.length(), clip.name());
+            assertTrue(clip.loopType() == other.loopType(), clip.name());
+            assertEquals(events(clip), events(other), clip.name());
+            assertEquals(clip.boneAnimations().length, other.boneAnimations().length, clip.name());
+            for (int i = 0; i < clip.boneAnimations().length; i++) {
+                var bone = clip.boneAnimations()[i];
+                var twin = other.boneAnimations()[i];
+                assertEquals(bone.boneName(), twin.boneName());
+                sameStack(bone.rotationKeyFrames(), twin.rotationKeyFrames(), clip.name() + " " + bone.boneName());
+                sameStack(bone.positionKeyFrames(), twin.positionKeyFrames(), clip.name() + " " + bone.boneName());
+                sameStack(bone.scaleKeyFrames(), twin.scaleKeyFrames(), clip.name() + " " + bone.boneName());
+            }
+        }
+    }
+
+    private static List<String> events(Animation clip) {
+        List<String> out = new ArrayList<>();
+        for (var s : clip.keyFrames().sounds()) out.add(s.getStartTick() + " " + s.getSound());
+        for (var p : clip.keyFrames().particles()) out.add(p.getStartTick() + " " + p.getEffect() + " " + p.getLocator() + " " + p.script());
+        for (var c : clip.keyFrames().customInstructions()) out.add(c.getStartTick() + " " + c.getInstructions());
+        return out;
+    }
+
+    private static void sameStack(KeyframeStack<Keyframe<MathValue>> slow, KeyframeStack<Keyframe<MathValue>> fast, String where) {
+        slow = PackedFrames.pack(slow);
+        sameAxis(slow.xKeyframes(), fast.xKeyframes(), where);
+        sameAxis(slow.yKeyframes(), fast.yKeyframes(), where);
+        sameAxis(slow.zKeyframes(), fast.zKeyframes(), where);
+    }
+
+    private static void sameAxis(List<Keyframe<MathValue>> slow, List<Keyframe<MathValue>> fast, String where) {
+        assertEquals(slow.size(), fast.size(), where);
+        assertEquals(slow instanceof PackedFrames, fast instanceof PackedFrames, where);
+        for (int i = 0; i < slow.size(); i++) {
+            Keyframe<MathValue> a = slow.get(i), b = fast.get(i);
+            if (a.length() != b.length() || a.startValue().get() != b.startValue().get() || a.endValue().get() != b.endValue().get() || a.easingType() != b.easingType()
+                    || a.easingArgs().size() != b.easingArgs().size()) fail(where + " keyframe " + i + ": " + a + " but " + b);
+            for (int j = 0; j < a.easingArgs().size(); j++) assertEquals(a.easingArgs().get(j).get(), b.easingArgs().get(j).get(), where);
+        }
+    }
+
+    /** The other ways to write a keyframe, and what is left to GeckoLib. */
+    @Test
+    void readsWhatGeckoLibReads() {
+        for (String bone : List.of("{\"scale\":2,\"rotation\":[1,2,3],\"position\":{\"vector\":[4,5,6]}}", "{}", "{\"rotation\":{}}",
+                "{\"rotation\":{\"0.5\":[1,2,3],\"1\":{\"vector\":[3,4,5],\"lerp_mode\":\"catmullrom\"}}}",
+                "{\"scale\":{\"0\":{\"pre\":[1,1,1],\"post\":[2,2,2]},\"1\":{\"pre\":{\"vector\":[1,1,1]},\"post\":{\"vector\":[3,3,3]},\"lerp_mode\":\"catmullrom\"},\"2\":{\"pre\":[1,2,3]}}}")) {
+            for (String more : List.of("", ",\"animation_length\":2.5,\"loop\":true", ",\"loop\":\"hold_on_last_frame\",\"sound_effects\":{\"0.5\":{\"effect\":\"a\"}}")) {
+                String file = "{\"animations\":{\"a\":{\"bones\":{\"b\":" + bone + "}" + more + "}}}";
+                BakedAnimations read = ClipReader.read(new StringReader(file));
+                assertNotNull(read, file);
+                sameFile(KeyFramesAdapter.GEO_GSON.fromJson(JsonParser.parseString(file).getAsJsonObject().get("animations"), BakedAnimations.class), read);
+            }
+        }
+        for (String bone : List.of("{\"scale\":\"query.anim_time\"}", "{\"scale\":[1,\"1+1\",1]}", "{\"scale\":{\"0\":{\"vector\":[1,1,1],\"easing\":\"easeInSine\"}}}", "{\"scale\":{\"0\":{}}}", "[",
+                "{\"scale\":{\"1\":[2,2,2],\"1\":[3,3,3]}}", "{\"scale\":{\"1\":[2,2,2],\"0.5\":[3,3,3]}}", "{\"scale\":{\"08\":[2,2,2]}}", "{},\"b\":{}"))
+            assertNull(ClipReader.read(new StringReader("{\"animations\":{\"a\":{\"bones\":{\"b\":" + bone + "}}}}")), bone);
     }
 
     private void check(String where, JsonElement told, KeyframeStack<Keyframe<MathValue>> got, boolean turn) {

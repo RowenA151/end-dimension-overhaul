@@ -43,6 +43,9 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
     /** Hollows dressed so far (smoke diagnostics; never read by world gen). */
     public static final java.util.concurrent.ConcurrentLinkedDeque<BlockPos> DRESSED = new java.util.concurrent.ConcurrentLinkedDeque<>();
 
+    /** Grown Chime Crawlers set in hollows so far (smoke diagnostics). */
+    public static final java.util.concurrent.ConcurrentLinkedDeque<BlockPos> SETTLED = new java.util.concurrent.ConcurrentLinkedDeque<>();
+
     public CrystalHollowFeature() {
         super(NoneFeatureConfiguration.CODEC);
     }
@@ -106,6 +109,7 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
         choir(level, s, x0, z0, alive, m);
         crystals(level, s, x0, z0, m);
         pods(level, s, x0, z0, m);
+        dwellers(level, s, x0, z0, r);
         pool(level, s, x0, z0, alive, r, m);
         if (in(s.x(), s.z(), x0, z0)) {
             cache(level, s, r);
@@ -293,6 +297,40 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
                     }
                 }
         }
+    }
+
+    /** The grown Chime Crawlers of each pod, before its door (too big for the way in): the hollow is theirs from the first visit on. */
+    private static void dwellers(WorldGenLevel level, CaveSites.Site s, int x0, int z0, RandomSource r) {
+        for (Pod pod : podsOf(s)) {
+            int px = pod.x + pod.door.getStepX() * 5, pz = pod.z + pod.door.getStepZ() * 5;
+            if (!in(px, pz, x0, z0)) continue; // one chunk sees to a pod's own
+            SplittableRandom own = new SplittableRandom(mix(pod.seed ^ 0xD3E11L));
+            int n = UnderConfig.crystalDwellersMin() + own.nextInt(UnderConfig.crystalDwellersMax() - UnderConfig.crystalDwellersMin() + 1);
+            for (int t = 0; t < 24 && n > 0; t++) {
+                int x = px + own.nextInt(7) - 3, z = pz + own.nextInt(7) - 3;
+                if (in(x, z, x0, z0) && settle(level, s, x, z, r)) n--;
+            }
+        }
+    }
+
+    /** Puts one grown Chime Crawler on the floor at (x, z), to stay; false without room for it. */
+    private static boolean settle(WorldGenLevel level, CaveSites.Site s, int x, int z, RandomSource r) {
+        int y = s.floor() + CaveSites.rise(s, x, z);
+        if (!CaveSites.inChamber(s, x, y + 1, z, 0)) return false;
+        ChimeCrawler c = ModUnder.CHIME_CRAWLER.get().create(level.getLevel());
+        if (c == null) return false;
+        for (int up = 0; up <= 2; up++) {
+            c.moveTo(x + 0.5, y + up, z + 0.5, r.nextFloat() * 360, 0);
+            if (level.getBlockState(c.blockPosition().below()).getCollisionShape(level, c.blockPosition().below()).isEmpty()) return false;
+            if (!level.noCollision(c)) continue;
+            c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.STRUCTURE, null);
+            c.setPersistenceRequired();
+            SETTLED.addFirst(c.blockPosition());
+            while (SETTLED.size() > 64) SETTLED.pollLast();
+            level.addFreshEntityWithPassengers(c);
+            return true;
+        }
+        return false;
     }
 
     /** Maybe one small tear pool, one deep, sealed on Void Slate; Tear Frogs come to it when the hollow is alive. */

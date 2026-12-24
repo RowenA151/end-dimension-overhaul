@@ -102,6 +102,9 @@ the site's seed; each chunk sets only its own columns.
   and it glows for `choirHold`. While `choirShare` of them ring at once the Choir Tree sings them all in turn: Chime Crawlers
   sleep for `choirSleep` (a blow wakes one), the cache can be broken without waking the nests, every bud on the crystals
   and the tree opens into a cluster and `choirBuds` new ones grow. Then the tree rests for `choirRest` (saved). Left alone, a crystal now and then hums and its neighbour answers.
+  **Lived in from the start** (2026-12-24): `podCrawlersMin`-`podCrawlersMax` grown Chime Crawlers live before each nest pod when the hollow is made,
+  and stay. Before, only the nests' rare hatching brought any, and a first visit met none.
+  They fill the nests' own cap (`nestCap`), so a fed nest and a broken cache hatch up to `nestCrowd`.
 - **Weeping Grotto** (`under.weepingGrotto`): thick stalactites with stalagmites under the longest, `pillarsMin`-`pillarsMax`
   pillars, wet runs in long streaks. A Void Tear is heard where it is seen to land.
   **The Weep** (`weepFalls`): tears well out of the tip of the horn over the way in and fall down the shaft into the pools, seen
