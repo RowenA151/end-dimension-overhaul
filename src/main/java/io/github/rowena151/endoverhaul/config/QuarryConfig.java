@@ -40,7 +40,8 @@ public final class QuarryConfig {
         CITY_CLEAR = b.comment("Chunks kept between a quarry and any chunk an End City could start in: a city reaches several chunks from its start.").defineInRange("cityClearance", 5, 0, 16);
         SATELLITE_CLEAR = b.comment("Blocks kept between a quarry's middle and any satellite's centre: its arrival room and the waystones round it stand there.")
                 .defineInRange("satelliteClearance", 96, 0, 1024);
-        DUNGEON_CLEAR = b.comment("Blocks kept between a quarry's middle and a free-standing dungeon's: an arena reaches some 24 blocks out, the pit and its rim 15.")
+        DUNGEON_CLEAR = b.comment("Blocks kept between a quarry's middle and a free-standing dungeon's: an arena reaches some 24 blocks out, the pit and its rim 15.",
+                "Never less than keeps the two apart.")
                 .defineInRange("dungeonClearance", 64, 0, 1024);
         EYRIE_CLEAR = b.comment("Blocks kept between a quarry's middle and the nearest Eyrie's centre.").defineInRange("eyrieClearance", 320, 0, 4096);
         RADIUS = b.comment("Half the width of the pit, in blocks (its footprint is twice this plus one across, the long way).")

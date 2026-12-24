@@ -161,8 +161,8 @@ public final class DungeonConfig {
                 .defineInRange("wildCaveCells", 160, 0, 4000);
         WILD_CLEAR = b.comment("Blocks a free-standing arena keeps clear of cities, relays, Keeper dungeons, gates, First wells and Big Spires.")
                 .defineInRange("wildClearance", 24, 0, 256);
-        WILD_SATELLITE = b.comment("Blocks kept between a free-standing arena's edge and a satellite's centre: its arrival room, the court before it and the waystones round it",
-                "stand there.").defineInRange("wildSatelliteClearance", 48, 0, 256);
+        WILD_SATELLITE = b.comment("Blocks kept between a free-standing arena's edge and the ground a satellite's arrival room, its court and its waystones take up.")
+                .defineInRange("wildSatelliteClearance", 4, 0, 256);
         WILD_EYRIE = b.comment("End blocks a free-standing arena keeps from an Eyrie.").defineInRange("wildEyrieClearance", 480, 0, 4000);
         WILD_CENTRE = b.comment("End blocks a free-standing arena keeps from the End's middle (the main island and its void).")
                 .defineInRange("wildFromCentre", 1200, 0, 20000);
@@ -308,7 +308,7 @@ public final class DungeonConfig {
     public static double wildDeepIsland() { return get(WILD_DEEP, 38.0); }
     public static int wildCaveCells() { return get(WILD_CAVE_CELLS, 160); }
     public static int wildClearance() { return get(WILD_CLEAR, 24); }
-    public static int wildSatelliteClearance() { return get(WILD_SATELLITE, 48); }
+    public static int wildSatelliteClearance() { return get(WILD_SATELLITE, 4); }
     public static int wildEyrieClear() { return get(WILD_EYRIE, 480); }
     public static int wildFromCentre() { return get(WILD_CENTRE, 1200); }
     public static int blinkWindupTicks() { return get(BLINK_WINDUP, 14); }

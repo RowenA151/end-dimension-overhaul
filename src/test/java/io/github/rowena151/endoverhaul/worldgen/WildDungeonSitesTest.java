@@ -85,7 +85,7 @@ class WildDungeonSitesTest {
             for (WildDungeonSites.Site s : WildDungeonSites.near(l, was[1], was[2], 5000)) {
                 var sat = l.nearestSatellite(s.x() / e, s.z() / e);
                 double d = Math.hypot(sat.x() * e - s.x(), sat.z() * e - s.z());
-                assertTrue(d >= reach + DungeonConfig.wildSatelliteClearance(), "seed " + was[0] + ": " + s + " lies " + Math.round(d) + " blocks from a satellite");
+                assertTrue(d >= WildDungeonSites.satelliteClear(reach), "seed " + was[0] + ": " + s + " lies " + Math.round(d) + " blocks from a satellite");
             }
         }
     }

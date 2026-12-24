@@ -9,12 +9,13 @@ import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
-import io.github.rowena151.endoverhaul.structure.DungeonIslandPiece;
+import io.github.rowena151.endoverhaul.rift.RiftExtraGates;
 import io.github.rowena151.endoverhaul.structure.ObsidianQuarryStructure;
 import io.github.rowena151.endoverhaul.structure.TrialHallsPiece;
 import io.github.rowena151.endoverhaul.structure.WildDungeonStructure;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
 import java.util.EnumSet;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -33,34 +34,50 @@ public final class WildDungeonSmoke {
         if (!ok) throw new IllegalStateException(message);
     }
 
-    /** No dungeon and quarry are built into each other, and no arena onto an arrival room (Dec 24): every site 30,000 blocks round where a quarry could stand by it, as the game itself starts them. */
+    /** No dungeon is built onto an arrival room, its court or its waystones, and no quarry into a dungeon or a rift outpost (Dec 24): the pieces the game itself starts, round every site within 60,000 blocks where they could meet. */
     public static void apart(ServerLevel end, ClusterLattice l) {
         if (!DungeonConfig.wildEnabled()) return;
         Cluster c0 = l.cluster(0, 0);
         double e = l.settings().endScale();
-        var quarry = end.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(ObsidianQuarryStructure.KEY);
-        var wild = end.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(WildDungeonStructure.KEY);
-        if (!(end.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(ResourceKey.create(Registries.STRUCTURE_SET, EndOverhaul.id("obsidian_quarry"))).placement() instanceof RandomSpreadStructurePlacement spread)) return;
-        int looked = 0, quarries = 0, chunks = 9;
-        for (WildDungeonSites.Site s : WildDungeonSites.near(l, c0.centerX() * e, c0.centerZ() * e, 30_000)) {
+        var structures = end.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        var quarry = structures.getOrThrow(ObsidianQuarryStructure.KEY);
+        var wild = structures.getOrThrow(WildDungeonStructure.KEY);
+        var placed = end.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(ResourceKey.create(Registries.STRUCTURE_SET, EndOverhaul.id("obsidian_quarry"))).placement();
+        int sites = 0, rooms = 0, near = 0, pits = 0;
+        for (WildDungeonSites.Site s : WildDungeonSites.near(l, c0.centerX() * e, c0.centerZ() * e, 60_000)) {
+            sites++;
             var sat = l.nearestSatellite(s.x() / e, s.z() / e);
-            require(sat == null || Math.hypot(sat.x() * e - s.x(), sat.z() * e - s.z()) >= DungeonIslandPiece.reach(DungeonConfig.islandRadius()) + DungeonConfig.wildSatelliteClearance(),
-                    "the dungeon at " + s.x() + ", " + s.z() + " stands by a satellite's arrival room");
-            if (!ObsidianQuarryStructure.mayStandNear(l, s.x(), s.z(), QuarryConfig.dungeonClearance())) continue;
-            looked++;
+            boolean room = sat != null && Math.hypot(sat.x() * e - s.x(), sat.z() * e - s.z()) < FAR;
+            boolean pit = ObsidianQuarryStructure.mayStandNear(l, s.x(), s.z(), FAR);
+            if (!room && !pit) continue;
+            String at = "the dungeon at " + s.x() + ", " + s.z();
             var dungeon = end.getChunk(s.chunkX(), s.chunkZ(), ChunkStatus.STRUCTURE_STARTS).getAllStarts().get(wild);
+            require(dungeon != null && dungeon.isValid(), at + " has no start");
+            if (room) {
+                rooms++;
+                for (var other : end.getChunk((int) (sat.x() * e) >> 4, (int) (sat.z() * e) >> 4, ChunkStatus.STRUCTURE_STARTS).getAllStarts().values())
+                    for (var p : other.getPieces())
+                        require(dungeon.getPieces().stream().noneMatch(d -> d.getBoundingBox().intersects(p.getBoundingBox())), at + " is built onto " + p.getClass().getSimpleName() + " " + p.getBoundingBox());
+            }
+            if (!pit || !(placed instanceof RandomSpreadStructurePlacement spread)) continue;
+            near++;
+            int chunks = (FAR >> 4) + QuarryConfig.searchChunks() + 1;
             for (int cx = s.chunkX() - chunks; cx <= s.chunkX() + chunks; cx++)
                 for (int cz = s.chunkZ() - chunks; cz <= s.chunkZ() + chunks; cz++) {
                     if (!spread.getPotentialStructureChunk(l.seed(), cx, cz).equals(new ChunkPos(cx, cz))) continue;
-                    var pit = end.getChunk(cx, cz, ChunkStatus.STRUCTURE_STARTS).getAllStarts().get(quarry);
-                    if (pit == null || !pit.isValid()) continue;
-                    quarries++;
-                    var box = pit.getBoundingBox();
-                    require(dungeon == null || dungeon.getPieces().stream().noneMatch(p -> p.getBoundingBox().intersects(box)), "the quarry at " + box.getCenter() + " cuts the dungeon at " + s.x() + ", " + s.z());
+                    var start = end.getChunk(cx, cz, ChunkStatus.STRUCTURE_STARTS).getAllStarts().get(quarry);
+                    if (start == null || !start.isValid()) continue;
+                    pits++;
+                    var box = start.getBoundingBox();
+                    require(dungeon.getPieces().stream().noneMatch(d -> d.getBoundingBox().intersects(box)), "the quarry at " + box.getCenter() + " cuts " + at);
+                    require(!RiftExtraGates.meets(l.seed(), List.of(box)), "the quarry at " + box.getCenter() + " cuts a rift outpost");
                 }
         }
-        EndOverhaul.LOGGER.info("SMOKE dungeons and quarries: {} dungeons where a quarry could stand, {} quarries near them, none in one", looked, quarries);
+        EndOverhaul.LOGGER.info("SMOKE dungeons kept apart: of {}, {} lie by an arrival room and {} where a quarry could be, with {} quarries", sites, rooms, near, pits);
     }
+
+    /** Blocks from a dungeon's site its farthest room may lie, about. */
+    private static final int FAR = 144;
 
     public static void check(ServerLevel end, ClusterLattice l) {
         if (!DungeonConfig.wildEnabled()) return;

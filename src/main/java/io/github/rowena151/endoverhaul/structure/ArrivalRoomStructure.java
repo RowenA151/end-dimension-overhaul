@@ -69,6 +69,12 @@ public class ArrivalRoomStructure extends Structure {
         }));
     }
 
+    /** Blocks round a satellite's centre its arrival room, the court before it (corners too) and the ring of waystones take up. */
+    public static int reach() {
+        var c = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.riftExtraSettings();
+        return Math.max(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.arrivalCourtDistance() + ArrivalCourtPiece.R + 5, c.ring() + 5);
+    }
+
     /** The sides a court is tried on, in order: before the room's south door first, then east, west and behind it. */
     private static final net.minecraft.core.Direction[] COURT_SIDES = {net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.EAST,
             net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.NORTH};

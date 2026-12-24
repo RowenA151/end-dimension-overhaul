@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.structure;
 
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.config.QuarryConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
@@ -97,9 +98,15 @@ public class ObsidianQuarryStructure extends Structure {
         var s = l.nearestSatellite((double) x / e, (double) z / e);
         if (s != null && Math.hypot(s.x() * (double) e - x, s.z() * (double) e - z) < QuarryConfig.satelliteClearance()) return false;
         if (relayNear(seed, cx, cz, 2) || StructureSpots.nearEndCity(seed, cx, cz, QuarryConfig.cityClearance())) return false;
-        // a dungeon's site keeps off none of this itself: Big Spires, which it asks for, ask mayStandNear, so that must never ask for dungeons
+        // The quarry gives way, not the dungeon's site: that asks for Big Spires, which ask mayStandNear, so mayStandNear must never ask for dungeons.
         return !RiftExtraGates.meets(seed, List.of(ObsidianQuarryPiece.box(new BlockPos(x, 0, z))))
-                && WildDungeonSites.near(l, x, z, QuarryConfig.dungeonClearance()).isEmpty();
+                && WildDungeonSites.near(l, x, z, dungeonClearance()).isEmpty();
+    }
+
+    /** Blocks between a quarry's middle and a free-standing dungeon's: the config's, but at least both their boxes, corner to corner. */
+    private static int dungeonClearance() {
+        int both = DungeonIslandPiece.reach(DungeonConfig.islandRadius()) + ObsidianQuarryPiece.reach();
+        return Math.max(QuarryConfig.dungeonClearance(), (int) Math.ceil(both * Math.sqrt(2)));
     }
 
     /** Whether an Ender Relay set's potential start chunk lies within {@code chunks} of chunk (cx, cz). */
