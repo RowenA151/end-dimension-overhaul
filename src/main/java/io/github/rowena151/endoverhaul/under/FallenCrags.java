@@ -206,6 +206,7 @@ public final class FallenCrags {
             if (!DeepLayerFeature.slate(old) && !old.is(ModGround.COBBLED_VOID_SLATE.get()) && (k < 0 || !old.isAir() && !loose(old))) continue;
             level.setBlock(m, switch (part) {
                 case BRICK -> (s.crag.hash(x, k + 50, z) & 3) == 0 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState();
+                case TRIM -> ModGround.POLISHED_VOID_SLATE.get().defaultBlockState();
                 case CRYSTAL -> ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
                 default -> Blocks.END_STONE.defaultBlockState();
             }, Block.UPDATE_CLIENTS);
@@ -220,7 +221,7 @@ public final class FallenCrags {
             long h = c.hash(n, 7, n);
             if (c.kind() == Crag.Kind.WILD && n == 2) break; // two plants, not a thicket
             // urns in the lee of the wall, up on the crag; chorus anywhere on it
-            double u = c.kind() == Crag.Kind.RUIN ? c.r() * 0.45 : c.r() * 0.5 * ((h & 255) / 127.5 - 1), v = c.r() * 0.45 * (n - 1);
+            double u = c.kind() == Crag.Kind.RUIN ? c.r() * 0.45 : c.r() * 0.5 * ((h & 255) / 127.5 - 1), v = c.kind() == Crag.Kind.RUIN ? new double[] {-0.62, 0.05, 0.27}[n] * c.r() : c.r() * 0.45 * (n - 1);
             int x = (int) Math.floor(c.x() + c.dirX() * u - c.dirZ() * v), z = (int) Math.floor(c.z() + c.dirZ() * u + c.dirX() * v);
             if (x < x0 || x > x0 + 15 || z < z0 || z > z0 + 15) continue;
             BlockPos on = new BlockPos(x, s.y + c.top(x, z) + 1, z);

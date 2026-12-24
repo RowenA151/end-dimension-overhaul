@@ -11,11 +11,11 @@ package io.github.rowena151.endoverhaul.terrain;
  * @param tilt how far its old top has tipped forward, radians
  */
 public record Crag(double x, double z, double r, double dirX, double dirZ, double tilt, Kind kind, long seed) {
-    /** What it carries: chorus still growing on it, a stump of the First's wall, or a split heart of Hoard Crystal. */
+    /** What it carries: chorus still growing on it, a corner of a hall of the First, its door still in it, or a split heart of Hoard Crystal. */
     public enum Kind { WILD, RUIN, SPLIT }
 
     /** What a block of it is made of. */
-    public enum Part { NONE, ROCK, BRICK, CRYSTAL }
+    public enum Part { NONE, ROCK, BRICK, TRIM, CRYSTAL }
 
     /** How deep its foot lies under the ground, and how deep it ploughed. */
     public static final int SUNK = 3, DEEP = 2;
@@ -49,9 +49,7 @@ public record Crag(double x, double z, double r, double dirX, double dirZ, doubl
         // turned back upright: its old top is level at w2 = rise
         double c = Math.cos(tilt), s = Math.sin(tilt), u2 = u * c - w * s, w2 = u * s + w * c, under = rise() - w2;
         if (kind == Kind.RUIN && under <= 0) {
-            // a wall across the old top, thickest where it still stands, broken lower to both ends
-            double high = r * 1.05 * (1 - Math.pow(Math.abs(v + r * 0.25) / r, 1.4)) + 0.7 * Math.sin(v * 1.7 + (seed & 7));
-            return Math.abs(u2 + r * 0.15) < 0.95 && Math.abs(v) < r * 0.85 && -under < high && at(bx, y - 1, bz) != Part.NONE ? Part.BRICK : Part.NONE;
+            return hall(bx, y, bz, u2, v, -under);
         }
         if (under <= 0) return Part.NONE;
         double deep = under / (r * 1.75);
@@ -63,7 +61,38 @@ public record Crag(double x, double z, double r, double dirX, double dirZ, doubl
             if (off < SLIT) return Part.NONE;
             if (off < SLIT + LINING && y < r * 0.9 && (hash(bx, y, bz) & 7) < 3) return Part.CRYSTAL;
         }
-        return kind == Kind.RUIN && under < 1.1 && (hash(bx, y, bz) & 3) != 0 ? Part.BRICK : Part.ROCK;
+        if (kind != Kind.RUIN || under >= 1.1) return Part.ROCK;
+        // its floor, the way out of the door laid darker
+        if (Math.abs(v - door()) < 1 && u2 > -r * 0.15) return Part.TRIM;
+        return (hash(bx, y, bz) & 3) != 0 ? Part.BRICK : Part.ROCK;
+    }
+
+    private double door() {
+        return -r * 0.2;
+    }
+
+    /** The corner of a hall that came down with it, {@code h} over its floor: a wall across the old top with a door in it, broken lower past it, and a stub of the wall it met, running forward from their corner. */
+    private Part hall(int bx, int y, int bz, double u, double v, double h) {
+        double from = Math.abs(v - door()), rough = 0.7 * Math.sin(v * 1.7 + u * 1.3 + (seed & 7)), corner = r * 0.85 - 1.9;
+        if (Math.abs(u + r * 0.15) < 0.95 && Math.abs(v) < r * 0.85) {
+            if (from < 1 && h < 2.9) return Part.NONE;
+            if (from < 1) return h < 4.2 && carried(bx, y, bz, v < door() ? -1 : 1) ? Part.TRIM : Part.NONE;
+            if (from < 1.95) return h < 4.2 && at(bx, y - 1, bz) != Part.NONE ? Part.TRIM : Part.NONE;
+            double high = Math.max(r * (1.15 - 0.6 * (from - 1.95) / (r * 0.4)), v > corner ? r * 0.75 : 0) + rough;
+            return h < high && at(bx, y - 1, bz) != Part.NONE ? Part.BRICK : Part.NONE;
+        }
+        if (v > corner && v < r * 0.85 && u > -r * 0.15 && u < r * 0.8) return h < r * 0.75 * (1 - (u + r * 0.15) / r) + rough && at(bx, y - 1, bz) != Part.NONE ? Part.BRICK : Part.NONE;
+        return Part.NONE;
+    }
+
+    /** Whether the lintel's block here is held by the jamb on side {@code s}, block to block. */
+    private boolean carried(int bx, int y, int bz, int s) {
+        double vx = -dirZ * s, vz = dirX * s;
+        // one step along whichever axis lies more that way, as long as it stays over the door
+        int nx = bx, nz = bz;
+        if (Math.abs(vx) > Math.abs(vz)) nx += vx > 0 ? 1 : -1;
+        else nz += vz > 0 ? 1 : -1;
+        return at(nx, y, nz) != Part.NONE;
     }
 
     /** The highest block of it over column (bx, bz), or below {@code -SUNK} if none. */

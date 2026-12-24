@@ -31,7 +31,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * a stone each round the well that had sunk with them, laid the last of the pale stone from above round its mouth, and stood
  * there until they faded: before each stone the sculk is what is left of one of them, facing the well, with what they
  * carried set down beside it. One went away. That place is bare, its stone has come down across the ring, and an urn stands
- * outside, dropped on the way. In the dry well a Sculk Catalyst has grown; the sculk round carries noise to it
+ * outside, dropped on the way. From there pale slabs lie a stride apart as far as the shoal's edge, and end. In the dry well a Sculk Catalyst has grown; the sculk round carries noise to it
  * ({@link HushCharge}).
  *
  * <p>Where they stand is pure (the seed and the config), so a chunk builds its own share without asking its neighbours, and
@@ -51,8 +51,11 @@ public final class SunkRing {
     private static final int STOOD = 7;
     private static final double PLACE = 4.1;
 
-    /** One ring: its middle, its floor's y and its own seed. */
-    public record Site(int x, int floor, int z, long seed) {
+    /** From where, and how far apart, the slabs lie that lead away from the empty place. */
+    private static final double TRAIL_AT = 9, STRIDE = 2.4;
+
+    /** One ring: its middle, its floor's y, its own seed, and where the slabs of the one that went away lie. */
+    public record Site(int x, int floor, int z, long seed, List<BlockPos> trail) {
         /** Where a charge goes: the catalyst in the well. */
         public BlockPos heart() {
             return new BlockPos(x, floor, z);
@@ -127,7 +130,7 @@ public final class SunkRing {
         }
     }
 
-    private static final Site NONE = new Site(0, 0, 0, 0);
+    private static final Site NONE = new Site(0, 0, 0, 0, List.of());
     private static final ConcurrentHashMap<ClusterLattice, ConcurrentHashMap<Long, Site>> SITES = new ConcurrentHashMap<>();
 
     /** Forgets what is cached ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
@@ -187,7 +190,48 @@ public final class SunkRing {
                 for (int i = 0; i < c.n; i++) ground |= Math.abs(c.hi[i] - top) <= SLOPE && c.lo[i] < floor - 1;
                 if (!ground || HangingWatersSource.wet(l, px, pz)) return null;
             }
-        return new Site(x, floor, z, seed);
+        Site s = new Site(x, floor, z, seed, List.of());
+        return new Site(x, floor, z, seed, trail(l, layer, s));
+    }
+
+    /** The slabs from the empty place out to the shoal's edge, left and right like steps, the last one right at the edge. */
+    private static List<BlockPos> trail(ClusterLattice l, DeepLayer layer, Site s) {
+        List<BlockPos> out = new ArrayList<>();
+        DeepLayer.Column c = new DeepLayer.Column();
+        double a = s.gap(), px = s.x + 0.5 + Math.cos(a) * TRAIL_AT, pz = s.z + 0.5 + Math.sin(a) * TRAIL_AT, near = s.floor + SUNK + 1, since = STRIDE;
+        BlockPos last = null;
+        for (double gone = 0; gone < HushedConfig.ringTrail(); gone += 0.4, since += 0.4) {
+            // never quite straight
+            double turn = a + 0.35 * Math.sin(gone * 0.13 + (s.seed & 63) / 10.0) * Math.min(1, gone / 6), side = (out.size() & 1) == 0 ? 0.6 : -0.6;
+            px += Math.cos(turn) * 0.4;
+            pz += Math.sin(turn) * 0.4;
+            int bx = (int) Math.floor(px - Math.sin(turn) * side), bz = (int) Math.floor(pz + Math.cos(turn) * side);
+            layer.column(bx, bz, c);
+            double top = Double.NaN;
+            for (int i = 0; i < c.n; i++) if (Math.abs(c.hi[i] - near) <= 2.5) top = c.hi[i];
+            if (Double.isNaN(top) || HangingWatersSource.wet(l, bx, bz)) break;
+            near = top;
+            last = new BlockPos(bx, (int) Math.ceil(top), bz);
+            if (since < STRIDE) continue;
+            since = 0;
+            out.add(last);
+        }
+        if (last != null && !out.contains(last)) out.add(last);
+        return List.copyOf(out);
+    }
+
+    /** This chunk's slabs of every ring near it. */
+    static boolean trails(WorldGenLevel level, ClusterLattice l, int x0, int z0) {
+        int far = (int) (TRAIL_AT + HushedConfig.ringTrail()) + 2;
+        boolean any = false;
+        for (Site s : in(l, x0 - far, z0 - far, x0 + 15 + far, z0 + 15 + far))
+            for (BlockPos at : s.trail) if (at.getX() >= x0 && at.getX() <= x0 + 15 && at.getZ() >= z0 && at.getZ() <= z0 + 15) {
+                BlockPos on = top(level, at.getX(), at.getY() + 2, at.getY() - 3, at.getZ());
+                if (on == null) continue;
+                level.setBlock(on, Blocks.END_STONE_BRICK_SLAB.defaultBlockState(), Block.UPDATE_CLIENTS);
+                any = true;
+            }
+        return any;
     }
 
     /** The rings that touch the box of blocks (x0, z0) to (x1, z1). */
@@ -288,8 +332,14 @@ public final class SunkRing {
     /** The block over the shoal's own top outside the ring, or null if there is none near the floor's height. */
     @Nullable
     private static BlockPos ground(WorldGenLevel level, Site s, int x, int z) {
+        return top(level, x, s.floor + SUNK + (int) SLOPE + 1, s.floor - 1, z);
+    }
+
+    /** The free block over the highest ground between two heights, or null. */
+    @Nullable
+    private static BlockPos top(WorldGenLevel level, int x, int from, int to, int z) {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int y = s.floor + SUNK + (int) SLOPE + 1; y >= s.floor - 1; y--)
+        for (int y = from; y >= to; y--)
             if (level.getBlockState(m.set(x, y, z)).isSolidRender(level, m) && level.getBlockState(m.above()).canBeReplaced()) return new BlockPos(x, y + 1, z);
         return null;
     }

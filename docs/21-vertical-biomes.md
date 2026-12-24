@@ -200,7 +200,7 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
 - **Fallen crags** (2026-12-23, Claude's design; the tops had nothing to find; `under/FallenCrags`, shape `terrain/Crag`, config
   `deepLayer.crags`): pale pieces of the islands above on `chance` 0.6 of the ordinary shoals at least `shoalMin` 12 in radius, up to
   `greatShoalMost` 3 on a great one. Each lies tipped over at the end of the furrow it ploughed, in slate it broke, and carries what
-  it had up there: chorus (food, and End Stone for more), a stump of the First's wall with up to three urns (`pots/fallen_crag`, Ender Pearls
+  it had up there: chorus (food, and End Stone for more), the corner of a hall of the First with its door still in it (`Crag.hall`) and up to three urns (`pots/fallen_crag`, Ender Pearls
   most often: a way back up), or a split you can walk into, lined with Hoard Crystal. Never in the Hushed Shoals, a lake or a spout.
 - **Tearspouts** glow while the dragons above live: ribbons of light climb them and the top blocks (`crown`) break into foam and
   spray, highest in the middle (`spoutCrownDome` 2, light `spoutCrownLight` 12). A quiet one is dark and has no spray.
@@ -231,7 +231,8 @@ the deep, in stretches about `scale` 190 across.
 - **Sunk rings** (`under/SunkRing`, `ringChance` 0.7 of its shoals at least `ringShoalMin` 11 in radius, level and without a Tearspout): where the First who sank
   with the oldest islands last stood together (docs/23). A stepped hollow round a dry well laid in pale End Stone Brick, a tall stone of Void Slate Brick leaning in for each of the
   seven, some broken off, and before each the sculk that is left of whoever stood there. One place is bare, its stone fallen in. Urns stand by the places (`pots/sunk_ring`:
-  Echo Shards about one time in seven each) and one outside the gap (`pots/sunk_ring_went`: a fragment, a disc shard, rarely a Recovery Compass). The stones show against the haze from the next shoal.
+  Echo Shards about one time in seven each) and one outside the gap (`pots/sunk_ring_went`: a fragment, a disc shard, rarely a Recovery Compass). From there pale slabs lie a stride apart to the shoal's edge, where they end (`ringTrail` 40 blocks at most; Rowen liked the idea, 2026-12-24). No text says what they are.
+  The stones show against the haze from the next shoal.
 - **The sculk carries noise to it** (`under/HushCharge`): within `chargeReach` 72 blocks of a ring, a sound a player makes on sculk (what a Sculk Sensor would hear, so no sneaking step)
   sends a charge running over the ground to the ring, and souls rise there. Follow it and you find the ring. It comes from the catalyst in the ring's well, not from the biome: break that and it stops.
 - Creatures: the Hushed Scutter and the Hushed Peeled (2026-12-23, docs/12 "Variants").
@@ -295,7 +296,7 @@ is fed to it by `worldgen/HangingWatersSource`.
 - **Reefs** of Void Slate hang in the deep parts, with Abyss Moss, Teal Void Froglights, Void Tendrils (waterlogged; they rise from
   the tops and hang from the undersides, no vanilla kelp: Rowen 2026-12-22; kept thin, in small stands, `tendrilStands` 0.3 and `tendrilChance` 0.2, after Rowen asked for fewer the same day) and Hoard Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
   cairn: the marker stones of a First well that sank with their island. Tall Void Slate stones round the well's low curb, some broken, one fallen in, and a gate of two that still carry their
-  lintel, where the First who stayed left a Soul Lantern burning under water. Their five or six urns stand together in the well's dry mouth, a stack in each (`pots/drowned_cairn`).
+  lintel, where the First who stayed left a Soul Lantern burning under water. Of their five or six urns two stand together in the well's dry mouth and one each at the foot of a stone, a stack in each (`pots/drowned_cairn`).
 - **Air bells** (`bellCell` 60, `bellChance` 0.8, `bellRadius` 8): hollow rocks in the deep lakes, their crowns out of the water, open below, with a door and a lamp over it. Air stands inside
   (`HangingWaters.Column.air`, not part of the held shape, so no water flows in): come up into one to breathe, climb out on its ledge, find Hoard Crystal overhead and, six times in ten, an urn
   (`pots/air_bell`).
