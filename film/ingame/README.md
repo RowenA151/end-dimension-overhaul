@@ -61,6 +61,9 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   `ask "heights X Y Z R STEP"` a map of the ground (s: sculk).
   `F.swimmer('name')` swims along a shot's `fly`; `dict(do='breath', tick=200)` sets the fallen dragon's breath so many ticks into its run (it leaves the jaws at 260);
   `dict(do='charge', pos=[x, y, z])` sends a charge over the sculk from that block to the ring. Example: `films/pl_deep.py`.
+- A First well: `ask "wells X Z R"` lists those within R blocks with their age (failing BORDER, COMMON, grand OLD). With the Heart's place: `(-.9, 'traveler', 'well', HEART)` fills it and makes the First of the
+  shot its own (one needs `Role:"wellkeeper"`), `asked` puts what the Wellkeeper wants today in the actor's hand and `answer` hands it over; `(.8, 'traveler', 'throw', {'item': ..., 'to': [x, y, z]})` is an offering,
+  `sink` (`ticks`, under 30) then `swallow` takes whoever stands in the liquid, `surface` is the coming out. `begin` works for the First's own goals (`VigilGoal`, `RimGoal`). Example: `films/pl_well.py`.
 - Another dimension: a shot takes `dim='endoverhaul:dead_lattice'` (everything else as usual). `ask stray` (or `"stray grotto"`, `crystal`, `lantern`, `heart`, `breach`) finds the nearest Stray Doorway
   of each cave, makes the Strayed Hall behind it and lists its platforms, doors, cores and vaults. The halls are only made then, in that order, so a film of them has `first='stray'`. A plain command in `does` runs in the Overworld: put `execute in ... run` before it. Example: `films/dg_strayed_halls.py`.
 - With a graphics card: `python film/ingame/station.py FILM samples=8` does everything on that computer and packs the pictures.

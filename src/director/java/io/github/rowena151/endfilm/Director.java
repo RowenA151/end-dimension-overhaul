@@ -276,6 +276,7 @@ public final class Director {
                     else if (c.equals("deep")) said.append(Deeps.places(s));
                     else if (c.startsWith("open water ")) said.append(Deeps.water(end, Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3]), Integer.parseInt(c.split(" +")[4])));
                     else if (c.startsWith("heights ")) said.append(Deeps.heights(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3]), Integer.parseInt(c.split(" +")[4]), Integer.parseInt(c.split(" +")[5])));
+                    else if (c.startsWith("wells ")) said.append(WellActs.near(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
                     else if (c.startsWith("pieces ")) said.append(Rooms.pieces(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
                     else if (c.startsWith("cathedrals ")) said.append(Rooms.cathedrals(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
                     else if (c.startsWith("caves ")) {

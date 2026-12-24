@@ -28,6 +28,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 final class Understudy extends FakePlayer {
     static final Map<String, Understudy> ALL = new ConcurrentHashMap<>();
     private final String name;
+    private int sinking;
 
     private Understudy(ServerLevel level, String name) {
         super(level, new GameProfile(UUID.nameUUIDFromBytes(("endfilm:" + name).getBytes()), name));
@@ -89,6 +90,10 @@ final class Understudy extends FakePlayer {
                 LogUtils.getLogger().error("FILM understudy", e);
             }
             u.follow(a);
+            if (u.sinking > 0) {
+                u.sinking--;
+                io.github.rowena151.endoverhaul.first.WellSink.tick(u);
+            }
             u.setHealth(u.getMaxHealth());
         }
     }
@@ -199,6 +204,7 @@ final class Understudy extends FakePlayer {
                 } catch (ReflectiveOperationException e) {
                     LogUtils.getLogger().warn("FILM the Crawler waits", e);
                 }
+                if (g.getGoal() instanceof io.github.rowena151.endoverhaul.first.WellLife.Paced p) p.hurry(); // a First at its well
                 if (!g.canUse()) continue;
                 mob.goalSelector.getAvailableGoals().stream().filter(q -> q.isRunning() && q != g).forEach(net.minecraft.world.entity.ai.goal.WrappedGoal::stop);
                 g.start();
@@ -235,6 +241,10 @@ final class Understudy extends FakePlayer {
         Understudy u = ALL.get(o.get("by").getAsString());
         Actor a = Director.cast.get(u.name);
         if (a != null) u.follow(a);
+        if (WellActs.ACTS.contains(does)) {
+            WellActs.act(level, u, does, o);
+            return;
+        }
         InteractionHand hand = o.has("off") ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         Entity to = null;
         if (o.has("at")) for (Entity e : level.getAllEntities()) if (e.getTags().contains(o.get("at").getAsString())) to = e;
@@ -284,6 +294,7 @@ final class Understudy extends FakePlayer {
                 var p = o.getAsJsonArray("pos");
                 Rooms.lift(level, new net.minecraft.core.BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()), vec(o, "to"));
             }
+            case "sink" -> u.sinking = o.get("ticks").getAsInt(); // stands in a First well, which draws at it for so long; "swallow" takes it
             case "release" -> u.releaseUsingItem();
             case "stop" -> u.stopUsingItem();
             case "crouch" -> u.setShiftKeyDown(o.get("on").getAsBoolean());
