@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * The First's causeways (w6 A): each standing well is joined to its nearest standing neighbours by a loose chain of
  * small stepping-stone islands, so the Wastes carry readable lines from well to well. Pure maths on the seed and the
  * well sites (passed in as {@link Wells}, which answers only for standing wells), free of Minecraft types: thread safe
- * (C2ME), deterministic, and cached per well region.
+ * (C2ME), deterministic, and cached per well region (the links) and per square of blocks (the stones).
  *
  * <p>A link exists between two wells when either picks the other among its {@link Params#links} nearest standing
  * neighbours within {@link Params#maxLength}. Along a link a stone sits about every {@link Params#spacing} blocks,
