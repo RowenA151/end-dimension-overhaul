@@ -150,6 +150,11 @@ final class Understudy extends FakePlayer {
                 u.swing(hand, true);
                 if (!Rooms.opened(level, pos, u)) u.gameMode.useItemOn(u, level, u.getItemInHand(hand), hand, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
             }
+            case "gust" -> { // the trial's own pushing beam, along a line the shot chooses instead of a chance one; the core at pos must be fighting a trial that has beams
+                var p = o.getAsJsonArray("pos");
+                var core = new net.minecraft.core.BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
+                if (!Rooms.gust(level, core, vec(o, "from"), vec(o, "to"), o.has("warn") ? o.get("warn").getAsInt() : 40)) throw new IllegalArgumentException("no Trial Core there: " + o);
+            }
             case "release" -> u.releaseUsingItem();
             case "stop" -> u.stopUsingItem();
             case "crouch" -> u.setShiftKeyDown(o.get("on").getAsBoolean());
@@ -159,5 +164,10 @@ final class Understudy extends FakePlayer {
             }
             default -> throw new IllegalArgumentException("no such act: " + o);
         }
+    }
+
+    private static Vec3 vec(JsonObject o, String key) {
+        var p = o.getAsJsonArray(key);
+        return new Vec3(p.get(0).getAsDouble(), p.get(1).getAsDouble(), p.get(2).getAsDouble());
     }
 }

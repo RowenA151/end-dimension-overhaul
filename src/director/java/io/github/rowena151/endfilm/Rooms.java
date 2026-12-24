@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -52,6 +53,13 @@ final class Rooms {
             tag.remove("opened");
             cracked.loadWithComponents(tag, level.registryAccess());
         }
+    }
+
+    /** A pushing beam of the core at {@code pos} from {@code from} to {@code to} (feet height, in the world's coordinates), its gust {@code warn} ticks from now. False without a core there. */
+    static boolean gust(ServerLevel level, BlockPos pos, Vec3 from, Vec3 to, int warn) {
+        if (!(level.getBlockEntity(pos) instanceof TrialCoreBlockEntity core)) return false;
+        core.hazards().aim(level, from, to, warn);
+        return true;
     }
 
     /** What a right-click by {@code by} on the block at {@code pos} does where the block itself asks for a real player. True if it did it. */
