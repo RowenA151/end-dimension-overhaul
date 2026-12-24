@@ -24,8 +24,11 @@ public final class SkyPreview {
     }
     static String base(Mat m) {
         String s = m.name();
-        if (s.contains("CRACKED_VAULT") || s.contains("CITY_VAULT")) return "cracked_vault_front_on";
+        if (s.contains("CRACKED_VAULT") || s.contains("CITY_VAULT") || s.contains("SHIP_VAULT")) return "cracked_vault_front_on";
         if (s.contains("TRIAL_VAULT")) return "vault_front_on";
+        if (s.startsWith("HEAD")) return "obsidian";
+        if (s.startsWith("HUSK")) return "moth_cocoon_husk";
+        if (s.contains("PANE")) return s.startsWith("PINK") ? "pink_stained_glass" : "magenta_stained_glass";
         if (s.contains("URN")) return "first_urn_front";
         return switch (s) {
             case "BONE", "BONE_X", "BONE_Z" -> "bone_block_side";

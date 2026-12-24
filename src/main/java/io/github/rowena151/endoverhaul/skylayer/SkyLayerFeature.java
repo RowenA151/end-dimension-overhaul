@@ -31,7 +31,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static final ResourceKey<LootTable> AERIE_URN = loot("pots/elder_aerie"), MOORING_URN = loot("pots/slipped_mooring"), STAR_URN = loot("pots/starward_observatory"),
-            TOWER_VAULT = loot("chests/torn_tower"), MOULT_URN = loot("pots/moult"), HOARD = loot("vault/trial_halls");
+            TOWER_VAULT = loot("chests/torn_tower"), SHIP_VAULT = loot("chests/stranded_ship"), MOULT_URN = loot("pots/moult"), HOARD = loot("vault/trial_halls");
 
     private static ResourceKey<LootTable> loot(String path) {
         return ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id(path));
@@ -101,7 +101,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                     core.setGround((m == SkyShapes.Mat.TRIAL_CORE ? SkyLayout.Biome.HIGH_ROOST : SkyLayout.Biome.HALO).id);
                     core.setWild(); // like the other dungeons with no gate home, it pays no Threshold Keys
                 }
-                if (level.getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity hoard) hoard.setLoot(m.name().startsWith("CITY_VAULT") ? TOWER_VAULT : HOARD);
+                if (level.getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity hoard) hoard.setLoot(m.name().startsWith("CITY_VAULT") ? TOWER_VAULT : m.name().startsWith("SHIP_VAULT") ? SHIP_VAULT : HOARD);
                 ResourceKey<LootTable> loot = loot(m);
                 if (loot != null) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, ctx.random(), p.immutable(), loot);
                 any[0] = true;
@@ -161,6 +161,21 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                 .setValue(io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock.FACING, face);
     }
 
+    private static BlockState head(Direction face) {
+        return Blocks.DRAGON_WALL_HEAD.defaultBlockState().setValue(net.minecraft.world.level.block.WallSkullBlock.FACING, face);
+    }
+
+    private static BlockState husk(Direction face) {
+        return io.github.rowena151.endoverhaul.registry.ModUnder.MOTH_HUSK.get().defaultBlockState().setValue(io.github.rowena151.endoverhaul.moth.MothHuskBlock.FACING, face);
+    }
+
+    /** A pane that runs along {@code axis}. */
+    private static BlockState pane(net.minecraft.world.level.block.Block glass, Direction.Axis axis) {
+        boolean x = axis == Direction.Axis.X;
+        return glass.defaultBlockState().setValue(net.minecraft.world.level.block.IronBarsBlock.WEST, x).setValue(net.minecraft.world.level.block.IronBarsBlock.EAST, x)
+                .setValue(net.minecraft.world.level.block.IronBarsBlock.NORTH, !x).setValue(net.minecraft.world.level.block.IronBarsBlock.SOUTH, !x);
+    }
+
     private static BlockState cracked(Direction face) {
         return io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get().defaultBlockState()
                 .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, face);
@@ -216,10 +231,22 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case PURPUR_SLAB -> Blocks.PURPUR_SLAB.defaultBlockState();
             case MAGENTA_GLASS -> Blocks.MAGENTA_STAINED_GLASS.defaultBlockState();
             case CRACKED_BRICKS -> io.github.rowena151.endoverhaul.registry.ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState();
-            case CITY_VAULT_NORTH, CRACKED_VAULT_NORTH -> cracked(Direction.NORTH);
-            case CITY_VAULT_EAST, CRACKED_VAULT_EAST -> cracked(Direction.EAST);
-            case CITY_VAULT_SOUTH, CRACKED_VAULT_SOUTH -> cracked(Direction.SOUTH);
-            case CITY_VAULT_WEST, CRACKED_VAULT_WEST -> cracked(Direction.WEST);
+            case CITY_VAULT_NORTH, SHIP_VAULT_NORTH, CRACKED_VAULT_NORTH -> cracked(Direction.NORTH);
+            case CITY_VAULT_EAST, SHIP_VAULT_EAST, CRACKED_VAULT_EAST -> cracked(Direction.EAST);
+            case CITY_VAULT_SOUTH, SHIP_VAULT_SOUTH, CRACKED_VAULT_SOUTH -> cracked(Direction.SOUTH);
+            case CITY_VAULT_WEST, SHIP_VAULT_WEST, CRACKED_VAULT_WEST -> cracked(Direction.WEST);
+            case HEAD_NORTH -> head(Direction.NORTH);
+            case HUSK_NORTH -> husk(Direction.NORTH);
+            case HEAD_EAST -> head(Direction.EAST);
+            case HUSK_EAST -> husk(Direction.EAST);
+            case HEAD_SOUTH -> head(Direction.SOUTH);
+            case HUSK_SOUTH -> husk(Direction.SOUTH);
+            case HEAD_WEST -> head(Direction.WEST);
+            case HUSK_WEST -> husk(Direction.WEST);
+            case MAGENTA_PANE_X -> pane(Blocks.MAGENTA_STAINED_GLASS_PANE, Direction.Axis.X);
+            case MAGENTA_PANE_Z -> pane(Blocks.MAGENTA_STAINED_GLASS_PANE, Direction.Axis.Z);
+            case PINK_PANE_X -> pane(Blocks.PINK_STAINED_GLASS_PANE, Direction.Axis.X);
+            case PINK_PANE_Z -> pane(Blocks.PINK_STAINED_GLASS_PANE, Direction.Axis.Z);
             case END_COBBLE -> io.github.rowena151.endoverhaul.registry.ModEndStone.END_COBBLESTONE.get().defaultBlockState();
             case CHISELED_BRICKS -> io.github.rowena151.endoverhaul.registry.ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState();
             case UPFALL_BEAM -> io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CLUSTER.get().defaultBlockState()
