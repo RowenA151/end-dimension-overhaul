@@ -200,6 +200,7 @@ for ns, names in (('minecraft', VANILLA), ('endoverhaul', modstates)):
 for n, m in {'breathbloom_open': 'endoverhaul:block/breathbloom_open', 'ender_relay': 'endoverhaul:item/ender_relay', 'crafted_ender_relay': 'endoverhaul:item/crafted_ender_relay',
              'dragon_slough_1': 'endoverhaul:block/dragon_slough_1', 'slough_tatters_tip': 'endoverhaul:block/slough_tatters_tip',
              **{'steeped_end_stone_%d' % k: 'endoverhaul:block/steeped_end_stone_%d' % k for k in (2, 3, 4)},
+             **{n: 'endoverhaul:block/' + n for n in ('brood_heart_dim', 'brood_heart_glow', 'brood_heart_bright', *('dust_cake_%d' % k for k in range(1, 8)), *(c + '_chorus_flower_' + k for c in ('stabilised', 'unstable') for k in ('ripe', 'charged')))},
              **{'shelf_crystal_' + p: 'endoverhaul:block/shelf_crystal_' + p for p in ('foot', 'shaft', 'tip', 'drop')}}.items(): blocks[n] = {'e': block('endoverhaul', n, [{'model': m}])}
 # bones and Bone Plumes as they lie in the Bone Shoals: along x and z, growing out of a side (n e s w), drawn in, and the marrow lit and full
 SHOALS = {'bone_block_x': ('minecraft:block/bone_block', 90, 90), 'bone_block_z': ('minecraft:block/bone_block', 90, 0),
@@ -231,7 +232,7 @@ for jf in os.listdir(os.path.join(ROOT, 'src/main/java/io/github/rowena151/endov
         if 'lightLevel' in st:
             m = re.findall(r'"([a-z0-9_]+)"', st)
             if m and m[0] in blocks: blocks[m[0]]['glow'] = 1
-for n in ('shelf_crystal_tip', 'shelf_crystal_drop'): blocks[n]['glow'] = 1
+for n in ('shelf_crystal_tip', 'shelf_crystal_drop', 'brood_heart_dim', 'brood_heart_glow', 'brood_heart_bright', 'stabilised_chorus_flower_charged', 'unstable_chorus_flower_charged'): blocks[n]['glow'] = 1
 for n in GLOW_V:
     k = n if n in blocks and not n in modstates else 'minecraft:' + n
     if k in blocks: blocks[k]['glow'] = 1

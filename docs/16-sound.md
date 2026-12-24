@@ -34,7 +34,7 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 | Offering accepted / refused | A deep swallow / a soft surfacing splash | Bubble column, water |
 | Goat horn in End air | Each variant plays longer and lower, with a void echo | Goat horns |
 | Void-tear fall | A sudden muffle, then Overworld air rushing in | Underwater, wind |
-| The End Poem | Not built. Meant to play on a player's first passage through an Eyrie link after a kill | Vanilla |
+| The End Poem | Not shown (Claude, 2026-12-24): it speaks to a player who has finished, and here a kill finishes nothing | Vanilla |
 
 ## Rules for mixing
 

@@ -97,15 +97,20 @@ final class JadeLines {
             }
             if (be.extra() == null) return;
             // From the pair, so a pair whose other half a player has moved says nothing it no longer is.
-            String leads = io.github.rowena151.endoverhaul.rift.RiftGates.leads(sl.getServer(),
-                    new io.github.rowena151.endoverhaul.rift.RiftGates.Ref(be.pair(), be.side()));
+            // A gate nobody has touched has no pair there yet, and still stands where world gen set it.
+            boolean known = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(sl.getServer()).pair(be.pair()).isPresent();
+            String leads = known ? io.github.rowena151.endoverhaul.rift.RiftGates.leads(sl.getServer(), new io.github.rowena151.endoverhaul.rift.RiftGates.Ref(be.pair(), be.side()))
+                    : io.github.rowena151.endoverhaul.rift.RiftGates.leads(sl.getServer(), be.extra(), be.side());
             if (leads != null) data.putString("Leads", leads);
+            var dungeon = "dungeon".equals(leads) ? io.github.rowena151.endoverhaul.rift.RiftGates.dungeon(sl.getServer(), be.extra()) : null;
+            if (dungeon != null) data.putString("Dungeon", net.minecraft.network.chat.Component.Serializer.toJson(dungeon, sl.registryAccess()));
         }
 
         @Override
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
             CompoundTag d = a.getServerData();
-            if (d.contains("Leads")) grey(t, "rift.leads." + d.getString("Leads"));
+            if (d.contains("Dungeon")) grey(t, "rift.leads.dungeon_named", net.minecraft.network.chat.Component.Serializer.fromJson(d.getString("Dungeon"), a.getLevel().registryAccess()));
+            else if (d.contains("Leads")) grey(t, "rift.leads." + d.getString("Leads"));
             if (d.getBoolean("Sealed")) grey(t, "rift.sealed");
         }
 

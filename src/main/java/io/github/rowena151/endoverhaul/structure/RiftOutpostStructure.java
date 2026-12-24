@@ -66,7 +66,11 @@ public class RiftOutpostStructure extends Structure {
      * slab (Dec 21: gates and dungeon islands stood at y -22, their stone reaching down through the tears' surface).
      */
     static int groundFloor(GenerationContext ctx) {
-        return Math.max(ctx.heightAccessor().getMinBuildHeight() + 10, io.github.rowena151.endoverhaul.config.UnderConfig.biomeTop());
+        return groundFloor(ctx.heightAccessor());
+    }
+
+    static int groundFloor(net.minecraft.world.level.LevelHeightAccessor heights) {
+        return Math.max(heights.getMinBuildHeight() + 10, io.github.rowena151.endoverhaul.config.UnderConfig.biomeTop());
     }
 
     /** The crypt's floor y and the stair's climb (island top over the floor), or null where the island is too thin. */
