@@ -27,6 +27,7 @@
   document.addEventListener('click', e => { const t = e.target; if (!t.closest) return; const b = t.closest('[data-film]') || (t.closest('.story .big') && t.closest('.story').parentElement.querySelector('[data-film]')); if (b) play(b); });
   document.addEventListener('ended', e => { const v = e.target; if (!v._on || !v.closest('.story')) return;
     const L = [...v.closest('.story').parentElement.querySelectorAll('[data-film]')], n = L[L.findIndex(b => b.dataset.film === v._on) + 1]; if (n) play(n); }, true);
+  document.addEventListener('loadedmetadata', e => { const v = e.target; if (v.videoWidth && v.closest('.story')) v.style.aspectRatio = `${v.videoWidth}/${v.videoHeight}`; }, true); // some of the list's films are wider than others
   // a page's own film (guide.pages.js, `reel`): plays without sound while its page is open; a tap starts it over with sound
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
   const seenNow = v => { const r = v.getBoundingClientRect(); return !document.hidden && r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; };
