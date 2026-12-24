@@ -247,6 +247,24 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         setState(STATE_CALM);
         setDeltaMovement(0, 0.2, 0);
         rising = tickCount + 40;
+        squeezing = 100;
+    }
+
+    /** Ticks it still has to get out of its hollow. */
+    private int squeezing;
+
+    /** Walls two high or more would hold its uncoiled body fast, so it slips up between them until all of it is clear. */
+    private void squeezeOut() {
+        if (squeezing == 0) return;
+        if (--squeezing == 0 || isCurled() || isFalling() || isPassenger() || level().noCollision(this)) {
+            squeezing = 0;
+            noPhysics = false;
+            return;
+        }
+        noPhysics = true;
+        rising = Math.max(rising, tickCount + 20);
+        getNavigation().stop();
+        setDeltaMovement(0, 0.2, 0);
     }
 
     /** Until when it is still working itself out of its nook: uncoiled it is wider than the hollow it lay in. */
@@ -983,6 +1001,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
         welcome.watch();
+        squeezeOut();
         if (isFalling()) {
             getNavigation().stop();
             return;
