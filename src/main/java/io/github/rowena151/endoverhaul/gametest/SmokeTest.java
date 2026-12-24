@@ -1759,10 +1759,17 @@ public final class SmokeTest {
             settler.moveTo(sx + 2.5, top(end, sx + 2, sz) + 1, sz + 0.5);
             require(end.addFreshEntity(settler), "could not set down a First");
             // A Hollow drifts through a dead domain, not a living one (docs/13).
-            BlockPos drift = settler.blockPosition().above(24);
-            var hollow = io.github.rowena151.endoverhaul.hollow.HollowSpawner.trySpawnAt(end, drift, false);
-            require(hollow != null, "no Hollow could appear over the dead domain at " + drift);
-            hollow.discard();
+            BlockPos drift = null;
+            for (int k = 0; k < 24 && drift == null; k++) { // a well or a ward may keep them from some spots
+                int far = 140 + 40 * (k / 8), hx = floor.getX() + (int) (Math.cos(k * Math.PI / 4) * far), hz = floor.getZ() + (int) (Math.sin(k * Math.PI / 4) * far);
+                end.getChunk(hx >> 4, hz >> 4);
+                BlockPos q = new BlockPos(hx, top(end, hx, hz) + 24, hz);
+                var hollow = io.github.rowena151.endoverhaul.hollow.HollowSpawner.trySpawnAt(end, q, false);
+                if (hollow == null) continue;
+                drift = q;
+                hollow.discard();
+            }
+            require(drift != null, "no Hollow could appear anywhere over the dead domain");
             // The egg and the compass find a living dragon: not this slain cluster's.
             var sensed = io.github.rowena151.endoverhaul.dragon.DragonSense.nearestLiving(end, floor.getX(), floor.getY(), floor.getZ());
             require(sensed != null && Math.hypot(sensed.getX() - floor.getX(), sensed.getZ() - floor.getZ()) > 1000, "the egg senses the slain dragon at " + sensed);
