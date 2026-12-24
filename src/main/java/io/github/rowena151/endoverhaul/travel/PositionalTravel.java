@@ -31,6 +31,13 @@ import net.minecraft.world.phys.Vec3;
 public final class PositionalTravel {
     private PositionalTravel() {}
 
+    /**
+     * What every arrival here does: the portal sound, a chunk ticket, and the end of any fall. Changing dimension keeps
+     * the distance fallen, and an arrival stands on the ground: without this it would die there of the fall it left behind.
+     */
+    public static final DimensionTransition.PostDimensionTransition ARRIVE =
+            DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET).then(Entity::resetFallDistance);
+
     private static long sq(long v) {
         return v * v;
     }
@@ -73,7 +80,7 @@ public final class PositionalTravel {
             }
             BlockPos land = landing(to, x, z);
             return new DimensionTransition(to, Vec3.atBottomCenterOf(land), Vec3.ZERO, Direction.WEST.toYRot(), entity.getXRot(),
-                    DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET));
+                    ARRIVE);
         }
         DimensionTransition t = to(from, to, entity, entity.position(), 1.0, true).orElse(null);
         if (t != null && entity instanceof ServerPlayer && from.dimension() == Level.END && to.dimension() == Level.OVERWORLD) {
@@ -88,7 +95,7 @@ public final class PositionalTravel {
             BlockPos beside = besideFrame(to, at.getX(), at.getZ(), EndOverhaulConfig.frameReturnSearch());
             if (beside != null)
                 return new DimensionTransition(to, Vec3.atBottomCenterOf(beside), Vec3.ZERO, t.yRot(), t.xRot(),
-                        DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET));
+                        ARRIVE);
         }
         return t;
     }
@@ -100,7 +107,7 @@ public final class PositionalTravel {
         if (on == null) return null;
         f.light(to);
         return new DimensionTransition(to, PortalFrame.feet(on), Vec3.ZERO, f.side(on).toYRot(), entity.getXRot(),
-                DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET));
+                ARRIVE);
     }
 
     /**
@@ -222,7 +229,7 @@ public final class PositionalTravel {
         float yRot = entity.getYRot();
         if (to.dimension() == Level.END) yRot = Direction.WEST.toYRot();
         return Optional.of(new DimensionTransition(to, Vec3.atBottomCenterOf(land), Vec3.ZERO, yRot, entity.getXRot(),
-                DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET)));
+                ARRIVE));
     }
 
     private static double clamp(double v, double border) {

@@ -57,7 +57,7 @@ lore: [
     ['Chorus fruit moves you at random','Space is loose. Grown where a dragon holds it still, the fruit goes straight.'],
     ['Sculk, and the Warden','What the First leave behind them, and what became of a lot of it.']])}`)],
 sound: [
-  page('What you will hear', `<p class="lede">The End should make you turn the volume up.</p><p>Most of it is quiet, so what you do hear means something. Every creature has a voice of its own: a call, a step, a hurt, a death, and a sound for each thing it can do to you. You can tell what is behind you without turning round.</p><p>Press <b>Sound</b> on any film in this book to hear them.</p>${tb(['Where','What you hear'],[
+  page('What you will hear', `<p class="lede">The End should make you turn the volume up.</p><p>Most of it is quiet, so what you do hear means something. Every creature has a voice of its own: a call, a step, a hurt, a death, and a sound for each thing it can do to you. You can tell what is behind you without turning round.</p><p>Under those calls, many of them never fall quite silent. A furnace burns in a dragon’s chest, a storm turns over in a Veilwing’s, water sloshes in a Drifter’s hollow hull.</p><p>Press <b>Sound</b> on any film in this book to hear them.</p>${tb(['Where','What you hear'],[
     ['A living domain','A low bed that swells with the life round you, wingbeats, chains a long way off'],
     ['A cleared domain','Almost nothing'],
     ['A First well','Sculk, and them talking'],
@@ -78,7 +78,7 @@ mods: [
     ['Curios, Accessories','A slot for the Draconic Compass and Amethyst Spyglass; an elytra slot for the Dragonwing Elytra'],
     ['Spyglass Improvements','Its key raises the Amethyst Spyglass, and First-sight works through it'],
     ['Aileron','The Dragonwing Elytra flies by its rules'],
-    ['Farmer’s Delight','Cutting board recipes for chorus wood and coral'],
+    ['Farmer’s Delight','Cutting board recipes for chorus wood and coral, and the End’s dishes in the Cooking Pot'],
     ['Create','Saws, millstones and crushing wheels take the End’s wood and coral'],
     ['Alex’s Mobs','Its End creatures keep to the lands that suit them, and a Mysterious Worm dropped into the open sea of tears calls the Void Worm'],
     ['Crafting table, furnace and anvil mods','Chorus wood gets its own tables, and an End Furnace takes the first furnace upgrades'],
