@@ -345,21 +345,21 @@ public final class HangingWaters {
         double n = (reef.noise(a, d) + coast.noise(a + 7, b) + wide.noise(d - 9, b)) / 1.9;
         // round off toward the water's faces instead of cut flat there
         double mid = Math.abs((y + 0.5 - c.bottom) / (c.top - c.bottom) * 2 - 1);
-        // and thin out round a head, so it stands clear
-        double room = c.head == null ? 0 : 0.9 * (1 - Math.hypot(x - c.head.x(), z - c.head.z()) / (c.head.r() + HEAD_REACH));
+        // and thin out toward a head, so its shape shows
+        double room = c.head == null ? 0 : 1.6 * (1 - Math.hypot(x - c.head.x(), z - c.head.z()) / (c.head.r() + HEAD_REACH));
         return n > 0.85 - s.reefs() * 1.1 + 0.35 * mid * mid * mid + room;
     }
 
     /** A reef head's rock: shelves round a stem, each off to its own side, broad above and drawn in below; or a ring standing on edge. */
     private boolean headRock(Head h, int x, int y, int z) {
         if (y < h.low() || y > h.high()) return false;
-        double dx = x - h.x(), dz = z - h.z(), rag = 1 + 0.22 * coast.noise(x / 4.0 + 30, z / 4.0) + 0.12 * wide.noise(x / 2.0, z / 2.0 + y);
+        double dx = x - h.x(), dz = z - h.z(), rag = 1 + 0.25 * coast.noise(x / 5.0 + 30, z / 5.0 + y * 0.12);
         if (h.ring()) {
             double along = dx * Math.cos(h.turn()) + dz * Math.sin(h.turn()), off = dz * Math.cos(h.turn()) - dx * Math.sin(h.turn());
-            double half = (h.high() - h.low() + 1) / 2.0, up = y + 0.5 - (h.low() + half), a = Math.atan2(up, along);
+            double half = (h.high() - h.low() + 1) / 2.0, up = y + 0.5 - (h.low() + half), w = Math.max(2.8, Math.min(h.r(), half * 1.2) - 1), a = Math.atan2(up, along);
             // thick at its foot, thin and worn at the crown
             double thick = (1.5 - 0.35 * Math.sin(a)) * rag;
-            return Math.hypot(Math.hypot(along * (half - 1) / (h.r() - 1), up) - (half - 1), off) < thick;
+            return Math.hypot(Math.hypot(along * (half - 1) / w, up) - (half - 1), off) < thick;
         }
         int tiers = Math.max(2, (h.high() - h.low() + 1) / 3);
         double stem = (1.3 + 0.12 * (h.high() - y)) * rag;
@@ -368,7 +368,8 @@ public final class HangingWaters {
             long m = mix(h.seed() + k * 0x9E3779B97F4A7C15L);
             double t = h.turn() + k * 2.4, side = h.r() * 0.3, rad = Math.min(h.r() * (0.6 + 0.4 * ((m >>> 11 & 0xFF) / 255.0)) * rag, h.r() * 0.7 + HEAD_REACH);
             double d = Math.hypot(dx - Math.cos(t) * side, dz - Math.sin(t) * side) / rad;
-            int top = h.high() - k * 3 - (k > 0 ? (int) (m >>> 21 & 1) : 0);
+            // the lowest keeps room for its taper
+            int top = k == 0 ? h.high() : Math.max(h.low() + 2, h.high() - k * 3 - (int) (m >>> 21 & 1));
             if (d < 1 && y <= top && y > top - 1 - 2.2 * (1 - d)) return true;
         }
         return false;
@@ -420,8 +421,8 @@ public final class HangingWaters {
         tries:
         for (int t = 0; t < 10; t++) {
             int x = i * q + pad + r.nextInt(q - 2 * pad), z = j * q + pad + r.nextInt(q - 2 * pad), low = Integer.MIN_VALUE, high = Integer.MAX_VALUE;
-            for (int k = 0; k <= 8; k++) {
-                double a = k * Math.PI / 4, d = k == 8 ? 0 : rad + 1;
+            for (int k = 0; k <= 24; k++) {
+                double a = k * Math.PI / 6, d = k == 24 ? 0 : k < 12 ? rad + 1 : rad * 0.55;
                 int ax = x + (int) Math.round(Math.cos(a) * d), az = z + (int) Math.round(Math.sin(a) * d);
                 bodies(ax, az, c);
                 if (c.depth <= 5 || !probe.open(ax, az)) continue tries;

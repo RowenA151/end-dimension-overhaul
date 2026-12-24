@@ -185,7 +185,7 @@ class HangingWatersTest {
                     }
                 }
                 int whole = Math.max(seen.size(), rock.size() - seen.size());
-                assertTrue(whole >= rock.size() * 0.97, h + " falls apart: " + whole + " of " + rock.size());
+                assertTrue(whole >= rock.size() - 2, h + " falls apart: " + whole + " of " + rock.size());
             }
         System.out.println("HEADS " + heads + " (" + rings + " rings) in " + cells + " cells");
         assertTrue(heads > cells / 60 && rings > 5, heads + " heads, " + rings + " rings in " + cells + " cells");

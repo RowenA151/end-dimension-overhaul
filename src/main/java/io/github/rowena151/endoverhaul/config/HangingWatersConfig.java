@@ -38,7 +38,7 @@ public final class HangingWatersConfig {
         UPPER_FALLS = b.comment("Chance a cell under an upper river holds a fall.").defineInRange("upperFallChance", d.upperFalls(), 0.0, 1.0);
         VOID_FALLS = b.comment("Chance a cell under a lake or lane holds a fall into the void.").defineInRange("voidFallChance", d.voidFalls(), 0.0, 1.0);
         REEFS = b.comment("How readily slate reefs hang in the deep parts (0: none).").defineInRange("reefs", d.reefs(), 0.0, 1.0);
-        HEAD_CELL = b.comment("Grid that may hold one reef head (shelves of slate round a stem, or a ring to swim through) in deep water, blocks.").defineInRange("headCell", d.headCell(), 20, 1024);
+        HEAD_CELL = b.comment("Grid that may hold one reef head (shelves of slate round a stem, or a ring to swim through) in deep water, blocks. Keep it over 2.5 times headRadius plus 6, or large heads find no room.").defineInRange("headCell", d.headCell(), 20, 1024);
         HEAD_CHANCE = b.comment("Chance a cell with room for a reef head holds one (0: none).").defineInRange("headChance", d.headChance(), 0.0, 1.0);
         HEAD_RADIUS = b.comment("A reef head's middle radius, blocks.").defineInRange("headRadius", d.headRadius(), 3.0, 12.0);
         HEAD_RINGS = b.comment("Share of the reef heads with room for it that are a ring to swim through.").defineInRange("ringShare", d.ringShare(), 0.0, 1.0);
