@@ -28,7 +28,7 @@ sourceSets.main.resources {
 
 repositories {
     // GeckoLib (animated models for the Keeper and the creatures).
-    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' } } // JEI (and its config library)
+    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config'; includeGroup 'io.github.ocelot' } } // JEI (and its config library), Veil's shader parser
     maven { url = 'https://maven.shedaniel.me/'; content { includeGroupByRegex 'me\\.shedaniel.*' } } // REI and Cloth
     maven { url = 'https://maven.architectury.dev/'; content { includeGroup 'dev.architectury' } } // REI's Architectury
     maven { url = 'https://maven.terraformersmc.com/releases/'; content { includeGroup 'dev.emi' } } // EMI
@@ -205,6 +205,7 @@ configurations {
     // -PwithIris (below): Sodium on the client runs' extra classpath only. Sodium ships as a launcher plugin that
     // finds its own inner mod jar from there; as a plain classpath mod FML picks its outer jar and its classes go missing.
     sodiumClientRuntime { canBeConsumed = false; canBeResolved = false }
+    bugFinder { canBeConsumed = false } // Error Prone, for the bugCheck task alone
 }
 neoForge.runs.matching { it.name in ['client', 'tourClient', 'filmClient'] }.configureEach {
     it.additionalRuntimeClasspathConfiguration.extendsFrom configurations.sodiumClientRuntime
@@ -408,6 +409,14 @@ dependencies {
         sodiumClientRuntime "maven.modrinth:sodium:uMOpc5uV"
     }
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
+    // The parser that rewrites our core shaders in Rowen's pack (0.2.3 is the one in its Veil 4.3.2): VeilRewriteTest only.
+    testImplementation "io.github.ocelot:glsl-processor:0.2.3"
+    // NeoForge's own test framework, for a test player that ticks (gametest/TestPlayers). It is a mod, so it has to be on the
+    // shared runtime classpath: there for the game tests alone, never in the other runs, and nothing of it is in our jar.
+    compileOnly("net.neoforged:testframework:${neo_version}") { transitive = false }
+    if (gradle.startParameter.taskNames.any { it.endsWith('runGameTestServer') })
+        localRuntime("net.neoforged:testframework:${neo_version}") { transitive = false }
+    bugFinder "com.google.errorprone:error_prone_core:2.54.0"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
     // Built with the oldest GeckoLib we run on, but QuickCubes draws flat sides as 4.9.4 and later do: QuickCubesTest asks one of those.
     testRuntimeOnly "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:4.9.6"
@@ -512,6 +521,33 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
+
+// ./gradlew bugCheck: compiles the mod's code once more under Error Prone and fails on what is nearly always a mistake (its own
+// error list, less two checks that only find dice rolls and side effects here, and two more). No other task runs it, CI neither.
+// Private methods nothing calls are printed as warnings. One more check for a single run: -PbugChecks=NarrowCalculation,IntLongMath
+tasks.register('bugCheck', JavaCompile) {
+    group = 'verification'
+    description = 'Looks for bugs in the main code with Error Prone.'
+    source = sourceSets.main.java
+    classpath = sourceSets.main.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('bugCheck')
+    outputs.upToDateWhen { false } // its warnings are the point: a run answered from the cache would print none
+    outputs.cacheIf { false }
+    options.incremental = false
+    options.annotationProcessorPath = configurations.bugFinder
+    options.fork = true
+    options.forkOptions.memoryMaximumSize = '4g'
+    options.forkOptions.jvmArgs.addAll(['api', 'code', 'comp', 'file', 'main', 'model', 'parser', 'processing', 'tree', 'util']
+            .collect { "--add-exports=jdk.compiler/com.sun.tools.javac.${it}=ALL-UNNAMED".toString() })
+    options.forkOptions.jvmArgs.addAll(['code', 'comp'].collect { "--add-opens=jdk.compiler/com.sun.tools.javac.${it}=ALL-UNNAMED".toString() })
+    def mixinHooks = ['injection.Inject', 'injection.Redirect', 'injection.ModifyArg', 'injection.ModifyArgs', 'injection.ModifyVariable', 'injection.ModifyConstant', 'Unique', 'Shadow']
+            .collect { 'org.spongepowered.asm.mixin.' + it } + ['ModifyExpressionValue', 'ModifyReturnValue', 'WrapOperation', 'WrapWithCondition', 'WrapMethod']
+            .collect { 'com.llamalad7.mixinextras.injector.' + (it.startsWith('Wrap') && it != 'WrapWithCondition' ? "wrap${it == 'WrapMethod' ? 'method' : 'operation'}." : '') + it }
+    def checks = ['EqualsIncompatibleType', 'StringCaseLocaleUsage'] + (project.findProperty('bugChecks') ?: '').toString().split(',').findAll()
+    options.compilerArgs.addAll(['-proc:none', '-XDcompilePolicy=simple', '--should-stop=ifError=FLOW', '-XDaddTypeAnnotationsToSymbol=true', '-Xlint:-removal', '-Xlint:-deprecation', '-Xlint:-unchecked', '-Xmaxerrs', '500',
+            (['-Xplugin:ErrorProne', '-XepDisableAllWarnings', '-Xep:IdentityBinaryExpression:OFF', '-Xep:ReturnValueIgnored:OFF', '-Xep:UnusedMethod:WARN',
+              '-XepOpt:UnusedMethod:ExemptingMethodAnnotations=' + mixinHooks.join(',')] + checks.collect { "-Xep:${it}:ERROR" }).join(' ')])
 }
 
 // IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.
