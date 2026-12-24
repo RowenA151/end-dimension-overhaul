@@ -102,6 +102,7 @@ class Film:
         shots, events = [], []
         path = {a: [] for a in self.actors}
         aim = {a: [] for a in self.actors}
+        jumps = {a: [] for a in self.actors}
         for n, s in enumerate(self.list):
             if only is not None and s['name'] not in only: continue
             if alone: n = 0
@@ -150,6 +151,7 @@ class Film:
             for d in s['does']:
                 if len(d) == 2: events.append([t + d[0], d[1]]); continue
                 when, who, what, *rest = d
+                if what == 'jump': jumps[who].append(t + when); continue
                 if what == 'attack':  # its swing begins earlier, so that it lands on time
                     move = BLOWS[rest.pop()] if len(rest) > 1 else list(BLOWS.values())[blow % 3]; blow += 1
                     ticks = 22 if 'heavy' in move or 'spin' in move else 15
@@ -158,7 +160,7 @@ class Film:
                 if rest and isinstance(rest[0], dict): e.update(rest[0])
                 elif rest: e['at' if isinstance(rest[0], str) else 'pos'] = rest[0]
                 events.append([t + when, e])
-        actors = {a: dict(d, path=path[a], aim=aim[a], ground=[-1e9, 1e9]) for a, d in self.actors.items()}
+        actors = {a: dict(d, path=path[a], aim=aim[a], ground=[-1e9, 1e9], jumps=jumps[a]) for a, d in self.actors.items()}
         o = self.at
         return dict(dict(origin=[o[0] + .5, o[1], o[2] + .5], fps=self.fps, samples=4, shutter=.5, preroll=1.2, width=1920, height=1080, firstWait=20, wait=5, gamma=1.0, clean=1, quit=0,
                     setup=['time set 6000', 'gamerule doFireTick false', 'weather clear'], pack=self.pack, light=self.light, actors=actors, shots=shots, events=sorted(events, key=lambda e: e[0])), **self.more, **settings)
