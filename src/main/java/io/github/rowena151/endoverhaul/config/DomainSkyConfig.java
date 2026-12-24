@@ -16,7 +16,7 @@ public final class DomainSkyConfig {
     static void define(ModConfigSpec.Builder b) {
         StormBreak.Params d = StormBreak.Params.DEFAULT;
         CROWD = b.comment("Client: the storm's cells all drift in to the Eyrie; over it they are thinned out until they stand at most this many times as close as",
-                "on average over the domain, so the cloud boxes there are (deckMaxBoxes) reach across the sky.").defineInRange("deckCrowd", 1.6, 0.5, 100.0);
+                "on average over the domain, so the cloud boxes there are (deckMaxBlocks) reach across the sky.").defineInRange("deckCrowd", 1.6, 0.5, 100.0);
         b.comment("The storm over a domain comes apart when its dragon dies: a hole opens over the Eyrie and widens past the rim, leaving scraps",
                 "that thin as the domain's life fades (life.fadeDays). A dragon that rises again closes it from the rim in.").push("stormBreak");
         BREAK = b.comment("Seconds the hole takes from the Eyrie to past the rim (0: the storm is gone at once).").defineInRange("breakSeconds", d.breakTicks() / 20, 0, 36000);
