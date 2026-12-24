@@ -28,7 +28,7 @@ sourceSets.main.resources {
 
 repositories {
     // GeckoLib (animated models for the Keeper and the creatures).
-    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' } } // JEI (and its config library)
+    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config'; includeGroup 'io.github.ocelot' } } // JEI (and its config library), Veil's shader parser
     maven { url = 'https://maven.shedaniel.me/'; content { includeGroupByRegex 'me\\.shedaniel.*' } } // REI and Cloth
     maven { url = 'https://maven.architectury.dev/'; content { includeGroup 'dev.architectury' } } // REI's Architectury
     maven { url = 'https://maven.terraformersmc.com/releases/'; content { includeGroup 'dev.emi' } } // EMI
@@ -57,9 +57,19 @@ tasks.register('directorJar', Jar) {
     archiveBaseName = 'endfilm'
 }
 
+// The speed check (src/speed, scripts/speed.sh): its own small mod that uses nothing of ours, so that the same numbers can be had from a game without our mod,
+// or from a whole modpack (`speedJar`).
+sourceSets { speed }
+tasks.register('speedJar', Jar) {
+    from sourceSets.speed.output
+    archiveBaseName = 'endspeed'
+}
+tasks.named('check') { dependsOn 'speedClasses' }
+
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
+    addModdingDependenciesTo(sourceSets.speed)
 
     parchment {
         mappingsVersion = project.parchment_mappings_version
@@ -145,6 +155,25 @@ neoForge {
             gameDirectory = project.file('run-party/client')
         }
 
+        // scripts/speed.sh: the speed check beside our mod, and (Vanilla) in a game without it.
+        ['', 'Vanilla'].each { which ->
+            register("speedServer${which}") {
+                server()
+                programArgument '--nogui'
+                systemProperty 'java.awt.headless', 'true'
+                jvmArgument '-Xmx5g'
+            }
+            register("speedClient${which}") {
+                client()
+                programArguments.addAll '--width', '427', '--height', '240'
+                jvmArgument '-Xmx4g'
+            }
+        }
+        matching { it.name.startsWith('speed') }.configureEach {
+            gameDirectory = project.file("run-speed/${it.name}")
+            if (project.findProperty('speedJvmArgs')) it.jvmArguments.addAll(project.findProperty('speedJvmArgs').toString().split(' '))
+        }
+
         // The film director's client (-PwithDirector, scripts/director.sh): plays run-film/film/scene.json in the world "film".
         if (project.hasProperty('withDirector')) filmClient {
             client()
@@ -192,9 +221,18 @@ neoForge {
         }
     }
 
+    mods { endspeed { sourceSet(sourceSets.speed) } }
+    runs.configureEach { r ->
+        // the speed check is a mod of its own runs only
+        def vanilla = r.name.startsWith('speed') && r.name.endsWith('Vanilla')
+        if (vanilla) r.sourceSet = sourceSets.speed
+        r.loadedMods = provider { mods.findAll { m -> vanilla ? m.name == 'endspeed' : m.name != 'endspeed' || r.name.startsWith('speed') } as Set }
+    }
+
     unitTest {
         enable()
         testedMod = mods."${mod_id}"
+        loadedMods = [mods."${mod_id}"]
     }
 }
 
@@ -204,18 +242,20 @@ neoForge {
 // "optional", meaning it will not be pulled by dependents of this mod.
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+    speedRuntimeClasspath.extendsFrom localRuntime
     // -PwithIris (below): Sodium on the client runs' extra classpath only. Sodium ships as a launcher plugin that
     // finds its own inner mod jar from there; as a plain classpath mod FML picks its outer jar and its classes go missing.
     sodiumClientRuntime { canBeConsumed = false; canBeResolved = false }
+    bugFinder { canBeConsumed = false } // Error Prone, for the bugCheck task alone
 }
-neoForge.runs.matching { it.name in ['client', 'tourClient', 'filmClient'] }.configureEach {
+neoForge.runs.matching { it.name in ['client', 'tourClient', 'filmClient', 'speedClient'] }.configureEach {
     it.additionalRuntimeClasspathConfiguration.extendsFrom configurations.sodiumClientRuntime
 }
 // -PwithIris (below) is for the client runs only. Iris is a client mod and must sit on the shared runtime classpath
 // for FML to find it (a run's extra classpath only holds libraries), so any other task asked for in the same
 // invocation (build, test, game tests, smoke, server) is refused.
 if (project.hasProperty('withIris')) {
-    def clientRuns = ['runClient', 'runTourClient', 'runFilmClient']
+    def clientRuns = ['runClient', 'runTourClient', 'runFilmClient', 'runSpeedClient']
     def others = gradle.startParameter.taskNames.collect { it.substring(it.lastIndexOf(':') + 1) }.findAll { !(it in clientRuns) }
     if (!others.isEmpty())
         throw new GradleException("-PwithIris is for runClient/runTourClient/runFilmClient only, not for ${others}: run those without it.")
@@ -237,7 +277,9 @@ dependencies {
         localRuntime "maven.modrinth:cloth-config:hKRoaPL6"    // 15.0.166, NeoForge
         localRuntime "maven.modrinth:architectury-api:xGfBrBzj" // 13.0.12, NeoForge
     }
-    // Not in the dev runs: Jade pings every joining player, and game-test mock players have no mod channels.
+    // -PwithJade: Jade in a client run, to look at our hover lines. Never in game tests: it pings every joining player, and
+    // mock players have no mod channels.
+    if (project.hasProperty('withJade')) localRuntime "maven.modrinth:jade:${jade_version}"
     // -PwithSpyglass: Spyglass Improvements in the dev runs, to check the Amethyst Spyglass with its zoom and hotkey.
     if (project.hasProperty('withSpyglass')) localRuntime "maven.modrinth:spyglass-improvements:1.5.7+mc1.21+neoforge"
     // -PwithAileron: Aileron in the dev runs, to check the Dragonwing Elytra with its flight, enchantments and campfire launch.
@@ -417,6 +459,14 @@ dependencies {
          'not-enough-animations-emf-compat:5woW9GNz', '3dskinlayers:OoBtZ9io'].each { localRuntime "maven.modrinth:${it}" }
     }
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
+    // The parser that rewrites our core shaders in Rowen's pack (0.2.3 is the one in its Veil 4.3.2): VeilRewriteTest only.
+    testImplementation "io.github.ocelot:glsl-processor:0.2.3"
+    // NeoForge's own test framework, for a test player that ticks (gametest/TestPlayers). It is a mod, so it has to be on the
+    // shared runtime classpath: there for the game tests alone, never in the other runs, and nothing of it is in our jar.
+    compileOnly("net.neoforged:testframework:${neo_version}") { transitive = false }
+    if (gradle.startParameter.taskNames.any { it.endsWith('runGameTestServer') })
+        localRuntime("net.neoforged:testframework:${neo_version}") { transitive = false }
+    bugFinder "com.google.errorprone:error_prone_core:2.54.0"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
     // Built with the oldest GeckoLib we run on, but QuickCubes draws flat sides as 4.9.4 and later do: QuickCubesTest asks one of those.
     testRuntimeOnly "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:4.9.6"
@@ -523,6 +573,33 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }
 
+// ./gradlew bugCheck: compiles the mod's code once more under Error Prone and fails on what is nearly always a mistake (its own
+// error list, less two checks that only find dice rolls and side effects here, and two more). No other task runs it, CI neither.
+// Private methods nothing calls are printed as warnings. One more check for a single run: -PbugChecks=NarrowCalculation,IntLongMath
+tasks.register('bugCheck', JavaCompile) {
+    group = 'verification'
+    description = 'Looks for bugs in the main code with Error Prone.'
+    source = sourceSets.main.java
+    classpath = sourceSets.main.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('bugCheck')
+    outputs.upToDateWhen { false } // its warnings are the point: a run answered from the cache would print none
+    outputs.cacheIf { false }
+    options.incremental = false
+    options.annotationProcessorPath = configurations.bugFinder
+    options.fork = true
+    options.forkOptions.memoryMaximumSize = '4g'
+    options.forkOptions.jvmArgs.addAll(['api', 'code', 'comp', 'file', 'main', 'model', 'parser', 'processing', 'tree', 'util']
+            .collect { "--add-exports=jdk.compiler/com.sun.tools.javac.${it}=ALL-UNNAMED".toString() })
+    options.forkOptions.jvmArgs.addAll(['code', 'comp'].collect { "--add-opens=jdk.compiler/com.sun.tools.javac.${it}=ALL-UNNAMED".toString() })
+    def mixinHooks = ['injection.Inject', 'injection.Redirect', 'injection.ModifyArg', 'injection.ModifyArgs', 'injection.ModifyVariable', 'injection.ModifyConstant', 'Unique', 'Shadow']
+            .collect { 'org.spongepowered.asm.mixin.' + it } + ['ModifyExpressionValue', 'ModifyReturnValue', 'WrapOperation', 'WrapWithCondition', 'WrapMethod']
+            .collect { 'com.llamalad7.mixinextras.injector.' + (it.startsWith('Wrap') && it != 'WrapWithCondition' ? "wrap${it == 'WrapMethod' ? 'method' : 'operation'}." : '') + it }
+    def checks = ['EqualsIncompatibleType', 'StringCaseLocaleUsage'] + (project.findProperty('bugChecks') ?: '').toString().split(',').findAll()
+    options.compilerArgs.addAll(['-proc:none', '-XDcompilePolicy=simple', '--should-stop=ifError=FLOW', '-XDaddTypeAnnotationsToSymbol=true', '-Xlint:-removal', '-Xlint:-deprecation', '-Xlint:-unchecked', '-Xmaxerrs', '500',
+            (['-Xplugin:ErrorProne', '-XepDisableAllWarnings', '-Xep:IdentityBinaryExpression:OFF', '-Xep:ReturnValueIgnored:OFF', '-Xep:UnusedMethod:WARN',
+              '-XepOpt:UnusedMethod:ExemptingMethodAnnotations=' + mixinHooks.join(',')] + checks.collect { "-Xep:${it}:ERROR" }).join(' ')])
+}
+
 // IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.
 idea {
     module {
@@ -570,6 +647,23 @@ tasks.matching { it.name == 'runSmokeTest' }.configureEach {
         smokeDir.mkdirs()
         new File(smokeDir, 'eula.txt').text = 'eula=true\n'
         new File(smokeDir, 'server.properties').text = "level-seed=${smokeSeed}\nonline-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\nmax-tick-time=-1\nserver-port=${smokePort}\n"
+    }
+}
+
+// The speed check makes a new world every time.
+tasks.matching { it.name.startsWith('runSpeed') }.configureEach { t ->
+    def name = t.name.substring(3)
+    def dir = file("run-speed/${name.substring(0, 1).toLowerCase() + name.substring(1)}")
+    doFirst {
+        new File(dir, 'world').deleteDir()
+        new File(dir, 'saves').deleteDir()
+        new File(dir, 'config').listFiles({ f -> f.name.startsWith('endoverhaul-') } as FileFilter)?.each { it.delete() }
+        new File(dir, 'endspeed.json').delete()
+        dir.mkdirs()
+        new File(dir, 'eula.txt').text = 'eula=true\n'
+        new File(dir, 'server.properties').text = "level-seed=${smokeSeed}\nonline-mode=false\nspawn-protection=0\nview-distance=10\nsimulation-distance=8\nmax-tick-time=-1\nserver-port=${smokePort}\n"
+        def options = new File(dir, 'options.txt')
+        if (!options.exists()) options.text = 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nnarrator:0\npauseOnLostFocus:false\n'
     }
 }
 

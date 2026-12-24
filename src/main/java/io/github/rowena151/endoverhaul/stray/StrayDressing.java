@@ -63,7 +63,7 @@ final class StrayDressing {
                     }
                     case HEART -> {
                         // the vessels ran out from the middle along the walls between its chambers, and hang torn from the rock's edge
-                        if (Math.min(Math.abs(x), Math.abs(z)) > 0 || d < 3 || !level.getBlockState(floor.above()).isAir()) continue;
+                        if (Math.min(Math.abs(x), Math.abs(z)) > 0 || d < 3 || !level.getBlockState(floor.above()).isAir() || level.getBlockState(floor).is(skin.lamp().getBlock())) continue;
                         level.setBlock(floor, vein(z == 0 ? Direction.Axis.X : Direction.Axis.Z), QUIET);
                         BlockPos root = under(level, floor);
                         for (int i = 1; i <= 2 + (int) (roll * 9); i++) level.setBlock(root.below(i), vein(Direction.Axis.Y), QUIET);
@@ -85,6 +85,24 @@ final class StrayDressing {
         if (!level.getBlockState(twig).isAir() || !level.getBlockState(twig.below()).isAir()) return;
         level.setBlock(twig, ModChorusWood.CHORUS_FENCE.get().defaultBlockState().setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(out.getOpposite()), true), QUIET);
         level.setBlock(twig.below(), ModUnder.MOTH_ROOST.get().defaultBlockState().setValue(MothRoostBlock.MOTHS, 1), QUIET);
+    }
+
+    /** What hangs from the end of a broken rib: {@code p} is the air under it. */
+    static void tip(ServerLevel level, BlockPos p, StraySkin skin, double roll) {
+        switch (skin) {
+            case GROTTO -> level.setBlock(p.above(), ModUnder.WEEPING_STONE.get().defaultBlockState(), QUIET);
+            case CRYSTAL -> level.setBlock(p, cluster(Direction.DOWN), QUIET);
+            case LANTERN -> {
+                level.setBlock(p, ModChorusWood.CHORUS_FENCE.get().defaultBlockState(), QUIET);
+                if (roll < 0.4 && level.getBlockState(p.below()).isAir()) level.setBlock(p.below(), ModUnder.MOTH_ROOST.get().defaultBlockState(), QUIET);
+            }
+            case HEART -> {
+                for (int i = 0; i < 1 + (int) (roll * 4) && level.getBlockState(p.below(i)).isAir(); i++) level.setBlock(p.below(i), vein(Direction.Axis.Y), QUIET);
+            }
+            case BREACH -> {
+                if (roll < 0.5) level.setBlock(p, ModUnder.ABYSS_MOSS.get().defaultBlockState(), QUIET);
+            }
+        }
     }
 
     /** Ground that stays bare: where travellers arrive, before every door, on the neck between two lumps and the way to a side room's vault. */
