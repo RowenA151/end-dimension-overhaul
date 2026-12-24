@@ -52,17 +52,30 @@ final class HallsDen {
         p.hangLamp(0, 2, 1);
         switch (who) {
             case CRAWLERS, CHIME_CRAWLERS, CHAINBOUND -> {
-                // hung to the ceiling, its eggs in the walls, and what it dragged in
-                p.cobwebs(-half, 0, half, len - 1, top, 0.3);
-                p.cobwebs(-half, 2, half, len - 1, top - 1, 0.12);
-                boolean seam = who == Dweller.CRAWLERS;
-                for (int s = -1; s <= 1; s += 2) {
-                    if (seam) p.set((half + 1) * s, 2, s > 0 ? 5 : 3, ModCaves.CRAWLER_SAC.get().defaultBlockState());
-                    p.set(half * s, 1, len - 1, Blocks.COBWEB.defaultBlockState());
+                // it broke in through the back wall and dug the paving up for its bed; webs hang down in the corners, thickest over the
+                // bed, with what it caught bound up in them; a Seam Crawler's eggs are in the walls
+                for (int u = -half; u <= half; u++) for (int v = 1; v < len; v++) if (Math.hypot(u, (len - 1 - v) * 0.8) < 2.6 + p.roll(u, 0, v, 142) * 1.1) p.set(u, 0, v, p.rock(u, 0, v));
+                for (int u = -1; u <= 1; u++) for (int y = 1; y <= 3; y++) if (y < 3 ? u == 0 || p.roll(u, y, len, 143) < 0.75 : p.roll(u, y, len, 143) < 0.3) {
+                    p.set(u, y, len + 1, p.rock(u, y, len + 1));
+                    p.set(u, y, len, RuinBuild.AIR);
                 }
-                p.urn(2, 1, len - 1);
+                for (int u = -half; u <= half; u++) for (int v = 0; v < len; v++) {
+                    int side = half - Math.abs(u);
+                    double hang = Math.max(4.4 - 1.5 * Math.hypot(side, len - 1 - v), 2.4 - 1.2 * Math.hypot(side, v)) + (p.roll(u, 1, v, 144) - 0.5) * 1.2;
+                    for (int y = top; y > top - hang; y--) p.set(u, y, v, Blocks.COBWEB.defaultBlockState());
+                }
+                for (int s = -1; s <= 1; s += 2) {
+                    int v = len - 3 - (s > 0 ? 1 : 0);
+                    if (who == Dweller.CRAWLERS) p.set((half + 1) * s, 2, s > 0 ? 5 : 3, ModCaves.CRAWLER_SAC.get().defaultBlockState());
+                    p.set(2 * s, top, v, Blocks.COBWEB.defaultBlockState());
+                    p.set(2 * s, top - 1, v, Blocks.BONE_BLOCK.defaultBlockState());
+                    p.set(2 * s, top - 2, v, Blocks.COBWEB.defaultBlockState());
+                    p.set(2 * s, 1, len - 1, RuinBuild.slab(ModEndStone.END_COBBLESTONE_SLAB.get(), false));
+                }
+                p.cobwebs(-half, 0, half, len - 1, top, 0.2);
+                p.urn(half, 1, len - 2);
                 for (int i = 0; i < 4; i++) litter(130 + i, i == 0 ? Blocks.BONE_BLOCK.defaultBlockState() : RuinBuild.slab(ModEndStone.END_COBBLESTONE_SLAB.get(), false));
-                if (who == Dweller.CHAINBOUND) for (int s = -1; s <= 1; s += 2) for (int y = top - 1 - (s > 0 ? 1 : 0); y <= top; y++) p.set(2 * s, y, 4, p.chain());
+                if (who == Dweller.CHAINBOUND) for (int s = -1; s <= 1; s += 2) for (int y = top - 1 - (s > 0 ? 1 : 0); y <= top; y++) p.set(2 * s, y, 3, p.chain());
             }
             case ENDERMEN -> {
                 // what they carried here, set down in rows by kind, the wall they started on, and what they were building with it: a
@@ -88,6 +101,15 @@ final class HallsDen {
                     p.set((half + 1) * s, y + 1, v, p.purpur((half + 1) * s, y + 1, v));
                     if (y == 1 && p.roll(s, y, v, 140) < 0.4) p.candles((half + 1) * s, y, v, 141);
                 }
+                // the End Stone they came up out of, risen through the paving against the back wall, with the hollows it left them in
+                for (int u = -half; u <= half; u++) for (int v = 1; v < len; v++) {
+                    double h = 3.9 - 1.25 * Math.hypot(u * 0.85, len - 1 - v) + (p.roll(u, 0, v, 145) - 0.5) * 1.3;
+                    if (h < -0.6) continue;
+                    p.set(u, 0, v, p.rock(u, 0, v));
+                    for (int y = 1; y <= Math.min(h, 4); y++) p.set(u, y, v, p.rock(u, y, v));
+                    if (h >= 0.3 && h < 1) p.set(u, 1, v, RuinBuild.slab(ModEndStone.END_COBBLESTONE_SLAB.get(), false));
+                }
+                for (int[] c : new int[][] {{0, 2, len - 2}, {-2, 1, len - 1}, {2, 1, len - 1}}) p.set(c[0], c[1], c[2], RuinBuild.AIR);
                 for (int i = 0; i < 5; i++) litter(135 + i, i < 2 ? RuinBuild.slab(Blocks.PURPUR_SLAB, false) : ModCities.CRUMBLED_PURPUR.get().defaultBlockState());
             }
             case KEEPERS_OWN -> {
