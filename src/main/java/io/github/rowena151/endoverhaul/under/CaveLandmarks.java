@@ -32,6 +32,9 @@ final class CaveLandmarks {
     /** How far round a foot the ground is looked at, and the most it may fall away there, blocks. */
     private static final int BRINK = 5, DROP = 6;
 
+    /** How much higher other ground must lie for the giant crystals to stand there instead, blocks. */
+    private static final int HIGHER = 4;
+
     /** How far a foot is rooted under the planned ground, blocks. */
     static final int ROOT = 9;
 
@@ -79,6 +82,20 @@ final class CaveLandmarks {
                 if (pen.foot(a[0] + Math.cos(u) * out, a[1] + Math.sin(u) * out) != null) return u;
             }
         return t;
+    }
+
+    /** {@code t}, or the bearing whose firm ground lies highest where that is well over the ground at {@code t}: under a hill's side, a cliff left there would hide what stands at its foot. */
+    private static double high(Pen pen, double[] a, double out, double t) {
+        double[] first = pen.foot(a[0] + Math.cos(t) * out, a[1] + Math.sin(t) * out);
+        double best = first == null ? Double.NEGATIVE_INFINITY : first[1] + HIGHER, at = t;
+        for (int turn = 1; turn < 12; turn++) {
+            double u = t + turn * Math.PI / 6;
+            double[] foot = pen.foot(a[0] + Math.cos(u) * out, a[1] + Math.sin(u) * out);
+            if (foot == null || foot[1] <= best) continue;
+            best = foot[1];
+            at = u;
+        }
+        return at;
     }
 
     static boolean place(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
@@ -140,13 +157,15 @@ final class CaveLandmarks {
 
     /** Two or three giant crystals leaning out from the vent, one much the tallest. */
     private static void crystals(Pen pen, double[] a, double rim, SplittableRandom r) {
-        double t0 = firm(pen, a, rim + Math.max(1, UnderConfig.landmarkThickness() * 0.85) + 1.5, r.nextDouble() * Math.PI * 2);
+        double out = rim + Math.max(1, UnderConfig.landmarkThickness() * 0.85) + 1.5, t0 = high(pen, a, out, firm(pen, a, out, r.nextDouble() * Math.PI * 2));
         int n = 2 + r.nextInt(2), h = height(r);
+        boolean tall = false; // the tallest is the first that finds ground
         for (int i = 0; i < n; i++) {
-            double t = t0 + i * (1.1 + 0.5 * r.nextDouble()), lean = 0.12 + 0.2 * r.nextDouble(), share = i == 0 ? 1 : 0.4 + 0.25 * r.nextDouble();
-            double length = (h + 3) * share, radius = Math.max(1, UnderConfig.landmarkThickness() * (i == 0 ? 0.85 : 0.6)), spin = r.nextDouble() * Math.PI;
+            double t = t0 + i * (1.1 + 0.5 * r.nextDouble()), lean = 0.12 + 0.2 * r.nextDouble(), share = tall ? 0.4 + 0.25 * r.nextDouble() : 1;
+            double length = (h + 3) * share, radius = Math.max(1, UnderConfig.landmarkThickness() * (tall ? 0.6 : 0.85)), spin = r.nextDouble() * Math.PI;
             double[] foot = pen.foot(a[0] + Math.cos(t) * (rim + radius + 1.5), a[1] + Math.sin(t) * (rim + radius + 1.5));
             if (foot == null) continue;
+            tall = true;
             pen.root(foot, radius, Blocks.CALCITE.defaultBlockState());
             double up = Math.cos(lean), side = Math.sin(lean);
             new CaveShapes.Crystal(foot[0], foot[1] - 2, foot[2], Math.cos(t) * side, up, Math.sin(t) * side, length, radius, spin).visit(0, pen.x0, pen.z0,

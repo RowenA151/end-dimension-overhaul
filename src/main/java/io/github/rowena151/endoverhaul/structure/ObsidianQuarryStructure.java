@@ -31,7 +31,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
  * with a Cracked Vault in its bottom face and a Peeled holding it. One may start per {@code quarry.spacing} square
  * ({@link io.github.rowena151.endoverhaul.worldgen.QuarryPlacement}); the start looks up to {@code quarry.searchChunks}
  * out for a spot in a biome of {@code #endoverhaul:has_structure/obsidian_quarry} (the patches are small) with level,
- * thick ground, clear of wells, Eyries, End City and Ender Relay sites, and gives up where there is none.
+ * thick ground, clear of wells, Eyries, satellites, End City and Ender Relay sites, and gives up where there is none.
  *
  * <p>Thread safe: reads only the immutable lattice, the seed, startup config, the biome source and the generator's
  * noise columns.
@@ -84,13 +84,15 @@ public class ObsidianQuarryStructure extends Structure {
         return true;
     }
 
-    /** Clear of First wells, the Eyries' ground and every spot an End City or Ender Relay shrine could start. Seed maths only. */
+    /** Clear of First wells, the Eyries' ground, the satellites' arrival rooms and waystones, and every spot an End City or Ender Relay shrine could start. Seed maths only. */
     static boolean clearOfOthers(ClusterLattice l, long seed, int x, int z, int cx, int cz) {
         if (!EndLattice.wells(seed).near(x, z, QuarryConfig.wellClearance()).isEmpty()) return false;
         if (!EyrieGen.clear(seed, x, z)) return false;
         int e = l.settings().endScale();
         Cluster c = l.nearestCluster((double) x / e, (double) z / e);
         if (c.distance((double) x / e, (double) z / e) * e < QuarryConfig.eyrieClearance()) return false;
+        var s = l.nearestSatellite((double) x / e, (double) z / e);
+        if (s != null && Math.hypot(s.x() * (double) e - x, s.z() * (double) e - z) < QuarryConfig.satelliteClearance()) return false;
         return !relayNear(seed, cx, cz, 2) && !StructureSpots.nearEndCity(seed, cx, cz, QuarryConfig.cityClearance());
     }
 

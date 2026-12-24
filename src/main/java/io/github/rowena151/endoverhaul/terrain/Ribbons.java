@@ -69,7 +69,7 @@ public final class Ribbons {
      * @param chunkGapMax most air between a loose chunk's farthest reach and the strip's crumbled edge, blocks
      * @param chunkDrop   most blocks a loose chunk sits below the strip's mid-crown height
      * @param chunkFlatness a loose chunk's rounded top's height over its radius (at least a block)
-     * @param chunkStrength least strip strength (region, stack and structure clearance, 0..1) where loose chunks lie
+     * @param chunkStrength least strip strength (region, stack and structure clearance, 0..1) at a loose chunk's middle for it to lie there
      * @param keelEdgeSlope steepest the keel deepens in from the edge, blocks down per block in: a notch or a narrow
      *                    stretch shows a face about the crown's thickness, not a cut through the whole keel
      * @param minHalfWidth narrowest smooth half width a strip keeps: where a strip
@@ -516,7 +516,7 @@ public final class Ribbons {
                 out.midBottom[k] = mb;
             }
         }
-        // loose chunks a few blocks off the edge: only past the edge, where the strip is at full strength (each asked at its middle)
+        // loose chunks a few blocks off the edge: only past the edge, and only where the strip is at full strength at the lump's middle
         if (s.chunkChance() <= 0 || d < we + s.chunkGapMin() - 0.5) return;
         if (d > w + reach) return;
         chunks(i, x, z, past, clear, field, out);
