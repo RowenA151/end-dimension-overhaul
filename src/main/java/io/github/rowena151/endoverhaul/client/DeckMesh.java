@@ -305,8 +305,7 @@ public final class DeckMesh {
 
     /**
      * Gets ready to draw several buffers with {@link #one}, up to {@link #done}. Between two of them only their place and what else
-     * differs goes to the graphics card, as vanilla does for its chunk sections: handing over the whole shader again for each
-     * bank was most of what the clouds cost the processor. {@code depth}: as in {@link #draw}.
+     * differs goes to the graphics card, as vanilla does for its chunk sections, not the whole shader again. {@code depth}: as in {@link #draw}.
      */
     static void many(float heavePhase, float swellPhase, float clearing, boolean depth) {
         if (shader == null) return;
