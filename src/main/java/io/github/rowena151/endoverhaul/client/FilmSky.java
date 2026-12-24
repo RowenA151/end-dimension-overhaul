@@ -27,6 +27,8 @@ final class FilmSky {
         if (wants(onlys, "shelter")) shelter(end, sink);
         if (wants(onlys, "bow")) bow(end, sink);
         if (wants(onlys, "mob")) mob(end, sink);
+        if (wants(onlys, "train")) train(end, sink);
+        if (wants(onlys, "slip")) slip(end, sink);
     }
 
     private static boolean wants(List<String> onlys, String name) {
@@ -113,6 +115,48 @@ final class FilmSky {
             for (Wyrm x : w) BroodWatch.set(x, d[0]);
         });
         sink.add("film-sky-mob-cut", List.of("tick rate 20"), 5, FilmSky::done);
+    }
+
+    /** An Elder Wyrm on its rounds, and Wyrms that fall in beside it. */
+    private static void train(ServerLevel end, VisualPassTour.Sink sink) {
+        sink.add("film-sky-train-set", List.of("tick rate 20", camera(0, 6, -26)), 60, () -> clear(end));
+        sink.add("film-sky-train-roll", List.of("tick rate 10"), 60, () -> {
+            var elder = bring(end, "elder_wyrm", AIR);
+            for (int i = 0; i < 5; i++) bring(end, "wyrm", AIR.add(-14 + i * 7, i % 2 * 3, 14 + i % 3 * 4));
+            FilmTour.follow(elder);
+        });
+        sink.add("film-sky-train-play", List.of(), 400, () -> FilmTour.roll("sky-train"));
+        sink.add("film-sky-train-cut", List.of("tick rate 20"), 5, FilmSky::done);
+    }
+
+    /** A hunting Veilwing rolls away from under an arrow. */
+    private static void slip(ServerLevel end, VisualPassTour.Sink sink) {
+        SkyDragon[] d = {null};
+        sink.add("film-sky-slip-set", List.of("tick rate 20", camera(0, -8, 0)), 60, () -> clear(end));
+        sink.add("film-sky-slip-roll", List.of("tick rate 10"), 30, () -> {
+            var cow = bring(end, "scutter", AIR.add(0, -10, 0));
+            cow.setNoAi(true);
+            cow.setNoGravity(true);
+            cow.setInvulnerable(true);
+            d[0] = bring(end, "sky_dragon", AIR.add(0, 6, 24));
+            d[0].keepTo(BlockPos.containing(AIR.subtract(0, 10, 0)), 0);
+            d[0].soar();
+            d[0].hunt(cow);
+            FilmTour.follow(d[0]);
+        });
+        for (int i = 0; i < 12; i++) {
+            int n = i;
+            sink.add("film-sky-slip-play", List.of(), 25, () -> {
+                if (n == 0) FilmTour.roll("sky-slip");
+                var arrow = new net.minecraft.world.entity.projectile.Arrow(net.minecraft.world.entity.EntityType.ARROW, end);
+                Vec3 from = AIR.add(0, -8, 0), mid = d[0].getBoundingBox().getCenter();
+                arrow.setPos(from);
+                arrow.setNoGravity(true);
+                arrow.setDeltaMovement(mid.add(d[0].getDeltaMovement().scale(from.distanceTo(mid) / 3)).subtract(from).normalize().scale(3));
+                end.addFreshEntity(arrow);
+            });
+        }
+        sink.add("film-sky-slip-cut", List.of("tick rate 20"), 5, FilmSky::done);
     }
 
     private static void done() {

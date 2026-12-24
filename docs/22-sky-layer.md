@@ -174,6 +174,9 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   - Killed by a player: 1-2 Dragon Scales, 25% a Wing Membrane, at the killer's feet (it dies in
     mid-air), and no other comes to the players who were near for `dragonKillCooldown` (10 minutes): no farm. No boss bar, no gates opened, no domain. Ethereal: gone
     past `dragonDespawnDistance`, never saved unless named.
+- **Over an empty Eyrie** (Rowen, 2026-12-24; `skylife/Mourning`, config `mourning`): from `after` 2,400 ticks after a cluster's dragon is slain and for `days` 3, the Veilwing that lives in the sky above (or
+  a neighbour, if that one is dead) circles high over the empty perch while a player is within `range` 112 of it. It is kin come to look, never a rival and never an avenger: every `callInterval` 700 ticks it
+  comes lower and calls, and gets no answer. It leaves everyone alone who leaves it alone, and fights as ever if hurt. When its days are over, or a new dragon sits there, it goes back up. Check: `-PsmokeOnly=mournwatch`.
 - **Wyrms** come in skeins of up to `wyrmSkein` 3 and swim through the open air (`wyrmSkySpeed`), fed as in a living
   domain: they shed, never starve or fall, and Wyrm Shadows gather by them. A Wyrm in the sky is never Destabilised.
   **Strike one and its kin come too** (`skylife/Skein`): the nearest within `wyrmKinRange` 32, `wyrmKin` 3 after you at once, snaking at you fast through the open air (`wyrmSkyRush`, `wyrmSkyWeave`). After a kill no more come to you for `wyrmKillCooldown` (2 minutes): no shooting gallery.
