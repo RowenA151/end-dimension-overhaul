@@ -1,11 +1,11 @@
 # Sphere 2 · The Corruption
 
-Things that arrived in the End and were warped by it, or grew from the void directly. Endermen are corrupted First. Shulkers evolved once space was stable enough to have an inside. Most of what arrived came down with the dragons' dimension when it merged into the End: see [13-lore](../docs/13-lore.md).
+Things that arrived in the End and were warped by it, or grew from the void directly. Endermen are corrupted First. Shulkers came down small and soft and grew a shell once there were rooms to live in. Most of what arrived came down with the dragons' dimension when it merged into the End: see [13-lore](../docs/13-lore.md).
 
 ## Chorus Crawler
 _Creature · Passive · **Proposed** (reinstated 2026-12-15; cut 2026-12-14)_ — A colony creature that lives in hives on chorus, grows it, and eats the instability out of it so it settles into Stabilised Chorus. Full design: [research/end-ecosystem-blocks-v2-2026-12-15.md](../research/end-ecosystem-blocks-v2-2026-12-15.md), "Reinstated mob: the Chorus Crawler".
 
-**Habitat.** Chorus Nests on chorus plants in Chorus Groves, more rarely in the Wastes; player-made Chorus Hives anywhere near chorus. Never within a First village's range.
+**Habitat.** Chorus Nests on chorus plants in Chorus Groves, more rarely in the Wastes; player-made Chorus Hives anywhere near chorus. Never within a First well's range.
 
 **Field notes.** Hand-sized, segmented, many-legged, pale chorus purple. It hops stalk to stalk by phasing, an imprecise absorption of the chorus plant's dimensional adjacency: it eats the instability, so the plants it tends settle as they do in a dragon's stable space. Presentation stays cold: it can't be tamed and it ignores players.
 
@@ -60,7 +60,7 @@ _Vanilla variant (Enderman) · Conditional · **Core**_ — An Enderman far from
 
 **Look.** Vanilla Enderman model, slightly shorter, desaturated texture; occasional stretch-phase glimpse instead of a full teleport.
 
-**Habitat.** Deep wastes only, far from both domains and First villages. Always alone.
+**Habitat.** Deep wastes only, far from both domains and the First's wells. Always alone.
 
 **Field notes.** Non-hostile unless provoked. Occasionally shows a stretch-phase flicker rather than a teleport, as if remembering how it used to move. It is the only renewable source of a well supercharge.
 
@@ -68,11 +68,11 @@ _Vanilla variant (Enderman) · Conditional · **Core**_ — An Enderman far from
 - Wanders alone; no eye-contact aggression.
 - Standard Enderman combat if provoked.
 - Brought alive to a Void Well: the First gather, it steps into the well, the well supercharges.
-- Built 2026-12-18: a moment later a full First steps out of the well with the First's arrival and joins the village (its next role, never Elder), up to eight First in one village (`peeled.villageCap`); at eight the well still supercharges but no one steps out. See [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md).
+- Built 2026-12-18: a moment later a full First steps out of the well with the First's arrival and joins that well (its next role, never Elder), up to eight First at one well (`peeled.villageCap`); at eight the well still supercharges but no one steps out. See [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md).
 
 | Input | Response |
 | --- | --- |
-| Led (leashed) to a First village Void Well | Well supercharge, and a full First steps out to join the village (below its ceiling of eight) |
+| Led (leashed) to one of the First's wells | Well supercharge, and a full First steps out to join it (below its ceiling of eight) |
 | Provocation | Standard Enderman combat |
 
 **Drops.** Higher XP than a standard Enderman (`peeledDrops.xp`, 10; an Enderman gives 5); Echo Shard (small chance); Sculk Sensor.
@@ -230,7 +230,7 @@ _Creature (a crab of the deep) · Neutral · **Built** (2026-12-22)_ — A crab 
 | Found by a wolf | Tugged at like any bone, until it gets up and clacks |
 
 ## The Yoked
-_Creature (Enderman-kin, bent to a beast of burden) · Passive · **Built** (2026-12-22)_ — It carried the End Cities up from below, block by block, until it went down on all fours and stayed there.
+_Creature (Enderman-kin, bent to a beast of burden) · Passive · **Built** (2026-12-22)_ — It carried the End Cities' stone up the towers, block by block, until it went down on all fours and stayed there.
 
 **Look.** As big as a wagon. A hump of shoulders, ribs showing, big pale hands for forefeet. A yoke of its own bone has grown out over its neck with a basket on either end. Muzzle, leash and four shackles of iron; a stack of purpur strapped on its back.
 

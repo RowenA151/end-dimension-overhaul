@@ -290,7 +290,7 @@ is fed to it by `worldgen/HangingWatersSource`.
 - **Reefs** of Void Slate hang in the deep parts, with Abyss Moss, Teal Void Froglights, Void Tendrils (waterlogged; they rise from
   the tops and hang from the undersides, no vanilla kelp: Rowen 2026-12-22; kept thin, in small stands, `tendrilStands` 0.3 and `tendrilChance` 0.2, after Rowen asked for fewer the same day) and Hoard Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
   cairn: the marker stones of a First well that sank with their island. Tall Void Slate stones round the well's low curb, some broken, one fallen in, and a gate of two that still carry their
-  lintel, where whoever of the First stayed keeps a Soul Lantern burning under water. Their five or six urns stand together in the well's dry mouth, a stack in each (`pots/drowned_cairn`).
+  lintel, where the First who stayed left a Soul Lantern burning under water. Their five or six urns stand together in the well's dry mouth, a stack in each (`pots/drowned_cairn`).
 - **Air bells** (`bellCell` 60, `bellChance` 0.8, `bellRadius` 8): hollow rocks in the deep lakes, their crowns out of the water, open below, with a door and a lamp over it. Air stands inside
   (`HangingWaters.Column.air`, not part of the held shape, so no water flows in): come up into one to breathe, climb out on its ledge, find Hoard Crystal overhead and, six times in ten, an urn
   (`pots/air_bell`).
