@@ -90,7 +90,7 @@ const REEL = {
   dg_sky_ruins: ['/_blob/8e0c3b8091ca9491ab0b629eb8d6a502', '/_blob/47374ce79fb4b43860c107186be80168'],
   dg_hollow_pith: ['/_blob/b58df82b67358cdc4e51a5c256618644', '/_blob/e139cb9d9f247e2c7d1323685dc72a08'],
   dg_long_road: ['/_blob/39be0111bc2ca36ed9e24dcf96f7fd7c', '/_blob/56d854fc091f7854f4725cc24778ecdf'],
-  dg_hive_spire: ['/_blob/7614a3b01052bc4439542703099125b5', '/_blob/e62114073031a75977ee8ab88d0ea33b'],
+  dg_hive_spire: ['/_blob/87ef85f8c7648d202ddc0cc84ab0e9f9', '/_blob/15822d1d8f56d1e0fcc7a9ac9ffd534e'],
   dg_chain_forge: ['/_blob/d9dabbcd97e3160a47dcc8b5d5e55097', '/_blob/6dde7054c9a84d67a973d67d6bf2935d'],
   dg_chime_warren: ['/_blob/47468d705a089e4463b25852b7137138', '/_blob/921ef5e3642f0a554a922d9fe1e62291'],
   dg_drowned_cistern: ['/_blob/d67dc4a3c850336157e27ca4b5c71d7b', '/_blob/0a6cc0f7e2af37f941348f816e595956'],
@@ -123,6 +123,15 @@ const REEL = {
   pl_weather: ['/_blob/c2d14f38120476c80eee331c9fdd8bd0', '/_blob/f28d0ebdf44683b1e01615e35bf8fc50'],
   dg_observatory: ['/_blob/5399fdf446b9c62182227d7beedbf2b8', '/_blob/ee4f462638aa1dc2a604ebb9b7e50236'],
   ho_riding: ['/_blob/7b84875d21220c94407b61328bed8b4b', '/_blob/9b60c1b80eaad986c8826f664bc1449c'],
+  dg_upturned: ['/_blob/51fd932849e592750295495503bb9f56', '/_blob/c8da35f68e673d9cddd3d69a00cbb108'],
+  dg_keeper: ['/_blob/1dd2b11c65b5be6ef653f3037af9fabe', '/_blob/f9a28ac47d62a2d794046e4cf4b82c74'],
+  dg_sporehall: ['/_blob/b9ae70234aef11a94dd2380e58d52f23', '/_blob/16909b98ad3b532a768e27d169ae3210'],
+  dg_fallen_spire: ['/_blob/5afd7ae08a68d0ff2d95d1c784992b78', '/_blob/82b5d5a18a03a2106f883a7d49edbce4'],
+  brewers: ['/_blob/a7f64770f8aa04672edcaead46c7395a', '/_blob/1ba21eaa84b13e9883d093ad5224ce15'],
+  dustcake: ['/_blob/633d7a0a7e496c1ed24f29cd040db56f', '/_blob/68bdaad4f62e064541ab8ed90fbd4624'],
+  enderman: ['/_blob/712f1892cd80959bf3242339a8f1e1c1', '/_blob/57d74568246829c5e780f5a6a97a50ab'],
+  ho_home: ['/_blob/6568a364b5ccd8761ccad7708978d98c', '/_blob/f8c47378286d0d347583f3d3ea429a77'],
+  ho_uses: ['/_blob/939148d2a4e230bc2645cf188b208752', '/_blob/3299b80a74b0ad24c09cd213efdb25a6'],
   hearts: ['/_blob/b4f71122d5b05bfe498d8561fb2b3a7b', '/_blob/f07adb8c98c303c4d7bf20315c8418a3'],
 };
 const reel = (id, cap, still, was = cap) => { const r = REEL[id]; if (!r) return still ? pic('g-' + still, was) : '';
@@ -403,7 +412,8 @@ const CH = [
   ...cards('Caps to bounce on', ['duskcap','duskcap_stem','duskcap_sprouts','spore_puff']),
   ...cards('Shelf crystals and tendrils', ['small_shelf_crystal_bud','medium_shelf_crystal_bud','large_shelf_crystal_bud','shelf_crystal_cluster','void_tendril']),
   ...cards('Nests, and what waits in them', ['chorus_nest','crawler_sac','seam_cache','bound_cocoon','brewer_cage']),
-  ...cards('Shed, dropped or shorn', ['coral_dust','moth_dust','dust_cake','wyrm_scale','vaulter_husk']),
+  ...cards('Shed, dropped or shorn', ['coral_dust','moth_dust','wyrm_scale','vaulter_husk']),
+  one('dust_cake', {reel:['dustcake', 'Hung over a field, it feeds it layer by layer'], who:['Chorus Moth']}),
   ...cards('Caught in a bucket', ['void_drifter_bucket','tideray_bucket','bellfish_bucket','reedlance_bucket','deepwisp_bucket']),
   ...cards('To lead and to steer', ['tether_lead','chorus_saddle','chorus_fruit_on_a_stick','breathbloom_on_a_stick'])]],
 ['potions', 'Food and brewing', () => [
@@ -436,9 +446,10 @@ const CH = [
   one('pinstone', {film:'pn-stone'})]],
 ['bestiary', 'Bestiary', () => { const L = window.BOOK.pages.filter(p => p.ch === 'bestiary' && p.title !== 'Six roles at a well'), at = L.findIndex(p => p.title === window.CHAINS.title);
   const use = L.findIndex(p => p.title === 'Worth taking along'); if (REEL.ho_uses) L[use] = {...L[use], html:L[use].html.replace(/<figure class="shot">.*?<\/figure>/, reel('ho_uses', 'What they do for you, most of it in the Overworld'))}; // its film in place of the picture
+  L.splice(L.findIndex(p => p.title === 'End Brewer') + 1, 0, page('End Brewers in the wild', `${reel('brewers', 'Shy until you bring a Chorus Fruit')}<p>Wild ones run when you come close. Feed one a Chorus Fruit, or put it on a lead, and it calms down. Most carry a potion already, and an empty hand is all you need to take it.</p>${who(['End Brewer','The Ingestor'])}`));
   L.splice(at + 1, 0,
   one('frays', {}), one('meetings', {film:'meetings'}),
-  one('end_endermen', {film:'enderman', more:pic('g-folk-hurl', 'Its foe is up on a pillar, so it tears a block out of the ground to throw', 1), who:['Aberrant Enderman','The Peeled','The Stilled']}),
+  one('end_endermen', {reel:['enderman', 'Stare, trade, hand it Pinstone, and climb out of its reach'], who:['Aberrant Enderman','The Peeled','The Stilled']}),
   one('end_shulkers', {film:'shulker', more:pic('g-folk-knock', 'A Shellless knocks, and the Shellward lifts its lid', 1), who:['Shellless Shulker','Shellward']})); return L; }],
 ['stories', 'Three stories', () => window.TALES.stories],
 ['lore', 'What happened here', () => window.TALES.lore],
