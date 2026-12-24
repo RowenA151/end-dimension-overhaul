@@ -127,6 +127,7 @@ def shoot(F, kind, only, settings):
     if not todo: return take, []
     if settings.get('fps', 1) < 1: sys.exit('at least 1 fps')
     if not is_open(): sys.exit('the stage is not open: python3 film/ingame/stage.py open')
+    if F.first: ask(F.first)
     shutil.copytree(f'{HERE}/pack', f'{RUN}/shaderpacks/endfilm', dirs_exist_ok=True)
     mine = f'out-{os.getpid()}-{time.time():.0f}'; out = f'{DIR}/{mine}'  # each run its own: another one may still be filming
     scene = F.scene(only=todo, out=f'film/{mine}', **settings)
