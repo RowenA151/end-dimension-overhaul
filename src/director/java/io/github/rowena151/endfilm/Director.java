@@ -668,7 +668,8 @@ public final class Director {
                     scene.getAsJsonArray("setup").forEach(c -> command(c.getAsString()));
                     return;
                 }
-                if (cast.values().stream().anyMatch(a -> a.entity.level() != MC.level)) call();
+                // after a long way the server takes the understudy off this client, and with it the actor of the same number
+                if (cast.values().stream().anyMatch(a -> a.entity.level() != MC.level || MC.level.getEntity(a.entity.getId()) != a.entity)) call();
                 if (scene.has("clean")) clear(); // what was saved with this land came only now
                 Packs.check(); // some faults of a pack show only once this dimension is drawn
                 hold();
