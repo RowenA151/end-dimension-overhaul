@@ -68,6 +68,7 @@
     "EndCityPiecesMixin",
     "EndCityBridgeMixin",
     "EndCityStructureMixin",
+    "DeathLineMixin",
     "DragonDeathRoarMixin",
     "DragonVoiceMixin",
     "DragonPerchVoiceMixin",

@@ -47,11 +47,11 @@ class LangKeysTest {
         assertTrue(bad.isEmpty(), "too long for one line: " + bad);
     }
 
-    /** One word for one thing, and Minecraft's own: Sneak, Use, and American spelling (names like Stabilised are names). */
+    /** One word for one thing, and Minecraft's own: Sneak, Use, and American spelling. */
     @Test
     void theWordsAreMinecrafts() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
-        var not = java.util.regex.Pattern.compile("\\b([Cc]rouch(ing|ed)?|[RrLl](igh|ef)t-click|[Cc]entred|\\w*([Cc]olour|[Aa]rmour|[Nn]eighbour)\\w*|[Gg]rey(ed|s)?)\\b");
+        var not = java.util.regex.Pattern.compile("\\b([Cc]rouch(ing|ed)?|[RrLl](igh|ef)t-click|[Cc]entred|\\w*[Tt]abilis\\w*|\\w*([Cc]olour|[Aa]rmour|[Nn]eighbour)\\w*|[Gg]rey(ed|s)?)\\b");
         List<String> bad = new ArrayList<>();
         for (String k : lang.keySet()) {
             var m = not.matcher(lang.get(k).getAsString());

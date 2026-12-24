@@ -48,7 +48,8 @@ final class JadeLines {
             BlockState s = a.getBlockState();
             switch (this) {
                 case RIFT_GATE -> {
-                    if (s.hasProperty(RiftGateBlock.CRACKS)) grey(t, "rift.cracks", s.getValue(RiftGateBlock.CRACKS), 3);
+                    if (s.hasProperty(RiftGateBlock.CRACKS) && s.getValue(RiftGateBlock.CRACKS) > 0) // the same words as on the item
+                        JadeText.add(t, Component.translatable("tooltip.endoverhaul.rift.cracks." + s.getValue(RiftGateBlock.CRACKS)).withStyle(ChatFormatting.GRAY));
                     // Chained only on the dragon's side: the Eyrie half shows chains, its satellite half is bound but open.
                     // The arrival room's sealed gate to the dragon says so itself (RiftInfo), not that it is chained on the dragon's side.
                     if (a.getServerData().getBoolean("Sealed")) {}
