@@ -2,10 +2,12 @@ package io.github.rowena151.endoverhaul.worldgen;
 
 import io.github.rowena151.endoverhaul.city.LiftBeams;
 import io.github.rowena151.endoverhaul.config.OpenLandConfig;
+import io.github.rowena151.endoverhaul.fen.FenFeature;
 import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.patchbiome.BladeFan;
 import io.github.rowena151.endoverhaul.patchbiome.PatchLand;
+import io.github.rowena151.endoverhaul.registry.ModFen;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModHoard;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
@@ -49,6 +51,9 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
         if (o == null || built(level, o)) return false;
         boolean obsidian = level.getBiome(o).is(ModPatchBiomes.OBSIDIAN_WASTES);
         if (obsidian && r.nextDouble() < OpenLandConfig.isletSplitShare()) return split(level, r, o);
+        double many = r.nextDouble();
+        if (many < OpenLandConfig.isletSwarmShare()) return strew(level, r, o, obsidian, 4 + r.nextInt(4), 11, 7, 4, OpenLandConfig.isletPebble());
+        if (many < OpenLandConfig.isletSwarmShare() + OpenLandConfig.isletLongShare()) return strew(level, r, o, obsidian, 3, 7, 1.5, 1, OpenLandConfig.isletLong());
         double kind = r.nextDouble();
         Rubble.Shape shape = kind < OpenLandConfig.isletShardShare() ? OpenLandConfig.isletShard()
                 : kind < OpenLandConfig.isletShardShare() + OpenLandConfig.isletRootShare() ? OpenLandConfig.isletRoot() : OpenLandConfig.islet();
@@ -65,8 +70,31 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
                 Rubble.make(roll, 0, 0, o.getX(), o.getZ(), o.getY(), shape, lump);
             }
         }
+        return lay(level, r, o, lump, obsidian);
+    }
+
+    /**
+     * Several lumps in one place, strung out down the wind up to {@code along} blocks each way, {@code across} to the sides and
+     * {@code high} up and down: a swarm of small ones, or a few that run together into a long slab.
+     */
+    private static boolean strew(WorldGenLevel level, RandomSource r, BlockPos o, boolean obsidian, int n, double along, double across, int high, Rubble.Shape shape) {
+        double wind = Math.toRadians(OpenLandConfig.windDegrees() + r.nextInt(31) - 15), c = Math.cos(wind), s = Math.sin(wind);
+        Rubble.Lump lump = new Rubble.Lump();
+        boolean placed = false;
+        for (int i = 0; i < n; i++) {
+            double a = along * (2.0 * i / (n - 1) - 1), b = across * (2 * r.nextDouble() - 1);
+            BlockPos at = o.offset((int) Math.round(a * c - b * s), r.nextInt(2 * high + 1) - high, (int) Math.round(a * s + b * c));
+            Rubble.make(r.nextLong(), 0, 0, at.getX(), at.getZ(), at.getY(), shape, lump);
+            // never past the area a feature may write, whatever the sizes are set to
+            if (Math.max(Math.abs(at.getX() - o.getX()), Math.abs(at.getZ() - o.getZ())) + lump.extent <= REACH) placed |= lay(level, r, at, lump, obsidian);
+        }
+        return placed;
+    }
+
+    private static boolean lay(WorldGenLevel level, RandomSource r, BlockPos o, Rubble.Lump lump, boolean obsidian) {
         BlockState stone = Blocks.END_STONE.defaultBlockState();
         BlockState dark = (obsidian ? Blocks.OBSIDIAN : ModGround.VOID_SLATE.get()).defaultBlockState();
+        boolean fen = level.getBiome(o).is(ModFen.BREATH_FEN), alive = fen && FenFeature.alive(EndLattice.forSeed(level.getSeed()), o.getX(), o.getZ());
         double tip = OpenLandConfig.isletDarkTip(), deepest = 0;
         for (int k = 0; k < lump.n; k++) deepest = Math.max(deepest, lump.down[k] - lump.h[k]);
         int reach = Math.min(REACH, (int) Math.ceil(lump.extent));
@@ -75,10 +103,12 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
         boolean placed = false;
         for (int dx = -reach; dx <= reach; dx++)
             for (int dz = -reach; dz <= reach; dz++) {
-                int x = o.getX() + dx, z = o.getZ() + dz;
+                int x = o.getX() + dx, z = o.getZ() + dz, top = Integer.MIN_VALUE;
                 for (int k = 0; k < lump.n; k++) {
                     if (!Rubble.span(lump, k, x, z, span)) continue;
-                    int hi = (int) Math.floor(span[0]), lo = Math.max((int) Math.ceil(span[1]), level.getMinBuildHeight() + 1);
+                    int hi = (int) Math.floor(span[0]);
+                    top = Math.max(top, hi);
+                    int lo = Math.max((int) Math.ceil(span[1]), level.getMinBuildHeight() + 1);
                     for (int y = hi; y >= lo; y--) {
                         if (!level.getBlockState(m.set(x, y, z)).isAir()) continue;
                         // the dark starts at a ragged line down the islet, never on the skin of its top
@@ -87,6 +117,7 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
                         placed = true;
                     }
                 }
+                if (fen && top > level.getMinBuildHeight()) FenFeature.islet(level, level.getSeed(), new BlockPos(x, top, z), alive);
             }
         return placed;
     }

@@ -122,8 +122,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
      * no longer updates: brings them up to the changed terrain, or they set things in the air or buried.
      */
     private static boolean prime(WorldGenLevel level, int cx, int cz) {
-        net.minecraft.world.level.levelgen.Heightmap.primeHeightmaps(level.getChunk(cx, cz),
-                java.util.EnumSet.of(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG));
+        KelpOver.prime(level.getChunk(cx, cz));
         return true;
     }
 
@@ -140,13 +139,13 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
 
     /**
      * The highest solid block of the column's island, or minY - 1 when there is none: scanning down, reaching a fluid
-     * first means open sea, and the sea floor under the void tears is never roughened.
+     * first means open sea (a neighbour chunk's kelp leaning over is looked past), and the sea floor under the void tears is never roughened.
      */
     private static int top(WorldGenLevel level, BlockPos.MutableBlockPos p, int x, int z, int minY, int maxY) {
         for (int y = maxY; y >= minY; y--) {
             BlockState s = level.getBlockState(p.set(x, y, z));
             if (!s.getFluidState().isEmpty()) return minY - 1;
-            if (!s.isAir()) return y;
+            if (!s.isAir() && !KelpOver.is(s)) return y;
         }
         return minY - 1;
     }

@@ -12,7 +12,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class OpenLandConfig {
     private OpenLandConfig() {}
 
-    private static ModConfigSpec.DoubleValue RING_VOLUME, ISLET_MIN, ISLET_MAX, ISLET_SHARD, ISLET_ROOT, ISLET_ROOT_DEPTH, ISLET_TIP,
+    private static ModConfigSpec.DoubleValue RING_VOLUME, ISLET_MIN, ISLET_MAX, ISLET_SHARD, ISLET_ROOT, ISLET_ROOT_DEPTH, ISLET_SWARM, ISLET_PEBBLE, ISLET_LONG, ISLET_TIP,
             FAN_LEAN, CRACK_COVER, CRACK_WIDTH, CRACK_GLOW, CLUSTER_LEAN, STACK_COVER, STACK_BEDS, STACK_SCOUR, RIDGE_COVER, RIDGE_CHANCE, RIDGE_MIN, RIDGE_MAX,
             FIN_EYES, RELIEF, RELIEF_SCALE, RELIEF_RADIUS, RELIEF_FROM, RELIEF_OVER, ROLL, ROLL_SCALE, SHORE, SHORE_SCALE, SHORE_RADIUS, SHORE_INLAND, DRIFT_LITTER, ISLET_COVER, ISLET_DENSE, ISLET_LONE, ISLET_LENGTH, CHORUS_COVER, CHORUS_LONE, RIBBON_SCUTTERS, CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
             LIFT_PUSH, LIFT_CLIMB, LIFT_REACH, LIFT_CARRY, LIFT_CARRY_PUSH, FIN, SPLIT, SPLIT_MIN, SPLIT_MAX, SPLIT_GAP, SPLIT_GLOW, SPLIT_HOARD, TRAIL, CAIRN_GREAT, PULSE_SPEED, THICKET_COVER, THICKET_LONE, THICKET_DENSITY;
@@ -28,6 +28,9 @@ public final class OpenLandConfig {
         ISLET_SHARD = b.comment("Share of islets that are thin, tilted shards.").defineInRange("shardShare", 0.25, 0.0, 1.0);
         ISLET_ROOT = b.comment("Share of islets that trail a long root underneath.").defineInRange("rootShare", 0.25, 0.0, 1.0);
         ISLET_ROOT_DEPTH = b.comment("Depth of that root over the islet's radius.").defineInRange("rootDepth", 2.3, 1.0, 5.0);
+        ISLET_SWARM = b.comment("Share of islets that are a swarm of four to seven small ones, strung out down the wind.").defineInRange("swarmShare", 0.28, 0.0, 1.0);
+        ISLET_PEBBLE = b.comment("Largest radius of one in a swarm, blocks (the smallest: 1.6).").defineInRange("swarmMaxRadius", 2.7, 1.6, 4.0);
+        ISLET_LONG = b.comment("Share of islets that are a long, broken slab lying down the wind.").defineInRange("longShare", 0.2, 0.0, 1.0);
         ISLET_TIP = b.comment("Share of an islet's depth, from the bottom, that is Void Slate (obsidian over the Obsidian Wastes).").defineInRange("darkTip", 0.45, 0.0, 1.0);
         ISLET_COVER = b.comment("Share of the End in drifts of islets, long and lying down the wind; the rest is nearly open.").defineInRange("driftCover", 0.35, 0.0, 1.0);
         ISLET_SCALE = b.comment("Rough width of a drift, blocks.").defineInRange("driftScale", 70, 8, 2048);
@@ -64,10 +67,10 @@ public final class OpenLandConfig {
         ROLL = b.comment("The most the ground of those islands dips as it rolls, in the same units (0: not at all; 14 is about a block).").defineInRange("roll", 14.0, 0.0, io.github.rowena151.endoverhaul.worldgen.WornShoreDensity.MOST);
         ROLL_SCALE = b.comment("Rough size of a roll, blocks.").defineInRange("rollScale", 24.0, 4.0, 256.0);
         b.pop();
-        b.comment("The larger islands' shores, worn back by a noise block by block: without it they run straight on a grid of 8 blocks.").push("shore");
+        b.comment("The islands' shores, worn back by a noise block by block: without it they run straight on a grid of 8 blocks.").push("shore");
         SHORE = b.comment("The most the shore is worn, in the island field's units (0: not at all; 20 takes it back by up to about 8 blocks).").defineInRange("wear", 20.0, 0.0, io.github.rowena151.endoverhaul.worldgen.WornShoreDensity.MOST);
         SHORE_SCALE = b.comment("Rough size of a bay, blocks.").defineInRange("scale", 13.0, 2.0, 128.0);
-        SHORE_RADIUS = b.comment("Least radius of an island whose shore is worn, blocks: stepping stones and the wells' islands keep theirs.").defineInRange("minRadius", 28.0, 0.0, 200.0);
+        SHORE_RADIUS = b.comment("Least radius of an island whose shore is worn, blocks (a well's island counts as 12): only the causeways' stones keep theirs.").defineInRange("minRadius", 12.0, 0.0, 200.0);
         SHORE_INLAND = b.comment("The island field's height from which the ground is left alone (0: the shore, 80: a plateau).").defineInRange("inland", 44.0, 1.0, 80.0);
         b.pop();
         b.comment("Low ridges that wind has carved out of the End Wastes' ground: a blunt nose into it, a back running out downwind, a scoop round the nose.").push("ridges");
@@ -177,6 +180,12 @@ public final class OpenLandConfig {
     public static Rubble.Shape islet() { return new Rubble.Shape(get(ISLET_MIN, 2.5), get(ISLET_MAX, 5.5), 3, 0.5, 0.12, 0.3, 1.1, 1.2, 1.3, 0.7); }
     /** A thin, tilted shard of an islet. */
     public static Rubble.Shape isletShard() { return new Rubble.Shape(get(ISLET_MIN, 2.5), get(ISLET_MAX, 5.5), 2, 0.5, 0.45, 0.2, 0.45, 1.0, 1.0, 0.7); }
+    public static double isletSwarmShare() { return get(ISLET_SWARM, 0.28); }
+    public static double isletLongShare() { return get(ISLET_LONG, 0.2); }
+    /** One of a swarm of small islets. */
+    public static Rubble.Shape isletPebble() { return new Rubble.Shape(1.6, get(ISLET_PEBBLE, 2.7), 2, 0.4, 0.2, 0.35, 1.2, 1.2, 1.0, 0.7); }
+    /** A piece of a long slab. */
+    public static Rubble.Shape isletLong() { return new Rubble.Shape(get(ISLET_MIN, 2.5), Math.min(4.2, get(ISLET_MAX, 5.5)), 2, 0.4, 0.1, 0.25, 0.8, 1.1, 1.2, 0.7); }
     /** An islet trailing a long root. */
     public static Rubble.Shape isletRoot() { return new Rubble.Shape(get(ISLET_MIN, 2.5), get(ISLET_MAX, 5.5), 2, 0.4, 0.08, 0.35, get(ISLET_ROOT_DEPTH, 2.3), 1.3, 1.5, 0.7); }
 
@@ -256,7 +265,7 @@ public final class OpenLandConfig {
     public static double rollScale() { return get(ROLL_SCALE, 24.0); }
     public static double shoreWear() { return get(SHORE, 20.0); }
     public static double shoreScale() { return get(SHORE_SCALE, 13.0); }
-    public static double shoreMinRadius() { return get(SHORE_RADIUS, 28.0); }
+    public static double shoreMinRadius() { return get(SHORE_RADIUS, 12.0); }
     public static double shoreInland() { return get(SHORE_INLAND, 44.0); }
 
     public static double isletDriftCover() { return get(ISLET_COVER, 0.35); }

@@ -20,7 +20,6 @@ import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
 import io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -220,6 +219,27 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /**
+     * The fen's floor on the top block {@code at} of an islet (2026-12-24: a fen over islets alone was bare End Stone). Those
+     * float in after the land's heights are read, so this feature never sees them. Mossier than the land: there is so little of it.
+     */
+    public static void islet(WorldGenLevel level, long seed, BlockPos at, boolean alive) {
+        if (!level.getBlockState(at).is(Blocks.END_STONE) || !level.getBlockState(at.above()).isAir()
+                || 1 - GroundMath.patchRank(seed ^ MOSS_SALT, at.getX(), at.getZ(), FenConfig.isletMossScale()) >= FenConfig.isletMossShare()) return;
+        if (!alive) {
+            io.github.rowena151.endoverhaul.life.LifeRules.layDeadFenFloor(level, at, 2);
+            return;
+        }
+        level.setBlock(at, ModBloom.BREATH_MOSS.get().defaultBlockState(), 2);
+        BlockState over = dressing(seed, at);
+        if (over != null && over.canSurvive(level, at.above())) level.setBlock(at.above(), over, 2);
+    }
+
+    /** Whether the fen at (x, z) is generated alive. */
+    public static boolean alive(ClusterLattice l, int x, int z) {
+        return EndBiomes.potential(l, x, z) >= FenConfig.aliveGenLife();
+    }
+
+    /**
      * What an alive fen has over the moss at {@code moss}: a Breath Moss Carpet, a Breathbloom bud, or null for nothing. The
      * seed's own answer for the spot, so a fen that comes back to life wears what it would have been born with.
      */
@@ -342,6 +362,6 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
 
     private static void prime(WorldGenLevel level, int cx, int cz) {
         if (level.getChunk(cx, cz) instanceof ProtoChunk chunk)
-            Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.WORLD_SURFACE_WG, Heightmap.Types.OCEAN_FLOOR_WG));
+            io.github.rowena151.endoverhaul.worldgen.KelpOver.prime(chunk);
     }
 }

@@ -12,7 +12,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 
 /**
- * {@code endoverhaul:worn_shore}, added to the End's island density inside its slides: every larger island's height lowered
+ * {@code endoverhaul:worn_shore}, added to the End's island density inside its slides: every island's height lowered
  * a little by a noise that goes block by block. The islands are worked out on a grid of 8 blocks, so their shores came out in
  * straight runs and right angles; there this wears them back by some blocks. Inland the same way lets the ground of
  * the open islands roll by about a block, where it came out in even rings. {@link ClusterIslandsDensity#height} counts it

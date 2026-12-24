@@ -12,10 +12,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class FenConfig {
     private FenConfig() {}
 
-    private static ModConfigSpec.IntValue SCALE, BASIN_SCALE, SOLID_BELOW, MOSS_NOISE, POOL_MIN_HOLLOW, POOL_DEPTH, POOL_TRIES, POOL_LEVEL, BLOOM_SPACING, PARTICLE_RANGE,
+    private static ModConfigSpec.IntValue ISLET_MOSS_SCALE, SCALE, BASIN_SCALE, SOLID_BELOW, MOSS_NOISE, POOL_MIN_HOLLOW, POOL_DEPTH, POOL_TRIES, POOL_LEVEL, BLOOM_SPACING, PARTICLE_RANGE,
             HAZE_DISTANCE, ASH_DISTANCE, HAZE_CLEAR, POOL_MAX, POOL_CELLS;
     private static ModConfigSpec.DoubleValue COVER, COVER_DOMAIN, DOMAIN_BAND, CLEAR_RAMP, MAX_DEPTH, EDGE_RAMP, MIN_R, FULL_R, RIM_F, FULL_F, BASIN_SHARE,
-            MOSS_SHARE, ALIVE_POTENTIAL, CRUMBLE_SHARE, ASH_SHARE, CARPET_SHARE, BLOOM_GEN, POOL_CHANCE, SEEP, SEEP_FROM, FLAT, MOSS_RAMP, TRUNK, POOL_RADIUS_MIN, POOL_RADIUS_MAX, POOL_ISLET, SHORE_MOSS, SHORE_BLOOM,
+            MOSS_SHARE, ALIVE_POTENTIAL, CRUMBLE_SHARE, ASH_SHARE, CARPET_SHARE, BLOOM_GEN, POOL_CHANCE, SEEP, SEEP_FROM, FLAT, MOSS_RAMP, ISLET_MOSS, TRUNK, POOL_RADIUS_MIN, POOL_RADIUS_MAX, POOL_ISLET, SHORE_MOSS, SHORE_BLOOM,
             DEAD_LIFE, ALIVE_LIFE, GREY_CHANCE, RECOVER_CHANCE, CRUMBLE_CHANCE, ASH_SETTLE, ASH_CLEAR, POOL_TICK, BLOOM_GROW, HEART_LIFE,
             SPAWN_LIFE, GRAZER_FACTOR, HAZE_MOTES, ASH_FALL, SOUND_CHANCE, TEAR_LIFT, HOME_REFILL, PEELED_CHANCE;
     private static ModConfigSpec.BooleanValue ROOKERY;
@@ -66,6 +66,8 @@ public final class FenConfig {
         SEEP_FROM = b.comment("How strongly a spot belongs to the fen before such a pool opens on it (0: anywhere, 1: only in its heart).").defineInRange("seepFrom", 0.5, 0.0, 1.0);
         MOSS_RAMP = b.comment("How far in from a patch's edge the moss reaches its full share (patch-rank units). Much less than edgeRamp: a fen that is",
                 "narrow or lies along a coast never gets deep, and was bare End Stone.").defineInRange("mossRamp", 0.012, 0.001, 1.0);
+        ISLET_MOSS = b.comment("Share of a floating islet's top in a fen that is moss (or the dead fen's floor).").defineInRange("isletMossShare", 0.45, 0.0, 1.0);
+        ISLET_MOSS_SCALE = b.comment("Size of the moss patches on islets, blocks.").defineInRange("isletMossScale", 7, 2, 64);
         FLAT = b.comment("How much of its moss a fen keeps on such flat ground.").defineInRange("flatStrength", 0.75, 0.0, 1.0);
         HUMMOCKS = b.comment("Most hummocks tried on a chunk of fen's hollow floor: mounds of moss a block or two high.").defineInRange("hummocks", 4, 0, 16);
         TRUNK = b.comment("Chance an old willow trunk lies across a pool, bank to bank, where two banks lie level.").defineInRange("trunkChance", 0.35, 0.0, 1.0);
@@ -175,6 +177,8 @@ public final class FenConfig {
     public static double seepFrom() { return v(SEEP_FROM, 0.5); }
     public static double seepShare() { return v(SEEP, 0.35); }
     public static double mossRamp() { return v(MOSS_RAMP, 0.012); }
+    public static double isletMossShare() { return v(ISLET_MOSS, 0.45); }
+    public static int isletMossScale() { return i(ISLET_MOSS_SCALE, 7); }
     public static double flatStrength() { return v(FLAT, 0.75); }
     public static int hummocks() { return i(HUMMOCKS, 4); }
     public static double trunkChance() { return v(TRUNK, 0.35); }

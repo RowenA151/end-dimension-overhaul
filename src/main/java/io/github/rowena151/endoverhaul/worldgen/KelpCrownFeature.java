@@ -28,15 +28,15 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * in the clearings, with runners and young kelp between them ({@link KelpFloor}): a leaning stalk of Tendril Mat with a ragged crown and tendrils weeping off its edge, mat creeping
  * over the ground at its foot. <b>The fringe</b>: along runs of an island's rim the
  * kelp grows out over the edge and hangs down the side. Everything comes from hashes of the seed and place, and only
- * the frozen world-gen heights are read. Every block lands in this chunk: kelp reaching into one
- * not decorated yet would be cut there, for the ground's own shaping scans its columns from the top. Tall kelp with no
- * clear room is left out (C2ME safe).
+ * the frozen world-gen heights are read. A kelp's foot stands in this chunk and its head may lean over the next one,
+ * for kept within its chunk the forest stood in rows; the next chunk's own shaping looks past it ({@link KelpOver}).
+ * Tall kelp with no clear room is left out (C2ME safe).
  */
 public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
     private static final ResourceKey<Biome> FOREST = ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
             io.github.rowena151.endoverhaul.EndOverhaul.id("void_kelp_forest"));
     private static final long CROWN = 0x2C7E19B4D05A63F8L, FRINGE = 0x4B9D3E7205C8A61FL, TOWER = 0x6E1F83D25AC07B94L;
-    /** Farthest a Crown reaches from its foot, so it stays in its chunk. */
+    /** Farthest a Crown reaches from its foot. */
     private static final int REACH = 4;
 
     public KelpCrownFeature() {
@@ -60,9 +60,8 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         for (int i = 0; i < Math.ceil(tall); i++) {
             if (unit(seed ^ TOWER, x0, i, z0) >= tall - i) continue;
             KelpTower kelp = shape(GroundMath.hash(seed ^ TOWER, x0, i + 30, z0));
-            int roomX = 16 - (kelp.maxX - kelp.minX), roomZ = 16 - (kelp.maxZ - kelp.minZ);
-            if (roomX < 1 || roomZ < 1) continue; // only far over the default heights
-            int x = x0 - kelp.minX + (int) (unit(seed ^ TOWER, x0, i + 10, z0) * roomX), z = z0 - kelp.minZ + (int) (unit(seed ^ TOWER, x0, i + 20, z0) * roomZ);
+            int x = x0 + (int) (unit(seed ^ TOWER, x0, i + 10, z0) * 16), z = z0 + (int) (unit(seed ^ TOWER, x0, i + 20, z0) * 16);
+            if (!room(level, seed, x0, z0, x + kelp.minX, z + kelp.minZ, x + kelp.maxX, z + kelp.maxZ)) continue;
             BlockPos foot = grove(seed, x, z) ? foot(level, x, z) : null;
             if (foot == null || tower(level, seed, foot, kelp) == 0) continue;
             any = true;
@@ -71,10 +70,20 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         double many = KelpBellConfig.crownsPerChunk() * (grove ? 1 : KelpBellConfig.clearingCrowns());
         for (int i = 0; i < Math.ceil(many); i++) {
             if (unit(seed ^ CROWN, x0, i, z0) >= many - i) continue;
-            BlockPos foot = foot(level, x0 + REACH + (int) (unit(seed ^ CROWN, x0, i + 10, z0) * (16 - 2 * REACH)), z0 + REACH + (int) (unit(seed ^ CROWN, x0, i + 20, z0) * (16 - 2 * REACH)));
+            int x = x0 + (int) (unit(seed ^ CROWN, x0, i + 10, z0) * 16), z = z0 + (int) (unit(seed ^ CROWN, x0, i + 20, z0) * 16);
+            BlockPos foot = room(level, seed, x0, z0, x - REACH, z - REACH, x + REACH, z + REACH) ? foot(level, x, z) : null;
             if (foot != null) any |= crown(level, seed, foot, ways) > 0;
         }
         return KelpFloor.grow(level, seed, x0, z0, grove) || any;
+    }
+
+    /** Whether kelp may stand over all of (ax, az) to (bx, bz): within the chunks next to this one, none of which holds a structure or an Eyrie's breath. */
+    private static boolean room(WorldGenLevel level, long seed, int x0, int z0, int ax, int az, int bx, int bz) {
+        if (ax < x0 - 16 || az < z0 - 16 || bx > x0 + 31 || bz > z0 + 31) return false; // only far over the default heights
+        for (int cx = ax >> 4; cx <= bx >> 4; cx++)
+            for (int cz = az >> 4; cz <= bz >> 4; cz++)
+                if ((cx != x0 >> 4 || cz != z0 >> 4) && (level.getChunk(cx, cz).hasAnyStructureReferences() || !EyrieGen.clear(seed, (cx << 4) + 8, (cz << 4) + 8))) return false;
+        return true;
     }
 
     /** Whether (x, z) lies in one of the forest's groves, where the tall kelp stands. */
@@ -289,7 +298,7 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static int put(LevelAccessor level, BlockPos p, BlockState s) {
-        if (!level.getBlockState(p).isAir() && !level.getBlockState(p).is(ModWorldgen.VOID_TENDRIL.get())) return 0;
+        if (!level.getBlockState(p).isAir()) return 0; // nor a tendril: it may be the way up another kelp
         level.setBlock(p, s, 2);
         return 1;
     }
