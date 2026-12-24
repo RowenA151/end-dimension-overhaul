@@ -175,4 +175,27 @@ public class PreyGameTests {
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
+
+    /** A moth frightened off its flower goes up and stays off it for a while: it doesn't sit straight back down. */
+    @GameTest(template = "empty5", batch = "moth_fright", timeoutTicks = 1200)
+    public static void aFrightenedMothStaysOffItsFlower(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 2, 2);
+        h.setBlock(at.below(), net.minecraft.world.level.block.Blocks.END_STONE);
+        h.setBlock(at, net.minecraft.world.level.block.Blocks.CHORUS_FLOWER.defaultBlockState().setValue(net.minecraft.world.level.block.ChorusFlowerBlock.AGE, 5));
+        ChorusMoth moth = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 3.2, 2.5));
+        moth.setPersistenceRequired();
+        int[] left = {-1};
+        h.onEachTick(() -> {
+            if (left[0] < 0 && moth.resting()) {
+                moth.takeFright(moth.position().add(1, 0, 0));
+                left[0] = 60;
+            } else if (left[0] > 0) {
+                h.assertFalse(moth.resting(), "it sat down again " + (60 - left[0]) + " ticks after its fright");
+                if (--left[0] == 0) {
+                    moth.discard();
+                    h.succeed();
+                }
+            }
+        });
+    }
 }

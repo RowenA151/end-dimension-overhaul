@@ -399,7 +399,7 @@ public class Aberrant extends EnderMan {
         sl.playSound(null, getX(), getY(), getZ(), ModSounds.ABERRANT_SHRIEK.get(), SoundSource.HOSTILE, 2.0F, 1.0F);
         sl.playSound(null, getX(), getY(), getZ(), ModSounds.ABERRANT_SCREAM.get(), SoundSource.HOSTILE, 1.5F, 0.7F);
         for (int i = 0; i < 3; i++) sl.sendParticles(new ShriekParticleOption(i * 5), getX(), getEyeY() + 0.3, getZ(), 1, 0, 0, 0, 0);
-        sl.sendParticles(ParticleTypes.SQUID_INK, getX(), getEyeY(), getZ(), 60, 0.2, 0.2, 0.2, 0.35); // the dark pours out of it
+        sl.sendParticles(ModWeather.WELL_HAZE.get(), getX(), getEyeY(), getZ(), 40, 0.2, 0.2, 0.2, 0.3); // the dark pours out of it
         for (Player p : shriekVictims()) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, AberrantConfig.shriekTicks(), 0, false, false), this);
     }
 
