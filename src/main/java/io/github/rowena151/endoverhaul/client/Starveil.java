@@ -11,6 +11,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -216,7 +217,8 @@ public final class Starveil {
                 float edge = 1 - smooth(Mth.clamp((d / reach - 0.72F) / 0.28F, 0, 1));
                 // a faint tint that fades out with distance
                 float a = alpha * (1 - f * f) * edge;
-                r.colour[k] = (int) (a * 255) << 24 | (int) (Mth.lerp(f, NR, fog[0]) * 255) << 16 | (int) (Mth.lerp(f, NG, fog[1]) * 255) << 8 | (int) (Mth.lerp(f, NB, fog[2]) * 255);
+                r.colour[k] = FastColor.ARGB32.color((int) (a * 255), (int) (Mth.lerp(f, NR, fog[0]) * 255) & 255, (int) (Mth.lerp(f, NG, fog[1]) * 255) & 255,
+                        (int) (Mth.lerp(f, NB, fog[2]) * 255) & 255);
                 r.past[k] = past(view, x, y, z);
             }
         }

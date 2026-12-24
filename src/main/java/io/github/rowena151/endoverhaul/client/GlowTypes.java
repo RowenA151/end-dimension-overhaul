@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
  * far to near. That sorting was a sixth of what the End cost the processor in a frame (2026-12-24), and no pixel hangs
  * on it: light that is added comes to the same sum in any order, and of sides that are not see-through the depth test
  * keeps the nearest (two that lie in one plane are drawn in the model's order). ETF swaps variants in only by {@link RenderType#eyes}
- * itself, so a pack's variants of a texture drawn here don't show; ours has none.
+ * itself, so another pack's variants of an added texture don't show; ours has none of those.
  */
 public final class GlowTypes {
     private GlowTypes() {}
