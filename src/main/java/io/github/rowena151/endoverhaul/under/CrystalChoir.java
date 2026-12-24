@@ -302,10 +302,15 @@ public final class CrystalChoir {
     }
 
     private static void note(ServerLevel level, BlockPos at, int i, float volume) {
-        level.playSound(null, at, ModSounds.CRYSTAL_NOTE.get(), SoundSource.BLOCKS, volume, pitch(i));
+        note(level, at, pitch(i), volume);
     }
 
-    private static void light(ServerLevel level, BlockPos from, long[] cells, int hold, float glow) {
+    static void note(ServerLevel level, BlockPos at, float pitch, float volume) {
+        level.playSound(null, at, ModSounds.CRYSTAL_NOTE.get(), SoundSource.BLOCKS, volume, pitch);
+    }
+
+    /** Light that runs out from {@code from} through {@code cells} of amethyst and stays for {@code hold} ticks, for everyone near. */
+    public static void light(ServerLevel level, BlockPos from, long[] cells, int hold, float glow) {
         if (cells.length == 0) return;
         Sing s = new Sing(from, cells, hold, glow);
         for (ServerPlayer p : level.players())

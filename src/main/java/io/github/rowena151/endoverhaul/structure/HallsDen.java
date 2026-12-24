@@ -41,7 +41,7 @@ final class HallsDen {
 
     /** What it leaves in a room that isn't its den. */
     static void traces(TrialHallsPiece p) {
-        if (p.room.parent() < 0 || p.room.kind() == Kind.DEN || p.room.kind() == Kind.POOL) return;
+        if (p.room.parent() < 0 || p.room.kind() == Kind.DEN || p.room.kind() == Kind.POOL || p.room.kind() == Kind.VOICE) return;
         new HallsDen(p).trace();
     }
 
