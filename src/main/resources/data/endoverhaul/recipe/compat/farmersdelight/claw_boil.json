@@ -12,14 +12,9 @@
     {
       "item": "endoverhaul:knucklebone_claw"
     },
-    [
-      {
-        "item": "endoverhaul:duskcap"
-      },
-      {
-        "item": "endoverhaul:duskcap_sprouts"
-      }
-    ]
+    {
+      "tag": "endoverhaul:duskcaps"
+    }
   ],
   "recipe_book_tab": "meals",
   "result": {
