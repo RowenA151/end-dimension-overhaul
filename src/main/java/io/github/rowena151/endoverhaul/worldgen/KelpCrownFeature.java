@@ -92,8 +92,9 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         return GroundMath.patchRank(seed ^ TOWER, x, z, KelpBellConfig.groveScale()) > 1 - KelpBellConfig.groveShare();
     }
 
-    /** The End Stone top of column (x, z), or null where kelp has no footing or it isn't the forest. */
+    /** The End Stone top of column (x, z), or null where kelp has no footing, would grow down in or over a cave biome's way in, or it isn't the forest. */
     static BlockPos foot(WorldGenLevel level, int x, int z) {
+        if (CaveBiomeDensity.roofsMouth(io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(level.getSeed()), x, z, REACH)) return null;
         int top = SkyGround.height(level, Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
         BlockPos foot = new BlockPos(x, top, z);
         return top <= level.getMinBuildHeight() + 2 || !level.getBiome(foot).is(FOREST) || !level.getBlockState(foot).is(Blocks.END_STONE) ? null : foot;
@@ -244,6 +245,8 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
                 from = new BlockPos(cx, y, cz);
             }
         }
+        // the rim of a cave biome's way in is no brink: a skirt there would stop the shaft up
+        if (CaveBiomeDensity.sites(io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(level.getSeed())).nearMouth(x, z, 2)) return false;
         if (from != null && rim > floor && rim - here >= drop) return level.getBiome(from).is(FOREST) && over(level, seed, new BlockPos(x, rim, z), in) > 0;
         if (here <= floor) return false;
         // On top: the rim's own block, and in the thick of a clump the one behind it.

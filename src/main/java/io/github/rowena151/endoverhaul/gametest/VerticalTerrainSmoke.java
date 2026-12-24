@@ -59,7 +59,8 @@ public final class VerticalTerrainSmoke {
         ChunkAccess chunk = end.getChunk(at[0] >> 4, at[1] >> 4, ChunkStatus.FULL, true);
         BlockPos p = new BlockPos(at[0], at[2], at[1]);
         int top = -999;
-        for (int y = 127; y > io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; y--)
+        // from just over the strip: a wind fin may stand on it, and its eye leaves air between
+        for (int y = at[2] + 3 + io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature.shearRiseBound(l, at[0], at[1]); y > io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL; y--)
             if (chunk.getBlockState(p.atY(y)).is(Blocks.END_STONE)) { // over any chorus growing on it
                 top = y;
                 break;
