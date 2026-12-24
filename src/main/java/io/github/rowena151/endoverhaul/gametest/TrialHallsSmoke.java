@@ -1,16 +1,21 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.CrackedVaultBlock;
+import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.dungeon.TrialHalls;
+import io.github.rowena151.endoverhaul.dungeon.Tune;
+import io.github.rowena151.endoverhaul.dungeon.WarrenTune;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
 import io.github.rowena151.endoverhaul.structure.TrialHallsPiece;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.under.CrystalBars;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
 import java.util.ArrayList;
@@ -18,12 +23,14 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /**
- * The smoke test's trial halls: the free-standing dungeons nearest the spawn Eyrie ({@code -Dendoverhaul.halls=N}, 4), and the nearest Upturned, are as
+ * The smoke test's trial halls: the free-standing dungeons nearest the spawn Eyrie ({@code -Dendoverhaul.halls=N}, 4), the nearest Upturned and the nearest Chime Warren are as
  * they were planned, their creatures' ring is floor, and one can walk from the court to every core and vault.
  */
 final class TrialHallsSmoke {
@@ -34,16 +41,16 @@ final class TrialHallsSmoke {
         int want = Integer.getInteger("endoverhaul.halls", 4), built = 0, sites = 0, open = 0, two = 0;
         Cluster c0 = l.cluster(0, 0);
         double e = l.settings().endScale();
-        boolean upturned = false;
+        boolean upturned = false, warren = false;
         List<String> bad = new ArrayList<>();
         String cave = besideCaves(end, l, c0.centerX() * e, c0.centerZ() * e);
         if (cave != null) bad.add(cave);
         Map<TrialHalls.Chamber, Integer> kinds = new EnumMap<>(TrialHalls.Chamber.class);
         for (WildDungeonSites.Site s : WildDungeonSites.near(l, c0.centerX() * e, c0.centerZ() * e, 40_000)) {
-            // the nearest few, and one that lies the wrong way up: no other look builds its rooms so
-            boolean flipped = s.style() == ArenaStyle.UPTURNED;
-            if (built >= want && upturned) break;
-            if (built >= want && !flipped) continue;
+            // the nearest few, one that lies the wrong way up and one with a tune to play: no other look builds its rooms so
+            boolean flipped = s.style() == ArenaStyle.UPTURNED, tuned = s.style() == ArenaStyle.CHIME_WARREN;
+            if (built >= want && upturned && warren) break;
+            if (built >= want && !(flipped && !upturned) && !(tuned && !warren)) continue;
             sites++;
             List<TrialHallsPiece> halls = TrialHallsPiece.in(end, s.chunkX(), s.chunkZ());
             if (halls.isEmpty()) {
@@ -52,6 +59,8 @@ final class TrialHallsSmoke {
             }
             built++;
             upturned |= flipped;
+            warren |= tuned;
+            if (tuned && halls.stream().noneMatch(p -> p.voice() != null)) EndOverhaul.LOGGER.info("SMOKE the Chime Warren at {} had no rock for its walled-up store", halls.get(0).court().toShortString());
             int chambers = 0;
             for (TrialHallsPiece p : halls) if (p.chamber() != null) {
                 chambers++;
@@ -129,7 +138,11 @@ final class TrialHallsSmoke {
         if (from == null) return at + ": nowhere to stand at its way in";
         for (TrialHallsPiece p : halls) {
             List<BlockPos> goals = new ArrayList<>();
-            if (p != halls.get(0)) goals.add(p.doorway());
+            if (p.voice() != null) {
+                String mute = walledUp(end, p);
+                if (mute != null) return at + ": " + mute;
+            }
+            else if (p != halls.get(0)) goals.add(p.doorway());
             if (p.before() != null) goals.add(p.before());
             if (p.core() != null) {
                 if (!end.getBlockState(p.core()).is(ModDungeons.TRIAL_CORE.get()) || !(end.getBlockEntity(p.core()) instanceof TrialCoreBlockEntity core)) return at + ": no core in the " + p.chamber();
@@ -159,6 +172,36 @@ final class TrialHallsSmoke {
             }
         }
         return null;
+    }
+
+    /** What is wrong with a walled-up store before its tune is played, or null. With the wall down one can walk to its vault from the work room; it is put back after, for whoever looks at this world. */
+    private static String walledUp(ServerLevel end, TrialHallsPiece p) {
+        BlockPos vault = p.voice();
+        if (!(end.getBlockEntity(vault) instanceof CrackedVaultBlockEntity v) || v.tune() == null) return "the walled-up store's vault at " + vault.toShortString() + " waits for no tune: " + end.getBlockState(vault);
+        Direction out = end.getBlockState(vault).getValue(CrackedVaultBlock.FACING);
+        for (BlockPos q : WarrenTune.wall(vault, out)) if (!WarrenTune.fill(end.getBlockState(q))) return "the walled-up doorway has " + end.getBlockState(q) + " at " + q.toShortString();
+        for (int k = 1; k <= Tune.BARS; k++) {
+            CrystalBars.Bar bar = CrystalBars.at(end, WarrenTune.bar(vault, out, k));
+            if (bar == null || bar.length() != k) return "the bar of " + k + " at " + WarrenTune.bar(vault, out, k).toShortString() + " is " + bar;
+        }
+        int[] notes = v.tune().notes();
+        for (int i = 0; i < notes.length; i++) {
+            BlockPos c = v.tune().chime(vault, out, i);
+            int chain = 0;
+            while (end.getBlockState(c.above(chain + 1)).is(Blocks.CHAIN)) chain++;
+            if (!end.getBlockState(c).is(Blocks.AMETHYST_BLOCK) || chain != notes[i] - 1) return "chime " + i + " at " + c.toShortString() + " hangs from " + chain + " chains, not " + (notes[i] - 1);
+        }
+        EndOverhaul.LOGGER.info("SMOKE walled-up store at {}, facing {}, waits for {}", vault.toShortString(), out, java.util.Arrays.toString(notes));
+        WarrenTune tune = v.tune();
+        List<BlockState> was = WarrenTune.wall(vault, out).stream().map(end::getBlockState).toList();
+        tune.open(end, vault, out, v);
+        FootPath feet = new FootPath(end);
+        BlockPos front = vault.relative(out);
+        var from = feet.standing(vault.relative(out, WarrenTune.VAULT_V - WarrenTune.CHIME_V + 1), 1);
+        boolean way = from != null && feet.find(from, front, q -> q.block().equals(front), 10_000).path() != null;
+        for (int i = 0; i < was.size(); i++) end.setBlock(WarrenTune.wall(vault, out).get(i), was.get(i), 2);
+        v.setTune(new WarrenTune(notes, false));
+        return way ? null : "no way through the open doorway to the walled-up store's vault at " + vault.toShortString();
     }
 
     private static boolean stands(ServerLevel end, BlockPos p) {

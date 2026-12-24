@@ -74,11 +74,14 @@ class TrialHallsTest {
                 if (r.kind() == Kind.WORK) work = i;
                 if (r.chamber() != null && first < 0) first = i;
                 if (r.chamber() != null) assertTrue(p.chambers.contains(r.chamber()), p + " has a " + r.chamber());
-                if (r.kind().side() && r.kind() != Kind.DEN) assertTrue(p.vaults.contains(r.kind()) || p.sides.contains(r.kind()), p + " has a " + r.kind());
+                if (r.kind().side() && r.kind() != Kind.DEN && r.kind() != Kind.VOICE) assertTrue(p.vaults.contains(r.kind()) || p.sides.contains(r.kind()), p + " has a " + r.kind());
             }
             assertEquals(halls.get(first).parent(), work, "seed " + s + ": the chamber opens from the work room");
             assertEquals(1, halls.stream().filter(r -> r.kind() == Kind.WORK).count());
             if (halls.stream().anyMatch(r -> r.kind() == Kind.DEN)) dens++;
+            // the tuners' walled-up store: one in every tuning hall, off a side of its work room, and nowhere else
+            assertEquals(p == HallsPurpose.TUNING ? 1 : 0, halls.stream().filter(r -> r.kind() == Kind.VOICE).count(), "seed " + s);
+            for (Room r : halls) if (r.kind() == Kind.VOICE) assertTrue(r.parent() == work && Math.floorMod(r.dir() - halls.get(work).dir(), 2) == 1, "seed " + s + ": " + r);
         }
         assertTrue(dens > n * 0.97, dens + " of " + n + " have a den");
         for (ArenaStyle a : ArenaStyle.values()) assertEquals(a, HallsPurpose.of(a).style);
@@ -138,7 +141,7 @@ class TrialHallsTest {
         assertTrue(two > n * 0.08 && two < n * 0.25, two + " of " + n + " have two chambers");
         assertTrue(rooms / (double) n > 6 && rooms / (double) n < 10, rooms / (double) n + " rooms on average");
         assertEquals(EnumSet.of(Chamber.HALL, Chamber.DRYDOCK, Chamber.GARDEN, Chamber.CROSSING, Chamber.PIT), chambers);
-        assertEquals(EnumSet.complementOf(EnumSet.of(Kind.FLIGHT, Kind.WELL, Kind.FALLEN, Kind.DEN)), kinds);
+        assertEquals(EnumSet.complementOf(EnumSet.of(Kind.FLIGHT, Kind.WELL, Kind.FALLEN, Kind.DEN, Kind.VOICE)), kinds);
     }
 
     /** No room cuts into another, and none lies farther out than a structure may reach (eight chunks from its start). */

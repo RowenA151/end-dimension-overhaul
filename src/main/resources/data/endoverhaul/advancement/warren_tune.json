@@ -1,0 +1,29 @@
+{
+  "parent": "endoverhaul:under_the_islands",
+  "display": {
+    "icon": {
+      "id": "minecraft:chain"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.warren_tune.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.warren_tune.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "played": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "warren_played"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

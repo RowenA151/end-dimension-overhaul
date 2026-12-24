@@ -11,6 +11,7 @@ import io.github.rowena151.endoverhaul.dungeon.TrialHalls;
 import io.github.rowena151.endoverhaul.dungeon.TrialHalls.Chamber;
 import io.github.rowena151.endoverhaul.dungeon.TrialHalls.Kind;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock;
+import io.github.rowena151.endoverhaul.dungeon.WarrenTune;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.entity.Shellward;
@@ -237,6 +238,11 @@ public class TrialHallsPiece extends RuinBuild {
         return p == null ? null : at(p[0], p[1], p[2]);
     }
 
+    /** Where the walled-up store's vault stands, or null. */
+    public BlockPos voice() {
+        return room.kind() == Kind.VOICE ? at(0, 1, WarrenTune.VAULT_V) : null;
+    }
+
     /** In front of whichever vault this room holds, or null: where one stands to open it. */
     public BlockPos before() {
         int[] p = lesser();
@@ -416,6 +422,7 @@ public class TrialHallsPiece extends RuinBuild {
             case CHAMBER -> furnish();
             case WORK -> work();
             case DEN -> HallsDen.settle(this);
+            case VOICE -> HallsVoice.wall(this);
             default -> more();
         }
         dress();
