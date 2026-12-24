@@ -451,11 +451,11 @@ public final class Director {
         s.submit(() -> clear(s)).join();
     }
 
-    /** Takes away, without a trace, all that a shot has left behind. Server thread. */
+    /** Takes away, without a trace, all that a shot has left behind, also one filmed far from here: the next shot may use the same tags. Server thread. */
     private static void clear(MinecraftServer s) {
         java.util.List<Entity> all = new java.util.ArrayList<>();
         s.getLevel(stage).getAllEntities().forEach(all::add);
-        for (Entity e : all) if (!(e instanceof net.minecraft.world.entity.player.Player) && e.position().distanceTo(eye) < 128) e.discard();
+        for (Entity e : all) if (!(e instanceof net.minecraft.world.entity.player.Player) && (e.getTags().contains("film") || e.position().distanceTo(eye) < 128)) e.discard();
     }
 
     static double now() {
