@@ -9,6 +9,7 @@ final class PatchGrid {
 
     /** Gets ready for every place within {@code reach} of {@code (x, z)}. */
     void over(double x, double z, double reach) {
+        reach += 0.01; // the caller's own rounding must not step over the edge
         int nx = Mth.floor(x - reach), nz = Mth.floor(z - reach), w = Mth.floor(x + reach) + 2 - nx, d = Mth.floor(z + reach) + 2 - nz;
         if (nx == x0 && nz == z0 && w == wide && d == deep) return;
         x0 = nx;

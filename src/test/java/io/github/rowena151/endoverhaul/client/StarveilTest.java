@@ -25,6 +25,21 @@ class StarveilTest {
         }
     }
 
+    /** The sea's outer ring in floats, straight south, lands a hair past the reach at some places: still on the grid. */
+    @Test
+    void theEdgeStaysOnTheGrid() {
+        PatchGrid grid = new PatchGrid();
+        for (int far = 64; far <= 2048; far++) {
+            float reach = far * 0.94F;
+            double z = Math.ceil(-reach / 210.0) + (double) reach / 210; // the edge itself on a grid line
+            for (double cz : new double[] {Math.nextDown(z), z, z - 1e-9, z - 1e-7}) {
+                grid.over(0, cz, reach / 210);
+                grid.at(0, cz - (double) reach / 210);
+                grid.at(0, cz + (double) reach / 210);
+            }
+        }
+    }
+
     /** No slice of the sea is left out with a point of it on the screen, and one behind the eye is. */
     @Test
     void leavesOutOnlyWhatIsNotSeen() {

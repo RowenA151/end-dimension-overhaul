@@ -178,6 +178,8 @@ public interface QuickCubes<T extends GeoAnimatable> extends GeoRenderer<T> {
 
         /** In a mask any texel that is not all zero counts, a black one too: it hides what is behind it. */
         private static Texels readMask(ResourceLocation mask) {
+            ResourceLocation base = mask.withPath(p -> p.replace("_glowmask.png", ".png")); // GeckoLib animates the mask as it does the base
+            if (Minecraft.getInstance().getResourceManager().getResource(base.withSuffix(".mcmeta")).isPresent()) return new Texels(0, 0, null, -1);
             return read(mask, -1);
         }
 
