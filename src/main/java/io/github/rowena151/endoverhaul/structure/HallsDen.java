@@ -101,16 +101,16 @@ final class HallsDen {
                     p.set((half + 1) * s, y + 1, v, p.purpur((half + 1) * s, y + 1, v));
                     if (y == 1 && p.roll(s, y, v, 140) < 0.4) p.candles((half + 1) * s, y, v, 141);
                 }
+                for (int i = 0; i < 5; i++) litter(135 + i, i < 2 ? RuinBuild.slab(Blocks.PURPUR_SLAB, false) : ModCities.CRUMBLED_PURPUR.get().defaultBlockState());
                 // the End Stone they came up out of, risen through the paving against the back wall, with the hollows it left them in
-                for (int u = -half; u <= half; u++) for (int v = 1; v < len; v++) {
+                if (who == Dweller.CITY) for (int u = -half; u <= half; u++) for (int v = 1; v < len; v++) {
                     double h = 3.9 - 1.25 * Math.hypot(u * 0.85, len - 1 - v) + (p.roll(u, 0, v, 145) - 0.5) * 1.3;
                     if (h < -0.6) continue;
                     p.set(u, 0, v, p.rock(u, 0, v));
                     for (int y = 1; y <= Math.min(h, 4); y++) p.set(u, y, v, p.rock(u, y, v));
                     if (h >= 0.3 && h < 1) p.set(u, 1, v, RuinBuild.slab(ModEndStone.END_COBBLESTONE_SLAB.get(), false));
                 }
-                for (int[] c : new int[][] {{0, 2, len - 2}, {-2, 1, len - 1}, {2, 1, len - 1}}) p.set(c[0], c[1], c[2], RuinBuild.AIR);
-                for (int i = 0; i < 5; i++) litter(135 + i, i < 2 ? RuinBuild.slab(Blocks.PURPUR_SLAB, false) : ModCities.CRUMBLED_PURPUR.get().defaultBlockState());
+                if (who == Dweller.CITY) for (int[] c : new int[][] {{0, 2, len - 2}, {-2, 1, len - 1}, {2, 1, len - 1}}) p.set(c[0], c[1], c[2], RuinBuild.AIR);
             }
             case KEEPERS_OWN -> {
                 // a post to a side, its chain on the wall over it; one stands empty, the chain parted
@@ -126,7 +126,7 @@ final class HallsDen {
                 // the floor eaten into pools
                 for (int u = -half; u <= half; u++) for (int v = 1; v < len; v++) if (Math.hypot(u * 0.9, v - 4) < 2.6 + p.roll(u, 0, v, 137) * 0.9) {
                     // pale stone and the froglight that grows in such water under it: over the wall's own stone the pool looked like floor
-                    p.set(u, -1, v, p.roll(u, -1, v, 139) < 0.4 ? ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState() : Blocks.END_STONE.defaultBlockState());
+                    p.set(u, -1, v, (u & 1) == 0 && (v & 1) == 0 || p.roll(u, -1, v, 139) < 0.25 ? ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState() : Blocks.END_STONE.defaultBlockState());
                     p.set(u, 0, v, ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState());
                 }
                 for (int s = -1; s <= 1; s += 2) p.set(half * s, 0, len - 1, p.lamp());

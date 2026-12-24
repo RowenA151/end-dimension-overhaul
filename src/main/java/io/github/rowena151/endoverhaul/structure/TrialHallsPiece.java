@@ -843,7 +843,7 @@ public class TrialHallsPiece extends RuinBuild {
     private void pool() {
         for (int u = -2; u <= 2; u++) for (int v = 2; v <= 6; v++) {
             boolean in = Math.abs(u) <= 1 && v >= 3 && v <= 5;
-            set(u, in ? -1 : 0, v, in ? u == 0 && v == 4 ? lamp() : look.accent() : look.accent());
+            set(u, in ? -1 : 0, v, in ? u == 0 && v == 4 ? b(ModTearPond.TEAL_FROGLIGHT.get()) : look.accent() : look.accent());
             if (in) set(u, 0, v, b(ModFluids.VOID_TEARS_BLOCK.get()));
         }
         for (int s = -1; s <= 1; s += 2) {
