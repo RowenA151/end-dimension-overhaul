@@ -49,8 +49,11 @@ def open_stage(iris, flat=False):
     if not os.path.exists(f'{RUN}/saves/film'): new_world()
     if not os.path.exists(f'{DIR}/traveler.png'): sys.exit('no skin at run-film/film/traveler.png')
     try:
-        from skin import deepen; from PIL import Image
-        deepen(Image.open(f'{DIR}/traveler.png')).save(f'{DIR}/traveler-deep.png')
+        from skin import deepen; from face import ready; from PIL import Image
+        skins = {'traveler': f'{DIR}/traveler.png', **{os.path.basename(p)[:-4]: p for p in glob.glob(f'{os.environ.get("FRESH_DIR", "/tmp/packs")}/mc/assets/minecraft/textures/entity/player/slim/*.png')},
+                 **{os.path.basename(p)[:-4] + '-wide': p for p in glob.glob(f'{os.environ.get("FRESH_DIR", "/tmp/packs")}/mc/assets/minecraft/textures/entity/player/wide/*.png')}}
+        for name, src in skins.items():  # the traveler, and the game's own nine people (skin='ari-deep.png')
+            deep = deepen(Image.open(src)); deep.save(f'{DIR}/{name}-deep.png'); ready(deep, f'{DIR}/{name}')
     except ImportError:
         print('no Pillow here: the skin stays flat'); shutil.copy(f'{DIR}/traveler.png', f'{DIR}/traveler-deep.png')
     packs = []
@@ -60,11 +63,22 @@ def open_stage(iris, flat=False):
     for p in ['fa', *os.environ.get('PLAYER', 'fape,fapeje').split(','), *([] if flat else os.environ.get('ITEMS', 'mb3d').split(','))]:
         if not os.path.exists(f'{os.environ.get("FRESH_DIR", "/tmp/packs")}/{p}.zip'): print(f'no {p}.zip: run film/fresh-fetch.sh first (animations and 3D items)')
     shutil.copytree(f'{ROOT}/film/ingame/items', f'{RUN}/resourcepacks/stage-items', dirs_exist_ok=True)  # ours, over the item pack: a lantern hangs from the hand
+    # Fresh Moves beside the pack above, for actors whose game name begins with "Fresh" (F.player(..., moves='fm')); made here from the pack on this computer, never passed on
+    fm = f'{os.environ.get("FRESH_DIR", "/tmp/packs")}/fm/assets/minecraft/optifine/cem'; mix = f'{RUN}/resourcepacks/stage-moves'
+    if os.path.exists(fm) and 'fm' not in os.environ.get('PLAYER', ''):
+        cem = f'{mix}/assets/minecraft/emf/cem'; os.makedirs(cem, exist_ok=True)
+        for kind in ('player', 'player_slim'):
+            shutil.copy(f'{fm}/{kind}.jem', f'{cem}/{kind}2.jem')
+            with open(f'{cem}/{kind}.properties', 'w') as f: f.write('models.1=2\nname.1=pattern:Fresh*\n')
+        with open(f'{mix}/pack.mcmeta', 'w') as f: json.dump(dict(pack=dict(pack_format=34, description='two ways to move')), f)
+        packs.append('file/stage-moves')
     packs = ['vanilla', 'mod_resources', *packs] + ([] if flat else ['file/stage-items', 'mod/endoverhaul:resourcepacks/endoverhaul3d'])
     with open(f'{RUN}/options.txt', 'w') as f:
         f.write('onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:9\nsimulationDistance:6\nmaxFps:260\nfov:0.0\npauseOnLostFocus:false\nshowAutosaveIndicator:false\nguiScale:1\n'
                 f'mipmapLevels:0\nentityShadows:true\nresourcePacks:{json.dumps(packs)}\n')
     with open(f'{DIR}/player.txt', 'w') as f: f.write(' '.join(packs))
+    if not os.path.exists(f'{RUN}/config/betterclouds-v1.json'):  # it would send what computer this is, and ask to report faults
+        with open(f'{RUN}/config/betterclouds-v1.json', 'w') as f: json.dump(dict(lastTelemetryVersion=3, issueReportEnabled=False, gpuIncompatibleMessageEnabled=False, cloudsDisabledMessageEnabled=False), f)
     with open(f'{RUN}/config/iris.properties', 'w') as f: f.write('enableShaders=false\n')
     for old in ('next.json', 'game.pid', 'close', 'ask.txt'):
         if os.path.exists(f'{DIR}/{old}'): os.remove(f'{DIR}/{old}')
@@ -131,7 +145,7 @@ def shoot(F, kind, only, settings):
     names = [s['name'] for s in F.list]
     if len(set(names)) != len(names): sys.exit('two shots with one name')
     # the light pack belongs to the picture too
-    look = b''.join(open(f, 'rb').read() for f in sorted(glob.glob(f'{HERE}/pack/shaders/**/*.*', recursive=True))) if settings.get('pack', F.pack) == 'endfilm' else open(f'{RUN}/shaderpacks/voxels-film/recipe.txt', 'rb').read() if settings.get('pack', F.pack) == 'voxels-film' else b''
+    look = b''.join(open(f, 'rb').read() for f in sorted(glob.glob(f'{HERE}/pack/shaders/**/*.*', recursive=True))) if settings.get('pack', F.pack) == 'endfilm' else open(f'{RUN}/shaderpacks/{settings.get("pack", F.pack)}/recipe.txt', 'rb').read() if settings.get('pack', F.pack).startswith('voxels-') else b''
     if os.path.exists(f'{RUN}/saves/film/made.txt'): look += open(f'{RUN}/saves/film/made.txt', 'rb').read()
     seal = {n: hashlib.md5(look + json.dumps({k: v for k, v in F.scene(only=[n], alone=True, **settings).items()}, sort_keys=True).encode()).hexdigest() for n in names}
     todo = [n for n in names if (n in only if only else seals.get(n) != seal[n])]

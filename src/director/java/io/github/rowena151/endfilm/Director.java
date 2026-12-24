@@ -80,6 +80,8 @@ public final class Director {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) -> Understudy.tickAll());
         NeoForge.EVENT_BUS.addListener(Director::heard);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) -> Acting.begin(e));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> e) -> Acting.end(e));
         NeoForge.EVENT_BUS.addListener((EntityTickEvent.Pre e) -> {
             if (cast.isEmpty() || !e.getEntity().level().isClientSide) return;
             for (Actor a : cast.values()) if (a.entity == e.getEntity()) a.beforeTick(sceneTime);
@@ -122,6 +124,8 @@ public final class Director {
                 pose.translate(0, h, 0);
                 pose.mulPose(q);
                 pose.translate(0, -h, 0);
+                float[] tall = a.rig == null ? null : a.rig.at("stretch", sceneTime); // squashed and drawn out, its bulk kept
+                if (tall != null) pose.scale(1 / Mth.sqrt(tall[0]), tall[0], 1 / Mth.sqrt(tall[0]));
             }
     }
 
@@ -372,6 +376,7 @@ public final class Director {
     private static void leave() {
         for (Actor a : cast.values()) a.entity.discard();
         cast.clear();
+        Acting.HELD.clear();
         MinecraftServer s = MC.getSingleplayerServer();
         if (s == null) return;
         boolean clean = scene != null && scene.has("clean");
@@ -703,6 +708,7 @@ public final class Director {
     private static void call() {
         for (Actor a : cast.values()) a.entity.discard();
         cast.clear();
+        Acting.HELD.clear();
         understudies();
         int id = -7001;
         try {
@@ -806,7 +812,7 @@ public final class Director {
             eye = eye.add(side.scale(Math.cos(a) * q)).add(up.scale(Math.sin(a) * q));
             at = aim;
         } else if (step == Step.ROLL && frame % Math.max(1, fps / 4) == 0) mark();
-        Stagelight.take(step == Step.ROLL ? sub + frame % 7 * subs : 0);
+        Stagelight.take(step == Step.ROLL ? sub + frame % 7 * subs : 0, eye, Math.max(sceneTime, shotStart) - shotStart);
         var p = MC.player;
         double y = eye.y - p.getEyeHeight();
         p.setPos(eye.x, y, eye.z);
@@ -864,7 +870,7 @@ public final class Director {
                 while (nextEvent < events.size() && events.get(nextEvent).getAsJsonArray().get(0).getAsDouble() < sceneTime) nextEvent++;
                 step = Step.PREROLL;
                 camera(shotStart);
-                Stagelight.set(scene.getAsJsonObject("light"), shots.get(shot).getAsJsonObject().getAsJsonObject("light"), eye, at);
+                Stagelight.set(scene.getAsJsonObject("light"), shots.get(shot).getAsJsonObject().getAsJsonObject("light"), eye, at, shotStart);
                 LOG.info("FILM shot {} from {} to {} ({} s since the start)", shot, shotStart, shotEnd, (System.nanoTime() - began) / 1_000_000_000L);
             }
             case PREROLL -> {

@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import java.io.File;
 import java.io.FileInputStream;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -35,6 +36,10 @@ final class Actor {
     final int light;
     private final String mount;
     private final boolean floor;
+    /** Its own acting, its face and its skin: only of a scene that tells them. */
+    @Nullable final Rig rig;
+    @Nullable final Face features;
+    @Nullable NativeImage skin;
 
     Actor(ClientLevel level, String name, JsonObject def, int id) throws Exception {
         this.name = name;
@@ -43,9 +48,9 @@ final class Actor {
         if (type.equals("player")) {
             ResourceLocation tex = ResourceLocation.fromNamespaceAndPath("endfilm", "skin/" + name);
             try (var in = new FileInputStream(new File(Minecraft.getInstance().gameDirectory, "film/" + def.get("skin").getAsString()))) {
-                Minecraft.getInstance().getTextureManager().register(tex, new DynamicTexture(NativeImage.read(in)));
+                Minecraft.getInstance().getTextureManager().register(tex, new DynamicTexture(skin = NativeImage.read(in)));
             }
-            entity = new Stand(level, name, tex, def.has("slim") && def.get("slim").getAsBoolean());
+            entity = new Stand(level, name, def.has("called") ? def.get("called").getAsString() : "Traveler", tex, def.has("slim") && def.get("slim").getAsBoolean());
         } else {
             entity = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(type)).create(level);
         }
@@ -55,6 +60,7 @@ final class Actor {
             // what a client only knows by being told: the game's own server side of the same creature says it
             if (def.has("told")) entity.getEntityData().assignValues(told(type, tag));
         }
+        if (def.has("scale")) ((LivingEntity) entity).getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(num("scale", 1));
         if (def.has("wear")) for (var e : def.getAsJsonObject("wear").entrySet()) {
             var item = new ItemParser(level.registryAccess()).parse(new com.mojang.brigadier.StringReader(e.getValue().getAsString()));
             var stack = new net.minecraft.world.item.ItemStack(item.item(), 1, item.components());
@@ -64,6 +70,8 @@ final class Actor {
         entity.setId(u == null ? id : u.getId());
         if (u != null) for (EquipmentSlot s : EquipmentSlot.values()) if (!u.getItemBySlot(s).isEmpty()) ((LivingEntity) entity).setItemSlot(s, u.getItemBySlot(s).copy());
         floor = def.has("floor");
+        rig = def.has("rig") ? new Rig(def.getAsJsonArray("rig")) : null;
+        features = def.has("features") ? new Face(def.getAsJsonObject("features")) : null;
         path = curve("path");
         face = curve("face");
         spin = curve("spin");
@@ -96,7 +104,7 @@ final class Actor {
 
     /**
      * {@code "facts": [[time, name, value], ...]}: what the game tells of a mount only while a real rider's keys move it. A name in capitals is one of its
-     * synced values ({@code DATA_CHARGE}); {@code "anim"} plays one of its one-off clips; {@code "swing"} has a rider swing its hand.
+     * synced values ({@code DATA_CHARGE}); {@code "anim"} plays one of its one-off clips; {@code "hold"} keeps it in a clip (an empty one lets go); {@code "swing"} has a rider swing its hand.
      */
     private void facts(double t) {
         if (!def.has("facts")) return;
@@ -105,7 +113,10 @@ final class Actor {
         for (; nextFact < all.size() && all.get(nextFact).getAsJsonArray().get(0).getAsDouble() <= t; nextFact++) {
             JsonArray f = all.get(nextFact).getAsJsonArray();
             String what = f.get(1).getAsString();
-            if (what.equals("swing")) ((LivingEntity) entity).swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            if (what.equals("hold")) {
+                if (f.get(2).getAsString().isEmpty()) Acting.HELD.remove(entity.getId());
+                else Acting.HELD.put(entity.getId(), f.get(2).getAsString());
+            } else if (what.equals("swing")) ((LivingEntity) entity).swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             else if (what.equals("anim")) ((software.bernie.geckolib.animatable.GeoEntity) entity).triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, f.get(2).getAsString());
             else tell(what, f.get(2));
         }
@@ -212,6 +223,20 @@ final class Actor {
             v = (v - 0.08 * gravity) * 0.98;
         }
         return y;
+    }
+
+    private final float[] legWas = new float[2], legBend = new float[2];
+    private final double[] legAt = {-1, -1};
+
+    /** How far a knee is bent by itself: as the leg swings forward, never while it stands or pushes back. {@code pitch}: the leg's, forward is less. */
+    float stride(int leg, float pitch, double t) {
+        double dt = t - legAt[leg];
+        if (dt == 0) return legBend[leg]; // drawn again, for its shadow
+        if (dt < 0 || dt > 0.3) legBend[leg] = 0;
+        else legBend[leg] += (float) ((Mth.clamp((legWas[leg] - pitch) / dt * 0.24, 0, 65) - legBend[leg]) * (1 - Math.exp(-dt * 18)));
+        legWas[leg] = pitch;
+        legAt[leg] = t;
+        return legBend[leg];
     }
 
     boolean shown(double t) {
@@ -361,6 +386,11 @@ final class Actor {
         if (entity instanceof LivingEntity l) {
             l.yBodyRot = l.yBodyRotO = yaw;
             l.yHeadRot = l.yHeadRotO = head;
+        }
+        // the game draws its dragon from where that turned lately, the other way round
+        if (entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon d) for (double[] lately : d.positions) {
+            lately[0] = yaw + 180;
+            lately[1] = p.y;
         }
     }
 }

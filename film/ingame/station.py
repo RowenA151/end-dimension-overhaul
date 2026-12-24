@@ -8,7 +8,7 @@ station-out/FILM.mp4 and a sheet of its pictures, station-out/FILM.jpg, in place
 At its end it names the shots filmed in this run whose camera stood inside a block (with numpy and Pillow there; else nothing is looked at).
 LOOK sets the variable LOOK for films that read it (films/bench.py). A shader pack that is not fetched here: put it in run-film/shaderpacks."""
 from stage import is_open as stage_open
-import os, shutil, subprocess, sys, tarfile, time, urllib.request
+import glob, os, shutil, subprocess, sys, tarfile, time, urllib.request, zipfile
 
 ROOT = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..'); os.chdir(ROOT)
 FRESH = 'run-film/fresh'; PACKS = 'run-film/shaderpacks'
@@ -43,12 +43,20 @@ def run(name, cmd, look='low'):
 for path, url in FETCH.items():
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if not os.path.exists(path): urllib.request.urlretrieve(url, path + '.part'); os.replace(path + '.part', path)
-if run('voxels', [sys.executable, 'film/ingame/voxels.py']): sys.exit('no voxels-film')
+if not os.path.isdir(f'{FRESH}/fm'):
+    with zipfile.ZipFile(f'{FRESH}/fm.zip') as z: z.extractall(f'{FRESH}/fm.part')
+    os.replace(f'{FRESH}/fm.part', f'{FRESH}/fm')
+for how in ([], ['high']):
+    if run('voxels', [sys.executable, 'film/ingame/voxels.py', *how]): sys.exit('no Rethinking Voxels')
 gradle = f'{ROOT}/gradlew' + ('.bat' if os.name == 'nt' else '')
 if world and stage_open(): sys.exit('a stage is open here: stage.py close first')
 if world and os.path.exists('run-film/saves/film'): os.rename('run-film/saves/film', time.strftime('run-film/film-world-until-%Y%m%d-%H%M%S'))
 if fresh or not os.path.exists('run-film/saves/film') and not os.path.exists('run-smoke/world/level.dat'):
     if run('world', [gradle, 'runSmokeTest', '-PsmokeOnly=benchmark', '--console=plain']): sys.exit('no world')
+# the game's own nine faces, for people beside the traveler
+for jar in glob.glob('build/moddev/artifacts/*.jar') if not os.path.isdir(f'{FRESH}/mc') else []:
+    with zipfile.ZipFile(jar) as z: z.extractall(f'{FRESH}/mc.part', [n for n in z.namelist() if n.startswith('assets/minecraft/textures/entity/player/')])
+if os.path.isdir(f'{FRESH}/mc.part'): os.replace(f'{FRESH}/mc.part', f'{FRESH}/mc')
 stage = [sys.executable, 'film/ingame/stage.py']
 if run('open', [*stage, 'open', 'iris']): sys.exit('it did not open: see run-film/stage.log')
 bad = []; names = []

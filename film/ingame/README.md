@@ -27,6 +27,19 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   `(2, 'traveler', 'jump')` is a jump (0.6 s, 1.25 blocks), `(2, 'traveler', 'jump', dict(gravity=.25))` one near a Drift Crystal (2 s, 4 blocks; off a high place it drifts down to whatever `walk` leads to); `(2, 'traveler', 'fall', dict(high=9, back=.35))` a fall that ends there, `back` the share of its speed that soft ground gives back; a height in `walk` is no jump, since a player's feet are always set on the ground.
   Thrown or lifted higher than that: `keys, landing = F.hop(t, from, to, high)` for `walk`, with `off=dict(traveler=[(t, landing)])`, where the heights in `walk` count (`films/pl_duskcap.py`).
   `films/moves.py` shows them: draft it with `fps=12` after a change.
+- **Acting** (`acting.py`, over whatever pack moves the player): `act=dict(name=[(1, 'point'), (2, 'mood', 'shocked'), (2.5, 'look', 'dragon'), (3, 'shrug', dict(size=1.5, quick=.15)), (4, 'rest')])`.
+  27 gestures with bent elbows and knees, 12 moods, looks, blinks; a gesture may also be a dict of angles. `films/act_gestures.py` shows them all: draft it after a change there.
+  Faces come from `face.py`, which takes eyes and mouth off a skin (`F.player(name, skin='ari-deep.png')`: any of the game's nine faces, `-wide` for the broad ones) and draws ones that move.
+  Speech: `says=dict(name=[(.3, 'b5_dad')])` is a line of `film/audio/friends` with its voice, any other text only moves the mouth.
+- **Creatures on cue**: `F.puppet('mole', 'endoverhaul:shardmole')` walks and looks as a player does, `facts=dict(mole=[(0, 'hold', 'idle'), (1, 'hold', 'dig_in')])` keeps it in a clip (also two at once:
+  `'roar+perch_idle'`), `act=dict(mole=[(1, dict(bones=dict(jaw=[30, 0, 0])), dict(quick=.1))])` turns single bones on top. A dragon's height counts from its chest: give `walk` four numbers and `off`
+  (`films/act_beast.py`; `films/act_cues.py` for small ones). Give such shots `eye` and `look` yourself: the stage measures a creature by its box, not by its looks.
+- **Light within a shot**: `light=dict(over=[(0, dict(exposure=.4)), (2, dict(exposure=1, key=[60, 30]))])` moves any dial; `lamps=[dict(of='traveler', at=[0, 1.5, 1.6], color=[3, 1.6, .6], reach=9, flicker=.2)]`
+  are up to two lamps that go along with an actor (`lamp0`, `lamp1` in `over` dim them). `films/act_light.py`. In the End only: in the Overworld the lamps and `key` do nothing under Rethinking Voxels.
+- **In the Overworld**: `dim='minecraft:overworld'` on a shot; the sun is the game's (`setup=['time set 1500', ...]`), the clouds are the Better Clouds mod's (Rowen, 2026-12-24), and Rethinking Voxels' own are off.
+  Drafts in our own pack have a dark sky there: it was made for the End. `films/act_hill.py`.
+- Two ways to move in one picture: `F.player('tuck', moves='fm')` goes by Fresh Moves while the others keep Fresh Animations.
+- `python3 film/ingame/voxels.py high` makes `voxels-high`: the same with the settings turned up (sharper shadows, stronger bounced light, longer rays, relief on blocks). `films/act_compare.py` shows both.
 - Pace (blocks a second, the way in `walk` over its time): up to 2.5 is a stroll, from 3.2 the animations jog, from 5 the player sprints. Stroll unless the scene is a chase or a fight.
   The films taken before the evening of 2026-12-24 show a run at any pace: the game was told a far too great speed.
 - Things in 3D: the skin's hair, boots and belt are lifted to its outer layer by `skin.py` on every `open` (`traveler-deep.png`), which the 3D Skin Layers mod builds up in cubes. Vanilla items
@@ -117,4 +130,4 @@ What the game itself is to do (since the enhancements film, `film/ingame/enhance
 - Give each shot its own stretch of the clock, and summon creatures on the ground's real height: one block too low and they suffocate, flashing red.
 
 Credits, wherever a film made with them is shown: Fresh Animations and its Player Extension by FreshLX, Just Expressions by saphire.vt (CC BY-NC-SA 4.0), Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), Better Combat by ZsoltMolnarrr, MB-3D Items Pack by mbanders (MIT),
-Rethinking Voxels by gri573 on Complementary Shaders by EminGT. No pack files here.
+Rethinking Voxels by gri573 on Complementary Shaders by EminGT, Better Clouds by Qendolin. No pack files here.
