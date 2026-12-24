@@ -2,7 +2,7 @@
   "feature": "endoverhaul:end_cave_decor",
   "placement": [
     {
-      "type": "endoverhaul:surface_biome"
+      "type": "minecraft:biome"
     }
   ]
 }

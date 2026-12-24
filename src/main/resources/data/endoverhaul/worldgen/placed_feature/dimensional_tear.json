@@ -1,6 +1,6 @@
 {
   "feature": "endoverhaul:dimensional_tear",
   "placement": [
-    { "type": "endoverhaul:surface_biome" }
+    { "type": "minecraft:biome" }
   ]
 }

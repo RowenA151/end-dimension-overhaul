@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.worldgen;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.terrain.CellCache;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,11 +21,14 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 final class RoughCalm {
     private static volatile Still last;
 
-    /** Which chunks of a lattice are left alone, worked out once each. */
-    private record Still(ClusterLattice lattice, CellCache<Boolean> chunks) {}
+    /** The roughness at each chunk's middle, NaN for one left alone, worked out once each. */
+    private record Still(ClusterLattice lattice, CellCache<Double> chunks) {}
 
     private final List<double[]> boxes = new ArrayList<>(); // x0, z0, x1, z1, blocks to keep off
     private final double fade = EndOverhaulConfig.roughFade();
+    /** The zone's roughness at the middles of the chunk and the eight round it (0 where a zone has none). */
+    private final double[] zones = new double[9];
+    private int x0, z0;
 
     private RoughCalm() {}
 
@@ -32,11 +36,18 @@ final class RoughCalm {
         last = null;
     }
 
-    static boolean still(ClusterLattice l, int cx, int cz) {
+    private static double chunk(ClusterLattice l, int cx, int cz) {
         Still s = last;
-        if (s == null || s.lattice != l) last = s = new Still(l, new CellCache<>(65536, (a, b) -> RoughWastesFeature.roughness(RoughWastesFeature.zone(l, (a << 4) + 8, (b << 4) + 8)) <= 0
-                || TallTerrainDensity.liftedIn(l, a, b) || TallTerrainDensity.hangingIn(l, a, b)));
+        if (s == null || s.lattice != l) last = s = new Still(l, new CellCache<>(65536, (a, b) -> {
+            EndZones.Zone zone = RoughWastesFeature.zone(l, (a << 4) + 8, (b << 4) + 8);
+            double rough = RoughWastesFeature.roughness(zone);
+            return rough <= 0 || zone == EndZones.Zone.RIBBON || TallTerrainDensity.liftedIn(l, a, b) || TallTerrainDensity.hangingIn(l, a, b) ? Double.NaN : rough;
+        }));
         return s.chunks.get(cx, cz);
+    }
+
+    static boolean still(ClusterLattice l, int cx, int cz) {
+        return Double.isNaN(chunk(l, cx, cz));
     }
 
     /** What lies round the chunk being decorated, or null where nothing in it may be roughened. */
@@ -44,6 +55,12 @@ final class RoughCalm {
     static RoughCalm round(WorldGenLevel level, ClusterLattice l, int cx, int cz) {
         if (still(l, cx, cz)) return null;
         RoughCalm c = new RoughCalm();
+        c.x0 = cx << 4;
+        c.z0 = cz << 4;
+        for (int i = 0; i < 9; i++) {
+            double rough = chunk(l, cx + i / 3 - 1, cz + i % 3 - 1);
+            c.zones[i] = Double.isNaN(rough) ? 0 : rough;
+        }
         int r = (int) Math.ceil(c.fade / 16);
         for (int i = -r; i <= r; i++)
             for (int j = -r; j <= r; j++)
@@ -59,6 +76,14 @@ final class RoughCalm {
                 }
             }
         return c;
+    }
+
+    /** The zones' roughness at column (x, z), eased from chunk middle to chunk middle: a chunk of its own would end in a wall where the zone changes. */
+    double rough(int x, int z) {
+        double u = (x + 0.5 - x0 + 8) / 16, v = (z + 0.5 - z0 + 8) / 16; // 0.5 to 1.5 across the chunk; 1 is its middle
+        int i = u < 1 ? 0 : 1, j = v < 1 ? 0 : 1;
+        double a = u - i, b = v - j;
+        return (zones[i * 3 + j] * (1 - b) + zones[i * 3 + j + 1] * b) * (1 - a) + (zones[i * 3 + 3 + j] * (1 - b) + zones[i * 3 + 4 + j] * b) * a;
     }
 
     /** The share of the roughness column (x, z) takes: 0 on ground left alone, 1 from {@code fade} blocks off it. */

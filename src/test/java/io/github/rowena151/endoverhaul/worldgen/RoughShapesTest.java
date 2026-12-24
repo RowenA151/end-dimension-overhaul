@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class RoughShapesTest {
     @Test
     void shearLiftsOneSideOnlyAndStepsDownAtItsReach() {
-        RoughShapes.Shear s = new RoughShapes.Shear(0.5, 0.5, 1, 0, 5, 40);
+        RoughShapes.Shear s = new RoughShapes.Shear(0.5, 0.5, 1, 0, 5, 40, 2.6);
         assertEquals(5, s.shift(10, 0), "raised side, well inside");
         assertEquals(0, s.shift(-10, 0), "other side stays");
         assertEquals(0, s.shift(45, 0), "past the reach");
@@ -24,7 +24,7 @@ class RoughShapesTest {
     @Test
     void shearIsDeterministicAndInRange() {
         for (int i = -20; i < 20; i++) {
-            RoughShapes.Shear a = RoughShapes.shear(42L, i, i * 3, 96, 72, 2, 6), b = RoughShapes.shear(42L, i, i * 3, 96, 72, 2, 6);
+            RoughShapes.Shear a = RoughShapes.shear(42L, i, i * 3, 96, 72, 2, 6, 2.6), b = RoughShapes.shear(42L, i, i * 3, 96, 72, 2, 6, 2.6);
             assertEquals(a, b);
             assertTrue(a.rise() >= 2 && a.rise() <= 6, "rise " + a.rise());
             assertTrue(a.cx() >= i * 96 && a.cx() < (i + 1) * 96, "centre in its cell");

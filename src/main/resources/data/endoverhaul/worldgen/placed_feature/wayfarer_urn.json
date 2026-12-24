@@ -1,6 +1,6 @@
 {
   "feature": "endoverhaul:wayfarer_urn",
   "placement": [
-    { "type": "endoverhaul:surface_biome" }
+    { "type": "minecraft:biome" }
   ]
 }

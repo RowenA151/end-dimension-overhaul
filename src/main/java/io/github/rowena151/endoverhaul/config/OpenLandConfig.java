@@ -14,7 +14,7 @@ public final class OpenLandConfig {
 
     private static ModConfigSpec.DoubleValue RING_VOLUME, ISLET_MIN, ISLET_MAX, ISLET_SHARD, ISLET_ROOT, ISLET_ROOT_DEPTH, ISLET_TIP,
             FAN_LEAN, CRACK_COVER, CRACK_WIDTH, CRACK_GLOW, CLUSTER_LEAN, STACK_COVER, STACK_BEDS, STACK_SCOUR, RIDGE_COVER, RIDGE_CHANCE, RIDGE_MIN, RIDGE_MAX,
-            FIN_EYES, DRIFT_LITTER, CHORUS_COVER, CHORUS_LONE, RIBBON_SCUTTERS, CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
+            FIN_EYES, RELIEF, RELIEF_SCALE, RELIEF_RADIUS, ROLL, ROLL_SCALE, SHORE, SHORE_SCALE, SHORE_RADIUS, SHORE_INLAND, DRIFT_LITTER, CHORUS_COVER, CHORUS_LONE, RIBBON_SCUTTERS, CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
             LIFT_PUSH, LIFT_CLIMB, LIFT_REACH, LIFT_CARRY, LIFT_CARRY_PUSH, FIN, SPLIT, SPLIT_MIN, SPLIT_MAX, SPLIT_GAP, SPLIT_GLOW, SPLIT_HOARD, TRAIL, CAIRN_GREAT, PULSE_SPEED, THICKET_COVER, THICKET_LONE, THICKET_DENSITY;
     private static ModConfigSpec.IntValue RING, RING_GAP, TRAIL_MOST, FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE, RIDGE_SCALE,
             CHORUS_STAND, CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, ASH_REACH, GUST_PERIOD, FIN_MIN_H, FIN_MAX_H, PULSE_RANGE, CAIRN_GREAT_H, PULSE_PERIOD, PULSE_MOTES, THICKET_SCALE;
@@ -46,6 +46,19 @@ public final class OpenLandConfig {
         STACK_LONE = b.comment("The same outside the fields.").defineInRange("loneDensity", 0.4, 0.0, 10.0);
         STACK_BEDS = b.comment("Share of a stack's beds that are Worn End Stone.").defineInRange("wornBeds", 0.28, 0.0, 1.0);
         STACK_SCOUR = b.comment("Length of the worn ground downwind of a stack, blocks (0: none).").defineInRange("scourLength", 6.0, 0.0, 12.0);
+        b.pop();
+        b.comment("Dells worn into the larger islands' tops and undersides, so a hill is no longer a stack of even rings. Never on an Eyrie's, a nest's or a well's island.").push("relief");
+        RELIEF = b.comment("How deep a dell cuts, in the island field's units (80: a whole plateau; about 5 to a block). 0: none.").defineInRange("depth", 30.0, 0.0, 40.0);
+        RELIEF_SCALE = b.comment("Rough size of a dell, blocks.").defineInRange("scale", 46.0, 8.0, 512.0);
+        RELIEF_RADIUS = b.comment("Least radius of an island that has them, blocks.").defineInRange("minRadius", 38.0, 16.0, 200.0);
+        ROLL = b.comment("How far the ground of those islands rolls, block by block (0: not at all; 0.03 is about a block).").defineInRange("roll", 0.045, 0.0, io.github.rowena151.endoverhaul.worldgen.WornShoreDensity.MOST);
+        ROLL_SCALE = b.comment("Rough size of a roll, blocks.").defineInRange("rollScale", 24.0, 4.0, 256.0);
+        b.pop();
+        b.comment("The larger islands' shores, worn back by a noise block by block: without it they run straight on a grid of 8 blocks.").push("shore");
+        SHORE = b.comment("How hard the shore is worn (0: not at all; 0.03 takes it back by up to about 6 blocks).").defineInRange("wear", 0.05, 0.0, io.github.rowena151.endoverhaul.worldgen.WornShoreDensity.MOST);
+        SHORE_SCALE = b.comment("Rough size of a bay, blocks.").defineInRange("scale", 13.0, 2.0, 128.0);
+        SHORE_RADIUS = b.comment("Least radius of an island whose shore is worn, blocks: stepping stones and the wells' islands keep theirs.").defineInRange("minRadius", 28.0, 0.0, 200.0);
+        SHORE_INLAND = b.comment("The island field's height from which the ground is left alone (0: the shore, 80: a plateau).").defineInRange("inland", 44.0, 1.0, 80.0);
         b.pop();
         b.comment("Low ridges that wind has carved out of the End Wastes' ground: a blunt nose into it, a back running out downwind, a scoop round the nose.").push("ridges");
         RIDGE_COVER = b.comment("Share of the land in ridge fields (0: no ridges); the rest lies open.").defineInRange("cover", 0.6, 0.0, 1.0);
@@ -223,6 +236,16 @@ public final class OpenLandConfig {
     public static int pulsePeriod() { return get(PULSE_PERIOD, 400); }
     public static double pulseSpeed() { return get(PULSE_SPEED, 0.7); }
     public static int pulseMotes() { return get(PULSE_MOTES, 5); }
+
+    public static double reliefDepth() { return get(RELIEF, 30.0); }
+    public static double reliefScale() { return get(RELIEF_SCALE, 46.0); }
+    public static double reliefMinRadius() { return get(RELIEF_RADIUS, 38.0); }
+    public static double roll() { return get(ROLL, 0.045); }
+    public static double rollScale() { return get(ROLL_SCALE, 24.0); }
+    public static double shoreWear() { return get(SHORE, 0.05); }
+    public static double shoreScale() { return get(SHORE_SCALE, 13.0); }
+    public static double shoreMinRadius() { return get(SHORE_RADIUS, 28.0); }
+    public static double shoreInland() { return get(SHORE_INLAND, 44.0); }
 
     public static double cairnChance() { return get(CAIRN, 0.7); }
     public static int cairnRange() { return get(CAIRN_RANGE, 240); }

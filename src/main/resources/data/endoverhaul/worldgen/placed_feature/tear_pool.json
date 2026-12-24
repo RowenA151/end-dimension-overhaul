@@ -1,6 +1,6 @@
 {
   "feature": "endoverhaul:tear_pool",
   "placement": [
-    { "type": "endoverhaul:surface_biome" }
+    { "type": "minecraft:biome" }
   ]
 }

@@ -39,8 +39,6 @@ import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
     /** A gap this tall under solid ground ends an island's column. */
     private static final int GAP = 6;
-    /** How far past its line the noise must be for stepped land to be stepped whole. */
-    private static final double TERRACE_EDGE = 0.08;
     private static final long STACK_SALT = 0x7137449123EF65CDL;
     private static final ConcurrentHashMap<Long, SimplexNoise> NOISE = new ConcurrentHashMap<>();
     /** Chunks roughened, and of what, since the game started (smoke-test log only). */
@@ -59,8 +57,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         return switch (zone) {
             case GROVE -> 0;
             case MARGIN -> EndOverhaulConfig.roughMargin();
-            case RIBBON -> 0; // thin land: a cut would sever it, and its biome never asked for one
-            case WASTES, SHELF, OBSIDIAN -> EndOverhaulConfig.roughWastes();
+            case WASTES, SHELF, RIBBON, OBSIDIAN -> EndOverhaulConfig.roughWastes();
             case MUSHROOM -> EndOverhaulConfig.roughMargin(); // gentler ground under the stalks
             case INVERTED -> EndOverhaulConfig.roughMargin(); // calm tops: the drama hangs underneath
             case FEN -> 0; // calm ground round the fen's hollows (docs/20)
@@ -83,16 +80,17 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         int x0 = cx << 4, z0 = cz << 4;
         EndZones.Zone zone = zone(lattice, x0 + 8, z0 + 8);
         double rough = roughness(zone);
-        if (rough <= 0) return false;
+        if (rough <= 0 || zone == EndZones.Zone.RIBBON) return false; // a Ribbon is thin land: a cut would sever it
         int minY = level.getMinBuildHeight(), maxY = Math.min(level.getMaxBuildHeight() - 1, io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling()); // the ground only: the sky layer is drawn after (docs/22)
         long seed = lattice.seed();
         // V1-J: a lifted island's cliffs are already the rough ground, and a shear would lift the Inverted Shelf's hanging
         // range whole (spires, shelves and all); shears and steps die away toward both, and toward every structure
         RoughCalm calm = RoughCalm.round(level, lattice, cx, cz);
         boolean[] road = calm == null ? null : CausewayStones.levelled(lattice, x0, z0);
-        boolean sheared = calm != null && shear(level, lattice, seed, x0, z0, minY, maxY, road, calm);
+        int floor = Math.max(minY, io.github.rowena151.endoverhaul.config.UnderConfig.biomeTop() + 1); // the deep layer's Shoals lie as they are
+        boolean sheared = calm != null && shear(level, lattice, seed, x0, z0, floor, maxY, road, calm);
         if (sheared) STATS.incrementAndGet(0);
-        boolean stepped = calm != null && terrace(level, seed, x0, z0, rough, minY, road, calm);
+        boolean stepped = calm != null && terrace(level, seed, x0, z0, floor, road, calm);
         if (stepped) STATS.incrementAndGet(1);
         boolean changed = sheared | stepped | ridges(level, lattice, x0, z0, minY, maxY);
         // Craters and stacks keep a chunk off every structure. (A wind ridge keeps clear of the building itself instead, or
@@ -185,7 +183,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         int rise = 0;
         for (int i = ci - 1; i <= ci + 1; i++)
             for (int j = cj - 1; j <= cj + 1; j++) {
-                RoughShapes.Shear s = RoughShapes.shear(seed, i, j, cell, radius, EndOverhaulConfig.roughShearMin(), EndOverhaulConfig.roughShearMax());
+                RoughShapes.Shear s = RoughShapes.shear(seed, i, j, cell, radius, EndOverhaulConfig.roughShearMin(), EndOverhaulConfig.roughShearMax(), EndOverhaulConfig.roughShearWaver());
                 if (RoughShapes.shearRoll(seed, i, j) >= EndOverhaulConfig.roughShearChance() * roughness(zone(lattice, s.cx(), s.cz()))) continue;
                 rise = Math.max(rise, s.shift(x, z));
             }
@@ -199,7 +197,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         java.util.List<RoughShapes.Shear> near = new java.util.ArrayList<>();
         for (int i = ci - 1; i <= ci + 1; i++)
             for (int j = cj - 1; j <= cj + 1; j++) {
-                RoughShapes.Shear s = RoughShapes.shear(seed, i, j, cell, radius, EndOverhaulConfig.roughShearMin(), EndOverhaulConfig.roughShearMax());
+                RoughShapes.Shear s = RoughShapes.shear(seed, i, j, cell, radius, EndOverhaulConfig.roughShearMin(), EndOverhaulConfig.roughShearMax(), EndOverhaulConfig.roughShearWaver());
                 // The shear's own zone decides it, so every chunk it touches agrees.
                 double chance = EndOverhaulConfig.roughShearChance() * roughness(zone(lattice, s.cx(), s.cz()));
                 if (RoughShapes.shearRoll(seed, i, j) >= chance) continue;
@@ -232,24 +230,22 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
 
     // ---- stepped slopes ----
 
-    private static boolean terrace(WorldGenLevel level, long seed, int x0, int z0, double rough, int minY, @Nullable boolean[] road, RoughCalm calm) {
-        double share = EndOverhaulConfig.roughTerraceShare() * rough;
+    private static boolean terrace(WorldGenLevel level, long seed, int x0, int z0, int minY, @Nullable boolean[] road, RoughCalm calm) {
+        double share = EndOverhaulConfig.roughTerraceShare(), edge = EndOverhaulConfig.roughTerraceEdge();
         if (share <= 0) return false;
         int step = EndOverhaulConfig.roughTerraceStep();
         SimplexNoise n = noise(seed);
-        // Simplex noise is roughly symmetric around 0: the land above this line steps.
-        double line = 1 - 2 * share;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         boolean changed = false;
         int maxY = Math.min(level.getMaxBuildHeight() - 1, io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling()); // the ground only: the sky layer is drawn after (docs/22)
         for (int x = x0; x < x0 + 16; x++)
             for (int z = z0; z < z0 + 16; z++) {
-                double in = n.getValue(x / 64.0, z / 64.0) - line;
+                double in = n.getValue(x / 64.0, z / 64.0) - (1 - 2 * share * calm.rough(x, z)); // simplex noise is roughly symmetric around 0
                 if (in < 0 || road != null && road[x - x0 + (z - z0) * 16]) continue;
                 int top = top(level, p, x, z, minY, maxY);
                 if (top < minY) continue;
                 // the steps come in over the edge of the stepped land and of ground left alone
-                int cut = top - (int) Math.round((top - RoughShapes.terrace(top, step)) * Math.min(1, in / TERRACE_EDGE) * calm.at(x, z));
+                int cut = top - (int) Math.round((top - RoughShapes.terrace(top, step)) * Math.min(1, in / edge) * calm.at(x, z));
                 // Keep at least a block of island: a thin edge is not cut through.
                 int low = bottom(level, p, x, z, top, minY);
                 if (cut <= low) continue;

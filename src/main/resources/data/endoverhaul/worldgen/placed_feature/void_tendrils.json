@@ -9,7 +9,7 @@
       "type": "minecraft:in_square"
     },
     {
-      "type": "endoverhaul:surface_biome"
+      "type": "minecraft:biome"
     }
   ]
 }
