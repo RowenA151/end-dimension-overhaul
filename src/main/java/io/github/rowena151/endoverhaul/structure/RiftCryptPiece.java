@@ -191,8 +191,9 @@ public class RiftCryptPiece extends RuinBuild {
             set(c[0], CEILING - 2, c[1], SOUL_LANTERN);
         }
         set(0, CEILING, 0, ModGround.VOID_SLATE_BRICKS.get().defaultBlockState());
-        mural(-4, 4, -5, Direction.NORTH, (int) (rand(1) * 8), 2, 3);
-        mural(3, 4, -5, Direction.NORTH, (int) (rand(2) * 8), 2, 3);
+        // Designs 0 to 2 only: the later ones show the Overworld builders' work, long after this grave was closed.
+        mural(-4, 4, -5, Direction.NORTH, (int) (rand(1) * 3), 2, 3);
+        mural(3, 4, -5, Direction.NORTH, (int) (rand(2) * 3), 2, 3);
         sconce(-5 + 1, 2, 3, Direction.EAST);
         sconce(5 - 1, 2, -3, Direction.WEST);
     }
@@ -247,7 +248,7 @@ public class RiftCryptPiece extends RuinBuild {
         }
         candles(11, 2, -1, 80);
         candles(11, 2, 1, 81);
-        mural(12, 4, -1, Direction.EAST, (int) (rand(3) * 8), 3, 2);
+        mural(12, 4, -1, Direction.EAST, (int) (rand(3) * 3), 3, 2);
         // Hung high and to one side, clear of the line from the door to the vault.
         set(8, 4, -2, SOUL_LANTERN);
         set(8, 4, 2, SOUL_LANTERN);

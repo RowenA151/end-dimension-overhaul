@@ -94,6 +94,21 @@
           ]
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.5
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:first_trinket"
+        }
+      ]
     }
   ],
   "random_sequence": "endoverhaul:dungeon/starward_observatory"

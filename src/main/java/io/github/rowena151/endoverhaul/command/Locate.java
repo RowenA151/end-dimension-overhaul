@@ -94,7 +94,7 @@ public final class Locate {
         var root = Commands.literal("locate").executes(Locate::help);
         root.then(Commands.literal("cancel").executes(c -> {
             boolean had = LocateJobs.cancel(c.getSource());
-            c.getSource().sendSuccess(() -> Component.literal(had ? "Search cancelled" : "No search is running"), false);
+            answer(c.getSource(), Component.literal(had ? "Search cancelled" : "No search is running"));
             return had ? 1 : 0;
         }));
         var structure = Commands.literal("structure");
@@ -338,6 +338,12 @@ public final class Locate {
 
     // ---- printing
 
+    /** An answer the player asked for: they get it with sendCommandFeedback off too, or a search would end without a word. */
+    public static void answer(CommandSourceStack src, Component said) {
+        if (src.source instanceof net.minecraft.server.level.ServerPlayer p && !src.isSilent() && !p.acceptsSuccess()) p.sendSystemMessage(said);
+        else src.sendSuccess(() -> said, false);
+    }
+
     /** Prints a header and a line per find, or says none was found and offers the far search. */
     static void send(CommandSourceStack src, String title, String fromText, Reach reach, boolean partial, BlockPos origin, List<Found> found,
             String again, int count) {
@@ -351,8 +357,8 @@ public final class Locate {
         MutableComponent head = Component.literal(title + " from " + fromText + " (" + reach.label() + (partial ? ", stopped early: out of checks or time" : "") + "):")
                 .withStyle(ChatFormatting.GOLD);
         if (!reach.word().equals("far")) head.append(Component.literal(" ")).append(button("[Far]", "Search farther", again + " far"));
-        src.sendSuccess(() -> head, false);
-        for (Found f : found) src.sendSuccess(() -> line(origin, f), false);
+        answer(src, head);
+        for (Found f : found) answer(src, line(origin, f));
     }
 
     /** The far reach for the kind a command string asks about (for the button's hover). */
@@ -376,7 +382,7 @@ public final class Locate {
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command.apply(id) + " far"))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(id + "\nClick to search far")))));
         }
-        src.sendSuccess(() -> none, false);
+        answer(src, none);
     }
 
     /** "Not searched to the end: A, B", each name its own search (with the whole budget for one structure). */
@@ -390,7 +396,7 @@ public final class Locate {
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command.apply(id)))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(id + "\nClick to search for it alone")))));
         }
-        src.sendSuccess(() -> none, false);
+        answer(src, none);
     }
 
     /** "Name  1,234 blocks NE  x 100 y 40 z -40  [Teleport]". */
@@ -443,7 +449,7 @@ public final class Locate {
 
     private static int help(CommandContext<CommandSourceStack> c) {
         CommandSourceStack src = c.getSource();
-        src.sendSuccess(() -> Component.literal("Locate (add near, far or a number of blocks after the target; click to run):").withStyle(ChatFormatting.GOLD), false);
+        answer(src, Component.literal("Locate (add near, far or a number of blocks after the target; click to run):").withStyle(ChatFormatting.GOLD));
         String[][] rows = {
                 {"structure end", "Nearest of every End structure"},
                 {"structure overworld", "Nearest of every Overworld structure"},
@@ -460,12 +466,12 @@ public final class Locate {
                 {"greatshoal", "The nearest Great Shoals, the large islands of the Starward Shoals"},
                 {"skyruin", "The nearest ruins adrift in the Starward Shoals"}};
         for (String[] r : rows)
-            src.sendSuccess(() -> Component.literal(" ").append(button("/endoverhaul locate " + r[0], r[1], "/endoverhaul locate " + r[0]).withStyle(ChatFormatting.AQUA))
-                    .append(Component.literal("  " + r[1]).withStyle(ChatFormatting.GRAY)), false);
-        src.sendSuccess(() -> Component.literal(" /endoverhaul locate block <block|#tag> [near|far|blocks] [count]  Blocks in loaded chunks")
-                .withStyle(ChatFormatting.GRAY), false);
-        src.sendSuccess(() -> Component.literal(" ").append(button("/endoverhaul spawn", "List the structures you can build here", "/endoverhaul spawn")
-                .withStyle(ChatFormatting.AQUA)).append(Component.literal("  Build one of the mod's structures where you stand").withStyle(ChatFormatting.GRAY)), false);
+            answer(src, Component.literal(" ").append(button("/endoverhaul locate " + r[0], r[1], "/endoverhaul locate " + r[0]).withStyle(ChatFormatting.AQUA))
+                    .append(Component.literal("  " + r[1]).withStyle(ChatFormatting.GRAY)));
+        answer(src, Component.literal(" /endoverhaul locate block <block|#tag> [near|far|blocks] [count]  Blocks in loaded chunks")
+                .withStyle(ChatFormatting.GRAY));
+        answer(src, Component.literal(" ").append(button("/endoverhaul spawn", "List the structures you can build here", "/endoverhaul spawn")
+                .withStyle(ChatFormatting.AQUA)).append(Component.literal("  Build one of the mod's structures where you stand").withStyle(ChatFormatting.GRAY)));
         return 1;
     }
 }

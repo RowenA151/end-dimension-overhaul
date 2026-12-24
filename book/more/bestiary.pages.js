@@ -35,7 +35,7 @@ window.BOOK.add('bestiary', [
 <figure class="shot"><img src="shots/g-use-lead.jpg" alt="Three Moonfish on leads" loading="lazy"><figcaption>Three Moonfish on leads</figcaption></figure>
 <h4 class="wh">For a farm</h4><table class="facts"><tr><td>Chorus Moth</td><td>Makes crops grow by night, as bees do by day.</td></tr><tr><td>Chorus Crawler</td><td>A hive beside a Chest harvests Sugar Cane and Bamboo.</td></tr><tr><td>Shardmole</td><td>Fed an Amethyst Shard, it finds buried ore.</td></tr><tr><td>Scutter</td><td>Fed a Chorus Fruit, it digs in soil, sand, gravel and Nether ground too.</td></tr><tr><td>Knucklebone</td><td>Hoards what the place it lives in has.</td></tr><tr><td>Reedlance</td><td>Fits in a Water Bucket too, and catches wild fish for you.</td></tr><tr><td>Chime Crawler</td><td>Tuned with an Amethyst Shard, it rings when a monster comes near. Kept on Amethyst Blocks, it grows buds, and a tuned one does not need the dark.</td></tr><tr><td>The Rasp</td><td>Scrapes tarnished copper clean, and takes scutes off Armadillos.</td></tr></table><h4 class="wh">To get about</h4><table class="facts"><tr><td>Skyray, Moonfish, Skylance</td><td>Three let go in one place help whoever glides by.</td></tr><tr><td>The Lith</td><td>Two Moorings and Dragon’s Breath grow a ferry over any water or chasm.</td></tr><tr><td>Bellfish, Tideray</td><td>Fit in a Water Bucket, and bring air or a tow to any water.</td></tr><tr><td>Gloamfish</td><td>Three slow a fall in the deep void.</td></tr><tr><td>Deepwisp</td><td>A small one in a bucket makes a way out of a pool, or a moat that stings.</td></tr></table><h4 class="wh">To keep you safe</h4><table class="facts"><tr><td>Tear Frog</td><td>Eats Silverfish, Endermites and small Magma Cubes.</td></tr><tr><td>End Brewer</td><td>Four Gunpowder make it a walking splash potion: a harmful one runs at monsters, a helpful one to you when you are hurt.</td></tr><tr><td>The Stilled</td><td>Freed, led home and let go, it rebuilds what a Creeper blows up.</td></tr><tr><td>Wyrm Shadow</td><td>Caught in a Glass Bottle, it is a Potion of Invisibility.</td></tr><tr><td>Shellless Shulker</td><td>Given a Shulker Shell, it is a Shulker again.</td></tr></table>
 <div class="shots">${[['use-mole','A Shardmole dug in over ore, throwing up bits of it'],['use-moths','Chorus Moths at work in a field']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`},
-{ch:'bestiary', ...window.FILMPAGE(window.CHAINS, '', window.CHAINS.scenes.filter(s => s.who).map(s => `<h4 class="wh">${s.n}</h4><div class="wall">${s.who.map(window.BEASTTILE).join('')}</div>`).join('') + `<h4 class="wh">And besides</h4>${tb(['',''],[['Tear Frog','Eats a small Tear Cube'],['Tear Frog','Eats a Seam Crawler hatchling'],['Void Drifter','Follows a Lith’s shadow'],['Shellless Shulker','Lodges in a Lith’s pit'],['Mourner and the First','Hunt an Aberrant'],['Chorus Crawler','Tends chorus into Stabilised Chorus'],['The First nearby','Empty a Chorus Hive'],['Tear Frog','Eats an Endermite, sometimes for a pearl'],['The First','Hunt Scutters and Shardmoles'],['Reedlance','Eats small fish'],['The Rasp','Rides a Skyray’s back'],['Seam Crawler','Drums on a Knucklebone’s house'],['Bellfish','Hides in a Deepwisp’s threads']], 'facts')}`)},
+{ch:'bestiary', ...window.FILMPAGE(window.CHAINS, '', window.CHAINS.scenes.filter(s => s.who).map(s => `<h4 class="wh">${s.n}</h4><div class="wall">${s.who.map(window.BEASTTILE).join('')}</div>`).join('') + `<h4 class="wh">And besides</h4>${tb(['',''],[['Tear Frog','Eats a small Tear Cube'],['Tear Frog','Eats a Seam Crawler hatchling'],['Void Drifter','Follows a Lith’s shadow'],['Shellless Shulker','Lodges in a Lith’s pit'],['Mourner and the First','Hunt an Aberrant'],['A crafted hive’s Crawlers','Turn chorus stable or unstable, then charge its buds'],['The First nearby','Empty a Chorus Hive'],['Tear Frog','Eats an Endermite, sometimes for a pearl'],['The First','Hunt Scutters and Shardmoles'],['Reedlance','Eats small fish'],['The Rasp','Rides a Skyray’s back'],['Seam Crawler','Drums on a Knucklebone’s house'],['Bellfish','Hides in a Deepwisp’s threads']], 'facts')}`)},
 
 // ---- Of the Origin ----
 beast('the-first', 'The First', 'A Void Well in the Wastes, far from any living domain', ['Tall, quiet, and here before the dragons. Two to five of them keep a well. They leave you alone unless you hurt one, and they answer offerings dropped at the well.', 'Each has a role. It shows in what they carry, and it changes what they will do for you.'], [
@@ -76,7 +76,7 @@ beast('enderman@aberrant', 'Aberrant Enderman', 'Where a dragon was brought back
  ['Drops','Up to 1 Ender Pearl']], 'enderman-aberrant'),
 
 // ---- Of the Wastes and the Shelf ----
-beast('scutter', 'Scutter', 'The End Wastes', ['A small plated forager that noses the dust in groups. It runs from anyone who is not crouching, and rolls into a ball when hurt.', 'Feed it a Chorus Fruit. For five minutes it stops shying and digs up two finds.'], [
+beast('scutter', 'Scutter', 'The End Wastes', ['A small plated forager that noses the dust in groups. It runs from anyone who is not crouching, and rolls into a ball when hurt.', 'Feed it a Chorus Fruit. For five minutes it stops shying and digs up two finds. A Vaulter Husk buys two minutes and one find.'], [
  ['Health','3 hearts'],
  ['From End Stone','Popped Chorus Fruit, Pebbled Loam, crystal buds, sometimes an Ender Pearl, rarely an Architectural Fragment or Pinstone'],
  ['From Breath Moss','Berries, pods, Duskcaps, Breath Gel or Fen Ash'],
@@ -91,14 +91,14 @@ beast('lith', 'The Lith', 'The Wastes, on a lane between two islands; wandering 
  ['Brush it','Once a day a Brush brings loose what has gathered in its pits.'],
  ['Its crown','Chorus, crystal, a crying pool, tendrils, First carvings, a purpur ruin or craters: each lane has its own.'],
  ['Drops','24 to 40 End Stone, once it has crumbled']]),
-beast('end-brewer', 'End Brewer', 'Caged on Domain City ships, feral in Decaying Cities, and a few wild in the Chorus Grove', ['A brewing stand that lives. Feed it one ingredient and it brews with no base. Take the clump by hand, or in a bottle for a longer potion.', 'Crouch with an empty hand to empty it.'], [
+beast('end-brewer', 'End Brewer', 'In small groups in the Chorus Grove, the Duskcap Forest and living Breath Fens; caged in city rooms and on End Ships; loose in Decaying Cities', ['A brewing stand that lives. Feed it one ingredient and it brews with no base. Take the clump by hand, or in a bottle for a longer potion.', 'Crouch with an empty hand to empty it.'], [
  ['Health','6 hearts'],
  ['Gunpowder','While a calm one brews or holds a potion, one Gunpowder makes its clumps splash ones, to be thrown.'],
  ['Overfull','The fourth Gunpowder is too much. With a harmful potion it runs at monsters, with a helpful one it runs to you when you are hurt, and there it swells and bursts with its potion. Some wild ones are Overfull already and run at you: sprint away, shoot it, or settle it with a Chorus Fruit.'],
  ['Budding','Feed it Duskcap Sprouts or a Brown Mushroom and it buds a small one, once a day.'],
  ['Grow it','Eight Breath Gel in a living domain make it an Ingestor.'],
  ['Drops','The Potion Clump it was brewing. Most wild ones hold one already. An empty one leaves an Awkward Clump, which a glass bottle turns into an Awkward Potion. An Overfull one bursts when it is killed and leaves nothing.']]),
-beast('ingestor', 'The Ingestor', 'Wherever you grow one, in a living domain', ['A Brewer grown huge. It no longer brews. Give it one thing to grow, and it makes one more each day, up to eight.', 'Take them with an empty hand. Crouch to empty it.'], [
+beast('ingestor', 'The Ingestor', 'Living Breath Fens, now and then the Chorus Grove, near the Roost of a dragon some days old, or wherever you grow one', ['A Brewer grown huge. It no longer brews. Give it one thing to grow, and it makes one more each day, up to eight.', 'Take them with an empty hand. Crouch to empty it.'], [
  ['Health','30 hearts'],
  ['It will grow','Phantom Membrane, Coral Dust, Chorus Fruit, Stabilised Chorus Fruit, Void Tears, Shelf Crystal, Moth Dust, Wyrm Scale, Breath Gel, Tendril Pods, Driftberries or Vaulter Husks'],
  ['Drops','What it was growing, and 2 to 4 Breath Gel']]),
@@ -115,8 +115,10 @@ beast('puffwisp', 'Puffwisp', 'Over the Wastes and the Shelf, and in the sky bio
 // ---- Of the groves and pools ----
 beast('chorus-crawler', 'Chorus Crawler', 'Chorus Groves, in nests and hives', ['The grove’s keeper, a jointed centipede in popped-chorus husk that twines up stalks. It works chorus as bees work flowers and never attacks.', 'Hurt one and those near it swell for a second, then puff. Whoever is close finds themselves up to six blocks away, unhurt.'], [
  ['Health','3 hearts'],
- ['A hive on a farm','Those of a crafted hive also cut Sugar Cane and Bamboo within 8 blocks, and carry it to a Chest or Barrel that touches the hive.'],
+ ['A hive on a farm','The Crawlers of a crafted hive also cut Sugar Cane and Bamboo within 8 blocks, and carry it to a Chest or Barrel that touches the hive.'],
  ['Use','Only a crafted hive’s Crawlers change chorus: they seed a plain plant stable or unstable, then charge its buds, for fruit eaten in half the time with no wait before the next. A swollen, glowing one drops the fruit it carries.'],
+ ['A Vaulter Husk','Use one on a crafted hive. A Crawler comes out, chews it up in front of you and goes back to work: its next block turns, or its next bud charges, in a tenth of the time.'],
+ ['Their nest','A wild one makes up for a lost Crawler in about a day, until you break it. Silk Touch takes it with whoever is home.'],
  ['Breed','A Chorus Flower each makes a nymph'],
  ['Drops','1 or 2 Chorus Litter']]),
 beast('breath-grazer', 'Breath Grazer', 'Living domains, in herds', ['It drifts with its mouth open, straining the dragon’s breath out of the air, and swoops low over Breathblooms to feed.', 'Hit an orb and it pops for Breath Gel. With two gone it flees. They grow back while it feeds.', 'Strike one and its herd packs up. They bunch together, swell and suck you in. When the dust starts to stir toward them, step aside or put a block between you, or hit one so that it chokes. One that you have fed never turns on you.'], [
@@ -163,6 +165,7 @@ beast('cluster-dragon', 'Eyrie Sovereign', 'The Eyrie at the middle of every liv
  ['Its death','Opens the way to the sky, and ends the domain until it is woken again.']]),
 beast('wild-dragon', 'Ragwing', 'A nest of its own, out past a cluster’s domain', ['Hatched outside the Eyries and bound to none. Lean and weathered, with a ram’s horns, a mane of quills and wings torn to rags.', 'It scans the ground as it flies and is never still on its nest. It has no heart plates, so it spits instead of mending.'], [
  ['Size','A little over half the Eyrie Sovereign'],
+ ['Killed','Another takes the nest about seven days later, unless you break the Brood Heart that lies in it.'],
  ['Ages','An old one goes dark and scarred. Only an old Ragwing raises young, one or two, on islets at the rim of its domain.'],
  ['Nest','A rim of chorus boughs and bones, with its loot from the cities heaped inside.'],
  ['Shed scales','While it is home and you are near, a Dragon Scale falls at its nest now and then.'],
@@ -176,11 +179,12 @@ beast('young-dragon', 'Eyas', 'Islets at the rim of an old Ragwing’s domain', 
 beast('sky-dragon', 'Veilwing', 'Every sky biome', ['A grown dragon of the open sky, storm-blue and slender, with long wings, a second small pair behind them and a tail that ends in streamers. It circles crags, Halos and islets, comes down to perch, and flies over to look you over.', 'Leave it alone and it does the same. Hurt it and it hunts you, spitting breath and diving, until it calms or you drop out of the sky.'], [
  ['Health','40 hearts'],
  ['Dive','4 hearts'],
+ ['Its nest','One for each stretch of sky, on an island, with a Brood Heart in it. Kill the owner, or both of a pair, and another comes in about 20 days. Break the heart and none does.'],
  ['Prey','Skyrays, Moonfish and Skylances. It stoops on a school for one pass, and what it catches it carries off in its jaws and eats on the wing.'],
  ['On its perch','It raises its head at whoever comes near and growls. Sneak and you get closer before it sees you. Come right up and it throws its wings up over you: back off within two and a half seconds and it lets you be, or it takes off.'],
  ['Stand still','While it circles you, on level ground, and it lands beside you, lowers its head and sniffs. Run and it is off.'],
  ['The peaceful way','One that leaves its perch sometimes leaves a Dragon Scale there. The nest on the Elder Perch is a favourite.'],
- ['Drops','2 to 4 Bones, 1 or 2 Dragon Scales, and a Wing Membrane a quarter of the time. No other comes near you for ten minutes.']]),
+ ['Drops','2 to 4 Bones, 1 or 2 Dragon Scales, and a Wing Membrane a quarter of the time.']]),
 beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin with soft horns, cheek frills and a breath pouch in its throat. In a domain it curls up in small hollows; in the sky it flies in skeins.', 'It is peaceful. Strike it and it rears up for a second, then fights.'], [
  ['Health','12 hearts'],
  ['Left alone','It sleeps curled up, best beside another. A far noise makes it lift its head; walk up and it flies. Two that meet in the air spiral up round each other, and some play at chasing skyfish, which always get away.'],
@@ -190,6 +194,7 @@ beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin
 beast('elder-wyrm', 'Elder Wyrm', 'Old living domains, the High Roost and the Wyrm Cradle', ['Longer and paler than a Wyrm, with branching antlers, a mane, a beard and a sail along its back. The scales across its shoulders have grown into a saddle. It is the only one you can ride.', 'Climb on with an empty hand. Up in the breath, feed it Coral Dust from its back a few times to tame it. You steer it bare-handed: forward flies where you look, jump climbs. A Breathbloom on a Stick only gives it a short burst of speed.'], [
  ['Health','30 hearts'],
  ['Strike a wild one in the air','It comes over, draws one long breath and throws you about ten blocks back. It stops turning just before, so get out of its line, or behind something.'],
+ ['Its nest','In a large chorus tree of an old domain, or on the Elder Perch. There is one Elder Wyrm to each. Once it is killed or tamed, the Brood Heart brings another in about 20 days.'],
  ['Where it flies','In breath, or anywhere up in the sky biomes. Elsewhere it settles and slithers.'],
  ['Rest','Crouch and use it. Neither of you takes fall damage.'],
  ['Drops','3 to 5 Wyrm Scales and 1 to 3 Bones']]),

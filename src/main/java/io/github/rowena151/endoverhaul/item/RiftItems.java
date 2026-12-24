@@ -98,7 +98,7 @@ public final class RiftItems {
             if (ctx.getLevel() instanceof ServerLevel level) {
                 var r = RiftRegistry.edit(level.getServer(), n -> n.place(d.loose(), RiftRegistry.place(level, pos)));
                 if (!r.ok()) {
-                    if (ctx.getPlayer() != null) say(ctx.getPlayer(), "refused." + r.refusal().name().toLowerCase());
+                    if (ctx.getPlayer() != null) say(ctx.getPlayer(), "refused." + r.refusal().name().toLowerCase(java.util.Locale.ROOT));
                     return InteractionResult.FAIL;
                 }
                 RiftGates.setHalf(level, pos, d.pair(), d.side(), r.value().half(d.side()).moves(), r.value().chained());
@@ -283,7 +283,8 @@ public final class RiftItems {
                 return InteractionResult.FAIL;
             }
             sl.playSound(null, pos, ModSounds.RIFT_TUNE.get(), SoundSource.BLOCKS, 0.7F, 1.3F);
-            p.displayClientMessage(read, true);
+            // What is missing can be a list wider than the screen: that goes to chat, where it wraps and can be read again.
+            p.displayClientMessage(read, read.equals(Component.translatable("message.endoverhaul.rift.fork_complete")));
             return InteractionResult.SUCCESS;
         }
     }

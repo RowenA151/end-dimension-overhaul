@@ -173,6 +173,10 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
     (`dragonWaryDistance`), once it has stood over them with its wings up and its beak clapping (`dragonWarnTicks` 50): back off and it lets you be. Stand still while it circles you (`dragonVisitStillTicks` 100, on level ground) and it comes down beside you,
     lowers its head and sniffs, for `dragonVisitTicks`; run and it is off. It leaves no scale after a visit.
+  - **It leads you home** (2026-12-24; a nest is 500 blocks off on average, and nothing pointed to it): once it has looked a player over or eaten, and now and then
+    besides (`dragonHomeChance` 0.15), it calls and flies straight to its nest. It keeps some `dragonHomeLead` 32 blocks ahead of a player who comes after it, up to `dragonHomeSpeed` 1.4, and slows
+    for one who lags; one who falls `dragonHomeFollow` 128 behind, or never sets off, sees it wheel round and come back. It flies in from that side too, so its way always tells where
+    the nest lies. Rising from its own nest of its own accord it leaves a scale more often (`dragonHomeShedChance` 0.5); sent up from there by a player, none.
   - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, and every
     `dragonAttackInterval` it draws breath (air streams into its jaws and its glow swells) and spits a dragon's fireball. After `dragonBreathsPerStoop` 2 of them it
     rears up, hangs there roaring for `dragonRearTicks`, and stoops for `dragonDamage` 8 at the spot its quarry stood on, the wind of its fall beating the ground up there (over open air, rushing past them): get clear and it
@@ -183,7 +187,8 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 - **Wyrms** come in skeins of up to `wyrmSkein` 3 and swim through the open air (`wyrmSkySpeed`), fed as in a living
   domain: they shed, never starve or fall, and Wyrm Shadows gather by them. A Wyrm in the sky is never Destabilised.
   Now and then (`wyrmChaseChance`) one chases a skyfish through its school, for play: it never gets it.
-- **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too.
+- **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too. They take Coral Dust from their rider up there as they do in breath.
+- **Nothing up there goes out like a lamp**: Wyrms (those over the ground excepted), Elder Wyrms and Rasps are let go only from 128 blocks off (vanilla lets a creature go by chance from 32 on, in plain sight in a clear sky).
 - `SkyHold` is the one rule for all of it: the End, from `biomeBottom` up.
 
 ## New blocks (all have a use)
@@ -332,9 +337,9 @@ shapes "maybe all of those"). `skylayer/SkyAerie`, config `skyLayer.elderAerie`;
 default, over a broken causeway, clear of the other crags, the thermals and the Eyrie. `/endoverhaul locate aerie`.
 - **Hanging Ribcage**: an elder's ribs hung under a crag. Its backbone is the stair: from tusks on the crag's top, or from
   the causeway halfway down, past two smaller nests (one with the hoard, one with the eggs) to the great nest, whose vault stands in the elder's jaws.
-- **Hollow Crag**: a hall behind a mouth of teeth, ribs along its walls and two dens dug out of its
-  sides, one with the eggs and one for the hoard. A back door cut square through the rock leads to the haulers' yard in its outer face. A Driftvine hangs down a shaft in the roof, on either side, under an arch of bone.
-- **Claw Crown**: an open nest in nine great claws, two broken and one never finished, with bone bridges to six perches; which hold
+- **Hollow Crag**: a rock worn into the coils of the elder that lay wound round it (`SkyAerie.coils`: one long groove, obsidian laid bare in it).
+  In it a hall behind a mouth of teeth, ribs along its walls and two dens dug out of its sides, each a domed nest with a woven rim under bent ribs, one with the eggs and one for the hoard. A back door cut square through the rock leads to the haulers' yard in its outer face. A Driftvine hangs down a shaft in the roof, on either side, under an arch of bone.
+- **Claw Crown**: an open nest in nine great claws, two broken and one never finished, with bone bridges to six perches, the ones with something in them woven nests; which hold
   the eggs, the yard and the hoard changes, and the bridge to an empty one has sometimes fallen.
 
 No two of a form are laid out alike (Rowen 2026-12-22: "vary it up"): the seed picks which nest or den holds what. Three in
@@ -348,8 +353,8 @@ worn either side of the core, furrows raked in from the way in and past it, or t
 gust passes over a hollow two deep.
 
 The Trial Core stands in the great nest and the Trial Vault across from the way in. Themes `elder_aerie_alive` (Wyrms, gusts
-and updrafts) and `elder_aerie_quiet` (Crawlers and Endermites, falling bone); the Stormglass there is bright or dim with the domain. A
-Wyrm in a wave is provoked by the core (a calm one has a target and does nothing). It pays no Threshold Keys.
+and updrafts) and `elder_aerie_quiet` (Seam and Chime Crawlers and Endermites, falling bone); the Stormglass there is bright or dim with the domain. A
+Wyrm in a wave is provoked by the core (a calm one has a target and does nothing). Its vault always holds a Dragon Scale or two beside the rest. It pays no Threshold Keys.
 The whole Aerie is worked out once as a small block volume and cached; each chunk writes its share. Everything in it stays
 above y 325, out of the storm's foot. `SkyAerieTest` walks each form from the main crag to its core, vault, hoard, eggs and urns.
 A causeway of the Roosts never misses a slab where the leap over it would be up or down more than a block. Where it ends, feet have worn a way down through
@@ -361,7 +366,8 @@ off its largest one by `ruinChance` (0.33, where there is room: about one every 
 - **Torn Tower**: three storeys of an End City tower on the ground it tore loose with, each slid a block off the one under it,
   its far corner ripped open and drifting beside it in lumps. Stairs wind up inside to the tower's own vault, cracked by the fall, with a city's treasure on the open top
   floor (`chests/torn_tower`); two Shulkers (`tornTowerShulkers`) wait on the way, and by `tornTowerWickChance` (0.5) a Wick is still chained at the top, which
-  only a hand opens. Claw marks run down the wall by the tear, a bridge's stub sticks out of the middle floor, and what stands on that floor shows its use.
+  only a hand opens. In two of three (`tornTowerTurretChance`, 0.65) the foot of the next tower still hangs two steps of air past the bridge's end, with one of the
+  First's Urns in it (`pots/slipped_mooring`). Inside lies what fell when the corner went. Claw marks run down the wall by the tear, a bridge's stub sticks out of the middle floor, and what stands on that floor shows its use.
 - **Slipped Mooring**: an islet a great chain once held. The chain hangs from a pin through a shaft in it, its last link still
   clenched round a piece of what it was tied to. A Driftvine is the way down and back up; two of the First's Urns
   (`mooringUrns`, `pots/slipped_mooring`) and Hoard Crystals lie there, in what is left of a well. A landing stage points at the nearest fixed star. A brick ledge square to the vine's top is the way back out. Only on islets high enough for three links.
@@ -372,15 +378,17 @@ the islet to each vault and urn and back. Tour: `skyx-ruins`.
 `skylayer/SkyObservatory`, config `skyLayer.observatory`; the Halo's dungeon, one under every Fixed Star by default
 (`observatoryChance`). `/endoverhaul locate observatory`. The First read the sky here. A stepped bowl hangs inside the inner ring, 19
 blocks under the platform: its floor is a star map (constellations of Shelf Crystal joined by slate), twelve pillars stand round
-the rim for the hours, one side has broken away. Two broken bands of an armillary sphere and four worlds stand round the star
-overhead. A stair winds down from the spoke, so a trip to a Fixed Star lands a player on the way in.
+the rim for the hours, one side has broken away. Underneath it is as carefully built: rings stepping down to a hub, eight ribs,
+one course of slate, and a crystal plumb bob on a chain that points straight down at the hole. Two broken bands of an armillary
+sphere and four worlds stand round the star overhead. A stair winds down from the spoke, so a trip to a Fixed Star lands a player
+on the way in.
 The floor lies one of three ways (up to `observatoryRelief`, 3): a dial, each hour a step higher from the glass round both sides
 and down again; orbits, a ring of raised floor and one of sunken round the core; or benches that climb toward the glass.
 Two or three side rooms (`observatoryMinRooms`, `observatoryMaxRooms`, 0 to 3) are cut into the bowl's tiers behind arches. The first is
 the chart room, with the sky in crystal on one wall, a count of dragons in obsidian on the other and a cracked vault (the trial halls' modest loot);
 the second is where the watchers stood, a niche each round a dry well, with a free Stilled in one by `observatoryWatcherChance` (0.8), which keeps within `stilled.watcherRadius` (3) so it stays out of the fight; in the third lies a star
 that fell through its outer wall, Hoard Crystal in its rock. Why: [docs/23](23-dungeon-makers.md). Where they open varies a little.
-The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair. One theme,
+The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair; every other time it holds a First Trinket. One theme,
 `starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shellless Shulkers (not Shulkers: their bullets float a player out of the open bowl and the trial fails) and the Stilled who kept its watch,
 a Shellward last; crystal falls from the sphere. Its Glare can only be hidden from, so four sighting stones stand on the map, each notched
 where a star was lined up, a few steps from nearly anywhere in the fight (`SkyObservatoryTest`). It pays no
@@ -393,5 +401,5 @@ Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star throug
 ## Tests
 Unit: `SkyMoultTest`, `SkyLayoutTest` (biomes by height, crags in their footprint and clear of the Eyrie, shapes stay in their chunk and in
 the sky band, all that hangs, stands or is poured on an island is held there, Halos only in the wild Wastes, an empty chunk costs nothing). `MigrationMapTest` (every route is open air, runs on from leg to leg and is the same each time). `SkyRoutesTest` (loops are open air end to end and call at real ground). Game tests: `MoultGameTests`, `SkyLayerGameTests`, `SkyFlyersGameTests`. Smoke: the
-sky layer check in `SmokeTest`. The dragons' sky: `SkyLifeGameTests`, and the slain-domain smoke check (a Wyrm in the sky is spared).
+sky layer check in `SmokeTest`. The dragons' sky: `SkyLifeGameTests`, and the slain-domain smoke check (a Wyrm in the sky is spared), `-PsmokeOnly=skywatch` (who shows up in each sky biome, how soon, what they do) and `-PsmokeOnly=skyfollow` (a player follows Veilwings home).
 Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome; `skyx-fly`: skyfish, flocks, drifts and Liths up close; `skyx-dress`: what is on the islands; `skyx-migrate`: the routes, their schools and a ride on one; `skyx-moult`: the Moult, whole, walked and shed in; `skyx-aerie`: the Elder Aerie in each form).

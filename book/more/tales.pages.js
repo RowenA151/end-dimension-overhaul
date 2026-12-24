@@ -31,21 +31,21 @@ lore: [
 <p><b>The First.</b> Pale stone in black air, some chorus, and them, at wells of their own liquid. The islands drifted. It suited them.</p>
 <p><b>The egg.</b> It fell from somewhere above, and round it the ground held still. They set it on a stone and kept it. Then what had laid it came looking.</p>
 <p><b>The country above.</b> The dragons had a world of their own up there, wet and full of life. Through the hole one of them made, all of it came down into the End. Nearly everything that grazes, hunts or swims here came with it. What did not fit is still up there: the sky layer.</p>
-<p><b>What went under.</b> The old islands could not carry a second land. The oldest sank with their wells still lit, and four hundred and twelve of the First would not leave them. Sculk grows where a First fades, so it lies thick down there.</p>
+<p><b>What went under.</b> The old islands could not carry a second land. The oldest sank with their wells still lit, and many of the First would not leave them. One of them counted four hundred and twelve from its own stones. Sculk grows where a First fades, so it lies thick down there.</p>
 <p><b>The last work.</b> Ground that held still was an illness to the First. Their wells soured into Void Tears and they began to set. Before they finished they built the purpur cities, heavy and square. Then they forgot themselves, and the dragons kept what was left. Those are the Endermen.</p>
-<p><b>The way out.</b> Some of them got as far as the Deep Dark and built the Ancient Cities, each round a great door that points somewhere further on. Nobody knows if anyone got through.</p>
-<p><b>The builders.</b> Much later people came down from the Overworld, followed the Eyes, drew maps, set a guard, and left.</p>`),
+<p><b>The way out.</b> All that time some of the First were leaving. They got as far as the Deep Dark and built the Ancient Cities, each round a great door that points somewhere further on. Nobody knows if anyone got through.</p>
+<p><b>The builders.</b> Much later people came up from the Overworld, followed the Eyes, drew maps, set a guard, and left.</p>`),
   filmed('lr-arch', 'Reading a ruin', `<p>Look at the shapes and you know who built it.</p>${tb(['Built by','Shapes','Stone and light'],[
     ['The First','Arches that do not quite meet, standing stones','Void Slate, Fragment Rubble, teal light from below'],
     ['The First, near the end','Square and heavy towers','Purpur, End Rods, magenta glass'],
-    ['The dragons','Ribs, pillars, growth','Obsidian, crystal, coral'],
+    ['The dragons','Nests, ribs, furrows, nothing square','Bone, crystal, coral, scorched stone'],
     ['The builders','Corridors and chained frames','Stone brick, chains, soul lanterns']])}<p>Mixed shapes always mean something. A city that has started to grow First stone back over its purpur is a city whose dragon is dead.</p>`),
   page('Things that tell it', tb(['Find','What it says'],[
     ['The arrival court','The First came this way long before you, through a door now laid flat in the paving.'],
     ['An Echo Shard','One of the First faded here.'],
     ['Pinstone','A dragon held this island still for so long that the rock forgot how to move.'],
     ['Amethyst on a city','A dragon still holds this place.'],
-    ['Tears in a city’s floor','The wells are coming back.'],
+    ['Tears in a city’s floor','What the wells soured into is rising.'],
     ['The Custodian','One of them would not leave.'],
     ['A Keeper’s Survey','The builders kept a close eye on their own guards.']])),
   page('Vanilla, reread', `<p>Nothing about the old game changes. It just turns out to have had reasons.</p>${tb(['You always knew','Why'],[
@@ -57,7 +57,7 @@ lore: [
     ['Chorus fruit moves you at random','Space is loose. Grown where a dragon holds it still, the fruit goes straight.'],
     ['Sculk, and the Warden','What the First leave behind them, and what became of a lot of it.']])}`)],
 sound: [
-  page('What you will hear', `<p class="lede">The End should make you turn the volume up.</p><p>Most of it is quiet, so what you do hear means something. Every creature has a voice of its own: a call, a step, a hurt, a death, and a sound for each thing it can do to you. You can tell what is behind you without turning round.</p><p>Press <b>Sound</b> on any film in this book to hear them.</p>${tb(['Where','What you hear'],[
+  page('What you will hear', `<p class="lede">The End should make you turn the volume up.</p><p>Most of it is quiet, so what you do hear means something. Every creature has a voice of its own: a call, a step, a hurt, a death, and a sound for each thing it can do to you. You can tell what is behind you without turning round.</p><p>Under those calls, many of them never fall quite silent. A furnace burns in a dragon’s chest, a storm turns over in a Veilwing’s, water sloshes in a Drifter’s hollow hull.</p><p>Press <b>Sound</b> on any film in this book to hear them.</p>${tb(['Where','What you hear'],[
     ['A living domain','A low bed that swells with the life round you, wingbeats, chains a long way off'],
     ['A cleared domain','Almost nothing'],
     ['A First well','Sculk, and them talking'],
@@ -78,7 +78,7 @@ mods: [
     ['Curios, Accessories','A slot for the Draconic Compass and Amethyst Spyglass; an elytra slot for the Dragonwing Elytra'],
     ['Spyglass Improvements','Its key raises the Amethyst Spyglass, and First-sight works through it'],
     ['Aileron','The Dragonwing Elytra flies by its rules'],
-    ['Farmer’s Delight','Cutting board recipes for chorus wood and coral'],
+    ['Farmer’s Delight','Cutting board recipes for chorus wood and coral, and the End’s dishes in the Cooking Pot'],
     ['Create','Saws, millstones and crushing wheels take the End’s wood and coral'],
     ['Alex’s Mobs','Its End creatures keep to the lands that suit them, and a Mysterious Worm dropped into the open sea of tears calls the Void Worm'],
     ['Crafting table, furnace and anvil mods','Chorus wood gets its own tables, and an End Furnace takes the first furnace upgrades'],
@@ -87,7 +87,8 @@ mods: [
     ['Map Atlases, Antique Atlas','An icon for each kind of gate, and art for each biome'],
     ['ETF and EMF','Three looks for every creature'],
     ['Field Guide','An entry for every creature'],
-    ['C2ME, Distant Horizons, Iris','Tested together: the whole End generates and draws with them on']])}<p class="small">End Remastered is not supported. It replaces the same strongholds and Eyes.</p>`)],
+    ['C2ME, Distant Horizons, Iris','Tested together: the whole End generates and draws with them on'],
+    ['End Remastered','Our small frame takes its eyes instead of Eyes of Ender']])}`)],
 design: [
   page('The rules it is built by', `<p class="lede">The End is a place to live in, cross and change. It is not a dungeon.</p>
 <p><b>Nothing is locked behind a kill.</b> Killing a dragon pays, and so does leaving it alone.</p>
