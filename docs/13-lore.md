@@ -23,10 +23,10 @@ Not everything needs this. The rain, the hunters and the people from below have 
 
 ## What happened
 
-1 to 3 happened in that order. 4 to 8 overlap: the sinking and the leaving went on all through them, and dragons were already fighting while towers still went up. 9 is long after.
+1 to 3 happened in that order. 4 to 8 overlap: the sinking and the leaving went on all through them, and the first dragons were already wearing out while towers still went up. 9 is long after.
 
 **1. Loose ground.** The End was close to what the vanilla End still looks like: pale End Stone in black air, chorus, no sky, and nothing alive but the First, whose home it was **[R]**, and the few things that need no ground: the
-Void Mote, the Hollow and the Onlooker. The islands drifted. A path laid between two wells ended in air the next time anyone looked. The First lived with that. They came up out of their wells, they could step
+Void Mote, the Hollow and the Onlooker. In the pits of the stone lived something small and soft, which nobody noticed until much later (the Shulker). The islands drifted. A path laid between two wells ended in air the next time anyone looked. The First lived with that. They came up out of their wells, they could step
 in directions we do not have (the phase-walk), and they left a little sculk where they walked. Whoever stood on a stone when it swung away was gone, perhaps for good, and one that was away from its well for too long became a Hollow.
 This was happening before there were dragons.
 
@@ -52,18 +52,18 @@ By then they were the people the dragons had regressed and enslaved **[R]**: the
 frame pointing onward. It is their door onward **[R]**. Beside each they kept a small frame of their own, which reaches only the **Dead Lattice**: cold rooms, cut in the same dark stone.
 Three of the last to go called through a great frame and heard nothing. Now and then one still comes up in the Overworld at night to look, and is gone by morning.
 
-**8. Too many dragons.** The dragons' own country had been large. Now they were crowded, and each wanted more ground for itself. They fought, for ages, and most of them lost. Every Decaying City stood in the domain of one that did. The
-Obsidian Wastes are where the ground melted under two of them. Some of the great skeletons of the deep fell from those fights. **Most of what is now the Wastes was held once.**
+**8. The dragons wear out.** There was no war of dragons **[R]**. Holding ground spends whatever does it, and one after another they were spent: each lay down on its perch and did not get up. Every Decaying City stood in the domain of one that died. The great skeletons
+of the deep are some of them, gone down through ground that had let go. **The Wastes are simply the End as it always was [R]**, the ground no dragon ever lay down on. Only here and there a stretch of them, with a tower's footing or a paved road on it, was held for a while.
 
 When a dragon dies the ground lets go again. Paths that had met for ages end in air, and the next well is a step further off than it was. What came down with the dragons goes white or dark, all but the kelp, which hangs from the stone and never needed it to keep still; and the purpur crumbles. The First who are only a little set
 get their looseness back at once, and need a well at once, and near a dragon there is hardly a good one left. Some reached one. Some came apart on the way. The ones that got through went as far from the dragons as they could and built there, last of all, with what they had learned: that is why the farthest wells are the grandest.
 Those are the First you meet, and they will not go into a living domain again. Some days after a dragon dies a few of them walk back into its land, to look for whoever did not reach a well. If a dragon returns then, they are the ones it catches. (The one that tells the films had stayed in, too set to walk, until you killed its dragon.)
 
 **9. The people from below.** Overworld people learned that a burnt Ender Pearl (an Eye of Ender) looks for the way home, and followed it. The frames they found were the First's old doors down. They built strongholds over them, and sent up parties: some to count the islands, some to trade for stone, some to find
-out what a dragon guards. They came long after the fighting. They used the First's halls for their own ends, set trials in them, took their gates and their relays apart and made poorer copies. They could not make stone walk, so they
+out what a dragon guards. They came long after. They used the First's halls for their own ends, set trials in them, took their gates and their relays apart and made poorer copies. They could not make stone walk, so they
 walled four Shellless Shulkers into each stone body, and left the Threshold Keepers. Some went home. Some went further, up and down, and are not in any book. The strongholds were shut behind them.
 
-**10. You.** Whoever comes now finds a few dragons left, wide stretches that let go long ago, and the First, at the wells that still have liquid.
+**10. You.** Whoever comes now finds a few dragons left, a great deal of ground that nothing ever held, and the First, at the wells that still have liquid.
 
 ## Killing or keeping
 
@@ -110,22 +110,22 @@ One people. How hard it was held decides which one you meet.
 
 ## The dragons and what came with them
 
-- They are all one kind. **Eyrie Sovereigns** (vanilla's Ender Dragon is one of them) came down and hold ground; holding is heavy work, and one that has lain down seldom gets far from its perch. **Ragwings** lost their fights and hold a small patch, or an old one's leavings; the **Eyas** is their young.
+- They are all one kind. **Eyrie Sovereigns** (vanilla's Ender Dragon is one of them) came down and hold ground; holding is heavy work, and one that has lain down seldom gets far from its perch. **Ragwings** are a smaller kind and hold a small patch, or an old one's leavings; the **Eyas** is their young.
   **Veilwings** never came down: they hold nothing and guard nothing but their nests, which is why they let you be. **Wyrms** are the lesser, wingless kin that went wherever the big ones did.
 - What a well is to the First, a crystal is to a dragon. The held First built each Eyrie its towers out of quarry obsidian, with an End Crystal on top, for a thing that spends itself holding ground.
 - **The irons.** Nobody has found iron in the End's ground. There is a great deal of it in the chains. The held First forged them, for the gates, the posts and at last for each other; nobody remembers who asked for those. A living dragon's hold keeps them shut, and its breath raises
-  a broken post again. When it dies they fall open. What had been carried out of its reach stays shut until a hand opens it (a Wick in a torn-off tower), and the chains of the people from below never answered to a dragon at all.
-- **A Dragon Heart** goes on holding for a while with no dragon round it. Set down, it shelters what is near. Those that sank into the rock after the old fights rooted there, and are the Heart Hollows.
+  a broken post again. When it dies they fall open. What had been carried out of its reach stays shut until a hand opens it (a Wick in a torn-off tower), and the chains of the people from below never answered to a dragon at all. Once, in a film (The Four Friends), those people put a living dragon in chains; it is the only one that ever was.
+- **A Dragon Heart** goes on holding for a while with no dragon round it. Set down, it shelters what is near. Those that sank into the rock where an old dragon died rooted there, and are the Heart Hollows.
 - The dragons' own work is round, raked, woven and worn. Where a nest has a brick in it, one of the First laid it.
 
 ## Where every living thing is from
 
-1. **From before**: the First **[R]**, the Void Mote, the Hollow, the Onlooker. Chorus too, though no beast; and the **Lith**, though it is a stone: a piece of the drifting End that never was held, still going back and forth between islands.
+1. **From before**: the First **[R]**, the Void Mote, the Hollow, the Onlooker, and the soft thing that became the Shulker. Chorus too, though no beast; and the **Lith**, though it is a stone: a piece of the drifting End that never was held, still going back and forth between islands.
 2. **Came down with the dragons' country**: whatever grazes, hunts, crawls, flies or swims **[R]**, and with it the moss, coral, kelp, mushrooms and storms. One stock often parted and each part kept to its layer: skyfish above and their water cousins in the Hanging Waters **[R]**; Scutters with a sky and a deep kind,
    Shardmoles and Knucklebones with one in the sky, a Crawler for every sort of cave.
 3. **Began here, after**, out of what was spilled: **Tear Cubes** (a well's liquid gone bad, and got up), **End Brewers** (potions spilled in the cities' brewing rooms; an Ingestor is one that a dragon's breath made huge), **Endermites** (what crossing leaves behind).
 
-**Shulkers, Shellless Shulkers and Shellwards** are one species **[R]**. They came down with the rain as something small and soft that needs a hollow to live in, and the End had none: nothing there had an inside that stayed the same from one day to the next. Then came cities full of rooms. They moved in, grew a shell to match the walls, and guard it as their own. Nobody posted them. A Shellless
+**Shulkers, Shellless Shulkers and Shellwards** are one species **[R]**. They are the End's own, as the First are: something small and soft that got up out of the End Stone **[R]** and lived in its pits. While the ground moved, no pit stayed the same from one day to the next. Then the ground kept still, and there were cities full of rooms. They moved in, grew a shell to match the walls, and guard it as their own. Nobody posted them. A Shellless
 one has lost its house and will take another: a pit in a Lith, a stone box somebody made for it (a Shellward), or the works of a **Threshold Keeper**, four to each **[R]**.
 
 **The Onlooker** looks at everything, and looking is how a name is asked. Endermen attack a player who asks; from this they turn and walk away. It was always at home among the First. It draws the experience out of sculk, and one of the First helps it set that in stone by a well.
@@ -143,8 +143,8 @@ one has lost its house and will take another: a pit in a Lith, a stone box someb
 | **Shelf, Drift and Upfall Crystal** | Drift Crystal holds up what is near it. Upfall Crystal grew on the undersides of islands, and things near it fall up. The Crystal Shelf never needed a dragon: its crystals hold it. Inside a domain a grown Drift Crystal lies idle, because the ground is held already, while Upfall Crystal pulls hardest there |
 | **Pinstone** | End Stone that lay under a dragon for so long that it forgot how to move. The First keep away from it |
 | **Fixed Star** | One of the sky's stars, which the First made fast so that something up there would keep still to be measured by. What is loose up there turns toward it. Starfall is what still comes down through the hole from time to time |
-| **Purpur** | Popped chorus: the first thing the First built with that was heavy. It belongs wherever ground was once held and wherever the First who had learned it went afterwards, and it crumbles when the hold goes. Never in anything older than the egg |
-| **Obsidian** | Ground that melted under dragons; later quarried for the Eyries' towers. The last pillar lies on its rollers because the dragon it was for had died |
+| **Purpur** | Popped chorus: the first thing the First built with that was heavy. It belongs wherever ground is or was held and wherever the First who had learned it went afterwards, and it crumbles when the hold goes. Never in anything older than the egg |
+| **Obsidian** | Ground that melted where the hottest of the dragons' country came down on it, broke like a wave and froze; later quarried for the Eyries' towers. The last pillar lies on its rollers because the dragon it was for had died |
 | **The Void Altar** | On the highest roof of a city, where space is loosest: a thing can still be made a little more than it is there |
 | **Trial Cores, Trial Vaults, Threshold Keys** | The people from below set them, in the First's old halls and wherever else they got to. What they were testing for is not written down |
 | **The Hanging Waters** | The last of the dragons' lakes to come down. They closed over sunk islands, wells and all. What keeps them up is not known; some have a dry well at the bottom |
@@ -180,7 +180,7 @@ Three hands, never blurred (materials and rooms: docs/23).
 | End crystals | A dragon's wells |
 | End gateways | Replaced by the Eyrie's links |
 | Silverfish in strongholds, and the pillagers this mod adds | What got in after they were shut; people who have seen the charts and want what is on them |
-| The End Poem | Meant for a player's first passage through an Eyrie link after a kill. Not built: today it never plays |
+| The End Poem | Not shown. It speaks to a player who has finished, and here a kill finishes nothing |
 
 ## Left open on purpose
 

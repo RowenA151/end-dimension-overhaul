@@ -1,6 +1,6 @@
 # Sphere 2 · The Corruption
 
-Things that arrived in the End and were warped by it, or grew from the void directly. Endermen are corrupted First. Shulkers came down small and soft and grew a shell once there were rooms to live in. Most of what arrived came down with the dragons' dimension when it merged into the End: see [13-lore](../docs/13-lore.md).
+Things that arrived in the End and were warped by it, or grew from the void directly. Endermen are corrupted First. Shulkers got up out of the End Stone, small and soft, and grew a shell once there were rooms to live in. Most of what arrived came down with the dragons' dimension when it merged into the End: see [13-lore](../docs/13-lore.md).
 
 ## Chorus Crawler
 _Creature · Passive · **Proposed** (reinstated 2026-12-15; cut 2026-12-14)_ — A colony creature that lives in hives on chorus, grows it, and eats the instability out of it so it settles into Stabilised Chorus. Full design: [research/end-ecosystem-blocks-v2-2026-12-15.md](../research/end-ecosystem-blocks-v2-2026-12-15.md), "Reinstated mob: the Chorus Crawler".
