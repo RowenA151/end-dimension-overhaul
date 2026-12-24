@@ -459,7 +459,7 @@ public final class Director {
                     o.get("type").getAsString(), p.x, p.y, p.z, o.has("tag") ? o.get("tag").getAsString() : "extra", num(o, "yaw", 0), more));
             return;
         }
-        if (does.equals("call") || does.equals("go") || does.equals("swim")) {
+        if (does.equals("call") || does.equals("go") || does.equals("swim") || does.equals("blink") || does.equals("arrow")) {
             s.execute(() -> {
                 try {
                     creature(s.getLevel(stage), o);
@@ -481,7 +481,9 @@ public final class Director {
     /**
      * Has a creature do now what it does by itself sooner or later. {"do": "call", "tag", "what": "goFeed", "with"}: a public method of its own that
      * takes the level, another creature (the one tagged {@code with}), or nothing. {"do": "go", "tag", "with", "speed"}: it swims or walks to where that one is.
-     * {"do": "swim", "tag", "pos"}: one of the water kin sets out for that place.
+     * {"do": "swim", "tag", "pos"}: one of the water kin sets out for that place. {"do": "blink", "tag", "pos"}: it is there at once, as an Enderman goes, which others may notice.
+     * {"do": "arrow", "tag", "with"}: an arrow flies at it from that one's eyes, led as an archer leads it.
+     * A call with "args" is of a method that takes just those: words, whole numbers, and places as [x, y, z] in the world.
      */
     private static void creature(net.minecraft.server.level.ServerLevel level, JsonObject o) throws ReflectiveOperationException {
         Entity who = tagged(level, o.get("tag").getAsString()), with = o.has("with") ? tagged(level, o.get("with").getAsString()) : null;
@@ -496,7 +498,41 @@ public final class Director {
             goal.invoke(who, new Vec3(to.get(0).getAsDouble(), to.get(1).getAsDouble(), to.get(2).getAsDouble()), 200);
             return;
         }
+        if (o.get("do").getAsString().equals("blink")) {
+            var to = o.getAsJsonArray("pos");
+            double x = to.get(0).getAsDouble(), y = to.get(1).getAsDouble(), z = to.get(2).getAsDouble();
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderEntity((net.minecraft.world.entity.LivingEntity) who, x, y, z));
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL, who.getX(), who.getY() + 1.5, who.getZ(), 60, 0.4, 1, 0.4, 0.3);
+            who.teleportTo(x, y, z);
+            level.playSound(null, x, y, z, net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT, who.getSoundSource(), 1, 1);
+            return;
+        }
+        if (o.get("do").getAsString().equals("arrow")) {
+            Vec3 mid = who.getBoundingBox().getCenter(), at = with.getEyePosition();
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(level, at.x, at.y, at.z, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            Vec3 way = mid.add(who.getDeltaMovement().scale(at.distanceTo(mid) / 3)).subtract(at);
+            arrow.shoot(way.x, way.y, way.z, 3, 0);
+            arrow.addTag("film");
+            level.addFreshEntity(arrow);
+            level.playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.ARROW_SHOOT, net.minecraft.sounds.SoundSource.PLAYERS, 2, 1);
+            return;
+        }
         String what = o.get("what").getAsString();
+        if (o.has("args")) {
+            JsonArray given = o.getAsJsonArray("args");
+            for (var m : who.getClass().getMethods()) {
+                if (!m.getName().equals(what) || m.getParameterCount() != given.size()) continue;
+                Object[] in = new Object[given.size()];
+                for (int i = 0; i < in.length; i++) {
+                    var g = given.get(i);
+                    in[i] = g.isJsonArray() ? net.minecraft.core.BlockPos.containing(g.getAsJsonArray().get(0).getAsDouble(), g.getAsJsonArray().get(1).getAsDouble(), g.getAsJsonArray().get(2).getAsDouble())
+                            : m.getParameterTypes()[i] == int.class ? (Object) g.getAsInt() : g.getAsString();
+                }
+                if (Boolean.FALSE.equals(m.invoke(who, in))) LOG.warn("FILM {} would not {}", o.get("tag"), what);
+                return;
+            }
+            throw new NoSuchMethodException(who.getClass().getSimpleName() + "." + what + given);
+        }
         for (var m : who.getClass().getMethods()) {
             if (!m.getName().equals(what) || m.getParameterCount() > 1) continue;
             Object[] in = new Object[m.getParameterCount()];
