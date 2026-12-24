@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.client;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.mixin.BufferBuilderAccessor;
 import java.nio.ByteOrder;
 import net.minecraft.util.Mth;
@@ -26,7 +27,7 @@ final class BulkVertices {
     static long room(VertexConsumer buffer, int corners) {
         if (!LITTLE_ENDIAN || buffer.getClass() != BufferBuilder.class) return 0;
         BufferBuilderAccessor to = (BufferBuilderAccessor) buffer;
-        if (to.endoverhaul$format() != DefaultVertexFormat.NEW_ENTITY || to.endoverhaul$vertexSize() != SIZE || to.endoverhaul$mode().connectedPrimitives) return 0;
+        if (to.endoverhaul$format() != DefaultVertexFormat.NEW_ENTITY || to.endoverhaul$vertexSize() != SIZE || to.endoverhaul$mode() != VertexFormat.Mode.QUADS) return 0;
         long first = to.endoverhaul$beginVertex(); // checks that the one before is whole
         if (corners > 1) {
             first = to.endoverhaul$buffer().reserve((corners - 1) * SIZE) - SIZE; // making room may move what is there
