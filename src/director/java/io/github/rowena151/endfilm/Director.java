@@ -415,7 +415,8 @@ public final class Director {
         shotStart = s.get("t").getAsJsonArray().get(0).getAsDouble();
         shotEnd = s.get("t").getAsJsonArray().get(1).getAsDouble();
         call();
-        sceneTime = shotStart - preroll;
+        // a shot may ask for more time before it begins, for something that takes long to come about (a trial's falling crystal)
+        sceneTime = shotStart - num(s, "preroll", preroll);
         lens = null;
         // before the land is there nobody can say what is in the way: only roughly where to go
         if (s.has("see")) eye = origin.add(s.has("near") ? new Vec3(s.getAsJsonArray("near").get(0).getAsDouble(), s.getAsJsonArray("near").get(1).getAsDouble(), s.getAsJsonArray("near").get(2).getAsDouble()) : Vec3.ZERO).add(0, 3, 0);
