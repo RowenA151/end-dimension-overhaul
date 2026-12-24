@@ -53,6 +53,8 @@ public final class SunkRing {
 
     /** From where, and how far apart, the slabs lie that lead away from the empty place. */
     private static final double TRAIL_AT = 9, STRIDE = 2.4;
+    /** With fewer slabs than this to lead away, another of the places is the empty one. */
+    private static final int LED = 4;
 
     /** One ring: its middle, its floor's y, its own seed, and where the slabs of the one that went away lie. */
     public record Site(int x, int floor, int z, long seed, List<BlockPos> trail) {
@@ -190,8 +192,14 @@ public final class SunkRing {
                 for (int i = 0; i < c.n; i++) ground |= Math.abs(c.hi[i] - top) <= SLOPE && c.lo[i] < floor - 1;
                 if (!ground || HangingWatersSource.wet(l, px, pz)) return null;
             }
-        Site s = new Site(x, floor, z, seed, List.of());
-        return new Site(x, floor, z, seed, trail(l, layer, s));
+        // the one that went away went where there was ground to go over; these bits of the seed choose which one it was
+        Site best = null;
+        for (int k = 0; k < STOOD && (best == null || best.trail.size() < LED); k++) {
+            Site s = new Site(x, floor, z, seed + ((long) k << 44), List.of());
+            List<BlockPos> trail = trail(l, layer, s);
+            if (best == null || trail.size() > best.trail.size()) best = new Site(x, floor, z, s.seed, trail);
+        }
+        return best;
     }
 
     /** The slabs from the empty place out to the shoal's edge, left and right like steps, the last one right at the edge. */
