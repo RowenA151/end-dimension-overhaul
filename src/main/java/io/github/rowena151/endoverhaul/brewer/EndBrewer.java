@@ -191,6 +191,8 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, model, true));
         var actions = io.github.rowena151.endoverhaul.anim.Anims.actions(this, model, actionAnims());
         if (canOverfill()) for (String a : new String[] {Overfull.TIP, "jolt"}) actions.triggerableAnim(a, io.github.rowena151.endoverhaul.anim.Anims.once(Overfull.MODEL, a));
+        // its clip is made to loop: shown off once is enough
+        if (canOverfill()) actions.triggerableAnim("demonstrate", software.bernie.geckolib.animation.RawAnimation.begin().then("animation." + model + ".demonstrate", software.bernie.geckolib.animation.Animation.LoopType.PLAY_ONCE));
         controllers.add(actions);
     }
 
@@ -633,7 +635,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
 
     /** It goes and picks something, or drinks what it holds, now. False if it can't. For tests and films. */
     public boolean brewsNow() {
-        for (var g : goalSelector.getAvailableGoals()) if (g.getGoal() instanceof WildBrew w && !g.isRunning()) return w.now();
+        for (var g : goalSelector.getAvailableGoals()) if (g.getGoal() instanceof WildBrew w) return w.now();
         return false;
     }
 

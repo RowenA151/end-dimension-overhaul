@@ -282,12 +282,14 @@ public class BrewerGameTests {
         EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 4));
         h.assertFalse(b.brewsNow(), "a kept one brews for itself");
         b.setFeral(true);
-        b.setLoose(true);
         b.setPersistenceRequired();
         ServerPlayer p = player(h);
         p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR); // or it runs from them
         h.startSequence()
-                .thenExecuteAfter(20, () -> h.assertTrue(b.brewsNow(), "it found nothing to pick"))
+                .thenExecuteAfter(20, () -> {
+                    b.setLoose(true);
+                    h.assertTrue(b.brewsNow(), "it found nothing to pick");
+                })
                 .thenWaitUntil(() -> h.assertTrue(b.state() == EndBrewer.BREWING, "it brews nothing"))
                 .thenExecute(() -> {
                     h.assertTrue(b.blockPosition().closerThan(h.absolutePos(sprout), 3), "it brewed far from the sprout");

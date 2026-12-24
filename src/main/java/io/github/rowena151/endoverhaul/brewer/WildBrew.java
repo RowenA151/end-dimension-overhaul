@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 final class WildBrew extends Goal {
     /** What it picks at. */
     static final TagKey<Block> PICKS = TagKey.create(Registries.BLOCK, EndOverhaul.id("brewer_picks"));
-    private static final int REACH = 8, WALK = 200, PICK = 44, DRINK = 44, SWALLOW = 24;
+    private static final int REACH = 7, WALK = 360, PICK = 44, DRINK = 44, SWALLOW = 24;
 
     private final EndBrewer me;
     /** The plant it goes to; null while it drinks. */
@@ -93,7 +93,7 @@ final class WildBrew extends Goal {
 
     @Override
     public void tick() {
-        if (!(me.level() instanceof ServerLevel level)) return;
+        if (done || !(me.level() instanceof ServerLevel level)) return;
         if (plant == null) {
             drink(level);
             return;
