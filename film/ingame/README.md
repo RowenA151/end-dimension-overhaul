@@ -28,7 +28,7 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   Thrown or lifted higher than that: `keys, landing = F.hop(t, from, to, high)` for `walk`, with `off=dict(traveler=[(t, landing)])`, where the heights in `walk` count (`films/pl_duskcap.py`).
   `films/moves.py` shows them: draft it with `fps=12` after a change.
 - **Acting** (`acting.py`, over whatever pack moves the player): `act=dict(name=[(1, 'point'), (2, 'mood', 'shocked'), (2.5, 'look', 'dragon'), (3, 'shrug', dict(size=1.5, quick=.15)), (4, 'rest')])`.
-  27 gestures with bent elbows and knees, 12 moods, looks, blinks; a gesture may also be a dict of angles. `films/act_gestures.py` shows them all: draft it after a change there.
+  34 gestures with bent elbows and knees, 13 moods, looks, blinks; a gesture may also be a dict of angles. `films/act_gestures.py` shows them all: draft it after a change there.
   Faces come from `face.py`, which takes eyes and mouth off a skin (`F.player(name, skin='ari-deep.png')`: any of the game's nine faces, `-wide` for the broad ones) and draws ones that move.
   Speech: `says=dict(name=[(.3, 'b5_dad')])` is a line of `film/audio/friends` with its voice, any other text only moves the mouth.
 - **Creatures on cue**: `F.puppet('mole', 'endoverhaul:shardmole')` walks and looks as a player does, `facts=dict(mole=[(0, 'hold', 'idle'), (1, 'hold', 'dig_in')])` keeps it in a clip (also two at once:

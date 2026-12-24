@@ -273,4 +273,4 @@ class Film:
             if d['type'] == 'player' and os.path.exists(told): d.update(skin=d['skin'].replace('-deep.png', '-face.png'), features=json.load(open(told)))
         o = self.at
         return dict(dict(origin=[o[0] + .5, o[1], o[2] + .5], fps=self.fps, samples=4, shutter=.5, preroll=1.2, width=1920, height=1080, firstWait=20, wait=5, gamma=1.0, clean=1, quit=0,
-                    setup=['time set 6000', 'gamerule doFireTick false', 'weather clear'], pack=self.pack, light=self.light, actors=actors, shots=shots, events=sorted(events, key=lambda e: e[0])), **{**self.more, **settings})
+                    setup=['time set 6000', 'gamerule doFireTick false', 'weather clear'], pack=self.pack, light=self.light, actors=actors, shots=shots, events=sorted(events, key=lambda e: e[0])), **{**{k: v for k, v in self.more.items() if k not in ('flair', 'bedloud', 'musicfrom')}, **settings})

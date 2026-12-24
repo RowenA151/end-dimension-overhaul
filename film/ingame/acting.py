@@ -3,7 +3,7 @@
     act=dict(corrie=[(.4, 'point'), (1.5, 'shrug', dict(size=1.3)), (2.2, 'look', 'bett'), (2.6, 'mood', 'worried'), (3.4, 'rest')]),
     says=dict(corrie=[(.2, 'c5_hang'), (2, 'Any words at all.')])      # a line of film/audio/friends/lines.json with its voice, or words that only move the mouth
 
-A time is when the pose is reached; the body starts before that, swings past it a little and settles, by itself. Of a pose: quick (seconds to get there, .3), size (1: as
+A time is when the pose is reached; the body starts before that and settles, by itself. Of a pose: quick (seconds to get there, .45), size (1: as
 written; 1.5: overblown), side ('L': mirrored). A pose may also be a dict of numbers (below), and `film/ingame/films/act_*.py` show them all at work.
 Poses hold until the next one; 'rest' gives the arms back to the animation pack. 'look' turns the head (and eyes) to an actor, a creature or a place; 'look', None ends it.
 
@@ -139,7 +139,7 @@ def tracks(acts, says, dur, start=-1.0, seed=0, creature=False, flair=0.0, angle
         for k in set(to) | {k for k in aims if k not in ('eyes', 'brows', 'mouth')}: aims.setdefault(k, []).append((when - quick, quick, to.get(k)))
         shake.append((when - quick * .4, shakes(pose, size, side)))
     for m in moods[1:]:
-        for k in ('eyes', 'brows', 'mouth'): aims.setdefault(k, []).append((m[0] - .15, m[2].get('quick', .3 - .12 * flair), m[1].get(k) and [q + (v - q) * felt for v, q in zip(m[1][k], PLAIN[k])]))
+        for k in ('eyes', 'brows', 'mouth'): aims.setdefault(k, []).append((m[0] - .15, m[2].get('quick', .3 - .12 * flair), m[1].get(k) and [q + (v - q) * (felt if v or q == 0 else 1) for v, q in zip(m[1][k], PLAIN[k])]))
     open_, wide, loud, teeth, voices = speech(says, dur, start)
     out = {}
     for k in set(aims) | ({k for _, s in shake for k in s}) | (set() if creature else {'eyes', 'brows', 'mouth', 'head'}):
