@@ -312,7 +312,7 @@ is fed to it by `worldgen/HangingWatersSource`.
   Through air alone, 4 blocks or more down to the floor, it casts one broad shaft and two thin ones, nearly upright (`look.airShafts`), past End
   Rods, chains, webs and glass; over a deep drop they fade out: the hanging lamps of the trial halls do.
 - **Life** (`under/HangingWatersLife`): Tropical Fish in cyan, blue, purple and black, and Glow Squid, spawned near players. They
-  turn back at the water's edge.
+  turn back at the water's edge. No Endermen come here by themselves: water burns them (docs/13).
 - **Water kin** (`waterkin/`, Rowen 2026-12-22: "variants of the flying air mobs for the water ... like a species that evolved for two
   different environments"): sisters of the sky's creatures (docs/22). Same ancestor, same first idea of a body; water changed the rest.
   They come near players by their own spawner (`WaterKinSpawner`, config `deepLayer.waterKin`), steer themselves, and turn before the
