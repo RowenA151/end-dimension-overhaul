@@ -24,7 +24,7 @@ final class KelpGroveSmoke {
 
     static void check(ServerLevel end, ClusterLattice l) {
         if (KelpBellConfig.towersPerChunk() < 1 || KelpBellConfig.groveShare() < 0.2) return;
-        // rough ground's own shaping runs outside the domains only, and would cut kelp that reached over a chunk's edge
+        // rough ground's own shaping runs outside the domains only, and must look past kelp that reaches over a chunk's edge
         grove(end, l, false);
         grove(end, l, true);
     }

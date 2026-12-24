@@ -177,23 +177,26 @@ beast('young-dragon', 'Eyas', 'Islets at the rim of an old Ragwing’s domain', 
  ['Feed it','Crouch with a Grazer Flank, Raw Voidfish or Raw Skyfin and feed it on its perch. At most once a day it sheds a Wing Membrane.'],
  ['Drops','A Dragon Scale, up to 2 Bones, and sometimes a Wing Membrane']]),
 beast('sky-dragon', 'Veilwing', 'Every sky biome', ['A grown dragon of the open sky, storm-blue and slender, with long wings, a second small pair behind them and a tail that ends in streamers. It circles crags, Halos and islets, comes down to perch, and flies over to look you over.', 'Leave it alone and it does the same. Hurt it and it hunts you, spitting breath and diving, until it calms or you drop out of the sky.'], [
- ['Health','40 hearts'],
+ ['Health','60 hearts'],
  ['Dive','4 hearts'],
+ ['Shoot it','While it draws breath, rears up or climbs back. At other times it rolls out of an arrow’s way now and then.'],
+ ['Over an empty Eyrie','For a few days after you slay the dragon there, a Veilwing circles over the empty perch and calls. It leaves you alone if you leave it alone.'],
  ['Its nest','One for each stretch of sky, on an island, with a Brood Heart in it. Kill the owner, or both of a pair, and another comes in about 20 days. Break the heart and none does.'],
  ['Prey','Skyrays, Moonfish and Skylances. It stoops on a school for one pass, and what it catches it carries off in its jaws and eats on the wing.'],
  ['On its perch','It raises its head at whoever comes near and growls. Sneak and you get closer before it sees you. Come right up and it throws its wings up over you: back off within two and a half seconds and it lets you be, or it takes off.'],
  ['Stand still','While it circles you, on level ground, and it lands beside you, lowers its head and sniffs. Run and it is off.'],
  ['The peaceful way','One that leaves its perch sometimes leaves a Dragon Scale there. The nest on the Elder Perch is a favourite.'],
  ['Drops','2 to 4 Bones, 1 or 2 Dragon Scales, and a Wing Membrane a quarter of the time.']]),
-beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin with soft horns, cheek frills and a breath pouch in its throat. In a domain it curls up in small hollows; in the sky it flies in skeins.', 'It is peaceful. Strike it and it rears up for a second, then fights.'], [
+beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin with soft horns, cheek frills and a breath pouch in its throat. In a domain it curls up in small hollows; in the sky it flies in skeins.', 'It is peaceful. Strike it and it rears up for a second, then fights. In the sky two of its kin may come to its help.'], [
  ['Health','12 hearts'],
+ ['By its nest','A Veilwing that comes too close is mobbed: up to four Wyrms fly at it in turn, hissing, until it gives up and goes.'],
  ['Left alone','It sleeps curled up, best beside another. A far noise makes it lift its head; walk up and it flies. Two that meet in the air spiral up round each other, and some play at chasing skyfish, which always get away.'],
  ['Shedding','Well fed, it sheds Wyrm Scales: one makes a Phantom Membrane, four make leather. One you raised from an egg sheds twice as often, and at once for Breath Gel.'],
  ['One you tend','It comes down and circles you when you have been gone a while.'],
  ['Drops','1 or 2 Wyrm Scales and up to 2 Bones']]),
 beast('elder-wyrm', 'Elder Wyrm', 'Old living domains, the High Roost and the Wyrm Cradle', ['Longer and paler than a Wyrm, with branching antlers, a mane, a beard and a sail along its back. The scales across its shoulders have grown into a saddle. It is the only one you can ride.', 'Climb on with an empty hand. Up in the breath, feed it Coral Dust from its back a few times to tame it. You steer it bare-handed: forward flies where you look, jump climbs. A Breathbloom on a Stick only gives it a short burst of speed.'], [
- ['Health','30 hearts'],
- ['Strike a wild one in the air','It comes over, draws one long breath and throws you about ten blocks back. It stops turning just before, so get out of its line, or behind something.'],
+ ['Health','50 hearts'],
+ ['Strike a wild one in the air','It comes over, draws one long breath and throws you about ten blocks back, and your arrows with you. In the sky the Wyrms at its side turn on you too. It stops turning just before, so get out of its line, or behind something.'],
  ['Its nest','In a large chorus tree of an old domain, or on the Elder Perch. There is one Elder Wyrm to each. Once it is killed or tamed, the Brood Heart brings another in about 20 days.'],
  ['Where it flies','In breath, or anywhere up in the sky biomes. Elsewhere it settles and slithers.'],
  ['Rest','Crouch and use it. Neither of you takes fall damage.'],
@@ -216,10 +219,12 @@ beast('rasp', 'The Rasp', 'The Moult, up in the sky', ['A flat gliding lizard th
  ['Drops','A Dragon Slough half the time. Bone Meal one time in four.']]),
 beast('skyray', 'Skyray', 'The open sky, in packs of a dozen or more', ['Small rays with starlit backs. A pack flies one behind the other in a wide V and turns as one.', 'Glide with three or more close by and they give you Slipstream: it drives you on the way you look, no rockets needed. They have their own way to go and won’t follow you. Dragons and Wyrms scatter them.'], [
  ['Slipstream','Lasts about eight seconds after you leave them'],
+ ['At play','When a Lith drifts by, a pack comes and plays before its bow like dolphins. Best seen from its deck.'],
  ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a push for whoever glides by. While led they carry nobody.'],
  ['Drops','1 Raw Skyfin. A Phantom Membrane about one time in three, which mends an Elytra. Bone Meal one in four.']]),
 beast('moonfish', 'Moonfish', 'The sky biomes, thickest at the Halos', ['Living bubbles that hang in schools. Glide in among three or more and they give you Buoyancy, which lifts you.', 'They pop when they die.'], [
  ['Buoyancy','Lasts about eight seconds after you leave them'],
+ ['With a dragon behind them','A school makes for a giant Puffwisp and hides among its tendrils. The dragon pulls out with an empty snap.'],
  ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a lift for whoever glides by. While led they carry nobody.'],
  ['Drops','A Phantom Membrane about one time in three, which mends an Elytra. Bone Meal one in four.']]),
 beast('skylance', 'Skylance', 'High in the sky biomes, round the High Roosts and Wyrm Cradles', ['Long silver fish with a tall sail and a long bill. A school flies in ranks, every bill pointing the same way.', 'Glide up among three or more and the climb costs you no speed. They scatter from dragons and Wyrms.'], [

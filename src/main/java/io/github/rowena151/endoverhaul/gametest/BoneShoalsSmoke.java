@@ -60,6 +60,31 @@ public final class BoneShoalsSmoke {
         return found;
     }
 
+    /** Out of the skeleton's reach every bone stands on the ground or on bone that does. */
+    private static int ribEnds(ServerLevel end, DragonBones bones, int x0, int z0, int reach) {
+        java.util.Set<BlockPos> bone = new java.util.HashSet<>(), held = new java.util.HashSet<>();
+        for (int cx = (x0 - reach) >> 4; cx <= (x0 + reach) >> 4; cx++)
+            for (int cz = (z0 - reach) >> 4; cz <= (z0 + reach) >> 4; cz++) {
+                if (bones.in(cx, cz)) continue;
+                var chunk = end.getChunk(cx, cz, ChunkStatus.FULL, true);
+                for (BlockPos p : BlockPos.betweenClosed(cx << 4, DragonBones.BOTTOM, cz << 4, (cx << 4) + 15, -20, (cz << 4) + 15)) if (chunk.getBlockState(p).is(Blocks.BONE_BLOCK)) bone.add(p.immutable());
+            }
+        java.util.ArrayDeque<BlockPos> next = new java.util.ArrayDeque<>();
+        int tall = 0;
+        for (BlockPos p : bone) {
+            BlockState under = end.getBlockState(p.below());
+            if (!under.is(Blocks.BONE_BLOCK) && under.isSolidRender(end, p.below()) && held.add(p)) next.add(p);
+            if (bone.contains(p.below(3)) && !bone.contains(p.above())) tall++;
+        }
+        while (!next.isEmpty()) {
+            BlockPos p = next.poll();
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) if (bone.contains(p.relative(d)) && held.add(p.relative(d))) next.add(p.relative(d));
+        }
+        bone.removeAll(held);
+        require(bone.isEmpty(), bone.size() + " bones hang in the air by the fallen dragon, one at " + bone.stream().findFirst().orElse(null));
+        return tall;
+    }
+
     public static void check(ServerLevel end, ClusterLattice l) {
         Dragonfall falls = DragonfallSource.falls(l);
         if (!falls.settings().enabled()) return;
@@ -73,6 +98,7 @@ public final class BoneShoalsSmoke {
         java.util.Set<ChunkPos> all = new java.util.LinkedHashSet<>();
         for (int cx = (x0 - reach) >> 4; cx <= (x0 + reach) >> 4; cx++) for (int cz = (z0 - reach) >> 4; cz <= (z0 + reach) >> 4; cz++) if (bones.in(cx, cz)) all.add(new ChunkPos(cx, cz));
         CityLoadSmoke.load(end, all, "the Bone Shoals");
+        EndOverhaul.LOGGER.info("SMOKE bone shoals: {} tops of rib ends in the outer ground", ribEnds(end, bones, x0, z0, reach));
         for (int cx = (x0 - reach) >> 4; cx <= (x0 + reach) >> 4; cx++)
             for (int cz = (z0 - reach) >> 4; cz <= (z0 + reach) >> 4; cz++) {
                 if (!bones.in(cx, cz)) continue;
@@ -135,7 +161,16 @@ public final class BoneShoalsSmoke {
         int travel = BoneShoalsConfig.travelTicks(), glow = BoneShoalsConfig.glowTicks();
         BoneBreath.runForTests(end, bones, 0, Math.min(travel, glow) / 2);
         int[] half = count(end, bones);
-        require(half[1] > marrow / 5 && half[0] > marrow / 5, "half way through the breath " + half[1] + " marrow is lit and " + half[0] + " is dim, of " + marrow);
+        // how much lies in the half the light has gone through depends on how the dragon fell; what matters is that all of it, and nothing else, answered
+        double gone = Math.min(travel, glow) / 2 / (double) travel;
+        long reached = bones.allMarrow().stream().filter(b -> b.when() < gone).count();
+        require(reached > marrow / 10 && reached < marrow, "half way through the breath the light has passed " + reached + " of " + marrow + " marrow");
+        int wrong = 0;
+        for (Marrow b : bones.allMarrow()) {
+            BlockState st = end.getBlockState(new BlockPos(b.x(), b.y(), b.z()));
+            if (!st.is(ModBoneShoals.MARROW_BONE.get()) || st.getValue(MarrowBoneBlock.MARROW) != MarrowBoneBlock.DIM != b.when() < gone) wrong++;
+        }
+        require(wrong <= marrow * 0.02 + 1, wrong + " of " + marrow + " marrow are not as the light left them half way through the breath (" + half[1] + " lit, " + half[2] + " full, " + half[0] + " dim, " + reached + " passed)");
         BoneBreath.runForTests(end, bones, Math.min(travel, glow) / 2, travel + glow + 1);
         int[] after = count(end, bones);
         require(after[1] == 0, after[1] + " marrow still lit after the breath has gone");
@@ -156,7 +191,7 @@ public final class BoneShoalsSmoke {
         BlockPos back = new BlockPos(lungs.get(0).x(), lungs.get(0).y(), lungs.get(0).z());
         end.setBlockAndUpdate(back, ModBoneShoals.BREATH_BONE.get().defaultBlockState());
         BoneBreath.runForTests(end, bones, 0, Math.min(travel, glow) / 2);
-        require(count(end, bones)[1] > marrow / 5, "with a Breath Bone put back it does not breathe");
+        require(count(end, bones)[1] > 0, "with a Breath Bone put back it does not breathe");
         BoneBreath.runForTests(end, bones, Math.min(travel, glow) / 2, travel + glow + 1);
         for (DragonBones.Lung b : lungs) end.setBlockAndUpdate(new BlockPos(b.x(), b.y(), b.z()), ModBoneShoals.BREATH_BONE.get().defaultBlockState());
         EndOverhaul.LOGGER.info("SMOKE Breath Bones at {}", lungs);

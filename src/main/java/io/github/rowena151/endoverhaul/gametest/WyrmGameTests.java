@@ -66,6 +66,25 @@ public class WyrmGameTests {
         });
     }
 
+    /** It lay at the foot of walls three high, and uncoiled it is wider than its hollow: it still gets out, unhurt. */
+    @GameTest(template = "empty5", batch = "wyrm_deep_nook", timeoutTicks = 200)
+    public static void aWyrmGetsOutOfADeepNook(GameTestHelper h) {
+        for (int x = 1; x <= 3; x++) for (int z = 1; z <= 3; z++) for (int y = 1; y <= 3; y++)
+            if (x != 2 || z != 2) h.setBlock(x, y, z, net.minecraft.world.level.block.Blocks.END_STONE);
+        h.setBlock(2, 0, 2, net.minecraft.world.level.block.Blocks.END_STONE);
+        Wyrm w = h.spawn(ModWyrms.WYRM.get(), 2, 1, 2);
+        w.setPersistenceRequired();
+        w.curlUp(h.absolutePos(new BlockPos(2, 1, 2)), 5);
+        h.runAfterDelay(110, () -> {
+            h.assertFalse(w.isCurled(), "it never woke");
+            h.assertFalse(w.noPhysics, "it still goes through rock");
+            h.assertTrue(w.getY() > h.absolutePos(new BlockPos(2, 3, 2)).getY() + 0.5 || w.distanceToSqr(h.absoluteVec(new Vec3(2.5, 1, 2.5))) > 9, "it lies in its hollow still: " + h.relativeVec(w.position()));
+            h.assertTrue(w.getHealth() == w.getMaxHealth(), "it smothers there: " + w.getHealth());
+            w.discard();
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty5", batch = "wyrm_curled_shed")
     public static void aCurledWyrmDoesNotShed(GameTestHelper h) {
         // The shed clip straightens the body, so a Wyrm asleep in its nook holds its scales until it wakes.
