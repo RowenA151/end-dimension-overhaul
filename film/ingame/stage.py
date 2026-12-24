@@ -48,13 +48,17 @@ def open_stage(iris, flat=False):
     for d in ('saves', 'film', 'resourcepacks', 'shaderpacks', 'config'): os.makedirs(f'{RUN}/{d}', exist_ok=True)
     if not os.path.exists(f'{RUN}/saves/film'): new_world()
     if not os.path.exists(f'{DIR}/traveler.png'): sys.exit('no skin at run-film/film/traveler.png')
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from skin import deepen; from PIL import Image
-    deepen(Image.open(f'{DIR}/traveler.png')).save(f'{DIR}/traveler-deep.png')
+    try:
+        from skin import deepen; from PIL import Image
+        deepen(Image.open(f'{DIR}/traveler.png')).save(f'{DIR}/traveler-deep.png')
+    except ImportError:
+        print('no Pillow here: the skin stays flat'); shutil.copy(f'{DIR}/traveler.png', f'{DIR}/traveler-deep.png')
     packs = []
     for short, name in (('fa', 'fresh-animations.zip'), *[(p, f'{p}.zip') for p in os.environ.get('PLAYER', 'fape,fapeje').split(',')], *[(p, f'{p}.zip') for p in ([] if flat else os.environ.get('ITEMS', 'mb3d').split(','))]):
         src = f'{os.environ.get("FRESH_DIR", "/tmp/packs")}/{short}.zip'
         if os.path.exists(src): shutil.copy(src, f'{RUN}/resourcepacks/{name}'); packs.append(f'file/{name}')
-    if not packs: print('no animation packs: run film/fresh-fetch.sh first for the player\'s animations')
+    for p in ['fa', *os.environ.get('PLAYER', 'fape,fapeje').split(','), *([] if flat else os.environ.get('ITEMS', 'mb3d').split(','))]:
+        if not os.path.exists(f'{os.environ.get("FRESH_DIR", "/tmp/packs")}/{p}.zip'): print(f'no {p}.zip: run film/fresh-fetch.sh first (animations and 3D items)')
     shutil.copytree(f'{ROOT}/film/ingame/items', f'{RUN}/resourcepacks/stage-items', dirs_exist_ok=True)  # ours, over the item pack: a lantern hangs from the hand
     packs = ['vanilla', 'mod_resources', *packs] + ([] if flat else ['file/stage-items', 'mod/endoverhaul:resourcepacks/endoverhaul3d'])
     with open(f'{RUN}/options.txt', 'w') as f:

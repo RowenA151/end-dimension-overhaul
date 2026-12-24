@@ -2,7 +2,7 @@
 """Gives a skin depth: what stands off a body (hair, boots, belt) also goes on the skin's outer layer, which the film stage's 3D Skin Layers mod builds up in
 little cubes. A skin whose outer layer is empty looks flat however good the mod is. The skin itself is never committed.
 
-  python3 film/ingame/skin.py [run-film/film/traveler.png] [--out FILE]     (by itself on every `stage.py open`; what a skin has on its outer layer stays)"""
+  python3 film/ingame/skin.py SKIN.png OUT.png     (`stage.py open` does it by itself, to traveler-deep.png; what a skin has on its outer layer stays)"""
 import sys
 from collections import Counter
 from PIL import Image
@@ -24,6 +24,7 @@ def rows(part):
 
 
 def deepen(skin):
+    if skin.size != (64, 64): sys.exit(f'a skin is 64 by 64 pixels, this one {skin.size[0]} by {skin.size[1]}')
     s = skin.convert('RGBA'); p = s.load(); out = s.copy(); q = out.load()
     def lift(x, y, off, light=1.0):
         to = x + off[0], y + off[1]
@@ -56,6 +57,5 @@ def deepen(skin):
 
 
 if __name__ == '__main__':
-    a = [x for x in sys.argv[1:] if not x.startswith('--')]; src = a[0] if a else 'run-film/film/traveler.png'
-    to = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else src
-    deepen(Image.open(src)).save(to)
+    if len(sys.argv) != 3: sys.exit(__doc__)
+    deepen(Image.open(sys.argv[1])).save(sys.argv[2])
