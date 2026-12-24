@@ -242,7 +242,8 @@ public final class Director {
                     int x = Integer.parseInt(w[1]), z = Integer.parseInt(w[w.length - 1]);
                     if (w.length == 3) for (int y : floors(end, x, z)) said.append(y).append(' ');
                     else said.append(stand(end, new net.minecraft.core.BlockPos(x, Integer.parseInt(w[2]), z)));
-                } else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
+                } else if (c.startsWith("nest ")) said.append(Nests.lay(end, c.substring(5).trim()));
+                else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
                 try {
                     File part = new File(answer.getPath() + ".part");
                     Files.writeString(part.toPath(), said.isEmpty() ? "(the game said nothing)" : said.toString());
@@ -358,6 +359,22 @@ public final class Director {
             s.execute(() -> clear(s));
             return;
         }
+        if (does.equals("keep")) { // {"do": "keep", "at": [x, y, z], "wide", "down", "high"}: the land round there is as it was again when the shot is over
+            JsonArray a = o.getAsJsonArray("at");
+            net.minecraft.core.BlockPos m = net.minecraft.core.BlockPos.containing(origin.add(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()));
+            int r = (int) num(o, "wide", 12), down = (int) num(o, "down", 5), high = (int) num(o, "high", 12);
+            s.execute(() -> {
+                var end = s.getLevel(net.minecraft.world.level.Level.END);
+                for (var b : net.minecraft.core.BlockPos.betweenClosed(m.offset(-r, -down, -r), m.offset(r, high, r))) KEPT.putIfAbsent(b.immutable(), end.getBlockState(b));
+            });
+            return;
+        }
+        if (does.equals("land")) {
+            JsonArray a = o.getAsJsonArray("nest");
+            net.minecraft.core.BlockPos nest = new net.minecraft.core.BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt());
+            s.execute(() -> Nests.land(s.getLevel(net.minecraft.world.level.Level.END), o.get("at").getAsString(), nest));
+            return;
+        }
         if (does.equals("summon")) { // {"do": "summon", "type", "tag", "at": [x, y, z], "yaw", "nbt", "rise"}: on the ground there, or that far above it
             JsonArray a = o.getAsJsonArray("at");
             Vec3 p = floored(origin.add(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()), !o.has("air")).add(0, num(o, "rise", 0), 0);
@@ -380,8 +397,14 @@ public final class Director {
         s.submit(() -> clear(s)).join();
     }
 
+    /** The land as it was before a shot that builds something. Server thread. */
+    private static final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> KEPT = new java.util.LinkedHashMap<>();
+
     /** Takes away, without a trace, all that a shot has left behind. Server thread. */
     private static void clear(MinecraftServer s) {
+        var land = s.getLevel(net.minecraft.world.level.Level.END);
+        KEPT.forEach((at, was) -> { if (land.getBlockState(at) != was) land.setBlock(at, was, 2 | 16); });
+        KEPT.clear();
         java.util.List<Entity> all = new java.util.ArrayList<>();
         s.getLevel(net.minecraft.world.level.Level.END).getAllEntities().forEach(all::add);
         for (Entity e : all) if (!(e instanceof net.minecraft.world.entity.player.Player) && e.position().distanceTo(eye) < 128) e.discard();
