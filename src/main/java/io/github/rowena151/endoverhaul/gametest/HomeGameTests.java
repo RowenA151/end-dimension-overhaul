@@ -184,6 +184,30 @@ public class HomeGameTests {
         h.succeed();
     }
 
+    /** With the Amendments mod a lantern hung on a wall is that mod's block; it wards all the same. Without it there is nothing to check. */
+    @GameTest(template = "empty5", batch = "home")
+    public static void aWardLanternOnAWallWardsWithAmendments(GameTestHelper h) {
+        var hung = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(Wards.ON_WALL).orElse(null);
+        h.assertTrue(hung != null || !net.neoforged.fml.ModList.get().isLoaded("amendments"), "Amendments no longer hangs a Ward Lantern as " + Wards.ON_WALL);
+        if (hung == null) {
+            h.succeed();
+            return;
+        }
+        floor(h, Blocks.STONE);
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) h.setBlock(MID.relative(d), Blocks.STONE);
+        h.setBlock(MID, hung);
+        BlockPos near = h.absolutePos(MID).offset(10, 3, 10);
+        try {
+            h.assertTrue(refused(h, EntityType.ENDERMAN, near, MobSpawnType.NATURAL), "an Enderman may spawn by a lantern on a wall");
+            h.setBlock(MID.east(), Blocks.REDSTONE_BLOCK);
+            h.assertFalse(Wards.warded(h.getLevel(), near), "a signal did not stop a lantern on a wall");
+        } finally {
+            h.setBlock(MID, Blocks.AIR);
+            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) h.setBlock(MID.relative(d), Blocks.AIR);
+        }
+        h.succeed();
+    }
+
     /**
      * One block with a reach of three on a wide End Stone floor: it spreads, never more than three steps, and not under a wall.
      * How big one patch gets is luck (a step may use up two of its reach), so the size is checked over eight, on fixed rolls.

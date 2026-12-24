@@ -74,7 +74,7 @@ notice (30 blocks) about every 5,300 blocks; now it passes one within sight of i
   They keep `eyrieClearance` 480 from an Eyrie, `satelliteClearance` 96 from an arrival room and `structureClearance` 12
   from cities, relays, Keeper dungeons, rift outposts, wells and Big Spires, and `wildNestClearance` 64 from a wild nest. No Breach breaks an Inverted Shelf. Heart Hollows still stay out of a domain's inner half and are thin in its rim.
 - **The way in is easier to see**: Weeping Grottos and Crystal Hollows opened by a hole three blocks wide in flat ground.
-  All mouths but the Deep Breach's are wider, and those two stand among crags (`mouthCrags*`: Weeping Stone, or amethyst with
+  All mouths are wider, and those two stand among crags (`mouthCrags*`: Weeping Stone, or amethyst with
   clusters). A pocket's one Elder keeps its place, however near.
 - **They fit their island**: a site's floor and height are drawn, then moved to where the island's underside and top leave
   room (`CaveBiomeDensity.room`, which reads the island's own noise through `IslandRock`; no site where there is none).
@@ -126,7 +126,11 @@ the site's seed; each chunk sets only its own columns.
   crook of a chorus root that lies over the mouth, level with the land. Climb it, step off onto the root and walk ashore.
   **The niche** is planned in the wall itself (`nichePoint`), whichever chunk that is: until 2026-12-23 it was only looked for in
   the middle's own chunk, and most hollows had none. The Weeping Grotto's Cistern had the same fault (`cisternSpot`).
-- **Deep Breach** (`under.deepBreach`): the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip
+- **Deep Breach** (`under.deepBreach`): from above its mouth was a ring of slate round pale walls and read as a patch of rubble
+  (2026-12-24). Now the ground is pale up to the edge, only cracks of slate run out over it (`rimCrackLength`), the shaft's walls are
+  slate almost from the top (`slateSolidBelowY`), the mouth is wider (`mouthRadius`), and a fang whose spot lies over a brink moves
+  aside, so the ring closes wherever there is land. A Crystal Cathedral keeps off every cave's way in (`CathedralSites`). Below:
+  the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip
   standing round the pool (`fallenFangs*`), clear of the way into the Drowned Reliquary (docs/23). Down the shaft a rib of Void Slate winds from ledge to
   ledge (`ribWidth`, `ribMoss`) and Abyss Moss lights the wall round each vent (`ventMossRadius`), so the next ledge can be seen.
   **It breathes** (2026-12-23, `under/BreachBreath`, `client/BreachAir`): every `breathEvery` ticks it draws breath, then lets it go

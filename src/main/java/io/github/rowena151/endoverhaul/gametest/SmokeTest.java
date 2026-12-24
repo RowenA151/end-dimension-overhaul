@@ -4636,7 +4636,7 @@ public final class SmokeTest {
         if (s == null || s.kind().breach() == null || Math.hypot(x - s.x(), z - s.z()) >= s.kind().reach()) return Integer.MIN_VALUE;
         var b = s.kind().breach();
         double shaft = Math.max(s.kind().shaftR(), s.kind().mouthR()) * 1.3 + b.wander() + b.ledgeWidth()
-                + io.github.rowena151.endoverhaul.config.UnderConfig.breachRimWidth() + 4;
+                + io.github.rowena151.endoverhaul.config.UnderConfig.breachRimCracks() + 4;
         if (Math.hypot(x + 0.5 - s.sx() - 0.5, z + 0.5 - s.sz() - 0.5) < shaft) return Integer.MAX_VALUE;
         return s.top() + b.keelUp() + 1;
     }
