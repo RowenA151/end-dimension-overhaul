@@ -909,7 +909,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return !isTame() && !hasCustomName() && !isLeashed() && !isVehicle() && !isPersistenceRequired();
+        return distance > 128 * 128 && !isTame() && !hasCustomName() && !isLeashed() && !isVehicle() && !isPersistenceRequired();
     }
 
     @Override
