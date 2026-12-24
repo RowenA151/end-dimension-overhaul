@@ -2,6 +2,11 @@ package io.github.rowena151.endfilm;
 
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlock;
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
+import io.github.rowena151.endoverhaul.city.CityLiftPiece;
+import io.github.rowena151.endoverhaul.city.CityPiece;
+import io.github.rowena151.endoverhaul.city.CityState;
+import io.github.rowena151.endoverhaul.city.CityTops;
+import io.github.rowena151.endoverhaul.command.LocateStructures;
 import io.github.rowena151.endoverhaul.command.LocateUndercrofts;
 import io.github.rowena151.endoverhaul.config.CathedralConfig;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
@@ -39,7 +44,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
 
-/** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>}, {@code undercrofts <x> <z> <cities>}, {@code ribbons <x> <z> <r>} and {@code pieces <x> <z>}. */
+/** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>}, {@code undercrofts <x> <z> <cities>}, {@code cities <x> <z> <cities>}, {@code ribbons <x> <z> <r>} and {@code pieces <x> <z>}. */
 final class Rooms {
     private Rooms() {}
 
@@ -127,6 +132,29 @@ final class Rooms {
         for (CityUndercroft u : LocateUndercrofts.near(end, new BlockPos(x, 64, z), cities)) {
             out.append(u.state().name().toLowerCase(Locale.ROOT)).append(" city, foot of the stair ").append(at(u.foot())).append('\n');
             u.rooms().forEach(p -> room(out, p));
+        }
+        return out.toString();
+    }
+
+    /** The {@code cities} End Cities nearest (x, z): each one's altar and the ladder to it, its gravity lifts (where a rider steps up, the way it carries, where a ship's lets go) and its ships. */
+    static String cities(ServerLevel end, int x, int z, int cities) {
+        var city = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
+        StringBuilder out = new StringBuilder();
+        for (var hit : LocateStructures.nearest(end, city, new BlockPos(x, 64, z), cities, 10_000)) {
+            var chunk = end.getChunk(hit.pos().getX() >> 4, hit.pos().getZ() >> 4, ChunkStatus.STRUCTURE_STARTS);
+            StructureStart start = end.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), city.value(), chunk);
+            if (start == null || !start.isValid()) continue;
+            CityState state = null;
+            StringBuilder parts = new StringBuilder();
+            for (var p : start.getPieces()) {
+                if (state == null && p instanceof CityPiece c) state = c.endoverhaul$cityState();
+                if (p instanceof CityLiftPiece l)
+                    parts.append(l.toShip() ? "  SHIP LIFT " : "  tower lift ").append(at(l.foot())).append(" towards ").append(l.way()).append(l.toShip() ? ", lets go at " + at(l.end()) : "").append('\n');
+                else if (p instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t && ((io.github.rowena151.endoverhaul.mixin.TemplateStructurePieceAccessor) t).endoverhaul$templateName().equals("ship"))
+                    parts.append("  ship: foot ").append(at(floor(p.getBoundingBox()))).append(size(p.getBoundingBox())).append(", its corner ").append(at(t.templatePosition())).append(", turned ").append(t.placeSettings().getRotation()).append('\n');
+            }
+            var top = CityTops.find(start.getPieces());
+            out.append(state).append(" city, first room ").append(at(floor(start.getPieces().get(0).getBoundingBox()))).append(", altar ").append(top == null ? "none" : at(top.altar())).append(", ").append(start.getPieces().size()).append(" pieces\n").append(parts);
         }
         return out.toString();
     }
