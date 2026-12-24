@@ -8,6 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
  * Whether somebody is looking at a creature. The deep is open and clear, so one that the game takes away by chance 32
@@ -22,7 +23,7 @@ public final class InSight {
 
     /**
      * Whether somebody looks at it, or did within the last {@code seenFor} ticks: one who glances aside must not find the
-     * sky empty as they look back. Only as good as how often it is asked, which past the despawn distance is all the time.
+     * sky empty as they look back.
      */
     public static boolean lately(Mob m) {
         long now = m.level().getGameTime();
@@ -30,8 +31,21 @@ public final class InSight {
             SEEN.put(m, now);
             return true;
         }
+        return remembered(m, now);
+    }
+
+    /** Whether somebody looked at it within the last {@code seenFor} ticks before {@code now}, as far as was noted. */
+    public static boolean remembered(Mob m, long now) {
         Long last = SEEN.get(m);
         return last != null && now >= last && now - last < HomesConfig.seenFor();
+    }
+
+    /** One that stays a while after somebody looked at it. The game rarely asks about it, so once it may go it is looked at every second. */
+    public interface Kept {}
+
+    /** The game takes one away by chance once nobody was near for 600 ticks: from a little before that on, note who is seen. */
+    public static void onEntityTick(EntityTickEvent.Post e) {
+        if (e.getEntity() instanceof Kept && e.getEntity() instanceof Mob m && !m.level().isClientSide && m.getNoActionTime() > 570 && m.tickCount % 20 == 0) lately(m);
     }
 
     public static boolean of(Mob m) {

@@ -37,7 +37,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * steer themselves a tick at a time, look ahead and never swim out of the water into the void, bolt when one of them is
  * hurt, and flop like any fish on dry land. What each does with its day is {@link #drive}.
  */
-public abstract class WaterKin extends WaterAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, FishCompany.Shoaler, Bucketable, WindUp {
+public abstract class WaterKin extends WaterAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.entity.InSight.Kept, FishCompany.Shoaler, Bucketable, WindUp {
     /** Ways tried in turn when what lies ahead is no water: straight on, then turned and tilted, last of all back. */
     private static final double[][] TURNS = {{0, 0}, {0.7, 0}, {-0.7, 0}, {0, 0.8}, {0, -0.8}, {1.5, 0.2}, {-1.5, 0.2}, {1.5, -0.6}, {-1.5, -0.6}, {Math.PI, 0}, {0, 1.5}, {0, -1.5}};
 

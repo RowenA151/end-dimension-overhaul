@@ -314,11 +314,27 @@ public class WaterKinGameTests {
             p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition().scale(2).subtract(b.getBoundingBox().getCenter()));
             h.assertFalse(io.github.rowena151.endoverhaul.entity.InSight.of(b), "seen behind their back");
             h.assertFalse(b.removeWhenFarAway(40 * 40), "gone as they glanced aside");
+            h.assertFalse(io.github.rowena151.endoverhaul.entity.InSight.remembered(b, h.getLevel().getGameTime() + io.github.rowena151.endoverhaul.config.HomesConfig.seenFor()), "remembered for ever");
             var never = put(h, ModWaterKin.BELLFISH.get(), 20.5, 3, 13.5);
             h.assertTrue(never.removeWhenFarAway(40 * 40), "one nobody ever looked at stays for good");
         } finally {
             h.getLevel().getServer().getPlayerList().remove(p);
         }
         h.succeed();
+    }
+
+    /** One that may go soon is noted while somebody looks at it, without the game asking: a glance aside, and it is still kept. */
+    @GameTest(template = "empty27", timeoutTicks = 100, batch = "in_sight_noted")
+    public static void aBellfishTheyWatchedIsNoted(GameTestHelper h) {
+        Bellfish b = ModWaterKin.BELLFISH.get().create(h.getLevel()); // a wild one: what the helper spawns stays for good
+        b.moveTo(h.absoluteVec(new Vec3(13.5, 120, 13.5)));
+        h.getLevel().addFreshEntity(b);
+        b.setNoAi(true);
+        b.setNoGravity(true);
+        b.setNoActionTime(580);
+        var p = TestPlayers.survivor(h, new Vec3(13.5, 160, 13.5)); // with anybody within 32 blocks it is never idle: far from them, and high over the players other tests left about
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, b.getBoundingBox().getCenter());
+        h.succeedWhen(() -> h.assertTrue(io.github.rowena151.endoverhaul.entity.InSight.remembered(b, h.getLevel().getGameTime()), "watched, and not noted; idle for " + b.getNoActionTime()));
+        h.runAtTickTime(99, b::discard);
     }
 }

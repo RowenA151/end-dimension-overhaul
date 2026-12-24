@@ -52,7 +52,7 @@ import net.minecraft.world.phys.Vec3;
  * is not saved with its chunk; one that was bred, bucketed, named, leashed or ridden is.
  */
 public class VoidDrifter extends Animal implements io.github.rowena151.endoverhaul.combat.WindUp, ItemSteerable, Bucketable, net.minecraft.world.entity.PlayerRideableJumping, io.github.rowena151.endoverhaul.anim.SafeGeoEntity,
-        io.github.rowena151.endoverhaul.mount.ChorusSaddleable {
+        io.github.rowena151.endoverhaul.mount.ChorusSaddleable, InSight.Kept {
     private static final String MODEL = "void_drifter";
     private static final software.bernie.geckolib.animation.RawAnimation DRIFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"),
             RIDDEN = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "ridden"),
