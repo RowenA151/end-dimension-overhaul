@@ -34,6 +34,7 @@ final class Actor {
     private final double from, to, rideFrom, rideTo;
     final int light;
     private final String mount;
+    private final boolean floor;
 
     Actor(ClientLevel level, String name, JsonObject def, int id) throws Exception {
         this.name = name;
@@ -60,6 +61,7 @@ final class Actor {
         Understudy u = Understudy.ALL.get(name);
         entity.setId(u == null ? id : u.getId());
         if (u != null) for (EquipmentSlot s : EquipmentSlot.values()) if (!u.getItemBySlot(s).isEmpty()) ((LivingEntity) entity).setItemSlot(s, u.getItemBySlot(s).copy());
+        floor = def.has("floor");
         path = curve("path");
         face = curve("face");
         spin = curve("spin");
@@ -85,9 +87,17 @@ final class Actor {
         return def.has(key) ? new Curve((JsonArray) def.get(key)) : null;
     }
 
+    /** {@code "floor": 1} sets the feet on the land under the path, steps taken smoothly. */
     private Vec3 path(double t) {
         double[] p = path.at(t);
-        return Director.origin.add(p[0], p[1], p[2]);
+        Vec3 v = Director.origin.add(p[0], p[1], p[2]);
+        if (!floor) return v;
+        double y = 0;
+        for (int i = -2; i <= 2; i++) {
+            double[] q = path.at(t + i * 0.05);
+            y += Director.floored(Director.origin.add(q[0], q[1], q[2]), true).y / 5;
+        }
+        return new Vec3(v.x, y, v.z);
     }
 
     boolean shown(double t) {

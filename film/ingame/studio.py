@@ -1,0 +1,97 @@
+"""A film told in shots, for the in-game stage (stage.py runs it, src/director plays it). A film is a Python file in film/ingame/films/:
+
+    from studio import Film
+    F = Film('demo', at=[3352, 62, 2028], music='grove_grown_thick')      # a place in the End; y only roughly, feet find the ground
+    F.player('traveler', skin='traveler.png', light=7)
+    F.shot('meet', 4, see=['traveler', 'crab'], size='full', start=35, side=1, push=.15,
+           cast=[('crab', 'endoverhaul:knucklebone', [0, 3], 180)],       # creatures of the server: tag, kind, [x, z], yaw[, nbt]
+           walk=dict(traveler=[(0, 0, -3), (2, 0, 0)]),                    # (time, x, z) or (time, x, y, z); on the ground by itself
+           aim=dict(traveler=[(0, 'crab')]), wear=dict(traveler=dict(mainhand='minecraft:iron_sword')),
+           does=[(1.2, 'traveler', 'attack', 'crab')], title='Name', text='One line')
+
+size: wide, full, medium (from the belt up), close (head and shoulders), hand (what it holds). start: the side it is seen from, 0 in its
+face, 90 from its left. The stage looks for a clear view near that side by itself; pin=1 keeps the side exactly.
+side, lift: -1 to 1, where in the picture the subject stands. push, orbit, rise: how the camera moves in the shot. Same shot, other gear:
+F.again('meet', 'meet2', wear=...) keeps camera and moves, so that the two cut together."""
+import copy
+
+SLOT = 20.0
+
+# The stage's light, for a whole film (light=LOOKS['noon'] or a dict of changes) or one shot (light=dict(key=[-120, 25])). key: where the main light stands, degrees to
+# the right of the camera (0 behind it, 90 side light, 150 almost against it) and degrees up. Colours are red, green, blue; the rest is explained in pack/shaders/lib/stage.glsl.
+LOOKS = dict(
+    pale=dict(key=[60, 32], sun=[1.25, 1.02, .82], sky=[.13, .19, .31], ground=[.1, .07, .11], rim=[.3, .42, .6], fill=.07, lamp=[1.1, .82, .6], shafts=.05, haze=.007, saturation=.88),
+    low=dict(key=[115, 16], sun=[1.7, .98, .62], sky=[.11, .13, .22], ground=[.08, .05, .1], rim=[.6, .45, .6], fill=.34, lamp=[1.2, .82, .55], shafts=.16, haze=.011, contrast=.25, saturation=.86),
+    deep=dict(key=[130, 48], sun=[.32, .62, .85], sky=[.035, .07, .12], ground=[.02, .05, .06], rim=[.2, .5, .7], fill=.05, lamp=[2, 1.1, .5], shafts=.22, haze=.016, horizon=[.012, .06, .08], zenith=[.004, .008, .02], exposure=1.25, saturation=.95),
+)
+
+
+class Film:
+    def __init__(self, name, at, fps=24, music=None, bed=None, pack='endfilm', light=None, **more):
+        self.name, self.at, self.fps, self.pack = name, at, fps, pack
+        self.music, self.bed, self.more = music, bed, more
+        self.light = dict(LOOKS['pale'], **(LOOKS[light] if isinstance(light, str) else light or {}))
+        self.actors, self.list = {}, []
+
+    def player(self, name, skin='traveler.png', slim=True, **more):
+        self.actors[name] = dict(type='player', acts=1, skin=skin, slim=slim, floor=1, **more)
+
+    def shot(self, name, dur, see, size='full', start=35, up=8, fov=40, side=0, lift=0, push=0, orbit=0, rise=0, cast=(), walk={}, aim={}, wear={}, does=(),
+             title=None, text=None, light=None, air=(), **more):
+        self.list.append(dict(name=name, dur=dur, see=see, size=size, start=start, up=up, fov=fov, side=side, lift=lift, push=push, orbit=orbit, rise=rise, cast=list(cast),
+                              walk=walk, aim=aim, wear=wear, does=list(does), title=title, text=text, light=light or {}, air=list(air), more=more))
+
+    def again(self, name, new, **other):
+        s = copy.deepcopy(next(s for s in self.list if s['name'] == name))
+        s.update(name=new, title=None, text=None)
+        for k, v in other.items():
+            if k in s: s[k] = v
+            else: s['more'][k] = v
+        self.list.append(s)
+
+    def scene(self, only=None, **settings):
+        """The director's scene file. {only}: these shots; each keeps its number and its own stretch of the clock."""
+        shots, events = [], []
+        path = {a: [] for a in self.actors}
+        aim = {a: [] for a in self.actors}
+        for n, s in enumerate(self.list):
+            if only is not None and s['name'] not in only: continue
+            t = SLOT * (n + 1)
+            spot = {c[0]: c for c in s['cast']}
+            def place(who):
+                if isinstance(who, str):
+                    if who in spot: c = spot[who]; return [c[2][0], .9, c[2][1]]
+                    w = s['walk'][who][-1]; return [w[1], 1.4, w[-1]]
+                return list(who)
+            see = []
+            for w in s['see']:
+                if isinstance(w, str) and w in self.actors: see.append(w)
+                elif isinstance(w, str):
+                    c = spot[w]; more = c[5] if len(c) > 5 else {}
+                    see.append(dict(tag=w, type=c[1], at=[c[2][0], 0, c[2][1]], yaw=c[3], floor=1, **more))
+                else: see.append(w)
+            js = dict(name=s['name'], n=n, t=[t, t + s['dur']], see=see, size=s['size'], up=s['up'], fov=s['fov'], side=s['side'], lift=s['lift'],
+                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'], **{'from': s['start']}, **s['more'])
+            shots.append(js)
+            for a in self.actors:
+                w = [[k[0], k[1], k[2], k[3]] if len(k) == 4 else [k[0], k[1], 0, k[2]] for k in s['walk'].get(a, [(0, 0, -150, 0)])]
+                g = [[k[0], *place(k[1])] for k in s['aim'].get(a, [])]
+                if not g: g = [[0, w[-1][1], 1.5 + w[-1][2], w[-1][3] + 8]]
+                for keys, out in ((w, path[a]), (g, aim[a])):
+                    out += [[t - 3, *keys[0][1:]]] + ([[t + k[0], *k[1:]] for k in keys] if len(keys) > 1 else []) + [[t + SLOT - 3, *keys[-1][1:]]]
+                for slot, item in ({'mainhand': 'minecraft:air', 'offhand': 'minecraft:air', 'head': 'minecraft:air', 'chest': 'minecraft:air', 'legs': 'minecraft:air', 'feet': 'minecraft:air'} | s['wear'].get(a, {})).items():
+                    events.append([t - 1.1, dict(do='hold', by=a, slot=slot, item=item)])
+            events.append([t - 1.15, 'execute as @p at @s run endoverhaul weather here clear'])
+            for c in s['cast']:
+                events.append([t - 1.0, dict(do='summon', tag=c[0], type=c[1], at=[c[2][0], 0, c[2][1]], yaw=c[3], **({'nbt': c[4]} if len(c) > 4 and c[4] else {}))])
+            for d in s['does']:
+                if len(d) == 2: events.append([t + d[0], d[1]]); continue
+                when, who, what, *rest = d
+                e = dict(do=what, by=who)
+                if rest and isinstance(rest[0], dict): e.update(rest[0])
+                elif rest: e['at'] = rest[0]
+                events.append([t + when, e])
+        actors = {a: dict(d, path=path[a], aim=aim[a], ground=[-1e9, 1e9]) for a, d in self.actors.items()}
+        o = self.at
+        return dict(dict(origin=[o[0] + .5, o[1], o[2] + .5], fps=self.fps, samples=4, shutter=.5, preroll=1.2, width=1920, height=1080, firstWait=20, wait=5, gamma=1.0, clean=1, quit=0,
+                    setup=['time set 6000', 'gamerule doFireTick false', 'weather clear'], pack=self.pack, light=self.light, actors=actors, shots=shots, events=sorted(events, key=lambda e: e[0])), **self.more, **settings)

@@ -1,5 +1,31 @@
 # Filming inside the real game
 
+## The stage (start here)
+
+`film/ingame/stage.py` keeps the game open on a set and films from a short Python file of shots (`film/ingame/films/`, how to write one: top of `studio.py`).
+A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` (the world), `film/fresh-fetch.sh` (the player's animations; packs land in
+/tmp/packs), a skin at `run-film/film/traveler.png`, and an Iris jar comes by itself with `open iris`.
+
+    python3 film/ingame/stage.py open iris                   # once, about 30 s with a warm build
+    python3 film/ingame/stage.py draft bench                 # every new or changed shot, small: about 5 s a shot
+    python3 film/ingame/stage.py draft bench face            # only that shot, again
+    python3 film/ingame/stage.py take bench samples=6        # the real pictures, 1920x1080, only what changed
+    python3 film/ingame/stage.py cut bench out.mp4           # pictures, the game's own sounds, music, titles
+    python3 film/ingame/stage.py close
+
+1. Write all shots, `draft`, read the list of faults (hidden, cut off, turned away, off the ground, too dark, melts into the background, under the title),
+   then look at the one `sheet.jpg` it names. Change, `draft` again: only what changed is filmed.
+2. Only when the sheet is right, `take` once. It is the slow step (a second of film: about 40 s at samples=6, without a graphics card), so never use it to look for faults.
+3. `cut`. Changing titles, sound or order costs no new pictures.
+
+- Say what a shot shows (`see`, `size`, `start`), not where the camera is: the stage looks for a clear view and logs the side it took. `pin=1` keeps yours.
+- Light: every film has a main light that casts shadows, `light='low'` (or `pale`, `deep`), changed for one shot with `light=dict(key=[70, 26])`: where it stands,
+  degrees to the right of the camera (0 behind it, 60 to 120 from the side, 150 nearly against it) and degrees up. Low means long shadows. Faces and things in the hand want
+  50 to 70. The other dials (`sun`, `sky`, `fill`, `rim`, `shafts`, `haze`, `exposure`) are in `LOOKS` in `studio.py` and `pack/shaders/lib/stage.glsl`.
+- `pack='none'` films the plain game, `pack='NAME.zip'` another shader pack from `run-film/shaderpacks`.
+
+## The director underneath
+
 `src/director` is a small client mod (`endfilm`, never part of our jar) that plays a scene file in a real world and writes it out picture by
 picture. It holds the game's clock still between pictures, so a slow shader pack costs time, not smoothness. Actors are real entities that only the client
 sees: each stands exactly on its curve in every picture while the game (GeckoLib, Fresh Moves) animates it, and the game itself puts items in hands.

@@ -70,7 +70,9 @@ public final class Director {
     private static ThreadPoolExecutor writer;
     private static File out;
     private static Vec3 eye = Vec3.ZERO, at = Vec3.ZERO;
-    private static double fov = 70, roll;
+    private static double fov = 70, roll, aperture, sharp;
+    private static Lens lens;
+    private static final java.util.List<String> marks = new java.util.ArrayList<>();
 
     private Director() {}
 
@@ -129,12 +131,17 @@ public final class Director {
 
     private static void tick() {
         if (MC.level == null || MC.player == null || MC.getSingleplayerServer() == null) return;
-        if (step == Step.IDLE && ++inWorld == 60) {
-            String name = System.getProperty("endfilm.scene", new File(MC.gameDirectory, "film/GO").exists() ? "film/scene.json" : null);
+        // an open stage (endfilm.stay) takes one scene after another: whatever is put at film/next.json
+        boolean stay = Boolean.getBoolean("endfilm.stay");
+        File next = new File(MC.gameDirectory, "film/next.json");
+        if (stay && ++inWorld == 60) LOG.info("FILM stage open");
+        if (stay ? inWorld >= 60 && inWorld % 5 == 0 && (step == Step.IDLE || step == Step.DONE) && next.exists() : step == Step.IDLE && ++inWorld == 60) {
+            String name = stay ? "film/scene.json" : System.getProperty("endfilm.scene", new File(MC.gameDirectory, "film/GO").exists() ? "film/scene.json" : null);
             if (name != null) try {
+                if (stay) Files.move(next.toPath(), new File(MC.gameDirectory, name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 start(new File(MC.gameDirectory, name));
             } catch (Exception e) {
-                LOG.error("FILM could not start", e);
+                failed(e);
             }
         }
         if (step == Step.SETTLE && wait > 0) wait--;
@@ -161,8 +168,13 @@ public final class Director {
         preroll = num(scene, "preroll", 1.0);
         width = (int) num(scene, "width", 1920);
         height = (int) num(scene, "height", 1080);
-        out = new File(MC.gameDirectory, "film/out");
+        out = new File(MC.gameDirectory, scene.has("out") ? scene.get("out").getAsString() : "film/out");
         out.mkdirs();
+        if (pixels != null) MemoryUtil.memFree(pixels);
+        pixels = null;
+        sounds.clear();
+        marks.clear();
+        if (scene.has("pack")) Packs.use(scene.get("pack").getAsString());
         writer = new ThreadPoolExecutor(3, 3, 1, TimeUnit.MINUTES, new ArrayBlockingQueue<>(12), new ThreadPoolExecutor.CallerRunsPolicy());
         MC.options.hideGui = true;
         MC.options.pauseOnLostFocus = false;
@@ -175,8 +187,39 @@ public final class Director {
         for (String c : new String[] {"gamerule sendCommandFeedback false", "gamerule doMobSpawning false", "gamerule doWeatherCycle false", "gamemode spectator @a"}) command(c);
         dressed = !scene.has("setup");
         shot = (int) num(scene, "firstShot", 0);
+        began = System.nanoTime();
         settle();
         LOG.info("FILM {} shots, {}x{} at {} fps, {} pictures each", shots.size(), width, height, fps, subs);
+    }
+
+    private static long began;
+
+    /** Says so where whoever runs the stage looks, and is ready for the next scene. */
+    private static void failed(Exception e) {
+        LOG.error("FILM failed", e);
+        java.io.StringWriter w = new java.io.StringWriter();
+        e.printStackTrace(new java.io.PrintWriter(w));
+        step = Step.DONE;
+        release();
+        for (Actor a : cast.values()) a.entity.discard();
+        cast.clear();
+        try {
+            if (out != null) Files.writeString(new File(out, "FAILED.txt").toPath(), w.toString());
+        } catch (java.io.IOException x) {
+            LOG.error("FILM", x);
+        }
+    }
+
+    /** The place on the ground under (or just above) a point, where that is asked for. */
+    static Vec3 floored(Vec3 p, boolean ask) {
+        if (!ask || MC.level == null) return p;
+        double top = -1.0E9;
+        for (double[] d : new double[][] {{0, 0}, {.29, .29}, {-.29, .29}, {.29, -.29}, {-.29, -.29}}) {
+            Vec3 a = p.add(d[0], 2.2, d[1]);
+            var hit = MC.level.clip(new net.minecraft.world.level.ClipContext(a, a.add(0, -8, 0), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, MC.player));
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) top = Math.max(top, hit.getLocation().y);
+        }
+        return top < -1.0E8 ? p : new Vec3(p.x, top, p.z);
     }
 
     private static double num(JsonObject o, String key, double other) {
@@ -195,6 +238,20 @@ public final class Director {
             return;
         }
         MinecraftServer s = MC.getSingleplayerServer();
+        JsonObject o = e.getAsJsonObject();
+        String does = o.get("do").getAsString();
+        if (does.equals("clear")) {
+            s.execute(() -> clear(s));
+            return;
+        }
+        if (does.equals("summon")) { // {"do": "summon", "type", "tag", "at": [x, y, z], "yaw", "nbt"}: on the ground there
+            JsonArray a = o.getAsJsonArray("at");
+            Vec3 p = floored(origin.add(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()), !o.has("air"));
+            String more = o.has("nbt") ? "," + o.get("nbt").getAsString() : "";
+            command(String.format(java.util.Locale.ROOT, "execute in minecraft:the_end run summon %s %.3f %.3f %.3f {Tags:[\"film\",\"%s\"],PersistenceRequired:1b,Rotation:[%.1ff,0f]%s}",
+                    o.get("type").getAsString(), p.x, p.y, p.z, o.has("tag") ? o.get("tag").getAsString() : "extra", num(o, "yaw", 0), more));
+            return;
+        }
         s.execute(() -> {
             try {
                 Understudy.act(s.getLevel(net.minecraft.world.level.Level.END), e.getAsJsonObject());
@@ -202,6 +259,13 @@ public final class Director {
                 LOG.error("FILM could not do {}", e, x);
             }
         });
+    }
+
+    /** Takes away, without a trace, all that a shot has left behind. Server thread. */
+    private static void clear(MinecraftServer s) {
+        java.util.List<Entity> all = new java.util.ArrayList<>();
+        s.getLevel(net.minecraft.world.level.Level.END).getAllEntities().forEach(all::add);
+        for (Entity e : all) if (!(e instanceof net.minecraft.world.entity.player.Player) && e.position().distanceTo(eye) < 128) e.discard();
     }
 
     static double now() {
@@ -215,7 +279,7 @@ public final class Director {
         try {
             s.resolve(MC.getSoundManager());
             if (s.getSound() == null) return;
-            sounds.add(String.format(java.util.Locale.ROOT, "%d\t%.3f\t%s\t%.3f\t%.3f\t%b\t%d\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.3f\t%.3f\t%s", shot, sceneTime, s.getSound().getPath(), s.getVolume(), s.getPitch(), s.isRelative() || s.getAttenuation() == net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,
+            sounds.add(String.format(java.util.Locale.ROOT, "%d\t%.3f\t%s\t%.3f\t%.3f\t%b\t%d\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.3f\t%.3f\t%s", number(), sceneTime, s.getSound().getPath(), s.getVolume(), s.getPitch(), s.isRelative() || s.getAttenuation() == net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,
                     s.getSound().getAttenuationDistance(), s.getX(), s.getY(), s.getZ(), eye.x, eye.y, eye.z, at.x - eye.x, at.z - eye.z, s.getLocation()));
         } catch (RuntimeException x) {
             LOG.warn("FILM a sound was missed", x);
@@ -229,29 +293,47 @@ public final class Director {
         JsonObject s = shots.get(shot).getAsJsonObject();
         shotStart = s.get("t").getAsJsonArray().get(0).getAsDouble();
         shotEnd = s.get("t").getAsJsonArray().get(1).getAsDouble();
+        if (scene.has("clean")) MC.getSingleplayerServer().submit(() -> clear(MC.getSingleplayerServer())).join();
         call();
         sceneTime = shotStart - preroll;
-        camera(shotStart);
+        lens = null;
+        // before the land is there nobody can say what is in the way: only roughly where to go
+        if (s.has("see")) eye = origin.add(s.has("near") ? new Vec3(s.getAsJsonArray("near").get(0).getAsDouble(), s.getAsJsonArray("near").get(1).getAsDouble(), s.getAsJsonArray("near").get(2).getAsDouble()) : Vec3.ZERO).add(0, 3, 0);
+        else camera(shotStart);
         command(String.format(java.util.Locale.ROOT, "execute in minecraft:the_end run tp @a %.3f %.3f %.3f", eye.x, eye.y - 1.62, eye.z));
         if (s.has("setup")) s.getAsJsonArray("setup").forEach(c -> command(c.getAsString()));
         release();
         wait = (int) num(scene, shot == (int) num(scene, "firstShot", 0) ? "firstWait" : "wait", 60);
         settled = 0;
+        patience = System.nanoTime() + 120_000_000_000L;
         step = Step.SETTLE;
     }
 
     private static int settled;
+    private static long patience;
+
+    /** Whether every chunk round the camera has come, out to {@code land} chunks (the render distance by default, 8 at most). */
+    private static boolean landed() {
+        int r = (int) num(scene, "land", Math.min(8, MC.options.getEffectiveRenderDistance() - 1)), x = Mth.floor(eye.x) >> 4, z = Mth.floor(eye.z) >> 4;
+        for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) if (i * i + j * j <= r * r && !MC.level.getChunkSource().hasChunk(x + i, z + j)) return System.nanoTime() > patience;
+        return true;
+    }
+
     /** Whether the scene's own {@code setup} has run: only once its land is loaded, or a command there finds nothing. */
     private static boolean dressed;
 
     /** The server's side of every player actor with {@code "acts": true}, before the actors: they share its id. */
     private static void understudies() {
         MinecraftServer s = MC.getSingleplayerServer();
+        boolean fresh = shot == (int) num(scene, "firstShot", 0) || scene.has("clean");
         s.submit(() -> {
             for (var e : scene.getAsJsonObject("actors").entrySet()) {
                 JsonObject o = e.getValue().getAsJsonObject();
-                if (o.has("acts") && !Understudy.ALL.containsKey(e.getKey())) {
+                if (o.has("acts")) {
+                    boolean known = Understudy.ALL.containsKey(e.getKey());
                     Understudy u = Understudy.of(s.getLevel(net.minecraft.world.level.Level.END), e.getKey(), origin);
+                    if (known && !fresh) continue;
+                    if (known) u.bare();
                     if (o.has("wear")) for (var w : o.getAsJsonObject("wear").entrySet())
                         u.setItemSlot(net.minecraft.world.entity.EquipmentSlot.byName(w.getKey()), Understudy.item(s.registryAccess(), w.getValue().getAsString()));
                 }
@@ -295,9 +377,22 @@ public final class Director {
 
     private static void camera(double t) {
         JsonObject s = shots.get(shot).getAsJsonObject();
-        eye = spot(s, "eye", t);
-        at = spot(s, "at", t);
-        fov = new Curve(s.getAsJsonArray("fov")).at(t - shotStart)[0];
+        fov = s.get("fov").isJsonArray() ? new Curve(s.getAsJsonArray("fov")).at(t - shotStart)[0] : s.get("fov").getAsDouble();
+        if (s.has("see")) {
+            if (lens == null) {
+                lens = new Lens(s, shotStart, shotEnd, fov, width / (double) height);
+                lens.find();
+                lens.log();
+            }
+            Vec3[] w = lens.at(t);
+            eye = w[0];
+            at = w[1];
+        } else {
+            eye = spot(s, "eye", t);
+            at = spot(s, "at", t);
+        }
+        aperture = num(s, "aperture", num(scene, "aperture", 0));
+        sharp = at.distanceTo(eye);
         roll = s.has("roll") ? new Curve(s.getAsJsonArray("roll")).at(t - shotStart)[0] : 0;
         if (s.has("shake")) {
             double k = new Curve(s.getAsJsonArray("shake")).at(t - shotStart)[0];
@@ -336,7 +431,20 @@ public final class Director {
             a.entity.setInvisible(!a.shown(sceneTime));
         }
         // a held shot (preroll) looks from where it will begin
-        camera(Math.max(sceneTime, shotStart));
+        if (step == Step.SETTLE && lens == null && shots.get(shot).getAsJsonObject().has("see")) {
+            at = eye.add(1, -0.5, 1); // waiting for the land
+        } else camera(Math.max(sceneTime, shotStart));
+        if (step == Step.ROLL && subs > 1) {
+            if (sub == 0 && (frame % Math.max(1, fps / 4) == 0)) mark();
+            // each sample from its own point of the lens, and a fraction of a pixel aside: soft edges, and depth of field if asked for
+            double a = sub * 2.399963, q = Math.sqrt((sub + 0.5) / subs) * aperture;
+            Vec3 look = at.subtract(eye).normalize(), side = new Vec3(-look.z, 0, look.x).normalize(), up = side.cross(look);
+            double pixel = 2 * Math.tan(fov * Mth.DEG_TO_RAD / 2) * sharp / height;
+            Vec3 aim = at.add(side.scale(pixel * (halton(sub, 2) - 0.5))).add(up.scale(pixel * (halton(sub, 3) - 0.5)));
+            eye = eye.add(side.scale(Math.cos(a) * q)).add(up.scale(Math.sin(a) * q));
+            at = aim;
+        } else if (step == Step.ROLL && frame % Math.max(1, fps / 4) == 0) mark();
+        Stagelight.take(step == Step.ROLL ? sub + frame % 7 * subs : 0);
         var p = MC.player;
         double y = eye.y - p.getEyeHeight();
         p.setPos(eye.x, y, eye.z);
@@ -347,12 +455,36 @@ public final class Director {
         p.getAbilities().flying = true;
     }
 
+    private static double halton(int i, int base) {
+        double f = 1, r = 0;
+        for (i++; i > 0; i /= base) r += (f /= base) * (i % base);
+        return r;
+    }
+
+    private static void mark() {
+        if (lens != null) lens.mark(number(), frame, sceneTime, eye, at, fov, marks);
+        else Lens.markAll(number(), frame, sceneTime, eye, at, fov, width / (double) height, marks);
+    }
+
+    /** The shot's number in its pictures' names: its own {@code n}, or its place in the file. */
+    private static int number() {
+        return (int) num(shots.get(shot).getAsJsonObject(), "n", shot);
+    }
+
     private static void after() {
+        try {
+            picture();
+        } catch (RuntimeException e) {
+            failed(e);
+        }
+    }
+
+    private static void picture() {
         switch (step) {
             case SETTLE -> {
                 if (MC.level.dimension() != net.minecraft.world.level.Level.END) return;
                 settled = MC.levelRenderer.hasRenderedAllSections() ? settled + 1 : 0;
-                if (wait > 0 || settled < 20) return;
+                if (wait > 0 || settled < 20 || !landed()) return;
                 if (!dressed) {
                     dressed = true;
                     wait = 40;
@@ -365,10 +497,12 @@ public final class Director {
                 nextEvent = 0;
                 while (nextEvent < events.size() && events.get(nextEvent).getAsJsonArray().get(0).getAsDouble() < sceneTime) nextEvent++;
                 step = Step.PREROLL;
-                LOG.info("FILM shot {} from {} to {}", shot, shotStart, shotEnd);
+                camera(shotStart);
+                Stagelight.set(scene.getAsJsonObject("light"), shots.get(shot).getAsJsonObject().getAsJsonObject("light"), eye, at);
+                LOG.info("FILM shot {} from {} to {} ({} s since the start)", shot, shotStart, shotEnd, (System.nanoTime() - began) / 1_000_000_000L);
             }
             case PREROLL -> {
-                advance(1.0 / fps / Math.min(subs, 4));
+                advance(Math.min(0.05, Math.max(1.0 / fps / Math.min(subs, 4), shotStart - sceneTime - 0.2))); // a tick a drawing, then finer
                 if (sceneTime >= shotStart) {
                     sceneTime = shotStart;
                     step = Step.ROLL;
@@ -416,13 +550,14 @@ public final class Director {
                 s[b + i] = 0;
             }
         }
-        File f = new File(out, String.format("s%02d_%05d.jpg", shot, frame));
+        File f = new File(out, String.format("s%02d_%05d.jpg", number(), frame));
         writer.execute(() -> write(px, f));
         frame++;
         sub = 0;
         advance(shotStart + frame * gap - sceneTime);
         if (sceneTime < shotEnd - 1.0E-6) return;
         LOG.info("FILM shot {} done, {} pictures", shot, frame);
+        if (lens != null) marks.add(number() + "\tcamera\t" + lens.told);
         if (++shot < Math.min(shots.size(), (int) num(scene, "lastShot", 999) + 1)) settle();
         else done();
     }
@@ -455,11 +590,12 @@ public final class Director {
         try {
             writer.awaitTermination(2, TimeUnit.MINUTES);
             Files.write(new File(out, "sounds.tsv").toPath(), sounds);
+            Files.write(new File(out, "marks.tsv").toPath(), marks);
             Files.writeString(new File(out, "DONE.txt").toPath(), "ok\n");
         } catch (Exception e) {
             LOG.error("FILM end", e);
         }
-        LOG.info("FILM done");
+        LOG.info("FILM done in {} s", (System.nanoTime() - began) / 1_000_000_000L);
         if (num(scene, "quit", 1) > 0) MC.stop();
     }
 }

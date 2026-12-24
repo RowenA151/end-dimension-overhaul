@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""The in-game film stage. It stays open, so a new take costs only its own pictures, and it keeps the shots that did not change.
+
+  python3 film/ingame/stage.py open [iris]      starts the game on the stage (once; about two minutes). "iris": with shader packs
+  python3 film/ingame/stage.py draft FILM [shot ...]   a few small pictures a shot, a sheet of them and a list of faults
+  python3 film/ingame/stage.py take FILM [shot ...]    the real pictures, only of shots that changed since the last take
+  python3 film/ingame/stage.py cut FILM [OUT.mp4]      joins them with the game's own sounds, music and titles (draft=1: the draft's)
+  python3 film/ingame/stage.py close
+
+FILM is a file in film/ingame/films/ (studio.py tells how to write one). Settings as key=value: samples=8 width=1280 height=720 fps=24 pack=NAME.zip aperture=.05.
+It needs a smoke world (./gradlew runSmokeTest -PsmokeOnly=benchmark) for its first opening, and a skin at run-film/film/traveler.png."""
+import csv, glob, hashlib, importlib.util, json, os, shutil, signal, subprocess, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(f'{HERE}/../..'); RUN = f'{ROOT}/run-film'; DIR = f'{RUN}/film'
+sys.path.insert(0, HERE)
+LOG = f'{RUN}/stage.log'
+DRAFT = dict(width=640, height=360, samples=1, fps=4)
+
+
+def film(name):
+    path = name if os.path.exists(name) else f'{HERE}/films/{name}.py'
+    spec = importlib.util.spec_from_file_location('film_' + os.path.basename(path)[:-3], path)
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m.F
+
+
+def is_open():
+    try: os.killpg(int(open(f'{RUN}/stage.pid').read()), 0); return True
+    except (OSError, ValueError): return False
+
+
+def tail(what, lines=25):
+    return '\n'.join(l for l in open(LOG, errors='replace').read().split('\n') if what in l)[-4000:] if what else ''.join(open(LOG, errors='replace').readlines()[-lines:])
+
+
+def open_stage(iris):
+    if is_open(): print('open already'); return
+    for d in ('saves', 'film', 'resourcepacks', 'shaderpacks', 'config'): os.makedirs(f'{RUN}/{d}', exist_ok=True)
+    if not os.path.exists(f'{RUN}/saves/film'): shutil.copytree(f'{ROOT}/run-smoke/world', f'{RUN}/saves/film')
+    if not os.path.exists(f'{DIR}/traveler.png'): sys.exit('no skin at run-film/film/traveler.png')
+    packs = []
+    for short, name in (('fa', 'fresh-animations.zip'), ('fm', 'fresh-moves.zip')):
+        src = f'{os.environ.get("FRESH_DIR", "/tmp/packs")}/{short}.zip'
+        if os.path.exists(src): shutil.copy(src, f'{RUN}/resourcepacks/{name}'); packs.append(f'file/{name}')
+    if not packs: print('no Fresh Moves: run film/fresh-fetch.sh first for the player\'s animations')
+    packs = ['vanilla', 'mod_resources', *packs, 'mod/endoverhaul:resourcepacks/endoverhaul3d']
+    with open(f'{RUN}/options.txt', 'w') as f:
+        f.write('onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:9\nsimulationDistance:6\nmaxFps:260\nfov:0.0\npauseOnLostFocus:false\nguiScale:1\n'
+                f'mipmapLevels:0\nentityShadows:true\nresourcePacks:{json.dumps(packs)}\n')
+    with open(f'{RUN}/config/iris.properties', 'w') as f: f.write('enableShaders=false\n')
+    for old in ('next.json',): 
+        if os.path.exists(f'{DIR}/{old}'): os.remove(f'{DIR}/{old}')
+    args = ['./gradlew', 'runFilmClient', '-PwithDirector', '-PfilmStay', '-PwithEmf', '--console=plain'] + (['-PwithIris'] if iris else [])
+    if not os.environ.get('DISPLAY'): args = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24'] + args
+    p = subprocess.Popen(args, cwd=ROOT, stdout=open(LOG, 'w'), stderr=subprocess.STDOUT, start_new_session=True, env=dict(os.environ, ALSOFT_DRIVERS='null'))
+    open(f'{RUN}/stage.pid', 'w').write(str(p.pid))
+    t = time.time()
+    while 'FILM stage open' not in open(LOG, errors='replace').read():
+        if p.poll() is not None or time.time() - t > 540: sys.exit('it did not open:\n' + tail(None))
+        time.sleep(1)
+    print(f'open after {time.time() - t:.0f} s')
+
+
+def close():
+    # the gradle daemon starts the game outside this group: the game goes by its own folder
+    for p in glob.glob('/proc/[0-9]*/cmdline'):
+        try: c = open(p).read()
+        except OSError: continue
+        if 'endfilm.stay' in c and 'java' in c.split('\0')[0]: os.kill(int(p.split('/')[2]), signal.SIGTERM)
+    try: os.killpg(int(open(f'{RUN}/stage.pid').read()), signal.SIGTERM)
+    except OSError: pass
+    if os.path.exists(f'{RUN}/stage.pid'): os.remove(f'{RUN}/stage.pid')
+    print('closed')
+
+
+def rows(path):
+    return [l.split('\t') for l in open(path).read().split('\n') if l] if os.path.exists(path) else []
+
+
+def shoot(F, kind, only, settings):
+    """Films the shots that are new or changed; returns the take's folder and the shots filmed."""
+    take = f'{DIR}/takes/{F.name}-{kind}'; os.makedirs(take, exist_ok=True)
+    seals = json.load(open(f'{take}/seals.json')) if os.path.exists(f'{take}/seals.json') else {}
+    names = [s['name'] for s in F.list]
+    if len(set(names)) != len(names): sys.exit('two shots with one name')
+    seal = {n: hashlib.md5(json.dumps({k: v for k, v in F.scene(only=[n], **settings).items()}, sort_keys=True).encode()).hexdigest() for n in names}
+    todo = [n for n in names if (n in only if only else seals.get(n) != seal[n])]
+    if not todo: return take, []
+    if not is_open(): sys.exit('the stage is not open: python3 film/ingame/stage.py open')
+    shutil.copytree(f'{HERE}/pack', f'{RUN}/shaderpacks/endfilm', dirs_exist_ok=True)
+    out = f'{DIR}/out'; shutil.rmtree(out, ignore_errors=True)
+    scene = F.scene(only=todo, **settings)
+    json.dump(scene, open(f'{DIR}/next.tmp', 'w')); os.rename(f'{DIR}/next.tmp', f'{DIR}/next.json')
+    t = time.time(); limit = float(os.environ.get('LIMIT', 3000))
+    while not os.path.exists(f'{out}/DONE.txt'):
+        if os.path.exists(f'{out}/FAILED.txt'): sys.exit('FAILED\n' + open(f'{out}/FAILED.txt').read()[:1800])
+        if not is_open() or time.time() - t > limit: sys.exit('the stage stopped:\n' + tail(None))
+        time.sleep(.3)
+    wrong = [l for l in tail('FILM').split('\n') if 'WARN' in l or 'ERROR' in l]
+    num = {n: i for i, n in enumerate(names)}
+    # shots are kept by name, numbers may move
+    for n in todo:
+        d = f'{take}/{n}'; shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+        for p in glob.glob(f'{out}/s{num[n]:02d}_*.jpg'): shutil.move(p, d)
+        for table in ('marks', 'sounds'):
+            with open(f'{d}/{table}.tsv', 'w') as f: f.writelines('\t'.join(r[1:]) + '\n' for r in rows(f'{out}/{table}.tsv') if r[0] == str(num[n]))
+        json.dump(next(s for s in scene['shots'] if s['name'] == n), open(f'{d}/shot.json', 'w'))
+        seals[n] = seal[n]
+    json.dump(seals, open(f'{take}/seals.json', 'w'))
+    print(f'{len(todo)} shots in {time.time() - t:.0f} s' + (f' ({", ".join(todo)})' if len(todo) < len(names) else ''))
+    for w in sorted(set(wrong))[-4:]: print('  game:', w[-220:])
+    return take, todo
+
+
+# ---- what is wrong with a shot, told from its marks and its pictures
+
+def faults(F, take, name):
+    import numpy as np
+    from PIL import Image
+    s = next(s for s in F.list if s['name'] == name); d = f'{take}/{name}'; found = []; first = {}
+    pics = sorted(glob.glob(f'{d}/s*.jpg'))
+    if not pics: return ['no pictures'], ''
+    marks = rows(f'{d}/marks.tsv'); cam = next((m[1] for m in marks if m[0] == 'camera'), ''); marks = [m for m in marks if m[0] != 'camera']
+    t0 = json.load(open(f'{d}/shot.json'))['t'][0]; img = {}
+    grab = lambda i: img.setdefault(i, np.asarray(Image.open(pics[min(i, len(pics) - 1)]).convert('L').resize((480, 270)), np.uint8))
+    tally = {}
+    def say(what, m): tally.setdefault((what, m[2]), []).append(float(m[1]) - t0)
+    for m in marks:
+        if m[3] == 'gone': say('is not there', m); continue
+        x0, y0, x1, y1, seen, face, feet = map(float, m[3:10]); g = grab(int(m[0]))
+        lead = m[2] == marks[0][2]
+        if m[10] == 'true' and lead: say('camera inside a block', m)
+        if x1 < 0 or x0 > 1 or y1 < 0 or y0 > 1: say('out of the picture', m); continue
+        if seen < .7: say('hidden by blocks', m)
+        if min(x0, 1 - x1) < 0 or min(y0, 1 - y1) < -.03: say('cut off by the edge', m)
+        if y1 - y0 < .12 and s['size'] != 'wide': say('small in the picture', m)
+        if lead and abs(face) > 115 and s['size'] in ('medium', 'close'): say('turned away', m)
+        if m[2] not in s['air'] and m[2] != 'place':
+            if feet > .3: say(f'off the ground', m)
+            if feet < -.15: say('sunk in the ground', m)
+        a, b, c, e = [int(max(0, min(1, v)) * k) for v, k in ((x0, 480), (y0, 270), (x1, 480), (y1, 270))]
+        if c - a > 4 and e - b > 4:
+            on = g[b:e, a + (c - a) // 4:c - (c - a) // 4]; w = (c - a) // 2 + 6
+            by = np.concatenate([g[b:e, max(0, a - w):a].ravel(), g[b:e, c:c + w].ravel()])
+            if on.size and on.mean() < 26: say('too dark to read', m)
+            elif by.size and abs(float(on.mean()) - float(by.mean())) < 9 and on.std() < 22: say('melts into what is behind', m)
+            if (s['title'] or s['text']) and a < 480 * .5 and c > 480 * .06 and e > 270 * .86 and b > 270 * .55: say('under the title', m)
+    n = max(1, len({m[0] for m in marks}))
+    for (what, who), ts in tally.items():
+        if len(ts) / n >= .2 or what in ('is not there',) and len(ts) > 1: found.append(f'{who} {what}' + (f' ({ts[0]:.1f} to {ts[-1]:.1f} s)' if len(ts) < n else ''))
+    k = [grab(i) for i in range(0, len(pics), max(1, len(pics) // 8))]
+    lum = float(np.mean([p.mean() for p in k]))
+    if lum < 22: found.append(f'very dark overall ({lum:.0f} of 255)')
+    if max(float((p > 238).mean()) for p in k) > .1: found.append('burnt out')
+    if len(k) > 2 and max(float(np.abs(a.astype(np.int16) - b).mean()) for a, b in zip(k, k[1:])) < .6: found.append('nothing moves')
+    return found, cam
+
+
+def sheet(F, take, names, out):
+    from PIL import Image, ImageDraw
+    W, H, per = 384, 216, 3
+    cols = 2 if len(names) > 3 else 1; lines = -(-len(names) // cols)
+    im = Image.new('RGB', (cols * per * W, lines * (H + 14)), (16, 16, 20)); d = ImageDraw.Draw(im)
+    for i, n in enumerate(names):
+        pics = sorted(glob.glob(f'{take}/{n}/s*.jpg')); x, y = i % cols * per * W, i // cols * (H + 14)
+        for j in range(per):
+            if pics: im.paste(Image.open(pics[round((len(pics) - 1) * (.08 + .42 * j))]).convert('RGB').resize((W - 2, H)), (x + j * W, y + 14))
+        d.text((x + 4, y + 1), n, fill=(255, 255, 255))
+    im.save(out, quality=86)
+
+
+def look(F, take, names):
+    for n in names:
+        bad, cam = faults(F, take, n)
+        print(f'{n}: ' + ('; '.join(bad) if bad else 'ok') + (f'   [{cam}]' if cam else ''))
+    if names: sheet(F, take, names, f'{take}/sheet.jpg'); print('sheet:', f'{take}/sheet.jpg')
+
+
+if __name__ == '__main__':
+    args = [a for a in sys.argv[1:] if '=' not in a]
+    opts = {k: json.loads(v if v[0] != '.' else '0' + v) if v[0] in '.0123456789[-' else v for k, v in (a.split('=', 1) for a in sys.argv[1:] if '=' in a)}
+    if not args: sys.exit(__doc__)
+    if args[0] == 'open': open_stage('iris' in args)
+    elif args[0] == 'close': close()
+    elif args[0] in ('draft', 'take'):
+        F = film(args[1]); kind = args[0]
+        take, done = shoot(F, kind, args[2:], dict(DRAFT, **opts) if kind == 'draft' else opts)
+        look(F, take, done)
+    elif args[0] == 'cut':
+        import cutting
+        F = film(args[1]); kind = 'draft' if opts.pop('draft', 0) else 'take'
+        cutting.cut(F, f'{DIR}/takes/{F.name}-{kind}', args[2] if len(args) > 2 else f'{DIR}/{F.name}.mp4', **opts)
+    else: sys.exit(__doc__)

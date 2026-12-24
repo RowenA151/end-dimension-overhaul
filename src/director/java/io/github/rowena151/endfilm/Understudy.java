@@ -79,6 +79,15 @@ final class Understudy extends FakePlayer {
         }
     }
 
+    /** Empty hands, no armor: as it was before any scene. */
+    void bare() {
+        stopUsingItem();
+        setShiftKeyDown(false);
+        for (EquipmentSlot s : EquipmentSlot.values()) setItemSlot(s, ItemStack.EMPTY);
+        getInventory().clearContent();
+        removeAllEffects();
+    }
+
     private void follow(Actor a) {
         double t = Director.now();
         Vec3 at = a.pos(t, Director.cast);

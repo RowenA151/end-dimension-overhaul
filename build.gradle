@@ -149,8 +149,10 @@ neoForge {
         if (project.hasProperty('withDirector')) filmClient {
             client()
             systemProperty 'endfilm.scene', 'film/scene.json'
+            // -PfilmStay: the stage stays open and films whatever is put at film/next.json (film/ingame/stage.py)
+            if (project.hasProperty('filmStay')) systemProperty 'endfilm.stay', 'true'
             programArguments.addAll '--quickPlaySingleplayer', 'film', '--width', '640', '--height', '360'
-            jvmArgument '-Xmx3g'
+            jvmArgument '-Xmx3500m'
             gameDirectory = project.file('run-film')
         }
 
