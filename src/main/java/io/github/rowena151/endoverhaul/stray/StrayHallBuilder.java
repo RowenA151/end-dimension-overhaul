@@ -14,6 +14,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -30,6 +32,15 @@ final class StrayHallBuilder {
 
     /** Loot of the cracked vault in a side room. */
     private static final ResourceKey<LootTable> STORE_LOOT = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("vault/trial_halls"));
+
+    /** What is in the urns that stand about, and in the one beside whoever stayed at the edge. */
+    private static final ResourceKey<LootTable> URNS = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/strayed_hall")), LAST = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/sunk_ring_went"));
+
+    /** An urn with something in it; {@code last}: the one set down by the edge. */
+    static void urn(ServerLevel level, BlockPos p, long seed, boolean last) {
+        level.setBlock(p, ModEndStone.FIRST_URN.get().defaultBlockState(), QUIET);
+        RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(seed ^ p.asLong()), p, last ? LAST : URNS);
+    }
 
     static void build(ServerLevel level, BlockPos middle, StrayLayout.Plan plan, StraySkin skin, long seed) {
         for (int i = 0; i < plan.rooms().size(); i++) platform(level, middle, plan, i, skin, seed + i * 7919L);
@@ -121,17 +132,45 @@ final class StrayHallBuilder {
         int[][] posts = arena ? round(8, r.r() - 2.2) : StrayLayout.pillars(kind);
         for (int i = 0; i < posts.length; i++) {
             int x = posts[i][0], z = posts[i][1], lie = arena ? 0 : lie(r, skin, x, z, seed);
+            // the one that stood where the wall tore away went with it, down to its foot
+            if (!arena && StrayShell.gone(plan, room, x, z, seed)) {
+                level.setBlock(m.setWithOffset(c, x, lie, z), skin.accent(), QUIET);
+                continue;
+            }
             boolean lit = arena ? i % 2 == 0 : (i + (int) (hash(seed, 4, 4, 4) * 2)) % 2 == 0;
             int h = lit ? 3 + (int) (hash(seed, i, 21, 0) * 2) : 1 + (int) (hash(seed, i, 22, 0) * 3);
             for (int y = 0; y <= h; y++) level.setBlock(m.setWithOffset(c, x, lie + y, z), y == 0 ? skin.accent() : skin.pillar(), QUIET);
             for (int y = 1; y <= 2; y++) level.setBlock(m.setWithOffset(c, x, lie - y, z), skin.rock(), QUIET);
             level.setBlock(m.setWithOffset(c, x, lie + h + 1, z), lit ? skin.lamp() : skin.wall(), QUIET);
             if (lit) StrayDressing.pillar(level, m.immutable(), x, z, skin);
-            if (!lit && !arena) level.setBlock(m.setWithOffset(c, x - Integer.signum(x), lie + 1, z), ModEndStone.FIRST_URN.get().defaultBlockState(), QUIET);
+            if (!lit && !arena) urn(level, c.offset(x - Integer.signum(x), lie + 1, z), seed, false);
         }
         if (kind == StrayLayout.Kind.STORE) store(level, c, middle, plan, room, skin, seed);
+        shell(level, c, plan, room, skin, seed);
         StrayRooms.furnish(level, middle, plan, room, skin, seed);
         StrayDressing.dress(level, middle, plan, room, skin, seed);
+    }
+
+    /** The walls and the dome still standing round a platform, and the pieces that broke off them; nothing already there is built over. */
+    private static void shell(ServerLevel level, BlockPos c, StrayLayout.Plan plan, int room, StraySkin skin, long seed) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (StrayShell.Bit b : StrayShell.of(plan, room, seed)) {
+            if (!level.getBlockState(m.setWithOffset(c, b.x(), b.y(), b.z())).isAir()) continue;
+            if (b.part() == StrayShell.Part.TIP) {
+                StrayDressing.tip(level, m.immutable(), skin, hash(seed, b.x(), b.y() + 60, b.z()));
+                continue;
+            }
+            level.setBlock(m, switch (b.part()) {
+                case COURSE -> skin.accent();
+                case WALL -> patch(seed + 57, b.x(), b.y(), b.z(), 3) > 0.7 ? skin.vein() : hash(seed, b.x(), b.y() + 50, b.z()) < 0.28 ? skin.worn() : skin.floor();
+                case LAMP -> skin.lamp();
+                case ROCK -> skin.rock();
+                case RIB -> hash(seed, b.x(), b.y() + 50, b.z()) < 0.2 ? skin.worn() : skin.rib();
+                default -> skin.pillar();
+            }, QUIET);
+            // down to the floor where it lies lower, and onto rock of its own where the edge has crumbled away
+            if (b.y() == 1) for (int y = 0; y > -4 && level.getBlockState(m.move(Direction.DOWN)).isAir(); y--) level.setBlock(m, y == 0 ? skin.accent() : skin.rock(), QUIET);
+        }
     }
 
     /** {@code n} columns round a middle, {@code d} off it, none straight ahead. */
@@ -161,9 +200,10 @@ final class StrayHallBuilder {
                 for (int y = 0; y <= h; y++) level.setBlock(m.setWithOffset(c, x, y, z), post ? skin.pillar() : y == 0 ? skin.accent() : hash(seed, x, y + 40, z) < 0.3 ? skin.worn() : skin.floor(), QUIET);
                 if (post) level.setBlock(m.setWithOffset(c, x, h + 1, z), z == 4 ? skin.lamp() : skin.wall(), QUIET);
             }
-        for (int side = -1; side <= 1; side += 2)
-            for (int z = 2; z <= 3; z++)
-                if (z == 3 || hash(seed, side, 41, 0) < 0.5) level.setBlock(m.setWithOffset(c, 3 * side, 1, z), ModEndStone.FIRST_URN.get().defaultBlockState(), QUIET);
+        // what they kept there down one side, their urns down the other
+        int side = hash(seed, 1, 41, 0) < 0.5 ? -1 : 1;
+        for (int z = 1; z <= 3; z++) if (z == 3 || hash(seed, z, 41, 0) < 0.5) urn(level, c.offset(-3 * side, 1, z), seed, false);
+        StrayRooms.stock(level, c, side, skin);
         int[] v = plan.vault(room);
         BlockPos vault = middle.offset(v[0], v[1], v[2]);
         level.setBlock(vault, ModEnchanting.CRACKED_VAULT.get().defaultBlockState().setValue(CrackedVaultBlock.FACING, Direction.NORTH), Block.UPDATE_CLIENTS);
@@ -175,7 +215,7 @@ final class StrayHallBuilder {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         StrayLayout.Room a = plan.rooms().get(plan.lastArena());
         int length = a.z() + a.r() + 12;
-        for (int i = 0; i < length / 3; i++) {
+        for (int i = 0; i < length / 5; i++) {
             int x = (int) ((hash(seed, i, 31, 0) - 0.5) * (StrayLayout.WIDTH * 2 - 12)), z = (int) (hash(seed, i, 32, 0) * length) - 10, y = (int) (hash(seed, i, 33, 0) * 34) - 18;
             double r = 1 + hash(seed, i, 34, 0) * 2.2;
             boolean clear = true;

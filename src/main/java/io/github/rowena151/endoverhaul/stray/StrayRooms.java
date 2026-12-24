@@ -1,11 +1,17 @@
 package io.github.rowena151.endoverhaul.stray;
 
+import io.github.rowena151.endoverhaul.registry.ModFluids;
 import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModUnder;
+import io.github.rowena151.endoverhaul.under.HeartveinBlock;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.MultifaceBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
@@ -40,6 +46,7 @@ final class StrayRooms {
     /** After a platform's floor, pillars and walls stand, before what grew on it since. */
     static void furnish(ServerLevel level, BlockPos middle, StrayLayout.Plan plan, int room, StraySkin skin, long seed) {
         StrayRooms f = new StrayRooms(level, middle, plan, room, skin, seed);
+        if (room == plan.arena() - 1) f.stayed();
         switch (plan.rooms().get(room).kind()) {
             case ROUND -> f.benches();
             case RING -> f.well();
@@ -50,6 +57,58 @@ final class StrayRooms {
             case STEPS -> f.seats();
             default -> {}
         }
+    }
+
+    /** One of them was standing where the hall tore, and stayed: sculk now, at the edge, looking after the rest of it, with an urn beside. */
+    private void stayed() {
+        List<int[]> edge = StrayShell.edge(plan, room, seed);
+        for (int[] e : edge) {
+            if (!put(e[0], 1, e[1], Blocks.SCULK.defaultBlockState())) continue;
+            put(e[0], 2, e[1], Blocks.SCULK.defaultBlockState());
+            put(e[0], 3, e[1], Blocks.SCULK_VEIN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true));
+            boolean urn = false;
+            for (int x = e[0] - 1; x <= e[0] + 1; x++)
+                for (int z = e[1] - 1; z <= e[1] + 1; z++) {
+                    BlockPos floor = c.offset(x, StrayHallBuilder.lie(plan.rooms().get(room), skin, x, z, seed), z);
+                    if (level.getBlockState(floor).isAir() || level.getBlockState(floor).is(skin.lamp().getBlock())) continue;
+                    if (!urn && (x == e[0]) != (z == e[1]) && !StrayDressing.kept(plan, room, x, z) && level.getBlockState(floor.above()).isAir()) {
+                        StrayHallBuilder.urn(level, floor.above(), seed, true);
+                        urn = true;
+                    } else if (hash(x, 69, z) < 0.75) level.setBlock(floor, Blocks.SCULK.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            return;
+        }
+    }
+
+    /**
+     * What a side room was kept for, along its wall on {@code side}, each cave's hall its own: tears set to settle in two troughs, the third run dry, a lamp under each; crystals cut from short to long; lamps nobody hung; a heart's vessels, laid up like logs; or the last of the dressed stone.
+     */
+    static void stock(ServerLevel level, BlockPos c, int side, StraySkin skin) {
+        for (int z = 1; z <= 3; z++) {
+            BlockPos floor = c.offset(3 * side, 0, z);
+            List<BlockState> up = switch (skin) {
+                case GROTTO -> List.of();
+                case CRYSTAL -> z == 1 ? List.of(Blocks.CALCITE.defaultBlockState(), cluster()) : z == 2 ? List.of(Blocks.CALCITE.defaultBlockState(), Blocks.AMETHYST_BLOCK.defaultBlockState(), cluster())
+                        : List.of(Blocks.CALCITE.defaultBlockState(), Blocks.AMETHYST_BLOCK.defaultBlockState(), Blocks.AMETHYST_BLOCK.defaultBlockState(), cluster());
+                case LANTERN -> z == 1 ? List.of(skin.lamp()) : z == 2 ? List.of(skin.accent(), skin.lamp()) : List.of(skin.accent(), ModGround.CHORUS_LOAM.get().defaultBlockState());
+                case HEART -> z == 1 ? List.of(vessel()) : List.of(vessel(), vessel());
+                case BREACH -> z == 1 ? List.of(slabOf(skin)) : z == 2 ? List.of(skin.pillar()) : List.of(skin.pillar(), skin.pillar());
+            };
+            if (skin == StraySkin.GROTTO) {
+                // let into the floor, a kerb of stone between one and the next
+                level.setBlock(floor, z == 3 ? Blocks.AIR.defaultBlockState() : ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                level.setBlock(floor.below(), z == 3 ? skin.worn() : skin.lamp(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+            for (int y = 0; y < up.size(); y++) level.setBlock(floor.above(y + 1), up.get(y), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+    }
+
+    private static BlockState cluster() {
+        return Blocks.AMETHYST_CLUSTER.defaultBlockState();
+    }
+
+    private static BlockState vessel() {
+        return ModUnder.HEARTVEIN.get().defaultBlockState().setValue(HeartveinBlock.SPENT, true).setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z);
     }
 
     /** Seats built round the feet of the four pillars, the doors between them. */
@@ -101,17 +160,19 @@ final class StrayRooms {
     /** A stair of the hall's own stone. */
     private BlockState seat(Direction back) {
         Block b = switch (skin) {
-            case GROTTO, BREACH -> ModGround.POLISHED_VOID_SLATE_STAIRS.get();
-            case HEART -> Blocks.PURPUR_STAIRS;
+            case GROTTO, BREACH, HEART -> ModGround.POLISHED_VOID_SLATE_STAIRS.get();
             case CRYSTAL, LANTERN -> Blocks.END_STONE_BRICK_STAIRS;
         };
         return b.defaultBlockState().setValue(StairBlock.FACING, back);
     }
 
     private BlockState slab() {
+        return slabOf(skin);
+    }
+
+    private static BlockState slabOf(StraySkin skin) {
         Block b = switch (skin) {
-            case GROTTO, BREACH -> ModGround.POLISHED_VOID_SLATE_SLAB.get();
-            case HEART -> Blocks.PURPUR_SLAB;
+            case GROTTO, BREACH, HEART -> ModGround.POLISHED_VOID_SLATE_SLAB.get();
             case CRYSTAL, LANTERN -> Blocks.END_STONE_BRICK_SLAB;
         };
         return b.defaultBlockState();
