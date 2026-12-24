@@ -4,6 +4,7 @@ Needs Python 3, git, JAVA_HOME at a JDK 21 and the skin at run-film/film/travele
 free shader packs (Rethinking Voxels made ready by voxels.py), opens the game, films, closes it, and packs each film's pictures, sounds and times into
 station-out/FILM.tar.0, .1 ... of at most 380 MB (put together: cat FILM.tar.*; unpack in run-film/film/takes; then stage.py cut). world=new makes a fresh world from this code first, and keeps the old one beside it.
 LOOK sets the variable LOOK for films that read it (films/bench.py). A shader pack that is not fetched here: put it in run-film/shaderpacks."""
+from stage import is_open as stage_open
 import os, subprocess, sys, tarfile, time, urllib.request
 
 ROOT = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..'); os.chdir(ROOT)
@@ -34,15 +35,18 @@ for path, url in FETCH.items():
     if not os.path.exists(path): urllib.request.urlretrieve(url, path + '.part'); os.replace(path + '.part', path)
 if run('voxels', [sys.executable, 'film/ingame/voxels.py']): sys.exit('no voxels-film')
 gradle = f'{ROOT}/gradlew' + ('.bat' if os.name == 'nt' else '')
+if fresh and stage_open(): sys.exit('a stage is open here: stage.py close first')
 if fresh and os.path.exists('run-film/saves/film'): os.rename('run-film/saves/film', time.strftime('run-film/film-world-until-%Y%m%d-%H%M%S'))
 if fresh or not os.path.exists('run-film/saves/film') and not os.path.exists('run-smoke/world/level.dat'):
     if run('world', [gradle, 'runSmokeTest', '-PsmokeOnly=benchmark', '--console=plain']): sys.exit('no world')
 stage = [sys.executable, 'film/ingame/stage.py']
 if run('open', [*stage, 'open', 'iris']): sys.exit('it did not open: see run-film/stage.log')
-bad = []
+bad = []; names = []
 for f in films:
     name, _, look = f.partition(':')
     settings = [f'{k}={v}' for k, v in dict(dict(samples=8, **({} if look else {'pack': 'voxels-film'})), **given).items()]  # a LOOK brings its own pack
+    # a film may name itself by its LOOK
+    names.append(subprocess.run([sys.executable, '-c', f'import sys; sys.path[:0] = ["film/ingame", "film/ingame/films"]; print(__import__({name!r}).F.name)'], env=dict(os.environ, LOOK=look or 'low'), capture_output=True, text=True).stdout.strip())
     bad += [f] * bool(run(f, [*stage, 'take', name, *settings], look or 'low'))
 run('close', [*stage, 'close'])
 os.makedirs(OUT, exist_ok=True)
@@ -61,8 +65,8 @@ class Parts:
         return done
 
 
-for name in dict.fromkeys(f.partition(':')[0] for f in films):
-    if not os.path.isdir(f'run-film/film/takes/{name}-take'): continue
+for name in dict.fromkeys(names):
+    if not os.path.isdir(f'run-film/film/takes/{name}-take'): bad.append(f'{name} (no take)'); continue
     for old in os.listdir(OUT):
         if old.startswith(f'{name}.tar.'): os.remove(f'{OUT}/{old}')
     out = Parts(f'{OUT}/{name}.tar')

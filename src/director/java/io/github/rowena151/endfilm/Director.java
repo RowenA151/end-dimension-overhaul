@@ -336,10 +336,9 @@ public final class Director {
         MinecraftServer s = MC.getSingleplayerServer();
         if (s == null) return;
         boolean clean = scene != null && scene.has("clean");
+        reset();
         s.execute(() -> {
             Understudy.keep(java.util.Set.of());
-            settings.forEach((v, was) -> v.set(was));
-            settings.clear();
             if (clean) clear(s);
         });
     }
@@ -378,7 +377,7 @@ public final class Director {
             s.execute(() -> clear(s));
             return;
         }
-        if (does.equals("setting")) { // {"do": "setting", "name": the mod's config key ("feud.everyTicks" where two share one), "value"}: for this film only, for what happens too seldom to wait for
+        if (does.equals("setting")) { // {"do": "setting", "name": the mod's config key ("feud.everyTicks" where two share one), "value"}: for this shot (and those after it with "after") only, for what happens too seldom to wait for
             s.execute(() -> setting(o.get("name").getAsString(), o.get("value").getAsDouble()));
             return;
         }
@@ -410,6 +409,14 @@ public final class Director {
 
     /** The mod's settings a film has changed, as they were. Server thread. */
     private static final Map<net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<Object>, Object> settings = new LinkedHashMap<>();
+
+    /** The settings that a shot has changed go back to what they were. */
+    private static void reset() {
+        MC.getSingleplayerServer().execute(() -> {
+            settings.forEach((v, was) -> v.set(was));
+            settings.clear();
+        });
+    }
 
     private static void setting(String name, double value) {
         for (var c : net.neoforged.fml.config.ModConfigs.getModConfigs("endoverhaul")) {
@@ -477,7 +484,10 @@ public final class Director {
         shotStart = s.get("t").getAsJsonArray().get(0).getAsDouble();
         shotEnd = s.get("t").getAsJsonArray().get(1).getAsDouble();
         if (cleaned(s)) clear(); // where the last shot was; and again below, where this one is
-        stage = s.has("dim") ? net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(s.get("dim").getAsString())) : net.minecraft.world.level.Level.END;
+        if (!s.has("after")) reset();
+        var there = s.has("dim") ? net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(s.get("dim").getAsString())) : net.minecraft.world.level.Level.END;
+        if (MC.getSingleplayerServer().getLevel(there) == null) throw new IllegalArgumentException("no dimension " + there.location());
+        stage = there;
         call();
         // a shot may ask for more time before it begins, for something that takes long to come about (a trial's falling crystal)
         sceneTime = shotStart - num(s, "preroll", preroll);
@@ -485,7 +495,7 @@ public final class Director {
         // before the land is there nobody can say what is in the way: only roughly where to go
         if (s.has("see")) eye = origin.add(s.has("near") ? new Vec3(s.getAsJsonArray("near").get(0).getAsDouble(), s.getAsJsonArray("near").get(1).getAsDouble(), s.getAsJsonArray("near").get(2).getAsDouble()) : Vec3.ZERO).add(0, 3, 0);
         else camera(shotStart);
-        if (scene.has("clean")) clear();
+        if (cleaned(s)) clear();
         command(String.format(java.util.Locale.ROOT, "execute in " + stage.location() + " run tp @a %.3f %.3f %.3f", eye.x, eye.y - 1.62, eye.z));
         if (s.has("setup")) s.getAsJsonArray("setup").forEach(c -> command(c.getAsString()));
         release();

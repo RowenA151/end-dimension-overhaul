@@ -28,21 +28,22 @@ final class Strays {
         int e = lat.settings().endScale();
         var places = LocateDoorways.find(CaveBiomeDensity.sites(lat), new BlockPos(c.centerX() * e, 80, c.centerZ() * e), REACH, Integer.MAX_VALUE);
         StringBuilder out = new StringBuilder();
-        for (String kind : cave.isEmpty() ? List.of("grotto", "crystal", "lantern", "heart", "breach") : List.of(cave)) {
+        for (String kind : List.of("grotto", "crystal", "lantern", "heart", "breach")) { // always all, in this order: a hall's place in the Dead Lattice is the order it was made in
+            boolean told = kind.contains(cave);
             boolean found = false;
             for (var p : places) {
                 if (!p.site().kind().id().contains(kind)) continue;
                 BlockPos foot = foot(end, p.pos());
                 if (foot == null) continue; // a later piece of the land took it
                 Direction face = p.door().face();
-                out.append(kind).append(": doorway in the End ").append(at(foot)).append(", faces ").append(face).append('\n');
+                if (told) out.append(kind).append(": doorway in the End ").append(at(foot)).append(", faces ").append(face).append('\n');
                 StrayHalls.enter(end, server.getPlayerList().getPlayers().get(0), foot); // makes the hall, takes nobody there
                 StrayHalls.Halls all = StrayHalls.halls(server);
-                for (int i = 0; i < all.count(); i++) if (all.hall(i).door().equals(foot)) out.append(rooms(all.hall(i).plan(), all.middle(i)));
+                for (int i = 0; i < all.count(); i++) if (told && all.hall(i).door().equals(foot)) out.append(rooms(all.hall(i).plan(), all.middle(i)));
                 found = true;
                 break;
             }
-            if (!found) out.append(kind).append(": none within ").append(REACH).append(" blocks\n");
+            if (told && !found) out.append(kind).append(": none within ").append(REACH).append(" blocks\n");
         }
         return out.toString();
     }

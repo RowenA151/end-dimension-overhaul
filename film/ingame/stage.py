@@ -46,7 +46,7 @@ def tail(what, lines=25):
 def open_stage(iris):
     if is_open(): print('open already'); return
     for d in ('saves', 'film', 'resourcepacks', 'shaderpacks', 'config'): os.makedirs(f'{RUN}/{d}', exist_ok=True)
-    if not os.path.exists(f'{RUN}/saves/film'): shutil.copytree(f'{ROOT}/run-smoke/world', f'{RUN}/saves/film')
+    if not os.path.exists(f'{RUN}/saves/film'): new_world()
     if not os.path.exists(f'{DIR}/traveler.png'): sys.exit('no skin at run-film/film/traveler.png')
     packs = []
     for short, name in (('fa', 'fresh-animations.zip'), *[(p, f'{p}.zip') for p in os.environ.get('PLAYER', 'fape,fapeje').split(',')]):
@@ -112,6 +112,11 @@ def rows(path):
     return [l.split('\t') for l in open(path).read().split('\n') if l] if os.path.exists(path) else []
 
 
+def new_world():
+    shutil.copytree(f'{ROOT}/run-smoke/world', f'{RUN}/saves/film')
+    with open(f'{RUN}/saves/film/made.txt', 'w') as f: f.write(str(time.time()))  # another world is another picture: part of every seal
+
+
 def shoot(F, kind, only, settings):
     """Films the shots that are new or changed; returns the take's folder and the shots filmed."""
     take = f'{DIR}/takes/{F.name}-{kind}'; os.makedirs(take, exist_ok=True)
@@ -120,6 +125,7 @@ def shoot(F, kind, only, settings):
     if len(set(names)) != len(names): sys.exit('two shots with one name')
     # the light pack belongs to the picture too
     look = b''.join(open(f, 'rb').read() for f in sorted(glob.glob(f'{HERE}/pack/shaders/**/*.*', recursive=True))) if settings.get('pack', F.pack) == 'endfilm' else open(f'{RUN}/shaderpacks/voxels-film/recipe.txt', 'rb').read() if settings.get('pack', F.pack) == 'voxels-film' else b''
+    if os.path.exists(f'{RUN}/saves/film/made.txt'): look += open(f'{RUN}/saves/film/made.txt', 'rb').read()
     seal = {n: hashlib.md5(look + json.dumps({k: v for k, v in F.scene(only=[n], alone=True, **settings).items()}, sort_keys=True).encode()).hexdigest() for n in names}
     todo = [n for n in names if (n in only if only else seals.get(n) != seal[n])]
     follows = {s['name']: s['more']['after'] for s in F.list if 'after' in s['more']}
@@ -127,7 +133,7 @@ def shoot(F, kind, only, settings):
     if not todo: return take, []
     if settings.get('fps', 1) < 1: sys.exit('at least 1 fps')
     if not is_open(): sys.exit('the stage is not open: python3 film/ingame/stage.py open')
-    if F.first: ask(F.first)
+    if F.first and ('none within' in (said := ask(F.first)) or 'not understood' in said): sys.exit(said)
     shutil.copytree(f'{HERE}/pack', f'{RUN}/shaderpacks/endfilm', dirs_exist_ok=True)
     mine = f'out-{os.getpid()}-{time.time():.0f}'; out = f'{DIR}/{mine}'  # each run its own: another one may still be filming
     scene = F.scene(only=todo, out=f'film/{mine}', **settings)

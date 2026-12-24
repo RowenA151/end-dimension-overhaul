@@ -45,6 +45,7 @@ final class Rooms {
             core.liveMobs().forEach(Entity::discard);
             CompoundTag tag = core.saveWithoutMetadata(level.registryAccess());
             for (String gone : List.of("phase", "fighters", "cooldowns", "mobs", "arrivals", "lead", "cleared", "nextWaveAt")) tag.remove(gone);
+            core.hazards().clear();
             core.loadWithComponents(tag, level.registryAccess());
             level.setBlock(pos, core.getBlockState().setValue(TrialCoreBlock.STATE, TrialCoreBlock.CoreState.IDLE), 3);
         } else if (b instanceof TrialVaultBlockEntity vault) {
