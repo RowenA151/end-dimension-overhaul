@@ -15,6 +15,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -183,28 +184,37 @@ public class HomeGameTests {
         h.succeed();
     }
 
-    /** One block with a reach of three on a wide End Stone floor: it spreads, never more than three steps, and not under a wall. */
+    /**
+     * One block with a reach of three on a wide End Stone floor: it spreads, never more than three steps, and not under a wall.
+     * How big one patch gets is luck (a step may use up two of its reach), so the size is checked over eight, on fixed rolls.
+     */
     @GameTest(template = "empty5", batch = "home")
     public static void livingLoamSpreadsOnlySoFar(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos o = h.absolutePos(new BlockPos(2, 20, 2));
-        for (BlockPos q : BlockPos.betweenClosed(o.offset(-7, 0, -7), o.offset(7, 0, 7))) level.setBlockAndUpdate(q, Blocks.END_STONE.defaultBlockState());
         level.setBlockAndUpdate(o.offset(1, 1, 0), Blocks.STONE.defaultBlockState());
         BlockState loam = ModHome.LIVING_LOAM.get().defaultBlockState();
-        level.setBlockAndUpdate(o, loam.setValue(LivingLoamBlock.SPREAD, 3));
+        int patches = 8, all = 0;
         try {
-            for (int i = 0; i < 4000; i++) {
-                BlockPos q = o.offset(level.random.nextInt(15) - 7, 0, level.random.nextInt(15) - 7);
-                level.getBlockState(q).randomTick(level, q, level.random);
+            for (int patch = 0; patch < patches; patch++) {
+                RandomSource random = RandomSource.create(patch);
+                for (BlockPos q : BlockPos.betweenClosed(o.offset(-7, 0, -7), o.offset(7, 0, 7))) level.setBlockAndUpdate(q, Blocks.END_STONE.defaultBlockState());
+                level.setBlockAndUpdate(o, loam.setValue(LivingLoamBlock.SPREAD, 3));
+                for (int i = 0; i < 4000; i++) {
+                    BlockPos q = o.offset(random.nextInt(15) - 7, 0, random.nextInt(15) - 7);
+                    level.getBlockState(q).randomTick(level, q, random);
+                }
+                int n = 0;
+                for (BlockPos q : BlockPos.betweenClosed(o.offset(-7, 0, -7), o.offset(7, 0, 7))) {
+                    if (!level.getBlockState(q).is(loam.getBlock())) continue;
+                    n++;
+                    h.assertTrue(q.distManhattan(o) <= 3, "the loam went " + q.distManhattan(o) + " steps");
+                }
+                h.assertTrue(n > 1, "patch " + patch + " never spread");
+                h.assertTrue(level.getBlockState(o.offset(1, 0, 0)).is(Blocks.END_STONE), "the loam went under a wall");
+                all += n;
             }
-            int n = 0;
-            for (BlockPos q : BlockPos.betweenClosed(o.offset(-7, 0, -7), o.offset(7, 0, 7))) {
-                if (!level.getBlockState(q).is(loam.getBlock())) continue;
-                n++;
-                h.assertTrue(q.distManhattan(o) <= 3, "the loam went " + q.distManhattan(o) + " steps");
-            }
-            h.assertTrue(n > 6, "the loam hardly spread: " + n);
-            h.assertTrue(level.getBlockState(o.offset(1, 0, 0)).is(Blocks.END_STONE), "the loam went under a wall");
+            h.assertTrue(all > 6 * patches, "the loam hardly spread: " + all + " blocks in " + patches + " patches");
         } finally {
             for (BlockPos q : BlockPos.betweenClosed(o.offset(-7, 0, -7), o.offset(7, 1, 7))) level.setBlockAndUpdate(q, Blocks.AIR.defaultBlockState());
         }
