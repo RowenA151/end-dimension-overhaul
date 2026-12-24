@@ -93,7 +93,7 @@ final class CityUndercroftSmoke {
                     // a niche or a broken pane has its back wall behind it
                     BlockPos behind = p.offset(Integer.signum(p.getX() - Mth.clamp(p.getX(), b.minX(), b.maxX())), Integer.signum(p.getY() - Mth.clamp(p.getY(), b.minY(), b.maxY())),
                             Integer.signum(p.getZ() - Mth.clamp(p.getZ(), b.minZ(), b.maxZ())));
-                    if (!end.getBlockState(behind).isSolid() && !(p.getY() > b.maxY() && pocket(end, b, p))) holes++;
+                    if (!end.getBlockState(behind).isSolid() && !(u.state() == CityState.DECAYING && room.chamber() != null && p.getY() > b.maxY() && pocket(end, b, p))) holes++;
                 }
             if (holes > 0) return at + ": " + holes + " holes round its " + (room.chamber() == null ? room.kind() : room.chamber());
         }
@@ -118,7 +118,7 @@ final class CityUndercroftSmoke {
         Deque<BlockPos> open = new ArrayDeque<>(seen);
         while (!open.isEmpty()) {
             BlockPos p = open.poll();
-            if (p.getY() > room.maxY() + 7 || seen.size() > 200) return false;
+            if (p.getY() > room.maxY() + 3 || seen.size() > 40) return false;
             for (Direction d : Direction.values()) {
                 BlockPos q = p.relative(d);
                 if (!room.isInside(q) && !end.getBlockState(q).isSolid() && seen.add(q)) open.add(q);

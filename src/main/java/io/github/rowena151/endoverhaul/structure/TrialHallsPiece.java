@@ -780,7 +780,7 @@ public class TrialHallsPiece extends RuinBuild {
     // ---------------------------------------------------------------- side rooms
 
     /** Where the room's Cracked Vault stands, in its frame; null for a room that has none. */
-    private int[] lesser() {
+    int[] lesser() {
         return switch (room.kind()) {
             case SHRINE -> new int[] {0, 2, 7};
             case STORE -> new int[] {2, 1, 5};

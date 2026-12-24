@@ -82,11 +82,6 @@
               }
             }
           ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "endoverhaul:wyrm_egg",
-          "weight": 1
         }
       ]
     }

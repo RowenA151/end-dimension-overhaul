@@ -11,11 +11,6 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:shulker_shell",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
           "name": "endoverhaul:architectural_fragment",
           "weight": 3,
           "functions": [
@@ -25,6 +20,21 @@
                 "type": "minecraft:uniform",
                 "min": 3,
                 "max": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 3
               }
             }
           ]
