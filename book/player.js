@@ -30,8 +30,9 @@
   // a page's own film (guide.pages.js, `reel`): plays without sound while its page is open; a tap starts it over with sound
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
   const seenNow = v => { const r = v.getBoundingClientRect(); return !document.hidden && r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; };
+  const quiet = v => { v._loud = false; v.muted = v.loop = true; v.controls = false; v._no = true; v.closest('.reel')?.classList.remove('on'); }; // it did not play: the next tap tries again
   document.addEventListener('click', e => { const f = e.target.closest && e.target.closest('.reel'); if (!f) return; const v = f.querySelector('video'); if (v._loud || !e.target.closest('.big, video')) return;
-    v._loud = true; v.muted = false; v.loop = false; v.controls = true; f.classList.add('on'); v.pause(); if (v.src) v.currentTime = 0; window.PLAYMEDIA(v, f.dataset.reel, t => { f.querySelector('.wait').textContent = t; }); });
+    v._loud = true; v.muted = false; v.loop = false; v.controls = true; f.classList.add('on'); v.pause(); if (v.src) v.currentTime = 0; window.PLAYMEDIA(v, f.dataset.reel, t => { f.querySelector('.wait').textContent = t; }).then(ok => { if (!ok) quiet(v); }); });
   setInterval(() => document.querySelectorAll('.reel video').forEach(v => { const on = seenNow(v);
     if (v._loud){ if (!on && document.fullscreenElement !== v && !v.webkitDisplayingFullscreen && !document.hidden){ drop(v); v.pause(); } return; }
     if (!on){ if (!v.paused) v.pause(); return; } if (calm || !v.paused || v._no) return;
