@@ -346,7 +346,6 @@ public final class Encounters {
         @Override
         public void stop() {
             if (other instanceof Frog f) unpose(f);
-            if (mob.getPose() == Pose.LONG_JUMPING) mob.setPose(Pose.STANDING); // stopped in the middle of its hop
             if (other instanceof Shulker s && times > 0 && s.getTarget() == null) ((ShulkerPeekInvoker) s).endoverhaul$peek(0);
             other = null;
             mob.getNavigation().stop();
@@ -358,6 +357,7 @@ public final class Encounters {
             if (mob instanceof Cat c) c.setLying(false);
             if (mob instanceof IronGolem i) i.offerFlower(false);
             if (mob instanceof ChorusMoth m && m.resting()) m.setResting(false);
+            if (mob.getPose() == Pose.LONG_JUMPING) mob.setPose(Pose.STANDING); // stopped in the middle of its hop
             ready = mob.tickCount + MobLifeConfig.encounterCooldown() / 2 + mob.getRandom().nextInt(MobLifeConfig.encounterCooldown() + 1);
         }
     }
