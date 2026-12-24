@@ -1758,6 +1758,11 @@ public final class SmokeTest {
             var settler = io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get().create(end);
             settler.moveTo(sx + 2.5, top(end, sx + 2, sz) + 1, sz + 0.5);
             require(end.addFreshEntity(settler), "could not set down a First");
+            // A Hollow drifts through a dead domain, not a living one (docs/13).
+            BlockPos drift = settler.blockPosition().above(24);
+            var hollow = io.github.rowena151.endoverhaul.hollow.HollowSpawner.trySpawnAt(end, drift, false);
+            require(hollow != null, "no Hollow could appear over the dead domain at " + drift);
+            hollow.discard();
             // The egg and the compass find a living dragon: not this slain cluster's.
             var sensed = io.github.rowena151.endoverhaul.dragon.DragonSense.nearestLiving(end, floor.getX(), floor.getY(), floor.getZ());
             require(sensed != null && Math.hypot(sensed.getX() - floor.getX(), sensed.getZ() - floor.getZ()) > 1000, "the egg senses the slain dragon at " + sensed);
@@ -1850,6 +1855,7 @@ public final class SmokeTest {
             var closedOver = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.aberrant.Aberrant.class, settler.getBoundingBox().inflate(3));
             require(settler.isRemoved() && !closedOver.isEmpty(), "the First who settled the dead domain is no Aberrant after the dragon came back");
             closedOver.forEach(net.minecraft.world.entity.Entity::discard);
+            require(io.github.rowena151.endoverhaul.hollow.HollowSpawner.trySpawnAt(end, drift, false) == null, "a Hollow appeared in a living domain");
             require(d.getFightOrigin().getY() == pedestal.getY(), "the dragon lands at y " + d.getFightOrigin().getY() + ", not on the socket at " + pedestal.getY());
             d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING);
             d.getPhaseManager().getCurrentPhase().doServerTick();

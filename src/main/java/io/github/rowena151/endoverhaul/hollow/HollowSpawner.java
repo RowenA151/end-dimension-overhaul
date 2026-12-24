@@ -50,11 +50,14 @@ public final class HollowSpawner {
         return trySpawnAt(level, at, true);
     }
 
-    /** A Hollow at {@code at} if the spot is in the Wastes, open, far from wells and other Hollows. Public for smoke. */
+    /** A Hollow at {@code at} if the spot is in the Wastes or under the open sky of a slain domain, open, far from wells and other Hollows. Public for smoke. */
     public static Hollow trySpawnAt(ServerLevel level, BlockPos at, boolean tickingOnly) {
         var r = level.random;
         if (tickingOnly ? !level.isPositionEntityTicking(at) : !level.isLoaded(at)) return null;
-        if (!wastes(level.getBiome(at))) return null;
+        // Where nothing holds them: the Wastes, and the whole of a domain whose dragon is dead; never a living one (docs/13).
+        var domain = io.github.rowena151.endoverhaul.domain.Domains.at(level, at.getX(), at.getZ());
+        boolean slain = domain != null && !io.github.rowena151.endoverhaul.domain.Domains.living(level, domain);
+        if (slain ? level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) > at.getY() : domain != null || !wastes(level.getBiome(at))) return null;
         if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return null;
         if (BottledVoidMoteItem.nearestWell(level, at, EndOverhaulConfig.hollowWellDistance()).isPresent()) return null;
         if (!level.getEntitiesOfClass(Hollow.class, new AABB(at).inflate(128)).isEmpty()) return null;
