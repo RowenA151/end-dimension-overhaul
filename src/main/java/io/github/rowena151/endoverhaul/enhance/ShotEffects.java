@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -45,7 +46,7 @@ public final class ShotEffects {
         NeoForge.EVENT_BUS.addListener(ShotEffects::leaves);
         NeoForge.EVENT_BUS.addListener(ShotEffects::ticks);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, ShotEffects::lands); // whatever sends it back or stops it comes first
-        NeoForge.EVENT_BUS.addListener(ShotEffects::volleyLands);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ShotEffects::volleyLands); // only a hit nobody has called off
         NeoForge.EVENT_BUS.addListener(ShotEffects::hits);
     }
 
@@ -206,7 +207,12 @@ public final class ShotEffects {
 
     /** The half second after a hit would let only the first of a volley through. */
     private static void volleyLands(LivingIncomingDamageEvent e) {
-        if (e.getSource().getDirectEntity() instanceof AbstractArrow a && a.getPersistentData().getBoolean(VOLLEY)) e.getEntity().invulnerableTime = 0;
+        if (volley(e.getSource())) e.getEntity().invulnerableTime = 0;
+    }
+
+    /** Whether this hit counts even right after another. */
+    public static boolean volley(DamageSource source) {
+        return source.getDirectEntity() instanceof AbstractArrow a && a.getPersistentData().getBoolean(VOLLEY);
     }
 
     private static void hits(LivingDamageEvent.Post e) {

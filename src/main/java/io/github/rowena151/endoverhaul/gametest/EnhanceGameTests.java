@@ -245,10 +245,11 @@ public final class EnhanceGameTests {
             h.assertTrue(foe.getHealth() == 200, "hit already");
             p.setShiftKeyDown(false);
             p.setPose(net.minecraft.world.entity.Pose.STANDING);
-            shoot(h, p, bow, way, 3);
+            for (Arrow a : up) a.setCritArrow(false); // the same damage each
+            shoot(h, p, bow, way, 3).setCritArrow(false);
         }).thenExecuteAfter(12, () -> {
             for (Arrow a : up) h.assertTrue(a.isRemoved() || !ShotEffects.of(a).hung(), "it still hangs");
-            h.assertTrue(foe.getHealth() <= 176.5F, "not every one of the four hurt it: " + foe.getHealth() + " of 200 left");
+            h.assertTrue(Math.abs(foe.getHealth() - 176) < 0.5F, "not every one of the four hurt it: " + foe.getHealth() + " of 200 left");
         }).thenSucceed();
     }
 
