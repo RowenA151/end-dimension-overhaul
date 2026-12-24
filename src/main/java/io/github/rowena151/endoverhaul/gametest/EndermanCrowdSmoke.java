@@ -14,7 +14,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
@@ -26,7 +28,8 @@ final class EndermanCrowdSmoke {
 
     private static boolean offered(ServerLevel end, BlockPos at, EntityType<?> type) {
         var list = WeightedRandomList.create(new SpawnerData(EntityType.ENDERMAN, 10, 4, 4), new SpawnerData(EntityType.ENDERMITE, 1, 1, 1));
-        return EventHooks.getPotentialSpawns(end, MobCategory.MONSTER, at, list).unwrap().stream().anyMatch(d -> d.type == type);
+        EventHooks.getPotentialSpawns(end, MobCategory.MONSTER, at, list); // what the game asks before each pick
+        return !EndermanCrowd.refuses(end, at, type);
     }
 
     /** Sets {@code type} down at {@code at} until none is offered there any more; how many that took. */
@@ -82,6 +85,13 @@ final class EndermanCrowdSmoke {
             int others = (int) set.stream().filter(m -> m.getType() == EntityType.ENDERMITE).count();
             if (others > EndermanCrowd.mostOthers(cap, 10, 1)) throw new IllegalStateException(others + " others took the room the Endermen left");
             if (there < atAlive) same("Endermen in quiet land", there + fill(end, quiet, EntityType.ENDERMAN, set), EndermanCrowd.most(0, cap, many, few));
+            // the game itself brings no more either
+            int full = EndermanCrowd.near(guests.get(1).player);
+            for (int i = 0; i < 400; i++) {
+                int x = quiet.getX() + end.random.nextInt(96) - 48, z = quiet.getZ() + end.random.nextInt(96) - 48;
+                NaturalSpawner.spawnCategoryForPosition(MobCategory.MONSTER, end, new BlockPos(x, end.getChunk(x >> 4, z >> 4).getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) + 1, z));
+            }
+            if (full >= EndermanCrowd.most(0, cap, many, few)) same("Endermen after 400 tries of the game's own", EndermanCrowd.near(guests.get(1).player), full);
             // one that dies makes room at once
             if (put > 0) {
                 set.get(0).discard();

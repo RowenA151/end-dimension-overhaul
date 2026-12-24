@@ -4,11 +4,14 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndFolkConfig;
 import io.github.rowena151.endoverhaul.domain.Domains;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.HashMap;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.ToIntFunction;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,7 +49,7 @@ public final class EndermanCrowd {
     /** How near a player a chunk must be for that player to bring creatures to it, as in vanilla: blocks, level. */
     private static final double REACH = 128;
 
-    /** The monsters near one player that could go away again: Endermen, and all others. */
+    /** The monsters near one player that could go away again: Endermen, and the others that spawn beside them. */
     private static final class Near {
         int crowd, others;
     }
@@ -55,8 +58,10 @@ public final class EndermanCrowd {
     private static final Map<ServerPlayer, Near> NEAR = new HashMap<>();
     /** The life of each chunk asked about, for a while. */
     private static final Long2FloatOpenHashMap LIFE = new Long2FloatOpenHashMap();
-    /** Whether anything but Endermen was ever on offer here: then no try is left out. */
-    private static boolean mixed;
+    /** The most of the others near a player, for each chunk that offered some; 0 where only Endermen were on offer. */
+    private static final Long2IntOpenHashMap OTHERS = new Long2IntOpenHashMap();
+    /** The others that were ever on offer: only these count as such, not a city's Shulkers. */
+    private static final Set<EntityType<?>> OFFERED = new HashSet<>();
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(EndermanCrowd::onTick);
@@ -70,7 +75,8 @@ public final class EndermanCrowd {
         of = now;
         NEAR.clear();
         LIFE.clear();
-        mixed = false;
+        OTHERS.clear();
+        OFFERED.clear();
     }
 
     /** The most Endermen near a player at a spot of {@code life} (0..1), of the {@code cap} vanilla would allow. */
@@ -104,9 +110,25 @@ public final class EndermanCrowd {
         return full(level, at, most(life(level, at), cap, quiet, alive), n -> n.crowd);
     }
 
-    /** Whether a try for monsters in {@code chunk} could only end in an Enderman too many, so that it can be left out. One tick in {@link #RECOUNT} is always tried, for what another mod may add. */
+    /**
+     * Whether a try for monsters in {@code chunk} could only end in one too many, so that it can be left out. One tick in
+     * {@link #RECOUNT} is always tried, for what another mod may add there ({@link #onList} remembers it).
+     */
     public static boolean nothingElse(ServerLevel level, LevelChunk chunk) {
-        return level.dimension() == Level.END && !(mixed && of == level) && level.getGameTime() % RECOUNT != 0 && full(level, chunk.getPos());
+        if (level.dimension() != Level.END || level.getGameTime() % RECOUNT == 0 || !full(level, chunk.getPos())) return false;
+        int room = OTHERS.get(chunk.getPos().toLong());
+        return room == 0 || full(level, chunk.getPos(), room, n -> n.others);
+    }
+
+    /**
+     * Whether a {@code type} the game picked to spawn at {@code pos} is one too many. The pick comes first, so another
+     * mod's monsters win as few of them as ever; they stop where vanilla's mix would hold no more.
+     */
+    public static boolean refuses(ServerLevel level, BlockPos pos, EntityType<?> type) {
+        if (level.dimension() != Level.END) return false;
+        ChunkPos at = new ChunkPos(pos);
+        if (!full(level, at)) return false;
+        return type.is(CROWD) || full(level, at, OTHERS.get(at.toLong()), n -> n.others);
     }
 
     private static float life(ServerLevel level, ChunkPos at) {
@@ -122,6 +144,10 @@ public final class EndermanCrowd {
 
     private static void look(ServerLevel level) {
         if (of != level) recount(level);
+        else for (ServerPlayer p : level.players()) if (!p.isSpectator() && !NEAR.containsKey(p)) { // one who just came
+            recount(level);
+            return;
+        }
     }
 
     /** How many of the crowd are near {@code p}, counted now. */
@@ -142,31 +168,36 @@ public final class EndermanCrowd {
     /** As vanilla counts for its caps: not those that never leave. */
     private static void count(Level level, Entity e, int by) {
         if (level != of || !(e instanceof Mob m) || m.getClassification(true) != MobCategory.MONSTER || m.isPersistenceRequired() || m.requiresCustomPersistence()) return;
-        boolean one = m.getType().is(CROWD);
+        boolean one = m.getType().is(CROWD), other = !one && OFFERED.contains(m.getType());
+        if (!one && !other) return;
         for (var n : NEAR.entrySet()) if (reaches(n.getKey(), m.getX(), m.getZ())) {
             if (one) n.getValue().crowd += by;
-            else n.getValue().others += by;
+            else if (other) n.getValue().others += by;
         }
     }
 
     private static void onTick(LevelTickEvent.Post e) {
         if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
         if (level.getGameTime() % RECOUNT == 0) recount(level);
-        if (level.getGameTime() % FORGET == 0) LIFE.clear();
+        if (level.getGameTime() % FORGET == 0) {
+            LIFE.clear();
+            OTHERS.clear();
+        }
     }
 
+    /** Notes what else is on offer in a chunk; the list stays as it is. */
     private static void onList(LevelEvent.PotentialSpawns e) {
         if (e.getMobCategory() != MobCategory.MONSTER || !(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
         int crowd = 0, others = 0;
+        look(level);
         for (var d : e.getSpawnerDataList()) {
             if (d.type.is(CROWD)) crowd += d.getWeight().asInt();
-            else others += d.getWeight().asInt();
+            else {
+                others += d.getWeight().asInt();
+                OFFERED.add(d.type);
+            }
         }
-        look(level);
-        if (others > 0) mixed = true;
-        ChunkPos at = new ChunkPos(e.getPos());
-        if (crowd == 0 || !full(level, at)) return;
-        boolean enough = full(level, at, mostOthers(MobCategory.MONSTER.getMaxInstancesPerChunk(), crowd, others), n -> n.others);
-        for (var d : List.copyOf(e.getSpawnerDataList())) if (enough || d.type.is(CROWD)) e.removeSpawnerData(d);
+        // with no Endermen on offer the others are nobody's to hold back
+        if (others > 0) OTHERS.put(ChunkPos.asLong(e.getPos()), crowd == 0 ? Integer.MAX_VALUE : mostOthers(MobCategory.MONSTER.getMaxInstancesPerChunk(), crowd, others));
     }
 }
