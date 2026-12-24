@@ -182,6 +182,8 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
                 sp.sendSystemMessage(Component.translatable("block.minecraft.set_spawn"));
                 level.playSound(null, pos, ModSounds.END_ANCHOR_SET.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             }
+            // you wake here either way, but an empty one keeps nothing: say what fills it
+            if (state.getValue(CHARGE) == 0) sp.displayClientMessage(Component.translatable("message.endoverhaul.end_respawn_anchor.empty"), true);
         }
         return InteractionResult.CONSUME;
     }

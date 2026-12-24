@@ -5,6 +5,10 @@
 #   scripts/speed.sh client              a real client (frames too: only worth reading on a machine with a graphics card)
 #   WHICH=mod scripts/speed.sh           only with our mod (WHICH=vanilla: only without)
 #   ONLY=the_end scripts/speed.sh        only the End
+#   SPEED_JVM=-Dendspeed.stages=true scripts/speed.sh client     also what each step of a frame costs the graphics card and the processor, each of our
+#                                        effects by itself (under a shader pack or Distant Horizons all as one, PackPass); fps come out a little lower. A step
+#                                        that costs the same in a smaller window is held up by its corners, one that gets cheaper by its pixels.
+#   -Dendspeed.places=4 -Dendspeed.stands=1 (in SPEED_JVM) for fewer places (two at least). Look for a leftover game first: stopping Gradle does not stop it.
 #   scripts/speed.sh server -PwithC2me   any Gradle flags after the first word
 # In a whole modpack: ./gradlew speedJar, put build/libs/endspeed-*.jar in its mods folder and start the game. It makes its own new world from the title screen,
 # writes endspeed.json into the game's folder and quits. Take the jar and the world endspeed-<number> out again afterwards.
@@ -30,5 +34,5 @@ for where in runs[0]:
     if where[-1].isdigit():
         continue
     for what in runs[0][where]:
-        print(f'{where + ": " + what:66}' + ''.join(f"{r.get(where, {}).get(what, float('nan')):10.1f}" for r in runs))
+        print(f'{where + ": " + what:66}' + ''.join(f"{r.get(where, {}).get(what, float('nan')):10.2f}" for r in runs))
 P

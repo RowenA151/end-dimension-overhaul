@@ -7,13 +7,12 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The Rasp's model (scripts/models/rasp.py), turned to the face it clings to or to the back it lies on. */
 public class RaspRenderer extends GeoEntityRenderer<Rasp> implements QuickCubes<Rasp> {
     public RaspRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("rasp"));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new MaskGlowLayer<>(this));
     }
 
     /** From behind their own eyes, whoever carries it does not see it. */

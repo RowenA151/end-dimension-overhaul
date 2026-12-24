@@ -266,6 +266,21 @@ public class WaterKinGameTests {
         });
     }
 
+    /** However fast it comes at the water's edge, it does not leave it. */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void aTiderayKeepsToItsWater(GameTestHelper h) {
+        for (BlockPos p : BlockPos.betweenClosed(4, 1, 4, 20, 9, 20)) {
+            boolean rim = p.getX() == 4 || p.getX() == 20 || p.getZ() == 4 || p.getZ() == 20 || p.getY() == 1;
+            h.setBlock(p, rim ? Blocks.GLASS : Blocks.WATER);
+        }
+        var ray = put(h, ModWaterKin.TIDERAY.get(), 12.5, 7, 12.5);
+        h.onEachTick(() -> {
+            if (h.getTick() % 10 == 5) ray.setDeltaMovement(0.1, 0.45, 0.05);
+            h.assertTrue(h.getTick() < 5 || ray.isInWater() && ray.level().getFluidState(BlockPos.containing(ray.position())).is(net.minecraft.tags.FluidTags.WATER), "it left the water at " + h.relativeVec(ray.position()));
+        });
+        h.runAfterDelay(90, h::succeed);
+    }
+
     /** Washed up beside its water, a Bellfish flops back into it. */
     @GameTest(template = "empty27", timeoutTicks = 200)
     public static void aStrandedBellfishFlopsHome(GameTestHelper h) {

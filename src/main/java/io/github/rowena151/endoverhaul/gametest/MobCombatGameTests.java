@@ -6,8 +6,11 @@ import io.github.rowena151.endoverhaul.combat.AttackTurns;
 import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
+import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.entity.DeathLines;
 import io.github.rowena151.endoverhaul.registry.ModAberrant;
 import io.github.rowena151.endoverhaul.registry.ModCaves;
+import io.github.rowena151.endoverhaul.registry.ModDragon;
 import io.github.rowena151.endoverhaul.registry.ModKeeperCompanions;
 import io.github.rowena151.endoverhaul.registry.ModPeeled;
 import io.github.rowena151.endoverhaul.registry.ModShellless;
@@ -17,9 +20,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
@@ -329,5 +340,31 @@ public final class MobCombatGameTests {
         long bare = a.goalSelector.getAvailableGoals().stream().filter(g -> g.getGoal().getClass() == net.minecraft.world.entity.ai.goal.MeleeAttackGoal.class).count();
         h.assertTrue(bare == 0, "it still bites on touch");
         h.succeed();
+    }
+
+    /** The End's hunters kill with a line of their own in the chat, every line is written, and only theirs are changed. */
+    @GameTest(template = "empty27", timeoutTicks = 20)
+    public static void deathLinesOfTheEnd(GameTestHelper h) {
+        Pig victim = tank(h, 7, 7);
+        for (String name : DeathLines.KILLERS) {
+            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, name));
+            h.assertTrue(type != EntityType.PIG, "no creature called " + name);
+            Entity killer = type.create(h.getLevel());
+            for (DamageSource s : List.of(h.getLevel().damageSources().mobAttack((LivingEntity) killer), h.getLevel().damageSources().indirectMagic(killer, killer)))
+                line(h, s, victim, "death.endoverhaul." + name);
+        }
+        ClusterDragon ragwing = ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        ragwing.setWild(1);
+        line(h, h.getLevel().damageSources().mobAttack(ragwing), victim, "death.endoverhaul.wild_dragon");
+        for (EntityType<?> dragon : List.of(ModDragon.CLUSTER_DRAGON.get(), BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "sky_dragon"))))
+            line(h, h.getLevel().damageSources().indirectMagic(new AreaEffectCloud(h.getLevel(), 0, 0, 0), dragon.create(h.getLevel())), victim, "death.endoverhaul.breath");
+        line(h, h.getLevel().damageSources().mobAttack(EntityType.ZOMBIE.create(h.getLevel())), victim, "death.attack.mob");
+        h.succeed();
+    }
+
+    private static void line(GameTestHelper h, DamageSource source, LivingEntity victim, String key) {
+        String got = source.getLocalizedDeathMessage(victim).getContents() instanceof TranslatableContents t ? t.getKey() : "no key";
+        h.assertTrue(got.equals(key), "death line " + got + ", expected " + key);
+        h.assertTrue(Language.getInstance().has(key), "no text for " + key);
     }
 }

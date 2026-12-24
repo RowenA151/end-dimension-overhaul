@@ -18,6 +18,7 @@ import io.github.rowena151.endoverhaul.terrain.MossPatches;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.SplittableRandom;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EndRodBlock;
 import io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity;
@@ -82,7 +83,9 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         List<FallenCrags.Site> crags = FallenCrags.in(l, x0, z0, x0 + 15, z0 + 15);
         any |= dress(level, l, layer, x0, z0, rings, crags, r);
         any |= FallenCrags.build(level, l, crags, x0, z0);
+        any |= hearts(level, layer, x0, z0);
         any |= SunkRing.build(level, rings, x0, z0);
+        any |= SunkRing.trails(level, l, x0, z0);
         any |= HangingWatersDressing.dress(level, l, x0, z0, r);
         any |= io.github.rowena151.endoverhaul.boneshoals.BoneShoals.dress(level, l, x0, z0, r);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
@@ -125,13 +128,21 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         return MOSS.computeIfAbsent(seed, k -> new MossPatches(k, UnderConfig.abyssMossCover(), UnderConfig.abyssMossPatchScale(), UnderConfig.sprayMossCover()));
     }
 
+    /** Where a shoal's top lies broken: patches of cobbled slate. */
+    private static final java.util.concurrent.ConcurrentHashMap<Long, MossPatches> SCREE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static MossPatches scree(long seed) {
+        if (SCREE.size() > 8) SCREE.clear();
+        return SCREE.computeIfAbsent(seed, k -> new MossPatches(k ^ 0x5C4EEL, UnderConfig.screeCover(), 6));
+    }
+
     /**
      * Dresses the chunk's shoal tops and undersides from the pure columns: Abyss Moss in patches (thick round spout holes),
      * End Rods on drip tips, Driftvine and now and then an Upfall Cluster on open undersides, a mossy tide line on the sea
      * stacks, and a slate needle or two on the tops. Writes only this chunk's columns (a needle keeps a block inside it).
      */
     private static boolean dress(WorldGenLevel level, ClusterLattice l, DeepLayer layer, int x0, int z0, List<SunkRing.Site> rings, List<FallenCrags.Site> crags, RandomSource r) {
-        MossPatches patches = moss(l.seed()), keel = keelMoss(l.seed());
+        MossPatches patches = moss(l.seed()), keel = keelMoss(l.seed()), scree = scree(l.seed());
         BlockState mossState = ModUnder.ABYSS_MOSS.get().defaultBlockState();
         double reach = UnderConfig.sprayMossReach();
         List<int[]> holes = new ArrayList<>();
@@ -175,8 +186,13 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                         double d = Math.hypot(x - h[0], z - h[1]) - layer.settings().spoutRadius();
                         if (reach > 0 && d < reach) spray = Math.max(spray, 1 - Math.max(0, d) / reach);
                     }
+                    // a hollow's light: moss thick on its floor and down its cleft, so it shows from above
+                    spray = Math.max(spray, layer.inHollow(x, top + 1, z));
                     if (patches.mossed(x, z, spray)) {
                         level.setBlock(m, mossState, Block.UPDATE_CLIENTS);
+                        any = true;
+                    } else if (scree.mossed(x, z, 0)) {
+                        level.setBlock(m, ModGround.COBBLED_VOID_SLATE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
                         any = true;
                     }
                 }
@@ -205,7 +221,10 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                     continue;
                 }
                 double roll = r.nextDouble();
+                boolean roof = false; // a hollow's roof: a crystal there would pull whoever walks in off the floor
+                for (int j = 0; j < col.n; j++) roof |= col.hi[j] <= col.lo[k] && col.lo[k] - col.hi[j] < 16;
                 if (roll < cluster) {
+                    if (roof) continue;
                     if (io.github.rowena151.endoverhaul.stray.StrayDoors.pulls(l, x, bottom - 1, z, false)) continue; // nobody could walk to that doorway
                     level.setBlock(below, ModGravity.UPFALL_CLUSTER.get().defaultBlockState().setValue(UpfallClusterBlock.FACING, Direction.DOWN)
                             .setValue(UpfallClusterBlock.NATURAL, true), Block.UPDATE_CLIENTS);
@@ -235,6 +254,41 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         return any;
     }
 
+    /** How far a hollow's heap reaches from its middle, blocks. */
+    private static final double HEAP = 2.8;
+
+    /** In the middle of each hollow a low heap of broken slate with Hoard Crystal in it: what makes the way down worth it. This chunk's columns of it. */
+    private static boolean hearts(WorldGenLevel level, DeepLayer layer, int x0, int z0) {
+        double share = UnderConfig.hollowHoardShare();
+        if (share <= 0) return false;
+        int cell = layer.settings().cell();
+        boolean any = false;
+        DeepLayer.Column col = new DeepLayer.Column();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int cx = Math.floorDiv(x0 - 3, cell); cx <= Math.floorDiv(x0 + 18, cell); cx++)
+            for (int cz = Math.floorDiv(z0 - 3, cell); cz <= Math.floorDiv(z0 + 18, cell); cz++) {
+                DeepLayer.Hollow h = layer.hollow(cx, cz);
+                if (h == null) continue;
+                for (int x = Math.max(x0, (int) Math.floor(h.x() - HEAP)); x <= Math.min(x0 + 15, (int) Math.floor(h.x() + HEAP)); x++)
+                    for (int z = Math.max(z0, (int) Math.floor(h.z() - HEAP)); z <= Math.min(z0 + 15, (int) Math.floor(h.z() + HEAP)); z++) {
+                        double d = Math.hypot(x + 0.5 - h.x(), z + 0.5 - h.z()) / HEAP;
+                        if (d >= 1) continue;
+                        SplittableRandom r = new SplittableRandom(x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL ^ Double.doubleToLongBits(h.floor()));
+                        layer.column(x, z, col);
+                        for (int i = 0; i < col.n; i++) {
+                            if (Math.abs(col.hi[i] - h.floor()) > 2.5) continue;
+                            int y = (int) Math.ceil(col.hi[i]), high = (int) Math.min(Math.floor(h.height() - 3), Math.round(2.4 * (1 - d) + r.nextDouble() * 0.8)); // room to step over it
+                            for (int k = 0; k < high && (level.getBlockState(m.set(x, y + k, z)).isAir() || level.getBlockState(m).is(Blocks.WATER)); k++) {
+                                level.setBlock(m, (r.nextDouble() < share ? ModHoard.HOARD_CRYSTAL : ModGround.COBBLED_VOID_SLATE).get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                                any = true;
+                            }
+                            break;
+                        }
+                    }
+            }
+        return any;
+    }
+
     /** One or two leaning Void Slate fangs on the chunk's shoal tops, away from rims and from what lies there, kept inside the chunk; sculk climbs those of the Hushed Shoals. */
     private static boolean needles(WorldGenLevel level, ClusterLattice l, int x0, int z0, int[] tops, List<SunkRing.Site> rings, List<FallenCrags.Site> crags, RandomSource r) {
         boolean any = false;
@@ -254,6 +308,8 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                     }
             if (!flat) continue;
             int h = hMin + r.nextInt(Math.max(1, hMax - hMin + 1)), x = x0 + lx, z = z0 + lz;
+            DeepLayer layer = DeepLayerDensity.layer(l);
+            if (layer.spanWithin(x, z, 1) || layer.inHollow(x, top + 1, z) > 0) continue; // the ways across and down stay free
             double turn = r.nextDouble() * Math.PI * 2, lean = Math.min(3, h * (0.1 + 0.25 * r.nextDouble()));
             Fang fang = new Fang(x + r.nextDouble(), z + r.nextDouble(), h, Math.min(2, 0.8 + h * 0.12), 0.72, Math.cos(turn) * lean, Math.sin(turn) * lean);
             boolean crowded = false;
@@ -282,7 +338,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The deep layer's rock, whatever grew on it: the same answer before and after a neighbour chunk is dressed. */
     static boolean slate(BlockState st) {
-        return st.is(ModGround.VOID_SLATE.get()) || st.is(ModUnder.ABYSS_MOSS.get()) || st.is(Blocks.SCULK) || st.is(Blocks.SCULK_CATALYST);
+        return st.is(ModGround.VOID_SLATE.get()) || st.is(ModGround.COBBLED_VOID_SLATE.get()) || st.is(ModUnder.ABYSS_MOSS.get()) || st.is(Blocks.SCULK) || st.is(Blocks.SCULK_CATALYST);
     }
 
     /** A spout column of radius {@code rad} at (cx, cz) from {@code y0} up to {@code y1}, into open air only. */

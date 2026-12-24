@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The water kin (scripts/models/tideray.py, bellfish.py, deepwisp.py, reedlance.py): nose along their way, glowing marks, the Bellfish and Deepwisp see-through. */
 public class WaterKinRenderer<T extends WaterKin> extends GeoEntityRenderer<T> implements QuickCubes<T> {
@@ -17,7 +16,7 @@ public class WaterKinRenderer<T extends WaterKin> extends GeoEntityRenderer<T> i
 
     private WaterKinRenderer(EntityRendererProvider.Context ctx, String model, boolean translucent) {
         super(ctx, new NamedGeoModel<>(model, model, translucent));
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        addRenderLayer(new MaskGlowLayer<>(this));
         shadowRadius = 0;
     }
 

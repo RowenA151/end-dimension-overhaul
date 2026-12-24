@@ -163,6 +163,16 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         return isCurled() ? net.minecraft.world.entity.EntityDimensions.scalable(0.9F, 0.55F).withEyeHeight(0.4F) : d;
     }
 
+    /** How far off it lets whoever it is after be, blocks. */
+    private double giveUp() {
+        return io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position()) ? io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyGiveUp() : 48;
+    }
+
+    /** Whether it is after {@code who}, or giving them its warning. */
+    public boolean isAfter(net.minecraft.world.entity.LivingEntity who) {
+        return state() == STATE_ANGRY && getTarget() == who || state() == STATE_WARNING && angeredBy == who;
+    }
+
     /**
      * Struck: it wakes if it was resting and gives a second's warning (the anger animation), then turns on whoever hit
      * it. Hit again while angry, it switches to the newest attacker. Public for tests.
@@ -196,8 +206,12 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         if (angerTicks <= 0) turnAngry();
     }
 
+    /** It was in the sky when it turned on someone: it never follows them down out of it, where nothing may hold it up. */
+    private boolean fromSky;
+
     private void turnAngry() {
         setState(STATE_ANGRY);
+        fromSky = io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position());
         aggroTicks = EndOverhaulConfig.wyrmAggroTicks();
         setTarget(angeredBy);
     }
@@ -206,7 +220,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     private void done(@Nullable net.minecraft.world.entity.LivingEntity with) {
         Player p = before;
         before = null;
-        if (p == null || with == p || !p.isAlive() || p.isRemoved() || p.level() != level() || p.isSpectator() || p.getAbilities().instabuild || distanceToSqr(p) > 48 * 48) {
+        if (p == null || with == p || !p.isAlive() || p.isRemoved() || p.level() != level() || p.isSpectator() || p.getAbilities().instabuild || distanceToSqr(p) > Mth.square(giveUp())) {
             calmDown();
             return;
         }
@@ -215,6 +229,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     }
 
     private void calmDown() {
+        if (fromSky) { // it pulls out of its dive, or it would sink out of the sky
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(v.x, Math.max(v.y, 0.2), v.z);
+            fromSky = false;
+        }
         before = null;
         setState(STATE_CALM);
         setTarget(null);
@@ -228,6 +247,30 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         setState(STATE_CALM);
         setDeltaMovement(0, 0.2, 0);
         rising = tickCount + 40;
+        squeezing = 100;
+        away = null;
+    }
+
+    /** Ticks it still has to get out of its hollow. */
+    private int squeezing;
+    /** Where it makes off to once it is out. */
+    @Nullable
+    private Vec3 away;
+
+    /** Walls two high or more would hold its uncoiled body fast, so it slips up between them until all of it is clear. */
+    private void squeezeOut() {
+        if (squeezing == 0) return;
+        if (--squeezing == 0 || isCurled() || isFalling() || isPassenger() || level().noCollision(this)) {
+            squeezing = 0;
+            noPhysics = false;
+            if (away != null && state() == STATE_CALM) getNavigation().moveTo(away.x, away.y, away.z, 1.5);
+            away = null;
+            return;
+        }
+        noPhysics = true;
+        rising = Math.max(rising, tickCount + 20);
+        getNavigation().stop();
+        setDeltaMovement(0, 0.2, 0);
     }
 
     /** Until when it is still working itself out of its nook: uncoiled it is wider than the hollow it lay in. */
@@ -303,7 +346,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         Vec3 off = position().subtract(from).multiply(1, 0, 1);
         off = off.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : off.normalize().scale(7);
         if (!(level() instanceof ServerLevel sl && overLand(sl, getX() + off.x, getZ() + off.z))) off = Vec3.ZERO;
-        getNavigation().moveTo(getX() + off.x, getY() + 6, getZ() + off.z, 1.5);
+        away = new Vec3(getX() + off.x, getY() + 6, getZ() + off.z);
     }
 
     /** Once a tick while it lies curled: somebody walking up wakes it, somebody sneaking is only looked at. */
@@ -469,7 +512,18 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             double r = FlyerCombatConfig.circleRadius(), flat = off.horizontalDistance();
             boolean seen = hasLineOfSight(t);
             Vec3 to;
-            if (!seen || flat > r * 2) to = heart.add(0, seen ? FlyerCombatConfig.circleHeight() : 0, 0).subtract(position());
+            boolean sky = seen && io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position());
+            if (!seen || flat > r * 2 || sky && off.length() > r * 2.5) {
+                to = heart.add(0, seen ? FlyerCombatConfig.circleHeight() : 0, 0).subtract(position());
+                if (sky) {
+                    // through the open air it snakes at them, fast and hard to hit
+                    Vec3 on = to.normalize(), aside = Math.abs(on.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(-on.z, 0, on.x).normalize();
+                    fly(on.add(aside.scale(Math.sin((tickCount + getId() * 7) * 0.35) * io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyWeave())).normalize()
+                            .scale(io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyRush()), 0.5);
+                    if (time > 0) time--;
+                    return;
+                }
+            }
             else {
                 Vec3 out = flat < 0.1 ? new Vec3(1, 0, 0) : new Vec3(off.x / flat, 0, off.z / flat), round = new Vec3(-out.z * side, 0, out.x * side);
                 to = round.add(out.scale((r - flat) * 0.4)).add(0, (FlyerCombatConfig.circleHeight() - off.y) * 0.3, 0);
@@ -542,6 +596,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         }
 
         private void fly(Vec3 v, double turn) {
+            if (fromSky && v.y < 0 && getY() < io.github.rowena151.endoverhaul.config.SkyConfig.biomeBottom() + 3) v = new Vec3(v.x, 0.2, v.z);
             setDeltaMovement(getDeltaMovement().lerp(v, turn));
             if (v.horizontalDistanceSqr() > 1.0E-4) face(v, 12.0F);
         }
@@ -582,9 +637,15 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             if (stormy(sl)) {
                 // A Dragon Storm sends every Wyrm to hide in a nook (T14).
                 if ((tickCount + getId()) % 20 != 0) return false;
-            } else if ((tickCount + getId()) % EndOverhaulConfig.wyrmRestCheckTicks() != 0 || random.nextDouble() >= EndOverhaulConfig.wyrmRestChance() * (sleeper() != null ? io.github.rowena151.endoverhaul.config.MobLifeConfig.wyrmRestCompany() : 1)) return false;
+            } else if ((tickCount + getId()) % EndOverhaulConfig.wyrmRestCheckTicks() != 0 || random.nextDouble() >= restChance(sl)) return false;
             target = findNook(sl);
             return target != null;
+        }
+
+        /** On the ground company makes sleepy; in the sky they are out to be seen, so a whole flight never lies down together. */
+        private double restChance(ServerLevel sl) {
+            if (io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, position())) return EndOverhaulConfig.wyrmRestChance() * io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyRest();
+            return EndOverhaulConfig.wyrmRestChance() * (sleeper() != null ? io.github.rowena151.endoverhaul.config.MobLifeConfig.wyrmRestCompany() : 1);
         }
 
         @Override
@@ -648,6 +709,12 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         return geoCache;
     }
 
+    /** Hisses at something it won't have here, mouth wide. */
+    public void scold() {
+        playAction("anger");
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_REAR.get(), 1.8F, getVoicePitch() * 1.1F);
+    }
+
     private void playAction(String anim) {
         if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
     }
@@ -655,6 +722,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
+        if (hit && source.getEntity() instanceof Player p && level() instanceof ServerLevel sl) io.github.rowena151.endoverhaul.skylife.Skein.struck(sl, this, p);
         if (hit && isAlive()) {
             if (isCurled()) wake(); // anything that hurts it in its nook wakes it
             if (source.getEntity() instanceof net.minecraft.world.entity.LivingEntity by && by != this) provoke(by);
@@ -708,6 +776,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         welcome = new io.github.rowena151.endoverhaul.alive.WyrmRounds.WelcomeGoal(this); // no initializer: goals are registered before a field's would run
         goalSelector.addGoal(2, welcome);
         goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.alive.WyrmRounds.DanceGoal(this));
+        goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.skylife.BroodWatch(this));
         goalSelector.addGoal(3, new DriftGoal());
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F) {
             @Override
@@ -938,6 +1007,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
         welcome.watch();
+        squeezeOut();
         if (isFalling()) {
             getNavigation().stop();
             return;
@@ -953,7 +1023,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             }
             case STATE_ANGRY -> {
                 net.minecraft.world.entity.LivingEntity t = getTarget();
-                if (--aggroTicks <= 0 || t == null || !t.isAlive() || t.level() != level() || distanceToSqr(t) > 48 * 48
+                if (--aggroTicks <= 0 || t == null || !t.isAlive() || t.level() != level() || distanceToSqr(t) > Mth.square(giveUp())
+                        || fromSky && t.getY() < io.github.rowena151.endoverhaul.config.SkyConfig.biomeBottom()
                         || (t instanceof Player pl && (pl.isSpectator() || pl.getAbilities().instabuild))) done(t);
                 return;
             }
@@ -976,6 +1047,19 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
                 shedTicks = nextShed();
             }
         }
+    }
+
+    /** A spot at the side of the nearest wild Elder Wyrm about, on the side it is on and where that one will be in two seconds, at most {@code far} off; null without one, or with no room there. */
+    @Nullable
+    public Vec3 besideElder(ServerLevel sl, double far) {
+        var elder = sl.getEntitiesOfClass(io.github.rowena151.endoverhaul.elder.ElderWyrm.class, getBoundingBox().inflate(far * 2), e -> e.isAlive() && !e.isTame() && !e.isVehicle())
+                .stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        if (elder == null) return null;
+        Vec3 side = position().subtract(elder.position()).multiply(1, 0, 1);
+        side = side.lengthSqr() < 1 ? new Vec3(1, 0, 0) : side.normalize();
+        Vec3 to = elder.position().add(elder.getDeltaMovement().multiply(1, 0, 1).scale(40)).add(side.scale(4.5 + random.nextDouble() * 4)).add(0, random.nextInt(5) - 2, 0).subtract(position());
+        Vec3 t = position().add(to.length() > far ? to.scale(far / to.length()) : to);
+        return sl.isPositionEntityTicking(BlockPos.containing(t)) && sl.noCollision(this, getBoundingBox().move(t.subtract(position()))) ? t : null;
     }
 
     /**
@@ -1020,6 +1104,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
                 // In the sky (docs/22) it needs no land under it: off through the open air, up there to stay (a tended one round its home).
                 Vec3 from = homed ? Vec3.atCenterOf(home).add(0, 6, 0) : position();
                 double lo = homed ? 0 : 6, far = homed ? io.github.rowena151.endoverhaul.config.WyrmConfig.homeRange() : io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyReach();
+                // an elder of its kind goes by: it falls in beside it
+                if (!homed && random.nextDouble() < io.github.rowena151.endoverhaul.config.SkyLifeConfig.elderTrain()) {
+                    Vec3 t = besideElder(sl, far);
+                    if (t != null && t.y >= io.github.rowena151.endoverhaul.skylife.SkyHold.clampY(t.y)) return t; // never down out of the sky after it
+                }
                 // it plays at hunting: after a skyfish, which gets away
                 if (!homed && random.nextDouble() < io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmChaseChance()) {
                     var fish = sl.getEntitiesOfClass(io.github.rowena151.endoverhaul.skylife.Skyfish.class, getBoundingBox().inflate(far), f -> f.isAlive() && !f.isPassenger() && hasLineOfSight(f));
@@ -1143,6 +1232,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         super.addAdditionalSaveData(tag);
         tag.putInt("ShedTicks", shedTicks);
         tag.putBoolean("Falling", isFalling());
+        if (squeezing > 0) tag.putInt("Squeezing", squeezing);
         if (isCurled() && nook != null) {
             tag.putLong("Nook", nook.asLong());
             tag.putInt("RestTicks", restTicks);
@@ -1158,6 +1248,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         super.readAdditionalSaveData(tag);
         if (tag.contains("ShedTicks")) shedTicks = tag.getInt("ShedTicks");
         if (tag.getBoolean("Falling")) entityData.set(DATA_FALLING, true);
+        squeezing = tag.getInt("Squeezing");
         if (tag.contains("Nook")) {
             nook = BlockPos.of(tag.getLong("Nook"));
             restTicks = Math.max(1, tag.getInt("RestTicks"));

@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.brewer;
 
 import io.github.rowena151.endoverhaul.bloom.BreathbloomBlock;
+import io.github.rowena151.endoverhaul.bloom.GroveFloorBlock;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
 import net.minecraft.core.BlockPos;
@@ -83,7 +84,7 @@ public class CultureBloomBlock extends Block implements EntityBlock {
 
     @Override
     protected BlockState updateShape(BlockState state, Direction dir, BlockState other, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
-        return dir == Direction.DOWN && !canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, dir, other, level, pos, otherPos);
+        return dir == Direction.DOWN && !canSurvive(state, level, pos) && !GroveFloorBlock.greyed(other) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, dir, other, level, pos, otherPos);
     }
 
     @Override

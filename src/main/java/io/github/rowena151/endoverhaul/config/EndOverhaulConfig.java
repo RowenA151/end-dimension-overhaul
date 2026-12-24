@@ -20,7 +20,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue POST_ANIMATE, POST_STIR, POST_STRAIN, POST_MOTES;
     private static final ModConfigSpec.DoubleValue POST_SWAY, POST_CLINK;
     private static final ModConfigSpec.IntValue POST_STIR_RANGE, POST_RENDER_DISTANCE;
-    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS, DECK_CHIP_SIZE, DECK_CHIP_OPACITY, DECK_CHIP_HEIGHT, DECK_CHIP_DENSITY, DECK_GREEN_TINT, DECK_LAYER_OPACITY, PACK_WATER_TINT, PACK_DEEP_HUSH, PACK_DEEP_LIGHT;
+    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_CHURN, DECK_TOWERS, DECK_BOX_STEP, DECK_BOX_THICK, DECK_BOX_THIN, DECK_GREEN_TINT, DECK_LAYER_OPACITY, PACK_WATER_TINT, PACK_DEEP_HUSH, PACK_DEEP_LIGHT;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
     private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM, VOID_STAR_SIZE, VOID_STAR_BRIGHT, VOID_STAR_TWINKLE, VOID_STAR_TWINKLE_SPEED;
@@ -31,7 +31,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue DECK_FOG_NEAR, DECK_SWIRL_CORE;
     private static final ModConfigSpec.IntValue DECK_MAX_CELLS, DECK_CYCLE, DECK_EYE, DECK_EYE_FADE, DECK_RIM_FADE, DECK_VIEW, DECK_REBUILD, DECK_FOG;
     private static final ModConfigSpec.IntValue DECK_WALL_INNER, DECK_WALL_REACH, DECK_WALL_SPACING, DECK_WALL_HEIGHT, DECK_WALL_HEAP_IN;
-    private static final ModConfigSpec.DoubleValue DECK_WALL_OPACITY, DECK_WALL_LOOM, DECK_WALL_RISE, DECK_WALL_FLASH, DECK_WALL_HAZE;
+    private static final ModConfigSpec.DoubleValue DECK_WALL_OPACITY, DECK_WALL_RISE, DECK_WALL_FLASH, DECK_WALL_HAZE;
     private static final ModConfigSpec.DoubleValue DECK_SPACING, DECK_CURVE, DECK_SPIRAL, DECK_CALM, DECK_FAST, DECK_FLASH, DECK_OPACITY;
 
     private static final ModConfigSpec.IntValue CLUSTER_SPACING;
@@ -186,6 +186,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BREWING_DROP, BREWER_EMPTY_DROP, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_GEL, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_POUR_RANGE, INGESTOR_POUR_INTERVAL, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
     private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
     private static final ModConfigSpec.DoubleValue BREWER_WILD, BREWER_BOTTLE;
+    private static final ModConfigSpec.IntValue BREWER_WILD_EVERY, BREWER_WILD_REST;
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
     private static final ModConfigSpec.IntValue TREE_HEIGHT_MIN, TREE_HEIGHT_MAX, TREE_CORE,
             TREE_LITTER, LITTER_BURN;
@@ -238,7 +239,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_RECEPTIVE, MOTE_SENSE,
             MOTE_CAP_RADIUS, MOTE_RELEASE_RANGE, MOTE_SHAKE_COOLDOWN;
     private static final ModConfigSpec.IntValue HOLLOW_INTERVAL, HOLLOW_FADE, HOLLOW_WINDOW, HOLLOW_WELL_DISTANCE, HOLLOW_RESTORE, HOLLOW_WITNESS, HOLLOW_STEADY_RANGE;
-    private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE, PEELED_DOMAIN_CHANCE, PEELED_OVERWORLD;
+    private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_AFTER_CHANCE, HOLLOW_AFTER_DAYS, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE, PEELED_DOMAIN_CHANCE, PEELED_OVERWORLD;
     private static final ModConfigSpec.DoubleValue TEAR_CHANCE, TEAR_SKIP;
     private static final ModConfigSpec.IntValue TEAR_CORRECT;
     private static final ModConfigSpec.BooleanValue VISITS_ON;
@@ -827,17 +828,15 @@ public final class EndOverhaulConfig {
         DECK_FLASH = b.comment("Chance every two seconds that a storm cell glows from inside, in the strongest storm (0: never).").defineInRange("deckFlashChance", 0.05, 0.0, 1.0);
         DECK_OPACITY = b.comment("Opacity of the storm's bodies.").defineInRange("deckOpacity", 0.97, 0.05, 1.0);
         DECK_CALM_OPACITY = b.comment("Share of the storm's opacity left in calm air (new moon): calm cloud is thin and pale (client).").defineInRange("deckCalmOpacity", 0.35, 0.0, 1.0);
-        DECK_SHEET = b.comment("Opacity of each storm cell's flat top sheet, which merges the cells into one cloud deck seen from above (0: none; client).").defineInRange("deckSheetOpacity", 0.95, 0.0, 1.0);
         DECK_TOWERS = b.comment("Share of the storm's cells that raise a tower out of the cloud deck in a full storm (client).").defineInRange("deckTowerShare", 0.4, 0.0, 1.0);
         DECK_CHURN = b.comment("How much a full storm's puffs heave and swell (share of a puff's size; calm air churns a sixth as much; client).").defineInRange("deckChurn", 0.12, 0.0, 1.0);
-        DECK_MAX_PUFFS = b.comment("Most cloud boxes drawn in the storm at once (the nearest are kept).").defineInRange("deckMaxBoxes", 20000, 100, 100000);
-        DECK_BUILD_HEADROOM = b.comment("A rebuild of the storm makes at most this many times deckMaxBoxes boxes, nearest cells first, before it keeps the nearest (more only costs time; client).").defineInRange("deckBuildHeadroom", 1.25, 1.0, 64.0);
-        DECK_CHIP_SIZE = b.comment("Width of one cloud box, blocks: the storm is built of many soft-edged, see-through boxes heaped together, as blocky clouds are (client).").defineInRange("deckChipSize", 12.0, 4.0, 64.0);
-        DECK_CHIP_OPACITY = b.comment("Opacity of one cloud box within the cloud layer (below 1, boxes show through each other; client).").defineInRange("deckChipOpacity", 0.95, 0.05, 1.0);
-        DECK_CHIP_HEIGHT = b.comment("Height of one cloud box as a share of its width (the storm is built of soft, see-through boxes lined up with the world; client).").defineInRange("deckChipHeight", 0.5, 0.1, 2.0);
-        DECK_CHIP_DENSITY = b.comment("How many boxes fill a cloud body (1: about one per box's area; client).").defineInRange("deckChipDensity", 1.2, 0.2, 4.0);
-        DECK_LAYER_OPACITY = b.comment("How see-through the storm's clouds are as a whole: the boxes are drawn as one layer and laid over the sky at this opacity (client).").defineInRange("deckLayerOpacity", 0.8, 0.05, 1.0);
-        DECK_CACHED_MESH = b.comment("Upload the storm's boxes to the graphics card once per rebuild and let it heave and swell them each frame (false: build them again every frame, slower, the same look; client).")
+        DECK_MAX_PUFFS = b.comment("Most cloud blocks drawn in the storm at once (the nearest are kept; the more storm is in view, the nearer in its blocks grow bigger).").defineInRange("deckMaxBlocks", 30000, 100, 100000);
+        DECK_BUILD_HEADROOM = b.comment("A rebuild of the storm makes at most this many times deckMaxBlocks blocks, nearest cells first, before it keeps the nearest (more only costs time; client).").defineInRange("deckBuildHeadroom", 1.25, 1.0, 64.0);
+        DECK_BOX_STEP = b.comment("How far apart the small blocks stand that a cloud is built of, blocks (each is about half as wide again, so they overlap; client).").defineInRange("deckBlockSize", 6.0, 3.0, 24.0);
+        DECK_BOX_THICK = b.comment("How opaque one of them is where the cloud is thick (they are see-through and add up; client).").defineInRange("deckBlockOpacity", 0.65, 0.05, 1.0);
+        DECK_BOX_THIN = b.comment("The same where the cloud thins out: single blocks show at its rim (client).").defineInRange("deckRimOpacity", 0.3, 0.05, 1.0);
+        DECK_LAYER_OPACITY = b.comment("How opaque the storm's clouds are where they are thickest (client).").defineInRange("deckCloudOpacity", 0.92, 0.05, 1.0);
+        DECK_CACHED_MESH = b.comment("Upload the storm's boxes to the graphics card once per rebuild and let it heave and swell them each frame (false: build them again every frame, slower, and the faintest blocks at a cloud's rim are left out; client).")
                 .define("deckCachedMesh", true);
         DECK_TIMING_LOG = b.comment("Debug: log how long drawing the storm takes per frame, every few seconds (client).").define("deckTimingLog", false);
         PACK_POST_EFFECTS = b.comment("With an Iris shader pack: draw the storm and breath deck, the void sea's shade, the deep layer's veil and the dome's edge after the pack has finished the frame, against its depth, as without a pack (inside its pipeline a real pack fogs and darkens them out of sight; false: leave them to the pack, and the deep veil is not drawn; client).")
@@ -845,17 +844,16 @@ public final class EndOverhaulConfig {
         PACK_WATER_TINT = b.comment("Under a shader pack: how far the deep layer's water, seen from in it, turns from the pack's colour to the End's teal (0: not at all; client).").defineInRange("shaderPackWaterTint", 0.8, 0.0, 1.0);
         PACK_DEEP_HUSH = b.comment("Under the Bliss shader pack: how far the hot pink of its lightning on the deep layer's land and water turns to the End's own colour there (0: not at all; client).").defineInRange("shaderPackDeepHush", 0.9, 0.0, 1.0);
         PACK_DEEP_LIGHT = b.comment("Under a shader pack: how much night vision it is told of in the deep layer, so that land without light is dim there, as without a pack, and not wholly black (0: none; client).").defineInRange("shaderPackDeepLight", 0.6, 0.0, 1.0);
-        DECK_GREEN_TINT = b.comment("How green the storm's green boxes are: about a quarter of them, more near the tops, lean from violet to the End's pale green (0: all violet; client).").defineInRange("deckGreenTint", 0.8, 0.0, 1.0);
+        DECK_GREEN_TINT = b.comment("How green the crowns are that stand in the light: whole ones here and there lean from pale violet to the End's pale green (0: all violet; client).").defineInRange("deckCrownGreen", 0.8, 0.0, 1.0);
         DECK_WALL_OPACITY = b.comment("Opacity of the storm's far wall: the storm past where its cells are drawn, seen from a domain's edge or from outside it (0: none; client).").defineInRange("deckWallOpacity", 0.9, 0.0, 1.0);
         DECK_WALL_INNER = b.comment("The far wall shows within this many blocks of a domain's rim and outside it (deep inside, the cells fill the sky; client).").defineInRange("deckWallInner", 700, 0, 8192);
         DECK_WALL_REACH = b.comment("The far wall is drawn out to this far, blocks (client).").defineInRange("deckWallReach", 3000, 256, 16384);
         DECK_WALL_SPACING = b.comment("Blocks between the far wall's nearest cloud masses (each band farther out doubles it; client).").defineInRange("deckWallSpacing", 28, 16, 512);
         DECK_WALL_HEIGHT = b.comment("How high the storm heaps over the deck at a domain's heart in a full storm, seen from afar, blocks (client).").defineInRange("deckWallHeight", 260, 0, 512);
         DECK_WALL_HEAP_IN = b.comment("Blocks in from the rim over which the far storm heaps to its full height (client).").defineInRange("deckWallHeapIn", 450, 1, 8192);
-        DECK_WALL_LOOM = b.comment("How much bigger the far wall looms than its true size: 0 true size, 1 every mass as big on screen as at the deck's edge (client).").defineInRange("deckWallLoom", 0.35, 0.0, 1.0);
-        DECK_WALL_RISE = b.comment("How much taller than its true height the far wall stands where it is pulled in from past the drawing distance: 0 true height, 1 as tall on screen as at the deck's edge (client).").defineInRange("deckWallRise", 0.4, 0.0, 1.0);
+        DECK_WALL_RISE = b.comment("How much taller than its true height the far wall stands where it is pulled in from past the drawing distance: 0 true height, 1 as tall on screen as at the deck's edge (client).").defineInRange("deckWallTowering", 0.45, 0.0, 1.0);
         DECK_WALL_FLASH = b.comment("Chance every two seconds that a patch of the far wall lights from inside, in the strongest storm (0: never; client).").defineInRange("deckWallFlashChance", 0.12, 0.0, 1.0);
-        DECK_WALL_HAZE = b.comment("How far the farthest part of the wall fades toward the sky's colour (0: not at all; client).").defineInRange("deckWallHaze", 0.45, 0.0, 1.0);
+        DECK_WALL_HAZE = b.comment("How far the farthest part of the wall fades toward the sky's colour (0: not at all; client).").defineInRange("deckWallHaze", 0.35, 0.0, 1.0);
         STORM_FOG_EASE = b.comment("Seconds the storm's fog takes to settle as you move in or out of it (eased every frame).").defineInRange("stormFogEaseSeconds", 1.5, 0.0, 30.0);
         DECK_FOG = b.comment("How far you can see inside the storm's deck in the strongest storm, blocks (0: no haze inside it).").defineInRange("deckFogDistance", 96, 0, 1024);
         b.pop();
@@ -1286,7 +1284,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("wayfinderRange", 4096, 0, 100000);
         WELL_LOCATE_FAR = b.comment("With no well within wayfinderRange, a Drifting Ender Eye and an unaimed Sealed First Liquid look on outward (in widening",
                 "rings, seeded sites only) to this many End blocks, so the dragon's reward still finds the First from deep in a domain.",
-                "The End Rod Wayfinder keeps the short range.").defineInRange("locateFar", 12288, 0, 100000);
+                "The End Rod Wayfinder keeps the short range, but for the arrival court's own stone.").defineInRange("locateFar", 12288, 0, 100000);
         WELL_RETURN_DISTANCE = b.comment("A First idle farther than this from its well walks back to it.").defineInRange("returnDistance", 10, 2, 128);
         WELL_EDGE_INTERVAL = b.comment("Average ticks between a Wayfinder's walks to the edge of its well's ground, to look out toward the next well.").defineInRange("wayfinderEdgeTicks", 1200, 20, 240000);
         CAIRNS_ON = b.comment("Whether the First raise cairns and totems round their wells (off: never place a block).").define("cairns", true);
@@ -1396,6 +1394,8 @@ public final class EndOverhaulConfig {
         b.comment("The Hollow (bestiary sphere 1): a First that lost its well, fading").push("hollow");
         HOLLOW_INTERVAL = b.comment("Ticks between Hollow spawn rolls per player in the End.").defineInRange("spawnInterval", 1200, 20, 72000);
         HOLLOW_CHANCE = b.comment("Chance per roll that a Hollow drifts in near a player in the Wastes (0 turns them off).").defineInRange("spawnChance", 0.05, 0.0, 1.0);
+        HOLLOW_AFTER_CHANCE = b.comment("The same chance in a domain whose dragon died within afterKillDays: what it held is coming loose.").defineInRange("afterKillChance", 0.25, 0.0, 1.0);
+        HOLLOW_AFTER_DAYS = b.comment("Game days after a dragon's death in which Hollows are that much likelier in its domain (0: never).").defineInRange("afterKillDays", 3.0, 0.0, 365.0);
         HOLLOW_WELL_DISTANCE = b.comment("Hollows appear only this many blocks or more from any Void Well (wells in chunks not loaded are not seen).").defineInRange("wellDistance", 96, 0, 512);
         HOLLOW_FADE = b.comment("Ticks a Hollow takes to fade from whole to gone.").defineInRange("fadeTicks", 12000, 200, 240000);
         HOLLOW_WINDOW = b.comment("Ticks a released Bottled Void Mote steadies a Hollow (it fades back, slowly, meanwhile).").defineInRange("steadyTicks", 1200, 20, 72000);
@@ -1718,6 +1718,8 @@ public final class EndOverhaulConfig {
         BREWER_TICKS = b.comment("Ticks a Brewer takes to brew one ingredient.").defineInRange("brewTicks", 400, 1, 72000);
         BREWER_CLUMPS = b.comment("Potion clumps one brew yields.").defineInRange("clumps", 3, 1, 64);
         BREWER_WILD = b.comment("Chance that a wild (feral) Brewer holds a clump of a potion (potion tag wild_brews): caught or killed, it gives it up.").defineInRange("wildBrewChance", 0.75, 0.0, 1.0);
+        BREWER_WILD_EVERY = b.comment("Ticks, on average, until a wild Brewer drinks the potion it holds, or an empty one goes to pick a plant (block tag brewer_picks) and brews a clump from it (0: never).").defineInRange("wildBrewInterval", 900, 0, 1728000);
+        BREWER_WILD_REST = b.comment("Ticks a wild Brewer brews nothing for itself after a player took its clump.").defineInRange("wildBrewRest", 24000, 0, 1728000);
         BREWER_BOTTLE = b.comment("A clump bottled with a glass bottle keeps its lasting effects this many times longer.").defineInRange("bottleFactor", 1.5, 1.0, 16.0);
         BREWER_DOMAIN_SPEED = b.comment("How many times faster a Brewer brews inside a living domain (breath in the air).").defineInRange("domainSpeed", 2.0, 1.0, 16.0);
         BREWER_FERAL_FLEE = b.comment("A feral Brewer (a Decaying City's) runs from a player within this many blocks, until a lead or a Chorus Fruit calms it.").defineInRange("feralFleeDistance", 8.0, 0.0, 32.0);
@@ -2148,7 +2150,7 @@ public final class EndOverhaulConfig {
         b.comment("The Elder Wyrm (docs/19): a rare, larger Wyrm of old living domains, the only one that can be ridden. It hovers and climbs",
                 "slowly (heights, not distance) and flies only in a living domain or a Heart's zone; outside one it lands and slithers.",
                 "Tamed by feeding it Coral Dust while riding it through breath; then it goes where its rider looks, and a Breathbloom on a Stick spurs it.").push("elderWyrm");
-        EW_HEALTH = b.comment("Its health points.").defineInRange("health", 60.0, 1.0, 1024.0);
+        EW_HEALTH = b.comment("Its health points.").defineInRange("health", 100.0, 1.0, 1024.0);
         EW_WALK = b.comment("Its movement speed attribute on the ground, where it slithers (a horse walks at about 0.17-0.25).").defineInRange("walkSpeed", 0.12, 0.01, 1.0);
         EW_FLY = b.comment("Most blocks a tick a ridden Elder Wyrm flies forward (0.2 is 4 blocks a second: it is slow on purpose).").defineInRange("flySpeed", 0.2, 0.01, 2.0);
         EW_RISE = b.comment("Blocks a tick a ridden Elder Wyrm climbs straight up while its rider holds jump.").defineInRange("riseSpeed", 0.3, 0.01, 2.0);
@@ -2304,6 +2306,8 @@ public final class EndOverhaulConfig {
         FenConfig.define(b); // docs/20: breathFen
         YoungDragonConfig.define(b); // docs/20: youngDragons, dragonAge
         SkyLifeConfig.define(b); // docs/22: skyLife
+        SkyMeetingsConfig.define(b);
+        MourningConfig.define(b);
         ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
         HomeConfig.define(b); // docs/08 (2026-12-23): home
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
@@ -2561,23 +2565,20 @@ public final class EndOverhaulConfig {
     public static double voidStarBrightness() { return safeD(VOID_STAR_BRIGHT, 0.8); }
     public static double voidStarTwinkle() { return safeD(VOID_STAR_TWINKLE, 0.45); }
     public static double voidStarTwinkleSpeed() { return safeD(VOID_STAR_TWINKLE_SPEED, 0.02); }
-    public static int deckMaxPuffs() { return safe(DECK_MAX_PUFFS, 20000); }
+    public static int deckMaxPuffs() { return safe(DECK_MAX_PUFFS, 30000); }
     public static double deckBuildHeadroom() { return safeD(DECK_BUILD_HEADROOM, 1.25); }
-    public static double deckChipSize() { return safeD(DECK_CHIP_SIZE, 12.0); }
-    public static double deckChipOpacity() { return safeD(DECK_CHIP_OPACITY, 0.95); }
-    public static double deckChipHeight() { return safeD(DECK_CHIP_HEIGHT, 0.5); }
-    public static double deckLayerOpacity() { return safeD(DECK_LAYER_OPACITY, 0.8); }
+    public static double deckCloudOpacity() { return safeD(DECK_LAYER_OPACITY, 0.92); }
+    public static double deckBoxStep() { return safeD(DECK_BOX_STEP, 6.0); }
+    public static double deckBoxThick() { return safeD(DECK_BOX_THICK, 0.65); }
+    public static double deckBoxThin() { return safeD(DECK_BOX_THIN, 0.3); }
     public static double deckGreenTint() { return safeD(DECK_GREEN_TINT, 0.8); }
-    public static double deckChipDensity() { return safeD(DECK_CHIP_DENSITY, 1.2); }
     public static double deckCalmOpacity() { return safeD(DECK_CALM_OPACITY, 0.35); }
-    public static double deckSheetOpacity() { return safeD(DECK_SHEET, 0.95); }
     public static double deckChurn() { return safeD(DECK_CHURN, 0.12); }
     public static double deckTowerShare() { return safeD(DECK_TOWERS, 0.4); }
     public static double deckWallOpacity() { return safeD(DECK_WALL_OPACITY, 0.9); }
-    public static double deckWallLoom() { return safeD(DECK_WALL_LOOM, 0.35); }
-    public static double deckWallRise() { return safeD(DECK_WALL_RISE, 0.4); }
+    public static double deckWallRise() { return safeD(DECK_WALL_RISE, 0.45); }
     public static double deckWallFlashChance() { return safeD(DECK_WALL_FLASH, 0.12); }
-    public static double deckWallHaze() { return safeD(DECK_WALL_HAZE, 0.45); }
+    public static double deckWallHaze() { return safeD(DECK_WALL_HAZE, 0.35); }
     public static io.github.rowena151.endoverhaul.domain.StormWall.Params deckWallParams() {
         var d = io.github.rowena151.endoverhaul.domain.StormWall.Params.DEFAULT;
         return new io.github.rowena151.endoverhaul.domain.StormWall.Params(safe(DECK_WALL_INNER, (int) d.inner()), safe(DECK_WALL_REACH, (int) d.reach()),
@@ -3152,6 +3153,8 @@ public final class EndOverhaulConfig {
     public static int shelllessRelodgeCooldown() { return safe(SHELLLESS_RELODGE, 200); }
     public static double shulkerMissChance() { return safeD(SHULKER_MISS, 0.35); }
     public static int hollowInterval() { return safe(HOLLOW_INTERVAL, 1200); }
+    public static double hollowAfterKillChance() { return safeD(HOLLOW_AFTER_CHANCE, 0.25); }
+    public static double hollowAfterKillDays() { return safeD(HOLLOW_AFTER_DAYS, 3); }
     public static double hollowChance() { return safeD(HOLLOW_CHANCE, 0.05); }
     public static int hollowWellDistance() { return safe(HOLLOW_WELL_DISTANCE, 96); }
     public static int hollowFadeTicks() { return safe(HOLLOW_FADE, 12000); }
@@ -3636,6 +3639,8 @@ public final class EndOverhaulConfig {
     public static double brewerBottleFactor() { return safeD(BREWER_BOTTLE, 1.5); }
     public static double brewerDomainSpeed() { return safeD(BREWER_DOMAIN_SPEED, 2.0); }
     public static double brewerFeralFlee() { return safeD(BREWER_FERAL_FLEE, 8.0); }
+    public static int brewerWildBrewInterval() { return safe(BREWER_WILD_EVERY, 900); }
+    public static int brewerWildBrewRest() { return safe(BREWER_WILD_REST, 24000); }
     public static double brewerWildBrewChance() { return safeD(BREWER_WILD, 0.75); }
     public static int brewerBrewingDrop() { return safe(BREWER_BREWING_DROP, 1); }
     public static int brewerEmptyDrop() { return safe(BREWER_EMPTY_DROP, 1); }
@@ -4181,7 +4186,7 @@ public final class EndOverhaulConfig {
             EW_HEAL, EWS_CHANCE, EW_LIFE, EW_CAMERA;
     private static final ModConfigSpec.IntValue EW_BOOST, EW_TAME_FEEDS, EW_BREATH_BAND, EW_DISMOUNT_FALL, EW_HEIGHT_MIN, EW_HEIGHT_MAX, EW_SEEK,
             EW_INTERVAL, EW_DAYS, EW_CAP, EW_RANGE, EW_SHED_MIN, EW_SHED_MAX;
-    public static double elderWyrmHealth() { return safeD(EW_HEALTH, 60.0); }
+    public static double elderWyrmHealth() { return safeD(EW_HEALTH, 100.0); }
     public static double elderWyrmWalkSpeed() { return safeD(EW_WALK, 0.12); }
     public static double elderWyrmFlySpeed() { return safeD(EW_FLY, 0.2); }
     public static double elderWyrmRiseSpeed() { return safeD(EW_RISE, 0.3); }

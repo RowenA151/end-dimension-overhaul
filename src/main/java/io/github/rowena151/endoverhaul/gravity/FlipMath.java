@@ -110,6 +110,14 @@ public final class FlipMath {
         return Math.max(0F, height - eye);
     }
 
+    /**
+     * The bottom of a rider's box under a mount that stands on a ceiling: the seat it would have on the ground, mirrored in the
+     * mount's box. {@code riderY} is where the ground seat puts the rider's feet.
+     */
+    public static double hangingRider(double mountY, double mountHeight, double riderY, double riderHeight) {
+        return mountY + mountHeight - (riderY - mountY) - riderHeight;
+    }
+
     /** How many times its bare size {@code veins} veined blocks make a field: 1 with none, {@code 1 + boost} at {@code full} of them or more. */
     public static double veinScale(int veins, int full, double boost) {
         return 1 + boost * Math.min(1.0, Math.max(0, veins) / (double) Math.max(1, full));

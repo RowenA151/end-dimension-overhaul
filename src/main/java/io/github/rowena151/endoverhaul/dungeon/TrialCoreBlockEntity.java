@@ -103,6 +103,11 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private int reach;
     /** From this core to the vault world gen gave it (two chambers can lie side by side), or null for the nearest. */
     private BlockPos ownVault;
+    /** The loot last shown in its vault, or null before the first look. */
+    private String shown;
+    /** That vault, and when to look for another if it is gone. */
+    private TrialVaultBlockEntity shownIn;
+    private long lookAgain;
     /** Whether this is a gate dungeon's second chamber. */
     private boolean second;
 
@@ -292,6 +297,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private void tick(ServerLevel sl) {
         long now = sl.getGameTime();
         if (hazards.takeChanged()) sl.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+        if ((now + worldPosition.hashCode()) % PRIZE_LOOK == 0) showPrizes(sl);
         var rules = DungeonConfig.rules();
         TrialRun.Outcome o = run.tick(now, rules);
         if (o == TrialRun.Outcome.FAILED) {
@@ -466,6 +472,37 @@ public class TrialCoreBlockEntity extends BlockEntity {
             if (sl.getPlayerByUUID(id) instanceof ServerPlayer p)
                 TrialVaultBlockEntity.eject(sl, worldPosition, Direction.UP, TrialVaultBlockEntity.rewards(sl, worldPosition, p, theme, run.keyed(), paysKeys(), swift));
     }
+
+    /** How often a core with someone near sees to what its vault shows, ticks. */
+    private static final int PRIZE_LOOK = 40;
+
+    /** With someone near, tells the vault what a run here could pay: the loot of the run going on or just over, else of every one this place may pick now. */
+    private void showPrizes(ServerLevel sl) {
+        if (DungeonConfig.prizesShown() == 0 || !sl.hasNearbyAlivePlayer(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, DungeonConfig.vaultSearch() + DungeonConfig.prizeDistance())) return;
+        Set<String> loot = new java.util.LinkedHashSet<>();
+        if (run.phase() == TrialRun.Phase.IDLE)
+            for (int i = 0; i < PICKS; i++) {
+                ThemeTable.Theme t = pickTheme(sl, (i + 0.5) / PICKS);
+                if (t != null) loot.add(t.loot());
+            }
+        else {
+            DungeonThemes.byId(theme).ifPresent(t -> loot.add(t.loot()));
+            if (run.keyed()) loot.add(DungeonConfig.keyedLoot());
+        }
+        // the tables as they were last loaded: /reload makes them anew
+        String look = System.identityHashCode(sl.getServer().reloadableRegistries()) + " " + String.join(" ", loot);
+        if (look.equals(shown) && (shownIn == null ? sl.getGameTime() < lookAgain : !shownIn.isRemoved())) return;
+        shown = look;
+        lookAgain = sl.getGameTime() + VAULT_LOOK;
+        shownIn = nearestVault(sl);
+        if (shownIn != null) shownIn.show(TrialPrizes.of(sl, loot, paysKeys()));
+    }
+
+    /** With no vault, how long until it looks for one again, ticks: that reads every block round it. */
+    private static final int VAULT_LOOK = 400;
+
+    /** Evenly spread draws that find every theme a place may pick. */
+    private static final int PICKS = 16;
 
     /** The vault world gen gave this core, or the Trial Vault nearest the core within {@code dungeons.vaultSearch}, or null. */
     public TrialVaultBlockEntity nearestVault(ServerLevel sl) {
