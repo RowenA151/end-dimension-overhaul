@@ -1,5 +1,5 @@
 """Test clip for gear: an item turning by itself, lying flat, a row of armor, one stand up close, and the same framing with other gear."""
-from studio import Film
+from studio import Film, LOOKS
 F = Film('rack', at=[3352, 62, 2028], music='grove_grown_thick', light='low')
 F.player('traveler')
 item, stand = F.item, F.stand
@@ -12,5 +12,5 @@ F.shot('row', 4, [f's{i}' for i in range(9)], 'full', start=0, up=8, orbit=14, f
        cast=[stand(f's{i}', [(i - 4) * 1.3, 0], **suit(METAL[i % 6])) for i in range(9)])
 F.shot('chest', 3, ['one'], 'medium', start=25, up=4, orbit=30, light=dict(key=[65, 26]), cast=[stand('one', [0, 0], **suit('diamond'))])
 F.again('chest', 'trimmed', cast=[stand('one', [0, 0], **suit('diamond', TRIM))])
-F.shot('deep', 3, ['traveler'], 'full', start=40, push=.12, light=dict(key=[130, 40], sun=[.32, .62, .85], sky=[.035, .07, .12], ground=[.02, .05, .06], rim=[.2, .5, .7], fill=.12, horizon=[.012, .06, .08], zenith=[.004, .008, .02], exposure=1.5),
+F.shot('deep', 3, ['traveler'], 'full', start=40, push=.12, light=dict(LOOKS['deep'], key=[125, 40]),
        walk=dict(traveler=[(0, 0, -1), (3, 0, 1.4)]), wear=dict(traveler=dict(suit('netherite'), mainhand='minecraft:torch')))

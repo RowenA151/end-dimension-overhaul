@@ -33,6 +33,8 @@ final class Lens {
         Vec3 at;
         float yaw;
         double high, wide;
+        /** How far above its box's foot the entity itself hangs. */
+        double hang;
         Entity live;
         boolean gone;
         Vec3 smooth;
@@ -82,6 +84,7 @@ final class Lens {
                 s.high = num(o, "high", size == null ? 1 : size.height() * 1.1);
                 s.wide = num(o, "wide", size == null ? 1 : size.width() * 1.5);
                 s.yaw = (float) num(o, "yaw", 0);
+                s.hang = num(o, "lies", num(o, "rise", 0)) - num(o, "rise", 0);
             }
             cast.add(s);
         }
@@ -221,7 +224,7 @@ final class Lens {
         for (Subject s : cast) if (s.actor == null && s.name != null && num(shot, "follow", 2.5) > 0) {
             Entity e = entity(s);
             if (e != null && t > s.smoothed) {
-                Vec3 to = e.position();
+                Vec3 to = e.position().subtract(0, s.hang, 0);
                 s.smooth = s.smooth == null ? s.at : s.smooth.lerp(to, 1 - Math.exp(-Math.min(1, t - Math.max(s.smoothed, start - 1)) * num(shot, "follow", 2.5)));
             }
             s.smoothed = Math.max(t, s.smoothed);
@@ -253,8 +256,12 @@ final class Lens {
                 out.add(String.format(Locale.ROOT, "%d\t%d\t%.3f\t%s\tgone", shot, frame, t, s.name));
                 continue;
             }
-            AABB b = e == null || lens != null && e.getBbHeight() < 0.05F ? lens.part(s, t) : AABB.ofSize(e.position().add(0, e.getBbHeight() / 2, 0), e.getBbWidth(), e.getBbHeight(), e.getBbWidth());
-            if (lens != null && s.actor != null) b = lens.part(s, t); // what the shot is about, not all of it
+            AABB b;
+            if (lens == null) b = AABB.ofSize(e.position().add(0, e.getBbHeight() / 2, 0), e.getBbWidth(), e.getBbHeight(), e.getBbWidth());
+            else { // what the shot is about, not all of it; a creature is where it is now, the camera may be late
+                b = lens.part(s, t);
+                if (s.actor == null && e != null) b = b.move(e.position().subtract(0, s.hang, 0).subtract(s.pos(t)));
+            }
             double x0 = 9, y0 = 9, x1 = -9, y1 = -9;
             for (int i = 0; i < 8; i++) {
                 Vec3 d = new Vec3((i & 1) == 0 ? b.minX : b.maxX, (i & 2) == 0 ? b.minY : b.maxY, (i & 4) == 0 ? b.minZ : b.maxZ).subtract(eye);

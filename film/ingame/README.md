@@ -22,6 +22,9 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
 - Light: every film has a main light that casts shadows, `light='low'` (or `pale`, `deep`), changed for one shot with `light=dict(key=[70, 26])`: where it stands,
   degrees to the right of the camera (0 behind it, 60 to 120 from the side, 150 nearly against it) and degrees up. Low means long shadows. Faces and things in the hand want
   50 to 70. The other dials (`sun`, `sky`, `fill`, `rim`, `shafts`, `haze`, `exposure`) are in `LOOKS` in `studio.py` and `pack/shaders/lib/stage.glsl`.
+- Gear: `F.item(tag, 'minecraft:mace[...]', [x, z], turn=90)` is an item by itself in the air (`flat=True`: lying), `F.stand(tag, [x, z], chest='...')` an armor stand,
+  both for a shot's `cast`; `F.again('shot', 'shot2', ...)` films the same framing with something else in it. Example: `films/rack.py`.
+- With a graphics card: `python film/ingame/station.py FILM samples=8` does everything on that computer and packs the pictures.
 - `pack='none'` films the plain game, `pack='NAME.zip'` another shader pack from `run-film/shaderpacks`.
 
 ## The director underneath

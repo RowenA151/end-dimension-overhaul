@@ -62,7 +62,7 @@ def open_stage(iris):
     p = subprocess.Popen(args, cwd=ROOT, stdout=open(LOG, 'w'), stderr=subprocess.STDOUT, start_new_session=True, env=dict(os.environ, ALSOFT_DRIVERS='null'))
     t = time.time()
     while not os.path.exists(f'{DIR}/game.pid'):
-        if p.poll() is not None or time.time() - t > float(os.environ.get('LIMIT', 540)): sys.exit('it did not open:\n' + tail(None))
+        if p.poll() is not None or 'LockException' in open(LOG, errors='replace').read() or time.time() - t > float(os.environ.get('LIMIT', 540)): sys.exit('it did not open:\n' + tail(None))
         time.sleep(1)
     print(f'open after {time.time() - t:.0f} s')
 
@@ -83,7 +83,9 @@ def shoot(F, kind, only, settings):
     seals = json.load(open(f'{take}/seals.json')) if os.path.exists(f'{take}/seals.json') else {}
     names = [s['name'] for s in F.list]
     if len(set(names)) != len(names): sys.exit('two shots with one name')
-    seal = {n: hashlib.md5(json.dumps({k: v for k, v in F.scene(only=[n], **settings).items()}, sort_keys=True).encode()).hexdigest() for n in names}
+    # the light pack belongs to the picture too
+    look = b''.join(open(f, 'rb').read() for f in sorted(glob.glob(f'{HERE}/pack/shaders/**/*.*', recursive=True))) if settings.get('pack', F.pack) == 'endfilm' else b''
+    seal = {n: hashlib.md5(look + json.dumps({k: v for k, v in F.scene(only=[n], **settings).items()}, sort_keys=True).encode()).hexdigest() for n in names}
     todo = [n for n in names if (n in only if only else seals.get(n) != seal[n])]
     if not todo: return take, []
     if not is_open(): sys.exit('the stage is not open: python3 film/ingame/stage.py open')

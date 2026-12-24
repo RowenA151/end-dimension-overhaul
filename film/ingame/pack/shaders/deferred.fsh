@@ -23,11 +23,14 @@ void main(){
     vec4 q = gbufferProjection*vec4(p, 1); q.xy = q.xy/q.w*.5 + .5; if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) continue; float w = eyeAt(q.xy, texture(depthtex0, q.xy).r).z; shut += step(p.z + .03, w)*smoothstep(1.6, .4, w - p.z); }
   float open = clamp(1.0 - shut/3.0*CORNERS, 0.0, 1.0)*mix(1.0, m.z, .6);
   vec3 l = airFill(n)*open;
-  if (abs(feet.y) + abs(feet.x) < 400.0) l += KEY*max(dot(n, L), 0.0)*shadowAt(feet, n, px, TAKE);
+  float lit = 0.0; if (abs(feet.y) + abs(feet.x) < 400.0) lit = shadowAt(feet, n, px, TAKE);
+  l += KEY*max(dot(n, L), 0.0)*lit;
   // the light behind, on bodies, and a soft one from beside the camera so that a face is never black
   vec3 ahead = -vec3(gbufferModelView[0][2], gbufferModelView[1][2], gbufferModelView[2][2]), back = normalize(vec3(ahead.x, .55, ahead.z));
   l += who*(RIM*pow(max(dot(n, back), 0.0), 1.5) + vec3(FILL)*max(dot(n, normalize(-ahead + vec3(0, .35, 0))), 0.0)*open);
   l += lampLight(m.x)*mix(open, 1.0, .5);
-  c = c*l + c*m.y*GLOW;
+  // what the surface throws back whatever its own colour is, so that dark armor keeps its shape
+  vec3 sheen = who*(KEY*lit*.06*pow(max(dot(reflect(d, n), L), 0.0), 6.0) + RIM*.12*pow(1.0 - abs(dot(d, n)), 2.0)*open + airFill(n)*.05*open);
+  c = c*l + sheen + c*m.y*GLOW;
   float hz = 1.0 - exp(-max(0.0, far - HAZE_FROM)*HAZE); c = mix(c, skyAt(normalize(vec3(d.x, d.y*.35, d.z))), hz);
   o0 = vec4(c, 1); }
