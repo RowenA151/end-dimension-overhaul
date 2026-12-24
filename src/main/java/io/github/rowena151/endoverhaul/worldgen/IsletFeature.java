@@ -52,7 +52,7 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
         boolean obsidian = level.getBiome(o).is(ModPatchBiomes.OBSIDIAN_WASTES);
         if (obsidian && r.nextDouble() < OpenLandConfig.isletSplitShare()) return split(level, r, o);
         double many = r.nextDouble();
-        if (many < OpenLandConfig.isletSwarmShare()) return strew(level, r, o, obsidian, 4 + r.nextInt(4), 11, 7, 4, OpenLandConfig.isletPebble());
+        if (many < OpenLandConfig.isletSwarmShare()) return strew(level, r, o, obsidian, 4 + r.nextInt(OpenLandConfig.isletSwarmMost() - 3), 11, 7, 4, OpenLandConfig.isletPebble());
         if (many < OpenLandConfig.isletSwarmShare() + OpenLandConfig.isletLongShare()) return strew(level, r, o, obsidian, 3, 7, 1.5, 1, OpenLandConfig.isletLong());
         double kind = r.nextDouble();
         Rubble.Shape shape = kind < OpenLandConfig.isletShardShare() ? OpenLandConfig.isletShard()

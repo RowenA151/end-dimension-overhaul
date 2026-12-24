@@ -314,7 +314,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             for (int dz = 0; dz < 16; dz++) {
                 int n = shape.depth()[dx * 16 + dz], x = x0 + dx, z = z0 + dz;
                 if (n == 0) continue;
-                for (int y = shape.level() + 8; y > shape.level(); y--) if (!level.getBlockState(p.set(x, y, z)).isAir()) level.setBlock(p, air, 2);
+                for (int y = shape.level() + 8; y > shape.level(); y--) if (!level.getBlockState(p.set(x, y, z)).isAir() && !io.github.rowena151.endoverhaul.worldgen.KelpOver.is(level.getBlockState(p))) level.setBlock(p, air, 2);
                 for (int y = shape.level(); y > shape.level() - n; y--) level.setBlock(p.set(x, y, z), alive ? tears : air, 2);
                 level.setBlock(p.set(x, shape.level() - n, z), silt.setValue(FenSiltBlock.DEPTH, n), 2);
             }

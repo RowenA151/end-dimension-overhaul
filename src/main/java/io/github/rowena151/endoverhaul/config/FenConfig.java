@@ -63,7 +63,7 @@ public final class FenConfig {
         BLOOM_GEN = b.comment("Chance an alive fen's moss block grows a Breathbloom bud when generated.").defineInRange("bloomChance", 0.025, 0.0, 1.0);
         POOL_CHANCE = b.comment("Chance a chunk of fen with a deep enough hollow holds a tear pool.").defineInRange("poolChance", 0.7, 0.0, 1.0);
         SEEP = b.comment("Chance (times poolChance) of a tear pool in a chunk of fen that lies flat, where the island is too small or a building too near for a hollow.").defineInRange("seepShare", 0.35, 0.0, 1.0);
-        SEEP_FROM = b.comment("How strongly a spot belongs to the fen before such a pool opens on it (0: anywhere, 1: only in its heart).").defineInRange("seepFrom", 0.5, 0.0, 1.0);
+        SEEP_FROM = b.comment("(Goes by mossRamp.) How strongly a spot belongs to the fen before such a pool opens on it (0: anywhere, 1: only in its heart).").defineInRange("seepFrom", 0.5, 0.0, 1.0);
         MOSS_RAMP = b.comment("How far in from a patch's edge the moss reaches its full share (patch-rank units). Much less than edgeRamp: a fen that is",
                 "narrow or lies along a coast never gets deep, and was bare End Stone.").defineInRange("mossRamp", 0.012, 0.001, 1.0);
         ISLET_MOSS = b.comment("Share of a floating islet's top in a fen that is moss (or the dead fen's floor).").defineInRange("isletMossShare", 0.45, 0.0, 1.0);

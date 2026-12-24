@@ -82,7 +82,8 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         if (ax < x0 - 16 || az < z0 - 16 || bx > x0 + 31 || bz > z0 + 31) return false; // only far over the default heights
         for (int cx = ax >> 4; cx <= bx >> 4; cx++)
             for (int cz = az >> 4; cz <= bz >> 4; cz++)
-                if ((cx != x0 >> 4 || cz != z0 >> 4) && (level.getChunk(cx, cz).hasAnyStructureReferences() || !EyrieGen.clear(seed, (cx << 4) + 8, (cz << 4) + 8))) return false;
+                if ((cx != x0 >> 4 || cz != z0 >> 4) && level.getChunk(cx, cz).hasAnyStructureReferences()) return false;
+        for (int k = 0; k < 9; k++) if (!EyrieGen.clear(seed, ax + (bx - ax) * (k % 3) / 2, az + (bz - az) * (k / 3) / 2)) return false;
         return true;
     }
 
@@ -155,15 +156,18 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         double lean = unit(s, fx, 2, fz) * Math.PI * 2, far = 0.6 + unit(s, fx, 3, fz) * 1.1;
         int n = 0, cx = fx, cz = fz;
         // The stalk leans as it climbs, a block at a time, each block touching the last.
+        List<BlockPos> stalk = new ArrayList<>();
         for (int y = 1; y <= tall; y++) {
             double t = Math.pow(y / (double) tall, 1.6) * far;
             int x = fx + (int) Math.round(Math.cos(lean) * t), z = fz + (int) Math.round(Math.sin(lean) * t);
-            if (x != cx && z != cz) n += put(level, new BlockPos(x, fy + y - 1, cz), mat());
-            if (x != cx || z != cz) n += put(level, new BlockPos(x, fy + y - 1, z), mat());
+            if (x != cx && z != cz) stalk.add(new BlockPos(x, fy + y - 1, cz));
+            if (x != cx || z != cz) stalk.add(new BlockPos(x, fy + y - 1, z));
             cx = x;
             cz = z;
-            n += put(level, new BlockPos(x, fy + y, z), mat());
+            stalk.add(new BlockPos(x, fy + y, z));
         }
+        for (BlockPos p : stalk) if (p.getY() > fy && !level.getBlockState(p).isAir() && !level.getBlockState(p).is(Blocks.END_STONE)) return 0; // another kelp's strand
+        for (BlockPos p : stalk) n += put(level, p, mat());
         // The crown: lobed, a block thick with a smaller cap on the taller ones, the outermost blocks drooping one down.
         double r = Math.min(REACH - far, 1.6 + tall * 0.17), p = unit(s, fx, 4, fz) * 6.28;
         int reach = (int) Math.ceil(r);

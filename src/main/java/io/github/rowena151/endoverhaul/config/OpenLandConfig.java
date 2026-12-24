@@ -16,7 +16,7 @@ public final class OpenLandConfig {
             FAN_LEAN, CRACK_COVER, CRACK_WIDTH, CRACK_GLOW, CLUSTER_LEAN, STACK_COVER, STACK_BEDS, STACK_SCOUR, RIDGE_COVER, RIDGE_CHANCE, RIDGE_MIN, RIDGE_MAX,
             FIN_EYES, RELIEF, RELIEF_SCALE, RELIEF_RADIUS, RELIEF_FROM, RELIEF_OVER, ROLL, ROLL_SCALE, SHORE, SHORE_SCALE, SHORE_RADIUS, SHORE_INLAND, DRIFT_LITTER, ISLET_COVER, ISLET_DENSE, ISLET_LONE, ISLET_LENGTH, CHORUS_COVER, CHORUS_LONE, RIBBON_SCUTTERS, CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
             LIFT_PUSH, LIFT_CLIMB, LIFT_REACH, LIFT_CARRY, LIFT_CARRY_PUSH, FIN, SPLIT, SPLIT_MIN, SPLIT_MAX, SPLIT_GAP, SPLIT_GLOW, SPLIT_HOARD, TRAIL, CAIRN_GREAT, PULSE_SPEED, THICKET_COVER, THICKET_LONE, THICKET_DENSITY;
-    private static ModConfigSpec.IntValue ISLET_SCALE, ISLET_LOW, ISLET_HIGH, ISLET_STRAY, RING, RING_GAP, TRAIL_MOST, FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE, RIDGE_SCALE,
+    private static ModConfigSpec.IntValue ISLET_MANY, ISLET_SCALE, ISLET_LOW, ISLET_HIGH, ISLET_STRAY, RING, RING_GAP, TRAIL_MOST, FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE, RIDGE_SCALE,
             CHORUS_STAND, CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, ASH_REACH, GUST_PERIOD, FIN_MIN_H, FIN_MAX_H, PULSE_RANGE, CAIRN_GREAT_H, PULSE_PERIOD, PULSE_MOTES, THICKET_SCALE;
     private static ModConfigSpec.BooleanValue FIN_DRIFTS;
 
@@ -28,8 +28,9 @@ public final class OpenLandConfig {
         ISLET_SHARD = b.comment("Share of islets that are thin, tilted shards.").defineInRange("shardShare", 0.25, 0.0, 1.0);
         ISLET_ROOT = b.comment("Share of islets that trail a long root underneath.").defineInRange("rootShare", 0.25, 0.0, 1.0);
         ISLET_ROOT_DEPTH = b.comment("Depth of that root over the islet's radius.").defineInRange("rootDepth", 2.3, 1.0, 5.0);
-        ISLET_SWARM = b.comment("Share of islets that are a swarm of four to seven small ones, strung out down the wind.").defineInRange("swarmShare", 0.28, 0.0, 1.0);
+        ISLET_SWARM = b.comment("Share of islets that are a swarm of small ones, strung out down the wind.").defineInRange("swarmShare", 0.28, 0.0, 1.0);
         ISLET_PEBBLE = b.comment("Largest radius of one in a swarm, blocks (the smallest: 1.6).").defineInRange("swarmMaxRadius", 2.7, 1.6, 4.0);
+        ISLET_MANY = b.comment("Most islets in a swarm (at least four are tried; one that would lie too far out is left away).").defineInRange("swarmMost", 7, 4, 12);
         ISLET_LONG = b.comment("Share of islets that are a long, broken slab lying down the wind.").defineInRange("longShare", 0.2, 0.0, 1.0);
         ISLET_TIP = b.comment("Share of an islet's depth, from the bottom, that is Void Slate (obsidian over the Obsidian Wastes).").defineInRange("darkTip", 0.45, 0.0, 1.0);
         ISLET_COVER = b.comment("Share of the End in drifts of islets, long and lying down the wind; the rest is nearly open.").defineInRange("driftCover", 0.35, 0.0, 1.0);
@@ -181,6 +182,7 @@ public final class OpenLandConfig {
     /** A thin, tilted shard of an islet. */
     public static Rubble.Shape isletShard() { return new Rubble.Shape(get(ISLET_MIN, 2.5), get(ISLET_MAX, 5.5), 2, 0.5, 0.45, 0.2, 0.45, 1.0, 1.0, 0.7); }
     public static double isletSwarmShare() { return get(ISLET_SWARM, 0.28); }
+    public static int isletSwarmMost() { return get(ISLET_MANY, 7); }
     public static double isletLongShare() { return get(ISLET_LONG, 0.2); }
     /** One of a swarm of small islets. */
     public static Rubble.Shape isletPebble() { return new Rubble.Shape(1.6, get(ISLET_PEBBLE, 2.7), 2, 0.4, 0.2, 0.35, 1.2, 1.2, 1.0, 0.7); }

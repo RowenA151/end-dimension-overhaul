@@ -215,9 +215,10 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     private static float wellIsland(ClusterLattice lattice, int x, int z, double edge, float f, double[] radius) {
         double r = io.github.rowena151.endoverhaul.config.MarginConfig.wellIslandRadius();
         if (r <= 0) return f;
-        double d = FirstSites.nearest(lattice, x, z, r * 1.9);
-        if (d > r * 1.9) return f;
-        edge += io.github.rowena151.endoverhaul.config.MarginConfig.wellIslandBays() * noise(lattice.seed()).getValue(x / 38.0 + 57, z / 38.0 - 141); // bays and capes
+        double bays = io.github.rowena151.endoverhaul.config.MarginConfig.wellIslandBays(), reach = r * 1.26 * (1.3 + bays); // the raggedest edge
+        double d = FirstSites.nearest(lattice, x, z, reach);
+        if (d > reach) return f;
+        edge += bays * noise(lattice.seed()).getValue(x / 38.0 + 57, z / 38.0 - 141); // bays and capes
         d /= r * edge;
         if (d >= 1.26) return f; // where the slope reaches -100; cut off at the shore, the land's 8-block grid made it square
         return biggest(f, (float) Math.min(io.github.rowena151.endoverhaul.config.MarginConfig.wellIslandPeak(), 100 * (1 - d * d * d)), 12, radius);
