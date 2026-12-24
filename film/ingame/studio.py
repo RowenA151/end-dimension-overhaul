@@ -41,6 +41,7 @@ BLOWS = dict(right='one_handed_slash_horizontal_right', left='one_handed_slash_h
 class Film:
     def __init__(self, name, at, fps=24, music=None, bed=None, pack='endfilm', light=None, **more):
         self.name, self.at, self.fps, self.pack = name, at, fps, pack
+        self.first = more.pop('first', None)  # what the stage asks before it films, for places that only stand once somebody looked: first='stray'
         self.music, self.bed, self.more = music, bed, more
         self.light = dict(LOOKS['pale'], **(LOOKS[light] if isinstance(light, str) else light or {}))
         self.actors, self.list = {}, []

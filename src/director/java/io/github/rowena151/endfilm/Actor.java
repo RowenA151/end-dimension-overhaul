@@ -45,7 +45,7 @@ final class Actor {
             try (var in = new FileInputStream(new File(Minecraft.getInstance().gameDirectory, "film/" + def.get("skin").getAsString()))) {
                 Minecraft.getInstance().getTextureManager().register(tex, new DynamicTexture(NativeImage.read(in)));
             }
-            entity = new Stand(level, tex, def.has("slim") && def.get("slim").getAsBoolean());
+            entity = new Stand(level, name, tex, def.has("slim") && def.get("slim").getAsBoolean());
         } else {
             entity = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(type)).create(level);
         }

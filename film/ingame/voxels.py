@@ -4,7 +4,7 @@
   python3 film/ingame/voxels.py [rethinking-voxels.zip] [NAME=VALUE ...]     makes run-film/shaderpacks/voxels-film; then pack='voxels-film' in a film or LOOK
 
 Only this recipe is ours. The pack and what comes out of it stay on this computer: its license allows no edited copies to be passed on."""
-import os, re, shutil, sys, urllib.request, zipfile
+import hashlib, os, re, shutil, sys, urllib.request, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); PACKS = os.path.abspath(f'{HERE}/../../run-film/shaderpacks')
 URL = 'https://cdn.modrinth.com/data/kmwfVOoi/versions/cpD4esk9/rethinking-voxels_r0.1-beta9.zip'
@@ -31,7 +31,7 @@ def main(args):
     menu = dict(MENU, **dict(a.split('=', 1) for a in args if '=' in a))
     if not src:
         src = f'{PACKS}/rethinking-voxels.zip'
-        if not os.path.exists(src): os.makedirs(PACKS, exist_ok=True); urllib.request.urlretrieve(URL, src)
+        if not os.path.exists(src): os.makedirs(PACKS, exist_ok=True); urllib.request.urlretrieve(URL, src + '.part'); os.replace(src + '.part', src)
     out = f'{PACKS}/voxels-film'
     shutil.rmtree(out, ignore_errors=True)
     with zipfile.ZipFile(src) as z: z.extractall(out)
@@ -48,6 +48,7 @@ def main(args):
          (r'\n *const vec3 endSkyColor = [^\n]*', '\n' + STAGE + '    #define endSkyColor stageColor(15)\n'),
          (r'(LIGHTSHAFT_QUALI > 0 && defined OVERWORLD && SHADOW_QUALITY > -1) \|\| defined END', r'\1'),
          *((rf'(#define {k}) \S+( *//\[)' if not k == 'shadowDistance' else r'(const float shadowDistance =) [\d.]+(;)', rf'\g<1> {v}\2') for k, v in menu.items()))
+    edit('lib/materials/materialMethods/reflections.glsl', (r'\(endSkyColor \+ 0\.4 \* DrawEnderBeams\(RVdotU, playerPos\)\)', 'stageSky(RVdotU)'))
     edit('program/composite.glsl', (r'(SHADOW_QUALITY >= 1 && defined OVERWORLD) \|\| defined END', r'\1'))
     # the light stands where the shadow map looks from, and the director turns that
     edit('lib/util/commonFunctions.glsl', (r'float ang = 0\.0;\s*return normalize\(\(gbufferModelView \* vec4\(vec3\(0\.0, sunRotationData \* 2000\.0\), 1\.0\)\)\.xyz\);',
@@ -66,6 +67,7 @@ def main(args):
             color = mix(color, stageSky(VdotU * 0.35), 1.0 - exp(-max0(lViewPos - stageDial(19)) * stageDial(18)));
         #endif'''))
     with open(f'{out}/shaders/shaders.properties', 'a', newline='\n') as f: f.write('\ncustomTexture.stagelight=endfilm:stagelight\n')
+    with open(f'{out}/recipe.txt', 'w') as f: f.write(hashlib.md5(open(src, 'rb').read() + open(__file__, 'rb').read()).hexdigest() + f' {menu}')
     print(out)
 
 
