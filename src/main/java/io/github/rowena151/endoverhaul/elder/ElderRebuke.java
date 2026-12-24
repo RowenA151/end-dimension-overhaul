@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.elder;
 
+import io.github.rowena151.endoverhaul.mixin.ArrowGroundAccessor;
 import io.github.rowena151.endoverhaul.combat.AttackTurns;
 import io.github.rowena151.endoverhaul.combat.Effort;
 import io.github.rowena151.endoverhaul.combat.FightBack;
@@ -13,7 +14,10 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -138,13 +142,22 @@ final class ElderRebuke {
         AABB box = new AABB(mouth, mouth.add(way.scale(far))).inflate(far * 0.45 + 0.5);
         reach(level, foe, mouth, far);
         for (LivingEntity e : Strays.in(w, foe, box)) reach(level, e, mouth, far);
+        for (Projectile p : level.getEntitiesOfClass(Projectile.class, box, p -> !(p instanceof AbstractArrow a) || ((ArrowGroundAccessor) a).endoverhaul$inGroundTime() == 0))
+            if (within(p, mouth, far) && p.getDeltaMovement().dot(way) < 0) { // what flies at it is blown back the way it came, spent
+                p.setDeltaMovement(way.scale(0.7).add(0, 0.1, 0));
+                p.hasImpulse = p.hurtMarked = true;
+            }
+    }
+
+    private boolean within(Entity e, Vec3 mouth, double far) {
+        Vec3 to = e.getBoundingBox().getCenter().subtract(mouth);
+        double along = to.dot(way);
+        return to.length() <= far + 0.5 && along >= 0 && to.subtract(way.scale(along)).length() <= 0.7 + along * 0.32;
     }
 
     private void reach(ServerLevel level, LivingEntity e, Vec3 mouth, double far) {
         if (blown.contains(e) || !e.isAlive() || e.level() != level || e == foe && !FightBack.may(w, foe)) return;
-        Vec3 to = e.getBoundingBox().getCenter().subtract(mouth);
-        double d = to.length(), along = to.dot(way);
-        if (d > far + 0.5 || along < 0 || to.subtract(way.scale(along)).length() > 0.7 + along * 0.32 || !w.hasLineOfSight(e)) return;
+        if (!within(e, mouth, far) || !w.hasLineOfSight(e)) return;
         blown.add(e);
         if (!FightBack.sweeps(w, e, FightBackConfig.elderDamage())) return;
         Vec3 flat = way.multiply(1, 0, 1);
