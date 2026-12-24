@@ -103,7 +103,8 @@ final class HallsDen {
             case TEAR_CUBES -> {
                 // the floor eaten into pools
                 for (int u = -half; u <= half; u++) for (int v = 1; v < len; v++) if (Math.hypot(u * 0.9, v - 4) < 2.6 + p.roll(u, 0, v, 137) * 0.9) {
-                    p.set(u, -1, v, p.look.dado());
+                    // pale stone and the froglight that grows in such water under it: over the wall's own stone the pool looked like floor
+                    p.set(u, -1, v, p.roll(u, -1, v, 139) < 0.4 ? ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState() : Blocks.END_STONE.defaultBlockState());
                     p.set(u, 0, v, ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState());
                 }
                 for (int s = -1; s <= 1; s += 2) p.set(half * s, 0, len - 1, p.lamp());

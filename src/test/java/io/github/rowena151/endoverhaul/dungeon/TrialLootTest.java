@@ -37,15 +37,26 @@ class TrialLootTest {
         assertTrue(themes.size() > 20, "themes found: " + themes.size());
         for (Path theme : themes) {
             String loot = JsonParser.parseString(Files.readString(theme)).getAsJsonObject().get("loot").getAsString();
-            JsonObject prize = first(loot.substring(loot.indexOf(':') + 1));
-            assertFalse(prize.has("conditions"), theme + ": its prize can fail");
-            assertEquals(1, prize.get("rolls").getAsInt(), theme + ": one prize a win");
-            assertTrue(prize.getAsJsonArray("entries").size() > 1, theme + ": always the same prize");
-            for (var e : prize.getAsJsonArray("entries")) {
-                assertFalse(e.getAsJsonObject().has("conditions"), theme + ": its prize can fail");
-                String item = e.getAsJsonObject().get("name").getAsString();
-                assertFalse(PLAIN.contains(item.substring(item.indexOf(':') + 1)), theme + " pays plain " + item);
-            }
+            surePrize(loot.substring(loot.indexOf(':') + 1));
+        }
+    }
+
+    /** The surface's one-time finds hold something to come for too, however the rest falls. */
+    @Test
+    void theLastVaultsOfTheDeadPayAPrize() throws IOException {
+        for (String table : List.of("vault/decaying_city", "chests/eyrie_spire")) surePrize(table);
+    }
+
+    /** The first pool of {@code table} gives one thing every time, and nothing one picks up outside. */
+    private static void surePrize(String table) throws IOException {
+        JsonObject prize = first(table);
+        assertFalse(prize.has("conditions"), table + ": its prize can fail");
+        assertEquals(1, prize.get("rolls").getAsInt(), table + ": one prize a win");
+        assertTrue(prize.getAsJsonArray("entries").size() > 1, table + ": always the same prize");
+        for (var e : prize.getAsJsonArray("entries")) {
+            assertFalse(e.getAsJsonObject().has("conditions"), table + ": its prize can fail");
+            String item = e.getAsJsonObject().get("name").getAsString();
+            assertFalse(PLAIN.contains(item.substring(item.indexOf(':') + 1)), table + " pays plain " + item);
         }
     }
 

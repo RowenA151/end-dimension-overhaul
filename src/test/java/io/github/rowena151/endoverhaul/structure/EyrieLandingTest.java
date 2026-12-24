@@ -17,18 +17,20 @@ class EyrieLandingTest {
             halves[2 * i + 1] = (int) Math.round(Math.sin(i * Math.PI / 3) * RING);
         }
         for (long seed = 0; seed < 200; seed++) {
-            int kerb = 0, brick = 0, furrow = 0, stray = 0;
+            int kerb = 0, brick = 0, furrow = 0, stray = 0, bench = 0;
             for (int x = -20; x <= 20; x++)
                 for (int z = -20; z <= 20; z++) {
                     Paving p = EyrieLanding.paving(seed * 7919, RING, halves, x, z);
                     if (p == Paving.KERB) kerb++;
                     if (p == Paving.BRICK) brick++;
                     if (p == Paving.FURROW) furrow++;
+                    if (p == Paving.BENCH || p == Paving.BENCH_END) bench++;
                     if (p != Paving.NONE && Math.hypot(x, z) > RING + 6) stray++;
                 }
             assertTrue(kerb >= 25, "seed " + seed + ": only " + kerb + " of the kerb left");
             assertTrue(brick >= 80, "seed " + seed + ": only " + brick + " paving stones left");
             assertTrue(furrow >= 12 && furrow <= 45, "seed " + seed + ": furrows of " + furrow + " blocks");
+            assertTrue(bench >= 7 && bench <= 18, "seed " + seed + ": " + bench + " blocks of the bench left");
             assertTrue(stray == 0, "seed " + seed + ": " + stray + " columns outside the piece's box");
         }
     }

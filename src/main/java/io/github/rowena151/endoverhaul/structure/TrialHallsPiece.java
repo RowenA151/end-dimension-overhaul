@@ -302,7 +302,7 @@ public class TrialHallsPiece extends RuinBuild {
         if (room.chamber() == Chamber.CAVERN) return patch(x, y, z, 24) < 0.25 ? b(ModEndStone.END_COBBLESTONE.get()) : END_STONE;
         BlockState past = past(x, y, z, up);
         if (past != null) return past;
-        if (up <= 2 && patch(x, y, z, 25) > 0.12) return look.dado();
+        if (up <= 2 && patch(x, y, z, 25) > (look.mossy() ? 0.55 : 0.12)) return look.dado();
         if (room.chamber() != null && up == 6) return look.accent(); // a band round the tall rooms
         return wall(x, y, z);
     }
@@ -311,7 +311,7 @@ public class TrialHallsPiece extends RuinBuild {
     private BlockState past(int x, int y, int z, int up) {
         return switch (purpose) {
             // the liquid stood this high for so long that it left a line
-            case SETTLING -> up <= 3 ? patch(x, y, z, 27) < 0.8 ? look.dado() : null : up == 4 ? b(ModLith.WORN_END_STONE.get()) : null;
+            case SETTLING -> up <= 3 ? patch(x, y, z, 27) < (look.mossy() ? 0.55 : 0.8) ? look.dado() : null : up == 4 ? b(ModLith.WORN_END_STONE.get()) : null;
             // soot, thicker toward the roof
             case FORGE -> up >= 3 && patch(x, y, z, 27) < 0.12 * (up - 2) ? b(ModGround.SCORCHED_END_STONE_BRICKS.get()) : null;
             // the tower's weight came down through it
@@ -517,7 +517,12 @@ public class TrialHallsPiece extends RuinBuild {
             }
         } else if (room.kind() == Kind.JUNCTION ? Math.abs(u) + Math.abs(v - 4) == 3 : u == 0) return look.accent();
         if (wear < 0.16) return look.worn();
-        return look.floor();
+        return laid(u, v);
+    }
+
+    /** The look's floor, with the moss of its walls in patches on it where it has some. */
+    private BlockState laid(int u, int v) {
+        return look.mossy() && patch(u, 0, v, 28) > 0.7 ? look.dado() : look.floor();
     }
 
     /** The survey's floor: a cluster laid out in stone, the Eyrie in the middle, its satellites round it, a line to each. */
@@ -526,7 +531,7 @@ public class TrialHallsPiece extends RuinBuild {
         if (au + aw <= 1) return b(Blocks.OBSIDIAN);
         if (au == 3 && aw == 2 || u == 0 && aw == 4) return b(Blocks.PURPUR_BLOCK);
         if (u == 0 && aw < 4 || au == 2 && aw == 1) return look.accent();
-        return patch(u, 0, v, 26) < 0.16 ? look.worn() : look.floor();
+        return patch(u, 0, v, 26) < 0.16 ? look.worn() : laid(u, v);
     }
 
     int doorHigh() {
@@ -567,7 +572,7 @@ public class TrialHallsPiece extends RuinBuild {
                 }
                 foundation(u, -1, v, END_STONE, 12);
                 double wear = patch(u, 0, v, 71);
-                set(u, 0, v, lane || Math.abs(d - 3.2) < 0.5 ? look.accent() : wear < 0.2 ? look.worn() : wear < 0.32 || d > edge - 0.8 && wear < 0.6 ? b(ModEndStone.END_COBBLESTONE.get()) : look.floor());
+                set(u, 0, v, lane || Math.abs(d - 3.2) < 0.5 ? look.accent() : wear < 0.2 ? look.worn() : wear < 0.32 || d > edge - 0.8 && wear < 0.6 ? b(ModEndStone.END_COBBLESTONE.get()) : laid(u, v));
             }
         // the arch over the head of the stair
         for (int s = -1; s <= 1; s += 2) {

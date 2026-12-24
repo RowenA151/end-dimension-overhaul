@@ -45,7 +45,7 @@ public final class DungeonConfig {
         SPAWN_MAX = b.comment("Farthest from the core (blocks) a wave's creature comes in.").defineInRange("spawnRadiusMax", 9, 1, 48);
         LEASH = b.comment("A wave's creature that strays this far from the core is brought back into the arena.").defineInRange("leashRadius", 28, 8, 128);
         STUCK = b.comment("Seconds a wave's creature may go without a blow given or taken and without coming closer to a fighter, out of their sight, before it is brought back beside the core (0: never), so none holds a wave up from behind a wall. In sight it gets four times as long.")
-                .defineInRange("stuckSeconds", 15, 0, 600);
+                .defineInRange("stuckSeconds", 10, 0, 600);
         ABANDON = b.comment("Seconds a run lasts with no living player in the arena before it fails. With nobody near enough to load the arena it waits, up to the run's own time limit.").defineInRange("abandonSeconds", 20, 1, 600);
         WAVE_CAP = b.comment("Most creatures one wave sends, whatever the theme, a keyed run and a group ask; the biggest squads give way first.").defineInRange("waveCap", 16, 1, 64);
         MOB_FACTOR = b.comment("Every run sends this many times each squad the theme asks for (rounded up; a leader still comes alone, a squad marked fixed keeps its count).").defineInRange("mobFactor", 1.4, 1.0, 5.0);
@@ -206,7 +206,7 @@ public final class DungeonConfig {
     public static int spawnRadiusMin() { return Math.min(get(SPAWN_MIN, 4), get(SPAWN_MAX, 9)); }
     public static int spawnRadiusMax() { return Math.max(get(SPAWN_MIN, 4), get(SPAWN_MAX, 9)); }
     public static int leashRadius() { return get(LEASH, 28); }
-    public static int stuckTicks() { return get(STUCK, 15) * 20; }
+    public static int stuckTicks() { return get(STUCK, 10) * 20; }
     public static int abandonTicks() { return get(ABANDON, 20) * 20; }
     public static int waveCap() { return get(WAVE_CAP, 16); }
     public static double mobFactor() { return get(MOB_FACTOR, 1.4); }
