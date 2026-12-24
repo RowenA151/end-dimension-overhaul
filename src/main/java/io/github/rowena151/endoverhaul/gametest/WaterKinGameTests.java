@@ -313,9 +313,25 @@ public class WaterKinGameTests {
             for (BlockPos w : BlockPos.betweenClosed(12, 1, 8, 12, 9, 19)) h.setBlock(w, Blocks.AIR);
             p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition().scale(2).subtract(b.getBoundingBox().getCenter()));
             h.assertFalse(io.github.rowena151.endoverhaul.entity.InSight.of(b), "seen behind their back");
+            h.assertFalse(b.removeWhenFarAway(40 * 40), "gone as they glanced aside");
+            h.assertFalse(io.github.rowena151.endoverhaul.entity.InSight.remembered(b, h.getLevel().getGameTime() + io.github.rowena151.endoverhaul.config.HomesConfig.seenFor()), "remembered for ever");
+            var never = put(h, ModWaterKin.BELLFISH.get(), 20.5, 3, 13.5);
+            h.assertTrue(never.removeWhenFarAway(40 * 40), "one nobody ever looked at stays for good");
         } finally {
             h.getLevel().getServer().getPlayerList().remove(p);
         }
         h.succeed();
+    }
+
+    /** Who is looked at is noted without the game asking: a glance aside, and it is still kept. */
+    @GameTest(template = "empty27", timeoutTicks = 100, batch = "in_sight_noted")
+    public static void aBellfishTheyWatchedIsNoted(GameTestHelper h) {
+        h.setBlock(new BlockPos(4, 1, 13), Blocks.END_STONE);
+        Bellfish b = put(h, ModWaterKin.BELLFISH.get(), 20.5, 3, 13.5);
+        b.setNoAi(true);
+        b.setNoGravity(true);
+        var p = TestPlayers.survivor(h, new Vec3(4.5, 2, 13.5));
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, b.getBoundingBox().getCenter());
+        h.succeedWhen(() -> h.assertTrue(io.github.rowena151.endoverhaul.entity.InSight.remembered(b, h.getLevel().getGameTime()), "watched, and not noted"));
     }
 }

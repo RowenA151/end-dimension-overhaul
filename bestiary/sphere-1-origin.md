@@ -68,7 +68,7 @@ _Creature · Passive · **Core**_ — Tiny drifting lights that mark First terri
 ## The Hollow
 _Creature · Passive · **Core**_ — A First that lost its well and has not yet finished fading.
 
-**Habitat.** Alone, far from any Void Well, drifting in one direction through the Wastes.
+**Habitat.** Alone, far from any Void Well, drifting in one direction through the Wastes, or through a domain whose dragon is dead: for a few days after the death far more often, and in the deep below it too.
 
 **Field notes.** Does not stretch-phase. Does not respond to offerings, items or proximity. It is not dying so much as coming apart, and the player can choose whether to watch or to help. Its Echo Shard drop is the retroactive explanation for the vanilla Recovery Compass: a First artifact that finds what was lost.
 

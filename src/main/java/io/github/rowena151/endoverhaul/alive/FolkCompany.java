@@ -191,6 +191,15 @@ public final class FolkCompany {
         return true;
     }
 
+    /** A moment of its own that {@link #MOODS} doesn't list, {@code at} whom or null, if it is free to. Its model's controller must know the clip. Returns whether it does. */
+    public boolean act(String clip, @Nullable LivingEntity at) {
+        if (!free() || folk.waiting() != null) return false;
+        show(clip);
+        facing = null;
+        if (at != null) face(at, true);
+        return true;
+    }
+
     /** It greets the nearest of the dragons' people it can see, and is answered. Returns whether there was one. Public for tests and films. */
     public boolean greet(ServerLevel level) {
         if (!free() || folk.waiting() != null) return false;

@@ -11,6 +11,7 @@ import io.github.rowena151.endoverhaul.registry.ModQuarry;
 import io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
+import io.github.rowena151.endoverhaul.worldgen.LandColumns;
 import io.github.rowena151.endoverhaul.worldgen.StructureSpots;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -118,13 +119,10 @@ public class ObsidianQuarryStructure extends Structure {
         }
         int deepest = QuarryConfig.tiersMax() * QuarryConfig.stepHeight();
         if (y - deepest - 3 <= ctx.heightAccessor().getMinBuildHeight() + 1) return null;
-        for (int[] d : new int[][] {{0, 0}, {q, 0}, {-q, 0}, {0, q}, {0, -q}}) {
-            var col = ctx.chunkGenerator().getBaseColumn(x + d[0], z + d[1], ctx.heightAccessor(), ctx.randomState());
-            for (int k = deepest + 1; k <= deepest + 3; k++) {
-                var s = col.getBlock(y - k);
-                if (s.isAir() || !s.getFluidState().isEmpty()) return null; // the cut would break through the island's underside
-            }
-        }
+        LandColumns land = new LandColumns(ctx.chunkGenerator(), ctx.heightAccessor(), ctx.randomState());
+        for (int[] d : new int[][] {{0, 0}, {q, 0}, {-q, 0}, {0, q}, {0, -q}})
+            for (int k = deepest + 1; k <= deepest + 3; k++)
+                if (!land.solid(x + d[0], y - k, z + d[1])) return null; // the cut would break through the island's underside
         // Every floor the pit lays must meet the island within its foundation's reach: on a thin island's edge the
         // terraces' outer floors would hang over the void (seed 77). Checked on a 2-block grid of the plan.
         QuarryLayout plan = new QuarryLayout(ctx.seed() ^ new BlockPos(x, y, z).asLong(), r, QuarryConfig.tiersMin(), QuarryConfig.tiersMax(), QuarryConfig.stepHeight());
@@ -132,8 +130,7 @@ public class ObsidianQuarryStructure extends Structure {
             for (int dz = -plan.span(); dz <= plan.span(); dz += 2) {
                 int d = plan.depth(dx, dz);
                 if (d == 0) continue;
-                var s = ctx.chunkGenerator().getBaseColumn(x + dx, z + dz, ctx.heightAccessor(), ctx.randomState()).getBlock(y - d - ObsidianQuarryPiece.FOUNDATION - 1);
-                if (s.isAir() || !s.getFluidState().isEmpty()) return null;
+                if (!land.solid(x + dx, y - d - ObsidianQuarryPiece.FOUNDATION - 1, z + dz)) return null;
             }
         return y;
     }

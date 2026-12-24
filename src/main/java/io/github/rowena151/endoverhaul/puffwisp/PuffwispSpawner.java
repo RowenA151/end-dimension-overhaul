@@ -31,6 +31,8 @@ public final class PuffwispSpawner {
     static final ResourceKey<Biome> RIBBONS = ResourceKey.create(Registries.BIOME, EndOverhaul.id("ribbons"));
     static final ResourceKey<Biome> GROVE = ResourceKey.create(Registries.BIOME, EndOverhaul.id("chorus_grove"));
 
+    private static final ResourceKey<Biome> KELP = ResourceKey.create(Registries.BIOME, EndOverhaul.id("void_kelp_forest"));
+
     public static void onLevelTick(LevelTickEvent.Post e) {
         if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
         int every = EndOverhaulConfig.puffwispSpawnInterval();
@@ -39,10 +41,10 @@ public final class PuffwispSpawner {
             if (!p.isSpectator() && level.random.nextDouble() < EndOverhaulConfig.puffwispSpawnChance()) trySpawnNear(level, p);
     }
 
-    /** Whether a Puffwisp may drift in at (x, z): the Wastes, the Shelf, or the Grove's edge. */
+    /** Whether a Puffwisp may drift in at (x, z): the Wastes, the Shelf, over the void kelp, or the Grove's edge. */
     public static boolean fits(ServerLevel level, int x, int z, int y) {
         var b = level.getBiome(new BlockPos(x, y, z));
-        if (b.is(WASTES) || b.is(SHELF) || b.is(RIBBONS) || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.OBSIDIAN_WASTES)
+        if (b.is(WASTES) || b.is(SHELF) || b.is(KELP) || b.is(RIBBONS) || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.OBSIDIAN_WASTES)
                 || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP_FOREST)
                 || b.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.INVERTED_SHELF)) return true;
         if (!b.is(GROVE)) return false;

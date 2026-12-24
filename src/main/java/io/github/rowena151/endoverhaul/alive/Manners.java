@@ -135,8 +135,9 @@ public final class Manners {
     }
 
     private void face(Vec3 at) {
+        if (who.dormant()) return; // it sits as it was set: a turned head would bring the body round after it
         self.getLookControl().setLookAt(at.x, at.y, at.z, 20F, 30F);
-        if (who.floats() || who.dormant()) return; // it goes where it drifts, or sits as it was set
+        if (who.floats()) return; // it goes where it drifts
         float yaw = (float) (Mth.atan2(at.z - self.getZ(), at.x - self.getX()) * Mth.RAD_TO_DEG) - 90F;
         self.setYRot(Mth.approachDegrees(self.getYRot(), yaw, TURN));
         self.yBodyRot = self.getYRot();

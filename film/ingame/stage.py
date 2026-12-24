@@ -179,6 +179,7 @@ def faults(F, take, name):
     if not pics: return ['no pictures'], ''
     marks = rows(f'{d}/marks.tsv'); cam = next((m[1] for m in marks if m[0] == 'camera'), ''); marks = [m for m in marks if m[0] != 'camera']
     on = {**s['walk'], **s['more'].get('fly', {})}; away = {a for a, d in F.actors.items() if a not in on and d.get('ride') not in on and a not in s['see']}  # who isn't in this shot can't be missing from it
+    stuck = {m[0]: m for m in marks if m[3] != 'gone' and m[10] == 'true'}; every = {m[0] for m in marks}  # told by any mark, also of who isn't in this shot
     marks = [m for m in marks if m[2] not in away]
     t0 = json.load(open(f'{d}/shot.json'))['t'][0]; img = {}
     grab = lambda i: img.setdefault(i, np.asarray(Image.open(pics[min(i, len(pics) - 1)]).convert('L').resize((480, 270)), np.uint8))
@@ -188,7 +189,6 @@ def faults(F, take, name):
         if m[3] == 'gone': say('is not there', m); continue
         x0, y0, x1, y1, seen, face, feet = map(float, m[3:10]); g = grab(int(m[0]))
         lead = m[2] == marks[0][2]
-        if m[10] == 'true' and lead: say('camera inside a block', m)
         if x1 < 0 or x0 > 1 or y1 < 0 or y0 > 1: say('out of the picture', m); continue
         if seen < .7: say('hidden by blocks', m)
         if min(x0, 1 - x1) < 0 or min(y0, 1 - y1) < -.03: say('cut off by the edge', m)
@@ -207,6 +207,7 @@ def faults(F, take, name):
     n = max(1, len({m[0] for m in marks}))
     for (what, who), ts in tally.items():
         if len(ts) / n >= .2 or what in ('is not there',) and len(ts) > 1: found.append(f'{who} {what}' + (f' ({ts[0]:.1f} to {ts[-1]:.1f} s)' if len(ts) < n else ''))
+    if len(stuck) >= .2 * max(1, len(every)) and stuck: found.append('camera inside a block' + (f' (from {float(next(iter(stuck.values()))[1]) - t0:.1f} s)' if len(stuck) < len(every) else ''))
     k = [grab(i) for i in range(0, len(pics), max(1, len(pics) // 8))]
     lum = float(np.mean([p.mean() for p in k]))
     if lum < 22: found.append(f'very dark overall ({lum:.0f} of 255)')

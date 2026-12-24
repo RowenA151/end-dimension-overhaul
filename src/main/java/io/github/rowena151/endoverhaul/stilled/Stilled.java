@@ -18,6 +18,7 @@ import io.github.rowena151.endoverhaul.config.StilledConfig;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -324,12 +325,66 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
         if (freedLeft > 0) freedLeft--;
         company.tick(sl);
+        blinking(sl);
         if (isFree() && entityData.get(WORN) != 0) shed(sl);
         if (cracksLeft > 0 && --cracksLeft == 0) healCracks(sl);
         led();
         LivingEntity t = getTarget();
         if (t != null && (!t.isAlive() || t.isRemoved() || t.level() != sl || !canAttack(t) || !isWithinRestrictionInAnger(t.blockPosition()))) setTarget(null);
         if (!isFree() && (tickCount + getId()) % StilledConfig.checkTicks() == 0 && !held(sl)) release(sl);
+    }
+
+    /** It draws itself in to blink; the ticks at which what should carry it off gathers, and the one at which nothing comes of it (city_moods.py). */
+    private static final String TRY_BLINK = "try_blink";
+    private static final int GATHERS = 22, FAILS = 46;
+    /** Ticks for which one that was at work still has it in mind. */
+    private static final int IN_MIND = 400;
+    private int tryingFor = -1, tryAgain = 200, minded;
+
+    /**
+     * Once it was an Enderman. When another blinks where it can see it ({@code who}: whoever did; null: it thinks of it by
+     * itself), it draws in, the sparks come, and it stays where it is. Returns whether it tries.
+     */
+    public boolean tryToBlink(@Nullable LivingEntity who) {
+        if (isFree() || isCarrying() || tickCount < tryAgain || !company.act(TRY_BLINK, who)) return false;
+        tryAgain = tickCount + StilledConfig.blinkTryRest();
+        tryingFor = 0;
+        return true;
+    }
+
+    /** In irons, and not just after it tried. */
+    boolean mayTryToBlink() {
+        return !isFree() && tickCount >= tryAgain;
+    }
+
+    /** Somebody blinked before its eyes: it tries, or does so as soon as its hands are free. */
+    void sawBlink(@Nullable LivingEntity who) {
+        if (tickCount >= tryAgain && !tryToBlink(who)) minded = tickCount + IN_MIND;
+    }
+
+    private void blinking(ServerLevel sl) {
+        if (tryingFor < 0) {
+            if (tickCount < minded && (tickCount + getId()) % 5 == 0 && tryToBlink(null)) minded = 0;
+            int alone = StilledConfig.blinkTryInterval();
+            if (alone > 0 && !isFree() && random.nextInt(alone) == 0 && sl.hasNearbyAlivePlayer(getX(), getY(), getZ(), 24)) tryToBlink(null);
+            return;
+        }
+        if (!company.holding() || !TRY_BLINK.equals(company.shown())) {
+            tryingFor = -1;
+            return;
+        }
+        tryingFor++;
+        double mid = getY() + getBbHeight() * 0.6;
+        if (tryingFor >= GATHERS && tryingFor < FAILS) { // more and more of them, in toward it
+            for (int i = 0; i < 1 + (tryingFor - GATHERS) / 8; i++) {
+                double a = random.nextDouble() * Math.PI * 2, r = 0.9 + random.nextDouble() * 0.6, up = random.nextDouble() * 1.6 - 0.8;
+                sl.sendParticles(ModWeather.VOID_SPARK.get(), getX() + Math.cos(a) * r, mid + up, getZ() + Math.sin(a) * r, 0, -Math.cos(a) * r, -up * 0.6, -Math.sin(a) * r, 0.09);
+            }
+        } else if (tryingFor == FAILS) { // and they fall off it
+            for (int i = 0; i < 14; i++) sl.sendParticles(ModWeather.VOID_SPARK.get(), getRandomX(0.6), mid + random.nextDouble() * 0.8, getRandomZ(0.6), 0, 0, -1, 0, 0.12);
+            playSound(ModSounds.STILLED_CHAIN.get(), 1.0F, 0.8F);
+            tryingFor = -1;
+        }
     }
 
     /** On a lead it goes where it is taken; let off, that is its place. */
@@ -872,7 +927,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
             state.setControllerSpeed(nominal > 0 ? Anims.gait(this, nominal, 0.5F, 1.8F) : 1F);
             return state.setAndContinue(pose);
         }));
-        controllers.add(Anims.folkMoods(this, MODEL, s -> s.isAggressive() || s.isCarrying(), s -> null));
+        controllers.add(Anims.folkMoods(this, MODEL, s -> s.isAggressive() || s.isCarrying(), s -> null, TRY_BLINK));
         controllers.add(Anims.fightActions(this, MODEL, "lift", "lay", "free_hands", "called", "freed", "shove_windup", "shove", "shove_miss", "slam_windup", "slam", "slam_miss", "hurt", "free_hurt", "load_hurt"));
     }
 
