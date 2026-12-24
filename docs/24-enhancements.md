@@ -32,7 +32,27 @@ A creature at work stops what it was doing, looks at whoever gave the thing, and
 
 ## How it looks
 
-Each enhancement on an item is a small thing of its material set into it: lapped scales, a floating crystal, a tuft of shards, a turn of chain, a stud, a shulker's lid, settled dust. `client/EnhanceLook` draws them over whatever model the item has (`mixin/ItemRendererEnhanceMixin`), so other mods' gear and resource packs show them too. On worn armor it sits on the body. A trim on armor hides it there and only there: the wearer chooses the look, the enhancement works either way. The models come from `scripts/enhancements.py`.
+Rowen, 2026-12-24, on the first try (one small lump per slot): "extremely lazy". Every kind of gear needs its own picture, made for flat items.
+
+**On items.** There is a picture for each enhancement on each kind of gear: sword, pickaxe, axe, shovel, hoe, bow (also drawn), crossbow, trident, mace, slingshots, shield, helmet, chestplate, leggings, boots and Elytra. They read in the bag at 16 pixels, and in the hand their pixels stand off the item by a depth of their own. The first slot changes the blade or head, the second the guard or binding, the third the grip: level III covers the whole thing, and three different ones each have their place. Part of the head always stays bare, so diamond still looks like diamond.
+
+| | |
+|---|---|
+| Anchored | black dragon scales with violet rims, bone claws, a lit eye |
+| Drift | gold crystal set in teal, chips hovering beside it |
+| Upfall | pearl shards that all grow up, whichever way the item lies |
+| Chained | chain wound round it, loose ends hanging |
+| Pinned | bands of Pinstone with white nails driven through |
+| Rebound | shulker shell with the pale seam showing |
+| Hushed | moth fluff with the eyes of a moth's wing |
+
+**On other mods' gear.** The picture goes by what the item is and only if its outline is close enough to the one the picture was drawn for. Any other shape gets its edge lined in the enhancement's colours, in the same three places.
+
+**On worn armor.** Each piece is painted, and has parts that stand off it: horns and a spine, a ring of crystals round the head, a crown, hanging chain, nails, shell pauldrons, feelers and moth wings. They follow the body and move a little.
+
+**With a trim.** A trim on armor takes the place of all that, on the body and in the bag: the wearer chooses the look, the enhancement works either way. Now and then the trim's own lines glimmer in the enhancement's colour. Weapons always show theirs.
+
+`client/EnhanceLook` draws it (`mixin/ItemRendererEnhanceMixin`, `HumanoidArmorEnhanceMixin`, `ElytraLayerEnhanceMixin`), `client/EnhanceArt` reads the pictures. They are written as text in `scripts/enhancement/`; `scripts/enhancements.py` makes the textures and `enhancement/gear.json` from them.
 
 ## The Breath Horn
 

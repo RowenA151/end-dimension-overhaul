@@ -3,9 +3,9 @@
 
   python3 scripts/enhancements.py <unzipped 1.21.1 client>/assets/minecraft/textures
 
-Writes textures/item/enhancement_details.png (four shades a row, dark to light), models/enhancement/<name>.json (drawn onto
-whatever model the gear has by client/EnhanceLook, middle at 8 8 8), textures/item/breath_horn.png with its models, and
-textures/mob_effect/adrift.png.
+The pictures themselves are text in scripts/enhancement/ (grid.py: colours; tools.py, weapons.py, armor.py: gear as it lies in
+the bag; worn.py: painted on a body; parts.py: what stands off it). This writes textures/enhancement/ and enhancement/gear.json,
+which client/EnhanceArt reads, and textures/item/breath_horn.png with its models and textures/mob_effect/adrift.png.
 """
 import json
 import sys
@@ -13,20 +13,14 @@ from pathlib import Path
 
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "enhancement"))
+from armor import G  # noqa: E402  (every picture; armor.py builds on weapons.py and tools.py)
+from grid import PAL  # noqa: E402
+from parts import PARTS, W  # noqa: E402
+from worn import wings, worn  # noqa: E402
+
 VANILLA = Path(sys.argv[1])
 ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/endoverhaul"
-
-# one row of shades each, dark to light
-SHADES = {
-    "anchored": ["1d1230", "3a2560", "5f3f94", "a583d8"],
-    "drift": ["14676b", "2fb5b5", "7df0e8", "e6fffb"],
-    "upfall": ["7d62a8", "b79ae0", "e2d2f7", "fffaff"],
-    "chained": ["2a3040", "4b566d", "7d8ba6", "b9c3d6"],
-    "pinned": ["33363f", "5a5f6b", "8d94a1", "cfd5dd"],
-    "rebound": ["4a2a52", "7f5288", "b080b8", "e0bce4"],
-    "hushed": ["8f88a0", "bcb4c9", "e2dcea", "ffffff"],
-}
-
 
 def rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
@@ -44,62 +38,99 @@ def model(name, data):
     path.write_text(json.dumps(data, indent=2) + "\n")
 
 
-def palette():
-    im = Image.new("RGBA", (16, 16))
-    for row, shades in enumerate(SHADES.values()):
-        for i, c in enumerate(shades):
-            for x in range(4):
-                for y in range(2):
-                    im.putpixel((i * 4 + x, row * 2 + y), rgb(c))
-    save(im, "item/enhancement_details")
+# How far a pixel stands off the gear, in eighths of a pixel, and which ones shine; written into the alpha as 255 - depth - 16 if it shines.
+DEPTH = {"1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "w": 5, "v": 3, "e": 6, "t": 2, "u": 3, "y": 2, "z": 1, "p": 3, "q": 4}
+SHINES = {"anchored": "e", "drift": "345v", "upfall": "45", "pinned": "56"}
+LOOSE = ("drift", "hushed", "upfall")  # specks of these that touch nothing hang in the air and move
+GEAR = {  # the outline each kind was drawn for: gear of another shape gets its edge lined instead (client/EnhanceArt)
+    "sword": "iron_sword", "pickaxe": "iron_pickaxe", "axe": "iron_axe", "shovel": "iron_shovel", "hoe": "iron_hoe", "bow": "bow", "bow_drawn": "bow_pulling_1",
+    "bow_full": "bow_pulling_2", "crossbow": "crossbow_standby", "crossbow_loaded": "crossbow_arrow", "mace": "mace", "trident": "trident", "slingshot": None,
+    "helmet": "iron_helmet", "chestplate": "iron_chestplate", "leggings": "iron_leggings", "boots": "iron_boots", "elytra": "elytra", "shield": "", "trident_held": ""}
 
 
-def box(kind, frm, size, shade=2, turn=None, about=None):
-    """A box by its lowest corner, measured from the middle; its top a shade lighter and its underside darker."""
-    row = list(SHADES).index(kind)
+def pixel(e, c, coded=True):
+    r = rgb(PAL[e][c])
+    return r[:3] + (255 - DEPTH[c] - (16 if c in SHINES.get(e, "") else 0),) if coded else r
 
-    def uv(k):
-        k = max(0, min(3, k))
-        return [k * 4 + 1, row * 2 + 0.5, k * 4 + 3, row * 2 + 1.5]
 
-    lit = {"up": shade + 1, "south": shade, "north": shade, "east": shade - 1, "west": shade, "down": shade - 2}
-    out = {"from": [round(8 + v, 3) for v in frm], "to": [round(8 + v + s, 3) for v, s in zip(frm, size)],
-           "faces": {d: {"uv": uv(k), "texture": "#0"} for d, k in lit.items()}}
-    if turn:
-        axis, angle = turn
-        out["rotation"] = {"origin": [8 + v for v in (about or (0, 0, 0))], "axis": axis, "angle": angle}
+def specks(rows, solid):
+    """The pixels of small islands that touch neither the drawing nor the gear."""
+    todo = {(x, y) for y, r in enumerate(rows) for x, c in enumerate(r) if c != "."}
+    out = set()
+    while todo:
+        island, edge = set(), [todo.pop()]
+        while edge:
+            x, y = edge.pop()
+            island.add((x, y))
+            for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if n in todo:
+                    todo.remove(n)
+                    edge.append(n)
+        if len(island) <= 2 and not island & solid:
+            out |= island
     return out
 
 
-def details():
-    d = {}
-    # three scales, lapped like roof tiles
-    d["anchored"] = [box("anchored", (-1.5, -1.5, -1.35), (3, 3, 2.7), 1, ("z", 45)),
-                     box("anchored", (-1.1, -0.1, -1.55), (2.2, 2.2, 3.1), 2, ("z", 45)),
-                     box("anchored", (-0.5, 0.9, -1.75), (1.0, 1.0, 3.5), 3, ("z", 45))]
-    # a long crystal, waist and two points
-    d["drift"] = [box("drift", (-0.8, -2.4, -0.8), (1.6, 4.8, 1.6), 2), box("drift", (-1.4, -1.3, -1.4), (2.8, 2.6, 2.8), 1, ("y", 45)),
-                  box("drift", (-0.4, -3.0, -0.4), (0.8, 6.0, 0.8), 3)]
-    # a tuft of shards that all grow up
-    d["upfall"] = [box("upfall", (-0.7, -1.6, -1.3), (1.4, 4.4, 2.6), 2), box("upfall", (-1.9, -1.6, -1.0), (1.1, 3.0, 2.0), 1, ("z", 22.5), (-1.3, -1.6, 0)),
-                   box("upfall", (0.8, -1.6, -1.0), (1.1, 3.4, 2.0), 2, ("z", -22.5), (1.3, -1.6, 0)), box("upfall", (-1.5, -2.0, -1.2), (3.0, 0.7, 2.4), 0)]
-    # two turns of chain wound across, and a loose end
-    links = []
-    for y in (-1.1, 1.1):
-        for x, wide in ((-1.9, True), (-0.6, False), (0.7, True)):
-            h = 1.5 if wide else 0.8
-            links.append(box("chained", (x, y - h / 2, -1.3 if wide else -1.5), (1.4, h, 2.6 if wide else 3.0), 2 if wide else 1, ("z", -45)))
-    links += [box("chained", (1.0, -3.0, 0.9), (0.7, 1.3, 0.5), 2), box("chained", (1.15, -4.1, 0.75), (0.4, 1.2, 0.8), 1)]
-    d["chained"] = links
-    # a stud driven right through
-    d["pinned"] = [box("pinned", (-1.5, -1.5, -1.0), (3, 3, 2), 0), box("pinned", (-1.1, -1.1, -1.4), (2.2, 2.2, 2.8), 2), box("pinned", (-0.5, -0.5, -1.7), (1, 1, 3.4), 3)]
-    # a shulker's lid, shut on the gear
-    d["rebound"] = [box("rebound", (-1.9, -1.9, -1.4), (3.8, 1.5, 2.8), 1), box("rebound", (-1.9, -0.1, -1.6), (3.8, 1.2, 3.2), 2), box("rebound", (-1.2, 1.1, -1.3), (2.4, 0.8, 2.6), 3)]
-    # dust that has settled
-    d["hushed"] = [box("hushed", (x, y, -0.75 - s / 4), (s, s, 1.5 + s / 2), k) for x, y, s, k in
-                   ((-1.9, -1.2, 1.1, 2), (-0.5, -0.3, 1.5, 3), (1.1, 0.7, 0.9, 2), (-1.3, 1.1, 0.8, 1), (0.7, -1.9, 1.0, 2), (0.3, 1.8, 0.6, 3), (-2.4, 0.2, 0.6, 3), (2.0, -0.7, 0.6, 1))]
-    for name, elements in d.items():
-        model(f"enhancement/{name}", {"textures": {"0": "endoverhaul:item/enhancement_details", "particle": "endoverhaul:item/enhancement_details"}, "elements": elements})
+def sheet():
+    """gear.png: a row for each kind of gear, a column for each enhancement and zone; the loose specks to the right, then the outline; under them the parts of worn armor."""
+    height = sum(len(z[0]["drift"]) for z in G.values()) + 32
+    im = Image.new("RGBA", (704, height))
+    index, y0 = {"kinds": {}, "parts": {}, "worn": {}, "shades": {e: [p.get(k, p["4"]) for k in "12345"] for e, p in PAL.items()}}, 0
+    for kind, zones in G.items():
+        h, solid = len(zones[0]["drift"]), set()
+        if GEAR[kind] != "":
+            base = Image.open(VANILLA / f"item/{GEAR[kind]}.png" if GEAR[kind] else ASSETS / f"textures/item/{kind}.png").convert("RGBA")
+            solid = {(x, y) for x in range(16) for y in range(16) if base.getpixel((x, y))[3] > 25}
+            for x, y in solid:
+                im.putpixel((672 + x, y0 + y), (255, 255, 255, 255))
+        index["kinds"][kind] = [y0, h]
+        for zone, by in zones.items():
+            for col, e in enumerate(PAL):
+                if e not in by:
+                    continue
+                loose = specks(by[e], solid) if e in LOOSE and solid else set()
+                for y, row in enumerate(by[e]):
+                    for x, c in enumerate(row):
+                        if c != ".":
+                            im.putpixel(((col * 3 + zone) * 16 + x + (336 if (x, y) in loose else 0), y0 + y), pixel(e, c))
+        y0 += h
+    x0, low = 0, 0
+    for e, parts in PARTS.items():
+        index["parts"][e] = {}
+        for name, art in parts.items():
+            rows = art.split("/")
+            w = max(map(len, rows))
+            if x0 + w > 704:
+                x0, y0, low = 0, y0 + low, 0
+            for y, row in enumerate(rows):
+                for x, c in enumerate(row):
+                    if c != ".":
+                        im.putpixel((x0 + x, y0 + y), pixel(e, c))
+            index["parts"][e][name] = [x0, y0, w, len(rows)]
+            x0, low = x0 + w, max(low, len(rows))
+        index["worn"][e] = {slot: [{"part": p, "bone": b, "at": at, "turn": turn, "both": bool(both), "motion": m} for p, b, at, turn, both, m in places] for slot, places in W[e].items()}
+    im = im.crop((0, 0, 704, y0 + low))
+    index["size"] = list(im.size)
+    save(im, "enhancement/gear")
+    path = ASSETS / "enhancement/gear.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(index, separators=(",", ":")) + "\n")
+
+
+def bodies():
+    """What is painted on worn armor and wings, in the layout of vanilla's sheets; what shines goes on a sheet of its own."""
+    wing = Image.open(VANILLA / "entity/elytra.png").convert("RGBA")
+    for e in PAL:
+        outer, inner = worn(e)
+        for name, rows in (("outer", outer), ("inner", inner), ("wings", wings(e, G["elytra"][0][e]))):
+            for lit in (False, True):
+                im = Image.new("RGBA", (64, 32))
+                for y, row in enumerate(rows):
+                    for x, c in enumerate(row):
+                        if c != "." and (c in SHINES.get(e, "")) == lit and (name != "wings" or wing.getpixel((x, y))[3] > 25):
+                            im.putpixel((x, y), pixel(e, c, False))
+                if not lit or im.getbbox():
+                    save(im, f"enhancement/{e}_{name}{'_lit' if lit else ''}")
 
 
 def horn():
@@ -144,7 +175,7 @@ def adrift():
     save(im, "mob_effect/adrift")
 
 
-palette()
-details()
+sheet()
+bodies()
 horn()
 adrift()

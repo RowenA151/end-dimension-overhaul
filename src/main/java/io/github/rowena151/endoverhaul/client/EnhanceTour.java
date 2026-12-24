@@ -3,12 +3,13 @@ package io.github.rowena151.endoverhaul.client;
 import io.github.rowena151.endoverhaul.enhance.Charged;
 import io.github.rowena151.endoverhaul.enhance.Charging;
 import io.github.rowena151.endoverhaul.enhance.Enhancement;
+import io.github.rowena151.endoverhaul.enhance.Enhancements;
+import io.github.rowena151.endoverhaul.registry.ModEnhance;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -33,7 +34,7 @@ final class EnhanceTour {
             {"minecraft:enderman", "", "pinned"}, {"knucklebone", "", "rebound"}, {"hushed_scutter", "", "hushed"}};
 
     private static String gear(String item, String... on) {
-        return "minecraft:" + item + "[endoverhaul:enhancements=[" + String.join(",", java.util.Arrays.stream(on).map(s -> '"' + s + '"').toList()) + "]]";
+        return (item.contains(":") ? "" : "minecraft:") + item + "[endoverhaul:enhancements=[" + String.join(",", java.util.Arrays.stream(on).map(s -> '"' + s + '"').toList()) + "]]";
     }
 
     static void stops(MinecraftServer server, VisualPassTour.Sink sink) {
@@ -43,31 +44,32 @@ final class EnhanceTour {
                 "effect give @s minecraft:night_vision infinite 0 true", "clear @s", END + "tp @s " + (x + 0.5) + " " + (y + 1) + " " + (z + 0.5) + " 0 5", "gamemode spectator @s"), 160, () -> view(CameraType.FIRST_PERSON));
         sink.add("enh-floor", List.of(END + "fill " + (x - 12) + " " + y + " " + (z - 6) + " " + (x + 12) + " " + y + " " + (z + 26) + " minecraft:end_stone", "gamemode survival @s",
                 END + "tp @s " + (x + 0.5) + " " + (y + 1) + " " + (z + 0.5) + " 0 0"), 40, null);
-        List<String> bag = new ArrayList<>();
-        String[] kinds = {"diamond_sword", "bow", "shield", "diamond_chestplate"};
-        int slot = 0;
-        for (Enhancement e : Enhancement.values()) for (String k : kinds) if (slot < 27) bag.add("item replace entity @s inventory." + slot++ + " with " + gear(k, e.getSerializedName()));
-        String[] all = {gear("netherite_sword", "upfall", "drift", "pinned"), gear("netherite_axe", "chained", "chained", "hushed"), gear("mace", "upfall", "upfall", "upfall"), gear("trident", "drift", "rebound", "pinned"),
-                gear("crossbow", "chained", "anchored", "rebound"), gear("iron_pickaxe", "anchored", "anchored", "anchored"), gear("elytra", "upfall"), "endoverhaul:breath_horn[endoverhaul:breaths=8]",
-                "endoverhaul:upfall_shard[endoverhaul:charged={},minecraft:enchantment_glint_override=true]"};
-        for (int i = 0; i < all.length; i++) bag.add("item replace entity @s hotbar." + i + " with " + all[i]);
-        sink.add("enh-bag", bag, 20, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new InventoryScreen(Minecraft.getInstance().player))));
-        String[] held = {all[0], all[1], all[2], all[3], gear("bow", "drift", "upfall", "hushed"), all[4], all[5], gear("shield", "rebound", "pinned", "chained"), all[7]};
+        // every picture as it lies in the bag, at level I and at level III, the plain item at the end of the row
+        String[] tools = {"diamond_sword", "diamond_pickaxe", "iron_axe", "netherite_shovel", "golden_hoe", "mace"}, others = {"bow", "crossbow", "trident", "endoverhaul:slingshot", "shield", "elytra"},
+                armor = {"diamond_helmet", "iron_chestplate", "netherite_leggings", "golden_boots", "shears", "endoverhaul:pith_slingshot"};
+        page(server, end, sink, "enh-bag-tools", tools, 1);
+        page(server, end, sink, "enh-bag-tools-3", tools, 3);
+        page(server, end, sink, "enh-bag-others", others, 1);
+        page(server, end, sink, "enh-bag-others-3", others, 3);
+        page(server, end, sink, "enh-bag-armor", armor, 1);
+        String[] held = {"diamond_sword", "diamond_pickaxe", "iron_axe", "netherite_shovel", "golden_hoe", "bow", "crossbow", "trident", "mace", "shield", "endoverhaul:slingshot"};
+        Enhancement[] all = Enhancement.values();
         for (int i = 0; i < held.length; i++) {
-            String it = held[i];
+            String e = all[i % all.length].getSerializedName(), it = gear(held[i], e, e, e);
             sink.add("enh-hand-" + i, List.of("item replace entity @s weapon.mainhand with " + it), 25, () -> view(CameraType.FIRST_PERSON));
             sink.add("enh-hand-" + i + "-3rd", List.of(), 15, () -> view(CameraType.THIRD_PERSON_FRONT));
         }
-        sink.add("enh-horn", List.of(), 12, () -> use(true));
+        sink.add("enh-horn", List.of("item replace entity @s weapon.mainhand with endoverhaul:breath_horn[endoverhaul:breaths=8]"), 25, () -> use(true));
         sink.add("enh-horn-1st", List.of(), 12, () -> view(CameraType.FIRST_PERSON));
-        // seven sets, then one with a trim, which hides it
-        List<String> stands = new ArrayList<>(List.of("clear @s", END + "tp @s " + (x + 0.5) + " " + (y + 1) + " " + (z + 2.5) + " 0 8"));
-        int n = 0;
-        for (Enhancement e : Enhancement.values()) stands.add(stand(x - 5.5 + 1.5 * n++, y + 1, z + 7.5, e.getSerializedName(), ""));
-        stands.add(stand(x - 5.5 + 1.5 * n, y + 1, z + 7.5, "upfall", ",\"minecraft:trim\":{material:\"minecraft:gold\",pattern:\"minecraft:silence\"}"));
-        sink.add("enh-stands", stands, 30, () -> { use(false); view(CameraType.FIRST_PERSON); });
-        sink.add("enh-stands-l", List.of(END + "tp @s " + (x - 4) + " " + (y + 1) + " " + (z + 4.8) + " 0 10"), 15, null);
-        sink.add("enh-stands-r", List.of(END + "tp @s " + (x + 2.5) + " " + (y + 1) + " " + (z + 4.8) + " 0 10"), 15, null);
+        // each set from the front and from behind, then with a trim, which is all that is seen of it but for a glimmer
+        for (int i = 0; i < all.length; i++) {
+            String e = all[i].getSerializedName(), trim = ",\"minecraft:trim\":{material:\"minecraft:gold\",pattern:\"minecraft:silence\"}";
+            sink.add("enh-stand-" + e, List.of("item replace entity @s weapon.mainhand with minecraft:air", "kill @e[type=minecraft:armor_stand]", END + "tp @s " + (x + 0.5) + " " + (y + 1) + " " + (z + 2.4) + " 0 7",
+                    stand(x - 1.6, y + 1, z + 6.2, 180, e, ""), stand(x + 0.5, y + 1, z + 6.2, 20, e, ""), stand(x + 2.6, y + 1, z + 6.2, 215, e, trim)), 30, () -> { use(false); view(CameraType.FIRST_PERSON); Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true); });
+        }
+        List<String> wings = new ArrayList<>(List.of("kill @e[type=minecraft:armor_stand]", END + "tp @s " + (x + 0.5) + " " + (y + 1) + " " + (z + 3.5) + " 0 8"));
+        for (int i = 0; i < all.length; i++) wings.add(END + "summon minecraft:armor_stand " + (x - 4 + 1.5 * i) + " " + (y + 1) + " " + (z + 7.5) + " {ArmorItems:[{},{},{id:\"minecraft:elytra\",count:1,components:{\"endoverhaul:enhancements\":[\"" + all[i].getSerializedName() + "\"]}},{}]}");
+        sink.add("enh-wings", wings, 30, null);
         sink.add("enh-smith", List.of("kill @e[type=minecraft:armor_stand]"), 20, () -> server.execute(() -> {
             var p = server.getPlayerList().getPlayers().getFirst();
             p.openMenu(new SimpleMenuProvider((id, inv, who) -> new SmithingMenu(id, inv, ContainerLevelAccess.create(end, who.blockPosition())) {
@@ -101,11 +103,26 @@ final class EnhanceTour {
         return BuiltInRegistries.ITEM.get(io.github.rowena151.endoverhaul.EndOverhaul.id(enhancement));
     }
 
-    private static String stand(double x, int y, double z, String on, String more) {
-        String[] set = {"boots", "leggings", "chestplate", "helmet"};
+    private static String stand(double x, int y, double z, int turned, String on, String more) {
+        String[] set = {"iron_boots", "netherite_leggings", "diamond_chestplate", "diamond_helmet"};
         List<String> items = new ArrayList<>();
-        for (String s : set) items.add("{id:\"minecraft:diamond_" + s + "\",count:1,components:{\"endoverhaul:enhancements\":[\"" + on + "\"]" + more + "}}");
-        return END + "summon minecraft:armor_stand " + x + " " + y + " " + z + " {Rotation:[180f,0f],ShowArms:1b,ArmorItems:[" + String.join(",", items) + "]}";
+        for (String s : set) items.add("{id:\"minecraft:" + s + "\",count:1,components:{\"endoverhaul:enhancements\":[\"" + on + "\"]" + more + "}}");
+        return END + "summon minecraft:armor_stand " + x + " " + y + " " + z + " {Rotation:[" + turned + "f,0f],ShowArms:1b,ArmorItems:[" + String.join(",", items) + "]}";
+    }
+
+    /** A chest that shows {@code items}, a row each: every enhancement {@code level} times, then the plain one and one with three different ones. */
+    private static void page(MinecraftServer server, ServerLevel end, VisualPassTour.Sink sink, String name, String[] items, int level) {
+        sink.add(name, List.of(), 20, () -> server.execute(() -> {
+            var box = new net.minecraft.world.SimpleContainer(54);
+            for (int r = 0; r < items.length; r++) for (int c = 0; c < 9; c++) {
+                ItemStack it = new ItemStack(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(items[r])));
+                Enhancement[] all = Enhancement.values();
+                if (c < 7) it.set(ModEnhance.ENHANCEMENTS.get(), new Enhancements(java.util.Collections.nCopies(level, all[c])));
+                else if (c == 8) it.set(ModEnhance.ENHANCEMENTS.get(), new Enhancements(List.of(all[r], all[(r + 2) % 7], all[(r + 4) % 7])));
+                box.setItem(r * 9 + c, it);
+            }
+            server.getPlayerList().getPlayers().getFirst().openMenu(new SimpleMenuProvider((id, inv, who) -> net.minecraft.world.inventory.ChestMenu.sixRows(id, inv, box), Component.literal(name)));
+        }));
     }
 
     private static void use(boolean down) {
