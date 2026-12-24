@@ -1809,12 +1809,28 @@ public final class SmokeTest {
             require(io.github.rowena151.endoverhaul.domain.Domains.latelySlainAt(end, drift.getX(), drift.getZ()) != null
                     && io.github.rowena151.endoverhaul.hollow.HollowSpawner.chance(end, drift.getX(), drift.getZ()) == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hollowAfterKillChance(),
                     "a kill does not show its cost at " + drift);
+            // in the deep below it as well, where no sky is open
+            BlockPos deep = null;
+            for (int k = 0; k < 72 && deep == null; k++) {
+                int hx = floor.getX() + (int) (Math.cos(k * Math.PI / 4) * (60 + 40 * (k / 8 % 3))), hz = floor.getZ() + (int) (Math.sin(k * Math.PI / 4) * (60 + 40 * (k / 8 % 3)));
+                end.getChunk(hx >> 4, hz >> 4);
+                BlockPos q = new BlockPos(hx, new int[] {-20, -8, -40}[k / 24], hz);
+                if (top(end, hx, hz) <= q.getY()) continue; // open sky: the rule above would do
+                var hollow = io.github.rowena151.endoverhaul.hollow.HollowSpawner.trySpawnAt(end, q, false);
+                if (hollow == null) continue;
+                deep = q;
+                hollow.discard();
+            }
+            require(deep != null, "no Hollow could drift past in the deep below the dead domain");
             var dead = fates.peek(io.github.rowena151.endoverhaul.domain.Domains.at(end, drift.getX(), drift.getZ()));
             long today = end.getGameTime();
             var time = (net.minecraft.world.level.storage.ServerLevelData) server.getWorldData().overworldData();
             time.setGameTime(dead.stateSince() + (long) (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hollowAfterKillDays() * 24000) + 1);
             boolean still = io.github.rowena151.endoverhaul.domain.Domains.latelySlainAt(end, drift.getX(), drift.getZ()) != null;
+            var late = io.github.rowena151.endoverhaul.hollow.HollowSpawner.trySpawnAt(end, deep, false);
+            if (late != null) late.discard();
             time.setGameTime(today);
+            require(late == null, "a Hollow still drifts under a domain long dead, at " + deep);
             require(!still, "a kill shows its cost for ever");
             // The egg and the compass find a living dragon: not this slain cluster's.
             var sensed = io.github.rowena151.endoverhaul.dragon.DragonSense.nearestLiving(end, floor.getX(), floor.getY(), floor.getZ());
