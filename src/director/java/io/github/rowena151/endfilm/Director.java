@@ -581,7 +581,7 @@ public final class Director {
         // before the land is there nobody can say what is in the way: only roughly where to go
         if (s.has("see")) eye = origin.add(s.has("near") ? new Vec3(s.getAsJsonArray("near").get(0).getAsDouble(), s.getAsJsonArray("near").get(1).getAsDouble(), s.getAsJsonArray("near").get(2).getAsDouble()) : Vec3.ZERO).add(0, 3, 0);
         else camera(shotStart);
-        if (scene.has("clean")) clear();
+        if (cleaned(s)) clear();
         command(String.format(java.util.Locale.ROOT, "execute in " + stage.location() + " run tp @a %.3f %.3f %.3f", eye.x, eye.y - 1.62, eye.z));
         if (scene.has("gametime")) { // the sky's clouds drift by the world's age: the same for every take
             MinecraftServer server = MC.getSingleplayerServer();
