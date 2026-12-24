@@ -20,6 +20,7 @@ final class Billow extends TextureSheetParticle {
     private final float size, solid;
     private final boolean lit;
     private final boolean thins;
+    private boolean slow;
 
     private Billow(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, SpriteSet sprites, int rgb, float size, float solid, int ticks, boolean lit) {
         super(level, x, y, z);
@@ -50,12 +51,21 @@ final class Billow extends TextureSheetParticle {
         return new Billow(level, x, y, z, vx, vy, vz, shapes, rgb, LookConfig.DUST_SIZE.f(), LookConfig.DUST_ALPHA.f(), LookConfig.DUST_TICKS.i(), true);
     }
 
+    /** Haze over a well: it gathers and thins slowly, so no puff is seen to start or end. */
+    static Billow haze(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, SpriteSet sprites) {
+        Billow b = new Billow(level, x, y, z, vx, vy, vz, sprites, LookConfig.HAZE_COLOUR.i(), LookConfig.HAZE_SIZE.f(), LookConfig.HAZE_ALPHA.f(), LookConfig.HAZE_TICKS.i(), false);
+        b.slow = true;
+        b.alpha = 0;
+        return b;
+    }
+
     @Override
     public void tick() {
         super.tick();
         if (removed) return;
         setSpriteFromAge(sprites);
-        alpha = solid * Math.min(1F, (1F - (float) age / lifetime) * 2.5F) * (thins ? clear(x, y, z, 1) : 1F);
+        float left = 1F - (float) age / lifetime;
+        alpha = solid * (slow ? Mth.sin(left * Mth.PI) : Math.min(1F, left * 2.5F)) * (thins ? clear(x, y, z, 1) : 1F);
     }
 
     /** How much of a breath's puff is left at this place: it thins out in front of the camera, so it never blinds you. {@code share}: of the configured distance. */

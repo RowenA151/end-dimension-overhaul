@@ -1,12 +1,14 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.terrain.Dragonfall;
 import io.github.rowena151.endoverhaul.worldgen.BigSpireDensity;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
+import io.github.rowena151.endoverhaul.worldgen.EndCaveDensity;
 import io.github.rowena151.endoverhaul.worldgen.SpireShape;
 import io.github.rowena151.endoverhaul.worldgen.TerrainStackDensity;
 import java.util.ArrayList;
@@ -44,6 +46,15 @@ final class TerrainStackSmoke {
             spots.add(new int[] {s.x() + (int) s.rx(), s.z()});
             spots.add(new int[] {s.sx() + 8, s.sz() + 8});
         }
+        // land big enough for ordinary caves, which not every spot of it has
+        int big = 0;
+        for (int ring = 4; ring <= 60 && big < 8; ring++)
+            for (int a = 0; a < 16 && big < 8; a++) {
+                int x = ox + (int) (Math.cos(a * Math.PI / 8 + ring) * ring * 64), z = oz + (int) (Math.sin(a * Math.PI / 8 + ring) * ring * 64);
+                if (EndCaveDensity.mask(l, x, z) < EndOverhaulConfig.cavesMinIslandHeight()) continue;
+                spots.add(new int[] {x, z});
+                big++;
+            }
         SpireShape spire = BigSpireDensity.nearest(l, ox, oz, 60);
         if (spire != null) spots.add(new int[] {(int) spire.x(), (int) spire.z()});
         for (int[] s : new int[][] {VerticalTerrainSmoke.ribbonSpot(l), VerticalTerrainSmoke.liftedSpot(l)}) if (s != null) spots.add(s);

@@ -82,6 +82,9 @@ public final class ModWeather {
     public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.fx.ChainRearParticle>> CHAIN_REAR = PARTICLES.register("chain_rear",
             io.github.rowena151.endoverhaul.fx.ChainRearParticle::type);
 
+    /** The haze that hangs over a First's well and pours from the First who sank or turned: soft and dark (client/Billow). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WELL_HAZE = PARTICLES.register("well_haze", () -> new SimpleParticleType(false));
+
     /** Air a Breath Grazer sucks in: flies to its mouth (client/DrawnAir). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DRAWN_AIR = PARTICLES.register("drawn_air", () -> new SimpleParticleType(true));
 

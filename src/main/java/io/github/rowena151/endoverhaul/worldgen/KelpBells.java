@@ -87,7 +87,7 @@ public final class KelpBells {
             for (int z = z0 + STEP / 2; z < z0 + cell; z += STEP) {
                 r[0] = 0;
                 float h = ClusterIslandsDensity.height(l, x, z, r);
-                if (h < 80f || r[0] < minR || r[0] < best - 1e-6) continue;
+                if (h < KelpBellConfig.minIslandHeight() || r[0] < minR || r[0] < best - 1e-6) continue;
                 if (r[0] > best + 1e-6) {
                     if (EndBiomes.zone(l, x, z) != EndZones.Zone.DEEP) continue;
                     best = r[0];

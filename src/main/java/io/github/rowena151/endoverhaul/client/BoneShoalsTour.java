@@ -52,6 +52,16 @@ final class BoneShoalsTour {
         });
         sink.add("bones-plumes", List.of(), 120, () -> look(server, end, at[0], 6, 3.5, 12, 14, 0, 4));
         sink.add("bones-under", List.of(), 120, () -> look(server, end, at[0], -30, -16, 45, 0, -2, 0));
+        // the rib ends in the outer ground: from its edge toward the body, along both sides, and from over it
+        double[][] from = {{0, 9, 62, 0, 0}, {-50, 8, 46, 20, 40}, {50, 8, -46, -20, -40}, {0, 34, -80, 0, -20}};
+        for (int i = 0; i < from.length; i++) {
+            double[] f = from[i];
+            sink.add("bones-splinter-" + i, List.of(), i == 0 ? 500 : 160, () -> {
+                var l = EndLattice.get(server);
+                if (at[0] == null) at[0] = DragonfallSource.bones(l, BoneShoalsSmoke.nearest(l));
+                look(server, end, at[0], f[0], f[1], f[2], f[3], 3, f[4]);
+            });
+        }
         Knucklebone[] crabs = new Knucklebone[3];
         sink.add("bones-knucklebones", List.of(), 160, () -> crabs(server, end, at[0], crabs));
         sink.add("bones-knucklebone-leaves", List.of(), 26, () -> {

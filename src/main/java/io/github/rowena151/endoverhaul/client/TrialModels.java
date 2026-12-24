@@ -84,8 +84,9 @@ final class TrialModels {
     static void prize(MultiBufferSource buffers, PoseStack pose, TrialPose.State s, ItemStack item, float size, int light, Level level) {
         if (size * s.prize < 0.02F) return;
         pose.pushPose();
-        pose.translate(0.5F, 8.4F * PX, 0.5F);
+        pose.translate(0.5F, 7.7F * PX, 5.6F * PX); // near the window and low in it: from eye height the roof hides what stands higher or farther in
         pose.pushPose();
+        pose.translate(0F, 0F, 2.4F * PX); // the light stays in the middle, or its corners sweep out through the shut door
         tilt(pose, s.spin);
         halo(buffers, pose, s, 1.5F, 0.16F * s.glow);
         halo(buffers, pose, s, 2.1F, 0.1F * s.glow);
@@ -98,7 +99,7 @@ final class TrialModels {
     }
 
     /** A prize's width in the cage, blocks, and the least light it stands in. */
-    private static final float PRIZE = 0.56F;
+    private static final float PRIZE = 0.46F;
     private static final int PRIZE_LIGHT = 15;
 
     /** As above, {@code heart} of its size. */
@@ -144,7 +145,7 @@ final class TrialModels {
     static void glow(MultiBufferSource buffers, PoseStack pose, ModelResourceLocation model, TrialPose.State s, float k) {
         if (PackGlow.covers()) k = model == CHARGE ? 2F * k : 0F;
         if (k <= 0.004F) return;
-        VertexConsumer c = buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS));
+        VertexConsumer c = buffers.getBuffer(GlowTypes.added(InventoryMenu.BLOCK_ATLAS));
         boolean pack = PackGlow.world() && DeckMesh.shaderPackInUse();
         float lit = pack ? 1F : k, alpha = pack ? Math.min(1F, k) : 1F;
         for (BakedQuad q : Minecraft.getInstance().getModelManager().getModel(model).getQuads(null, null, RandomSource.create(42), ModelData.EMPTY, null))

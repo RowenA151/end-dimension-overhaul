@@ -41,7 +41,7 @@ public final class CausewayStones {
      * The columns (index x + z * 16) of the chunk at (x0, z0) that lie on a stone of the First's road, or null for none: they
      * built on level ground, so nothing breaks these up later.
      */
-    static boolean[] levelled(ClusterLattice l, int x0, int z0) {
+    public static boolean[] levelled(ClusterLattice l, int x0, int z0) {
         WellCauseways c = of(l);
         if (c == null) return null;
         boolean[] out = null;

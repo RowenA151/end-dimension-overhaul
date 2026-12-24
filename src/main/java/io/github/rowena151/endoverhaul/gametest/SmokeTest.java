@@ -61,6 +61,11 @@ public final class SmokeTest {
             LifeWatch.start(server, () -> failed = !(finished = true));
             return;
         }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("mournwatch")) { // this too
+            failed = true;
+            MournWatch.start(server, () -> failed = !(finished = true));
+            return;
+        }
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("skywatch")) { // this too
             failed = true;
             SkyWatch.start(server, () -> failed = !(finished = true));
@@ -74,6 +79,13 @@ public final class SmokeTest {
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("brewerwatch")) { // and this
             failed = true;
             BrewerWatch.start(server, () -> failed = !(finished = true));
+            return;
+        }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("surfacemap")) { // pictures, no check
+            failed = true; // a crash on the way must not read as a pass
+            SurfaceSurvey.maps(server);
+            failed = !(finished = true);
+            server.halt(false);
             return;
         }
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("surfacewatch")) { // and this
@@ -294,11 +306,11 @@ public final class SmokeTest {
             // the outer third of the ramp, the rest of it, and past it. More rays are walked until the outer third, a
             // narrow band, has land enough to judge by.
             int[] walked = new int[3], soiled = new int[3], byType = new int[12];
-            int rays = 48, pockets = 0;
+            int rays = 96, pockets = 0;
             var walkedChunks = new java.util.LinkedHashSet<Long>();
             for (int k = 0; k < rays && pockets < 24 && (pockets < 6 || walked[0] <= 400); k++) {
-                // three turns of 16 rays, each turn offset by a third of a ray's spacing
-                double a = (k % 16 + (k / 16) / 3.0) * Math.PI * 2 / 16 + 0.13;
+                // six turns of 16 rays, each of the first three offset by a third of a ray's spacing, the next three between those
+                double a = (k % 16 + (k / 16 % 3) / 3.0 + k / 48 / 6.0) * Math.PI * 2 / 16 + 0.13;
                 double hit = -1;
                 for (double r = 160; r < spawn.domainRadius() * e * 0.7; r += 16) {
                     int x = cx + (int) Math.round(Math.cos(a) * r), z = cz + (int) Math.round(Math.sin(a) * r);
@@ -3353,16 +3365,16 @@ public final class SmokeTest {
             var pith = io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_PITH.get();
             int looked = 0;
             BlockPos found = null;
-            // Only chunks the seed's roll gives a tree, nearest the Eyrie first (the coral check has loaded most of them).
+            // Only chunks in a Grove's pocket, nearest the Eyrie first (the coral check has loaded most of them).
             search:
             for (int ring = 0; ring <= 64; ring++) // out past the Eyrie's own Wastes to the Grove's pockets (V1-D)
                 for (int cx = -ring; cx <= ring; cx++) for (int cz = -ring; cz <= ring; cz++) {
                     if (Math.max(Math.abs(cx), Math.abs(cz)) != ring) continue;
                     int ccx = (x0 >> 4) + cx, ccz = (z0 >> 4) + cz;
-                    if (!io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature.holdsTree(l.seed(), l, ccx, ccz)) continue;
+                    if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.groveDepth(l, ccx * 16 + 8.0, ccz * 16 + 8.0) <= 0) continue;
                     if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(end.getSeed(), ccx * 16 + 8.5, ccz * 16 + 8.5) > 0) continue; // the perch's breath zone grows none (T13)
                     var ch = end.getChunk(ccx, ccz);
-                    // A tree needs dry island ground: a tree chunk under the void-tear sea or over the void grows none, so
+                    // A tree needs dry island ground: a chunk under the void-tear sea or over the void grows none, so
                     // it is not counted. Most trees are slim, with no geode (slimShare), so look at enough dry chunks.
                     int dry = 0;
                     for (int x = 4; x < 12; x++) for (int z = 4; z < 12; z++) {
@@ -3371,7 +3383,7 @@ public final class SmokeTest {
                         if (top > end.getMinBuildHeight() + 1 && ch.getFluidState(ground).isEmpty() && ch.getFluidState(ground.below()).isEmpty()) dry++;
                     }
                     if (dry < 32) continue;
-                    if (looked++ >= 32) break search;
+                    if (looked++ >= 80) break search;
                     // A trunk stands anywhere in its chunk; its geode's cluster sits two above the base.
                     for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
                         int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.chunkHeight(ch, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
@@ -3888,8 +3900,9 @@ public final class SmokeTest {
             int tops = 0, obsTops = 0, endTops = 0, obsidian = 0, caps = 0, stems = 0, mycelium = 0;
             for (int pass = 0; pass < 2; pass++) {
                 int[] at = pass == 0 ? obs : mush;
-                for (int cdx = -1; cdx <= 1; cdx++)
-                    for (int cdz = -1; cdz <= 1; cdz++) {
+                int by = pass == 0 ? 3 : 1; // one scorched patch can fill a chunk or two: the ground is judged wider
+                for (int cdx = -by; cdx <= by; cdx++)
+                    for (int cdz = -by; cdz <= by; cdz++) {
                         var ch = end.getChunk((at[0] >> 4) + cdx, (at[1] >> 4) + cdz);
                         for (int bx = 0; bx < 16; bx++)
                             for (int bz = 0; bz < 16; bz++) {
@@ -3903,7 +3916,7 @@ public final class SmokeTest {
                                     if (pass == 1 && st.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP_STEM.get())) stems++;
                                     if (pass == 1 && st.is(net.minecraft.world.level.block.Blocks.MYCELIUM)) mycelium++;
                                 }
-                                if (pass == 0) {
+                                if (pass == 0 && ch.getNoiseBiome(wx >> 2, top >> 2, wz >> 2).is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.OBSIDIAN_WASTES)) {
                                     var st = ch.getBlockState(new BlockPos(wx, top, wz));
                                     if (st.is(net.minecraft.world.level.block.Blocks.END_STONE)) { tops++; endTops++; }
                                     else if (st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) || st.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) { tops++; obsTops++; }

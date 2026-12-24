@@ -14,6 +14,8 @@ import io.github.rowena151.endoverhaul.registry.ModHoard;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.terrain.MossPatches;
+import io.github.rowena151.endoverhaul.terrain.Simplex;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import java.util.LinkedHashSet;
@@ -115,8 +117,8 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /**
-     * The shaft's and the Throat's walls: Void Slate strata, solid slate low down, moss on the Throat's faces. Up the shaft a
-     * rib of slate winds from ledge to ledge, and Abyss Moss grows on the wall round each vent and in tufts along the rib:
+     * The shaft's and the Throat's walls: rolling Void Slate strata that thicken on the way down to solid slate, moss in patches on the Throat's faces. Up the shaft a
+     * rib of slate winds from ledge to ledge, and Abyss Moss grows on the wall round each vent and in cushions along the rib:
      * a trail of light that shows the way from one ledge to the next.
      */
     private static boolean walls(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
@@ -124,6 +126,9 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         int strata = UnderConfig.breachStrataBelowY(), solid = UnderConfig.breachSolidBelowY(), mossBelow = UnderConfig.breachMossBelowY();
         double throatMoss = UnderConfig.breachThroatMoss();
         double rib = UnderConfig.breachRibWidth() / 2, tufts = UnderConfig.breachRibMoss(), ring = UnderConfig.breachVentMoss();
+        // patches, not single blocks: a wall reads as grown and laid down, never as confetti
+        Simplex beds = new Simplex(s.seed() ^ 0x57A7AL);
+        MossPatches bell = new MossPatches(s.seed(), throatMoss, 7), cushions = new MossPatches(s.seed() ^ 0x71BL, tufts, 5);
         int step = s.kind().ledgeStep();
         java.util.List<BlockPos> vents = new java.util.ArrayList<>();
         if (step > 0) for (int i = 1; i <= ledgeCount(s); i++) vents.add(ventSpot(s, s.top() + i * step));
@@ -139,24 +144,30 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
                     long h = hash(s.seed(), x, y, z);
                     boolean ledge = nearShaft && CaveSites.inShaft(s, x, y, z, 1) && !CaveSites.inShaft(s, x, y, z, 0) && y >= s.top();
                     BlockState put = null;
-                    if (y < solid || y < strata && Math.floorMod(y, 4) < 2) put = slate;
+                    if (y < solid || y < strata && bed(beds, x, y, z, (strata - y) / (double) Math.max(1, strata - solid))) put = slate;
                     if (nearShaft && y >= s.top() && CaveSites.inShaft(s, x, y, z, 1.5) && open(level, x, y, z)) {
                         double[] a = CaveSites.axis(s, y);
                         double t = Math.atan2(z + 0.5 - a[1], x + 0.5 - a[0]), mid = step <= 0 ? 0 : (y - s.top()) / (double) step * 2.1 + s.ph();
-                        if (step > 0 && Math.abs(Math.atan2(Math.sin(t - mid), Math.cos(t - mid))) * CaveSites.shaftWidth(s, y) <= rib) put = frac(h) < tufts ? moss : slate;
+                        if (step > 0 && Math.abs(Math.atan2(Math.sin(t - mid), Math.cos(t - mid))) * CaveSites.shaftWidth(s, y) <= rib) put = cushions.mossed(x + y, z - y, 0) ? moss : slate;
                         for (BlockPos v : vents) {
                             double d = Math.sqrt(v.distToCenterSqr(x + 0.5, y + 0.5, z + 0.5));
                             if (d < ring && frac(mix(h)) > d / ring - 0.35) put = moss;
                         }
                     }
                     if (ledge && y < mossBelow) put = moss;
-                    else if (nearThroat && CaveSites.inThroat(s, x, y, z, 1.5) && frac(h) < throatMoss && open(level, x, y, z)) put = moss;
+                    else if (nearThroat && CaveSites.inThroat(s, x, y, z, 1.5) && bell.mossed(x + y, z - y, 0) && open(level, x, y, z)) put = moss;
                     if (put != null) {
                         level.setBlock(m.set(x, y, z), put, Block.UPDATE_CLIENTS);
                         any = true;
                     }
                 }
         return any;
+    }
+
+    /** Whether a slate stratum runs through a block: beds of uneven depth that roll with the ground, {@code deep} (0 to 1) of the way down to solid slate. */
+    private static boolean bed(Simplex n, int x, int y, int z, double deep) {
+        double h = y + 2.2 * n.noise(x / 17.0, z / 17.0) + 0.7 * n.noise(x / 6.0 + 50, z / 6.0 - 50);
+        return n.noise(h * 0.19, 7.5) < -0.55 + 1.5 * deep;
     }
 
     private static boolean open(WorldGenLevel level, int x, int y, int z) {

@@ -64,12 +64,25 @@ class QuickCubesTest {
         int[] rgb = new int[16 * 8];
         Arrays.fill(rgb, 0xFF000000);
         rgb[3 * 16 + 4] = 0xFF000001;
-        var t = new QuickCubes.Texels(16, 8, rgb);
+        var t = new QuickCubes.Texels(16, 8, rgb, 0xFFFFFF);
         assertTrue(t.lit(side(2, 2, 5, 4), 0));
         assertFalse(t.lit(side(2, 2, 4, 4), 0));
         assertFalse(t.lit(side(2, 4, 5, 6), 0));
         assertTrue(t.lit(side(2, 2, 2, 4), 0), "no width: it can't be judged, so it is drawn");
-        assertTrue(new QuickCubes.Texels(0, 0, null).lit(side(0, 0, 1, 1), 0));
+        assertTrue(new QuickCubes.Texels(0, 0, null, -1).lit(side(0, 0, 1, 1), 0));
+    }
+
+    /** A mask's black texels hide what is behind them, so their sides are drawn; one see-through texel and it is sorted. */
+    @Test
+    void readsAMask() {
+        int[] rgb = new int[16 * 8];
+        rgb[3 * 16 + 4] = 0xFF000000;
+        var t = new QuickCubes.Texels(16, 8, rgb, -1);
+        assertTrue(t.lit(side(2, 2, 5, 4), 0));
+        assertFalse(t.lit(side(2, 2, 4, 4), 0));
+        assertTrue(t.solid());
+        rgb[0] = 0x80FFFFFF;
+        assertFalse(t.solid());
     }
 
     /** A side on these texels of a 16 by 8 texture. */

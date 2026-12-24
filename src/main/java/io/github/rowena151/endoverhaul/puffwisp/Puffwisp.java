@@ -229,6 +229,12 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
 
     private int lastBounce;
 
+    /** A dragon came at what hides among its tendrils: it swells and lights. */
+    public void stirred() {
+        triggerAnim(Anims.ACTION, "giant_flare");
+        playSound(ModSounds.PUFFWISP_PULSE.get(), 2.0F, 0.5F);
+    }
+
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, source, recentlyHit);
@@ -537,7 +543,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
             return state.setAndContinue(pose);
         }));
         controllers.add(Anims.moods(this, MODEL, true, Puffwisp::isLeashed));
-        controllers.add(Anims.actions(this, MODEL, "pulse", "hurt", "breed", "giant_bounce"));
+        controllers.add(Anims.actions(this, MODEL, "pulse", "hurt", "breed", "giant_bounce", "giant_flare"));
     }
 
     /** Client: the tick it last went faster than 0.5 blocks/s. Its speed comes in steps (a still tick or two between), so it counts as swimming for a while after. */

@@ -232,6 +232,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         long now = sl.getGameTime();
         int phase = (int) ((now + getId()) % 20);
         if (phase == 0 || (hollow != null && !hollow.isAlive())) hollow = findHollow(sl);
+        if (phase == 0 && skyHome != null) passer = passing(sl);
         if (phase % 5 == 0 || (focus != null && !focus.isAlive())) chooseFocus(sl);
         if (busyFor > 0 && busyAt != null) turnTo(busyAt);
         else if (heard != null && now >= heardFrom && hollow == null && state() != WARN) turnTo(heard);
@@ -241,6 +242,20 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         if ((now + getId()) % Math.max(1, OnlookerConfig.endermanCheckTicks()) == 0) turnEndermenAway(sl);
         if (busyFor > 0) busyFor--;
         else setState(lookAt == null ? IDLE : hollow != null && lookAt == hollow ? SHADOW : lookAt == focus ? WATCH : WARN);
+    }
+
+    /** A dragon or an Elder Wyrm going by its flock: all of its eyes go with it. */
+    @Nullable
+    private Entity passer;
+
+    @Nullable
+    private Entity passing(ServerLevel level) {
+        double r = io.github.rowena151.endoverhaul.config.SkyMeetingsConfig.eyesRange();
+        if (r <= 0) return null;
+        Entity best = null;
+        for (Mob m : level.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(r), m -> m.isAlive() && (m instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon || m instanceof io.github.rowena151.endoverhaul.elder.ElderWyrm)))
+            if (best == null || m.distanceToSqr(this) < best.distanceToSqr(this)) best = m;
+        return best;
     }
 
     /** Where a noise came from, and from when until when it looks there (alive/). */
@@ -300,6 +315,10 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         if (hollow != null && hollow.isAlive()) {
             focus = hollow;
             lookAt = hollow;
+            return;
+        }
+        if (skyHome != null && passer != null && passer.isAlive() && passer.distanceToSqr(this) < Math.min(bestSq, Mth.square((double) io.github.rowena151.endoverhaul.config.SkyMeetingsConfig.eyesRange()))) {
+            focus = lookAt = passer;
             return;
         }
         focus = p;

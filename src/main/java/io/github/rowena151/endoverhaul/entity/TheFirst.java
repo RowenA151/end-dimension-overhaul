@@ -558,7 +558,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
             }
             case MOURNER -> {
                 if (random.nextInt(20) == 0)
-                    level().addParticle(net.minecraft.core.particles.ParticleTypes.SQUID_INK, getRandomX(0.4), getY() + getBbHeight() * 0.85, getRandomZ(0.4), 0, -0.02, 0);
+                    level().addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.WELL_HAZE.get(), getRandomX(0.4), getY() + getBbHeight() * 0.85, getRandomZ(0.4), 0, -0.02, 0);
             }
             default -> {
             }

@@ -100,7 +100,7 @@ public class VaulterRenderer extends GeoEntityRenderer<Vaulter> implements Quick
         public void render(PoseStack pose, Vaulter v, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers, VertexConsumer buffer,
                 float partialTick, int light, int overlay) {
             if (v.isInvisible()) return;
-            RenderType glow = RenderType.eyes(NUBS[v.isBaby() ? 0 : v.litNubs()]);
+            RenderType glow = GlowTypes.added(NUBS[v.isBaby() ? 0 : v.litNubs()]);
             getRenderer().reRender(model, pose, buffers, v, glow, buffers.getBuffer(glow), partialTick, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
         }
     }
