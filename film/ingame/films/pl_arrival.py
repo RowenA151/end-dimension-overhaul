@@ -26,8 +26,8 @@ F.room('rod', 4, at=COURT, eye=[(0, -5.4, 3, 8.6), (4.5, -4.7, 2.8, 8.2)], look=
        does=[(-1, f'{END}setblock 3984 63 1308 minecraft:end_rod[facing=north]')], title='The Wayfinder stone', text='The rod on top points the way to the nearest First well.')
 F.room('urn', 3.6, at=COURT, eye=[(0, 4.4, 2.2, 3.4), (4.5, 3.7, 1.9, 3.5)], look=[.6, .5, 4.4], fov=58, light=OPEN, walk=dict(traveler=[(0, 0, 0, 1.2), (1.3, .2, 0, 2.3)]), aim=dict(traveler=[(0, [1, .4, 5])]), wear=hand('minecraft:iron_sword'),
        does=NO_MOTES + [(-1.2, f'{END}kill @e[type=item,x=3984,y=60,z=1304,distance=..12]'), (-1.1, f'{END}setblock {at(URN)} minecraft:air'), (-1, f'{END}setblock {at(URN)} endoverhaul:first_urn{{item:{{id:"endoverhaul:architectural_fragment",count:3}}}}'),
-             (2.2, 'traveler', 'mine', URN), (2.2, f'{END}summon item 3985.6 60.5 1307.4 {{Item:{{id:"minecraft:ender_pearl",count:2}},Motion:[.05d,.22d,-.04d],PickupDelay:200}}')],
-       title="The First's Urn", text='Break it for Architectural Fragments, and Ender Pearls with luck.')
+             (2.2, 'traveler', 'mine', URN)],
+       title="The First's Urn", text='Break it: it may hold Architectural Fragments like these.')
 F.room('lit', 3.6, at=ARCH, eye=[(0, 4.8, 2.7, 5.8), (4, 4.2, 2.5, 5)], look=[0, 2, 0], fov=62, light=OPEN, walk=dict(traveler=[(0, 1.7, 0, 3.4), (1.6, .8, 0, 1.8), (2.75, .8, 0, 1.8), (2.75, *AWAY)]), aim=dict(traveler=[(0, [0, 1.4, 0])]), wear=hand('minecraft:ender_pearl'),
        does=NO_MOTES + [(2.6, 'traveler', 'touch', LIT)], title='Lit gates', text='Use an Ender Pearl on one: it takes you to a dungeon.')
 F.room('sealed', 4.6, eye=[(0, -5.8, 2.8, 1), (5.5, -5.4, 2.5, .3)], look=[-3.7, 1.4, -4], fov=60, light=OPEN, walk=dict(traveler=[(0, -1.4, 0, 0), (1.4, -2.7, 0, -1.6)]), aim=dict(traveler=[(0, [-4, 1.4, -4])]), wear=hand('endoverhaul:trial_key'),
