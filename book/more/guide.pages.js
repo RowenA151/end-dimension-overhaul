@@ -435,7 +435,7 @@ const CH = [
   ...cards('For the stand and the fire', ['breath_gel','breath_gel_block','potion_clump','bottled_culture','end_furnace'])]],
 ['gear', 'Living and building', () => [
   one('living_here', {bare:1}),
-  ...(REEL.ho_home ? [page('A home in the End', `${reel('ho_home', 'Void Anchor, Ward Lantern and Living Loam at work')}<p>Three blocks make a corner of the End yours: one keeps you out of the void, one keeps monsters off, and one keeps things growing.</p>`)] : []),
+  ...(REEL.ho_home ? [page('A home in the End', `${reel('ho_home', 'Void Anchor, Ward Lantern and Living Loam at work')}<p>Three blocks make a corner of the End yours: one keeps you out of the void, one keeps monsters from spawning, and one keeps things growing.</p>`)] : []),
   ...cards('Three blocks for a home', ['void_anchor','ward_lantern','living_loam']),
   one('building', {title:'What you can build with'}),
   ...family('Stone', [shape('end_cobblestone'), shape('mossy_end_cobblestone'), ['worn_end_stone','end_stone_stairs','end_stone_slab','cracked_end_stone_bricks','chiseled_end_stone_bricks'], shape('mossy_end_stone_bricks'), ['scorched_end_stone'], shape('scorched_end_stone_bricks')]),
