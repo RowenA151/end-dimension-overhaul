@@ -70,6 +70,29 @@ public class AnimationClipsGameTests {
         h.succeed();
     }
 
+    /** What a creature does about a player lasts as long as its clip: a shorter row cuts it off, a longer one leaves it standing about. */
+    @GameTest(template = "empty")
+    public static void everyAnticLastsAsLongAsItsClip(GameTestHelper h) {
+        StringBuilder off = new StringBuilder();
+        for (EntityType<?> type : io.github.rowena151.endoverhaul.alive.antic.Antics.kinds()) {
+            if (!(type.create(h.getLevel()) instanceof GeoEntity geo)) continue;
+            Set<String> names = new TreeSet<>();
+            for (AnimationController<?> c : geo.getAnimatableInstanceCache().getManagerForId(((Entity) geo).getId()).getAnimationControllers().values()) names.addAll(triggerables(c));
+            for (var a : io.github.rowena151.endoverhaul.alive.antic.Antics.of(type)) {
+                String n = names.stream().filter(s -> s.endsWith("." + a.clip())).findFirst().orElse(null);
+                JsonObject file = n == null ? null : load(n.split("\\.")[1]);
+                if (file == null || !file.has(n)) {
+                    off.append(' ').append(EntityType.getKey(type).getPath()).append('.').append(a.clip()).append(" has no clip");
+                    continue;
+                }
+                double ticks = file.getAsJsonObject(n).get("animation_length").getAsDouble() * 20;
+                if (a.ticks() < ticks - 1 || a.ticks() > ticks + 60) off.append(' ').append(n).append(" is ").append(ticks).append(" ticks, its row ").append(a.ticks());
+            }
+        }
+        h.assertTrue(off.isEmpty(), "antics that don't fit their clips:" + off);
+        h.succeed();
+    }
+
     /**
      * The dragon at rest stirs now and then (T13a): it gets up where it lies, stays up a while (its perch idles), lies
      * down again without its sit starting over; provoked while up, it roars into the fight at once.

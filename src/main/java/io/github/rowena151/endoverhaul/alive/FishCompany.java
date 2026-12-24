@@ -58,6 +58,12 @@ public final class FishCompany {
         return "play".equals(shown) && fish.tickCount < busyUntil;
     }
 
+    /** It is at something of its own ({@code antic/}) for {@code ticks}: no mood of its begins meanwhile, and whoever is here has been noticed. */
+    public void occupy(int ticks) {
+        busyUntil = Math.max(busyUntil, fish.tickCount + ticks);
+        near = true;
+    }
+
     private boolean free() {
         return fish.isAlive() && !fish.isNoAi() && fish.tickCount >= busyUntil && ((Shoaler) fish).calm();
     }

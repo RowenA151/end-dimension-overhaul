@@ -10,13 +10,18 @@ public final class MobLifeConfig {
     private MobLifeConfig() {}
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, POD_RANGE, BREACH_INTERVAL, POD_BOLT_TICKS, FROG_ANSWER_RANGE, FROG_HUSH_RANGE, FROG_HUSH_TICKS, ONLOOKER_HEAR_RANGE, ONLOOKER_GLANCE_TICKS, MOTE_SCATTER_RANGE, ENCOUNTER_COOLDOWN, WAKE_LOOK_TICKS, LITH_BREACH_INTERVAL, DEATH_LOOK_RANGE, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS, DUCK_RANGE, DUCK_TICKS, MOTH_DOZE_TICKS, CUBE_RIDE_TICKS, WYRM_DANCE_TICKS, WYRM_WELCOME_AFTER, LITH_WAIT_TICKS, LITH_WAIT_RANGE, LITH_GREET_RANGE, CUBE_COMPANY_RANGE, WYRM_DANCE_RANGE, WYRM_DANCE_RISE, FISH_NOTICE_RANGE, FISH_PLAY_INTERVAL, FISH_PLAY_SPREAD, FISH_SEEN, FISH_GREET_RANGE, FISH_PLAY_RANGE, FISH_LOOK_HEIGHT, FISH_START_COOLDOWN, FISH_LOOK_COOLDOWN, FOLK_SEEN, FOLK_NOTICE_RANGE, FOLK_START_COOLDOWN, FOLK_GREET_RANGE, FOLK_AWAY_RANGE, FOLK_MISS_TICKS, FOLK_HOME_RANGE, MANNERS_SEEN, MANNERS_NOTICE_RANGE, MANNERS_START_COOLDOWN, MANNERS_GREET_RANGE, RAIN_LOOK, SUNRISE, FIRE_RANGE;
-    private static ModConfigSpec.DoubleValue YOUNG_CHANCE, ENCOUNTER_RATE, MOTE_SLEEPER_CHANCE, BOLT_SPEED, BREACH_POWER, FIRST_COMER_BOOST, MOTH_DOZE_CHANCE, WYRM_REST_COMPANY, KELP_LIFE, SHELF_LIFE;
+    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, POD_RANGE, BREACH_INTERVAL, POD_BOLT_TICKS, FROG_ANSWER_RANGE, FROG_HUSH_RANGE, FROG_HUSH_TICKS, ONLOOKER_HEAR_RANGE, ONLOOKER_GLANCE_TICKS, MOTE_SCATTER_RANGE, ENCOUNTER_COOLDOWN, WAKE_LOOK_TICKS, LITH_BREACH_INTERVAL, DEATH_LOOK_RANGE, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS, DUCK_RANGE, DUCK_TICKS, MOTH_DOZE_TICKS, CUBE_RIDE_TICKS, WYRM_DANCE_TICKS, WYRM_WELCOME_AFTER, LITH_WAIT_TICKS, LITH_WAIT_RANGE, LITH_GREET_RANGE, CUBE_COMPANY_RANGE, WYRM_DANCE_RANGE, WYRM_DANCE_RISE, FISH_NOTICE_RANGE, FISH_PLAY_INTERVAL, FISH_PLAY_SPREAD, FISH_SEEN, FISH_GREET_RANGE, FISH_PLAY_RANGE, FISH_LOOK_HEIGHT, FISH_START_COOLDOWN, FISH_LOOK_COOLDOWN, FOLK_SEEN, FOLK_NOTICE_RANGE, FOLK_START_COOLDOWN, FOLK_GREET_RANGE, FOLK_AWAY_RANGE, FOLK_MISS_TICKS, FOLK_HOME_RANGE, MANNERS_SEEN, MANNERS_NOTICE_RANGE, MANNERS_START_COOLDOWN, MANNERS_GREET_RANGE, RAIN_LOOK, SUNRISE, FIRE_RANGE, ANTIC_COOLDOWN, ANTIC_GAP, ANTIC_FORGET, ANTIC_CROWD;
+    private static ModConfigSpec.DoubleValue YOUNG_CHANCE, ENCOUNTER_RATE, MOTE_SLEEPER_CHANCE, BOLT_SPEED, BREACH_POWER, FIRST_COMER_BOOST, MOTH_DOZE_CHANCE, WYRM_REST_COMPANY, KELP_LIFE, SHELF_LIFE, ANTIC_RATE;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
         b.comment("Creatures aware of each other, of you and of dragons overhead.").push("mobLife");
         ENABLED = b.comment("The whole of it. Off, each creature goes about alone as before.").define("enabled", true);
+        ANTIC_RATE = b.comment("How often creatures do something of their own about a player who turns up, comes close, crouches twice, stares, jumps about or leaves, as a multiple (0: never).").defineInRange("anticRate", 1.0, 0.0, 100.0);
+        ANTIC_COOLDOWN = b.comment("About how many ticks before one creature does the same thing again.").defineInRange("anticCooldown", 1800, 0, 720000);
+        ANTIC_GAP = b.comment("Fewest ticks between two different ones by the same creature.").defineInRange("anticGap", 160, 0, 720000);
+        ANTIC_FORGET = b.comment("Ticks out of its sight after which a player is new to it again.").defineInRange("anticForgetTicks", 2400, 20, 720000);
+        ANTIC_CROWD = b.comment("Most of a kind that are at such a thing at once, near each other.").defineInRange("anticCrowd", 2, 1, 64);
         HERD_RANGE = b.comment("Blocks within which creatures of a kind count as one herd: they keep together, share alarms and answer calls.").defineInRange("herdRange", 16, 0, 48);
         HERD_SPREAD = b.comment("Blocks a herd member may be from the one that leads before it walks back to it.").defineInRange("herdSpread", 7, 2, 48);
         HEAR_RANGE = b.comment("Blocks within which a creature hears a block broken, a door, a landing (game event tag endoverhaul:startling) and turns to it (0: deaf).").defineInRange("hearRange", 12, 0, 48);
@@ -210,4 +215,9 @@ public final class MobLifeConfig {
     public static int mannersStartCooldown() { return safe(MANNERS_START_COOLDOWN, 400); }
     public static int mannersGreetRange() { return safe(MANNERS_GREET_RANGE, 7); }
     public static double youngChance() { return safe(YOUNG_CHANCE, 0.25); }
+    public static double anticRate() { return enabled() ? safe(ANTIC_RATE, 1.0) : 0; }
+    public static int anticCooldown() { return safe(ANTIC_COOLDOWN, 1800); }
+    public static int anticGap() { return safe(ANTIC_GAP, 160); }
+    public static int anticForgetTicks() { return safe(ANTIC_FORGET, 2400); }
+    public static int anticCrowd() { return safe(ANTIC_CROWD, 2); }
 }

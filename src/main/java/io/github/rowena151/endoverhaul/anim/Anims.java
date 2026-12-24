@@ -141,6 +141,18 @@ public final class Anims {
         return (float) Math.max(min, Math.min(max, speed / nominal));
     }
 
+    /** What {@code owner}'s kind does for a player or at a meeting ({@code alive/antic}): one more trigger each on its mood controller. */
+    public static <T extends net.minecraft.world.entity.LivingEntity & GeoAnimatable> void antics(T owner, String model, AnimationController<T> c) {
+        for (String a : io.github.rowena151.endoverhaul.alive.antic.Antics.clips(owner.getType())) c.triggerableAnim(a, once(model, a));
+    }
+
+    /** Whether it has walked off from the clip it plays: one made to be played on the move goes on. */
+    private static <T extends net.minecraft.world.entity.LivingEntity & GeoAnimatable> boolean walksOff(T owner, AnimationController<T> c, String model) {
+        if (owner.walkAnimation.speed() <= 0.3F) return false;
+        var now = c.getCurrentAnimation();
+        return now == null || !io.github.rowena151.endoverhaul.alive.antic.Antics.moves(owner.getType(), now.animation().name().substring(("animation." + model + ".").length()));
+    }
+
     /** The controller of a creature's moods (alive/): asleep by its pose, the rest triggered. */
     public static final String MOOD = "mood";
 
@@ -160,11 +172,12 @@ public final class Anims {
             boolean dozing = owner.getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING;
             if (owner.isDeadOrDying()) return PlayState.STOP;
             if (state.getController().isPlayingTriggeredAnimation())
-                return dozing || owner.walkAnimation.speed() > 0.3F || hidden.test(owner) ? PlayState.STOP : PlayState.CONTINUE;
+                return dozing || walksOff(owner, state.getController(), model) || hidden.test(owner) ? PlayState.STOP : PlayState.CONTINUE;
             return dozing ? state.setAndContinue(asleep) : PlayState.STOP;
         });
         c.receiveTriggeredAnimations();
         for (String a : new String[] {"wake", "perk", "look_up", "greet", "play"}) c.triggerableAnim(a, once(model, a));
+        antics(owner, model, c);
         if (cowers) c.triggerableAnim("cower", loop(model, "cower"));
         return c;
     }
@@ -179,6 +192,7 @@ public final class Anims {
                 state.getController().isPlayingTriggeredAnimation() && !owner.isDeadOrDying() && !busy.test(owner) ? PlayState.CONTINUE : PlayState.STOP);
         c.receiveTriggeredAnimations();
         for (String a : new String[] {"perk", "look_up", "greet", "play"}) c.triggerableAnim(a, once(model, a));
+        antics(owner, model, c);
         return c;
     }
 
@@ -190,7 +204,7 @@ public final class Anims {
     public static <T extends net.minecraft.world.entity.LivingEntity & GeoAnimatable> AnimationController<T> folkMoods(T owner, String model,
             java.util.function.Predicate<T> busy, java.util.function.Function<T, String> waiting, String... more) {
         AnimationController<T> c = new AnimationController<>(owner, MOOD, 5, state -> {
-            if (!state.getController().isPlayingTriggeredAnimation() || owner.isDeadOrDying() || owner.walkAnimation.speed() > 0.3F || busy.test(owner)) return PlayState.STOP;
+            if (!state.getController().isPlayingTriggeredAnimation() || owner.isDeadOrDying() || walksOff(owner, state.getController(), model) || busy.test(owner)) return PlayState.STOP;
             var now = state.getController().getCurrentAnimation();
             String wait = waiting.apply(owner);
             boolean fits = now == null || (wait == null ? !now.animation().name().contains(".kneel_") && !now.animation().name().contains(".rest_")
@@ -200,6 +214,7 @@ public final class Anims {
         c.receiveTriggeredAnimations();
         for (String a : io.github.rowena151.endoverhaul.alive.FolkCompany.MOODS) c.triggerableAnim(a, once(model, a));
         for (String a : more) c.triggerableAnim(a, once(model, a));
+        antics(owner, model, c);
         return c;
     }
 
@@ -212,12 +227,13 @@ public final class Anims {
             java.util.function.BiPredicate<T, String> fits, java.util.Collection<String> clips) {
         String prefix = "animation." + model + ".";
         AnimationController<T> c = new AnimationController<>(owner, MOOD, 5, state -> {
-            if (!state.getController().isPlayingTriggeredAnimation() || owner.isDeadOrDying() || !floats && owner.walkAnimation.speed() > 0.3F) return PlayState.STOP;
+            if (!state.getController().isPlayingTriggeredAnimation() || owner.isDeadOrDying() || !floats && walksOff(owner, state.getController(), model)) return PlayState.STOP;
             var now = state.getController().getCurrentAnimation();
             return now == null || fits.test(owner, now.animation().name().substring(prefix.length())) ? PlayState.CONTINUE : PlayState.STOP;
         });
         c.receiveTriggeredAnimations();
         for (String a : clips) c.triggerableAnim(a, once(model, a));
+        antics(owner, model, c);
         return c;
     }
 

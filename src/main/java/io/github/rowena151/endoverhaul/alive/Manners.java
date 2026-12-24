@@ -100,6 +100,12 @@ public final class Manners {
         return self.tickCount < busyUntil && who.calm();
     }
 
+    /** It is at something of its own ({@code antic/}) for {@code ticks}: no mood of its begins meanwhile, and whoever is here has been noticed. */
+    public void occupy(int ticks) {
+        busyUntil = Math.max(busyUntil, self.tickCount + ticks);
+        near = true;
+    }
+
     private boolean free() {
         return self.isAlive() && !self.isNoAi() && self.tickCount >= busyUntil && soon == null && ready();
     }
