@@ -828,6 +828,7 @@ public class TrialHallsPiece extends RuinBuild {
                 sconceLamp(2 * s, f + 3, v, (v / 3 + room.salt() & 1) == (s > 0 ? 1 : 0));
             }
         }
+        if (room.kind() == Kind.HALLWAY) HallsPassage.line(this);
         grow(0.12);
     }
 
