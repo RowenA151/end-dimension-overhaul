@@ -283,7 +283,8 @@ public final class RiftItems {
                 return InteractionResult.FAIL;
             }
             sl.playSound(null, pos, ModSounds.RIFT_TUNE.get(), SoundSource.BLOCKS, 0.7F, 1.3F);
-            p.displayClientMessage(read, true);
+            // What is missing can be a list wider than the screen: that goes to chat, where it wraps and can be read again.
+            p.displayClientMessage(read, read.equals(Component.translatable("message.endoverhaul.rift.fork_complete")));
             return InteractionResult.SUCCESS;
         }
     }
