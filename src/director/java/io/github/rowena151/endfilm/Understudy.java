@@ -212,6 +212,7 @@ final class Understudy extends FakePlayer {
 
     private static Entity tagged(ServerLevel level, String tag) {
         for (Entity e : level.getAllEntities()) if (e.getTags().contains(tag)) return e;
+        if (ALL.containsKey(tag)) return ALL.get(tag); // an actor: a creature may be sent after the traveler
         throw new IllegalStateException("nobody called " + tag);
     }
 
@@ -250,6 +251,11 @@ final class Understudy extends FakePlayer {
                 Rooms.ready(level, pos, u);
                 u.swing(hand, true);
                 if (!Rooms.opened(level, pos, u)) u.gameMode.useItemOn(u, level, u.getItemInHand(hand), hand, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
+            }
+            case "mine" -> { // breaks the block at pos with what it holds, as at the end of a player's digging
+                var p = o.getAsJsonArray("pos");
+                u.swing(hand, true);
+                u.gameMode.destroyBlock(new net.minecraft.core.BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()));
             }
             case "gust" -> { // the trial's own pushing beam, along a line the shot chooses instead of a chance one; the core at pos must be fighting a trial that has beams
                 var p = o.getAsJsonArray("pos");
