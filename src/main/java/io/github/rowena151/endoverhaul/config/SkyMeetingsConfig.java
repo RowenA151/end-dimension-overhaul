@@ -20,7 +20,7 @@ public final class SkyMeetingsConfig {
         BOW_SPEED = b.comment("Fastest they swim at it, blocks a tick.").defineInRange("bowSpeed", 0.5, 0.05, 3.0);
         MOB_RANGE = b.comment("Wyrms fly at a Veilwing that comes this near a brood rock until it leaves, blocks from its middle (0: they let it be).").defineInRange("mobRange", 44, 0, 128);
         MOB_WYRMS = b.comment("Most Wyrms at one Veilwing.").defineInRange("mobWyrms", 4, 1, 32);
-        MOB_PASSES = b.comment("How often they come close past its back before it has had enough and goes.").defineInRange("mobPasses", 6, 1, 1024);
+        MOB_PASSES = b.comment("How often they come close past its back before it has had enough and goes.").defineInRange("mobPasses", 10, 1, 1024);
         MOB_DRIVEN = b.comment("How far off it goes then, blocks.").defineInRange("mobDriven", 110, 16, 512);
         MOB_SPEED = b.comment("Their speed meanwhile, blocks a tick (a Veilwing glides at 0.55).").defineInRange("mobSpeed", 0.9, 0.05, 3.0);
         MOB_REST = b.comment("Ticks a Veilwing driven off a brood is left alone.").defineInRange("mobRest", 1200, 0, 72000);
@@ -52,7 +52,7 @@ public final class SkyMeetingsConfig {
     public static double bowSpeed() { return d(BOW_SPEED, 0.5); }
     public static int mobRange() { return i(MOB_RANGE, 44); }
     public static int mobWyrms() { return i(MOB_WYRMS, 4); }
-    public static int mobPasses() { return i(MOB_PASSES, 6); }
+    public static int mobPasses() { return i(MOB_PASSES, 10); }
     public static int mobDriven() { return i(MOB_DRIVEN, 110); }
     public static int shyDistance() { return i(SHY, 14); }
     public static double mobSpeed() { return d(MOB_SPEED, 0.9); }

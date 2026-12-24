@@ -906,6 +906,12 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
         return super.shouldBeSaved() && (isTame() || isPersistenceRequired() || requiresCustomPersistence() || hasCustomName() || isLeashed());
     }
 
+    /** It comes out of the air, wherever its home sends it: an animal's rule (grass or daylight under it) would never let one in here. */
+    @Override
+    public boolean checkSpawnRules(net.minecraft.world.level.LevelAccessor level, net.minecraft.world.entity.MobSpawnType reason) {
+        return true;
+    }
+
     @Override
     public boolean removeWhenFarAway(double distance) {
         return distance > 128 * 128 && !isTame() && !hasCustomName() && !isLeashed() && !isVehicle() && !isPersistenceRequired();

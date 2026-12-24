@@ -219,7 +219,25 @@ final class SkyWatch {
         var home = SkyHomes.veilwing(end, p.getX(), p.getZ());
         EndOverhaul.LOGGER.info("SKYWATCH {} at {}: left by {}; the Veilwing's nest {}; {} ms a tick", b, p.toShortString(), left,
                 nestOff(home.key, p), String.format("%.1f", (System.nanoTime() - began) / 1e6 / STAY));
+        elder(b);
         for (String id : List.of("sky_dragon", "wyrm")) if (!kinds.containsKey(id)) wrong.add("no " + id + " in " + b);
+    }
+
+    /** Why an Elder Wyrm does or does not come here. */
+    private void elder(SkyLayout.Biome b) {
+        var k = io.github.rowena151.endoverhaul.skylife.SkyDragonkind.ELDER;
+        if (k.cap(b) <= 0) return;
+        boolean about = kinds.containsKey("elder_wyrm");
+        var h = SkyHomes.elderAbove(end, watcher.getX(), watcher.getZ());
+        int fit = 0, came = 0;
+        for (int i = 0; i < 200; i++) {
+            double a = i * 2.399963, d = 32 + i % 49;
+            if (io.github.rowena151.endoverhaul.skylife.SkySpawner.fits(end, k, watcher.position().add(Math.cos(a) * d, i % 24 - 12, Math.sin(a) * d)) != null) fit++;
+        }
+        for (int i = 0; i < 10; i++) came += io.github.rowena151.endoverhaul.skylife.SkySpawner.trySpawnNear(end, k, watcher).size();
+        if (came == 0 && !about) wrong.add("no Elder Wyrm will come to " + b);
+        var out = io.github.rowena151.endoverhaul.home.Homes.get(end).out(end, h, 0);
+        EndOverhaul.LOGGER.info("SKYWATCH {} Elder Wyrm: {} of 200 spots fit, {} came in 10 tries; home {} lived in {}, out: {}", b, fit, came, h.key, io.github.rowena151.endoverhaul.home.Homes.get(end).lived(h, end.getGameTime()), out);
     }
 
     private String nestOff(String key, BlockPos p) {

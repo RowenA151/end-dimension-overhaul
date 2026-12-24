@@ -60,6 +60,11 @@ public final class BroodWatch extends Goal {
         return b != null && at.distanceToSqr(b[0] + 0.5, b[1], b[2] + 0.5) < (double) r * r;
     }
 
+    /** Whether {@code w} is at {@code d} now. Public for tests. */
+    public static boolean at(Wyrm w, SkyDragon d) {
+        return w.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && g.getGoal() instanceof BroodWatch b && b.dragon == d);
+    }
+
     /** Sets it on {@code d} at once. Public for tests and films. */
     public static boolean set(Wyrm w, SkyDragon d) {
         for (var g : w.goalSelector.getAvailableGoals())
@@ -124,7 +129,7 @@ public final class BroodWatch extends Goal {
         Vec3 want = (past ? away.subtract(wyrm.position()) : to).normalize().scale(SkyMeetingsConfig.mobSpeed());
         if (!level.isPositionEntityTicking(BlockPos.containing(wyrm.position().add(want.scale(24))))) want = to.normalize().scale(SkyMeetingsConfig.mobSpeed() * 0.5);
         if (wyrm.horizontalCollision) want = want.add(0, 0.3, 0);
-        wyrm.setDeltaMovement(wyrm.getDeltaMovement().lerp(want, 0.3));
+        wyrm.setDeltaMovement(wyrm.getDeltaMovement().lerp(want, 0.5));
         if (want.horizontalDistanceSqr() > 1e-4) {
             wyrm.setYRot(Mth.approachDegrees(wyrm.getYRot(), (float) (Mth.atan2(want.z, want.x) * Mth.RAD_TO_DEG) - 90F, 12));
             wyrm.yBodyRot = wyrm.getYRot();

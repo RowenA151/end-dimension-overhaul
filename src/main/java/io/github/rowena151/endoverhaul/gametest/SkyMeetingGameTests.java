@@ -162,7 +162,10 @@ public class SkyMeetingGameTests {
         BlockPos was = d.island();
         h.runAfterDelay(5, () -> wyrms.forEach(w -> h.assertTrue(BroodWatch.set(w, d), "a Wyrm minds no brood")));
         int[] ticks = {0};
-        h.onEachTick(() -> ticks[0]++);
+        h.onEachTick(() -> {
+            // one that gave up or was called away comes back at it, as by a brood rock
+            if (ticks[0]++ % 40 == 39 && d.canBeMobbed()) wyrms.stream().filter(w -> !BroodWatch.at(w, d)).forEach(w -> BroodWatch.set(w, d));
+        });
         h.succeedWhen(() -> {
             h.assertTrue(ticks[0] > 10 && !d.canBeMobbed() && d.island().distSqr(was) > 60 * 60, "not driven off after " + ticks[0] + " ticks: " + d.mobbedBy() + " at it, " + wyrms.stream().map(w -> (int) w.distanceTo(d)).toList() + " off");
             h.assertTrue(d.getHealth() == d.getMaxHealth() && wyrms.stream().allMatch(w -> w.getHealth() == w.getMaxHealth()), "somebody was hurt");
