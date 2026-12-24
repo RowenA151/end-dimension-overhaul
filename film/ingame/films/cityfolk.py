@@ -4,8 +4,8 @@ A = [3593, 58, -909]  # before the tower's east wall, whose two windows are at x
 F = Film('cityfolk', at=A, music='domain_what_sleeps', light=dict(LOOKS['low'], key=[60, 30], fill=.5, exposure=1.2), gametime=40000)
 F.player('traveler', light=8)
 E = 'endoverhaul:'
-F.shot('press', 5.5, ['keeper'], 'full', start=300, up=6, push=.1, preroll=4.2, cast=[('keeper', E + 'custodian', [-.1, -.5], 90)],
-       does=[(-3, dict(do='call', tag='keeper', what='stopAt', args=['idle_tend', [3590, 60, -910]]))],
+F.shot('press', 5.5, ['keeper'], 'full', start=300, up=6, push=.1, preroll=4.2, cast=[('keeper', E + 'custodian', [-.1, -.5], 90, 'attributes:[{id:"minecraft:generic.movement_speed",base:0}]')],
+       does=[(t, dict(do='call', tag='keeper', what='stopAt', args=['idle_tend', [3590, 60, -910]])) for t in (-3, -2, -1, 0, 1)],
        title='In the old city', text='The Custodian makes its round and presses the stones of its walls.')
 WASTE = [1432, 58, 1438]  # open ground: near a city's walls the Stilled goes off to mend them. It is there 10 s before it tries for the first time, and must not pick up a block to mend with before that
 F.shot('blink', 6.5, [dict(at=[0, 0, .3], high=3, wide=4.6)], 'full', at=WASTE, start=330, pin=1, up=5, push=.06, preroll=10.6, cast=[('stilled', E + 'stilled', [0, 0], 0, 'Domain:1L,attributes:[{id:"minecraft:generic.movement_speed",base:0}]'), ('man', 'minecraft:enderman', [2, .5], 60, 'attributes:[{id:"minecraft:generic.movement_speed",base:0}]')],
