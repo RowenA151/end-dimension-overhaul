@@ -270,8 +270,20 @@ public final class Director {
                         said.append(flat(end, Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]), w.length > 5 ? Integer.parseInt(w[5]) : 4));
                     } else if (c.startsWith("halls ")) said.append(Rooms.halls(s, end, c.substring(6).strip()));
                     else if (c.startsWith("undercrofts ")) said.append(Rooms.undercrofts(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
+                    else if (c.startsWith("bells ")) said.append(Rooms.bells(s, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
                     else if (c.startsWith("ribbons ")) said.append(Rooms.ribbons(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
                     else if (c.startsWith("pieces ")) said.append(Rooms.pieces(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
+                    else if (c.startsWith("cathedrals ")) said.append(Rooms.cathedrals(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
+                    else if (c.startsWith("caves ")) {
+                        String[] w = c.split(" +");
+                        said.append(Caves.sites(s, end, w[1], w.length > 2 ? Integer.parseInt(w[2]) : 1));
+                    } else if (c.startsWith("plan ")) {
+                        String[] w = c.split(" +");
+                        said.append(Caves.plan(end, Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4])));
+                    } else if (c.startsWith("blocks ")) {
+                        String[] w = c.split(" +");
+                        said.append(Caves.blocks(end, Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]), w[5]));
+                    }
                     else if (c.equals("stray") || c.startsWith("stray ")) said.append(Strays.halls(s, end, c.substring(5).strip()));
                     else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
                 } catch (RuntimeException x) {
@@ -399,6 +411,13 @@ public final class Director {
         }
         if (does.equals("setting")) { // {"do": "setting", "name": the mod's config key ("feud.everyTicks" where two share one), "value"}: for this film only, for what happens too seldom to wait for
             s.execute(() -> setting(o.get("name").getAsString(), o.get("value").getAsDouble()));
+            return;
+        }
+        if (does.equals("age")) { // {"do": "age", "ticks": 77, "every": 400}: on to the next world age that is 77 past a multiple of 400, for what comes round by it (a First well's beat). Never back: creatures time their blows by it
+            s.execute(() -> {
+                var world = s.getWorldData().overworldData();
+                world.setGameTime(world.getGameTime() + Math.floorMod(o.get("ticks").getAsLong() - world.getGameTime(), o.get("every").getAsLong()));
+            });
             return;
         }
         if (does.equals("wind")) {
