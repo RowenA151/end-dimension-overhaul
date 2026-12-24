@@ -24,8 +24,8 @@ public final class CathedralSites {
     /** Room a city's lift, laid out beside its pieces, takes. */
     private static final int BESIDE = 12;
 
-    /** Room it leaves round a cave biome's way in, for the landmark that stands there. */
-    private static final int MOUTH = 12;
+    /** Room it leaves round a cave biome's way in, for its own corners and the landmark that stands there. */
+    private static final int MOUTH = 26;
 
     /** How far from a satellite its arrival room, court and waystones reach. */
     private static final int ARRIVAL = 56;

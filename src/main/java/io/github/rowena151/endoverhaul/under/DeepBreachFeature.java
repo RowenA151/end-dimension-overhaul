@@ -131,7 +131,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         MossPatches bell = new MossPatches(s.seed(), throatMoss, 7), cushions = new MossPatches(s.seed() ^ 0x71BL, tufts, 5);
         int step = s.kind().ledgeStep();
         java.util.List<BlockPos> vents = new java.util.ArrayList<>();
-        if (step > 0) for (int i = 1; i <= ledgeCount(s); i++) vents.add(ventSpot(s, s.top() + i * step));
+        if (step > 0) for (int i = 1; i <= ventCount(s); i++) vents.add(ventSpot(s, s.top() + i * step));
         boolean any = false;
         int top = Math.min(level.getMaxBuildHeight() - 1, Math.max(s.kind().breach().mouthFromY() + 8, Math.max(strata, solid) + 1));
         for (int x = x0; x < x0 + 16; x++)
@@ -254,6 +254,14 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         return Math.max(0, (s.kind().breach().mouthFromY() - s.top()) / step);
     }
 
+    /** How far over {@code mouthFromY} the ground round a mouth may lie, and so a ledge with a vent. */
+    private static final int HIGHEST = 40;
+
+    /** The same up to where the highest island's mouth opens: each has its vent, so the drafts carry all the way out. One over the ground has no rock and gets none. */
+    static int ventCount(CaveSites.Site s) {
+        return ledgeCount(s) + HIGHEST / Math.max(1, s.kind().ledgeStep());
+    }
+
     /** A spot on ledge {@code y}: bearing {@code off} from its middle, {@code in} blocks in from the shaft's wall. */
     static BlockPos ledgeSpot(CaveSites.Site s, int y, double off, double in) {
         double[] a = CaveSites.axis(s, y);
@@ -275,7 +283,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         if (x0 + 16 < s.sx() - far || x0 > s.sx() + far || z0 + 16 < s.sz() - far || z0 > s.sz() + far) return false;
         boolean any = false;
         int vines = UnderConfig.breachVinesPerLedge(), vlo = UnderConfig.breachVineMin(), vhi = UnderConfig.breachVineMax();
-        for (int i = 1; i <= n; i++) { // the first ledge is one step over the Throat (its top is open)
+        for (int i = 1; i <= ventCount(s); i++) { // the first ledge is one step over the Throat (its top is open)
             int y = s.top() + i * step;
             SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x1ED6EL ^ y));
             BlockPos vent = ventSpot(s, y);
@@ -432,7 +440,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
     private static void hoard(WorldGenLevel level, CaveSites.Site s, int x0, int z0, RandomSource r, BlockPos.MutableBlockPos m) {
         double chance = EndOverhaulConfig.hoardCrystalChance() * UnderConfig.breachHoardMultiplier();
         BlockState crystal = ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
-        int tries = UnderConfig.breachHoardTries(), hi = Math.max(UnderConfig.breachStrataBelowY(), UnderConfig.breachSolidBelowY());
+        int tries = UnderConfig.breachHoardTries(), hi = s.kind().breach().mouthFromY(); // not in the cracks and fangs round the mouth
         for (int i = 0; i < tries; i++) {
             int x = x0 + r.nextInt(16), z = z0 + r.nextInt(16), y = s.floor() + r.nextInt(Math.max(1, hi - s.floor()));
             if (r.nextDouble() >= chance) continue;
