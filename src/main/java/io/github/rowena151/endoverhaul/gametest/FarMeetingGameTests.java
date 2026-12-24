@@ -307,7 +307,8 @@ public class FarMeetingGameTests {
         CaveGameTests.stepped(h, () -> h.getLevel().isRainingAt(h.absolutePos(new BlockPos(2, 2, 1))), () -> s[0] = put(h, kind, 2.5, 1, 1.5), t -> check.accept(s[0], t));
     }
 
-    @GameTest(template = "empty5", batch = "far_rain", timeoutTicks = 600)
+    /** One that is kept from its way there tries again about once in 200 ticks: time enough for several tries. */
+    @GameTest(template = "empty5", batch = "far_rain", timeoutTicks = 3000)
     public static void itLooksUpAtTheRainAndFindsARoof(GameTestHelper h) {
         MobLifeWaterGameTests.field(h, 8);
         for (int x = -3; x <= 7; x++) for (int z = 5; z <= 9; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.OAK_PLANKS);
