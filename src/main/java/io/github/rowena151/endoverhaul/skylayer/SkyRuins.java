@@ -164,7 +164,7 @@ public final class SkyRuins {
             return SkyLayout.unit(SkyLayout.mix(s + 1000 + k));
         }
 
-        /** The ground it floats on: a torn round of End Stone about {@code size} across its middle, {@code depth} deep, its underside slate. */
+        /** The ground it floats on: a torn round of End Stone about {@code size} across its middle, {@code depth} deep, one course of slate through it. */
         private void ground(double size, double depth) {
             int q = (int) (size * 1.2) + 1;
             for (int x = -q; x <= q; x++)
@@ -173,7 +173,7 @@ public final class SkyRuins {
                     if (t > 1) continue;
                     int top = t > 0.86 ? -1 : 0;
                     int low = top - 1 - (int) Math.round(depth * Math.pow(1 - t, 1.1) * (0.55 + 0.8 * n(3, x / 2.8 + 40, z / 2.8 + 40)));
-                    for (int h = low; h <= top; h++) v.set(x, h, z, h == -4 || h < -8 ? Mat.VOID_SLATE : Mat.END_STONE); // one course, and the tips, as on the islets round it
+                    for (int h = low; h <= top; h++) v.set(x, h, z, h == -4 || h < -8 ? Mat.VOID_SLATE : Mat.END_STONE); // one course, and the tips
                     if (t > 0.45 && t < 0.86 && n(4, x / 3.5 + 40, z / 3.5 + 40) > 0.72) v.set(x, top, z, Mat.BREATH_MOSS);
                 }
         }

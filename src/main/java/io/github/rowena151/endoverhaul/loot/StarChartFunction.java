@@ -7,11 +7,13 @@ import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.mixin.MapItemSavedDataInvoker;
+import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModLoot;
 import io.github.rowena151.endoverhaul.skylayer.SkyAerie;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -21,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
 import net.minecraft.world.level.saveddata.maps.MapId;
@@ -33,9 +36,10 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Star Chart (docs/22): turns the item into a map of the End's sky centred on the nearest Elder Aerie, with an X on it
+ * The Star Chart (docs/22): turns the item into a map of the End's sky centred on one of the nearest Elder Aeries, with an X on it
  * and the crags of its High Roost drawn over the land below. From the Starward Observatory's vault: those who counted the
  * dragons there knew where the eldest of them nested. Worked out from the seed alone; no chunk is made or loaded.
+ * With no Aerie in reach it is a First Trinket instead.
  */
 public class StarChartFunction extends LootItemConditionalFunction {
     public static final MapCodec<StarChartFunction> CODEC = RecordCodecBuilder.mapCodec(i -> commonFields(i).apply(i, StarChartFunction::new));
@@ -54,21 +58,24 @@ public class StarChartFunction extends LootItemConditionalFunction {
         Vec3 origin = ctx.getParamOrNull(LootContextParams.ORIGIN);
         ServerLevel level = ctx.getLevel();
         if (origin == null || level.dimension() != Level.END) return stack;
-        SkyLayout.Roost roost = nearest(EndLattice.get(level.getServer()), origin.x, origin.z);
-        return roost == null ? stack : chart(level, roost);
+        // a vault's display roll (no player): no new map data each time the display cycles
+        if (!ctx.hasParam(LootContextParams.THIS_ENTITY) && level.getBlockEntity(BlockPos.containing(origin)) instanceof VaultBlockEntity) return stack;
+        List<SkyLayout.Roost> near = nearest(EndLattice.get(level.getServer()), origin.x, origin.z);
+        if (near.isEmpty()) return new ItemStack(ModFirst.FIRST_TRINKET.get());
+        return chart(level, near.get(ctx.getRandom().nextInt(Math.min(near.size(), SkyConfig.starChartAmong()))));
     }
 
-    /** The High Roost whose Elder Aerie lies nearest to (x, z) in the End, or null if there is none in the clusters round it. */
-    @Nullable
-    public static SkyLayout.Roost nearest(ClusterLattice lattice, double x, double z) {
-        if (!SkyConfig.islands()) return null;
+    /** The High Roosts with an Elder Aerie in the clusters round (x, z) in the End, the nearest Aerie first. */
+    public static List<SkyLayout.Roost> nearest(ClusterLattice lattice, double x, double z) {
+        List<SkyLayout.Roost> found = new ArrayList<>();
+        if (!SkyConfig.islands()) return found;
         double e = lattice.settings().endScale();
-        SkyLayout.Roost best = null;
         for (Cluster c : lattice.clustersAround(x / e, z / e, 2)) {
             SkyLayout.Roost r = SkyLayout.roost(lattice, SkyConfig.layout(), c);
-            if (r.aerie() != null && (best == null || off(r, x, z) < off(best, x, z))) best = r;
+            if (r.aerie() != null) found.add(r);
         }
-        return best;
+        found.sort(Comparator.comparingDouble(r -> off(r, x, z)));
+        return found;
     }
 
     private static double off(SkyLayout.Roost r, double x, double z) {
@@ -95,7 +102,7 @@ public class StarChartFunction extends LootItemConditionalFunction {
     /** An island of the sky, in violet over the land's yellow. */
     private static void disc(MapItemSavedData data, int x, int z, int radius) {
         int step = 1 << data.scale;
-        double r = Math.max(0.5, radius / (double) step), px = 64 + (x - data.centerX) / (double) step, pz = 64 + (z - data.centerZ) / (double) step;
+        double r = Math.max(0.75, radius / (double) step), px = 64 + (x - data.centerX) / (double) step, pz = 64 + (z - data.centerZ) / (double) step;
         for (int i = (int) Math.max(0, px - r); i <= Math.min(127, px + r); i++)
             for (int j = (int) Math.max(0, pz - r); j <= Math.min(127, pz + r); j++) {
                 double d = Math.hypot(i - px, j - pz);
