@@ -15,8 +15,8 @@ public final class SkyLifeConfig {
     private static final ModConfigSpec.IntValue[] DRAGON_CAP = new ModConfigSpec.IntValue[5], WYRM_CAP = new ModConfigSpec.IntValue[5], ELDER_CAP = new ModConfigSpec.IntValue[5];
     private static ModConfigSpec.IntValue DRAGON_EVERY, WYRM_EVERY, ELDER_EVERY, DRAGON_MIN, DRAGON_MAX, WYRM_MIN, WYRM_MAX, WYRM_SKEIN,
             ELDER_MIN, ELDER_MAX, DESPAWN, XP, CIRCLE_MIN, CIRCLE_MAX, OVER_MIN, OVER_MAX, SOAR_MIN, SOAR_MAX, PERCH_MIN, PERCH_MAX, ESCORT_RANGE, ESCORT_TICKS, VISIT_STILL, VISIT_TICKS,
-            ESCORT_RADIUS, WARY, NOTICE, SNAP, AGGRO, ATTACK_EVERY, BREATHS, INHALE, REAR, STOOP_LOCK, MISS_TICKS, FURY_GAP, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN, WARN;
-    private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, STOOP_REACH, FURY, MISS_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, ESCORT_CHANCE, SHED, WYRM_SPEED;
+            ESCORT_RADIUS, WARY, NOTICE, SNAP, AGGRO, ATTACK_EVERY, BREATHS, INHALE, REAR, STOOP_LOCK, MISS_TICKS, FURY_GAP, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HOME_FOLLOW, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN, WARN;
+    private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, STOOP_REACH, FURY, MISS_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, HOME_CHANCE, HOME_SHED, HOME_SPEED, ESCORT_CHANCE, SHED, WYRM_SPEED;
 
     private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS;
     private static ModConfigSpec.IntValue FEED_RANGE, FEED_TICKS, CARRY, PAIR_RANGE, PAIR_TICKS, SLEEP_TICKS;
@@ -31,7 +31,7 @@ public final class SkyLifeConfig {
             ELDER_CAP[i] = b.comment("Most wild Elder Wyrms near a player (0: none).").defineInRange("elderWyrms" + BIOMES[i], ELDER_CAPS[i], 0, 16);
         }
         DRAGON_EVERY = b.comment("Ticks between tries for a sky dragon, per player.").defineInRange("dragonInterval", 200, 1, 72000);
-        DRAGON_CHANCE = b.comment("Chance such a try brings one, if none is there: with the interval, how long the sky is empty between two.").defineInRange("dragonChance", 0.08, 0.0, 1.0);
+        DRAGON_CHANCE = b.comment("Chance such a try brings the one that lives there, if it is not about: with the interval, how soon a player who comes up sees it.").defineInRange("dragonChance", 0.2, 0.0, 1.0);
         COUPLE = b.comment("Chance that a sky dragon comes with a second at its shoulder.").defineInRange("dragonCoupleChance", 0.15, 0.0, 1.0);
         WYRM_EVERY = b.comment("Ticks between tries for Wyrms, per player.").defineInRange("wyrmInterval", 60, 1, 72000);
         ELDER_EVERY = b.comment("Ticks between tries for an Elder Wyrm, per player.").defineInRange("elderWyrmInterval", 600, 1, 72000);
@@ -64,6 +64,10 @@ public final class SkyLifeConfig {
         LANDMARK_RANGE = b.comment("How far off a sky dragon looks for the next island to circle, blocks.").defineInRange("dragonIslandRange", 128, 16, 512);
         PERCH_CHANCE = b.comment("Chance that a sky dragon done with a circle comes down on the island to perch.").defineInRange("dragonPerchChance", 0.4, 0.0, 1.0);
         NEST_CHANCE = b.comment("Chance that a sky dragon with the Elder Perch in reach picks its nest as the next to circle, over the other islands.").defineInRange("dragonNestChance", 0.35, 0.0, 1.0);
+        HOME_CHANCE = b.comment("Chance that a sky dragon done with a circle flies home to its nest. Done looking a player over, or with a meal, it always does (0: it never goes home by itself).").defineInRange("dragonHomeChance", 0.15, 0.0, 1.0);
+        HOME_SPEED = b.comment("Fastest it flies home, blocks a tick: it keeps ahead of a player who comes after it, and slows down for one who falls behind.").defineInRange("dragonHomeSpeed", 1.4, 0.05, 4.0);
+        HOME_FOLLOW = b.comment("How far behind a player may fall before it turns back to them, blocks.").defineInRange("dragonHomeFollow", 128, 16, 512);
+        HOME_SHED = b.comment("Chance a sky dragon leaves a Dragon Scale when it rises from its own nest.").defineInRange("dragonHomeShedChance", 0.5, 0.0, 1.0);
         PERCH_MIN = b.comment("Fewest ticks a sky dragon sits perched.").defineInRange("dragonPerchMin", 400, 20, 72000);
         PERCH_MAX = b.comment("Most ticks a sky dragon sits perched.").defineInRange("dragonPerchMax", 1200, 20, 72000);
         SHED = b.comment("Chance a sky dragon leaves a Dragon Scale on the perch it rises from.").defineInRange("dragonShedChance", 0.25, 0.0, 1.0);
@@ -138,7 +142,7 @@ public final class SkyLifeConfig {
     public static int wyrmCap(int biome) { return i(WYRM_CAP[biome], WYRM_CAPS[biome]); }
     public static int elderCap(int biome) { return i(ELDER_CAP[biome], ELDER_CAPS[biome]); }
     public static int dragonInterval() { return i(DRAGON_EVERY, 200); }
-    public static double dragonChance() { return d(DRAGON_CHANCE, 0.08); }
+    public static double dragonChance() { return d(DRAGON_CHANCE, 0.2); }
     public static double coupleChance() { return d(COUPLE, 0.15); }
     public static int wyrmInterval() { return i(WYRM_EVERY, 60); }
     public static int elderInterval() { return i(ELDER_EVERY, 600); }
@@ -219,4 +223,8 @@ public final class SkyLifeConfig {
     public static int sleepTicks() { return i(SLEEP_TICKS, 1600); }
     public static double wyrmChaseChance() { return d(WYRM_CHASE, 0.3); }
     public static double nestChance() { return d(NEST_CHANCE, 0.35); }
+    public static double homeChance() { return d(HOME_CHANCE, 0.15); }
+    public static double homeSpeed() { return d(HOME_SPEED, 1.4); }
+    public static double homeShed() { return d(HOME_SHED, 0.5); }
+    public static int homeFollow() { return i(HOME_FOLLOW, 128); }
 }
