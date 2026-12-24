@@ -40,7 +40,7 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   the same in every take. A creature does something of its own by `(t, dict(do='call', tag='veilwing', what='goFeed'))` (a public method of it), and swims to another by `do='go'`. `ask "flat x y z r"` lists
   level places up there. Example: `films/eco_sky.py`.
 - Rooms and halls: `stage.py ask "halls hollow_pith"` lists the nearest trial dungeons of a look room by room (Trial Core, vaults, ways in), `ask "pieces X Z"` every piece of
-  the structures at a place, `ask "undercrofts X Z 40"` the rooms under the 40 End Cities nearest there, `ask "endoverhaul locate aerie"` (`observatory`, `skyruin`) the sky's. The stage's search for a camera finds rock in there, so give the camera's
+  the structures at a place, `ask "undercrofts X Z 40"` the rooms under the 40 End Cities nearest there, `ask "bells X Z 8"` the Kelp Bells in the 8 squares each way, `ask "endoverhaul locate aerie"` (`observatory`, `skyruin`) the sky's. The stage's search for a camera finds rock in there, so give the camera's
   places: `F.room('store', 4, at=[286, 43, 4430], eye=[(0, -2.5, 2.6, 0), (4, -1, 2.2, 0)], look=[2, 1, -1.5], light=LOOKS['halls'])`. An actor does
   `(1, 'traveler', 'touch', (270, 43, 4430))`: a right-click on that block (coordinates of the world), which wakes a real Trial Core or opens a vault; `ready` in place of `touch` only
   makes that block new, so that a Core rests and a vault shines before it is opened; `heave` on a Core whose trial is under way sends one pulse over the floor,
@@ -48,6 +48,8 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   from the shot of that name: no creature is sent away in between, and the two are filmed again together.
   Example: `films/dg_hollow_pith.py`.
   `(.4, 'traveler', 'gust', {'pos': CORE, 'from': [x, y, z], 'to': [x, y, z], 'warn': 40})` blows a trial's pushing beam along that line while the trial is on (`films/dg_long_road.py`, which also shows how to hold back the trial's own waves).
+- A player who climbs, jumps or falls: a second actor without `floor` and with `feel=1`, whose path gives every height; the game sees it on the ground only where it stands on
+  something, so the pack's climb and fall play. Example: `climber` in `films/pl_kelp.py`.
 - `(1.5, 'traveler', 'mine', (x, y, z))` breaks a block with what is held (an urn with a sword spills what is in it); `ask "ribbons X Z R"` lists the Wayposts and wind fins within R blocks. Example: `films/pl_ribbons.py`.
   `(.4, 'traveler', 'hole', {'pos': CORE, 'to': [x, y, z]})` lays the trial's one blink trap there while the trial is on; whoever stands on it is gone 0.7 s later, so cut the walk there (`films/dg_lantern_crypt.py`).
 - Another dimension: a shot takes `dim='endoverhaul:dead_lattice'` (everything else as usual). `ask stray` (or `"stray grotto"`, `crystal`, `lantern`, `heart`, `breach`) finds the nearest Stray Doorway
