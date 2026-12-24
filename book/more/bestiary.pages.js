@@ -27,7 +27,7 @@ window.BOOK.add('bestiary', [
 <p>Come slowly. Nearly every creature out here starts at a noise or a stranger, and most of them go back to what they were doing if you crouch and wait.</p>
 <p>Then you see the rest. They greet their own kind when they pass. Fish start games that the whole school joins. A dragon’s shadow makes the small ones look up, or duck.</p>
 <p>And they turn on each other. Step aside so that one creature’s blow lands on another, and they forget about you.</p>
-<p class="small">The players in these trailers wear <a href="https://modrinth.com/resourcepack/tras-fresh-player" target="_blank" rel="noopener">Fresh Moves</a> by IthanMendoza (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>; its player model and skins, repacked for this page). In the nine filmed ones, Endermen, shulkers and the cat wear <a href="https://modrinth.com/resourcepack/fresh-animations" target="_blank" rel="noopener">Fresh Animations</a> by FreshLX.</p>`},
+<p class="small">The players in these trailers wear <a href="https://modrinth.com/resourcepack/tras-fresh-player" target="_blank" rel="noopener">Fresh Moves</a> by IthanMendoza (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>; its player model and skins, repacked for this page). In the filmed ones, Endermen, shulkers and the cat wear <a href="https://modrinth.com/resourcepack/fresh-animations" target="_blank" rel="noopener">Fresh Animations</a> by FreshLX.</p>`},
 
 {ch:'bestiary', title:'Worth taking along', html:`
 <h2>Worth taking along</h2>
