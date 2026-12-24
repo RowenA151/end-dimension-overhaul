@@ -265,6 +265,10 @@ final class Understudy extends FakePlayer {
                 var p = o.getAsJsonArray("pos");
                 Rooms.heave(level, new net.minecraft.core.BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()));
             }
+            case "lift" -> { // a lift of the Trial Core at pos, whose trial must be under way, on the floor at "to": gathers for 1.5 seconds, then throws whoever stands there
+                var p = o.getAsJsonArray("pos");
+                Rooms.lift(level, new net.minecraft.core.BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt()), vec(o, "to"));
+            }
             case "release" -> u.releaseUsingItem();
             case "stop" -> u.stopUsingItem();
             case "crouch" -> u.setShiftKeyDown(o.get("on").getAsBoolean());
