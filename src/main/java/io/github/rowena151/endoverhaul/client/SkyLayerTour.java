@@ -19,6 +19,7 @@ import io.github.rowena151.endoverhaul.skylayer.SkyObservatory;
 import io.github.rowena151.endoverhaul.skylayer.SkyRuins;
 import io.github.rowena151.endoverhaul.skylife.Skyfish;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
+import io.github.rowena151.endoverhaul.skylayer.SkyStairs;
 import io.github.rowena151.endoverhaul.skylayer.ThermalSync;
 import io.github.rowena151.endoverhaul.registry.ModSky;
 import io.github.rowena151.endoverhaul.rasp.Rasp;
@@ -79,7 +80,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "moult", "shoal", "veil", "thermal", "life", "fly", "carry", "migrate", "storms", "dress", "forms", "deeds", "film", "aerie", "ruins", "observatory", "great", "survey")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "moult", "shoal", "veil", "thermal", "life", "fly", "carry", "migrate", "storms", "dress", "forms", "deeds", "film", "aerie", "ruins", "observatory", "great", "stair", "survey")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -105,6 +106,7 @@ final class SkyLayerTour {
                 case "ruins" -> ruins(sink);
                 case "observatory" -> observatory(sink);
                 case "great" -> great(sink);
+                case "stair" -> stair(sink);
                 case "survey" -> survey(sink);
                 default -> {}
             }
@@ -1233,6 +1235,44 @@ final class SkyLayerTour {
     private static double[] spot(SkyGreat.Great g, double u, double v, double y, double tu, double tv, double ty) {
         int[] a = g.column(u, v), b = g.column(tu, tv);
         return new double[] {a[0] + 0.5, y, a[1] + 0.5, b[0] + 0.5, ty, b[1] + 0.5};
+    }
+
+    /** The coil of stones up to a nest nearest the first domain's middle: whole, from its foot, on it half way and from the nest. */
+    private static void stair(VisualPassTour.Sink sink) {
+        stair(sink, "whole", 420, s -> new double[] {s.nest().x() + 74, s.nest().top() + 6, s.nest().z() + 40, s.nest().x(), s.nest().top() - 24, s.nest().z()});
+        stair(sink, "foot", 60, s -> {
+            var a = s.stones().get(0);
+            var b = s.stones().get(8);
+            double dx = a.x() - s.foot().x(), dz = a.z() - s.foot().z(), d = Math.hypot(dx, dz);
+            return new double[] {a.x() - dx / d * 5, a.y() + 4.5, a.z() - dz / d * 5, b.x(), b.y() + 4, b.z()};
+        });
+        stair(sink, "half", 60, s -> {
+            var a = s.stones().get(s.stones().size() / 2);
+            var b = s.stones().get(s.stones().size() / 2 + 9);
+            return new double[] {a.x(), a.y() + 2.62, a.z(), b.x(), b.y() + 3, b.z()};
+        });
+        stair(sink, "top", 60, s -> {
+            var b = s.stones().get(s.stones().size() - 9);
+            return new double[] {s.nest().x(), s.nest().top() + 14, s.nest().z(), b.x(), b.y(), b.z()};
+        });
+    }
+
+    private static void stair(VisualPassTour.Sink sink, String name, int wait, java.util.function.Function<SkyStairs.Stair, double[]> view) {
+        sink.add("skyx-stair-" + name, List.of(), wait, () -> {
+            Cluster c = lat.cluster(0, 0);
+            int e = lat.settings().endScale(), ci = Math.floorDiv(c.centerX() * e, p.cradleCell()), cj = Math.floorDiv(c.centerZ() * e, p.cradleCell());
+            for (int r = 0; r < 14; r++)
+                for (int i = ci - r; i <= ci + r; i++)
+                    for (int j = cj - r; j <= cj + r; j++) {
+                        SkyStairs.Stair s = Math.max(Math.abs(i - ci), Math.abs(j - cj)) != r ? null : SkyStairs.stair(lat, p, i, j);
+                        if (s == null) continue;
+                        if (wait > 60) load(s.nest().x(), s.nest().z(), 96);
+                        double[] v = view.apply(s);
+                        EndOverhaul.LOGGER.info("TOUR stair {} {} {}, {} stones", s.nest().x(), s.nest().top(), s.nest().z(), s.stones().size());
+                        eye(v[0], v[1], v[2], v[3], v[4], v[5]);
+                        return;
+                    }
+        });
     }
 
     /** The sky as it comes, not as a stop picks it: {@code SURVEY} chance places, each from standing height on the island nearest it, one way and then the other. */
