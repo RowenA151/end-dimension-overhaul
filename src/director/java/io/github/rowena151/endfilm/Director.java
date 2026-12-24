@@ -485,7 +485,7 @@ public final class Director {
 
     /**
      * Has a creature do now what it does by itself sooner or later. {"do": "call", "tag", "what": "goFeed", "with"}: a public method of its own that
-     * takes the level, another creature (the one tagged {@code with}), or nothing. {"do": "go", "tag", "with", "speed"}: it swims or walks to where that one is.
+     * takes the level, another creature (the one tagged {@code with}), or nothing; "company.visit" is one of what its {@code company()} gives. {"do": "go", "tag", "with", "speed"}: it swims or walks to where that one is.
      * {"do": "swim", "tag", "pos"}: one of the water kin sets out for that place. {"do": "blink", "tag", "pos"}: it is there at once, as an Enderman goes, which others may notice.
      * {"do": "arrow", "tag", "with"}: an arrow flies at it from that one's eyes, led as an archer leads it.
      * A call with "args" is of a method that takes just those: words, whole numbers, and places as [x, y, z] in the world.
@@ -522,10 +522,13 @@ public final class Director {
             level.playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.ARROW_SHOOT, net.minecraft.sounds.SoundSource.PLAYERS, 2, 1);
             return;
         }
-        String what = o.get("what").getAsString();
+        String[] path = o.get("what").getAsString().split("\\.");
+        String what = path[path.length - 1];
+        Object whose = who;
+        for (int i = 0; i < path.length - 1; i++) whose = whose.getClass().getMethod(path[i]).invoke(whose);
         if (o.has("args")) {
             JsonArray given = o.getAsJsonArray("args");
-            for (var m : who.getClass().getMethods()) {
+            for (var m : whose.getClass().getMethods()) {
                 if (!m.getName().equals(what) || m.getParameterCount() != given.size()) continue;
                 Object[] in = new Object[given.size()];
                 for (int i = 0; i < in.length; i++) {
@@ -533,22 +536,22 @@ public final class Director {
                     in[i] = g.isJsonArray() ? net.minecraft.core.BlockPos.containing(g.getAsJsonArray().get(0).getAsDouble(), g.getAsJsonArray().get(1).getAsDouble(), g.getAsJsonArray().get(2).getAsDouble())
                             : m.getParameterTypes()[i] == int.class ? (Object) g.getAsInt() : g.getAsString();
                 }
-                if (Boolean.FALSE.equals(m.invoke(who, in))) LOG.warn("FILM {} would not {}", o.get("tag"), what);
+                if (Boolean.FALSE.equals(m.invoke(whose, in))) LOG.warn("FILM {} would not {}", o.get("tag"), what);
                 return;
             }
-            throw new NoSuchMethodException(who.getClass().getSimpleName() + "." + what + given);
+            throw new NoSuchMethodException(whose.getClass().getSimpleName() + "." + what + given);
         }
-        for (var m : who.getClass().getMethods()) {
+        for (var m : whose.getClass().getMethods()) {
             if (!m.getName().equals(what) || m.getParameterCount() > 1) continue;
             Object[] in = new Object[m.getParameterCount()];
             if (in.length == 1) {
                 in[0] = m.getParameterTypes()[0].isInstance(level) ? level : with;
                 if (!m.getParameterTypes()[0].isInstance(in[0])) continue;
             }
-            if (Boolean.FALSE.equals(m.invoke(who, in))) LOG.warn("FILM {} would not {}", o.get("tag"), what);
+            if (Boolean.FALSE.equals(m.invoke(whose, in))) LOG.warn("FILM {} would not {}", o.get("tag"), what);
             return;
         }
-        throw new NoSuchMethodException(who.getClass().getSimpleName() + "." + what);
+        throw new NoSuchMethodException(whose.getClass().getSimpleName() + "." + what);
     }
 
     private static Entity tagged(net.minecraft.server.level.ServerLevel level, String tag) {
