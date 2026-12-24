@@ -88,6 +88,11 @@ public final class SkyRuntime {
                 s.catchUntil = 0;
             }
         });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent e) -> {
+            // The one thing a first dragon's death changes for good, and nothing on the screen shows it.
+            if (e.getAdvancement().id().equals(KILL_DRAGON) && SkyConfig.skyChain() && e.getEntity() instanceof ServerPlayer p)
+                p.sendSystemMessage(Component.translatable("message.endoverhaul.sky.opened").withStyle(ChatFormatting.LIGHT_PURPLE));
+        });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> STATES.remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             STATES.clear();

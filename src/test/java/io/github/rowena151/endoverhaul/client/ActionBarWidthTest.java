@@ -25,7 +25,7 @@ class ActionBarWidthTest {
     /** Lines that go to chat, which wraps. */
     private static final Set<String> CHAT = Set.of("message.endoverhaul.dungeon.cleared", "message.endoverhaul.dungeon.cleared_second",
             "message.endoverhaul.dungeon.cleared_wild", "message.endoverhaul.dungeon.cleared_cooldown", "message.endoverhaul.ingestor.refuses",
-            "message.endoverhaul.onlooker.death");
+            "message.endoverhaul.onlooker.death", "message.endoverhaul.sky.opened");
 
     @Test
     void everyActionBarLineFitsTheScreen() throws Exception {
