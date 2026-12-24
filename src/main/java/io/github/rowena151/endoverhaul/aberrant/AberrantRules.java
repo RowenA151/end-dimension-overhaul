@@ -49,6 +49,13 @@ public final class AberrantRules {
         return dx * dx + dy * dy + dz * dz > reach * reach;
     }
 
+    /** How far ({@code x}, {@code z}) is from the stretch between two points on the ground. */
+    public static double off(double x, double z, double x0, double z0, double x1, double z1) {
+        double dx = x1 - x0, dz = z1 - z0, len = dx * dx + dz * dz;
+        double t = len < 1.0E-9 ? 0 : Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / len));
+        return Math.hypot(x - x0 - dx * t, z - z0 - dz * t);
+    }
+
     /** Damage a hit deals an Aberrant: {@code scale} times as much while it is dazed (a missed blink). */
     public static float damageTaken(float amount, boolean dazed, double scale) {
         return dazed ? (float) (amount * scale) : amount;

@@ -31,7 +31,7 @@ public final class AberrantConfig {
         LEAD = b.comment("How far ahead of a walking player it reckons as it picks that spot, as a share of the way they would go before it lands (0: where they are when it starts). It never reckons them past itself, nor through a wall.")
                 .defineInRange("blinkLead", 1.0, 0.0, 2.0);
         REACH = b.comment("A player farther than this from the spot when the Aberrant lands has dodged it.").defineInRange("blinkReach", 2.8, 0.5, 8.0);
-        LED_REACH = b.comment("The same for a spot picked ahead of a walking player: smaller, so that turning aside in time is a dodge.").defineInRange("blinkLedReach", 1.6, 0.5, 8.0);
+        LED_REACH = b.comment("Where it reckoned with a player's walk, one who ends up farther than this from where that walk would have taken them has dodged it too: stop or turn aside in time.").defineInRange("blinkLedReach", 1.6, 0.5, 8.0);
         BLINK_DAMAGE = b.comment("A blink-strike's damage as a share of the Aberrant's normal hit.").defineInRange("blinkDamageScale", 1.0, 0.0, 10.0);
         BLINK_COOLDOWN = b.comment("Fewest ticks between two blink-strikes of one Aberrant.").defineInRange("blinkCooldown", 100, 0, 24000);
         FIRST_BLINK = b.comment("Ticks after it starts hunting before an Aberrant's first blink-strike (it shows itself first).")

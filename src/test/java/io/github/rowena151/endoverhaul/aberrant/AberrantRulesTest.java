@@ -84,6 +84,14 @@ class AberrantRulesTest {
         assertEquals(1.3F, end, 1e-6);
     }
 
+    @Test
+    void howFarOffTheWalk() {
+        assertEquals(2, AberrantRules.off(1, 2, 0, 0, 3, 0), 1e-9, "beside it");
+        assertEquals(1, AberrantRules.off(4, 0, 0, 0, 3, 0), 1e-9, "past its end");
+        assertEquals(1.5, AberrantRules.off(-1.5, 0, 0, 0, 3, 0), 1e-9, "short of it");
+        assertEquals(5, AberrantRules.off(3, 4, 0, 0, 0, 0), 1e-9, "a single point");
+    }
+
     /** It reckons with somebody's walk, but not past itself, and not with somebody who stands. */
     @Test
     void reckonsWhereAWalkerWillBe() {

@@ -18,6 +18,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -63,8 +64,8 @@ public class Aberrant extends EnderMan {
     private int moodTicks;
     @Nullable private Vec3 mark;
     @Nullable private LivingEntity markTarget;
-    /** How far from the mark it still hits: less where it had to reckon with a walk. */
-    private double markReach;
+    /** Where it reckoned its target would have walked to, and where that walk goes on to past it; null for one that stood still. */
+    @Nullable private Vec3 ledFrom, ledTo;
     private long lastBlink = Long.MIN_VALUE / 2, lastShriek = Long.MIN_VALUE / 2, huntSince = -1;
     @Nullable private Boolean lastBlinkHit;
 
@@ -246,8 +247,8 @@ public class Aberrant extends EnderMan {
     public boolean beginBlink(LivingEntity target) {
         if (!(level() instanceof ServerLevel sl)) return false;
         // where they will be if they walk on: somebody who comes at it would otherwise be out of its reach every time
-        Vec3 there = walkedOn(target);
-        boolean led = there.distanceToSqr(target.position()) > 0.25;
+        Vec3 walk = walk(target), there = walkedOn(target, walk);
+        boolean led = there.subtract(target.position()).horizontalDistanceSqr() > 0.25;
         Vec3 spot = landingSpot(target, there);
         if (spot == null && led) {
             led = false;
@@ -261,7 +262,8 @@ public class Aberrant extends EnderMan {
         setMood(MARKING, AberrantConfig.blinkWindup());
         mark = spot;
         markTarget = target;
-        markReach = led ? AberrantConfig.blinkLedReach() : AberrantConfig.blinkReach();
+        ledFrom = led ? there : null;
+        ledTo = led ? target.position().add(walk) : null;
         getNavigation().stop();
         sl.playSound(null, spot.x, spot.y, spot.z, ModSounds.ABERRANT_SCREAM.get(), SoundSource.HOSTILE, 1.2F, 1.1F);
         return true;
@@ -285,23 +287,36 @@ public class Aberrant extends EnderMan {
     }
 
     /** Blocks before it at which somebody who comes at it is reckoned to stop. */
-    private static final double STOP = 2.5;
+    private static final double STOP = 1.5;
     /** The fastest walk it reckons with, blocks a tick: a sprint with jumps. A shove or a dive for a moment is no walk. */
     private static final double FASTEST = 0.4;
 
-    /** Where {@code t} will stand when the strike lands if it walks on as it does now: up to the first wall on its way. A glider is not reckoned with. */
-    private Vec3 walkedOn(LivingEntity t) {
-        if (t.isFallFlying()) return t.position();
+    /** How far {@code t} goes until the strike lands if it walks on as it does now, nobody in its way. A glider is not reckoned with. */
+    private Vec3 walk(LivingEntity t) {
+        if (t.isFallFlying()) return Vec3.ZERO;
         // a creature's own movement is already slowed by the ground when it is read; what it really went last tick is not
         Vec3 walk = t instanceof Player ? t.getKnownMovement() : new Vec3(t.getX() - t.xo, 0, t.getZ() - t.zo);
-        double speed = walk.horizontalDistance(), share = speed > FASTEST ? FASTEST / speed : 1;
-        double[] on = AberrantRules.ahead(t.getX() - getX(), t.getZ() - getZ(), walk.x * share, walk.z * share, (AberrantConfig.blinkWindup() - 1) * AberrantConfig.blinkLead(), STOP);
-        Vec3 way = new Vec3(on[0], 0, on[1]);
-        double longest = AberrantConfig.blinkMaxRange();
-        if (way.length() > longest) way = way.scale(longest / way.length());
-        // its body above the knee: a step up is no wall
-        net.minecraft.world.phys.AABB box = t.getBoundingBox();
-        return t.position().add(collideBoundingBox(t, way, box.setMinY(Math.min(box.minY + 1.1, box.maxY - 0.1)), level(), java.util.List.of()));
+        double speed = walk.horizontalDistance(), way = Math.min(Math.min(speed, FASTEST) * (AberrantConfig.blinkWindup() - 1) * AberrantConfig.blinkLead(), AberrantConfig.blinkMaxRange());
+        return speed < 1.0E-3 ? Vec3.ZERO : new Vec3(walk.x / speed * way, 0, walk.z / speed * way);
+    }
+
+    /** Where {@code t} will stand after {@code walk}: a step up or down at a time, as far as the first wall. */
+    private Vec3 walkedOn(LivingEntity t, Vec3 walk) {
+        double[] on = AberrantRules.ahead(t.getX() - getX(), t.getZ() - getZ(), walk.x, walk.z, 1, STOP);
+        Vec3 way = new Vec3(on[0], 0, on[1]), at = t.position();
+        int steps = Mth.ceil(way.length() / 0.3);
+        for (int i = 0; i < steps; i++) {
+            Vec3 next = at.add(way.x / steps, 0, way.z / steps);
+            if (!fits(t, next)) next = next.add(0, 1, 0);
+            else if (fits(t, next.add(0, -1, 0)) && !fits(t, next.add(0, -1.5, 0))) next = next.add(0, -1, 0);
+            if (!fits(t, next)) break;
+            at = next;
+        }
+        return at;
+    }
+
+    private boolean fits(LivingEntity t, Vec3 at) {
+        return level().noCollision(t, t.getBoundingBox().move(at.subtract(t.position())).deflate(1.0E-3));
     }
 
     /** Whether it would see a target standing {@code there} from {@code spot}: with a wall between them the strike is always a miss. */
@@ -371,7 +386,8 @@ public class Aberrant extends EnderMan {
         sl.playSound(null, spot.x, spot.y, spot.z, ModSounds.ABERRANT_BLINK.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
         sl.sendParticles(ModWeather.VOID_SPARK.get(), spot.x, spot.y + 1.0, spot.z, 40, 0.3, 0.8, 0.3, 0.06);
         // A wall between them (the player ducked behind cover) is a dodge too: no strike through blocks.
-        boolean hit = t != null && huntable(t) && hasLineOfSight(t) && !AberrantRules.dodged(t.getX() - spot.x, t.getY() - spot.y, t.getZ() - spot.z, markReach);
+        boolean hit = t != null && huntable(t) && hasLineOfSight(t) && !AberrantRules.dodged(t.getX() - spot.x, t.getY() - spot.y, t.getZ() - spot.z, AberrantConfig.blinkReach())
+                && (ledFrom == null || ledTo == null || AberrantRules.off(t.getX(), t.getZ(), ledFrom.x, ledFrom.z, ledTo.x, ledTo.z) <= AberrantConfig.blinkLedReach());
         lastBlinkHit = hit;
         if (t != null) lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, t.getEyePosition());
         swing(InteractionHand.MAIN_HAND);

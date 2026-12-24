@@ -156,9 +156,9 @@ public class AberrantGameTests {
     }
 
     /** Has a player walk at an Aberrant that marks it on the way, {@code turn} ticks later straight aside; returns the Aberrant. */
-    private static Aberrant walkAtIt(GameTestHelper h, int turn, java.util.function.Consumer<Aberrant> marked) {
+    private static Aberrant walkAtIt(GameTestHelper h, int far, double hop, int turn, java.util.function.Consumer<Aberrant> marked) {
         for (int x = 0; x < 12; x++) for (int z = 0; z < 12; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.END_STONE);
-        Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(4, 1, 10));
+        Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(4, 1, 1 + far));
         a.setPersistenceRequired();
         a.setNoAi(true); // held until the new player's spawn protection (60 ticks) has run out
         var p = TestPlayers.survivor(h, new net.minecraft.world.phys.Vec3(4.5, 1, 1.5));
@@ -171,8 +171,7 @@ public class AberrantGameTests {
         h.onEachTick(() -> {
             if (gone[0] < 0 || a.lastBlinkHit() != null) return;
             var step = gone[0]++ < turn ? on : aside;
-            if (step == on && p.distanceTo(a) < 2.5) return;
-            p.setPos(p.position().add(step));
+            p.setPos(p.position().add(step).with(net.minecraft.core.Direction.Axis.Y, h.absoluteVec(new net.minecraft.world.phys.Vec3(0, 1 + hop * Math.abs(Math.sin(gone[0] * Math.PI / 12)), 0)).y));
             p.setKnownMovement(step);
         });
         h.runAfterDelay(65, () -> {
@@ -189,10 +188,25 @@ public class AberrantGameTests {
     /** Somebody who comes at it walks on into its strike; the mark was set for where they went. */
     @GameTest(template = "empty27", batch = "aberrant_rush", timeoutTicks = 200)
     public static void aBlinkStrikeReckonsWithAWalk(GameTestHelper h) {
-        Aberrant a = walkAtIt(h, 100, x -> {});
+        struckOnTheWay(h, 9, 0);
+    }
+
+    /** The same for one who comes at it with jumps, and for one it marks close by who runs on through where it stood. */
+    @GameTest(template = "empty27", batch = "aberrant_hop", timeoutTicks = 200)
+    public static void aBlinkStrikeFindsAJumpingWalker(GameTestHelper h) {
+        struckOnTheWay(h, 9, 1.25);
+    }
+
+    @GameTest(template = "empty27", batch = "aberrant_near", timeoutTicks = 200)
+    public static void aBlinkStrikeFindsAWalkerMarkedCloseBy(GameTestHelper h) {
+        struckOnTheWay(h, 4, 0);
+    }
+
+    private static void struckOnTheWay(GameTestHelper h, int far, double hop) {
+        Aberrant a = walkAtIt(h, far, hop, 100, x -> {});
         h.succeedWhen(() -> {
             h.assertTrue(a.lastBlinkHit() != null, "the Aberrant has not landed yet");
-            h.assertTrue(a.lastBlinkHit(), "a player who walked straight at it was missed");
+            h.assertTrue(a.lastBlinkHit(), "a player who came straight at it was missed");
             a.discard();
         });
     }
@@ -200,7 +214,7 @@ public class AberrantGameTests {
     /** Whoever turns off a quarter of a second after its scream gets away. */
     @GameTest(template = "empty27", batch = "aberrant_aside", timeoutTicks = 200)
     public static void turningAsideDodgesABlinkStrike(GameTestHelper h) {
-        Aberrant a = walkAtIt(h, 5, x -> {});
+        Aberrant a = walkAtIt(h, 9, 0, 5, x -> {});
         h.succeedWhen(() -> {
             h.assertTrue(a.lastBlinkHit() != null, "the Aberrant has not landed yet");
             h.assertFalse(a.lastBlinkHit(), "a player who turned aside was struck");
@@ -214,7 +228,7 @@ public class AberrantGameTests {
     public static void aBlinkStrikeStaysThisSideOfAWall(GameTestHelper h) {
         for (int x = 0; x < 12; x++) for (int y = 1; y < 5; y++) if (x != 4 || y > 3) h.setBlock(new BlockPos(x, y, 3), net.minecraft.world.level.block.Blocks.END_STONE);
         for (int y = 1; y < 4; y++) h.setBlock(new BlockPos(4, y, 3), net.minecraft.world.level.block.Blocks.GLASS);
-        walkAtIt(h, 0, a -> {
+        walkAtIt(h, 9, 0, 0, a -> {
             double z = h.relativeVec(a.mark()).z;
             h.assertTrue(z < 3, "its mark lies beyond the wall, at " + z);
             a.discard();
