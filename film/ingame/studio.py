@@ -11,7 +11,9 @@
 
 size: wide, full, medium (from the belt up), close (head and shoulders), hand (what it holds). start: the side it is seen from, 0 in its
 face, 90 from its right, -90 from its left. The stage looks for a clear view near that side by itself; pin=1 keeps the side exactly.
-side, lift: -1 to 1, where in the picture the subject stands. push, orbit, rise: how the camera moves in the shot. Same shot, other gear:
+side, lift: -1 to 1, where in the picture the subject stands. push, orbit, rise: how the camera moves in the shot. at=[x, y, z]: this shot
+is somewhere else in the End (stage.py find tells where a biome or structure is); everything in it counts from there. A shot of the land:
+see=[dict(at=[0, 5, 0], high=14, wide=24)]. Same shot, other gear:
 F.again('meet', 'meet2', wear=...) keeps camera and moves, so that the two cut together."""
 import copy
 
@@ -88,25 +90,27 @@ class Film:
         for n, s in enumerate(self.list):
             if only is not None and s['name'] not in only: continue
             if alone: n = 0
-            t = SLOT * (n + 1)
+            t = SLOT * (n + 1); here = s['more'].get('at', self.at); dx, dy, dz = (a - b for a, b in zip(here, self.at))
+            move = lambda p: [p[0] + dx, p[1] + dy, p[2] + dz]
             spot = {c[0]: c for c in s['cast']}
             def place(who):
                 if isinstance(who, str):
-                    if who in spot: c = spot[who]; return [c[2][0], .9, c[2][1]]
-                    w = s['walk'][who][-1]; return [w[1], 1.4, w[-1]]
-                return list(who)
+                    if who in spot: c = spot[who]; return move([c[2][0], .9, c[2][1]])
+                    w = s['walk'][who][-1]; return move([w[1], 1.4, w[-1]])
+                return move(who)
             see = []
             for w in s['see']:
                 if isinstance(w, str) and w in self.actors: see.append(w)
                 elif isinstance(w, str):
                     c = spot[w]; more = c[5] if len(c) > 5 else {}
-                    see.append(dict(tag=w, type=c[1], at=[c[2][0], 0, c[2][1]], yaw=c[3], floor=1, **more))
-                else: see.append(w)
+                    see.append(dict(tag=w, type=c[1], at=move([c[2][0], 0, c[2][1]]), yaw=c[3], floor=1, **more))
+                else: see.append(dict(w, at=move(w['at'])))
             js = dict(name=s['name'], n=n, t=[t, t + s['dur']], see=see, size=s['size'], up=s['up'], fov=s['fov'], side=s['side'], lift=s['lift'],
-                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'], **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT})
+                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k != 'at'}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
             shots.append(js)
             for a in self.actors:
                 w = [[k[0], k[1], k[2], k[3]] if len(k) == 4 else [k[0], k[1], 0, k[2]] for k in s['walk'].get(a, [(0, 0, -150, 0)])]
+                w = [[k[0], *move(k[1:])] for k in w]
                 g = [[k[0], *place(k[1])] for k in s['aim'].get(a, [])]
                 if not g: g = [[0, w[-1][1], 1.5 + w[-1][2], w[-1][3] + 8]]
                 for keys, out in ((w, path[a]), (g, aim[a])):
@@ -115,7 +119,7 @@ class Film:
                     events.append([t - 1.1, dict(do='hold', by=a, slot=slot, item=item)])
             events.append([t - 1.15, 'execute as @p at @s run endoverhaul weather here clear'])
             for c in s['cast']:
-                events.append([t - 1.0, dict(do='summon', tag=c[0], type=c[1], at=[c[2][0], 0, c[2][1]], yaw=c[3], **({'nbt': c[4]} if len(c) > 4 and c[4] else {}),
+                events.append([t - 1.0, dict(do='summon', tag=c[0], type=c[1], at=move([c[2][0], 0, c[2][1]]), yaw=c[3], **({'nbt': c[4]} if len(c) > 4 and c[4] else {}),
                                              **({'rise': c[5].get('lies', c[5]['rise'])} if len(c) > 5 and 'rise' in c[5] else {}))])
                 if len(c) > 5 and c[5].get('turn'):
                     # the game glides from one turn to the next

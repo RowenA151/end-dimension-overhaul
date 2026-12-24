@@ -211,7 +211,7 @@ final class Lens {
                     if (gap < 9) score -= (9 - gap) / 9 / k;
                 }
             }
-            score += deep * num(shot, "depth", 0.8);
+            score += deep * num(shot, "depth", cast.stream().anyMatch(q -> q.name != null) ? 0.8 : 0); // a shot of the land wants land behind it
             if (score > best) {
                 best = score;
                 az = a;

@@ -149,6 +149,7 @@ public final class Director {
                 MC.stop();
                 return;
             }
+            ask();
             pid.setLastModified(System.currentTimeMillis()); // still here
         }
         // between takes it only waits: no need to draw as fast as it can
@@ -171,6 +172,87 @@ public final class Director {
             long until = System.nanoTime() + 2_000_000_000L;
             while (s.getTickCount() - serverBase < due && System.nanoTime() < until) Thread.onSpinWait();
             if (s.getTickCount() - serverBase < due) LOG.warn("FILM the server fell behind: tick {} of {}", s.getTickCount() - serverBase, due);
+        }
+    }
+
+    /** Every floor of a column with room to stand on it, from the top down. */
+    private static java.util.List<Integer> floors(net.minecraft.server.level.ServerLevel end, int x, int z) {
+        var at = new net.minecraft.core.BlockPos.MutableBlockPos(x, 0, z);
+        end.getChunk(at);
+        java.util.List<Integer> all = new java.util.ArrayList<>();
+        int air = 9;
+        for (int y = end.getMaxBuildHeight() - 1; y >= end.getMinBuildHeight(); y--) {
+            boolean open = end.getBlockState(at.setY(y)).getCollisionShape(end, at).isEmpty();
+            if (!open && air >= 3) all.add(y + 1);
+            air = open ? air + 1 : 0;
+        }
+        return all;
+    }
+
+    /** The nearest open ground in the biome that is at {@code from}: a biome's own spot often hangs over the void. */
+    private static String stand(net.minecraft.server.level.ServerLevel end, net.minecraft.core.BlockPos from) {
+        var biome = end.getBiome(from);
+        for (int r = 0; r <= 72; r += 12) for (int i = -r; i <= r; i += 12) for (int j = -r; j <= r; j += 12) {
+            if (Math.max(Math.abs(i), Math.abs(j)) != r) continue;
+            int x = from.getX() + i, z = from.getZ() + j;
+            for (int y : floors(end, x, z)) {
+                if (Math.abs(y - from.getY()) > 40 || !end.getBiome(new net.minecraft.core.BlockPos(x, y + 1, z)).equals(biome)) continue;
+                boolean flat = true;
+                for (int[] d : new int[][] {{4, 0}, {-4, 0}, {0, 4}, {0, -4}}) flat &= floors(end, x + d[0], z + d[1]).stream().anyMatch(q -> Math.abs(q - y) <= 3);
+                if (flat) return x + " " + y + " " + z;
+            }
+        }
+        return "";
+    }
+
+    /** A command put at film/ask.txt is run in the End, and what the game says goes to film/answer.txt (stage.py ask, find). */
+    private static void ask() {
+        File file = new File(MC.gameDirectory, "film/ask.txt"), answer = new File(MC.gameDirectory, "film/answer.txt");
+        if (!file.exists()) return;
+        MinecraftServer s = MC.getSingleplayerServer();
+        try {
+            String c = Files.readString(file.toPath()).strip();
+            file.delete();
+            s.execute(() -> {
+                StringBuilder said = new StringBuilder();
+                var listener = new net.minecraft.commands.CommandSource() {
+                    @Override
+                    public void sendSystemMessage(net.minecraft.network.chat.Component m) {
+                        said.append(m.getString()).append('\n');
+                    }
+
+                    @Override
+                    public boolean acceptsSuccess() {
+                        return true;
+                    }
+
+                    @Override
+                    public boolean acceptsFailure() {
+                        return true;
+                    }
+
+                    @Override
+                    public boolean shouldInformAdmins() {
+                        return false;
+                    }
+                };
+                var end = s.getLevel(net.minecraft.world.level.Level.END);
+                if (c.startsWith("ground ")) {
+                    String[] w = c.split(" +");
+                    int x = Integer.parseInt(w[1]), z = Integer.parseInt(w[w.length - 1]);
+                    if (w.length == 3) for (int y : floors(end, x, z)) said.append(y).append(' ');
+                    else said.append(stand(end, new net.minecraft.core.BlockPos(x, Integer.parseInt(w[2]), z)));
+                } else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
+                try {
+                    File part = new File(answer.getPath() + ".part");
+                    Files.writeString(part.toPath(), said.isEmpty() ? "(the game said nothing)" : said.toString());
+                    Files.move(part.toPath(), answer.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } catch (java.io.IOException x) {
+                    LOG.error("FILM", x);
+                }
+            });
+        } catch (java.io.IOException x) {
+            LOG.error("FILM", x);
         }
     }
 

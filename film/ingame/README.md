@@ -24,6 +24,8 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   50 to 70. The other dials (`sun`, `sky`, `fill`, `rim`, `shafts`, `haze`, `exposure`) are in `LOOKS` in `studio.py` and `pack/shaders/lib/stage.glsl`.
 - Gear: `F.item(tag, 'minecraft:mace[...]', [x, z], turn=90)` is an item by itself in the air (`flat=True`: lying), `F.stand(tag, [x, z], chest='...')` an armor stand,
   both for a shot's `cast`; `F.again('shot', 'shot2', ...)` films the same framing with something else in it. Example: `films/rack.py`.
+- Places: `stage.py find duskcap well` prints where the nearest biomes and structures of those names are; a shot takes `at=[x, y, z]` and is filmed there (land that
+  was never seen is made first), `see=[dict(at=[0, 4, 0], high=11, wide=16)]` frames the land itself. Example: `films/places.py`. `cut FILM out.mp4 loop=1` makes a loop.
 - With a graphics card: `python film/ingame/station.py FILM samples=8` does everything on that computer and packs the pictures.
 - `pack='none'` films the plain game, `pack='NAME.zip'` another shader pack from `run-film/shaderpacks`.
 

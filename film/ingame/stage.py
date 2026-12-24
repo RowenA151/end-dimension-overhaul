@@ -4,12 +4,14 @@
   python3 film/ingame/stage.py open [iris]      starts the game on the stage (once; about two minutes). "iris": with shader packs
   python3 film/ingame/stage.py draft FILM [shot ...]   a few small pictures a shot, a sheet of them and a list of faults
   python3 film/ingame/stage.py take FILM [shot ...]    the real pictures, only of shots that changed since the last take
-  python3 film/ingame/stage.py cut FILM [OUT.mp4]      joins them with the game's own sounds, music and titles (draft=1: the draft's)
+  python3 film/ingame/stage.py cut FILM [OUT.mp4]      joins them with the game's own sounds, music and titles (draft=1: the draft's; loop=1: its end runs into its start)
+  python3 film/ingame/stage.py find NAME ...            where the nearest biome or structure of that name is (any part of the name)
+  python3 film/ingame/stage.py ask "COMMAND"            runs a command in the End and prints what the game says
   python3 film/ingame/stage.py close
 
 FILM is a file in film/ingame/films/ (studio.py tells how to write one). Settings as key=value: samples=8 width=1280 height=720 fps=24 pack=NAME.zip aperture=.05.
 It needs a smoke world (./gradlew runSmokeTest -PsmokeOnly=benchmark) for its first opening, and a skin at run-film/film/traveler.png."""
-import csv, glob, hashlib, importlib.util, json, os, shutil, signal, subprocess, sys, time
+import csv, glob, hashlib, importlib.util, json, os, re, shutil, signal, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(f'{HERE}/../..'); RUN = f'{ROOT}/run-film'; DIR = f'{RUN}/film'
 sys.path.insert(0, HERE)
@@ -73,6 +75,33 @@ def close():
     open(f'{DIR}/close', 'w').close(); t = time.time()  # the game goes by itself
     while is_open() and time.time() - t < 60: time.sleep(.5)
     print('closed' if not is_open() else 'it does not answer: process ' + open(f'{DIR}/game.pid').read())
+
+
+def ask(command, limit=90):
+    if not is_open(): sys.exit('the stage is not open')
+    if os.path.exists(f'{DIR}/answer.txt'): os.remove(f'{DIR}/answer.txt')
+    with open(f'{DIR}/ask.tmp', 'w') as f: f.write(command)
+    os.replace(f'{DIR}/ask.tmp', f'{DIR}/ask.txt'); t = time.time()
+    while not os.path.exists(f'{DIR}/answer.txt'):
+        if time.time() - t > limit: return '(no answer)'
+        time.sleep(.3)
+    return open(f'{DIR}/answer.txt').read().strip()
+
+
+def find(name):
+    data = f'{ROOT}/src/main/resources/data/endoverhaul/worldgen'; hits = 0
+    for kind in ('biome', 'structure'):
+        for f in sorted(glob.glob(f'{data}/{kind}/**/*.json', recursive=True)):
+            i = os.path.relpath(f, f'{data}/{kind}').replace(os.sep, '/')[:-5]
+            if name in i: 
+                hits += 1; said = ask(f'locate {kind} endoverhaul:{i}'); at = re.search(r'\[(-?\d+), (\S+), (-?\d+)\]', said)
+                if not at: print(f'{kind} {i}:', said); continue
+                x, y, z = at.groups()
+                if kind == 'biome':
+                    spot = ask(f'ground {x} {y} {z}').split()
+                    print(f'biome {i}:', f'at=[{", ".join(spot)}] stands on open ground' if len(spot) == 3 and '(' not in spot[0] else f'at=[{x}, {y}, {z}], no open ground near it')
+                else: print(f'structure {i}: x {x} z {z}, floors there at y', ask(f'ground {x} {z}'))
+    if not hits: print('no biome or structure with', name, 'in its name')
 
 
 def rows(path):
@@ -150,7 +179,7 @@ def faults(F, take, name):
             if feet > .3: say(f'off the ground', m)
             if feet < -.15: say('sunk in the ground', m)
         a, b, c, e = [int(max(0, min(1, v)) * k) for v, k in ((x0, 480), (y0, 270), (x1, 480), (y1, 270))]
-        if c - a > 4 and e - b > 4:
+        if m[2] != 'place' and c - a > 4 and e - b > 4:
             on = g[b:e, a + (c - a) // 4:c - (c - a) // 4]; w = (c - a) // 2 + 6
             by = np.concatenate([g[b:e, max(0, a - w):a].ravel(), g[b:e, c:c + w].ravel()])
             if on.size and on.mean() < 26: say('too dark to read', m)
@@ -195,6 +224,9 @@ if __name__ == '__main__':
     if not args: sys.exit(__doc__)
     if args[0] == 'open': open_stage('iris' in args)
     elif args[0] == 'close': close()
+    elif args[0] == 'ask': print(ask(' '.join(args[1:])))
+    elif args[0] == 'find':
+        for n in args[1:]: find(n)
     elif args[0] in ('draft', 'take'):
         F = film(args[1]); kind = args[0]
         take, done = shoot(F, kind, args[2:], dict(DRAFT, **opts) if kind == 'draft' else opts)

@@ -14,7 +14,7 @@ def index():
     return {k: v['hash'] for f in glob.glob(f'{ASSETS}/indexes/*.json') for k, v in json.load(open(f))['objects'].items()}
 
 
-def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0):
+def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0):
     idx = index(); work = tempfile.mkdtemp(); shots = [s for s in F.list if (not only or s['name'] in only.split(',')) and glob.glob(f'{take}/{s["name"]}/s*.jpg')]
     lost = [s['name'] for s in F.list if s not in shots]
     if lost and not only: print('without the shots not filmed yet:', ', '.join(lost))
@@ -98,7 +98,13 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0):
     open(f'{work}/t.ass', 'w', encoding='utf-8').write(ass); shutil.copytree(f'{ROOT}/film/fonts', f'{work}/fonts')  # ffmpeg's filters can't read a path with a drive in it
     size = f'scale=-2:{height}:flags=lanczos,' if height else ''
     bars = "drawbox=0:0:iw:ih*0.118:black:fill,drawbox=0:ih*0.882:iw:ih*0.118:black:fill," if wide else ''
-    vf = f"fps={fps},{size}{bars}{''.join(b + ',' for b in black)}ass=t.ass:fontsdir=fonts,fade=t=in:d=0.4,fade=t=out:st={length - .6:.3f}:d=0.6,format=yuv420p"
+    vf = f"fps={fps},{size}{bars}{''.join(b + ',' for b in black)}ass=t.ass:fontsdir=fonts,{'' if loop else f'fade=t=in:d=0.4,fade=t=out:st={length - .6:.3f}:d=0.6,'}format=yuv420p"
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{work}/p.txt', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', f'{work}/m.f32', '-vf', vf, '-af', 'loudnorm=I=-16:TP=-1.5', '-ar', '48000',
-                    '-c:v', 'libx264', '-preset', 'medium', '-crf', str(crf), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{length:.3f}', os.path.abspath(out)], check=True, cwd=work)
+                    '-c:v', 'libx264', '-preset', 'medium', '-crf', str(crf), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{length:.3f}', f'{work}/whole.mp4' if loop else os.path.abspath(out)], check=True, cwd=work)
+    if loop:  # the first moments come in over the last ones, and the film begins after them
+        d = min(.8, length / 4)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{work}/whole.mp4', '-filter_complex', f'[0:v]split[p][q];[p]trim=start={d},setpts=PTS-STARTPTS[a];[q]trim=end={d},setpts=PTS-STARTPTS[b];[a][b]xfade=duration={d}:offset={length - 2 * d:.3f}[v];'
+                        f'[0:a]asplit[m][n];[m]atrim=start={d},asetpts=PTS-STARTPTS[x];[n]atrim=end={d},asetpts=PTS-STARTPTS[y];[x][y]acrossfade=d={d}[w]', '-map', '[v]', '-map', '[w]',
+                        '-c:v', 'libx264', '-preset', 'medium', '-crf', str(crf), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', os.path.abspath(out)], check=True)
+        length -= d
     print(out, f'{length:.1f} s, {len(shots)} shots,', os.path.getsize(out) // 1024, 'KB')
