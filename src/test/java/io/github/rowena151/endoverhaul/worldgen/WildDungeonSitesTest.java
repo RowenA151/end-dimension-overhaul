@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.worldgen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
@@ -70,6 +71,23 @@ class WildDungeonSitesTest {
         System.out.println("planning " + all + " arenas took " + (System.nanoTime() - began) / 1_000_000 + " ms");
         System.out.println("arenas on their own ground: " + homes + " of " + all + ":" + sb);
         assertTrue(homes > all * 0.65, "too many arenas off their own ground: " + homes + " of " + all);
+    }
+
+    /** The round of Dec 24: arenas stood on the arrival room and its court (seed 77 at -11731, 6339, seen in a world). */
+    @Test
+    void noArenaStandsOnAnArrivalRoom() {
+        int reach = io.github.rowena151.endoverhaul.structure.DungeonIslandPiece.reach(DungeonConfig.islandRadius());
+        for (long[] was : new long[][] {{77, -11731, 6339}, {77, 22860, -15174}, {4, -23794, -21163}, {-42, -15620, 14103}, {1, 6571, 3549}, {20261214, 18296, -12980}}) {
+            ClusterLattice l = new ClusterLattice(was[0], LatticeSettings.DEFAULT);
+            io.github.rowena151.endoverhaul.lattice.EndLattice.setActiveSeed(was[0]);
+            assertFalse(WildDungeonSites.stands(l, (int) was[1], (int) was[2], reach), "seed " + was[0] + ": an arena may stand at " + was[1] + ", " + was[2]);
+            double e = l.settings().endScale();
+            for (WildDungeonSites.Site s : WildDungeonSites.near(l, was[1], was[2], 5000)) {
+                var sat = l.nearestSatellite(s.x() / e, s.z() / e);
+                double d = Math.hypot(sat.x() * e - s.x(), sat.z() * e - s.z());
+                assertTrue(d >= reach + DungeonConfig.wildSatelliteClearance(), "seed " + was[0] + ": " + s + " lies " + Math.round(d) + " blocks from a satellite");
+            }
+        }
     }
 
     @Test

@@ -16,7 +16,7 @@ public final class DungeonConfig {
     private static ModConfigSpec.BooleanValue ON, FIRST_KEY, WILD, WILD_KEYS, DRESS;
     private static ModConfigSpec.IntValue RUN_SECONDS, WAVE_DELAY, COOLDOWN_MINUTES, CLEAR_REST, FAIL_REST, ARENA, SPAWN_MIN, SPAWN_MAX, LEASH, STUCK, ABANDON,
             WAVE_CAP, PARTY_MOST, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, FALL_TICKS, HANG_SECONDS, HANG_REST, BLINK_RANGE, BLINK_REARM, VOLLEY_INTERVAL, VOLLEY_WAVE, BEAM_WARN,
-            RELIEF, SHULKERS, LIFT_TOP, SKIRT, TERRACE_STEP, GROUND_STEP, WILD_SPACING, WILD_TRIES, WILD_CAVE_CELLS, WILD_CLEAR, WILD_EYRIE, WILD_CENTRE, BLINK_WINDUP, BEAM_SHOW,
+            RELIEF, SHULKERS, LIFT_TOP, SKIRT, TERRACE_STEP, GROUND_STEP, WILD_SPACING, WILD_TRIES, WILD_CAVE_CELLS, WILD_CLEAR, WILD_SATELLITE, WILD_EYRIE, WILD_CENTRE, BLINK_WINDUP, BEAM_SHOW,
             DRESS_HEIGHT, RENDER_DISTANCE, PRIZES_SHOWN, PRIZE_DISTANCE, PRIZE_TICKS, ARRIVE, LOSE_HEART, LAST_SECONDS, PULSE_WARN, PULSE_GAP, FALL_WARN, LIFT_WARN, ARRIVE_STAGGER, STRIKE_STAGGER;
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, PARTY_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
             EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, LEAD_HEALTH, LEAD_SCALE, LEAD_DAMAGE, MOB_FACTOR, WAVE_HEALTH, WAVE_DAMAGE, ARMOR_PIERCE, SWIFT, PULSE_SPEED, PULSE_HEIGHT, PULSE_DAMAGE, PULSE_PUSH, PULSE_TOSS, FALL_RADIUS, FALL_DAMAGE, LIFT_RADIUS, LIFT_SPEED;
@@ -161,6 +161,8 @@ public final class DungeonConfig {
                 .defineInRange("wildCaveCells", 160, 0, 4000);
         WILD_CLEAR = b.comment("Blocks a free-standing arena keeps clear of cities, relays, Keeper dungeons, gates, First wells and Big Spires.")
                 .defineInRange("wildClearance", 24, 0, 256);
+        WILD_SATELLITE = b.comment("Blocks kept between a free-standing arena's edge and a satellite's centre: its arrival room, the court before it and the waystones round it",
+                "stand there.").defineInRange("wildSatelliteClearance", 48, 0, 256);
         WILD_EYRIE = b.comment("End blocks a free-standing arena keeps from an Eyrie.").defineInRange("wildEyrieClearance", 480, 0, 4000);
         WILD_CENTRE = b.comment("End blocks a free-standing arena keeps from the End's middle (the main island and its void).")
                 .defineInRange("wildFromCentre", 1200, 0, 20000);
@@ -306,6 +308,7 @@ public final class DungeonConfig {
     public static double wildDeepIsland() { return get(WILD_DEEP, 38.0); }
     public static int wildCaveCells() { return get(WILD_CAVE_CELLS, 160); }
     public static int wildClearance() { return get(WILD_CLEAR, 24); }
+    public static int wildSatelliteClearance() { return get(WILD_SATELLITE, 48); }
     public static int wildEyrieClear() { return get(WILD_EYRIE, 480); }
     public static int wildFromCentre() { return get(WILD_CENTRE, 1200); }
     public static int blinkWindupTicks() { return get(BLINK_WINDUP, 14); }

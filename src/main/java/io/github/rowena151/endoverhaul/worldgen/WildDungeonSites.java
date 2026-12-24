@@ -194,7 +194,7 @@ public final class WildDungeonSites {
         return false;
     }
 
-    /** Whether an arena fits at End (x, z): island under its middle and most of its rim, clear of structures, wells, spires, cave mouths and Big Spires. */
+    /** Whether an arena fits at End (x, z): island under its middle and most of its rim, clear of structures, satellites, wells, spires, cave mouths and Big Spires. */
     static boolean stands(ClusterLattice l, int x, int z, int reach) {
         if (Math.hypot(x, z) < DungeonConfig.wildFromCentre()) return false;
         double need = EndOverhaulConfig.cavesMinIslandHeight();
@@ -205,6 +205,9 @@ public final class WildDungeonSites {
         if (land < 7) return false;
         int clear = reach + DungeonConfig.wildClearance();
         if (EndZones.nearEyrie(l, x, z, DungeonConfig.wildEyrieClear())) return false;
+        double e = l.settings().endScale();
+        var s = l.nearestSatellite(x / e, z / e);
+        if (s != null && Math.hypot(s.x() * e - x, s.z() * e - z) < reach + DungeonConfig.wildSatelliteClearance()) return false;
         if (CaveBiomeDensity.sites(l).nearMouth(x, z, reach + 4)) return false; // looks only at the cells a mouth could reach from
         if (TallTerrainDensity.spireDistance(l, x, z) < Math.max(clear, EndOverhaulConfig.bigSpireClearance())) return false;
         if (TallTerrainDensity.wellDistance(l, x, z, clear) < clear) return false;
