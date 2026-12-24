@@ -38,12 +38,12 @@ public final class WarrenTune {
     /** The vault's v, the wall's and the chimes'; the highest the chimes hang; and how far from its vault anything of a store lies. */
     public static final int VAULT_V = 4, WALL_V = -1, CHIME_V = -2, TOP = 6;
     private static final int REACH = 9;
-    /** Ticks between the courses of the wall as it falls. */
-    private static final int COURSE = 4;
+    /** A held button rings a bar over and over: the same note again within this many ticks is still the one. */
+    private static final int HELD = 12;
 
     private final int[] notes;
     private boolean played;
-    private int heard;
+    private int heard, lastNote;
     /** When a bar was last played, when it last hummed, when the tune that sounds now began (-1: none does). */
     private long last = Long.MIN_VALUE / 2, hummed = Long.MIN_VALUE / 2, sounding = -1;
     private final Set<UUID> near = new HashSet<>();
@@ -139,6 +139,21 @@ public final class WarrenTune {
         });
     }
 
+    /** The bar of a walled-up store that {@code pos} is part of, if somebody took the crystal off its end; or null. */
+    public static CrystalBars.Bar bare(ServerLevel level, BlockPos pos) {
+        CrystalBars.Bar[] out = {null};
+        find(level, pos, (vault, facing, store, t) -> {
+            for (int k = 1; k <= Tune.BARS; k++) {
+                BlockPos foot = bar(vault, facing, k);
+                if (foot.getX() != pos.getX() || foot.getZ() != pos.getZ()) continue;
+                CrystalBars.Bar b = CrystalBars.bare(level, foot);
+                if (b != null && pos.getY() >= foot.getY() && pos.getY() < foot.getY() + b.tall()) out[0] = b;
+            }
+            return out[0] != null;
+        });
+        return out[0];
+    }
+
     /** Tells the store it belongs to that the bar standing on {@code foot} was played: {@code length} is the note it gave. */
     public static void play(ServerLevel level, BlockPos foot, int length) {
         find(level, foot, (vault, out, store, t) -> {
@@ -152,8 +167,11 @@ public final class WarrenTune {
 
     private void hear(ServerLevel level, BlockPos vault, Direction out, CrackedVaultBlockEntity store, int note) {
         long now = level.getGameTime();
+        boolean held = note == lastNote && now - last < HELD;
         last = hummed = now;
+        lastNote = note;
         sounding = -1; // it listens
+        if (held) return;
         int before = heard;
         heard = Tune.next(notes, heard, note);
         // every note that fits lights its chime; one that doesn't puts the others out
@@ -215,7 +233,9 @@ public final class WarrenTune {
             if (t % beat != 0) return;
             int i = (int) (t / beat), hold = played ? beat * (notes.length - i) + 40 : beat * 2;
             BlockPos at = chime(vault, out, i);
-            if (level.getBlockState(at).is(Blocks.AMETHYST_BLOCK)) CrystalBars.sound(level, at, notes[i], new long[] {at.asLong()}, hold, played ? 1.5F : 1, played ? 1.8F : 0.9F);
+            // one that was taken away is heard, not seen
+            long[] lit = level.getBlockState(at).is(Blocks.AMETHYST_BLOCK) ? new long[] {at.asLong()} : new long[0];
+            CrystalBars.sound(level, at, notes[i], lit, hold, played ? 1.5F : 1, played ? 1.8F : 0.9F);
             return;
         }
         if (!played) {
@@ -224,9 +244,10 @@ public final class WarrenTune {
             return;
         }
         long after = t - (long) beat * notes.length;
-        if (after % COURSE != 0) return;
-        if (after / COURSE < TrialHalls.DOOR_HIGH) {
-            int y = TrialHalls.DOOR_HIGH - (int) (after / COURSE);
+        int course = DungeonConfig.tuneFall();
+        if (after % course != 0) return;
+        if (after / course < TrialHalls.DOOR_HIGH) {
+            int y = TrialHalls.DOOR_HIGH - (int) (after / course);
             for (int u = -TrialHalls.DOOR_HALF; u <= TrialHalls.DOOR_HALF; u++) crumble(level, cell(vault, out, u, y, WALL_V));
             return;
         }
@@ -247,6 +268,7 @@ public final class WarrenTune {
         for (BlockPos p : wall(vault, out)) if (fill(level.getBlockState(p))) crumble(level, p);
         store.setTune(null);
         BlockPos door = cell(vault, out, 0, 1, CHIME_V - 1);
-        for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.distanceToSqr(door.getCenter()) <= 256) ModAdvancements.moment(p, Moment.WARREN_PLAYED);
+        double r = DungeonConfig.tuneCredit();
+        for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.distanceToSqr(door.getCenter()) <= r * r) ModAdvancements.moment(p, Moment.WARREN_PLAYED);
     }
 }

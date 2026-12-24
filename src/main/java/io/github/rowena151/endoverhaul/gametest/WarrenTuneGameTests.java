@@ -115,6 +115,16 @@ public final class WarrenTuneGameTests {
         CrackedVaultBlockEntity v = store(h, out);
         for (int i = 0; i < TUNE.length; i++) AmethystHush.ring(h.getLevel(), v.tune().chime(v.getBlockPos(), out, i));
         h.assertValueEqual(v.tune().heard(), 0, "notes heard from the chimes themselves");
+        // a held button rings a bar again and again: one note, not a wrong one after it; and a bar without its cluster still plays
+        play(h, v, out, TUNE[0]);
+        h.getLevel().setBlockAndUpdate(WarrenTune.bar(v.getBlockPos(), out, TUNE[1]).above(TUNE[1]), Blocks.AIR.defaultBlockState());
+        for (int t = 4; t <= 12; t += 4) h.runAfterDelay(t, () -> play(h, v, out, TUNE[0]));
+        h.runAfterDelay(13, () -> {
+            h.assertValueEqual(v.tune().heard(), 1, "notes heard with the first bar held");
+            play(h, v, out, TUNE[1]);
+            h.assertValueEqual(v.tune().heard(), 2, "notes heard with a bare bar");
+            h.succeed();
+        });
         BlockPos at = new BlockPos(3, 2, 3);
         h.setBlock(at, Blocks.AMETHYST_BLOCK);
         h.assertTrue(CrystalBars.at(h.getLevel(), h.absolutePos(at)) == null, "a bare block is a bar");
@@ -133,6 +143,5 @@ public final class WarrenTuneGameTests {
             CrystalBars.Bar b = CrystalBars.at(h.getLevel(), h.absolutePos(hung));
             h.assertTrue(b != null && b.length() == n + 1, "a chime on " + n + " chains is " + b);
         }
-        h.succeed();
     }
 }

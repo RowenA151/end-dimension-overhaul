@@ -53,6 +53,13 @@ public final class CrystalBars {
         return length == 1 || length > Tune.LONGEST ? null : new Bar(lo, 1, length);
     }
 
+    /** A bar that has lost the crystal on its end: {@code foot} up as far as it still stands, or null. */
+    public static Bar bare(BlockGetter level, BlockPos foot) {
+        int tall = 0;
+        while (tall <= Tune.LONGEST && amethyst(level, foot.above(tall))) tall++;
+        return tall == 0 || tall > Tune.LONGEST ? null : new Bar(foot, tall, tall);
+    }
+
     private static boolean amethyst(BlockGetter level, BlockPos pos) {
         return level.getBlockState(pos).is(Blocks.AMETHYST_BLOCK);
     }

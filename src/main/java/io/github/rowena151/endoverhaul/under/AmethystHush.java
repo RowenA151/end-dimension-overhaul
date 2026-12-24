@@ -49,10 +49,20 @@ public final class AmethystHush {
         if (rings(level.getBlockState(e.getPos()))) ring(level, e.getPos());
     }
 
-    /** A blow rings what has a note. */
+    /** A blow sounds what has a note, and no more: mining crystal at home neither hushes the crawlers there nor calls them. */
     public static void onStrike(PlayerInteractEvent.LeftClickBlock e) {
         if (!(e.getLevel() instanceof ServerLevel level) || e.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START) return;
-        if (rings(level.getBlockState(e.getPos())) && CrystalBars.at(level, e.getPos()) != null) ring(level, e.getPos());
+        if (rings(level.getBlockState(e.getPos())) && CrystalChoir.voice(level, e.getPos()) == null) sound(level, e.getPos());
+    }
+
+    /** Sounds the chime or the bar at {@code pos}: the block that stands for it, or null when it is neither. */
+    private static BlockPos sound(ServerLevel level, BlockPos pos) {
+        if (WarrenTune.touch(level, pos)) return pos;
+        CrystalBars.Bar bar = CrystalBars.at(level, pos);
+        if (bar == null) bar = WarrenTune.bare(level, pos);
+        if (bar == null) return null;
+        if (CrystalBars.ring(level, bar, pos)) WarrenTune.play(level, bar.foot(), bar.length());
+        return bar.foot();
     }
 
     public static void onHit(ProjectileImpactEvent e) {
@@ -85,14 +95,9 @@ public final class AmethystHush {
                 dullFor = UnderConfig.choirHushCooldown();
             }
         }
-        boolean voiced = false;
-        CrystalBars.Bar bar = null;
-        if (voice == null && WarrenTune.touch(level, pos)) voiced = true;
-        else if (voice == null && (bar = CrystalBars.at(level, pos)) != null) {
-            voiced = true;
-            key = bar.foot();
-            if (CrystalBars.ring(level, bar, pos)) WarrenTune.play(level, bar.foot(), bar.length());
-        }
+        BlockPos sounded = voice == null ? sound(level, pos) : null;
+        boolean voiced = sounded != null;
+        if (voiced) key = sounded;
         long now = level.getGameTime();
         Long until = m.get(key.asLong());
         if (until != null && until > now) {

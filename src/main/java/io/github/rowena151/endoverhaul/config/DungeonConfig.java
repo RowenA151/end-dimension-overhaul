@@ -21,7 +21,7 @@ public final class DungeonConfig {
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, PARTY_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
             EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, LEAD_HEALTH, LEAD_SCALE, LEAD_DAMAGE, MOB_FACTOR, WAVE_HEALTH, WAVE_DAMAGE, ARMOR_PIERCE, SWIFT, PULSE_SPEED, PULSE_HEIGHT, PULSE_DAMAGE, PULSE_PUSH, PULSE_TOSS, FALL_RADIUS, FALL_DAMAGE, LIFT_RADIUS, LIFT_SPEED;
     private static ModConfigSpec.DoubleValue STORE_WARD;
-    private static ModConfigSpec.IntValue TUNE_BEAT, TUNE_PAUSE, TUNE_HUM, TUNE_NEAR, TUNE_GLOW;
+    private static ModConfigSpec.IntValue TUNE_BEAT, TUNE_PAUSE, TUNE_HUM, TUNE_NEAR, TUNE_GLOW, TUNE_FALL, TUNE_CREDIT;
     private static ModConfigSpec.IntValue HALL_TRIES, COURT_SPOTS, SIDES_MIN, DEN_DWELLERS, SIDES_MAX, COURT_SLOPE;
     private static ModConfigSpec.DoubleValue WILD_DEEP, OPEN_ARENAS, SECOND_CHAMBER, HALL_ROCK, HALL_TENDRILS;
     private static ModConfigSpec.ConfigValue<String> COMMON_LOOT, KEYED_LOOT;
@@ -196,6 +196,8 @@ public final class DungeonConfig {
         TUNE_PAUSE = b.comment("Ticks a player may pause between two notes before the chimes forget what was played.").defineInRange("pause", 160, 10, 72000);
         TUNE_HUM = b.comment("Ticks before the tune hums itself again to somebody who stays by it.").defineInRange("humEvery", 500, 20, 72000);
         TUNE_NEAR = b.comment("It hums for a player this near its door, blocks.").defineInRange("near", 7, 0, 32);
+        TUNE_FALL = b.comment("Ticks between the courses of the wall as it comes down.").defineInRange("fall", 4, 1, 100);
+        TUNE_CREDIT = b.comment("Players this near, in blocks, when it opens earn the advancement.").defineInRange("creditRadius", 16, 0, 64);
         TUNE_GLOW = b.comment("Ticks a bar of amethyst glows once it was rung (an upright one with crystal on its end, or a block hung from a chain, anywhere).").defineInRange("barGlow", 50, 1, 1200);
         b.pop();
         b.pop();
@@ -303,6 +305,8 @@ public final class DungeonConfig {
     public static int tunePause() { return get(TUNE_PAUSE, 160); }
     public static int tuneHum() { return get(TUNE_HUM, 500); }
     public static int tuneNear() { return get(TUNE_NEAR, 7); }
+    public static int tuneFall() { return get(TUNE_FALL, 4); }
+    public static int tuneCredit() { return get(TUNE_CREDIT, 16); }
     public static int tuneGlow() { return get(TUNE_GLOW, 50); }
     public static int denDwellers() { return get(DEN_DWELLERS, 1); }
     public static int hallTries() { return get(HALL_TRIES, 10); }
