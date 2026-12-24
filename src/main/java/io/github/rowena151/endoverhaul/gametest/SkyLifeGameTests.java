@@ -36,6 +36,7 @@ public final class SkyLifeGameTests {
 
     /** A sky dragon {@code up} over the test's middle, circling there. */
     private static SkyDragon dragon(GameTestHelper h, int up) {
+        TestChunks.force(h, 96); // it circles wide, and what it spits into a chunk that isn't up yet can't be found there
         SkyDragon d = ModSkyLife.SKY_DRAGON.get().create(h.getLevel());
         BlockPos at = h.absolutePos(new BlockPos(2, 1, 2));
         d.moveTo(at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5, 0, 0);

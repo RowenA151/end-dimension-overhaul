@@ -32,6 +32,12 @@ final class BroodHomesSmoke {
         EndOverhaul.LOGGER.info("SMOKE homes: a player's look round, once a second, takes {} microseconds, the first one over new sky {}", (System.nanoTime() - found) / 1000000, (found - from) / 1000);
         EndOverhaul.LOGGER.info("SMOKE homes: {} of {} stretches of sky have no island for a Veilwing's nest", bare, all);
         SmokeTest.require(bare * 10 <= all, bare + " of " + all + " stretches of sky have no island for a Veilwing's nest");
+        // what comes home by itself must be let in: an animal's own rule asks for light, and there is none out here
+        for (var type : java.util.List.of(io.github.rowena151.endoverhaul.registry.ModSkyLife.SKY_DRAGON.get(), io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get(), io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get())) {
+            var m = type.create(end);
+            m.moveTo(0.5, 400, 0.5, 0, 0);
+            SmokeTest.require(m.checkSpawnRules(end, net.minecraft.world.entity.MobSpawnType.NATURAL), m.getType().toShortString() + " refuses to come into the End's dark");
+        }
         int seen = 0, moved = 0;
         for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1 && seen < 5; j++) {

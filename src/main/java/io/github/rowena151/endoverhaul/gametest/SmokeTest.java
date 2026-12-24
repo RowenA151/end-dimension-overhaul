@@ -61,6 +61,11 @@ public final class SmokeTest {
             LifeWatch.start(server, () -> failed = !(finished = true));
             return;
         }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("mournwatch")) { // this too
+            failed = true;
+            MournWatch.start(server, () -> failed = !(finished = true));
+            return;
+        }
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("skywatch")) { // this too
             failed = true;
             SkyWatch.start(server, () -> failed = !(finished = true));

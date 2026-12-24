@@ -60,6 +60,7 @@ public final class SkySpawner {
         boolean farFirst, clearOfPerch;
         Placer placer;
         java.util.function.Predicate<Mob> counts = m -> true;
+        java.util.function.BiPredicate<ServerLevel, ServerPlayer> shuns = (level, p) -> false;
         /** Null: {@code skySpawns.capRange}, and only those in chunks that tick. */
         @Nullable
         IntSupplier countRange;
@@ -124,6 +125,12 @@ public final class SkySpawner {
             return this;
         }
 
+        /** Players it stays away from for now. */
+        public Kind shunning(java.util.function.BiPredicate<ServerLevel, ServerPlayer> whom) {
+            this.shuns = whom;
+            return this;
+        }
+
         /** It leaves the air round the Elder Perch ({@code skySpawns.perchClear}) to the dragons. */
         public Kind clearOfPerch() {
             this.clearOfPerch = true;
@@ -170,7 +177,7 @@ public final class SkySpawner {
             // Each kind on its own tick, so they never all search at once.
             if (every <= 0 || (t + i * 7L) % every != 0 || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) continue;
             for (ServerPlayer p : List.copyOf(level.players()))
-                if (!p.isSpectator() && inSky(p.getY()) && level.random.nextDouble() < k.chance.getAsDouble()) trySpawnNear(level, k, p);
+                if (!p.isSpectator() && inSky(p.getY()) && !k.shuns.test(level, p) && level.random.nextDouble() < k.chance.getAsDouble()) trySpawnNear(level, k, p);
         }
     }
 

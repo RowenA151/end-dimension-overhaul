@@ -88,7 +88,10 @@ public final class BigHomes {
             if (d != null && d.isAlive()) d.huntFor(by, h.nest, HomesConfig.angerTicks());
             return;
         }
-        // one that is away comes back for this
+        // one that is away comes back for this, also one too far off to hunt (over an empty Eyrie far below)
+        for (int i = 0; i < h.state.owners(); i++)
+            if (homes.out(level, h, i) instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon d && d.level() == level && !d.isHunting() && !d.isVehicle()
+                    && d.distanceToSqr(Vec3.atCenterOf(pos)) > net.minecraft.util.Mth.square((double) io.github.rowena151.endoverhaul.config.SkyLifeConfig.huntRange())) d.discard();
         SkyHomes.callHome(level, h, pos);
         for (int i = 0; i < h.state.owners(); i++)
             if (homes.out(level, h, i) instanceof HomeTie.Dweller d) d.avenge(by);
