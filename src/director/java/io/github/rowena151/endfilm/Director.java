@@ -333,6 +333,8 @@ public final class Director {
         boolean clean = scene != null && scene.has("clean");
         s.execute(() -> {
             Understudy.keep(java.util.Set.of());
+            settings.forEach((v, was) -> v.set(was));
+            settings.clear();
             if (clean) clear(s);
         });
     }
@@ -371,6 +373,10 @@ public final class Director {
             s.execute(() -> clear(s));
             return;
         }
+        if (does.equals("setting")) { // {"do": "setting", "name": the mod's config key ("feud.everyTicks" where two share one), "value"}: for this film only, for what happens too seldom to wait for
+            s.execute(() -> setting(o.get("name").getAsString(), o.get("value").getAsDouble()));
+            return;
+        }
         if (does.equals("wind")) {
             Blows.wind(o);
             return;
@@ -395,6 +401,37 @@ public final class Director {
     /** Whether a shot begins on an empty stage; not where it goes on from the one before ({@code "after"}: a trial that was woken there). */
     private static boolean cleaned(JsonObject s) {
         return scene.has("clean") && !s.has("after");
+    }
+
+    /** The mod's settings a film has changed, as they were. Server thread. */
+    private static final Map<net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<Object>, Object> settings = new LinkedHashMap<>();
+
+    private static void setting(String name, double value) {
+        for (var c : net.neoforged.fml.config.ModConfigs.getModConfigs("endoverhaul")) {
+            if (!(c.getSpec() instanceof net.neoforged.neoforge.common.ModConfigSpec spec) || !spec.isLoaded()) continue;
+            var v = find(spec.getValues(), "", name);
+            if (v == null) continue;
+            settings.putIfAbsent(v, v.get());
+            Object now = v.get();
+            if (now instanceof Integer) v.set((int) value);
+            else if (now instanceof Long) v.set((long) value);
+            else if (now instanceof Boolean) v.set(value != 0);
+            else v.set(value);
+            return;
+        }
+        LOG.error("FILM no setting called {}", name);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<Object> find(com.electronwill.nightconfig.core.UnmodifiableConfig in, String under, String name) {
+        for (var e : in.valueMap().entrySet()) {
+            if (e.getValue() instanceof net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<?> v && (under + "." + e.getKey()).endsWith("." + name)) return (net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<Object>) v;
+            if (e.getValue() instanceof com.electronwill.nightconfig.core.UnmodifiableConfig c) {
+                var v = find(c, under + "." + e.getKey(), name);
+                if (v != null) return v;
+            }
+        }
+        return null;
     }
 
     private static void clear() {
@@ -436,7 +473,8 @@ public final class Director {
         shotEnd = s.get("t").getAsJsonArray().get(1).getAsDouble();
         if (cleaned(s)) clear(); // where the last shot was; and again below, where this one is
         call();
-        sceneTime = shotStart - preroll;
+        // a shot may ask for more time before it begins, for something that takes long to come about (a trial's falling crystal)
+        sceneTime = shotStart - num(s, "preroll", preroll);
         lens = null;
         // before the land is there nobody can say what is in the way: only roughly where to go
         if (s.has("see")) eye = origin.add(s.has("near") ? new Vec3(s.getAsJsonArray("near").get(0).getAsDouble(), s.getAsJsonArray("near").get(1).getAsDouble(), s.getAsJsonArray("near").get(2).getAsDouble()) : Vec3.ZERO).add(0, 3, 0);

@@ -14,6 +14,10 @@ face, 90 from its right, -90 from its left. The stage looks for a clear view nea
 side, lift: -1 to 1, where in the picture the subject stands. push, orbit, rise: how the camera moves in the shot. at=[x, y, z]: this shot
 is somewhere else in the End (stage.py find tells where a biome or structure is); everything in it counts from there. A shot of the land:
 see=[dict(at=[0, 5, 0], high=14, wide=24)]. Same shot, other gear:
+preroll=4: the creatures are there 3.8 s before the picture
+begins (0.2 s less than that; 1 s without it), and does may use times from -4 on. A creature that needs luck for its own habit is told to begin: does=[(-1, 'moth', 'begin',
+dict(goal='SettleGoal'))] (a goal's class name), (0, 'moth', 'meet', dict(at='grazer', name='orbs')) (alive/Encounters), (2, 'moth', 'pollinate'), (-1, 'moth', 'rest') (it sits until frightened), (-1, 'grazer', 'nest') (it stays low), (0, 'first', 'hunt', 'grazer'),
+(-1, 'any', 'forget', (x, y, z)) (a block set there anew does not wait for what the last one had planned).
 F.again('meet', 'meet2', wear=...) keeps camera and moves, so that the two cut together."""
 import copy
 
@@ -131,11 +135,13 @@ class Film:
                     first, last = keys[0][1:], keys[-1][1:]
                     # held before and after, and each end twice: two keys at one time cut a shot's stretch off from the others'
                     out += [[t - 3, *first]] * 2 + ([[t + k[0], *k[1:]] for k in keys] if len(keys) > 1 else []) + [[t + SLOT - 3, *last]] * 2
+                if self.actors[a]['type'] != 'player': continue
                 for slot, item in ({'mainhand': 'minecraft:air', 'offhand': 'minecraft:air', 'head': 'minecraft:air', 'chest': 'minecraft:air', 'legs': 'minecraft:air', 'feet': 'minecraft:air'} | s['wear'].get(a, {})).items():
                     events.append([t - 1.1, dict(do='hold', by=a, slot=slot, item=item)])
+            early = s['more'].get('preroll', 1.2)
             events.append([t - 1.15, 'execute as @p at @s run endoverhaul weather here clear'])
             for c in s['cast']:
-                events.append([t - 1.0, dict(do='summon', tag=c[0], type=c[1], at=move([c[2][0], 0, c[2][1]]), yaw=c[3], **({'nbt': c[4]} if len(c) > 4 and c[4] else {}),
+                events.append([t - early + .2, dict(do='summon', tag=c[0], type=c[1], at=move([c[2][0], 0, c[2][1]]), yaw=c[3], **({'nbt': c[4]} if len(c) > 4 and c[4] else {}),
                                              **({'rise': c[5].get('lies', c[5]['rise'])} if len(c) > 5 and 'rise' in c[5] else {}))])
                 if len(c) > 5 and c[5].get('turn'):
                     # the game glides from one turn to the next
