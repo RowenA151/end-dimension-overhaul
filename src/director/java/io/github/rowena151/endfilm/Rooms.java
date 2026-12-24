@@ -2,9 +2,11 @@ package io.github.rowena151.endfilm;
 
 import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.skylayer.SkyDressing;
+import io.github.rowena151.endoverhaul.skylayer.SkyGreat;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
 import io.github.rowena151.endoverhaul.skylayer.SkyMoult;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
+import io.github.rowena151.endoverhaul.skylayer.SkyStairs;
 import io.github.rowena151.endoverhaul.skylayer.SkyWays;
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlock;
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
@@ -238,10 +240,18 @@ final class Rooms {
             for (int[] q : m.urns()) s.append(' ').append(spot(q));
             s.append('\n');
         }
+        c = p.great().cell();
+        for (int i = Math.floorDiv(x - r, c); i <= Math.floorDiv(x + r, c); i++) for (int j = Math.floorDiv(z - r, c); j <= Math.floorDiv(z + r, c); j++) {
+            SkyGreat.Great g = SkyGreat.great(l, p, i, j);
+            if (g != null) s.append("great shoal ").append(spot(g.x(), g.base(), g.z())).append(", noses along ").append(Math.round(Math.toDegrees(g.head()))).append(" degrees from east to south, mouth ").append(spot(g.mouth())).append(", cave ").append(spot(g.cave()))
+                    .append(", vent ").append(spot(g.vent())).append(", flat ").append(spot(g.flat())).append('\n');
+        }
         c = p.cradleCell();
         for (int i = Math.floorDiv(x - r, c); i <= Math.floorDiv(x + r, c); i++) for (int j = Math.floorDiv(z - r, c); j <= Math.floorDiv(z + r, c); j++) {
             SkyLayout.Rock k = SkyLayout.cradleRock(l, p, i, j);
             if (k != null) s.append("brood rock ").append(spot(k.x(), k.top(), k.z())).append(", radius ").append(k.radius()).append('\n');
+            var up = SkyStairs.stair(l, p, i, j);
+            if (up != null) s.append("  stair to it from ").append(spot(up.foot().x(), up.foot().top(), up.foot().z())).append(", ").append(up.stones().size()).append(" stones, every fifth, then the last dozen: ").append(java.util.stream.IntStream.range(0, up.stones().size()).filter(q -> q % 5 == 0 || q > up.stones().size() - 12).mapToObj(up.stones()::get).map(q -> spot((int) Math.floor(q.x()), q.y(), (int) Math.floor(q.z()))).collect(Collectors.joining(" "))).append('\n');
             for (var w : SkyWays.from(l, p, i, j)) s.append("  way ").append(spot(w.a().x(), w.a().top(), w.a().z())).append(" to ").append(spot(w.b().x(), w.b().top(), w.b().z())).append(" by ").append(spot(w.cot())).append('\n');
         }
         c = p.shoalCell();
