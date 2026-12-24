@@ -33,7 +33,7 @@ GRAZERS = [('g1', GRAZER, [-3, -9], 90, None, up(14)), ('g2', GRAZER, [-9, -2], 
 nest = lambda t, *who: [(t, w, 'nest') for w in who]
 
 F.room('grove', 5, eye=[(0, 0, 19, -18), (5, -1.5, 17.5, -15.5)], look=[-6, 9, 6], cast=GRAZERS, does=bed(-1.1) + nest(-.9, 'g1', 'g2', 'g3'), title='The Chorus Grove', text='A forest that lives on its dragon.')
-F.room('dragon', 5, eye=[(0, 1.5, 1.3, -6.5), (5, 1, 1.5, -5.8)], look=[0, 5, 6], light=dict(key=[70, 30], exposure=1.25), title='Sovereign and Breathbloom', text='The blooms stay open while the Eyrie Sovereign lives.',
+F.room('dragon', 5, eye=[(0, 1.5, 1.3, -6.5), (5, 1, 1.5, -5.8)], look=[0, 5, 6], light=dict(key=[70, 30], fill=.7, exposure=1.55), title='Sovereign and Breathbloom', text='The blooms stay open while the Eyrie Sovereign lives.',
        walk=dict(sovereign=[(0, 24, 9, 19), (5, -20, 7.5, 12)]), aim=dict(sovereign=[(0, [-200, 0, -16])]), does=bed(-1.1))
 F.shot('eat', 6, [dict(at=[0, .6, 0], high=3, wide=4)], 'full', start=30, up=12, push=.1, title='Grazer and Breathbloom', text='A Breath Grazer swoops down and eats one. The bloom shuts.',
        cast=[('grazer', GRAZER, [.5, -2.6], 0, None, up(7))], does=bed(-1.1, late={b: -.4 for b in BLOOMS[1:]}, blooms=BLOOMS[:3] + BLOOMS[5:7]) + [(-.7, 'grazer', 'begin', dict(goal='SwoopGoal'))])
@@ -50,7 +50,7 @@ F.shot('creep', 5, [dict(at=[.9, .1, .2], high=3, wide=3)], 'full', start=-25, u
        cast=[('moth', MOTH, [0, 0], 90, None, dict(rise=1.02, high=.7, wide=1.2)), ('crawler', CRAWLER, [3.2, .4], 90)], preroll=1.6,
        does=bed(-1.5, blooms=[(-2, 1), (-1, -1), (-2, -2)], plants=[(0, 0, 0)], held=True) + [(-1.3, 'moth', 'rest'), (-1.25, 'crawler', 'meet', dict(at='moth', name='creep'))])
 F.room('bottle', 4, eye=[(0, 3, 1.6, .1), (4, 2.6, 1.5, .2)], look=[0, .95, .95], fov=50, light=dict(key=[60, 25]), title='Traveler and Breathbloom', text='A glass bottle takes the breath. The bloom shuts for a day.',
-       walk=dict(traveler=[(0, 0, 1.7)]), aim=dict(traveler=[(0, [0, .4, 0])]), wear=dict(traveler=dict(mainhand='minecraft:glass_bottle', chest='minecraft:iron_chestplate', legs='minecraft:iron_leggings', feet='minecraft:iron_boots')),
+       walk=dict(traveler=[(0, 0, 1.7)]), aim=dict(traveler=[(0, [0, .4, 0])]), wear=dict(traveler=dict(mainhand='minecraft:glass_bottle')),
        does=bed(-1.1, blooms=BLOOMS[:2] + BLOOMS[3:5] + BLOOMS[7:]) + [(1.4, 'traveler', 'touch', (X, Y, Z))])
 F.shot('shut', 5, [dict(at=[0, .1, 0], high=1.4, wide=3)], 'full', start=150, up=12, push=.12, title='When the dragon dies', text='Every bloom in its land shuts.',
        does=bed(-1.1, late={b: -.9 + i * .22 for i, b in enumerate(BLOOMS[:7])}, blooms=BLOOMS[:7]) + [(1.0, 'endoverhaul domain set 0 0 slain')])
