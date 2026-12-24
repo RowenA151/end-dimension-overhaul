@@ -27,6 +27,15 @@
   document.addEventListener('click', e => { const t = e.target; if (!t.closest) return; const b = t.closest('[data-film]') || (t.closest('.story .big') && t.closest('.story').parentElement.querySelector('[data-film]')); if (b) play(b); });
   document.addEventListener('ended', e => { const v = e.target; if (!v._on || !v.closest('.story')) return;
     const L = [...v.closest('.story').parentElement.querySelectorAll('[data-film]')], n = L[L.findIndex(b => b.dataset.film === v._on) + 1]; if (n) play(n); }, true);
+  // a page's own film (guide.pages.js, `reel`): plays without sound while its page is open; a tap starts it over with sound
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
+  const seenNow = v => { const r = v.getBoundingClientRect(); return !document.hidden && r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; };
+  document.addEventListener('click', e => { const f = e.target.closest && e.target.closest('.reel'); if (!f) return; const v = f.querySelector('video'); if (v._loud || !e.target.closest('.big, video')) return;
+    v._loud = true; v.muted = false; v.loop = false; v.controls = true; f.classList.add('on'); v.pause(); if (v.src) v.currentTime = 0; window.PLAYMEDIA(v, f.dataset.reel, t => { f.querySelector('.wait').textContent = t; }); });
+  setInterval(() => document.querySelectorAll('.reel video').forEach(v => { const on = seenNow(v);
+    if (v._loud){ if (!on && document.fullscreenElement !== v && !v.webkitDisplayingFullscreen && !document.hidden){ drop(v); v.pause(); } return; }
+    if (!on){ if (!v.paused) v.pause(); return; } if (calm || !v.paused || v._no) return;
+    const url = v.closest('.reel').dataset.reel; v.muted = true; if (!v.src) v.src = held.get(url) || url; v.play().catch(e => { if (e.name !== 'AbortError') v._no = true; }); }), 400);
   // turned away from: stop
   setInterval(() => document.querySelectorAll('.story video').forEach(v => { if ((v.paused && !v._want) || document.fullscreenElement === v || v.webkitDisplayingFullscreen) return; const r = v.getBoundingClientRect(); if (!r.width || r.right < 0 || r.left > innerWidth){ if (v.paused) drop(v); else v.pause(); } }), 400);
 })();
