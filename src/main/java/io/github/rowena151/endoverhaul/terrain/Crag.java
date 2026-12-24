@@ -55,16 +55,22 @@ public record Crag(double x, double z, double r, double dirX, double dirZ, doubl
     /** What stands at column (bx, bz), {@code y} blocks over the ground. */
     public Part at(int bx, int y, int bz) {
         Part part = whole(bx, y, bz);
-        if (part == Part.NONE || y <= 0 || part == Part.BRICK || part == Part.TRIM) return part;
+        // a hall's walls look to their own footing
+        if (part == Part.NONE || y <= 0 || kind == Kind.RUIN && under(bx, y, bz) <= 0) return part;
         // no block of a broken corner that nothing under it or further in holds
         return whole(bx, y - 1, bz) != Part.NONE || whole(bx + (bx + 0.5 < x ? 1 : -1), y, bz) != Part.NONE || whole(bx, y, bz + (bz + 0.5 < z ? 1 : -1)) != Part.NONE ? part : Part.NONE;
+    }
+
+    /** How deep the block lies under its old top. */
+    private double under(int bx, int y, int bz) {
+        return rise() - ((bx + 0.5 - x) * dirX + (bz + 0.5 - z) * dirZ) * Math.sin(tilt) - (y + 0.5 - r * 0.3) * Math.cos(tilt);
     }
 
     private Part whole(int bx, int y, int bz) {
         double dx = bx + 0.5 - x, dz = bz + 0.5 - z, u = dx * dirX + dz * dirZ, v = dz * dirX - dx * dirZ, w = y + 0.5 - r * 0.3;
         if (y < -SUNK || Math.abs(u) > r * 1.7 || Math.abs(v) > r * 1.5) return Part.NONE;
-        // turned back upright: its old top is level at w2 = rise
-        double c = Math.cos(tilt), s = Math.sin(tilt), u2 = u * c - w * s, w2 = u * s + w * c, under = rise() - w2;
+        // turned back upright
+        double c = Math.cos(tilt), s = Math.sin(tilt), u2 = u * c - w * s, under = under(bx, y, bz);
         if (kind == Kind.RUIN && under <= 0) {
             return hall(bx, y, bz, u, v);
         }

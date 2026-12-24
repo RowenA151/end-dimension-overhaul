@@ -230,9 +230,8 @@ public final class SunkRing {
 
     /** This chunk's slabs of every ring near it. */
     static boolean trails(WorldGenLevel level, ClusterLattice l, int x0, int z0) {
-        int far = (int) (TRAIL_AT + HushedConfig.ringTrail()) + 2;
         boolean any = false;
-        for (Site s : in(l, x0 - far, z0 - far, x0 + 15 + far, z0 + 15 + far))
+        for (Site s : led(l, x0, z0, x0 + 15, z0 + 15))
             for (BlockPos at : s.trail) if (at.getX() >= x0 && at.getX() <= x0 + 15 && at.getZ() >= z0 && at.getZ() <= z0 + 15) {
                 BlockPos on = top(level, at.getX(), at.getY() + 2, at.getY() - 3, at.getZ());
                 if (on == null) continue;
@@ -240,6 +239,12 @@ public final class SunkRing {
                 any = true;
             }
         return any;
+    }
+
+    /** The rings whose slabs may reach into the box of blocks (x0, z0) to (x1, z1). */
+    static List<Site> led(ClusterLattice l, int x0, int z0, int x1, int z1) {
+        int far = (int) (TRAIL_AT + HushedConfig.ringTrail()) + 2;
+        return in(l, x0 - far, z0 - far, x1 + far, z1 + far);
     }
 
     /** The rings that touch the box of blocks (x0, z0) to (x1, z1). */
@@ -330,7 +335,7 @@ public final class SunkRing {
             boolean went = i == urns.size() - 1;
             // the one outside stands on the shoal as it lies
             if (went) at = ground(level, s, x, z);
-            if (at == null || !level.getBlockState(at).canBeReplaced()) continue;
+            if (at == null || !free(level.getBlockState(at))) continue;
             level.getChunk(at).removeBlockEntity(at); // a ProtoChunk keeps stale block entities
             level.setBlock(at, ModEndStone.FIRST_URN.get().defaultBlockState(), Block.UPDATE_CLIENTS);
             RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(h), at, went ? WENT : LOOT);
@@ -343,12 +348,17 @@ public final class SunkRing {
         return top(level, x, s.floor + SUNK + (int) SLOPE + 1, s.floor - 1, z);
     }
 
+    /** Whether something may be set down here: sculk's thin veins don't count as replaceable in the game. */
+    private static boolean free(BlockState there) {
+        return there.canBeReplaced() || there.is(Blocks.SCULK_VEIN);
+    }
+
     /** The free block over the highest ground between two heights, or null. */
     @Nullable
     private static BlockPos top(WorldGenLevel level, int x, int from, int to, int z) {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int y = from; y >= to; y--)
-            if (level.getBlockState(m.set(x, y, z)).isSolidRender(level, m) && level.getBlockState(m.above()).canBeReplaced()) return new BlockPos(x, y + 1, z);
+            if (level.getBlockState(m.set(x, y, z)).isSolidRender(level, m) && free(level.getBlockState(m.above()))) return new BlockPos(x, y + 1, z);
         return null;
     }
 }

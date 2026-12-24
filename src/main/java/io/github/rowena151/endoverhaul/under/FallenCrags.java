@@ -98,6 +98,9 @@ public final class FallenCrags {
         if (kind == Crag.Kind.RUIN) size = 0.5 + size / 2; // a wall needs ground to stand on
         Crag c = new Crag(x, z, CragConfig.radiusMin() + size * (most - CragConfig.radiusMin()), Math.cos(a), Math.sin(a), tilt, kind, seed);
         if (layer.nearSpout(x, z, c.reach() + layer.settings().spoutRadius() + 2) || SunkRing.nearest(l, bx, bz, c.reach() + SunkRing.REACH) != null) return null;
+        // nor on the slabs that lead away from one
+        int far = c.reach() + 1;
+        for (SunkRing.Site ring : SunkRing.led(l, bx - far, bz - far, bx + far, bz + far)) for (BlockPos at : ring.trail()) if (c.near(at.getX(), at.getZ(), 1)) return null;
         DeepLayer.Column col = new DeepLayer.Column();
         layer.column(bx, bz, col);
         double top = col.top();
