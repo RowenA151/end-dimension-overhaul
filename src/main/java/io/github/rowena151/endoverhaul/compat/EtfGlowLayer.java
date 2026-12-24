@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.compat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.client.GlowTypes;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -55,7 +56,7 @@ public final class EtfGlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<
             return;
         }
         if (emissive == null) return;
-        RenderType glow = RenderType.eyes(emissive);
+        RenderType glow = GlowTypes.added(emissive);
         getRenderer().reRender(model, pose, buffers, animatable, glow, buffers.getBuffer(glow), partialTick,
                 LightTexture.FULL_BRIGHT, overlay, getRenderer().getRenderColor(animatable, partialTick, light).argbInt());
     }

@@ -86,6 +86,17 @@ public final class Domains {
         return entry == null || entry.state() == DomainState.ACTIVE;
     }
 
+    /**
+     * The domain covering End block (x, z) if its dragon died within the last {@code hollow.afterKillDays}, or null: where a
+     * kill still shows its cost, at any height (docs/13). Read-only.
+     */
+    @javax.annotation.Nullable
+    public static Domain latelySlainAt(ServerLevel level, double x, double z) {
+        Domain d = at(level, x, z);
+        DomainRegistry.Entry entry = d == null ? null : DomainRegistry.get(level.getServer()).peek(d);
+        return entry != null && entry.state() == DomainState.SLAIN && level.getGameTime() - entry.stateSince() < EndOverhaulConfig.hollowAfterKillDays() * 24000 ? d : null;
+    }
+
     /** The cluster's own domain covering End block (x, z) if its dragon lives, or null (wild domains are not asked). */
     public static Cluster livingClusterAt(ServerLevel level, double x, double z) {
         Domain d = livingAt(level, x, z);

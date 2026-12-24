@@ -17,7 +17,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * centre where the portal stands. Its shrines ({@link EyrieShrine}) hold the chained halves in a ring (every satellite's
  * link arrives here keyless; the chains hold only the way back), and the paths lead to the portal home; this lays the
  * court that ties them together ({@link #paving}): a broken round walk through the shrines with a purpur kerb, a path in from
- * each toward the portal, and the furrows the dragon's claws left across it, only over open ground, never over the Spire's forecourt. One or two shrines are grand arches
+ * each toward the portal, a bench to watch the gates from, and the furrows the dragon's claws left across walk and bench, only over open ground, never over the Spire's forecourt. One or two shrines are grand arches
  * ({@link #grand}); the rest are light posts, so up to eleven halves round the portal stay a calm ring.
  */
 public final class EyrieLanding {
@@ -105,14 +105,18 @@ public final class EyrieLanding {
     /** The dragon's rake across the court: how long each claw's furrow is to either side of the ring, and how far apart they run. */
     private static final double RAKE = 4.5, CLAWS = 2.5;
 
-    /** What the court has at a place. */
-    enum Paving { NONE, BRICK, KERB, FURROW }
+    /** The First's bench outside the walk, on the side the furrows cross: how far out it stands, and how far it runs to either side of them. */
+    private static final double BENCH = 3.8, BENCH_RUN = 11.5;
+
+    /** What the court has at a place; a bench stands on the ground as it is, its seat purpur like the kerb (brick is lost on End Stone), its ends whole blocks. */
+    enum Paving { NONE, BRICK, KERB, FURROW, BENCH, BENCH_END }
 
     /**
      * The landing's court at (x, z) from the centre, pure in the seed and the halves: the First's round walk by which every
      * gate was reached, kerbed in purpur (which is what shows on End Stone from afar), a path in from each half to the
      * portal, both worn through in patches, and three furrows where the dragon came down across it, on the side away from the
-     * Spire.
+     * Spire. There the First had a long bench, bowed with the walk, to sit and watch the gates; the furrows go straight
+     * through it.
      */
     static Paving paving(long seed, int ring, int[] halves, int x, int z) {
         double d = Math.sqrt(x * x + z * z);
@@ -123,6 +127,11 @@ public final class EyrieLanding {
         for (int claw = -1; claw <= 1; claw++)
             if (Math.abs(across - claw * CLAWS) <= 0.55 && Math.abs(along - claw * 0.8) <= RAKE - Math.abs(claw)) return Paving.FURROW;
         double off = d - ring;
+        if (Math.abs(off - BENCH) <= 0.5) {
+            double run = Math.abs(Math.IEEEremainder(Math.atan2(z, x) - bearing, 2 * Math.PI)) * (ring + BENCH);
+            // between the claws and a block to either side of them nothing of it stands
+            if (run <= BENCH_RUN && Math.abs(across) > CLAWS + 1.2) return run > BENCH_RUN - 1.5 ? Paving.BENCH_END : Paving.BENCH;
+        }
         boolean onRing = Math.abs(off) <= WALK + 0.5;
         if (!onRing) {
             if (d >= ring || d < 3) return Paving.NONE;
@@ -173,6 +182,10 @@ public final class EyrieLanding {
                     continue;
                 }
                 double k = hash(seed, cx + x, cz + z, 1);
+                if (p == Paving.BENCH || p == Paving.BENCH_END) {
+                    set.set(x, y + 1, z, (p == Paving.BENCH ? Blocks.PURPUR_SLAB : ModEndStone.CHISELED_END_STONE_BRICKS.get()).defaultBlockState());
+                    continue;
+                }
                 set.set(x, y, z, (p == Paving.KERB ? Blocks.PURPUR_BLOCK : k < 0.62 ? Blocks.END_STONE_BRICKS : k < 0.88 ? ModEndStone.CRACKED_END_STONE_BRICKS.get() : ModLith.WORN_END_STONE.get()).defaultBlockState());
             }
     }

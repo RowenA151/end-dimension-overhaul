@@ -32,7 +32,7 @@ public final class SkyBanks {
             double strength, double tall, long salt) {
         public static final Params DEFAULT = new Params(330, 0.85, 3, 0.07, 308, 412, 24000, 36000, 4, 14, 0.85, 1.7);
         /** The dragons' storm sea: the banks of one wind, broad, low and so close that they join into a domain's deck, with rents in it. */
-        public static final Params SEA = new Params(150, 0.95, 1, 0.05, 300, 310, 24000, 72000, 14, 20, 0.95, 1.0, 0x3EA0D5L);
+        public static final Params SEA = new Params(150, 0.95, 1, 0.05, 298, 306, 24000, 72000, 14, 20, 0.95, 0.9, 0x3EA0D5L);
 
         public Params(double cell, double chance, int winds, double speed, double bottom, double top, double climb, double life, int lobesMin, int lobesMax, double strength, double tall) {
             this(cell, chance, winds, speed, bottom, top, climb, life, lobesMin, lobesMax, strength, tall, 0);

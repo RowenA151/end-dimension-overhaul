@@ -16,6 +16,8 @@ import io.github.rowena151.endoverhaul.terrain.HangingWaters;
 import io.github.rowena151.endoverhaul.terrain.MossPatches;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.HangingWatersSource;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -211,18 +213,33 @@ public final class HangingWatersDressing {
         return any;
     }
 
-    /** How many urns stand in this cairn's well: five or six, what a chest there would hold at a stack to an urn. */
+    /** How many urns stand in this cairn: five or six, what a chest there would hold at a stack to an urn. */
     public static int urns(HangingWaters.Cairn b) {
         return 5 + (int) (b.seed() >>> 21 & 1);
     }
 
-    /** Whether one of them stands (dx, dz) from the middle: always one in the middle, the rest round it as they were set down. */
-    public static boolean urnAt(HangingWaters.Cairn b, int dx, int dz) {
-        if (dx == 0 && dz == 0) return true;
-        int cell = (dx + 1) * 3 + dz + 1, before = 0;
-        long own = mix(b.seed() ^ 0x0C5EL * (cell + 1));
-        for (int c = 0; c < 9; c++) if (c != 4 && c != cell && Long.compareUnsigned(mix(b.seed() ^ 0x0C5EL * (c + 1)), own) < 0) before++;
-        return before < urns(b) - 1;
+    /** Where a cairn's urns stand, from its middle: a pair in the well's mouth, set down together, and one at the foot of each stone somebody kept, never the gate's or the fallen one's. */
+    public static List<int[]> urnsOf(HangingWaters.Cairn b) {
+        List<int[]> out = new ArrayList<>();
+        out.add(new int[] {0, 0});
+        int side = (int) (b.seed() >>> 24 & 3), gate = gate(b), fallen = fallen(b);
+        out.add(new int[][] {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}}[side]);
+        for (int i = 0, from = (int) (b.seed() >>> 27 & 7); i < STONES && out.size() < urns(b); i++) {
+            int k = (from + i * 3) % STONES;
+            if (k == gate || k == (gate + 1) % STONES || k == fallen) continue;
+            // a little to one side, as something is set down
+            double a = (k + ((b.seed() >>> 30 + k & 1) == 0 ? 0.16 : -0.16)) * Math.PI * 2 / STONES;
+            out.add(new int[] {(int) Math.round(Math.cos(a) * 3.7), (int) Math.round(Math.sin(a) * 3.7)});
+        }
+        return out;
+    }
+
+    private static int gate(HangingWaters.Cairn b) {
+        return (int) Math.floorMod(b.seed() >>> 9, (long) STONES);
+    }
+
+    private static int fallen(HangingWaters.Cairn b) {
+        return (gate(b) + 3 + (int) (b.seed() >>> 14 & 1)) % STONES;
     }
 
     /** How far out a cairn's standing stones are, and how many there were. */
@@ -231,14 +248,15 @@ public final class HangingWatersDressing {
 
     /**
      * This chunk's share of a cairn: the marker stones of a First well, gone down with their island. A worn round floor, the
-     * well's low curb with urns in its dry mouth, a ring of tall stones, some broken and one fallen inward, and a gate of
+     * well's low curb, a ring of tall stones with an urn before some of them, some broken and one fallen inward, and a gate of
      * two that still carry their lintel, where whoever stayed behind keeps a lantern burning.
      */
     private static boolean cairn(WorldGenLevel level, HangingWaters.Cairn b, int x0, int z0) {
         BlockState brick = ModGround.VOID_SLATE_BRICKS.get().defaultBlockState(), tile = ModGround.VOID_SLATE_TILES.get().defaultBlockState(),
                 cobble = ModGround.COBBLED_VOID_SLATE.get().defaultBlockState(), polished = ModGround.POLISHED_VOID_SLATE.get().defaultBlockState(),
                 slate = ModGround.VOID_SLATE.get().defaultBlockState(), lamp = ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState(), water = Blocks.WATER.defaultBlockState();
-        int floor = b.floor(), gate = (int) Math.floorMod(b.seed() >>> 9, (long) STONES), fallen = (gate + 3 + (int) (b.seed() >>> 14 & 1)) % STONES;
+        int floor = b.floor(), gate = gate(b), fallen = fallen(b);
+        List<int[]> urns = urnsOf(b);
         double step = Math.PI * 2 / STONES;
         int lx = (int) Math.round(Math.cos((gate + 0.5) * step) * STONES_R), lz = (int) Math.round(Math.sin((gate + 0.5) * step) * STONES_R);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
@@ -275,8 +293,9 @@ public final class HangingWatersDressing {
                 if (Math.abs(dx) == 2 && Math.abs(dz) == 2) level.setBlock(m.set(x, floor, z), lamp, Block.UPDATE_CLIENTS);
                 else if (Math.max(Math.abs(dx), Math.abs(dz)) == 2 && dx * lx + dz * lz < 6)
                     level.setBlock(m.set(x, floor + 1, z), ModGround.VOID_SLATE_BRICK_SLAB.get().defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true), Block.UPDATE_CLIENTS);
-                // the urns of those who stayed, stood together in the well's dry mouth
-                if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && urnAt(b, dx, dz)) {
+                // the urns of those who stayed
+                int ux = dx, uz = dz;
+                if (urns.stream().anyMatch(u -> u[0] == ux && u[1] == uz)) {
                     BlockPos urn = new BlockPos(x, floor + 1, z);
                     level.getChunk(urn).removeBlockEntity(urn); // a ProtoChunk keeps stale block entities
                     level.setBlock(urn, ModEndStone.FIRST_URN.get().defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true)

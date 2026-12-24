@@ -39,8 +39,13 @@ public class GroveFloorBlock extends TooltipBlock {
         return soil != null ? below.is(soil) : below.isFaceSturdy(level, pos.below(), Direction.UP);
     }
 
+    /** Whether the moss under a plant only went gray with its domain: the plant stays on it, or every slain domain would be littered with sprouts. */
+    public static boolean greyed(BlockState below) {
+        return below.is(io.github.rowena151.endoverhaul.registry.ModFen.ASHEN_MOSS.get());
+    }
+
     @Override
     protected BlockState updateShape(BlockState state, Direction dir, BlockState other, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
-        return dir == Direction.DOWN && !canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, dir, other, level, pos, otherPos);
+        return dir == Direction.DOWN && !canSurvive(state, level, pos) && !greyed(other) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, dir, other, level, pos, otherPos);
     }
 }

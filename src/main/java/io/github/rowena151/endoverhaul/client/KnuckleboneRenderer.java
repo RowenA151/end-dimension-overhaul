@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The Knucklebone's model (GeckoLib, scripts/models/knucklebone.py), in the one of its three houses it wears. */
 public class KnuckleboneRenderer extends GeoEntityRenderer<Knucklebone> implements QuickCubes<Knucklebone> {
@@ -24,7 +23,7 @@ public class KnuckleboneRenderer extends GeoEntityRenderer<Knucklebone> implemen
     private KnuckleboneRenderer(EntityRendererProvider.Context ctx, String model) {
         super(ctx, new NamedGeoModel<>(Knucklebone.MODEL, model, model, false));
         shadowRadius = 0.45F;
-        addRenderLayer(new AutoGlowingGeoLayer<>(this)); // its eyes
+        addRenderLayer(new MaskGlowLayer<>(this)); // its eyes
     }
 
     @Override
