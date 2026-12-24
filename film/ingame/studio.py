@@ -26,6 +26,7 @@ LOOKS = dict(
     pale=dict(key=[60, 32], sun=[1.25, 1.02, .82], sky=[.13, .19, .31], ground=[.1, .07, .11], rim=[.3, .42, .6], fill=.07, lamp=[1.1, .82, .6], shafts=.05, haze=.007, saturation=.88),
     low=dict(key=[115, 16], sun=[1.55, 1.05, .74], horizon=[.035, .17, .205], sky=[.11, .13, .22], ground=[.08, .05, .1], rim=[.6, .45, .6], fill=.34, lamp=[1.2, .82, .55], shafts=.12, haze=.011, contrast=.25, saturation=.86),
     deep=dict(key=[130, 48], sun=[.32, .62, .85], sky=[.035, .07, .12], ground=[.02, .05, .06], rim=[.3, .75, 1], fill=.12, lamp=[2, 1.1, .5], shafts=.22, haze=.016, horizon=[.012, .06, .08], zenith=[.004, .008, .02], exposure=1.1, saturation=.95),
+    halls=dict(key=[125, 60], sun=[.3, .5, .65], sky=[.05, .07, .11], ground=[.04, .05, .07], rim=[.25, .4, .55], fill=.2, lamp=[.62, .44, .3], glow=.85, bloom=.2, shafts=0, haze=.003, contrast=.22, exposure=1.0, saturation=.8),
 )
 
 
@@ -74,6 +75,12 @@ class Film:
         self.list.append(dict(name=name, dur=dur, see=see, size=size, start=start, up=up, fov=fov, side=side, lift=lift, push=push, orbit=orbit, rise=rise, cast=list(cast),
                               walk=walk, aim=aim, wear=wear, does=list(does), title=title, text=text, light=light or {}, air=list(air), more=more))
 
+    def room(self, name, dur, eye, look, fov=65, **more):
+        """A shot from places you give, for rooms and halls, where the stage's own search finds the rock outside. {eye}, {look}: one [x, y, z], or keys
+        [(time, x, y, z), ...], counted from {at}. The rest is as in shot (walk, cast, does, light, title ...); draft tells no faults of it."""
+        keys = lambda p: [list(k) for k in p] if isinstance(p[0], (list, tuple)) else [[0, *p]]
+        self.shot(name, dur, [], fov=fov, eye=keys(eye), look=keys(look), **more)
+
     def again(self, name, new, **other):
         s = copy.deepcopy(next(s for s in self.list if s['name'] == name))
         s.update(name=new, title=None, text=None)
@@ -107,6 +114,9 @@ class Film:
                 else: see.append(dict(w, at=move(w['at'])))
             js = dict(name=s['name'], n=n, t=[t, t + s['dur']], see=see, size=s['size'], up=s['up'], fov=s['fov'], side=s['side'], lift=s['lift'],
                       move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k != 'at'}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
+            if 'eye' in s['more']:  # told by places, not by what it shows
+                for k in ('see', 'near', 'look', 'from'): js.pop(k, None)
+                js['eye'], js['at'] = ([[k[0], *move(k[1:])] for k in s['more'][q]] for q in ('eye', 'look'))
             shots.append(js)
             for a in self.actors:
                 w = [[k[0], k[1], k[2], k[3]] if len(k) == 4 else [k[0], k[1], 0, k[2]] for k in s['walk'].get(a, [(0, 0, -150, 0)])]
@@ -131,7 +141,7 @@ class Film:
                 when, who, what, *rest = d
                 e = dict(do=what, by=who)
                 if rest and isinstance(rest[0], dict): e.update(rest[0])
-                elif rest: e['at'] = rest[0]
+                elif rest: e['at' if isinstance(rest[0], str) else 'pos'] = rest[0]
                 events.append([t + when, e])
         actors = {a: dict(d, path=path[a], aim=aim[a], ground=[-1e9, 1e9]) for a, d in self.actors.items()}
         o = self.at
