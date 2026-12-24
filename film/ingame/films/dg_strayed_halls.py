@@ -3,7 +3,7 @@ from studio import Film, LOOKS
 DL = 'endoverhaul:dead_lattice'
 IN = dict(LOOKS['halls'], saturation=.85)
 CORE = [520, 117, -406]  # the Crystal Hollow's hall
-F = Film('dg_strayed_halls', at=CORE, music='cave_inside_the_stone', light='halls')
+F = Film('dg_strayed_halls', at=CORE, music='cave_inside_the_stone', light='halls', first='stray')
 F.player('traveler', light=9)
 SW = dict(traveler=dict(mainhand='minecraft:iron_sword', offhand='minecraft:shield'))
 IRON = dict(traveler=dict(mainhand='minecraft:iron_sword'))
