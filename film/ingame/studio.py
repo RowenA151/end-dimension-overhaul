@@ -18,7 +18,7 @@ builds=1: the land within 12 blocks is as it was again after it.
 preroll=4: the creatures are there 3.8 s before the picture
 begins (0.2 s less than that; 1 s without it), and does may use times from -4 on. A creature that needs luck for its own habit is told to begin: does=[(-1, 'moth', 'begin',
 dict(goal='SettleGoal'))] (a goal's class name), (0, 'moth', 'meet', dict(at='grazer', name='orbs')) (alive/Encounters), (2, 'moth', 'pollinate'), (-1, 'moth', 'rest') (it sits until frightened), (-1, 'grazer', 'nest') (it stays low), (0, 'first', 'hunt', 'grazer'),
-(-1, 'any', 'forget', (x, y, z)) (a block set there anew does not wait for what the last one had planned).
+(-1, 'any', 'forget', (x, y, z)) (a block set there anew does not wait for what the last one had planned). Same shot, other gear:
 F.again('meet', 'meet2', wear=...) keeps camera and moves, so that the two cut together."""
 import copy
 
@@ -40,7 +40,8 @@ BLOWS = dict(right='one_handed_slash_horizontal_right', left='one_handed_slash_h
 
 
 class Film:
-    def __init__(self, name, at, fps=24, music=None, bed=None, pack='endfilm', light=None, **more):
+    def __init__(self, name, at, fps=24, music=None, bed=None, pack='endfilm', light=None, asks=(), **more):
+        self.asks = asks  # what the game is asked to do before any shot, as stage.py ask does
         self.name, self.at, self.fps, self.pack = name, at, fps, pack
         self.music, self.bed, self.more = music, bed, more
         self.light = dict(LOOKS['pale'], **(LOOKS[light] if isinstance(light, str) else light or {}))
