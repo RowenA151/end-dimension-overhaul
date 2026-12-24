@@ -34,7 +34,7 @@ nest = lambda t, *who: [(t, w, 'nest') for w in who]
 
 F.room('grove', 5, eye=[(0, 0, 19, -18), (5, -1.5, 17.5, -15.5)], look=[-6, 9, 6], cast=GRAZERS, does=bed(-1.1) + nest(-.9, 'g1', 'g2', 'g3'), title='The Chorus Grove', text='A forest that lives on its dragon.')
 F.room('dragon', 5, eye=[(0, 1.5, 1.3, -6.5), (5, 1, 1.5, -5.8)], look=[0, 5, 6], light=dict(key=[70, 30], fill=.7, exposure=1.55), title='Sovereign and Breathbloom', text='The blooms stay open while the Eyrie Sovereign lives.',
-       walk=dict(sovereign=[(0, 24, 9, 19), (5, -20, 7.5, 12)]), aim=dict(sovereign=[(0, [-200, 0, -16])]), does=bed(-1.1))
+       walk=dict(sovereign=[(0, 24, 9, 19), (5, -20, 7.5, 12)]), aim=dict(sovereign=[(0, [200, 0, 40])]), does=bed(-1.1))
 F.shot('eat', 6, [dict(at=[0, .6, 0], high=3, wide=4)], 'full', start=30, up=12, push=.1, title='Grazer and Breathbloom', text='A Breath Grazer swoops down and eats one. The bloom shuts.',
        cast=[('grazer', GRAZER, [.5, -2.6], 0, None, up(7))], does=bed(-1.1, late={b: -.4 for b in BLOOMS[1:]}, blooms=BLOOMS[:3] + BLOOMS[5:7]) + [(-.7, 'grazer', 'begin', dict(goal='SwoopGoal'))])
 F.shot('calf', 5, [dict(at=[-.6, .8, -1.2], high=2.8, wide=4.6)], 'full', start=50, up=8, push=.05, title='Grazer and calf', text='Fed, two Grazers raise a calf.',

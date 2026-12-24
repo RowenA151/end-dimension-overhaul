@@ -2,7 +2,13 @@ package io.github.rowena151.endfilm;
 
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlock;
 import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
+import io.github.rowena151.endoverhaul.city.CityLiftPiece;
+import io.github.rowena151.endoverhaul.city.CityPiece;
+import io.github.rowena151.endoverhaul.city.CityState;
+import io.github.rowena151.endoverhaul.city.CityTops;
+import io.github.rowena151.endoverhaul.command.LocateStructures;
 import io.github.rowena151.endoverhaul.command.LocateUndercrofts;
+import io.github.rowena151.endoverhaul.config.CathedralConfig;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.dungeon.DungeonHazards;
@@ -13,6 +19,9 @@ import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlockEntity;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
+import io.github.rowena151.endoverhaul.registry.ModShelf;
+import io.github.rowena151.endoverhaul.shelf.CathedralSites;
 import io.github.rowena151.endoverhaul.structure.CityUndercroft;
 import io.github.rowena151.endoverhaul.structure.TrialHallsPiece;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
@@ -35,7 +44,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
 
-/** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>}, {@code undercrofts <x> <z> <cities>}, {@code ribbons <x> <z> <r>} and {@code pieces <x> <z>}. */
+/** The dungeons' blocks made ready for a shot, and where their rooms are, for stage.py ask: {@code halls <look>}, {@code undercrofts <x> <z> <cities>}, {@code cities <x> <z> <cities>}, {@code ribbons <x> <z> <r>} and {@code pieces <x> <z>}. */
 final class Rooms {
     private Rooms() {}
 
@@ -128,12 +137,57 @@ final class Rooms {
         return out.toString();
     }
 
+    /** The {@code cities} End Cities nearest (x, z): each one's altar and the ladder to it, its gravity lifts (where a rider steps up, the way it carries, where a ship's lets go) and its ships. */
+    static String cities(ServerLevel end, int x, int z, int cities) {
+        var city = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
+        StringBuilder out = new StringBuilder();
+        for (var hit : LocateStructures.nearest(end, city, new BlockPos(x, 64, z), cities, 10_000)) {
+            var chunk = end.getChunk(hit.pos().getX() >> 4, hit.pos().getZ() >> 4, ChunkStatus.STRUCTURE_STARTS);
+            StructureStart start = end.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), city.value(), chunk);
+            if (start == null || !start.isValid()) continue;
+            CityState state = null;
+            StringBuilder parts = new StringBuilder();
+            for (var p : start.getPieces()) {
+                if (state == null && p instanceof CityPiece c) state = c.endoverhaul$cityState();
+                if (p instanceof CityLiftPiece l)
+                    parts.append(l.toShip() ? "  SHIP LIFT " : "  tower lift ").append(at(l.foot())).append(" towards ").append(l.way()).append(l.toShip() ? ", lets go at " + at(l.end()) : "").append('\n');
+                else if (p instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t && ((io.github.rowena151.endoverhaul.mixin.TemplateStructurePieceAccessor) t).endoverhaul$templateName().equals("ship"))
+                    parts.append("  ship: foot ").append(at(floor(p.getBoundingBox()))).append(size(p.getBoundingBox())).append(", its corner ").append(at(t.templatePosition())).append(", turned ").append(t.placeSettings().getRotation()).append('\n');
+            }
+            var top = CityTops.find(start.getPieces());
+            out.append(state).append(" city, first room ").append(at(floor(start.getPieces().get(0).getBoundingBox()))).append(", altar ").append(top == null ? "none" : at(top.altar())).append(", ").append(start.getPieces().size()).append(" pieces\n").append(parts);
+        }
+        return out.toString();
+    }
+
     private static void room(StringBuilder out, TrialHallsPiece p) {
         out.append("  ").append(p.chamber() == null ? p.kind().name().toLowerCase(Locale.ROOT) : "CHAMBER " + p.chamber().name().toLowerCase(Locale.ROOT));
         out.append(": middle ").append(at(floor(p.inside()))).append(size(p.inside())).append(", in by ").append(at(p.doorway()));
         if (p.core() != null) out.append(", core ").append(at(p.core())).append(", vault ").append(at(p.vault()));
         if (p.lesserVault() != null) out.append(", cracked vault ").append(at(p.lesserVault()));
         out.append('\n');
+    }
+
+    /** The Crystal Cathedrals standing nearest (x, z): the hall's floor in its middle, the way its door faces, its urn and the crown's crystal. */
+    static String cathedrals(ServerLevel end, int x, int z) {
+        ClusterLattice l = EndLattice.forSeed(end.getSeed());
+        int cell = CathedralConfig.cell(), ci = Math.floorDiv(x, cell), cj = Math.floorDiv(z, cell), reach = 6;
+        List<int[]> sites = new java.util.ArrayList<>();
+        for (int i = ci - reach; i <= ci + reach; i++) for (int j = cj - reach; j <= cj + reach; j++) CathedralSites.site(l, i, j).ifPresent(sites::add);
+        sites.sort(java.util.Comparator.comparingDouble(s -> Math.hypot(s[0] - x, s[1] - z)));
+        StringBuilder out = new StringBuilder();
+        for (int[] s : sites.subList(0, Math.min(MOST, sites.size()))) {
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) end.getChunk((s[0] >> 4) + dx, (s[1] >> 4) + dz);
+            BlockPos urn = null, crown = null;
+            for (BlockPos p : BlockPos.betweenClosed(s[0] - 6, end.getMinBuildHeight(), s[1] - 6, s[0] + 6, end.getMaxBuildHeight() - 1, s[1] + 6)) {
+                if (end.getBlockState(p).is(ModEndStone.FIRST_URN.get())) urn = p.immutable();
+                if (end.getBlockState(p).is(ModShelf.DRIFT_CRYSTAL.get())) crown = p.immutable(); // from below upward: the last is the highest
+            }
+            if (urn == null) continue;
+            out.append("cathedral at ").append(at(new BlockPos(s[0], urn.getY() - 2, s[1]))).append(", door to x ").append(-Integer.signum(urn.getX() - s[0])).append(" z ").append(-Integer.signum(urn.getZ() - s[1]))
+                    .append(", urn ").append(at(urn)).append(", crown ").append(crown == null ? "none" : at(crown)).append('\n');
+        }
+        return out.toString();
     }
 
     /** Every piece of the structures that reach into the chunk of (x, z). */
@@ -157,6 +211,16 @@ final class Rooms {
 
     private static String at(BlockPos p) {
         return "[" + p.getX() + ", " + p.getY() + ", " + p.getZ() + "]";
+    }
+
+    /** The Kelp Bells in the {@code cells} squares round (x, z), the biggest first: each one's middle and radius. */
+    static String bells(net.minecraft.server.MinecraftServer s, int x, int z, int cells) {
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.get(s);
+        int cell = io.github.rowena151.endoverhaul.config.KelpBellConfig.cell(), ci = Math.floorDiv(x, cell), cj = Math.floorDiv(z, cell);
+        var all = new java.util.ArrayList<io.github.rowena151.endoverhaul.worldgen.KelpBells.Bell>();
+        for (int i = -cells; i <= cells; i++) for (int j = -cells; j <= cells; j++) io.github.rowena151.endoverhaul.worldgen.KelpBells.bell(l, ci + i, cj + j).ifPresent(all::add);
+        all.sort(java.util.Comparator.comparingDouble(b -> -b.radius()));
+        return all.isEmpty() ? "no Kelp Bell there" : all.stream().map(b -> String.format("Kelp Bell: middle %.0f %.0f, radius %.0f", b.x(), b.z(), b.radius())).collect(Collectors.joining("\n"));
     }
 
     /** What stands on the Ribbons within {@code r} blocks: Wayposts (door 0..3: north, east, south, west) and wind fins, nearest first. From the seed alone, no land is made. */

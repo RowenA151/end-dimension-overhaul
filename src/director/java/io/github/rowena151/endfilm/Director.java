@@ -269,9 +269,27 @@ public final class Director {
                         String[] w = c.split(" +");
                         said.append(flat(end, Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]), w.length > 5 ? Integer.parseInt(w[5]) : 4));
                     } else if (c.startsWith("halls ")) said.append(Rooms.halls(s, end, c.substring(6).strip()));
+                    else if (c.startsWith("cities ")) said.append(Rooms.cities(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
                     else if (c.startsWith("undercrofts ")) said.append(Rooms.undercrofts(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
+                    else if (c.startsWith("bells ")) said.append(Rooms.bells(s, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
                     else if (c.startsWith("ribbons ")) said.append(Rooms.ribbons(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
+                    else if (c.equals("deep")) said.append(Deeps.places(s));
+                    else if (c.startsWith("open water ")) said.append(Deeps.water(end, Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3]), Integer.parseInt(c.split(" +")[4])));
+                    else if (c.startsWith("heights ")) said.append(Deeps.heights(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3]), Integer.parseInt(c.split(" +")[4]), Integer.parseInt(c.split(" +")[5])));
+                    else if (c.startsWith("wells ")) said.append(WellActs.near(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2]), Integer.parseInt(c.split(" +")[3])));
                     else if (c.startsWith("pieces ")) said.append(Rooms.pieces(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
+                    else if (c.startsWith("cathedrals ")) said.append(Rooms.cathedrals(end, Integer.parseInt(c.split(" +")[1]), Integer.parseInt(c.split(" +")[2])));
+                    else if (c.startsWith("caves ")) {
+                        String[] w = c.split(" +");
+                        said.append(Caves.sites(s, end, w[1], w.length > 2 ? Integer.parseInt(w[2]) : 1));
+                    } else if (c.startsWith("plan ")) {
+                        String[] w = c.split(" +");
+                        said.append(Caves.plan(end, Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4])));
+                    } else if (c.startsWith("blocks ")) {
+                        String[] w = c.split(" +");
+                        said.append(Caves.blocks(end, Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]), w[5]));
+                    }
+                    else if (c.startsWith("ragnests ")) said.append(Nests.list(end, Integer.parseInt(c.split(" +")[1])));
                     else if (c.equals("stray") || c.startsWith("stray ")) said.append(Strays.halls(s, end, c.substring(5).strip()));
                     else if (c.startsWith("nest ")) said.append(Nests.lay(end, c.substring(5).trim()));
                     else s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(listener).withLevel(end).withPosition(new Vec3(MC.player.getX(), 64, MC.player.getZ())), c);
@@ -417,6 +435,17 @@ public final class Director {
             s.execute(() -> setting(o.get("name").getAsString(), o.get("value").getAsDouble()));
             return;
         }
+        if (does.equals("age")) { // {"do": "age", "ticks": 77, "every": 400}: on to the next world age that is 77 past a multiple of 400, for what comes round by it (a First well's beat). Never back: creatures time their blows by it
+            s.execute(() -> {
+                var world = s.getWorldData().overworldData();
+                world.setGameTime(world.getGameTime() + Math.floorMod(o.get("ticks").getAsLong() - world.getGameTime(), o.get("every").getAsLong()));
+            });
+            return;
+        }
+        if (does.equals("home")) { // a Ragwing's nest as nobody has touched it (Nests.home)
+            s.execute(() -> Nests.home(s.getLevel(stage), o));
+            return;
+        }
         if (does.equals("wind")) {
             Blows.wind(o);
             return;
@@ -429,7 +458,7 @@ public final class Director {
                     o.get("type").getAsString(), p.x, p.y, p.z, o.has("tag") ? o.get("tag").getAsString() : "extra", num(o, "yaw", 0), more));
             return;
         }
-        if (does.equals("call") || does.equals("go")) {
+        if (does.equals("call") || does.equals("go") || does.equals("swim")) {
             s.execute(() -> {
                 try {
                     creature(s.getLevel(stage), o);
@@ -451,11 +480,19 @@ public final class Director {
     /**
      * Has a creature do now what it does by itself sooner or later. {"do": "call", "tag", "what": "goFeed", "with"}: a public method of its own that
      * takes the level, another creature (the one tagged {@code with}), or nothing. {"do": "go", "tag", "with", "speed"}: it swims or walks to where that one is.
+     * {"do": "swim", "tag", "pos"}: one of the water kin sets out for that place.
      */
     private static void creature(net.minecraft.server.level.ServerLevel level, JsonObject o) throws ReflectiveOperationException {
         Entity who = tagged(level, o.get("tag").getAsString()), with = o.has("with") ? tagged(level, o.get("with").getAsString()) : null;
         if (o.get("do").getAsString().equals("go")) {
             ((net.minecraft.world.entity.Mob) who).getNavigation().moveTo(with.getX(), with.getY(), with.getZ(), num(o, "speed", 1));
+            return;
+        }
+        if (o.get("do").getAsString().equals("swim")) {
+            var to = o.getAsJsonArray("pos");
+            var goal = io.github.rowena151.endoverhaul.waterkin.WaterKin.class.getDeclaredMethod("setGoal", Vec3.class, int.class);
+            goal.setAccessible(true);
+            goal.invoke(who, new Vec3(to.get(0).getAsDouble(), to.get(1).getAsDouble(), to.get(2).getAsDouble()), 200);
             return;
         }
         String what = o.get("what").getAsString();
@@ -474,6 +511,7 @@ public final class Director {
 
     private static Entity tagged(net.minecraft.server.level.ServerLevel level, String tag) {
         for (Entity e : level.getAllEntities()) if (e.getTags().contains(tag)) return e;
+        if (Understudy.ALL.containsKey(tag)) return Understudy.ALL.get(tag); // a creature may do it with an actor
         throw new IllegalStateException("nobody called " + tag);
     }
 

@@ -228,20 +228,60 @@ final class Lens {
         for (Subject s : cast) {
             Entity e = s.actor == null && s.name != null ? entity(s) : null;
             if (e == null) continue;
-            s.yaw = e.getYRot();
+            s.yaw = (float) num(shot, "facing", e.getYRot()); // "facing": the camera's side is told from this way, not from the creature's own
             s.at = e.position().subtract(0, s.hang, 0);
             // as far behind as it will stay, so that the picture doesn't start with a jerk
             s.smooth = s.at.subtract(e.position().subtract(e.xo, e.yo, e.zo).scale(20 / Math.max(0.5, num(shot, "follow", 2.5))));
         }
-        if (shot.has("beside")) for (var w : shot.getAsJsonObject("beside").entrySet()) { // its way counts from where that creature is now
-            Subject of = new Subject();
-            of.name = w.getValue().getAsString();
-            Entity e = entity(of);
-            Vec3 base = Director.origin;
-            if (shot.has("near")) base = base.add(shot.getAsJsonArray("near").get(0).getAsDouble(), shot.getAsJsonArray("near").get(1).getAsDouble(), shot.getAsJsonArray("near").get(2).getAsDouble());
-            if (e != null) Director.cast.get(w.getKey()).shift = e.position().subtract(base);
-        }
+        company("beside", start, true);
+        company("along", start, true);
         find();
+    }
+
+    /** An actor's way counts from where a creature is as the shot begins ("beside"), or from where it is all the time ("along"). */
+    private void company(String how, double t, boolean first) {
+        if (!shot.has(how)) return;
+        Vec3 base = Director.origin;
+        if (shot.has("near")) base = base.add(shot.getAsJsonArray("near").get(0).getAsDouble(), shot.getAsJsonArray("near").get(1).getAsDouble(), shot.getAsJsonArray("near").get(2).getAsDouble());
+        for (var w : shot.getAsJsonObject(how).entrySet()) {
+            Entity e = entity(friends.computeIfAbsent(w.getValue().getAsString(), Lens::named));
+            if (e != null) Director.cast.get(w.getKey()).along(e.position().subtract(base), how.equals("along") ? e.position().subtract(e.xo, e.yo, e.zo).scale(20) : Vec3.ZERO, t, first);
+        }
+    }
+
+    private final java.util.Map<String, Subject> friends = new java.util.HashMap<>();
+
+    private static Subject named(String tag) {
+        Subject s = new Subject();
+        s.name = tag;
+        return s;
+    }
+
+    /** "watch": {actor: "lance"}: it keeps its eyes, and its shield, on the one of the Skylances lance0, lance1 ... that comes at it. */
+    private void watch(double t) {
+        if (!shot.has("watch") || t < start) return;
+        for (var w : shot.getAsJsonObject("watch").entrySet()) for (int i = 0; ; i++) {
+            Subject s = friends.computeIfAbsent(w.getValue().getAsString() + i, Lens::named);
+            Entity e = s.gone ? null : entity(s);
+            if (e == null) { // the last of them; one that is gone from the middle of the row must not end it
+                s.gone = true;
+                if (i > 40) break;
+                continue;
+            }
+            if (comes(e)) Director.cast.get(w.getKey()).watch(e.getBoundingBox().getCenter(), t);
+        }
+    }
+
+    private static boolean comes(Entity e) {
+        if (!(e instanceof io.github.rowena151.endoverhaul.skylife.Skyfish)) return false;
+        try {
+            var m = io.github.rowena151.endoverhaul.skylife.Skyfish.class.getDeclaredMethod("lance");
+            m.setAccessible(true);
+            byte b = (byte) m.invoke(e);
+            return b == 1 || b == 2; // poised, or on its way
+        } catch (ReflectiveOperationException x) {
+            throw new IllegalStateException(x);
+        }
     }
 
     /** Eye and look at a time of the film. */
@@ -254,6 +294,8 @@ final class Lens {
             }
             s.smoothed = Math.max(t, s.smoothed);
         }
+        if (t >= start) company("along", t, false);
+        watch(t);
         if (!found) find();
         return view(t, az, el, near);
     }
