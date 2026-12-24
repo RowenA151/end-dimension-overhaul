@@ -114,7 +114,9 @@ class Film:
                 g = [[k[0], *place(k[1])] for k in s['aim'].get(a, [])]
                 if not g: g = [[0, w[-1][1], 1.5 + w[-1][2], w[-1][3] + 8]]
                 for keys, out in ((w, path[a]), (g, aim[a])):
-                    out += [[t - 3, *keys[0][1:]]] + ([[t + k[0], *k[1:]] for k in keys] if len(keys) > 1 else []) + [[t + SLOT - 3, *keys[-1][1:]]]
+                    first, last = keys[0][1:], keys[-1][1:]
+                    # held before and after, and each end twice: two keys at one time cut a shot's stretch off from the others'
+                    out += [[t - 3, *first]] * 2 + ([[t + k[0], *k[1:]] for k in keys] if len(keys) > 1 else []) + [[t + SLOT - 3, *last]] * 2
                 for slot, item in ({'mainhand': 'minecraft:air', 'offhand': 'minecraft:air', 'head': 'minecraft:air', 'chest': 'minecraft:air', 'legs': 'minecraft:air', 'feet': 'minecraft:air'} | s['wear'].get(a, {})).items():
                     events.append([t - 1.1, dict(do='hold', by=a, slot=slot, item=item)])
             events.append([t - 1.15, 'execute as @p at @s run endoverhaul weather here clear'])

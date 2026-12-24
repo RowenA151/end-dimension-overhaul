@@ -77,15 +77,17 @@ def close():
     print('closed' if not is_open() else 'it does not answer: process ' + open(f'{DIR}/game.pid').read())
 
 
-def ask(command, limit=90):
+def ask(command, limit=240):
     if not is_open(): sys.exit('the stage is not open')
     if os.path.exists(f'{DIR}/answer.txt'): os.remove(f'{DIR}/answer.txt')
-    with open(f'{DIR}/ask.tmp', 'w') as f: f.write(command)
+    with open(f'{DIR}/ask.tmp', 'w') as f: number = str(time.time_ns()); f.write(f'{number}\n{command}')
     os.replace(f'{DIR}/ask.tmp', f'{DIR}/ask.txt'); t = time.time()
-    while not os.path.exists(f'{DIR}/answer.txt'):
-        if time.time() - t > limit: return '(no answer)'
+    while True:
+        if os.path.exists(f'{DIR}/answer.txt'):
+            said, _, text = open(f'{DIR}/answer.txt').read().partition('\n')
+            if said == number: return text.strip()
+        if time.time() - t > limit: sys.exit('no answer: is it filming, or still making land?')
         time.sleep(.3)
-    return open(f'{DIR}/answer.txt').read().strip()
 
 
 def find(name):
