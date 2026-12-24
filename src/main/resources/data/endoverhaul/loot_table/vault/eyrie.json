@@ -74,12 +74,10 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:book",
+          "name": "endoverhaul:void_enchantment",
           "functions": [
             {
-              "function": "minecraft:enchant_randomly",
-              "options": "#endoverhaul:void_rare_loot",
-              "only_compatible": false
+              "function": "endoverhaul:void_enchantment"
             }
           ]
         }

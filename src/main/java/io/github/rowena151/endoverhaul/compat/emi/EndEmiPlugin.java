@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.compat.emi;
 
+import io.github.rowena151.endoverhaul.enhance.EnhanceRecipe;
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
@@ -22,6 +23,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 public final class EndEmiPlugin implements EmiPlugin {
     @Override
     public void register(EmiRegistry r) {
+        for (var e : io.github.rowena151.endoverhaul.enhance.Enhancement.values()) r.setDefaultComparison(e.material(), Comparison.compareComponents());
         r.setDefaultComparison(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ENCHANTMENT_ITEM.get(), Comparison.compareComponents());
         r.setDefaultComparison(io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get(), Comparison.compareComponents());
         r.setDefaultComparison(io.github.rowena151.endoverhaul.registry.ModBrewer.BOTTLED_CULTURE.get(), Comparison.compareComponents());
@@ -29,8 +31,8 @@ public final class EndEmiPlugin implements EmiPlugin {
             String path = p.key();
             r.addRecipe(new EmiInfoRecipe(List.of(EmiStack.of(p.item())), List.of(p.text()), EndOverhaul.id("/info/" + path)));
         }
-        // The Anchored Upgrade is a custom smithing recipe EMI can't draw: show it on a few examples in the Smithing tab.
-        for (var h : io.github.rowena151.endoverhaul.anchored.AnchoredRecipe.viewerRecipes()) r.addRecipe(new SmithingExample(h));
+        // Enhancing is a custom smithing recipe EMI can't draw: show it on a few examples in the Smithing tab.
+        for (var x : EnhanceRecipe.shown()) r.addRecipe(new SmithingExample(x));
         // Bottling a clump is a custom recipe too.
         for (var h : io.github.rowena151.endoverhaul.brewer.ClumpBottlingRecipe.viewerRecipes())
             r.addRecipe(new dev.emi.emi.api.recipe.EmiCraftingRecipe(h.value().getIngredients().stream().map(i -> (dev.emi.emi.api.stack.EmiIngredient) EmiStack.of(i.getItems()[0])).toList(),
@@ -43,16 +45,12 @@ public final class EndEmiPlugin implements EmiPlugin {
                 RelayPanel.area(screen).ifPresent(a -> out.accept(new Bounds(a.getX(), a.getY(), a.getWidth(), a.getHeight()))));
     }
 
-    /** One Anchored Upgrade example laid out like EMI's own smithing recipes: template, base, addition, arrow, result. */
+    /** One enhancement laid out like EMI's own smithing recipes: no template, gear, charged material, arrow, result. */
     private static final class SmithingExample extends dev.emi.emi.api.recipe.BasicEmiRecipe {
-        SmithingExample(net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.SmithingRecipe> h) {
-            super(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.SMITHING, h.id().withPrefix("/"), 112, 18);
-            var t = (net.minecraft.world.item.crafting.SmithingTransformRecipe) h.value();
-            var reg = net.minecraft.client.Minecraft.getInstance().level == null ? null : net.minecraft.client.Minecraft.getInstance().level.registryAccess();
-            net.minecraft.world.item.ItemStack result = t.getResultItem(reg);
-            inputs = List.of(EmiStack.of(io.github.rowena151.endoverhaul.registry.ModAnchored.TEMPLATE.get()),
-                    EmiStack.of(result.getItem()), EmiStack.of(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()));
-            outputs = List.of(EmiStack.of(result));
+        SmithingExample(EnhanceRecipe.Shown x) {
+            super(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.SMITHING, x.id().withPrefix("/"), 112, 18);
+            inputs = List.of(EmiStack.EMPTY, EmiStack.of(x.gear()), EmiStack.of(x.material()));
+            outputs = List.of(EmiStack.of(x.result()));
         }
 
         @Override

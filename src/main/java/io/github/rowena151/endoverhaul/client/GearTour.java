@@ -23,7 +23,8 @@ final class GearTour {
 
     private static final String END = "execute in minecraft:the_end run ", MOD = "endoverhaul:";
     private static final String BANNER = "minecraft:base_color=\"purple\",minecraft:banner_patterns=[{pattern:\"minecraft:creeper\",color:\"white\"}]";
-    private static final String LOADED = MOD + "chain_crossbow[minecraft:charged_projectiles=[{id:\"minecraft:arrow\"}]]";
+    private static final String LOADED = "minecraft:crossbow[endoverhaul:enhancements=[\"chained\"],minecraft:charged_projectiles=[{id:\"minecraft:arrow\"}]]",
+            CHAINED = "minecraft:crossbow[endoverhaul:enhancements=[\"chained\"]]", SHIELD = "minecraft:shield[endoverhaul:enhancements=[\"rebound\"]]";
 
     static void stops(MinecraftServer server, VisualPassTour.Sink sink) {
         ServerLevel end = server.getLevel(Level.END);
@@ -37,18 +38,17 @@ final class GearTour {
         sink.add("gear-floor", List.of(END + "fill " + (x - 12) + " " + y + " " + (z - 6) + " " + (x + 12) + " " + y + " " + (z + 26) + " minecraft:end_stone", "gamemode survival @s",
                 END + "tp @s " + (x + 0.5) + " " + (y + 1) + " " + (z + 0.5) + " 0 0"), 40, null);
         List<String> bag = new ArrayList<>();
-        String[] all = {MOD + "chained_arrow 16", MOD + "chain_crossbow", LOADED, MOD + "chain_crossbow[minecraft:charged_projectiles=[{id:\"minecraft:firework_rocket\"}]]",
-                MOD + "shell_shield", MOD + "shell_shield[" + BANNER + "]", "minecraft:shield", "minecraft:crossbow", "minecraft:arrow",
-                "minecraft:tipped_arrow[minecraft:potion_contents=\"" + MOD + "pinning\"]", "minecraft:potion[minecraft:potion_contents=\"" + MOD + "pinning\"]",
-                "minecraft:enchanted_book[minecraft:stored_enchantments={\"" + MOD + "rebound\":1}]"};
+        String[] all = {MOD + "chained_arrow 16", CHAINED, LOADED, "minecraft:bow[endoverhaul:enhancements=[\"drift\"]]",
+                SHIELD, "minecraft:shield[endoverhaul:enhancements=[\"rebound\"]," + BANNER + "]", "minecraft:shield", "minecraft:crossbow", "minecraft:arrow",
+                "minecraft:tipped_arrow[minecraft:potion_contents=\"" + MOD + "pinning\"]", "minecraft:potion[minecraft:potion_contents=\"" + MOD + "pinning\"]"};
         for (int i = 0; i < all.length; i++) bag.add("item replace entity @s " + (i < 9 ? "hotbar." + i : "inventory." + (i - 9)) + " with " + all[i]);
         sink.add("gear-bag", bag, 20, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new InventoryScreen(Minecraft.getInstance().player))));
-        sink.add("gear-hand-crossbow", held(MOD + "chain_crossbow", MOD + "chained_arrow"), 25, () -> view(CameraType.FIRST_PERSON));
+        sink.add("gear-hand-crossbow", held(CHAINED, MOD + "chained_arrow"), 25, () -> view(CameraType.FIRST_PERSON));
         sink.add("gear-hand-loaded", held(LOADED, null), 25, null);
         sink.add("gear-hand-loaded-3rd", List.of(), 15, () -> view(CameraType.THIRD_PERSON_FRONT));
-        sink.add("gear-hand-draw-3rd", held(MOD + "chain_crossbow", "minecraft:arrow"), 25, () -> use(true));
+        sink.add("gear-hand-draw-3rd", held(CHAINED, "minecraft:arrow"), 25, () -> use(true));
         sink.add("gear-hand-draw", List.of(), 10, () -> { use(false); view(CameraType.FIRST_PERSON); });
-        sink.add("gear-shield", held(MOD + "shell_shield", MOD + "shell_shield[" + BANNER + "]"), 25, null);
+        sink.add("gear-shield", held(SHIELD, "minecraft:shield[endoverhaul:enhancements=[\"rebound\"]," + BANNER + "]"), 25, null);
         sink.add("gear-shield-3rd", List.of(), 15, () -> view(CameraType.THIRD_PERSON_FRONT));
         sink.add("gear-shield-up-3rd", List.of(), 15, () -> use(true));
         sink.add("gear-shield-up", List.of(), 15, () -> view(CameraType.FIRST_PERSON));
@@ -61,7 +61,7 @@ final class GearTour {
         sink.add("gear-hang-go", List.of(kill, END + "tp @s " + (x + 11.5) + " " + (y + 1) + " " + (z + 6.5) + " -90 25",
                 END + "summon minecraft:phantom " + (x + 19.5) + " " + (y + 2) + " " + (z + 7.5) + " {Tags:[\"gear\"],PersistenceRequired:1b}"), 10, null);
         sink.add("gear-hang", List.of(), 12, () -> stake(end));
-        // The Chain Crossbow, fired with the real key.
+        // The Chained crossbow, fired with the real key.
         sink.add("gear-reel-go", with(held(LOADED, null), "tick rate 5", kill, END + "tp @s " + (x + 0.5) + " " + (y + 1) + " " + (z + 0.5) + " 0 0",
                 END + "summon minecraft:cow " + (x + 0.5) + " " + (y + 1) + " " + (z + 16.5) + " {Tags:[\"gear\"],PersistenceRequired:1b,Health:60f,attributes:[{id:\"minecraft:generic.max_health\",base:60}],Rotation:[90f,0f]}"), 25, null);
         sink.add("gear-reel-shot", List.of(), 2, () -> use(true));
@@ -71,7 +71,7 @@ final class GearTour {
         sink.add("gear-reel3-shot", List.of(), 2, () -> use(true));
         for (int i = 0; i < 3; i++) sink.add("gear-reel3-" + i, List.of(), 5, () -> use(false));
         // Rebound: the shield goes up as the arrow comes in.
-        sink.add("gear-rebound-go", with(held(MOD + "shell_shield", null), kill, END + "summon minecraft:zombie " + (x + 0.5) + " " + (y + 1) + " " + (z + 12.5)
+        sink.add("gear-rebound-go", with(held(SHIELD, null), kill, END + "summon minecraft:zombie " + (x + 0.5) + " " + (y + 1) + " " + (z + 12.5)
                 + " {Tags:[\"gear\"],NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f]}"), 25, () -> view(CameraType.FIRST_PERSON));
         sink.add("gear-rebound-in", List.of(), 3, () -> {
             use(true);

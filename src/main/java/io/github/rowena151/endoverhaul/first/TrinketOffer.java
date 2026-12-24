@@ -2,7 +2,7 @@ package io.github.rowena151.endoverhaul.first;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
-import io.github.rowena151.endoverhaul.enchant.RareVoidEnchants;
+import io.github.rowena151.endoverhaul.enchant.SightGlass;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.sky.Spyglasses;
@@ -68,7 +68,7 @@ public final class TrinketOffer {
         // A visitor to the Overworld gives only once.
         f.setTrinketReadyAt(f.pilgrim() ? Long.MAX_VALUE : now + EndOverhaulConfig.trinketGiftCooldownTicks());
         if (sight) {
-            glass.enchant(sl.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(RareVoidEnchants.FIRST_SIGHT), 1);
+            glass.enchant(sl.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(SightGlass.KEY), 1);
             player.displayClientMessage(Component.translatable("message.endoverhaul.first_sight.given"), true);
             sl.sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.2, player.getZ(), 30, 0.4, 0.4, 0.4, 0.6);
         } else if (!player.getInventory().add(gift)) player.drop(gift, false);

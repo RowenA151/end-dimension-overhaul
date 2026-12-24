@@ -7,7 +7,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.config.MigrationConfig;
-import io.github.rowena151.endoverhaul.enchant.RareVoidEnchants;
+import io.github.rowena151.endoverhaul.enchant.SightGlass;
 import io.github.rowena151.endoverhaul.migration.MigrationMap;
 import io.github.rowena151.endoverhaul.migration.MigrationRoute;
 import io.github.rowena151.endoverhaul.migration.Migrations;
@@ -53,7 +53,7 @@ public final class MigrationView {
         Vec3 cam = e.getCamera().getPosition();
         double now = mc.level.getGameTime() % 1_000_000L + e.getPartialTick().getGameTimeDeltaPartialTick(false);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        boolean sight = sightForTour || RareVoidEnchants.firstSight(mc.player);
+        boolean sight = sightForTour || SightGlass.reads(mc.player);
         for (Migrations.Shown s : routes) {
             if (sight) draw(b, s, cam, now, strength);
             else puffs(b, s, cam, now, strength);

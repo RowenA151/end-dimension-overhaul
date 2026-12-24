@@ -10,11 +10,12 @@ import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.KnuckleboneConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
-import io.github.rowena151.endoverhaul.prey.HoldStillGoal;
+import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
+import io.github.rowena151.endoverhaul.enhance.Charging;
 import io.github.rowena151.endoverhaul.fray.Feuds;
+import io.github.rowena151.endoverhaul.prey.HoldStillGoal;
 import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
-import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -297,7 +298,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         int r = KnuckleboneConfig.shyRange();
         if (r <= 0) return false;
         for (Player p : level().players())
-            if (p.distanceToSqr(this) < r * r && !p.isDiscrete() && EntitySelector.NO_SPECTATORS.test(p) && !(ready() && (House.from(p.getMainHandItem()) != null || House.from(p.getOffhandItem()) != null))) return true;
+            if (p.distanceToSqr(this) < r * r && !p.isDiscrete() && !Charging.trusts(this, p) && EntitySelector.NO_SPECTATORS.test(p) && !(ready() && (House.from(p.getMainHandItem()) != null || House.from(p.getOffhandItem()) != null))) return true;
         return false;
     }
 

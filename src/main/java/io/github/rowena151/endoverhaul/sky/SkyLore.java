@@ -143,7 +143,7 @@ public final class SkyLore extends SavedData {
 
     /** As {@link #canScan(ServerPlayer)}, for a client zooming with Spyglass Improvements' hotkey (a worn glass). */
     public static boolean canScan(ServerPlayer p, boolean hotkey) {
-        return io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.firstSight(p, hotkey);
+        return io.github.rowena151.endoverhaul.enchant.SightGlass.reads(p, hotkey);
     }
 
     /**

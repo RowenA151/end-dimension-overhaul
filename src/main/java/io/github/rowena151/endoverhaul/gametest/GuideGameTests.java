@@ -89,7 +89,6 @@ public class GuideGameTests {
         // Every page recipe viewers show is in the book too.
         List<String> wanted = new ArrayList<>(EndInfo.ids());
         wanted.addAll(EndInfo.extraKeys());
-        for (String en : EndInfo.ENCHANTMENTS) wanted.add("enchantment." + en);
         for (String w : wanted) if (!pages.contains(w)) bad.add("the guide has no page for " + w + " (add it to assets/endoverhaul/guide/guide.json)");
         for (String k : List.of("title", "subtitle", "intro", "contents", "search", "no_results", "results", "back", "page"))
             if (!lang.has("guide.endoverhaul." + k)) bad.add("no text for guide.endoverhaul." + k);

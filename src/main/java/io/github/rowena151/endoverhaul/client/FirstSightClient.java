@@ -12,7 +12,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
-import io.github.rowena151.endoverhaul.enchant.RareVoidEnchants;
+import io.github.rowena151.endoverhaul.enchant.SightGlass;
 import io.github.rowena151.endoverhaul.firstsight.FirstSight;
 import io.github.rowena151.endoverhaul.firstsight.GateLine;
 import javax.annotation.Nullable;
@@ -120,7 +120,7 @@ public final class FirstSightClient {
     /** Whether the player looks through a First-sight spyglass now. */
     public static boolean active() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.player != null && mc.level != null && RareVoidEnchants.firstSight(mc.player);
+        return mc.player != null && mc.level != null && SightGlass.reads(mc.player);
     }
 
     private static void render(RenderLevelStageEvent e) {

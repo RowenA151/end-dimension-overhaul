@@ -655,7 +655,7 @@ def _(R, v):
     return mix((hits(R, "chain_small", 7, 0.05, 0.1, 1.0), 0, 0.7), (core("swish_a", 0.4, 0.8, back=True), 0, 0.5))
 
 
-@sound("item.chain_crossbow.reel", -17, 3, "Chain reels in")
+@sound("item.gear_chain.reel", -17, 3, "Chain reels in")
 def _(R, v):
     return mix((hits(R, "chain_up", 6, 0.08, 0.16, 1.05 + 0.05 * v), 0, 0.8), (hits(R, "chain_small", 9, 0.05, 0.1, 1.1), 0.05, 0.4), (hit("creak_a", v, 0.35, 0.9), 0, 0.35))
 
@@ -668,6 +668,74 @@ def _(R, v):
 @sound("item.shield.rebound", -14, 3, "Shot flies back")
 def _(R, v):
     return mix((hit("ceramic_a", v, 0.3, 0.75), 0, 0.8), (hit("anvil_b", 0, 0.35, 1.25 + 0.05 * v), 0, 0.35), (core("swish_b", 0.4, 1.15), 0.05, 0.6))
+
+
+# ---- enhancements (docs/24) and the Breath Horn
+
+@sound("item.enhancement.hang", -20, 3, "Something hangs in the air")
+def _(R, v):  # the weight goes out of it: breath held, and glass left ringing
+    return mix((core("swoosh", 0.5, 1.1 + 0.05 * v, back=True, fade=(0.1, 0.02)), 0, 0.5), (shape(rec("sing_glass", 0.6 + 0.3 * v, 1.0, [(0, 0.9), (1, 1.05)]), [(0, 0), (0.3, 1), (1, 0)]), 0.2, 0.6))
+
+
+@sound("item.enhancement.loose", -14, 3, "Arrows fly together")
+def _(R, v):
+    return mix((core("swish_b", 0.4, 0.95 + 0.05 * v), 0, 0.8), (core("swish_a", 0.4, 1.1), 0.05, 0.6), (core("swish_c", 0.4, 1.2), 0.1, 0.5), (rec("sing_glass", 1.0, 0.5, 1.3, back=True), 0, 0.3))
+
+
+@sound("item.enhancement.upfall", -13, 3, "Something falls upward")
+def _(R, v):  # the ground gives, and it is gone
+    return mix((hit("rocks", v, 0.35, 0.8), 0, 0.6), (hit("concrete_fist", 0, 0.3, 0.6), 0, 0.8), (core("whoosh_long", 0.8, 1.1), 0.03, 0.8), (hits(R, "pebbles", 5, 0.05, 0.12, 1.2), 0.25, 0.3))
+
+
+@sound("item.enhancement.air_jump", -20, 3, "Jump in the air")
+def _(R, v):
+    return mix((core("cloth_flap", 0.3, 0.9 + 0.06 * v), 0, 0.7), (core("swish_a", 0.35, 1.05), 0, 0.6), (hit("glass_a", v, 0.3, 1.3), 0.05, 0.15))
+
+
+@sound("item.enhancement.hush", -20, 3, "Dust swallows a sound")
+def _(R, v):
+    return mix((lowpass(hit("bedsheet", v, 0.5, 0.8), 1500), 0, 0.9), (highpass(core("sandpaper", 0.5, 1.2, back=True, fade=(0.1, 0.02)), 2500), 0.05, 0.25))
+
+
+@sound("item.enhancement.take", -22, 3, "Creature takes something")
+def _(R, v):
+    return mix((hit("velvet_bag", v, 0.3, 1.0), 0, 0.8), (hit("wood_tap", v, 0.12, 1.3), 0.1, 0.35))
+
+
+@sound("item.enhancement.work", -20, 4, "Scale is worked")
+def _(R, v):  # heavy hands rubbing something hard, and it begins to sing
+    return mix((core("rock_scrape", 0.7, 0.8 + 0.06 * v, fade=(0.1, 0.2)), 0, 0.6), (hit("ceramic_b", v, 0.3, 0.7), 0.3, 0.5), (shape(rec("bowed_glass", 0.4 + 0.3 * v, 0.8, 0.6), [(0, 0), (0.6, 1), (1, 0)]), 0.1, 0.3))
+
+
+@sound("item.enhancement.knock", -18, 4, "Something knocks from inside")
+def _(R, v):
+    return lowpass(mix((hit("ceramic_c", v, 0.2, 0.6 + 0.04 * v), 0, 0.8), (hit("wood_knock", v, 0.2, 0.75), 0, 0.6)), 2600)
+
+
+@sound("item.enhancement.pinned", -16, 3, "Something can't get away")
+def _(R, v):  # it slips out, and is shut in again
+    return mix((slip(R, v, 0.5, 0.85), 0, 0.8), (hit("rocks", 1 + v, 0.35, 0.55), 0.42, 0.8), (hit("anvil_b", 0, 0.4, 0.5), 0.42, 0.35))
+
+
+@sound("item.enhancement.charged", -15, 2, "Something is charged")
+def _(R, v):
+    return space(R, mix((rec("bowl_hit", 0, 1.4, 1.25 + 0.1 * v), 0, 0.7), (shape(rec("sing_glass", 0.8, 0.9, [(0, 0.8), (1, 1.5)]), [(0, 0), (0.7, 1), (1, 0)]), 0, 0.5), (hit("tiny_chimes_a", v, 0.6, 1.2), 0.15, 0.3)), 1.2, 0.35, 3000)
+
+
+@sound("item.breath_horn.blow", -9, 3, "Breath Horn sounds")
+def _(R, v):  # an old horn, low and cracked, with a dragon's breath rolling under it
+    n = 3.0
+    tone = lowpass(rec("howler", 0.1, 1.45, [(0, 0.34 + 0.02 * v), (0.15, 0.42 + 0.02 * v), (1, 0.4 + 0.02 * v)]), 1300)
+    low = rec("cow_a", 0.05, None, 0.42)
+    air = lowpass(rec("whoosh_long", 0.0, None, 0.5), 1800)
+    x = mix((shape(tone, [(0, 0), (0.08, 1), (0.8, 0.9), (1, 0)]), 0, 1.0), (shape(low, [(0, 0), (0.12, 1), (0.7, 0.8), (1, 0)]), 0.05, 0.5), (shape(air, [(0, 0), (0.2, 1), (1, 0)]), 0.1, 0.5),
+            (shape(rec("lion_breath", 0.0, None, 0.6), [(0, 0), (0.3, 1), (1, 0)]), 0.2, 0.4))
+    return space(R, x[:n_of(n)], 2.6, 0.45, 1500)
+
+
+@sound("item.breath_horn.empty", -22, 2, "Breath Horn is empty")
+def _(R, v):
+    return shape(lowpass(rec("blown_bottle", 0.3 + 0.4 * v, 0.6, 0.8), 2000), [(0, 0), (0.2, 1), (1, 0)])
 
 
 @sound("item.goat_horn.void_echo", -22, 3, "The void answers")

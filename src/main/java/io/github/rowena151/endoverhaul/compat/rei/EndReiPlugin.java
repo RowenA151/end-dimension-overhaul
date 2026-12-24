@@ -22,18 +22,13 @@ public final class EndReiPlugin implements REIClientPlugin {
                 lines.add(p.text());
                 return lines;
             });
-        // The Anchored Upgrade is a custom smithing recipe REI can't draw: show it on a few examples in the Smithing tab.
-        var reg = net.minecraft.client.Minecraft.getInstance().level == null ? null : net.minecraft.client.Minecraft.getInstance().level.registryAccess();
-        for (var h : io.github.rowena151.endoverhaul.anchored.AnchoredRecipe.viewerRecipes()) {
-            var t = (net.minecraft.world.item.crafting.SmithingTransformRecipe) h.value();
-            net.minecraft.world.item.ItemStack result = t.getResultItem(reg);
+        // Enhancing is a custom smithing recipe REI can't draw: show it on a few examples in the Smithing tab.
+        for (var x : io.github.rowena151.endoverhaul.enhance.EnhanceRecipe.shown())
             registry.add(new me.shedaniel.rei.plugin.common.displays.DefaultSmithingDisplay(
-                    List.of(me.shedaniel.rei.api.common.util.EntryIngredients.of(io.github.rowena151.endoverhaul.registry.ModAnchored.TEMPLATE.get()),
-                            me.shedaniel.rei.api.common.util.EntryIngredients.of(result.getItem()),
-                            me.shedaniel.rei.api.common.util.EntryIngredients.of(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get())),
-                    List.of(me.shedaniel.rei.api.common.util.EntryIngredients.of(result)),
-                    me.shedaniel.rei.plugin.common.displays.DefaultSmithingDisplay.SmithingRecipeType.TRANSFORM, java.util.Optional.of(h.id())));
-        }
+                    List.of(me.shedaniel.rei.api.common.entry.EntryIngredient.empty(), me.shedaniel.rei.api.common.util.EntryIngredients.of(x.gear()),
+                            me.shedaniel.rei.api.common.util.EntryIngredients.of(x.material())),
+                    List.of(me.shedaniel.rei.api.common.util.EntryIngredients.of(x.result())),
+                    me.shedaniel.rei.plugin.common.displays.DefaultSmithingDisplay.SmithingRecipeType.TRANSFORM, java.util.Optional.of(x.id())));
         // Bottling a clump is a custom recipe too.
         for (var h : io.github.rowena151.endoverhaul.brewer.ClumpBottlingRecipe.viewerRecipes())
             registry.add(new me.shedaniel.rei.plugin.common.displays.crafting.DefaultCustomShapelessDisplay(h.id(), null,

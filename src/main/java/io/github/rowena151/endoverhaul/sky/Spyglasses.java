@@ -1,9 +1,8 @@
 package io.github.rowena151.endoverhaul.sky;
 
 import io.github.rowena151.endoverhaul.compat.Trinkets;
-import io.github.rowena151.endoverhaul.enchant.RareVoidEnchants;
+import io.github.rowena151.endoverhaul.enchant.SightGlass;
 import io.github.rowena151.endoverhaul.item.AmethystSpyglassItem;
-import io.github.rowena151.endoverhaul.overcharge.EndEnchants;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.entity.player.Player;
@@ -69,7 +68,7 @@ public final class Spyglasses {
 
     /** Whether {@code glass} carries First-sight. */
     public static boolean firstSight(Player p, ItemStack glass) {
-        return !glass.isEmpty() && EndEnchants.level(p.level(), RareVoidEnchants.FIRST_SIGHT, glass) > 0;
+        return SightGlass.on(p, glass);
     }
 
     /**

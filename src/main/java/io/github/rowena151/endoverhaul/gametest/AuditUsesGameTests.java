@@ -49,7 +49,7 @@ public class AuditUsesGameTests {
     public static void theAmethystSpyglassIsSmithedAndKeepsFirstSight(GameTestHelper h) {
         var lookup = h.getLevel().registryAccess();
         var sight = lookup.lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .getOrThrow(io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.FIRST_SIGHT);
+                .getOrThrow(io.github.rowena151.endoverhaul.enchant.SightGlass.KEY);
         ItemStack glass = new ItemStack(Items.SPYGLASS);
         glass.enchant(sight, 1);
         glass.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Far Eye"));
@@ -68,22 +68,17 @@ public class AuditUsesGameTests {
         h.succeed();
     }
 
-    /** The Anchored Upgrade's viewer examples (JEI, EMI, REI) are what the real recipe makes. */
+    /** What JEI, EMI and REI show of the enhancements is what the smithing table makes. */
     @GameTest(template = "empty5")
-    public static void anchoredViewerExamplesMatchTheRealRecipe(GameTestHelper h) {
-        var lookup = h.getLevel().registryAccess();
-        var list = io.github.rowena151.endoverhaul.anchored.AnchoredRecipe.viewerRecipes();
+    public static void enhancementsInTheViewersMatchTheRealRecipe(GameTestHelper h) {
+        var list = io.github.rowena151.endoverhaul.enhance.EnhanceRecipe.shown();
         h.assertTrue(!list.isEmpty(), "no examples");
-        for (var ex : list) {
-            var t = (net.minecraft.world.item.crafting.SmithingTransformRecipe) ex.value();
-            ItemStack shown = t.getResultItem(lookup);
-            var input = new net.minecraft.world.item.crafting.SmithingRecipeInput(
-                    new ItemStack(io.github.rowena151.endoverhaul.registry.ModAnchored.TEMPLATE.get()), new ItemStack(shown.getItem()),
-                    new ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()));
-            h.assertTrue(t.matches(input, h.getLevel()), ex.id() + " doesn't match its own example");
-            h.assertTrue(io.github.rowena151.endoverhaul.anchored.AnchoredRecipe.INSTANCE.matches(input, h.getLevel()), ex.id() + ": the real recipe refuses it");
-            ItemStack real = io.github.rowena151.endoverhaul.anchored.AnchoredRecipe.INSTANCE.assemble(input, lookup);
-            h.assertTrue(ItemStack.isSameItemSameComponents(real, shown), ex.id() + " shows " + shown + " but makes " + real);
+        for (var x : list) {
+            var input = new net.minecraft.world.item.crafting.SmithingRecipeInput(ItemStack.EMPTY, x.gear(), x.material());
+            var r = h.getLevel().getRecipeManager().getRecipeFor(RecipeType.SMITHING, input, h.getLevel());
+            h.assertTrue(r.isPresent(), x.id() + ": the smithing table refuses it");
+            ItemStack real = r.get().value().assemble(input, h.getLevel().registryAccess());
+            h.assertTrue(ItemStack.isSameItemSameComponents(real, x.result()), x.id() + " shows " + x.result() + " but makes " + real);
         }
         h.succeed();
     }

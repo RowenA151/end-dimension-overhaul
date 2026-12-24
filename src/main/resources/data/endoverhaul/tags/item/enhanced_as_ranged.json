@@ -1,0 +1,14 @@
+{
+  "values": [
+    "endoverhaul:slingshot",
+    "endoverhaul:pith_slingshot",
+    {
+      "id": "#c:tools/bow",
+      "required": false
+    },
+    {
+      "id": "#c:tools/crossbow",
+      "required": false
+    }
+  ]
+}

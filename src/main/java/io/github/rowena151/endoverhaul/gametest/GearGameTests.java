@@ -1,11 +1,12 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EnhanceConfig;
 import io.github.rowena151.endoverhaul.config.GearConfig;
+import io.github.rowena151.endoverhaul.enhance.EnhanceRecipe;
+import io.github.rowena151.endoverhaul.enhance.Enhancement;
 import io.github.rowena151.endoverhaul.gear.ChainedArrow;
 import io.github.rowena151.endoverhaul.gear.GearChain;
-import io.github.rowena151.endoverhaul.gear.Rebound;
-import io.github.rowena151.endoverhaul.overcharge.EndEnchants;
 import io.github.rowena151.endoverhaul.registry.ModGear;
 import io.github.rowena151.endoverhaul.registry.ModOvercharge;
 import io.github.rowena151.endoverhaul.registry.ModPinstone;
@@ -14,10 +15,8 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -40,9 +39,6 @@ import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SmithingRecipeInput;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -86,10 +82,6 @@ public class GearGameTests {
         p.moveTo(at.x, at.y, at.z, -90, 0);
         p.setYHeadRot(-90);
         return p;
-    }
-
-    private static void enchant(GameTestHelper h, ItemStack s, ResourceKey<Enchantment> key, int level) {
-        s.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(key), level);
     }
 
     private static <T extends Projectile> T shoot(T shot, Entity owner, Vec3 from, Vec3 at, float speed) {
@@ -192,13 +184,13 @@ public class GearGameTests {
     }
 
     private static ItemStack loaded(ItemStack ammo) {
-        ItemStack bow = new ItemStack(ModGear.CHAIN_CROSSBOW.get());
+        ItemStack bow = EnhanceRecipe.enhance(new ItemStack(Items.CROSSBOW), Enhancement.CHAINED);
         bow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(ammo));
         return bow;
     }
 
     @GameTest(template = "empty27", timeoutTicks = 120)
-    public static void theChainCrossbowReelsInWhatItHits(GameTestHelper h) {
+    public static void aChainedCrossbowReelsInWhatItHits(GameTestHelper h) {
         floor(h, 27);
         ServerPlayer p = player(h, 2.5, 1, 13.5);
         var cow = cow(h, 12.5);
@@ -282,24 +274,23 @@ public class GearGameTests {
                 .thenSucceed();
     }
 
-    private static ItemStack rebounding(GameTestHelper h, ItemStack s) {
-        enchant(h, s, Rebound.KEY, 1);
-        return s;
+    private static ItemStack rebounding(ItemStack s) {
+        return EnhanceRecipe.enhance(s, Enhancement.REBOUND);
     }
 
     @GameTest(template = "empty27", timeoutTicks = 60)
-    public static void aShellShieldSendsAnArrowBack(GameTestHelper h) {
-        shieldTest(h, new ItemStack(ModGear.SHELL_SHIELD.get()), 6, f -> arrow(h), true);
+    public static void aReboundShieldSendsAnArrowBack(GameTestHelper h) {
+        shieldTest(h, rebounding(new ItemStack(Items.SHIELD)), 6, f -> arrow(h), true);
     }
 
     @GameTest(template = "empty27", timeoutTicks = 60)
     public static void aReboundShieldSendsAShulkerBulletBack(GameTestHelper h) {
-        shieldTest(h, rebounding(h, new ItemStack(Items.SHIELD)), 6, f -> new ShulkerBullet(EntityType.SHULKER_BULLET, h.getLevel()), true);
+        shieldTest(h, rebounding(new ItemStack(Items.SHIELD)), 6, f -> new ShulkerBullet(EntityType.SHULKER_BULLET, h.getLevel()), true);
     }
 
     @GameTest(template = "empty27", timeoutTicks = 60)
     public static void aReboundShieldSendsAFireballBack(GameTestHelper h) {
-        shieldTest(h, rebounding(h, new ItemStack(Items.SHIELD)), 6, f -> new SmallFireball(EntityType.SMALL_FIREBALL, h.getLevel()), true);
+        shieldTest(h, rebounding(new ItemStack(Items.SHIELD)), 6, f -> new SmallFireball(EntityType.SMALL_FIREBALL, h.getLevel()), true);
     }
 
     @GameTest(template = "empty27", timeoutTicks = 60)
@@ -309,12 +300,12 @@ public class GearGameTests {
 
     @GameTest(template = "empty27", timeoutTicks = 60)
     public static void aShieldHeldUpAllAlongOnlyBlocks(GameTestHelper h) {
-        shieldTest(h, new ItemStack(ModGear.SHELL_SHIELD.get()), 30, f -> arrow(h), false);
+        shieldTest(h, rebounding(new ItemStack(Items.SHIELD)), 30, f -> arrow(h), false);
     }
 
     @GameTest(template = "empty27", timeoutTicks = 60)
-    public static void bothTogetherLeaveMoreTime(GameTestHelper h) {
-        shieldTest(h, rebounding(h, new ItemStack(ModGear.SHELL_SHIELD.get())), GearConfig.reboundWindow() + 3, f -> arrow(h), true);
+    public static void reboundThriceLeavesMoreTime(GameTestHelper h) {
+        shieldTest(h, rebounding(rebounding(rebounding(new ItemStack(Items.SHIELD)))), EnhanceConfig.SHIELD_WINDOW.ticks(1) + 3, f -> arrow(h), true);
     }
 
     @GameTest(template = "empty27", timeoutTicks = 60)
@@ -322,7 +313,7 @@ public class GearGameTests {
         floor(h, 27);
         ServerPlayer p = player(h, 6.5, 1, 13.5);
         var foe = mob(h, EntityType.IRON_GOLEM, 14.5, 1, 13.5, false);
-        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModGear.SHELL_SHIELD.get()));
+        p.setItemInHand(InteractionHand.OFF_HAND, rebounding(new ItemStack(Items.SHIELD)));
         int[] t = {0};
         h.onEachTick(() -> { // 8 ticks up, 2 down
             if (t[0] % 10 == 0) p.startUsingItem(InteractionHand.OFF_HAND);
@@ -343,7 +334,7 @@ public class GearGameTests {
         floor(h, 27);
         ServerPlayer p = player(h, 6.5, 1, 13.5);
         var blaze = mob(h, EntityType.BLAZE, 12.5, 1, 13.5, false);
-        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModGear.SHELL_SHIELD.get()));
+        p.setItemInHand(InteractionHand.OFF_HAND, rebounding(new ItemStack(Items.SHIELD)));
         p.startUsingItem(InteractionHand.OFF_HAND);
         for (int i = 0; i < 5; i++) p.doTick();
         shoot(new SmallFireball(EntityType.SMALL_FIREBALL, h.getLevel()), blaze, p.getEyePosition().add(1.6, -0.3, 0), p.getEyePosition().add(0, -0.3, 0), 1.5F);
@@ -353,30 +344,14 @@ public class GearGameTests {
     // ---- making them
 
     @GameTest(template = "empty")
-    public static void theUpgradesKeepWhatWasOnThem(GameTestHelper h) {
+    public static void chainedArrowsAndPinningAreMade(GameTestHelper h) {
         var level = h.getLevel();
-        ItemStack bow = new ItemStack(Items.CROSSBOW), shield = new ItemStack(Items.SHIELD);
-        enchant(h, bow, Enchantments.QUICK_CHARGE, 3);
-        enchant(h, shield, Enchantments.UNBREAKING, 3);
-        shield.set(DataComponents.BASE_COLOR, net.minecraft.world.item.DyeColor.PURPLE);
-        for (var t : List.of(new SmithingRecipeInput(new ItemStack(Items.CHAIN), bow, new ItemStack(Items.IRON_BLOCK)),
-                new SmithingRecipeInput(new ItemStack(Items.SHULKER_SHELL), shield, new ItemStack(Items.SHULKER_SHELL)))) {
-            var r = level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, t, level).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("no upgrade for " + t.base()));
-            ItemStack made = r.value().assemble(t, level.registryAccess());
-            h.assertTrue(made.is(t.base().is(Items.CROSSBOW) ? ModGear.CHAIN_CROSSBOW.get() : ModGear.SHELL_SHIELD.get()), "made " + made);
-            h.assertTrue(made.getEnchantments().equals(t.base().getEnchantments()), "the upgrade lost its enchantments");
-        }
         ItemStack a = new ItemStack(Items.ARROW), n = ItemStack.EMPTY;
         var in = CraftingInput.of(3, 3, List.of(n, a, n, a, new ItemStack(Items.CHAIN), a, n, a, n));
         ItemStack arrows = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, in, level).orElseThrow().value().assemble(in, level.registryAccess());
         h.assertTrue(arrows.is(ModGear.CHAINED_ARROW.get()) && arrows.getCount() == 4, "four arrows and a chain made " + arrows);
         ItemStack brewed = level.potionBrewing().mix(new ItemStack(ModPinstone.PINSTONE.get()), PotionContents.createItemStack(Items.POTION, Potions.AWKWARD));
         h.assertTrue(brewed.get(DataComponents.POTION_CONTENTS).is(ModPotions.PINNING), "Awkward and Pinstone brewed " + brewed);
-        ItemStack bannered = new ItemStack(ModGear.SHELL_SHIELD.get());
-        bannered.set(DataComponents.BASE_COLOR, net.minecraft.world.item.DyeColor.PURPLE);
-        h.assertTrue(bannered.getDescriptionId().equals("item.endoverhaul.shell_shield"), "a dyed shell shield is called " + bannered.getDescriptionId());
-        ItemStack any = rebounding(h, new ItemStack(Items.SHIELD));
-        h.assertTrue(any.getItem().supportsEnchantment(any, any.getEnchantments().keySet().iterator().next()), "Rebound does not fit a shield");
         h.succeed();
     }
 
@@ -427,9 +402,8 @@ public class GearGameTests {
     }
 
     @GameTest(template = "empty5", timeoutTicks = 60, batch = "gearTrident")
-    public static void aPinningTridentHitsAnEnderman(GameTestHelper h) {
-        ItemStack t = new ItemStack(Items.TRIDENT);
-        enchant(h, t, EndEnchants.PINNING, 1);
+    public static void aPinnedTridentHitsAnEnderman(GameTestHelper h) {
+        ItemStack t = EnhanceRecipe.enhance(new ItemStack(Items.TRIDENT), Enhancement.PINNED);
         enderman(h, m -> {}, new ThrownTrident(h.getLevel(), 0, 0, 0, t), true);
     }
 }

@@ -31,6 +31,8 @@ public final class EndOverhaulClient {
     /** A worn-out Dragonwing Elytra shows torn, as an elytra does. */
     @SubscribeEvent
     static void itemProperties(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) {
+        e.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(io.github.rowena151.endoverhaul.registry.ModEnhance.BREATH_HORN.get(),
+                net.minecraft.resources.ResourceLocation.withDefaultNamespace("tooting"), (stack, level, holder, seed) -> holder != null && holder.isUsingItem() && holder.getUseItem() == stack ? 1 : 0));
         e.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(io.github.rowena151.endoverhaul.registry.ModItems.DRAGONWING_ELYTRA.get(),
                 ResourceLocation.withDefaultNamespace("broken"), (stack, level, entity, seed) -> net.minecraft.world.item.ElytraItem.isFlyEnabled(stack) ? 0.0F : 1.0F));
     }

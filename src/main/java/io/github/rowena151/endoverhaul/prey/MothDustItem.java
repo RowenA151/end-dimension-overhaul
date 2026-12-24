@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.prey;
 
+import io.github.rowena151.endoverhaul.enhance.Charged;
 import io.github.rowena151.endoverhaul.chorus.StabilisedChorusFlowerBlock;
 import io.github.rowena151.endoverhaul.chorus.UnstableChorusFlowerBlock;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
@@ -55,6 +56,7 @@ public class MothDustItem extends TooltipItem {
 
     @Override
     public InteractionResult useOn(UseOnContext ctx) {
+        if (Charged.is(ctx.getItemInHand())) return InteractionResult.PASS; // meant for gear
         Level level = ctx.getLevel();
         BlockPos pos = ctx.getClickedPos();
         if (!(level.getBlockState(pos).getBlock() instanceof ChorusFlowerBlock)) return Items.BONE_MEAL.useOn(ctx);
@@ -74,6 +76,10 @@ public class MothDustItem extends TooltipItem {
             protected ItemStack execute(BlockSource source, ItemStack stack) {
                 ServerLevel level = source.level();
                 BlockPos pos = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
+                if (Charged.is(stack)) {
+                    setSuccess(false);
+                    return stack;
+                }
                 boolean chorus = level.getBlockState(pos).getBlock() instanceof ChorusFlowerBlock;
                 setSuccess(chorus ? apply(level, pos, level.getRandom()) : BoneMealItem.applyBonemeal(stack, level, pos, null) || BoneMealItem.growWaterPlant(stack, level, pos, null));
                 if (!isSuccess()) return stack;

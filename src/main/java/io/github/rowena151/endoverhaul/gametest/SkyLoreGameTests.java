@@ -70,7 +70,7 @@ public class SkyLoreGameTests {
         p.releaseUsingItem();
         ItemStack glass = new ItemStack(Items.SPYGLASS);
         glass.enchant(h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .getHolderOrThrow(io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.FIRST_SIGHT), 1);
+                .getHolderOrThrow(io.github.rowena151.endoverhaul.enchant.SightGlass.KEY), 1);
         p.setItemInHand(InteractionHand.MAIN_HAND, glass);
         h.assertFalse(SkyLore.canScan(p), "a First-sight spyglass only held may scan");
         p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);

@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:item/tooting_goat_horn",
+  "textures": {
+    "layer0": "endoverhaul:item/breath_horn"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -55,
+        -5
+      ],
+      "translation": [
+        -1,
+        -4.5,
+        -5.5
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        115,
+        5
+      ],
+      "translation": [
+        0,
+        -4.5,
+        -5.5
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    }
+  }
+}

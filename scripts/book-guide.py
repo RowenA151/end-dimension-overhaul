@@ -20,8 +20,7 @@ guide, lang = load('guide/guide.json'), load('lang/en_us.json')
 SPECIAL = {'minecraft:enderman_spawn_egg': 'egg:161616:000000', 'minecraft:shulker_spawn_egg': 'egg:946794:4d3852',  # vanilla's own egg colours
            'minecraft:trial_spawner': 'v:block/trial_spawner_top_inactive', 'minecraft:vault': 'v:block/vault_front_on',
            'minecraft:dragon_head': 'crop:v:entity/enderdragon/dragon:128,46,16,16', 'minecraft:ender_chest': 'chest:entity/chest/ender',
-           'minecraft:decorated_pot': 'item:minecraft:end_stone_bricks', 'minecraft:filled_map': 'map:46402e',
-           'endoverhaul:shell_shield': 'crop:m:entity/shield/shell_shield:1,1,12,22'}
+           'minecraft:decorated_pot': 'item:minecraft:end_stone_bricks', 'minecraft:filled_map': 'map:46402e'}
 
 def icon(item):
     ns, name = item.split(':')

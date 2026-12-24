@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.variant;
 
 import io.github.rowena151.endoverhaul.config.VariantConfig;
+import io.github.rowena151.endoverhaul.enhance.Charging;
 import io.github.rowena151.endoverhaul.prey.Scutter;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModVariants;
@@ -39,7 +40,7 @@ public class HushedScutter extends Scutter {
     /** The food in a hand counts for more than its owner. */
     @Override
     protected boolean shies(Player p) {
-        return !p.isHolding(this::isFood);
+        return !p.isHolding(this::isFood) && !Charging.trusts(this, p);
     }
 
     @Override

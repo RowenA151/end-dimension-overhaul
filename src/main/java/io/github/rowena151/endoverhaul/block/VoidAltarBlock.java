@@ -76,23 +76,19 @@ public class VoidAltarBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (stack.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        // A Void book (or Void Enchantment) in either hand, the item in the other: bind it, on any altar, spent or not.
-        if (wantsBinding(player, hand)) {
-            if (level instanceof ServerLevel sl) io.github.rowena151.endoverhaul.enchant.VoidBinding.tryAtAltar(sl, pos, player, hand);
+        // A Void Enchantment in either hand, the item in the other: as if used in the hand, at any altar, spent or not.
+        InteractionHand other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        if (voided(stack) || voided(player.getItemInHand(other))) {
+            InteractionHand from = voided(stack) ? hand : other;
+            if (!level.isClientSide) player.getItemInHand(from).use(level, player, from);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (level instanceof ServerLevel sl && level.getBlockEntity(pos) instanceof VoidAltarBlockEntity altar) altar.use(sl, player, stack);
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    private static boolean wantsBinding(Player player, InteractionHand hand) {
-        ItemStack used = player.getItemInHand(hand);
-        ItemStack held = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
-        return binder(used) || binder(held);
-    }
-
-    private static boolean binder(ItemStack s) {
-        return io.github.rowena151.endoverhaul.enchant.VoidBinding.isVoidBook(s) || s.getItem() instanceof io.github.rowena151.endoverhaul.enchant.VoidEnchantmentItem;
+    private static boolean voided(ItemStack s) {
+        return s.getItem() instanceof io.github.rowena151.endoverhaul.enchant.VoidEnchantmentItem;
     }
 
     @Override

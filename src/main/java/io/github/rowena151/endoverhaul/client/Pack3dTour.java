@@ -23,7 +23,7 @@ final class Pack3dTour {
             "domain_coral", "trial_key", "the_first_spawn_egg", "upfall_shard", "gravity_crystal", "swingline", "end_guide", "architectural_fragment",
             "breathbloom_on_a_stick", "chorus_ladder", "pulse_pod",
             "bone_plume", "dragon_marrow", "second_skin", "slough_tatters", "rift_tether", "tether_lead", "grazer_flank", "drifter_fillet",
-            "anchored_upgrade_smithing_template", "chain_crossbow", "chained_arrow", "slingshot", "pith_slingshot", "shell_shield", "potion_clump", "wyrm_egg");
+            "breath_horn", "chained_arrow", "slingshot", "pith_slingshot", "potion_clump", "wyrm_egg");
     /** Vanilla items held the same way, to compare sizes against. */
     private static final List<String> VANILLA = List.of("minecraft:potion", "minecraft:water_bucket", "minecraft:spyglass",
             "minecraft:mushroom_stew", "minecraft:trial_key");
