@@ -1812,6 +1812,8 @@ public final class SmokeTest {
             require(compass.has(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER), "the compass found no dragon");
             require(!io.github.rowena151.endoverhaul.dragon.DragonSense.point(compass, end, floor.getX(), floor.getY() + 3, floor.getZ()),
                     "the compass was rewritten with no change of target");
+            require(io.github.rowena151.endoverhaul.dragon.DragonSense.tell(end, floor.getX(), floor.getZ()).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents told
+                    && !told.getKey().endsWith("none") && told.getArgs().length == 3, "the compass has nothing to tell of the dragon");
             io.github.rowena151.endoverhaul.dragon.DragonSense.point(compass, ow, 0, 64, 0);
             require(!compass.has(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER), "the compass points in the Overworld");
             end.setBlock(pedestal, io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART.get().defaultBlockState(), 3);

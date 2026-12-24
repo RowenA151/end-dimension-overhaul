@@ -47,6 +47,27 @@ class LangKeysTest {
         assertTrue(bad.isEmpty(), "too long for one line: " + bad);
     }
 
+    /** One word for one thing, and Minecraft's own: Sneak, Use, and American spelling (names like Stabilised are names). */
+    @Test
+    void theWordsAreMinecrafts() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        var not = java.util.regex.Pattern.compile("\\b([Cc]rouch(ing|ed)?|[RrLl](igh|ef)t-click|\\w*([Cc]olour|[Aa]rmour|[Nn]eighbour)\\w*|[Gg]rey(ed|s)?)\\b");
+        List<String> bad = new ArrayList<>();
+        for (String k : lang.keySet()) {
+            var m = not.matcher(lang.get(k).getAsString());
+            if (m.find()) bad.add(k + ": " + m.group());
+        }
+        assertTrue(bad.isEmpty(), "say Sneak, use, and color, armor, gray: " + bad);
+    }
+
+    /** Recipe viewers and effect mods show what an effect does from its ".description". */
+    @Test
+    void everyEffectSaysWhatItDoes() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        List<String> bad = lang.keySet().stream().filter(k -> k.matches("effect\\.endoverhaul\\.[a-z_]+") && !lang.has(k + ".description")).toList();
+        assertTrue(bad.isEmpty(), "effects without a description: " + bad);
+    }
+
     @Test
     void noKeyIsDefinedTwice() throws IOException {
         List<String> dup = new ArrayList<>();

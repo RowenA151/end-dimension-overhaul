@@ -34,7 +34,7 @@ public final class RidingLessons {
     public static final String FORWARD = "key.forward", BACK = "key.back", JUMP = "key.jump", SPRINT = "key.sprint", SNEAK = "key.sneak";
     private static final String LEARNT = "endoverhaul_riding";
     /** Ticks the bar rests after a lesson is learnt, and between two sends that keep a line up (it fades after 60). */
-    private static final int REST = 25, RESEND = 40;
+    private static final int REST = 25, RESEND = 40, FADE = 60;
 
     private final Mob mount;
     private final List<Step> steps;
@@ -77,6 +77,7 @@ public final class RidingLessons {
                 if (s.doing.test(p) && ++held[i] >= s.hold) {
                     learn(p, s.id);
                     rest = REST;
+                    if (sent[i] > 0 && aboard - sent[i] < FADE) p.displayClientMessage(Component.empty(), true); // done: it doesn't hang on for its last seconds
                     continue;
                 }
             }
@@ -88,6 +89,11 @@ public final class RidingLessons {
             return;
         }
         if (aboard < RidingConfig.lessonDelay()) return;
+        // what it said can't be done now (the leap is off): take it down too
+        if (next == null && current != null) {
+            int was = steps.indexOf(current);
+            if (sent[was] > 0 && aboard - sent[was] < FADE) p.displayClientMessage(Component.empty(), true);
+        }
         current = next;
         if (current == null) return;
         // Counted per step, so one that comes and goes (a tapped key, a string of short leaps) still waits its turn.

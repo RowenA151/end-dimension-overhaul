@@ -291,7 +291,8 @@ final class JadeLines {
             if (!d.contains("Max") || !s.hasProperty(EndRespawnAnchorBlock.CHARGE)) return;
             int charge = s.getValue(EndRespawnAnchorBlock.CHARGE), max = d.getInt("Max");
             grey(t, "anchor.charge", charge, max);
-            if (charge < max && s.hasProperty(EndRespawnAnchorBlock.MOTES)) grey(t, "anchor.poured", s.getValue(EndRespawnAnchorBlock.MOTES), d.getInt("Per"));
+            if (charge == 0) grey(t, "anchor.empty");
+            if (charge < max && s.hasProperty(EndRespawnAnchorBlock.MOTES) && s.getValue(EndRespawnAnchorBlock.MOTES) > 0) grey(t, "anchor.poured", s.getValue(EndRespawnAnchorBlock.MOTES), d.getInt("Per"));
         }
 
         @Override

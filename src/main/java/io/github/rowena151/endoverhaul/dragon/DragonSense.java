@@ -6,12 +6,14 @@ import io.github.rowena151.endoverhaul.domain.DomainState;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.WellRoute;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -44,7 +46,27 @@ public final class DragonSense {
 
     /** The nearest living dragon to End (x, z), within {@code senseCells} cells; null if none or not in the End. */
     public static BlockPos nearestLiving(ServerLevel level, double x, double y, double z) {
-        return nearest(level, x, z, false);
+        Found f = nearest(level, x, z, false);
+        return f == null ? null : f.at;
+    }
+
+    /** A living dragon: where it is (y 0), whose cluster's, and itself if it is loaded. */
+    private record Found(BlockPos at, Cluster cluster, ClusterDragon dragon) {}
+
+    /**
+     * What a used Draconic Compass says of the nearest living dragon, which its needle and a plain compass can't: the way, about
+     * how far, how old it is (the older, the stronger) and, once near enough, whether it rests.
+     */
+    public static Component tell(ServerLevel level, double x, double z) {
+        if (level.dimension() != Level.END) return Component.translatable("message.endoverhaul.draconic_compass.elsewhere");
+        Found f = nearest(level, x, z, false);
+        if (f == null) return Component.translatable("message.endoverhaul.draconic_compass.none");
+        double dx = f.at.getX() + 0.5 - x, dz = f.at.getZ() + 0.5 - z;
+        long far = Math.round(Math.sqrt(dx * dx + dz * dz) / 10.0) * 10;
+        String mood = f.dragon == null ? "far" : f.dragon.isResting() ? "resting" : "awake";
+        return Component.translatable("message.endoverhaul.draconic_compass." + mood,
+                Component.translatable("message.endoverhaul.well_entry.dir." + WellRoute.COMPASS[WellRoute.compass(dx, dz)]),
+                String.format(java.util.Locale.ROOT, "%,d", far), 1 + (long) io.github.rowena151.endoverhaul.weather.DomainWeather.ageDays(level, f.cluster));
     }
 
     /**
@@ -52,15 +74,16 @@ public final class DragonSense {
      * in the End. Unlike {@link #nearestLiving} it never follows a flying dragon, so it stays put.
      */
     public static BlockPos nearestLivingEyrie(ServerLevel level, double x, double z) {
-        return nearest(level, x, z, true);
+        Found f = nearest(level, x, z, true);
+        return f == null ? null : f.at;
     }
 
-    private static BlockPos nearest(ServerLevel level, double x, double z, boolean perchOnly) {
+    private static Found nearest(ServerLevel level, double x, double z, boolean perchOnly) {
         if (level.dimension() != Level.END) return null;
         ClusterLattice l = EndLattice.get(level.getServer());
         int e = l.settings().endScale();
         DomainRegistry domains = DomainRegistry.get(level.getServer());
-        BlockPos best = null;
+        Found best = null;
         double bestD = Double.MAX_VALUE;
         // A dragon flies within its Roost of its perch, which sits perchOffset from its cluster's centre.
         double slack = EndOverhaulConfig.perchOffset() + EndOverhaulConfig.roostRadius();
@@ -82,7 +105,7 @@ public final class DragonSense {
             double dx = at.getX() + 0.5 - x, dz = at.getZ() + 0.5 - z, dist = dx * dx + dz * dz;
             if (dist < bestD) {
                 bestD = dist;
-                best = at;
+                best = new Found(at, c, d);
             }
         }
         return best;
