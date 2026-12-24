@@ -585,7 +585,7 @@ public final class SkyLayout {
                 SkyGreat.Great g = SkyGreat.great(lattice, p, i, j);
                 if (g == null) continue;
                 if (Math.hypot(g.x() - x0 - 8, g.z() - z0 - 8) < g.length() * 1.1 + 12) out.add(new SkyGreat.GreatShape(g, p.dressing()));
-                for (Rock r : g.stones()) addRock(out, r, p, x0, z0);
+                for (Rock r : SkyGreat.stones(p, g)) addRock(out, r, p, x0, z0);
             }
         // cradle rocks and shoal islets
         int cc = p.cradleCell();

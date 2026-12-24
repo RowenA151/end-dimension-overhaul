@@ -11,9 +11,25 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** The Great Shoals (docs/22): clear of the sky's other places, whole, and walked from the stones in their lee to the vent and out of the cave. */
+/** The Great Shoals (docs/22): clear of the sky's other places, whole, and walked along the back to the vent and from the mouth to the beam under it. */
 class SkyGreatTest {
     private static final SkyLayout.Params P = SkyLayout.Params.DEFAULT;
+
+    /** The default layout with some of its numbers changed. */
+    private static SkyLayout.Params with(java.util.Map<String, Object> changes) {
+        try {
+            var parts = SkyLayout.Params.class.getRecordComponents();
+            Object[] all = new Object[parts.length];
+            Class<?>[] types = new Class<?>[parts.length];
+            for (int k = 0; k < parts.length; k++) {
+                types[k] = parts[k].getType();
+                all[k] = changes.containsKey(parts[k].getName()) ? changes.get(parts[k].getName()) : parts[k].getAccessor().invoke(P);
+            }
+            return SkyLayout.Params.class.getDeclaredConstructor(types).newInstance(all);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
 
     private record Spot(ClusterLattice l, SkyGreat.Great g) {}
 
@@ -44,7 +60,7 @@ class SkyGreatTest {
                     SkyGreat.Great g = SkyGreat.great(l, P, i, j);
                     if (g == null) continue;
                     found++;
-                    stones += g.stones().size();
+                    stones += SkyGreat.stones(P, g).size();
                     for (int k = -1; k <= 1; k++) {
                         int[] c = g.column(g.length() * k, 0);
                         assertEquals(SkyLayout.Biome.STARWARD_SHOALS, SkyLayout.biomeAt(l, P, c[0], 360, c[1]));
@@ -75,7 +91,7 @@ class SkyGreatTest {
     }
 
     @Test
-    void itIsWalkedFromItsStonesToItsVentAndOutOfItsCave() {
+    void itIsWalkedAlongItsBackAndIntoItsCave() {
         List<String> bad = new ArrayList<>();
         for (Spot s : some(10)) {
             SkyGreat.Great g = s.g();
@@ -113,15 +129,54 @@ class SkyGreatTest {
         assertTrue(bad.isEmpty(), bad.size() + ": " + String.join("\n", bad.stream().map(b -> b.replaceAll("stones=.*", "")).toList()));
     }
 
+    @Test
+    void noPoolRunsOutAndNoBloomStandsOnStone() {
+        SkyGreat.Params d = SkyGreat.Params.DEFAULT, small = new SkyGreat.Params(640, 1, 40, 40, 16, 16, 0, 8, 1, 1, 4);
+        for (SkyGreat.Params p : List.of(d, small)) {
+            SkyLayout.Params sky = with(java.util.Map.of("great", p));
+            for (long seed : new long[] {20261214L, 5}) {
+                ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+                for (int i = -7; i <= 4; i++)
+                    for (int j = -3; j <= 4; j++) {
+                        SkyGreat.Great g = SkyGreat.great(l, sky, i, j);
+                        if (g == null) continue;
+                        java.util.Map<SkyWalk.At, Mat> b = new java.util.HashMap<>();
+                        for (int cx = (g.x() - 70) >> 4; cx <= (g.x() + 70) >> 4; cx++)
+                            for (int cz = (g.z() - 70) >> 4; cz <= (g.z() + 70) >> 4; cz++)
+                                new SkyGreat.GreatShape(g, sky.dressing()).fill(cx << 4, cz << 4, (x, y, z, m) -> b.put(new SkyWalk.At(x, y, z), m));
+                        b.forEach((a, m) -> {
+                            if (m == Mat.BREATHBLOOM) assertSame(Mat.BREATH_MOSS, b.get(new SkyWalk.At(a.x(), a.y() - 1, a.z())), "a bloom off its moss at " + a);
+                            if (m == Mat.TEARS)
+                                for (int[] o : new int[][] {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}})
+                                    assertNotNull(b.get(new SkyWalk.At(a.x() + o[0], a.y() + o[1], a.z() + o[2])), "a pool runs out at " + a + " in " + g);
+                        });
+                    }
+            }
+        }
+    }
+
+    /** They keep under the Cradle and in the sky whatever the config says, or stay away. */
+    @Test
+    void theyFitUnderTheCradle() {
+        ClusterLattice l = new ClusterLattice(5, LatticeSettings.DEFAULT);
+        for (int[] c : new int[][] {{304, 392}, {304, 340}, {330, 392}, {420, 440}}) {
+            SkyLayout.Params sky = with(java.util.Map.of("biomeBottom", c[0], "cradleBottom", c[1]));
+            for (int i = 0; i < 30; i++) {
+                SkyGreat.Great g = SkyGreat.great(l, sky, i, 3);
+                if (g != null) assertTrue(g.base() + 39 <= c[1] && g.base() - g.depth() >= c[0], "" + g);
+            }
+        }
+    }
+
     /** Hopped to: from the back to its stones, by jumps a gap crystal-free players make with a bridge of four blocks at most. */
     @Test
     void itsStonesLieAHopApart() {
         for (Spot s : some(20)) {
             SkyLayout.Rock last = null;
-            for (SkyLayout.Rock r : s.g().stones()) {
-                double gap = SkyGreat.off(s.g(), r);
+            for (SkyLayout.Rock r : SkyGreat.stones(P, s.g())) {
+                double gap = SkyGreat.off(s.g(), r, P.shoalGapMin());
                 assertTrue(gap >= P.shoalGapMin() - 0.5, "a stone in the rock, " + gap);
-                if (last != null && gap > P.shoalGapMax() + 3) assertTrue(SkyShapes.hop(last, r)[0] <= P.shoalGapMax() + 3, "a stone out of reach");
+                if (last != null && SkyGreat.off(s.g(), r, P.shoalGapMax() + 3) > P.shoalGapMax() + 3) assertTrue(SkyShapes.hop(last, r)[0] <= P.shoalGapMax() + 3, "a stone out of reach");
                 last = r;
             }
         }

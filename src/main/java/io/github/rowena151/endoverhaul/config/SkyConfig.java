@@ -92,7 +92,8 @@ public final class SkyConfig {
 
         SHOAL_CELL = b.comment("The Starward Shoals: at most one chain of islets per square of this many End blocks.").defineInRange("shoalCell", 144, 32, 2048);
         SHOAL_CHANCE = b.comment("The Starward Shoals: chance a square holds a chain.").defineInRange("shoalChance", 0.6, 0.0, 1.0);
-        SHOAL_DRIFT = b.comment("The Starward Shoals: how unevenly the chains lie: 0 the same everywhere, 1 crowded stretches (up to twice shoalChance) and empty ones.")
+        SHOAL_DRIFT = b.comment("The Starward Shoals: how unevenly the chains lie: 0 the same everywhere, 1 crowded stretches (up to twice shoalChance) and empty ones.",
+                        "With shoalChance far over 0.6 the crowded stretches are full already, so this only thins the rest.")
                 .defineInRange("shoalDrift", SkyLayout.Params.DEFAULT.shoalDrift(), 0.0, 1.0);
         SHOAL_CRYSTAL = b.comment("The Starward Shoals: chance an islet carries a natural Drift Crystal (a chain's first and largest always do; none over",
                 "a dragon domain, where the crystals are still).").defineInRange("shoalCrystalChance", 0.35, 0.0, 1.0);

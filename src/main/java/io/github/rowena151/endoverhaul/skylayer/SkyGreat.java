@@ -23,9 +23,9 @@ public final class SkyGreat {
 
     /**
      * A Great Shoal: its middle, the height its flanks lie at, the bearing it noses along, half its length and width, how deep
-     * its belly hangs; and the small islets in its lee, each a hop from the last and the first a hop from its flank.
+     * its belly hangs, and whether Drift Crystals work there. Its islets: {@link #stones}.
      */
-    public record Great(int x, int z, int base, double head, int length, int width, int depth, long seed, List<SkyLayout.Rock> stones, Params p) {
+    public record Great(int x, int z, int base, double head, int length, int width, int depth, long seed, boolean crystals, Params p) {
         double along(double bx, double bz) {
             return (bx - x) * Math.cos(head) + (bz - z) * Math.sin(head);
         }
@@ -70,8 +70,11 @@ public final class SkyGreat {
     // ---- where ----
 
     private static final long SALT = 0x6EA7_5404L;
-    private static final Great NONE = new Great(0, 0, 0, 0, 0, 0, 0, 0, List.of(), Params.DEFAULT);
+    private static final Great NONE = new Great(0, 0, 0, 0, 0, 0, 0, 0, false, Params.DEFAULT);
     private static final ConcurrentHashMap<Long, Great> SITES = new ConcurrentHashMap<>();
+    private record Laid(Great great, int gap) {}
+
+    private static final ConcurrentHashMap<Laid, List<SkyLayout.Rock>> STONES = new ConcurrentHashMap<>();
     /** How far off its middle its stones may reach, and the open sky kept between it and the sky's other places. */
     static final int REACH = 104, CLEAR = 12;
     /** The radius {@link SkyLayout#landmarks} gives its flat: room for a nest. */
@@ -100,9 +103,10 @@ public final class SkyGreat {
             if (SkyLayout.nearRoost(lattice, sky, x, z, REACH + CLEAR) || SkyMoult.haloNear(lattice, sky, x, z, REACH + CLEAR + sky.haloRadius())
                     || SkyMoult.around(lattice, sky, x, z, 1).stream().anyMatch(m -> Math.hypot(m.x() - x, m.z() - z) < REACH + CLEAR + sky.moult().radius())) continue;
             int length = p.lengthMin() + (int) (u(h, 3) * (p.lengthMax() - p.lengthMin() + 1)), width = p.widthMin() + (int) (u(h, 4) * (p.widthMax() - p.widthMin() + 1));
-            int depth = 19 + (int) (u(h, 5) * 6), base = sky.biomeBottom() + depth + 8 + (int) (u(h, 6) * 18);
-            Great bare = new Great(x, z, base, SkyLayout.starward(lattice, sky, x, z), length, width, depth, SkyLayout.mix(h + 7), List.of(), p);
-            return new Great(x, z, base, bare.head(), length, width, depth, bare.seed(), stones(bare, sky, !SkyLayout.inDomain(lattice, x, z)), p);
+            // under the Cradle's brood rocks and ways, whatever heights the config gives them
+            int depth = 19 + (int) (u(h, 5) * 6), base = Math.min(sky.cradleBottom() - 39, sky.biomeBottom() + depth + 8 + (int) (u(h, 6) * 18));
+            if (base - depth - 4 < sky.biomeBottom()) return null;
+            return new Great(x, z, base, SkyLayout.starward(lattice, sky, x, z), length, width, depth, SkyLayout.mix(h + 7), !SkyLayout.inDomain(lattice, x, z), p);
         }
         return null;
     }
@@ -113,22 +117,33 @@ public final class SkyGreat {
         for (int i = Math.floorDiv((int) Math.floor(x) - margin, cell); i <= Math.floorDiv((int) Math.floor(x) + margin, cell); i++)
             for (int j = Math.floorDiv((int) Math.floor(z) - margin, cell); j <= Math.floorDiv((int) Math.floor(z) + margin, cell); j++) {
                 Great g = great(lattice, sky, i, j);
-                if (g != null && near(g, x, z, margin)) return g;
+                if (g != null && near(sky, g, x, z, margin)) return g;
             }
         return null;
     }
 
     /** Whether (x, z) lies within {@code margin} of its rock or of one of its stones. */
-    static boolean near(Great g, double x, double z, double margin) {
+    static boolean near(SkyLayout.Params sky, Great g, double x, double z, double margin) {
         if (Math.hypot(x - g.x(), z - g.z()) > REACH + margin) return false;
         double a = Math.max(0, Math.abs(g.along(x, z)) - g.length()), b = Math.max(0, Math.abs(g.across(x, z)) - g.width() * 1.15);
         if (Math.hypot(a, b) <= margin) return true;
-        for (SkyLayout.Rock r : g.stones()) if (Math.hypot(r.x() - x, r.z() - z) < SkyShapes.farthest(r) + margin) return true;
+        for (SkyLayout.Rock r : stones(sky, g)) if (Math.hypot(r.x() - x, r.z() - z) < SkyShapes.farthest(r) + margin) return true;
         return false;
     }
 
     /** Small islets off both its flanks and winding out behind, the ones a big shoal gathers: a way on to it for whoever comes hopping. */
-    private static List<SkyLayout.Rock> stones(Great g, SkyLayout.Params sky, boolean crystals) {
+    public static List<SkyLayout.Rock> stones(SkyLayout.Params sky, Great g) {
+        Laid key = new Laid(g, sky.shoalGapMin());
+        List<SkyLayout.Rock> s = STONES.get(key);
+        if (s == null) {
+            if (STONES.size() > 4096) STONES.clear();
+            s = lay(sky, g);
+            STONES.putIfAbsent(key, s);
+        }
+        return s;
+    }
+
+    private static List<SkyLayout.Rock> lay(SkyLayout.Params sky, Great g) {
         List<SkyLayout.Rock> out = new ArrayList<>();
         for (int side = -1; side <= 1; side += 2) {
             SkyLayout.Rock last = null;
@@ -146,11 +161,14 @@ public final class SkyGreat {
                     z = last.z();
                 }
                 SkyLayout.Rock next = null;
+                double[] rim = null;
                 for (int d = 0; d < 80 && next == null; d++) {
                     x += Math.cos(a);
                     z += Math.sin(a);
-                    SkyLayout.Rock t = new SkyLayout.Rock((int) Math.round(x), (int) Math.round(z), want, r, r + 3, false, crystals && k % 2 == 1 ? 1 : 0, g.head(), SkyLayout.mix(q + 9));
-                    if (off(g, t) >= gap && (last == null || SkyShapes.hop(last, t)[0] >= gap)) next = t;
+                    SkyLayout.Rock t = new SkyLayout.Rock((int) Math.round(x), (int) Math.round(z), want, r, r + 3, false, g.crystals() && k % 2 == 1 ? 1 : 0, g.head(), SkyLayout.mix(q + 9));
+                    if (last != null && Math.hypot(t.x() - last.x(), t.z() - last.z()) < 0.8 * (last.radius() + r) + gap) continue; // plainly too near, and the hop is dear to work out
+                    if (rim == null) rim = rim(t);
+                    if (off(g, t.x(), t.z(), rim, gap) >= gap && (last == null || SkyShapes.hop(last, t)[0] >= gap)) next = t;
                 }
                 if (next == null || Math.hypot(next.x() - g.x(), next.z() - g.z()) + SkyShapes.farthest(next) > REACH) break;
                 boolean clear = true;
@@ -163,12 +181,27 @@ public final class SkyGreat {
         return List.copyOf(out);
     }
 
-    /** The open air between islet {@code r} and the great one's rim, blocks, up to a dozen. */
-    static double off(Great g, SkyLayout.Rock r) {
-        double best = 12;
+    /** The open air between islet {@code r} and the great one's rim, blocks: right up to {@code most}, no more than "nearer" or "farther" past that. */
+    static double off(Great g, SkyLayout.Rock r, double most) {
+        return off(g, r.x(), r.z(), rim(r), most);
+    }
+
+    /** How far islet {@code r} reaches each of 24 ways; the same wherever it lies. */
+    private static double[] rim(SkyLayout.Rock r) {
+        double[] out = new double[24];
+        for (int k = 0; k < 24; k++) out[k] = SkyShapes.reach(r, k * Math.PI / 12);
+        return out;
+    }
+
+    private static double off(Great g, int x, int z, double[] rim, double most) {
+        if (spread(g, x, z) <= 1) return 0;
+        double best = most + 1;
         for (int k = 0; k < 24; k++) {
-            double a = k * Math.PI / 12, reach = SkyShapes.reach(r, a), c = Math.cos(a), s = Math.sin(a);
-            for (double d = 0; d < best; d++) if (spread(g, r.x() + c * (reach + d), r.z() + s * (reach + d)) <= 1) best = d;
+            double a = k * Math.PI / 12, reach = rim[k], c = Math.cos(a), s = Math.sin(a);
+            for (double d = 0; d < best; d++) if (spread(g, x + c * (reach + d), z + s * (reach + d)) <= 1) {
+                if (d < most - 1) return d;
+                best = d;
+            }
         }
         return best;
     }
@@ -304,7 +337,7 @@ public final class SkyGreat {
             if (pool < 1.35) bottom = Math.min(bottom, level - 5);
             if (pool <= 1) top = level - 1 - (int) Math.round(2 * (1 - pool * pool));
             int slate = g.base() - 5 - (int) Math.round(g.depth() * 0.3 * SkyShapes.noise(g.seed() + 16, x / 6.0, z / 6.0) + 2 * SkyShapes.noise(g.seed() + 17, x / 2.0, z / 2.0));
-            int gill = t < 1 ? gill(g, a) : -1;
+            int gill = t < 1 && pool > 1.7 ? gill(g, a) : -1; // none in the pool's bank
             double in = g.width() * (t < 0.01 ? 1 : Math.abs(b) / t / g.width()) - Math.abs(b); // blocks in from the rim
             boolean moss = pool > 1.35 && t < 0.85 && b * lee(g) > -2 && a < g.length() * 0.3 && SkyShapes.noise(g.seed() + 18, x / 5.0, z / 5.0) > 1 - g.p().moss()
                     && chorus.stream().noneMatch(s -> s.x() == x && s.z() == z); // chorus roots in End Stone
@@ -317,7 +350,7 @@ public final class SkyGreat {
                     if (y == floor + 1 && y > bottom && den && Math.hypot(x - cave[0], z - cave[2]) > 1.5 && SkyLayout.unit(SkyLayout.hash(g.seed(), x, z, 0xB101)) < 0.12) sink.set(x, y, z, Mat.BREATHBLOOM);
                     continue;
                 }
-                if (gill >= 0 && in < 6 && y > g.base() - 9 - gill && y < g.base() - 2) {
+                if (gill >= 0 && in < 6 && y > g.base() - 9 - gill && y < Math.min(g.base(), top) - 2) {
                     if (in >= 5) sink.set(x, y, z, Mat.SHELF_CRYSTAL);
                     continue;
                 }
@@ -327,7 +360,7 @@ public final class SkyGreat {
                 sink.set(x, y, z, m);
             }
             if (pool <= 1) for (int y = top + 1; y <= level; y++) sink.set(x, y, z, Mat.TEARS);
-            else if (moss && !hollow(g, a, b, top, ground) && SkyLayout.unit(SkyLayout.hash(g.seed(), x, z, 0xB100)) < g.p().blooms()) sink.set(x, top + 1, z, Mat.BREATHBLOOM);
+            else if (moss && !bladed(a, b) && !hollow(g, a, b, top, ground) && SkyLayout.unit(SkyLayout.hash(g.seed(), x, z, 0xB100)) < g.p().blooms()) sink.set(x, top + 1, z, Mat.BREATHBLOOM);
             if (t < 0.8 && under == bottom) SkyDressing.vine(dress, g.seed(), x, z, bottom, dress.vines() / 2, sink);
         }
 
@@ -350,6 +383,11 @@ public final class SkyGreat {
             blade(foot, side, 8, tall, level, x0, z0, sink);
             blade(foot - 9, side - lee(g) * 3, 4.5, tall / 2, level, x0, z0, sink);
             blade(foot + 6, side - lee(g) * 4, 3.5, tall / 3, level, x0, z0, sink);
+        }
+
+        /** Whether a blade's foot may stand here: no bloom under one. */
+        private boolean bladed(double a, double b) {
+            return Math.abs(a - g.length() * FIN + 6) < 18 && b * lee(g) < 5 - g.width() * 0.2;
         }
 
         private void blade(double foot, double side, double wide, int tall, int level, int x0, int z0, Sink sink) {
