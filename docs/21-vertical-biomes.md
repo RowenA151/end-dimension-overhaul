@@ -197,6 +197,8 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
 - **Hollows** (2026-12-24): a shoal with room for one (mostly great shoals; `hollowChance` 0.9) holds a chamber `hollowHeightMin` 4 to `hollowHeightMax` 9 high in its middle. A cleft runs down into it from the top, open to the sky
   first and then a tunnel, thick with Abyss Moss, so its glow shows from above. In the middle lies a heap of broken slate with Hoard Crystal in
   it (`hollowHoardShare` 0.4). About one shoal in twenty-five has one, some 700 blocks apart. Never in a shoal with a Tearspout. Tour `deepx-hollow`.
+- **Scree** (2026-12-24): `screeCover` 0.16 of the tops lie broken, in patches of Cobbled Void Slate; on the Bone Shoals `brokenCover` 0.3 do, with End
+  Cobblestone where the pale dust is.
 - **Sea stacks** (`stackCell`, `stackChance`) rise out of the tear sea with bulging ledges and a broken top. Under a
   shoal most (`tetherChance`) climb into it as **tethers**, flaring into its keel.
 - **Shards**: small spinning-top rocks floating higher (`shardTopMin`-`shardTopMax`), in open void only, never resting

@@ -38,13 +38,14 @@ public final class BoneShoals {
     static final ResourceKey<LootTable> URN = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/dragonfall")),
             MARROW_URN = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/dragonfall_marrow"));
 
-    private record Noise(MossPatches dust, MossPatches plumes) {}
+    private record Noise(MossPatches dust, MossPatches plumes, MossPatches broken) {}
 
     private static final ConcurrentHashMap<Long, Noise> NOISE = new ConcurrentHashMap<>();
 
     private static Noise noise(long seed) {
         if (NOISE.size() > 8) NOISE.clear();
-        return NOISE.computeIfAbsent(seed, k -> new Noise(new MossPatches(k ^ 0xD057L, BoneShoalsConfig.dustCover(), 11), new MossPatches(k ^ 0x9107EL, BoneShoalsConfig.plumeCover(), 7)));
+        return NOISE.computeIfAbsent(seed, k -> new Noise(new MossPatches(k ^ 0xD057L, BoneShoalsConfig.dustCover(), 11), new MossPatches(k ^ 0x9107EL, BoneShoalsConfig.plumeCover(), 7),
+                new MossPatches(k ^ 0xB40CEL, BoneShoalsConfig.brokenCover(), 5)));
     }
 
     /** The block a bone of the skeleton is. Breath Bones breathe upward. */
@@ -90,13 +91,13 @@ public final class BoneShoals {
             int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
             Dragonfall.Site site = l == null ? null : DragonfallSource.at(l, x0 + 8, z0 + 8, 12);
             if (site == null) return false;
-            ground(ctx.level(), DragonfallSource.falls(l), site, noise(l.seed()).dust(), x0, z0, ctx.random());
+            ground(ctx.level(), DragonfallSource.falls(l), site, noise(l.seed()), x0, z0, ctx.random());
             return true;
         }
     }
 
-    /** Dust in patches, a loose scrap of bone here and there, and a lump of what came down with it. */
-    private static void ground(WorldGenLevel level, Dragonfall falls, Dragonfall.Site site, MossPatches dust, int x0, int z0, RandomSource r) {
+    /** Dust in patches, rubble where the blow broke the rock (and the stone that came down), a loose scrap of bone here and there, and a lump of what came down with it. */
+    private static void ground(WorldGenLevel level, Dragonfall falls, Dragonfall.Site site, Noise noise, int x0, int z0, RandomSource r) {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         BlockState stone = Blocks.END_STONE.defaultBlockState();
         for (int x = x0; x < x0 + 16; x++)
@@ -105,7 +106,11 @@ public final class BoneShoals {
                 if (top == Integer.MIN_VALUE || !level.getBlockState(m.set(x, top, z)).is(ModGround.VOID_SLATE.get()) || !level.getBlockState(m.setY(top + 1)).isAir()) continue;
                 if (r.nextDouble() < BoneShoalsConfig.scrapChance())
                     level.setBlock(m, Blocks.BONE_BLOCK.defaultBlockState().setValue(RotatedPillarBlock.AXIS, r.nextBoolean() ? Direction.Axis.X : Direction.Axis.Z), Block.UPDATE_CLIENTS);
-                else if (dust.mossed(x, z, 0)) level.setBlock(m.setY(top), stone, Block.UPDATE_CLIENTS);
+                else {
+                    boolean dust = noise.dust.mossed(x, z, 0), broken = noise.broken.mossed(x, z, 0);
+                    if (!dust && !broken) continue;
+                    level.setBlock(m.setY(top), !broken ? stone : (dust ? ModEndStone.END_COBBLESTONE : ModGround.COBBLED_VOID_SLATE).get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
             }
         if (r.nextDouble() >= BoneShoalsConfig.boulderChance()) return;
         double rad = BoneShoalsConfig.boulderMin() + r.nextDouble() * (BoneShoalsConfig.boulderMax() - BoneShoalsConfig.boulderMin()), flat = 0.65 + r.nextDouble() * 0.3;

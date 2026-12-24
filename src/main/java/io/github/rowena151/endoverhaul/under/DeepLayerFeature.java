@@ -127,13 +127,21 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         return MOSS.computeIfAbsent(seed, k -> new MossPatches(k, UnderConfig.abyssMossCover(), UnderConfig.abyssMossPatchScale(), UnderConfig.sprayMossCover()));
     }
 
+    /** Where a shoal's top lies broken: patches of cobbled slate. */
+    private static final java.util.concurrent.ConcurrentHashMap<Long, MossPatches> SCREE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static MossPatches scree(long seed) {
+        if (SCREE.size() > 8) SCREE.clear();
+        return SCREE.computeIfAbsent(seed, k -> new MossPatches(k ^ 0x5C4EEL, UnderConfig.screeCover(), 6));
+    }
+
     /**
      * Dresses the chunk's shoal tops and undersides from the pure columns: Abyss Moss in patches (thick round spout holes),
      * End Rods on drip tips, Driftvine and now and then an Upfall Cluster on open undersides, a mossy tide line on the sea
      * stacks, and a slate needle or two on the tops. Writes only this chunk's columns (a needle keeps a block inside it).
      */
     private static boolean dress(WorldGenLevel level, ClusterLattice l, DeepLayer layer, int x0, int z0, List<SunkRing.Site> rings, List<FallenCrags.Site> crags, RandomSource r) {
-        MossPatches patches = moss(l.seed()), keel = keelMoss(l.seed());
+        MossPatches patches = moss(l.seed()), keel = keelMoss(l.seed()), scree = scree(l.seed());
         BlockState mossState = ModUnder.ABYSS_MOSS.get().defaultBlockState();
         double reach = UnderConfig.sprayMossReach();
         List<int[]> holes = new ArrayList<>();
@@ -181,6 +189,9 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                     spray = Math.max(spray, layer.inHollow(x, top + 1, z));
                     if (patches.mossed(x, z, spray)) {
                         level.setBlock(m, mossState, Block.UPDATE_CLIENTS);
+                        any = true;
+                    } else if (scree.mossed(x, z, 0)) {
+                        level.setBlock(m, ModGround.COBBLED_VOID_SLATE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
                         any = true;
                     }
                 }
@@ -326,7 +337,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The deep layer's rock, whatever grew on it: the same answer before and after a neighbour chunk is dressed. */
     static boolean slate(BlockState st) {
-        return st.is(ModGround.VOID_SLATE.get()) || st.is(ModUnder.ABYSS_MOSS.get()) || st.is(Blocks.SCULK) || st.is(Blocks.SCULK_CATALYST);
+        return st.is(ModGround.VOID_SLATE.get()) || st.is(ModGround.COBBLED_VOID_SLATE.get()) || st.is(ModUnder.ABYSS_MOSS.get()) || st.is(Blocks.SCULK) || st.is(Blocks.SCULK_CATALYST);
     }
 
     /** A spout column of radius {@code rad} at (cx, cz) from {@code y0} up to {@code y1}, into open air only. */

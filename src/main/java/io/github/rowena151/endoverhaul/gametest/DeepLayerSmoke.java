@@ -83,7 +83,7 @@ public final class DeepLayerSmoke {
                 && end.getBlockState(new BlockPos(x, topY - pool, z)).isAir()) pool++;
         if (io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(end.getFluidState(new BlockPos(x, topY - pool, z)))) topY -= pool + 1;
         var top = end.getBlockState(new BlockPos(x, topY, z));
-        require(top.is(ModGround.VOID_SLATE.get()) || top.is(ModUnder.ABYSS_MOSS.get()) || top.is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get()),
+        require(top.is(ModGround.VOID_SLATE.get()) || top.is(ModGround.COBBLED_VOID_SLATE.get()) || top.is(ModUnder.ABYSS_MOSS.get()) || top.is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get()),
                 "the slab top at " + x + " " + topY + " " + z + " is " + top + ", not Void Slate or Abyss Moss");
         var biome = end.getBiome(new BlockPos(x, mid, z));
         require(io.github.rowena151.endoverhaul.under.UnderBiomes.deep(biome), "the slab's biome is " + biome.unwrapKey().orElse(null));
