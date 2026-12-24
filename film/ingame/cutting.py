@@ -120,7 +120,7 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     thanks = ['Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0)'] if 'fm.zip' in used else ['Fresh Animations: Player Extension by FreshLX, Just Expressions by saphire.vt (CC BY-NC-SA 4.0)', 'Better Combat by ZsoltMolnarrr']
     if 'mb3d.zip' in used: thanks.append('Items: MB-3D by mbanders')
     thanks = ('Player: ' + ', '.join(thanks) + '. ' if F.actors else '') + 'Vanilla creatures: Fresh Animations by FreshLX' + ('. Light: Rethinking Voxels by gri573, edited, on Complementary by EminGT' if 'voxels' in used else '')
-    if any(s['more'].get('dim') == 'minecraft:overworld' for s in F.shots): thanks += '. Clouds: Better Clouds by Qendolin'
+    if any(s['more'].get('dim') == 'minecraft:overworld' for s in shots): thanks += '. Clouds: Better Clouds by Qendolin'
     if any('Fresh ' in a.get('called', '') for a in F.actors.values()) and 'fm.zip' not in used: thanks += '. Also Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0)'
     if F.actors or 'voxels' in used: ass += say(max(0, length - 3), length - .1, 'K', thanks)
     open(f'{work}/t.ass', 'w', encoding='utf-8').write(ass); shutil.copytree(f'{ROOT}/film/fonts', f'{work}/fonts')  # ffmpeg's filters can't read a path with a drive in it
