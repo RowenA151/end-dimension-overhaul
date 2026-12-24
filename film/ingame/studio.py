@@ -54,7 +54,7 @@ class Film:
         self.light = dict(LOOKS['pale'], **(LOOKS[light] if isinstance(light, str) else light or {}))
         self.actors, self.list = {}, []
 
-    def player(self, name, skin='traveler.png', slim=True, **more):
+    def player(self, name, skin='traveler-deep.png', slim=True, **more):
         self.actors[name] = dict(type='player', acts=1, skin=skin, slim=slim, floor=1, **more)
 
     def glider(self, name, skin='traveler.png', slim=True, wear=None, **more):

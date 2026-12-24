@@ -27,6 +27,10 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   `(2, 'traveler', 'jump')` is a jump (0.6 s, 1.25 blocks), `(2, 'traveler', 'jump', dict(gravity=.25))` one near a Drift Crystal (2 s, 4 blocks; off a high place it drifts down to whatever `walk` leads to); `(2, 'traveler', 'fall', dict(high=9, back=.35))` a fall that ends there, `back` the share of its speed that soft ground gives back; a height in `walk` is no jump, since a player's feet are always set on the ground.
   Thrown or lifted higher than that: `keys, landing = F.hop(t, from, to, high)` for `walk`, with `off=dict(traveler=[(t, landing)])`, where the heights in `walk` count (`films/pl_duskcap.py`).
   `films/moves.py` shows them: draft it with `fps=12` after a change.
+- Pace (blocks a second, the way in `walk` over its time): up to 2.5 is a stroll, from 3.2 the animations jog, from 5 the player sprints. Stroll unless the scene is a chase or a fight.
+  The films taken before the evening of 2026-12-24 show a run at any pace: the game was told a far too great speed.
+- Things in 3D: the skin's hair, boots and belt are lifted to its outer layer by `skin.py` on every `open` (`traveler-deep.png`), which the 3D Skin Layers mod builds up in cubes. Vanilla items
+  come from the MB-3D pack (`ITEMS=name,name` before `open` for other packs in /tmp/packs), our touch-ups to them are in `items/`, and the End's own from our 3D pack.
 - Light: every film has a main light that casts shadows, `light='low'` (or `pale`, `deep`), changed for one shot with `light=dict(key=[70, 26])`: where it stands,
   degrees to the right of the camera (0 behind it, 60 to 120 from the side, 150 nearly against it) and degrees up. Low means long shadows. Faces and things in the hand want
   50 to 70. The other dials (`sun`, `sky`, `fill`, `rim`, `shafts`, `haze`, `exposure`) are in `LOOKS` in `studio.py` and `pack/shaders/lib/stage.glsl`.
@@ -112,5 +116,5 @@ What the game itself is to do (since the enhancements film, `film/ingame/enhance
 - The lineup's stills come from the same stage: `only=gear-upfall,charge-moonfish fps=4`.
 - Give each shot its own stretch of the clock, and summon creatures on the ground's real height: one block too low and they suffocate, flashing red.
 
-Credits, wherever a film made with them is shown: Fresh Animations and its Player Extension by FreshLX, Just Expressions by saphire.vt (CC BY-NC-SA 4.0), Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), Better Combat by ZsoltMolnarrr,
+Credits, wherever a film made with them is shown: Fresh Animations and its Player Extension by FreshLX, Just Expressions by saphire.vt (CC BY-NC-SA 4.0), Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), Better Combat by ZsoltMolnarrr, MB-3D Items Pack by mbanders (MIT),
 Rethinking Voxels by gri573 on Complementary Shaders by EminGT. No pack files here.
