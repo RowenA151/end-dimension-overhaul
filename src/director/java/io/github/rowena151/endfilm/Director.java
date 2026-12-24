@@ -322,6 +322,8 @@ public final class Director {
         boolean clean = scene != null && scene.has("clean");
         s.execute(() -> {
             Understudy.keep(java.util.Set.of());
+            settings.forEach((v, was) -> v.set(was));
+            settings.clear();
             if (clean) clear(s);
         });
     }
@@ -360,6 +362,10 @@ public final class Director {
             s.execute(() -> clear(s));
             return;
         }
+        if (does.equals("setting")) { // {"do": "setting", "name": the mod's config key ("feud.everyTicks" where two share one), "value"}: for this film only, for what happens too seldom to wait for
+            s.execute(() -> setting(o.get("name").getAsString(), o.get("value").getAsDouble()));
+            return;
+        }
         if (does.equals("summon")) { // {"do": "summon", "type", "tag", "at": [x, y, z], "yaw", "nbt", "rise"}: on the ground there, or that far above it
             JsonArray a = o.getAsJsonArray("at");
             Vec3 p = floored(origin.add(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()), !o.has("air")).add(0, num(o, "rise", 0), 0);
@@ -375,6 +381,37 @@ public final class Director {
                 LOG.error("FILM could not do {}", e, x);
             }
         });
+    }
+
+    /** The mod's settings a film has changed, as they were. Server thread. */
+    private static final Map<net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<Object>, Object> settings = new LinkedHashMap<>();
+
+    private static void setting(String name, double value) {
+        for (var c : net.neoforged.fml.config.ModConfigs.getModConfigs("endoverhaul")) {
+            if (!(c.getSpec() instanceof net.neoforged.neoforge.common.ModConfigSpec spec) || !spec.isLoaded()) continue;
+            var v = find(spec.getValues(), "", name);
+            if (v == null) continue;
+            settings.putIfAbsent(v, v.get());
+            Object now = v.get();
+            if (now instanceof Integer) v.set((int) value);
+            else if (now instanceof Long) v.set((long) value);
+            else if (now instanceof Boolean) v.set(value != 0);
+            else v.set(value);
+            return;
+        }
+        LOG.error("FILM no setting called {}", name);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<Object> find(com.electronwill.nightconfig.core.UnmodifiableConfig in, String under, String name) {
+        for (var e : in.valueMap().entrySet()) {
+            if (e.getValue() instanceof net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<?> v && (under + "." + e.getKey()).endsWith("." + name)) return (net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<Object>) v;
+            if (e.getValue() instanceof com.electronwill.nightconfig.core.UnmodifiableConfig c) {
+                var v = find(c, under + "." + e.getKey(), name);
+                if (v != null) return v;
+            }
+        }
+        return null;
     }
 
     private static void clear() {
