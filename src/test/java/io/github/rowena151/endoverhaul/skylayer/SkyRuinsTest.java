@@ -58,7 +58,7 @@ class SkyRuinsTest {
                     for (int a = i - 1; a <= i + 1; a++)
                         for (int b = j - 1; b <= j + 1; b++)
                             for (SkyLayout.Rock o : SkyLayout.shoals(l, P, a, b))
-                                if (!o.equals(by)) assertTrue(Math.hypot(o.x() - r.x(), o.z() - r.z()) >= 13 + SkyShapes.farthest(o), "an islet grown into " + r);
+                                if (!o.equals(by)) assertTrue(Math.hypot(o.x() - r.x(), o.z() - r.z()) >= r.kind().reach + SkyShapes.farthest(o), "an islet grown into " + r);
                 }
         }
         double share = ruins / (double) cells;
@@ -104,7 +104,7 @@ class SkyRuinsTest {
                 assertNotNull(by, "no way to the " + b.getValue() + " at " + p + " of " + w.r);
                 assertTrue(w.land.reach(by).contains(start), "no way back from " + p + " of " + w.r);
             }
-            assertEquals(w.r.kind() == SkyRuins.Kind.TORN_TOWER ? 1 : w.r.urns(), prizes, "prizes of " + w.r);
+            assertEquals(w.r.kind() == SkyRuins.Kind.TORN_TOWER ? w.r.turret() ? 2 : 1 : w.r.urns(), prizes, "prizes of " + w.r);
         }
     }
 
@@ -115,7 +115,7 @@ class SkyRuinsTest {
             for (var b : w.land.blocks().entrySet()) {
                 SkyWalk.At p = b.getKey();
                 Mat m = b.getValue();
-                if (Math.hypot(p.x() - w.r.x(), p.z() - w.r.z()) > 13) continue;
+                if (Math.hypot(p.x() - w.r.x(), p.z() - w.r.z()) > w.r.kind().reach) continue;
                 assertTrue(p.y() >= P.biomeBottom() && p.y() <= 447, m + " out of the sky at " + p);
                 if (m == Mat.SHULKER) shulkers++;
                 if (m == Mat.WICK) wicks++;

@@ -236,6 +236,30 @@ class SkyAerieTest {
             }
     }
 
+    /** The Hollow Crag is one rock: the coils worn round it cut nothing loose. */
+    @Test
+    void theCoilsCutNothingLoose() {
+        for (int k = 0; k < 12; k++) {
+            SkyAerie.Aerie a = new SkyAerie.Aerie(0, 0, 0, SkyAerie.Form.HOLLOW_CRAG, k * 0.5, 3, 2, 3, true, true, SkyLayout.mix(5000 + k));
+            Map<Long, Mat> b = new HashMap<>();
+            for (int x = -4; x < 4; x++) for (int z = -4; z < 4; z++) new SkyAerie.AerieShape(a).fill(x * 16, z * 16, (bx, by, bz, m) -> b.put(key(bx, by + 200, bz), m));
+            Set<Long> left = new java.util.HashSet<>(b.keySet());
+            int all = left.size();
+            ArrayDeque<long[]> next = new ArrayDeque<>();
+            next.add(new long[] {a.core()[0], a.core()[1] + 200, a.core()[2]});
+            while (!next.isEmpty()) {
+                long[] p = next.poll();
+                for (int[] d : new int[][] {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) {
+                    int x = (int) p[0] + d[0], y = (int) p[1] + d[1], z = (int) p[2] + d[2];
+                    if (left.remove(key(x, y, z))) next.add(new long[] {x, y, z});
+                }
+            }
+            Map<Mat, Integer> loose = new EnumMap<>(Mat.class); // bones lie across each other corner to corner, and a vine may hang from them
+            for (long q : left) if (!b.get(q).name().matches("(BONE|VINE).*")) loose.merge(b.get(q), 1, Integer::sum);
+            assertTrue(loose.values().stream().mapToInt(Integer::intValue).sum() < 12, loose + " of " + all + " blocks adrift round " + a);
+        }
+    }
+
     /** Every yard's hoist has its load: a chain from the arm down to a square of slabs, wherever the rock lies under it. */
     @Test
     void everyHoistHasItsLoad() {
