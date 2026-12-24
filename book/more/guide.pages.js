@@ -51,7 +51,7 @@ They work, then stand a vigil round the well, then rest. The vigil is the best t
 A Domain City stands whole while its dragon lives, with shulkers, chained vaults and a ship. After the dragon dies it becomes a Decaying City, like the ones that lie broken in the Wastes: easier to rob, and poorer company.
 
 You will meet some who are not there by choice. A Wick in a cage lights your way once you let it out. A chained Yoked at a city’s foot carries your things if you break its irons.`,
-  void_altar:`One on the roof of the tallest tower in each End City. Fresh, it lifts one enchantment past its limit. Spent, it still overcharges things for levels, and binds Void books.`,
+  void_altar:`One on the roof of the tallest tower in each End City. Fresh, it lifts one enchantment past its limit. Spent, it still overcharges things for levels.`,
   void_well:`Where the First live, and their way through the End. A well also mends a Rift Gate placed beside it. Taking its liquid, or travelling by it, empties it for a day.`,
   far_travel:`Walking the End is slow. These are the shortcuts.
 
