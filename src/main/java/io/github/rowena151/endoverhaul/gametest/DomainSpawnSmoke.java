@@ -109,9 +109,9 @@ final class DomainSpawnSmoke {
         return null;
     }
 
-    /** Biomes that list no Endermen on purpose: the sky layer's and the small cave biomes. A land biome that loses them still fails. */
+    /** Biomes that list no Endermen on purpose: the sky layer's, the small cave biomes and the Hanging Waters (water burns them). A land biome that loses them still fails. */
     private static final java.util.Set<String> NO_ENDERMEN = java.util.Set.of("starward_shoals", "moult", "wyrm_cradle", "halo", "high_roost",
-            "weeping_grotto", "lantern_hollow", "crystal_hollow", "heart_hollow", "deep_breach");
+            "weeping_grotto", "lantern_hollow", "crystal_hollow", "heart_hollow", "deep_breach", "hanging_waters");
     /** Most spots that may be left out as their biome's design: past this the check would say nothing about the domain. */
     private static final double MAX_EXCUSED = 0.25;
 
@@ -131,7 +131,7 @@ final class DomainSpawnSmoke {
             String biome = end.getBiome(p).unwrapKey().map(k -> k.location().getPath()).orElse("?");
             why.merge(r + "@" + biome, 1, Integer::sum);
             // Since biomes lie anywhere by noise (PR 385) a domain can hold ground that refuses Endermen by its own design:
-            // a sky or cave biome's quart over the land (NO_ENDERMEN: they list none), or the glow of a giant Duskcap's cap
+            // a sky, cave or deep biome's quart over the land (NO_ENDERMEN: they list none), or the glow of a giant Duskcap's cap
             // (light 11, over domainEndermanLight) over the floor of a Duskcap Forest. Those spots are not counted.
             if (r.equals("biome") && NO_ENDERMEN.contains(biome) || r.startsWith("light ") && biome.equals("duskcap_forest")) excused++;
         }
