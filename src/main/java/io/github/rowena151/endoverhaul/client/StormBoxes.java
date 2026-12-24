@@ -81,7 +81,7 @@ final class StormBoxes {
      * The storm's far wall ({@link StormWall}): from a domain's edge or outside it, the storm past {@code limit} as one big
      * bank of cloud heaped toward the heart, added to the build's list (one more batch of the same boxes, so no extra
      * draw call). What lies farther than the deck's drawing distance is pulled in to it along its line of sight and drawn
-     * smaller to match (the boxes have no fog and the far plane is near), taller than its true height by {@code deckWallRise},
+     * smaller to match (the boxes have no fog and the far plane is near), taller than its true height by {@code deckWallTowering},
      * and fades toward the sky's colour with distance. Returns the new entry count.
      */
     private int wall(Scene in, Vec3 cam, double time, double cx, double cz, int radius, float limit, double base, Look look, double strength, long seed, float fogEnd, BreathDeck.Params p, int n) {
@@ -101,6 +101,7 @@ final class StormBoxes {
         StormBreak.Sky sky = in.sky();
         StormBreak.Params bp = DomainSkyConfig.params();
         float high = (float) (1 / Math.max(1, wp.height() * 1.2));
+        tilesLeft = TILES_A_BUILD;
         for (int t = 0; t < StormWall.BANDS; t++) {
             double end = StormWall.bandEnd(t, wp), wide = StormWall.tileWidth(t, wp);
             if (end <= start) continue;
@@ -111,7 +112,7 @@ final class StormBoxes {
                     if (near > end || Math.hypot((tx + 0.5) * wide, (tz + 0.5) * wide) > radius + wide * 1.5) continue;
                     double far2 = Math.hypot(Math.abs((tx + 0.5) * wide - camX) + wide / 2, Math.abs((tz + 0.5) * wide - camZ) + wide / 2);
                     if (StormWall.band(t, far2, start, wp) <= 0 && StormWall.band(t, near, start, wp) <= 0 && StormWall.band(t, (near + far2) / 2, start, wp) <= 0) continue;
-                    float[] form = tile(new TileKey(seed, t, tx, tz, radius, (int) Math.round(strength * 12), wp));
+                    float[] form = tile(new TileKey(seed, t, tx, tz, radius, wp), (int) Math.round(strength * 12));
                     for (int q = 0; q < form.length; q += CloudForm.F) {
                         if (n >= INDEX - 2) return n;
                         double x = form[q], z = form[q + 2], vx = x - camX, vy = base + form[q + 1] - cam.y, vz = z - camZ, d = Math.sqrt(vx * vx + vy * vy + vz * vz);
@@ -119,7 +120,7 @@ final class StormBoxes {
                         double dist = Math.hypot(x, z), whole = sky.whole() ? 1 : StormBreak.at(sky, dist, radius, bp);
                         float a = show * (float) (StormWall.band(t, Math.hypot(vx, vz), start, wp) * StormWall.rim(dist, radius, p.rimFade()) * StormBreak.weight(whole) * whole) * solid(form[q + 5]);
                         if (a < 0.012F) continue;
-                        // Pulled in from far off, the bank also stands taller than its true height by deckWallRise, so it still towers from 600 blocks and more instead of lying low.
+                        // Pulled in from far off, the bank also stands taller than its true height by deckWallTowering, so it still towers from 600 blocks and more instead of lying low.
                         float k = d > shell ? (float) (shell / d) : 1.0F, lift = (float) Math.pow(k, -rise), up = Mth.clamp(form[q + 1] * high, 0, 1);
                         float far = (float) Mth.clamp(d / wp.reach(), 0.0, 1.0), mist = haze * far * far * (3 - 2 * far);
                         double torn = StormBreak.rim(sky, dist, radius, bp);
@@ -146,18 +147,39 @@ final class StormBoxes {
     }
 
     /** The far wall's tiles as {@link StormWall#tile} built them, kept: they stand still in the world and change only in small steps with the storm. */
-    private record TileKey(long seed, int band, int x, int z, int radius, int strength, StormWall.Params params) {}
+    private record TileKey(long seed, int band, int x, int z, int radius, StormWall.Params params) {}
 
-    private static final java.util.LinkedHashMap<TileKey, float[]> TILES = new java.util.LinkedHashMap<>(512, 0.75F, true) {
+    private record Tile(int strength, float[] boxes) {}
+
+    private static final java.util.LinkedHashMap<TileKey, Tile> TILES = new java.util.LinkedHashMap<>(512, 0.75F, true) {
         @Override
-        protected boolean removeEldestEntry(java.util.Map.Entry<TileKey, float[]> e) {
+        protected boolean removeEldestEntry(java.util.Map.Entry<TileKey, Tile> e) {
             return size() > 1500;
         }
     };
+    /** Tiles one build may still make: the frame waits for the first build, so a new wall comes in over a few of them, its nearest band first. */
+    private int tilesLeft;
+    private static final int TILES_A_BUILD = 32;
 
-    private static float[] tile(TileKey key) {
+    /** A tile for a storm of {@code strength} (0..12), or as it last was if this build has made enough of them (empty if it never was). */
+    private float[] tile(TileKey key, int strength) {
         synchronized (TILES) {
-            return TILES.computeIfAbsent(key, k -> StormWall.tile(k.seed(), k.band(), k.x(), k.z(), k.radius(), k.strength() / 12.0, k.params()));
+            Tile kept = TILES.get(key);
+            if (kept != null && kept.strength() == strength || tilesLeft <= 0) return kept == null ? new float[0] : kept.boxes();
+            tilesLeft--;
+            float[] made = StormWall.tile(key.seed(), key.band(), key.x(), key.z(), key.radius(), strength / 12.0, key.params());
+            TILES.put(key, new Tile(strength, made));
+            return made;
+        }
+    }
+
+    /** Lets go of every kept shape (on leaving a world). */
+    static void forget() {
+        synchronized (TILES) {
+            TILES.clear();
+        }
+        synchronized (FORMS) {
+            FORMS.clear();
         }
     }
 
@@ -253,7 +275,7 @@ final class StormBoxes {
     private static final java.util.LinkedHashMap<FormKey, float[]> FORMS = new java.util.LinkedHashMap<>(1024, 0.75F, true) {
         @Override
         protected boolean removeEldestEntry(java.util.Map.Entry<FormKey, float[]> e) {
-            return size() > 5000;
+            return size() > (e.getKey().step() < 5 ? 1200 : 5000); // small blocks: many more of them in a cloud
         }
     };
 

@@ -829,7 +829,7 @@ public final class EndOverhaulConfig {
         DECK_BOX_THICK = b.comment("How opaque one of them is where the cloud is thick (they are see-through and add up; client).").defineInRange("deckBlockOpacity", 0.65, 0.05, 1.0);
         DECK_BOX_THIN = b.comment("The same where the cloud thins out: single blocks show at its rim (client).").defineInRange("deckRimOpacity", 0.3, 0.05, 1.0);
         DECK_LAYER_OPACITY = b.comment("How opaque the storm's clouds are where they are thickest (client).").defineInRange("deckCloudOpacity", 0.92, 0.05, 1.0);
-        DECK_CACHED_MESH = b.comment("Upload the storm's boxes to the graphics card once per rebuild and let it heave and swell them each frame (false: build them again every frame, slower, the same look; client).")
+        DECK_CACHED_MESH = b.comment("Upload the storm's boxes to the graphics card once per rebuild and let it heave and swell them each frame (false: build them again every frame, slower, and the faintest blocks at a cloud's rim are left out; client).")
                 .define("deckCachedMesh", true);
         DECK_TIMING_LOG = b.comment("Debug: log how long drawing the storm takes per frame, every few seconds (client).").define("deckTimingLog", false);
         PACK_POST_EFFECTS = b.comment("With an Iris shader pack: draw the storm and breath deck, the void sea's shade, the deep layer's veil and the dome's edge after the pack has finished the frame, against its depth, as without a pack (inside its pipeline a real pack fogs and darkens them out of sight; false: leave them to the pack, and the deep veil is not drawn; client).")

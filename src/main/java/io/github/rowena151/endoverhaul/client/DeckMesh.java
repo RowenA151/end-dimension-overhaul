@@ -286,7 +286,7 @@ public final class DeckMesh {
         shader.safeGetUniform("WallOffset").set(wx, wy, wz);
         shader.safeGetUniform("Churn").set(churn, heavePhase, swellPhase);
         // (A box too faint to be cloud there gives the cloud no depth.)
-        shader.safeGetUniform("Least").set(depth ? 0.12F : 0.004F);
+        shader.safeGetUniform("Least").set(depth ? 0.05F : 0.004F);
         shader.safeGetUniform("Clearing").set(clearing);
         RenderSystem.colorMask(!depth, !depth, !depth, !depth);
         RenderSystem.depthMask(depth);

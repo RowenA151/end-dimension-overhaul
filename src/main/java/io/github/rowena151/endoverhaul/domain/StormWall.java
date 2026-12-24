@@ -43,7 +43,7 @@ public final class StormWall {
     /** 0..1: how much of band {@code t} shows {@code d} blocks from the eye: neighbouring bands cross-fade, and all of it fades in from {@code near} and out at the wall's reach. */
     public static double band(int t, double d, double near, Params p) {
         double from = FROM * spacing(t, p), to = from * 2;
-        double in = from <= near ? 1 : smooth((d - from * 0.8) / (from * 0.4)), out = smooth((to * 1.2 - d) / (to * 0.4));
+        double in = t == 0 || from <= near ? 1 : smooth((d - from * 0.8) / (from * 0.4)), out = smooth((to * 1.2 - d) / (to * 0.4));
         return in * out * smooth((d - near) / (near * 0.5)) * smooth((p.reach() - d) / (p.reach() * 0.15));
     }
 
@@ -63,6 +63,8 @@ public final class StormWall {
 
     /** Masses along a tile's side ({@link #tile}), grid points of its boxes for each, and how dense a mass is. */
     private static final int ACROSS = 4;
+    /** Masses this many squares round a tile may still reach into it, or shade it. */
+    private static final int ROUND = 6;
     private static final double POINTS = 2.5, SOLID = 0.8;
 
     /** Width of band {@code t}'s tiles, blocks. */
@@ -78,8 +80,8 @@ public final class StormWall {
         List<CloudForm.Body> bodies = new ArrayList<>();
         // Built in the units of a near cloud's finest boxes, so its billows and shade have the same proportions.
         double unit = spacing(t, p) / POINTS / CloudForm.STEP;
-        for (int gx = tx * ACROSS - 2; gx < (tx + 1) * ACROSS + 2; gx++)
-            for (int gz = tz * ACROSS - 2; gz < (tz + 1) * ACROSS + 2; gz++)
+        for (int gx = tx * ACROSS - ROUND; gx < (tx + 1) * ACROSS + ROUND; gx++)
+            for (int gz = tz * ACROSS - ROUND; gz < (tz + 1) * ACROSS + ROUND; gz++)
                 for (CloudForm.Body m : masses(seed, t, gx, gz, radius, strength, p))
                     // (A soft body looks smaller than its reach, so it reaches a little farther than the mass it stands for.)
                     bodies.add(new CloudForm.Body(m.x() / unit, m.y() / unit, m.z() / unit, m.wide() * 1.3 / unit, m.tall() * 1.3 / unit, m.density()));
@@ -128,7 +130,7 @@ public final class StormWall {
             if (y - hh > foot + 4) {
                 double sh = (y - hh - foot) * 0.5 + hh * 0.5;
                 // As broad as the head (a heaped tower standing up out of the bank), never a thin column.
-                double sw = Math.max(hw * 0.95, sh * 0.8);
+                double sw = Math.max(hw * 0.95, Math.min(sh * 0.8, s * 1.7));
                 out.add(new CloudForm.Body(x + ox, foot + sh * 0.9, z + oz, sw, sh, SOLID));
             }
             out.add(new CloudForm.Body(x + ox, y, z + oz, hw, hh, SOLID));

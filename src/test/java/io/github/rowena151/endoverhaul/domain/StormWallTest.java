@@ -68,4 +68,17 @@ class StormWallTest {
         }
         for (int t = 0; t < StormWall.BANDS; t++) assertEquals(0, StormWall.band(t, P.reach() + 1, 420, P), 1e-9);
     }
+
+    /** A tile's boxes near its edge must be what its neighbours count on: no mass reaches farther than a tile looks. */
+    @Test
+    void noMassReachesPastWhatATileGathers() {
+        for (int t = 0; t < 5; t++) {
+            double s = StormWall.spacing(t, P);
+            for (int g = 0; g < 400; g++)
+                for (CloudForm.Body m : StormWall.masses(42, t, g % 20, g / 20, R, 1, P)) {
+                    double out = Math.max(Math.abs(m.x() - (g % 20 + 0.5) * s), Math.abs(m.z() - (g / 20 + 0.5) * s)) + m.wide() * 1.3;
+                    assertTrue(out < 3.7 * s, "band " + t + ": " + out / s);
+                }
+        }
+    }
 }

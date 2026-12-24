@@ -51,7 +51,8 @@ void main() {
     if (cloud.a < 0.004) {
         discard;
     }
-    float depth = texture(CloudDepth, texCoord).r;
+    float depth = texture(CloudDepth, texCoord).r, solid = texture(SolidDepth, texCoord).r;
+    bool known = depth < solid; // a cloud too faint to leave a depth has the world's: how far off it is is then not known
     vec3 at = placeAt(texCoord, depth);
     float dist = length(at);
 
@@ -71,6 +72,7 @@ void main() {
         shape += gap < 0.0 ? max(gap, -1.0) * smoothstep(-2.5, -0.8, gap) : min(gap, 1.0);
     }
     shape /= float(PAIRS);
+    if (!known) shape = 0.0;
     shape *= smoothstep(0.35, 0.9, cloud.a) * smoothstep(8.0, 45.0, dist); // a thin rim has no folds, and round the eye they would be single blocks' edges
     colour *= 1.0 + Relief.y * min(shape, 0.0);
     colour += (Crest - colour) * Relief.z * max(shape, 0.0) * dot(colour, vec3(0.3, 0.59, 0.11));
@@ -80,13 +82,12 @@ void main() {
     colour *= 1.0 + Billow.x * (noise(spot / 17.0) + 0.6 * noise(spot / 6.0 + 40.0) * smoothstep(260.0, 60.0, dist));
 
     float a = min(1.0, cloud.a / Body);
-    if (Air > 0.0) a *= exp(-pow(dist / Air, 1.6));
-    float solid = Contact > 0.0 || Near.x > 0.0 || Shows.x > 0.0 || Lost.w > 0.0 ? texture(SolidDepth, texCoord).r : 1.0;
+    if (Air > 0.0 && known) a *= exp(-pow(dist / Air, 1.6));
     if (solid < 0.9999999) {
         float land = distanceAt(texCoord, solid);
         // Land the fog has hidden hides no cloud: it stood before them as a hole of the sky's colour.
         float lost = lostAt(texCoord, solid);
-        if (Contact > 0.0) a *= mix(smoothstep(0.0, Contact, land - dist), 1.0, lost);
+        if (Contact > 0.0 && known) a *= mix(smoothstep(0.0, Contact, land - dist), 1.0, lost);
         else if (dist > land) a *= lost;
         if (Near.x > 0.0) a *= mix(Near.y, 1.0, smoothstep(0.5, 1.0, land / Near.x));
         if (Shows.x > 0.0) a *= mix(mix(Shows.y, 1.0, smoothstep(0.5, 1.0, land / Shows.x)), 1.0, lost);
