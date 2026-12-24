@@ -95,7 +95,7 @@ def chapter(e, name, line, creature, item, metal, trim, close, does, nbt='', at=
         if n == 1: F.shot(f'{e}-near1', .9, ['traveler'], 'hand', start=near, up=6, fov=32, pin=1, light=dict(look, key=[60, 30]), walk=dict(traveler=[(0, 0, 1)]), aim=dict(traveler=[(0, [0, 1.5, 9])]), **s)
         else: F.again(f'{e}-near1', f'{e}-near{n}', **s)
     F.shot(e + '-worn', 3.4, ['traveler'], start=-35, up=6, orbit=200, pin=1, fill=.66, light=look, walk=dict(traveler=[(0, 0, 0)]), aim=dict(traveler=[(0, [0, 1.6, 9])]), wear=dict(traveler=suit(metal, e)), text='Worn, without a trim')
-    F.shot(e + '-trim', 2.4, ['traveler'], start=0, up=6, orbit=50, pin=1, fill=.66, light=look, walk=dict(traveler=[(0, 0, 0)]), aim=dict(traveler=[(0, [0, 1.6, 9])]), wear=dict(traveler=suit(metal, e, trim)), text='With a trim, your trim shows')
+    F.shot(e + '-trim', 2.4, ['traveler'], start=0, up=6, orbit=50, pin=1, fill=.66, light=look, walk=dict(traveler=[(0, 0, 0)]), aim=dict(traveler=[(0, [0, 1.6, 9])]), wear=dict(traveler=suit(metal, e, trim)), text='With a trim, a band of it stays')
     does()
 
 

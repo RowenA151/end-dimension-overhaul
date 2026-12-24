@@ -52,6 +52,7 @@ final class EnhanceTour {
         page(server, end, sink, "enh-bag-others", others, 1);
         page(server, end, sink, "enh-bag-others-3", others, 3);
         page(server, end, sink, "enh-bag-armor", armor, 1);
+        page(server, end, sink, "enh-bag-armor-trim", armor, 0);
         String[] held = {"diamond_sword", "diamond_pickaxe", "iron_axe", "netherite_shovel", "golden_hoe", "bow", "crossbow", "trident", "mace", "shield", "endoverhaul:slingshot"};
         Enhancement[] all = Enhancement.values();
         for (int i = 0; i < held.length; i++) {
@@ -61,7 +62,7 @@ final class EnhanceTour {
         }
         sink.add("enh-horn", List.of("item replace entity @s weapon.mainhand with endoverhaul:breath_horn[endoverhaul:breaths=8]"), 25, () -> use(true));
         sink.add("enh-horn-1st", List.of(), 12, () -> view(CameraType.FIRST_PERSON));
-        // each set from the front and from behind, then with a trim, which is all that is seen of it but for a glimmer
+        // each set from the front and from behind, then with a trim, which leaves the band of its material
         for (int i = 0; i < all.length; i++) {
             String e = all[i].getSerializedName(), trim = ",\"minecraft:trim\":{material:\"minecraft:gold\",pattern:\"minecraft:silence\"}";
             sink.add("enh-stand-" + e, List.of("item replace entity @s weapon.mainhand with minecraft:air", "kill @e[type=minecraft:armor_stand]", END + "tp @s " + (x + 0.5) + " " + (y + 1) + " " + (z + 2.4) + " 0 7",
@@ -110,14 +111,18 @@ final class EnhanceTour {
         return END + "summon minecraft:armor_stand " + x + " " + y + " " + z + " {Rotation:[" + turned + "f,0f],ShowArms:1b,ArmorItems:[" + String.join(",", items) + "]}";
     }
 
-    /** A chest that shows {@code items}, a row each: every enhancement {@code level} times, then the plain one and one with three different ones. */
+    /** A chest that shows {@code items}, a row each: every enhancement {@code level} times (0: once, and armor with a trim), then the plain one and one with three different ones. */
     private static void page(MinecraftServer server, ServerLevel end, VisualPassTour.Sink sink, String name, String[] items, int level) {
         sink.add(name, List.of(), 20, () -> server.execute(() -> {
             var box = new net.minecraft.world.SimpleContainer(54);
             for (int r = 0; r < items.length; r++) for (int c = 0; c < 9; c++) {
                 ItemStack it = new ItemStack(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(items[r])));
                 Enhancement[] all = Enhancement.values();
-                if (c < 7) it.set(ModEnhance.ENHANCEMENTS.get(), new Enhancements(java.util.Collections.nCopies(level, all[c])));
+                if (c < 7) it.set(ModEnhance.ENHANCEMENTS.get(), new Enhancements(java.util.Collections.nCopies(Math.max(1, level), all[c])));
+                if (level == 0 && r < 4) {
+                    var known = end.registryAccess();
+                    it.set(net.minecraft.core.component.DataComponents.TRIM, new net.minecraft.world.item.armortrim.ArmorTrim(known.holderOrThrow(net.minecraft.world.item.armortrim.TrimMaterials.REDSTONE), known.holderOrThrow(net.minecraft.world.item.armortrim.TrimPatterns.SILENCE)));
+                }
                 if (c == 5) it.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
                 if (c == 8) it.set(ModEnhance.ENHANCEMENTS.get(), new Enhancements(List.of(all[r], all[(r + 2) % 7], all[(r + 4) % 7])));
                 box.setItem(r * 9 + c, it);
