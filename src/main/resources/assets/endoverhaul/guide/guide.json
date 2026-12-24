@@ -50,6 +50,11 @@
           "picture": "threshold_keeper"
         },
         {
+          "page": "star_chart",
+          "icon": "minecraft:filled_map",
+          "title": "item.endoverhaul.star_chart"
+        },
+        {
           "page": "drifting_ender_eye"
         },
         {
