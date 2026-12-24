@@ -62,17 +62,19 @@ final class WindFinSmoke {
         if (stood == 0 && built == 0) throw new AssertionError("no wind fin stood");
     }
 
-    /** Every chorus plant on the nearest Ribbon stays up when looked at, and some of it leans. */
+    /** Every chorus plant on the nearest Ribbon, and on others until there is enough to judge by, stays up when looked at, and some of it leans. */
     static void chorus(ServerLevel end, ClusterLattice l) {
         int[] at = VerticalTerrainSmoke.ribbonSpot(l);
         if (at == null) throw new AssertionError("no Ribbon region found round the spawn cluster");
         int stems = 0, tips = 0, sideways = 0;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int ring = 0; ring <= 12 && tips < 8; ring++)
+        java.util.List<int[]> places = new java.util.ArrayList<>(java.util.List.of(at));
+        for (var s : SurfaceSurvey.spots(l, 1, 12, false)) if (s.zone() == io.github.rowena151.endoverhaul.lattice.EndZones.Zone.RIBBON) places.add(new int[] {s.x(), s.z()});
+        for (int[] place : places) for (int ring = 0; ring <= (place == at ? 12 : 4) && tips < 8; ring++)
             for (int i = -ring; i <= ring; i++)
                 for (int j = -ring; j <= ring; j++) {
                     if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;
-                    var chunk = end.getChunk((at[0] >> 4) + i, (at[1] >> 4) + j, ChunkStatus.FULL, true);
+                    var chunk = end.getChunk((place[0] >> 4) + i, (place[1] >> 4) + j, ChunkStatus.FULL, true);
                     for (int s = 0; s < chunk.getSectionsCount(); s++) {
                         if (!chunk.getSection(s).maybeHas(b -> b.is(Blocks.CHORUS_PLANT))) continue;
                         int y0 = chunk.getMinBuildHeight() + s * 16;
@@ -87,7 +89,7 @@ final class WindFinSmoke {
                     }
                 }
         EndOverhaul.LOGGER.info("SMOKE combed chorus: {} stems, {} tips, {} arms over air", stems, tips, sideways);
-        if (tips == 0) throw new AssertionError("no chorus on the Ribbons within 12 chunks of " + at[0] + "," + at[1]);
+        if (tips < 8) throw new AssertionError("only " + tips + " chorus tips on " + places.size() + " Ribbons, the first at " + at[0] + "," + at[1]);
         if (sideways * 2 < tips) throw new AssertionError("the Ribbons' chorus stands straight");
     }
 }

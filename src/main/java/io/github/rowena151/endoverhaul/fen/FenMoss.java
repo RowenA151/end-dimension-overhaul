@@ -44,7 +44,8 @@ public final class FenMoss {
         BreathFen.Look look = BreathFen.look(life, FenConfig.deadLife(), FenConfig.aliveLife());
         if (look == BreathFen.Look.DEAD) {
             if (roll >= FenConfig.greyChance()) return false;
-            // A bud drops off by itself (it needs Breath Moss); a carpet sits on any sturdy top, so it goes with the moss.
+            // A dead fen's floor is bare: a bud drops, a carpet goes with the moss.
+            if (level.getBlockState(pos.above()).is(ModBloom.BREATHBLOOM.get())) level.destroyBlock(pos.above(), true);
             if (level.getBlockState(pos.above()).is(io.github.rowena151.endoverhaul.registry.ModGround.BREATH_MOSS_CARPET.get()))
                 level.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
             level.setBlockAndUpdate(pos, ModFen.ASHEN_MOSS.get().defaultBlockState());

@@ -204,9 +204,20 @@ final class SkyWatch {
 
     private static String doing(Mob m) {
         if (m instanceof SkyDragon d) return d.mode() < MODES.length ? MODES[d.mode()] : "mode " + d.mode();
+        if (m instanceof io.github.rowena151.endoverhaul.skylife.Skyfish f && (f.shelter() != null || f.atBow())) return f.atBow() ? "at a Lith's bow" : "hides under a giant";
+        if (m instanceof io.github.rowena151.endoverhaul.onlooker.Onlooker o && o.lookTarget() instanceof Mob seen) return "eyes " + EntityType.getKey(seen.getType()).getPath();
+        if (m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w && w.free() && !m.level().getEntitiesOfClass(io.github.rowena151.endoverhaul.elder.ElderWyrm.class, m.getBoundingBox().inflate(14)).isEmpty()) return "beside the elder";
         String goals = m.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).filter(s -> !s.isEmpty()).sorted().collect(Collectors.joining("+"));
         String pose = m.getPose() == Pose.STANDING ? "" : m.getPose().name().toLowerCase(java.util.Locale.ROOT) + " ";
-        return pose + (goals.isEmpty() ? m.getDeltaMovement().length() > 0.03 ? "moves" : "still" : goals);
+        return pose + (goals.isEmpty() ? moved(m) ? "moves" : "still" : goals);
+    }
+
+    /** Where each was when last looked at: some (Rasps, Liths) go without a speed of their own. */
+    private static final java.util.Map<Mob, Vec3> WAS = new java.util.WeakHashMap<>();
+
+    private static boolean moved(Mob m) {
+        Vec3 was = WAS.put(m, m.position());
+        return m.getDeltaMovement().length() > 0.03 || was != null && was.distanceToSqr(m.position()) > 0.04;
     }
 
     private void tell() {
@@ -217,7 +228,25 @@ final class SkyWatch {
         var home = SkyHomes.veilwing(end, p.getX(), p.getZ());
         EndOverhaul.LOGGER.info("SKYWATCH {} at {}: left by {}; the Veilwing's nest {}; {} ms a tick", b, p.toShortString(), left,
                 nestOff(home.key, p), String.format("%.1f", (System.nanoTime() - began) / 1e6 / STAY));
+        elder(b);
         for (String id : List.of("sky_dragon", "wyrm")) if (!kinds.containsKey(id)) wrong.add("no " + id + " in " + b);
+    }
+
+    /** Why an Elder Wyrm does or does not come here. */
+    private void elder(SkyLayout.Biome b) {
+        var k = io.github.rowena151.endoverhaul.skylife.SkyDragonkind.ELDER;
+        if (k.cap(b) <= 0) return;
+        boolean about = kinds.containsKey("elder_wyrm");
+        var h = SkyHomes.elderAbove(end, watcher.getX(), watcher.getZ());
+        int fit = 0, came = 0;
+        for (int i = 0; i < 200; i++) {
+            double a = i * 2.399963, d = 32 + i % 49;
+            if (io.github.rowena151.endoverhaul.skylife.SkySpawner.fits(end, k, watcher.position().add(Math.cos(a) * d, i % 24 - 12, Math.sin(a) * d)) != null) fit++;
+        }
+        for (int i = 0; i < 10; i++) came += io.github.rowena151.endoverhaul.skylife.SkySpawner.trySpawnNear(end, k, watcher).size();
+        if (came == 0 && !about) wrong.add("no Elder Wyrm will come to " + b);
+        var out = io.github.rowena151.endoverhaul.home.Homes.get(end).out(end, h, 0);
+        EndOverhaul.LOGGER.info("SKYWATCH {} Elder Wyrm: {} of 200 spots fit, {} came in 10 tries; home {} lived in {}, out: {}", b, fit, came, h.key, io.github.rowena151.endoverhaul.home.Homes.get(end).lived(h, end.getGameTime()), out);
     }
 
     private String nestOff(String key, BlockPos p) {

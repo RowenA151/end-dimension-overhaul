@@ -17,7 +17,7 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
 /** The breath a Wyrm draws in before its dive glows in its open jaws, brightest at the throat. Sizes are the model's (geo/wyrm.geo.json). */
 final class MawLight extends GeoRenderLayer<Wyrm> {
-    private static final RenderType GLOW = RenderType.eyes(ResourceLocation.withDefaultNamespace("textures/misc/white.png"));
+    private static final RenderType GLOW = GlowTypes.added(ResourceLocation.withDefaultNamespace("textures/misc/white.png"));
     private static final float THROAT = -21.4F / 16, TIP = -30.4F / 16, HALF = 2.0F / 16, ROOF = 8.65F / 16, FLOOR = 9.05F / 16, HINGE_Y = 9.1F / 16, HINGE_Z = -20.4F / 16;
 
     MawLight(GeoRenderer<Wyrm> renderer) {

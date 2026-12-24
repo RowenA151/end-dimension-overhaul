@@ -122,7 +122,7 @@ public class TearPoolFeature extends Feature<NoneFeatureConfiguration> {
             }
         // Later features find the ground by the world-gen heightmaps: bring them to the pool.
         if (level.getChunk(centre.getX() >> 4, centre.getZ() >> 4) instanceof net.minecraft.world.level.chunk.ProtoChunk chunk)
-            Heightmap.primeHeightmaps(chunk, java.util.EnumSet.of(Heightmap.Types.WORLD_SURFACE_WG, Heightmap.Types.OCEAN_FLOOR_WG));
+            KelpOver.prime(chunk);
         return true;
     }
 

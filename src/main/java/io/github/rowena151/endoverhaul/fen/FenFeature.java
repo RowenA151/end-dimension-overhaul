@@ -14,12 +14,12 @@ import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.terrain.BreathFen;
 import io.github.rowena151.endoverhaul.terrain.FenPool;
 import io.github.rowena151.endoverhaul.terrain.TallTerrain;
+import io.github.rowena151.endoverhaul.worldgen.CausewayStones;
 import io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
 import io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -82,7 +82,6 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
         TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
         double[] mask = new double[4];
         for (int k = 0; k < 4; k++) mask[k] = mask(l, ts, x0 + (k >> 1) * 16, z0 + (k & 1) * 16);
-        if (mask[0] <= 0 && mask[1] <= 0 && mask[2] <= 0 && mask[3] <= 0) return false;
         STATS.incrementAndGet(CHUNKS);
 
         double aliveGen = FenConfig.aliveGenLife();
@@ -95,7 +94,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
         boolean[] alives = new boolean[256];
         List<BlockPos> blooms = new ArrayList<>();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        double mossShare = FenConfig.mossShare();
+        double mossShare = FenConfig.mossShare(), mossRamp = FenConfig.mossRamp();
         int mossScale = FenConfig.mossNoiseScale();
         for (int dx = 0; dx < 16; dx++)
             for (int dz = 0; dz < 16; dz++) {
@@ -107,7 +106,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
                 if (d <= 0) continue;
                 double mx = dx / 16.0, mz = dz / 16.0;
                 double m = (mask[0] * (1 - mz) + mask[1] * mz) * (1 - mx) + (mask[2] * (1 - mz) + mask[3] * mz) * mx;
-                if (m <= 0 || !EyrieGen.clear(seed, x, z)) continue;
+                if (!EyrieGen.clear(seed, x, z)) continue;
                 double basin = GroundMath.noise(seed ^ BASIN_SALT, x, z, s.basinScale()) * 0.5 + 0.5;
                 int h = BreathFen.terraced(BreathFen.hollow(s, d, lerp2(f, i, j, tx, tz), lerp2(rad, i, j, tx, tz), m, basin), s.maxDepth(),
                         FenConfig.terraceSteps(), FenConfig.terraceHeight());
@@ -128,7 +127,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
                 if (h > 0) STATS.incrementAndGet(HOLLOW_COLUMNS);
                 hollow[dx * 16 + dz] = h;
                 floors[dx * 16 + dz] = top - h;
-                strengths[dx * 16 + dz] = BreathFen.strength(s, d, m);
+                strengths[dx * 16 + dz] = BreathFen.strength(mossRamp, d, Math.max(m, FenConfig.flatStrength())); // moss needs no clearance as a hollow does
                 alives[dx * 16 + dz] = lerp2(pot, i, j, tx, tz) >= aliveGen;
             }
         // The floors, once every column is cut: a terrace's lip (a column beside a deeper one) is always moss, the rest in ragged patches.
@@ -170,7 +169,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             boolean built = Rookery.build(level, seed, cx, cz, hollow, aliveHere);
             if (built) prime(level, cx, cz);
         }
-        List<Pool> pools = pool(level, seed, cx, cz, hollow, floors, aliveHere, blooms);
+        List<Pool> pools = pool(level, seed, cx, cz, hollow, floors, strengths, aliveHere, blooms);
         BlockState bud = ModBloom.BREATHBLOOM.get().defaultBlockState();
         for (BlockPos b : blooms)
             if (level.getBlockState(b).isAir() && level.getBlockState(b.below()).is(ModBloom.BREATH_MOSS.get()) && bud.canSurvive(level, b)) level.setBlock(b, bud, 2);
@@ -220,6 +219,27 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /**
+     * The fen's floor on the top block {@code at} of an islet (2026-12-24: a fen over islets alone was bare End Stone). Those
+     * float in after the land's heights are read, so this feature never sees them. Mossier than the land: there is so little of it.
+     */
+    public static void islet(WorldGenLevel level, long seed, BlockPos at, boolean alive) {
+        if (!level.getBlockState(at).is(Blocks.END_STONE) || !level.getBlockState(at.above()).isAir()
+                || 1 - GroundMath.patchRank(seed ^ MOSS_SALT, at.getX(), at.getZ(), FenConfig.isletMossScale()) >= FenConfig.isletMossShare()) return;
+        if (!alive) {
+            io.github.rowena151.endoverhaul.life.LifeRules.layDeadFenFloor(level, at, 2);
+            return;
+        }
+        level.setBlock(at, ModBloom.BREATH_MOSS.get().defaultBlockState(), 2);
+        BlockState over = dressing(seed, at);
+        if (over != null && over.canSurvive(level, at.above())) level.setBlock(at.above(), over, 2);
+    }
+
+    /** Whether the fen at (x, z) is generated alive. */
+    public static boolean alive(ClusterLattice l, int x, int z) {
+        return EndBiomes.potential(l, x, z) >= FenConfig.aliveGenLife();
+    }
+
+    /**
      * What an alive fen has over the moss at {@code moss}: a Breath Moss Carpet, a Breathbloom bud, or null for nothing. The
      * seed's own answer for the spot, so a fen that comes back to life wears what it would have been born with.
      */
@@ -237,7 +257,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
      * took ({@link FenPool} draws them): tears over Fen Silt where the fen is generated alive, dry and cracked where not, with
      * a mossy shore ({@link #shore}). Leaves room in some for a willow's foot ({@code willowChance}).
      */
-    private static List<Pool> pool(WorldGenLevel level, long seed, int cx, int cz, int[] hollow, int[] floors, boolean alive, List<BlockPos> blooms) {
+    private static List<Pool> pool(WorldGenLevel level, long seed, int cx, int cz, int[] hollow, int[] floors, double[] strengths, boolean alive, List<BlockPos> blooms) {
         // Pools come before structures (lakes step); none in a chunk a structure reaches (as TearPoolFeature).
         if (level.getChunk(cx, cz).hasAnyStructureReferences()) return List.of();
         RandomSource r = RandomSource.create(seed ^ POOL_SALT ^ (cx * 341873128712L + cz * 132897987541L));
@@ -259,11 +279,14 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
         int deep = -1;
         for (int dx = 4; dx < 12; dx++)
             for (int dz = 4; dz < 12; dz++) if (deep < 0 || hollow[dx * 16 + dz] > hollow[deep]) deep = dx * 16 + dz;
+        // a fen on ground too small or too near a building for hollows still has a seep here and there
+        boolean flat = hollow[deep] == 0 && CausewayStones.levelled(l, x0, z0) == null && r.nextDouble() < FenConfig.seepShare();
         java.util.Set<Integer> taken = new java.util.HashSet<>();
         List<Pool> made = new ArrayList<>();
         for (int t = 0; t < FenConfig.poolTries() * FenConfig.terracePools() && made.size() < FenConfig.terracePools(); t++) {
             int dx = t == 0 ? deep / 16 : 4 + r.nextInt(8), dz = t == 0 ? deep % 16 : 4 + r.nextInt(8), at = dx * 16 + dz;
-            if (hollow[at] < minHollow || taken.contains(hollow[at])) continue;
+            if (flat ? strengths[at] < FenConfig.seepFrom() : hollow[at] < minHollow) continue;
+            if (taken.contains(hollow[at])) continue;
             int foot = -1;
             if (r.nextDouble() < FenConfig.willowChance()) {
                 int fx = lo + r.nextInt(hi - lo + 1), fz = lo + r.nextInt(hi - lo + 1);
@@ -291,7 +314,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             for (int dz = 0; dz < 16; dz++) {
                 int n = shape.depth()[dx * 16 + dz], x = x0 + dx, z = z0 + dz;
                 if (n == 0) continue;
-                for (int y = shape.level() + 8; y > shape.level(); y--) if (!level.getBlockState(p.set(x, y, z)).isAir()) level.setBlock(p, air, 2);
+                for (int y = shape.level() + 8; y > shape.level(); y--) if (!level.getBlockState(p.set(x, y, z)).isAir() && !io.github.rowena151.endoverhaul.worldgen.KelpOver.is(level.getBlockState(p))) level.setBlock(p, air, 2);
                 for (int y = shape.level(); y > shape.level() - n; y--) level.setBlock(p.set(x, y, z), alive ? tears : air, 2);
                 level.setBlock(p.set(x, shape.level() - n, z), silt.setValue(FenSiltBlock.DEPTH, n), 2);
             }
@@ -339,6 +362,6 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
 
     private static void prime(WorldGenLevel level, int cx, int cz) {
         if (level.getChunk(cx, cz) instanceof ProtoChunk chunk)
-            Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.WORLD_SURFACE_WG, Heightmap.Types.OCEAN_FLOOR_WG));
+            io.github.rowena151.endoverhaul.worldgen.KelpOver.prime(chunk);
     }
 }

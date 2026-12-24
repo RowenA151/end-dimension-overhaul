@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /**
  * The Custodian's model (GeckoLib, scripts/models/custodian.py): the First's frame grown over with purpur plates, its
@@ -22,7 +21,7 @@ public class CustodianRenderer extends GeoEntityRenderer<Custodian> implements Q
     public CustodianRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("custodian"));
         shadowRadius = 0.55F;
-        addRenderLayer(new AutoGlowingGeoLayer<>(this)); // the violet seams and cores
+        addRenderLayer(new MaskGlowLayer<>(this)); // the violet seams and cores
         addRenderLayer(new GlowLayer<>(this, () -> slab * LookConfig.GLOW_SLAB.get()));
     }
 

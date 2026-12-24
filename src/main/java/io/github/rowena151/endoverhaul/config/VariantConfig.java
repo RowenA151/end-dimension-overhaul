@@ -72,6 +72,8 @@ public final class VariantConfig {
     // ---- the Hushed Scutter
     public static final Num ALARM_RANGE = d("hushedScutter", "alarmRange", 14.0, 0.0, 64.0, "Blocks within which it hears a monster coming, and rolls up (0: none).");
     public static final Num ALARM_AGAIN = t("hushedScutter", "alarmInterval", 80, 10, DAY, "Ticks between its warnings while the monster stays near.");
+    public static final Num ALARM_USED = t("hushedScutter", "usedToTicks", 200, 1, LONG, "Ticks a monster that hunts nobody must have been near before it has grown used to it.");
+    public static final Num ALARM_KNOWS = t("hushedScutter", "remembersTicks", 1200, 20, LONG, "Ticks it remembers one it no longer hears; after that the same one frightens it again.");
 
     // ---- the Hushed Peeled
     public static final Num HEARS = d("hushedPeeled", "hearingRange", 20.0, 0.0, 128.0, "Blocks within which it hears a player (0: it hears nothing).");

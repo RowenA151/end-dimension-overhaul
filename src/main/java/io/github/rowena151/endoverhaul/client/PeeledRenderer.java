@@ -13,7 +13,7 @@ public class PeeledRenderer extends GeoEntityRenderer<Peeled> implements QuickCu
     /** The Hushed Peeled: the same body under sculk that glows. */
     public static PeeledRenderer hushed(EntityRendererProvider.Context ctx) {
         PeeledRenderer r = new PeeledRenderer(ctx, "hushed_peeled");
-        r.addRenderLayer(new software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer<>(r));
+        r.addRenderLayer(new MaskGlowLayer<>(r));
         return r;
     }
 

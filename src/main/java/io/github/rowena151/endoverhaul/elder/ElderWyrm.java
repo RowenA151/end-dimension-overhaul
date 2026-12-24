@@ -153,7 +153,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 60.0).add(Attributes.MOVEMENT_SPEED, 0.12)
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 100.0).add(Attributes.MOVEMENT_SPEED, 0.12)
                 .add(Attributes.FLYING_SPEED, 0.12).add(Attributes.FOLLOW_RANGE, 32.0).add(Attributes.STEP_HEIGHT, 1.0);
     }
 
@@ -757,7 +757,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
 
         @Override
         public boolean canUse() {
-            if (!flyMode || isTame() || rebuke.busy() || !navigation.isDone() || random.nextInt(isVehicle() ? 10 : 50) != 0) return false;
+            if (!flyMode || isTame() || grudge != null || rebuke.busy() || !navigation.isDone() || random.nextInt(isVehicle() ? 10 : io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position()) ? io.github.rowena151.endoverhaul.config.SkyLifeConfig.elderDriftOdds() : 50) != 0) return false;
             target = pick();
             return target != null;
         }
@@ -770,6 +770,23 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
         @Override
         public void start() {
             if (target != null) navigation.moveTo(target.x, target.y, target.z, 1.0);
+        }
+
+        /** The island it is on its way to in the sky, a spot over its middle. */
+        @Nullable private Vec3 goal;
+
+        /** Up there it goes its rounds: from island to island about the nearest player (about itself, with none near), slow and in no hurry. */
+        @Nullable
+        private Vec3 round(ServerLevel sl) {
+            if (goal != null && goal.distanceToSqr(position()) > 12 * 12 && goal.distanceToSqr(position()) < Mth.square(2.0 * io.github.rowena151.endoverhaul.config.SkyLifeConfig.elderRoundRange())) return goal;
+            Player p = sl.getNearestPlayer(ElderWyrm.this, 128);
+            Vec3 at = p != null && io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, p.position()) ? p.position() : position();
+            var near = io.github.rowena151.endoverhaul.skylayer.SkyLayout.landmarks(io.github.rowena151.endoverhaul.lattice.EndLattice.get(sl.getServer()), io.github.rowena151.endoverhaul.config.SkyConfig.layout(), at.x, at.z, io.github.rowena151.endoverhaul.config.SkyLifeConfig.elderRoundRange());
+            goal = null;
+            if (near.isEmpty()) return null;
+            int[] n = near.get(random.nextInt(near.size()));
+            goal = new Vec3(n[0] + 0.5, io.github.rowena151.endoverhaul.skylife.SkyHold.clampY(n[1] + 7 + random.nextInt(6)), n[2] + 0.5);
+            return goal;
         }
 
         @Nullable
@@ -788,7 +805,16 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
             }
             if (io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, position())) {
                 // In the sky (docs/22) it needs no land under it: it goes where the air is open, and stays up there.
-                double ang = random.nextDouble() * Math.PI * 2, d = 10 + random.nextDouble() * (io.github.rowena151.endoverhaul.config.SkyLifeConfig.elderReach() - 10);
+                int reach = io.github.rowena151.endoverhaul.config.SkyLifeConfig.elderReach();
+                Vec3 round = round(sl);
+                if (round != null && random.nextInt(5) != 0) {
+                    Vec3 to = round.subtract(position());
+                    if (to.length() > reach) to = to.scale(reach / to.length());
+                    Vec3 t = position().add(to);
+                    if (sl.isPositionEntityTicking(BlockPos.containing(t)) && sl.noCollision(ElderWyrm.this, getBoundingBox().move(to))) return t;
+                    goal = null; // something stands in its way: another island
+                }
+                double ang = random.nextDouble() * Math.PI * 2, d = 10 + random.nextDouble() * (reach - 10);
                 Vec3 t = new Vec3(getX() + Math.cos(ang) * d, io.github.rowena151.endoverhaul.skylife.SkyHold.clampY(getY() + random.nextInt(17) - 8), getZ() + Math.sin(ang) * d);
                 return sl.hasChunkAt(BlockPos.containing(t)) && sl.noCollision(ElderWyrm.this, getBoundingBox().move(t.subtract(position()))) ? t : null;
             }
@@ -853,7 +879,10 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive() && !rebuke.windingUp()) playAction("hurt");
-        if (hit && !level().isClientSide && isAlive() && io.github.rowena151.endoverhaul.combat.FightBack.culprit(this, source) instanceof LivingEntity by) rebuke.struck(by);
+        if (hit && !level().isClientSide && isAlive() && io.github.rowena151.endoverhaul.combat.FightBack.culprit(this, source) instanceof LivingEntity by) {
+            rebuke.struck(by);
+            if (by instanceof Player p && !isTame() && !isVehicle()) io.github.rowena151.endoverhaul.skylife.Skein.guard((ServerLevel) level(), this, p);
+        }
         return hit;
     }
 
@@ -905,6 +934,12 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
     @Override
     public boolean shouldBeSaved() {
         return super.shouldBeSaved() && (isTame() || isPersistenceRequired() || requiresCustomPersistence() || hasCustomName() || isLeashed());
+    }
+
+    /** It comes out of the air, wherever its home sends it: an animal's rule (grass or daylight under it) would never let one in here. */
+    @Override
+    public boolean checkSpawnRules(net.minecraft.world.level.LevelAccessor level, net.minecraft.world.entity.MobSpawnType reason) {
+        return true;
     }
 
     @Override

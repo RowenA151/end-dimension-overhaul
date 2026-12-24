@@ -198,7 +198,7 @@ public class ArrivalCourtPiece extends BuildPiece {
 
     /**
      * At the avenue's far end, a Wayfinder stone on a low plinth: obsidian, crying obsidian, and an End Rod turned at
-     * world generation toward the nearest First well (pure seeded sites: no level is read), as the First set theirs; a
+     * world generation toward the nearest First well (seeded sites only: no chunk is read), as the First set theirs; a
      * player who sets a rod on it again turns it the same way. A builders' urn stands at its foot on the room's side.
      */
     private void cairn() {
@@ -226,13 +226,14 @@ public class ArrivalCourtPiece extends BuildPiece {
 
     /**
      * Which way the Wayfinder stone's rod points: the larger axis toward the nearest First well within
-     * {@code arrivalCourt.wellSearch} (pure seeded sites, near rings first); with none, toward the cluster's Eyrie, so
+     * {@code arrivalCourt.wellSearch} that no End City keeps from standing (seeded sites and placement only, near rings first); with none, toward the cluster's Eyrie, so
      * the first thing a player sees on arrival always points somewhere (never straight up).
      */
     private Direction wellward() {
         int[] p = xz(0, CAIRN_C);
         BlockPos rod = at(p[0], 3, p[1]);
-        var well = EndLattice.wells(seed).nearestOutward(rod.getX(), rod.getZ(), EndOverhaulConfig.wellWayfinderRange(), EndOverhaulConfig.arrivalCourtWellSearch());
+        var well = EndLattice.wells(seed).nearestOutward(rod.getX(), rod.getZ(), EndOverhaulConfig.wellWayfinderRange(), EndOverhaulConfig.arrivalCourtWellSearch(),
+                s -> io.github.rowena151.endoverhaul.first.Wells.stands(level().getLevel(), s));
         int dx, dz;
         if (well.isPresent()) {
             dx = well.get().x() - rod.getX();

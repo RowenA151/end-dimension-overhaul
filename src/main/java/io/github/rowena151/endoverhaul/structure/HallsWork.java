@@ -109,7 +109,7 @@ final class HallsWork {
 
     /** The ceiling's lowest block over the bay's floor. */
     private int ceiling() {
-        return TrialHalls.ceiling(p.room, bay.u(), bay.v()) - f;
+        return p.roof(bay.u(), bay.v()) - f;
     }
 
     private void build() {
@@ -434,8 +434,25 @@ final class HallsWork {
         if (!open && !plain && bay.deep()) candles(-1, 1, 1);
     }
 
+    /** Where the held First forged chain, at last for each other (docs/13): a cold hearth, a quenching trough let into the floor, chain hung to cool and a length of it left lying. */
+    private void irons() {
+        BlockState soot = b(ModGround.SCORCHED_END_STONE_BRICKS.get());
+        for (int i = -1; i <= 0; i++) set(i, 1, 0, soot);
+        for (int y = 2; y < ceiling(); y++) set(-1, y, 0, y % 2 == 0 ? soot : look.dado());
+        int[] c = bay.at(1, 0);
+        p.set(c[0], f - 2, c[1], p.wall(c[0], f - 2, c[1]));
+        set(1, -1, 0, look.dado());
+        set(1, 0, 0, p.alive ? b(ModFluids.VOID_TEARS_BLOCK.get()) : RuinBuild.slab(look.slab(), false)); // dry, but no hole for tears beside it to run into
+        for (int i = 0; i <= 1; i++) hang(i, 0, 2, null);
+        if (bay.deep()) for (int i = -1; i <= 0; i++) set(i, 1, 1, chain(along.getAxis()));
+    }
+
     /** Purpur being worked: courses stacked ready, a beam (a pillar, in a Decaying City; a Domain City's are amethyst) half sawn on its trestles, a stub of the wall they were for. */
     private void yard() {
+        if (k == 3) {
+            irons();
+            return;
+        }
         switch (k % 3) {
             case 0 -> {
                 for (int i = -1; i <= 1; i++) {

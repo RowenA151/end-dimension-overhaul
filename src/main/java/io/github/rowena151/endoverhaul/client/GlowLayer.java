@@ -103,7 +103,7 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
         }
         s = PackGlow.strength(s + flares);
         ResourceLocation texture = own != null ? own : glowOf(getTextureResource(animatable));
-        RenderType glow = RenderType.eyes(texture);
+        RenderType glow = GlowTypes.added(texture);
         QuickCubes.onlyLit(texture);
         try {
             // it is added to what is there: strength past 1 is drawn as further passes

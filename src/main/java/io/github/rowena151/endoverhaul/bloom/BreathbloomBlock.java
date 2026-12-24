@@ -86,7 +86,7 @@ public class BreathbloomBlock extends TooltipBlock {
 
     @Override
     protected BlockState updateShape(BlockState state, Direction dir, BlockState other, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
-        return dir == Direction.DOWN && !canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, dir, other, level, pos, otherPos);
+        return dir == Direction.DOWN && !canSurvive(state, level, pos) && !GroveFloorBlock.greyed(other) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, dir, other, level, pos, otherPos);
     }
 
     // ---- power from the domain ----
