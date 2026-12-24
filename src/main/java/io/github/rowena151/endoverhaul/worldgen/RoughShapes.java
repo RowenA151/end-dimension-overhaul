@@ -9,15 +9,18 @@ package io.github.rowena151.endoverhaul.worldgen;
 public final class RoughShapes {
     private RoughShapes() {}
 
-    /** A sheared slip: a straight cut through (cx, cz) with normal (nx, nz); the side the normal points to rises by {@code rise}. */
-    public record Shear(double cx, double cz, double nx, double nz, int rise, double radius) {
+    /** A sheared slip: a cut through (cx, cz) with normal (nx, nz), a crack's line and not a ruler's; the side the normal points to rises by {@code rise}. */
+    public record Shear(double cx, double cz, double nx, double nz, int rise, double radius, double waver) {
         /**
          * How far the column at (x, z) rises: the full {@code rise} on the raised side within 70% of the radius, then
          * stepping down to 0 at the radius (whole blocks, so the falloff comes out as terraces, not a slope).
          */
         public int shift(int x, int z) {
             double dx = x + 0.5 - cx, dz = z + 0.5 - cz;
-            if (dx * nx + dz * nz <= 0) return 0;
+            double along = dz * nx - dx * nz, turn = (cx + cz) * 0.37;
+            // a long bend and a short one, both 0 at the middle
+            double bend = Math.sin(along * 0.09 + turn) - Math.sin(turn) + 0.42 * (Math.sin(along * 0.31 + 2 * turn) - Math.sin(2 * turn));
+            if (dx * nx + dz * nz <= waver * bend) return 0;
             double d = Math.sqrt(dx * dx + dz * dz);
             if (d >= radius) return 0;
             double full = radius * 0.7;
@@ -30,11 +33,11 @@ public final class RoughShapes {
      * The shear seeded in grid cell (i, j) of size {@code cell}, before the zone's chance is applied: centre anywhere in
      * the cell, any direction, a rise from {@code minRise} to {@code maxRise}.
      */
-    public static Shear shear(long seed, int i, int j, int cell, double radius, int minRise, int maxRise) {
+    public static Shear shear(long seed, int i, int j, int cell, double radius, int minRise, int maxRise, double waver) {
         double cx = (i + unit(seed, i, j, 1)) * cell, cz = (j + unit(seed, i, j, 2)) * cell;
         double a = unit(seed, i, j, 3) * Math.PI * 2;
         int rise = minRise + (int) Math.floor(unit(seed, i, j, 4) * (Math.max(0, maxRise - minRise) + 1));
-        return new Shear(cx, cz, Math.cos(a), Math.sin(a), Math.min(rise, Math.max(minRise, maxRise)), radius);
+        return new Shear(cx, cz, Math.cos(a), Math.sin(a), Math.min(rise, Math.max(minRise, maxRise)), radius, waver);
     }
 
     /** The roll that decides whether cell (i, j) has a shear: it does when this is below the zone's chance. */

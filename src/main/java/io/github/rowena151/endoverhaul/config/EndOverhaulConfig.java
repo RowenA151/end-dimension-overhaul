@@ -67,12 +67,12 @@ public final class EndOverhaulConfig {
     public static final ModConfigSpec.DoubleValue DOMAIN_DEBRIS_THRESHOLD;
     public static final ModConfigSpec.DoubleValue WASTES_DEBRIS_THRESHOLD;
     private static final ModConfigSpec.BooleanValue ROUGH_TERRAIN, BIG_SPIRES;
-    private static final ModConfigSpec.DoubleValue BIG_SPIRE_CHANCE;
+    private static final ModConfigSpec.DoubleValue BIG_SPIRE_CHANCE, BIG_SPIRE_CENTRE, BIG_SPIRE_RIM;
     private static final ModConfigSpec.IntValue BIG_SPIRE_CELL, BIG_SPIRE_BASE_Y, BIG_SPIRE_MIN_RADIUS, BIG_SPIRE_MAX_RADIUS, BIG_SPIRE_MIN_HEIGHT, BIG_SPIRE_MAX_HEIGHT,
             BIG_SPIRE_CLEARANCE;
-    private static final ModConfigSpec.DoubleValue ROUGH_MARGIN, ROUGH_WASTES, ROUGH_DEEP, ROUGH_SHEAR_CHANCE, ROUGH_TERRACE_SHARE, ROUGH_SPIRE_CHANCE,
+    private static final ModConfigSpec.DoubleValue ROUGH_MARGIN, ROUGH_WASTES, ROUGH_DEEP, ROUGH_SHEAR_CHANCE, ROUGH_TERRACE_SHARE, ROUGH_TERRACE_EDGE, ROUGH_SHEAR_WAVER, ROUGH_SPIRE_CHANCE,
             ROUGH_HANGING_CHANCE, ROUGH_CRATER_CHANCE;
-    private static final ModConfigSpec.IntValue ROUGH_SHEAR_CELL, ROUGH_SHEAR_RADIUS, ROUGH_SHEAR_MIN, ROUGH_SHEAR_MAX, ROUGH_TERRACE_STEP,
+    private static final ModConfigSpec.IntValue ROUGH_SHEAR_CELL, ROUGH_SHEAR_RADIUS, ROUGH_SHEAR_MIN, ROUGH_SHEAR_MAX, ROUGH_TERRACE_STEP, ROUGH_FADE, ROUGH_STRUCTURE_CLEAR,
             ROUGH_SPIRE_MIN, ROUGH_SPIRE_MAX, ROUGH_CRATER_DEPTH;
 
     private static final ModConfigSpec.IntValue END_SEARCH_RADIUS, FRAME_SNAP, END_PLATFORM_Y, NETHER_SCAN_TOP;
@@ -477,8 +477,12 @@ public final class EndOverhaulConfig {
         ROUGH_SHEAR_RADIUS = b.comment("Reach of a shear from its centre, End blocks (at most the cell size).").defineInRange("shearRadius", 72, 8, 512);
         ROUGH_SHEAR_MIN = b.comment("Least rise of the slipped side, blocks.").defineInRange("shearMinRise", 2, 1, 16);
         ROUGH_SHEAR_MAX = b.comment("Greatest rise of the slipped side, blocks.").defineInRange("shearMaxRise", 6, 1, 16);
+        ROUGH_FADE = b.comment("Blocks over which shears and steps die away toward a structure, a domain, a lifted island or a hanging range.").defineInRange("fade", 24, 1, 32);
+        ROUGH_STRUCTURE_CLEAR = b.comment("Blocks round a structure whose ground is neither sheared nor stepped.").defineInRange("structureClear", 8, 0, 32);
         ROUGH_TERRACE_STEP = b.comment("Height of a step where slopes come out stepped.").defineInRange("terraceStep", 3, 2, 8);
         ROUGH_TERRACE_SHARE = b.comment("Share of the land with stepped slopes at full roughness.").defineInRange("terraceShare", 0.5, 0.0, 1.0);
+        ROUGH_TERRACE_EDGE = b.comment("How softly stepped land begins: how far its noise runs past the edge before the steps are whole (0.01: a wall, more: a longer slope).").defineInRange("terraceEdge", 0.08, 0.01, 1.0);
+        ROUGH_SHEAR_WAVER = b.comment("How far a shear's cut strays from a straight line, blocks (0: ruler-straight).").defineInRange("shearWaver", 2.6, 0.0, 16.0);
         ROUGH_SPIRE_CHANCE = b.comment("Chance per chunk of a wind-worn stack (and at times a hanging spire under it) at full roughness; more in a stack field, less outside (openLand.stacks).").defineInRange("spireChance", 0.25, 0.0, 1.0);
         ROUGH_SPIRE_MIN = b.comment("Shortest stack or spire, blocks.").defineInRange("spireMinHeight", 7, 2, 64);
         ROUGH_SPIRE_MAX = b.comment("Tallest stack or spire, blocks.").defineInRange("spireMaxHeight", 20, 2, 64);
@@ -494,6 +498,8 @@ public final class EndOverhaulConfig {
         BIG_SPIRE_MAX_RADIUS = b.comment("Greatest base radius of a big spire, blocks.").defineInRange("bigSpireMaxRadius", 13, 4, 20);
         BIG_SPIRE_MIN_HEIGHT = b.comment("Shortest big spire, blocks above its base height.").defineInRange("bigSpireMinHeight", 34, 12, 68);
         BIG_SPIRE_MAX_HEIGHT = b.comment("Tallest big spire, blocks above its base height.").defineInRange("bigSpireMaxHeight", 62, 12, 68);
+        BIG_SPIRE_CENTRE = b.comment("Island height (0: the shore, 80: a plateau) a big spire's middle needs.").defineInRange("bigSpireCentreLand", 55.0, 1.0, 80.0);
+        BIG_SPIRE_RIM = b.comment("The same all round its foot.").defineInRange("bigSpireRimLand", 22.0, 1.0, 80.0);
         BIG_SPIRE_CLEARANCE = b.comment("Blocks kept between a big spire and any spot a structure could start.").defineInRange("bigSpireClearance", 80, 32, 256);
         b.pop();
         TerrainShapeConfig.define(b); // V1-J: terrain.vertical and terrain.ribbons
@@ -2591,6 +2597,8 @@ public final class EndOverhaulConfig {
     public static int bigSpireMaxRadius() { return Math.max(bigSpireMinRadius(), safe(BIG_SPIRE_MAX_RADIUS, 13)); }
     public static int bigSpireMinHeight() { return safe(BIG_SPIRE_MIN_HEIGHT, 34); }
     public static int bigSpireMaxHeight() { return Math.max(bigSpireMinHeight(), safe(BIG_SPIRE_MAX_HEIGHT, 62)); }
+    public static double bigSpireCentreLand() { return safeD(BIG_SPIRE_CENTRE, 55.0); }
+    public static double bigSpireRimLand() { return safeD(BIG_SPIRE_RIM, 22.0); }
     public static int bigSpireClearance() { return safe(BIG_SPIRE_CLEARANCE, 80); }
     public static double roughMargin() { return safeD(ROUGH_MARGIN, 0.25); }
     public static double roughWastes() { return safeD(ROUGH_WASTES, 0.6); }
@@ -2600,6 +2608,10 @@ public final class EndOverhaulConfig {
     public static int roughShearRadius() { return Math.min(safe(ROUGH_SHEAR_RADIUS, 72), roughShearCell()); }
     public static int roughShearMin() { return safe(ROUGH_SHEAR_MIN, 2); }
     public static int roughShearMax() { return Math.max(roughShearMin(), safe(ROUGH_SHEAR_MAX, 6)); }
+    public static double roughTerraceEdge() { return safeD(ROUGH_TERRACE_EDGE, 0.08); }
+    public static double roughShearWaver() { return safeD(ROUGH_SHEAR_WAVER, 2.6); }
+    public static int roughFade() { return safe(ROUGH_FADE, 24); }
+    public static int roughStructureClear() { return safe(ROUGH_STRUCTURE_CLEAR, 8); }
     public static int roughTerraceStep() { return safe(ROUGH_TERRACE_STEP, 3); }
     public static double roughTerraceShare() { return safeD(ROUGH_TERRACE_SHARE, 0.5); }
     public static double roughSpireChance() { return safeD(ROUGH_SPIRE_CHANCE, 0.25); }

@@ -29,8 +29,6 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction, Ce
 
     /** Blocks kept between a cell's edge and a spire's centre, so a spire's rock never leaves its cell. */
     private static final int EDGE = 40;
-    /** Island height value (vanilla units, 80 is a plateau) a spire's centre needs, and its rim. */
-    private static final float CENTRE_LAND = 60, RIM_LAND = 30;
 
     private record Key(long seed, int ci, int cj) {}
 
@@ -126,7 +124,7 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction, Ce
         if (((hash >>> 11) * 0x1.0p-53) >= EndOverhaulConfig.bigSpireChance() * RoughWastesFeature.roughness(zone)) return null;
         // The thickest land in the cell, on a coarse grid.
         int bx = 0, bz = 0;
-        float best = CENTRE_LAND;
+        float best = (float) EndOverhaulConfig.bigSpireCentreLand();
         boolean found = false;
         for (int x = x0 + EDGE; x <= x0 + cell - EDGE; x += 12)
             for (int z = z0 + EDGE; z <= z0 + cell - EDGE; z += 12) {
@@ -146,7 +144,7 @@ public final class BigSpireDensity implements DensityFunction.SimpleFunction, Ce
         // The whole base stands on land, and the zone holds at the spire itself (not only at the cell's middle).
         double rim = s.radius() * SpireShape.BULGE + 1;
         for (int a = 0; a < 8; a++)
-            if (ClusterIslandsDensity.height(lattice, bx + (int) Math.round(Math.cos(a * Math.PI / 4) * rim), bz + (int) Math.round(Math.sin(a * Math.PI / 4) * rim)) < RIM_LAND)
+            if (ClusterIslandsDensity.height(lattice, bx + (int) Math.round(Math.cos(a * Math.PI / 4) * rim), bz + (int) Math.round(Math.sin(a * Math.PI / 4) * rim)) < EndOverhaulConfig.bigSpireRimLand())
                 return null;
         EndZones.Zone at = io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(lattice, bx, bz);
         if (at == EndZones.Zone.GROVE || at == EndZones.Zone.MARGIN || EndBiomes.inDomain(lattice, bx, bz)) return null;

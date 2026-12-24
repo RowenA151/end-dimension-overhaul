@@ -182,9 +182,9 @@ public final class UnderConfig {
                 "each with a way in from the surface. caves.minIslandHeight decides which islands are big enough. To make them commoner or rarer, change the",
                 "chances in each kind's own section below.").push("caveBiomes");
         MIN_ISLAND_EXTRA = b.comment("Island height value a cave biome's host needs over caves.minIslandHeight, at the chamber's centre.")
-                .defineInRange("hostHeightExtra", 0.0, -24.0, 80.0);
+                .defineInRange("hostHeightExtra", -4.0, -24.0, 80.0);
         RIM_ISLAND_EXTRA = b.comment("Island height value the host needs over caves.minIslandHeight all round the chamber's wall.")
-                .defineInRange("hostRimHeightExtra", -8.0, -24.0, 80.0);
+                .defineInRange("hostRimHeightExtra", -12.0, -24.0, 80.0);
         EYRIE_CLEAR = b.comment("End blocks a cave biome keeps from an Eyrie (the dragon's nest and its pillars).").defineInRange("eyrieClearance", 480, 0, 8000);
         SATELLITE_CLEAR = b.comment("End blocks a cave biome keeps from a satellite's point (its arrival room and court).").defineInRange("satelliteClearance", 96, 0, 2048);
         WILD_CLEAR = b.comment("End blocks a chamber's wall keeps from a wild dragon's nest.").defineInRange("wildNestClearance", 64, 0, 2048);
@@ -295,8 +295,8 @@ public final class UnderConfig {
 
     /** How much of its dressing the chamber of kind {@code id} wears ({@link io.github.rowena151.endoverhaul.under} CaveWalls). */
     public static double wallCover(String id) { return get(WALL_COVER.get(id), 1.0); }
-    public static double caveHostHeightExtra() { return get(MIN_ISLAND_EXTRA, 0.0); }
-    public static double caveHostRimHeightExtra() { return get(RIM_ISLAND_EXTRA, -8.0); }
+    public static double caveHostHeightExtra() { return get(MIN_ISLAND_EXTRA, -4.0); }
+    public static double caveHostRimHeightExtra() { return get(RIM_ISLAND_EXTRA, -12.0); }
     public static int caveEyrieClearance() { return get(EYRIE_CLEAR, 480); }
     public static int caveSatelliteClearance() { return get(SATELLITE_CLEAR, 96); }
     public static int caveWildNestClearance() { return get(WILD_CLEAR, 64); }
@@ -319,7 +319,7 @@ public final class UnderConfig {
     // ---- Weeping Grotto ----
     public static final CaveSites.Kind GROTTO = new CaveSites.Kind("endoverhaul:weeping_grotto", 0x7E3A91C2D45B0E17L, 192, 15, 22, 0.8, 14, 20, 20, 24,
             2.0, 0.35, 4.5, 4);
-    static final Map<EndZones.Zone, Double> GROTTO_CHANCE = Map.of(EndZones.Zone.WASTES, 0.28, EndZones.Zone.FEN, 0.85, EndZones.Zone.DEEP, 0.85, EndZones.Zone.SHELF, 0.35, EndZones.Zone.MARGIN, 0.5);
+    static final Map<EndZones.Zone, Double> GROTTO_CHANCE = Map.of(EndZones.Zone.WASTES, 0.36, EndZones.Zone.FEN, 0.85, EndZones.Zone.DEEP, 0.85, EndZones.Zone.SHELF, 0.45, EndZones.Zone.MARGIN, 0.6);
     private static ModConfigSpec.IntValue G_TERRACES_MIN, G_TERRACES_MAX, G_STALACTITES_MIN, G_STALACTITES_MAX, G_STALACTITE_LEN, G_FROGS_MIN, G_FROGS_MAX,
             G_DRIP_REACH, G_BROOD_CAP, G_BROOD_RANGE, G_SEALED_DEPTH;
     private static ModConfigSpec.DoubleValue G_POOL_GLOW, G_POOL_GLOW_QUIET, G_RIM_WEEPING, G_FROGLIGHT_ALIVE, G_FROGLIGHT_QUIET, G_DRIP, G_DRIP_SOUND, G_DRIP_QUIET, G_BROOD, G_ALIVE_POTENTIAL;
@@ -552,7 +552,7 @@ public final class UnderConfig {
     // ---- Crystal Hollow ----
     public static final CaveSites.Kind CRYSTAL = new CaveSites.Kind("endoverhaul:crystal_hollow", 0x6C1F0B93AE5D2741L, 192, 15, 21, 0.75, 17, 24, 20, 25,
             1.5, 0.35, 4.0, 0);
-    static final Map<EndZones.Zone, Double> CRYSTAL_CHANCE = Map.of(EndZones.Zone.WASTES, 0.32, EndZones.Zone.OBSIDIAN, 0.85, EndZones.Zone.SHELF, 0.6);
+    static final Map<EndZones.Zone, Double> CRYSTAL_CHANCE = Map.of(EndZones.Zone.WASTES, 0.42, EndZones.Zone.OBSIDIAN, 0.85, EndZones.Zone.SHELF, 0.7);
     private static ModConfigSpec.IntValue C_NESTS_MIN, C_NESTS_MAX, C_DWELLERS_MIN, C_DWELLERS_MAX, C_BRANCHES, C_BRANCH_MIN, C_BRANCH_MAX,
             C_LIP_MIN, C_LIP_MAX, C_VENT_WEBS_MIN, C_VENT_WEBS_MAX, C_HUSH_RANGE, C_HUSH_TICKS, C_DULL_TICKS, C_CHOIR_RANGE, C_CHOIR_COOLDOWN, C_CHOIR_MIN,
             C_CHIME_RANGE, C_TEND_INTERVAL, C_NEST_CROWD, C_NEST_CAP, C_NEST_RANGE, C_BREED_COUNT, C_BREED_COOLDOWN, C_EGG_HATCH, C_NEST_STRING_MIN, C_NEST_STRING_MAX,

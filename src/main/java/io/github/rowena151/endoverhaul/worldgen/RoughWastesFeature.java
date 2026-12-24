@@ -34,8 +34,7 @@ import net.minecraft.world.level.levelgen.synth.SimplexNoise;
  *
  * <p>Thread safe and chunk-local: it reads and writes only the chunk being decorated, and every shape that crosses a
  * chunk (shears, terraces) is a pure function of position and the world seed ({@link RoughShapes}), so neighbours agree.
- * A chunk with any structure reference in or around it is left alone, so cities, Lattice Gates, First wells and
- * the like keep the ground they were placed on.
+ * The ground of cities, First wells and the like is left as they were placed on it, and the shapes die away toward it ({@link RoughCalm}).
  */
 public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
     /** A gap this tall under solid ground ends an island's column. */
@@ -67,7 +66,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** The zone roughness goes by: a dragon's domain stays as smooth as its Grove, whatever its biome. */
-    private static EndZones.Zone zone(ClusterLattice l, double x, double z) {
+    static EndZones.Zone zone(ClusterLattice l, double x, double z) {
         if (EndBiomes.inDomain(l, x, z)) return EndZones.Zone.GROVE;
         return EndBiomes.zone(l, x, z);
     }
@@ -81,26 +80,27 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         int x0 = cx << 4, z0 = cz << 4;
         EndZones.Zone zone = zone(lattice, x0 + 8, z0 + 8);
         double rough = roughness(zone);
-        if (rough <= 0) return false;
+        if (rough <= 0 || zone == EndZones.Zone.RIBBON) return false; // a Ribbon is thin land: a cut would sever it
         int minY = level.getMinBuildHeight(), maxY = Math.min(level.getMaxBuildHeight() - 1, io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling()); // the ground only: the sky layer is drawn after (docs/22)
-        // Leave structures' ground alone: this chunk and its neighbours must carry no structure reference. (A wind ridge
-        // keeps clear of the building itself instead, or one would end in a straight wall where these chunks begin.)
+        long seed = lattice.seed();
+        // V1-J: a lifted island's cliffs are already the rough ground, and a shear would lift the Inverted Shelf's hanging
+        // range whole (spires, shelves and all); shears and steps die away toward both, and toward every structure
+        RoughCalm calm = RoughCalm.round(level, lattice, cx, cz);
+        boolean[] road = calm == null ? null : CausewayStones.levelled(lattice, x0, z0);
+        int floor = Math.max(minY, io.github.rowena151.endoverhaul.config.UnderConfig.biomeTop() + 1); // the deep layer's Shoals lie as they are
+        boolean sheared = calm != null && shear(level, lattice, seed, x0, z0, floor, maxY, road, calm);
+        if (sheared) STATS.incrementAndGet(0);
+        boolean stepped = calm != null && terrace(level, seed, x0, z0, floor, road, calm);
+        if (stepped) STATS.incrementAndGet(1);
+        boolean changed = sheared | stepped | ridges(level, lattice, x0, z0, minY, maxY);
+        // Craters and stacks keep a chunk off every structure. (A wind ridge keeps clear of the building itself instead, or
+        // one would end in a straight wall where these chunks begin.)
         for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1; j++) {
                 if (!level.hasChunk(cx + i, cz + j)) continue;
                 ChunkAccess c = level.getChunk(cx + i, cz + j);
-                if (!c.getAllReferences().isEmpty() || !c.getAllStarts().isEmpty()) return ridges(level, lattice, x0, z0, minY, maxY) && prime(level, cx, cz);
+                if (!c.getAllReferences().isEmpty() || !c.getAllStarts().isEmpty()) return changed && prime(level, cx, cz);
             }
-        long seed = lattice.seed();
-        // V1-J: a lifted island's cliffs are already the rough ground; shears and steps would only shred them
-        boolean lifted = TallTerrainDensity.liftedIn(lattice, cx, cz);
-        boolean[] road = lifted ? null : CausewayStones.levelled(lattice, x0, z0);
-        // 1.0.0: nor under the Inverted Shelf's hanging range, which a shear would lift whole (spires, shelves and all)
-        boolean sheared = !lifted && !TallTerrainDensity.hangingIn(lattice, cx, cz) && shear(level, lattice, seed, x0, z0, minY, maxY, road);
-        if (sheared) STATS.incrementAndGet(0);
-        boolean stepped = !lifted && terrace(level, seed, x0, z0, rough, minY, road);
-        if (stepped) STATS.incrementAndGet(1);
-        boolean changed = sheared | stepped | ridges(level, lattice, x0, z0, minY, maxY);
         // Per-chunk features roll from the seed and the chunk, not the decorator's random: same world, same spires.
         RandomSource r = RandomSource.create(seed ^ (cx * 341873128712L + cz * 132897987541L) ^ 0x2545F4914F6CDD1DL);
         if (zone == EndZones.Zone.DEEP && r.nextDouble() < EndOverhaulConfig.roughCraterChance() * rough)
@@ -122,8 +122,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
      * no longer updates: brings them up to the changed terrain, or they set things in the air or buried.
      */
     private static boolean prime(WorldGenLevel level, int cx, int cz) {
-        net.minecraft.world.level.levelgen.Heightmap.primeHeightmaps(level.getChunk(cx, cz),
-                java.util.EnumSet.of(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG));
+        KelpOver.prime(level.getChunk(cx, cz));
         return true;
     }
 
@@ -140,13 +139,13 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
 
     /**
      * The highest solid block of the column's island, or minY - 1 when there is none: scanning down, reaching a fluid
-     * first means open sea, and the sea floor under the void tears is never roughened.
+     * first means open sea (a neighbour chunk's kelp leaning over is looked past), and the sea floor under the void tears is never roughened.
      */
     private static int top(WorldGenLevel level, BlockPos.MutableBlockPos p, int x, int z, int minY, int maxY) {
         for (int y = maxY; y >= minY; y--) {
             BlockState s = level.getBlockState(p.set(x, y, z));
             if (!s.getFluidState().isEmpty()) return minY - 1;
-            if (!s.isAir()) return y;
+            if (!s.isAir() && !KelpOver.is(s)) return y;
         }
         return minY - 1;
     }
@@ -183,21 +182,21 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         int rise = 0;
         for (int i = ci - 1; i <= ci + 1; i++)
             for (int j = cj - 1; j <= cj + 1; j++) {
-                RoughShapes.Shear s = RoughShapes.shear(seed, i, j, cell, radius, EndOverhaulConfig.roughShearMin(), EndOverhaulConfig.roughShearMax());
+                RoughShapes.Shear s = RoughShapes.shear(seed, i, j, cell, radius, EndOverhaulConfig.roughShearMin(), EndOverhaulConfig.roughShearMax(), EndOverhaulConfig.roughShearWaver());
                 if (RoughShapes.shearRoll(seed, i, j) >= EndOverhaulConfig.roughShearChance() * roughness(zone(lattice, s.cx(), s.cz()))) continue;
                 rise = Math.max(rise, s.shift(x, z));
             }
         return rise;
     }
 
-    private static boolean shear(WorldGenLevel level, ClusterLattice lattice, long seed, int x0, int z0, int minY, int maxY, @Nullable boolean[] road) {
+    private static boolean shear(WorldGenLevel level, ClusterLattice lattice, long seed, int x0, int z0, int minY, int maxY, @Nullable boolean[] road, RoughCalm calm) {
         int cell = EndOverhaulConfig.roughShearCell();
         double radius = EndOverhaulConfig.roughShearRadius();
         int ci = Math.floorDiv(x0 + 8, cell), cj = Math.floorDiv(z0 + 8, cell);
         java.util.List<RoughShapes.Shear> near = new java.util.ArrayList<>();
         for (int i = ci - 1; i <= ci + 1; i++)
             for (int j = cj - 1; j <= cj + 1; j++) {
-                RoughShapes.Shear s = RoughShapes.shear(seed, i, j, cell, radius, EndOverhaulConfig.roughShearMin(), EndOverhaulConfig.roughShearMax());
+                RoughShapes.Shear s = RoughShapes.shear(seed, i, j, cell, radius, EndOverhaulConfig.roughShearMin(), EndOverhaulConfig.roughShearMax(), EndOverhaulConfig.roughShearWaver());
                 // The shear's own zone decides it, so every chunk it touches agrees.
                 double chance = EndOverhaulConfig.roughShearChance() * roughness(zone(lattice, s.cx(), s.cz()));
                 if (RoughShapes.shearRoll(seed, i, j) >= chance) continue;
@@ -212,6 +211,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
                 if (road != null && road[x - x0 + (z - z0) * 16]) continue;
                 int rise = 0;
                 for (RoughShapes.Shear s : near) rise = Math.max(rise, s.shift(x, z));
+                if (rise > 0) rise = (int) Math.round(rise * calm.at(x, z)); // down in whole steps, a slope and not a wall
                 if (rise <= 0) continue;
                 int top = top(level, p, x, z, minY, maxY);
                 if (top < minY || top + rise > maxY) continue;
@@ -229,22 +229,22 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
 
     // ---- stepped slopes ----
 
-    private static boolean terrace(WorldGenLevel level, long seed, int x0, int z0, double rough, int minY, @Nullable boolean[] road) {
-        double share = EndOverhaulConfig.roughTerraceShare() * rough;
+    private static boolean terrace(WorldGenLevel level, long seed, int x0, int z0, int minY, @Nullable boolean[] road, RoughCalm calm) {
+        double share = EndOverhaulConfig.roughTerraceShare(), edge = EndOverhaulConfig.roughTerraceEdge();
         if (share <= 0) return false;
         int step = EndOverhaulConfig.roughTerraceStep();
         SimplexNoise n = noise(seed);
-        // Simplex noise is roughly symmetric around 0: the land above this line steps.
-        double line = 1 - 2 * share;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         boolean changed = false;
         int maxY = Math.min(level.getMaxBuildHeight() - 1, io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling()); // the ground only: the sky layer is drawn after (docs/22)
         for (int x = x0; x < x0 + 16; x++)
             for (int z = z0; z < z0 + 16; z++) {
-                if (n.getValue(x / 64.0, z / 64.0) < line || road != null && road[x - x0 + (z - z0) * 16]) continue;
+                double in = n.getValue(x / 64.0, z / 64.0) - (1 - 2 * share * calm.rough(x, z)); // simplex noise is roughly symmetric around 0
+                if (in < 0 || road != null && road[x - x0 + (z - z0) * 16]) continue;
                 int top = top(level, p, x, z, minY, maxY);
                 if (top < minY) continue;
-                int cut = RoughShapes.terrace(top, step);
+                // the steps come in over the edge of the stepped land and of ground left alone
+                int cut = top - (int) Math.round((top - RoughShapes.terrace(top, step)) * Math.min(1, in / edge) * calm.at(x, z));
                 // Keep at least a block of island: a thin edge is not cut through.
                 int low = bottom(level, p, x, z, top, minY);
                 if (cut <= low) continue;

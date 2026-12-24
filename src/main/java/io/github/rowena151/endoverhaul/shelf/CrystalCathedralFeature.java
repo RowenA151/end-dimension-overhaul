@@ -72,7 +72,7 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
                 if (SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x + dx, z + dz) > top + ROOF + CUT) return false;
         // nor where every side falls away: nobody could walk in
         BlockPos at = new BlockPos(x, top, z);
-        if (cliff(level, at, doorSide(level, at))) return false;
+        if (!wayUp(level, at, doorSide(level, at))) return false;
         build(level, RandomSource.create(seed ^ at.asLong()), at);
         return true;
     }
@@ -92,12 +92,12 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
         new Work(level, r, at, doorSide(level, at)).build();
     }
 
-    /** The side for the door: the way the ground falls away soonest (the open side), but a cliff its steps would end over only if every side is one. */
+    /** The side for the door: the way the ground falls away soonest (the open side), but one with no way up to it on foot only if no side has one. */
     private static Direction doorSide(WorldGenLevel level, BlockPos at) {
         Direction door = Direction.NORTH;
         int lowest = Integer.MAX_VALUE;
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            int g = SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, at.getX() + d.getStepX() * 11, at.getZ() + d.getStepZ() * 11) + (cliff(level, at, d) ? 1000 : 0);
+            int g = SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, at.getX() + d.getStepX() * 11, at.getZ() + d.getStepZ() * 11) + (wayUp(level, at, d) ? 0 : 1000);
             if (g < lowest) {
                 lowest = g;
                 door = d;
@@ -106,11 +106,20 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
         return door;
     }
 
-    /** Whether the ground just past the steps on side {@code d} lies too far down to step onto. */
-    private static boolean cliff(WorldGenLevel level, BlockPos at, Direction d) {
-        for (int out = 12; out <= REACH + 1; out++)
-            if (SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, at.getX() + d.getStepX() * out, at.getZ() + d.getStepZ() * out) < at.getY() - 5) return true;
-        return false;
+    /** How far out from the middle the steps before the door begin, and how far out the ground must still be walkable. */
+    private static final int STEPS = 9, WALK = REACH + 4;
+
+    /** Whether someone could walk up to a door on side {@code d}: down its steps ({@link Work#landing}) and on over the ground, never more than a block up or down at a time. */
+    private static boolean wayUp(WorldGenLevel level, BlockPos at, Direction d) {
+        int h = at.getY();
+        for (int out = STEPS; out <= WALK; out++) {
+            int g = SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, at.getX() + d.getStepX() * out, at.getZ() + d.getStepZ() * out) - 1;
+            if (out <= STEPS + 1) g = Math.min(g, h); // cut back for the landing
+            if (out <= REACH) g = Math.max(g, out == STEPS ? h : h - 1); // the landing, then a step at a time
+            if (Math.abs(g - h) > 1) return false;
+            h = g;
+        }
+        return true;
     }
 
     /** One Cathedral being built; angles are measured from the door, {@code hand} the way round the stair goes. */
@@ -272,18 +281,18 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
                     for (int y = 1; y <= 4; y++) set(dx, y, dz, air);
                 }
             for (int side = -1; side <= 1; side++)
-                for (int out = 9, down = 0; out <= REACH; out++, down++) {
+                for (int out = STEPS, down = 0; out <= REACH; out++) {
                     int dx = door.getStepX() * out - door.getStepZ() * side, dz = door.getStepZ() * out + door.getStepX() * side;
-                    if (Math.sqrt(dx * dx + dz * dz) < STAIR) {
-                        down--;
-                        continue;
+                    if (Math.sqrt(dx * dx + dz * dz) < STAIR) continue;
+                    if (out <= STEPS + 1) for (int y = 1; y <= 4; y++) set(dx, y - down, dz, air);
+                    // over the ground as it lies, and wherever it falls away, a step down
+                    if (!level.getBlockState(new BlockPos(x + dx, top - down + 1, z + dz)).isAir()) down--;
+                    else if (level.getBlockState(new BlockPos(x + dx, top - down, z + dz)).isAir()) {
+                        down++;
+                        if (!level.getBlockState(new BlockPos(x + dx, top - down, z + dz)).isAir()) continue; // the ground is that step
+                        foot(dx, -down, dz);
+                        set(dx, -down, dz, worn());
                     }
-                    BlockPos p = new BlockPos(x + dx, top - down, z + dz);
-                    for (int y = 1; y <= 4; y++) set(dx, y - down, dz, air);
-                    // the ground has been met: no more steps
-                    if (!level.getBlockState(p).isAir()) break;
-                    foot(dx, -down, dz);
-                    set(p, worn());
                 }
         }
 

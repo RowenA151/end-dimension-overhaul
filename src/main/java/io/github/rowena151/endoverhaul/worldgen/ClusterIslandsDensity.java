@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.worldgen;
 
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.OpenLandConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
@@ -23,16 +24,23 @@ import net.minecraft.world.level.levelgen.synth.SimplexNoise;
  * router, surface and biome thresholds work unchanged. Thread safe; reads only the immutable lattice and noise.
  */
 public final class ClusterIslandsDensity implements DensityFunction.SimpleFunction {
-    public static final ClusterIslandsDensity INSTANCE = new ClusterIslandsDensity();
-    public static final MapCodec<ClusterIslandsDensity> MAP_CODEC = MapCodec.unit(INSTANCE);
+    public static final ClusterIslandsDensity INSTANCE = new ClusterIslandsDensity(false);
+    /** With the shores' wear and the ground's roll ({@link WornShoreDensity}), as {@link #height(ClusterLattice, int, int)}: for maths that asks where the rock really is. */
+    public static final ClusterIslandsDensity WORN = new ClusterIslandsDensity(true);
+    public static final MapCodec<ClusterIslandsDensity> MAP_CODEC = com.mojang.serialization.Codec.BOOL.optionalFieldOf("worn", false).xmap(w -> w ? WORN : INSTANCE, d -> d.worn);
     public static final KeyDispatchDataCodec<ClusterIslandsDensity> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
 
     private static final double VOID = (-100.0 - 8.0) / 128.0;
     private static final ConcurrentHashMap<Long, SimplexNoise> NOISE = new ConcurrentHashMap<>();
 
-    private ClusterIslandsDensity() {}
 
-    private static SimplexNoise noise(long seed) {
+    private final boolean worn;
+
+    private ClusterIslandsDensity(boolean worn) {
+        this.worn = worn;
+    }
+
+    static SimplexNoise noise(long seed) {
         LastNoise last = lastNoise;
         if (last != null && last.seed == seed) return last.noise;
         SimplexNoise n = makeNoise(seed);
@@ -56,14 +64,19 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     public double compute(FunctionContext ctx) {
         ClusterLattice l = EndLattice.activeOrNull();
         if (l == null) return VOID;
-        return (height(l, ctx.blockX(), ctx.blockZ()) - 8.0) / 128.0;
+        return ((worn ? height(l, ctx.blockX(), ctx.blockZ()) : raw(l, ctx.blockX(), ctx.blockZ(), null, true)) - 8.0) / 128.0;
     }
 
-    /** Island height value at End block (x, z), in vanilla's units: positive is land, 80 is a full plateau. */
+    /** Island height value at End block (x, z), in vanilla's units: positive is land, 80 is a full plateau. The worn, rolling land as it lies. */
     public static float height(ClusterLattice lattice, int x, int z) {
+        return height(lattice, x, z, new double[1]);
+    }
+
+    /** The height the terrain's 8-block grid is made from, before its shores are worn and its ground rolls block by block. */
+    static float raw(ClusterLattice lattice, int x, int z, double[] radius, boolean causeways) {
         return height(lattice, x, z, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
                 EndOverhaulConfig.domainDebrisChance(), EndOverhaulConfig.wastesDebrisChance(),
-                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius(), null, true);
+                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius(), radius, causeways);
     }
 
     /**
@@ -71,9 +84,8 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
      * that must not take a small causeway stone for land (a Rift extra gate's far end).
      */
     public static float heightWithoutCauseways(ClusterLattice lattice, int x, int z) {
-        return height(lattice, x, z, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
-                EndOverhaulConfig.domainDebrisChance(), EndOverhaulConfig.wastesDebrisChance(),
-                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius(), null, false);
+        double[] radius = new double[1];
+        return WornShoreDensity.worn(lattice, x, z, raw(lattice, x, z, radius, false), radius[0]);
     }
 
     /** With the default small-debris share and stepping-stone spacing. */
@@ -96,12 +108,11 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
 
     /**
      * {@link #height(ClusterLattice, int, int)}, also putting into {@code radius[0]} the radius in blocks of the island
-     * that gives (x, z) its height (V1-J: only islands big enough grow tall). Unchanged when no island reaches it.
+     * that gives (x, z) its height (V1-J: only islands big enough grow tall); 0 when no island reaches it.
      */
     public static float height(ClusterLattice lattice, int x, int z, double[] radius) {
-        return height(lattice, x, z, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
-                EndOverhaulConfig.domainDebrisChance(), EndOverhaulConfig.wastesDebrisChance(),
-                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius(), radius, true);
+        radius[0] = 0;
+        return WornShoreDensity.worn(lattice, x, z, raw(lattice, x, z, radius, true), radius[0]);
     }
 
     private static float height(ClusterLattice lattice, int x, int z, double eyrieR, double satR, double domainChance,
@@ -159,6 +170,9 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
         int k = Math.floorMod(ux, 2), l = Math.floorMod(uz, 2);
         // +-15 cells: wide enough that even the biggest debris island, stretched by a ragged edge, has fallen to
         // -100 before the window ends (vanilla's +-12 assumed perfectly round islands)
+        double dell = OpenLandConfig.reliefDepth(), widest = 8 * 100.0 / OpenLandConfig.reliefMinRadius(); // worked out where a big island wants it
+        double dellFrom = OpenLandConfig.reliefFrom(), dellOver = OpenLandConfig.reliefOver();
+        boolean dug = dell <= 0;
         DebrisTile[] tiles = debris(lattice.seed(), Math.max(domainChance, wastesChance)).round(i, j);
         for (int a = -15; a <= 15; a++) {
             long ci = i + a;
@@ -176,6 +190,14 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
                     float size = (float) (roll < big ? 9.0 + 12.0 * roll / big : 21.0 + 28.0 * (roll - big) / smallShare);
                     float px = k - a * 2, pz = l - b * 2;
                     float h = Mth.clamp(100.0F - Mth.sqrt(px * px + pz * pz) / (float) edge * size, -100.0F, 80.0F); // ragged, not round
+                    if (h > dellFrom && h > f && size <= widest && dell > 0) {
+                        if (!dug) {
+                            double s = OpenLandConfig.reliefScale();
+                            dell *= Mth.clamp(0.5 + 0.5 * (0.8 * n.getValue(x / s + 71, z / s - 233) + 0.2 * n.getValue(x / s * 2.3 - 19, z / s * 2.3 + 83)), 0, 1);
+                            dug = true;
+                        }
+                        h -= (float) (dell * Math.min(1, (h - dellFrom) / dellOver)); // from nothing at the shore
+                    }
                     if (h > f) {
                         f = h;
                         if (radius != null) radius[0] = 8 * 100.0 / size; // vanilla's profile, in its 8-block units
@@ -193,8 +215,12 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     private static float wellIsland(ClusterLattice lattice, int x, int z, double edge, float f, double[] radius) {
         double r = io.github.rowena151.endoverhaul.config.MarginConfig.wellIslandRadius();
         if (r <= 0) return f;
-        double d = FirstSites.nearest(lattice, x, z, r * 1.3) / (r * edge);
-        if (d >= 1) return f;
+        double bays = io.github.rowena151.endoverhaul.config.MarginConfig.wellIslandBays(), reach = r * 1.26 * (1.3 + bays); // the raggedest edge
+        double d = FirstSites.nearest(lattice, x, z, reach);
+        if (d > reach) return f;
+        edge += bays * noise(lattice.seed()).getValue(x / 38.0 + 57, z / 38.0 - 141); // bays and capes
+        d /= r * edge;
+        if (d >= 1.26) return f; // where the slope reaches -100; cut off at the shore, the land's 8-block grid made it square
         return biggest(f, (float) Math.min(io.github.rowena151.endoverhaul.config.MarginConfig.wellIslandPeak(), 100 * (1 - d * d * d)), 12, radius);
     }
 
