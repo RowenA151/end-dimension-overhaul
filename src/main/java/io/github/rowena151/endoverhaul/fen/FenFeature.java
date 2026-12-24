@@ -14,6 +14,7 @@ import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.terrain.BreathFen;
 import io.github.rowena151.endoverhaul.terrain.FenPool;
 import io.github.rowena151.endoverhaul.terrain.TallTerrain;
+import io.github.rowena151.endoverhaul.worldgen.CausewayStones;
 import io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
@@ -262,7 +263,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
         for (int dx = 4; dx < 12; dx++)
             for (int dz = 4; dz < 12; dz++) if (deep < 0 || hollow[dx * 16 + dz] > hollow[deep]) deep = dx * 16 + dz;
         // a fen on ground too small or too near a building for hollows still has a seep here and there
-        boolean flat = hollow[deep] == 0 && r.nextDouble() < FenConfig.seepShare();
+        boolean flat = hollow[deep] == 0 && CausewayStones.levelled(l, x0, z0) == null && r.nextDouble() < FenConfig.seepShare();
         java.util.Set<Integer> taken = new java.util.HashSet<>();
         List<Pool> made = new ArrayList<>();
         for (int t = 0; t < FenConfig.poolTries() * FenConfig.terracePools() && made.size() < FenConfig.terracePools(); t++) {

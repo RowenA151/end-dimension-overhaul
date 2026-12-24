@@ -30,13 +30,13 @@
     "final_density": {
       "type": "endoverhaul:terrain_stack",
       "base": {
-        "type": "minecraft:add",
-        "argument1": {
-          "type": "minecraft:squeeze",
-          "argument": {
-            "type": "minecraft:mul",
-            "argument1": 0.64,
-            "argument2": {
+        "type": "minecraft:squeeze",
+        "argument": {
+          "type": "minecraft:mul",
+          "argument1": 0.64,
+          "argument2": {
+            "type": "minecraft:add",
+            "argument1": {
               "type": "minecraft:interpolated",
               "argument": {
                 "type": "minecraft:blend_density",
@@ -78,10 +78,12 @@
                   }
                 }
               }
+            },
+            "argument2": {
+              "type": "endoverhaul:worn_shore"
             }
           }
-        },
-        "argument2": { "type": "endoverhaul:worn_shore" }
+        }
       },
       "steps": [
         {

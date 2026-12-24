@@ -24,8 +24,10 @@ import net.minecraft.world.level.levelgen.synth.SimplexNoise;
  * router, surface and biome thresholds work unchanged. Thread safe; reads only the immutable lattice and noise.
  */
 public final class ClusterIslandsDensity implements DensityFunction.SimpleFunction {
-    public static final ClusterIslandsDensity INSTANCE = new ClusterIslandsDensity();
-    public static final MapCodec<ClusterIslandsDensity> MAP_CODEC = MapCodec.unit(INSTANCE);
+    public static final ClusterIslandsDensity INSTANCE = new ClusterIslandsDensity(false);
+    /** With the shores' wear and the ground's roll ({@link WornShoreDensity}), as {@link #height(ClusterLattice, int, int)}: for maths that asks where the rock really is. */
+    public static final ClusterIslandsDensity WORN = new ClusterIslandsDensity(true);
+    public static final MapCodec<ClusterIslandsDensity> MAP_CODEC = com.mojang.serialization.Codec.BOOL.optionalFieldOf("worn", false).xmap(w -> w ? WORN : INSTANCE, d -> d.worn);
     public static final KeyDispatchDataCodec<ClusterIslandsDensity> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
 
     private static final double VOID = (-100.0 - 8.0) / 128.0;
@@ -34,7 +36,11 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     /** Dells ({@code openLand.relief}) begin where the field stands this high and are whole this much higher. */
     private static final float DELLS_FROM = 22, DELLS_OVER = 40;
 
-    private ClusterIslandsDensity() {}
+    private final boolean worn;
+
+    private ClusterIslandsDensity(boolean worn) {
+        this.worn = worn;
+    }
 
     static SimplexNoise noise(long seed) {
         LastNoise last = lastNoise;
@@ -60,14 +66,19 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     public double compute(FunctionContext ctx) {
         ClusterLattice l = EndLattice.activeOrNull();
         if (l == null) return VOID;
-        return (height(l, ctx.blockX(), ctx.blockZ()) - 8.0) / 128.0;
+        return ((worn ? height(l, ctx.blockX(), ctx.blockZ()) : raw(l, ctx.blockX(), ctx.blockZ(), null, true)) - 8.0) / 128.0;
     }
 
-    /** Island height value at End block (x, z), in vanilla's units: positive is land, 80 is a full plateau. */
+    /** Island height value at End block (x, z), in vanilla's units: positive is land, 80 is a full plateau. The worn, rolling land as it lies. */
     public static float height(ClusterLattice lattice, int x, int z) {
+        return height(lattice, x, z, new double[1]);
+    }
+
+    /** The height the terrain's 8-block grid is made from, before its shores are worn and its ground rolls block by block. */
+    static float raw(ClusterLattice lattice, int x, int z, double[] radius, boolean causeways) {
         return height(lattice, x, z, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
                 EndOverhaulConfig.domainDebrisChance(), EndOverhaulConfig.wastesDebrisChance(),
-                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius(), null, true);
+                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius(), radius, causeways);
     }
 
     /**
@@ -75,9 +86,8 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
      * that must not take a small causeway stone for land (a Rift extra gate's far end).
      */
     public static float heightWithoutCauseways(ClusterLattice lattice, int x, int z) {
-        return height(lattice, x, z, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
-                EndOverhaulConfig.domainDebrisChance(), EndOverhaulConfig.wastesDebrisChance(),
-                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius(), null, false);
+        double[] radius = new double[1];
+        return WornShoreDensity.worn(lattice, x, z, raw(lattice, x, z, radius, false), radius[0]);
     }
 
     /** With the default small-debris share and stepping-stone spacing. */
@@ -100,12 +110,11 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
 
     /**
      * {@link #height(ClusterLattice, int, int)}, also putting into {@code radius[0]} the radius in blocks of the island
-     * that gives (x, z) its height (V1-J: only islands big enough grow tall). Unchanged when no island reaches it.
+     * that gives (x, z) its height (V1-J: only islands big enough grow tall); 0 when no island reaches it.
      */
     public static float height(ClusterLattice lattice, int x, int z, double[] radius) {
-        return height(lattice, x, z, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
-                EndOverhaulConfig.domainDebrisChance(), EndOverhaulConfig.wastesDebrisChance(),
-                EndOverhaulConfig.smallDebrisShare(), EndOverhaulConfig.steppingStoneSpacing(), EndOverhaulConfig.wildIslandRadius(), radius, true);
+        radius[0] = 0;
+        return WornShoreDensity.worn(lattice, x, z, raw(lattice, x, z, radius, true), radius[0]);
     }
 
     private static float height(ClusterLattice lattice, int x, int z, double eyrieR, double satR, double domainChance,

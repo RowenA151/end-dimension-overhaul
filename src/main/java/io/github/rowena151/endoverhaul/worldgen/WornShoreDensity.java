@@ -12,10 +12,11 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 
 /**
- * {@code endoverhaul:worn_shore}, added to the End's island density: a little under 0 on every larger
- * island, by a noise that goes block by block. The islands are worked out on a grid of 8 blocks, so their shores
- * came out in straight runs and right angles; the rock is thinnest there, and this wears it back by up to a few blocks.
- * Inland the same way lets the ground of the open islands roll by about a block, where it came out in even rings.
+ * {@code endoverhaul:worn_shore}, added to the End's island density inside its slides: every larger island's height lowered
+ * a little by a noise that goes block by block. The islands are worked out on a grid of 8 blocks, so their shores came out in
+ * straight runs and right angles; there this wears them back by some blocks. Inland the same way lets the ground of
+ * the open islands roll by about a block, where it came out in even rings. {@link ClusterIslandsDensity#height} counts it
+ * in, so whatever hangs under an island or is dug into it goes by the land as it lies.
  *
  * <p>Thread safe: one chunk's columns are kept per thread, the lattice held weakly; touches no level.
  */
@@ -24,7 +25,7 @@ public final class WornShoreDensity implements DensityFunction {
     public static final MapCodec<WornShoreDensity> MAP_CODEC = MapCodec.unit(INSTANCE);
     public static final KeyDispatchDataCodec<WornShoreDensity> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
     /** The most {@code openLand.shore.wear} and {@code openLand.relief.roll} can be set to. */
-    public static final double MOST = 0.2;
+    public static final double MOST = 60;
 
     private static final class Columns {
         WeakReference<ClusterLattice> lattice = new WeakReference<>(null);
@@ -54,35 +55,60 @@ public final class WornShoreDensity implements DensityFunction {
 
     private static boolean lay(ClusterLattice l, Columns c) {
         double wear = OpenLandConfig.shoreWear(), roll = OpenLandConfig.roll();
-        double least = OpenLandConfig.shoreMinRadius(), inland = OpenLandConfig.shoreInland(), wide = OpenLandConfig.reliefMinRadius();
         int x0 = c.cx << 4, z0 = c.cz << 4;
         boolean any = false;
         for (int i = 0; i < 9; i++) {
             c.radius[0] = 0;
-            float h = ClusterIslandsDensity.height(l, x0 + i / 3 * 8, z0 + i % 3 * 8, c.radius);
-            // full at the shore and out over the void beside it, none on the high ground
-            c.corner[i] = h <= -90 || c.radius[0] < least ? 0 : Math.max(0, Math.min(1, 2 - 2 * h / inland));
-            // the open land's own ground: an Eyrie's, a satellite's and a wild nest's lies as it is
-            double r = c.radius[0];
-            c.inner[i] = h <= 0 || r < wide || r == EndOverhaulConfig.eyrieRadius() || r == EndOverhaulConfig.satelliteIslandRadius() || r == EndOverhaulConfig.wildIslandRadius() ? 0 : Math.min(1, h / inland);
-            any |= c.corner[i] * wear > 0 || c.inner[i] * roll > 0;
+            float h = ClusterIslandsDensity.raw(l, x0 + i / 3 * 8, z0 + i % 3 * 8, c.radius, true);
+            c.corner[i] = wear * shore(h, c.radius[0]);
+            c.inner[i] = roll * inland(h, c.radius[0]);
+            any |= c.corner[i] > 0 || c.inner[i] > 0;
         }
         if (!any) return false;
         SimplexNoise n = ClusterIslandsDensity.noise(l.seed());
-        double scale = OpenLandConfig.shoreScale(), broad = OpenLandConfig.rollScale();
         for (int dx = 0; dx < 16; dx++)
             for (int dz = 0; dz < 16; dz++) {
-                int i = dx >> 3, j = dz >> 3, at = i * 3 + j;
+                int at = (dx >> 3) * 3 + (dz >> 3);
                 double a = (dx & 7) / 8.0, b = (dz & 7) / 8.0;
-                double share = wear * between(c.corner, at, a, b), rolls = roll * between(c.inner, at, a, b), v = 0, x = x0 + dx, z = z0 + dz;
-                if (share > 0) {
-                    v = 0.5 + 0.5 * (0.75 * n.getValue(x / scale + 311, z / scale - 97) + 0.25 * n.getValue(x / scale * 2.7 - 53, z / scale * 2.7 + 211));
-                    v = -share * Math.max(0, Math.min(1, v));
-                }
-                if (rolls > 0) v -= rolls * Math.max(0, Math.min(1, 0.5 + 0.5 * n.getValue(x / broad - 401, z / broad + 163)));
-                c.v[dx << 4 | dz] = v;
+                c.v[dx << 4 | dz] = -lower(n, x0 + dx, z0 + dz, between(c.corner, at, a, b), between(c.inner, at, a, b)) / 128;
             }
         return true;
+    }
+
+    /** {@code h}, the grid's height at (x, z) on an island of {@code radius}, with its shore worn and its ground rolling. */
+    static float worn(ClusterLattice l, int x, int z, float h, double radius) {
+        if (h <= 0) return h;
+        double wear = OpenLandConfig.shoreWear() * shore(h, radius), roll = OpenLandConfig.roll() * inland(h, radius);
+        return wear <= 0 && roll <= 0 ? h : (float) (h - lower(ClusterIslandsDensity.noise(l.seed()), x, z, wear, roll));
+    }
+
+    /** How much of the shore's wear a height takes: all at the shore and out over the void beside it, none on the high ground. */
+    private static double shore(float h, double radius) {
+        return h <= -90 || radius < OpenLandConfig.shoreMinRadius() ? 0 : Math.max(0, Math.min(1, 2 - 2 * h / OpenLandConfig.shoreInland()));
+    }
+
+    /** How much the ground rolls: only the open land's own. An Eyrie's, a satellite's and a wild nest's lies as it is. */
+    private static double inland(float h, double radius) {
+        return h <= 0 || radius < OpenLandConfig.reliefMinRadius() || radius == EndOverhaulConfig.eyrieRadius() || radius == EndOverhaulConfig.satelliteIslandRadius()
+                || radius == EndOverhaulConfig.wildIslandRadius() ? 0 : Math.min(1, h / OpenLandConfig.shoreInland());
+    }
+
+    /** What the two noises take off the height at (x, z), at most {@code wear} and {@code roll}. */
+    private static double lower(SimplexNoise n, double x, double z, double wear, double roll) {
+        double v = 0;
+        if (wear > 0) {
+            double s = OpenLandConfig.shoreScale();
+            v = wear * unit(0.75 * n.getValue(x / s + 311, z / s - 97) + 0.25 * n.getValue(x / s * 2.7 - 53, z / s * 2.7 + 211));
+        }
+        if (roll > 0) {
+            double s = OpenLandConfig.rollScale();
+            v += roll * unit(n.getValue(x / s - 401, z / s + 163));
+        }
+        return v;
+    }
+
+    private static double unit(double noise) {
+        return Math.max(0, Math.min(1, 0.5 + 0.5 * noise));
     }
 
     private static double between(double[] c, int at, double a, double b) {
@@ -92,7 +118,12 @@ public final class WornShoreDensity implements DensityFunction {
     @Override
     public double compute(FunctionContext ctx) {
         double[] v = chunk(ctx.blockX(), ctx.blockZ());
-        return v == null ? 0 : v[(ctx.blockX() & 15) << 4 | ctx.blockZ() & 15];
+        return v == null ? 0 : v[(ctx.blockX() & 15) << 4 | ctx.blockZ() & 15] * slide(ctx.blockY());
+    }
+
+    /** The End's two slides, which weigh the island's height against y (the noise router's {@code y_clamped_gradient}s). */
+    private static double slide(int y) {
+        return Math.max(0, Math.min(1, (y - 4) / 28.0)) * (1 - Math.max(0, Math.min(1, (y - 56) / 256.0)));
     }
 
     @Override
@@ -113,7 +144,7 @@ public final class WornShoreDensity implements DensityFunction {
 
     @Override
     public double minValue() {
-        return -2 * MOST;
+        return -2 * MOST / 128;
     }
 
     @Override
