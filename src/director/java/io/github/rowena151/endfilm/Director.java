@@ -59,7 +59,8 @@ public final class Director {
     private static JsonObject scene;
     private static JsonArray shots, events;
     private static int shot, frame, sub, subs, wait, fps, width, height, nextEvent;
-    private static double shutter, sceneTime, shotStart, shotEnd, preroll;
+    private static volatile double sceneTime;
+    private static double shutter, shotStart, shotEnd, preroll;
     private static volatile boolean held;
     private static volatile long clock;
     private static long heldFrom;
@@ -75,6 +76,8 @@ public final class Director {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) -> Understudy.tickAll());
+        NeoForge.EVENT_BUS.addListener(Director::heard);
         NeoForge.EVENT_BUS.addListener((EntityTickEvent.Pre e) -> {
             if (cast.isEmpty() || !e.getEntity().level().isClientSide) return;
             for (Actor a : cast.values()) if (a.entity == e.getEntity()) a.beforeTick(sceneTime);
@@ -185,6 +188,42 @@ public final class Director {
         s.execute(() -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), c));
     }
 
+    /** A command, or something for an actor's {@link Understudy} to do. */
+    private static void event(com.google.gson.JsonElement e) {
+        if (e.isJsonPrimitive()) {
+            command(e.getAsString());
+            return;
+        }
+        MinecraftServer s = MC.getSingleplayerServer();
+        s.execute(() -> {
+            try {
+                Understudy.act(s.getLevel(net.minecraft.world.level.Level.END), e.getAsJsonObject());
+            } catch (RuntimeException x) {
+                LOG.error("FILM could not do {}", e, x);
+            }
+        });
+    }
+
+    static double now() {
+        return sceneTime;
+    }
+
+    /** What the game plays while a picture is taken, for the sound track: when, which file, how loud, where, and where the camera is. */
+    private static void heard(net.neoforged.neoforge.client.event.sound.PlaySoundEvent e) {
+        var s = e.getSound();
+        if (step != Step.ROLL && step != Step.PREROLL || s == null || s.isLooping()) return;
+        try {
+            s.resolve(MC.getSoundManager());
+            if (s.getSound() == null) return;
+            sounds.add(String.format(java.util.Locale.ROOT, "%d\t%.3f\t%s\t%.3f\t%.3f\t%b\t%d\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.3f\t%.3f\t%s", shot, sceneTime, s.getSound().getPath(), s.getVolume(), s.getPitch(), s.isRelative() || s.getAttenuation() == net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,
+                    s.getSound().getAttenuationDistance(), s.getX(), s.getY(), s.getZ(), eye.x, eye.y, eye.z, at.x - eye.x, at.z - eye.z, s.getLocation()));
+        } catch (RuntimeException x) {
+            LOG.warn("FILM a sound was missed", x);
+        }
+    }
+
+    private static final java.util.List<String> sounds = new java.util.ArrayList<>();
+
     /** Moves the camera to the next shot and lets the land there load, on the real clock. */
     private static void settle() {
         JsonObject s = shots.get(shot).getAsJsonObject();
@@ -205,10 +244,26 @@ public final class Director {
     /** Whether the scene's own {@code setup} has run: only once its land is loaded, or a command there finds nothing. */
     private static boolean dressed;
 
+    /** The server's side of every player actor with {@code "acts": true}, before the actors: they share its id. */
+    private static void understudies() {
+        MinecraftServer s = MC.getSingleplayerServer();
+        s.submit(() -> {
+            for (var e : scene.getAsJsonObject("actors").entrySet()) {
+                JsonObject o = e.getValue().getAsJsonObject();
+                if (o.has("acts") && !Understudy.ALL.containsKey(e.getKey())) {
+                    Understudy u = Understudy.of(s.getLevel(net.minecraft.world.level.Level.END), e.getKey(), origin);
+                    if (o.has("wear")) for (var w : o.getAsJsonObject("wear").entrySet())
+                        u.setItemSlot(net.minecraft.world.entity.EquipmentSlot.byName(w.getKey()), Understudy.item(s.registryAccess(), w.getValue().getAsString()));
+                }
+            }
+        }).join();
+    }
+
     /** The actors, made new: for each shot (cameras hang on them), and again if the first one took us to another dimension. */
     private static void call() {
         for (Actor a : cast.values()) a.entity.discard();
         cast.clear();
+        understudies();
         int id = -7001;
         try {
             for (var e : scene.getAsJsonObject("actors").entrySet()) cast.put(e.getKey(), new Actor(MC.level, e.getKey(), e.getValue().getAsJsonObject(), id--));
@@ -328,7 +383,7 @@ public final class Director {
         sceneTime += dt;
         clock += (long) (dt * 1.0E9);
         while (nextEvent < events.size() && events.get(nextEvent).getAsJsonArray().get(0).getAsDouble() <= sceneTime)
-            command(events.get(nextEvent++).getAsJsonArray().get(1).getAsString());
+            event(events.get(nextEvent++).getAsJsonArray().get(1));
     }
 
     private static void roll() {
@@ -399,6 +454,7 @@ public final class Director {
         writer.shutdown();
         try {
             writer.awaitTermination(2, TimeUnit.MINUTES);
+            Files.write(new File(out, "sounds.tsv").toPath(), sounds);
             Files.writeString(new File(out, "DONE.txt").toPath(), "ok\n");
         } catch (Exception e) {
             LOG.error("FILM end", e);

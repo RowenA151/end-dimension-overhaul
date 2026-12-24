@@ -3,7 +3,7 @@ package io.github.rowena151.endfilm;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 
-/** A smooth curve through timed keys {@code [t, a, b, c...]} (cubic Hermite, tangents from the neighbours); held flat past its ends. */
+/** A smooth curve through timed keys {@code [t, a, b, c...]} (cubic Hermite, tangents from the neighbours); held flat past its ends. Two keys at the same time make a cut. */
 final class Curve {
     private final double[][] k;
 
@@ -34,6 +34,10 @@ final class Curve {
 
     private double slope(int i, int c) {
         int a = Math.max(0, i - 1), b = Math.min(k.length - 1, i + 1);
+        // two keys at one time are a cut: nothing on the far side bends this side
+        if (k[a][0] == k[i][0]) a = i;
+        if (k[b][0] == k[i][0]) b = i;
+        if (a == b) return 0;
         return (k[b][c] - k[a][c]) / (k[b][0] - k[a][0]);
     }
 }

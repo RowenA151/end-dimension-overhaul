@@ -30,7 +30,7 @@ final class Actor {
     final String name;
     final Entity entity;
     private final JsonObject def;
-    private final Curve path, face, spin, look, seat;
+    private final Curve path, face, spin, look, seat, aim;
     private final double from, to, rideFrom, rideTo;
     final int light;
     private final String mount;
@@ -57,12 +57,15 @@ final class Actor {
             var stack = new net.minecraft.world.item.ItemStack(item.item(), 1, item.components());
             ((LivingEntity) entity).setItemSlot(EquipmentSlot.byName(e.getKey()), stack);
         }
-        entity.setId(id);
+        Understudy u = Understudy.ALL.get(name);
+        entity.setId(u == null ? id : u.getId());
+        if (u != null) for (EquipmentSlot s : EquipmentSlot.values()) if (!u.getItemBySlot(s).isEmpty()) ((LivingEntity) entity).setItemSlot(s, u.getItemBySlot(s).copy());
         path = curve("path");
         face = curve("face");
         spin = curve("spin");
         look = curve("look");
         seat = curve("seat");
+        aim = curve("aim");
         from = num("from", -1.0E9);
         to = num("to", 1.0E9);
         light = (int) num("light", 0);
@@ -95,8 +98,22 @@ final class Actor {
         return mount != null && t >= rideFrom && t < rideTo;
     }
 
+    /** Body yaw, head yaw and pitch. {@code aim} keys, a place from the origin, turn all of it there from its eyes. */
+    float[] facing(double t) {
+        float[] a = angles(t);
+        if (aim != null) return new float[] {a[0], a[0], a[1]};
+        if (look == null) return new float[] {a[0], a[0], a[1]};
+        double[] l = look.at(t);
+        return new float[] {a[0], a[0] + (float) l[0], (float) l[1]};
+    }
+
     /** Which way it faces: its {@code face} keys, or along its path (with its climb as pitch). */
     float[] angles(double t) {
+        if (aim != null) {
+            double[] g = aim.at(t);
+            Vec3 d = Director.origin.add(g[0], g[1], g[2]).subtract(path(t).add(0, 1.62, 0));
+            return new float[] {(float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90, (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG)};
+        }
         if (face != null) {
             double[] f = face.at(t);
             return new float[] {(float) f[0], (float) f[1]};
