@@ -1,4 +1,4 @@
-"""T14: the weather particles (soft glowing dots): ember_mote (pale star-gold; amber/rose until the Dec 21 polish, which read as peach stars) and swarm_mote (cool cyan-violet)."""
+"""T14: the weather particles ember_mote (gold sparks with a short trail; round pale dots until Dec 24, which read as snow) and swarm_mote (a soft cool cyan-violet dot)."""
 import math
 import os
 from PIL import Image
@@ -22,7 +22,18 @@ def dot(core, rim, size=8):
 
 
 os.makedirs(OUT, exist_ok=True)
-dot((255, 251, 232), (0xE8, 0xDF, 0xAE)).save(os.path.join(OUT, "ember_mote.png"))
+dot((255, 251, 232), (0xE8, 0xDF, 0xAE)).save(os.path.join(OUT, "star_mote.png"))
+
+# Embers: a bright head and the trail it falls out of, a few hard pixels each (# head, + near, - far, . faint).
+EMBER = {"#": (255, 250, 214, 255), "+": (246, 220, 128, 235), "-": (222, 184, 78, 170), ".": (196, 152, 58, 90)}
+SPARKS = [["  . ", "  - ", " +- ", " #+ "], [" .  ", " -  ", "  + ", " +# "], ["    ", " -. ", " #+ ", "    "]]
+for n, rows in enumerate(SPARKS):
+    img = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != " ":
+                img.putpixel((x + 2, y + 2), EMBER[c])
+    img.save(os.path.join(OUT, f"ember_mote_{n}.png"))
 dot((235, 255, 255), (130, 150, 255)).save(os.path.join(OUT, "swarm_mote.png"))
 
 

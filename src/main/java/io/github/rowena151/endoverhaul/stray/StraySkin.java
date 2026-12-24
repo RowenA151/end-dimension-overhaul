@@ -18,8 +18,8 @@ public enum StraySkin {
             () -> Blocks.AMETHYST_BLOCK, () -> Blocks.END_STONE_BRICKS, () -> Blocks.END_STONE_BRICK_WALL, ModTearPond.VIOLET_FROGLIGHT),
     LANTERN(UnderBiomes.LANTERN_HOLLOW, StrayGround.Lie.ROOT, () -> Blocks.END_STONE_BRICKS, ModEndStone.CHISELED_END_STONE_BRICKS, ModEndStone.MOSSY_END_STONE_BRICKS, () -> Blocks.END_STONE,
             ModGround.CHORUS_LOAM, ModEndStone.MOSSY_END_STONE_BRICKS, ModEndStone.MOSSY_END_STONE_BRICK_WALL, ModTearPond.VIOLET_FROGLIGHT),
-    HEART(UnderBiomes.HEART_HOLLOW, StrayGround.Lie.CHAMBERS, () -> Blocks.PURPUR_BLOCK, ModGround.VOID_SLATE_TILES, ModEndStone.CRACKED_END_STONE_BRICKS, () -> Blocks.END_STONE,
-            ModGround.VOID_SLATE, () -> Blocks.PURPUR_PILLAR, () -> Blocks.END_STONE_BRICK_WALL, ModTearPond.VIOLET_FROGLIGHT),
+    HEART(UnderBiomes.HEART_HOLLOW, StrayGround.Lie.CHAMBERS, () -> Blocks.END_STONE_BRICKS, ModGround.VOID_SLATE_TILES, ModEndStone.CRACKED_END_STONE_BRICKS, () -> Blocks.END_STONE,
+            ModGround.VOID_SLATE, ModGround.POLISHED_VOID_SLATE, ModGround.POLISHED_VOID_SLATE_WALL, ModTearPond.VIOLET_FROGLIGHT),
     BREACH(UnderBiomes.DEEP_BREACH, StrayGround.Lie.TEAR, ModGround.VOID_SLATE_BRICKS, ModGround.VOID_SLATE_TILES, ModGround.COBBLED_VOID_SLATE, ModGround.VOID_SLATE,
             () -> Blocks.SCULK, ModGround.POLISHED_VOID_SLATE, ModGround.POLISHED_VOID_SLATE_WALL, ModTearPond.TEAL_FROGLIGHT);
 
@@ -80,6 +80,11 @@ public enum StraySkin {
 
     public BlockState pillar() {
         return pillar.get().defaultBlockState();
+    }
+
+    /** The ribs of the domes: pale wherever the walls are dark, or nobody would see them against the void. */
+    public BlockState rib() {
+        return this == GROTTO || this == HEART ? Blocks.END_STONE_BRICKS.defaultBlockState() : pillar();
     }
 
     public BlockState wall() {

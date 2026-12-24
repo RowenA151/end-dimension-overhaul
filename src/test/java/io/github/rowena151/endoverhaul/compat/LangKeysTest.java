@@ -34,6 +34,19 @@ class LangKeysTest {
         return p;
     }
 
+    /** Jade never wraps and stands at the top of the screen; a tooltip is one line (docs/THEME.md). */
+    @Test
+    void hoverLinesAndTooltipsAreShort() throws IOException {
+        List<String> bad = new ArrayList<>();
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        for (String k : lang.keySet()) {
+            int most = k.startsWith("jade.endoverhaul.") ? 42 : k.startsWith("tooltip.endoverhaul.") ? 60 : Integer.MAX_VALUE;
+            String text = lang.get(k).getAsString();
+            if (text.length() > most) bad.add(k + " (" + text.length() + ", at most " + most + "): " + text);
+        }
+        assertTrue(bad.isEmpty(), "too long for one line: " + bad);
+    }
+
     @Test
     void noKeyIsDefinedTwice() throws IOException {
         List<String> dup = new ArrayList<>();

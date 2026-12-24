@@ -53,7 +53,7 @@ public class FirstJade implements IWailaPlugin {
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             String id = a.getServerData().getString("Regard");
-            if (!id.isEmpty()) t.add(Component.translatable("jade.endoverhaul.first.regard." + id).withStyle(ChatFormatting.GRAY));
+            if (!id.isEmpty()) JadeText.add(t, Component.translatable("jade.endoverhaul.first.regard." + id).withStyle(ChatFormatting.GRAY));
         }
 
         @Override
@@ -86,13 +86,13 @@ public class FirstJade implements IWailaPlugin {
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             var d = a.getServerData();
             if (!d.contains("AskItem")) return;
-            if (d.getBoolean("AskAnswered")) t.add(Component.translatable("jade.endoverhaul.well_ask.answered").withStyle(ChatFormatting.GRAY));
-            else if (d.getBoolean("AskSpent")) t.add(Component.translatable("jade.endoverhaul.well_ask.spent").withStyle(ChatFormatting.GRAY));
+            if (d.getBoolean("AskAnswered")) JadeText.add(t, Component.translatable("jade.endoverhaul.well_ask.answered").withStyle(ChatFormatting.GRAY));
+            else if (d.getBoolean("AskSpent")) JadeText.add(t, Component.translatable("jade.endoverhaul.well_ask.spent").withStyle(ChatFormatting.GRAY));
             else {
                 var rl = ResourceLocation.tryParse(d.getString("AskItem"));
                 if (rl == null) return;
                 var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(rl);
-                t.add(Component.translatable("jade.endoverhaul.well_ask.asks", d.getInt("AskLeft"), item.getDescription()).withStyle(ChatFormatting.GRAY));
+                JadeText.add(t, Component.translatable("jade.endoverhaul.well_ask.asks", d.getInt("AskLeft"), item.getDescription()).withStyle(ChatFormatting.GRAY));
             }
         }
 
@@ -108,11 +108,11 @@ public class FirstJade implements IWailaPlugin {
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             if (a.getEntity() instanceof TheFirst p && p.pilgrim()) {
-                t.add(Component.translatable("jade.endoverhaul.first.pilgrim").withStyle(ChatFormatting.DARK_AQUA));
+                JadeText.add(t, Component.translatable("jade.endoverhaul.first.pilgrim").withStyle(ChatFormatting.DARK_AQUA));
                 return;
             }
             if (!(a.getEntity() instanceof TheFirst f) || f.role() == FirstRole.NONE) return;
-            t.add(Component.translatable("jade.endoverhaul.first." + f.role().id()).withStyle(ChatFormatting.LIGHT_PURPLE));
+            JadeText.add(t, Component.translatable("jade.endoverhaul.first." + f.role().id()).withStyle(ChatFormatting.LIGHT_PURPLE));
         }
 
         @Override
