@@ -68,6 +68,17 @@ public final class HushedShoalsSmoke {
             require(end.getBlockState(p).isSolidRender(end, p), "a hole at " + p.toShortString() + where);
         for (BlockPos p : BlockPos.betweenClosed(s.heart().offset(-r, 3, -r), s.heart().offset(r, 14, r))) if (end.getBlockState(p).is(ModGround.VOID_SLATE_BRICKS.get())) bricks++;
         require(bricks > 60, "only " + bricks + " bricks" + where);
+        int slabs = 0;
+        StringBuilder gone = new StringBuilder();
+        for (BlockPos p : s.trail()) {
+            int before = slabs;
+            end.getChunk(p.getX() >> 4, p.getZ() >> 4, ChunkStatus.FULL, true);
+            for (int y = -3; y <= 3; y++) if (end.getBlockState(p.above(y)).is(Blocks.END_STONE_BRICK_SLAB)) slabs++;
+            if (slabs == before) gone.append(' ').append(p.toShortString()).append(": ").append(java.util.stream.IntStream.rangeClosed(-3, 3).mapToObj(y -> end.getBlockState(p.above(y)).getBlock().getDescriptionId()).toList());
+        }
+        require(HushedConfig.ringTrail() < 10 || s.trail().size() >= 2, "no slabs lead away" + where);
+        require(slabs * 3 >= s.trail().size() * 2, "only " + slabs + " slabs lead away, of " + s.trail().size() + where + ", instead" + gone);
+        EndOverhaul.LOGGER.info("SMOKE {} slabs lead away from the sunk ring", slabs);
         EndOverhaul.LOGGER.info("SMOKE sunk ring at {} with {} bricks over its floor and {} urns", s.heart().toShortString(), bricks, urns);
     }
 

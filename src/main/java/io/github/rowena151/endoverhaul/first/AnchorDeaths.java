@@ -13,7 +13,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 
 /**
  * Dying with a charged End Respawn Anchor as your spawn (docs/08): everything you carried is returned to the anchor,
- * and every charge it held is spent. The items wait there without despawning.
+ * and one of its charges is spent ({@code anchor.chargesPerDeath}). The items wait there without despawning.
  */
 public final class AnchorDeaths {
     private AnchorDeaths() {}
@@ -33,6 +33,7 @@ public final class AnchorDeaths {
         if (level == null) return null;
         BlockState state = level.getBlockState(pos);
         if (!EndRespawnAnchorBlock.isCharged(state)) return null;
+        if (drops.stream().allMatch(d -> d.getItem().isEmpty())) return null; // nothing to bring back, so nothing to pay for
         EndRespawnAnchorBlock.spend(level, pos, state);
         List<ItemEntity> moved = new ArrayList<>();
         double x = pos.getX() + 0.5, y = pos.getY() + 1.05, z = pos.getZ() + 0.5;

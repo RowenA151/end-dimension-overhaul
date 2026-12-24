@@ -23,7 +23,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public final class Gestures {
     private Gestures() {}
 
-    public enum Gesture { NONE, TEAR, LIFT, THROW, BOW, COWER, GIVE, SHIVER, SNAP, THUMP }
+    public enum Gesture { NONE, TEAR, LIFT, THROW, BOW, COWER, GIVE, SHIVER, SNAP, THUMP, CRADLE, STROKE }
 
     /** Server to client: {@code entity} does {@code gesture} for {@code ticks}. */
     public record Play(int entity, int gesture, int ticks) implements CustomPacketPayload {

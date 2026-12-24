@@ -13,9 +13,11 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -24,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,12 +44,14 @@ import org.jetbrains.annotations.Nullable;
  * ({@code dungeons.wildPaysKeys}): the way to the dragon is earned past the satellites' gates.
  */
 public class TrialVaultBlockEntity extends BlockEntity {
-    /** @param until the game tick the player's wait at this dungeon ends */
-    private record Owed(String theme, boolean keyed, boolean keys, boolean swift, long until) {}
+    /** @param until the game tick the player's wait at this dungeon ends @param prizes what it may pay them, to show */
+    private record Owed(String theme, boolean keyed, boolean keys, boolean swift, long until, List<Item> prizes) {}
 
     private final Map<UUID, Owed> owed = new LinkedHashMap<>();
     /** Players who took their opening: the game tick their dungeon is no longer spent (the box stands empty for them until then). */
     private final Map<UUID, Long> paid = new LinkedHashMap<>();
+    /** What it may hold, shown one after another ({@link TrialPrizes}; its core says what). */
+    private List<Item> prizes = List.of();
     /** Client only: the doors', lamp's and lights' eased pose. */
     public final TrialPose.State drawn = new TrialPose.State();
 
@@ -63,11 +68,26 @@ public class TrialVaultBlockEntity extends BlockEntity {
         return owed.containsKey(player);
     }
 
+    /** What to show {@code viewer} (null: anyone): what their own run may pay while it owes them, else what one here could. */
+    public List<Item> prizes(@Nullable UUID viewer) {
+        if (DungeonConfig.prizesShown() == 0) return List.of();
+        Owed o = viewer == null ? null : owed.get(viewer);
+        return o != null && !o.prizes().isEmpty() ? o.prizes() : prizes;
+    }
+
+    /** What a run at its core could pay out of here. */
+    public void show(List<Item> prizes) {
+        if (prizes.equals(this.prizes)) return;
+        this.prizes = List.copyOf(prizes);
+        sync();
+    }
+
     /** The vault owes each of {@code players} one opening for a run of {@code theme} (keyed or not); {@code keys}: Threshold Keys may be in it; {@code swift}: cleared with much of the clock left. */
     public void owe(Collection<UUID> players, String theme, boolean keyed, boolean keys, boolean swift) {
         long until = (level == null ? 0 : level.getGameTime()) + DungeonConfig.cooldownTicks();
+        List<Item> won = level instanceof ServerLevel sl ? TrialPrizes.ofRun(sl, theme, keyed, keys) : List.of();
         for (UUID p : players) {
-            owed.put(p, new Owed(theme, keyed, keys, swift, until));
+            owed.put(p, new Owed(theme, keyed, keys, swift, until, won));
             paid.remove(p);
         }
         update();
@@ -188,6 +208,7 @@ public class TrialVaultBlockEntity extends BlockEntity {
             e.putLong("until", o.until());
             e.putBoolean("keys", o.keys());
             e.putBoolean("swift", o.swift());
+            e.put("prizes", ids(o.prizes()));
             list.add(e);
         });
         tag.put("owed", list);
@@ -199,6 +220,17 @@ public class TrialVaultBlockEntity extends BlockEntity {
             done.add(e);
         });
         tag.put("paid", done);
+        tag.put("prizes", ids(prizes));
+    }
+
+    private static ListTag ids(List<Item> items) {
+        ListTag out = new ListTag();
+        for (Item i : items) out.add(StringTag.valueOf(BuiltInRegistries.ITEM.getKey(i).toString()));
+        return out;
+    }
+
+    private static List<Item> items(ListTag ids) {
+        return ids.stream().map(t -> ResourceLocation.tryParse(t.getAsString())).filter(i -> i != null && BuiltInRegistries.ITEM.containsKey(i)).<Item>map(BuiltInRegistries.ITEM::get).toList();
     }
 
     @Override
@@ -207,8 +239,9 @@ public class TrialVaultBlockEntity extends BlockEntity {
         owed.clear();
         for (Tag t : tag.getList("owed", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) t;
-            if (e.hasUUID("player")) owed.put(e.getUUID("player"), new Owed(e.getString("theme"), e.getBoolean("keyed"), e.getBoolean("keys"), e.getBoolean("swift"), e.getLong("until")));
+            if (e.hasUUID("player")) owed.put(e.getUUID("player"), new Owed(e.getString("theme"), e.getBoolean("keyed"), e.getBoolean("keys"), e.getBoolean("swift"), e.getLong("until"), items(e.getList("prizes", Tag.TAG_STRING))));
         }
+        prizes = items(tag.getList("prizes", Tag.TAG_STRING));
         paid.clear();
         for (Tag t : tag.getList("paid", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) t;

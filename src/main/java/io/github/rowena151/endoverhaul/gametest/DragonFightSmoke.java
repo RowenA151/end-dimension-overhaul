@@ -108,10 +108,11 @@ final class DragonFightSmoke {
                     awaiting = false;
                     attacks++;
                     seen.add(a);
-                    string = string == 0 || now.equals("perch") || now.equals("landing") || now.equals("-") && t - since > DragonAttackConfig.LINK.i() + 25 ? 1 : string + 1;
+                    string = string == 0 || now.equals("-") && t - since > DragonAttackConfig.LINK.i() + 25 ? 1 : string + 1;
                     longest = Math.max(longest, string);
                 }
                 if (d.attacks().beat() != DragonAttacks.Beat.NONE) string = 0; // nobody hits it here, so it is sizing someone up at the end of a rest, or roars at a new phase
+                if (is.equals("perch") || is.equals("landing")) string = 0; // on the ground it rests, and may be up a tick before it attacks
                 if (now.equals("-")) quiet += t - since;
                 now = is;
                 since = t;

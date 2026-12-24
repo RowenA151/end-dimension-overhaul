@@ -29,6 +29,8 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
     /** The brew's colour when it is full of dragon's breath: abyss cyan, paled by the light in it. */
     private static final int BREATH = 0xFF7FF5E4;
 
+    private static final String[] CLUMPS = {"clump_1", "clump_2", "clump_3"};
+
     /** An Overfull Brewer's own body, and whether the one being drawn is Overfull. */
     private final NamedGeoModel<T> overfull = new NamedGeoModel<>("overfull", "overfull", true);
     private boolean full;
@@ -46,7 +48,18 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
     }
 
     public static EndBrewerRenderer<EndBrewer> brewer(EntityRendererProvider.Context ctx) {
-        return new EndBrewerRenderer<>(ctx, "end_brewer", 0.4F);
+        return new EndBrewerRenderer<>(ctx, "end_brewer", 0.4F) {
+            /** The moods and gaits are made for an empty one and hide the clumps: one that holds some shows them in every clip. */
+            @Override
+            public void preRender(PoseStack pose, EndBrewer brewer, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer, boolean isReRender,
+                    float partialTick, int light, int overlay, int colour) {
+                super.preRender(pose, brewer, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
+                if (isReRender || brewer.overfull() || brewer.state() != EndBrewer.READY || brewer.isDeadOrDying()) return;
+                for (String c : CLUMPS) model.getBone(c).ifPresent(b -> {
+                    if (b.getScaleY() < 0.3F) b.updateScale(1, 1, 1);
+                });
+            }
+        };
     }
 
     public static EndBrewerRenderer<Ingestor> ingestor(EntityRendererProvider.Context ctx) {

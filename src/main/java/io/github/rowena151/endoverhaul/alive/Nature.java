@@ -87,7 +87,7 @@ public record Nature(Set<Trait> traits, double ahead, Predicate<PathfinderMob> f
         m.put(ModGrazers.BREATH_GRAZER.get(), of(0.7, e -> !(e instanceof BreathGrazer g) || !g.isFeeding(), Trait.GREETS, Trait.PLAYS, Trait.CALLS));
         m.put(ModPuffwisps.PUFFWISP.get(), of(0.2, e -> !(e instanceof Puffwisp p) || !p.giant() && p.skyHome() == null,
                 Trait.GREETS, Trait.DOZES, Trait.CURIOUS, Trait.CALLS, Trait.DREADS));
-        m.put(io.github.rowena151.endoverhaul.registry.ModBrewer.END_BREWER.get(), of(0.1, e -> !(e instanceof EndBrewer b) || b.state() == EndBrewer.IDLE && b.change() == EndBrewer.STEADY,
+        m.put(io.github.rowena151.endoverhaul.registry.ModBrewer.END_BREWER.get(), of(0.1, e -> !(e instanceof EndBrewer b) || (b.state() == EndBrewer.IDLE || b.feral() && b.state() == EndBrewer.READY && !b.overfull()) && b.change() == EndBrewer.STEADY,
                 Trait.GREETS, Trait.DOZES, Trait.CURIOUS, Trait.CALLS, Trait.DREADS));
         m.put(ModCrawlers.CHORUS_CRAWLER.get(), of(0.3, always, Trait.GREETS, Trait.PLAYS, Trait.DOZES, Trait.CURIOUS, Trait.CALLS, Trait.DREADS));
         m.put(io.github.rowena151.endoverhaul.registry.ModCaves.SEAM_CRAWLER.get(), of(0.3, always, Trait.GREETS, Trait.PLAYS, Trait.FROLICS,

@@ -1,2 +1,2 @@
 { "required": true, "minVersion": "0.8", "package": "io.github.rowena151.endfilm.mixin", "compatibilityLevel": "JAVA_21",
-  "client": ["EntityLightMixin", "EntityTurnMixin", "GlfwTimeMixin", "IrisTimerMixin"], "injectors": { "defaultRequire": 0 } }
+  "client": ["EntityLightMixin", "EntityTurnMixin", "GlfwTimeMixin", "IrisMemoryMixin", "IrisShadowMixin", "IrisTimerMixin", "LensParticleMixin"], "injectors": { "defaultRequire": 0 } }
