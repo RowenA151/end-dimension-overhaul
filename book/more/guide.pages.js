@@ -86,7 +86,12 @@ const SHOT_AT = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? {} : {'g-
 const pic = (f, cap, low) => `<figure class="shot${low ? ' low' : ''}"><img src="${SHOT_AT[f] || `shots/${f}.jpg`}" alt="${cap || ''}" loading="lazy">${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
 // a film shot in the game, on its page in place of a still picture: it plays by itself without sound, and a tap starts it over with sound (player.js).
 // REEL says where each one is: [film, first picture]. Until a film is there its page shows the picture `still`, with the words `was` under it.
-const REEL = {};
+const REEL = {
+  dg_sky_ruins: ['/_blob/8e0c3b8091ca9491ab0b629eb8d6a502', '/_blob/47374ce79fb4b43860c107186be80168'],
+  dg_hollow_pith: ['/_blob/b58df82b67358cdc4e51a5c256618644', '/_blob/e139cb9d9f247e2c7d1323685dc72a08'],
+  dg_long_road: ['/_blob/39be0111bc2ca36ed9e24dcf96f7fd7c', '/_blob/56d854fc091f7854f4725cc24778ecdf'],
+  dg_hive_spire: ['/_blob/7614a3b01052bc4439542703099125b5', '/_blob/e62114073031a75977ee8ab88d0ea33b'],
+};
 const reel = (id, cap, still, was = cap) => { const r = REEL[id]; if (!r) return still ? pic('g-' + still, was) : '';
   return `<figure class="reel" data-reel="${r[0]}"><video muted loop playsinline preload="none" poster="${r[1]}" aria-label="${cap}"></video><button type="button" class="big" aria-label="Play with sound">\u25B6</button><p class="wait" role="status"></p><figcaption>${cap}</figcaption></figure>`; };
 // one page for one guide entry. o.reel: a film, as reel() takes it; o.shot: an in-game shot in place of the guide's own picture; o.who: creatures to link to
