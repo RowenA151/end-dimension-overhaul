@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+[[mods]]
+modId="endspeed"
+version="1.0"
+displayName="End Speed"
+description='''Dev tool: measures how fast a game with any set of mods makes, ticks and draws its End and its Overworld, writes endspeed.json and quits.'''
