@@ -284,4 +284,29 @@ public class CustodianGameTests {
             done(h, p, c);
         });
     }
+
+    /** Its round: at a wall it puts a piece back, at a window it looks out, by its vault it remembers. */
+    @GameTest(template = "empty27", batch = "custodian", timeoutTicks = 6000)
+    public static void itsRoundTakesItToWallsWindowsAndItsVault(GameTestHelper h) {
+        floor(h);
+        for (int x = 6; x <= 20; x++)
+            for (int z = 6; z <= 20; z++)
+                for (int y = 1; y <= 5; y++)
+                    if (x == 6 || x == 20 || z == 6 || z == 20) h.setBlock(new BlockPos(x, y, z), y == 2 && (x + z) % 2 == 0 ? Blocks.MAGENTA_STAINED_GLASS : Blocks.PURPUR_BLOCK);
+        BlockPos vault = new BlockPos(13, 1, 13);
+        h.setBlock(vault, ModEnchanting.GUARDED_VAULT.get());
+        Custodian c = h.spawn(ModCustodian.CUSTODIAN.get(), new BlockPos(9, 1, 9));
+        c.setHome(h.absolutePos(vault));
+        java.util.Set<String> did = new java.util.TreeSet<>();
+        h.onEachTick(() -> {
+            String now = c.manners().shown();
+            if (now != null && c.manners().holding() && did.add(now)) {
+                Vec3 look = c.getViewVector(1.0F).multiply(1, 0, 1).normalize().scale(1.6);
+                BlockPos before = BlockPos.containing(c.position().add(look));
+                boolean wall = !h.getLevel().getBlockState(before).isAir() || !h.getLevel().getBlockState(before.above()).isAir();
+                h.assertTrue(now.equals("idle_remember") || wall, "it does " + now + " before nothing, at " + h.relativePos(c.blockPosition()));
+            }
+        });
+        h.succeedWhen(() -> h.assertTrue(did.containsAll(java.util.List.of("idle_tend", "idle_window", "idle_remember")), "its round so far: " + did));
+    }
 }

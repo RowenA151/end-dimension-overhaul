@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.registry.ModCityFolk;
 import io.github.rowena151.endoverhaul.stilled.CastOff;
 import io.github.rowena151.endoverhaul.stilled.Stilled;
 import io.github.rowena151.endoverhaul.stilled.StilledEvents;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -15,8 +16,12 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -219,6 +224,35 @@ public final class StilledGameTests {
         });
         h.runAfterDelay(40, () -> {
             h.assertTrue(held.home().equals(old) && free.home().closerThan(free.blockPosition(), 12), "the held one changed its place, or the free one did not");
+            h.succeed();
+        });
+    }
+
+    /** An Enderman blinks before its eyes: in irons it tries to do it too, and stays; a free one doesn't. */
+    @GameTest(template = "empty27", batch = "stilled", timeoutTicks = 500)
+    public static void itTriesToBlinkAfterAnEnderman(GameTestHelper h) {
+        room(h);
+        Stilled s = stilled(h, MIDDLE), free = stilled(h, new BlockPos(9, 1, 9));
+        for (Stilled one : List.of(s, free)) one.goalSelector.removeAllGoals(g -> true);
+        free.setFree();
+        EnderMan man = h.spawn(EntityType.ENDERMAN, new BlockPos(3, 1, 3));
+        man.setNoAi(true);
+        Vec3 stood = s.position();
+        h.runAfterDelay(210, () -> { // it leaves it be for its first ten seconds
+            Vec3 to = h.absoluteVec(new Vec3(3.5, 1, 9.5));
+            NeoForge.EVENT_BUS.post(new EntityTeleportEvent.EnderEntity(man, to.x, to.y, to.z));
+            h.runAfterDelay(3, () -> h.assertFalse("try_blink".equals(s.company().shown()), "it tries though nobody went anywhere"));
+        });
+        h.runAfterDelay(230, () -> {
+            Vec3 to = h.absoluteVec(new Vec3(3.5, 1, 9.5));
+            NeoForge.EVENT_BUS.post(new EntityTeleportEvent.EnderEntity(man, to.x, to.y, to.z));
+            man.moveTo(to.x, to.y, to.z);
+        });
+        h.runAfterDelay(300, () -> {
+            h.assertTrue("try_blink".equals(s.company().shown()), "it shows " + s.company().shown());
+            h.assertFalse("try_blink".equals(free.company().shown()), "a free one tries");
+            h.assertTrue(s.position().distanceTo(stood) < 0.5, "it went somewhere");
+            h.assertFalse(s.tryToBlink(null), "it tries over and over");
             h.succeed();
         });
     }

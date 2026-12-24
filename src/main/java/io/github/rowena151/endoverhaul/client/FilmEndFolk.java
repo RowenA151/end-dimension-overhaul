@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What vanilla's Endermen and Shulkers do more in the End ({@code endfolk/}), a villager in the player's place:
- * {@code scripts/film.sh folk-hurl folk-bow folk-swap folk-cower folk-greet folk-pass folk-gaze folk-snap folk-shelter folk-shell folk-knock folk-crew folk-crewlast folk-crewfall}. With
+ * {@code scripts/film.sh folk-hurl folk-bow folk-swap folk-cower folk-greet folk-pass folk-gaze folk-snap folk-shelter folk-shell folk-knock folk-tend folk-peek folk-tryblink folk-crew folk-crewlast folk-crewfall}. With
  * {@code TOUR_GRADLE_ARGS=-PwithEmf} and Fresh Animations in run-tour/resourcepacks (and options.txt): the same over its animations.
  */
 final class FilmEndFolk {
@@ -91,6 +91,24 @@ final class FilmEndFolk {
                     m[0] = FilmTour.bring(end, "endoverhaul:shellward", "", X + 1.5, Z + 3.0, 180);
                     m[1] = FilmTour.bring(end, "endoverhaul:shellless_shulker", "", X - 2.0, Z + 1.8, -90);
                 }, 10, m -> {}, 420),
+                // what the city's own do by themselves
+                new Scene("tend", 7, 2.2, m -> {
+                    for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) end.setBlock(new BlockPos(X + 2, Y + y, Z + 1 + x), Blocks.PURPUR_BLOCK.defaultBlockState(), 3);
+                    m[0] = FilmTour.bring(end, "endoverhaul:custodian", "", X + 0.5, Z + 2.5, -90);
+                }, 30, m -> FilmHerds.say("tend", ((io.github.rowena151.endoverhaul.custodian.Custodian) m[0]).stopAt("idle_tend", new BlockPos(X + 2, Y + 2, Z + 2))), 160),
+                new Scene("peek", 4, 1.4, m -> {
+                    m[0] = FilmTour.bring(end, "endoverhaul:shellward", "", X + 0.5, Z + 2.5, 180);
+                    m[1] = FilmTour.bring(end, "minecraft:villager", YOU, X - 1.5, Z - 5.5, 180);
+                }, 30, m -> FilmHerds.say("peek", ((io.github.rowena151.endoverhaul.entity.Shellward) m[0]).peekAt(m[1])), 170),
+                new Scene("tryblink", 6, 2.2, m -> {
+                    m[0] = FilmTour.bring(end, "endoverhaul:stilled", ",Domain:1L", X + 0.5, Z + 2.5, 200);
+                    m[0].goalSelector.removeAllGoals(g -> true); // or it is off to work before the other goes
+                    m[1] = FilmTour.bring(end, "minecraft:enderman", "", X + 3.0, Z + 4.5, 180);
+                }, 215, m -> {
+                    Vec3 to = new Vec3(X - 1.8, Y, Z + 0.5);
+                    net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderEntity(m[1], to.x, to.y, to.z));
+                    m[1].teleportTo(to.x, to.y, to.z);
+                }, 110),
                 // the Threshold Keeper's crew: idle, then each phase, one out of each arm and off to the Shellward
                 new Scene("crew", 8, 2.4, m -> {
                     m[0] = FilmTour.bring(end, "endoverhaul:threshold_keeper", ",Phase:1", X + 0.5, Z + 2.5, 180);

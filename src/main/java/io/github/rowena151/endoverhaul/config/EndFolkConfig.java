@@ -7,8 +7,8 @@ public final class EndFolkConfig {
     private EndFolkConfig() {}
 
     private static ModConfigSpec.BooleanValue SWAP, COWER, THROWN_SHELL, ALARM;
-    private static ModConfigSpec.IntValue HURL_WINDUP, HURL_REST, BOW_PITCH, BOW_HOLD, PEACE, GIFT_REST, SNAP_WINDUP, SNAP_SHUT, SNAP_REST, SHELTER_MOST, SHELTER_HEAL, SHELL_RANGE, KIN_REST, KNOCK_REST, COMPANY, COMPANY_REST, GAZE, GAZERS;
-    private static ModConfigSpec.DoubleValue HURL_MIN, HURL_MAX, HURL_DAMAGE, HURL_SPEED, SNAP_REACH, SNAP_DAMAGE, SNAP_PUSH, SHELTER_RANGE, SHELTER_AT, KIN_RANGE, ALARM_RANGE, WARD_HEARS, WARD_CITY, CROWD_QUIET, CROWD_ALIVE, COMPANY_RANGE;
+    private static ModConfigSpec.IntValue HURL_WINDUP, HURL_REST, BOW_PITCH, BOW_HOLD, PEACE, GIFT_REST, SNAP_WINDUP, SNAP_SHUT, SNAP_REST, WARD_PEEK_REST, SHELTER_MOST, SHELTER_HEAL, SHELL_RANGE, KIN_REST, KNOCK_REST, COMPANY, COMPANY_REST, GAZE, GAZERS;
+    private static ModConfigSpec.DoubleValue HURL_MIN, HURL_MAX, HURL_DAMAGE, HURL_SPEED, SNAP_REACH, SNAP_DAMAGE, SNAP_PUSH, SHELTER_RANGE, SHELTER_AT, KIN_RANGE, ALARM_RANGE, WARD_HEARS, WARD_CITY, WARD_PEEKS, CROWD_QUIET, CROWD_ALIVE, COMPANY_RANGE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("Vanilla's Endermen and Shulkers in the End, and the Shulkers' kin. Elsewhere, and in Trials, they are as in vanilla.").push("endFolk");
@@ -49,6 +49,8 @@ public final class EndFolkConfig {
         ALARM = b.comment("Whether Shulkers, Shellless Shulkers and Shellwards stand up for each other when a player hurts one.").define("kinAlarm", true);
         ALARM_RANGE = b.comment("Blocks within which they do.").defineInRange("kinAlarmRange", 12.0, 0.0, 64.0);
         WARD_HEARS = b.comment("Blocks within which a sleeping Shellward wakes at a chest, barrel or vault being used (block tag shellward_minds; 0: it doesn't).").defineInRange("shellwardHearsChests", 10.0, 0.0, 64.0);
+        WARD_PEEKS = b.comment("Blocks from which the one inside a sleeping Shellward lifts the lid a crack to look at you while your back is turned (0: never). Look at it and the lid drops.").defineInRange("shellwardPeekRange", 18.0, 0.0, 64.0);
+        WARD_PEEK_REST = b.comment("Fewest ticks between two such peeks; twice that once you caught it.").defineInRange("shellwardPeekRest", 300, 20, 72000);
         WARD_CITY = b.comment("Chance that a Shellward stands by a treasure chest in an End City.").defineInRange("shellwardCityChance", 0.4, 0.0, 1.0);
         b.pop();
     }
@@ -90,5 +92,7 @@ public final class EndFolkConfig {
     public static boolean alarm() { return ALARM.get(); }
     public static double alarmRange() { return ALARM_RANGE.get(); }
     public static double wardHears() { return WARD_HEARS.get(); }
+    public static double wardPeeks() { return WARD_PEEKS.get(); }
+    public static int wardPeekRest() { return WARD_PEEK_REST.get(); }
     public static double wardCity() { return WARD_CITY.get(); }
 }
