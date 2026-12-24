@@ -209,7 +209,15 @@ final class SkyWatch {
         if (m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w && w.free() && !m.level().getEntitiesOfClass(io.github.rowena151.endoverhaul.elder.ElderWyrm.class, m.getBoundingBox().inflate(14)).isEmpty()) return "beside the elder";
         String goals = m.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).filter(s -> !s.isEmpty()).sorted().collect(Collectors.joining("+"));
         String pose = m.getPose() == Pose.STANDING ? "" : m.getPose().name().toLowerCase(java.util.Locale.ROOT) + " ";
-        return pose + (goals.isEmpty() ? m.getDeltaMovement().length() > 0.03 ? "moves" : "still" : goals);
+        return pose + (goals.isEmpty() ? moved(m) ? "moves" : "still" : goals);
+    }
+
+    /** Where each was when last looked at: some (Rasps, Liths) go without a speed of their own. */
+    private static final java.util.Map<Mob, Vec3> WAS = new java.util.WeakHashMap<>();
+
+    private static boolean moved(Mob m) {
+        Vec3 was = WAS.put(m, m.position());
+        return m.getDeltaMovement().length() > 0.03 || was != null && was.distanceToSqr(m.position()) > 0.04;
     }
 
     private void tell() {

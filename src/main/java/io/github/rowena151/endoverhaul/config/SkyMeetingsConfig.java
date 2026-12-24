@@ -6,13 +6,15 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class SkyMeetingsConfig {
     private SkyMeetingsConfig() {}
 
-    private static ModConfigSpec.IntValue SHELTER_RANGE, SHELTER_TICKS, BOW_RANGE, BOW_TICKS, BOW_REST, MOB_RANGE, MOB_WYRMS, MOB_PASSES, MOB_DRIVEN, SHY, MOB_REST, FOLLOW_RANGE;
+    private static ModConfigSpec.IntValue SHELTER_RANGE, SHELTER_TICKS, SHELTER_MOST, SHELTER_REST, BOW_RANGE, BOW_TICKS, BOW_REST, MOB_RANGE, MOB_WYRMS, MOB_PASSES, MOB_DRIVEN, SHY, MOB_REST, FOLLOW_RANGE;
     private static ModConfigSpec.DoubleValue BOW_SPEED, MOB_SPEED;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("How the sky's creatures of different kinds meet (docs/22).").push("skyMeetings");
         SHELTER_RANGE = b.comment("Frightened Moonfish hide among the tendrils of a giant Puffwisp this near, where no dragon follows them, blocks (0: they never do).").defineInRange("shelterRange", 48, 0, 128);
         SHELTER_TICKS = b.comment("Ticks they stay there after their fright is over.").defineInRange("shelterTicks", 160, 0, 72000);
+        SHELTER_MOST = b.comment("Longest they stay there in all, however often they are frightened again, ticks.").defineInRange("shelterMost", 500, 1, 72000);
+        SHELTER_REST = b.comment("Ticks before the same school hides again.").defineInRange("shelterRest", 1600, 0, 72000);
         SHY = b.comment("How near a dragon comes to one that hides there before it pulls out, blocks.").defineInRange("shyDistance", 14, 0, 64);
         BOW_RANGE = b.comment("Skyrays come and play before the bow of a Lith that drifts by this near, blocks (0: they never do).").defineInRange("bowRange", 48, 0, 128);
         BOW_TICKS = b.comment("Ticks they keep it up.").defineInRange("bowTicks", 700, 1, 72000);
@@ -46,6 +48,8 @@ public final class SkyMeetingsConfig {
 
     public static int shelterRange() { return i(SHELTER_RANGE, 48); }
     public static int shelterTicks() { return i(SHELTER_TICKS, 160); }
+    public static int shelterMost() { return i(SHELTER_MOST, 500); }
+    public static int shelterRest() { return i(SHELTER_REST, 1600); }
     public static int bowRange() { return i(BOW_RANGE, 48); }
     public static int bowTicks() { return i(BOW_TICKS, 700); }
     public static int bowRest() { return i(BOW_REST, 2400); }

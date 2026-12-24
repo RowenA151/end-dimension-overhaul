@@ -68,7 +68,7 @@ final class School {
     /** The giant Puffwisp it hides under, and until when; the Lith before whose bow it plays, and from when it would again. */
     @Nullable
     private Puffwisp shelter;
-    private long shelterUntil = Long.MIN_VALUE, bowFrom = Long.MIN_VALUE;
+    private long shelterUntil = Long.MIN_VALUE, shelterSince, shelterFrom = Long.MIN_VALUE, bowFrom = Long.MIN_VALUE;
     @Nullable
     private BowPlay bow;
     /** Whether what it last scattered from is worth hiding from. */
@@ -219,7 +219,8 @@ final class School {
     private void seekShelter(ServerLevel level, long now) {
         if (scared(now)) shelterUntil = scaredUntil + SkyMeetingsConfig.shelterTicks();
         if (shelter != null) {
-            if (now < shelterUntil && shelter.isAlive()) return;
+            if (now < shelterUntil && now - shelterSince < SkyMeetingsConfig.shelterMost() && shelter.isAlive()) return;
+            shelterFrom = now + SkyMeetingsConfig.shelterRest();
             shelter = null;
             // it forms up again where they are, and swims home from there
             point = members.stream().map(Skyfish::position).reduce(Vec3.ZERO, Vec3::add).scale(1.0 / Math.max(1, members.size()));
@@ -227,9 +228,10 @@ final class School {
             return;
         }
         double r = SkyMeetingsConfig.shelterRange();
-        if (r <= 0 || species != Skyfish.Species.MOONFISH || track != null || !hides || !scared(now)) return;
+        if (r <= 0 || species != Skyfish.Species.MOONFISH || track != null || !hides || !scared(now) || now < shelterFrom) return;
         for (Puffwisp w : level.getEntitiesOfClass(Puffwisp.class, AABB.ofSize(point, r * 2, r * 2, r * 2), w -> w.isAlive() && w.giant() && w.distanceToSqr(point) <= r * r))
             if (shelter == null || w.distanceToSqr(point) < shelter.distanceToSqr(point)) shelter = w;
+        shelterSince = now;
     }
 
     /** Skyrays with a Lith going by come and play before its bow. */
