@@ -383,7 +383,7 @@ the crag's rim, a step a block with sloping sides and nothing lying in it, so ev
 
 ## Ruins in the Shoals
 `skylayer/SkyRuins`, config `skyLayer.ruins`; `/endoverhaul locate skyruin`. A chain of islets has a ruin a few stepping stones
-off its largest one by `ruinChance` (0.33, where there is room: about one every 420 blocks), never in a Roost or a Halo.
+off its largest one by `ruinChance` (0.42, where there is room: about one every 370 blocks), never in a Roost or a Halo.
 - **Torn Tower**: three storeys of an End City tower on the ground it tore loose with, each slid a block off the one under it,
   its far corner ripped open and drifting beside it in lumps. Stairs wind up inside to the tower's own vault, cracked by the fall, with a city's treasure on the open top
   floor (`chests/torn_tower`); two Shulkers (`tornTowerShulkers`) wait on the way, and by `tornTowerWickChance` (0.5) a Wick is still chained at the top, which
@@ -392,8 +392,13 @@ off its largest one by `ruinChance` (0.33, where there is room: about one every 
 - **Slipped Mooring**: an islet a great chain once held. The chain hangs from a pin through a shaft in it, its last link still
   clenched round a piece of what it was tied to. A Driftvine is the way down and back up; two of the First's Urns
   (`mooringUrns`, `pots/slipped_mooring`) and Hoard Crystals lie there, in what is left of a well. A landing stage points at the nearest fixed star. A brick ledge square to the vine's top is the way back out. Only on islets high enough for three links.
+- **Stranded Ship** (`skylayer/SkyShipwreck`): an End Ship run up on a small islet, its bow pushed into the ground and its stern over the void, leaning to one
+  side. 29 blocks long, laid as whole blocks sheared by the lean, so its deck and floors still walk. In by the hole in its side, half closed with End Cobblestone: the hold with
+  two Shulkers (`strandedShipShulkers`), two of the First's Urns (`strandedShipUrns`) and a sculk place in the bow; up the steps under the open hatch to the deck, down into the
+  cabin with the ship's vault (`chests/stranded_ship`: a city's treasure, and a Star Chart or rockets). The torn sail is moth wing, the anchor hangs from the stern, and every wing husk is
+  empty. By `strandedShipMenderChance` (0.5) one of the Stilled stands free by the hole. A third of the ruins (`strandedShipWeight`).
 Like the Aerie, a ruin is worked out whole once (`SkyVolume`), cached, and each chunk writes its share. `SkyRuinsTest` walks from
-the islet to each vault and urn and back. Tour: `skyx-ruins`.
+the islet to each vault and urn and back. Tour: `skyx-ruins`, `skyx-ship`.
 
 ## The Starward Observatory
 `skylayer/SkyObservatory`, config `skyLayer.observatory`; the Halo's dungeon, one under every Fixed Star by default

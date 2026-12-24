@@ -113,7 +113,11 @@ final class LocateSky {
                     double dist = Math.hypot(r.x() - origin.getX(), r.z() - origin.getZ());
                     if (dist > reach.blocks()) continue;
                     int[] d = r.door();
-                    found.add(new Found(r.kind() == SkyRuins.Kind.TORN_TOWER ? "Torn Tower" : "Slipped Mooring", "Its ground is at y " + d[1], null, new BlockPos(d[0], d[1] + 1, d[2]), true, dist,
+                    found.add(new Found(switch (r.kind()) {
+                        case TORN_TOWER -> "Torn Tower";
+                        case SLIPPED_MOORING -> "Slipped Mooring";
+                        case STRANDED_SHIP -> "Stranded Ship";
+                    }, "Its ground is at y " + d[1], null, new BlockPos(d[0], d[1] + 1, d[2]), true, dist,
                             "/execute in minecraft:the_end run tp @s " + d[0] + " " + (d[1] + 1) + " " + d[2]));
                 }
             }

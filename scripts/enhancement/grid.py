@@ -10,6 +10,16 @@ PAL = {
     "rebound": {"1": "34163f", "2": "5d2c6c", "3": "8c4994", "4": "b671b4", "5": "e0aadb", "y": "f2efa8", "z": "b9b45c"},
     "hushed": {"1": "7d6c9f", "2": "b3a4d2", "3": "dcd1f0", "4": "ffffff", "p": "3f2268", "q": "8c50c4"},
 }
+# Armor is seen all at once: it has the colours of the material as it lies in the hand (membrane, crystal, shard, chain, pinstone, shell, dust)
+WORN = {
+    "anchored": {"1": "3b2a40", "2": "6f516c", "3": "9c8a83", "4": "c3b9a1", "5": "e4e1cb"},
+    "drift": {"2": "ae8420", "3": "e4ba38", "4": "fcdc5e", "5": "fffdea", "t": "4d8791", "u": "93c7ce", "v": "ffffff"},
+    "upfall": {"2": "6a4bc4", "3": "9c7bff", "4": "cfc0ff", "5": "f4f0ff"},
+    "chained": {"1": "1a2030", "2": "252c3d", "3": "495065", "4": "6f7891", "5": "9aa3b5"},
+    "pinned": {"1": "332c47", "2": "4d4367", "3": "655a86", "4": "8a7eb0", "6": "e2d6ff"},
+    "rebound": {"1": "432650", "2": "6c486b", "3": "845289", "4": "976997", "5": "ba93b9"},
+    "hushed": {"3": "ad94cf", "4": "d6c9e6", "5": "f7f2fa", "p": "341e4e", "q": "7856a0"},
+}
 E = list(PAL)
 DARKER = {"5": "4", "4": "3", "3": "2", "2": "1"}
 G = {}  # what is drawn: G[kind of gear][zone][enhancement] = rows. Zone 0 is the first slot's, 1 the second's, 2 the third's.
