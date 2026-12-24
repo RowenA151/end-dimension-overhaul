@@ -204,6 +204,9 @@ public final class LookConfig {
     public static final Num DUST_TICKS = t("stir", "dustTicks", 22, 2, 200, "Client: how long a puff of dust hangs, ticks, give or take a third.");
     public static final Num DUST_ALPHA = d("stir", "dustOpacity", 0.55, 0.0, 1.0, "Client: how solid a puff of dust is.");
 
+    // ---- pools of Void Tears (client) ----
+    public static final Num TEARS_LIT = t("tears", "litColour", 0x3FE6D2, 0, 0xFFFFFF, "The colour of Void Tears with a Teal Void Froglight under them or one block to the side of that, in any End biome (0: the biome's own water colour). Reload the chunks (F3+A) after a change.");
+
     // ---- the void at work: gates, wells, altars (client) ----
     public static final Num SPARK_SIZE = d("spark", "size", 0.11, 0.02, 1.0, "A void spark's size, blocks (vanilla's portal mote is about 0.09).");
     public static final Num SPARK_TICKS = t("spark", "ticks", 50, 5, 400, "How long a void spark lasts, ticks, give or take a quarter.");
