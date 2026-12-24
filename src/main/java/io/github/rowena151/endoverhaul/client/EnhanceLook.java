@@ -1,7 +1,9 @@
 package io.github.rowena151.endoverhaul.client;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import com.mojang.math.Axis;
 import io.github.rowena151.endoverhaul.EndOverhaul;
@@ -13,7 +15,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Function;
 import javax.annotation.Nullable;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ElytraModel;
 import net.minecraft.client.model.HumanoidModel;
@@ -21,6 +25,7 @@ import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -28,6 +33,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -68,6 +74,21 @@ public final class EnhanceLook {
     private static final float KNOWN = 0.55F, UNKNOWN = 0.75F;
     /** Half the thickness of a thing that draws itself, in pixels: a guess. */
     private static final float SOLID = 1;
+
+    /**
+     * Vanilla's type for armor, a hair nearer the eye. Iris draws a trim after everything painted here, whatever was asked for first,
+     * and at one depth the later one wins. An enchantment's glint skips what lies nearer, so this is for a trim under a shader pack only.
+     */
+    private static final Function<ResourceLocation, RenderType> OVER_TRIM = Util.memoize(sheet -> RenderType.create("endoverhaul_over_trim", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, false,
+            RenderType.CompositeState.builder().setShaderState(RenderStateShard.RENDERTYPE_ARMOR_CUTOUT_NO_CULL_SHADER).setTextureState(new RenderStateShard.TextureStateShard(sheet, false, false))
+                    .setCullState(RenderStateShard.NO_CULL).setLightmapState(RenderStateShard.LIGHTMAP).setOverlayState(RenderStateShard.OVERLAY)
+                    .setLayeringState(new RenderStateShard.LayeringStateShard("endoverhaul_over_trim", () -> {
+                        RenderStateShard.VIEW_OFFSET_Z_LAYERING.setupRenderState();
+                        RenderStateShard.POLYGON_OFFSET_LAYERING.setupRenderState();
+                    }, () -> {
+                        RenderStateShard.POLYGON_OFFSET_LAYERING.clearRenderState();
+                        RenderStateShard.VIEW_OFFSET_Z_LAYERING.clearRenderState();
+                    })).createCompositeState(true)));
 
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final double FAR = 40;
@@ -116,7 +137,7 @@ public final class EnhanceLook {
             String kind = kind(stack, icon, flat);
             pose.translate(0, 0, 0.5F);
             if (gear == GearKind.ARMOR) on = new Enhancements(List.of(on.all().getLast())); // the one that is seen on the body too
-            if (kind != null) zones(kind, on, gear == GearKind.ARMOR && stack.has(DataComponents.TRIM) ? 1 : 0, pose, to, sling && !flat ? 0.8F : half, bag, light, overlay);
+            if (kind != null) zones(kind, on, gear == GearKind.ARMOR && stack.has(DataComponents.TRIM) && !(stack.getItem() instanceof ElytraItem) ? 1 : 0, pose, to, sling && !flat ? 0.8F : half, bag, light, overlay);
             else if (flat) for (int i = 0; i < Math.min(3, on.all().size()); i++) art.lined(icon, on.all().get(i), i).draw(pose.last(), to, half + i * 0.01F, bag, light, overlay);
             else if (gear != GearKind.ARMOR) for (int i = 0; i < Math.min(2, on.all().size()); i++) art.drawing("pickaxe", on.all().get(i), i + 1).fixed().draw(pose.last(), to, half, false, light, overlay); // a solid thing of unknown shape: its handle
         }
@@ -209,8 +230,9 @@ public final class EnhanceLook {
 
     private static void paint(PoseStack pose, MultiBufferSource buffers, int light, Model model, Enhancement e, String sheet) {
         String name = e.getSerializedName() + "_" + sheet;
-        model.renderToBuffer(pose, buffers.getBuffer(RenderType.armorCutoutNoCull(EnhanceArt.sheet(name))), light, OverlayTexture.NO_OVERLAY);
-        if (art.shines(name)) model.renderToBuffer(pose, buffers.getBuffer(RenderType.armorCutoutNoCull(EnhanceArt.sheet(name + "_lit"))), LightTexture.pack(Math.max(LightTexture.block(light), 13), LightTexture.sky(light)), OverlayTexture.NO_OVERLAY);
+        Function<ResourceLocation, RenderType> type = sheet.endsWith("_trim") && DeckMesh.shaderPackInUse() ? OVER_TRIM : RenderType::armorCutoutNoCull;
+        model.renderToBuffer(pose, buffers.getBuffer(type.apply(EnhanceArt.sheet(name))), light, OverlayTexture.NO_OVERLAY);
+        if (art.shines(name)) model.renderToBuffer(pose, buffers.getBuffer(type.apply(EnhanceArt.sheet(name + "_lit"))), LightTexture.pack(Math.max(LightTexture.block(light), 13), LightTexture.sky(light)), OverlayTexture.NO_OVERLAY);
     }
 
     private static void parts(PoseStack pose, MultiBufferSource buffers, LivingEntity who, EquipmentSlot slot, int light, Enhancement e, HumanoidModel<?> body) {
@@ -227,11 +249,10 @@ public final class EnhanceLook {
             };
             pose.pushPose();
             bone.translateAndRotate(pose);
-            if (p.motion().equals("round")) pose.mulPose(Axis.YP.rotation(t * 0.03F % Mth.TWO_PI));
             pose.scale(side, 1, 1);
-            pose.translate(p.x() / 16, p.y() / 16 + (p.motion().equals("bob") || p.motion().equals("round") ? Mth.sin(t * 0.07F + p.x()) * 0.6F / 16 : 0), p.z() / 16);
+            pose.translate(p.x() / 16, p.y() / 16 + (p.motion().equals("bob") ? Mth.sin(t * 0.07F + p.x()) * 0.6F / 16 : 0), p.z() / 16);
             pose.scale(1, -1, -1); // up is up again
-            pose.mulPose(Axis.YP.rotationDegrees(p.turnY() + (p.motion().equals("flap") ? (Mth.sin(t * 0.09F) + 1) * 7 : 0)));
+            pose.mulPose(Axis.YP.rotationDegrees(p.turnY()));
             pose.mulPose(Axis.XP.rotationDegrees(p.turnX()));
             pose.mulPose(Axis.ZP.rotationDegrees(p.turnZ() + (p.motion().equals("sway") ? sway(who, t) : 0)));
             p.shape().draw(pose.last(), to, 0.3F, false, light, OverlayTexture.NO_OVERLAY);
