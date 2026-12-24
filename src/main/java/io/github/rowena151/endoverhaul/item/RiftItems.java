@@ -98,7 +98,7 @@ public final class RiftItems {
             if (ctx.getLevel() instanceof ServerLevel level) {
                 var r = RiftRegistry.edit(level.getServer(), n -> n.place(d.loose(), RiftRegistry.place(level, pos)));
                 if (!r.ok()) {
-                    if (ctx.getPlayer() != null) say(ctx.getPlayer(), "refused." + r.refusal().name().toLowerCase());
+                    if (ctx.getPlayer() != null) say(ctx.getPlayer(), "refused." + r.refusal().name().toLowerCase(java.util.Locale.ROOT));
                     return InteractionResult.FAIL;
                 }
                 RiftGates.setHalf(level, pos, d.pair(), d.side(), r.value().half(d.side()).moves(), r.value().chained());

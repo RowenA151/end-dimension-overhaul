@@ -1799,3 +1799,8 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
 - "think of creatures that aren't going to interact every day. But creatures that will, on maybe edges of biomes, interact, or only when taken away into a pretty new area", and flesh out the present ones "quite a bit".
 - Claude's calls: sixteen new rows in `alive/Encounters` (docs/12 has the table), most with a vanilla animal or for one led out of its biome; the present ones got a second beat and an answer from the other side. Nothing is gained by any of them, so there is nothing to farm. The End's creatures look up at rain and find a roof, watch the sunrise and sleep by campfires.
 - A freed Stilled that built up a blast used to close the top over a gap lower down it could then not reach, and gave that block up as an item. It now fills the lowest first.
+
+## Rowen, 2026-12-24: one lore
+- "One on lore and ideas that can flesh out and unify our current lore", with "a few recursive rounds of iteration".
+- docs/13 is now the one canon for the surface, the sky and the deep; Rowen's own decisions are marked **[R]** in it, everything else is Claude's and open to change. Texts that contradicted it were corrected (docs, bestiary, lang file, design book).
+- Claude's calls worth a second look: Shulkers came down with the dragons' country and moved into the cities by themselves; dragons fought each other and most of today's Wastes were held once; the Overworld's builders set the Trial Cores in the First's halls; the held First forged the irons and stood the Eyries' crystal towers.
