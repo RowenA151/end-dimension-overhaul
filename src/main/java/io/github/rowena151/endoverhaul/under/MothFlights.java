@@ -46,6 +46,7 @@ public final class MothFlights {
     public static void taken(ServerLevel level, ChorusMoth m) {
         BlockPos home = home(m);
         if (home == null || level.isLoaded(home) && Nests.kept(level.getBlockState(home))) return;
+        m.getPersistentData().remove(HOME); // lost once, whatever becomes of it
         RoostLosses.get(level).lose(home, level.getGameTime());
     }
 

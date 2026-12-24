@@ -636,6 +636,12 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         super.setPersistenceRequired();
     }
 
+    @Override
+    public void setLeashedTo(net.minecraft.world.entity.Entity holder, boolean broadcast) {
+        super.setLeashedTo(holder, broadcast);
+        if (level() instanceof ServerLevel sl) io.github.rowena151.endoverhaul.under.MothFlights.taken(sl, this);
+    }
+
     /** Killed by anything but another creature's hunting, its roost has lost it. */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {

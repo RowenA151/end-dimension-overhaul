@@ -32,6 +32,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -146,6 +147,27 @@ public final class NestHomesGameTests {
         MothFlights.setHome(named, abs);
         h.assertFalse(MothRoostBlock.enter(level, abs, named), "a named moth went in and lost its name");
         named.discard();
+        // a moth that moves between two wild roosts is lost to neither; one led off on a lead is lost, once
+        BlockPos other = abs.east(2);
+        level.setBlockAndUpdate(other, roost(0, false));
+        level.setBlockAndUpdate(abs, roost(0, false));
+        long now = level.getGameTime();
+        ChorusMoth moved = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 2.5, 2.5));
+        MothFlights.setHome(moved, other);
+        h.assertTrue(MothRoostBlock.enter(level, abs, moved) && RoostLosses.get(level).lost(other, now) == 0, "a moth that moved next door counts as lost");
+        ChorusMoth led = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 2.5, 2.5));
+        MothFlights.setHome(led, other);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        led.setLeashedTo(player, false);
+        led.setLeashedTo(player, false);
+        h.assertTrue(RoostLosses.get(level).lost(other, now) == 1, "a moth on a lead counts as " + RoostLosses.get(level).lost(other, now) + " lost");
+        led.discard();
+        level.setBlockAndUpdate(other, Blocks.AIR.defaultBlockState());
+        // full, a kept roost hatches no more
+        level.setBlockAndUpdate(abs, roost(3, true));
+        level.setBlockAndUpdate(other, Blocks.CHORUS_FLOWER.defaultBlockState());
+        h.assertFalse(MothRoostBlock.hatch(level, abs), "a full kept roost hatched another");
+        level.setBlockAndUpdate(other, Blocks.AIR.defaultBlockState());
         h.succeed();
     }
 
