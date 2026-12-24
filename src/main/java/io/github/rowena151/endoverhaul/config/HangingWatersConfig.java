@@ -9,9 +9,9 @@ public final class HangingWatersConfig {
     private HangingWatersConfig() {}
 
     private static ModConfigSpec.BooleanValue ON, HELD;
-    private static ModConfigSpec.IntValue LEVEL, FALL_CELL, CAIRN_CELL, BELL_CELL, BOTTOM, TENDRIL_MAX, FOG_COLOR, FOG_END, SHAFT_LENGTH, SHAFT_LAMPS, SHADE_COLOR, SQUID_CAP, SQUID_GROUP, FISH_CAP, FISH_GROUP, INTERVAL, TRIES, RANGE;
+    private static ModConfigSpec.IntValue LEVEL, FALL_CELL, HEAD_CELL, CAIRN_CELL, BELL_CELL, BOTTOM, TENDRIL_MAX, FOG_COLOR, FOG_END, SHAFT_LENGTH, SHAFT_LAMPS, SHADE_COLOR, SQUID_CAP, SQUID_GROUP, FISH_CAP, FISH_GROUP, INTERVAL, TRIES, RANGE;
     private static ModConfigSpec.DoubleValue SHARE, SCALE, SWING, LAKE_SHARE, LAKE_SCALE, LAKE_DEPTH, LANE_SCALE, LANE_WIDTH, LANE_DEPTH, UPPER_SHARE, UPPER_RISE, LOWER_DROP,
-            UPPER_WIDTH, UPPER_DEPTH, UPPER_FALLS, VOID_FALLS, REEFS, BELL_CHANCE, BELL_RADIUS, BELL_GLOW, BELL_URN, DRIFT_LAMPS, SHAFT_GLOW, TENDRILS, TUFTS, HANGING, MOSS, GLOW, HOARD, STANDS, SHADE, SHEEN, FALL_GLOW, FALL_SPEED, FALL_SPRAY, SHEEN_SPEED, SHEEN_SIZE;
+            UPPER_WIDTH, UPPER_DEPTH, UPPER_FALLS, VOID_FALLS, REEFS, HEAD_CHANCE, HEAD_RADIUS, HEAD_RINGS, BELL_CHANCE, BELL_RADIUS, BELL_GLOW, BELL_URN, DRIFT_LAMPS, SHAFT_GLOW, TENDRILS, TUFTS, HANGING, MOSS, GLOW, HOARD, STANDS, SHADE, SHEEN, FALL_GLOW, FALL_SPEED, FALL_SPRAY, SHEEN_SPEED, SHEEN_SIZE;
 
     static void define(ModConfigSpec.Builder b) {
         HangingWaters.Settings d = HangingWaters.Settings.DEFAULT;
@@ -38,6 +38,10 @@ public final class HangingWatersConfig {
         UPPER_FALLS = b.comment("Chance a cell under an upper river holds a fall.").defineInRange("upperFallChance", d.upperFalls(), 0.0, 1.0);
         VOID_FALLS = b.comment("Chance a cell under a lake or lane holds a fall into the void.").defineInRange("voidFallChance", d.voidFalls(), 0.0, 1.0);
         REEFS = b.comment("How readily slate reefs hang in the deep parts (0: none).").defineInRange("reefs", d.reefs(), 0.0, 1.0);
+        HEAD_CELL = b.comment("Grid that may hold one reef head (shelves of slate round a stem, or a ring to swim through) in deep water, blocks. Keep it over 2.5 times headRadius plus 6, or large heads find no room.").defineInRange("headCell", d.headCell(), 20, 1024);
+        HEAD_CHANCE = b.comment("Chance a cell with room for a reef head holds one (0: none).").defineInRange("headChance", d.headChance(), 0.0, 1.0);
+        HEAD_RADIUS = b.comment("A reef head's middle radius, blocks.").defineInRange("headRadius", d.headRadius(), 3.0, 12.0);
+        HEAD_RINGS = b.comment("Share of the reef heads with room for it that are a ring to swim through.").defineInRange("ringShare", d.ringShare(), 0.0, 1.0);
         CAIRN_CELL = b.comment("Grid that may hold one drowned cairn of the First, on a reef in a deep lake, blocks.").defineInRange("cairnCell", d.cairnCell(), 48, 4096);
         BELL_CELL = b.comment("Grid that may hold one air bell, a hollow rock in a lake with air inside, blocks.").defineInRange("bellCell", d.bellCell(), 32, 4096);
         BELL_CHANCE = b.comment("Chance a cell with room for one holds an air bell (0: none).").defineInRange("bellChance", d.bellChance(), 0.0, 1.0);
@@ -96,6 +100,7 @@ public final class HangingWatersConfig {
                 get(LAKE_SHARE, d.lakeShare()), get(LAKE_SCALE, d.lakeScale()), get(LAKE_DEPTH, d.lakeDepth()), get(LANE_SCALE, d.laneScale()), get(LANE_WIDTH, d.laneWidth()),
                 get(LANE_DEPTH, d.laneDepth()), get(UPPER_SHARE, d.upperShare()), get(UPPER_RISE, d.upperRise()), get(LOWER_DROP, d.lowerDrop()), get(UPPER_WIDTH, d.upperWidth()),
                 get(UPPER_DEPTH, d.upperDepth()), get(FALL_CELL, d.fallCell()), get(UPPER_FALLS, d.upperFalls()), get(VOID_FALLS, d.voidFalls()), get(REEFS, d.reefs()),
+                get(HEAD_CELL, d.headCell()), get(HEAD_CHANCE, d.headChance()), get(HEAD_RADIUS, d.headRadius()), get(HEAD_RINGS, d.ringShare()),
                 get(CAIRN_CELL, d.cairnCell()), get(BELL_CELL, d.bellCell()), get(BELL_CHANCE, d.bellChance()), get(BELL_RADIUS, d.bellRadius()), get(BOTTOM, d.bottomMin()), VoidTearsBlock.SEA_LEVEL);
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) cache = c;
         return c;

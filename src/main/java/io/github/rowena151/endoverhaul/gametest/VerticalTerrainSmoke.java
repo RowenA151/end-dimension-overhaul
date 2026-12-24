@@ -103,32 +103,27 @@ public final class VerticalTerrainSmoke {
     /** As {@link #liftedSpot(ClusterLattice)}, rising at least {@code minRise} over the vanilla top. */
     public static int[] liftedSpot(ClusterLattice l, double minRise) {
         TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
-        TallTerrain tt = TallTerrain.of(l.seed(), ts);
         int e = l.settings().endScale();
         Cluster c0 = l.cluster(0, 0);
         TallTerrain.Column col = new TallTerrain.Column();
-        double[] rad = {0};
         // rings of points 96 blocks apart out from the spawn Eyrie: the nearest lifted island that rises enough
         for (int ring = 1; ring <= 160; ring++) {
             int n = (int) Math.ceil(ring * 2 * Math.PI);
             for (int a = 0; a < n; a++) {
                 double ang = a * Math.PI * 2 / n;
                 int x = (int) (c0.centerX() * e + Math.cos(ang) * ring * 96), z = (int) (c0.centerZ() * e + Math.sin(ang) * ring * 96);
-                double f = ClusterIslandsDensity.height(l, x, z, rad);
-                if (f < 70) continue;
-                double m = TallTerrainDensity.maskAt(l, ts, x, z);
-                tt.column(x, z, f, rad[0], m, col);
+                if (ClusterIslandsDensity.height(l, x, z) < ts.cliffF() + 8) continue; // well in from the cliff's foot
+                TallTerrainDensity.column(l, ts, x, z, col);
                 if (col.rise < minRise || col.tiered) continue;
                 // a broad top, not a peak: the noise's 8-block cells smooth a peaked lift several blocks under its maths
                 // (Dec 21: tops 4-5 under the prediction on two seeds), so the spot's neighbours must agree with it
                 double c = col.top1;
                 // the check calls a top lifted once it clears the vanilla top of an 80-tall island by 10 and allows the
-                // cells' smoothing 4 under the maths, so a spot must be predicted past both (Dec 21, seed 1: predicted 75, stood 71)
-                if (c < TallTerrain.vanillaTop(80) + 14) continue;
+                // cells' smoothing 5 under the maths, so a spot must be predicted past both (Dec 21, seed 1: predicted 75, stood 71)
+                if (c < TallTerrain.vanillaTop(80) + 15) continue;
                 boolean flat = true;
-                for (int[] d : new int[][] {{4, 0}, {-4, 0}, {0, 4}, {0, -4}}) {
-                    double fn = ClusterIslandsDensity.height(l, x + d[0], z + d[1], rad);
-                    tt.column(x + d[0], z + d[1], fn, rad[0], TallTerrainDensity.maskAt(l, ts, x + d[0], z + d[1]), col);
+                for (int[] d : new int[][] {{4, 0}, {-4, 0}, {0, 4}, {0, -4}, {8, 0}, {-8, 0}, {0, 8}, {0, -8}, {6, 6}, {-6, 6}, {6, -6}, {-6, -6}}) {
+                    TallTerrainDensity.column(l, ts, x + d[0], z + d[1], col);
                     flat &= !col.tiered && Math.abs(col.top1 - c) <= 2;
                 }
                 if (flat) return new int[] {x, z, (int) Math.floor(c)};
@@ -168,7 +163,8 @@ public final class VerticalTerrainSmoke {
         EndOverhaul.LOGGER.info("SMOKE lifted island at {} {}: predicted top {}, median ground top {} round it (this column {}, highest block {})", at[0], at[1], at[2], top,
                 centre, any);
         // features (a tree, a crater) may sit on or pock the top; the lift itself must be there
-        if (top < at[2] - 4 || top > at[2] + 12) throw new AssertionError("lifted island at " + at[0] + "," + at[1] + ": median top " + top + " (this column " + centre
+        // (over a noise cell 8 high the lift's edge, one block soft, comes out up to 3 lower; and the top block lies under its height)
+        if (top < at[2] - 5 || top > at[2] + 12) throw new AssertionError("lifted island at " + at[0] + "," + at[1] + ": median top " + top + " (this column " + centre
                 + "), expected about " + at[2] + "; tops round it " + java.util.Arrays.toString(java.util.Arrays.copyOf(tops, n)));
         if (top < TallTerrain.vanillaTop(80) + 10) throw new AssertionError("island at " + at[0] + "," + at[1] + " not lifted: top " + top + " (predicted " + at[2] + ")");
     }

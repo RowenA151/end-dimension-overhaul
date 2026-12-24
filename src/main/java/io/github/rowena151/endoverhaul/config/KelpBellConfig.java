@@ -9,6 +9,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class KelpBellConfig {
     private KelpBellConfig() {}
 
+    private static ModConfigSpec.DoubleValue MIN_H;
     private static ModConfigSpec.IntValue CELL, MIN_R, LEN_MIN, LEN_MAX, INNER_MIN, INNER_MAX, DEEP_MIN, DEEP_MAX, CROWN_MIN, CROWN_MAX, FRINGE_MIN, FRINGE_MAX, FRINGE_DROP, FRINGE_SKIRT, STRAY_STRANDS, STRAY_MIN, STRAY_MAX, GROVE_SCALE, TOWER_MIN, TOWER_MAX;
     private static ModConfigSpec.DoubleValue RING_IN, RING_OUT, SHARE, INNER_SHARE, POD, PULL, DEEP_COVER, DEEP_CHANCE, CROWNS, FRINGE, MAT, STRAY, GROVES, TOWERS, CLEARING, RUNNERS, YOUNG;
 
@@ -18,6 +19,7 @@ public final class KelpBellConfig {
                 "deepest Kelp patches a few tendrils run on down toward the deep layer. The forest is always alive (no quiet look).").push("kelpBell");
         CELL = b.comment("One Bell at most per square of this many blocks.").defineInRange("cell", 256, 64, 4096);
         MIN_R = b.comment("Least radius of an island that carries a Bell.").defineInRange("minRadius", 16, 4, 128);
+        MIN_H = b.comment("Island height value a Bell's middle is looked for from (80: a whole plateau; dells and the rolling ground take some off it).").defineInRange("minIslandHeight", 52.0, 0.0, 80.0);
         RING_IN = b.comment("Inner edge of the ring, as a share of the island's radius.").defineInRange("ringInner", 0.72, 0.0, 1.0);
         RING_OUT = b.comment("Outer edge of the ring, as a share of the island's radius.").defineInRange("ringOuter", 0.97, 0.0, 1.5);
         SHARE = b.comment("Share of the ring's columns that carry a tendril.").defineInRange("ringShare", 0.32, 0.0, 1.0);
@@ -68,6 +70,7 @@ public final class KelpBellConfig {
         }
     }
 
+    public static double minIslandHeight() { return get(MIN_H, 52.0); }
     public static int cell() { return get(CELL, 256); }
     public static int minRadius() { return get(MIN_R, 16); }
     public static double ringInner() { return get(RING_IN, 0.72); }

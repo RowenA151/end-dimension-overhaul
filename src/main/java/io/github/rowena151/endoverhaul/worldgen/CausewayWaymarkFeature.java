@@ -188,6 +188,8 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
                         // under it the foot of the arch, deep where it springs from the stone and thinning out to the break
                         double left = Math.min(1, Math.max(0, (end - along) / Math.max(1, end - out)));
                         int deep = (int) Math.round(MarginConfig.causewayArchDepth() * left * left);
+                        // where the ground lies just under the deck it stands on it (a worn shore, 2026-12-24: paving hung alone over a dip)
+                        if (y != NONE && y < cy) deep = Math.max(deep, cy - y <= 5 ? cy - y : 0);
                         for (int k = 1; k <= deep && lay.open(x, cy - k, z); k++) lay.set(x, cy - k, z, Blocks.END_STONE_BRICKS.defaultBlockState());
                     }
                 }

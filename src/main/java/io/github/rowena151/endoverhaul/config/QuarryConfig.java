@@ -15,7 +15,7 @@ public final class QuarryConfig {
     private QuarryConfig() {}
 
     private static ModConfigSpec.BooleanValue ON, GUARD;
-    private static ModConfigSpec.IntValue SPACING, SEPARATION, SEARCH, TRIES, MAX_STEP, WELL_CLEAR, EYRIE_CLEAR, RADIUS, TIERS_MIN, TIERS_MAX, STEP,
+    private static ModConfigSpec.IntValue SPACING, SEPARATION, SEARCH, TRIES, MAX_STEP, WELL_CLEAR, EYRIE_CLEAR, CITY_CLEAR, RADIUS, TIERS_MIN, TIERS_MAX, STEP,
             MAST, BOOM, LEFT, STACKS, RUBBLE, SCULK, PEELED_RANGE;
     private static ModConfigSpec.DoubleValue PEELED_FACTOR, SPOIL, LIFT_PAD;
     private static ModConfigSpec.ConfigValue<String> LOOT;
@@ -37,6 +37,7 @@ public final class QuarryConfig {
                 .defineInRange("maxStep", 3, 0, 16);
         WELL_CLEAR = b.comment("Blocks kept between a quarry's middle and any First well (the Peeled keep this far from wells: peeled.wellDistance).")
                 .defineInRange("wellClearance", 128, 0, 1024);
+        CITY_CLEAR = b.comment("Chunks kept between a quarry and any chunk an End City could start in: a city reaches several chunks from its start.").defineInRange("cityClearance", 5, 0, 16);
         EYRIE_CLEAR = b.comment("Blocks kept between a quarry's middle and the nearest Eyrie's centre.").defineInRange("eyrieClearance", 320, 0, 4096);
         RADIUS = b.comment("Half the width of the pit, in blocks (its footprint is twice this plus one across, the long way).")
                 .defineInRange("radius", 10, 6, 14);
@@ -80,6 +81,7 @@ public final class QuarryConfig {
     public static int maxTries() { return get(TRIES, 6); }
     public static int maxStep() { return get(MAX_STEP, 3); }
     public static int wellClearance() { return get(WELL_CLEAR, 128); }
+    public static int cityClearance() { return get(CITY_CLEAR, 5); }
     public static int eyrieClearance() { return get(EYRIE_CLEAR, 320); }
     public static int radius() { return get(RADIUS, 10); }
     public static int tiersMin() { return Math.min(get(TIERS_MIN, 2), get(TIERS_MAX, 3)); }
