@@ -5,7 +5,7 @@ IN = LOOKS['halls']
 OUT = dict(lamp=[.5, .36, .26], glow=1.0, bloom=.2, sun=[1.2, .85, .62])
 F = Film('dg_hive_spire', at=[4790, 60, 7154], music='shelf_refraction', light='low')
 F.player('traveler', light=9)
-KIT = dict(chest='minecraft:iron_chestplate')
+KIT = {}
 SW = dict(traveler=dict(KIT, mainhand='minecraft:iron_sword', offhand='minecraft:shield'))
 BARE = dict(traveler=dict(KIT, mainhand='minecraft:iron_sword'))
 CORE, VAULT = (4817, 41, 7136), (4827, 41, 7136)
