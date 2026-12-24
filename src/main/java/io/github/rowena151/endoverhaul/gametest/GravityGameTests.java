@@ -497,6 +497,21 @@ public final class GravityGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty5")
+    public static void aRiderHangsUnderAMountOnTheCeiling(GameTestHelper h) {
+        var pig = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(2, 2, 2));
+        var rider = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(2, 2, 2));
+        rider.startRiding(pig, true);
+        pig.positionRider(rider);
+        double seat = rider.getY() - pig.getY();
+        h.assertTrue(seat > 0, "on the ground it sits on the back, not " + seat);
+        pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY).setBaseValue(-0.08);
+        pig.positionRider(rider);
+        double fromCeiling = pig.getBoundingBox().maxY - rider.getBoundingBox().maxY;
+        h.assertTrue(Math.abs(fromCeiling - seat) < 1e-6, "on a ceiling it sits " + fromCeiling + " off it, on the ground " + seat);
+        h.succeed();
+    }
+
     /** A beam on its side (an End City's lift to its ship) brings you to its end, in its middle, whichever way you came in. */
     @GameTest(template = "empty5")
     public static void aBeamOnItsSideSetsYouDownWhereItEnds(GameTestHelper h) {

@@ -155,4 +155,12 @@ class FlipMathTest {
         assertEquals(0.66, FlipMath.lifeScale(0, 0.66), 1e-9);
         assertEquals(1.0, FlipMath.lifeScale(1, 0.66), 1e-9);
     }
+
+    @Test
+    void aHangingRiderSitsAsFarFromTheCeilingAsFromTheGround() {
+        // a mount one block tall at y 10 (its feet on a ceiling at 11), its seat 0.75 up, a rider 1.75 tall
+        double y = FlipMath.hangingRider(10, 1, 10.75, 1.75);
+        assertEquals(8.5, y, 1e-9);
+        assertEquals(0.75, 11 - (y + 1.75), 1e-9, "the rider's feet, at the top of its box, from the ceiling");
+    }
 }
