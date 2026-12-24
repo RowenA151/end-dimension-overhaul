@@ -5,7 +5,7 @@ The oldest layer. The First predate the dragons and the End's corruption. Their 
 ## The First
 _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall, elongated, and older than the dragons.
 
-**Habitat.** End Wastes only. Never inside or adjacent to an active domain. Small groups of 2–5 around a central Void Well; a village feels like a campsite, not a settlement.
+**Habitat.** End Wastes only. Never inside or adjacent to an active domain. Small groups of 2–5 around a central Void Well; a well feels like a campsite, not a settlement.
 
 **Field notes.** Limbs elongate toward a destination before the rest of the form follows. Between movements they stand still or flicker briefly out of phase. The voice is deeper and more distorted than an Enderman's, but recognisably the same language family. They are ancient enough that the player does not register as a threat. They are the source of First Liquid, the only path to the Potion of Spatial Anchoring, and the only thing in the End that grows sculk.
 
@@ -32,7 +32,7 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 | The Peeled brought to the well | Well supercharge: excess First Liquid for a short window |
 | Worn Rift Gate placed near the well | Mended a move at a time |
 
-**Drops.** Sculk Catalyst (rare). Killing one yields almost nothing and the village becomes less.
+**Drops.** Sculk Catalyst (rare). Killing one yields almost nothing and the well has one fewer.
 
 **Design notes**
 - Decision 2026-09-27: the inventory Taking is replaced by throwing offerings into the well.
@@ -42,9 +42,9 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 ## Void Mote
 _Creature · Passive · **Core**_ — Tiny drifting lights that mark First territory.
 
-**Habitat.** Clusters by Void Wells (so near First villages) and Dimensional Tears, near players in the End (`mote/MoteSpawner`).
+**Habitat.** Clusters by Void Wells (so near the First) and Dimensional Tears, near players in the End (`mote/MoteSpawner`).
 
-**Field notes.** Too simple to have been warped by the End's corruption. Their presence reliably indicates First territory; a player who learns to read motes never needs a compass to find a village.
+**Field notes.** Too simple to have been warped by the End's corruption. Their presence reliably indicates First territory; a player who learns to read motes never needs a compass to find a well.
 
 **Behaviours**
 - Drift slowly in loose clusters; no reaction to players.
@@ -76,7 +76,7 @@ _Creature · Passive · **Core**_ — A First that lost its well and has not yet
 - Drifts slowly one way; form gradually loosens.
 - Fades completely if left alone.
 - Steadies for `hollow.steadyTicks` (1200) when a Bottled Void Mote is released nearby: its form draws back together, it stops fading (it recovers a little) and it follows the player who let the mote go.
-- Brought within reach of a Void Well while steady, it is a full First again, keeping to that well (and its village, if it has one). No drop; a life preserved.
+- Brought within reach of a Void Well while steady, it is a full First again, keeping to that well. No drop; a life preserved.
 
 | Input | Response |
 | --- | --- |
@@ -90,7 +90,7 @@ _Creature · Passive · **Core**_ — A First that lost its well and has not yet
 **Design notes**
 - Built: `hollow/Hollow`, `hollow/HollowSpawner` (rare, far from wells). How a player learns of it (gameplay audit ticket E, 2026-12-19): a Jade line on the Hollow (how far gone, and that a freed mote would steady it), a recipe-viewer page on the Bottled Void Mote, and the advancements Seen to the End (watch one fade) and A Life Kept (bring one home).
 
-_The End Brewer moved to [Sphere 2](sphere-2-corruption.md#end-brewer) on 2026-12-15: it lives in the End Cities now, not the First's villages._
+_The End Brewer moved to [Sphere 2](sphere-2-corruption.md#end-brewer) on 2026-12-15: it lives in the End Cities now, not by the First's wells._
 
 ## The Onlooker
 _Creature · Neutral · **Built** (2026-12-19, rebuilt 2026-12-23)_ — A drifting eye that draws XP out of sculk and makes Hoard Crystals with the First.

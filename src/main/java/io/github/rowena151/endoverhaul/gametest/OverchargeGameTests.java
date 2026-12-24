@@ -63,7 +63,7 @@ public class OverchargeGameTests {
         Charge c = Overcharge.charge(pick);
         h.assertTrue(c != null && c.uses() == base, "a full charge at a Domain City's altar gave " + (c == null ? 0 : c.uses()) + " uses");
         h.assertTrue(p.experienceLevel == 5, "it took " + (cap + 5 - p.experienceLevel) + " levels, not the cap");
-        h.assertTrue(c.capped() && pick.get(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE) == Boolean.TRUE, "a cap charge not marked");
+        h.assertTrue(c.capped() && Boolean.TRUE.equals(pick.get(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE)), "a cap charge not marked");
         domain.charge(h.getLevel(), p, pick);
         h.assertTrue(p.experienceLevel == 5 && Overcharge.charge(pick).uses() == base, "charging the same item again took levels or reset it");
         // Overcharged: the allow-listed enchantment counts deeper, and durability isn't spent.
