@@ -88,16 +88,26 @@ final class Actor {
     }
 
     /** {@code "floor": 1} sets the feet on the land under the path, steps taken smoothly. */
+    /** How far its way in this shot is moved, to begin beside a creature (a shot's "beside"). */
+    Vec3 shift = Vec3.ZERO;
+
     private Vec3 path(double t) {
         double[] p = path.at(t);
-        Vec3 v = Director.origin.add(p[0], p[1], p[2]);
-        if (!floor) return v;
+        Vec3 v = Director.origin.add(p[0], p[1], p[2]).add(shift);
+        if (!floor || flies(t)) return v;
         double y = 0;
         for (int i = -2; i <= 2; i++) {
             double[] q = path.at(t + i * 0.05);
             y += Director.floored(Director.origin.add(q[0], q[1], q[2]), true).y / 5;
         }
         return new Vec3(v.x, y + leap(t), v.z);
+    }
+
+    /** Whether its path's own height counts at {@code t}: {@code "flies"} are the stretches [from, to] it is thrown or lifted. */
+    private boolean flies(double t) {
+        if (def.has("flies")) for (var j : def.getAsJsonArray("flies"))
+            if (t >= j.getAsJsonArray().get(0).getAsDouble() && t < j.getAsJsonArray().get(1).getAsDouble()) return true;
+        return false;
     }
 
     /** How high a jump has it over the ground at {@code t}: {@code "jumps"} are the times it leaves the ground; as high and as long as the game's own. */
@@ -181,7 +191,7 @@ final class Actor {
     /** Before its tick: at this tick's place, having come from the last one's, so it reads its own speed right. */
     void beforeTick(double t) {
         place(t, 1.0F);
-        boolean ground = def.has("ground") && t >= def.getAsJsonArray("ground").get(0).getAsDouble() && t < def.getAsJsonArray("ground").get(1).getAsDouble() && leap(t) == 0;
+        boolean ground = def.has("ground") && t >= def.getAsJsonArray("ground").get(0).getAsDouble() && t < def.getAsJsonArray("ground").get(1).getAsDouble() && leap(t) == 0 && !flies(t);
         entity.setOnGround(ground);
         entity.setSprinting(ground && entity.getDeltaMovement().horizontalDistance() > 0.2);
         entity.setInvisible(!shown(t));
@@ -189,6 +199,7 @@ final class Actor {
         Actor m = mount == null ? null : Director.cast.get(mount);
         if (m != null && riding(t) && entity.getVehicle() != m.entity) entity.startRiding(m.entity, true);
         if (m != null && !riding(t) && entity.isPassenger()) entity.stopRiding();
+        if (def.has("glide") && entity instanceof Stand s) s.glide(true);
         if (def.has("pose")) entity.setPose(Pose.valueOf(def.get("pose").getAsString()));
     }
 
@@ -217,7 +228,8 @@ final class Actor {
         entity.zo = entity.zOld = old.z;
         entity.setDeltaMovement(v);
         float[] a = riding(t) ? Director.cast.get(mount).angles(t) : angles(t);
-        float yaw = a[0], pitch = riding(t) ? 0 : a[1], head = yaw;
+        // wings open, looking exactly along its flight, the game's own turn of the body divides by nothing and it is not drawn
+        float yaw = a[0] + (def.has("glide") ? 1 : 0), pitch = riding(t) ? 0 : a[1], head = yaw;
         if (look != null) {
             double[] l = look.at(t);
             head = yaw + (float) l[0];
