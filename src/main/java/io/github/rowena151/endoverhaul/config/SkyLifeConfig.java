@@ -18,7 +18,8 @@ public final class SkyLifeConfig {
             ESCORT_RADIUS, WARY, NOTICE, SNAP, AGGRO, ATTACK_EVERY, BREATHS, INHALE, REAR, STOOP_LOCK, MISS_TICKS, FURY_GAP, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HOME_FOLLOW, HOME_LEAD, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN, WARN;
     private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, STOOP_REACH, FURY, MISS_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, HOME_CHANCE, HOME_SHED, HOME_SPEED, ESCORT_CHANCE, SHED, WYRM_SPEED;
 
-    private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS, ELDER_ODDS;
+    private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS, ELDER_ODDS, SLIP_EVERY, SLIP_RANGE, BREATH_TICKS, KIN, KIN_RANGE, WYRM_COOLDOWN;
+    private static ModConfigSpec.DoubleValue BREATH_SPREAD, RUSH, WEAVE;
     private static ModConfigSpec.IntValue FEED_RANGE, FEED_TICKS, CARRY, PAIR_RANGE, PAIR_TICKS, SLEEP_TICKS;
     private static ModConfigSpec.DoubleValue DRAGON_CHANCE, COUPLE, BROOD_DRAW, FEED, PAIR, SLEEP, WYRM_CHASE, WYRM_REST, ELDER_TRAIN, VISIT_OFF, VISIT_MOVE, VISIT_STARTLE;
 
@@ -50,7 +51,7 @@ public final class SkyLifeConfig {
         WYRM_DRIFT = b.comment("A Wyrm at rest in the sky sets off again with one chance in this many, each time it looks (40 below).").defineInRange("wyrmSkyDriftChance", 10, 1, 1000);
         ELDER_FAR = b.comment("Farthest a wild Elder Wyrm in the sky goes in one drift, blocks.").defineInRange("elderWyrmSkyReach", 26, 10, 64);
         SCALE = b.comment("How big a sky dragon is, as a share of the Eyrie dragon (a wild one is 0.6).").defineInRange("dragonScale", 0.8, 0.1, 1.5);
-        HEALTH = b.comment("A sky dragon's health.").defineInRange("dragonHealth", 80.0, 1.0, 1024.0);
+        HEALTH = b.comment("A sky dragon's health.").defineInRange("dragonHealth", 120.0, 1.0, 1024.0);
         XP = b.comment("Experience a sky dragon gives when a player kills it.").defineInRange("dragonXp", 30, 0, 10000);
         SPEED = b.comment("A sky dragon's gliding speed, blocks a tick.").defineInRange("dragonSpeed", 0.55, 0.05, 3.0);
         HUNT_SPEED = b.comment("A sky dragon's speed while it hunts whoever hurt it, blocks a tick.").defineInRange("dragonHuntSpeed", 0.8, 0.05, 3.0);
@@ -91,6 +92,15 @@ public final class SkyLifeConfig {
         ATTACK_EVERY = b.comment("Ticks a hunting sky dragon circles between two of its attacks.").defineInRange("dragonAttackInterval", 70, 10, 72000);
         BREATHS = b.comment("Breaths it spits before each stoop.").defineInRange("dragonBreathsPerStoop", 2, 0, 64);
         INHALE = b.comment("Ticks it draws breath, air streaming into its jaws, before it spits.").defineInRange("dragonInhaleTicks", 14, 1, 200);
+        RUSH = b.comment("How fast an angry Wyrm in the sky comes at someone far off, blocks a tick (near them, and on the ground, flyerCombat's circleSpeed).").defineInRange("wyrmSkyRush", 0.75, 0.05, 2.0);
+        WEAVE = b.comment("How far it snakes from side to side as it comes, as a share of that speed.").defineInRange("wyrmSkyWeave", 0.8, 0.0, 2.0);
+        KIN = b.comment("Most wild Wyrms in the sky that are after a player at once because one of them was struck, that one included (1: each for itself).").defineInRange("wyrmKin", 3, 1, 32);
+        KIN_RANGE = b.comment("How far off a Wyrm of the sky still comes to help one that was struck, blocks.").defineInRange("wyrmKinRange", 32, 4, 128);
+        WYRM_COOLDOWN = b.comment("Ticks after a player killed a Wyrm in the sky during which no more come to them and to whoever was near.").defineInRange("wyrmKillCooldown", 2400, 0, 72000);
+        SLIP_EVERY = b.comment("Ticks at least between two times a hunting sky dragon rolls away from under an arrow; not while it draws breath, rears up, falls or labours (0: never).").defineInRange("dragonSlipInterval", 90, 0, 72000);
+        SLIP_RANGE = b.comment("How far off it sees an arrow coming, blocks.").defineInRange("dragonSlipRange", 36, 4, 96);
+        BREATH_TICKS = b.comment("Ticks its breath lies where it lands: the islands up there are small (vanilla's fireball: 600).").defineInRange("dragonBreathTicks", 160, 1, 72000);
+        BREATH_SPREAD = b.comment("How wide that breath has spread by then, blocks from its middle; it starts at 3 (vanilla's fireball: 7).").defineInRange("dragonBreathSpread", 4.5, 0.5, 16.0);
         REAR = b.comment("Ticks it rears up and hangs in the air, roaring, before it stoops.").defineInRange("dragonRearTicks", 26, 1, 200);
         STOOP_LOCK = b.comment("The spot it stoops at stays where it is from this many ticks before it falls: get clear of it.").defineInRange("dragonStoopLock", 8, 0, 200);
         STOOP_REACH = b.comment("How far from that spot, blocks, it still strikes as it comes down.").defineInRange("dragonStoopReach", 4.0, 0.5, 32.0);
@@ -161,7 +171,7 @@ public final class SkyLifeConfig {
     public static double wyrmSkySpeed() { return d(WYRM_SPEED, 5.0); }
     public static int wyrmSkyReach() { return i(WYRM_FAR, 20); }
     public static double scale() { return d(SCALE, 0.8); }
-    public static double health() { return d(HEALTH, 80.0); }
+    public static double health() { return d(HEALTH, 120.0); }
     public static int xp() { return i(XP, 30); }
     public static double speed() { return d(SPEED, 0.55); }
     public static double huntSpeed() { return d(HUNT_SPEED, 0.8); }
@@ -208,6 +218,15 @@ public final class SkyLifeConfig {
     public static int elderDriftOdds() { return i(ELDER_ODDS, 8); }
     public static int elderReach() { return i(ELDER_FAR, 26); }
     public static int escortHeight() { return i(OVER_PLAYER, 7); }
+    public static double wyrmSkyRush() { return d(RUSH, 0.75); }
+    public static double wyrmSkyWeave() { return d(WEAVE, 0.8); }
+    public static int wyrmKin() { return i(KIN, 3); }
+    public static int wyrmKinRange() { return i(KIN_RANGE, 32); }
+    public static int wyrmKillCooldown() { return i(WYRM_COOLDOWN, 2400); }
+    public static int slipInterval() { return i(SLIP_EVERY, 90); }
+    public static int slipRange() { return i(SLIP_RANGE, 36); }
+    public static int breathTicks() { return i(BREATH_TICKS, 160); }
+    public static double breathSpread() { return d(BREATH_SPREAD, 4.5); }
     public static int huntRadius() { return i(HUNT_R, 28); }
     public static int huntHeight() { return i(HUNT_H, 14); }
     public static int huntRange() { return i(HUNT_FAR, 128); }

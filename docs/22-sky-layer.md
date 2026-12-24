@@ -167,7 +167,8 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
     for one who lags; one who falls `dragonHomeFollow` 128 behind, or never sets off, sees it wheel round and come back. It flies in from that side too, so its way always tells where
     the nest lies. Rising from its own nest of its own accord it leaves a scale more often (`dragonHomeShedChance` 0.5); sent up from there by a player, none.
   - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, and every
-    `dragonAttackInterval` it draws breath (air streams into its jaws and its glow swells) and spits a dragon's fireball. After `dragonBreathsPerStoop` 2 of them it
+    `dragonAttackInterval` it draws breath (air streams into its jaws and its glow swells) and spits a dragon's fireball, whose breath lies thinner and shorter than vanilla's (`dragonBreathTicks` 160, `dragonBreathSpread` 4.5), for the islands are small. An arrow on its way to it while it circles
+    makes it roll up and over out of the line, at most every `dragonSlipInterval` 90 ticks: shoot as it draws breath, rears up or labours. After `dragonBreathsPerStoop` 2 of them it
     rears up, hangs there roaring for `dragonRearTicks`, and stoops for `dragonDamage` 8 at the spot its quarry stood on, the wind of its fall beating the ground up there (over open air, rushing past them): get clear and it
     misses, then labours back up for `dragonMissTicks`, slow and near. Below `dragonFuryBelow` half its health it stoops twice in a row. It gives up on whoever drops out of the sky.
   - Killed by a player: 1-2 Dragon Scales, 25% a Wing Membrane, at the killer's feet (it dies in
@@ -175,6 +176,7 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
     past `dragonDespawnDistance`, never saved unless named.
 - **Wyrms** come in skeins of up to `wyrmSkein` 3 and swim through the open air (`wyrmSkySpeed`), fed as in a living
   domain: they shed, never starve or fall, and Wyrm Shadows gather by them. A Wyrm in the sky is never Destabilised.
+  **Strike one and its kin come too** (`skylife/Skein`): the nearest within `wyrmKinRange` 32, `wyrmKin` 3 after you at once, snaking at you fast through the open air (`wyrmSkyRush`, `wyrmSkyWeave`). After a kill no more come to you for `wyrmKillCooldown` (2 minutes): no shooting gallery.
   Now and then (`wyrmChaseChance`) one chases a skyfish through its school, for play: it never gets it.
 - **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too. A wild
   one goes its rounds from island to island about you, in no hurry (`elderWyrmSkyDriftChance` 8), and the Wyrms it passes fall in beside

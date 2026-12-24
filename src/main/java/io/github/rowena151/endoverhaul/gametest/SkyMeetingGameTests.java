@@ -210,4 +210,70 @@ public class SkyMeetingGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = "empty5", batch = "skymeet_kin")
+    public static void struckWyrmsAreHelpedByTheirKin(GameTestHelper h) {
+        TestChunks.force(h, 96);
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 50, 2.5));
+        List<Wyrm> wyrms = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            Wyrm w = ModWyrms.WYRM.get().create(h.getLevel());
+            w.moveTo(at.x + i * 5, at.y, at.z, 0, 0);
+            w.setNoGravity(true);
+            h.getLevel().addFreshEntity(w);
+            wyrms.add(w);
+        }
+        Wyrm tended = wyrms.get(1);
+        tended.setTended(BlockPos.containing(at));
+        var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(at.x, at.y - 10, at.z);
+        h.runAfterDelay(5, () -> {
+            wyrms.getFirst().provoke(p);
+            int came = io.github.rowena151.endoverhaul.skylife.Skein.answer(h.getLevel(), wyrms.getFirst(), p);
+            int most = io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmKin();
+            h.assertTrue(came == most - 1, came + " came to help");
+            h.assertFalse(tended.isAfter(p), "a tended Wyrm turned on a player");
+            h.assertTrue(io.github.rowena151.endoverhaul.skylife.Skein.answer(h.getLevel(), wyrms.getFirst(), p) == 0, "more came at the next blow");
+            h.assertTrue(wyrms.stream().filter(w -> w.isAfter(p)).count() == most, "not " + most + " are after them");
+            h.assertFalse(io.github.rowena151.endoverhaul.skylife.Skein.shunned(h.getLevel(), p), "shunned with none killed");
+            io.github.rowena151.endoverhaul.skylife.Skein.slain(h.getLevel(), wyrms.getFirst(), p);
+            h.assertTrue(io.github.rowena151.endoverhaul.skylife.Skein.shunned(h.getLevel(), p), "more would come at once after a kill");
+            clear(wyrms);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "skymeet_slip", timeoutTicks = 400)
+    public static void aHuntingVeilwingRollsAwayFromAnArrow(GameTestHelper h) {
+        TestChunks.force(h, 128);
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 50, 2.5));
+        SkyDragon d = dragon(h, at);
+        var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(at.x, at.y - 14, at.z);
+        d.hunt(p);
+        float[] health = {d.getHealth()};
+        long[] shot = {-100}, rolled = {0};
+        h.onEachTick(() -> {
+            if (rolled[0] > 0) return;
+            if (d.slipsForTests() > 0) rolled[0] = h.getTick();
+            // now and then, for it takes whatever comes while it draws breath
+            else if (h.getTick() > 10 && h.getTick() - shot[0] > 25 && d.distanceTo(p) > 20) {
+                shot[0] = h.getTick();
+                health[0] = d.getHealth();
+                var arrow = new net.minecraft.world.entity.projectile.Arrow(net.minecraft.world.entity.EntityType.ARROW, h.getLevel());
+                Vec3 mid = d.getBoundingBox().getCenter(), from = p.getEyePosition(), to = mid.add(d.getDeltaMovement().scale(from.distanceTo(mid) / 3)).subtract(from);
+                arrow.setOwner(p);
+                arrow.setNoGravity(true);
+                arrow.setPos(from);
+                arrow.setDeltaMovement(to.normalize().scale(3));
+                h.getLevel().addFreshEntity(arrow);
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(rolled[0] > 0, "it flew on under every arrow: mode " + d.mode() + ", " + d.distanceTo(p) + " off");
+            h.assertTrue(h.getTick() - rolled[0] > 20, "wait for the arrow to go by");
+            h.assertTrue(d.getHealth() >= health[0], "it rolled, and the arrow struck it all the same");
+            d.discard();
+        });
+    }
 }

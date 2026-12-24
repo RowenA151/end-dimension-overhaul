@@ -1210,6 +1210,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
             }
             return;
         }
+        if (slip(server)) return;
         if (++sinceAttack < SkyLifeConfig.attackInterval() || !hasLineOfSight(t)) return;
         boolean near = distanceToSqr(t) <= Mth.square((double) SkyLifeConfig.breathDistance()); // too near to breathe at: it stoops
         if (near || spat >= SkyLifeConfig.breathsPerStoop()) {
@@ -1223,6 +1224,44 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
             if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 4.0F, 1.6F);
             entityData.set(GATHERING, Gathering.of(BREATHES, inhale, 0));
         }
+    }
+
+    /** Ticks of a roll left, ticks until it may roll again, and the way it goes. */
+    private int slipping, slipRest, slips;
+    private Vec3 slipTo = Vec3.ZERO;
+
+    public int slipsForTests() {
+        return slips;
+    }
+
+    /** An arrow is on its way to it: it rolls away over a wing, out of its line, now and then. True while it does. */
+    private boolean slip(ServerLevel server) {
+        if (slipping > 0) {
+            slipping--;
+            steer(slipTo, 0.4, true);
+            return true;
+        }
+        if (slipRest > 0) slipRest--;
+        if (slipRest > 0 || SkyLifeConfig.slipInterval() <= 0 || tickCount % 2 != 0) return false;
+        Vec3 mid = getBoundingBox().getCenter();
+        for (var arrow : server.getEntitiesOfClass(net.minecraft.world.entity.projectile.AbstractArrow.class, getBoundingBox().inflate(SkyLifeConfig.slipRange()), a -> a.getOwner() != this)) {
+            Vec3 way = arrow.getDeltaMovement(), to = mid.subtract(arrow.position());
+            if (way.lengthSqr() < 0.25) continue; // it lies or sticks somewhere
+            Vec3 past = way.subtract(getDeltaMovement()); // as it sees it come, its own flight taken off: archers lead it
+            double ticks = to.dot(past) / Math.max(0.25, past.lengthSqr());
+            if (ticks < 2 || to.subtract(past.scale(ticks)).length() > getBbWidth()) continue;
+            // up and over on one great beat, across the arrow's line and its own: anywhere else the shot was led to
+            Vec3 over = way.cross(getDeltaMovement());
+            over = over.lengthSqr() < 1.0e-3 ? new Vec3(0, 1, 0) : over.scale(over.y < 0 ? -1 : 1).normalize();
+            slipTo = over.scale(SkyLifeConfig.stoopSpeed() * 1.2).add(getDeltaMovement().scale(0.6));
+            slipping = 12;
+            slips++;
+            slipRest = SkyLifeConfig.slipInterval();
+            playAction("wingover");
+            if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_FLAP.get(), 5.0F, 1.2F);
+            return true;
+        }
+        return false;
     }
 
     /** Hangs in the air facing its quarry, then picks the spot it will fall on: that no longer moves. */
@@ -1341,12 +1380,29 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         return home == null || home.nest() == null || home.nest().distToCenterSqr(round) > Mth.square((double) SkyLifeConfig.islandRange()) ? null : home.nest();
     }
 
+    /** Its fireball: the breath it leaves is thinner than a grown dragon's and soon gone, so a small island can still be stood on. */
+    private static final class Spit extends DragonFireball {
+        Spit(Level level, LivingEntity owner, Vec3 dir) {
+            super(level, owner, dir);
+        }
+
+        @Override
+        protected void onHit(net.minecraft.world.phys.HitResult hit) {
+            super.onHit(hit);
+            if (!isRemoved()) return;
+            for (var cloud : level().getEntitiesOfClass(net.minecraft.world.entity.AreaEffectCloud.class, getBoundingBox().inflate(6), c -> c.tickCount == 0 && c.getOwner() == getOwner())) {
+                cloud.setDuration(SkyLifeConfig.breathTicks());
+                cloud.setRadiusPerTick((float) (SkyLifeConfig.breathSpread() - cloud.getRadius()) / SkyLifeConfig.breathTicks());
+            }
+        }
+    }
+
     /** Spits a dragon's fireball at {@code at}: breath where it lands. */
     private void spit(ServerLevel server, Vec3 at) {
         Vec3 from = position().add(0, getBbHeight() * 0.6, 0);
         Vec3 dir = at.subtract(from).normalize();
         from = from.add(dir.scale(getBbWidth() * 0.6));
-        DragonFireball ball = new DragonFireball(server, this, dir);
+        DragonFireball ball = new Spit(server, this, dir);
         ball.moveTo(from.x, from.y, from.z, 0, 0);
         server.addFreshEntity(ball);
         server.sendParticles(ParticleTypes.DRAGON_BREATH, from.x, from.y, from.z, 12, 0.3, 0.3, 0.3, 0.02);

@@ -163,6 +163,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         return isCurled() ? net.minecraft.world.entity.EntityDimensions.scalable(0.9F, 0.55F).withEyeHeight(0.4F) : d;
     }
 
+    /** Whether it is after {@code who}, or giving them its warning. */
+    public boolean isAfter(net.minecraft.world.entity.LivingEntity who) {
+        return state() == STATE_ANGRY && getTarget() == who || state() == STATE_WARNING && angeredBy == who;
+    }
+
     /**
      * Struck: it wakes if it was resting and gives a second's warning (the anger animation), then turns on whoever hit
      * it. Hit again while angry, it switches to the newest attacker. Public for tests.
@@ -469,7 +474,17 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             double r = FlyerCombatConfig.circleRadius(), flat = off.horizontalDistance();
             boolean seen = hasLineOfSight(t);
             Vec3 to;
-            if (!seen || flat > r * 2) to = heart.add(0, seen ? FlyerCombatConfig.circleHeight() : 0, 0).subtract(position());
+            if (!seen || flat > r * 2) {
+                to = heart.add(0, seen ? FlyerCombatConfig.circleHeight() : 0, 0).subtract(position());
+                if (seen && io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position())) {
+                    // through the open air it snakes at them, fast and hard to hit
+                    Vec3 on = to.normalize(), aside = new Vec3(-on.z, 0, on.x);
+                    fly(on.add(aside.scale(Math.sin((tickCount + getId() * 7) * 0.35) * io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyWeave())).normalize()
+                            .scale(io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyRush()), 0.5);
+                    if (time > 0) time--;
+                    return;
+                }
+            }
             else {
                 Vec3 out = flat < 0.1 ? new Vec3(1, 0, 0) : new Vec3(off.x / flat, 0, off.z / flat), round = new Vec3(-out.z * side, 0, out.x * side);
                 to = round.add(out.scale((r - flat) * 0.4)).add(0, (FlyerCombatConfig.circleHeight() - off.y) * 0.3, 0);
@@ -667,6 +682,10 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
+        if (hit && source.getEntity() instanceof Player p && !tended && level() instanceof ServerLevel sl) {
+            io.github.rowena151.endoverhaul.skylife.Skein.struck(sl, this, p);
+            if (!isAlive() && io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, position())) io.github.rowena151.endoverhaul.skylife.Skein.slain(sl, this, p);
+        }
         if (hit && isAlive()) {
             if (isCurled()) wake(); // anything that hurts it in its nook wakes it
             if (source.getEntity() instanceof net.minecraft.world.entity.LivingEntity by && by != this) provoke(by);
