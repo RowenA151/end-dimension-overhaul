@@ -394,6 +394,10 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
             return;
         }
         long now = sl.getGameTime();
+        if (school.shelter() != null) {
+            hide(sl, school.shelter(), now);
+            return;
+        }
         boolean scared = school.scared(now);
         if (darting() != scared) entityData.set(DARTING, scared);
         company.tick(sl);
@@ -424,6 +428,43 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         if (horizontalCollision) want = want.add(0, 0.2, 0);
         else if (verticalCollision) want = want.add(random.nextGaussian() * 0.1, onGround() ? 0.15 : -0.15, random.nextGaussian() * 0.1);
         setDeltaMovement(v.lerp(want, scared ? 0.3 : 0.16));
+        face(getDeltaMovement());
+    }
+
+    /** The giant Puffwisp among whose tendrils its school hides; null if it does not. */
+    @Nullable
+    public io.github.rowena151.endoverhaul.puffwisp.Puffwisp shelter() {
+        return school == null ? null : school.shelter();
+    }
+
+    /** Whether its school plays before a Lith's bow. */
+    public boolean atBow() {
+        return school != null && school.atBow();
+    }
+
+    /** Tests: how its school's hiding stands. */
+    public String hideForTests() {
+        return school == null ? "no school" : school.hideForTests(level().getGameTime());
+    }
+
+    /** Whether it is in among them by now. */
+    public boolean sheltered() {
+        var giant = shelter();
+        return giant != null && distanceToSqr(giant) < Mth.square(giant.getScale() * 0.6 + 2);
+    }
+
+    /** In under {@code giant}'s sac as fast as it can, then round among its tendrils, close and small. */
+    private void hide(ServerLevel level, io.github.rowena151.endoverhaul.puffwisp.Puffwisp giant, long now) {
+        double size = giant.getScale(), a = bob + now * 0.02, out = size * (0.1 + 0.16 * (0.5 + 0.5 * Math.sin(bob * 7)));
+        Vec3 at = giant.position().add(Math.cos(a) * out, size * (0.02 + 0.16 * Math.sin(bob * 3 + now * 0.03)), Math.sin(a) * out), to = at.subtract(position());
+        boolean far = to.lengthSqr() > 16;
+        if (darting() != far) entityData.set(DARTING, far);
+        company.tick(level);
+        double fast = far ? SkyFlyersConfig.dartSpeed() : 0.2;
+        Vec3 want = to.scale(0.2);
+        if (want.length() > fast) want = want.normalize().scale(fast);
+        if (horizontalCollision) want = want.add(0, 0.2, 0);
+        setDeltaMovement(getDeltaMovement().lerp(want, 0.25));
         face(getDeltaMovement());
     }
 
@@ -493,6 +534,10 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     public boolean isPushable() {
         return false;
     }
+
+    /** Nor does it shove anybody: a school close about a giant Puffwisp would push it along for miles. */
+    @Override
+    protected void doPush(Entity other) {}
 
     @Override
     protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {}

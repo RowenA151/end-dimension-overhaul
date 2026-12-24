@@ -648,6 +648,12 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         return geoCache;
     }
 
+    /** Hisses at something it won't have here, mouth wide. */
+    public void scold() {
+        playAction("anger");
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_REAR.get(), 1.8F, getVoicePitch() * 1.1F);
+    }
+
     private void playAction(String anim) {
         if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
     }
@@ -708,6 +714,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         welcome = new io.github.rowena151.endoverhaul.alive.WyrmRounds.WelcomeGoal(this); // no initializer: goals are registered before a field's would run
         goalSelector.addGoal(2, welcome);
         goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.alive.WyrmRounds.DanceGoal(this));
+        goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.skylife.BroodWatch(this));
         goalSelector.addGoal(3, new DriftGoal());
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F) {
             @Override

@@ -178,6 +178,14 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   Now and then (`wyrmChaseChance`) one chases a skyfish through its school, for play: it never gets it.
 - **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too.
 - **Nothing up there goes out like a lamp**: Wyrms (those over the ground excepted), Elder Wyrms and Rasps are let go only from 128 blocks off (vanilla lets a creature go by chance from 32 on, in plain sight in a clear sky).
+- **Who meets whom up there** (2026-12-24, config `skyMeetings`; nobody is hurt and nothing is gained by it):
+  - *Moonfish and giant Puffwisps*: with a dragon after them, a school makes for a giant within `shelterRange` 48 and hides among its tendrils (`shelterTicks` 160 past their fright).
+    The dragon pulls out before them with an empty snap, and the giant swells and lights. From a Wyrm, which only plays, they scatter as ever.
+  - *Skyrays and Liths*: a school with a Lith going by (`bowRange` 48) comes and plays before its bow like dolphins, from side to side, for `bowTicks` 700. Best seen from its deck.
+  - *Wyrms and Veilwings*: a Veilwing that comes within `mobRange` 44 of a brood rock is mobbed, as small birds mob a hawk: up to `mobWyrms` 4 fly at it in turn, close past its back, hissing. After `mobPasses` 6 it has had
+    enough, roars and goes, and is left alone for `mobRest`. Sent off its perch like that it leaves no scale.
+  - *Onlookers and dragons*: a flock's eyes all follow a Veilwing or an Elder Wyrm within `eyesRange` 56, unless a player is nearer.
+  - Code: `skylife/School`, `BowPlay`, `BroodWatch`; tests `SkyMeetingGameTests`; films `scripts/film.sh sky-shelter sky-bow sky-mob`.
 - `SkyHold` is the one rule for all of it: the End, from `biomeBottom` up.
 
 ## New blocks (all have a use)

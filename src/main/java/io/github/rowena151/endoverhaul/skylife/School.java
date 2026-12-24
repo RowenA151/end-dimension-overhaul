@@ -4,6 +4,8 @@ import io.github.rowena151.endoverhaul.config.FightBackConfig;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
 import io.github.rowena151.endoverhaul.migration.MigrationRoute;
 import io.github.rowena151.endoverhaul.migration.Migrations;
+import io.github.rowena151.endoverhaul.config.SkyMeetingsConfig;
+import io.github.rowena151.endoverhaul.puffwisp.Puffwisp;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -62,6 +64,15 @@ final class School {
     private double open = 1;
     private boolean narrow;
     private static final double CLOSED = 0.4;
+
+    /** The giant Puffwisp it hides under, and until when; the Lith before whose bow it plays, and from when it would again. */
+    @Nullable
+    private Puffwisp shelter;
+    private long shelterUntil = Long.MIN_VALUE, bowFrom = Long.MIN_VALUE;
+    @Nullable
+    private BowPlay bow;
+    /** Whether what it last scattered from is worth hiding from. */
+    private boolean hides;
 
     School(SkyHome home, Skyfish.Species species, Vec3 at, double phase) {
         this.home = home;
@@ -190,6 +201,49 @@ final class School {
         return threat;
     }
 
+    @Nullable
+    Puffwisp shelter() {
+        return shelter;
+    }
+
+    String hideForTests(long now) {
+        return "scared for " + (scaredUntil - now) + " from " + threat + ", its point " + point + ", hides for " + (shelterUntil - now) + " at " + (shelter == null ? null : shelter.position());
+    }
+
+    /** Whether it plays before a Lith's bow now. */
+    boolean atBow() {
+        return bow != null;
+    }
+
+    /** Moonfish with something after them make for a giant Puffwisp, and stay under it until it is quiet again. */
+    private void seekShelter(ServerLevel level, long now) {
+        if (scared(now)) shelterUntil = scaredUntil + SkyMeetingsConfig.shelterTicks();
+        if (shelter != null) {
+            if (now < shelterUntil && shelter.isAlive()) return;
+            shelter = null;
+            // it forms up again where they are, and swims home from there
+            point = members.stream().map(Skyfish::position).reduce(Vec3.ZERO, Vec3::add).scale(1.0 / Math.max(1, members.size()));
+            trailed = 0;
+            return;
+        }
+        double r = SkyMeetingsConfig.shelterRange();
+        if (r <= 0 || species != Skyfish.Species.MOONFISH || track != null || !hides || !scared(now)) return;
+        for (Puffwisp w : level.getEntitiesOfClass(Puffwisp.class, AABB.ofSize(point, r * 2, r * 2, r * 2), w -> w.isAlive() && w.giant() && w.distanceToSqr(point) <= r * r))
+            if (shelter == null || w.distanceToSqr(point) < shelter.distanceToSqr(point)) shelter = w;
+    }
+
+    /** Skyrays with a Lith going by come and play before its bow. */
+    private void seekBow(ServerLevel level, long now) {
+        if (bow != null) {
+            if (!scared(now) && bow.goesOn(now) && lances == null) return;
+            bowFrom = now + (bow.played() ? SkyMeetingsConfig.bowRest() : 100); // one that lay at a shore: it looks again in a while
+            bow = null;
+        } else if (species == Skyfish.Species.SKYRAY && track == null && lances == null && glider == null && now >= bowFrom && !scared(now) && members.stream().noneMatch(f -> f.isPersistenceRequired() || f.hasCustomName())) {
+            bow = BowPlay.find(level, point, now);
+            if (bow == null) bowFrom = now + 60;
+        }
+    }
+
     void scare(Vec3 from, long now) {
         if (lances != null) {
             lances.end();
@@ -197,6 +251,7 @@ final class School {
         }
         lances = null;
         threat = from;
+        hides = true;
         scaredUntil = now + SkyFlyersConfig.scatterTicks();
     }
 
@@ -225,6 +280,8 @@ final class School {
         if (lances != null && !lances.tick(now)) scare(lances.foe.position(), now); // they have had their say
         if (now % 10 == Math.floorMod(hashCode(), 10)) {
             look(level, now);
+            seekShelter(level, now);
+            seekBow(level, now);
             closeUp();
             // Whether its wings fit through what lies ahead (a wedge is some two dozen blocks wide).
             if (species == Skyfish.Species.SKYRAY) {
@@ -233,11 +290,16 @@ final class School {
                 AABB wings = AABB.ofSize(ahead, 2 + Math.abs(heading.z) * half * 2, 3, 2 + Math.abs(heading.x) * half * 2);
                 narrow = level.hasChunksAt(BlockPos.containing(wings.getMinPosition()), BlockPos.containing(wings.getMaxPosition())) && !SkySpawner.clear(level, wings);
             }
-            if (track == null && !clear(level, heading)) turn(level);
+            if (track == null && shelter == null && !clear(level, heading)) turn(level);
         }
         if (track != null) {
             migrate(level);
             leaveTrail();
+            return;
+        }
+        if (shelter != null) { // it is where its fish are, and looks out from there
+            point = shelter.position();
+            trailed = 0;
             return;
         }
         Vec3 want;
@@ -249,8 +311,15 @@ final class School {
         swum += hurry / 20;
         want = home.loop(swum + LEAD * Math.sqrt(hurry), species.spawns().lap(), phase).subtract(point);
         if (hurry <= 1) fast *= Mth.clamp(want.length() / (LEAD * 20 * fast), 0.5, 1.6);
-        speed = Mth.lerp(0.1, speed, fast);
-        if (want.lengthSqr() > 1) heading = heading.lerp(want.normalize(), Math.min(0.2, 0.05 * hurry)).normalize();
+        Vec3 spot = bow == null ? null : bow.spot(now);
+        if (spot != null) {
+            Vec3 to = spot.subtract(point);
+            speed = Mth.lerp(0.1, speed, Mth.clamp(to.length() * 0.1, species.speed(), Math.max(species.speed(), SkyMeetingsConfig.bowSpeed())));
+            if (to.lengthSqr() > 1) heading = heading.lerp(to.normalize(), 0.12).normalize();
+        } else {
+            speed = Mth.lerp(0.1, speed, fast);
+            if (want.lengthSqr() > 1) heading = heading.lerp(want.normalize(), Math.min(0.2, 0.05 * hurry)).normalize();
+        }
         Vec3 next = point.add(heading.scale(speed));
         // It never leads its fish into a wall or out of the loaded sky.
         if (level.isPositionEntityTicking(BlockPos.containing(next)) && SkySpawner.clear(level, AABB.ofSize(next, 1, 1, 1))) point = next;
@@ -354,12 +423,19 @@ final class School {
     private void look(ServerLevel level, long now) {
         members.removeIf(f -> f.isRemoved() || !f.isAlive());
         int flee = SkyFlyersConfig.fleeRange();
-        if (flee > 0)
+        if (flee > 0) {
+            LivingEntity from = null;
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(point, flee * 2, flee * 2, flee * 2),
                     e -> e.isAlive() && e.getType().is(Skyfish.FLEE) && e.getBoundingBox().distanceToSqr(point) <= (double) flee * flee)) {
-                scare(e.position(), now);
-                break;
+                boolean plays = e instanceof io.github.rowena151.endoverhaul.entity.Wyrm; // a Wyrm only plays at hunting them
+                if (from == null || !plays) from = e;
+                if (!plays) break;
             }
+            if (from != null) {
+                scare(from.position(), now);
+                hides = !(from instanceof io.github.rowena151.endoverhaul.entity.Wyrm);
+            }
+        }
         glider = null;
         int range = SkyFlyersConfig.escortRange();
         if (range <= 0 || scared(now)) return;

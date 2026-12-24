@@ -280,6 +280,47 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         keepTo(new BlockPos(n[0], n[1], n[2]), n[3]);
     }
 
+    // ---- Wyrms at it over their brood (BroodWatch) ----
+
+    /** Those at it now, how often they have come past, and until when it is left alone. */
+    private final List<Mob> wyrmsAtIt = new java.util.ArrayList<>();
+    private int passes;
+    private long leftAloneUntil;
+
+    public int mobbedBy() {
+        wyrmsAtIt.removeIf(w -> w.isRemoved() || !w.isAlive());
+        return wyrmsAtIt.size();
+    }
+
+    void mobbed(Mob by, boolean on) {
+        wyrmsAtIt.remove(by);
+        if (on) wyrmsAtIt.add(by);
+        else if (mobbedBy() == 0) passes = 0;
+    }
+
+    /** Whether Wyrms would fly at it: about its own business, and not just driven off. */
+    public boolean canBeMobbed() {
+        return isAlive() && (mode() == SOARING || mode() == PERCHED || mode() == LANDING) && visiting == null && level().getGameTime() >= leftAloneUntil;
+    }
+
+    /** {@code by} came close past its back. It ducks and growls; soon it has had enough, and goes. */
+    void harried(LivingEntity by) {
+        if (!(level() instanceof ServerLevel server) || !canBeMobbed()) return;
+        if (++passes < io.github.rowena151.endoverhaul.config.SkyMeetingsConfig.mobPasses()) {
+            if (passes % 3 == 1 && !isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 4.0F, 1.15F);
+            return;
+        }
+        passes = 0;
+        leftAloneUntil = server.getGameTime() + io.github.rowena151.endoverhaul.config.SkyMeetingsConfig.mobRest();
+        if (isPerched()) lift();
+        Vec3 off = position().subtract(by.position()).multiply(1, 0, 1), to = position().add((off.lengthSqr() < 1e-4 ? heading() : off.normalize()).scale(io.github.rowena151.endoverhaul.config.SkyMeetingsConfig.mobDriven()));
+        keepTo(BlockPos.containing(to.x, Mth.clamp(getY(), floor(), ceiling()), to.z), 0);
+        climbTicks = 20;
+        soar();
+        playAction("roar_air");
+        if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 5.0F, 1.25F);
+    }
+
     /** Sets off on a fresh circle round its island. Public for tests. */
     public void soar() {
         circle = SkyLifeConfig.circleMin() + random.nextDouble() * (SkyLifeConfig.circleMax() - SkyLifeConfig.circleMin());
@@ -749,6 +790,11 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
             if (random.nextDouble() < chance) shed(server);
             if (moulted) moult(server, moult);
         }
+        lift();
+    }
+
+    /** Up off its perch, whatever it leaves there. */
+    private void lift() {
         rubbed = scraped = 0;
         perch = null;
         visiting = null;
@@ -861,6 +907,13 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         if (nearest < SkyLifeConfig.snapDistance() && farthest > nearest + 4 && to.length() > nearest + 2) { // past it: its jaws shut on nothing
             misses++; // it had been closing in on it
             snap();
+            leaveOff(server);
+            return;
+        }
+        if (prey instanceof Skyfish f && f.sheltered() && to.length() < io.github.rowena151.endoverhaul.config.SkyMeetingsConfig.shyDistance()) { // in among a giant's tendrils: not there
+            misses++;
+            snap();
+            f.shelter().stirred();
             leaveOff(server);
             return;
         }
