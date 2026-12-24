@@ -139,7 +139,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
     private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_SPAWN_SWEEP, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, FIRST_CAUGHT, FIRST_ABERRANT_MOURN, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
-            ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, GROVE_FOG, GROVE_CLEAR;
+            ANCHOR_MAX, ANCHOR_DEATH, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RIBBON_CAP, DRIFTER_RANGE, DRIFTER_GLIDE;
     private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_LEAP_GRAVITY, DRIFTER_SHADOW, DRIFTER_RIDDEN;
@@ -186,6 +186,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BREWING_DROP, BREWER_EMPTY_DROP, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_GEL, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_POUR_RANGE, INGESTOR_POUR_INTERVAL, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
     private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
     private static final ModConfigSpec.DoubleValue BREWER_WILD, BREWER_BOTTLE;
+    private static final ModConfigSpec.IntValue BREWER_WILD_EVERY, BREWER_WILD_REST;
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
     private static final ModConfigSpec.IntValue TREE_HEIGHT_MIN, TREE_HEIGHT_MAX, TREE_CORE,
             TREE_LITTER, LITTER_BURN;
@@ -238,7 +239,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_RECEPTIVE, MOTE_SENSE,
             MOTE_CAP_RADIUS, MOTE_RELEASE_RANGE, MOTE_SHAKE_COOLDOWN;
     private static final ModConfigSpec.IntValue HOLLOW_INTERVAL, HOLLOW_FADE, HOLLOW_WINDOW, HOLLOW_WELL_DISTANCE, HOLLOW_RESTORE, HOLLOW_WITNESS, HOLLOW_STEADY_RANGE;
-    private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE, PEELED_DOMAIN_CHANCE, PEELED_OVERWORLD;
+    private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_AFTER_CHANCE, HOLLOW_AFTER_DAYS, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE, PEELED_DOMAIN_CHANCE, PEELED_OVERWORLD;
     private static final ModConfigSpec.DoubleValue TEAR_CHANCE, TEAR_SKIP;
     private static final ModConfigSpec.IntValue TEAR_CORRECT;
     private static final ModConfigSpec.BooleanValue VISITS_ON;
@@ -1277,7 +1278,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("wayfinderRange", 4096, 0, 100000);
         WELL_LOCATE_FAR = b.comment("With no well within wayfinderRange, a Drifting Ender Eye and an unaimed Sealed First Liquid look on outward (in widening",
                 "rings, seeded sites only) to this many End blocks, so the dragon's reward still finds the First from deep in a domain.",
-                "The End Rod Wayfinder keeps the short range.").defineInRange("locateFar", 12288, 0, 100000);
+                "The End Rod Wayfinder keeps the short range, but for the arrival court's own stone.").defineInRange("locateFar", 12288, 0, 100000);
         WELL_RETURN_DISTANCE = b.comment("A First idle farther than this from its well walks back to it.").defineInRange("returnDistance", 10, 2, 128);
         WELL_EDGE_INTERVAL = b.comment("Average ticks between a Wayfinder's walks to the edge of its well's ground, to look out toward the next well.").defineInRange("wayfinderEdgeTicks", 1200, 20, 240000);
         CAIRNS_ON = b.comment("Whether the First raise cairns and totems round their wells (off: never place a block).").define("cairns", true);
@@ -1320,6 +1321,7 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("End Respawn Anchor (docs/08)").push("anchor");
         ANCHOR_MAX = b.comment("Most charges an anchor holds.").defineInRange("maxCharges", 4, 1, 4);
+        ANCHOR_DEATH = b.comment("Charges one death spends to bring your items back (an anchor with fewer left still does it, and is empty after).").defineInRange("chargesPerDeath", 1, 1, 4);
         ANCHOR_XP = b.comment("Experience points a sneaking empty-handed use pours in for one charge.").defineInRange("xpPerCharge", 100, 1, 100000);
         ANCHOR_MOTES = b.comment("Bottles of First Liquid for one charge (the low-efficiency fuel; sculk is one block a charge).").defineInRange("liquidPerCharge", 4, 1, 4);
         ANCHOR_VILLAGE = b.comment("Chance a First well has an anchor at its edge.").defineInRange("villageChance", 0.35, 0.0, 1.0);
@@ -1386,6 +1388,8 @@ public final class EndOverhaulConfig {
         b.comment("The Hollow (bestiary sphere 1): a First that lost its well, fading").push("hollow");
         HOLLOW_INTERVAL = b.comment("Ticks between Hollow spawn rolls per player in the End.").defineInRange("spawnInterval", 1200, 20, 72000);
         HOLLOW_CHANCE = b.comment("Chance per roll that a Hollow drifts in near a player in the Wastes (0 turns them off).").defineInRange("spawnChance", 0.05, 0.0, 1.0);
+        HOLLOW_AFTER_CHANCE = b.comment("The same chance in a domain whose dragon died within afterKillDays: what it held is coming loose.").defineInRange("afterKillChance", 0.25, 0.0, 1.0);
+        HOLLOW_AFTER_DAYS = b.comment("Game days after a dragon's death in which Hollows are that much likelier in its domain (0: never).").defineInRange("afterKillDays", 3.0, 0.0, 365.0);
         HOLLOW_WELL_DISTANCE = b.comment("Hollows appear only this many blocks or more from any Void Well (wells in chunks not loaded are not seen).").defineInRange("wellDistance", 96, 0, 512);
         HOLLOW_FADE = b.comment("Ticks a Hollow takes to fade from whole to gone.").defineInRange("fadeTicks", 12000, 200, 240000);
         HOLLOW_WINDOW = b.comment("Ticks a released Bottled Void Mote steadies a Hollow (it fades back, slowly, meanwhile).").defineInRange("steadyTicks", 1200, 20, 72000);
@@ -1708,6 +1712,8 @@ public final class EndOverhaulConfig {
         BREWER_TICKS = b.comment("Ticks a Brewer takes to brew one ingredient.").defineInRange("brewTicks", 400, 1, 72000);
         BREWER_CLUMPS = b.comment("Potion clumps one brew yields.").defineInRange("clumps", 3, 1, 64);
         BREWER_WILD = b.comment("Chance that a wild (feral) Brewer holds a clump of a potion (potion tag wild_brews): caught or killed, it gives it up.").defineInRange("wildBrewChance", 0.75, 0.0, 1.0);
+        BREWER_WILD_EVERY = b.comment("Ticks, on average, until a wild Brewer drinks the potion it holds, or an empty one goes to pick a plant (block tag brewer_picks) and brews a clump from it (0: never).").defineInRange("wildBrewInterval", 900, 0, 1728000);
+        BREWER_WILD_REST = b.comment("Ticks a wild Brewer brews nothing for itself after a player took its clump.").defineInRange("wildBrewRest", 24000, 0, 1728000);
         BREWER_BOTTLE = b.comment("A clump bottled with a glass bottle keeps its lasting effects this many times longer.").defineInRange("bottleFactor", 1.5, 1.0, 16.0);
         BREWER_DOMAIN_SPEED = b.comment("How many times faster a Brewer brews inside a living domain (breath in the air).").defineInRange("domainSpeed", 2.0, 1.0, 16.0);
         BREWER_FERAL_FLEE = b.comment("A feral Brewer (a Decaying City's) runs from a player within this many blocks, until a lead or a Chorus Fruit calms it.").defineInRange("feralFleeDistance", 8.0, 0.0, 32.0);
@@ -3133,6 +3139,8 @@ public final class EndOverhaulConfig {
     public static int shelllessRelodgeCooldown() { return safe(SHELLLESS_RELODGE, 200); }
     public static double shulkerMissChance() { return safeD(SHULKER_MISS, 0.35); }
     public static int hollowInterval() { return safe(HOLLOW_INTERVAL, 1200); }
+    public static double hollowAfterKillChance() { return safeD(HOLLOW_AFTER_CHANCE, 0.25); }
+    public static double hollowAfterKillDays() { return safeD(HOLLOW_AFTER_DAYS, 3); }
     public static double hollowChance() { return safeD(HOLLOW_CHANCE, 0.05); }
     public static int hollowWellDistance() { return safe(HOLLOW_WELL_DISTANCE, 96); }
     public static int hollowFadeTicks() { return safe(HOLLOW_FADE, 12000); }
@@ -3256,6 +3264,7 @@ public final class EndOverhaulConfig {
     public static int groveHazeClear() { return safe(GROVE_CLEAR, 24); }
     public static int deadPocketSpacing() { return safe(DEAD_SPACING, 1024); }
     public static int anchorMaxCharge() { return safe(ANCHOR_MAX, 4); }
+    public static int anchorChargesPerDeath() { return safe(ANCHOR_DEATH, 1); }
     public static int anchorXpPerCharge() { return safe(ANCHOR_XP, 100); }
     public static int anchorMotesPerCharge() { return safe(ANCHOR_MOTES, 4); }
     public static double anchorVillageChance() { return safeD(ANCHOR_VILLAGE, 0.35); }
@@ -3616,6 +3625,8 @@ public final class EndOverhaulConfig {
     public static double brewerBottleFactor() { return safeD(BREWER_BOTTLE, 1.5); }
     public static double brewerDomainSpeed() { return safeD(BREWER_DOMAIN_SPEED, 2.0); }
     public static double brewerFeralFlee() { return safeD(BREWER_FERAL_FLEE, 8.0); }
+    public static int brewerWildBrewInterval() { return safe(BREWER_WILD_EVERY, 900); }
+    public static int brewerWildBrewRest() { return safe(BREWER_WILD_REST, 24000); }
     public static double brewerWildBrewChance() { return safeD(BREWER_WILD, 0.75); }
     public static int brewerBrewingDrop() { return safe(BREWER_BREWING_DROP, 1); }
     public static int brewerEmptyDrop() { return safe(BREWER_EMPTY_DROP, 1); }

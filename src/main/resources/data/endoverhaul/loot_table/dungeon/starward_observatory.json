@@ -70,16 +70,6 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:map",
-          "weight": 3,
-          "functions": [
-            {
-              "function": "endoverhaul:keeper_survey"
-            }
-          ]
-        },
-        {
-          "type": "minecraft:item",
           "name": "endoverhaul:upfall_shard",
           "weight": 1,
           "functions": [
@@ -97,16 +87,19 @@
     },
     {
       "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.5
-        }
-      ],
       "entries": [
         {
           "type": "minecraft:item",
           "name": "endoverhaul:first_trinket"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:map",
+          "functions": [
+            {
+              "function": "endoverhaul:star_chart"
+            }
+          ]
         }
       ]
     }
