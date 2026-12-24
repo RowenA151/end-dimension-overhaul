@@ -133,7 +133,7 @@ def shoot(F, kind, only, settings):
     if not todo: return take, []
     if settings.get('fps', 1) < 1: sys.exit('at least 1 fps')
     if not is_open(): sys.exit('the stage is not open: python3 film/ingame/stage.py open')
-    for a in ([F.first] if F.first else []) + F.asks:
+    for a in [*([F.first] if F.first else []), *F.asks]:
         said = ask(a); print(f'{a}: {said}')
         if 'none within' in said or 'not understood' in said: sys.exit('no film without that')
     shutil.copytree(f'{HERE}/pack', f'{RUN}/shaderpacks/endfilm', dirs_exist_ok=True)
