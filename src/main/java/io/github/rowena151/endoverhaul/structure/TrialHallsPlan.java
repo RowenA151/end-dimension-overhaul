@@ -50,8 +50,8 @@ final class TrialHallsPlan {
     private static final int COURT_CLEAR = 10;
     /** How far from its stair an undercroft's rooms may lie: under half the least way between two End Cities (11 chunks). */
     private static final int CITY_REACH = 84;
-    /** Blocks an arrival room and its ring of waystones take up round their satellite, and an outpost's shrine or crypt round its gate. */
-    private static final int ROOM = 40, OUTPOST = 12;
+    /** Blocks an outpost's shrine or crypt takes up round its gate. */
+    private static final int OUTPOST = 12;
 
     /** What others build near a dungeon that starts at (x, z): other dungeons' starts, and round places to leave alone. All from the seed. */
     private record Around(int x, int z, List<int[]> dungeons, List<int[]> places, ChunkPos city) {
@@ -61,7 +61,7 @@ final class TrialHallsPlan {
             for (WildDungeonSites.Site s : WildDungeonSites.near(l, x, z, NEIGHBOURS)) if (s.x() != x || s.z() != z) dungeons.add(new int[] {s.x(), s.z()});
             for (Cluster c : l.clustersAround(x / e, z / e, 1))
                 for (Satellite sat : c.satellites()) {
-                    places.add(new int[] {(int) Math.round(sat.x() * e), (int) Math.round(sat.z() * e), ROOM});
+                    places.add(new int[] {(int) Math.round(sat.x() * e), (int) Math.round(sat.z() * e), ArrivalRoomStructure.reach()});
                     for (RiftExtras.Extra o : RiftExtraGates.plan(l, sat)) {
                         if (o.kind().setOnUse() || o.equals(own) || Math.hypot(o.farX() - x, o.farZ() - z) > NEIGHBOURS) continue;
                         if (o.kind() == RiftExtras.Kind.DUNGEON) dungeons.add(new int[] {o.farX(), o.farZ()});
@@ -77,6 +77,15 @@ final class TrialHallsPlan {
             Around a = of(l, x, z, null);
             a.dungeons.removeIf(d -> d[0] >> 4 == city.x && d[1] >> 4 == city.z);
             return new Around(x, z, a.dungeons, a.places, city);
+        }
+
+        /** Whether a box, seen from above, keeps off the places to leave alone. */
+        boolean clear(BoundingBox b) {
+            for (int[] p : places) {
+                int dx = Math.max(0, Math.max(b.minX() - p[0], p[0] - b.maxX())), dz = Math.max(0, Math.max(b.minZ() - p[1], p[1] - b.maxZ()));
+                if (Math.hypot(dx, dz) < p[2]) return false;
+            }
+            return true;
         }
 
         /** Whether a room {@code reach} across round (cx, cz) is clear of them. Of two dungeons each keeps to its own half of the way between, so their halls never meet. */
@@ -247,7 +256,12 @@ final class TrialHallsPlan {
         BoundingBox all = TrialHallsPiece.bounds(start, room);
         if (nearCave(l, all, room.parent() < 0 ? COURT_CLEAR : 1)) return false;
         if (!around.clear(cx, cz, reach) || !clear(l, cx, cz, reach, around.city())) return false;
-        if (around.city() == null) return true;
+        if (around.city() == null) {
+            if (room.parent() >= 0) return true;
+            // the entrance's court lies before its stair, off the room's own middle: a free-standing one, which looks round for its ground, asks for all of it
+            BlockPos middle = all.getCenter();
+            return around.clear(all) && !ObsidianQuarryStructure.mayStandNear(l, middle.getX(), middle.getZ(), (int) Math.ceil(Math.hypot(all.getXSpan(), all.getZSpan()) / 2) + 6);
+        }
         if (Math.hypot(cx - around.x(), cz - around.z()) + reach > CITY_REACH) return false;
         // no city stands where a piece of it meets an outpost (EndCityStructureMixin): the room goes, not the city
         return !RiftExtraGates.meets(l.seed(), List.of(all));

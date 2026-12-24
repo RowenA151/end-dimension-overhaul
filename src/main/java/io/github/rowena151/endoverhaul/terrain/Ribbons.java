@@ -69,7 +69,7 @@ public final class Ribbons {
      * @param chunkGapMax most air between a loose chunk's farthest reach and the strip's crumbled edge, blocks
      * @param chunkDrop   most blocks a loose chunk sits below the strip's mid-crown height
      * @param chunkFlatness a loose chunk's rounded top's height over its radius (at least a block)
-     * @param chunkStrength least strip strength (region, stack and structure clearance, 0..1) where loose chunks lie
+     * @param chunkStrength least strip strength (region, stack and structure clearance, 0..1) at a loose chunk's middle for it to lie there
      * @param keelEdgeSlope steepest the keel deepens in from the edge, blocks down per block in: a notch or a narrow
      *                    stretch shows a face about the crown's thickness, not a cut through the whole keel
      * @param minHalfWidth narrowest smooth half width a strip keeps: where a strip
@@ -516,17 +516,17 @@ public final class Ribbons {
                 out.midBottom[k] = mb;
             }
         }
-        // loose chunks a few blocks off the edge: only past the edge, where the strip is at full strength
-        if (strength < s.chunkStrength() || s.chunkChance() <= 0 || d < we + s.chunkGapMin() - 0.5) return;
+        // loose chunks a few blocks off the edge: only past the edge, and only where the strip is at full strength at the lump's middle
+        if (s.chunkChance() <= 0 || d < we + s.chunkGapMin() - 0.5) return;
         if (d > w + reach) return;
-        chunks(i, x, z, strength, out);
+        chunks(i, x, z, past, clear, field, out);
     }
 
     /**
      * The loose chunks of layer {@code i} that cover column (x, z): each a lump of rubble ({@link Rubble}), one interval
      * of rock per lobe.
      */
-    private void chunks(int i, int x, int z, double strength, Column out) {
+    private void chunks(int i, int x, int z, double past, double clear, Field field, Column out) {
         int cell = Math.max(2, s.chunkCell());
         double reach = rubbleReach;
         int c0x = Math.floorDiv((int) Math.floor(x - reach), cell), c1x = Math.floorDiv((int) Math.ceil(x + reach), cell);
@@ -545,6 +545,8 @@ public final class Ribbons {
                 // where the chunk lies off its strip, decided at its middle (with the strip at full strength), so the
                 // whole chunk is kept or dropped as one
                 if (!probe(i, mx, mz, 1, s.crumbleReach(), q)) continue;
+                double mp = field == null ? past : field.past(mx, mz), mc = field == null ? clear : Math.max(0, Math.min(1, field.clear(mx, mz)));
+                if (strength(i, mx, mz, mp, mc) < s.chunkStrength()) continue;
                 if (crumbleShare(q) < 0.999) continue;
                 double yc = centreY(i, mx, mz) + s.crown() * 0.5 - GroundMath.unit(salt, gx, 4, gz) * s.chunkDrop();
                 Rubble.make(salt, gx, gz, mx, mz, yc, rubble, lump);

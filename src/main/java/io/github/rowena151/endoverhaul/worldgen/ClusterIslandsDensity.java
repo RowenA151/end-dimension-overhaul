@@ -173,6 +173,7 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
         double dell = OpenLandConfig.reliefDepth(), widest = 8 * 100.0 / OpenLandConfig.reliefMinRadius(); // worked out where a big island wants it
         double dellFrom = OpenLandConfig.reliefFrom(), dellOver = OpenLandConfig.reliefOver();
         boolean dug = dell <= 0;
+        double far = farthest(f, edge);
         DebrisTile[] tiles = debris(lattice.seed(), Math.max(domainChance, wastesChance)).round(i, j);
         for (int a = -15; a <= 15; a++) {
             long ci = i + a;
@@ -183,12 +184,15 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
                     int b = tile.cj[n0] - j;
                     if (b < -15 || b > 15 || tile.chance[n0] >= threshold) continue;
                     long cj = tile.cj[n0];
+                    float px = k - a * 2, pz = l - b * 2;
+                    double away = px * px + pz * pz;
+                    if (away * 81 > far) continue; // too far for the biggest there is (size 9)
                     double cx = ci * 16.0 - c.centerX() * scale, cz = cj * 16.0 - c.centerZ() * scale;
                     if (cx * cx + cz * cz < clearR * clearR) continue;
                     // the big share keeps vanilla's size spread (9-21: radius 38-89 blocks); the small share is radius 16-38
                     double roll = tile.roll[n0], big = 1 - smallShare;
                     float size = (float) (roll < big ? 9.0 + 12.0 * roll / big : 21.0 + 28.0 * (roll - big) / smallShare);
-                    float px = k - a * 2, pz = l - b * 2;
+                    if (away * size * size > far) continue;
                     float h = Mth.clamp(100.0F - Mth.sqrt(px * px + pz * pz) / (float) edge * size, -100.0F, 80.0F); // ragged, not round
                     if (h > dellFrom && h > f && size <= widest && dell > 0) {
                         if (!dug) {
@@ -200,12 +204,19 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
                     }
                     if (h > f) {
                         f = h;
+                        far = farthest(f, edge);
                         if (radius != null) radius[0] = 8 * 100.0 / size; // vanilla's profile, in its 8-block units
                     }
                 }
             }
         }
         return f;
+    }
+
+    /** The most (distance x size) squared can be for a debris island to still rise over {@code f}, with a hair to spare for rounding: most fall to this before a root or a noise is worked out for them. */
+    private static double farthest(float f, double edge) {
+        double d = (100.001 - f) * edge;
+        return d * d * 1.0001;
     }
 
     /**

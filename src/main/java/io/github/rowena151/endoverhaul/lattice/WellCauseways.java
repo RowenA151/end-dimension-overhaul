@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.lattice;
 
+import io.github.rowena151.endoverhaul.terrain.CellCache;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -8,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * The First's causeways (w6 A): each standing well is joined to its nearest standing neighbours by a loose chain of
  * small stepping-stone islands, so the Wastes carry readable lines from well to well. Pure maths on the seed and the
  * well sites (passed in as {@link Wells}, which answers only for standing wells), free of Minecraft types: thread safe
- * (C2ME), deterministic, and cached per well region.
+ * (C2ME), deterministic, and cached per well region (the links) and per square of blocks (the stones).
  *
  * <p>A link exists between two wells when either picks the other among its {@link Params#links} nearest standing
  * neighbours within {@link Params#maxLength}. Along a link a stone sits about every {@link Params#spacing} blocks,
@@ -92,7 +93,10 @@ public final class WellCauseways {
     }
 
     private static final Link[] NONE = new Link[0];
+    private static final Stone[] NO_STONES = new Stone[0];
     private static final int CACHE_MAX = 16384;
+    /** Side of the squares whose stones are kept together, in blocks: every column of the End asks for them. */
+    private static final int TILE = 64;
 
     private final long seed;
     private final int region;
@@ -103,6 +107,7 @@ public final class WellCauseways {
     private final int pickReach, columnReach;
     private final ConcurrentHashMap<Long, int[][]> picks = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, Link[]> links = new ConcurrentHashMap<>();
+    private final CellCache<Stone[]> near = new CellCache<>(CACHE_MAX, this::stonesNear);
 
     public WellCauseways(long seed, int region, Params p, Wells wells, StoneFilter filter) {
         this.seed = seed;
@@ -237,27 +242,39 @@ public final class WellCauseways {
      * stone raises it and {@code radius} is given, the stone's radius goes into {@code radius[0]}.
      */
     public float height(double x, double z, double edge, float floor, double[] radius) {
-        int ri = Math.floorDiv((int) Math.floor(x), region), rj = Math.floorDiv((int) Math.floor(z), region);
         float f = floor;
-        for (int i = ri - columnReach; i <= ri + columnReach; i++)
-            for (int j = rj - columnReach; j <= rj + columnReach; j++)
+        for (Stone s : near.get(Math.floorDiv((int) Math.floor(x), TILE), Math.floorDiv((int) Math.floor(z), TILE))) {
+            double dx = x - s.x(), dz = z - s.z();
+            double reach = s.r() * s.k() * edge;
+            if (dx * dx + dz * dz >= reach * reach) continue;
+            float h = s.at(dx, dz, edge);
+            if (h > f) {
+                f = h;
+                if (radius != null) radius[0] = s.r();
+            }
+        }
+        return f;
+    }
+
+    /** Every stone whose ragged edge can reach the square (ti, tj) of {@link #TILE} blocks: none, nearly everywhere. */
+    private Stone[] stonesNear(int ti, int tj) {
+        double x0 = (double) ti * TILE, z0 = (double) tj * TILE, x1 = x0 + TILE, z1 = z0 + TILE;
+        int r0 = Math.floorDiv(ti * TILE, region) - columnReach, r1 = Math.floorDiv(ti * TILE + TILE - 1, region) + columnReach;
+        int q0 = Math.floorDiv(tj * TILE, region) - columnReach, q1 = Math.floorDiv(tj * TILE + TILE - 1, region) + columnReach;
+        List<Stone> out = new ArrayList<>();
+        for (int i = r0; i <= r1; i++)
+            for (int j = q0; j <= q1; j++)
                 for (Link l : links(i, j)) {
-                    if (!l.covers(x, z)) continue;
+                    if (l.maxX() < x0 || l.minX() > x1 || l.maxZ() < z0 || l.minZ() > z1) continue;
                     // each link shows up at both its ends: take it at its first end, or at the second when the first is out of the scan
                     boolean atFirst = i == l.ai() && j == l.aj();
-                    if (!atFirst && Math.abs(l.ai() - ri) <= columnReach && Math.abs(l.aj() - rj) <= columnReach) continue;
+                    if (!atFirst && l.ai() >= r0 && l.ai() <= r1 && l.aj() >= q0 && l.aj() <= q1) continue;
                     for (Stone s : l.stones()) {
-                        double dx = x - s.x(), dz = z - s.z();
-                        double reach = s.r() * s.k() * edge;
-                        if (dx * dx + dz * dz >= reach * reach) continue;
-                        float h = s.at(dx, dz, edge);
-                        if (h > f) {
-                            f = h;
-                            if (radius != null) radius[0] = s.r();
-                        }
+                        double dx = s.x() - Math.max(x0, Math.min(x1, s.x())), dz = s.z() - Math.max(z0, Math.min(z1, s.z())), e = s.reach();
+                        if (dx * dx + dz * dz < e * e) out.add(s);
                     }
                 }
-        return f;
+        return out.isEmpty() ? NO_STONES : out.toArray(NO_STONES);
     }
 
     /**
