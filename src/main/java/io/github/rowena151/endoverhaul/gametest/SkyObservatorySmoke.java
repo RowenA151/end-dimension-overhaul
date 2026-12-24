@@ -47,6 +47,19 @@ final class SkyObservatorySmoke {
             require(end.getBlockEntity(q) instanceof RandomizableContainer c && c.getLootTable() != null, "an urn with no loot at " + q);
         }
         require(urns == o.urns(), "the Observatory holds " + urns + " urns");
+        // its vault's table pays a chart sooner or later, drawn round one of the nearest Elder Aeries
+        var near = io.github.rowena151.endoverhaul.loot.StarChartFunction.nearest(l, o.x(), o.z());
+        require(!near.isEmpty(), "no Elder Aerie for the Observatory's Star Chart");
+        net.minecraft.world.level.saveddata.maps.MapItemSavedData chart = null;
+        for (int k = 0; k < 40 && chart == null; k++)
+            for (var paid : io.github.rowena151.endoverhaul.dungeon.TrialVaultBlockEntity.rewards(end, vault, null, theme.id(), false, false))
+                if (paid.is(net.minecraft.world.item.Items.FILLED_MAP) && net.minecraft.network.chat.Component.translatable("item.endoverhaul.star_chart").equals(paid.get(net.minecraft.core.component.DataComponents.ITEM_NAME)))
+                    chart = net.minecraft.world.item.MapItem.getSavedData(paid, end);
+        require(chart != null, "forty openings of the vault paid no Star Chart");
+        var drawn = chart;
+        var roost = near.stream().limit(SkyConfig.starChartAmong()).filter(r -> r.aerie().x() == drawn.centerX && r.aerie().z() == drawn.centerZ).findFirst().orElse(null);
+        require(roost != null, "the Star Chart is drawn round " + drawn.centerX + " " + drawn.centerZ + ", no near Aerie");
+        EndOverhaul.LOGGER.info("SMOKE Star Chart from {} {}: Elder Aerie {}", o.x(), o.z(), roost.aerie());
         EndOverhaul.LOGGER.info("SMOKE Starward Observatory at {} {} {}: core {}, vault {}", o.x(), o.y(), o.z(), core, vault);
     }
 }

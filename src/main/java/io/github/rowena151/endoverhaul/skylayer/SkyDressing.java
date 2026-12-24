@@ -306,21 +306,26 @@ public final class SkyDressing {
         int n = 2 + (int) (unit(r.seed() + 311) * 3);
         for (int k = 0; k < n; k++) {
             double a = side + (unit(r.seed() + 320 + k) - 0.5) * 2.2, d = r.radius() * (0.3 + 0.3 * unit(r.seed() + 330 + k));
-            // a stalk joins only what stands in its own chunk, so it and its arms keep off the chunk's edge
-            int x = inside(r.x() + (int) Math.round(Math.cos(a) * d)), z = inside(r.z() + (int) Math.round(Math.sin(a) * d));
-            boolean crowded = false;
-            for (Stalk s : out) {
-                int dx = Math.abs(s.x() - x), dz = Math.abs(s.z() - z);
-                crowded |= dx < 3 && dz < 3 || dx == 0 && dz < 4 || dz == 0 && dx < 4; // on one line, arms must not meet
-            }
-            if (crowded || Math.abs(x - r.x()) < 2 && Math.abs(z - r.z()) < 2) continue; // off the crystal in the middle
-            int[] arms = new int[4];
-            int first = (int) (unit(r.seed() + 340 + k) * 4);
-            arms[first] = 2 + (int) (unit(r.seed() + 350 + k) * 4);
-            if (unit(r.seed() + 360 + k) < 0.6) arms[(first + 2) % 4] = 1 + (int) (unit(r.seed() + 370 + k) * 2);
-            out.add(new Stalk(x, z, 2 + (int) (unit(r.seed() + 380 + k) * 3), arms));
+            Stalk s = sprout(out, r.x() + (int) Math.round(Math.cos(a) * d), r.z() + (int) Math.round(Math.sin(a) * d), r.seed() + k);
+            if (s == null || Math.abs(s.x() - r.x()) < 2 && Math.abs(s.z() - r.z()) < 2) continue; // off the crystal in the middle
+            out.add(s);
         }
         return out;
+    }
+
+    /** A stalk at (x, z) or a block beside it, or null where it would crowd one of {@code others}. It joins only what stands in its own chunk, so it and its arms keep off the chunk's edge. */
+    static Stalk sprout(List<Stalk> others, int x, int z, long seed) {
+        x = inside(x);
+        z = inside(z);
+        for (Stalk s : others) {
+            int dx = Math.abs(s.x() - x), dz = Math.abs(s.z() - z);
+            if (dx < 3 && dz < 3 || dx == 0 && dz < 4 || dz == 0 && dx < 4) return null; // on one line, arms must not meet
+        }
+        int[] arms = new int[4];
+        int first = (int) (unit(seed + 340) * 4);
+        arms[first] = 2 + (int) (unit(seed + 350) * 4);
+        if (unit(seed + 360) < 0.6) arms[(first + 2) % 4] = 1 + (int) (unit(seed + 370) * 2);
+        return new Stalk(x, z, 2 + (int) (unit(seed + 380) * 3), arms);
     }
 
     private static int inside(int v) {
