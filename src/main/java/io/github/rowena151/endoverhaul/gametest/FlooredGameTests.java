@@ -133,17 +133,27 @@ public class FlooredGameTests {
     public static void aTumbleOutlastsAPlainHitButNotADeath(GameTestHelper h) {
         Mob hit = stand(h, "moonfish", 1), dies = stand(h, "moonfish", 3);
         int[] lost = new int[1];
+        Vec3 from = hit.position(), next = dies.position();
+        Runnable back = () -> { // sent off the test's land into chunks that don't tick, one would tumble for ever
+            hit.setPos(from);
+            dies.setPos(next);
+        };
         h.startSequence().thenIdle(15).thenExecute(() -> {
+                    back.run();
                     knock(hit, true);
                     knock(dies, true);
                 })
-                .thenExecuteFor(10, () -> lost[0] += Floored.helpless(hit) ? 1 : 0)
+                .thenExecuteFor(10, () -> {
+                    back.run();
+                    lost[0] += Floored.helpless(hit) ? 1 : 0;
+                })
                 .thenExecute(() -> {
                     h.assertTrue(Floored.helpless(dies), "it never tumbled");
                     knock(hit, false);
                     dies.kill();
                 })
                 .thenExecuteFor(35, () -> {
+                    back.run();
                     lost[0] += Floored.helpless(hit) ? 1 : 0;
                     if (lost[0] > 12) h.assertTrue(!Floored.carried(dies), "a dead one is still carried off");
                 })

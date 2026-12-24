@@ -4,7 +4,7 @@
 
 `film/ingame/stage.py` keeps the game open on a set and films from a short Python file of shots (`film/ingame/films/`, how to write one: top of `studio.py`).
 A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` (the world), `film/fresh-fetch.sh` (the player's animations; packs land in
-/tmp/packs), a skin at `run-film/film/traveler.png`, and an Iris jar comes by itself with `open iris`.
+/tmp/packs), a skin at `run-film/film/traveler.png`, and an Iris jar comes by itself with `open iris` (`open iris flat` leaves the 3D item pack out: items as flat as in the bag).
 
     python3 film/ingame/stage.py open iris                   # once, about 30 s with a warm build
     python3 film/ingame/stage.py draft bench                 # every new or changed shot, small: about 5 s a shot
@@ -16,7 +16,7 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
 1. Write all shots, `draft`, read the list of faults (hidden, cut off, turned away, off the ground, too dark, melts into the background, under the title),
    then look at the one `sheet.jpg` it names. Change, `draft` again: only what changed is filmed.
 2. Only when the sheet is right, `take` once. It is the slow step (a second of film: about 40 s at samples=6, without a graphics card), so never use it to look for faults.
-3. `cut`. Changing titles, sound or order costs no new pictures.
+3. `cut`. Changing titles, sound or order costs no new pictures, nor does `keep=2.6` on a shot (only its first 2.6 seconds are used).
 
 - Say what a shot shows (`see`, `size`, `start`), not where the camera is: the stage looks for a clear view and logs the side it took. `pin=1` keeps yours.
 - **Pictures for showing are taken under Rethinking Voxels** (Rowen's pick, 2026-12-24): `python3 film/ingame/voxels.py` makes `voxels-film` from the pack: lamps that light

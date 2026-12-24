@@ -47,7 +47,7 @@ import net.minecraft.world.phys.Vec3;
  * It swims in void tears, breeds on Chorus Fruit straight into a new frog (no frogspawn or tadpoles), and is ethereal:
  * a wild one fades when no one is near; a bred, named or leashed one stays.
  */
-public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.entity.InSight.Kept {
 
     /** The End has no sky light and frogs want light or grass to spawn; at a tear pool's rim a Tear Frog needs neither. */
     @Override
@@ -164,7 +164,7 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return !hasCustomName() && !isLeashed() && !io.github.rowena151.endoverhaul.entity.InSight.of(this);
+        return !hasCustomName() && !isLeashed() && !io.github.rowena151.endoverhaul.entity.InSight.lately(this);
     }
 
     @Override

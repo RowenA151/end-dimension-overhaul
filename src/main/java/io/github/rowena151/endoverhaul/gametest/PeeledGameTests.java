@@ -169,7 +169,7 @@ public class PeeledGameTests {
     public static void aLeashedPeeledNeverDespawnsAndDoesNotTeleport(GameTestHelper h) {
         ServerPlayer pl = player(h);
         Peeled p = h.spawn(ModPeeled.PEELED.get(), new BlockPos(1, 1, 1));
-        h.assertTrue(p.removeWhenFarAway(1.0E6) || io.github.rowena151.endoverhaul.entity.InSight.of(p), "a wild Peeled should despawn like a mob");
+        h.assertTrue(p.removeWhenFarAway(1.0E6) != io.github.rowena151.endoverhaul.entity.InSight.lately(p), "a wild Peeled should despawn like a mob");
         p.setLeashedTo(pl, true);
         h.assertFalse(p.removeWhenFarAway(1.0E6), "a leashed Peeled can despawn");
         BlockPos before = p.blockPosition();

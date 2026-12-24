@@ -12,7 +12,7 @@ public final class HomesConfig {
     /** Ticks between two random ticks of one block at vanilla's randomTickSpeed (3 of a section's 4,096 blocks a tick). */
     private static final double RANDOM_TICK = 4096 / 3.0;
 
-    private static ModConfigSpec.IntValue MOTH_RETURN, MOTH_HATCH, SAC_EGG, STRETCH, ISLAND, NEST, TREE, REACH, ANGER, BEAT_LIVING, BEAT_WAITING, BEAT_NEAR, SEEN_RANGE;
+    private static ModConfigSpec.IntValue MOTH_RETURN, MOTH_HATCH, SAC_EGG, STRETCH, ISLAND, NEST, TREE, REACH, ANGER, BEAT_LIVING, BEAT_WAITING, BEAT_NEAR, SEEN_RANGE, SEEN_FOR;
     private static ModConfigSpec.DoubleValue VEIL_DAYS, ELDER_DAYS, BONES, SEEN_ANGLE;
 
     static void define(ModConfigSpec.Builder b) {
@@ -35,6 +35,7 @@ public final class HomesConfig {
         BEAT_NEAR = b.comment("...and just before the next one comes.").defineInRange("beatNear", 16, 12, 1200);
         SEEN_RANGE = b.comment("A creature of the deep that a player looks at from within this many blocks is not taken away by chance (0: it may be, as vanilla's).").defineInRange("seenRange", 112, 0, 256);
         SEEN_ANGLE = b.comment("How far from the middle of their view it may be and still count as looked at, degrees.").defineInRange("seenAngle", 60.0, 0.0, 180.0);
+        SEEN_FOR = b.comment("Ticks for which it stays after they looked away, so that it is still there when they look back.").defineInRange("seenFor", 600, 0, 24000);
         b.pop();
     }
 
@@ -55,6 +56,7 @@ public final class HomesConfig {
     }
 
     public static int seenRange() { return get(SEEN_RANGE, 112); }
+    public static int seenFor() { return get(SEEN_FOR, 600); }
     public static double seenAngle() { return get(SEEN_ANGLE, 60.0); }
     public static long veilwingReturnTicks() { return Math.round(get(VEIL_DAYS, 20.0) * 24000); }
     public static long elderReturnTicks() { return Math.round(get(ELDER_DAYS, 20.0) * 24000); }

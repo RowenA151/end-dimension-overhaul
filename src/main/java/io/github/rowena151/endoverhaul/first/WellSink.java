@@ -171,7 +171,7 @@ public final class WellSink {
             if (lean > 0 && len > 0)
                 level.sendParticles(ParticleTypes.SCULK_SOUL, cx + dx / len * 0.4, py, cz + dz / len * 0.4, 0, dx / len * lean, 0.35, dz / len * lean, 0.08);
         }
-        if (ticks % 6 == 0) level.sendParticles(ParticleTypes.SQUID_INK, cx, cy + 0.1, cz, 3, 0.4, 0.0, 0.4, 0.005);
+        if (ticks % 6 == 0) level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.WELL_HAZE.get(), cx, cy + 0.2, cz, 2, 0.4, 0.0, 0.4, 0.005);
         if (ticks == WellEntryConfig.sinkTicks() / 2) level.playSound(null, cx, cy, cz, ModSounds.WELL_STIR.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         int slow = WellEntryConfig.sinkSlowness();
         if (slow > 0) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 5, slow - 1, false, false, false));
