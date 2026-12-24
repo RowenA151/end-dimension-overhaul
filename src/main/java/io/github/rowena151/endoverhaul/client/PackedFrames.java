@@ -15,7 +15,7 @@ import software.bernie.geckolib.loading.math.value.Constant;
  * 46 MB like this. Each keyframe is made again when it is asked for, as GeckoLib's own but for rounding, and {@link #at} finds the one a moment falls in by halving
  * instead of going through them all.
  *
- * <p>Put in place as a file is read ({@code mixin/PackedFramesMixin}); keyframes with formulas or an easing of another kind stay as GeckoLib made them.
+ * <p>{@link ClipReader} makes these from our own files, {@code mixin/PackedFramesMixin} from any other; keyframes with formulas or an easing of another kind stay as GeckoLib made them.
  */
 public final class PackedFrames extends AbstractList<Keyframe<MathValue>> implements RandomAccess {
     /** When each keyframe ends, in ticks; one array for the three axes. */
@@ -50,11 +50,18 @@ public final class PackedFrames extends AbstractList<Keyframe<MathValue>> implem
         return px == null || py == null || pz == null ? stack : new KeyframeStack<>(px, py, pz);
     }
 
+    /** One axis from its numbers, which it keeps; {@code ends} is shared by the three. */
+    static PackedFrames of(float[] ends, float[] values, boolean spline) {
+        boolean still = true;
+        for (float v : values) still &= v == values[0];
+        return new PackedFrames(ends, still ? new float[] {values[0]} : values, spline);
+    }
+
     private static PackedFrames axis(List<Keyframe<MathValue>> frames, float[] ends) {
         int n = frames.size();
         EasingType easing = frames.get(n - 1).easingType();
         if (easing != EasingType.LINEAR && easing != EasingType.CATMULLROM) return null;
-        boolean spline = easing == EasingType.CATMULLROM, still = true;
+        boolean spline = easing == EasingType.CATMULLROM;
         float[] values = new float[n];
         for (int i = 0; i < n; i++) {
             Keyframe<MathValue> k = frames.get(i);
@@ -63,9 +70,8 @@ public final class PackedFrames extends AbstractList<Keyframe<MathValue>> implem
             if (spline ? k.easingArgs().size() != 2 || !(k.easingArgs().get(0) instanceof Constant a) || !(k.easingArgs().get(1) instanceof Constant b)
                     || a.value() != (i < 2 ? start.value() : value(frames, i - 2)) || b.value() != value(frames, Math.min(n - 1, i + 1)) : !k.easingArgs().isEmpty()) return null;
             values[i] = (float) stop.value();
-            still &= values[i] == values[0];
         }
-        return new PackedFrames(ends, still ? new float[] {values[0]} : values, spline);
+        return of(ends, values, spline);
     }
 
     private static double value(List<Keyframe<MathValue>> frames, int i) {
