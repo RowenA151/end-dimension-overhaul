@@ -23,10 +23,22 @@ public final class MourningConfig {
     }
 
     private static int i(ModConfigSpec.IntValue v, int d) {
-        return EndOverhaulConfig.SPEC.isLoaded() ? v.get() : d;
+        try {
+            return v == null ? d : v.get();
+        } catch (IllegalStateException e) {
+            return d;
+        }
     }
 
-    public static long ticks() { return (long) ((EndOverhaulConfig.SPEC.isLoaded() ? DAYS.get() : 3.0) * 24000); }
+    private static double days() {
+        try {
+            return DAYS == null ? 3.0 : DAYS.get();
+        } catch (IllegalStateException e) {
+            return 3.0;
+        }
+    }
+
+    public static long ticks() { return (long) (days() * 24000); }
     public static int after() { return i(AFTER, 2400); }
     public static int range() { return i(RANGE, 112); }
     public static int height() { return i(HEIGHT, 56); }
