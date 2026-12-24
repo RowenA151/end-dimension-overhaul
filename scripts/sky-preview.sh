@@ -14,7 +14,7 @@ jar=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/neoformruntime/artifacts" 
 unzip -qjo "$jar" 'assets/minecraft/textures/block/*.png' -d "$tmp/tex"
 cp src/main/resources/assets/endoverhaul/textures/block/*.png "$tmp/tex"
 pkg=io/github/rowena151/endoverhaul/skylayer
-pure=$(grep -L 'import net\.\|net\.minecraft\|net\.neoforged' src/main/java/$pkg/*.java)
+pure=$(grep -L 'javax\.annotation\|import net\.\|net\.minecraft\|net\.neoforged' src/main/java/$pkg/*.java)
 javac -nowarn -d "$tmp/cls" -cp build/classes/java/main $pure src/test/java/$pkg/SkyPreview.java 2>&1 | { grep -v '^Note\|^Picked up' || true; }
 java -Dtex="$tmp/tex" -Dout="$tmp/out" -cp "$tmp/cls:build/classes/java/main" io.github.rowena151.endoverhaul.skylayer.SkyPreview "$@"
 montage "$tmp"/out/*.png -tile 2x -geometry +3+3 -background black "$out"
