@@ -82,6 +82,20 @@ final class HangingWatersTour {
         sink.add("waters-bell-door", List.of(), 200, () -> from(server, end, Math.cos(bell.door() + 0.3) * 16, bell.air() - 3, Math.sin(bell.door() + 0.3) * 16, bell.air() - 2));
         sink.add("waters-bell-under", List.of(), 200, () -> from(server, end, Math.cos(bell.door()) * 3, bell.mouth() - 1, Math.sin(bell.door()) * 3, bell.air() + 3));
         sink.add("waters-bell-in", List.of(), 200, () -> from(server, end, Math.cos(bell.door()) * 3, bell.air() + 0.6, Math.sin(bell.door()) * 3, bell.air() + 0.4));
+        // reef heads: two with shelves and two rings, from the open water beside them
+        HangingWaters.Head[] heads = new HangingWaters.Head[4];
+        for (int k = 0; k < heads.length; k++) {
+            int n = k;
+            sink.add("waters-head-" + (k < 2 ? "shelves" : "ring") + k % 2, List.of(), 500, () -> {
+                if (heads[n] == null) heads(EndLattice.get(server), heads);
+                HangingWaters.Head h = heads[n];
+                if (h == null) return;
+                EndOverhaul.LOGGER.info("TOUR waters {}", h);
+                double a = h.turn() + Math.PI / 2, mid = (h.low() + h.high() + 1) / 2.0;
+                if (h.ring()) aim(server, end, h.x() + 0.5 + Math.cos(a) * 13, mid + 0.5, h.z() + 0.5 + Math.sin(a) * 13, h.x() + 0.5, mid, h.z() + 0.5);
+                else look(server, end, h.x() + 0.5, mid, h.z() + 0.5, 14, mid + 1);
+            });
+        }
         // the water kin: each called up where it can be seen, then looked at from close by
         for (var kind : io.github.rowena151.endoverhaul.waterkin.WaterKinSpawner.kinds()) {
             String name = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(kind.type()).getPath();
@@ -96,6 +110,26 @@ final class HangingWatersTour {
         sink.add("waters-fall-load", List.of(), 900, () -> look(server, end, fall.getX(), (fallTop + fallBottom) / 2.0, fall.getZ(), 22, (fallTop + fallBottom) / 2.0));
         sink.add("waters-fall", List.of(), 200, () -> look(server, end, fall.getX(), (fallTop + fallBottom) / 2.0, fall.getZ(), 16, (fallTop + fallBottom) / 2.0 + 1));
         sink.add("waters-two", List.of(), 200, () -> look(server, end, fall.getX(), -32, fall.getZ(), 60, -11));
+    }
+
+    private static void heads(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, HangingWaters.Head[] at) {
+        HangingWaters w = io.github.rowena151.endoverhaul.worldgen.HangingWatersSource.waters(l);
+        HangingWaters.Bell near = HangingWatersSmoke.nearestBell(l);
+        int q = w.settings().headCell(), ox = Math.floorDiv(near.x(), q), oz = Math.floorDiv(near.z(), q);
+        for (int r = 0; r < 30; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    HangingWaters.Head h = Math.max(Math.abs(dx), Math.abs(dz)) == r ? w.head(ox + dx, oz + dz) : null;
+                    if (h == null) continue;
+                    int i = h.ring() ? 2 : 0;
+                    if (at[i] == null) at[i] = h;
+                    else if (at[i + 1] == null) at[i + 1] = h;
+                }
+    }
+
+    private static void aim(MinecraftServer server, ServerLevel end, double x, double y, double z, double tx, double ty, double tz) {
+        double dx = tx - x, dy = ty - y, dz = tz - z;
+        server.getPlayerList().getPlayers().get(0).teleportTo(end, x, y - 1.62, z, (float) Math.toDegrees(Math.atan2(-dx, dz)), (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
     }
 
     /** Looks at one of {@code type} near the cairn from a few blocks off; the same one each time. */
