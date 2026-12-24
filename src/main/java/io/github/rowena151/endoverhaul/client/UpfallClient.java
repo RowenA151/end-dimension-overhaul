@@ -8,9 +8,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -30,7 +32,9 @@ public final class UpfallClient {
         NeoForge.EVENT_BUS.addListener(UpfallClient::tick);
         NeoForge.EVENT_BUS.addListener(UpfallClient::angles);
         NeoForge.EVENT_BUS.addListener(UpfallClient::input);
-        NeoForge.EVENT_BUS.addListener(UpfallClient::preRender);
+        // Last of all, so that whatever is turned here is really drawn, and postRender turns it back.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, UpfallClient::preRender);
+        NeoForge.EVENT_BUS.addListener(UpfallClient::nameTag);
         NeoForge.EVENT_BUS.addListener(UpfallClient::postRender);
     }
 
@@ -64,15 +68,45 @@ public final class UpfallClient {
         return Upfall.headDown(le) && (le instanceof Player || le.isVehicle());
     }
 
+    /**
+     * Turns the body half round about the way it faces, so somebody on the ceiling still faces the way they look. That
+     * turn swaps the head's left and right and its up and down, so the head is drawn with both the other way round.
+     */
     private static void preRender(RenderLivingEvent.Pre<?, ?> e) {
-        if (!drawnFlipped(e.getEntity())) return;
+        LivingEntity le = e.getEntity();
+        if (!drawnFlipped(le)) return;
+        float body = Mth.rotLerp(e.getPartialTick(), le.yBodyRotO, le.yBodyRot);
         var pose = e.getPoseStack();
         pose.pushPose();
-        pose.translate(0.0F, e.getEntity().getBbHeight(), 0.0F);
+        pose.translate(0.0F, le.getBbHeight(), 0.0F);
+        pose.mulPose(Axis.YP.rotationDegrees(-body));
         pose.mulPose(Axis.ZP.rotationDegrees(180.0F));
+        pose.mulPose(Axis.YP.rotationDegrees(body));
+        mirrorHead(le);
+    }
+
+    /** Swaps the head's left and right and its up and down; done twice, it is as before. */
+    private static void mirrorHead(LivingEntity le) {
+        le.yHeadRot = 2 * le.yBodyRot - le.yHeadRot;
+        le.yHeadRotO = 2 * le.yBodyRotO - le.yHeadRotO;
+        le.setXRot(-le.getXRot());
+        le.xRotO = -le.xRotO;
+    }
+
+    /** The name stands the right way up under a head that hangs down. It is the last thing drawn before postRender. */
+    private static void nameTag(RenderNameTagEvent e) {
+        if (!(e.getEntity() instanceof LivingEntity le) || !drawnFlipped(le)) return;
+        float body = Mth.rotLerp(e.getPartialTick(), le.yBodyRotO, le.yBodyRot);
+        var pose = e.getPoseStack();
+        pose.mulPose(Axis.YP.rotationDegrees(-body));
+        pose.mulPose(Axis.ZP.rotationDegrees(180.0F));
+        pose.mulPose(Axis.YP.rotationDegrees(body));
+        pose.translate(0.0F, -2 * le.getBbHeight() - 1.0F, 0.0F);
     }
 
     private static void postRender(RenderLivingEvent.Post<?, ?> e) {
-        if (drawnFlipped(e.getEntity())) e.getPoseStack().popPose();
+        if (!drawnFlipped(e.getEntity())) return;
+        e.getPoseStack().popPose();
+        mirrorHead(e.getEntity());
     }
 }
