@@ -220,7 +220,7 @@ public class Ingestor extends EndBrewer {
             // down, so one click is refused once: the off hand is tried after it, or after an empty main hand, which offered nothing.)
             if (!level().isClientSide && hand == InteractionHand.MAIN_HAND && !(held.getItem() instanceof net.minecraft.world.item.SpawnEggItem)
                     && Cultures.of(level(), player.getOffhandItem()).isEmpty()) {
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.ingestor.refuses", seedNames()), true);
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.ingestor.refuses", seedNames()), false); // chat: the list is wider than any screen
                 level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             }
             return InteractionResult.PASS;

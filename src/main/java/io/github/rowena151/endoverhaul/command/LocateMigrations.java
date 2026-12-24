@@ -28,15 +28,15 @@ final class LocateMigrations {
         }
         BlockPos from = Locate.originIn(src, LocateStructures.Dim.END);
         MigrationMap map = Migrations.map(end);
-        src.sendSuccess(() -> Component.literal("Looking for migration routes..."), false);
+        Locate.answer(src, Component.literal("Looking for migration routes..."));
         CompletableFuture.supplyAsync(() -> find(map, from), Util.backgroundExecutor()).whenCompleteAsync((found, error) -> {
             if (error != null) {
                 io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.error("Migration search failed", error);
                 src.sendFailure(Component.literal("The search failed; see the log"));
                 return;
             }
-            src.sendSuccess(() -> Component.literal("Nearest migration routes in the End:").withStyle(net.minecraft.ChatFormatting.GOLD), false);
-            for (Locate.Found f : found) src.sendSuccess(() -> Locate.line(from, f), false);
+            Locate.answer(src, Component.literal("Nearest migration routes in the End:").withStyle(net.minecraft.ChatFormatting.GOLD));
+            for (Locate.Found f : found) Locate.answer(src, Locate.line(from, f));
         }, end.getServer());
         return 1;
     }

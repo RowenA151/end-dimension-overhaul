@@ -131,6 +131,8 @@
     "SpyglassImprovementsCuriosMixin",
     "ItemRendererOverchargeMixin",
     "ItemRendererEnhanceMixin",
+    "HumanoidArmorEnhanceMixin",
+    "ElytraLayerEnhanceMixin",
     "HumanoidArmorOverchargeMixin",
     "BiomeLoopHushMixin",
     "ClientLevelShadeMixin",
@@ -146,6 +148,8 @@
     "IrisNightVisionMixin",
     "SodiumSkyCullMixin",
     "SodiumSharedLampsMixin",
-    "LevelRendererRiderMixin"
+    "LevelRendererRiderMixin",
+    "PackedFramesMixin",
+    "PackedFramesLookupMixin"
   ]
 }

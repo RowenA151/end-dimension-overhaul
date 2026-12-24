@@ -51,13 +51,13 @@ _Placed feature · Inert · **Committed**_ — A vertical slash in reality that 
 ## Well Heart
 _Placed feature · Conditional · **Committed**_ — The block that refills a Void Well, and defends it.
 
-**Habitat.** The center of every First village's Void Well.
+**Habitat.** The center of every First well.
 
-**Field notes.** The well can be emptied by direct bottling; the Heart refills it over one in-game day. It cannot be mined or kept. Attack it and it responds, and the village responds with it.
+**Field notes.** The well can be emptied by direct bottling; the Heart refills it over one in-game day. It cannot be mined or kept. Attack it and it responds, and the First there respond with it.
 
 **Behaviours**
 - Refills the well to full over one day.
-- Cannot be mined; explosion-proof.
+- Slow to mine, and it drops nothing; explosion-proof.
 - Aggros or kills when attacked (decision 2026-09-27; exact response open).
 - Surface cloud of First Liquid spreads around it for bottling without touching the well.
 
@@ -71,7 +71,7 @@ _Placed feature · Conditional · **Committed**_ — The block that refills a Vo
 **Drops.** None.
 
 **Design notes**
-- Open: what "aggros or kills" means concretely. Options: summons the village, a warden-like shriek, or direct damage.
+- Open: what "aggros or kills" means concretely. Options: summons the First of that well, a warden-like shriek, or direct damage.
 
 ## Domain Coral
 _Flora · Inert · **Committed**_ — Bioluminescent growth that reads domain health at a glance.

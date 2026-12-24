@@ -151,6 +151,11 @@ the First with a lamp in its lintel, built of that cave's stone, whose air strea
   lead back to the first platform, and so does a fall (`fallDepth`). A way out stands at both ends.
 - **It was one hall once** (Rowen 2026-12-23: somebody made every dungeon; docs/23, `stray/StrayRooms`): the round platform keeps the seats built round its pillars, the ring the broken kerb of the hall's well,
   the neck the arches of the way between two rooms, the steps two tiers of seats down both sides. Nothing of it stands before a door.
+- **Its shell still stands in part** (2026-12-24, `stray/StrayShell`, pure): round outer walls join the doors of a platform, highest by the doors, lit posts and
+  windows; ribs of the dome rise from them, and where two or more are whole they still hold the crown with its lamp. One sector is torn off, and its wall and rib drift
+  outside. At the last tear before the arena a First stands as sculk with an urn beside it, whoever stayed (`StrayRooms.stayed`). A storeroom has urns on one side
+  and on the other what this hall kept (`StrayRooms.stock`): tear troughs, crystals short to long, unhung lamps, spent vessels, dressed stone. No purpur: the halls tore
+  loose before the First had it. The urns hold a little (`pots/strayed_hall`).
 - **Side rooms**: `minSideRooms` 1 to `maxSideRooms` 2 of the still doors lead to a storeroom of the First instead: broken walls, urns and a cracked vault with the trial
   dungeons' modest loot (`vault/trial_halls`). Its one door leads back to where you left the way. So a wrong door is worth trying.
 - **A second arena** stands behind the first in one hall in five (`secondArenaChance`), with a core and a vault of its own.
@@ -293,7 +298,7 @@ is fed to it by `worldgen/HangingWatersSource`.
 - **Reefs** of Void Slate hang in the deep parts, with Abyss Moss, Teal Void Froglights, Void Tendrils (waterlogged; they rise from
   the tops and hang from the undersides, no vanilla kelp: Rowen 2026-12-22; kept thin, in small stands, `tendrilStands` 0.3 and `tendrilChance` 0.2, after Rowen asked for fewer the same day) and Hoard Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
   cairn: the marker stones of a First well that sank with their island. Tall Void Slate stones round the well's low curb, some broken, one fallen in, and a gate of two that still carry their
-  lintel, where whoever of the First stayed keeps a Soul Lantern burning under water. Their five or six urns stand together in the well's dry mouth, a stack in each (`pots/drowned_cairn`).
+  lintel, where the First who stayed left a Soul Lantern burning under water. Their five or six urns stand together in the well's dry mouth, a stack in each (`pots/drowned_cairn`).
 - **Air bells** (`bellCell` 60, `bellChance` 0.8, `bellRadius` 8): hollow rocks in the deep lakes, their crowns out of the water, open below, with a door and a lamp over it. Air stands inside
   (`HangingWaters.Column.air`, not part of the held shape, so no water flows in): come up into one to breathe, climb out on its ledge, find Hoard Crystal overhead and, six times in ten, an urn
   (`pots/air_bell`).

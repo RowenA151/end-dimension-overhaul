@@ -74,7 +74,7 @@ Each file is the full text of that section of the design doc. Prefer one file? R
 | 10 | [End Cities, loot and storage](docs/10-end-cities-loot-storage.md) | No-GUI rule, Domain vs Decaying cities, Void Enchantments, Ender Relay and Bundle |
 | 11 | [Biomes](docs/11-biomes.md) | Distance-from-domain biome rule and the biome list |
 | 12 | [Ecology](docs/12-ecology.md) | The three spheres, the ethereal rule, the full roster with status |
-| 13 | [Lore](docs/13-lore.md) | Three eras and how vanilla's loose ends are explained |
+| 13 | [Lore](docs/13-lore.md) | The canon: one rule, what happened, what each layer shows, and how vanilla's loose ends are explained |
 | 14 | [Naming and compatibility](docs/14-naming-and-compatibility.md) | Working vs recommended names; mod compatibility notes |
 | 15 | [Build order](docs/15-build-order.md) | 37 increments in milestones M0–M6 |
 | 16 | [Sound and music](docs/16-sound.md) | Zone ambience, signature sounds, mixing rules |
