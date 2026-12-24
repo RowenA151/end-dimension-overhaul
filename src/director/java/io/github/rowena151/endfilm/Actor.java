@@ -103,11 +103,17 @@ final class Actor {
         return new Vec3(v.x, y + leap(t), v.z);
     }
 
-    /** How high a jump has it over the ground at {@code t}: {@code "jumps"} are the times it leaves the ground; as high and as long as the game's own. */
+    /** How high a jump has it over the ground at {@code t}: {@code "jumps"} are the times it leaves the ground; as high and as long as the game's own; its {@code "falls"} end there. */
     private double leap(double t) {
         if (def.has("jumps")) for (var j : def.getAsJsonArray("jumps")) {
-            double k = (t - j.getAsDouble()) / 0.6;
-            if (k > 0 && k < 1) return 1.25 * 4 * k * (1 - k);
+            var own = j.isJsonArray() ? j.getAsJsonArray() : null; // [when, how high, how long], as in a Drift field
+            double k = (t - (own == null ? j.getAsDouble() : own.get(0).getAsDouble())) / (own == null ? 0.6 : own.get(2).getAsDouble());
+            if (k > 0 && k < 1) return (own == null ? 1.25 : own.get(1).getAsDouble()) * 4 * k * (1 - k);
+        }
+        if (def.has("falls")) for (var f : def.getAsJsonArray("falls")) { // [when it lands, from how high, the share of its speed the ground gives back]
+            double k = t - f.getAsJsonArray().get(0).getAsDouble(), high = f.getAsJsonArray().get(1).getAsDouble(), back = f.getAsJsonArray().get(2).getAsDouble();
+            if (k <= 0 && k > -Math.sqrt(high / 12)) return high - 12 * Math.pow(k + Math.sqrt(high / 12), 2);
+            for (double v = 24 * Math.sqrt(high / 12) * back, long_ = v / 12; k > 0 && long_ > 0.15; k -= long_, v *= back, long_ = v / 12) if (k < long_) return v * k - 12 * k * k;
         }
         return 0;
     }
