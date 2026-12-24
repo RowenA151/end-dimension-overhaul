@@ -104,7 +104,7 @@ public class KeeperSurveyFunction extends LootItemConditionalFunction {
     }
 
     /** Draws the islands round (cx, cz) from the seed's island density: End Stone where land is, the void left blank. */
-    private static void preview(ClusterLattice l, MapItemSavedData data, int cx, int cz, int step) {
+    static void preview(ClusterLattice l, MapItemSavedData data, int cx, int cz, int step) {
         byte low = MapColor.SAND.getPackedId(MapColor.Brightness.LOW), mid = MapColor.SAND.getPackedId(MapColor.Brightness.NORMAL),
                 high = MapColor.SAND.getPackedId(MapColor.Brightness.HIGH);
         for (int px = 0; px < 128; px++)
