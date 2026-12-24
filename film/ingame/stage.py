@@ -49,10 +49,10 @@ def open_stage(iris):
     if not os.path.exists(f'{RUN}/saves/film'): shutil.copytree(f'{ROOT}/run-smoke/world', f'{RUN}/saves/film')
     if not os.path.exists(f'{DIR}/traveler.png'): sys.exit('no skin at run-film/film/traveler.png')
     packs = []
-    for short, name in (('fa', 'fresh-animations.zip'), ('fm', 'fresh-moves.zip')):
+    for short, name in (('fa', 'fresh-animations.zip'), *[(p, f'{p}.zip') for p in os.environ.get('PLAYER', 'fape,fapeje').split(',')]):
         src = f'{os.environ.get("FRESH_DIR", "/tmp/packs")}/{short}.zip'
         if os.path.exists(src): shutil.copy(src, f'{RUN}/resourcepacks/{name}'); packs.append(f'file/{name}')
-    if not packs: print('no Fresh Moves: run film/fresh-fetch.sh first for the player\'s animations')
+    if not packs: print('no animation packs: run film/fresh-fetch.sh first for the player\'s animations')
     packs = ['vanilla', 'mod_resources', *packs, 'mod/endoverhaul:resourcepacks/endoverhaul3d']
     with open(f'{RUN}/options.txt', 'w') as f:
         f.write('onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:9\nsimulationDistance:6\nmaxFps:260\nfov:0.0\npauseOnLostFocus:false\nshowAutosaveIndicator:false\nguiScale:1\n'
@@ -60,7 +60,7 @@ def open_stage(iris):
     with open(f'{RUN}/config/iris.properties', 'w') as f: f.write('enableShaders=false\n')
     for old in ('next.json', 'game.pid', 'close'):
         if os.path.exists(f'{DIR}/{old}'): os.remove(f'{DIR}/{old}')
-    args = [f'{ROOT}/gradlew' + ('.bat' if os.name == 'nt' else ''), 'runFilmClient', '-PwithDirector', '-PfilmStay', '-PwithEmf', '--console=plain'] + (['-PwithIris'] if iris else [])
+    args = [f'{ROOT}/gradlew' + ('.bat' if os.name == 'nt' else ''), 'runFilmClient', '-PwithDirector', '-PfilmStay', '-PwithEmf', '-PwithFilmPacks', '--console=plain'] + (['-PwithIris'] if iris else [])
     if os.name != 'nt' and not os.environ.get('DISPLAY'): args = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24'] + args
     p = subprocess.Popen(args, cwd=ROOT, stdout=open(LOG, 'w'), stderr=subprocess.STDOUT, start_new_session=True, env=dict(os.environ, ALSOFT_DRIVERS='null'))
     t = time.time()
@@ -77,15 +77,17 @@ def close():
     print('closed' if not is_open() else 'it does not answer: process ' + open(f'{DIR}/game.pid').read())
 
 
-def ask(command, limit=90):
+def ask(command, limit=240):
     if not is_open(): sys.exit('the stage is not open')
     if os.path.exists(f'{DIR}/answer.txt'): os.remove(f'{DIR}/answer.txt')
-    with open(f'{DIR}/ask.tmp', 'w') as f: f.write(command)
+    with open(f'{DIR}/ask.tmp', 'w') as f: number = str(time.time_ns()); f.write(f'{number}\n{command}')
     os.replace(f'{DIR}/ask.tmp', f'{DIR}/ask.txt'); t = time.time()
-    while not os.path.exists(f'{DIR}/answer.txt'):
-        if time.time() - t > limit: return '(no answer)'
+    while True:
+        if os.path.exists(f'{DIR}/answer.txt'):
+            said, _, text = open(f'{DIR}/answer.txt').read().partition('\n')
+            if said == number: return text.strip()
+        if time.time() - t > limit: sys.exit('no answer: is it filming, or still making land?')
         time.sleep(.3)
-    return open(f'{DIR}/answer.txt').read().strip()
 
 
 def find(name):
@@ -115,10 +117,11 @@ def shoot(F, kind, only, settings):
     names = [s['name'] for s in F.list]
     if len(set(names)) != len(names): sys.exit('two shots with one name')
     # the light pack belongs to the picture too
-    look = b''.join(open(f, 'rb').read() for f in sorted(glob.glob(f'{HERE}/pack/shaders/**/*.*', recursive=True))) if settings.get('pack', F.pack) == 'endfilm' else b''
+    look = b''.join(open(f, 'rb').read() for f in sorted(glob.glob(f'{HERE}/pack/shaders/**/*.*', recursive=True))) if settings.get('pack', F.pack) == 'endfilm' else open(f'{HERE}/voxels.py', 'rb').read() if settings.get('pack', F.pack) == 'voxels-film' else b''
     seal = {n: hashlib.md5(look + json.dumps({k: v for k, v in F.scene(only=[n], alone=True, **settings).items()}, sort_keys=True).encode()).hexdigest() for n in names}
     todo = [n for n in names if (n in only if only else seals.get(n) != seal[n])]
     if not todo: return take, []
+    if settings.get('fps', 1) < 1: sys.exit('at least 1 fps')
     if not is_open(): sys.exit('the stage is not open: python3 film/ingame/stage.py open')
     shutil.copytree(f'{HERE}/pack', f'{RUN}/shaderpacks/endfilm', dirs_exist_ok=True)
     mine = f'out-{os.getpid()}-{time.time():.0f}'; out = f'{DIR}/{mine}'  # each run its own: another one may still be filming

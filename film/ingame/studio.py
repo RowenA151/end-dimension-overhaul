@@ -15,9 +15,14 @@ side, lift: -1 to 1, where in the picture the subject stands. push, orbit, rise:
 is somewhere else in the End (stage.py find tells where a biome or structure is); everything in it counts from there. A shot of the land:
 see=[dict(at=[0, 5, 0], high=14, wide=24)]. Same shot, other gear:
 In the air: a creature's place with three numbers, [x, y, z], is exactly there, not on the ground; F.school(...) makes a whole school that swims a given
-way; F.glider('name') is a player on open wings, and a shot's fly=dict(name=[(time, x, y, z), ...]) its way. preroll=5: seconds a shot runs before it is
+way; F.glider('name') is a player on open wings, and a shot's fly=dict(name=[(time, x, y, z), ...]) its way
+(with beside=dict(name='ray0') and a preroll counted from where that creature is as the shot begins, for a school never swims the same way twice). preroll=5: seconds a shot runs before it is
 filmed, its creatures there from the start. does=[(1, dict(do='call', tag='dragon', what='goFeed'))] has a creature do now what it does by itself sooner or
 later (a public method of its own), {'do': 'go', 'tag': 'wyrm', 'with': 'fish1', 'speed': 5} sends it to another.
+preroll=4: the creatures are there 3.8 s before the picture
+begins (0.2 s less than that; 1 s without it), and does may use times from -4 on. A creature that needs luck for its own habit is told to begin: does=[(-1, 'moth', 'begin',
+dict(goal='SettleGoal'))] (a goal's class name), (0, 'moth', 'meet', dict(at='grazer', name='orbs')) (alive/Encounters), (2, 'moth', 'pollinate'), (-1, 'moth', 'rest') (it sits until frightened), (-1, 'grazer', 'nest') (it stays low), (0, 'first', 'hunt', 'grazer'),
+(-1, 'any', 'forget', (x, y, z)) (a block set there anew does not wait for what the last one had planned).
 F.again('meet', 'meet2', wear=...) keeps camera and moves, so that the two cut together."""
 import copy, math
 
@@ -32,6 +37,10 @@ LOOKS = dict(
     deep=dict(key=[130, 48], sun=[.32, .62, .85], sky=[.035, .07, .12], ground=[.02, .05, .06], rim=[.3, .75, 1], fill=.12, lamp=[2, 1.1, .5], shafts=.22, haze=.016, horizon=[.012, .06, .08], zenith=[.004, .008, .02], exposure=1.1, saturation=.95),
     halls=dict(key=[125, 60], sun=[.3, .5, .65], sky=[.05, .07, .11], ground=[.04, .05, .07], rim=[.25, .4, .55], fill=.2, lamp=[.62, .44, .3], glow=.85, bloom=.2, shafts=0, haze=.003, contrast=.22, exposure=1.0, saturation=.8),
 )
+
+# How a blow is struck: (1.2, 'traveler', 'attack', 'foe', 'slam'). Without a name: right, left, stab, in turn.
+BLOWS = dict(right='one_handed_slash_horizontal_right', left='one_handed_slash_horizontal_left', stab='one_handed_stab', slam='one_handed_slam', uppercut='one_handed_uppercut_right',
+             wide='two_handed_slash_horizontal_right', back='two_handed_slash_horizontal_left', down='two_handed_slash_vertical_right', heavy='two_handed_slam_heavy', spin='two_handed_spin')
 
 
 class Film:
@@ -155,18 +164,25 @@ class Film:
                 # two keys at one time are a cut: a place far off in the last shot doesn't pull at this one
                 for keys, out in ((w, path[a]), (g, aim[a])):
                     out += 2 * [[t - max(3, s['more'].get('preroll', 0) + 1), *keys[0][1:]]] + ([[t + k[0], *k[1:]] for k in keys] if len(keys) > 1 else []) + 2 * [[t + s['dur'] + 1, *keys[-1][1:]]]
+                if self.actors[a]['type'] != 'player': continue
                 for slot, item in ({'mainhand': 'minecraft:air', 'offhand': 'minecraft:air', 'head': 'minecraft:air', 'chest': 'minecraft:air', 'legs': 'minecraft:air', 'feet': 'minecraft:air'} | s['wear'].get(a, {})).items():
                     events.append([t - 1.1, dict(do='hold', by=a, slot=slot, item=item)])
+            early = s['more'].get('preroll', 1.2)
             events.append([t - 1.15, 'execute as @p at @s run endoverhaul weather here clear'])
             for c in s['cast']:
-                events.append([t - s['more'].get('preroll', 1.2) + .2, dict(do='summon', tag=c[0], type=c[1], at=move([c[2][0], 0, c[2][1]] if len(c[2]) == 2 else c[2]), yaw=c[3], **({'air': 1} if len(c[2]) == 3 else {}), **({'nbt': c[4]} if len(c) > 4 and c[4] else {}),
+                events.append([t - early + .2, dict(do='summon', tag=c[0], type=c[1], at=move([c[2][0], 0, c[2][1]] if len(c[2]) == 2 else c[2]), yaw=c[3], **({'air': 1} if len(c[2]) == 3 else {}), **({'nbt': c[4]} if len(c) > 4 and c[4] else {}),
                                              **({'rise': c[5].get('lies', c[5]['rise'])} if len(c) > 5 and 'rise' in c[5] else {}))])
                 if len(c) > 5 and c[5].get('turn'):
                     # the game glides from one turn to the next
                     events += [[t - .9 + i * .1, f'execute as @e[tag={c[0]}] at @s run tp @s ~ ~ ~ {(c[3] + c[5]["turn"] * i * .1) % 360:.1f} 0'] for i in range(int((s['dur'] + 1.2) * 10))]
+            blow = 0
             for d in s['does']:
                 if len(d) == 2: events.append([t + d[0], d[1]]); continue
                 when, who, what, *rest = d
+                if what == 'attack':  # its swing begins earlier, so that it lands on time
+                    move = BLOWS[rest.pop()] if len(rest) > 1 else list(BLOWS.values())[blow % 3]; blow += 1
+                    ticks = 22 if 'heavy' in move or 'spin' in move else 15
+                    events.append([t + when - ticks * .5 / 20, dict(do='wind', by=who, move=move, ticks=ticks, lands=.5, sound='bettercombat:sword_slash')])
                 e = dict(do=what, by=who)
                 if rest and isinstance(rest[0], dict): e.update(rest[0])
                 elif rest: e['at' if isinstance(rest[0], str) else 'pos'] = rest[0]

@@ -233,6 +233,14 @@ final class Lens {
             // as far behind as it will stay, so that the picture doesn't start with a jerk
             s.smooth = s.at.subtract(e.position().subtract(e.xo, e.yo, e.zo).scale(20 / Math.max(0.5, num(shot, "follow", 2.5))));
         }
+        if (shot.has("beside")) for (var w : shot.getAsJsonObject("beside").entrySet()) { // its way counts from where that creature is now
+            Subject of = new Subject();
+            of.name = w.getValue().getAsString();
+            Entity e = entity(of);
+            Vec3 base = Director.origin;
+            if (shot.has("near")) base = base.add(shot.getAsJsonArray("near").get(0).getAsDouble(), shot.getAsJsonArray("near").get(1).getAsDouble(), shot.getAsJsonArray("near").get(2).getAsDouble());
+            if (e != null) Director.cast.get(w.getKey()).shift = e.position().subtract(base);
+        }
         find();
     }
 

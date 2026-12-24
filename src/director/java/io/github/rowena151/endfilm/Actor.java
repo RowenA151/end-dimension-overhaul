@@ -88,9 +88,12 @@ final class Actor {
     }
 
     /** {@code "floor": 1} sets the feet on the land under the path, steps taken smoothly. */
+    /** How far its way in this shot is moved, to begin beside a creature (a shot's "beside"). */
+    Vec3 shift = Vec3.ZERO;
+
     private Vec3 path(double t) {
         double[] p = path.at(t);
-        Vec3 v = Director.origin.add(p[0], p[1], p[2]);
+        Vec3 v = Director.origin.add(p[0], p[1], p[2]).add(shift);
         if (!floor) return v;
         double y = 0;
         for (int i = -2; i <= 2; i++) {
@@ -176,11 +179,27 @@ final class Actor {
         entity.setOnGround(ground);
         entity.setSprinting(ground && entity.getDeltaMovement().horizontalDistance() > 0.2);
         entity.setInvisible(!shown(t));
+        if (floor && ground && shown(t)) steps(t);
         Actor m = mount == null ? null : Director.cast.get(mount);
         if (m != null && riding(t) && entity.getVehicle() != m.entity) entity.startRiding(m.entity, true);
         if (m != null && !riding(t) && entity.isPassenger()) entity.stopRiding();
         if (def.has("glide") && entity instanceof Stand s) s.glide(true);
         if (def.has("pose")) entity.setPose(Pose.valueOf(def.get("pose").getAsString()));
+    }
+
+    private Vec3 last;
+    private double walked;
+
+    /** Its footsteps, as often and as loud as the game makes a player's: this entity is set in its place and never walks by itself. */
+    private void steps(double t) {
+        Vec3 p = path(t);
+        if (last != null && last.distanceTo(p) < 2) walked += last.subtract(p).horizontalDistance() * 0.6;
+        last = p;
+        if (walked < 1) return;
+        walked -= Math.floor(walked);
+        net.minecraft.core.BlockPos on = net.minecraft.core.BlockPos.containing(p.x, p.y - 0.2, p.z);
+        var sound = entity.level().getBlockState(on).getSoundType(entity.level(), on, entity);
+        entity.level().playLocalSound(p.x, p.y, p.z, sound.getStepSound(), net.minecraft.sounds.SoundSource.PLAYERS, sound.getVolume() * 0.15F, sound.getPitch(), false);
     }
 
     /** Set so that the game's blend between two ticks lands exactly on the curve at time t, with the true speed kept. */

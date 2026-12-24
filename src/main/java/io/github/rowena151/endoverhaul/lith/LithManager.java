@@ -178,8 +178,8 @@ public final class LithManager {
         var lattice = EndLattice.get(end.getServer());
         int range = 96;
         int x0 = near.getX() + r.nextInt(2 * range + 1) - range, z0 = near.getZ() + r.nextInt(2 * range + 1) - range;
-        // Outside the living domains only: the Wastes, the Shelf and the deep Wastes.
-        if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.inDomain(lattice, x0, z0)) return null;
+        // Outside the living domains only: the Wastes, the Shelf, the deep Wastes and a domain whose dragon is dead.
+        if (io.github.rowena151.endoverhaul.domain.Domains.isActive(end, x0, z0)) return null;
         if (!loaded(end, x0, z0, tickingOnly) || surface(end, x0, z0) < LAND) return null;
         double angle = r.nextDouble() * Math.PI * 2, dx = Math.cos(angle), dz = Math.sin(angle);
         int minGap = LithRegions.minGap(seed, x0, z0, cell, EndOverhaulConfig.lithMinGap(), EndOverhaulConfig.lithRichShare(), EndOverhaulConfig.lithRichMinGap()),

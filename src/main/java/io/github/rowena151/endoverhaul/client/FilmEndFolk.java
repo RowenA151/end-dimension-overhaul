@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.endfolk.EndermanArts;
+import io.github.rowena151.endoverhaul.endfolk.EndermanCompany;
 import io.github.rowena151.endoverhaul.endfolk.HurlGoal;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import java.util.List;
@@ -19,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What vanilla's Endermen and Shulkers do more in the End ({@code endfolk/}), a villager in the player's place:
- * {@code scripts/film.sh folk-hurl folk-bow folk-swap folk-cower folk-snap folk-shelter folk-shell folk-knock folk-crew folk-crewlast folk-crewfall}. With
+ * {@code scripts/film.sh folk-hurl folk-bow folk-swap folk-cower folk-greet folk-pass folk-gaze folk-snap folk-shelter folk-shell folk-knock folk-crew folk-crewlast folk-crewfall}. With
  * {@code TOUR_GRADLE_ARGS=-PwithEmf} and Fresh Animations in run-tour/resourcepacks (and options.txt): the same over its animations.
  */
 final class FilmEndFolk {
@@ -58,6 +59,21 @@ final class FilmEndFolk {
                     d.setNoAi(true);
                     end.addFreshEntity(d);
                 }, 180),
+                new Scene("greet", 9, 2.2, m -> {
+                    m[0] = FilmTour.bring(end, "minecraft:enderman", "", X - 4.0, Z + 2.5, -90);
+                    m[1] = FilmTour.bring(end, "minecraft:enderman", "", X + 2.5, Z + 3.0, 150);
+                }, 20, m -> FilmHerds.say("greet", EndermanCompany.gather((EnderMan) m[0], EndermanCompany.Act.BOW) != null), 220),
+                new Scene("pass", 9, 2.2, m -> {
+                    m[0] = FilmTour.bring(end, "minecraft:enderman", "", X - 3.0, Z + 2.5, -90);
+                    m[1] = FilmTour.bring(end, "minecraft:enderman", "", X + 2.0, Z + 3.0, 150);
+                    ((EnderMan) m[0]).setCarriedBlock(Blocks.GRASS_BLOCK.defaultBlockState());
+                }, 20, m -> FilmHerds.say("pass", EndermanCompany.gather((EnderMan) m[0], EndermanCompany.Act.PASS) != null), 180),
+                new Scene("gaze", 11, 2.2, m -> {
+                    m[0] = FilmTour.bring(end, "minecraft:enderman", "", X + 0.5, Z + 3.0, 120);
+                    FilmTour.bring(end, "minecraft:enderman", "", X - 3.0, Z + 4.0, -100);
+                    FilmTour.bring(end, "minecraft:enderman", "", X + 3.5, Z + 2.0, 30);
+                    FilmTour.bring(end, "minecraft:enderman", "", X + 2.0, Z + 6.0, 170);
+                }, 20, m -> FilmHerds.say("gaze", EndermanCompany.gather((EnderMan) m[0], EndermanCompany.Act.GAZE) != null), 260),
                 new Scene("snap", 6, 2.0, m -> {
                     m[0] = FilmTour.bring(end, "minecraft:shulker", "", X + 0.5, Z + 2.5, 0);
                     m[1] = FilmTour.bring(end, "minecraft:villager", YOU, X + 1.85, Z + 2.5, 90);
