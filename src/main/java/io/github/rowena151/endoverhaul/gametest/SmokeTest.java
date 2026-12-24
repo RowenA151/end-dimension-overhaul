@@ -2221,7 +2221,9 @@ public final class SmokeTest {
                             rubble++;
                             require(end.getBlockState(q.below()).isFaceSturdy(end, q.below(), net.minecraft.core.Direction.UP), "Fragment Rubble at " + q + " lies on nothing");
                         } else if (st.is(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get())) {
-                            pools++;
+                            // the undercroft's forge under a living city keeps its quenching trough full: no decay
+                            BlockPos w = q.immutable();
+                            if (!alive || start.getPieces().stream().noneMatch(p -> p instanceof io.github.rowena151.endoverhaul.structure.CityUndercroftPiece && p.getBoundingBox().isInside(w))) pools++;
                             if (alive && pools == 1) EndOverhaul.LOGGER.info("SMOKE tears in the Domain City at {}", q);
                             require(st.getFluidState().isSource(), "a city tear pool at " + q + " is flowing: it spilled");
                         } else if (st.is(net.minecraft.world.level.block.Blocks.CHEST)) chests++;
