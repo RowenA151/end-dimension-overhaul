@@ -289,7 +289,7 @@ trailer('threshold-keeper', {...DUSK, title:'Threshold Keeper', dur:37.5, still:
 // ---------- Shellward: a box by the door that opens an eye behind your back, creeps up, shoves, Glares; and what lives in it ----------
 trailer('shellward', {...DUSK, title:'Shellward', dur:27, still:4.6, key:.5, expo:1.42, slow:[[9.68,9.9,.35]],
   set(X){ vaultHall(X); const a = {}; X.B = X.mob('shellward'); X.C = X.mob('shellward'); X.D = X.mob('shellward'); X.L = X.mob('shellless-shulker'); X.B.still = X.C.still = X.D.still = X.L.still = true; X.P = X.player(); X.sw = X.P.hold('sword', .05);
-    X.torch = X.lamp(V3(0,2.4,9.6), '#ff9440', 1.5, 12); X.lan = X.lamp(V3(), '#a8b4ff', 1, 6.5); X.glow = X.lamp(V3(), '#a4ecdc', .2, 5); X.gl = X.beam('#5fffc8', .07); X.gl2 = X.beam('#eafff8', .028); X.sun = X.shaft(V3(-2.1,10.4,-6.8), V3(-.1,-.1,-4), 3, '#a9c9ff', .16); X.k0 = X.key.intensity; },
+    X.torch = X.lamp(V3(0,2.4,9.6), '#ff9440', 1.5, 12); X.lan = X.lamp(V3(), '#a8b4ff', 1, 6.5); X.glow = X.lamp(V3(), '#a4ecdc', .2, 5); X.sun = X.shaft(V3(-2.1,10.4,-6.8), V3(-.1,-.1,-4), 3, '#a9c9ff', .16); X.k0 = X.key.intensity; },
   upd(t, X, dt){
     lampsInShade(X); X.key.intensity = X.k0; X.sun.material.uniforms.o.value = .16; const B = X.B, P = X.P, BP = [[0,3,-7.6],[7.35,3,-7.6],[8.0,2.2,-6],[9.1,.75,-3.0],[10.9,.75,-3.0],[30,.75,-3.0]], bp = glide(BP, t);
     const PK = [[0,.2,14],[2.7,1.9,-5.8],[5.55,1.9,-5.8],[8.35,.35,-1.0],[9.66,.35,-1.0],[10.2,.1,3.0],[10.95,.1,3.0],[11.95,3.7,5.9],[12.6,7.6,6.5],[13.35,7.6,6.5],[14.0,5.2,2.6],[14.75,1.75,-1.75],[17.9,1.75,-1.75],[18.5,2.5,-.6],[21.75,2.5,-.6],[22.6,2.7,1.5],[23.6,2.5,2.1],[24.35,2.5,2.1],[25.45,.9,6.3],[30,.9,6.3]];
@@ -311,10 +311,10 @@ trailer('shellward', {...DUSK, title:'Shellward', dur:27, still:4.6, key:.5, exp
     if (t > 12.4 && t < 13.4) P.g.rotation.x = -.08;
     for (const h of [14.92,15.3,16.4,16.8,17.2]) P.swing(t, h-.13, 1.05); if (t > 16.42 && t < 16.75) P.g.rotation.x = -.14*Math.sin((t-16.42)/.33*Math.PI);
     if (t > 21.95 && t < 22.5) P.g.rotation.x = -.35*Math.sin((t-21.95)/.55*Math.PI); if (t > 25.45){ P.parts.right_arm.rotation.x = -.6; P.parts.left_arm.rotation.x = -.5; }
-    // its Glare
-    const e = B.ready ? B.wpos('eye') : box, aim = V3(5.45,1.25,3.8), ch = seg(t,11.4,12.65)*(t < 12.72 ? 1 : 0); X.gl.visible = X.gl2.visible = false;
-    if (t > 11.45 && t < 12.72){ const tip = e.clone().lerp(t < 12.3 ? P.g.position.clone().add(V3(0,1,0)) : aim, seg(t,11.45,12.65)); X.gl2.set(e.clone().lerp(tip,.12), tip, .06+.2*ch); X.pour('gl', 60, k => { for (let i=0;i<k;i++) X.emit('end_rod', e.clone().lerp(tip, Math.random()), {n:1, r:.03, v:[0,0,0], sp:.08, size:.09, life:.3, col:'#8fffe0'}); }); X.pour('ch', 30, k => X.emit('end_rod', e, {n:k, r:.7, shell:true, v:[0,0,0], sp:-1.5, size:.06, life:.4, col:'#7fffd8'})); }
-    if (t > 12.74 && t < 13.12){ const k = 1-(t-12.74)/.38; X.gl.set(e, aim, .85*k); X.gl2.set(e, aim, Math.min(1, k*1.6)); X.pour('burn', 50, m => X.emit('end_rod', aim, {n:m, r:.15, sp:2.4, v:[-1.6,.6,-1.4], size:.14, life:.45, g:4, col:'#9fffe4'})); }
+    // its Glare: air streams into the Eye from the side it stares to, more and more, then goes out again, loose, to whoever it burns
+    const e = B.ready ? B.wpos('eye') : box, aim = V3(5.45,1.25,3.8), ch = seg(t,11.4,12.65)*(t < 12.72 ? 1 : 0);
+    if (t > 11.45 && t < 12.72) X.pour('gl', 30+110*ch, k => { for (let i=0;i<k;i++){ const a = B.fa+(Math.random()-.5)*1.5, d = .9+Math.random()*2.8, o = V3(Math.sin(a)*d, (Math.random()-.35)*d*.6, Math.cos(a)*d), life = .3+d*.1; X.emit('end_rod', e.clone().add(o), {n:1, r:.05, v:[-o.x/life,-o.y/life,-o.z/life], sp:0, size:.09+.05*ch, life, col:'#8fffe0'}); } });
+    if (t > 12.72 && t < 13.05){ const d = aim.clone().sub(e), n = d.length(); d.normalize(); X.pour('burn', 260, m => { for (let i=0;i<m;i++){ const s = Math.random()*n*.6, v = 9+Math.random()*4; X.emit('end_rod', e.clone().addScaledVector(d, s), {n:1, r:.12+s*.07, v:[d.x*v,d.y*v,d.z*v], sp:1.4, size:.13, life:.32, col:'#9fffe4'}); } }); }
     X.glow.position.copy(e).add(V3(Math.sin(B.fa)*.35,.15,Math.cos(B.fa)*.35)); X.glow.intensity = t > 18 ? .02 : t < 3.6 ? .05 : .2+ch*.7;
     const foc = t < 7 ? V3(3,0,-7.6) : t < 9.7 ? bp : t > 25.2 ? pp : t > 22.55 ? V3(-3,0,-7.6) : bp.clone().lerp(pp, .35), bk = X.rim.position, h = Math.hypot(bk.x, bk.z) || 1; X.lan.position.set(cl(foc.x+bk.x/h*1.9,-10,10), 2.7, cl(foc.z+bk.z/h*1.9,-9.8,10)); X.torch.intensity = 1.5+Math.sin(t*11)*.1+Math.sin(t*17.3)*.08;
     X.b = box; X.e = e; X.pc = P.g.position.clone().add(V3(0,1.1,0)); X.mid = X.b.clone().lerp(X.pc,.5); X.l = lp.clone().add(V3(0,.35,0)); X.c = cp.clone().add(V3(0,.6,0));
@@ -349,7 +349,7 @@ trailer('shellward', {...DUSK, title:'Shellward', dur:27, still:4.6, key:.5, exp
   // ---- the second part: a shove that misses, and the way back to its post
   dur:20, uses:X => [X.B, X.P],
   upd(t, X, dt){
-    X.key.intensity = X.k0; X.sun.material.uniforms.o.value = .16; const B = X.B, P = X.P, bp = glide([[0,.4,-4],[1.7,.4,-1.4],[2.85,.4,-1.4],[3.1,.4,-.2],[6.6,.4,-.2],[8.2,.4,-.2],[13.0,3,-7.4],[30,3,-7.4]], t); X.gl.visible = X.gl2.visible = false; if (B.ready) B.bone('soft').visible = true;
+    X.key.intensity = X.k0; X.sun.material.uniforms.o.value = .16; const B = X.B, P = X.P, bp = glide([[0,.4,-4],[1.7,.4,-1.4],[2.85,.4,-1.4],[3.1,.4,-.2],[6.6,.4,-.2],[8.2,.4,-.2],[13.0,3,-7.4],[30,3,-7.4]], t); if (B.ready) B.bone('soft').visible = true;
     const PK = [[0,.4,1.6],[2.75,.4,1.4],[3.1,2.0,1.3],[3.9,2.0,1.3],[4.3,1.55,.6],[5.2,1.55,.6],[5.8,2.2,2.2],[8.4,.2,15],[30,.2,15]], pp = glide(PK, t), want = t < 3.0 ? 0 : t < 3.9 ? 0 : t < 6.4 ? yaw(bp, pp) : t < 8.3 ? .2 + Math.sin((t-6.4)*1.7)*.7 : t < 12.7 ? Math.atan2(2.6,-7.2) : .12; B.fa = dt > 0 && B.fa !== undefined ? B.fa + Math.atan2(Math.sin(want-B.fa), Math.cos(want-B.fa))*(1-Math.exp(-dt*6)) : want; B.at(bp, B.fa);
     B.seq2([[0,'run'],[1.75,'bash_windup',2],[2.8,'bash_miss'],[4.0,'idle_rattle',1.3],[4.45,'hurt_shut'],[4.95,'hurt_shut'],[5.4,'idle_peek',1.2],[8.2,'walk'],[13.0,'idle_shift',1.3],[15.2,'settle'],[17.0,'dormant']], t, .14); const kick = [4.45,4.95].find(h => t > h && t < h+.2); if (kick) B.g.position.x += Math.sin((t-kick)*60)*.03;
     go(P, PK, t, X, t < 5.3 ? bp : null); sway(P, t); P.g.visible = t < 8.8; P.look(t < 5.3 ? bp.clone().add(V3(0,.6,0)) : V3(0,1.6,20)); if (t > 2.75 && t < 3.15){ const k = Math.sin((t-2.75)/.4*Math.PI); P.g.position.y = k*.25; P.g.rotation.z = -.18*k; } P.swing(t, 4.32, 1.05); P.swing(t, 4.82, 1.05);
@@ -371,7 +371,7 @@ trailer('shellward', {...DUSK, title:'Shellward', dur:27, still:4.6, key:.5, exp
   dur:16.9, dips:[9.9], uses:X => [X.B, X.C, X.P],
   set(X){ X.W3 = X.mob('wild-dragon', {s:.6}); X.W3.still = true; },
   upd(t, X, dt){
-    const B = X.B, C = X.C, P = X.P, W = X.W3, up = t > 9.9; X.gl.visible = X.gl2.visible = false; if (B.ready) B.bone('soft').visible = true; B.hurt(0); X.D.g.visible = false;
+    const B = X.B, C = X.C, P = X.P, W = X.W3, up = t > 9.9; if (B.ready) B.bone('soft').visible = true; B.hurt(0); X.D.g.visible = false;
     const b = up ? V3(1.1,0,-6.3) : V3(3,0,-7.6), c = up ? V3(-1.3,0,-5.5) : V3(-3,0,-7.6), nz = V3(0,0,9), ty = (p, q, base) => { const e = seg(t,9.5,9.9), f = seg(t,15.45,16); const y1 = yaw(p,q); return lerp(base + (y1-base)*e, yaw(p,nz), f); };
     B.at(b, up ? ty(b, c, -.5) : .12); C.at(c, up ? ty(c, b, .9) : .1);
     B.seq2([[0,'dormant_knock',1,2.95],[2,'dormant'],[4.1,'dormant_peek',1.9,1],[7.3,'dormant'],[7.5,'stir'],[9.9,'idle'],[10.1,'greet'],[12.4,'idle'],[12.7,'look_up',1.15],[15.42,'perk']], t, t > 9.8 && t < 10 ? .01 : .14);
