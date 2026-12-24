@@ -933,9 +933,10 @@ public final class SkyAerie {
             vol.trim(0, low / 2, 0);
         }
 
-        /** Whether this lies in the hall of a Hollow Crag or in the three blocks of rock round it. */
+        /** Whether this lies in the hall of a Hollow Crag, in the three blocks of rock round it or in the rock its back door goes through. */
         private boolean hallWall(double al, int h, double ac) {
             double up = Math.max(0, h - Form.HOLLOW_CRAG.doorH - 1) / 20.0;
+            if (al < -8 && h > Form.HOLLOW_CRAG.doorH - 4 && h < Form.HOLLOW_CRAG.doorH + 10) return true; // the haulers' yard is cut in from this side
             return h > Form.HOLLOW_CRAG.doorH - 4 && Math.sqrt(al * al / (22.5 * 22.5) + ac * ac / (22.0 * 22.0) + up * up) < 1;
         }
 

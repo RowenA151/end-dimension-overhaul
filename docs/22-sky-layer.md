@@ -370,7 +370,7 @@ Two or three side rooms (`observatoryMinRooms`, `observatoryMaxRooms`, 0 to 3) a
 the chart room, with the sky in crystal on one wall, a count of dragons in obsidian on the other and a cracked vault (the trial halls' modest loot);
 the second is where the watchers stood, a niche each round a dry well, with a free Stilled in one by `observatoryWatcherChance` (0.8), which keeps within `stilled.watcherRadius` (3) so it stays out of the fight; in the third lies a star
 that fell through its outer wall, Hoard Crystal in its rock. Why: [docs/23](23-dungeon-makers.md). Where they open varies a little.
-The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair. One theme,
+The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair; every other time it holds a First Trinket. One theme,
 `starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shellless Shulkers (not Shulkers: their bullets float a player out of the open bowl and the trial fails) and the Stilled who kept its watch,
 a Shellward last; crystal falls from the sphere. Its Glare can only be hidden from, so four sighting stones stand on the map, each notched
 where a star was lined up, a few steps from nearly anywhere in the fight (`SkyObservatoryTest`). It pays no
