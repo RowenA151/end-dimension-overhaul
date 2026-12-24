@@ -290,4 +290,51 @@ class DeepLayerTest {
         }
         return false;
     }
+
+    @Test
+    void hollowsAreWalkedInAndOut() {
+        int shoals = 0, hollows = 0, blocked = 0;
+        for (long seed = 1; seed <= 8; seed++) {
+            DeepLayer l = new DeepLayer(seed, DeepLayer.Settings.DEFAULT, WORLD);
+            for (int cx = -12; cx <= 12; cx++)
+                for (int cz = -12; cz <= 12; cz++) {
+                    if (l.slab(cx, cz) != null) shoals++;
+                    DeepLayer.Hollow h = l.hollow(cx, cz);
+                    if (h == null) continue;
+                    hollows++;
+                    assertTrue(l.inHollow((int) Math.floor(h.x()), h.floor() + 1, (int) Math.floor(h.z())) > 0.8, "its middle isn't in it: " + h);
+                    if (!walkedOut(l, h)) blocked++;
+                }
+        }
+        assertTrue(hollows > shoals / 40 && hollows < shoals / 8, hollows + " hollows in " + shoals + " shoals");
+        // a neighbour shoal may lie across a cleft now and then
+        assertTrue(blocked <= hollows * 0.1, blocked + " of " + hollows + " hollows have no way out on foot");
+    }
+
+    /** Whether a player walks from a hollow's middle, a block up at a time and two high, to the shoal's top by its cleft. */
+    private static boolean walkedOut(DeepLayer l, DeepLayer.Hollow h) {
+        DeepLayer.Column col = new DeepLayer.Column();
+        java.util.ArrayDeque<int[]> open = new java.util.ArrayDeque<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        int x0 = (int) Math.floor(h.x()), z0 = (int) Math.floor(h.z());
+        for (int y = (int) h.floor() - 2; y < h.floor() + 4; y++) if (stands(l, col, x0, y, z0)) open.add(new int[] {x0, y, z0});
+        while (!open.isEmpty()) {
+            int[] p = open.poll();
+            l.column(p[0], p[2], col);
+            if (p[1] >= col.top() && Math.hypot(p[0] - x0, p[2] - z0) > h.out() * 0.8) return true;
+            for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+                for (int up = 1; up >= -3; up--) {
+                    int x = p[0] + d[0], y = p[1] + up, z = p[2] + d[1];
+                    if (Math.hypot(x - x0, z - z0) > h.out() + 6 || !stands(l, col, x, y, z) || !seen.add(x + " " + y + " " + z)) continue;
+                    open.add(new int[] {x, y, z});
+                    break;
+                }
+        }
+        return false;
+    }
+
+    private static boolean stands(DeepLayer l, DeepLayer.Column col, int x, int y, int z) {
+        l.column(x, z, col);
+        return l.density(col, y - 1) > 0 && l.density(col, y) <= 0 && l.density(col, y + 1) <= 0;
+    }
 }

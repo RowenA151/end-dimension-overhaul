@@ -47,7 +47,7 @@ final class DeepLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("deepx"));
-        for (String part : List.of("vista", "shoal", "crag", "spout", "keel", "stack", "shard", "reef", "span", "rel", "nv")) {
+        for (String part : List.of("vista", "shoal", "crag", "spout", "keel", "stack", "shard", "reef", "span", "hollow", "rel", "nv")) {
             String p = "deepx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(p) || p.startsWith(o))) continue;
             switch (part) {
@@ -60,6 +60,7 @@ final class DeepLayerTour {
                 case "shard" -> shard(sink);
                 case "reef" -> reef(sink);
                 case "span" -> spans(sink);
+                case "hollow" -> hollows(sink);
                 case "rel" -> reliquary(sink);
                 case "nv" -> nightVision(sink);
                 default -> {}
@@ -168,6 +169,53 @@ final class DeepLayerTour {
                 eye(a[0], layer.forms().seaLevel() + 5, a[1], b[0], at[n].top(at[n].len() * 0.6) - 2, b[1]);
             });
         }
+    }
+
+    /** The two hollows nearest the first Eyrie: the cleft from above, from inside it, the chamber, and back out of it. */
+    private static void hollows(VisualPassTour.Sink sink) {
+        DeepLayer.Hollow[] at = new DeepLayer.Hollow[2];
+        for (int k = 0; k < at.length; k++) {
+            int n = k;
+            String name = "deepx-hollow" + (k + 1);
+            sink.add(name + "-cleft", List.of(), 320, () -> {
+                if (at[0] == null) findHollows(at);
+                DeepLayer.Hollow h = at[n];
+                if (h == null) return;
+                load(h.x(), h.z(), 64);
+                double q = h.out() + 9;
+                eye(h.x() + h.dx() * q - h.dz() * 5, h.floor() + h.height() + 11, h.z() + h.dz() * q + h.dx() * 5, h.x() + h.dx() * h.out() * 0.7, h.floor() + h.height(), h.z() + h.dz() * h.out() * 0.7);
+            });
+            sink.add(name + "-down", List.of(), 100, () -> {
+                DeepLayer.Hollow h = at[n];
+                if (h == null) return;
+                double q = h.r() * 0.6 + (h.height() + 1) / layer.forms().hollowSlope();
+                eye(h.x() + h.dx() * q, h.floor() + h.height() + 2.8, h.z() + h.dz() * q, h.x(), h.floor() + 1, h.z());
+            });
+            sink.add(name + "-in", List.of(), 100, () -> {
+                DeepLayer.Hollow h = at[n];
+                if (h == null) return;
+                eye(h.x() + h.dx() * h.r() * 0.7, h.floor() + 2.6, h.z() + h.dz() * h.r() * 0.7, h.x(), h.floor() + 1.5, h.z());
+            });
+            sink.add(name + "-out", List.of(), 100, () -> {
+                DeepLayer.Hollow h = at[n];
+                if (h == null) return;
+                eye(h.x() - h.dx() * h.r() * 0.5, h.floor() + 2.6, h.z() - h.dz() * h.r() * 0.5, h.x() + h.dx() * h.r(), h.floor() + 3, h.z() + h.dz() * h.r());
+            });
+        }
+    }
+
+    private static void findHollows(DeepLayer.Hollow[] at) {
+        Cluster c0 = lat.cluster(0, 0);
+        int e = lat.settings().endScale(), cell = layer.settings().cell(), ox = Math.floorDiv(c0.centerX() * e, cell), oz = Math.floorDiv(c0.centerZ() * e, cell), n = 0;
+        for (int r = 0; r < 80; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    DeepLayer.Hollow h = Math.max(Math.abs(dx), Math.abs(dz)) == r ? layer.hollow(ox + dx, oz + dz) : null;
+                    if (h == null || HushedShoals.in(lat, (int) h.x(), (int) h.z())) continue;
+                    at[n++] = h;
+                    EndOverhaul.LOGGER.info("TOUR deepx hollow {}", h);
+                    if (n == at.length) return;
+                }
     }
 
     /** The spot {@code s} blocks along a span and {@code side} blocks off its middle line, as {x, z}. */

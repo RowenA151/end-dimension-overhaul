@@ -25,7 +25,7 @@ public final class UnderConfig {
             F_SHARD_RMAX, F_SHARD_TOP_MIN, F_SHARD_TOP_MAX, D_MOSS_COVER, D_MOSS_SCALE, D_SPRAY_REACH, D_NEEDLE_CHANCE, D_CLUSTER_CHANCE, D_VINE_CHANCE,
             D_ROD_CHANCE, D_BLEND, D_CLOUDS, D_LIGHT, D_FOG_NEAR, D_SPRAY_COVER, D_VINE_LIFE, F_STACK_GAP, F_TETHER_BODY, F_TETHER_ROOT, F_TETHER_FLARE, F_STACK_UNDER,
             F_SHARD_CLEAR, F_CEIL_SOFT, D_TIDE_SPRAY, F_SPAN_CHANCE, F_SPAN_GAP_MIN, F_SPAN_GAP_MAX, F_SPAN_SLOPE, F_SPAN_WIDTH, F_SPAN_THICK, F_SPAN_SAG, F_SPAN_BROKEN,
-            F_SPAN_BREAK;
+            F_SPAN_BREAK, F_HOLLOW, F_HOLLOW_MIN, F_HOLLOW_MAX, F_HOLLOW_SLOPE, F_HOLLOW_HOARD;
     private static ModConfigSpec.IntValue CELL, WIDTH_MIN, WIDTH_MAX, SPOUT_MIN_WIDTH, SPOUT_RADIUS, CROWN_MIN, CROWN_MAX, GREAT_CELL, GREAT_SEARCH,
             BIOME_TOP, BIOME_BOTTOM, CLEARANCE, HOARD_TRIES, POOL_MIN, POOL_MAX, VEIL_BOTTOM, VEIL_TOP, VEIL_SAMPLES, DEEP_FOG, GREAT_REACH;
     private static ModConfigSpec.DoubleValue COVER, COVER_DENSE, COVER_INNER, THICK_MIN, THICK_MAX, TOP_MIN, TOP_MAX, BOTTOM_MIN, SPOUT_CHANCE,
@@ -141,6 +141,11 @@ public final class UnderConfig {
         F_SPAN_SAG = b.comment("How far a span sags in the middle, share of its length.").defineInRange("spanSag", fd.spanSag(), 0.0, 0.3);
         F_SPAN_BROKEN = b.comment("Chance a span is broken in the middle, with a few pieces left to jump across on.").defineInRange("spanBroken", fd.spanBroken(), 0.0, 1.0);
         F_SPAN_BREAK = b.comment("Widest break in a span, share of its length.").defineInRange("spanBreakMax", fd.spanBreakMax(), 0.0, 0.7);
+        F_HOLLOW = b.comment("Chance a shoal deep enough for one holds a hollow: a chamber in its middle, with a cleft running down into it from the shoal's top (0: none).").defineInRange("hollowChance", fd.hollowChance(), 0.0, 1.0);
+        F_HOLLOW_MIN = b.comment("Least height of such a chamber, blocks (a shoal with less room holds none).").defineInRange("hollowHeightMin", fd.hollowHeightMin(), 3.0, 24.0);
+        F_HOLLOW_MAX = b.comment("Greatest height of such a chamber, blocks.").defineInRange("hollowHeightMax", fd.hollowHeightMax(), 3.0, 24.0);
+        F_HOLLOW_SLOPE = b.comment("How steeply the cleft climbs out of the chamber, blocks up per block across.").defineInRange("hollowSlope", fd.hollowSlope(), 0.2, 1.0);
+        F_HOLLOW_HOARD = b.comment("Share of Hoard Crystal in the heap of broken slate in such a chamber's middle (0: no heap).").defineInRange("hollowHoardShare", 0.4, 0.0, 1.0);
         F_CEIL_SOFT = b.comment("Depth over which a shoal's top eases into its cap instead of being cut flat there, blocks (0: cut flat).").defineInRange("ceilingSoftness", fd.ceilingSoftness(), 0.0, 16.0);
         b.pop();
         BIOME_TOP = b.comment("Highest y the deep_shelf biome claims (it lies under every surface biome below this).").defineInRange("biomeTop", -8, -60, 40);
@@ -1105,6 +1110,8 @@ public final class UnderConfig {
     public static double dripRodChance() { return get(D_ROD_CHANCE, 0.2); }
     public static double driftvineLifeShare() { return get(D_VINE_LIFE, 0.5); }
 
+    public static double hollowHoardShare() { return get(F_HOLLOW_HOARD, 0.4); }
+
     private static volatile DeepLayer.Forms formsCache;
 
     /** The deep layer's forms: shoal lobes and keels, sea stacks, shards. */
@@ -1125,7 +1132,8 @@ public final class UnderConfig {
                 get(F_STACK_GAP, d.stackGap()), get(F_TETHER_BODY, d.tetherBody()), get(F_TETHER_ROOT, d.tetherRoot()), get(F_TETHER_FLARE, d.tetherFlare()),
                 get(F_STACK_UNDER, d.stackUnderClear()), get(F_SHARD_CLEAR, d.shardClear()), get(F_SPAN_CHANCE, d.spanChance()),
                 get(F_SPAN_GAP_MIN, d.spanGapMin()), get(F_SPAN_GAP_MAX, d.spanGapMax()), get(F_SPAN_SLOPE, d.spanSlope()), get(F_SPAN_WIDTH, d.spanWidth()),
-                get(F_SPAN_THICK, d.spanThick()), get(F_SPAN_SAG, d.spanSag()), get(F_SPAN_BROKEN, d.spanBroken()), get(F_SPAN_BREAK, d.spanBreakMax()), get(F_CEIL_SOFT, d.ceilingSoftness()));
+                get(F_SPAN_THICK, d.spanThick()), get(F_SPAN_SAG, d.spanSag()), get(F_SPAN_BROKEN, d.spanBroken()), get(F_SPAN_BREAK, d.spanBreakMax()),
+                get(F_HOLLOW, d.hollowChance()), get(F_HOLLOW_MIN, d.hollowHeightMin()), get(F_HOLLOW_MAX, d.hollowHeightMax()), get(F_HOLLOW_SLOPE, d.hollowSlope()), get(F_CEIL_SOFT, d.ceilingSoftness()));
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) formsCache = c;
         return c;
     }

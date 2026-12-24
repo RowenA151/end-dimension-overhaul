@@ -18,6 +18,7 @@ import io.github.rowena151.endoverhaul.terrain.MossPatches;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.SplittableRandom;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EndRodBlock;
 import io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity;
@@ -82,6 +83,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         List<FallenCrags.Site> crags = FallenCrags.in(l, x0, z0, x0 + 15, z0 + 15);
         any |= dress(level, l, layer, x0, z0, rings, crags, r);
         any |= FallenCrags.build(level, l, crags, x0, z0);
+        any |= hearts(level, layer, x0, z0);
         any |= SunkRing.build(level, rings, x0, z0);
         any |= HangingWatersDressing.dress(level, l, x0, z0, r);
         any |= io.github.rowena151.endoverhaul.boneshoals.BoneShoals.dress(level, l, x0, z0, r);
@@ -175,6 +177,8 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                         double d = Math.hypot(x - h[0], z - h[1]) - layer.settings().spoutRadius();
                         if (reach > 0 && d < reach) spray = Math.max(spray, 1 - Math.max(0, d) / reach);
                     }
+                    // a hollow's light: moss thick on its floor and down its cleft, so it shows from above
+                    spray = Math.max(spray, layer.inHollow(x, top + 1, z));
                     if (patches.mossed(x, z, spray)) {
                         level.setBlock(m, mossState, Block.UPDATE_CLIENTS);
                         any = true;
@@ -232,6 +236,41 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                 }
         }
         any |= needles(level, l, x0, z0, tops, rings, crags, r);
+        return any;
+    }
+
+    /** How far a hollow's heap reaches from its middle, blocks. */
+    private static final double HEAP = 2.8;
+
+    /** In the middle of each hollow a low heap of broken slate with Hoard Crystal in it: what makes the way down worth it. This chunk's columns of it. */
+    private static boolean hearts(WorldGenLevel level, DeepLayer layer, int x0, int z0) {
+        double share = UnderConfig.hollowHoardShare();
+        if (share <= 0) return false;
+        int cell = layer.settings().cell();
+        boolean any = false;
+        DeepLayer.Column col = new DeepLayer.Column();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int cx = Math.floorDiv(x0 - 3, cell); cx <= Math.floorDiv(x0 + 18, cell); cx++)
+            for (int cz = Math.floorDiv(z0 - 3, cell); cz <= Math.floorDiv(z0 + 18, cell); cz++) {
+                DeepLayer.Hollow h = layer.hollow(cx, cz);
+                if (h == null) continue;
+                for (int x = Math.max(x0, (int) Math.floor(h.x() - HEAP)); x <= Math.min(x0 + 15, (int) Math.floor(h.x() + HEAP)); x++)
+                    for (int z = Math.max(z0, (int) Math.floor(h.z() - HEAP)); z <= Math.min(z0 + 15, (int) Math.floor(h.z() + HEAP)); z++) {
+                        double d = Math.hypot(x + 0.5 - h.x(), z + 0.5 - h.z()) / HEAP;
+                        if (d >= 1) continue;
+                        SplittableRandom r = new SplittableRandom(x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL ^ Double.doubleToLongBits(h.floor()));
+                        layer.column(x, z, col);
+                        for (int i = 0; i < col.n; i++) {
+                            if (Math.abs(col.hi[i] - h.floor()) > 2.5) continue;
+                            int y = (int) Math.ceil(col.hi[i]), high = (int) Math.round(2.4 * (1 - d) + r.nextDouble() * 0.8);
+                            for (int k = 0; k < high && level.getBlockState(m.set(x, y + k, z)).isAir(); k++) {
+                                level.setBlock(m, (r.nextDouble() < share ? ModHoard.HOARD_CRYSTAL : ModGround.COBBLED_VOID_SLATE).get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                                any = true;
+                            }
+                            break;
+                        }
+                    }
+            }
         return any;
     }
 

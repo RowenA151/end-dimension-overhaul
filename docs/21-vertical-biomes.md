@@ -194,6 +194,9 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
   rims stand `spanGapMin` 6 to `spanGapMax` 60 apart and are no steeper than `spanSlope` 0.4). About half are broken
   in the middle (`spanBroken`; never where they climb steeply), with a few pieces left hanging near enough to jump, both ways, so the deep can be crossed on foot. Never near a spout, a breach or the Bone
   Shoals; sea stacks stop short under them, shards and needles keep off them. About one for every three shoals. Tour `deepx-span`.
+- **Hollows** (2026-12-24): a shoal with room for one (mostly great shoals; `hollowChance` 0.9) holds a chamber `hollowHeightMin` 4 to `hollowHeightMax` 9 high in its middle. A cleft runs down into it from the top, open to the sky
+  first and then a tunnel, thick with Abyss Moss, so its glow shows from above. In the middle lies a heap of broken slate with Hoard Crystal in
+  it (`hollowHoardShare` 0.4). About one shoal in seventeen has one. Never in a shoal with a Tearspout. Tour `deepx-hollow`.
 - **Sea stacks** (`stackCell`, `stackChance`) rise out of the tear sea with bulging ledges and a broken top. Under a
   shoal most (`tetherChance`) climb into it as **tethers**, flaring into its keel.
 - **Shards**: small spinning-top rocks floating higher (`shardTopMin`-`shardTopMax`), in open void only, never resting

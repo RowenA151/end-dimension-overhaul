@@ -18,6 +18,8 @@ import java.util.SplittableRandom;
  * <li><b>Shards</b>: small spinning-top rocks floating higher, between the shoals and the islands' keels.</li>
  * <li><b>Spans</b>: a slim, sagging bridge of rock from one shoal's rim to a near one's. Most are broken in the middle,
  * with a few pieces still hanging in the gap: a way across on foot for whoever jumps.</li>
+ * <li><b>Hollows</b>: a shoal deep enough may hold a chamber in its middle, with a cleft that runs down into it from the
+ * shoal's top, open to the sky at first and then a tunnel.</li>
  * <li><b>Spouts</b>: some wide shoals have a Tearspout through a round hole; one rare Great Spout per {@code greatCell}
  * region rises from the sea beside a big island's rim, the way back up. Nothing stands in a spout's column.</li>
  * </ul>
@@ -91,6 +93,10 @@ public final class DeepLayer {
      * @param spanSag         how far a span sags in the middle, share of its length
      * @param spanBroken      chance a span is broken in the middle
      * @param spanBreakMax    widest break, share of the span's length
+     * @param hollowChance    chance a shoal deep enough for one holds a hollow
+     * @param hollowHeightMin least height of a hollow's chamber, blocks (a shoal with less room holds none)
+     * @param hollowHeightMax greatest such height
+     * @param hollowSlope     how steeply the cleft climbs out of the chamber, blocks up per block across
      * @param ceilingSoftness depth over which a shoal's top eases into its cap (0: cut flat), blocks
      */
     public record Forms(int lobesMin, int lobesMax, double lobeSpread, double lobeStep, double topNoise, double topNoiseScale, double tiltMax, double keelMin, double keelMax,
@@ -98,9 +104,10 @@ public final class DeepLayer {
             double stackRadiusMax, double stackTopMin, double stackTopMax, double tetherChance, double shardChance, double shardRadiusMin,
             double shardRadiusMax, double shardTopMin, double shardTopMax, int seaLevel, double stackGap, double tetherBody, double tetherRoot,
             double tetherFlare, double stackUnderClear, double shardClear, double spanChance, double spanGapMin, double spanGapMax,
-            double spanSlope, double spanWidth, double spanThick, double spanSag, double spanBroken, double spanBreakMax, double ceilingSoftness) {
+            double spanSlope, double spanWidth, double spanThick, double spanSag, double spanBroken, double spanBreakMax, double hollowChance,
+            double hollowHeightMin, double hollowHeightMax, double hollowSlope, double ceilingSoftness) {
         public static final Forms DEFAULT = new Forms(3, 5, 1.0, 4, 2.2, 14, 0.2, 5, 15, 7, 0.14, 0.12, 1.6, 48, 0.32, 3.5, 7.5, -46, -26, 0.7, 0.4, 3, 8,
-                -24, -14, -56, 5, 6, 2, 1.6, 4, 6, 0.9, 6, 60, 0.4, 3.4, 5, 0.04, 0.75, 0.4, 5);
+                -24, -14, -56, 5, 6, 2, 1.6, 4, 6, 0.9, 6, 60, 0.4, 3.4, 5, 0.04, 0.75, 0.4, 0.9, 4, 9, 0.7, 5);
     }
 
     /** What the layer reads of the world: pure functions of the seed and position. */
@@ -197,6 +204,9 @@ public final class DeepLayer {
         }
     }
 
+    /** A chamber in a shoal: its middle, radius, floor y and height; and the way (dx, dz) its cleft climbs out, {@code out} blocks from the middle to the top. */
+    public record Hollow(double x, double z, double r, double floor, double height, double dx, double dz, double out) {}
+
     /** Pieces in a break hang at most this far apart, middle to middle, blocks. */
     private static final double PIECE_STEP = 4.5;
     /** The most the way climbs from one piece to the next, blocks. */
@@ -209,7 +219,7 @@ public final class DeepLayer {
      * and the nearest stack with this column's wobbled distance from its axis.
      */
     public static final class Column {
-        public static final int SPANS = 3;
+        public static final int SPANS = 4;
         public final double[] lo = new double[SPANS], hi = new double[SPANS];
         public int n;
         public Stack stack;
@@ -287,10 +297,11 @@ public final class DeepLayer {
     private static final Slab NONE = new Slab(0, 0, 0, 0, 0, 0, 0, 0, new double[0], new double[0], new double[0], new double[0], 0, 0, 0, false, false, 0, 0, 0);
     private static final Shard NO_SHARD = new Shard(0, 0, 0, 0, 0, 0, 0);
     private static final Stack NO_STACK = new Stack(0, 0, 0, 0, false, 0, 0);
+    private static final Hollow NO_HOLLOW = new Hollow(0, 0, 0, 0, 0, 0, 0, 0);
     private static final Span[] NO_SPANS = new Span[0];
     private static final int[] NO_SPOT = new int[0];
     private static final long SLAB_SALT = 0x2D5B1E9C7A43F861L, GREAT_SALT = 0x51F0C3A9E7B2D615L, SHARD_SALT = 0x6A09E667F3BCC909L,
-            STACK_SALT = 0x3C6EF372FE94F82BL, SPAN_SALT = 0x1B873593CC9E2D51L;
+            STACK_SALT = 0x3C6EF372FE94F82BL, SPAN_SALT = 0x1B873593CC9E2D51L, HOLLOW_SALT = 0x4CF5AD432745937FL;
 
     private final long seed;
     private final Settings s;
@@ -303,6 +314,7 @@ public final class DeepLayer {
     private final CellCache<Stack> stacks = new CellCache<>(65536, this::makeStack);
     /** The spans a cell's shoal starts, and the spans that pass over a cell. */
     private final CellCache<Span[]> spans = new CellCache<>(65536, this::makeSpans), over = new CellCache<>(65536, this::spansOver);
+    private final CellCache<Hollow> hollows = new CellCache<>(65536, this::makeHollow);
     private final CellCache<int[]> greats = new CellCache<>(16384, this::findGreat);
 
     public DeepLayer(long seed, Settings s, Probe probe) {
@@ -424,8 +436,110 @@ public final class DeepLayer {
         return false;
     }
 
-    /** Adds shoal {@code sl}'s rock at block column (px, pz) (block centre) to {@code col}. */
-    private void shoal(Slab sl, double px, double pz, Column col) {
+    /** Adds shoal {@code sl}'s rock at block column (px, pz) (block centre) to {@code col}, less the hollow {@code h} in it (null: none). */
+    private void shoal(Slab sl, Hollow h, double px, double pz, Column col) {
+        double[] v = new double[2];
+        if (!rock(sl, px, pz, v)) return;
+        double from = Double.NaN, to = 0;
+        if (h != null) {
+            double ox = px - h.x(), oz = pz - h.z(), d = Math.hypot(ox, oz), q = ox * h.dx() + oz * h.dz(), w = Math.abs(oz * h.dx() - ox * h.dz());
+            double rough = keelNoise.noise(px / 6.0 + 200, pz / 6.0 - 200);
+            double e = d / (h.r() * (1 + 0.16 * rough));
+            if (e < 1) {
+                from = h.floor() + 1.5 * e * e * e + 0.5 * rough;
+                to = Math.min(v[1] - ROOF, h.floor() + h.height() * Math.sqrt(1 - e * e));
+            }
+            if (q > 0 && q < h.out() + 3 && w < CLEFT * (1 + 0.25 * rough)) {
+                double way = cleft(h, q);
+                // the ramp reaches into the chamber: no ledge at its wall
+                from = Double.isNaN(from) ? way : Math.max(from, way);
+                to = Math.max(to == 0 ? -1e9 : to, way + CLEFT_HIGH);
+                // too little rock left over it: the cleft lies open to the sky
+                if (to > v[1] - ROOF) to = v[1] + 1;
+            }
+        }
+        if (Double.isNaN(from)) {
+            col.add(v[0], v[1]);
+            return;
+        }
+        from = Math.max(from, v[0] + FLOOR);
+        if (to - from < 2 && to < v[1] || from >= v[1]) {
+            col.add(v[0], v[1]);
+            return;
+        }
+        col.add(v[0], from);
+        if (to < v[1]) col.add(to, v[1]);
+    }
+
+    /** Least rock left over and under a hollow, half the width of its cleft and the headroom in it, blocks. */
+    private static final double ROOF = 2.5, FLOOR = 2.5, CLEFT = 2.4, CLEFT_HIGH = 4.5;
+
+    /** The height of the cleft's floor {@code q} blocks from the hollow's middle. */
+    private double cleft(Hollow h, double q) {
+        return h.floor() + Math.max(0, q - h.r() * 0.6) * f.hollowSlope();
+    }
+
+    /** The hollow in the shoal of grid cell (cx, cz), or null. */
+    public Hollow hollow(int cx, int cz) {
+        Hollow h = hollows.get(cx, cz);
+        return h == NO_HOLLOW ? null : h;
+    }
+
+    private Hollow makeHollow(int cx, int cz) {
+        Slab sl = slab(cx, cz);
+        if (sl == null || sl.spout()) return NO_HOLLOW;
+        SplittableRandom r = new SplittableRandom(mix(seed ^ HOLLOW_SALT ^ mix(key(cx, cz))));
+        if (r.nextDouble() >= f.hollowChance()) return NO_HOLLOW;
+        double a0 = r.nextDouble() * Math.PI * 2, wide = 0.36 + 0.1 * r.nextDouble();
+        double[] v = new double[2];
+        double rad = sl.r() * wide, low = -1e9, high = 1e9;
+        // how deep the rock goes under its middle
+        for (int k = 0; k <= 8; k++) {
+            double d = k == 0 ? 0 : rad * 0.35;
+            if (!rock(sl, sl.x() + Math.cos(k * Math.PI / 4) * d, sl.z() + Math.sin(k * Math.PI / 4) * d, v)) return NO_HOLLOW;
+            low = Math.max(low, v[0]);
+            high = Math.min(high, v[1]);
+        }
+        double height = Math.min(f.hollowHeightMax(), high - low - ROOF - FLOOR - 1);
+        if (height < f.hollowHeightMin()) return NO_HOLLOW;
+        // as high in the rock as its roof lets it, so the cleft is short
+        double floor = Math.floor(high - ROOF - height);
+        ways:
+        for (int k = 0; k < 12; k++) {
+            double a = a0 + k * Math.PI / 6, dx = Math.cos(a), dz = Math.sin(a);
+            Hollow h = new Hollow(sl.x(), sl.z(), rad, floor, height, dx, dz, 0);
+            for (double q = rad * 0.6; q < sl.r() * 2; q++) {
+                double way = cleft(h, q);
+                // its whole width lies in rock with a floor under it until it comes out on top
+                boolean out = true;
+                for (int side = -1; side <= 1; side++) {
+                    if (!rock(sl, h.x() + dx * q - dz * side * 3, h.z() + dz * q + dx * side * 3, v) || v[0] > way - FLOOR) continue ways;
+                    out &= v[1] <= way + 0.5;
+                }
+                if (out) return new Hollow(sl.x(), sl.z(), rad, floor, height, dx, dz, q);
+            }
+        }
+        return NO_HOLLOW;
+    }
+
+    /** How far inside a hollow or its cleft the open block (x, y, z) lies: 1 in the middle, 0 at the chamber's wall or outside. */
+    public double inHollow(int x, double y, int z) {
+        int c0x = (int) Math.floor((x - reach) / s.cell()), c1x = (int) Math.floor((x + reach) / s.cell());
+        int c0z = (int) Math.floor((z - reach) / s.cell()), c1z = (int) Math.floor((z + reach) / s.cell());
+        double best = 0;
+        for (int cx = c0x; cx <= c1x; cx++)
+            for (int cz = c0z; cz <= c1z; cz++) {
+                Hollow h = hollow(cx, cz);
+                if (h == null || y < h.floor() - 2) continue;
+                double ox = x + 0.5 - h.x(), oz = z + 0.5 - h.z(), q = ox * h.dx() + oz * h.dz(), w = Math.abs(oz * h.dx() - ox * h.dz());
+                if (y < h.floor() + h.height()) best = Math.max(best, 1 - Math.hypot(ox, oz) / h.r());
+                if (q > 0 && q < h.out() + 1 && w < CLEFT && Math.abs(y - cleft(h, q)) < 2) best = Math.max(best, 0.6);
+            }
+        return best;
+    }
+
+    /** The rock of shoal {@code sl}, whole, at block column (px, pz) (block centre): {@code v[0]} its bottom, {@code v[1]} its top; false where it has none. */
+    private boolean rock(Slab sl, double px, double pz, double[] v) {
         double top = Double.NEGATIVE_INFINITY, dmin = 2;
         for (int i = 0; i < sl.lobes(); i++) {
             double dx = px - (sl.x() + sl.lx()[i]), dz = pz - (sl.z() + sl.lz()[i]);
@@ -444,7 +558,7 @@ public final class DeepLayer {
             double body = i == 0 ? d : Math.min(1, 0.35 + 0.65 * d);
             dmin = Math.min(dmin, body);
         }
-        if (top == Double.NEGATIVE_INFINITY) return;
+        if (top == Double.NEGATIVE_INFINITY) return false;
         // the whole shoal leans a little (an old shelf that broke and tipped), and its top rolls
         top += sl.tx() * (px - sl.x()) + sl.tz() * (pz - sl.z());
         top += f.topNoise() * topNoise.noise(px / f.topNoiseScale(), pz / f.topNoiseScale());
@@ -465,8 +579,9 @@ public final class DeepLayer {
         // a soft floor: a keel that would reach under bottomMin is squeezed, not cut, so its underside keeps its shape
         double room = top - s.bottomMin(), knee = 0.6 * room;
         if (depth > knee && room > 0) depth = knee + (room - knee) * Math.tanh((depth - knee) / Math.max(1e-6, room - knee));
-        double bottom = Math.max(s.bottomMin(), top - depth);
-        col.add(bottom, top);
+        v[0] = Math.max(s.bottomMin(), top - depth);
+        v[1] = top;
+        return top - v[0] >= 0.5;
     }
 
     // ---- spans ----
@@ -533,17 +648,13 @@ public final class DeepLayer {
 
     /** Where a span roots in shoal {@code sl} on the way (dx, dz) from its middle: {blocks from the middle, top y at the rim}, or null. */
     private double[] root(Slab sl, double x, double z, double dx, double dz, double dist) {
-        Column c = new Column();
+        double[] v = new double[2];
         for (double t = Math.min(dist, reach); t > ROOT; t--) {
-            c.clear();
-            shoal(sl, x + dx * t, z + dz * t, c);
-            if (c.n == 0) continue;
-            double in = t - ROOT, rim = c.hi[0];
-            c.clear();
-            shoal(sl, x + dx * in, z + dz * in, c);
+            if (!rock(sl, x + dx * t, z + dz * t, v)) continue;
+            double in = t - ROOT, rim = v[1];
             // a sliver of coast with nothing behind it holds nothing, and a cliff at the rim lets nobody up
-            if (c.n == 0 || c.hi[0] - c.lo[0] < 2) continue;
-            if (Math.abs(c.hi[0] - rim) > 2.5) return null;
+            if (!rock(sl, x + dx * in, z + dz * in, v) || v[1] - v[0] < 2) continue;
+            if (Math.abs(v[1] - rim) > 2.5) return null;
             return new double[] {in, rim};
         }
         return null;
@@ -762,7 +873,7 @@ public final class DeepLayer {
                 Slab sl = slab(cx, cz);
                 if (sl != null) {
                     double ext = sl.r() * Math.max(1 + s.rimWobble(), f.lobeSpread() + 0.85 * (1 + s.rimWobble())) + 1;
-                    if (Math.abs(px - sl.x()) < ext && Math.abs(pz - sl.z()) < ext) shoal(sl, px, pz, col);
+                    if (Math.abs(px - sl.x()) < ext && Math.abs(pz - sl.z()) < ext) shoal(sl, hollow(cx, cz), px, pz, col);
                 }
                 if (withShards) {
                     Shard sh = shard(cx, cz);
