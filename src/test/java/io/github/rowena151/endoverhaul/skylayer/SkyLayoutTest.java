@@ -122,6 +122,31 @@ class SkyLayoutTest {
     }
 
     @Test
+    void aHalosRingsSwellIntoIslets() {
+        ClusterLattice l = lattice(20261214L);
+        int halos = 0;
+        for (int i = -12; i <= 12; i++)
+            for (int j = -12; j <= 12; j++) {
+                SkyLayout.Halo h = SkyLayout.halo(l, P, i, j);
+                if (h == null) continue;
+                halos++;
+                for (int k = 0; k < 2; k++) {
+                    double most = 0, last = SkyShapes.swell(h, P.dressing(), k, -Math.PI);
+                    for (int q = 1; q <= 720; q++) {
+                        double w = SkyShapes.swell(h, P.dressing(), k, -Math.PI + q * Math.PI / 360);
+                        assertTrue(w >= 0 && w <= P.dressing().haloSwell(), "a ring swells by " + w);
+                        assertTrue(Math.abs(w - last) < 1, "an islet ends in a wall at " + h + " ring " + k + " bearing " + q);
+                        most = Math.max(most, w);
+                        last = w;
+                    }
+                    if (k == 1) assertTrue(most > 2, "ring 1 of " + h + " has no islet: " + most);
+                }
+                assertEquals(0, SkyShapes.swell(h, P.dressing(), 0, SkyShapes.spoke(h)), "the landing stays as narrow as the ring");
+            }
+        assertTrue(halos > 5, halos + " Halos");
+    }
+
+    @Test
     void halosLieOutInTheWastesWithAFixedStar() {
         ClusterLattice l = lattice(20261214L);
         int found = 0;
@@ -427,7 +452,7 @@ class SkyLayoutTest {
             if (m == SkyShapes.Mat.TEARS)
                 for (int[] s : new int[][] {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}}) {
                     SkyShapes.Mat by = w.get(List.of(x + s[0], y + s[1], z + s[2]));
-                    assertTrue(by == SkyShapes.Mat.TEARS || by == SkyShapes.Mat.END_STONE || by == SkyShapes.Mat.VOID_SLATE, "a pool runs out at " + at + " past " + by);
+                    assertTrue(by == SkyShapes.Mat.TEARS || by == SkyShapes.Mat.END_STONE || by == SkyShapes.Mat.VOID_SLATE || by == SkyShapes.Mat.BREATH_MOSS, "a pool runs out at " + at + " past " + by);
                 }
         });
         return count;

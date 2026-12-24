@@ -63,13 +63,13 @@ public class SwingHookRenderer extends EntityRenderer<SwingHook> {
         super.render(hook, yaw, partial, pose, buffers, light);
     }
 
-    /** The owner's hand that holds the Swingline, as the fishing line finds the rod's. */
+    /** The owner's hand that holds the Swingline. In first person the line goes in behind the held coil, lower and further out than a rod's tip. */
     private Vec3 handPos(Player p, float partial) {
         int side = p.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
         if (!p.getMainHandItem().is(ModSwingline.SWINGLINE.get())) side = -side;
         if (entityRenderDispatcher.options.getCameraType().isFirstPerson() && p == Minecraft.getInstance().player) {
             double fov = 960.0 / entityRenderDispatcher.options.fov().get().intValue();
-            Vec3 v = entityRenderDispatcher.camera.getNearPlane().getPointOnPlane(side * 0.525F, -0.1F).scale(fov);
+            Vec3 v = entityRenderDispatcher.camera.getNearPlane().getPointOnPlane(side * 0.8F, -0.4F).scale(fov);
             return p.getEyePosition(partial).add(v);
         }
         float body = Mth.lerp(partial, p.yBodyRotO, p.yBodyRot) * (float) (Math.PI / 180.0);

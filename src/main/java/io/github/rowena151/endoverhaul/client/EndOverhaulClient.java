@@ -76,7 +76,7 @@ public final class EndOverhaulClient {
 
             /**
              * Tears in a pool take their biome's water colour (the abyss cyan palette: Fen and Shelf pools glow
-             * #3FE6D2, the Wastes' read navy); the sea, below its level, and tears outside the End keep the void's own near-black violet.
+             * #3FE6D2, the Wastes' read navy), but one lit from its floor by a Teal Void Froglight glows wherever it is; the sea, below its level, and tears outside the End keep the void's own near-black violet.
              */
             @Override
             public int getTintColor(net.minecraft.world.level.material.FluidState state, net.minecraft.world.level.BlockAndTintGetter getter,
@@ -85,7 +85,16 @@ public final class EndOverhaulClient {
                 if (level == null || level.dimension() != net.minecraft.world.level.Level.END
                         || pos.getY() < io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL) return getTintColor();
                 if (falls(state)) return 0xFFFFFFFF;
+                int lit = io.github.rowena151.endoverhaul.config.LookConfig.TEARS_LIT.i();
+                if (lit != 0 && litFromBelow(getter, pos)) return 0xE0000000 | lit;
                 return 0xE0000000 | net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(getter, pos) & 0xFFFFFF;
+            }
+
+            private static boolean litFromBelow(net.minecraft.world.level.BlockAndTintGetter getter, net.minecraft.core.BlockPos pos) {
+                var at = new net.minecraft.core.BlockPos.MutableBlockPos();
+                for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
+                    if (getter.getBlockState(at.setWithOffset(pos, x, -1, z)).is(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAL_FROGLIGHT.get())) return true;
+                return false;
             }
         }, ModFluids.VOID_TEARS_TYPE.get());
     }
@@ -231,6 +240,7 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.EMBER_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STAR_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SLOUGH_FLAKE.get(), SloughFlake.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_DUST.get(), sprites -> new WindDust.Provider(sprites, 0.98F, 0.98F, 0.86F));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_ASH.get(), sprites -> new WindDust.Provider(sprites, 0.62F, 0.5F, 0.8F));
@@ -289,6 +299,8 @@ public final class EndOverhaulClient {
     private static net.minecraft.client.particle.ParticleProvider<net.minecraft.core.particles.SimpleParticleType> breath(net.minecraft.client.particle.SpriteSet sprites) {
         var breath = new net.minecraft.client.particle.DragonBreathParticle.Provider(sprites);
         return (o, level, x, y, z, vx, vy, vz) -> {
+            // right in front of the camera; these are small, so only close by, and a pool at your feet stays whole
+            if (!Billow.leaves(x, y, z, vx, vy, vz) && level.random.nextFloat() >= Billow.clear(x, y, z, 0.4F)) return null;
             var p = breath.createParticle(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, level, x, y, z, vx, vy, vz);
             if (p == null) return null;
             int a = io.github.rowena151.endoverhaul.config.LookConfig.BREATH_FROM.i(), b = io.github.rowena151.endoverhaul.config.LookConfig.BREATH_TO.i();

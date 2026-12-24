@@ -102,6 +102,9 @@ the site's seed; each chunk sets only its own columns.
   and it glows for `choirHold`. While `choirShare` of them ring at once the Choir Tree sings them all in turn: Chime Crawlers
   sleep for `choirSleep` (a blow wakes one), the cache can be broken without waking the nests, every bud on the crystals
   and the tree opens into a cluster and `choirBuds` new ones grow. Then the tree rests for `choirRest` (saved). Left alone, a crystal now and then hums and its neighbour answers.
+  **Lived in from the start** (2026-12-24): `podCrawlersMin`-`podCrawlersMax` grown Chime Crawlers live before each nest pod when the hollow is made,
+  and stay. Before, only the nests' rare hatching brought any, and a first visit met none.
+  They fill the nests' own cap (`nestCap`), so a fed nest and a broken cache hatch up to `nestCrowd`.
 - **Weeping Grotto** (`under.weepingGrotto`): thick stalactites with stalagmites under the longest, `pillarsMin`-`pillarsMax`
   pillars, wet runs in long streaks. A Void Tear is heard where it is seen to land.
   **The Weep** (`weepFalls`): tears well out of the tip of the horn over the way in and fall down the shaft into the pools, seen
@@ -206,8 +209,12 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
   spray, highest in the middle (`spoutCrownDome` 2, light `spoutCrownLight` 12). A quiet one is dark and has no spray.
 - **Sound** (`scripts/deep-sounds.py`): each of the three biomes has its own bed and far-off noises; Tearspouts rush and the
   Hanging Waters' falls pour where they stand (`client/DeepSounds`), and a spout is heard when it catches someone falling.
-- Crystal spires (`worldgen/TearSpireFeature`) stand on the sea floor wherever there is open air over the tears, also (shorter) under a
-  shoal or a lake, never within `spout_clear` of a Tearspout.
+- **Crystal reefs** (`worldgen/TearSpireFeature`, shape `terrain/CrystalReef`, numbers in `configured_feature/tear_spire`; 2026-12-24: the same small cone had
+  stood every few chunks over the whole sea). The tears' amethyst grows in beds over `bed_share` 0.25 of the sea, about `bed_scale` 190 across, with bare black sea between. A stand is one
+  great six-sided crystal and up to `others` 5 smaller ones leaning out of one foot of obsidian: up to `rise_max` 17 over the tears in a bed's middle, `rise_min` 3 at its edge, shorter under a
+  shoal or a lake, never within `spout_clear` of a Tearspout. `budding_on_top` blocks of each are budding. Tour `deepx-reef`.
+- A domain's storm clouds hang some 200 blocks over the deep and don't show from inside it (`deepCloudShow` 0, 2026-12-24): they have no fog of their own and
+  lay over every view of it as a bright purple ceiling. The clouds of a Dragon Heart set down in the deep still show there.
 - The deep fog reaches `deepFogEnd` 128 blocks (was 64), starting at `deepFogStart` 0.3 of it.
 - The veil is one bank of navy fog between `veilBottom` and `veilTop`, worked out per pixel from the frame's depth
   (`shaders/core/deep_veil`, `veilSamples` 8), so it thickens smoothly down a pillar that stands in it; the flat sheets it

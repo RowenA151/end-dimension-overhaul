@@ -64,7 +64,7 @@ tasks.register('speedJar', Jar) {
     from sourceSets.speed.output
     archiveBaseName = 'endspeed'
 }
-tasks.named('check') { dependsOn 'speedClasses' }
+tasks.named('check') { dependsOn 'speedClasses', 'directorClasses' }
 
 neoForge {
     // Specify the version of NeoForge to use.
@@ -178,8 +178,10 @@ neoForge {
         if (project.hasProperty('withDirector')) filmClient {
             client()
             systemProperty 'endfilm.scene', 'film/scene.json'
+            // -PfilmStay: the stage stays open and films whatever is put at film/next.json (film/ingame/stage.py)
+            if (project.hasProperty('filmStay')) systemProperty 'endfilm.stay', 'true'
             programArguments.addAll '--quickPlaySingleplayer', 'film', '--width', '640', '--height', '360'
-            jvmArgument '-Xmx3g'
+            jvmArgument '-Xmx3500m'
             gameDirectory = project.file('run-film')
         }
 
@@ -275,7 +277,9 @@ dependencies {
         localRuntime "maven.modrinth:cloth-config:hKRoaPL6"    // 15.0.166, NeoForge
         localRuntime "maven.modrinth:architectury-api:xGfBrBzj" // 13.0.12, NeoForge
     }
-    // Not in the dev runs: Jade pings every joining player, and game-test mock players have no mod channels.
+    // -PwithJade: Jade in a client run, to look at our hover lines. Never in game tests: it pings every joining player, and
+    // mock players have no mod channels.
+    if (project.hasProperty('withJade')) localRuntime "maven.modrinth:jade:${jade_version}"
     // -PwithSpyglass: Spyglass Improvements in the dev runs, to check the Amethyst Spyglass with its zoom and hotkey.
     if (project.hasProperty('withSpyglass')) localRuntime "maven.modrinth:spyglass-improvements:1.5.7+mc1.21+neoforge"
     // -PwithAileron: Aileron in the dev runs, to check the Dragonwing Elytra with its flight, enchantments and campfire launch.
@@ -446,6 +450,13 @@ dependencies {
     if (project.hasProperty('withIris')) {
         localRuntime "maven.modrinth:iris:KduFYu4t"
         sodiumClientRuntime "maven.modrinth:sodium:uMOpc5uV"
+    }
+    // -PwithFilmPacks: how a player moves on the film stage (scripts and films in film/ingame): Better Combat's blows and stances (its library, its bridge to
+    // the animation packs), held things shown as others see them, and a skin with depth. Only for pictures, never in our jar.
+    if (project.hasProperty('withFilmPacks')) {
+        localRuntime "maven.modrinth:cloth-config:hKRoaPL6"
+        ['playeranimator:HJZB6bmA', 'better-combat:VhIOvcXP', 'emf-compat-core:upzqIWB0', 'emf-compat-better-combat:J3iuwAGp', 'not-enough-animations:wu7rqD9A',
+         'not-enough-animations-emf-compat:5woW9GNz', '3dskinlayers:OoBtZ9io'].each { localRuntime "maven.modrinth:${it}" }
     }
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     // The parser that rewrites our core shaders in Rowen's pack (0.2.3 is the one in its Veil 4.3.2): VeilRewriteTest only.

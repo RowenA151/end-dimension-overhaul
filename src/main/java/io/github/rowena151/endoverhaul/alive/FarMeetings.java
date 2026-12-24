@@ -1,5 +1,9 @@
 package io.github.rowena151.endoverhaul.alive;
 
+import io.github.rowena151.endoverhaul.endfolk.EndermanArts;
+import io.github.rowena151.endoverhaul.endfolk.EndermanCompany;
+import io.github.rowena151.endoverhaul.endfolk.EndermanPose;
+import io.github.rowena151.endoverhaul.endfolk.Gestures;
 import io.github.rowena151.endoverhaul.alive.Encounters.Meet;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
@@ -14,6 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -93,6 +98,86 @@ final class FarMeetings {
         if (n == 300) moth.takeFright(o.position().add(o.getLookAngle().scale(-1)));
         if (n >= 312 && g.times == 0 && Encounters.answer(o, "greet", me)) g.times = n; // as soon as its hands are free
         return g.times == 0 ? n < 400 : n < g.times + 18;
+    }
+
+    /** An Enderman with empty hands and nothing on its mind. */
+    static boolean gentle(LivingEntity e) {
+        return e instanceof EnderMan man && EndermanArts.ours(man) && man.getTarget() == null && !man.isCreepy() && man.getCarriedBlock() == null && EndermanCompany.doing(man) == null;
+    }
+
+    /** Whether {@code o} stands or floats where {@code me}, on its feet, gets its hands on it, and is nobody's just now. */
+    static boolean inReach(LivingEntity me, LivingEntity o) {
+        return Math.abs(o.getY() - me.getY()) < (o instanceof Scutter ? 0.6 : 1) && !o.isPassenger() && !o.isVehicle() && !(o instanceof PathfinderMob m && (m.isLeashed() || Mind.tempted(m)));
+    }
+
+    /** Ticks an Enderman holds a Scutter, bending down for it and setting it down again included; ticks it strokes a Grazer. */
+    static final int LIFT = 150, STROKE = 110;
+
+    /** An Enderman picks a Scutter up like a block. It rolls up; it is looked at for a while, and set down where it was. */
+    static boolean lift(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        Scutter ball = (Scutter) o;
+        if (!gentle(me) || Encounters.taken(o, me)) return false;
+        g.hold(o, 20);
+        if (g.there == 0) {
+            if (!Encounters.reach(me, o, 0.35, 0.8, t)) return t < 200;
+            Vec3 way = o.position().subtract(me.position()).multiply(1, 0, 1).normalize();
+            me.setYRot(Mth.approachDegrees(me.getYRot(), (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90, 12));
+            if (Vec3.directionFromRotation(0, me.yBodyRot).dot(way) < 0.96) return t < 240; // it turns to it first
+            // room for it all the way up, and ground under it in case it is dropped
+            Vec3 out = before(me).subtract(o.position()).multiply(1, 0, 1);
+            if (!inReach(me, o) || !o.onGround() || ball.curled() || !Encounters.ground(o, out) || !me.level().noCollision(o, o.getBoundingBox().expandTowards(out.x, 1.9, out.z).move(0, 0.01, 0))) return false;
+            g.at = o.position();
+            Gestures.play(me, Gestures.Gesture.CRADLE, LIFT);
+        }
+        int n = ++g.there;
+        me.getNavigation().stop();
+        me.getLookControl().setLookAt(o, 30, 40);
+        if (n == 8) ball.curl(LIFT + 10);
+        if (n == EndermanPose.GRIP || n == LIFT - EndermanPose.GRIP) o.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SCUTTER_STEP.get(), 0.8F, 0.9F);
+        if (n == LIFT / 2) me.playSound(SoundEvents.ENDERMAN_AMBIENT, 0.6F, 0.8F);
+        if (n >= EndermanPose.GRIP && n <= LIFT - EndermanPose.GRIP) {
+            if (!ball.curled() || o.hurtTime > 0 || o.distanceToSqr(me) > 9) return false; // it was hit, or one of them is gone
+            float up = EndermanPose.at(Gestures.Gesture.CRADLE, Math.min(n + SHOWN, LIFT - EndermanPose.GRIP), LIFT).hands()[1], low = EndermanPose.at(Gestures.Gesture.CRADLE, EndermanPose.GRIP, LIFT).hands()[1];
+            double part = Mth.clamp((up - low) / 1.4, 0, 1);
+            Vec3 before = before(me);
+            o.setPos(Mth.lerp(part, g.at.x, before.x), Math.max(g.at.y, me.getY() + (up - low)), Mth.lerp(part, g.at.z, before.z));
+            o.setDeltaMovement(Vec3.ZERO);
+            o.resetFallDistance();
+        }
+        if (n == LIFT) g.times = 1; // all of it done
+        if (n < LIFT + 26) return true;
+        Encounters.answer(o, "greet", me); // no harm done
+        return false;
+    }
+
+    /** Ticks a client shows a creature's place late, but not a gesture. */
+    private static final int SHOWN = 3;
+    /** How far before its middle an Enderman holds a small creature: as far as its hands are out. */
+    private static final double CARRY = 1.45;
+
+    private static Vec3 before(LivingEntity me) {
+        return me.position().add(Vec3.directionFromRotation(0, me.yBodyRot).scale(CARRY));
+    }
+
+    /** An Enderman bends down to a Grazer and strokes its back with both hands, and the Grazer likes it. */
+    static boolean stroke(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        if (!gentle(me) || Encounters.taken(o, me)) return false;
+        g.hold(o, 20);
+        if (g.there == 0) {
+            if (!Encounters.reach(me, o, 0.45, 0.8, t)) return t < 200;
+            Vec3 way = o.position().subtract(me.position()).multiply(1, 0, 1).normalize();
+            me.setYRot(Mth.approachDegrees(me.getYRot(), (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90, 12));
+            if (Vec3.directionFromRotation(0, me.yBodyRot).dot(way) < 0.9) return t < 240;
+            if (!inReach(me, o)) return false;
+            Gestures.play(me, Gestures.Gesture.STROKE, STROKE);
+        }
+        int n = ++g.there;
+        me.getNavigation().stop();
+        me.getLookControl().setLookAt(o, 30, 40);
+        if (n == 20) me.playSound(SoundEvents.ENDERMAN_AMBIENT, 0.6F, 0.7F);
+        if (n == 45) Encounters.answer(o, "greet", me);
+        if (n == STROKE) g.times = 1;
+        return n < STROKE;
     }
 
     /** A bee and a moth, one of the day and one of the night, go up round each other. */
@@ -352,5 +437,117 @@ final class FarMeetings {
 
     private static void quiet(LivingEntity frog) {
         if (frog.getPose() == Pose.CROAKING) frog.setPose(Pose.STANDING);
+    }
+
+    /** A Tear Frog hops up on a Knucklebone's bone and is carried about on it; it croaks from up there, and hops off again. */
+    static boolean ferry(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        TearFrog frog = (TearFrog) me;
+        Knucklebone crab = (Knucklebone) o;
+        if (frog.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)) frog.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET); // its brain walks it about besides
+        if (crab.shut() || crab.getTarget() != null || crab.moving() || crab.company().busy() || crab.isLeashed()) return false;
+        if (g.there == 0) {
+            // somebody rides it already, or is on the way up
+            if (!o.level().getEntitiesOfClass(TearFrog.class, o.getBoundingBox().inflate(1.5, 1.5, 1.5), f -> f != me && (f.getPose() == Pose.LONG_JUMPING || f.getY() > o.getY() + 0.5)).isEmpty()) return false;
+            g.hold(o, 20);
+            if (!Encounters.reach(me, o, 0.9, 1.6, t)) return t < 300;
+            if (Math.abs(o.getY() - me.getY()) > 1) return false; // out of a hop's reach
+            g.at = me.position();
+            g.there = 1;
+            me.setPose(Pose.LONG_JUMPING);
+            return true;
+        }
+        int n = ++g.there;
+        if (n < 12) { // up it goes
+            double u = n / 12.0;
+            Vec3 top = new Vec3(o.getX(), o.getBoundingBox().maxY, o.getZ());
+            if (!put(me, g.at.lerp(top, u).add(0, 2.4 * u * (1 - u), 0))) return false;
+            g.hold(o, 5);
+            return true;
+        }
+        if (n == 12 && me.getPose() == Pose.LONG_JUMPING) me.setPose(Pose.STANDING);
+        if (n < 260) {
+            if (!put(me, new Vec3(o.getX(), o.getBoundingBox().maxY, o.getZ()))) return false; // under a low roof it slips off
+            me.resetFallDistance();
+            me.setYRot(o.yBodyRot);
+            me.yBodyRot = me.yHeadRot = o.yBodyRot;
+            if (n == 20) Encounters.answer(o, "look_up", me); // it feels that
+            if (n < 60) g.hold(o, 5);
+            else if (n % 50 == 10) { // and off with it
+                Vec3 on = net.minecraft.world.entity.ai.util.LandRandomPos.getPos(crab, 7, 2);
+                if (on != null) crab.getNavigation().moveTo(on.x, on.y, on.z, 0.9);
+            }
+            if ((n == 110 || n == 200) && !frog.chorus().hushed()) {
+                frog.croak();
+                frog.chorus().swell();
+            }
+            return true;
+        }
+        if (n == 260) {
+            Vec3 way = Vec3.directionFromRotation(0, o.yBodyRot).yRot(1.6F);
+            if (!Encounters.ground(o, way)) way = way.reverse();
+            if (!Encounters.ground(o, way)) return false; // the void on both sides: it slides down where it is
+            me.setDeltaMovement(way.scale(0.22).add(0, 0.36, 0));
+            me.hasImpulse = true;
+        }
+        return n < 290;
+    }
+
+    /** Moves {@code me} to {@code at}, unless there is a block in the way. */
+    private static boolean put(PathfinderMob me, Vec3 at) {
+        if (!me.level().noCollision(me, me.getBoundingBox().move(at.subtract(me.position())).deflate(1.0E-3))) return false;
+        me.setPos(at);
+        me.setDeltaMovement(Vec3.ZERO);
+        return true;
+    }
+
+    /** The blind one listens for the one that can see: that walks a few steps ahead, waits, and is found by its footfalls, three times over. */
+    static boolean lead(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        // a noise is worth more to it than a guide; and the guide may have a player's eyes to answer
+        if (!((io.github.rowena151.endoverhaul.peeled.Peeled) me).calm() || !((io.github.rowena151.endoverhaul.peeled.Peeled) o).calm()) return false;
+        PathfinderMob guide = (PathfinderMob) o;
+        if (g.there == 0) { // a leg begins with the two of them together
+            g.hold(o, 20);
+            if (!Encounters.reach(me, o, 0.8, 0.7, t)) return t < 1400;
+            if (g.times == 3) g.times = 10;
+            if (g.times == 0) Encounters.answer(o, "perk", me);
+        }
+        int n = ++g.there;
+        if (g.times == 10) { // together, a while
+            g.hold(o, 20);
+            me.getLookControl().setLookAt(o, 10, 40);
+            return n < 80;
+        }
+        if (n < 40) {
+            g.hold(o, 5);
+            return true;
+        }
+        if (n < 100) {
+            me.getNavigation().stop();
+            if (n == 50) {
+                Vec3 on = net.minecraft.world.entity.ai.util.LandRandomPos.getPosAway(guide, 8, 2, me.position());
+                if (on != null) guide.getNavigation().moveTo(on.x, on.y, on.z, 0.7);
+            }
+            if (n == 70) Encounters.answer(me, "perk", o); // it hears where that went
+            return true;
+        }
+        g.there = 0;
+        g.times++;
+        return true;
+    }
+
+    /** What is coming apart stands before a light it remembers, and the light goes round its head. */
+    static boolean reach(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        var mote = (io.github.rowena151.endoverhaul.mote.VoidMote) o;
+        if (g.there == 0) {
+            if (!Encounters.reach(me, o, 0.5, 0.6, t)) return t < 300;
+            Encounters.answer(me, "perk", o);
+        }
+        int n = ++g.there;
+        me.getNavigation().stop();
+        me.getLookControl().setLookAt(o, 8, 40);
+        double a = me.getId() + n * 0.028; // no faster than a mote can follow
+        mote.drawTo(new Vec3(me.getX() + Math.cos(a) * 1.2, me.getEyeY() + 0.15 * Mth.sin(n * 0.06F), me.getZ() + Math.sin(a) * 1.2));
+        if (n == 150) Encounters.answer(me, "look_up", o);
+        return n < 320;
     }
 }

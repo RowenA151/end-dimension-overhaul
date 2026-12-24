@@ -145,6 +145,25 @@ public class VariantGameTests {
         h.succeed();
     }
 
+    /** It grows used to a monster that stays and hunts nobody, until that is after somebody. */
+    @GameTest(template = "empty5", batch = "variants_used", timeoutTicks = 500)
+    public static void aHushedScutterGrowsUsedToAQuietMonster(GameTestHelper h) {
+        HushedScutter s = h.spawn(ModVariants.HUSHED_SCUTTER.get(), new BlockPos(1, 1, 1));
+        Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 3));
+        z.goalSelector.removeAllGoals(g -> true);
+        z.targetSelector.removeAllGoals(g -> true);
+        z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+        h.runAfterDelay(60, () -> h.assertTrue(s.curled(), "it did not roll up for one that had just come"));
+        h.runAfterDelay(300, () -> {
+            h.assertFalse(s.curled(), "it is still rolled up for one that hunts nobody");
+            z.setTarget(s);
+        });
+        h.runAfterDelay(330, () -> {
+            h.assertTrue(s.curled(), "it did not roll up for one on the hunt");
+            h.succeed();
+        });
+    }
+
     // ---- the Hushed Peeled
 
     @GameTest(template = "empty27", batch = "variants_hears", timeoutTicks = 400)

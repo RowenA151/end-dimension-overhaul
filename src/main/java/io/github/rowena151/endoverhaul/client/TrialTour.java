@@ -9,7 +9,7 @@ import net.minecraft.nbt.NbtUtils;
 /**
  * Tour stops for the Trial Core and Trial Vault, prefix {@code trial}, in the End's own light: every look of both side by
  * side on a Void Slate deck far out over the void (core: ready, fighting, keyed, done, resting; vault: locked, owed,
- * emptied), from across an arena and close up, a run at three points of its waves and time, and beside vanilla's Trial Spawner and Vault, which they should pass for kin of.
+ * emptied), from across an arena and close up, its prizes, a run at three points of its waves and time, and beside vanilla's Trial Spawner and Vault, which they should pass for kin of.
  */
 final class TrialTour {
     private TrialTour() {}
@@ -26,7 +26,8 @@ final class TrialTour {
         String[] cores = {"idle]{}", "active]{" + fight + "}", "active]{" + fight + ",keyed:1b}",
                 "cleared]{phase:\"RESTING\",cleared:1b,waves:3,restsUntil:" + far + "L,cooldowns:[{player:" + id + ",until:" + wait + "L}]}",
                 "cooling]{phase:\"RESTING\",waves:3,restsUntil:" + far + "L}"};
-        String[] vaults = {"false]{}", "true]{owed:[{player:" + id + ",theme:\"\",keyed:0b,until:" + far + "L}]}", "false]{paid:[{player:" + id + ",until:" + far + "L}]}"};
+        String prizes = "prizes:[\"endoverhaul:trial_key\",\"endoverhaul:draconic_compass\",\"endoverhaul:amethyst_spyglass\",\"endoverhaul:end_respawn_anchor\",\"endoverhaul:hoard_crystal\"]";
+        String[] vaults = {"false]{" + prizes + "}", "true]{" + prizes + ",owed:[{player:" + id + ",theme:\"\",keyed:0b,until:" + far + "L}]}", "false]{paid:[{player:" + id + ",until:" + far + "L}]}"};
         sink.add("trial-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "difficulty normal", "weather clear", "effect clear @s",
                 END + "tp @s " + (X + 8) + " " + (Y + 5) + " " + (Z - 14) + " 0 14"), 200, () -> Minecraft.getInstance().options.hideGui = true);
         List<String> build = new java.util.ArrayList<>(List.of(
@@ -54,6 +55,11 @@ final class TrialTour {
         for (int i = 0; i < names.length; i++) sink.add("trial-core-" + names[i], List.of(at(X + i * 4 + 1.7, Y + 0.9, Z - 1.1, 37, 23)), 20, null);
         String[] vn = {"locked", "owed", "emptied"};
         for (int i = 0; i < vn.length; i++) sink.add("trial-vault-" + vn[i], List.of(at(X + 2 + i * 6 + 1.8, Y + 0.7, Z + 5.3, 37, 22)), 20, null);
+        // what it may hold, one after another, seen from in front
+        for (int i = 0; i < 5; i++) {
+            sink.add("trial-prize-" + i, List.of(at(X + 2.5, Y + 0.5, Z + 5.7, 0, 24)), 40, null);
+            sink.add("trial-prize-owed-" + i, List.of(at(X + 8.5, Y + 0.5, Z + 5.7, 0, 24)), 13, null);
+        }
         sink.add("trial-end", List.of(), 5, () -> Minecraft.getInstance().options.hideGui = false);
     }
 

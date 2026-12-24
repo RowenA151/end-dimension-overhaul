@@ -2,6 +2,51 @@
   "type": "minecraft:vault",
   "pools": [
     {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:gravity_crystal",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:lift_pad",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:upfall_shard",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 3,
+                "max": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:drift_crystal",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "rolls": {
         "type": "minecraft:uniform",
         "min": 2,
@@ -52,25 +97,6 @@
               }
             }
           ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.3
-        }
-      ],
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "endoverhaul:gravity_crystal"
-        },
-        {
-          "type": "minecraft:item",
-          "name": "endoverhaul:lift_pad"
         }
       ]
     }

@@ -68,6 +68,7 @@
     "EndCityPiecesMixin",
     "EndCityBridgeMixin",
     "EndCityStructureMixin",
+    "DeathLineMixin",
     "DragonDeathRoarMixin",
     "DragonVoiceMixin",
     "DragonPerchVoiceMixin",
@@ -103,6 +104,8 @@
     "UpfallMoveMixin",
     "UpfallJumpMixin",
     "UpfallPoseMixin",
+    "UpfallRiderMixin",
+    "UpfallDismountMixin",
     "ServerGamePacketListenerAccessor",
     "LithMoveCheckMixin",
     "SculkCatalystWellMixin",
@@ -149,6 +152,7 @@
     "SodiumSkyCullMixin",
     "SodiumSharedLampsMixin",
     "LevelRendererRiderMixin",
+    "ClipReaderMixin",
     "PackedFramesMixin",
     "PackedFramesLookupMixin"
   ]

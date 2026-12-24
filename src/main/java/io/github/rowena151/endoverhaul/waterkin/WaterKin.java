@@ -57,6 +57,9 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
     private int side = 1;
     /** The velocity it is taking up. Kept here because the game rounds a slow mob's velocity off to nothing every tick. */
     private Vec3 course = Vec3.ZERO;
+    /** Where the way ahead of it was last clear. */
+    @Nullable
+    private Vec3 haven;
     /** The wild ones in the world, and how many looks in a row each had nobody near (see {@link #sweep}). */
     private static final java.util.Set<WaterKin> ALL = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private static final int STRANDED = 10;
@@ -111,10 +114,14 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
         face(course);
     }
 
-    /** On dry land: it flops, as vanilla's fish do. */
+    /** On dry land: it flops, as vanilla's fish do, but back toward water if there is any near. */
     protected void stranded() {
+        haven = null; // whatever water it gets back to is another
         if (!onGround()) return;
-        setDeltaMovement(getDeltaMovement().add((random.nextFloat() * 2 - 1) * 0.05, 0.4, (random.nextFloat() * 2 - 1) * 0.05));
+        int far = WaterKinConfig.flopReach();
+        Vec3 home = far <= 0 ? null : BlockPos.findClosestMatch(blockPosition(), far, 4, p -> wet(level(), p)).map(p -> p.getCenter().subtract(position()).multiply(1, 0, 1)).orElse(null);
+        Vec3 way = home == null || home.lengthSqr() < 0.01 ? new Vec3(random.nextFloat() * 2 - 1, 0, random.nextFloat() * 2 - 1).scale(0.05) : home.normalize().scale(WaterKinConfig.flopSpeed());
+        setDeltaMovement(getDeltaMovement().add(way.x, 0.4, way.z));
         setOnGround(false);
         hasImpulse = true;
     }
@@ -137,9 +144,32 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
             if (!clear(mid, d, far)) continue;
             if (t[0] < 0) side = -side;
             if (d != dir) goalUntil -= 4; // a goal behind a wall is soon given up
+            else haven = position();
             return d.scale(fast);
         }
-        return want.scale(0.1);
+        // hemmed in, at the water's very edge as a rule: back to where it last swam freely, or it would sink out of a lake that has no floor
+        return haven == null || haven.distanceToSqr(position()) < 0.09 ? want.scale(0.1) : toward(haven, Math.max(fast, 0.04));
+    }
+
+    /** A pull faster than this (a fishing rod's, blocks a tick) takes it out of the water all the same. */
+    private static final double PULLED = 0.6;
+
+    /** It turns in a curve, and near the water's edge that curve may lead out through it, into the void under a lake: there it stops short. */
+    private void heldIn() {
+        Vec3 v = getDeltaMovement(), mid = position().add(0, getBbHeight() / 2, 0);
+        if (v.lengthSqr() < 1.0E-6 || v.lengthSqr() > PULLED * PULLED || !wet(mid) || !dry(mid.add(v))) return;
+        for (Vec3 along : new Vec3[] {new Vec3(v.x, 0, v.z), new Vec3(v.x, v.y, 0), new Vec3(0, v.y, v.z), new Vec3(0, v.y, 0), new Vec3(v.x, 0, 0), new Vec3(0, 0, v.z)})
+            if (!dry(mid.add(along))) {
+                setDeltaMovement(along);
+                return;
+            }
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    /** Open air: neither water nor anything it would bump into. */
+    private boolean dry(Vec3 p) {
+        BlockPos at = BlockPos.containing(p);
+        return !level().getFluidState(at).is(FluidTags.WATER) && level().getBlockState(at).getCollisionShape(level(), at).isEmpty();
     }
 
     private static Vec3 turned(Vec3 dir, double yaw, double tilt) {
@@ -306,6 +336,7 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
     @Override
     public void travel(Vec3 input) {
         if (isControlledByLocalInstance() && isInWater()) {
+            if (!isDeadOrDying()) heldIn();
             move(MoverType.SELF, getDeltaMovement());
             if (isDeadOrDying()) setDeltaMovement(getDeltaMovement().scale(0.85)); // nothing steers it any more
             calculateEntityAnimation(false);
@@ -400,6 +431,12 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
     @Override
     public boolean shouldBeSaved() {
         return super.shouldBeSaved() && kept();
+    }
+
+    /** Nobody sees one blink out. */
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return super.removeWhenFarAway(distance) && !io.github.rowena151.endoverhaul.entity.InSight.of(this);
     }
 
     @Override

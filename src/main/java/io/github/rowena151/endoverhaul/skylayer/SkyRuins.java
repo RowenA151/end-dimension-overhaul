@@ -16,7 +16,7 @@ public final class SkyRuins {
 
     public enum Kind {
         /** The stump of an End City tower that dragons tore loose with the ground it stood on: raked and burned, a bridge still sticking out of it, its lamp-keeper sometimes still at its lamp. */
-        TORN_TOWER(13, 26),
+        TORN_TOWER(17, 26),
         /** Where the First moored a stone below the way up, so that ships could find it. The land it was chained to went down; the chain came up with a piece of it, a well's rim and all. */
         SLIPPED_MOORING(13, 9);
 
@@ -30,12 +30,12 @@ public final class SkyRuins {
     }
 
     /** What the layout is told of ruins (config {@code skyLayer.ruins}). */
-    public record Params(double chance, double tornTower, double slippedMooring, int shulkers, int urns, double wick) {
-        public static final Params DEFAULT = new Params(0.33, 1, 1, 2, 2, 0.5);
+    public record Params(double chance, double tornTower, double slippedMooring, int shulkers, int urns, double wick, double turret) {
+        public static final Params DEFAULT = new Params(0.33, 1, 1, 2, 2, 0.5, 0.65);
     }
 
     /** One ruin: its middle, the y of its ground, the way (radians) and distance to the islet it lies off, the way to the nearest fixed star, and what is in it. */
-    public record Ruin(Kind kind, int x, int z, int ground, double toward, int off, double star, int links, int shulkers, int urns, boolean wick, long seed) {
+    public record Ruin(Kind kind, int x, int z, int ground, double toward, int off, double star, int links, int shulkers, int urns, boolean wick, boolean turret, long seed) {
         /** Where the way in stands, {x, y, z}: the ground on the side of its islet. */
         public int[] door() {
             int d = kind == Kind.SLIPPED_MOORING ? 9 : 7; // out past the mooring's leaning post
@@ -49,7 +49,9 @@ public final class SkyRuins {
     private static final int CHAIN_CLEAR = 9, LINK_PITCH = 8;
     /** Inside a domain a ruin's top stays this far under the Wyrm Cradle's rocks. */
     private static final int CRADLE_CLEAR = 8;
-    private static final Ruin NONE = new Ruin(Kind.TORN_TOWER, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0);
+    /** The room a Torn Tower needs that has no turret beside it. */
+    static final int ALONE = 13;
+    private static final Ruin NONE = new Ruin(Kind.TORN_TOWER, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, false, 0);
     private static final ConcurrentHashMap<Long, Ruin> SITES = new ConcurrentHashMap<>();
 
     /** The ruin of Starward Shoals cell (i, j), or null. */
@@ -81,6 +83,8 @@ public final class SkyRuins {
         others.remove(by);
         int cell = p.shoalCell();
         double first = SkyLayout.unit(SkyLayout.mix(h + 2)) * Math.PI * 2;
+        boolean turret = kind == Kind.TORN_TOWER && SkyLayout.unit(SkyLayout.mix(h + 5)) < q.turret();
+        int reach = kind == Kind.TORN_TOWER && !turret ? ALONE : kind.reach;
         next:
         for (int k = 0; k < 48; k++) {
             double a = first + k * Math.PI / 24;
@@ -90,11 +94,11 @@ public final class SkyRuins {
             if (Math.abs(edge - by.top()) > 3) continue;
             int x = by.x() + (int) Math.round(Math.cos(a) * off), z = by.z() + (int) Math.round(Math.sin(a) * off);
             // inside its own cell, so no two ruins ever meet
-            if (x - kind.reach < i * cell || x + kind.reach >= (i + 1) * cell || z - kind.reach < j * cell || z + kind.reach >= (j + 1) * cell) continue;
-            if (SkyLayout.nearRoost(lattice, p, x, z, 24) || SkyLayout.haloAt(lattice, p, x, z, 24) != null || SkyMoult.at(lattice, p, x, z, kind.reach + 4) != null) continue;
+            if (x - reach < i * cell || x + reach >= (i + 1) * cell || z - reach < j * cell || z + reach >= (j + 1) * cell) continue;
+            if (SkyLayout.nearRoost(lattice, p, x, z, 24) || SkyLayout.haloAt(lattice, p, x, z, 24) != null || SkyMoult.at(lattice, p, x, z, reach + 4) != null || SkyGreat.at(lattice, p, x, z, reach + 4) != null) continue;
             if (edge + 1 + kind.tall >= p.cradleBottom() - CRADLE_CLEAR && SkyLayout.inDomain(lattice, x, z)) continue;
-            for (SkyLayout.Rock o : others) if (Math.hypot(o.x() - x, o.z() - z) < kind.reach + SkyShapes.farthest(o) + 2) continue next;
-            return new Ruin(kind, x, z, edge + 1, Math.atan2(by.z() - z, by.x() - x), off, SkyLayout.starward(lattice, p, x, z), links, q.shulkers(), q.urns(), SkyLayout.unit(SkyLayout.mix(h + 4)) < q.wick(), SkyLayout.mix(h + 3));
+            for (SkyLayout.Rock o : others) if (Math.hypot(o.x() - x, o.z() - z) < reach + SkyShapes.farthest(o) + 2) continue next;
+            return new Ruin(kind, x, z, edge + 1, Math.atan2(by.z() - z, by.x() - x), off, SkyLayout.starward(lattice, p, x, z), links, q.shulkers(), q.urns(), SkyLayout.unit(SkyLayout.mix(h + 4)) < q.wick(), turret, SkyLayout.mix(h + 3));
         }
         return null;
     }
@@ -160,16 +164,16 @@ public final class SkyRuins {
             return SkyLayout.unit(SkyLayout.mix(s + 1000 + k));
         }
 
-        /** The ground it floats on: a torn round of End Stone about {@code size} across its middle, {@code depth} deep, its underside slate. */
+        /** The ground it floats on: a torn round of End Stone about {@code size} across its middle, {@code depth} deep, one course of slate through it. */
         private void ground(double size, double depth) {
             int q = (int) (size * 1.2) + 1;
             for (int x = -q; x <= q; x++)
                 for (int z = -q; z <= q; z++) {
                     double b = Math.atan2(z, x), t = Math.hypot(x, z) / (size * (0.86 + 0.34 * n(1, 3 + 2.2 * Math.cos(b), 3 + 2.2 * Math.sin(b))));
                     if (t > 1) continue;
-                    int top = t > 0.86 ? -1 : 0, skin = 2 + (int) (2.5 * n(2, x / 3.0 + 40, z / 3.0 + 40));
+                    int top = t > 0.86 ? -1 : 0;
                     int low = top - 1 - (int) Math.round(depth * Math.pow(1 - t, 1.1) * (0.55 + 0.8 * n(3, x / 2.8 + 40, z / 2.8 + 40)));
-                    for (int h = low; h <= top; h++) v.set(x, h, z, h > top - skin ? Mat.END_STONE : Mat.VOID_SLATE);
+                    for (int h = low; h <= top; h++) v.set(x, h, z, h == -4 || h < -8 ? Mat.VOID_SLATE : Mat.END_STONE); // one course, and the tips
                     if (t > 0.45 && t < 0.86 && n(4, x / 3.5 + 40, z / 3.5 + 40) > 0.72) v.set(x, top, z, Mat.BREATH_MOSS);
                 }
         }
@@ -201,7 +205,7 @@ public final class SkyRuins {
         private boolean torn(int a, int h, int c, int side) {
             double away = (-a * 0.8 + c * side * 0.7) / 5; // -1.5 the corner by the door .. 1.5 the torn one
             double rough = n(11, (a + 60) / 2.2 + h * 0.31, (c + 60) / 2.2 - h * 0.27);
-            return away * 0.75 + h / 21.0 + 0.75 * rough > 1.5;
+            return away * 0.75 + h / 21.0 + 0.75 * rough > 1.3;
         }
 
         private void tornTower() {
@@ -247,6 +251,7 @@ public final class SkyRuins {
             bridge(side, slide);
             tornDressing(side, slide);
             use(side, slide);
+            fallen(side, slide);
         }
 
         /** Floor at (a, h, c) if there is none. */
@@ -278,11 +283,48 @@ public final class SkyRuins {
             int from = -4 * side + slide, out = 4 + (int) (u(80) * 2);
             for (int a = -1; a <= 1; a++) {
                 for (int h = 1; h <= 3; h++) put(a, STOREY + h, from, null);
-                int far = out - (int) (u(81 + a) * 2.5);
+                int far = a == 0 ? 4 : out - (int) (u(81 + a) * 2.5);
                 for (int t = 0; t <= far; t++) put(a, STOREY, from - t * side, a == 0 ? purpur(t, STOREY, 9) : brick(a, STOREY, from - t));
                 for (int t = 1; a != 0 && t <= far - 1; t++) put(a, STOREY + 1, from - t * side, t % 3 == 1 ? Mat.BRICK_POST : t == far - 1 ? null : Mat.PURPUR_SLAB);
             }
             put(0, STOREY + 4, from, Mat.END_STONE_BRICKS);
+            if (r.turret()) turret(from - 9 * side, side);
+        }
+
+        /**
+         * What the bridge led to, or what came away with it: the foot of the next tower, two steps of air past the bridge's
+         * end. Its floor is about {@code mid}, five by five on a root of torn stone; some of its wall stands, a light, and one urn.
+         */
+        private void turret(int mid, int side) {
+            for (int a = -2; a <= 2; a++)
+                for (int k = -2; k <= 2; k++) { // k: from the bridge's side out
+                    int c = mid - k * side, edge = Math.max(Math.abs(a), Math.abs(k));
+                    boolean corner = Math.abs(a) == 2 && Math.abs(k) == 2;
+                    put(a, STOREY, c, edge == 2 ? brick(a, STOREY, c) : purpur(a, STOREY, c));
+                    int root = corner ? 1 : 2 + (int) ((3 - edge) * (1 + 1.4 * n(15, a / 1.6 + 40, k / 1.6 + 40)));
+                    for (int h = 1; h <= root; h++) put(a, STOREY - h, c, h == 1 ? brick(a, STOREY - h, c) : h < 4 ? Mat.CRUMBLED_PURPUR : Mat.END_STONE_BRICKS);
+                    if (edge < 2 || k == -2 && Math.abs(a) < 2) continue; // open toward the bridge
+                    int tall = corner ? k > 0 ? 5 : 3 : k == 2 ? 3 - Math.abs(a - 1) : (int) (u(500 + a * 7 + k) * 3);
+                    for (int h = 1; h <= tall; h++) put(a, STOREY + h, c, corner ? Mat.PURPUR_PILLAR : purpur(a, STOREY + h, c));
+                    if (corner && k > 0 && a > 0) put(a, STOREY + tall + 1, c, Mat.END_ROD);
+                }
+            put(-1, STOREY + 1, mid - side, Mat.RUIN_URN);
+        }
+
+        /** Its ground floor: what came down inside when the corner went, heaped under the tear, and the lights still burning at the top's corners. */
+        private void fallen(int side, int slide) {
+            for (int a = -2; a <= 2; a++)
+                for (int c = 0; c <= 3; c++) {
+                    int high = (int) Math.round(2.6 - 0.8 * (a + 2) - 0.75 * (3 - c) + 1.1 * n(16, a / 1.5 + 40, c / 1.5 + 40));
+                    for (int h = 1; h <= Math.min(high, 2); h++)
+                        if (look(a, h, c * side) == null) put(a, h, c * side, u(520 + a * 9 + c * 3 + h) < 0.3 ? Mat.END_STONE_BRICKS : u(560 + a * 9 + c * 3 + h) < 0.45 ? Mat.PURPUR : Mat.CRUMBLED_PURPUR);
+                }
+            for (int a = -5; a <= 5; a += 10)
+                for (int c = -5; c <= 5; c += 10) {
+                    int h = 2 * STOREY + 9;
+                    while (h > 2 * STOREY && look(a, h, c + 2 * slide) == null) h--;
+                    if (h > 2 * STOREY + 1) put(a, h + 1, c + 2 * slide, Mat.END_ROD);
+                }
         }
 
         /** What the First used it for, still to be read off its middle floor, and who is left up at its lamp. */
@@ -359,7 +401,7 @@ public final class SkyRuins {
             // the pin it hangs from, on two blocks of masonry
             for (int side = -1; side <= 1; side += 2)
                 for (int c = 6; c <= 8; c++) for (int a = -1; a <= 1; a++) for (int h = 0; h <= (c == 8 ? 2 : 1); h++) put(a, h, side * c, brick(a, h, c));
-            for (int c = -7; c <= 7; c++) for (int h = 2; h <= 3; h++) put(0, h, c, h == 3 && Math.abs(c) > 5 ? Mat.END_STONE_BRICKS : Mat.VOID_SLATE);
+            for (int c = -7; c <= 7; c++) for (int h = 2; h <= 3; h++) put(0, h, c, Math.abs(c) > 5 ? Mat.END_STONE_BRICKS : brick(0, h, c));
             int last = -(r.links() - 1) * LINK_PITCH;
             // the piece it was tied to, still in its last link
             int held = last - 5;
@@ -368,7 +410,7 @@ public final class SkyRuins {
                     double t = Math.hypot(x, z) / (5 + 1.2 * n(20, x / 2.5 + 30, z / 2.5 + 30));
                     if (t > 1) continue;
                     int low = held - (int) Math.round(4 * Math.sqrt(1 - t) + 1.5 * n(21, x / 2.0 + 30, z / 2.0 + 30));
-                    for (int h = low; h <= held; h++) v.set(x, h, z, h == held ? Mat.END_STONE : Mat.VOID_SLATE);
+                    for (int h = low; h <= held; h++) v.set(x, h, z, h == held - 2 ? Mat.VOID_SLATE : Mat.END_STONE);
                 }
             well(held);
             for (int k = 0; k < r.links(); k++) link(-k * LINK_PITCH, k % 2 == 0);
@@ -448,13 +490,12 @@ public final class SkyRuins {
                     h = -2 + 3 * Math.sin(b);
                 }
                 int cw = (int) Math.round(w), ch = mid + (int) Math.round(h);
-                for (int i = -1; i <= 1; i++)
-                    for (int j = -1; j <= 1; j++)
-                        for (int k = -1; k <= 1; k++) {
-                            if (Math.abs(i) + Math.abs(j) + Math.abs(k) > 1) continue;
-                            int a = across ? cw + i : k, c = across ? k : cw + i;
-                            put(a, ch + j, c, brick(a + c, ch + j, mid));
-                        }
+                int out = w > 0.5 ? 1 : w < -0.5 ? -1 : 0, up = h > 2.5 ? 1 : h < -2.5 ? -1 : 0;
+                for (int i = 0; i <= 1; i++) // two thick, laid outward so the ring stays open, and two broad
+                    for (int k = 0; k <= 1; k++) {
+                        int q = cw + (Math.abs(w) > 2 ? i * out : 0), y = ch + (Math.abs(w) > 2 ? 0 : i * up);
+                        put(across ? q : k, y, across ? k : q, brick(q, y, mid));
+                    }
             }
         }
     }

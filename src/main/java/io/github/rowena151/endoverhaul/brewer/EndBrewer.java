@@ -80,6 +80,10 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     private int brewTicks, clumps;
     /** Brewing itself (fed a mushroom): the brew ends in a bud, not clumps. */
     private boolean budding;
+    /** Brewing what it picked itself in the wild: one clump, no more ({@link WildBrew}). */
+    private boolean wildBrew;
+    /** Game time from which it brews for itself again, after a player took its brew. */
+    private long nextWild;
     /** Game time it may bud again; a baby's ticks until it grows up. */
     private long nextBud;
     private int growTicks;
@@ -187,6 +191,8 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, model, true));
         var actions = io.github.rowena151.endoverhaul.anim.Anims.actions(this, model, actionAnims());
         if (canOverfill()) for (String a : new String[] {Overfull.TIP, "jolt"}) actions.triggerableAnim(a, io.github.rowena151.endoverhaul.anim.Anims.once(Overfull.MODEL, a));
+        // its clip is made to loop: shown off once is enough
+        if (canOverfill()) actions.triggerableAnim("demonstrate", software.bernie.geckolib.animation.RawAnimation.begin().then("animation." + model + ".demonstrate", software.bernie.geckolib.animation.Animation.LoopType.PLAY_ONCE));
         controllers.add(actions);
     }
 
@@ -394,6 +400,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
                 return feral() && !overfull() && state() != BREWING && !isLeashed() && EndOverhaulConfig.brewerFeralFlee() > 0 && super.canUse();
             }
         });
+        if (canOverfill()) goalSelector.addGoal(4, new WildBrew(this)); // not an Ingestor
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6, 0.0F) {
             @Override
             public boolean canUse() {
@@ -603,6 +610,35 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         });
     }
 
+    // ---- brewing for itself ----
+
+    /** Whether it is one that brews for itself ({@link WildBrew}): wild, and nobody has robbed it lately. */
+    boolean brewsWild() {
+        return looseWild() && !overfull() && !overfillSoon && change() == STEADY && !isBaby() && level().getGameTime() >= nextWild;
+    }
+
+    /** One of the spilled potions' kind, from what it picked. */
+    void brewWild() {
+        BuiltInRegistries.POTION.getRandomElementOf(ModBrewer.WILD_BREWS, random).ifPresent(p -> {
+            potion = p;
+            wildBrew = true;
+            brewTicks = EndOverhaulConfig.brewerBrewTicks();
+            entityData.set(DATA_STATE, BREWING);
+            entityData.set(DATA_COLOR, new PotionContents(p).getColor());
+            level().playSound(null, blockPosition(), ModSounds.END_BREWER_START.get(), SoundSource.NEUTRAL, 0.8F, 1.0F);
+        });
+    }
+
+    void drinkWild() {
+        empty();
+    }
+
+    /** It goes and picks something, or drinks what it holds, now. False if it can't. For tests and films. */
+    public boolean brewsNow() {
+        for (var g : goalSelector.getAvailableGoals()) if (g.getGoal() instanceof WildBrew w) return w.now();
+        return false;
+    }
+
     public boolean budding() {
         return budding;
     }
@@ -699,6 +735,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             if (level().isClientSide) return InteractionResult.SUCCESS;
             if (state() == READY && potion != null && clumps > 0) {
                 spawnAtLocation(clumpsOf(potion, clumps), getBbHeight() * 0.5F);
+                if (feral()) nextWild = level().getGameTime() + EndOverhaulConfig.brewerWildBrewRest();
             }
             empty();
             level().playSound(null, blockPosition(), ModSounds.END_BREWER_GIVE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
@@ -720,6 +757,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             player.setItemInHand(hand, clumpsOf(potion, 1));
             playAction("take_clump");
             level().playSound(null, blockPosition(), ModSounds.END_BREWER_GIVE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+            if (feral()) nextWild = level().getGameTime() + EndOverhaulConfig.brewerWildBrewRest();
             if (--clumps <= 0) empty();
             return InteractionResult.SUCCESS;
         }
@@ -727,11 +765,13 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             return level() instanceof ServerLevel sl ? addGunpowder(sl, player, held) : InteractionResult.SUCCESS;
         if (state() != IDLE || feral() || isBaby() || held.is(Items.LEAD) || held.is(Items.NAME_TAG)) return super.mobInteract(player, hand);
         if (held.is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get())) {
-            // Breath Gel, where breath hangs (a living domain or a Heart's zone): it swells toward an Ingestor.
+            // Breath Gel, where breath hangs (a living domain or a Heart's zone): it swells toward an Ingestor. Anywhere else a
+            // Brewer that hasn't begun to swell brews it like any ingredient (Floating).
             if (level().isClientSide) return InteractionResult.SUCCESS;
             ServerLevel sl = (ServerLevel) level();
             boolean breathy = Boolean.TRUE.equals(BREATHY_FOR_TESTS.get()) || sl.dimension() == Level.END && (io.github.rowena151.endoverhaul.domain.Domains.isActive(sl, getX(), getZ())
                     || io.github.rowena151.endoverhaul.domain.Destabilisation.inHeartZone(sl, position()));
+            if (!breathy && breathFed() == 0) return feedIngredient(player, hand, held);
             // The last bottle needs room for what it grows into, and no cage around it.
             boolean last = breathFed() + 1 >= EndOverhaulConfig.ingestorGel();
             if (breathy && last && (sl.getBlockState(blockPosition()).is(ModBrewer.BREWER_CAGE.get())
@@ -770,6 +810,11 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             level().playSound(null, blockPosition(), ModSounds.END_BREWER_START.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             return InteractionResult.SUCCESS;
         }
+        return feedIngredient(player, hand, held);
+    }
+
+    /** Starts the brew that {@code held} makes; passes the click on if it makes none. */
+    private InteractionResult feedIngredient(Player player, InteractionHand hand, ItemStack held) {
         ItemStack real = Cultures.real(held); // a bottled culture brews as the ingredient in it
         if (brew(level(), real).isEmpty()) return super.mobInteract(player, hand);
         if (level().isClientSide) return InteractionResult.SUCCESS;
@@ -809,6 +854,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     private void empty() {
         potion = null;
         budding = false;
+        wildBrew = false;
         clumps = 0;
         entityData.set(DATA_GUNPOWDER, 0);
         entityData.set(DATA_OVERFULL, false);
@@ -863,7 +909,8 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             return;
         }
         if (brewTicks <= 0) {
-            clumps = EndOverhaulConfig.brewerClumps();
+            clumps = wildBrew ? 1 : EndOverhaulConfig.brewerClumps();
+            wildBrew = false;
             entityData.set(DATA_STATE, READY);
             sl.playSound(null, blockPosition(), ModSounds.END_BREWER_READY.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         }
@@ -953,6 +1000,8 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         tag.putInt("Clumps", clumps);
         tag.putBoolean("Budding", budding);
         tag.putBoolean("Feral", feral());
+        if (wildBrew) tag.putBoolean("WildBrew", true);
+        if (nextWild > 0) tag.putLong("NextWild", nextWild);
         if (loose) tag.putBoolean("Loose", true);
         tag.putLong("NextBud", nextBud);
         tag.putInt("BreathFed", breathFed());
@@ -975,6 +1024,8 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         setFeral(tag.getBoolean("Feral"));
         loose = tag.getBoolean("Loose");
         nextBud = tag.getLong("NextBud");
+        wildBrew = tag.getBoolean("WildBrew");
+        nextWild = tag.getLong("NextWild");
         overfillSoon = tag.getBoolean("OverfillSoon");
         entityData.set(DATA_SWELL, Math.max(0, tag.getInt("BreathFed")));
         setChange(tag.getBoolean("Changing") ? LEAVING : STEADY); // caught mid-change: it starts over

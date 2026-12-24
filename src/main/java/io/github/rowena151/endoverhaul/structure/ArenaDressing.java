@@ -95,7 +95,7 @@ final class ArenaDressing {
             case HOLLOW_PITH -> new BlockState[] {b(ModChorusWood.STRIPPED_CHORUS_PITH.get()), b(ModChorusWood.CHORUS_PLANKS.get()), b(ModChorusWood.CHORUS_WOOD.get())};
             case SPOREHALL -> new BlockState[] {b(ModGround.CHORUS_LOAM.get()), b(ModEndStone.MOSSY_END_STONE_BRICKS.get()), b(ModPatchBiomes.DUSKCAP_STEM.get())};
             case CHAIN_FORGE -> new BlockState[] {b(ModGround.POLISHED_VOID_SLATE.get()), b(Blocks.OBSIDIAN), b(Blocks.OBSIDIAN)};
-            case DROWNED_CISTERN -> new BlockState[] {b(ModEndStone.MOSSY_END_STONE_BRICKS.get()), b(ModGround.VOID_SLATE_BRICKS.get()), b(ModUnder.WEEPING_STONE.get())};
+            case DROWNED_CISTERN -> new BlockState[] {b(Blocks.END_STONE_BRICKS), b(ModGround.VOID_SLATE_BRICKS.get()), b(ModUnder.WEEPING_STONE.get())};
             case DROWNED_CURTAIN -> new BlockState[] {b(ModGround.VOID_SLATE_BRICKS.get()), b(ModWorldgen.TENDRIL_MAT.get()), b(ModGround.VOID_SLATE.get())};
             case FALLEN_SPIRE -> new BlockState[] {b(Blocks.END_STONE_BRICKS), b(Blocks.PURPUR_BLOCK), b(Blocks.PURPUR_PILLAR)};
             case HIVE_SPIRE -> new BlockState[] {b(Blocks.PURPUR_BLOCK), b(ModShelf.SHELF_CRYSTAL.get()), b(Blocks.PURPUR_PILLAR)};
@@ -115,7 +115,7 @@ final class ArenaDressing {
             case HOLLOW_PITH -> new BlockState[] {b(ModGround.CHORUS_LOAM.get()), b(ModGround.PEBBLED_LOAM.get()), b(ModGround.CHORUS_LOAM.get())};
             case SPOREHALL -> new BlockState[] {b(Blocks.MYCELIUM), b(Blocks.MYCELIUM), b(ModEndStone.MOSSY_END_COBBLESTONE.get())};
             case CHAIN_FORGE -> new BlockState[] {b(ModGround.COBBLED_VOID_SLATE.get()), b(ModGround.COBBLED_VOID_SLATE.get()), b(ModGround.VOID_SLATE.get())};
-            case DROWNED_CISTERN -> new BlockState[] {b(ModEndStone.MOSSY_END_COBBLESTONE.get()), b(ModEndStone.CRACKED_END_STONE_BRICKS.get()), end};
+            case DROWNED_CISTERN -> new BlockState[] {b(ModEndStone.MOSSY_END_COBBLESTONE.get()), b(ModEndStone.MOSSY_END_STONE_BRICKS.get()), end};
             case DROWNED_CURTAIN -> new BlockState[] {b(ModGround.COBBLED_VOID_SLATE.get()), b(ModWorldgen.TENDRIL_MAT.get()), end};
             case FALLEN_SPIRE -> new BlockState[] {b(ModEndStone.CRACKED_END_STONE_BRICKS.get()), b(ModCities.CRUMBLED_PURPUR.get()), end};
             case HIVE_SPIRE -> new BlockState[] {b(ModCities.CRUMBLED_PURPUR.get()), b(ModEndStone.CRACKED_END_STONE_BRICKS.get()), end};

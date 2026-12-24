@@ -34,6 +34,7 @@ final class Actor {
     private final double from, to, rideFrom, rideTo;
     final int light;
     private final String mount;
+    private final boolean floor;
 
     Actor(ClientLevel level, String name, JsonObject def, int id) throws Exception {
         this.name = name;
@@ -44,13 +45,15 @@ final class Actor {
             try (var in = new FileInputStream(new File(Minecraft.getInstance().gameDirectory, "film/" + def.get("skin").getAsString()))) {
                 Minecraft.getInstance().getTextureManager().register(tex, new DynamicTexture(NativeImage.read(in)));
             }
-            entity = new Stand(level, tex, def.has("slim") && def.get("slim").getAsBoolean());
+            entity = new Stand(level, name, tex, def.has("slim") && def.get("slim").getAsBoolean());
         } else {
             entity = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(type)).create(level);
         }
         if (def.has("nbt")) {
             CompoundTag tag = TagParser.parseTag(def.get("nbt").getAsString());
             entity.load(tag);
+            // what a client only knows by being told: the game's own server side of the same creature says it
+            if (def.has("told")) entity.getEntityData().assignValues(told(type, tag));
         }
         if (def.has("wear")) for (var e : def.getAsJsonObject("wear").entrySet()) {
             var item = new ItemParser(level.registryAccess()).parse(new com.mojang.brigadier.StringReader(e.getValue().getAsString()));
@@ -60,6 +63,7 @@ final class Actor {
         Understudy u = Understudy.ALL.get(name);
         entity.setId(u == null ? id : u.getId());
         if (u != null) for (EquipmentSlot s : EquipmentSlot.values()) if (!u.getItemBySlot(s).isEmpty()) ((LivingEntity) entity).setItemSlot(s, u.getItemBySlot(s).copy());
+        floor = def.has("floor");
         path = curve("path");
         face = curve("face");
         spin = curve("spin");
@@ -77,6 +81,50 @@ final class Actor {
         level.addEntity(entity);
     }
 
+    /** All that the server would tell of such a creature: its settings, its saddle, what it has eaten. */
+    private static java.util.List<net.minecraft.network.syncher.SynchedEntityData.DataValue<?>> told(String type, CompoundTag tag) {
+        var s = Minecraft.getInstance().getSingleplayerServer();
+        return s.submit(() -> {
+            Entity e = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(type)).create(s.getLevel(Director.stage));
+            e.load(tag);
+            var all = e.getEntityData().getNonDefaultValues();
+            return all == null ? java.util.List.<net.minecraft.network.syncher.SynchedEntityData.DataValue<?>>of() : all;
+        }).join();
+    }
+
+    private int nextFact = -1;
+
+    /**
+     * {@code "facts": [[time, name, value], ...]}: what the game tells of a mount only while a real rider's keys move it. A name in capitals is one of its
+     * synced values ({@code DATA_CHARGE}); {@code "anim"} plays one of its one-off clips; {@code "swing"} has a rider swing its hand.
+     */
+    private void facts(double t) {
+        if (!def.has("facts")) return;
+        JsonArray all = def.getAsJsonArray("facts");
+        if (nextFact < 0) for (nextFact = 0; nextFact < all.size() && all.get(nextFact).getAsJsonArray().get(0).getAsDouble() < t; ) nextFact++; // what was told in the shots before this one
+        for (; nextFact < all.size() && all.get(nextFact).getAsJsonArray().get(0).getAsDouble() <= t; nextFact++) {
+            JsonArray f = all.get(nextFact).getAsJsonArray();
+            String what = f.get(1).getAsString();
+            if (what.equals("swing")) ((LivingEntity) entity).swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            else if (what.equals("anim")) ((software.bernie.geckolib.animatable.GeoEntity) entity).triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, f.get(2).getAsString());
+            else tell(what, f.get(2));
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void tell(String name, com.google.gson.JsonElement value) {
+        try {
+            var f = entity.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            var key = (net.minecraft.network.syncher.EntityDataAccessor<Object>) f.get(null);
+            Object was = entity.getEntityData().get(key);
+            entity.getEntityData().set(key, was instanceof Boolean ? (Object) (value.getAsDouble() != 0) : was instanceof Byte ? (Object) value.getAsByte()
+                    : was instanceof Integer ? (Object) value.getAsInt() : (Object) value.getAsFloat());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalArgumentException("no " + name + " in " + entity.getClass().getSimpleName(), e);
+        }
+    }
+
     private double num(String key, double other) {
         return def.has(key) ? def.get(key).getAsDouble() : other;
     }
@@ -85,9 +133,85 @@ final class Actor {
         return def.has(key) ? new Curve((JsonArray) def.get(key)) : null;
     }
 
+    /** How far its way in this shot is moved, to begin beside a creature (a shot's "beside") or to stay by it ("along"): then it goes on at {@code drift} from {@code shiftAt}. */
+    Vec3 shift = Vec3.ZERO, drift = Vec3.ZERO;
+    private double shiftAt;
+    /** Where it looks, in place of its own {@code aim} (a shot's "watch"). */
+    private Vec3 gaze;
+    private double gazeAt;
+
+    /** Its way goes along with something that is {@code by} blocks from where the way counts from, and goes at {@code speed}. */
+    void along(Vec3 by, Vec3 speed, double t, boolean first) {
+        double dt = t - shiftAt, k = 1 - Math.exp(-dt * 3);
+        if (!first && dt <= 0) return;
+        Vec3 now = shift.add(drift.scale(dt));
+        shift = first ? by : now.lerp(by, k);
+        drift = first ? speed : drift.lerp(speed, k);
+        shiftAt = t;
+    }
+
+    void watch(Vec3 it, double t) {
+        if (gaze != null && t <= gazeAt) return;
+        gaze = gaze == null ? it : gaze.lerp(it, 1 - Math.exp(-(t - gazeAt) * 7));
+        gazeAt = t;
+    }
+
+    /** {@code "floor": 1} sets the feet on the land under the path. */
     private Vec3 path(double t) {
         double[] p = path.at(t);
-        return Director.origin.add(p[0], p[1], p[2]);
+        Vec3 v = Director.origin.add(p[0], p[1], p[2]).add(shift).add(drift.scale(t - shiftAt));
+        return floor && !flies(t) ? new Vec3(v.x, ground(t) + leap(t), v.z) : v;
+    }
+
+    /** The land under its way at {@code t}, steps taken smoothly. */
+    private double ground(double t) {
+        double y = 0;
+        for (int i = -2; i <= 2; i++) {
+            double[] q = path.at(t + i * 0.05);
+            y += Director.floored(Director.origin.add(q[0], q[1], q[2]), true).y / 5;
+        }
+        return y;
+    }
+
+    /** Whether its path's own height counts at {@code t}: {@code "flies"} are the stretches [from, to] it is thrown or lifted. */
+    private boolean flies(double t) {
+        if (def.has("flies")) for (var j : def.getAsJsonArray("flies"))
+            if (t >= j.getAsJsonArray().get(0).getAsDouble() && t < j.getAsJsonArray().get(1).getAsDouble()) return true;
+        return false;
+    }
+
+    /**
+     * How high a jump has it over the ground at {@code t}. {@code "jumps"} are the times it leaves the ground, as high and as long as the game's own;
+     * {@code [time, gravity]} is one where only that share of gravity pulls (0.25 by a Drift Crystal): it comes down wherever its way meets land, a drop included. Its {@code "falls"} end at their time.
+     */
+    private double leap(double t) {
+        if (def.has("jumps")) for (var j : def.getAsJsonArray("jumps")) {
+            if (j instanceof JsonArray low) {
+                double from = low.get(0).getAsDouble();
+                if (t <= from || t > from + 8) continue;
+                double foot = ground(from);
+                for (double u = from + 0.2; u < t; u += 0.05) if (foot + drift(u - from, low.get(1).getAsDouble()) <= ground(u)) return 0; // down already
+                return Math.max(0, foot + drift(t - from, low.get(1).getAsDouble()) - ground(t));
+            }
+            double k = (t - j.getAsDouble()) / 0.6;
+            if (k > 0 && k < 1) return 1.25 * 4 * k * (1 - k);
+        }
+        if (def.has("falls")) for (var f : def.getAsJsonArray("falls")) { // [when it lands, from how high, the share of its speed the ground gives back]
+            double k = t - f.getAsJsonArray().get(0).getAsDouble(), high = f.getAsJsonArray().get(1).getAsDouble(), back = f.getAsJsonArray().get(2).getAsDouble();
+            if (k <= 0 && k > -Math.sqrt(high / 12)) return high - 12 * Math.pow(k + Math.sqrt(high / 12), 2);
+            for (double v = 24 * Math.sqrt(high / 12) * back, long_ = v / 12; k > 0 && long_ > 0.15; k -= long_, v *= back, long_ = v / 12) if (k < long_) return v * k - 12 * k * k;
+        }
+        return 0;
+    }
+
+    /** The game's own fall, tick by tick: height over the take-off {@code s} seconds after it. */
+    private static double drift(double s, double gravity) {
+        double y = 0, v = 0.42;
+        for (double ticks = s * 20; ticks > 0; ticks--) {
+            y += v * Math.min(1, ticks);
+            v = (v - 0.08 * gravity) * 0.98;
+        }
+        return y;
     }
 
     boolean shown(double t) {
@@ -95,7 +219,17 @@ final class Actor {
     }
 
     boolean riding(double t) {
-        return mount != null && t >= rideFrom && t < rideTo;
+        return mount != null && t >= rideFrom && t < rideTo && seated(t) >= 1;
+    }
+
+    /** How far it is in its seat (0: on its own path). {@code "off": [[from, to], ...]}: when it is not on its mount; it takes a moment to get on and off. */
+    private double seated(double t) {
+        double on = 1;
+        if (def.has("off")) for (var o : def.getAsJsonArray("off")) {
+            double a = o.getAsJsonArray().get(0).getAsDouble(), b = o.getAsJsonArray().get(1).getAsDouble();
+            if (t > a && t < b + 0.35) on = Math.min(on, Math.max(1 - (t - a) / 0.25, t < b ? 0 : (t - b) / 0.35));
+        }
+        return on;
     }
 
     /** Body yaw, head yaw and pitch. {@code aim} keys, a place from the origin, turn all of it there from its eyes. */
@@ -111,7 +245,7 @@ final class Actor {
     float[] angles(double t) {
         if (aim != null) {
             double[] g = aim.at(t);
-            Vec3 d = Director.origin.add(g[0], g[1], g[2]).subtract(path(t).add(0, 1.62, 0));
+            Vec3 d = (gaze != null ? gaze : Director.origin.add(g[0], g[1], g[2])).subtract(path(t).add(0, 1.62, 0));
             return new float[] {(float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90, (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG)};
         }
         if (face != null) {
@@ -119,6 +253,8 @@ final class Actor {
             return new float[] {(float) f[0], (float) f[1]};
         }
         Vec3 d = path(t + 0.15).subtract(path(t - 0.15));
+        // standing, it faces where it goes next, or where it came from
+        for (int i = 1; def.has("saddle") && d.horizontalDistance() < 1.0E-4 && i < 80; i++) d = path(t + (i % 2 == 0 ? -i : i) * 0.1 + 0.15).subtract(path(t + (i % 2 == 0 ? -i : i) * 0.1 - 0.15));
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90, pitch = (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG);
         return new float[] {yaw, pitch};
     }
@@ -127,6 +263,12 @@ final class Actor {
     Vec3 pos(double t, Map<String, Actor> cast) {
         if (mount == null || t < rideFrom - 0.0001) return path(t);
         Actor m = cast.get(mount);
+        if (seat == null) { // where the game itself seats a rider
+            double on = seated(t);
+            if (on <= 0) return path(t);
+            Vec3 sits = m.pos(t, cast).add(m.entity.getPassengerRidingPosition(entity).subtract(m.entity.position())).subtract(entity.getVehicleAttachmentPoint(m.entity));
+            return on >= 1 ? sits : path(t).lerp(sits, on * on * (3 - 2 * on));
+        }
         double[] s = seat.at(t);
         Vec3 up = new Vec3(m.turned(t).transform(new org.joml.Vector3f((float) s[0], (float) s[1] - m.entity.getBbHeight() * 0.5F, (float) s[2])))
                 .add(0, m.entity.getBbHeight() * 0.5, 0);
@@ -162,14 +304,35 @@ final class Actor {
     /** Before its tick: at this tick's place, having come from the last one's, so it reads its own speed right. */
     void beforeTick(double t) {
         place(t, 1.0F);
-        boolean ground = def.has("ground") && t >= def.getAsJsonArray("ground").get(0).getAsDouble() && t < def.getAsJsonArray("ground").get(1).getAsDouble();
+        boolean ground = def.has("ground") && t >= def.getAsJsonArray("ground").get(0).getAsDouble() && t < def.getAsJsonArray("ground").get(1).getAsDouble() && leap(t) == 0 && !flies(t);
+        // "feel": 1: on the ground only where something is under its feet, so that it climbs, jumps and falls as a player does
+        if (def.has("feel")) ground &= !entity.level().noCollision(entity, entity.getBoundingBox().move(0, -0.1, 0));
         entity.setOnGround(ground);
         entity.setSprinting(ground && entity.getDeltaMovement().horizontalDistance() > 0.2);
         entity.setInvisible(!shown(t));
+        facts(t);
+        if (floor && ground && shown(t)) steps(t);
         Actor m = mount == null ? null : Director.cast.get(mount);
         if (m != null && riding(t) && entity.getVehicle() != m.entity) entity.startRiding(m.entity, true);
         if (m != null && !riding(t) && entity.isPassenger()) entity.stopRiding();
+        if (def.has("glide") && entity instanceof Stand s) s.glide(true);
+        if (def.has("swim") && entity instanceof Stand s) s.swims = true;
         if (def.has("pose")) entity.setPose(Pose.valueOf(def.get("pose").getAsString()));
+    }
+
+    private Vec3 last;
+    private double walked;
+
+    /** Its footsteps, as often and as loud as the game makes a player's: this entity is set in its place and never walks by itself. */
+    private void steps(double t) {
+        Vec3 p = path(t);
+        if (last != null && last.distanceTo(p) < 2) walked += last.subtract(p).horizontalDistance() * 0.6;
+        last = p;
+        if (walked < 1) return;
+        walked -= Math.floor(walked);
+        net.minecraft.core.BlockPos on = net.minecraft.core.BlockPos.containing(p.x, p.y - 0.2, p.z);
+        var sound = entity.level().getBlockState(on).getSoundType(entity.level(), on, entity);
+        entity.level().playLocalSound(p.x, p.y, p.z, sound.getStepSound(), net.minecraft.sounds.SoundSource.PLAYERS, sound.getVolume() * 0.15F, sound.getPitch(), false);
     }
 
     /** Set so that the game's blend between two ticks lands exactly on the curve at time t, with the true speed kept. */
@@ -182,7 +345,8 @@ final class Actor {
         entity.zo = entity.zOld = old.z;
         entity.setDeltaMovement(v);
         float[] a = riding(t) ? Director.cast.get(mount).angles(t) : angles(t);
-        float yaw = a[0], pitch = riding(t) ? 0 : a[1], head = yaw;
+        // wings open, looking exactly along its flight, the game's own turn of the body divides by nothing and it is not drawn
+        float yaw = a[0] + (def.has("glide") ? 1 : 0), pitch = riding(t) ? 0 : a[1], head = yaw;
         if (look != null) {
             double[] l = look.at(t);
             head = yaw + (float) l[0];

@@ -2,6 +2,40 @@
   "type": "minecraft:vault",
   "pools": [
     {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:chime_nest",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:amethyst_spyglass",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:echo_shard",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:tuning_fork"
+        }
+      ]
+    },
+    {
       "rolls": {
         "type": "minecraft:uniform",
         "min": 2,
@@ -52,25 +86,6 @@
               }
             }
           ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.3
-        }
-      ],
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "endoverhaul:chime_nest"
-        },
-        {
-          "type": "minecraft:item",
-          "name": "endoverhaul:tuning_fork"
         }
       ]
     }

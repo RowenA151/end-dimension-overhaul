@@ -106,6 +106,8 @@ public final class HangingWatersLife {
     /** Turns a fish or squid of the deep back where the water ends just ahead of it (the water kin steer clear by themselves). */
     public static void onEntityTick(EntityTickEvent.Post e) {
         if (!(e.getEntity() instanceof WaterAnimal s) || s instanceof io.github.rowena151.endoverhaul.waterkin.WaterKin || s.level().isClientSide || s.getY() >= 0 || s.level().dimension() != Level.END || !s.isInWater()) return;
+        // the game takes one away by chance once nobody was near for 600 ticks: not while somebody watches it
+        if (s.tickCount % 20 == 0 && s.getNoActionTime() > 570 && io.github.rowena151.endoverhaul.entity.InSight.of(s)) s.setNoActionTime(550);
         Vec3 v = s.getDeltaMovement();
         double far = v.length();
         if (far < 0.005) return;

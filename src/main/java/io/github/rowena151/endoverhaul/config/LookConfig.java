@@ -70,17 +70,14 @@ public final class LookConfig {
             "The biome fog colour times this is the End's fog under the open sky (vanilla 0.15). Higher: a lighter haze at the horizon.");
     public static final Num FOG_SCALE_CAVE = d("endSky", "caveFogScale", 0.26, 0.0, 1.0, "The same inside a cave.");
     public static final Num SKY_BRIGHT = d("endSky", "skyBrightness", 1.0, 0.0, 4.0, "The sky dome's colour (the biome's sky colour) times this.");
-    public static final Num CLOUD_LIGHT = t("clouds", "light", 1, 0, 1, "1: the storm clouds are lit by their own shape, fade with distance and are soft where they meet the land (the numbers below). 0: flat faces, as fast as can be (footShade and the heaps of far storms stay).");
-    public static final Num CLOUD_FOLDS = d("clouds", "folds", 0.75, 0.0, 1.0, "How dark the folds between a cloud's heaps are.");
-    public static final Num CLOUD_CRESTS = d("clouds", "crests", 0.8, 0.0, 4.0, "How much light the crests of its heaps catch.");
+    public static final Num CLOUD_LIGHT = t("clouds", "light", 1, 0, 1, "1: the storm clouds are lit by their own shape, fade with distance and are soft where they meet the land (the numbers below). 0: flat faces, as fast as can be (each block still has the light its place in the cloud gets).");
+    public static final Num CLOUD_FOLDS = d("clouds", "foldShade", 0.45, 0.0, 1.0, "How dark the folds between a cloud's heaps are.");
+    public static final Num CLOUD_CRESTS = d("clouds", "crestLight", 0.5, 0.0, 4.0, "How much light the crests of its heaps catch.");
     public static final Num CLOUD_CREST_COLOUR = t("clouds", "crestColour", 0xE6DCFF, 0, 0xFFFFFF, "That light's colour (0xRRGGBB).");
     public static final Num CLOUD_RELIEF_SIZE = d("clouds", "reliefSize", 14.0, 1.0, 64.0, "How broad the folds and crests are, blocks.");
-    public static final Num CLOUD_BILLOWS = d("clouds", "billows", 0.13, 0.0, 1.0, "How much lighter and darker patches of a cloud are than the rest.");
-    public static final Num CLOUD_BODY = d("clouds", "body", 0.7, 0.05, 1.0, "Where this much of a cloud's boxes covers what is behind, it is solid cloud; thinner, it is a soft edge (1: as thin as the boxes make it).");
-    public static final Num CLOUD_SOFTEN = d("clouds", "soften", 0.75, 0.0, 1.0, "How much the boxes a cloud is made of run into each other, so that it reads as one soft heap and not as stacked plates (0: every box's edge shows).");
-    public static final Num CLOUD_SOFTEN_SIZE = d("clouds", "softenSize", 3.0, 0.25, 16.0, "Over how many blocks they do.");
-    public static final Num CLOUD_FOOT = d("clouds", "footShade", 0.3, 0.0, 1.0, "How much darker each box's sides are at the foot than at the top.");
-    public static final Num CLOUD_AIR = d("clouds", "airDistance", 1100.0, 0.0, 16384.0, "How far off a cloud has mostly melted into the sky behind it, blocks (0: never).");
+    public static final Num CLOUD_BILLOWS = d("clouds", "patches", 0.05, 0.0, 1.0, "How much lighter and darker patches of a cloud are than the rest.");
+    public static final Num CLOUD_BODY = d("clouds", "solidFrom", 0.95, 0.05, 1.0, "Where a cloud's blocks cover this much of what is behind, it is solid (1: only as solid as the blocks make it).");
+    public static final Num CLOUD_AIR = d("clouds", "hazeDistance", 1300.0, 0.0, 16384.0, "How far off a cloud has mostly melted into the sky behind it, blocks (0: never).");
     public static final Num CLOUD_CONTACT = d("clouds", "contact", 7.0, 0.0, 64.0, "A cloud thins over this many blocks before the land it touches (0: cut off in a line).");
     public static final Num CLOUD_NEAR_LAND = d("clouds", "nearLand", 64.0, 0.0, 512.0, "Land and creatures up to half this many blocks from the eye show through the clouds before them, and less so out to the whole of it: so that a storm drifting through a dungeon does not hide a fight (0: clouds hide them; needs light 1).");
     public static final Num CLOUD_NEAR_LEFT = d("clouds", "nearLeft", 0.15, 0.0, 1.0, "How much of a cloud is left before what is that near.");
@@ -93,6 +90,10 @@ public final class LookConfig {
             "With Distant Horizons: 1 raises its Vertical Quality to High while in the End, if it is lower. The End stacks deep layer, land and sky islands over each other, and with fewer layers a spot it fills the air between them with thin columns (0: leave it be). That mod builds its picture of the land anew when this changes, so on entering and leaving the End.");
     public static final Num SKY_TEXTURE = d("endSky", "textureStrength", 0.55, 0.0, 1.0,
             "How much the End sky's grain shows over its colour (0: flat colour, 1: full grain).");
+    public static final Num STORM_MOTTLE = d("endSky", "stormTexture", 0.8, 0.0, 2.0,
+            "How much of the same grain shows in the violet sky of a breath storm (0: one flat colour).");
+    public static final Num STORM_DARK = d("endSky", "stormZenith", 0.2, 0.0, 1.0,
+            "How much darker a breath storm's sky is straight up than at the horizon.");
     public static final Num HORIZON = d("endSky", "horizonGlow", 0.85, 0.0, 1.0,
             "How strongly the sky melts into the fog colour at the horizon.");
     public static final Num HORIZON_UP = d("endSky", "horizonHeightDeg", 28.0, 1.0, 90.0, "How high over the horizon the glow reaches, degrees.");
@@ -141,6 +142,7 @@ public final class LookConfig {
     public static final Num DRIFTER_SPARKS = d("drifter", "glideSparks", 0.35, 0.0, 4.0, "Client: sparks a gliding Void Drifter sheds from its tail each tick.");
     public static final Num DRIFTER_FLARE = d("drifter", "flareDegrees", 22.0, 0.0, 60.0, "Client: how far its fins flare as a glide opens, as it pulls up, and now and then on the way down.");
     public static final Num DRIFTER_WING = d("drifter", "wingSize", 1.0, 0.0, 2.0, "Client: size of the small wings a Void Drifter unfolds from under its fins as it glides (0: none).");
+    public static final Num DRIFTER_RIDER_RISE = d("drifter", "riderRise", 0.3, 0.0, 1.0, "Client: how much of its rearing up you see from its back, in first person, as it leaps: at 1 its head covers what you leap at.");
     public static final Num DRIFTER_FED = t("drifter", "fedTicks", 34, 0, 200, "Client: ticks the light of a berry takes to run through a Void Drifter that was fed (0: none).");
     public static final Num CITY_GLOW = d("glow", "cityFolk", 1.0, 0.0, 1.0, "Strength of the light in the Wick's cage and lamp, and of its eyes and the Stilled's.");
     public static final Num BREWER_GLOW = d("glow", "brewer", 1.0, 0.0, 1.0, "Strength of the End Brewer's and the Ingestor's glints (eyes, stopper, buds, the shine on their glass).");
@@ -199,6 +201,9 @@ public final class LookConfig {
     public static final Num DUST_TICKS = t("stir", "dustTicks", 22, 2, 200, "Client: how long a puff of dust hangs, ticks, give or take a third.");
     public static final Num DUST_ALPHA = d("stir", "dustOpacity", 0.55, 0.0, 1.0, "Client: how solid a puff of dust is.");
 
+    // ---- pools of Void Tears (client) ----
+    public static final Num TEARS_LIT = t("tears", "litColour", 0x3FE6D2, 0, 0xFFFFFF, "The colour of Void Tears with a Teal Void Froglight under them or one block to the side of that, in any End biome (0: the biome's own water colour). Reload the chunks (F3+A) after a change.");
+
     // ---- the void at work: gates, wells, altars (client) ----
     public static final Num SPARK_SIZE = d("spark", "size", 0.11, 0.02, 1.0, "A void spark's size, blocks (vanilla's portal mote is about 0.09).");
     public static final Num SPARK_TICKS = t("spark", "ticks", 50, 5, 400, "How long a void spark lasts, ticks, give or take a quarter.");
@@ -252,6 +257,7 @@ public final class LookConfig {
     public static final Num BREATH_SIZE = d("breath", "puffSize", 0.6, 0.05, 4.0, "A billow of the dragon's burning breath: its size, blocks.");
     public static final Num BREATH_TICKS = t("breath", "puffTicks", 18, 2, 200, "How long such a billow lasts, ticks, give or take a third.");
     public static final Num BREATH_ALPHA = d("breath", "puffOpacity", 0.7, 0.0, 1.0, "How solid such a billow is.");
+    public static final Num BREATH_CLEAR = d("breath", "clearNearCamera", 3.5, 0.0, 16.0, "Client: burning breath closer to your eyes than this many blocks thins out, so you can see what breathes it (0: never).");
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("How the End looks: its abyss-cyan sky and fog, glows that let dark creatures read, and attack warnings.").push("look");
