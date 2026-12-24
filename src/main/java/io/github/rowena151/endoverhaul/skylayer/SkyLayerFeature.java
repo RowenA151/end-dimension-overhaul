@@ -222,6 +222,10 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case CITY_VAULT_WEST, CRACKED_VAULT_WEST -> cracked(Direction.WEST);
             case END_COBBLE -> io.github.rowena151.endoverhaul.registry.ModEndStone.END_COBBLESTONE.get().defaultBlockState();
             case CHISELED_BRICKS -> io.github.rowena151.endoverhaul.registry.ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState();
+            case UPFALL_BEAM -> io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CLUSTER.get().defaultBlockState()
+                    .setValue(io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.FACING, Direction.UP)
+                    .setValue(io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.NATURAL, true)
+                    .setValue(io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN, SkyGreat.BEAM);
             case SCULK -> Blocks.SCULK.defaultBlockState();
             case SHULKER, YOKED, STILLED, WICK -> Blocks.AIR.defaultBlockState(); // an entity, not a block: place() adds it
             case SPORE_PUFF -> io.github.rowena151.endoverhaul.registry.ModPatchBiomes.SPORE_PUFF.get().defaultBlockState();

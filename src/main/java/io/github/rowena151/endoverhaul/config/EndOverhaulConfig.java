@@ -139,7 +139,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
             SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
     private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_SPAWN_SWEEP, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, FIRST_CAUGHT, FIRST_ABERRANT_MOURN, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
-            ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, GROVE_FOG, GROVE_CLEAR;
+            ANCHOR_MAX, ANCHOR_DEATH, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RIBBON_CAP, DRIFTER_RANGE, DRIFTER_GLIDE;
     private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_LEAP_GRAVITY, DRIFTER_SHADOW, DRIFTER_RIDDEN;
@@ -1324,6 +1324,7 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("End Respawn Anchor (docs/08)").push("anchor");
         ANCHOR_MAX = b.comment("Most charges an anchor holds.").defineInRange("maxCharges", 4, 1, 4);
+        ANCHOR_DEATH = b.comment("Charges one death spends to bring your items back (an anchor with fewer left still does it, and is empty after).").defineInRange("chargesPerDeath", 1, 1, 4);
         ANCHOR_XP = b.comment("Experience points a sneaking empty-handed use pours in for one charge.").defineInRange("xpPerCharge", 100, 1, 100000);
         ANCHOR_MOTES = b.comment("Bottles of First Liquid for one charge (the low-efficiency fuel; sculk is one block a charge).").defineInRange("liquidPerCharge", 4, 1, 4);
         ANCHOR_VILLAGE = b.comment("Chance a First well has an anchor at its edge.").defineInRange("villageChance", 0.35, 0.0, 1.0);
@@ -3269,6 +3270,7 @@ public final class EndOverhaulConfig {
     public static int groveHazeClear() { return safe(GROVE_CLEAR, 24); }
     public static int deadPocketSpacing() { return safe(DEAD_SPACING, 1024); }
     public static int anchorMaxCharge() { return safe(ANCHOR_MAX, 4); }
+    public static int anchorChargesPerDeath() { return safe(ANCHOR_DEATH, 1); }
     public static int anchorXpPerCharge() { return safe(ANCHOR_XP, 100); }
     public static int anchorMotesPerCharge() { return safe(ANCHOR_MOTES, 4); }
     public static double anchorVillageChance() { return safeD(ANCHOR_VILLAGE, 0.35); }

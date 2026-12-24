@@ -36,6 +36,8 @@ public final class ModWeather {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SLOUGH_FLAKE = PARTICLES.register("slough_flake", () -> new SimpleParticleType(false));
     /** An Ember Fall's warm drifting mote. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EMBER_MOTE = PARTICLES.register("ember_mote", () -> new SimpleParticleType(false));
+    /** A still, soft point of starlight in the air of the Starward Shoals. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STAR_MOTE = PARTICLES.register("star_mote", () -> new SimpleParticleType(false));
     /** A Mote Swarm's glowing river light (also the glint of a mote set down as a light). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SWARM_MOTE = PARTICLES.register("swarm_mote", () -> new SimpleParticleType(false));
     /** Dust on the open land's wind (Dec 22): it streams the way it is pushed and fades. */

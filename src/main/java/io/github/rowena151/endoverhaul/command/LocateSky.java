@@ -10,6 +10,7 @@ import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.skylayer.SkyAerie;
+import io.github.rowena151.endoverhaul.skylayer.SkyGreat;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
 import io.github.rowena151.endoverhaul.skylayer.SkyObservatory;
 import io.github.rowena151.endoverhaul.skylayer.SkyRuins;
@@ -67,6 +68,28 @@ final class LocateSky {
                             "/execute in minecraft:the_end run tp @s " + d[0] + " " + (d[1] + 1) + " " + d[2]));
                 }
         return send(src, "Nearest Starward Observatories in the End's sky", origin, reach, found, "/endoverhaul locate observatory", n);
+    }
+
+    static int greatShoals(CommandContext<CommandSourceStack> c, Reach reach, int count) throws CommandSyntaxException {
+        CommandSourceStack src = c.getSource();
+        ClusterLattice lattice = EndLattice.get(src.getServer());
+        SkyLayout.Params p = SkyConfig.layout();
+        BlockPos origin = Locate.originIn(src, Dim.END);
+        int cell = p.great().cell(), n = count < 0 ? LocateConfig.defaultCount() : count, cells = Math.min(40, reach.blocks() / cell + 1);
+        int ci = Math.floorDiv(origin.getX(), cell), cj = Math.floorDiv(origin.getZ(), cell);
+        List<Found> found = new ArrayList<>();
+        if (SkyConfig.islands())
+            for (int i = ci - cells; i <= ci + cells; i++)
+                for (int j = cj - cells; j <= cj + cells; j++) {
+                    SkyGreat.Great g = SkyGreat.great(lattice, p, i, j);
+                    if (g == null) continue;
+                    int[] d = g.flat();
+                    double dist = Math.hypot(d[0] - origin.getX(), d[2] - origin.getZ());
+                    if (dist > reach.blocks()) continue;
+                    found.add(new Found("Great Shoal", "Its back is at y " + (d[1] + 1) + ", its cave opens under the nose at y " + (g.floor() + 1), null, new BlockPos(d[0], d[1] + 1, d[2]), true, dist,
+                            "/execute in minecraft:the_end run tp @s " + d[0] + " " + (d[1] + 1) + " " + d[2]));
+                }
+        return send(src, "Nearest Great Shoals in the End's sky", origin, reach, found, "/endoverhaul locate greatshoal", n);
     }
 
     static int ruins(CommandContext<CommandSourceStack> c, Reach reach, int count) throws CommandSyntaxException {

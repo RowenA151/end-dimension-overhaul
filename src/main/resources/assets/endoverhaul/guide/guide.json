@@ -50,6 +50,11 @@
           "picture": "threshold_keeper"
         },
         {
+          "page": "star_chart",
+          "icon": "minecraft:filled_map",
+          "title": "item.endoverhaul.star_chart"
+        },
+        {
           "page": "drifting_ender_eye"
         },
         {
@@ -129,6 +134,12 @@
           "icon": "minecraft:spyglass",
           "title": "guide.endoverhaul.title.starward_observatory",
           "picture": "starward_observatory"
+        },
+        {
+          "page": "sky_ruins",
+          "icon": "minecraft:chain",
+          "title": "guide.endoverhaul.title.sky_ruins",
+          "picture": "sky_ruins"
         },
         {
           "page": "rift_gate"

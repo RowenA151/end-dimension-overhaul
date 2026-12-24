@@ -31,7 +31,7 @@ final class JadeLines {
     private JadeLines() {}
 
     private static void grey(ITooltip t, String key, Object... args) {
-        t.add(Component.translatable("jade.endoverhaul." + key, args).withStyle(ChatFormatting.GRAY));
+        JadeText.add(t, Component.translatable("jade.endoverhaul." + key, args).withStyle(ChatFormatting.GRAY));
     }
 
     enum Blocks implements IBlockComponentProvider {
@@ -97,15 +97,20 @@ final class JadeLines {
             }
             if (be.extra() == null) return;
             // From the pair, so a pair whose other half a player has moved says nothing it no longer is.
-            String leads = io.github.rowena151.endoverhaul.rift.RiftGates.leads(sl.getServer(),
-                    new io.github.rowena151.endoverhaul.rift.RiftGates.Ref(be.pair(), be.side()));
+            // A gate nobody has touched has no pair there yet, and still stands where world gen set it.
+            boolean known = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(sl.getServer()).pair(be.pair()).isPresent();
+            String leads = known ? io.github.rowena151.endoverhaul.rift.RiftGates.leads(sl.getServer(), new io.github.rowena151.endoverhaul.rift.RiftGates.Ref(be.pair(), be.side()))
+                    : io.github.rowena151.endoverhaul.rift.RiftGates.leads(sl.getServer(), be.extra(), be.side());
             if (leads != null) data.putString("Leads", leads);
+            var dungeon = "dungeon".equals(leads) ? io.github.rowena151.endoverhaul.rift.RiftGates.dungeon(sl.getServer(), be.extra()) : null;
+            if (dungeon != null) data.putString("Dungeon", net.minecraft.network.chat.Component.Serializer.toJson(dungeon, sl.registryAccess()));
         }
 
         @Override
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
             CompoundTag d = a.getServerData();
-            if (d.contains("Leads")) grey(t, "rift.leads." + d.getString("Leads"));
+            if (d.contains("Dungeon")) grey(t, "rift.leads.dungeon_named", net.minecraft.network.chat.Component.Serializer.fromJson(d.getString("Dungeon"), a.getLevel().registryAccess()));
+            else if (d.contains("Leads")) grey(t, "rift.leads." + d.getString("Leads"));
             if (d.getBoolean("Sealed")) grey(t, "rift.sealed");
         }
 
@@ -137,8 +142,8 @@ final class JadeLines {
 
         @Override
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
-            t.add(Component.translatable("jade.endoverhaul.tear.skip").withStyle(ChatFormatting.GRAY));
-            t.add(Component.translatable(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.hintKey(a.getLevel(), a.getPosition())).withStyle(ChatFormatting.GRAY));
+            JadeText.add(t, Component.translatable("jade.endoverhaul.tear.skip").withStyle(ChatFormatting.GRAY));
+            JadeText.add(t, Component.translatable(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.hintKey(a.getLevel(), a.getPosition())).withStyle(ChatFormatting.GRAY));
         }
 
         @Override
@@ -231,7 +236,7 @@ final class JadeLines {
         }
 
         private static void line(ITooltip t, String what, int n, int most) {
-            t.add(Component.translatable("tooltip.endoverhaul.nest." + what, n, most).withStyle(ChatFormatting.GRAY));
+            JadeText.add(t, Component.translatable("tooltip.endoverhaul.nest." + what, n, most).withStyle(ChatFormatting.GRAY));
         }
 
         @Override
@@ -807,7 +812,7 @@ final class JadeLines {
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.yoked.Yoked y)) return;
             grey(t, !y.isOpen() ? "yoked.held" : y.isKneeling() ? "yoked.kneeling" : "yoked.free");
-            if (y.isOpen()) t.add(Component.translatable("jade.endoverhaul.yoked.load", y.carried(), io.github.rowena151.endoverhaul.config.YokedConfig.packSlots()).withStyle(ChatFormatting.GRAY));
+            if (y.isOpen()) JadeText.add(t, Component.translatable("jade.endoverhaul.yoked.load", y.carried(), io.github.rowena151.endoverhaul.config.YokedConfig.packSlots()).withStyle(ChatFormatting.GRAY));
         }
 
         @Override

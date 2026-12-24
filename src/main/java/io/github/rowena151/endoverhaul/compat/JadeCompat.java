@@ -156,42 +156,42 @@ public class JadeCompat implements IWailaPlugin {
             if (b instanceof io.github.rowena151.endoverhaul.brewer.Ingestor i) {
                 // Seed and stock are synced: no server data needed.
                 if (i.seed().isEmpty()) {
-                    t.add(Component.translatable("jade.endoverhaul.ingestor.empty").withStyle(ChatFormatting.GRAY));
-                    t.add(Component.translatable("jade.endoverhaul.ingestor.seeds", io.github.rowena151.endoverhaul.brewer.Ingestor.seedNames()).withStyle(ChatFormatting.DARK_GRAY));
+                    JadeText.add(t, Component.translatable("jade.endoverhaul.ingestor.empty").withStyle(ChatFormatting.GRAY));
+                    JadeText.add(t, Component.translatable("jade.endoverhaul.ingestor.seeds", io.github.rowena151.endoverhaul.brewer.Ingestor.seedNames()).withStyle(ChatFormatting.DARK_GRAY));
                 }
-                else t.add(Component.translatable("jade.endoverhaul.ingestor.culture", i.seed().getHoverName(), i.stock(),
+                else JadeText.add(t, Component.translatable("jade.endoverhaul.ingestor.culture", i.seed().getHoverName(), i.stock(),
                         d.contains("Cap") ? d.getInt("Cap") : 8).withStyle(ChatFormatting.GRAY));
                 return;
             }
             if (b.breathFed() > 0 && d.contains("Breath"))
-                t.add(Component.translatable("jade.endoverhaul.brewer.swell", b.breathFed(), d.getInt("Breath")).withStyle(ChatFormatting.GRAY));
+                JadeText.add(t, Component.translatable("jade.endoverhaul.brewer.swell", b.breathFed(), d.getInt("Breath")).withStyle(ChatFormatting.GRAY));
             if (b.overfull()) {
-                if (d.contains("Potion")) t.add(Component.translatable(d.getString("Potion")));
-                t.add(Component.translatable("jade.endoverhaul.brewer.overfull").withStyle(ChatFormatting.GRAY));
+                if (d.contains("Potion")) JadeText.add(t, Component.translatable(d.getString("Potion")));
+                JadeText.add(t, Component.translatable("jade.endoverhaul.brewer.overfull").withStyle(ChatFormatting.GRAY));
                 return;
             }
-            if (d.getBoolean("Feral")) t.add(Component.translatable("jade.endoverhaul.brewer.feral").withStyle(ChatFormatting.GRAY));
+            if (d.getBoolean("Feral")) JadeText.add(t, Component.translatable("jade.endoverhaul.brewer.feral").withStyle(ChatFormatting.GRAY));
             if (b.isBaby()) {
-                t.add(Component.translatable("jade.endoverhaul.brewer.young").withStyle(ChatFormatting.GRAY));
+                JadeText.add(t, Component.translatable("jade.endoverhaul.brewer.young").withStyle(ChatFormatting.GRAY));
                 return;
             }
             if (b.state() == EndBrewer.BREWING && d.getBoolean("Budding")) {
-                t.add(Component.translatable("jade.endoverhaul.brewer.budding", d.getInt("Pct")).withStyle(ChatFormatting.GRAY));
+                JadeText.add(t, Component.translatable("jade.endoverhaul.brewer.budding", d.getInt("Pct")).withStyle(ChatFormatting.GRAY));
                 return;
             }
             if (b.state() == EndBrewer.IDLE) {
-                t.add(Component.translatable("jade.endoverhaul.brewer.idle").withStyle(ChatFormatting.GRAY));
+                JadeText.add(t, Component.translatable("jade.endoverhaul.brewer.idle").withStyle(ChatFormatting.GRAY));
                 return;
             }
             if (!d.contains("Potion")) return; // no answer from the server yet (or it has no Jade)
-            t.add(Component.translatable(d.getString("Potion")));
+            JadeText.add(t, Component.translatable(d.getString("Potion")));
             if (b.state() == EndBrewer.BREWING) {
-                t.add(Component.translatable("jade.endoverhaul.brewer.brewing", d.getInt("Pct")).withStyle(ChatFormatting.GRAY));
+                JadeText.add(t, Component.translatable("jade.endoverhaul.brewer.brewing", d.getInt("Pct")).withStyle(ChatFormatting.GRAY));
             } else if (b.state() == EndBrewer.READY) {
-                t.add(Component.translatable("jade.endoverhaul.brewer.clumps", d.getInt("Clumps")).withStyle(ChatFormatting.GRAY));
+                JadeText.add(t, Component.translatable("jade.endoverhaul.brewer.clumps", d.getInt("Clumps")).withStyle(ChatFormatting.GRAY));
             }
             if (b.gunpowder() > 0 && d.contains("Fill"))
-                t.add(Component.translatable("jade.endoverhaul.brewer.gunpowder", b.gunpowder(), d.getInt("Fill")).withStyle(ChatFormatting.GRAY));
+                JadeText.add(t, Component.translatable("jade.endoverhaul.brewer.gunpowder", b.gunpowder(), d.getInt("Fill")).withStyle(ChatFormatting.GRAY));
         }
 
         @Override
@@ -214,11 +214,11 @@ public class JadeCompat implements IWailaPlugin {
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             // The orbs are synced with the Grazer itself; what the server adds is the wait and whether it is fed.
             if (a.getEntity() instanceof BreathGrazer g && !g.isBaby())
-                t.add(Component.translatable("jade.endoverhaul.grazer.orbs", g.intactOrbs(), io.github.rowena151.endoverhaul.entity.GrazerOrbs.COUNT).withStyle(ChatFormatting.GRAY));
+                JadeText.add(t, Component.translatable("jade.endoverhaul.grazer.orbs", g.intactOrbs(), io.github.rowena151.endoverhaul.entity.GrazerOrbs.COUNT).withStyle(ChatFormatting.GRAY));
             CompoundTag d = a.getServerData();
             if (!d.contains("Regrow")) return;
-            if (!d.getBoolean("Fed")) t.add(Component.translatable("jade.endoverhaul.grazer.unfed").withStyle(ChatFormatting.GRAY));
-            else if (d.getInt("Regrow") > 0) t.add(Component.translatable("jade.endoverhaul.grazer.regrowing", (d.getInt("Regrow") + 19) / 20).withStyle(ChatFormatting.GRAY));
+            if (!d.getBoolean("Fed")) JadeText.add(t, Component.translatable("jade.endoverhaul.grazer.unfed").withStyle(ChatFormatting.GRAY));
+            else if (d.getInt("Regrow") > 0) JadeText.add(t, Component.translatable("jade.endoverhaul.grazer.regrowing", (d.getInt("Regrow") + 19) / 20).withStyle(ChatFormatting.GRAY));
         }
 
         @Override
@@ -251,12 +251,12 @@ public class JadeCompat implements IWailaPlugin {
             CompoundTag d = a.getServerData();
             if (!d.contains("Field")) return;
             boolean field = d.getBoolean("Field");
-            t.add(Component.translatable(field ? "jade.endoverhaul.drift.field" : "jade.endoverhaul.drift.lamp").withStyle(ChatFormatting.GRAY));
+            JadeText.add(t, Component.translatable(field ? "jade.endoverhaul.drift.field" : "jade.endoverhaul.drift.lamp").withStyle(ChatFormatting.GRAY));
             if (!d.contains("Xp")) return;
-            if (d.getBoolean("Heart")) t.add(Component.translatable("jade.endoverhaul.drift.heart").withStyle(ChatFormatting.GRAY));
-            else if (d.getBoolean("EndCrystal")) t.add(Component.translatable("jade.endoverhaul.drift.end_crystal").withStyle(ChatFormatting.GRAY));
-            else if (d.getInt("Xp") > 0) t.add(Component.translatable("jade.endoverhaul.drift.xp", d.getInt("Xp")).withStyle(ChatFormatting.GRAY));
-            else t.add(Component.translatable("jade.endoverhaul.drift.unfed").withStyle(ChatFormatting.GRAY));
+            if (d.getBoolean("Heart")) JadeText.add(t, Component.translatable("jade.endoverhaul.drift.heart").withStyle(ChatFormatting.GRAY));
+            else if (d.getBoolean("EndCrystal")) JadeText.add(t, Component.translatable("jade.endoverhaul.drift.end_crystal").withStyle(ChatFormatting.GRAY));
+            else if (d.getInt("Xp") > 0) JadeText.add(t, Component.translatable("jade.endoverhaul.drift.xp", d.getInt("Xp")).withStyle(ChatFormatting.GRAY));
+            else JadeText.add(t, Component.translatable("jade.endoverhaul.drift.unfed").withStyle(ChatFormatting.GRAY));
         }
 
         @Override
@@ -284,13 +284,13 @@ public class JadeCompat implements IWailaPlugin {
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
             if (!(a.getBlock() instanceof io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock bud)) return;
             if (!bud.grows()) {
-                t.add(Component.translatable("jade.endoverhaul.bud.grown").withStyle(ChatFormatting.GRAY));
+                JadeText.add(t, Component.translatable("jade.endoverhaul.bud.grown").withStyle(ChatFormatting.GRAY));
                 return;
             }
             CompoundTag d = a.getServerData();
             // In a placed field: growing slowly while its crystal can pay, or waiting for XP.
-            if (d.getBoolean("Home")) t.add(Component.translatable(d.getBoolean("Field") ? "jade.endoverhaul.bud.growing_home" : "jade.endoverhaul.bud.unpaid").withStyle(ChatFormatting.GRAY));
-            else if (d.getBoolean("Field")) t.add(Component.translatable("jade.endoverhaul.bud.growing").withStyle(ChatFormatting.GRAY));
+            if (d.getBoolean("Home")) JadeText.add(t, Component.translatable(d.getBoolean("Field") ? "jade.endoverhaul.bud.growing_home" : "jade.endoverhaul.bud.unpaid").withStyle(ChatFormatting.GRAY));
+            else if (d.getBoolean("Field")) JadeText.add(t, Component.translatable("jade.endoverhaul.bud.growing").withStyle(ChatFormatting.GRAY));
         }
 
         @Override
@@ -310,9 +310,9 @@ public class JadeCompat implements IWailaPlugin {
             String key = s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.SPENT) ? "spent"
                     : !s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.OPEN) ? "shut"
                     : s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.POWER) > 0 ? "open" : "heart";
-            t.add(Component.translatable("jade.endoverhaul.breathbloom." + key).withStyle(ChatFormatting.GRAY));
+            JadeText.add(t, Component.translatable("jade.endoverhaul.breathbloom." + key).withStyle(ChatFormatting.GRAY));
             int held = s.getValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.STORED);
-            if (held > 0) t.add(Component.translatable("jade.endoverhaul.breathbloom.stored", held * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomXpAmount()).withStyle(ChatFormatting.GREEN));
+            if (held > 0) JadeText.add(t, Component.translatable("jade.endoverhaul.breathbloom.stored", held * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomXpAmount()).withStyle(ChatFormatting.GREEN));
         }
 
         @Override
@@ -330,7 +330,7 @@ public class JadeCompat implements IWailaPlugin {
         @Override
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
             if (a.getBlockState().hasProperty(MarrowBoneBlock.MARROW))
-                t.add(Component.translatable("jade.endoverhaul.marrow_bone." + STATES[a.getBlockState().getValue(MarrowBoneBlock.MARROW)]).withStyle(ChatFormatting.GRAY));
+                JadeText.add(t, Component.translatable("jade.endoverhaul.marrow_bone." + STATES[a.getBlockState().getValue(MarrowBoneBlock.MARROW)]).withStyle(ChatFormatting.GRAY));
         }
 
         @Override
@@ -349,7 +349,7 @@ public class JadeCompat implements IWailaPlugin {
             if (!s.hasProperty(io.github.rowena151.endoverhaul.boneshoals.BreathBoneBlock.BREATHING)) return;
             String key = s.getValue(io.github.rowena151.endoverhaul.boneshoals.BreathBoneBlock.BREATHING) ? "breathing"
                     : s.getValue(io.github.rowena151.endoverhaul.boneshoals.BreathBoneBlock.POWERED) ? "held" : "idle";
-            t.add(Component.translatable("jade.endoverhaul.breath_bone." + key).withStyle(ChatFormatting.GRAY));
+            JadeText.add(t, Component.translatable("jade.endoverhaul.breath_bone." + key).withStyle(ChatFormatting.GRAY));
         }
 
         @Override
@@ -369,7 +369,7 @@ public class JadeCompat implements IWailaPlugin {
             var vein = a.getLevel().getBlockState(a.getPosition().relative(s.getValue(io.github.rowena151.endoverhaul.under.PulsePodBlock.FACING)));
             String key = s.getValue(io.github.rowena151.endoverhaul.under.PulsePodBlock.AGE) >= io.github.rowena151.endoverhaul.under.PulsePodBlock.MAX_AGE ? "ripe"
                     : io.github.rowena151.endoverhaul.under.PulsePodBlock.veinLiving(vein) ? "ripening" : "spent_vein";
-            t.add(Component.translatable("jade.endoverhaul.pulse_pod." + key).withStyle(ChatFormatting.GRAY));
+            JadeText.add(t, Component.translatable("jade.endoverhaul.pulse_pod." + key).withStyle(ChatFormatting.GRAY));
         }
 
         @Override

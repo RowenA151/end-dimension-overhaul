@@ -393,8 +393,12 @@ public class BrewerGameTests {
         b.setNoAi(true);
         ServerPlayer p = player(h);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get(), 64));
-        p.interactOn(b, InteractionHand.MAIN_HAND);
-        h.assertTrue(b.breathFed() == 0 && p.getMainHandItem().getCount() == 64, "a Brewer outside any domain took breath");
+        EndBrewer plain = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
+        plain.setNoAi(true);
+        p.interactOn(plain, InteractionHand.MAIN_HAND);
+        h.assertTrue(plain.breathFed() == 0 && plain.state() == EndBrewer.BREWING && p.getMainHandItem().getCount() == 63, "a Brewer outside any domain did not brew Breath Gel");
+        plain.discard();
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get(), 64));
         EndBrewer.BREATHY_FOR_TESTS.set(true);
         try {
             int need = EndOverhaulConfig.ingestorGel();
@@ -579,6 +583,9 @@ public class BrewerGameTests {
     @GameTest(template = "empty5", timeoutTicks = 400, batch = "brewer_loose") // its own batch: another test's player far off would make it leave
     public static void aWildIngestorShrinksIntoAWildBrewer(GameTestHelper h) {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(x, 0, z, net.minecraft.world.level.block.Blocks.END_STONE);
+        // a player that a batch before left behind stands far off, and a wild one would leave for that: they come near
+        var near = h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 13, 2.5));
+        h.getLevel().players().forEach(p -> p.moveTo(near));
         var i = ModBrewer.INGESTOR.get().create(h.getLevel());
         i.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 2.5)));
         i.setLoose(true);
