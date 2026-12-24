@@ -76,7 +76,7 @@ _Creature · Passive · **Core**_ — A First that lost its well and has not yet
 - Drifts slowly one way; form gradually loosens.
 - Fades completely if left alone.
 - Steadies for `hollow.steadyTicks` (1200) when a Bottled Void Mote is released nearby: its form draws back together, it stops fading (it recovers a little) and it follows the player who let the mote go.
-- Brought within reach of a Void Well while steady, it is a full First again, keeping to that well . No drop; a life preserved.
+- Brought within reach of a Void Well while steady, it is a full First again, keeping to that well. No drop; a life preserved.
 
 | Input | Response |
 | --- | --- |

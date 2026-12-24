@@ -68,7 +68,7 @@ _Vanilla variant (Enderman) · Conditional · **Core**_ — An Enderman far from
 - Wanders alone; no eye-contact aggression.
 - Standard Enderman combat if provoked.
 - Brought alive to a Void Well: the First gather, it steps into the well, the well supercharges.
-- Built 2026-12-18: a moment later a full First steps out of the well with the First's arrival and joins that well (its next role, never Elder), up to eight First in one village (`peeled.villageCap`); at eight the well still supercharges but no one steps out. See [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md).
+- Built 2026-12-18: a moment later a full First steps out of the well with the First's arrival and joins that well (its next role, never Elder), up to eight First at one well (`peeled.villageCap`); at eight the well still supercharges but no one steps out. See [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md).
 
 | Input | Response |
 | --- | --- |

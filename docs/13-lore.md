@@ -104,7 +104,7 @@ One people. How hard it was held decides which one you meet.
 | **Custodian** | hard, by the city | It would not leave the city it had built, and the city closed over it. It was the city that held it, so when the dragon dies and the city crumbles its plates fall off, and what walks out is already half loose: a Peeled |
 
 - Setting runs backward once a dragon is gone, but slowly: out in the Wastes now and then one of the Peeled goes by, and most Endermen there are Endermen still.
-- The deep is full of sculk; the cities are full of Stilled. Where a place has both (the Observatory, the Spire), there was a hold and no well.
+- The deep is full of sculk; the cities are full of Stilled. Where a place has both (the Observatory, the Spire), there was a hold and no well that still had liquid.
 - Sculk is what is left of a First: a little where one walks, all of it where one fades by its own well or its own stone. A Hollow, which has neither, leaves none. It listens, and it drinks experience.
 - They tend and they do not farm: a chorus flower by the well, never a field. They hunt small things. No houses, streets or crops at the wells **[R]**.
 
