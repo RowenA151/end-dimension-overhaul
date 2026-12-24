@@ -21,7 +21,7 @@ def weather(kind, early=1.1, night=False, **settings):
     """That weather over the spawn dragon's domain, whole when the picture begins."""
     s = dict(NORMAL, **{k.replace('__', '.'): v for k, v in settings.items()})
     begin = f'endoverhaul weather 0 0 {kind} 60'
-    return [(-early - .3, 'endoverhaul starfall stop'), (-early - .3, f'time set {18000 if night else 6000}'), *[(-early - .3, dict(do='setting', name=k, value=v)) for k, v in s.items()], (-early, begin), (-1.05, begin)]
+    return [(-early - .4, 'endoverhaul domain set 0 0 active'), (-early - .3, 'endoverhaul starfall stop'), (-early - .3, f'time set {18000 if night else 6000}'), *[(-early - .3, dict(do='setting', name=k, value=v)) for k, v in s.items()], (-early, begin), (-1.05, begin)]
 
 
 def star(at, lands, way=(.35, -1, .2)):

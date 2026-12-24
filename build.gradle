@@ -404,6 +404,12 @@ dependencies {
         if (age != 'ancient') localRuntime "maven.modrinth:map-atlases-forge:${age == 'old' ? 'LMLZBhEN' : 'ecuMnNO4'}"
         localRuntime "maven.modrinth:moonlight:${[old: 'HTfE7eCk', ancient: 'M9UrzQ0b'].getOrDefault(age, 'RPo9xKin')}"
     }
+    // -PwithAmendments: Amendments and Moonlight as in Rowen's modpack, which hang a Ward Lantern on a wall as a block of
+    // their own (home/Wards): runGameTestServer -PgameTestOnly=amendments.
+    if (project.hasProperty('withAmendments')) {
+        localRuntime "maven.modrinth:amendments:OYfMeeUK" // 1.21-2.1.10
+        localRuntime "maven.modrinth:moonlight:HTfE7eCk"  // 1.21.1-3.6.8
+    }
     // -PwithPhantasm: End's Phantasm in the dev runs, to check that entering the End still leads where the portal does
     // (mixin/PhantasmArrivalMixin; runSmokeTest -PsmokeOnly='an arrival in the End'). No compile use. 1.0.3 for NeoForge.
     if (project.hasProperty('withPhantasm')) localRuntime "maven.modrinth:ends-phantasm:E6Su33vz"
@@ -553,6 +559,14 @@ tasks.named('processResources', ProcessResources).configure {
 }
 tasks.named('jar', Jar).configure {
     from(buildId) { into 'META-INF' }
+    // Each jar's own version (1.0.0+commit): Moonlight keeps the models and textures it makes for our blocks (every wood
+    // and lantern mod built on it) until some mod's version changes, so a new build under the old number kept old ones.
+    def plain = "version=\"${mod_version}\"".toString()
+    def commit = buildCommit
+    inputs.property('commit', commit)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        filter { String line -> line.startsWith(plain) ? line.replace(plain, plain[0..-2] + '+' + commit.get() + '"') : line }
+    }
 }
 
 // Example configuration to allow publishing using the maven-publish plugin

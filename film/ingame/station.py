@@ -5,6 +5,7 @@ free shader packs (Rethinking Voxels made ready by voxels.py), opens the game, f
 station-out/FILM.tar.0, .1 ... of at most 380 MB (put together: cat FILM.tar.*; unpack in run-film/film/takes; then stage.py cut). world=new makes a fresh world from this code first, and keeps the old one beside it.
 world=copy films in a fresh copy of the world made last, for films that change the land. give=cut (needs ffmpeg and numpy) hands over the finished film
 station-out/FILM.mp4 and a sheet of its pictures, station-out/FILM.jpg, in place of the pictures themselves, which stay in run-film/film/takes.
+At its end it names the shots filmed in this run whose camera stood inside a block (with numpy and Pillow there; else nothing is looked at).
 LOOK sets the variable LOOK for films that read it (films/bench.py). A shader pack that is not fetched here: put it in run-film/shaderpacks."""
 from stage import is_open as stage_open
 import os, shutil, subprocess, sys, tarfile, time, urllib.request
@@ -28,9 +29,13 @@ if give == 'cut' and not shutil.which('ffmpeg'): sys.exit('give=cut needs ffmpeg
 log = open('station-log.txt', 'w')
 
 
+moved = []  # shots whose camera stands in rock: this land isn't the one their places were found in
+
+
 def run(name, cmd, look='low'):
     t = time.time(); r = subprocess.run(cmd, env=dict(os.environ, LOOK=look), capture_output=True, text=True, errors='replace')
     text = f'{name}: {time.time() - t:.0f} s, exit {r.returncode}\n{r.stdout[-1500:]}{r.stderr[-1500:]}\n'
+    moved.extend(f'{name} {l.split(":")[0]}' for l in r.stdout.split('\n') if 'camera inside a block' in l)
     print(text, flush=True); log.write(text); log.flush(); return r.returncode
 
 
@@ -82,4 +87,6 @@ for name in dict.fromkeys(names):
         z.add(f'run-film/film/takes/{name}-take', f'{name}-take')
     if out.f: out.f.close()
     print(name, out.n, 'parts')
+if moved: print('camera inside a block (has the land changed since these places were found? See "Places" in README.md): ' + ', '.join(moved))
 if bad: sys.exit('not filmed: ' + ', '.join(bad))
+if moved: sys.exit(1)

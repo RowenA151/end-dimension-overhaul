@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.shelf;
 import io.github.rowena151.endoverhaul.config.CathedralConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import java.util.Optional;
@@ -22,6 +23,9 @@ public final class CathedralSites {
 
     /** Room a city's lift, laid out beside its pieces, takes. */
     private static final int BESIDE = 12;
+
+    /** Room it leaves round a cave biome's way in, for its own corners and the landmark that stands there. */
+    private static final int MOUTH = 26;
 
     /** How far from a satellite its arrival room, court and waystones reach. */
     private static final int ARRIVAL = 56;
@@ -113,10 +117,12 @@ public final class CathedralSites {
                 if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.onWildNest(l.seed(), x, z, CrystalCathedralFeature.REACH + 4)) continue; // a Ragwing's nest is laid there
                 if (atArrival(l, x, z)) continue;
                 if (io.github.rowena151.endoverhaul.worldgen.CausewayStones.onRoad(l, x, z, CrystalCathedralFeature.REACH + 12)) continue; // a causeway's waymarks would be built into it
-                best = hgt;
                 // the middle sits 6-9 blocks into its chunk, so everything it builds stays in the chunks next door
-                bx = (x & ~15) + 7;
-                bz = (z & ~15) + 7;
+                int mx = (x & ~15) + 7, mz = (z & ~15) + 7;
+                if (CaveBiomeDensity.sites(l).nearMouth(mx, mz, CrystalCathedralFeature.REACH + MOUTH)) continue; // it would be built over a cave's or a Deep Breach's way in
+                best = hgt;
+                bx = mx;
+                bz = mz;
                 found = true;
             }
         return found ? Optional.of(new int[] {bx, bz}) : Optional.empty();

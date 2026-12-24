@@ -83,7 +83,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     private static final ResourceLocation COOP_HEALTH = io.github.rowena151.endoverhaul.EndOverhaul.id("custodian_coop_health");
     private static final DustParticleOptions VIOLET = new DustParticleOptions(new Vector3f(0.78F, 0.45F, 1.0F), 1.2F);
 
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_tend", "idle_window", "idle_crown", "idle_slab", "idle_remember"),
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_crown", "idle_slab") /* what it does at a place is its round's: Round */,
             WATCHED_IDLES = Anims.idles(MODEL, "idle_watched", "watched_strain", "watched_level");
     /** Blocks a second its walk clip's feet are planted at: stride 20 px over 0.55 of 2.4 s (custodian_anims.py). */
     private static final double WALK_SPEED = 20 / (0.55 * 2.4) / 16;
@@ -149,14 +149,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         goalSelector.addGoal(1, new HoldGoal());
         goalSelector.addGoal(2, new KeepGoal());
         goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.alive.Manners.Hold(this));
-        // Its round of the upper floors: a stop every custodian.roundTicks or so (the idles at a stop: the vault, a
-        // window, fallen purpur put back). restrictTo keeps it on its floors.
-        goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.RandomStrollGoal(this, 0.7, EndOverhaulConfig.custodianRoundTicks()) {
-            @Override
-            public boolean canUse() {
-                return getTarget() == null && super.canUse();
-            }
-        });
+        goalSelector.addGoal(5, round = new CustodianRound(this));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 10.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
     }
@@ -266,6 +259,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         boolean watched = heldByGaze(), pinned = isPinned();
         entityData.set(WATCHED, watched);
         manners.tick(sl);
+        pressing(sl);
         speed(watched, pinned);
         fight(sl, watched, pinned);
         heal();
@@ -285,6 +279,51 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         if ((tickCount + getId()) % every == 0) {
             keepEndermenOff(sl);
             loosen(sl);
+        }
+    }
+
+    /** The wall it is putting a piece back into, and ticks until it presses it home. */
+    @Nullable
+    private BlockPos wall;
+    private int pressIn;
+
+    private CustodianRound round;
+
+    /** Sends it on its round at once, to a place where it does {@code clip}. For tests. */
+    public void sendTo(String clip) {
+        round.wish = clip;
+    }
+
+    /** What it turns to for {@code clip} at {@code at}: at a window a little to one side, for the clip then turns its frame to the glass. */
+    Vec3 facingFor(String clip, BlockPos at) {
+        Vec3 to = at.getCenter();
+        return clip.equals("idle_window") ? position().add(to.subtract(position()).yRot(WINDOW_TURN * net.minecraft.util.Mth.DEG_TO_RAD)) : to;
+    }
+
+    /** How far idle_window turns it, in degrees (custodian_anims.py). */
+    private static final float WINDOW_TURN = -32;
+
+    /** It has reached a stop on its round: there it does {@code clip}, facing {@code at}. False if it can't yet. Public for films. */
+    public boolean stopAt(String clip, BlockPos at) {
+        if (!manners.show(clip, facingFor(clip, at))) return false;
+        wall = clip.equals("idle_tend") ? at.immutable() : null;
+        pressIn = CustodianRound.PRESS;
+        return true;
+    }
+
+    /** The heel of its hand on the stone: it carries down the tower, so you hear it at work before you see it. */
+    private void pressing(ServerLevel sl) {
+        if (wall == null) return;
+        if (!manners.holding()) wall = null; // looked at, or roused
+        else if (--pressIn <= 0) {
+            var stone = sl.getBlockState(wall);
+            if (!stone.isAir()) {
+                var set = stone.getSoundType(sl, wall, this);
+                sl.playSound(null, wall, set.getPlaceSound(), net.minecraft.sounds.SoundSource.HOSTILE, (float) EndOverhaulConfig.custodianTendVolume(), set.getPitch() * 0.7F);
+                Vec3 face = wall.getCenter(), out = getEyePosition().subtract(face).multiply(1, 0, 1).normalize().scale(0.6);
+                sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, stone), face.x + out.x, face.y, face.z + out.z, 12, 0.15, 0.2, 0.15, 0.03);
+            }
+            wall = null;
         }
     }
 
@@ -784,7 +823,8 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
 
     // ---------------------------------------------------------------- animation
 
-    private static final java.util.Map<String, Integer> MOMENTS = java.util.Map.of("perk", 12, "look_up", 50, "greet", 24);
+    private static final java.util.Map<String, Integer> MOMENTS = java.util.Map.of("perk", 12, "look_up", 50, "greet", 24,
+            "idle_tend", CustodianRound.TEND, "idle_window", CustodianRound.WINDOW, "idle_remember", CustodianRound.REMEMBER);
     private final io.github.rowena151.endoverhaul.alive.Manners manners = new io.github.rowena151.endoverhaul.alive.Manners(this, MOMENTS);
 
     @Override

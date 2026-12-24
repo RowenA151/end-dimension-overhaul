@@ -65,6 +65,6 @@ public final class ModHome {
         ITEMS.register(bus);
         POI_TYPES.register(bus);
         VoidCatch.register();
-        Wards.register();
+        Wards.register(bus);
     }
 }

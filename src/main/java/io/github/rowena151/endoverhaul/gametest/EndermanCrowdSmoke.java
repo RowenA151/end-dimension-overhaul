@@ -1,7 +1,6 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.config.EndFolkConfig;
-import io.github.rowena151.endoverhaul.domain.Domains;
 import io.github.rowena151.endoverhaul.endfolk.EndermanCrowd;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import java.util.ArrayList;
@@ -56,13 +55,13 @@ final class EndermanCrowdSmoke {
         for (int r = 2000; r < 20000 && quiet == null; r += 500)
             for (int k = 0; k < 16 && quiet == null; k++) {
                 BlockPos p = BlockPos.containing(Math.cos(k * Math.PI / 8) * r, 80, Math.sin(k * Math.PI / 8) * r);
-                if (Domains.life(end, p.getX(), p.getZ()) == 0) quiet = p;
+                if (EndermanCrowd.landLife(end, p.getX(), p.getZ()) == 0) quiet = p;
             }
-        if (quiet == null || Domains.life(end, alive.getX(), alive.getZ()) < 0.9) throw new IllegalStateException("no place to look at: alive " + alive + ", quiet " + quiet);
+        if (quiet == null || EndermanCrowd.landLife(end, alive.getX(), alive.getZ()) < 0.9) throw new IllegalStateException("no place to look at: alive " + alive + ", quiet " + quiet);
         double few = EndFolkConfig.endermanShareAlive(), many = EndFolkConfig.endermanShareQuiet();
         int cap = MobCategory.MONSTER.getMaxInstancesPerChunk();
         ChunkPos in = new ChunkPos(alive);
-        int atAlive = EndermanCrowd.most(Domains.life(end, in.getMiddleBlockX(), in.getMiddleBlockZ()), cap, many, few);
+        int atAlive = EndermanCrowd.most(EndermanCrowd.landLife(end, in.getMiddleBlockX(), in.getMiddleBlockZ()), cap, many, few);
         end.getChunk(alive);
         end.getChunk(quiet);
         List<Mob> set = new ArrayList<>();
