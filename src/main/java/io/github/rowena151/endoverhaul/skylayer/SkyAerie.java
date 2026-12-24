@@ -224,7 +224,7 @@ public final class SkyAerie {
                     double rough = n(k + 2, (ox + x) / 3.5, (oz + z) / 3.5);
                     int lo = (int) Math.round(hi - 2 - Math.max(depth * Math.pow(1 - t, 1.15) * (0.6 + 0.75 * rough), wall * (1 - Math.pow(t, 4)) * (0.85 + 0.3 * rough)));
                     for (int y = lo; y <= hi; y++)
-                        set(ox + x, top + y, oz + z, y < hi && r > 10 && t > 0.4 && Math.floorMod(y + (int) (3 * n(k + 3, x / 6.0, z / 6.0)), 8) == 0 ? Mat.OBSIDIAN : Mat.END_STONE);
+                        set(ox + x, top + y, oz + z, y < -3 && r > 10 && t > 0.4 && Math.floorMod(y + (int) (3 * n(k + 3, x / 14.0, z / 14.0)), 8) == 0 ? Mat.OBSIDIAN : Mat.END_STONE);
                     if (t < 0.8 && n(k + 4, (ox + x) / 5.0, (oz + z) / 5.0) > 0.7) set(ox + x, top + hi, oz + z, Mat.BREATH_MOSS);
                 }
         }

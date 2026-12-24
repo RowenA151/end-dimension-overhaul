@@ -338,7 +338,7 @@ gust passes over a hollow two deep.
 
 The Trial Core stands in the great nest and the Trial Vault across from the way in. Themes `elder_aerie_alive` (Wyrms, gusts
 and updrafts) and `elder_aerie_quiet` (Seam and Chime Crawlers and Endermites, falling bone); the Stormglass there is bright or dim with the domain. A
-Wyrm in a wave is provoked by the core (a calm one has a target and does nothing). It pays no Threshold Keys.
+Wyrm in a wave is provoked by the core (a calm one has a target and does nothing). Its vault always holds a Dragon Scale or two beside the rest. It pays no Threshold Keys.
 The whole Aerie is worked out once as a small block volume and cached; each chunk writes its share. Everything in it stays
 above y 325, out of the storm's foot. `SkyAerieTest` walks each form from the main crag to its core, vault, hoard, eggs and urns.
 A causeway of the Roosts never misses a slab where the leap over it would be up or down more than a block. Where it ends, feet have worn a way down through
