@@ -12,7 +12,7 @@ public final class AberrantConfig {
 
     private static ModConfigSpec.BooleanValue HUNT, BLINK, SHRIEK, SHARD, PEACEFUL;
     private static ModConfigSpec.IntValue BLINK_WINDUP, BLINK_COOLDOWN, DAZE, SHRIEK_COOLDOWN, SHRIEK_WINDUP, SHRIEK_TICKS, FIRST_BLINK;
-    private static ModConfigSpec.DoubleValue SIGHT, BLINK_MIN, BLINK_MAX, BEHIND, REACH, BLINK_DAMAGE, DAZE_SCALE, SHRIEK_RADIUS;
+    private static ModConfigSpec.DoubleValue SIGHT, BLINK_MIN, BLINK_MAX, BEHIND, LEAD, REACH, BLINK_DAMAGE, DAZE_SCALE, SHRIEK_RADIUS;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -28,6 +28,8 @@ public final class AberrantConfig {
         BLINK_WINDUP = b.comment("Ticks it pours itself across (sparks, scream, the Aberrant crouched) before it blinks there and swings.")
                 .defineInRange("blinkWindup", 14, 1, 200);
         BEHIND = b.comment("Blocks behind the player it lands.").defineInRange("blinkBehind", 1.4, 0.5, 8.0);
+        LEAD = b.comment("How far ahead of a walking player it reckons as it picks that spot, as a share of the way they would go before it lands (0: where they are when it starts). It never reckons them past itself. Change course and it misses.")
+                .defineInRange("blinkLead", 1.0, 0.0, 2.0);
         REACH = b.comment("A player farther than this from the spot when the Aberrant lands has dodged it.").defineInRange("blinkReach", 2.8, 0.5, 8.0);
         BLINK_DAMAGE = b.comment("A blink-strike's damage as a share of the Aberrant's normal hit.").defineInRange("blinkDamageScale", 1.0, 0.0, 10.0);
         BLINK_COOLDOWN = b.comment("Fewest ticks between two blink-strikes of one Aberrant.").defineInRange("blinkCooldown", 100, 0, 24000);
@@ -77,6 +79,7 @@ public final class AberrantConfig {
     public static double blinkMinRange() { return safeD(BLINK_MIN, 3.5); }
     public static double blinkMaxRange() { return Math.max(blinkMinRange(), safeD(BLINK_MAX, 14.0)); }
     public static int blinkWindup() { return safe(BLINK_WINDUP, 14); }
+    public static double blinkLead() { return safeD(LEAD, 1.0); }
     public static double blinkBehind() { return safeD(BEHIND, 1.4); }
     public static double blinkReach() { return safeD(REACH, 2.8); }
     public static double blinkDamageScale() { return safeD(BLINK_DAMAGE, 1.0); }

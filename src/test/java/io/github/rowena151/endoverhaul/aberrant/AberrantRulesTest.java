@@ -83,4 +83,15 @@ class AberrantRulesTest {
         assertTrue(mid > start && end > mid);
         assertEquals(1.3F, end, 1e-6);
     }
+
+    /** It reckons with somebody's walk, but not past itself, and not with somebody who stands. */
+    @Test
+    void reckonsWhereAWalkerWillBe() {
+        assertEquals(0, AberrantRules.ahead(9, 0, 0, 0, 14, 2.5)[0], 1e-9);
+        assertEquals(3, AberrantRules.ahead(9, 0, 0, 0.25, 12, 2.5)[1], 1e-6, "across its view");
+        assertEquals(-3, AberrantRules.ahead(9, 0, -0.25, 0, 12, 2.5)[0], 1e-6, "toward it");
+        assertEquals(-2.5, AberrantRules.ahead(5, 0, -0.28, 0, 14, 2.5)[0], 1e-6, "stops before it");
+        assertEquals(3, AberrantRules.ahead(5, 0, 0.25, 0, 12, 2.5)[0], 1e-6, "away from it");
+        assertEquals(0, AberrantRules.ahead(2, 0, -0.25, 0, 12, 2.5)[0], 1e-6, "there already");
+    }
 }

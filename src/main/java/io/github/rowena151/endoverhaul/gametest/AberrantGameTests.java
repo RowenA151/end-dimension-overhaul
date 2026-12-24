@@ -155,6 +155,35 @@ public class AberrantGameTests {
         });
     }
 
+    /** Somebody who comes at it walks on into its strike; the mark was set for where they went. */
+    @GameTest(template = "empty27", batch = "aberrant_rush", timeoutTicks = 200)
+    public static void aBlinkStrikeReckonsWithAWalk(GameTestHelper h) {
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.END_STONE);
+        Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(4, 1, 8));
+        a.setPersistenceRequired();
+        a.setNoAi(true); // held until the new player's spawn protection (60 ticks) has run out
+        var p = survivor(h, new BlockPos(4, 1, 1), 0.0F); // facing +Z, where it stands
+        var step = h.absoluteVec(new net.minecraft.world.phys.Vec3(0, 0, 0.21)).subtract(h.absoluteVec(net.minecraft.world.phys.Vec3.ZERO));
+        boolean[] going = {false};
+        h.onEachTick(() -> {
+            if (!going[0] || p.distanceTo(a) < 2.5) return;
+            p.setPos(p.position().add(step));
+            p.setKnownMovement(step);
+        });
+        h.runAfterDelay(65, () -> {
+            a.setNoAi(false);
+            a.setTarget(p);
+            p.setKnownMovement(step);
+            going[0] = true;
+            h.assertTrue(a.beginBlink(p), "the Aberrant found no spot behind the player");
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(a.lastBlinkHit() != null, "the Aberrant has not landed yet");
+            h.assertTrue(a.lastBlinkHit(), "a player who walked straight at it was missed");
+            done(h, p, a);
+        });
+    }
+
     @GameTest(template = "empty5", batch = "aberrant_dodge", timeoutTicks = 100)
     public static void aDodgedBlinkLeavesItDazedAndOpen(GameTestHelper h) {
         floor(h);

@@ -238,12 +238,17 @@ final class PlayCombat {
         }
     }
 
-    /** Everything on foot that attacks a player, alone against the sword. */
+    /** Everything on foot that attacks a player, alone against the sword; {@code -Dendoverhaul.duels=peeled,stilled*5}: only those, that often. */
     private static void duels() {
-        for (String who : new String[] {"minecraft:enderman", "minecraft:endermite", "minecraft:shulker", "endoverhaul:aberrant_enderman", "endoverhaul:peeled", "endoverhaul:hushed_peeled",
+        String[] all = {"minecraft:enderman", "minecraft:endermite", "minecraft:shulker", "endoverhaul:aberrant_enderman", "endoverhaul:peeled", "endoverhaul:hushed_peeled",
                 "endoverhaul:seam_crawler", "endoverhaul:chime_crawler", "endoverhaul:chorus_crawler", "endoverhaul:chainbound_crawler", "endoverhaul:shellward", "endoverhaul:shellless_shulker",
-                "endoverhaul:custodian", "endoverhaul:yoked", "endoverhaul:stilled", "endoverhaul:ingestor", "endoverhaul:tear_cube", "endoverhaul:wyrm_shadow", "minecraft:phantom"})
-            add("duel: " + who.replaceAll(".*:", ""), "minecraft:diamond_sword", "", 900, () -> foe(who), PlayCombat::strike);
+                "endoverhaul:custodian", "endoverhaul:yoked", "endoverhaul:stilled", "endoverhaul:ingestor", "endoverhaul:tear_cube", "endoverhaul:wyrm_shadow", "minecraft:phantom"};
+        String only = System.getProperty("endoverhaul.duels", "");
+        int often = only.contains("*") ? Integer.parseInt(only.substring(only.indexOf('*') + 1)) : 1;
+        var names = java.util.Set.of(only.replaceAll("\\*.*", "").split(","));
+        for (String who : all) for (int i = 0; i < often; i++)
+            if (only.isEmpty() || names.contains(who.replaceAll(".*:", "")))
+                add("duel: " + who.replaceAll(".*:", ""), "minecraft:diamond_sword", "", 900, () -> foe(who), PlayCombat::strike);
     }
 
     /** The Overfull Brewer: a wild one let come, shot, held, settled; one's own among monsters. */

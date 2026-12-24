@@ -14,6 +14,19 @@ public final class AberrantRules {
     public static final int[] TURNS = {0, 40, -40, 80, -80, 120, -120, 180};
 
     /**
+     * How far a target ({@code tx}, {@code tz} off its hunter) that moves ({@code vx}, {@code vz}) a tick will have come {@code ticks} later, {x, z}.
+     * One on its way to the hunter stops {@code stop} blocks before it.
+     */
+    public static double[] ahead(double tx, double tz, double vx, double vz, double ticks, double stop) {
+        double speed = Math.hypot(vx, vz), way = speed * ticks;
+        if (way < 1.0E-3) return new double[] {0, 0};
+        double ux = vx / speed, uz = vz / speed, nearest = -(tx * ux + tz * uz); // along its way, where it is closest to the hunter
+        double past = Math.hypot(tx + ux * nearest, tz + uz * nearest);
+        if (nearest > 0 && past < stop) way = Math.min(way, Math.max(0, nearest - Math.sqrt(stop * stop - past * past)));
+        return new double[] {ux * way, uz * way};
+    }
+
+    /**
      * The spot {@code dist} blocks behind a target at ({@code tx}, {@code tz}) facing {@code yawDeg} (Minecraft yaw:
      * 0 faces +Z, 90 faces -X), turned {@code turnDeg} round it. Returns {x, z}.
      */

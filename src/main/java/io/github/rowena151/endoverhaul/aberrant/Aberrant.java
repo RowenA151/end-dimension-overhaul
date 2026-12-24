@@ -243,7 +243,11 @@ public class Aberrant extends EnderMan {
      */
     public boolean beginBlink(LivingEntity target) {
         if (!(level() instanceof ServerLevel sl)) return false;
-        Vec3 spot = landingSpot(target);
+        // where they will be if they walk on: somebody who comes at it would otherwise be out of its reach every time
+        Vec3 walk = target.getKnownMovement();
+        double[] on = AberrantRules.ahead(target.getX() - getX(), target.getZ() - getZ(), walk.x, walk.z, AberrantConfig.blinkWindup() * AberrantConfig.blinkLead(), STOP);
+        Vec3 spot = landingSpot(target, target.position().add(on[0], 0, on[1]));
+        if (spot == null && (on[0] != 0 || on[1] != 0)) spot = landingSpot(target, target.position());
         if (spot == null) {
             lastBlink = level().getGameTime() - AberrantConfig.blinkCooldown() / 2; // no room: try again a little later
             return false;
@@ -274,12 +278,15 @@ public class Aberrant extends EnderMan {
         }
     }
 
-    /** A clear spot to land: {@code blinkBehind} blocks behind the target, else turned round it; null if none is clear. */
+    /** Blocks before it at which somebody who comes at it is reckoned to stop. */
+    private static final double STOP = 2.5;
+
+    /** A clear spot to land: {@code blinkBehind} blocks behind the target once it is {@code there}, else turned round it; null if none is clear. */
     @Nullable
-    private Vec3 landingSpot(LivingEntity t) {
+    private Vec3 landingSpot(LivingEntity t, Vec3 there) {
         for (int turn : AberrantRules.TURNS) {
-            double[] xz = AberrantRules.behind(t.getX(), t.getZ(), t.getYHeadRot(), AberrantConfig.blinkBehind(), turn);
-            BlockPos col = BlockPos.containing(xz[0], t.getY(), xz[1]);
+            double[] xz = AberrantRules.behind(there.x, there.z, t.getYHeadRot(), AberrantConfig.blinkBehind(), turn);
+            BlockPos col = BlockPos.containing(xz[0], there.y, xz[1]);
             for (int dy = 1; dy >= -2; dy--) {
                 BlockPos feet = col.above(dy);
                 if (!level().getBlockState(feet.below()).isFaceSturdy(level(), feet.below(), net.minecraft.core.Direction.UP)) continue;
