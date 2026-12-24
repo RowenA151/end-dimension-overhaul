@@ -49,10 +49,10 @@ final class SkyRuinsSmoke {
                 require(end.getServer().reloadableRegistries().getLootTable(((RandomizableContainer) end.getBlockEntity(q)).getLootTable()) != net.minecraft.world.level.storage.loot.LootTable.EMPTY,
                         "no such loot table at " + q);
             }
-            SmokeTest.noOverworldFurniture(end, "the ruin " + r, new BlockPos(r.x() - 14, r.ground() - 40, r.z() - 14), new BlockPos(r.x() + 14, r.ground() + 26, r.z() + 14));
+            SmokeTest.noOverworldFurniture(end, "the ruin " + r, new BlockPos(r.x() - 17, r.ground() - 40, r.z() - 17), new BlockPos(r.x() + 17, r.ground() + 26, r.z() + 17));
             boolean tower = kind == SkyRuins.Kind.TORN_TOWER;
             require(loot == (tower ? r.turret() ? 2 : 1 : r.urns()), r + " holds " + loot);
-            var shulkers = end.getEntitiesOfClass(Shulker.class, new AABB(r.x() - 14, r.ground() - 2, r.z() - 14, r.x() + 14, r.ground() + 26, r.z() + 14));
+            var shulkers = end.getEntitiesOfClass(Shulker.class, new AABB(r.x() - 17, r.ground() - 2, r.z() - 17, r.x() + 17, r.ground() + 26, r.z() + 17));
             // a chunk's entities come in a tick or more after its blocks, so none yet is no fault; one off its floor is
             for (Shulker s : shulkers) require(!end.getBlockState(s.blockPosition().relative(s.getAttachFace())).isAir(), "a shulker on nothing at " + s.blockPosition());
             EndOverhaul.LOGGER.info("SMOKE sky ruin {}: {} loot, {} shulkers loaded", r, loot, shulkers.size());

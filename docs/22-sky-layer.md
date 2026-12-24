@@ -337,7 +337,7 @@ worn either side of the core, furrows raked in from the way in and past it, or t
 gust passes over a hollow two deep.
 
 The Trial Core stands in the great nest and the Trial Vault across from the way in. Themes `elder_aerie_alive` (Wyrms, gusts
-and updrafts) and `elder_aerie_quiet` (Crawlers and Endermites, falling bone); the Stormglass there is bright or dim with the domain. A
+and updrafts) and `elder_aerie_quiet` (Seam and Chime Crawlers and Endermites, falling bone); the Stormglass there is bright or dim with the domain. A
 Wyrm in a wave is provoked by the core (a calm one has a target and does nothing). It pays no Threshold Keys.
 The whole Aerie is worked out once as a small block volume and cached; each chunk writes its share. Everything in it stays
 above y 325, out of the storm's foot. `SkyAerieTest` walks each form from the main crag to its core, vault, hoard, eggs and urns.
@@ -351,7 +351,7 @@ off its largest one by `ruinChance` (0.33, where there is room: about one every 
   its far corner ripped open and drifting beside it in lumps. Stairs wind up inside to the tower's own vault, cracked by the fall, with a city's treasure on the open top
   floor (`chests/torn_tower`); two Shulkers (`tornTowerShulkers`) wait on the way, and by `tornTowerWickChance` (0.5) a Wick is still chained at the top, which
   only a hand opens. In two of three (`tornTowerTurretChance`, 0.65) the foot of the next tower still hangs two steps of air past the bridge's end, with one of the
-  First's Urns in it. Inside lies what fell when the corner went. Claw marks run down the wall by the tear, a bridge's stub sticks out of the middle floor, and what stands on that floor shows its use.
+  First's Urns in it (`pots/slipped_mooring`). Inside lies what fell when the corner went. Claw marks run down the wall by the tear, a bridge's stub sticks out of the middle floor, and what stands on that floor shows its use.
 - **Slipped Mooring**: an islet a great chain once held. The chain hangs from a pin through a shaft in it, its last link still
   clenched round a piece of what it was tied to. A Driftvine is the way down and back up; two of the First's Urns
   (`mooringUrns`, `pots/slipped_mooring`) and Hoard Crystals lie there, in what is left of a well. A landing stage points at the nearest fixed star. A brick ledge square to the vine's top is the way back out. Only on islets high enough for three links.

@@ -49,6 +49,8 @@ public final class SkyRuins {
     private static final int CHAIN_CLEAR = 9, LINK_PITCH = 8;
     /** Inside a domain a ruin's top stays this far under the Wyrm Cradle's rocks. */
     private static final int CRADLE_CLEAR = 8;
+    /** The room a Torn Tower needs that has no turret beside it. */
+    static final int ALONE = 13;
     private static final Ruin NONE = new Ruin(Kind.TORN_TOWER, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, false, 0);
     private static final ConcurrentHashMap<Long, Ruin> SITES = new ConcurrentHashMap<>();
 
@@ -81,6 +83,8 @@ public final class SkyRuins {
         others.remove(by);
         int cell = p.shoalCell();
         double first = SkyLayout.unit(SkyLayout.mix(h + 2)) * Math.PI * 2;
+        boolean turret = kind == Kind.TORN_TOWER && SkyLayout.unit(SkyLayout.mix(h + 5)) < q.turret();
+        int reach = kind == Kind.TORN_TOWER && !turret ? ALONE : kind.reach;
         next:
         for (int k = 0; k < 48; k++) {
             double a = first + k * Math.PI / 24;
@@ -90,11 +94,11 @@ public final class SkyRuins {
             if (Math.abs(edge - by.top()) > 3) continue;
             int x = by.x() + (int) Math.round(Math.cos(a) * off), z = by.z() + (int) Math.round(Math.sin(a) * off);
             // inside its own cell, so no two ruins ever meet
-            if (x - kind.reach < i * cell || x + kind.reach >= (i + 1) * cell || z - kind.reach < j * cell || z + kind.reach >= (j + 1) * cell) continue;
-            if (SkyLayout.nearRoost(lattice, p, x, z, 24) || SkyLayout.haloAt(lattice, p, x, z, 24) != null || SkyMoult.at(lattice, p, x, z, kind.reach + 4) != null) continue;
+            if (x - reach < i * cell || x + reach >= (i + 1) * cell || z - reach < j * cell || z + reach >= (j + 1) * cell) continue;
+            if (SkyLayout.nearRoost(lattice, p, x, z, 24) || SkyLayout.haloAt(lattice, p, x, z, 24) != null || SkyMoult.at(lattice, p, x, z, reach + 4) != null) continue;
             if (edge + 1 + kind.tall >= p.cradleBottom() - CRADLE_CLEAR && SkyLayout.inDomain(lattice, x, z)) continue;
-            for (SkyLayout.Rock o : others) if (Math.hypot(o.x() - x, o.z() - z) < kind.reach + SkyShapes.farthest(o) + 2) continue next;
-            return new Ruin(kind, x, z, edge + 1, Math.atan2(by.z() - z, by.x() - x), off, SkyLayout.starward(lattice, p, x, z), links, q.shulkers(), q.urns(), SkyLayout.unit(SkyLayout.mix(h + 4)) < q.wick(), kind == Kind.TORN_TOWER && SkyLayout.unit(SkyLayout.mix(h + 5)) < q.turret(), SkyLayout.mix(h + 3));
+            for (SkyLayout.Rock o : others) if (Math.hypot(o.x() - x, o.z() - z) < reach + SkyShapes.farthest(o) + 2) continue next;
+            return new Ruin(kind, x, z, edge + 1, Math.atan2(by.z() - z, by.x() - x), off, SkyLayout.starward(lattice, p, x, z), links, q.shulkers(), q.urns(), SkyLayout.unit(SkyLayout.mix(h + 4)) < q.wick(), turret, SkyLayout.mix(h + 3));
         }
         return null;
     }

@@ -915,6 +915,7 @@ public final class SkyAerie {
                 for (int z = -R + 1; z < R; z++) {
                     double d = Math.hypot(x, z), b = Math.atan2(z, x);
                     if (d < 6) continue;
+                    double al = x * ux + z * uz, ac = -x * uz + z * ux;
                     for (int h = low; h <= top; h++) {
                         if (get(x, h, z) == null) continue;
                         int in = 1; // how deep in the rock it lies, straight out from the middle
@@ -923,13 +924,19 @@ public final class SkyAerie {
                         double turn = Math.cos((h + 1.2 * n(46, x / 7.0 + 40, z / 7.0 + 40)) * Math.PI * 2 / COIL + b * coilHand());
                         double ease = Math.min(1, Math.min((top - h) / 4.0, (h - low) / 6.0));
                         int cut = (int) Math.round(5.2 * ease * Math.pow(Math.max(0, turn * 0.6 + 0.4), 2.2));
-                        if (in <= cut) worn.add(new int[] {x, h, z});
+                        if (in <= cut && !hallWall(al, h, ac)) worn.add(new int[] {x, h, z});
                         else bare.add(new int[] {x, h, z, in == cut + 1 && turn > 0.93 && ease > 0.6 ? 1 : 0});
                     }
                 }
             for (int[] q : worn) set(q[0], q[1], q[2], null);
             for (int[] q : bare) if (q[3] == 1 || get(q[0], q[1], q[2]) == Mat.OBSIDIAN) set(q[0], q[1], q[2], q[3] == 1 ? Mat.OBSIDIAN : Mat.END_STONE);
             vol.trim(0, low / 2, 0);
+        }
+
+        /** Whether this lies in the hall of a Hollow Crag or in the three blocks of rock round it. */
+        private boolean hallWall(double al, int h, double ac) {
+            double up = Math.max(0, h - Form.HOLLOW_CRAG.doorH - 1) / 20.0;
+            return h > Form.HOLLOW_CRAG.doorH - 4 && Math.sqrt(al * al / (22.5 * 22.5) + ac * ac / (22.0 * 22.0) + up * up) < 1;
         }
 
         /** From one turn of the coil to the next. */

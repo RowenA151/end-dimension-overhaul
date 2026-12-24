@@ -260,6 +260,30 @@ class SkyAerieTest {
         }
     }
 
+    /** The coils worn round a Hollow Crag never meet its hall: the only ways out of it are the mouth, the back door and the shaft. */
+    @Test
+    void theHallsWallIsWhole() {
+        for (int k = 0; k < 80; k++) {
+            SkyAerie.Aerie a = new SkyAerie.Aerie(0, 0, 0, SkyAerie.Form.HOLLOW_CRAG, 0, 3, 2, 3, true, true, SkyLayout.mix(700000 + k));
+            Map<Long, Mat> b = new HashMap<>();
+            for (int x = -4; x < 4; x++) for (int z = -4; z < 4; z++) new SkyAerie.AerieShape(a).fill(x * 16, z * 16, (bx, by, bz, m) -> b.put(key(bx, by + 200, bz), m));
+            int floor = SkyAerie.Form.HOLLOW_CRAG.doorH + 200;
+            Set<Long> seen = new java.util.HashSet<>();
+            ArrayDeque<int[]> next = new ArrayDeque<>();
+            next.add(new int[] {3, floor + 3, 0});
+            while (!next.isEmpty()) {
+                int[] p = next.poll();
+                // out through the mouth or the back door is no hole
+                if (p[1] <= floor || p[1] > floor + 14 || p[0] > 6 || p[0] < -12 && Math.abs(p[2]) < BACK_DOOR || b.containsKey(key(p[0], p[1], p[2])) || !seen.add(key(p[0], p[1], p[2]))) continue;
+                assertTrue(Math.hypot(p[0], p[2]) < 30, "a hole in the hall's wall at " + java.util.Arrays.toString(p) + " of " + a);
+                for (int[] d : new int[][] {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) next.add(new int[] {p[0] + d[0], p[1] + d[1], p[2] + d[2]});
+            }
+        }
+    }
+
+    /** Half the width of the strip behind the hall in which its back door lies. */
+    private static final int BACK_DOOR = 9;
+
     /** Every yard's hoist has its load: a chain from the arm down to a square of slabs, wherever the rock lies under it. */
     @Test
     void everyHoistHasItsLoad() {
