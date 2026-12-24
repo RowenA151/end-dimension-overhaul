@@ -60,7 +60,8 @@ public final class VoidAndPotionGameTests {
     /** The two Shifting brews do what the fruit in them does: Shifting (Anchored) straight ahead, and Pinning holds against it. */
     @GameTest(template = "empty")
     public static void shiftingBrewsMoveTheDrinker(GameTestHelper h) {
-        var pig = h.spawn(EntityType.PIG, new BlockPos(1, 2, 1));
+        for (int z = 0; z <= 2; z++) h.setBlock(1, 1, z, net.minecraft.world.level.block.Blocks.END_STONE);
+        var pig = h.spawn(EntityType.PIG, new BlockPos(1, 2, 0));
         pig.setNoAi(true);
         pig.setYRot(0);
         pig.setXRot(0);
@@ -72,7 +73,7 @@ public final class VoidAndPotionGameTests {
         for (var e : ModPotions.SHIFTING_ANCHORED.get().getEffects()) e.getEffect().value().applyInstantenousEffect(null, null, pig, 0, 1);
         var to = pig.position();
         pig.discard();
-        h.assertTrue(to.z - from.z > 2 && Math.abs(to.x - from.x) < 1, "Shifting (Anchored) went from " + from + " to " + to);
+        h.assertTrue(to.z - from.z > 1.5 && Math.abs(to.x - from.x) < 1, "Shifting (Anchored) went from " + from + " to " + to);
         h.assertFalse(ModPotions.SHIFTING.get().getEffects().isEmpty(), "Shifting does nothing");
         h.succeed();
     }

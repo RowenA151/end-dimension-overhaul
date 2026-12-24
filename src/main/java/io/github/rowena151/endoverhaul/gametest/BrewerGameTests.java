@@ -539,6 +539,9 @@ public class BrewerGameTests {
     @GameTest(template = "empty5", timeoutTicks = 400, batch = "brewer_loose") // its own batch: another test's player far off would make it leave
     public static void aWildIngestorShrinksIntoAWildBrewer(GameTestHelper h) {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(x, 0, z, net.minecraft.world.level.block.Blocks.END_STONE);
+        // a player that a batch before left behind stands far off, and a wild one would leave for that: they come near
+        var near = h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 13, 2.5));
+        h.getLevel().players().forEach(p -> p.moveTo(near));
         var i = ModBrewer.INGESTOR.get().create(h.getLevel());
         i.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 2.5)));
         i.setLoose(true);

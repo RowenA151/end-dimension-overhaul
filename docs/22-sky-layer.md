@@ -176,7 +176,7 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 - **Wyrms** come in skeins of up to `wyrmSkein` 3 and swim through the open air (`wyrmSkySpeed`), fed as in a living
   domain: they shed, never starve or fall, and Wyrm Shadows gather by them. A Wyrm in the sky is never Destabilised.
   Now and then (`wyrmChaseChance`) one chases a skyfish through its school, for play: it never gets it.
-- **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too.
+- **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too. They take Coral Dust from their rider up there as they do in breath.
 - **Nothing up there goes out like a lamp**: Wyrms (those over the ground excepted), Elder Wyrms and Rasps are let go only from 128 blocks off (vanilla lets a creature go by chance from 32 on, in plain sight in a clear sky).
 - `SkyHold` is the one rule for all of it: the End, from `biomeBottom` up.
 
