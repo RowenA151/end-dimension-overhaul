@@ -304,6 +304,7 @@ class DeepLayerTest {
                     hollows++;
                     assertTrue(l.inHollow((int) Math.floor(h.x()), h.floor() + 1, (int) Math.floor(h.z())) > 0.8, "its middle isn't in it: " + h);
                     if (!walkedOut(l, h)) blocked++;
+                    assertTrue(walled(l, h), "a hole in the wall of " + h + " on seed " + seed);
                 }
         }
         assertTrue(hollows > shoals / 40 && hollows < shoals / 8, hollows + " hollows in " + shoals + " shoals");
@@ -331,6 +332,27 @@ class DeepLayerTest {
                 }
         }
         return false;
+    }
+
+    /** Whether no open block of a hollow's chamber touches the void under its shoal. */
+    private static boolean walled(DeepLayer l, DeepLayer.Hollow h) {
+        DeepLayer.Column c = new DeepLayer.Column(), o = new DeepLayer.Column();
+        int far = (int) Math.ceil(h.r() * 1.2);
+        for (int x = (int) h.x() - far; x <= h.x() + far; x++)
+            for (int z = (int) h.z() - far; z <= h.z() + far; z++) {
+                if (Math.hypot(x - h.x(), z - h.z()) > far) continue;
+                l.column(x, z, c);
+                for (int y = (int) h.floor() - 1; y < h.floor() + h.height(); y++) {
+                    if (l.density(c, y) > 0 || l.inHollow(x, y, z) <= 0) continue;
+                    for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                        l.column(x + d[0], z + d[1], o);
+                        double low = 1e9;
+                        for (int i = 0; i < o.n; i++) low = Math.min(low, o.lo[i]);
+                        if (y < low - 1) return false;
+                    }
+                }
+            }
+        return true;
     }
 
     private static boolean stands(DeepLayer l, DeepLayer.Column col, int x, int y, int z) {

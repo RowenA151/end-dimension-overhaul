@@ -26,6 +26,31 @@ public final class DeepLayerSmoke {
         if (!ok) throw new IllegalStateException(message);
     }
 
+    /** The nearest hollow is open, roofed over, and has its heap with Hoard Crystal in the middle. */
+    private static String hollow(ServerLevel end, ClusterLattice l, DeepLayer layer, int ox, int oz) {
+        if (layer.forms().hollowChance() <= 0) return "off";
+        for (int r = 0; r < 60; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    DeepLayer.Hollow h = Math.max(Math.abs(dx), Math.abs(dz)) == r ? layer.hollow(ox + dx, oz + dz) : null;
+                    if (h == null) continue;
+                    int x = (int) Math.floor(h.x()), z = (int) Math.floor(h.z()), hoard = 0;
+                    for (int cx = (x - 4) >> 4; cx <= (x + 4) >> 4; cx++)
+                        for (int cz = (z - 4) >> 4; cz <= (z + 4) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+                    BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+                    for (int ix = -3; ix <= 3; ix++)
+                        for (int iz = -3; iz <= 3; iz++)
+                            for (int y = 0; y < 5; y++) if (end.getBlockState(m.set(x + ix, (int) h.floor() + y, z + iz)).is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get())) hoard++;
+                    require(!end.getBlockState(m.set(x, (int) Math.floor(h.floor() + h.height()) - 1, z)).isSolidRender(end, m), "the hollow at " + h + " is not open");
+                    boolean roof = false;
+                    for (int y = 0; y < 6; y++) roof |= end.getBlockState(m.set(x, (int) Math.floor(h.floor() + h.height()) + y, z)).isSolidRender(end, m);
+                    require(roof, "the hollow at " + h + " has no roof");
+                    require(hoard > 0, "no Hoard Crystal in the hollow at " + h);
+                    return "at " + x + " " + (int) h.floor() + " " + z + " with " + hoard + " Hoard Crystal";
+                }
+        throw new IllegalStateException("no hollow within 60 cells");
+    }
+
     public static void check(ServerLevel end, ClusterLattice l) {
         DeepLayer layer = DeepLayerDensity.layer(l);
         Cluster c0 = l.cluster(0, 0);
@@ -40,7 +65,7 @@ public final class DeepLayerSmoke {
                     DeepLayer.Slab sl = layer.slab(ox + dx, oz + dz);
                     if (sl == null || io.github.rowena151.endoverhaul.under.HushedShoals.in(l, (int) sl.x(), (int) sl.z())) continue; // sculk there: HushedShoalsSmoke
                     layer.column((int) sl.x(), (int) sl.z(), col);
-                    if (slab == null && !sl.spout() && col[1] - col[0] >= 2 && FallenCrags.nearest(l, (int) sl.x(), (int) sl.z(), 24, null) == null) slab = sl; // plain rock in the middle
+                    if (slab == null && !sl.spout() && layer.hollow(ox + dx, oz + dz) == null && col[1] - col[0] >= 2 && FallenCrags.nearest(l, (int) sl.x(), (int) sl.z(), 24, null) == null) slab = sl; // plain rock in the middle
                     if (spout == null && sl.spout()) spout = sl;
                 }
         require(slab != null, "no deep slab within 40 cells of the spawn Eyrie");
@@ -96,7 +121,7 @@ public final class DeepLayerSmoke {
             require(mossy > 0, "none of " + stacks + " sea stacks wears a mossy tide line");
             tideMsg = mossy + "/" + stacks + " stacks";
         }
-        EndOverhaul.LOGGER.info("SMOKE deep layer: slab at {} {} (y {}..{}), spout {}, tide line {}", x, z, col[0], col[1], spoutMsg, tideMsg);
+        EndOverhaul.LOGGER.info("SMOKE deep layer: slab at {} {} (y {}..{}), spout {}, tide line {}, hollow {}", x, z, col[0], col[1], spoutMsg, tideMsg, hollow(end, l, layer, ox, oz));
     }
 
     /** A Peeled finds footing round a player on a shoal, on dry rock in the deep, never too many; and a frog comes to a shoal's pool. */

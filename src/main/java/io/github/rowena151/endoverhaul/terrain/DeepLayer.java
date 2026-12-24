@@ -177,6 +177,12 @@ public final class DeepLayer {
             return u <= 0 || u >= 1 ? 0 : (top1 - top0 + 4 * sag * (2 * u - 1)) / (len - 2 * LANDING);
         }
 
+        /** The steepest its way climbs across the break: the slope runs evenly from one end to the other, so at one of them. */
+        double steepest() {
+            double in = LANDING + 1e-3;
+            return Math.max(Math.abs(slope(Math.max(in, Math.min(len - in, from)))), Math.abs(slope(Math.max(in, Math.min(len - in, to)))));
+        }
+
         /** The share of the climb done there: it lies level on both rims, so it meets their coasts without a step. */
         private double way(double s) {
             return Math.max(0, Math.min(1, (s - LANDING) / Math.max(1, len - 2 * LANDING)));
@@ -191,7 +197,7 @@ public final class DeepLayer {
         public int pieces() {
             if (!broken()) return 0;
             // on a slope they hang closer, so no jump climbs more than one block
-            double steep = Math.max(Math.abs(slope(from)), Math.abs(slope(to))), step = steep > 0 ? Math.min(PIECE_STEP, PIECE_RISE / steep) : PIECE_STEP;
+            double steep = steepest(), step = steep > 0 ? Math.min(PIECE_STEP, PIECE_RISE / steep) : PIECE_STEP;
             return Math.max(0, (int) Math.ceil((to - from) / step) - 1);
         }
 
@@ -444,7 +450,7 @@ public final class DeepLayer {
         if (h != null) {
             double ox = px - h.x(), oz = pz - h.z(), d = Math.hypot(ox, oz), q = ox * h.dx() + oz * h.dz(), w = Math.abs(oz * h.dx() - ox * h.dz());
             double rough = keelNoise.noise(px / 6.0 + 200, pz / 6.0 - 200);
-            double e = d / (h.r() * (1 + 0.16 * rough));
+            double e = d / (h.r() * (1 + (HOLLOW_ROUGH - 1) * rough));
             if (e < 1) {
                 from = h.floor() + 1.5 * e * e * e + 0.5 * rough;
                 to = Math.min(v[1] - ROOF, h.floor() + h.height() * Math.sqrt(1 - e * e));
@@ -474,6 +480,9 @@ public final class DeepLayer {
     /** Least rock left over and under a hollow, half the width of its cleft and the headroom in it, blocks. */
     private static final double ROOF = 2.5, FLOOR = 2.5, CLEFT = 2.4, CLEFT_HIGH = 4.5;
 
+    /** How far a hollow's wall may bulge past its radius, and the least share of its shoal's radius it may have. */
+    private static final double HOLLOW_ROUGH = 1.16, HOLLOW_LEAST = 0.2;
+
     /** The height of the cleft's floor {@code q} blocks from the hollow's middle. */
     private double cleft(Hollow h, double q) {
         return h.floor() + Math.max(0, q - h.r() * 0.6) * f.hollowSlope();
@@ -492,18 +501,31 @@ public final class DeepLayer {
         if (r.nextDouble() >= f.hollowChance()) return NO_HOLLOW;
         double a0 = r.nextDouble() * Math.PI * 2, wide = 0.36 + 0.1 * r.nextDouble();
         double[] v = new double[2];
-        double rad = sl.r() * wide, low = -1e9, high = 1e9;
-        // how deep the rock goes under its middle
-        for (int k = 0; k <= 8; k++) {
-            double d = k == 0 ? 0 : rad * 0.35;
-            if (!rock(sl, sl.x() + Math.cos(k * Math.PI / 4) * d, sl.z() + Math.sin(k * Math.PI / 4) * d, v)) return NO_HOLLOW;
-            low = Math.max(low, v[0]);
-            high = Math.min(high, v[1]);
+        // the roomiest the rock round it allows: its wall never opens on the void under a neighbouring drip
+        Hollow best = NO_HOLLOW;
+        for (double share = wide; share >= HOLLOW_LEAST; share -= 0.04) {
+            Hollow h = hollowOf(sl, sl.r() * share, a0);
+            if (h != null && h.height() * h.r() > best.height() * best.r()) best = h;
         }
-        double height = Math.min(f.hollowHeightMax(), high - low - ROOF - FLOOR - 1);
-        if (height < f.hollowHeightMin()) return NO_HOLLOW;
+        return best;
+    }
+
+    /** A hollow of radius {@code rad} in the middle of a shoal, its cleft looked for from bearing {@code a0} on; null where the rock is too thin. */
+    private Hollow hollowOf(Slab sl, double rad, double a0) {
+        double[] v = new double[2];
+        double low = -1e9, high = 1e9, far = rad * HOLLOW_ROUGH + 2;
+        for (int x = (int) Math.floor(sl.x() - far); x <= sl.x() + far; x++)
+            for (int z = (int) Math.floor(sl.z() - far); z <= sl.z() + far; z++) {
+                double d = Math.hypot(x + 0.5 - sl.x(), z + 0.5 - sl.z());
+                if (d > far) continue;
+                if (!rock(sl, x + 0.5, z + 0.5, v)) return null;
+                low = Math.max(low, v[0]);
+                if (d < rad * 0.4) high = Math.min(high, v[1]);
+            }
+        double height = Math.min(f.hollowHeightMax(), high - low - ROOF - FLOOR);
+        if (height < f.hollowHeightMin()) return null;
         // as high in the rock as its roof lets it, so the cleft is short
-        double floor = Math.floor(high - ROOF - height);
+        double floor = Math.ceil(Math.max(high - ROOF - height - 0.5, low + FLOOR - 0.5));
         ways:
         for (int k = 0; k < 12; k++) {
             double a = a0 + k * Math.PI / 6, dx = Math.cos(a), dz = Math.sin(a);
@@ -519,7 +541,7 @@ public final class DeepLayer {
                 if (out) return new Hollow(sl.x(), sl.z(), rad, floor, height, dx, dz, q);
             }
         }
-        return NO_HOLLOW;
+        return null;
     }
 
     /** How far inside a hollow or its cleft the open block (x, y, z) lies: 1 in the middle, 0 at the chamber's wall or outside. */
@@ -635,7 +657,7 @@ public final class DeepLayer {
             to = Math.min(len - ROOT - 1, from + wide);
             from = Math.max(ROOT + 1, to - wide);
             Span way = new Span(sx, sz, dx, dz, len, ra[1], rb[1], sag, bow * len, from, to, salt);
-            if (Math.max(Math.abs(way.slope(from)), Math.abs(way.slope(to))) <= BREAK_SLOPE) return way;
+            if (way.steepest() <= BREAK_SLOPE) return way;
             from = to = len / 2;
         }
         return new Span(sx, sz, dx, dz, len, ra[1], rb[1], sag, bow * len, from, to, salt);

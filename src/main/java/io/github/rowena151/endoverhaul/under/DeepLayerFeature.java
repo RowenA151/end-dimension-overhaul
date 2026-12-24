@@ -209,7 +209,10 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                     continue;
                 }
                 double roll = r.nextDouble();
+                boolean roof = false; // a hollow's roof: a crystal there would pull whoever walks in off the floor
+                for (int j = 0; j < col.n; j++) roof |= col.hi[j] <= col.lo[k] && col.lo[k] - col.hi[j] < 16;
                 if (roll < cluster) {
+                    if (roof) continue;
                     if (io.github.rowena151.endoverhaul.stray.StrayDoors.pulls(l, x, bottom - 1, z, false)) continue; // nobody could walk to that doorway
                     level.setBlock(below, ModGravity.UPFALL_CLUSTER.get().defaultBlockState().setValue(UpfallClusterBlock.FACING, Direction.DOWN)
                             .setValue(UpfallClusterBlock.NATURAL, true), Block.UPDATE_CLIENTS);
@@ -262,8 +265,8 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                         layer.column(x, z, col);
                         for (int i = 0; i < col.n; i++) {
                             if (Math.abs(col.hi[i] - h.floor()) > 2.5) continue;
-                            int y = (int) Math.ceil(col.hi[i]), high = (int) Math.round(2.4 * (1 - d) + r.nextDouble() * 0.8);
-                            for (int k = 0; k < high && level.getBlockState(m.set(x, y + k, z)).isAir(); k++) {
+                            int y = (int) Math.ceil(col.hi[i]), high = (int) Math.round(Math.min(h.height() - 3, 2.4 * (1 - d) + r.nextDouble() * 0.8)); // room to step over it
+                            for (int k = 0; k < high && (level.getBlockState(m.set(x, y + k, z)).isAir() || level.getBlockState(m).is(Blocks.WATER)); k++) {
                                 level.setBlock(m, (r.nextDouble() < share ? ModHoard.HOARD_CRYSTAL : ModGround.COBBLED_VOID_SLATE).get().defaultBlockState(), Block.UPDATE_CLIENTS);
                                 any = true;
                             }
@@ -293,7 +296,8 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                     }
             if (!flat) continue;
             int h = hMin + r.nextInt(Math.max(1, hMax - hMin + 1)), x = x0 + lx, z = z0 + lz;
-            if (DeepLayerDensity.layer(l).spanWithin(x, z, 1)) continue; // the way across stays free
+            DeepLayer layer = DeepLayerDensity.layer(l);
+            if (layer.spanWithin(x, z, 1) || layer.inHollow(x, top + 1, z) > 0) continue; // the ways across and down stay free
             double turn = r.nextDouble() * Math.PI * 2, lean = Math.min(3, h * (0.1 + 0.25 * r.nextDouble()));
             Fang fang = new Fang(x + r.nextDouble(), z + r.nextDouble(), h, Math.min(2, 0.8 + h * 0.12), 0.72, Math.cos(turn) * lean, Math.sin(turn) * lean);
             boolean crowded = false;
