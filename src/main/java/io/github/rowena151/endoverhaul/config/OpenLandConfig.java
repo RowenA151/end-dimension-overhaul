@@ -14,9 +14,9 @@ public final class OpenLandConfig {
 
     private static ModConfigSpec.DoubleValue RING_VOLUME, ISLET_MIN, ISLET_MAX, ISLET_SHARD, ISLET_ROOT, ISLET_ROOT_DEPTH, ISLET_TIP,
             FAN_LEAN, CRACK_COVER, CRACK_WIDTH, CRACK_GLOW, CLUSTER_LEAN, STACK_COVER, STACK_BEDS, STACK_SCOUR, RIDGE_COVER, RIDGE_CHANCE, RIDGE_MIN, RIDGE_MAX,
-            FIN_EYES, RELIEF, RELIEF_SCALE, RELIEF_RADIUS, ROLL, ROLL_SCALE, SHORE, SHORE_SCALE, SHORE_RADIUS, SHORE_INLAND, DRIFT_LITTER, ISLET_COVER, ISLET_DENSE, ISLET_LONE, ISLET_LENGTH, CHORUS_COVER, CHORUS_LONE, RIBBON_SCUTTERS, CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
+            FIN_EYES, RELIEF, RELIEF_SCALE, RELIEF_RADIUS, RELIEF_FROM, RELIEF_OVER, ROLL, ROLL_SCALE, SHORE, SHORE_SCALE, SHORE_RADIUS, SHORE_INLAND, DRIFT_LITTER, ISLET_COVER, ISLET_DENSE, ISLET_LONE, ISLET_LENGTH, CHORUS_COVER, CHORUS_LONE, RIBBON_SCUTTERS, CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
             LIFT_PUSH, LIFT_CLIMB, LIFT_REACH, LIFT_CARRY, LIFT_CARRY_PUSH, FIN, SPLIT, SPLIT_MIN, SPLIT_MAX, SPLIT_GAP, SPLIT_GLOW, SPLIT_HOARD, TRAIL, CAIRN_GREAT, PULSE_SPEED, THICKET_COVER, THICKET_LONE, THICKET_DENSITY;
-    private static ModConfigSpec.IntValue ISLET_SCALE, RING, RING_GAP, TRAIL_MOST, FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE, RIDGE_SCALE,
+    private static ModConfigSpec.IntValue ISLET_SCALE, ISLET_LOW, ISLET_HIGH, ISLET_STRAY, RING, RING_GAP, TRAIL_MOST, FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE, RIDGE_SCALE,
             CHORUS_STAND, CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, ASH_REACH, GUST_PERIOD, FIN_MIN_H, FIN_MAX_H, PULSE_RANGE, CAIRN_GREAT_H, PULSE_PERIOD, PULSE_MOTES, THICKET_SCALE;
     private static ModConfigSpec.BooleanValue FIN_DRIFTS;
 
@@ -34,6 +34,9 @@ public final class OpenLandConfig {
         ISLET_LENGTH = b.comment("How many times longer than wide a drift is.").defineInRange("driftLength", 3.0, 1.0, 16.0);
         ISLET_DENSE = b.comment("Share of the islets rolled (one try in two chunks) that stand inside a drift.").defineInRange("driftDensity", 0.85, 0.0, 1.0);
         ISLET_LONE = b.comment("The same outside the drifts.").defineInRange("loneDensity", 0.05, 0.0, 1.0);
+        ISLET_LOW = b.comment("Lowest a drift of islets hangs over open void, y.").defineInRange("driftLow", 44, 20, 110);
+        ISLET_HIGH = b.comment("Highest it hangs, y.").defineInRange("driftHigh", 86, 20, 110);
+        ISLET_STRAY = b.comment("Blocks an islet strays up or down from its drift's height.").defineInRange("driftStray", 5, 0, 32);
         SPLIT = b.comment("Share of the Obsidian Wastes' islets that have burst in two, glowing glass on the broken faces.").defineInRange("splitShare", 0.35, 0.0, 1.0);
         SPLIT_MIN = b.comment("Smallest burst islet's radius, blocks.").defineInRange("splitMinRadius", 4.5, 2.5, 6.5);
         SPLIT_MAX = b.comment("Largest burst islet's radius, blocks.").defineInRange("splitMaxRadius", 6.5, 2.5, 6.5);
@@ -53,7 +56,9 @@ public final class OpenLandConfig {
         STACK_SCOUR = b.comment("Length of the worn ground downwind of a stack, blocks (0: none).").defineInRange("scourLength", 6.0, 0.0, 12.0);
         b.pop();
         b.comment("Dells worn into the larger islands' tops and undersides, so a hill is no longer a stack of even rings. Never on an Eyrie's, a nest's or a well's island.").push("relief");
-        RELIEF = b.comment("How deep a dell cuts, in the island field's units (80: a whole plateau; about 5 to a block). 0: none.").defineInRange("depth", 26.0, 0.0, 40.0);
+        RELIEF = b.comment("How deep a dell cuts, in the island field's units (80: a whole plateau; about 14 to a block). 0: none.").defineInRange("depth", 26.0, 0.0, 40.0);
+        RELIEF_FROM = b.comment("The island field's height at which a dell starts to cut (0: the shore).").defineInRange("from", 22.0, 0.0, 79.0);
+        RELIEF_OVER = b.comment("How much further in, in the same units, it cuts its full depth.").defineInRange("over", 40.0, 1.0, 80.0);
         RELIEF_SCALE = b.comment("Rough size of a dell, blocks.").defineInRange("scale", 46.0, 8.0, 512.0);
         RELIEF_RADIUS = b.comment("Least radius of an island that has them, blocks.").defineInRange("minRadius", 28.0, 16.0, 200.0);
         ROLL = b.comment("The most the ground of those islands dips as it rolls, in the same units (0: not at all; 14 is about a block).").defineInRange("roll", 14.0, 0.0, io.github.rowena151.endoverhaul.worldgen.WornShoreDensity.MOST);
@@ -243,6 +248,8 @@ public final class OpenLandConfig {
     public static int pulseMotes() { return get(PULSE_MOTES, 5); }
 
     public static double reliefDepth() { return get(RELIEF, 26.0); }
+    public static double reliefFrom() { return get(RELIEF_FROM, 22.0); }
+    public static double reliefOver() { return get(RELIEF_OVER, 40.0); }
     public static double reliefScale() { return get(RELIEF_SCALE, 46.0); }
     public static double reliefMinRadius() { return get(RELIEF_RADIUS, 28.0); }
     public static double roll() { return get(ROLL, 14.0); }
@@ -253,6 +260,9 @@ public final class OpenLandConfig {
     public static double shoreInland() { return get(SHORE_INLAND, 44.0); }
 
     public static double isletDriftCover() { return get(ISLET_COVER, 0.35); }
+    public static int isletDriftLow() { return get(ISLET_LOW, 44); }
+    public static int isletDriftHigh() { return Math.max(isletDriftLow(), get(ISLET_HIGH, 86)); }
+    public static int isletDriftStray() { return get(ISLET_STRAY, 5); }
     public static int isletDriftScale() { return get(ISLET_SCALE, 70); }
     public static double isletDriftLength() { return get(ISLET_LENGTH, 3.0); }
     public static double isletDriftDense() { return get(ISLET_DENSE, 0.85); }

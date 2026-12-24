@@ -57,7 +57,7 @@ public final class TallTerrain {
             double overhang, int wobbleScale, double flare, double keelMax, int keelScale, double keelCover, double keelF, double keelFloor,
             double domainShare, double eyrieClear, double satClear, double pathClear, double clearRamp, double liftMinRadius, double liftFullRadius, double originClear,
             double heightCap, int varietyScale, int tierScale, int topBumpScale, int keelJagScale, int keelJagFine) {
-        public static final Settings DEFAULT = new Settings(true, 38, 380, 0.55, 46, 58, 0.45, 2.5, 18, 0.04, 40, 300, 0.6, 22, -30, 0.6, 160,
+        public static final Settings DEFAULT = new Settings(true, 38, 380, 0.55, 29, 50, 0.45, 2.5, 18, 0.04, 40, 300, 0.6, 22, -30, 0.6, 160,
                 1.5, 72, 96, 24, 56, 128, 123, 150, 240, 11, 41, 6);
 
         /** These settings with the terrain turned on or off. */

@@ -39,7 +39,7 @@ public final class WornShoreDensity implements DensityFunction {
 
     private WornShoreDensity() {}
 
-    /** This thread's columns for the chunk of (x, z), or null where no shore crosses it. */
+    /** This thread's columns for the chunk of (x, z), or null over open void and islands that keep their ground. */
     private static double[] chunk(int x, int z) {
         ClusterLattice l = EndLattice.activeOrNull();
         if (l == null) return null;
@@ -132,7 +132,7 @@ public final class WornShoreDensity implements DensityFunction {
         FunctionContext c = provider.forIndex(0);
         int x = c.blockX(), z = c.blockZ();
         c = provider.forIndex(array.length - 1);
-        // most cells lie over open void or inland
+        // many cells lie over open void
         if (x >> 4 == c.blockX() >> 4 && z >> 4 == c.blockZ() >> 4 && chunk(x, z) == null) Arrays.fill(array, 0);
         else provider.fillAllDirectly(array, this);
     }

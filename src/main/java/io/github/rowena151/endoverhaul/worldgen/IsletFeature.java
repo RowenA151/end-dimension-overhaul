@@ -31,8 +31,6 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
     static final int REACH = 15;
     /** Blocks above and below its middle that {@link #built} counts as an islet's. */
     private static final int TALL = 16;
-    /** The heights a drift runs at, and how far an islet strays from its drift's, blocks. */
-    private static final int LOW = 44, HIGH = 86, STRAY = 5;
     private static final long DRIFT_SALT = 0x5E1D0C4A7B93F268L;
 
     public IsletFeature() {
@@ -100,9 +98,10 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
         long seed = level.getSeed() ^ DRIFT_SALT;
         double rank = GroundMath.patchRank(seed, along, across, OpenLandConfig.isletDriftScale());
         if (r.nextDouble() >= (rank > 1 - OpenLandConfig.isletDriftCover() ? OpenLandConfig.isletDriftDense() : OpenLandConfig.isletDriftLone())) return null;
-        if (level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, o.getX(), o.getZ()) > LOW) return o; // over land it stays where the placement cleared it
+        int low = OpenLandConfig.isletDriftLow(), stray = OpenLandConfig.isletDriftStray();
+        if (level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, o.getX(), o.getZ()) > low) return o; // over land it stays where the placement cleared it
         double rise = GroundMath.patchRank(~seed, along, across, OpenLandConfig.isletDriftScale() * 2);
-        return o.atY(LOW + (int) (rise * (HIGH - LOW)) + r.nextInt(2 * STRAY + 1) - STRAY);
+        return o.atY(low + (int) (rise * (OpenLandConfig.isletDriftHigh() - low)) + r.nextInt(2 * stray + 1) - stray);
     }
 
     /** Whether an islet at {@code o} could stick into a structure (an End City's bridge, its ship) or hang in the beam of a city's gravity lift. */

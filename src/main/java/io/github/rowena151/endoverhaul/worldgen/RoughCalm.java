@@ -50,7 +50,11 @@ final class RoughCalm {
         return Double.isNaN(chunk(l, cx, cz));
     }
 
-    /** What lies round the chunk being decorated, or null where nothing in it may be roughened. */
+    /**
+     * What lies round the chunk being decorated, or null where nothing in it may be roughened. Structures
+     * are known from 8 chunks off, no further: a building that reaches over 96 blocks from its start chunk could be missed by
+     * the chunk nine away, whose rough ground then doesn't fade toward it.
+     */
     @Nullable
     static RoughCalm round(WorldGenLevel level, ClusterLattice l, int cx, int cz) {
         if (still(l, cx, cz)) return null;

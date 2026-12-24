@@ -50,9 +50,6 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
             CARPET_SALT = 0x7F4E1A2B9C6D3058L, BLOOM_SALT = 0x1B5C8D2E7A9F3064L, POOL_SALT = 0x6A2D9F1C4E7B5038L, WILLOW_SALT = 0x4D83B1F6E20C9A75L,
             SHORE_SALT = 0x2B7E94D05A1CF683L, SHORE_BLOOM_SALT = 0x65F0A3C81D9E2B47L, HUMMOCK_SALT = 0x3C6EF372FE94F82BL;
 
-    /** How strongly a spot belongs to the fen before a seep opens on its flat ground. */
-    private static final double SEEP_FROM = 0.5;
-
     /** Hollows carved and pools made so far, alive and dead (the smoke test logs them). */
     public static final java.util.concurrent.atomic.AtomicLongArray STATS = new java.util.concurrent.atomic.AtomicLongArray(8);
     public static final int CHUNKS = 0, HOLLOW_COLUMNS = 1, MOSS_ALIVE = 2, MOSS_DEAD = 3, POOLS_ALIVE = 4, POOLS_DEAD = 5, HUMMOCKS = 6, TRUNKS = 7;
@@ -268,7 +265,7 @@ public class FenFeature extends Feature<NoneFeatureConfiguration> {
         List<Pool> made = new ArrayList<>();
         for (int t = 0; t < FenConfig.poolTries() * FenConfig.terracePools() && made.size() < FenConfig.terracePools(); t++) {
             int dx = t == 0 ? deep / 16 : 4 + r.nextInt(8), dz = t == 0 ? deep % 16 : 4 + r.nextInt(8), at = dx * 16 + dz;
-            if (flat ? strengths[at] < SEEP_FROM : hollow[at] < minHollow) continue;
+            if (flat ? strengths[at] < FenConfig.seepFrom() : hollow[at] < minHollow) continue;
             if (taken.contains(hollow[at])) continue;
             int foot = -1;
             if (r.nextDouble() < FenConfig.willowChance()) {
