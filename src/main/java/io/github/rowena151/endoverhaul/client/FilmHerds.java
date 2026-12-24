@@ -45,6 +45,8 @@ final class FilmHerds {
         if (wanted(onlys, "film-cubelife-")) cubeLife(end, sink);
         if (wanted(onlys, "film-wyrmlife-")) wyrmLife(end, sink);
         if (wanted(onlys, "film-lithlife-")) lithLife(end, sink);
+        meet(end, onlys, "lift", "minecraft:enderman", "", "endoverhaul:scutter", "", 5, 290, sink);
+        meet(end, onlys, "stroke", "minecraft:enderman", "", "endoverhaul:breath_grazer", "", 6, 240, sink);
         meet(end, onlys, "vault", "endoverhaul:vaulter", "", "endoverhaul:breath_grazer", "", 9, 220, sink);
         meet(end, onlys, "pounce", "endoverhaul:vaulter", ",Age:-24000", "endoverhaul:tear_cube", ",Size:0", 5, 300, sink);
         meet(end, onlys, "regard", "endoverhaul:peeled", "", "minecraft:enderman", "", 6, 300, sink);
@@ -78,6 +80,7 @@ final class FilmHerds {
         if (wanted(onlys, "film-work-")) work(end, sink);
         if (wanted(onlys, "film-gather-")) gather(end, sink);
         if (wanted(onlys, "film-wildbrewers-")) wildBrewers(end, sink);
+        if (wanted(onlys, "film-brewerday-")) brewerDay(end, sink);
         if (wanted(onlys, "film-crabs-")) crabs(end, sink);
         if (wanted(onlys, "film-rasps-")) rasps(end, sink);
         if (wanted(onlys, "film-raspride-")) raspRide(end, sink);
@@ -636,6 +639,26 @@ final class FilmHerds {
             for (int i : new int[] {1, 3}) m[i].hurt(end.damageSources().genericKill(), 100);
         });
         sink.add(n + "rule", List.of("gamerule doMobLoot false"), 5, () -> {});
+        end(n, sink);
+    }
+
+    /** A wild one's day: it picks at a sprout, brews that, carries it and drinks it. */
+    private static void brewerDay(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-brewerday-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        io.github.rowena151.endoverhaul.brewer.EndBrewer[] b = {null};
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 1.0) + " " + (z - 2.5) + " 0 12"), 30, () -> {
+            stage(end, 6);
+            FilmTour.fixed = new Vec3(x + 0.5, y + 0.6, z + 1.5);
+            for (int i : new int[] {0, 2, 3}) end.setBlock(new net.minecraft.core.BlockPos(x + 2 - i % 2, y, z + i), io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP_SPROUTS.get().defaultBlockState(), 2);
+            b[0] = (io.github.rowena151.endoverhaul.brewer.EndBrewer) FilmTour.bring(end, "endoverhaul:end_brewer", ",Feral:1b,Loose:1b", x - 2, z + 1.5, 180);
+        });
+        sink.add(n + "pick", List.of("tick rate 10"), 200, () -> {
+            FilmTour.roll("brewerday");
+            say("brewerday pick", b[0].brewsNow());
+        });
+        sink.add(n + "brewed", List.of(), 60, () -> b[0].hurry(1));
+        sink.add(n + "drink", List.of(), 100, () -> say("brewerday drink", b[0].brewsNow()));
         end(n, sink);
     }
 

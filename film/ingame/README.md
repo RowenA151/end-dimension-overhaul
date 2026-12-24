@@ -1,5 +1,81 @@
 # Filming inside the real game
 
+## The stage (start here)
+
+`film/ingame/stage.py` keeps the game open on a set and films from a short Python file of shots (`film/ingame/films/`, how to write one: top of `studio.py`).
+A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` (the world), `film/fresh-fetch.sh` (the player's animations; packs land in
+/tmp/packs), a skin at `run-film/film/traveler.png`, and an Iris jar comes by itself with `open iris`.
+
+    python3 film/ingame/stage.py open iris                   # once, about 30 s with a warm build
+    python3 film/ingame/stage.py draft bench                 # every new or changed shot, small: about 5 s a shot
+    python3 film/ingame/stage.py draft bench face            # only that shot, again
+    python3 film/ingame/stage.py take bench samples=6        # the real pictures, 1920x1080, only what changed
+    python3 film/ingame/stage.py cut bench out.mp4           # pictures, the game's own sounds, music, titles
+    python3 film/ingame/stage.py close
+
+1. Write all shots, `draft`, read the list of faults (hidden, cut off, turned away, off the ground, too dark, melts into the background, under the title),
+   then look at the one `sheet.jpg` it names. Change, `draft` again: only what changed is filmed.
+2. Only when the sheet is right, `take` once. It is the slow step (a second of film: about 40 s at samples=6, without a graphics card), so never use it to look for faults.
+3. `cut`. Changing titles, sound or order costs no new pictures.
+
+- Say what a shot shows (`see`, `size`, `start`), not where the camera is: the stage looks for a clear view and logs the side it took. `pin=1` keeps yours.
+- **Pictures for showing are taken under Rethinking Voxels** (Rowen's pick, 2026-12-24): `python3 film/ingame/voxels.py` makes `voxels-film` from the pack: lamps that light
+  what is round them, bounced light, our main light, and none of the pack's own End (beams, purple fog, stars). `take FILM pack=voxels-film samples=8` on a computer with a graphics card
+  (`station.py` does so by itself); without one it takes 10 to 20 s a small picture, so draft with our own pack, which has the same lights in the same places. The edited pack is never passed on.
+- How a player moves: Fresh Animations with its Player Extension and Just Expressions (`PLAYER=fm` before `open` for Fresh Moves instead), Better Combat's stances and blows
+  (`(1.2, 'traveler', 'attack', 'foe', 'slam')`: right, left, stab, slam, uppercut, wide, back, down, heavy, spin; `BLOWS` in `studio.py`; the blow lands at the time you give).
+  `(2, 'traveler', 'jump')` is a jump (0.6 s, 1.25 blocks), `(2, 'traveler', 'jump', dict(gravity=.25))` one near a Drift Crystal (2 s, 4 blocks; off a high place it drifts down to whatever `walk` leads to); `(2, 'traveler', 'fall', dict(high=9, back=.35))` a fall that ends there, `back` the share of its speed that soft ground gives back; a height in `walk` is no jump, since a player's feet are always set on the ground.
+  Thrown or lifted higher than that: `keys, landing = F.hop(t, from, to, high)` for `walk`, with `off=dict(traveler=[(t, landing)])`, where the heights in `walk` count (`films/pl_duskcap.py`).
+  `films/moves.py` shows them: draft it with `fps=12` after a change.
+- Light: every film has a main light that casts shadows, `light='low'` (or `pale`, `deep`), changed for one shot with `light=dict(key=[70, 26])`: where it stands,
+  degrees to the right of the camera (0 behind it, 60 to 120 from the side, 150 nearly against it) and degrees up. Low means long shadows. Faces and things in the hand want
+  50 to 70. The other dials (`sun`, `sky`, `fill`, `rim`, `shafts`, `haze`, `exposure`) are in `LOOKS` in `studio.py` and `pack/shaders/lib/stage.glsl`.
+- Gear: `F.item(tag, 'minecraft:mace[...]', [x, z], turn=90)` is an item by itself in the air (`flat=True`: lying), `F.stand(tag, [x, z], chest='...')` an armor stand,
+  both for a shot's `cast`; `F.again('shot', 'shot2', ...)` films the same framing with something else in it. Example: `films/rack.py`.
+- Places: `stage.py find duskcap well` prints where the nearest biomes and structures of those names are; a shot takes `at=[x, y, z]` and is filmed there (land that
+  was never seen is made first), `see=[dict(at=[0, 4, 0], high=11, wide=16)]` frames the land itself. Example: `films/places.py`. `cut FILM out.mp4 loop=1` makes a loop.
+- A shot may ask for more time before it begins (`preroll=6.4` seconds, 1.2 otherwise), for what takes long to come about. Example: the falling crystal in `films/dg_hive_spire.py`.
+- In the air: a creature's place with three numbers is exactly there. `F.school('ray', 'endoverhaul:skyray', 14, at, to, base)` makes a school that swims from `at` to `to`; `F.glider('flyer')` is a player on
+  open wings whose way is a shot's `fly=dict(flyer=[(time, x, y, z), ...])`; with `beside=dict(flyer='ray0')` those places count from where that creature is as the shot begins (keep the shot's `at` near the
+  school, or the first second is lit wrongly). Wild creatures are gone at once when the traveler is more than 128 blocks off: park them near (`walk`). `gametime=40000` for a film keeps the drifting clouds
+  the same in every take. A particle within 2.5 blocks of the camera is not drawn. A creature does something of its own by `(t, dict(do='call', tag='veilwing', what='goFeed'))` (a public method of it), and swims to another by `do='go'`. `ask "flat x y z r"` lists
+  level places up there. `along=dict(flyer='ray0')` in place of `beside` keeps those places counted from the creature all through the shot;
+  `watch=dict(traveler='lance')` turns an actor to whichever of lance0, lance1 ... is about to strike; `facing=0` counts the camera's side from that heading instead of the creature's own. Two config keys
+  can share a name: write `skyfish.fleeRange`, or the setting lands on another creature. A school keeps to its spot with a small `radius` in `F.school`; what wild creatures do differs a little in each take, so look at every take. Example: `films/eco_sky.py`.
+- Riding: `F.mount('drifter', 'endoverhaul:void_drifter', nbt='...')` is a creature and the player on its back, seated where the game seats them. Its way is a shot's `fly`, like a glider's; `facts` tells what
+  the game would show of it (a charge, a one-off clip), `off` is when the rider is not in the saddle, `heads` turns the rider's head. Only seen: the server knows nothing of them, so cast a real creature for
+  feeding and the like. An `off` that reaches before a shot's start hides the rider in the shot before it. Example: `films/ho_riding.py`.
+- Rooms and halls: `stage.py ask "halls hollow_pith"` lists the nearest trial dungeons of a look room by room (Trial Core, vaults, ways in), `ask "pieces X Z"` every piece of
+  the structures at a place, `ask "undercrofts X Z 40"` the rooms under the 40 End Cities nearest there, `ask "cities X Z 30"` the altar, gravity lifts and End Ship of each of the 30 (`films/pl_city.py`), `ask "sky X Z R"` what hangs in the sky within R blocks (a Roost's crags and nest, Halos, Moults, brood rocks, Shoals), `ask "bells X Z 8"` the Kelp Bells in the 8 squares each way, `ask "endoverhaul locate aerie"` (`observatory`, `skyruin`) the sky's. The stage's search for a camera finds rock in there, so give the camera's
+  places: `F.room('store', 4, at=[286, 43, 4430], eye=[(0, -2.5, 2.6, 0), (4, -1, 2.2, 0)], look=[2, 1, -1.5], light=LOOKS['halls'])`. An actor does
+  `(1, 'traveler', 'touch', (270, 43, 4430))`: a right-click on that block (coordinates of the world), which wakes a real Trial Core or opens a vault; `ready` in place of `touch` only
+  makes that block new, so that a Core rests and a vault shines before it is opened; `heave` on a Core whose trial is under way sends one pulse over the floor,
+  `(1, 'traveler', 'lift', {'pos': CORE, 'to': [x, y, z]})` sets off a lift on that spot (`films/dg_upturned.py`). A shot with `after='touch'` goes on
+  from the shot of that name: no creature is sent away in between, and the two are filmed again together.
+  Example: `films/dg_hollow_pith.py`.
+  `(.4, 'traveler', 'gust', {'pos': CORE, 'from': [x, y, z], 'to': [x, y, z], 'warn': 40})` blows a trial's pushing beam along that line while the trial is on (`films/dg_long_road.py`, which also shows how to hold back the trial's own waves).
+- A player who climbs, jumps or falls: a second actor without `floor` and with `feel=1`, whose path gives every height; the game sees it on the ground only where it stands on
+  something, so the pack's climb and fall play. Example: `climber` in `films/pl_kelp.py`.
+- `(1.5, 'traveler', 'mine', (x, y, z))` breaks a block with what is held (an urn with a sword spills what is in it); `ask "ribbons X Z R"` lists the Wayposts and wind fins within R blocks. Example: `films/pl_ribbons.py`.
+- A Ragwing's nest: `ask "ragnests 5"` lists the nests nearest the spawn; `{"do": "home", "pos": [x, y, z], "state": "living"}` lays the one there new, its Brood Heart `living`, `waiting`
+  (its dragon is dead) or `soon` (dead, and the next one nearly due), and keeps the game's own dragon away, so the shot casts its own. Do it before the shot starts. Example: `films/pl_nests.py`.
+  `(.4, 'traveler', 'hole', {'pos': CORE, 'to': [x, y, z]})` lays the trial's one blink trap there while the trial is on; whoever stands on it is gone 0.7 s later, so cut the walk there (`films/dg_lantern_crypt.py`).
+- Caves: `ask "caves heart 3"` (any part of a cave biome's name) lists the nearest three with their middle, reach, roof, shaft, niche and giant crystals; `ask "plan X Y Z 16"` draws the floor round any place as steps from Y,
+  `ask "blocks X Y Z 20 moth_roost"` finds blocks by a part of their name. `F.lifted('rider')` is a player off the ground whose walk's heights count, for whoever rises or sinks. Example: `films/pl_caves.py`.
+- The deep void: `ask deep` lists the shoals, lakes, air bell, fall, sunk ring, fallen crags and the Bone Shoals nearest the spawn Eyrie, `ask "open water X Z R"` where there is room to swim,
+  `ask "heights X Y Z R STEP"` a map of the ground (s: sculk).
+  `F.swimmer('name')` swims along a shot's `fly`; `dict(do='breath', tick=200)` sets the fallen dragon's breath so many ticks into its run (it leaves the jaws at 260);
+  `dict(do='charge', pos=[x, y, z])` sends a charge over the sculk from that block to the ring. Example: `films/pl_deep.py`.
+- A First well: `ask "wells X Z R"` lists those within R blocks with their age (failing BORDER, COMMON, grand OLD). With the Heart's place: `(-.9, 'traveler', 'well', HEART)` fills it and makes the First of the
+  shot its own (one needs `Role:"wellkeeper"`), `asked` puts what the Wellkeeper wants today in the actor's hand and `answer` hands it over; `(.8, 'traveler', 'throw', {'item': ..., 'to': [x, y, z]})` is an offering,
+  `sink` (`ticks`, under 30) then `swallow` takes whoever stands in the liquid, `surface` is the coming out. `begin` works for the First's own goals (`VigilGoal`, `RimGoal`). Example: `films/pl_well.py`.
+- Another dimension: a shot takes `dim='endoverhaul:dead_lattice'` (everything else as usual). `ask stray` (or `"stray grotto"`, `crystal`, `lantern`, `heart`, `breach`) finds the nearest Stray Doorway
+  of each cave, makes the Strayed Hall behind it and lists its platforms, doors, cores and vaults. The halls are only made then, in that order, so a film of them has `first='stray'`. A plain command in `does` runs in the Overworld: put `execute in ... run` before it. Example: `films/dg_strayed_halls.py`.
+- With a graphics card: `python film/ingame/station.py FILM samples=8` does everything on that computer and packs the pictures.
+- `pack='none'` films the plain game, `pack='NAME.zip'` another shader pack from `run-film/shaderpacks`.
+
+## The director underneath
+
 `src/director` is a small client mod (`endfilm`, never part of our jar) that plays a scene file in a real world and writes it out picture by
 picture. It holds the game's clock still between pictures, so a slow shader pack costs time, not smoothness. Actors are real entities that only the client
 sees: each stands exactly on its curve in every picture while the game (GeckoLib, Fresh Moves) animates it, and the game itself puts items in hands.
@@ -23,9 +99,14 @@ What the game itself is to do (since the enhancements film, `film/ingame/enhance
 - An actor with `"acts": 1` has an understudy: a fake player on the server in the same place, so creatures see it and its items work. Events for it are
   objects instead of commands: `{"do": "attack", "by": actor, "at": tag}`. Acts: `hold` (`item`, `slot`), `carry` (`item`, `n`), `swing`, `attack`, `give`
   (uses the held item on the entity tagged `at`), `use`, `release`, `stop`, `crouch` (`on`), `airjump`; `"off": 1` for the other hand.
+- `{"do": "setting", "name": "moteEatChance", "value": 1}` changes one of the mod's config values for this film only (`feud.everyTicks` where a name stands in two
+  groups), for something that happens too seldom to wait for. It is set back when the film ends.
+- `{"do": "age", "ticks": 77, "every": 400}` moves the world on to the next age that is 77 ticks past a multiple of 400, for what comes round by it, as a First well's beat does.
+  It never goes back, since creatures time their blows by it. Example: `films/pl_margin.py`.
 - `aim` is a curve of the place an actor looks at; it turns body, head and shots. Two keys at the same time are a cut.
 - Every sound the game plays is written to `out/sounds.tsv` with its scene time, place and the camera's, so the cut can use the game's own.
 - The lineup's stills come from the same stage: `only=gear-upfall,charge-moonfish fps=4`.
 - Give each shot its own stretch of the clock, and summon creatures on the ground's real height: one block too low and they suffocate, flashing red.
 
-Credits: Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0) and Fresh Animations by FreshLX must be named wherever a film made with them is shown. No pack files here.
+Credits, wherever a film made with them is shown: Fresh Animations and its Player Extension by FreshLX, Just Expressions by saphire.vt (CC BY-NC-SA 4.0), Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), Better Combat by ZsoltMolnarrr,
+Rethinking Voxels by gri573 on Complementary Shaders by EminGT. No pack files here.

@@ -197,6 +197,7 @@ public final class SmokeTest {
                     }
             }
             require(sea > 50, "only " + sea + " sea columns looked at round the spawn domain");
+            require(sea - flanks > 40, "only " + (sea - flanks) + " sea columns clear of the crystals looked at round the spawn domain");
             require(shoals == 0, shoals + " shoal columns break the tears' surface near the spawn domain, e.g. " + shoalAt);
             require(highestFloor <= sl - 3, "the sea floor rises to y " + highestFloor + " near the spawn domain, at " + floorAt);
             EndOverhaul.LOGGER.info("SMOKE void sea: {} sea columns ({} on a tear spire's flank), highest floor y {}, no shoals", sea, flanks, highestFloor);
@@ -1264,14 +1265,16 @@ public final class SmokeTest {
             require(floor > end.getMinBuildHeight(), "no sea floor under the tears at " + x + " " + z);
             EndOverhaul.LOGGER.info("SMOKE sea floor at {} {}: y {}", x, z, floor);
             require(end.getBlockState(new BlockPos(x, sl + 2, z)).isAir(), "ocean above the sea level");
-            // Tear spires break the surface here and there (rare and short, so the sea still reads as void): count needles 3 blocks above the tears.
-            // Shoals and Tearspouts keep them off in places, so the search widens ring by ring until it has one (at least 4 rings).
+            // The tears' crystals grow in beds, with bare sea between so it still reads as void: count the chunks with one 3 blocks above the
+            // tears round the middle of the nearest bed. Shoals and Tearspouts keep them off in places, so the search widens ring by ring until it has one.
+            int[] bed = io.github.rowena151.endoverhaul.worldgen.TearSpireFeature.nearestBed(end.registryAccess(), l, x, z, (bx, bz) -> true);
+            require(bed != null, "no crystal bed in the sea round " + x + " " + z);
             int spires = 0, rings = 0;
             for (; rings <= 8 && (rings <= 4 || spires == 0); rings++)
             for (int cx = -rings; cx <= rings; cx++)
                 for (int cz = -rings; cz <= rings; cz++) {
                     if (Math.max(Math.abs(cx), Math.abs(cz)) != rings) continue;
-                    var ch = end.getChunk((x >> 4) + cx, (z >> 4) + cz, ChunkStatus.FULL, true);
+                    var ch = end.getChunk((bed[0] >> 4) + cx, (bed[1] >> 4) + cz, ChunkStatus.FULL, true);
                     boolean found = false;
                     for (int bx = 0; bx < 16 && !found; bx++)
                         for (int bz = 0; bz < 16 && !found; bz++) {
@@ -1281,8 +1284,8 @@ public final class SmokeTest {
                         }
                     if (found) spires++;
                 }
-            EndOverhaul.LOGGER.info("SMOKE tear spires: {} within {} chunks of {} {}", spires, rings - 1, x, z);
-            require(spires > 0, "no tear spires break the sea near " + x + " " + z);
+            EndOverhaul.LOGGER.info("SMOKE tear spires: {} within {} chunks of {} {}", spires, rings - 1, bed[0], bed[1]);
+            require(spires > 0, "no tear spires break the sea in the bed at " + bed[0] + " " + bed[1]);
         }));
         add.accept(new Check("falling into void tears at End (8000, 8000) lands in the Overworld at (1000, 1000)", () -> {
             var t = io.github.rowena151.endoverhaul.travel.PositionalTravel.to(end, ow,
@@ -1802,6 +1805,17 @@ public final class SmokeTest {
                 hollow.discard();
             }
             require(drift != null, "no Hollow could appear anywhere over the dead domain");
+            // and for some days after the death it is far likelier to
+            require(io.github.rowena151.endoverhaul.domain.Domains.latelySlainAt(end, drift.getX(), drift.getZ()) != null
+                    && io.github.rowena151.endoverhaul.hollow.HollowSpawner.chance(end, drift.getX(), drift.getZ()) == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hollowAfterKillChance(),
+                    "a kill does not show its cost at " + drift);
+            var dead = fates.peek(io.github.rowena151.endoverhaul.domain.Domains.at(end, drift.getX(), drift.getZ()));
+            long today = end.getGameTime();
+            var time = (net.minecraft.world.level.storage.ServerLevelData) server.getWorldData().overworldData();
+            time.setGameTime(dead.stateSince() + (long) (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hollowAfterKillDays() * 24000) + 1);
+            boolean still = io.github.rowena151.endoverhaul.domain.Domains.latelySlainAt(end, drift.getX(), drift.getZ()) != null;
+            time.setGameTime(today);
+            require(!still, "a kill shows its cost for ever");
             // The egg and the compass find a living dragon: not this slain cluster's.
             var sensed = io.github.rowena151.endoverhaul.dragon.DragonSense.nearestLiving(end, floor.getX(), floor.getY(), floor.getZ());
             require(sensed != null && Math.hypot(sensed.getX() - floor.getX(), sensed.getZ() - floor.getZ()) > 1000, "the egg senses the slain dragon at " + sensed);
@@ -1895,6 +1909,7 @@ public final class SmokeTest {
             require(settler.isRemoved() && !closedOver.isEmpty(), "the First who settled the dead domain is no Aberrant after the dragon came back");
             closedOver.forEach(net.minecraft.world.entity.Entity::discard);
             require(io.github.rowena151.endoverhaul.hollow.HollowSpawner.trySpawnAt(end, drift, false) == null, "a Hollow appeared in a living domain");
+            require(io.github.rowena151.endoverhaul.domain.Domains.latelySlainAt(end, drift.getX(), drift.getZ()) == null, "a domain whose dragon lives counts as lately slain");
             require(d.getFightOrigin().getY() == pedestal.getY(), "the dragon lands at y " + d.getFightOrigin().getY() + ", not on the socket at " + pedestal.getY());
             d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING);
             d.getPhaseManager().getCurrentPhase().doServerTick();
@@ -2221,7 +2236,9 @@ public final class SmokeTest {
                             rubble++;
                             require(end.getBlockState(q.below()).isFaceSturdy(end, q.below(), net.minecraft.core.Direction.UP), "Fragment Rubble at " + q + " lies on nothing");
                         } else if (st.is(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get())) {
-                            pools++;
+                            // the undercroft's forge under a living city keeps its quenching trough full: no decay
+                            BlockPos w = q.immutable();
+                            if (!alive || start.getPieces().stream().noneMatch(p -> p instanceof io.github.rowena151.endoverhaul.structure.CityUndercroftPiece && p.getBoundingBox().isInside(w))) pools++;
                             if (alive && pools == 1) EndOverhaul.LOGGER.info("SMOKE tears in the Domain City at {}", q);
                             require(st.getFluidState().isSource(), "a city tear pool at " + q + " is flowing: it spilled");
                         } else if (st.is(net.minecraft.world.level.block.Blocks.CHEST)) chests++;
@@ -2435,7 +2452,7 @@ public final class SmokeTest {
                 reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
             }
         }));
-        add.accept(new Check("spawn-cluster arrival rooms get an arrival court (the old gate ruins' stones) with a Wayfinder stone that never points up and an urn, and no portal of any kind", () -> {
+        add.accept(new Check("spawn-cluster arrival rooms get an arrival court (the old gate ruins' stones) with a Wayfinder stone that never points up, nor does a rod set there again, and an urn, and no portal of any kind", () -> {
             var reg = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var room = reg.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "arrival_room")));
@@ -2462,6 +2479,14 @@ public final class SmokeTest {
                             && end.getBlockState(q.below(2)).is(net.minecraft.world.level.block.Blocks.OBSIDIAN)) {
                         rods++;
                         if (st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING) == net.minecraft.core.Direction.UP) up++;
+                        // broken and set again, the rod finds the way too (it looked less far, and pointed up)
+                        BlockPos rod = q.immutable();
+                        end.setBlock(rod, net.minecraft.world.level.block.Blocks.END_ROD.defaultBlockState(), 2);
+                        var well = io.github.rowena151.endoverhaul.lift.EndRodUses.orient(end, rod);
+                        var again = end.getBlockState(rod).getValue(net.minecraft.world.level.block.EndRodBlock.FACING);
+                        if (well == null || again == net.minecraft.core.Direction.UP) up++;
+                        else require(again == st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING), "the court's rod at " + rod + " was made pointing " + st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING) + ", but the nearest standing well is " + again + ": " + well);
+                        EndOverhaul.LOGGER.info("SMOKE arrival rod at {}: made {}, set again {} to {}", rod.toShortString(), st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING), again, well);
                     }
                     if (st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) pots++;
                 }
@@ -4688,8 +4713,8 @@ public final class SmokeTest {
                 || s.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK) || s.is(net.minecraft.world.level.block.Blocks.BUDDING_AMETHYST);
     }
 
-    /** A tear spire's widest base (configured_feature/tear_spire base_max 4.4) plus its lean. */
-    private static final int SPIRE_REACH = 6;
+    /** How far from a stand's crystal, where it breaks the tears, its others and its foot may lie under them. */
+    private static final int SPIRE_REACH = 13;
 
     private static boolean open(ServerLevel level, BlockPos p) {
         for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, 0, -1), p.offset(1, 1, 1)))

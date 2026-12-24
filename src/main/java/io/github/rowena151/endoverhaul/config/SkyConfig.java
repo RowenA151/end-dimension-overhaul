@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.config;
 
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylayer.SkyStairs;
 import io.github.rowena151.endoverhaul.skylayer.SkyWays;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -17,11 +18,11 @@ public final class SkyConfig {
     private static ModConfigSpec.BooleanValue ISLANDS, VEIL, CULL, THERMALS, CATCH, CHAIN, NEST;
     private static ModConfigSpec.IntValue BIOME_BOTTOM, GROUND_CEILING, VEIL_BOTTOM, VEIL_Y, VEIL_TOP, BAND_FOG, VEIL_FALLBACK_FOG,
             ROOST_MAX, ROOST_CLEAR, CRAGS_MIN, CRAGS_MAX, CRAG_Y_MIN, CRAG_Y_MAX, GLASS_MIN, GLASS_MAX,
-            HALO_CELL, HALO_Y, HALO_RADIUS, CRADLE_BOTTOM, CRADLE_CELL, WAY_BREAKS, WAY_RIBS, SHOAL_CELL, SHOAL_Y_MIN, SHOAL_Y_MAX,
+            HALO_CELL, HALO_Y, HALO_RADIUS, CRADLE_BOTTOM, CRADLE_CELL, STAIR_REST, WAY_BREAKS, WAY_RIBS, SHOAL_CELL, SHOAL_Y_MIN, SHOAL_Y_MAX,
             LIFT_REACH, THERMALS_MIN, THERMALS_MAX, THERMAL_BOTTOM, THERMAL_FIGHT, CATCH_TICKS, CHAIN_FLOOR,
             NEST_SCALES, NEST_RIDE, NEST_REACH, CRAG_GAP_MIN, CRAG_GAP_MAX, NEST_PILES, CHAIN_MIN, CHAIN_MAX, SHOAL_GAP_MIN, SHOAL_GAP_MAX,
             VEIL_REACH, VEIL_CLOUD_CLEAR, THERMAL_VIEW, THERMAL_PUFFS, THERMAL_PUFF_TICKS, THERMAL_SOFT;
-    private static ModConfigSpec.DoubleValue ROOST_SHARE, HALO_CHANCE, HALO_CLEAR, CRADLE_CHANCE, WAY_CHANCE, WAY_BLOOMS, SHOAL_CHANCE, SHOAL_CRYSTAL,
+    private static ModConfigSpec.DoubleValue ROOST_SHARE, HALO_CHANCE, HALO_CLEAR, CRADLE_CHANCE, WAY_CHANCE, WAY_BLOOMS, SHOAL_CHANCE, SHOAL_DRIFT, STAIR_CHANCE, SHOAL_CRYSTAL,
             GLASS_GROW, THERMAL_RISE, THERMAL_DOWN, CATCH_SPEED, CATCH_FALL, VEIL_ABOVE, VEIL_BELOW,
             CRAG_STEP, CRAG_LINKS, VEIL_SWELL, VEIL_AIR, VEIL_STORM, THERMAL_PUFF_SIZE;
 
@@ -78,7 +79,7 @@ public final class SkyConfig {
         HALO_CLEAR = b.comment("The Halo: only out past this many times a domain's radius from its centre (the wild Wastes).")
                 .defineInRange("haloDomainClear", 1.15, 1.0, 4.0);
         HALO_Y = b.comment("The Halo: the rings' mean height, y.").defineInRange("haloY", 364, 200, 430);
-        HALO_RADIUS = b.comment("The Halo: its biome's radius round the Fixed Star, End blocks (the rings reach 48).").defineInRange("haloRadius", 64, 52, 256);
+        HALO_RADIUS = b.comment("The Halo: its biome's radius round the Fixed Star, End blocks (the rings reach 57).").defineInRange("haloRadius", 64, 52, 256);
 
         CRADLE_BOTTOM = b.comment("The Wyrm Cradle: lowest y of the band it holds over every dragon domain (the Roost aside).")
                 .defineInRange("cradleBottom", 392, 200, 440);
@@ -90,8 +91,15 @@ public final class SkyConfig {
         WAY_RIBS = b.comment("Blocks between two pairs of ribs along a way (0: no ribs).").defineInRange("wayRibSpacing", w.ribs(), 0, 64);
         WAY_BLOOMS = b.comment("Chance a Breathbloom stands on a block of a way's moss.").defineInRange("wayBreathbloomChance", w.blooms(), 0.0, 1.0);
 
+        STAIR_CHANCE = b.comment("The Wyrm Cradle: chance that broken stones coil up from an islet of the Shoals to a brood rock, where one lies near enough.")
+                .defineInRange("stairChance", SkyStairs.Params.DEFAULT.chance(), 0.0, 1.0);
+        STAIR_REST = b.comment("Every how many stones of a stair a wide one lies (0: none).").defineInRange("stairRest", SkyStairs.Params.DEFAULT.rest(), 0, 64);
+
         SHOAL_CELL = b.comment("The Starward Shoals: at most one chain of islets per square of this many End blocks.").defineInRange("shoalCell", 144, 32, 2048);
         SHOAL_CHANCE = b.comment("The Starward Shoals: chance a square holds a chain.").defineInRange("shoalChance", 0.6, 0.0, 1.0);
+        SHOAL_DRIFT = b.comment("The Starward Shoals: how unevenly the chains lie: 0 the same everywhere, 1 crowded stretches (up to twice shoalChance) and empty ones.",
+                        "With shoalChance far over 0.6 the crowded stretches are full already, so this only thins the rest.")
+                .defineInRange("shoalDrift", SkyLayout.Params.DEFAULT.shoalDrift(), 0.0, 1.0);
         SHOAL_CRYSTAL = b.comment("The Starward Shoals: chance an islet carries a natural Drift Crystal (a chain's first and largest always do; none over",
                 "a dragon domain, where the crystals are still).").defineInRange("shoalCrystalChance", 0.35, 0.0, 1.0);
         CHAIN_MIN = b.comment("The Starward Shoals: fewest islets in a chain.").defineInRange("shoalChainMin", 5, 1, 16);
@@ -133,6 +141,7 @@ public final class SkyConfig {
         SkyMoultConfig.define(b);
         SkyRuinsConfig.define(b);
         SkyObservatoryConfig.define(b);
+        SkyGreatConfig.define(b);
         SkyStormConfig.define(b);
         b.pop();
     }
@@ -162,6 +171,8 @@ public final class SkyConfig {
     }
 
     public static boolean islands() { return b(ISLANDS, true); }
+    public static int starChartScale() { return SkyObservatoryConfig.chartScale(); }
+    public static int starChartAmong() { return SkyObservatoryConfig.chartAmong(); }
     public static int biomeBottom() { return i(BIOME_BOTTOM, 304); }
     public static int groundCeiling() { return i(GROUND_CEILING, 255); }
     public static boolean veil() { return b(VEIL, true); }
@@ -218,7 +229,8 @@ public final class SkyConfig {
                 i(SHOAL_CELL, 144), d(SHOAL_CHANCE, 0.6), d(SHOAL_CRYSTAL, 0.35), syMin, Math.max(syMin, i(SHOAL_Y_MAX, 380)),
                 tMin, Math.max(tMin, i(THERMALS_MAX, 6)), gapMin, Math.max(gapMin, i(CRAG_GAP_MAX, 20)), d(CRAG_STEP, 0.6), d(CRAG_LINKS, 0.8),
                 i(NEST_PILES, 4), chMin, Math.max(chMin, i(CHAIN_MAX, 9)), sgMin, Math.max(sgMin, i(SHOAL_GAP_MAX, 9)), SkyDressingConfig.params(biomeBottom()), SkyAerieConfig.params(), SkyMoultConfig.params(), SkyRuinsConfig.params(), SkyObservatoryConfig.params(),
-                new SkyWays.Params(d(WAY_CHANCE, w.chance()), i(WAY_BREAKS, w.breaks()), i(WAY_RIBS, w.ribs()), d(WAY_BLOOMS, w.blooms())));
+                new SkyWays.Params(d(WAY_CHANCE, w.chance()), i(WAY_BREAKS, w.breaks()), i(WAY_RIBS, w.ribs()), d(WAY_BLOOMS, w.blooms())), SkyGreatConfig.params(), d(SHOAL_DRIFT, SkyLayout.Params.DEFAULT.shoalDrift()),
+                new SkyStairs.Params(d(STAIR_CHANCE, SkyStairs.Params.DEFAULT.chance()), i(STAIR_REST, SkyStairs.Params.DEFAULT.rest())));
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) cache = p;
         return p;
     }

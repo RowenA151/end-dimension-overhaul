@@ -15,8 +15,8 @@ class EndermanPoseTest {
     /** Nothing jumps from one tenth of a tick to the next, and each ends in the pose the next begins with. */
     @Test
     void movesWithoutJumps() {
-        for (Gesture g : new Gesture[] {Gesture.TEAR, Gesture.LIFT, Gesture.THROW, Gesture.BOW, Gesture.COWER, Gesture.GIVE}) {
-            int total = g == Gesture.THROW ? 13 : 36;
+        for (Gesture g : new Gesture[] {Gesture.TEAR, Gesture.LIFT, Gesture.THROW, Gesture.BOW, Gesture.COWER, Gesture.GIVE, Gesture.CRADLE, Gesture.STROKE}) {
+            int total = g == Gesture.THROW ? 13 : g == Gesture.CRADLE ? 150 : 36;
             for (float t = 0; t < total; t += 0.1F) {
                 float jump = far(EndermanPose.at(g, t, total), EndermanPose.at(g, t + 0.1F, total));
                 assertTrue(jump < 0.13F, g + " jumps by " + jump + " at " + t);
@@ -37,6 +37,16 @@ class EndermanPoseTest {
         assertTrue(rest + up.shift()[0] < -30, "hands at " + (rest + up.shift()[0]));
         assertEquals(0, EndermanPose.NONE.shift()[0], 1e-4);
         assertEquals(0, EndermanPose.NONE.shift()[1], 1e-4);
+    }
+
+    /** A small creature is taken off the ground, held before its chest, and set down again. */
+    @Test
+    void handsTakeUpAndSetDown() {
+        int total = 150;
+        float[] low = EndermanPose.at(Gesture.CRADLE, EndermanPose.GRIP, total).hands(), up = EndermanPose.at(Gesture.CRADLE, total / 2F, total).hands(), back = EndermanPose.at(Gesture.CRADLE, total - EndermanPose.GRIP, total).hands();
+        assertTrue(low[1] < 0.35F && Math.abs(low[0] - 1) < 0.25F, "takes hold at " + low[0] + ", " + low[1]);
+        assertTrue(up[1] > 1.4F && up[1] < 2 && Math.abs(up[0] - 1.45F) < 0.25F, "holds it at " + up[0] + ", " + up[1]);
+        assertEquals(low[1], back[1], 0.05F);
     }
 
     /** The throw comes down where it was aimed, near or far, up or down. */
