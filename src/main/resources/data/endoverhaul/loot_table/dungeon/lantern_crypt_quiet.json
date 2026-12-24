@@ -2,6 +2,41 @@
   "type": "minecraft:vault",
   "pools": [
     {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:ward_lantern",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:moth_roost",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:moth_dust",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 6,
+                "max": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:sealed_first_liquid",
+          "weight": 2
+        }
+      ]
+    },
+    {
       "rolls": {
         "type": "minecraft:uniform",
         "min": 2,
@@ -67,21 +102,6 @@
               }
             }
           ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.3
-        }
-      ],
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "endoverhaul:moth_roost"
         }
       ]
     }

@@ -1058,7 +1058,11 @@ public class TrialHallsPiece extends RuinBuild {
 
     private void core(Chamber c, int m) {
         int f = TrialHalls.coreFloor(c);
-        for (int u = -1; u <= 1; u++) for (int w = -1; w <= 1; w++) set(u, f, m + w, look.accent());
+        boolean late = !purpose.theirs();
+        for (int u = -1; u <= 1; u++) for (int w = -1; w <= 1; w++) set(u, f, m + w, !late ? look.accent() : u != 0 && w != 0 ? b(Blocks.END_STONE_BRICKS) : b(Blocks.OBSIDIAN));
+        // the Overworld's builders came long after this hall was laid: they broke its floor open to set their Core down
+        if (late) for (int u = -2; u <= 2; u++) for (int w = -2; w <= 2; w++)
+            if (Math.max(Math.abs(u), Math.abs(w)) == 2 && floor(u, m + w) == f && roll(u, 0, m + w, 121) < 0.55) set(u, f, m + w, b(ModEndStone.END_COBBLESTONE.get()));
         set(0, f + 1, m, ModDungeons.TRIAL_CORE.get().defaultBlockState());
         if (inClip(0, f + 1, m) && level().getBlockEntity(core()) instanceof TrialCoreBlockEntity core) {
             core.setReach(c.reach);

@@ -12,8 +12,10 @@ import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
+import io.github.rowena151.endoverhaul.registry.ModFluids;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -165,7 +167,8 @@ public class CityUndercroftPiece extends TrialHallsPiece implements CityPiece {
         }
         if (room.chamber() == TrialHalls.Chamber.GARDEN && y == 1)
             return bedEdge(u, v) ? purpur(u, y, v) : patch(u, y, v, 26) < 0.3 ? b(ModGround.CHORUS_LOAM.get()) : END_STONE;
-        return super.tread(u, y, v);
+        BlockState laid = super.tread(u, y, v);
+        return worn() && laid == look.floor() && patch(u, 0, v, 26) < 0.34 ? look.worn() : laid;
     }
 
     @Override
@@ -312,9 +315,66 @@ public class CityUndercroftPiece extends TrialHallsPiece implements CityPiece {
     /** What every chamber under a city has, the ones out in the End's kinds too. */
     @Override
     void dress() {
-        if (room.chamber() == null) return;
-        vaultWindow();
-        if (worn()) cobwebs(-room.half(), 0, room.half(), room.len() - 1, room.high(), 0.05);
+        if (room.chamber() != null) {
+            vaultWindow();
+            if (worn()) cobwebs(-room.half(), 0, room.half(), room.len() - 1, room.high(), 0.05);
+        }
+        if (!worn()) return;
+        if (room.chamber() != null) fallIn();
+        seep();
+    }
+
+    /** Where a dead city's weight came through its yard: a corner of the chamber's roof on the floor, and whatever stood there under it. */
+    private void fallIn() {
+        TrialHalls.Chamber c = room.chamber();
+        if (c == TrialHalls.Chamber.GARDEN) return; // its chorus holds that roof
+        List<int[]> fallen = new ArrayList<>();
+        for (int i = 0; i < 24 && fallen.size() < UndercroftConfig.roofFalls(); i++) {
+            int u = (int) (roll(i, 0, 1, 118) * (2 * room.half() + 1)) - room.half(), v = (int) (roll(i, 0, 2, 118) * room.len());
+            if (!canFall(c, u, v) || fallen.stream().anyMatch(p -> Math.hypot(p[0] - u, p[1] - v) < 7)) continue;
+            int f = floor(u, v), top = TrialHalls.ceiling(room, u, v);
+            for (int du = -2; du <= 2; du++) for (int dv = -2; dv <= 2; dv++) if (du * du + dv * dv <= 5) for (int y = f + 1; y < top; y++) set(u + du, y, v + dv, AIR);
+            caveIn(u, v, f, top, 2);
+            fallen.add(new int[] {u, v});
+        }
+    }
+
+    /** Off every way, clear of the fight, the vault and the ship, on one level under one level of roof. */
+    private boolean canFall(TrialHalls.Chamber c, int u, int v) {
+        if (Math.hypot(u, v - c.coreV()) < c.reach + 1 || Math.hypot(u, v - c.vaultV()) < 7 || c == TrialHalls.Chamber.DRYDOCK && Math.abs(u) < 7) return false;
+        int f = floor(u, v), top = TrialHalls.ceiling(room, u, v);
+        if (f == TrialHalls.ROCK) return false;
+        for (int du = -2; du <= 2; du++) for (int dv = -2; dv <= 2; dv++) {
+            if (du * du + dv * dv > 5) continue;
+            int x = u + du, z = v + dv;
+            if (way(x, z) || floor(x, z) != f || TrialHalls.ceiling(room, x, z) != top || TrialHalls.climbs(room, x, z) >= 0) return false;
+        }
+        return true;
+    }
+
+    /** Void tears that have come up through a dead city's floors, as they do in its streets above: in pools along the walls, never on the way through nor where the trial is fought. */
+    private void seep() {
+        if (room.kind() == Kind.STAIR || room.kind() == Kind.POOL || room.kind() == Kind.STEPS) return;
+        TrialHalls.Chamber c = room.chamber();
+        for (int u = -room.half(); u <= room.half(); u++)
+            for (int v = 1; v < room.len(); v++) {
+                int f = floor(u, v);
+                if (f == TrialHalls.ROCK || way(u, v) || patch(u, 0, v, 119) >= UndercroftConfig.seep() || !flat(u, v, f)) continue;
+                if (c != null && (Math.hypot(u, v - c.coreV()) < c.reach + 1 || Math.hypot(u, v - c.vaultV()) < 4 || c == TrialHalls.Chamber.GARDEN && f > 0)) continue;
+                // only under open air: what stands on the floor keeps its footing
+                if (!inClip(u, f + 1, v) || !level().getBlockState(at(u, f + 1, v)).isAir()) continue;
+                set(u, f - 1, v, look.dado());
+                set(u, f, v, b(ModFluids.VOID_TEARS_BLOCK.get()));
+            }
+    }
+
+    /** Whether the floor round (u, v) lies level with it, so that nothing runs off. */
+    private boolean flat(int u, int v, int f) {
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            int x = u + d.getStepX(), z = v + d.getStepZ(), g = floor(x, z);
+            if (g != TrialHalls.ROCK && g < f || g != TrialHalls.ROCK && TrialHalls.climbs(room, x, z) >= 0) return false;
+        }
+        return TrialHalls.climbs(room, u, v) < 0;
     }
 
     private void hall(int m) {

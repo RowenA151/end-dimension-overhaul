@@ -11,16 +11,22 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
 import io.github.rowena151.endoverhaul.structure.CityUndercroft;
 import io.github.rowena151.endoverhaul.structure.CityUndercroftPiece;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /** The small dungeons under End Cities, in real terrain: about as many as asked for, no two alike, and one of each city state and chamber built whole. */
 final class CityUndercroftSmoke {
@@ -87,7 +93,7 @@ final class CityUndercroftSmoke {
                     // a niche or a broken pane has its back wall behind it
                     BlockPos behind = p.offset(Integer.signum(p.getX() - Mth.clamp(p.getX(), b.minX(), b.maxX())), Integer.signum(p.getY() - Mth.clamp(p.getY(), b.minY(), b.maxY())),
                             Integer.signum(p.getZ() - Mth.clamp(p.getZ(), b.minZ(), b.maxZ())));
-                    if (!end.getBlockState(behind).isSolid()) holes++;
+                    if (!end.getBlockState(behind).isSolid() && !(p.getY() > b.maxY() && pocket(end, b, p))) holes++;
                 }
             if (holes > 0) return at + ": " + holes + " holes round its " + (room.chamber() == null ? room.kind() : room.chamber());
         }
@@ -104,5 +110,20 @@ final class CityUndercroftSmoke {
         walker.discard();
         // The search may run out of steps just as it finds the head: a path that ends there has reached it all the same.
         return path != null && (path.canReach() || path.getEndNode() != null && path.getEndNode().asBlockPos().equals(head)) ? null : "no way up the stair of the " + at + " from " + foot + " to " + head + ": " + (path == null ? null : path.getEndNode());
+    }
+
+    /** Where a dead city's roof has come down there is a hollow over the room: closed on every side, a few blocks high. */
+    private static boolean pocket(ServerLevel end, BoundingBox room, BlockPos from) {
+        Set<BlockPos> seen = new HashSet<>(Set.of(from));
+        Deque<BlockPos> open = new ArrayDeque<>(seen);
+        while (!open.isEmpty()) {
+            BlockPos p = open.poll();
+            if (p.getY() > room.maxY() + 7 || seen.size() > 200) return false;
+            for (Direction d : Direction.values()) {
+                BlockPos q = p.relative(d);
+                if (!room.isInside(q) && !end.getBlockState(q).isSolid() && seen.add(q)) open.add(q);
+            }
+        }
+        return true;
     }
 }
