@@ -43,6 +43,9 @@ Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encoun
 | Chorus Moth, Tear Frog (`snap`) | two snaps of the tongue, both a miss; then the moth sits down on the frog's own head, where no tongue reaches | where Grove and pools meet |
 | Scutter, Puffwisp (`bob`) | the Scutter hops under it, the Puffwisp puffs, and up it floats and comes down slowly | where Wastes and Shelf meet |
 | young Vaulter, Shardmole (`whack`) | it springs, the mole is in the ground and comes up somewhere else, three times over | seldom |
+| Tear Frog, Knucklebone (`ferry`) | the frog hops up on the bone and the crab carries it about; it croaks from up there, and hops off | the Bone Shoals and Hushed Shoals |
+| Hushed Peeled, Peeled (`lead`) | the one that still has eyes walks a few steps ahead and waits; the blind one hears where it went and comes after, three times over | the Hushed Shoals |
+| Peeled, Void Mote (`reach`) | it stands before a light it remembers, and the light goes round its head | the deep, and wherever Motes drift |
 | Seam Crawler, Knucklebone (`prod`) | it prods the bone; once it has gone the crab clacks after it | led somewhere |
 | Shellless Shulker, Shulker (`shell`) | it presses up against the shell; the lid lifts a crack | hardly ever |
 | Shellless Shulker, Knucklebone (`house`) | the same with a bone, but there is somebody in it already: the crab drums on its house | hardly ever |
@@ -309,7 +312,7 @@ Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to
 - The Peeled: a right-arm swipe, and if that lands a left backhand. Keep your distance and its arm stretches back, sparks running into it, and whips out over three blocks; a miss drags it to one knee.
 - The Stilled: a two-handed shove, and, less often, both chained fists hauled overhead, grit sifting off them, and brought down in a line that cracks the floor; it hits only what stands in that line, so one step to the side is enough. Nothing is drawn on the ground (Rowen 2026-12-22: effects are part of the creature); a miss leaves it bent over them for a second and a half.
 - Aberrant Enderman: rakes with one arm, then the other, between its blinks.
-- Shellward: rocks back on its hind feet, then shoves; a miss tips it over its front ones. Glares come one after another.
+- Shellward: rocks back on its hind feet, then shoves; a miss tips it over its front ones. For a Glare the lid goes up and air streams into its Eye from the side it stares to, more and more; when it burns, that air goes out again to whoever it struck. Glares come one after another.
 - The First: the blow falls when its raised arm comes down, not before.
 - Wyrm (`wyrmDive`): angered, it circles you a little above. In its turn it rears, neck drawn back into an S, hissing, the air streaming into its mouth; then it dives in a straight line through where you stood, jaws wide and claws out all the way down, bites once as it passes (the jaws clap shut, the stop runs back down its length, it shakes what it holds and flings it off) and climbs away. A dive you step out of or block leaves it reeling in the air, open to a blow. It bites no other way. It waits for a moment when nobody else's blow lands in the `diveGapTicks` (30) before its dive, so there is time to step out of it; after `diveWaitTicks` (60) without one it dives anyway.
 - Wyrm-shadow (`shadowFlare`): before each swoop it stops dead in the air, upright, wings spread and trembling, for `flareTicks` or until it has its turn. Hurt it then and the swoop is off. Its jaws come open a moment before it reaches you and shut as it bites (it worries what it caught); step aside and they clap on nothing.
@@ -406,7 +409,8 @@ each (`kin` in `scripts/mob-sounds.py`; `variant/Voice` picks them). Config `var
 - **Eggshell Knucklebone** (Wyrm Cradle 3): always comes in half a Wyrm Egg. Wild Wyrms drift round it, and a player's blow to it in the egg sets them on that player,
   as breaking a brood egg does. A better house takes it out of the egg, and out of their care.
 - **Hushed Scutter** (Hushed Shoals 4): blind. A monster within 14 blocks (one that bears a grudge, or a Hushed Peeled) has it roll up and rattle, at most every
-  4 seconds; a Sculk Sensor hears it, so one led home is an alarm.
+  4 seconds; a Sculk Sensor hears it, so one led home is an alarm. To a monster that stays about for 10 seconds and hunts nobody it grows used, until that one
+  is after somebody or has been away for a minute; else it would lie rolled up all its life.
 - **Hushed Peeled** (Hushed Shoals 2): no eyes to meet, so no stare. It hears what a Sculk Sensor would within 20 blocks: the first noise turns its head and brings it, a
   second after 30 ticks, or one within 3.5 blocks, sets it on you; 100 ticks without a sound and it has lost you. A thrown thing that lands sends it there and gives nobody away. Wool dampens steps for it as for a sensor.
 

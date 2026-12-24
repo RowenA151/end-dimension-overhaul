@@ -97,6 +97,11 @@ public class HushedPeeled extends Peeled {
         if (heard == null) listen(level, at);
     }
 
+    /** Test hook: something thrown came down at {@code at}. */
+    public void noise(Vec3 at) {
+        if (level() instanceof ServerLevel sl) lure(sl, at);
+    }
+
     private void listen(ServerLevel level, Vec3 at) {
         manners().show("perk", at);
         heard = at;
