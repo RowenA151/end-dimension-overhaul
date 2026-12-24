@@ -173,6 +173,8 @@ final class Actor {
     void beforeTick(double t) {
         place(t, 1.0F);
         boolean ground = def.has("ground") && t >= def.getAsJsonArray("ground").get(0).getAsDouble() && t < def.getAsJsonArray("ground").get(1).getAsDouble();
+        // "feel": 1: on the ground only where something is under its feet, so that it climbs, jumps and falls as a player does
+        if (def.has("feel")) ground &= !entity.level().noCollision(entity, entity.getBoundingBox().move(0, -0.1, 0));
         entity.setOnGround(ground);
         entity.setSprinting(ground && entity.getDeltaMovement().horizontalDistance() > 0.2);
         entity.setInvisible(!shown(t));

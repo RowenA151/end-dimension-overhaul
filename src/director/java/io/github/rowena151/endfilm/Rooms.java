@@ -144,4 +144,14 @@ final class Rooms {
     private static String at(BlockPos p) {
         return "[" + p.getX() + ", " + p.getY() + ", " + p.getZ() + "]";
     }
+
+    /** The Kelp Bells in the {@code cells} squares round (x, z), the biggest first: each one's middle and radius. */
+    static String bells(net.minecraft.server.MinecraftServer s, int x, int z, int cells) {
+        var l = io.github.rowena151.endoverhaul.lattice.EndLattice.get(s);
+        int cell = io.github.rowena151.endoverhaul.config.KelpBellConfig.cell(), ci = Math.floorDiv(x, cell), cj = Math.floorDiv(z, cell);
+        var all = new java.util.ArrayList<io.github.rowena151.endoverhaul.worldgen.KelpBells.Bell>();
+        for (int i = -cells; i <= cells; i++) for (int j = -cells; j <= cells; j++) io.github.rowena151.endoverhaul.worldgen.KelpBells.bell(l, ci + i, cj + j).ifPresent(all::add);
+        all.sort(java.util.Comparator.comparingDouble(b -> -b.radius()));
+        return all.isEmpty() ? "no Kelp Bell there" : all.stream().map(b -> String.format("Kelp Bell: middle %.0f %.0f, radius %.0f", b.x(), b.z(), b.radius())).collect(Collectors.joining("\n"));
+    }
 }
