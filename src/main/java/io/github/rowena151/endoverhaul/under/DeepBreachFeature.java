@@ -35,7 +35,7 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * Dresses a Deep Breach (plan Dec 21) round the hole {@link CaveSites} cut: a Void Slate rim with Breathing Slate shards
+ * Dresses a Deep Breach (plan Dec 21) round the hole {@link CaveSites} cut: cracks of Void Slate and Breathing Slate shards
  * round the mouth, Void Slate strata in the shaft's walls from {@code slateStrataBelowY} (solid below
  * {@code slateSolidBelowY}) with doubled Hoard Crystal veins, a natural Breathing Slate vent and Driftvines on every rest
  * ledge (Abyss Moss below {@code mossBelowY}), a sealed cache on the midway ledge (Crawler Sacs beside it when quiet),
@@ -156,6 +156,8 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
                     }
                     if (ledge && y < mossBelow) put = moss;
                     else if (nearThroat && CaveSites.inThroat(s, x, y, z, 1.5) && bell.mossed(x + y, z - y, 0) && open(level, x, y, z)) put = moss;
+                    // the ground round the mouth stays pale up to its edge: dark on dark, the hole looked like a patch of slate
+                    if (put != null && y >= s.kind().breach().mouthFromY() && !CaveSites.inShaft(s, x, y, z, 1) && level.getBlockState(m.set(x, y + 1, z)).isAir()) put = null;
                     if (put != null) {
                         level.setBlock(m.set(x, y, z), put, Block.UPDATE_CLIENTS);
                         any = true;
@@ -176,9 +178,12 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         return false;
     }
 
-    /** The mouth: a Void Slate rim {@code rimWidth} wide on the island top round it, a few Breathing Slate shards set in. */
+    /**
+     * The mouth: pale ground up to its very edge, so the dark of the shaft shows as a hole, with cracks of Void Slate that
+     * run out from it and a few Breathing Slate shards set in.
+     */
     private static boolean rim(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
-        int width = UnderConfig.breachRimWidth();
+        int width = UnderConfig.breachRimCracks();
         double far = s.kind().mouthR() * 1.3 + width + s.kind().breach().wander() + 2;
         double[] a0 = CaveSites.axis(s, s.kind().breach().mouthFromY() + 10);
         if (x0 + 16 < a0[0] - far || x0 > a0[0] + far || z0 + 16 < a0[1] - far || z0 > a0[1] + far) return false;
@@ -188,7 +193,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
             for (int z = z0; z < z0 + 16; z++) {
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
                 if (y < s.kind().breach().mouthFromY() - 4) continue;
-                if (CaveSites.inShaft(s, x, y, z, 0) || !CaveSites.inShaft(s, x, y, z, width + 0.5)) continue;
+                if (CaveSites.inShaft(s, x, y, z, 0) || !CaveSites.inShaft(s, x, y, z, width + 0.5) || !cracked(s, x, y, z)) continue;
                 BlockState b = level.getBlockState(m.set(x, y, z));
                 if (b.isAir() || !b.isSolidRender(level, m)) continue;
                 level.setBlock(m, slate, Block.UPDATE_CLIENTS);
@@ -202,6 +207,21 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
             level.setBlock(m, io.github.rowena151.endoverhaul.life.LifeRules.deepLook(natural(), potential(s)), Block.UPDATE_CLIENTS);
         }
         return any;
+    }
+
+    /** How many cracks run out from a mouth. */
+    private static final int CRACKS = 9;
+
+    /** Whether one of the mouth's cracks runs through a block beside it: each has a length of its own, bends, and thins to nothing. */
+    private static boolean cracked(CaveSites.Site s, int x, int y, int z) {
+        double[] a = CaveSites.axis(s, y);
+        double dx = x + 0.5 - a[0], dz = z + 0.5 - a[1], t = Math.atan2(dz, dx), d = Math.sqrt(dx * dx + dz * dz), out = d - CaveSites.shaftRadius(s, y, t);
+        double turn = (t + 0.09 * Math.sin(out * 0.9 + s.ph())) / (Math.PI * 2) * CRACKS + s.ph();
+        long i = Math.floorMod((long) Math.floor(turn), (long) CRACKS);
+        double length = UnderConfig.breachRimCracks() * (0.35 + 0.65 * frac(mix(s.seed() ^ 0xC2ACCL ^ i)));
+        if (out > length) return false;
+        double aside = Math.abs(turn - Math.floor(turn) - 0.5) / CRACKS * Math.PI * 2 * d;
+        return aside < 0.5 + 0.7 * (1 - Math.max(0, out) / length);
     }
 
     /** The columns {x, z} its rim's Breathing Slate shards are set in. */
