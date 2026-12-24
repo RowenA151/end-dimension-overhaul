@@ -92,6 +92,7 @@ public final class BoneShoals {
             Dragonfall.Site site = l == null ? null : DragonfallSource.at(l, x0 + 8, z0 + 8, 12);
             if (site == null) return false;
             ground(ctx.level(), DragonfallSource.falls(l), site, noise(l.seed()), x0, z0, ctx.random());
+            if (!DragonfallSource.bones(l, site).in(x0 >> 4, z0 >> 4)) splinter(ctx.level(), DragonfallSource.falls(l), site, x0, z0, ctx.random());
             return true;
         }
     }
@@ -121,6 +122,47 @@ public final class BoneShoals {
                 for (int dz = -3; dz <= 3; dz++)
                     if (dx * dx + dz * dz + dy * dy / (flat * flat) <= rad * rad + r.nextDouble() * 0.8 && level.getBlockState(m.set(cx + dx, cy + 1 + dy, cz + dz)).isAir())
                         level.setBlock(m, stone, Block.UPDATE_CLIENTS);
+    }
+
+    /**
+     * Out where the skeleton doesn't reach, now and then the end of a rib that flew off when the dragon struck: it stands on its broken
+     * end in the slate and curves away from the body, thick below and a point above. Never past its own chunk.
+     */
+    private static void splinter(WorldGenLevel level, Dragonfall falls, Dragonfall.Site site, int x0, int z0, RandomSource r) {
+        if (r.nextDouble() >= BoneShoalsConfig.splinterChance()) return;
+        int cx = 0, cz = 0, low = 0, high = 0;
+        boolean stands = false;
+        for (int t = 0; t < 6 && !stands; t++) {
+            cx = x0 + 5 + r.nextInt(6);
+            cz = z0 + 5 + r.nextInt(6);
+            low = Integer.MAX_VALUE;
+            high = Integer.MIN_VALUE;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++) {
+                    int top = top(falls, site, cx + dx, cz + dz);
+                    low = Math.min(low, top);
+                    high = Math.max(high, top);
+                }
+            stands = low != Integer.MIN_VALUE && high - low <= 2; // not over a crack
+        }
+        if (!stands) return;
+        int tall = BoneShoalsConfig.splinterMin() + r.nextInt(Math.max(1, BoneShoalsConfig.splinterMax() - BoneShoalsConfig.splinterMin() + 1));
+        double away = Math.atan2(cz + 0.5 - site.z(), cx + 0.5 - site.x()) + (r.nextDouble() - 0.5) * 1.6, lean = Math.min(4, tall * (0.25 + 0.2 * r.nextDouble()));
+        BlockState bone = Blocks.BONE_BLOCK.defaultBlockState();
+        Direction.Axis flat = Math.abs(Math.cos(away)) > Math.abs(Math.sin(away)) ? Direction.Axis.X : Direction.Axis.Z;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int k = low - high - 1; k < tall; k++) {
+            double t = Math.max(0, k / (double) tall), off = lean * t * t, thick = 1.5 - 1.05 * t;
+            double ax = cx + 0.5 + Math.cos(away) * off, az = cz + 0.5 + Math.sin(away) * off;
+            for (int x = (int) Math.floor(ax - 2); x <= ax + 2; x++)
+                for (int z = (int) Math.floor(az - 2); z <= az + 2; z++) {
+                    boolean core = x == (int) Math.floor(ax) && z == (int) Math.floor(az);
+                    if (!core && Math.hypot(x + 0.5 - ax, z + 0.5 - az) > thick - 0.35 || x < x0 || x > x0 + 15 || z < z0 || z > z0 + 15) continue;
+                    BlockState there = level.getBlockState(m.set(x, high + 1 + k, z));
+                    if (k >= 0 && !there.isAir()) continue;
+                    level.setBlock(m, bone.setValue(RotatedPillarBlock.AXIS, t > 0.75 ? flat : Direction.Axis.Y), Block.UPDATE_CLIENTS);
+                }
+        }
     }
 
     /** The topmost block of the ground in column (x, z), or {@link Integer#MIN_VALUE}. */

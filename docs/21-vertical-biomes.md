@@ -267,6 +267,8 @@ down, and the deep has been living off it since. The design is Claude's (Rowen l
 - **The skeleton** (`terrain/DragonBones`, pure) is about 185 blocks from horns to tail, one of a kind each time: walk up the
   tail, through the ribs like a nave, along the neck to the skull. The ground under the head is pressed flat and whole, the chin has sprung open along its seam, and the tongue bone runs from the ground between the jaws up into the brain case, the way in on foot. One wing's fingers bridge the cracks; the other is broken. Some ribs are
   snapped. In the brain case stand six First Urns: the First who had served this dragon came down after it and kept what was left of it as they keep their own (Claude, 2026-12-23). The middle one holds its Marrow (`pots/dragonfall_marrow`), the others a stack each (`pots/dragonfall`: wing membrane, now and then a Dragon Scale).
+- **Rib ends** (2026-12-24; `splinterChance` 0.6 a chunk): out where the skeleton doesn't reach, the ends of ribs that flew off as it struck stand in the plates, `splinterMin` 5 to
+  `splinterMax` 11 tall, curving away from the body: bone on the horizon from any edge of the ground. Tour `bones-splinter`.
 - **The breath still in it** (`boneshoals/BoneBreath`). While someone is there, every `breathTicks` 3600 a pale star-gold light runs through the Marrow
   Bones from the tail to the skull in `travelTicks` 260, creaking as it goes. The eyes light; the jaws draw air in and breathe out, `blowReach` 18
   blocks, and push whoever stands before them. A little of the marrow swells full (`fullMost` 10), and pistons do not move it. The time comes from the game's clock and the seed, so nothing is saved.
