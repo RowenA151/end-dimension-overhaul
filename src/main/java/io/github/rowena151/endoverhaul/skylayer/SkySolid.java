@@ -20,7 +20,7 @@ public final class SkySolid {
     private final Map<Long, int[]> grounds = new HashMap<>();
     private static final java.util.Set<SkyShapes.Mat> NO_GROUND = java.util.EnumSet.of(SkyShapes.Mat.VINE, SkyShapes.Mat.VINE_RIPE, SkyShapes.Mat.VINE_TIP,
             SkyShapes.Mat.CRYSTAL_CLUSTER_DOWN, SkyShapes.Mat.BREATHBLOOM, SkyShapes.Mat.CHORUS, SkyShapes.Mat.CHORUS_FLOWER, SkyShapes.Mat.TEARS,
-            SkyShapes.Mat.SPORE_PUFF, SkyShapes.Mat.DRIFT_CRYSTAL, SkyShapes.Mat.WYRM_EGG, SkyShapes.Mat.END_ROD, SkyShapes.Mat.CHAIN, SkyShapes.Mat.URN,
+            SkyShapes.Mat.SPORE_PUFF, SkyShapes.Mat.DRIFT_CRYSTAL, SkyShapes.Mat.WYRM_EGG, SkyShapes.Mat.UPFALL_BEAM, SkyShapes.Mat.END_ROD, SkyShapes.Mat.CHAIN, SkyShapes.Mat.URN,
             SkyShapes.Mat.TATTERS, SkyShapes.Mat.TATTERS_TIP, SkyShapes.Mat.MOULT_URN,
             SkyShapes.Mat.RUIN_URN, SkyShapes.Mat.STAR_URN, SkyShapes.Mat.SHULKER, SkyShapes.Mat.YOKED, SkyShapes.Mat.STILLED, SkyShapes.Mat.WICK, SkyShapes.Mat.CITY_VAULT_NORTH, SkyShapes.Mat.CITY_VAULT_EAST, SkyShapes.Mat.CITY_VAULT_SOUTH, SkyShapes.Mat.CITY_VAULT_WEST);
 

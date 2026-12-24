@@ -11,6 +11,7 @@ import io.github.rowena151.endoverhaul.skylayer.SkyDressing;
 import io.github.rowena151.endoverhaul.migration.MigrationMap;
 import io.github.rowena151.endoverhaul.migration.MigrationRoute;
 import io.github.rowena151.endoverhaul.migration.Migrations;
+import io.github.rowena151.endoverhaul.skylayer.SkyGreat;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
 import io.github.rowena151.endoverhaul.skylayer.SkyWays;
 import io.github.rowena151.endoverhaul.skylayer.SkyMoult;
@@ -18,6 +19,7 @@ import io.github.rowena151.endoverhaul.skylayer.SkyObservatory;
 import io.github.rowena151.endoverhaul.skylayer.SkyRuins;
 import io.github.rowena151.endoverhaul.skylife.Skyfish;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
+import io.github.rowena151.endoverhaul.skylayer.SkyStairs;
 import io.github.rowena151.endoverhaul.skylayer.ThermalSync;
 import io.github.rowena151.endoverhaul.registry.ModSky;
 import io.github.rowena151.endoverhaul.rasp.Rasp;
@@ -78,7 +80,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "moult", "shoal", "veil", "thermal", "life", "fly", "carry", "migrate", "storms", "dress", "forms", "deeds", "film", "aerie", "ruins", "observatory")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "moult", "shoal", "veil", "thermal", "life", "fly", "carry", "migrate", "storms", "dress", "forms", "deeds", "film", "aerie", "ruins", "observatory", "great", "stair", "survey")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -103,6 +105,9 @@ final class SkyLayerTour {
                 case "aerie" -> aerie(sink);
                 case "ruins" -> ruins(sink);
                 case "observatory" -> observatory(sink);
+                case "great" -> great(sink);
+                case "stair" -> stair(sink);
+                case "survey" -> survey(sink);
                 default -> {}
             }
         }
@@ -1195,6 +1200,103 @@ final class SkyLayerTour {
                 eye(k.x() + k.radius() + 8, k.top() + 7, k.z() + k.radius() * 0.6, k.x(), k.top(), k.z());
             });
     }
+
+    /** The Great Shoals nearest the start, from outside, under, on and in: the first is seen whole, two more only from afar. */
+    private static void great(VisualPassTour.Sink sink) {
+        great(sink, "off", 0, 500, g -> spot(g, 0.5, g.width() + 62, g.base() + 20, 0, 0, g.base() + 2));
+        great(sink, "nose", 0, 60, g -> spot(g, g.length() + 24, 7, g.base() - 6, g.length() * 0.5, 0, g.base() - 4));
+        great(sink, "mouth", 0, 60, g -> spot(g, g.length() * 0.86, 0, g.floor() + 2.62, 0, 0, g.floor() + 4));
+        great(sink, "cave", 0, 60, g -> spot(g, g.length() * SkyGreat.VENT - 7, 3, g.floor() + 2.62, g.length(), -3, g.floor() + 3));
+        great(sink, "vent", 0, 60, g -> spot(g, g.length() * SkyGreat.VENT + 11, 5, g.vent()[1] + 8, g.length() * SkyGreat.VENT - 8, 0, g.base()));
+        great(sink, "back", 0, 60, g -> spot(g, g.length() * SkyGreat.FLAT, 0, g.flat()[1] + 2.62, g.length(), 0, g.base() + 10));
+        great(sink, "under", 0, 60, g -> spot(g, -10, -g.width() - 30, g.base() - 34, 8, 0, g.base() - 6));
+        great(sink, "second", 1, 420, g -> spot(g, -20, -g.width() - 66, g.base() + 16, 0, 0, g.base()));
+        great(sink, "third", 2, 420, g -> spot(g, g.length() + 50, 40, g.base() + 12, 0, 0, g.base()));
+    }
+
+    private static void great(VisualPassTour.Sink sink, String name, int which, int wait, java.util.function.Function<SkyGreat.Great, double[]> view) {
+        sink.add("skyx-great-" + name, List.of(), wait, () -> {
+            List<SkyGreat.Great> all = new java.util.ArrayList<>();
+            for (int i = -5; i <= 5; i++)
+                for (int j = -5; j <= 5; j++) {
+                    SkyGreat.Great g = SkyGreat.great(lat, p, i, j);
+                    if (g != null) all.add(g);
+                }
+            all.sort(java.util.Comparator.comparingDouble(g -> Math.hypot(g.x(), g.z())));
+            SkyGreat.Great g = all.get(which);
+            if (wait > 60) load(g.x(), g.z(), 128);
+            double[] v = view.apply(g);
+            EndOverhaul.LOGGER.info("TOUR great shoal {} {} {}", g.x(), g.base(), g.z());
+            eye(v[0], v[1], v[2], v[3], v[4], v[5]);
+        });
+    }
+
+    /** An eye and what it looks at, each so far along and across a Great Shoal at a height. */
+    private static double[] spot(SkyGreat.Great g, double u, double v, double y, double tu, double tv, double ty) {
+        int[] a = g.column(u, v), b = g.column(tu, tv);
+        return new double[] {a[0] + 0.5, y, a[1] + 0.5, b[0] + 0.5, ty, b[1] + 0.5};
+    }
+
+    /** The coil of stones up to a nest nearest the first domain's middle: whole, from its foot, on it half way and from the nest. */
+    private static void stair(VisualPassTour.Sink sink) {
+        stair(sink, "whole", 420, s -> new double[] {s.nest().x() + 74, s.nest().top() + 6, s.nest().z() + 40, s.nest().x(), s.nest().top() - 24, s.nest().z()});
+        stair(sink, "foot", 60, s -> {
+            var a = s.stones().get(0);
+            var b = s.stones().get(8);
+            double dx = a.x() - s.foot().x(), dz = a.z() - s.foot().z(), d = Math.hypot(dx, dz);
+            return new double[] {a.x() - dx / d * 5, a.y() + 4.5, a.z() - dz / d * 5, b.x(), b.y() + 4, b.z()};
+        });
+        stair(sink, "half", 60, s -> {
+            var a = s.stones().get(s.stones().size() / 2);
+            var b = s.stones().get(s.stones().size() / 2 + 9);
+            return new double[] {a.x(), a.y() + 2.62, a.z(), b.x(), b.y() + 3, b.z()};
+        });
+        stair(sink, "top", 60, s -> {
+            var b = s.stones().get(s.stones().size() - 9);
+            return new double[] {s.nest().x(), s.nest().top() + 14, s.nest().z(), b.x(), b.y(), b.z()};
+        });
+    }
+
+    private static void stair(VisualPassTour.Sink sink, String name, int wait, java.util.function.Function<SkyStairs.Stair, double[]> view) {
+        sink.add("skyx-stair-" + name, List.of(), wait, () -> {
+            Cluster c = lat.cluster(0, 0);
+            int e = lat.settings().endScale(), ci = Math.floorDiv(c.centerX() * e, p.cradleCell()), cj = Math.floorDiv(c.centerZ() * e, p.cradleCell());
+            for (int r = 0; r < 14; r++)
+                for (int i = ci - r; i <= ci + r; i++)
+                    for (int j = cj - r; j <= cj + r; j++) {
+                        SkyStairs.Stair s = Math.max(Math.abs(i - ci), Math.abs(j - cj)) != r ? null : SkyStairs.stair(lat, p, i, j);
+                        if (s == null) continue;
+                        if (wait > 60) load(s.nest().x(), s.nest().z(), 96);
+                        double[] v = view.apply(s);
+                        EndOverhaul.LOGGER.info("TOUR stair {} {} {}, {} stones", s.nest().x(), s.nest().top(), s.nest().z(), s.stones().size());
+                        eye(v[0], v[1], v[2], v[3], v[4], v[5]);
+                        return;
+                    }
+        });
+    }
+
+    /** The sky as it comes, not as a stop picks it: {@code SURVEY} chance places, each from standing height on the island nearest it, one way and then the other. */
+    private static void survey(VisualPassTour.Sink sink) {
+        for (int k = 0; k < SURVEY; k++) {
+            long h = SkyLayout.hash(lat.seed(), k, 0, 0x50F7);
+            double x = (SkyLayout.unit(h) - 0.5) * 9000, z = (SkyLayout.unit(SkyLayout.hash(h, 1, 0, 0)) - 0.5) * 9000;
+            for (int turn = 0; turn < 2; turn++) {
+                int way = turn;
+                sink.add("skyx-survey-" + k + (turn == 0 ? "a" : "b"), List.of(), turn == 0 ? 420 : 60, () -> {
+                    int[] at = SkyLayout.landmarks(lat, p, x, z, 600).stream().filter(l -> l[3] != SkyLayout.NEST && l[3] != 48)
+                            .min(java.util.Comparator.comparingDouble(l -> Math.hypot(l[0] - x, l[2] - z))).orElseThrow();
+                    load(at[0], at[2], 128);
+                    int y = at[1] + 12;
+                    while (y > at[1] - 8 && end.getBlockState(new BlockPos(at[0], y, at[2])).isAir()) y--;
+                    double a = SkyLayout.unit(SkyLayout.hash(h, 2, 0, 0)) * Math.PI * 2 + way * Math.PI;
+                    EndOverhaul.LOGGER.info("TOUR survey {}: {}", at, SkyLayout.biomeAt(lat, p, at[0], y, at[2]));
+                    eye(at[0] + 0.5, y + 2.62, at[2] + 0.5, at[0] + Math.cos(a) * 20, y + 0.6, at[2] + Math.sin(a) * 20);
+                });
+            }
+        }
+    }
+
+    private static final int SURVEY = 8;
 
     /** The shapes of the Shoals' large islets, each from beside it. */
     private static void forms(VisualPassTour.Sink sink) {
