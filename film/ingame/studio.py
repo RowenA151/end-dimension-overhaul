@@ -63,6 +63,14 @@ class Film:
         """A player off the ground, whose walk's heights count: (time, x, y, z). For whoever rises, sinks or climbs."""
         self.actors[name] = dict(type='player', acts=1, skin=skin, slim=slim, ground=[1e9, 1e9], **more)
 
+    def mount(self, name, kind, nbt='', rider='rider', skin='traveler.png', slim=True, wear=None):
+        """A creature that is ridden, and its rider ({rider}), who sits where the game seats a player. The creature's way is a shot's fly, like a glider's
+        (times from -1 on, so that it is under way as the picture begins); it moves and turns by itself along it. In a shot: facts=dict(name=[(1, 'DATA_CHARGE', 20), (2, 'anim', 'land'),
+        ...]) for what the game would tell of it, off=dict(rider=[(from, to)]) with a fly for the rider while it is not in the saddle, heads=dict(rider=[(time, yaw, pitch)]) for
+        its head. Only seen: nothing on the server knows of them."""
+        self.actors[name] = dict(type=kind, told=1, nbt='{' + nbt + '}', saddle=1)
+        if rider: self.actors[rider] = dict(type='player', skin=skin, slim=slim, light=7, saddle=1, ride=name, rideFrom=-1e9, wear=wear or {})
+
     @staticmethod
     def school(tag, kind, n, at, to, base, radius=30, gap=2, nbt=''):
         """For cast: {n} wild skyfish about {at} (tags: {tag}0, {tag}1 ...), whose patch of air lies round {to}: that is the way they swim.
@@ -135,6 +143,7 @@ class Film:
         path = {a: [] for a in self.actors}
         aim = {a: [] for a in self.actors}
         jumps = {a: [] for a in self.actors}
+        rides = {a: dict(facts=[], off=[], look=[]) for a in self.actors if 'saddle' in self.actors[a]}
         for n, s in enumerate(self.list):
             if only is not None and s['name'] not in only: continue
             if alone: n = 0
@@ -154,14 +163,20 @@ class Film:
                     see.append(dict(tag=w, type=c[1], at=move([c[2][0], 0, c[2][1]] if len(c[2]) == 2 else c[2]), yaw=c[3], **({'floor': 1} if len(c[2]) == 2 else {}), **more))
                 else: see.append(dict(w, at=move(w['at'])))
             js = dict(name=s['name'], n=n, t=[t, t + s['dur']], see=see, size=s['size'], up=s['up'], fov=s['fov'], side=s['side'], lift=s['lift'],
-                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'fly')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
-            if 'eye' in s['more']:  # told by places, not by what it shows
+                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'fly', 'facts', 'off', 'heads')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
+            if 'eye' in s['more']:  # told by places, not by what it shows; with eyeOf='name', atOf='name' counted from that actor
                 for k in ('see', 'near', 'look', 'from'): js.pop(k, None)
-                js['eye'], js['at'] = ([[k[0], *move(k[1:])] for k in s['more'][q]] for q in ('eye', 'look'))
+                js['eye'], js['at'] = ([[k[0], *(k[1:] if of in js else move(k[1:]))] for k in s['more'][q]] for q, of in (('eye', 'eyeOf'), ('look', 'atOf')))
             shots.append(js)
             for a in self.actors:
-                if 'glide' in self.actors[a]:  # along its way, from a second before to a second after; elsewhere out of sight
+                if 'glide' in self.actors[a] or a in rides:  # along its way, from a second before to a second after; elsewhere out of sight
                     w = [[k[0], *move(k[1:])] for k in s['more'].get('fly', {}).get(a, [(0, 0, -150, 0), (1, 0, -150, 1)])]
+                    if a in rides:
+                        rides[a]['facts'] += [[t + k[0], *k[1:]] for k in s['more'].get('facts', {}).get(a, [])]
+                        rides[a]['off'] += [[t + k[0], t + k[1]] for k in s['more'].get('off', {}).get(a, [])]
+                        if 'ride' in self.actors[a]:
+                            h = s['more'].get('heads', {}).get(a, [(0, 0, 0)])
+                            rides[a]['look'] += 2 * [[t - 8, *h[0][1:]]] + [[t + k[0], *k[1:]] for k in h] + 2 * [[t + s['dur'] + 1, *h[-1][1:]]]
                     path[a] += 2 * [[t - 8, *w[0][1:]]] + [[t + k[0], *k[1:]] for k in w] + 2 * [[t + w[-1][0] + 1, *w[-1][1:]]]
                     continue
                 w = [[k[0], k[1], k[2], k[3]] if len(k) == 4 else [k[0], k[1], 0, k[2]] for k in s['walk'].get(a, [(0, 0, -150, 0)])]
@@ -195,7 +210,7 @@ class Film:
                 if rest and isinstance(rest[0], dict): e.update(rest[0])
                 elif rest: e['at' if isinstance(rest[0], str) else 'pos'] = rest[0]
                 events.append([t + when, e])
-        actors = {a: dict(d, path=path[a], jumps=jumps[a], **({} if 'glide' in d else dict(aim=aim[a], ground=d.get('ground', [-1e9, 1e9])))) for a, d in self.actors.items()}
+        actors = {a: dict(d, path=path[a], jumps=jumps[a], **{k: v for k, v in rides.get(a, {}).items() if v}, **({} if 'glide' in d or a in rides else dict(aim=aim[a], ground=d.get('ground', [-1e9, 1e9])))) for a, d in self.actors.items()}
         o = self.at
         return dict(dict(origin=[o[0] + .5, o[1], o[2] + .5], fps=self.fps, samples=4, shutter=.5, preroll=1.2, width=1920, height=1080, firstWait=20, wait=5, gamma=1.0, clean=1, quit=0,
                     setup=['time set 6000', 'gamerule doFireTick false', 'weather clear'], pack=self.pack, light=self.light, actors=actors, shots=shots, events=sorted(events, key=lambda e: e[0])), **{**self.more, **settings})

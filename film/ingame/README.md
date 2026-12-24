@@ -41,6 +41,9 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   level places up there. `along=dict(flyer='ray0')` in place of `beside` keeps those places counted from the creature all through the shot;
   `watch=dict(traveler='lance')` turns an actor to whichever of lance0, lance1 ... is about to strike; `facing=0` counts the camera's side from that heading instead of the creature's own. Two config keys
   can share a name: write `skyfish.fleeRange`, or the setting lands on another creature. A school keeps to its spot with a small `radius` in `F.school`; what wild creatures do differs a little in each take, so look at every take. Example: `films/eco_sky.py`.
+- Riding: `F.mount('drifter', 'endoverhaul:void_drifter', nbt='...')` is a creature and the player on its back, seated where the game seats them. Its way is a shot's `fly`, like a glider's; `facts` tells what
+  the game would show of it (a charge, a one-off clip), `off` is when the rider is not in the saddle, `heads` turns the rider's head. Only seen: the server knows nothing of them, so cast a real creature for
+  feeding and the like. An `off` that reaches before a shot's start hides the rider in the shot before it. Example: `films/ho_riding.py`.
 - Rooms and halls: `stage.py ask "halls hollow_pith"` lists the nearest trial dungeons of a look room by room (Trial Core, vaults, ways in), `ask "pieces X Z"` every piece of
   the structures at a place, `ask "undercrofts X Z 40"` the rooms under the 40 End Cities nearest there, `ask "bells X Z 8"` the Kelp Bells in the 8 squares each way, `ask "endoverhaul locate aerie"` (`observatory`, `skyruin`) the sky's. The stage's search for a camera finds rock in there, so give the camera's
   places: `F.room('store', 4, at=[286, 43, 4430], eye=[(0, -2.5, 2.6, 0), (4, -1, 2.2, 0)], look=[2, 1, -1.5], light=LOOKS['halls'])`. An actor does
