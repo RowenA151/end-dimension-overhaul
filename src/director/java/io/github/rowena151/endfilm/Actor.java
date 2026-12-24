@@ -52,6 +52,8 @@ final class Actor {
         if (def.has("nbt")) {
             CompoundTag tag = TagParser.parseTag(def.get("nbt").getAsString());
             entity.load(tag);
+            // what a client only knows by being told: the game's own server side of the same creature says it
+            if (def.has("told")) entity.getEntityData().assignValues(told(type, tag));
         }
         if (def.has("wear")) for (var e : def.getAsJsonObject("wear").entrySet()) {
             var item = new ItemParser(level.registryAccess()).parse(new com.mojang.brigadier.StringReader(e.getValue().getAsString()));
@@ -77,6 +79,50 @@ final class Actor {
         Vec3 at = path(from > -1.0E8 ? from : 0);
         entity.moveTo(at.x, at.y, at.z, 0, 0);
         level.addEntity(entity);
+    }
+
+    /** All that the server would tell of such a creature: its settings, its saddle, what it has eaten. */
+    private static java.util.List<net.minecraft.network.syncher.SynchedEntityData.DataValue<?>> told(String type, CompoundTag tag) {
+        var s = Minecraft.getInstance().getSingleplayerServer();
+        return s.submit(() -> {
+            Entity e = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(type)).create(s.getLevel(Director.stage));
+            e.load(tag);
+            var all = e.getEntityData().getNonDefaultValues();
+            return all == null ? java.util.List.<net.minecraft.network.syncher.SynchedEntityData.DataValue<?>>of() : all;
+        }).join();
+    }
+
+    private int nextFact = -1;
+
+    /**
+     * {@code "facts": [[time, name, value], ...]}: what the game tells of a mount only while a real rider's keys move it. A name in capitals is one of its
+     * synced values ({@code DATA_CHARGE}); {@code "anim"} plays one of its one-off clips; {@code "swing"} has a rider swing its hand.
+     */
+    private void facts(double t) {
+        if (!def.has("facts")) return;
+        JsonArray all = def.getAsJsonArray("facts");
+        if (nextFact < 0) for (nextFact = 0; nextFact < all.size() && all.get(nextFact).getAsJsonArray().get(0).getAsDouble() < t; ) nextFact++; // what was told in the shots before this one
+        for (; nextFact < all.size() && all.get(nextFact).getAsJsonArray().get(0).getAsDouble() <= t; nextFact++) {
+            JsonArray f = all.get(nextFact).getAsJsonArray();
+            String what = f.get(1).getAsString();
+            if (what.equals("swing")) ((LivingEntity) entity).swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            else if (what.equals("anim")) ((software.bernie.geckolib.animatable.GeoEntity) entity).triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, f.get(2).getAsString());
+            else tell(what, f.get(2));
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void tell(String name, com.google.gson.JsonElement value) {
+        try {
+            var f = entity.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            var key = (net.minecraft.network.syncher.EntityDataAccessor<Object>) f.get(null);
+            Object was = entity.getEntityData().get(key);
+            entity.getEntityData().set(key, was instanceof Boolean ? (Object) (value.getAsDouble() != 0) : was instanceof Byte ? (Object) value.getAsByte()
+                    : was instanceof Integer ? (Object) value.getAsInt() : (Object) value.getAsFloat());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalArgumentException("no " + name + " in " + entity.getClass().getSimpleName(), e);
+        }
     }
 
     private double num(String key, double other) {
@@ -168,7 +214,17 @@ final class Actor {
     }
 
     boolean riding(double t) {
-        return mount != null && t >= rideFrom && t < rideTo;
+        return mount != null && t >= rideFrom && t < rideTo && seated(t) >= 1;
+    }
+
+    /** How far it is in its seat (0: on its own path). {@code "off": [[from, to], ...]}: when it is not on its mount; it takes a moment to get on and off. */
+    private double seated(double t) {
+        double on = 1;
+        if (def.has("off")) for (var o : def.getAsJsonArray("off")) {
+            double a = o.getAsJsonArray().get(0).getAsDouble(), b = o.getAsJsonArray().get(1).getAsDouble();
+            if (t > a && t < b + 0.35) on = Math.min(on, Math.max(1 - (t - a) / 0.25, t < b ? 0 : (t - b) / 0.35));
+        }
+        return on;
     }
 
     /** Body yaw, head yaw and pitch. {@code aim} keys, a place from the origin, turn all of it there from its eyes. */
@@ -192,6 +248,8 @@ final class Actor {
             return new float[] {(float) f[0], (float) f[1]};
         }
         Vec3 d = path(t + 0.15).subtract(path(t - 0.15));
+        // standing, it faces where it goes next, or where it came from
+        for (int i = 1; def.has("saddle") && d.horizontalDistance() < 1.0E-4 && i < 80; i++) d = path(t + (i % 2 == 0 ? -i : i) * 0.1 + 0.15).subtract(path(t + (i % 2 == 0 ? -i : i) * 0.1 - 0.15));
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90, pitch = (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG);
         return new float[] {yaw, pitch};
     }
@@ -200,6 +258,12 @@ final class Actor {
     Vec3 pos(double t, Map<String, Actor> cast) {
         if (mount == null || t < rideFrom - 0.0001) return path(t);
         Actor m = cast.get(mount);
+        if (seat == null) { // where the game itself seats a rider
+            double on = seated(t);
+            if (on <= 0) return path(t);
+            Vec3 sits = m.pos(t, cast).add(m.entity.getPassengerRidingPosition(entity).subtract(m.entity.position())).subtract(entity.getVehicleAttachmentPoint(m.entity));
+            return on >= 1 ? sits : path(t).lerp(sits, on * on * (3 - 2 * on));
+        }
         double[] s = seat.at(t);
         Vec3 up = new Vec3(m.turned(t).transform(new org.joml.Vector3f((float) s[0], (float) s[1] - m.entity.getBbHeight() * 0.5F, (float) s[2])))
                 .add(0, m.entity.getBbHeight() * 0.5, 0);
@@ -241,6 +305,7 @@ final class Actor {
         entity.setOnGround(ground);
         entity.setSprinting(ground && entity.getDeltaMovement().horizontalDistance() > 0.2);
         entity.setInvisible(!shown(t));
+        facts(t);
         if (floor && ground && shown(t)) steps(t);
         Actor m = mount == null ? null : Director.cast.get(mount);
         if (m != null && riding(t) && entity.getVehicle() != m.entity) entity.startRiding(m.entity, true);

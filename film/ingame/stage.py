@@ -170,6 +170,8 @@ def faults(F, take, name):
     pics = sorted(glob.glob(f'{d}/s*.jpg'))
     if not pics: return ['no pictures'], ''
     marks = rows(f'{d}/marks.tsv'); cam = next((m[1] for m in marks if m[0] == 'camera'), ''); marks = [m for m in marks if m[0] != 'camera']
+    on = {**s['walk'], **s['more'].get('fly', {})}; away = {a for a, d in F.actors.items() if a not in on and d.get('ride') not in on and a not in s['see']}  # who isn't in this shot can't be missing from it
+    marks = [m for m in marks if m[2] not in away]
     t0 = json.load(open(f'{d}/shot.json'))['t'][0]; img = {}
     grab = lambda i: img.setdefault(i, np.asarray(Image.open(pics[min(i, len(pics) - 1)]).convert('L').resize((480, 270)), np.uint8))
     tally = {}
