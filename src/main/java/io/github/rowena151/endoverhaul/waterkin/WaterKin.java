@@ -151,6 +151,24 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
         return haven == null || haven.distanceToSqr(position()) < 0.09 ? want.scale(0.1) : toward(haven, Math.max(fast, 0.04));
     }
 
+    /** It turns in a curve, and near the water's edge that curve may lead out through it, into the void under a lake: there it stops short. */
+    private void heldIn() {
+        Vec3 v = getDeltaMovement(), mid = position().add(0, getBbHeight() / 2, 0);
+        if (v.lengthSqr() < 1.0E-6 || !wet(mid) || !dry(mid.add(v))) return;
+        for (Vec3 along : new Vec3[] {new Vec3(v.x, 0, v.z), new Vec3(v.x, v.y, 0), new Vec3(0, v.y, v.z), new Vec3(0, v.y, 0), new Vec3(v.x, 0, 0), new Vec3(0, 0, v.z)})
+            if (!dry(mid.add(along))) {
+                setDeltaMovement(along);
+                return;
+            }
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    /** Open air: neither water nor anything it would bump into. */
+    private boolean dry(Vec3 p) {
+        BlockPos at = BlockPos.containing(p);
+        return !level().getFluidState(at).is(FluidTags.WATER) && level().getBlockState(at).getCollisionShape(level(), at).isEmpty();
+    }
+
     private static Vec3 turned(Vec3 dir, double yaw, double tilt) {
         if (yaw == 0 && tilt == 0) return dir;
         Vec3 d = yaw == 0 ? dir : dir.yRot((float) yaw);
@@ -315,6 +333,7 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
     @Override
     public void travel(Vec3 input) {
         if (isControlledByLocalInstance() && isInWater()) {
+            if (!isDeadOrDying()) heldIn();
             move(MoverType.SELF, getDeltaMovement());
             if (isDeadOrDying()) setDeltaMovement(getDeltaMovement().scale(0.85)); // nothing steers it any more
             calculateEntityAnimation(false);

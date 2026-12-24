@@ -353,4 +353,114 @@ final class FarMeetings {
     private static void quiet(LivingEntity frog) {
         if (frog.getPose() == Pose.CROAKING) frog.setPose(Pose.STANDING);
     }
+
+    /** A Tear Frog hops up on a Knucklebone's bone and is carried about on it; it croaks from up there, and hops off again. */
+    static boolean ferry(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        TearFrog frog = (TearFrog) me;
+        Knucklebone crab = (Knucklebone) o;
+        if (frog.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)) frog.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET); // its brain walks it about besides
+        if (crab.shut() || crab.getTarget() != null || crab.moving() || crab.company().busy() || crab.isLeashed()) return false;
+        if (g.there == 0) {
+            g.hold(o, 20);
+            if (!Encounters.reach(me, o, 0.9, 1.6, t)) return t < 300;
+            if (Math.abs(o.getY() - me.getY()) > 1 || !o.level().getEntitiesOfClass(TearFrog.class, o.getBoundingBox().inflate(0, 0.5, 0), f -> f != me && f.getY() > o.getY() + 0.5).isEmpty()) return false; // out of a hop's reach, or somebody rides already
+            g.at = me.position();
+            g.there = 1;
+            me.setPose(Pose.LONG_JUMPING);
+            return true;
+        }
+        int n = ++g.there;
+        if (n < 12) { // up it goes
+            double u = n / 12.0;
+            Vec3 top = new Vec3(o.getX(), o.getBoundingBox().maxY, o.getZ());
+            if (!put(me, g.at.lerp(top, u).add(0, 2.4 * u * (1 - u), 0))) return false;
+            g.hold(o, 5);
+            return true;
+        }
+        if (n == 12 && me.getPose() == Pose.LONG_JUMPING) me.setPose(Pose.STANDING);
+        if (n < 260) {
+            if (!put(me, new Vec3(o.getX(), o.getBoundingBox().maxY, o.getZ()))) return false; // under a low roof it slips off
+            me.resetFallDistance();
+            me.setYRot(o.yBodyRot);
+            me.yBodyRot = me.yHeadRot = o.yBodyRot;
+            if (n == 20) Encounters.answer(o, "look_up", me); // it feels that
+            if (n < 60) g.hold(o, 5);
+            else if (n % 50 == 10) { // and off with it
+                Vec3 on = net.minecraft.world.entity.ai.util.LandRandomPos.getPos(crab, 7, 2);
+                if (on != null) crab.getNavigation().moveTo(on.x, on.y, on.z, 0.9);
+            }
+            if ((n == 110 || n == 200) && !frog.chorus().hushed()) {
+                frog.croak();
+                frog.chorus().swell();
+            }
+            return true;
+        }
+        if (n == 260) {
+            Vec3 way = Vec3.directionFromRotation(0, o.yBodyRot).yRot(1.6F);
+            if (!Encounters.ground(o, way)) way = way.reverse();
+            if (!Encounters.ground(o, way)) return false; // the void on both sides: it slides down where it is
+            me.setDeltaMovement(way.scale(0.22).add(0, 0.36, 0));
+            me.hasImpulse = true;
+        }
+        return n < 290;
+    }
+
+    /** Moves {@code me} to {@code at}, unless there is a block in the way. */
+    private static boolean put(PathfinderMob me, Vec3 at) {
+        if (!me.level().noCollision(me, me.getBoundingBox().move(at.subtract(me.position())).deflate(1.0E-3))) return false;
+        me.setPos(at);
+        me.setDeltaMovement(Vec3.ZERO);
+        return true;
+    }
+
+    /** The blind one listens for the one that can see: that walks a few steps ahead, waits, and is found by its footfalls, three times over. */
+    static boolean lead(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        // a noise is worth more to it than a guide; and the guide may have a player's eyes to answer
+        if (!((io.github.rowena151.endoverhaul.peeled.Peeled) me).calm() || !((io.github.rowena151.endoverhaul.peeled.Peeled) o).calm()) return false;
+        PathfinderMob guide = (PathfinderMob) o;
+        if (g.there == 0) { // a leg begins with the two of them together
+            g.hold(o, 20);
+            if (!Encounters.reach(me, o, 0.8, 0.7, t)) return t < 1400;
+            if (g.times == 3) g.times = 10;
+            if (g.times == 0) Encounters.answer(o, "perk", me);
+        }
+        int n = ++g.there;
+        if (g.times == 10) { // together, a while
+            g.hold(o, 20);
+            me.getLookControl().setLookAt(o, 10, 40);
+            return n < 80;
+        }
+        if (n < 40) {
+            g.hold(o, 5);
+            return true;
+        }
+        if (n < 100) {
+            me.getNavigation().stop();
+            if (n == 50) {
+                Vec3 on = net.minecraft.world.entity.ai.util.LandRandomPos.getPosAway(guide, 8, 2, me.position());
+                if (on != null) guide.getNavigation().moveTo(on.x, on.y, on.z, 0.7);
+            }
+            if (n == 70) Encounters.answer(me, "perk", o); // it hears where that went
+            return true;
+        }
+        g.there = 0;
+        g.times++;
+        return true;
+    }
+
+    /** What is coming apart stands before a light it remembers, and the light goes round its head. */
+    static boolean reach(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        var mote = (io.github.rowena151.endoverhaul.mote.VoidMote) o;
+        if (g.there == 0) {
+            if (!Encounters.reach(me, o, 0.5, 0.6, t)) return t < 300;
+            Encounters.answer(me, "perk", o);
+        }
+        int n = ++g.there;
+        me.getNavigation().stop();
+        me.getLookControl().setLookAt(o, 8, 40);
+        double a = me.getId() + n * 0.028; // no faster than a mote can follow
+        mote.drawTo(new Vec3(me.getX() + Math.cos(a) * 1.2, me.getEyeY() + 0.15 * Mth.sin(n * 0.06F), me.getZ() + Math.sin(a) * 1.2));
+        if (n == 150) Encounters.answer(me, "look_up", o);
+        return n < 320;
+    }
 }

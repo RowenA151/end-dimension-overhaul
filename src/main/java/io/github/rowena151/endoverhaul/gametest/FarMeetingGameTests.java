@@ -404,4 +404,68 @@ public class FarMeetingGameTests {
             MobLifeWaterGameTests.clear(h);
         });
     }
+
+    @GameTest(template = "empty5", batch = "far_ferry", timeoutTicks = 900)
+    public static void aFrogRidesOnAKnucklebone(GameTestHelper h) {
+        two(h, ModTearPond.TEAR_FROG.get(), ModBoneShoals.KNUCKLEBONE.get(), (frog, crab) -> {
+            BooleanSupplier up = ever(h, frog, "ferry", () -> Math.abs(frog.getY() - crab.getBoundingBox().maxY) < 0.1 && frog.distanceToSqr(crab) < 1);
+            Vec3[] from = {null}; // where it was mounted
+            BooleanSupplier carried = ever(h, frog, "ferry", () -> {
+                if (!up.getAsBoolean()) return false;
+                if (from[0] == null) from[0] = crab.position();
+                return frog.getY() > crab.getY() + 0.5 && crab.position().distanceTo(from[0]) > 1.5;
+            });
+            meet(h, "ferry", frog, crab, () -> up.getAsBoolean() && carried.getAsBoolean() && !Encounters.at(frog, "ferry") && frog.onGround());
+        });
+    }
+
+    /** The crab shuts under a frog in the middle of its hop: the frog comes down and is itself again. */
+    @GameTest(template = "empty5", batch = "far_ferry_shut", timeoutTicks = 900)
+    public static void aFrogStoppedInItsHopStandsAgain(GameTestHelper h) {
+        two(h, ModTearPond.TEAR_FROG.get(), ModBoneShoals.KNUCKLEBONE.get(), (frog, crab) -> {
+            boolean[] hopped = {false};
+            h.onEachTick(() -> {
+                if (hopped[0] || !Encounters.at(frog, "ferry") || frog.getPose() != net.minecraft.world.entity.Pose.LONG_JUMPING) return;
+                hopped[0] = true;
+                crab.hide(60);
+            });
+            meet(h, "ferry", frog, crab, () -> hopped[0] && !Encounters.at(frog, "ferry") && frog.onGround() && frog.getPose() != net.minecraft.world.entity.Pose.LONG_JUMPING);
+        });
+    }
+
+    /** A noise is worth more to a Hushed Peeled than its guide. */
+    @GameTest(template = "empty5", batch = "far_lead_noise", timeoutTicks = 900)
+    public static void aNoiseEndsTheLeading(GameTestHelper h) {
+        two(h, io.github.rowena151.endoverhaul.registry.ModVariants.HUSHED_PEELED.get(), io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), (blind, guide) -> {
+            boolean[] heard = {false};
+            h.onEachTick(() -> {
+                if (heard[0] || !Encounters.at(blind, "lead")) return;
+                heard[0] = true;
+                blind.noise(blind.position().add(6, 0, 0));
+            });
+            meet(h, "lead", blind, guide, () -> heard[0] && blind.heard() != null && !Encounters.at(blind, "lead") && blind.position().distanceTo(blind.heard()) < 3);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_lead", timeoutTicks = 1800)
+    public static void aPeeledLeadsABlindOne(GameTestHelper h) {
+        two(h, io.github.rowena151.endoverhaul.registry.ModVariants.HUSHED_PEELED.get(), io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), (blind, guide) -> {
+            BooleanSupplier apart = ever(h, blind, "lead", () -> guide.distanceTo(blind) > 4);
+            boolean[] found = {false};
+            h.onEachTick(() -> found[0] |= apart.getAsBoolean() && Encounters.at(blind, "lead") && guide.distanceTo(blind) < 2);
+            meet(h, "lead", blind, guide, () -> found[0] && !Encounters.at(blind, "lead"));
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_reach", timeoutTicks = 900)
+    public static void aMoteGoesRoundAPeeledsHead(GameTestHelper h) {
+        two(h, io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get(), (peeled, mote) -> {
+            java.util.Set<Integer> sides = new java.util.HashSet<>();
+            h.onEachTick(() -> {
+                if (Encounters.at(peeled, "reach") && mote.position().distanceTo(peeled.getEyePosition()) < 1.8)
+                    sides.add((int) Math.floor(Math.atan2(mote.getZ() - peeled.getZ(), mote.getX() - peeled.getX()) / (Math.PI / 2)));
+            });
+            meet(h, "reach", peeled, mote, () -> sides.size() == 4);
+        });
+    }
 }

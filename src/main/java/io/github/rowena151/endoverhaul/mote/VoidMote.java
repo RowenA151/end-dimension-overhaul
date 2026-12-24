@@ -205,6 +205,16 @@ public class VoidMote extends AmbientCreature implements io.github.rowena151.end
     /** Ticks before it can be flung again. */
     private int flung;
 
+    /** Drawn by somebody it circles: it drifts toward {@code to}, if that is open air. */
+    public void drawTo(Vec3 to) {
+        if (!openAt(level(), BlockPos.containing(to))) return;
+        target = to;
+        drawn = 5;
+    }
+
+    /** Ticks it still goes only where it is drawn. */
+    private int drawn;
+
     /** Flung away from {@code from}, a couple of blocks through open air; it drifts back home after. */
     public void scatter(Vec3 from) {
         Vec3 off = position().subtract(from);
@@ -281,7 +291,8 @@ public class VoidMote extends AmbientCreature implements io.github.rowena151.end
                 if (openAt(level(), next)) home = next;
             }
         }
-        if (target == null || target.distanceToSqr(position()) < 0.25 || random.nextInt(200) == 0) {
+        if (drawn > 0) drawn--;
+        else if (target == null || target.distanceToSqr(position()) < 0.25 || random.nextInt(200) == 0) {
             double r = perch != null || lure != null ? EndOverhaulConfig.rodMotePerchRoam() : EndOverhaulConfig.moteRoam();
             Vec3 next = Vec3.atCenterOf(home).add((random.nextDouble() * 2 - 1) * r, (random.nextDouble() * 2 - 1) * r * 0.4, (random.nextDouble() * 2 - 1) * r);
             // Motes avoid the End caves (never a lit path down): a mote whose home is out in the open never wanders under an island.

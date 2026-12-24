@@ -123,6 +123,12 @@ public final class Encounters {
                 new Row("snap", ModPrey.CHORUS_MOTH.get(), ModTearPond.TEAR_FROG.get(), 10, 120, (a, b) -> !b.isBaby() && !b.isInWater() && !((TearFrog) b).inTears(), FarMeetings::snap),
                 new Row("bob", ModPrey.SCUTTER.get(), ModPuffwisps.PUFFWISP.get(), 10, 120, (a, b) -> !((Puffwisp) b).giant() && ((Puffwisp) b).skyHome() == null && awake(b) && b.getY() > a.getY() && b.getY() - a.getY() < 5, FarMeetings::bob),
                 new Row("whack", ModVaulters.VAULTER.get(), ModPrey.SHARDMOLE.get(), 10, 80, (a, b) -> a.isBaby() && awake(b), FarMeetings::whack),
+                // the deep's own
+                new Row("ferry", ModTearPond.TEAR_FROG.get(), ModBoneShoals.KNUCKLEBONE.get(), 12, 200, (a, b) -> !a.isBaby() && !a.isInWater() && !((TearFrog) a).inTears() && !((Knucklebone) b).moving() && !((Knucklebone) b).shut()
+                        && ((Knucklebone) b).getTarget() == null && Math.abs(b.getY() - a.getY()) < 3, FarMeetings::ferry),
+                new Row("lead", io.github.rowena151.endoverhaul.registry.ModVariants.HUSHED_PEELED.get(), ModPeeled.PEELED.get(), 14, 300, (a, b) -> ((io.github.rowena151.endoverhaul.variant.HushedPeeled) a).calm() && ((EnderMan) b).getTarget() == null
+                        && Math.abs(b.getY() - a.getY()) < 3, FarMeetings::lead),
+                new Row("reach", ModPeeled.PEELED.get(), io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get(), 12, 200, (a, b) -> ((io.github.rowena151.endoverhaul.mote.VoidMote) b).perch() == null && b.getY() > a.getY() - 0.5 && b.getY() < a.getY() + 4.5, FarMeetings::reach),
                 // hardly ever, or once somebody has led one of them here
                 new Row("lamp", ModPrey.CHORUS_MOTH.get(), ModCityFolk.WICK.get(), 12, 80, (a, b) -> !((ChorusMoth) a).resting() && !((Wick) b).isCowering(), Encounters::circle),
                 new Row("settle", ModPrey.CHORUS_MOTH.get(), ModCityFolk.STILLED.get(), 12, 80, (a, b) -> ((Stilled) b).isFree() && ((Stilled) b).calm() && !((Stilled) b).isCarrying(), FarMeetings::settle),
@@ -340,6 +346,7 @@ public final class Encounters {
         @Override
         public void stop() {
             if (other instanceof Frog f) unpose(f);
+            if (mob.getPose() == Pose.LONG_JUMPING) mob.setPose(Pose.STANDING); // stopped in the middle of its hop
             if (other instanceof Shulker s && times > 0 && s.getTarget() == null) ((ShulkerPeekInvoker) s).endoverhaul$peek(0);
             other = null;
             mob.getNavigation().stop();

@@ -52,6 +52,9 @@ final class FilmHerds {
         meet(end, onlys, "shell", "endoverhaul:shellless_shulker", "", "minecraft:shulker", "", 5, 300, sink);
         meet(end, onlys, "orbs", "endoverhaul:chorus_moth", "", "endoverhaul:breath_grazer", "", 7, 260, sink);
         meet(end, onlys, "prod", "endoverhaul:seam_crawler", "", "endoverhaul:knucklebone", "", 5, 260, sink);
+        meet(end, onlys, "ferry", "endoverhaul:tear_frog", "", "endoverhaul:knucklebone", "", 5, 400, sink);
+        meet(end, onlys, "lead", "endoverhaul:hushed_peeled", "", "endoverhaul:peeled", "", 8, 560, sink);
+        meet(end, onlys, "reach", "endoverhaul:peeled", "", "endoverhaul:void_mote", "", 6, 420, sink);
         meet(end, onlys, "snap", "endoverhaul:chorus_moth", "", "endoverhaul:tear_frog", "", 4, 420, sink);
         meet(end, onlys, "settle", "endoverhaul:chorus_moth", "", "endoverhaul:stilled", ",Free:1b,Worn:0b", 6, 480, sink);
         meet(end, onlys, "lamp", "endoverhaul:chorus_moth", "", "endoverhaul:wick", ",Open:1b", 5, 300, sink);
