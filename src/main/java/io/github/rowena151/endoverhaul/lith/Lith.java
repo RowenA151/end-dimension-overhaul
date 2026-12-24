@@ -740,7 +740,7 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
         if (!pick && !source.isCreativePlayer()) amount *= (float) EndOverhaulConfig.lithOtherDamage();
         float effective = net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(this, amount, source, getArmorValue(),
                 (float) getAttributeValue(Attributes.ARMOR_TOUGHNESS));
-        if (lane != null && effective >= getHealth() && invulnerableTime <= 10 && isVehicle() && state(lane, sl.getGameTime()).dock() == LithPath.Dock.NONE) {
+        if (lane != null && effective >= getHealth() && (invulnerableTime <= 10 || io.github.rowena151.endoverhaul.enhance.ShotEffects.volley(source)) && isVehicle() && state(lane, sl.getGameTime()).dock() == LithPath.Dock.NONE) {
             // Never drops its riders into the void: it limps on to the nearer end and crumbles there.
             setHealth(1.0F);
             lane.dying = true;

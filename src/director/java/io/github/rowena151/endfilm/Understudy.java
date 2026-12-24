@@ -1,0 +1,134 @@
+package io.github.rowena151.endfilm;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.StringReader;
+import com.mojang.logging.LogUtils;
+import io.github.rowena151.endoverhaul.enhance.WornEffects;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.commands.arguments.item.ItemParser;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
+
+/**
+ * Stands where a player actor stands, on the server, under the same entity id: what it does (a blow, a shot, a gift) is done by the game's
+ * own rules, and what the server then tells clients about it (its hands, its swing, a chain it holds) lands on the actor everyone sees.
+ */
+final class Understudy extends FakePlayer {
+    static final Map<String, Understudy> ALL = new ConcurrentHashMap<>();
+    private final String name;
+
+    private Understudy(ServerLevel level, String name) {
+        super(level, new GameProfile(UUID.nameUUIDFromBytes(("endfilm:" + name).getBytes()), name));
+        this.name = name;
+    }
+
+    /** The one for the player actor {@code name}, made on first call. Server thread. */
+    static Understudy of(ServerLevel level, String name, Vec3 at) {
+        return ALL.computeIfAbsent(name, n -> {
+            Understudy u = new Understudy(level, n);
+            new EmbeddedChannel(u.connection.getConnection()); // mods look for a channel before they send it anything
+            u.moveTo(at.x, at.y, at.z);
+            u.getAbilities().instabuild = false;
+            try { // a fake player never ticks its first seconds' invulnerability away, and creatures are to reach it
+                var f = net.minecraft.server.level.ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+                f.setAccessible(true);
+                f.setInt(u, 0);
+            } catch (ReflectiveOperationException e) {
+                LogUtils.getLogger().warn("FILM understudy stays unhurt", e);
+            }
+            u.getAttribute(Attributes.FALL_DAMAGE_MULTIPLIER).setBaseValue(0);
+            level.addNewPlayer(u);
+            return u;
+        });
+    }
+
+    static ItemStack item(net.minecraft.core.HolderLookup.Provider lookup, String s) {
+        try {
+            var i = new ItemParser(lookup).parse(new StringReader(s));
+            return new ItemStack(i.item(), 1, i.components());
+        } catch (Exception e) {
+            throw new IllegalArgumentException("no such item: " + s, e);
+        }
+    }
+
+    /** Once a server tick, before the world's: where its actor is now, and a player's own tick (a bow drawn, a shield up). */
+    static void tickAll() {
+        for (Understudy u : ALL.values()) {
+            Actor a = Director.cast.get(u.name);
+            if (a == null) continue;
+            u.follow(a);
+            try {
+                u.doTick();
+            } catch (RuntimeException e) {
+                LogUtils.getLogger().error("FILM understudy", e);
+            }
+            u.follow(a);
+            u.setHealth(u.getMaxHealth());
+        }
+    }
+
+    private void follow(Actor a) {
+        double t = Director.now();
+        Vec3 at = a.pos(t, Director.cast);
+        float[] f = a.facing(t);
+        moveTo(at.x, at.y, at.z, f[1], f[2]);
+        yBodyRot = f[0];
+        setYHeadRot(f[1]);
+        setDeltaMovement(Vec3.ZERO);
+        setOnGround(true);
+        resetFallDistance();
+    }
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return false;
+    }
+
+    @Override
+    public boolean canHarmPlayer(net.minecraft.world.entity.player.Player player) {
+        return true;
+    }
+
+    /** {@code {"do": what, "by": actor, ...}} from a scene's events. Server thread. */
+    static void act(ServerLevel level, JsonObject o) {
+        Understudy u = ALL.get(o.get("by").getAsString());
+        Actor a = Director.cast.get(u.name);
+        if (a != null) u.follow(a);
+        InteractionHand hand = o.has("off") ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        Entity to = null;
+        if (o.has("at")) for (Entity e : level.getAllEntities()) if (e.getTags().contains(o.get("at").getAsString())) to = e;
+        if (o.has("at") && to == null) throw new IllegalStateException("nobody called " + o.get("at"));
+        switch (o.get("do").getAsString()) {
+            case "hold" -> u.setItemSlot(EquipmentSlot.byName(o.has("slot") ? o.get("slot").getAsString() : "mainhand"), item(level.registryAccess(), o.get("item").getAsString()));
+            case "carry" -> u.getInventory().setItem(20, item(level.registryAccess(), o.get("item").getAsString()).copyWithCount(o.get("n").getAsInt()));
+            case "swing" -> u.swing(hand, true);
+            case "attack" -> {
+                for (int i = 0; i < 40; i++) u.attackStrengthTicker++;
+                u.swing(hand, true);
+                u.attack(to);
+            }
+            case "give" -> u.interactOn(to, hand);
+            case "use" -> u.gameMode.useItem(u, level, u.getItemInHand(hand), hand);
+            case "release" -> u.releaseUsingItem();
+            case "stop" -> u.stopUsingItem();
+            case "crouch" -> u.setShiftKeyDown(o.get("on").getAsBoolean());
+            case "airjump" -> {
+                u.setOnGround(false);
+                WornEffects.airJump(u);
+            }
+            default -> throw new IllegalArgumentException("no such act: " + o);
+        }
+    }
+}

@@ -19,4 +19,12 @@ A scene file: `origin`, `fps`, `samples` (pictures averaged into one: motion blu
 - `shots`: `t`, and curves timed from the shot's start: `eye`, `at`, `fov`, `roll`, `shake`. `eyeOf`/`atOf` count from an actor, `eyeLocal` turns with it,
   `eyeLag` follows it late. For a face on a mount, hang the camera on the mount, not the rider.
 
+What the game itself is to do (since the enhancements film, `film/ingame/enhance.py`, cut by `enhance_cut.py`):
+- An actor with `"acts": 1` has an understudy: a fake player on the server in the same place, so creatures see it and its items work. Events for it are
+  objects instead of commands: `{"do": "attack", "by": actor, "at": tag}`. Acts: `hold` (`item`, `slot`), `carry` (`item`, `n`), `swing`, `attack`, `give`
+  (uses the held item on the entity tagged `at`), `use`, `release`, `stop`, `crouch` (`on`), `airjump`; `"off": 1` for the other hand.
+- `aim` is a curve of the place an actor looks at; it turns body, head and shots. Two keys at the same time are a cut.
+- Every sound the game plays is written to `out/sounds.tsv` with its scene time, place and the camera's, so the cut can use the game's own.
+- Give each shot its own stretch of the clock, and summon creatures on the ground's real height: one block too low and they suffocate, flashing red.
+
 Credits: Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0) and Fresh Animations by FreshLX must be named wherever a film made with them is shown. No pack files here.
