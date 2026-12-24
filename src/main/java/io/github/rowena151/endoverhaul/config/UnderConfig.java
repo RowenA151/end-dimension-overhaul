@@ -389,7 +389,7 @@ public final class UnderConfig {
             1.5, 0.45, 6.0, 4);
     static final Map<EndZones.Zone, Double> LANTERN_CHANCE = Map.of(EndZones.Zone.GROVE, 0.95, EndZones.Zone.MUSHROOM, 0.95, EndZones.Zone.MARGIN, 0.35);
     private static ModConfigSpec.IntValue L_SCATTER, L_ROOST_DROP, L_ROOSTS_MIN, L_ROOSTS_MAX, L_CAPACITY, L_BASE_LIGHT, L_LIGHT_PER_MOTH, L_SHEAR_DUST, L_CALM_LIGHT, L_CALM_REACH,
-            L_HATCH_TICKS, L_HATCH_FLOWER, L_MOTH_CAP, L_MOTH_CAP_RANGE, L_ROOST_SEARCH, L_ROOST_TICK, L_GARDEN_MIN, L_GARDEN_MAX, L_PLANTS_MIN, L_PLANTS_MAX,
+            L_HATCH_FLOWER, L_MOTH_CAP, L_MOTH_CAP_RANGE, L_ROOST_SEARCH, L_ROOST_TICK, L_GARDEN_MIN, L_GARDEN_MAX, L_PLANTS_MIN, L_PLANTS_MAX,
             L_GARDEN_PATCHES_MIN, L_GARDEN_PATCHES_MAX, L_PLANT_SPACING, L_ROOST_SPACING, L_ROOST_PULL,
             L_MOUTH_RANGE, L_MOUTH_PLANTS, L_CRAWLERS_QUIET, L_VINE_MAX, L_OUT_ALIVE, L_OUT_QUIET, L_STAY, L_COMPANY_RANGE, L_RESTOCK, L_STALL, L_SACS_QUIET, L_SACS_ALIVE, L_SAC_HEIGHT,
             L_LEAD_MOTHS, L_LEAD_MOST, L_LEAD_AFTER, L_LEAD_REST, L_LEAD_RANGE, G_SPAWN_TRIES;
@@ -417,7 +417,6 @@ public final class UnderConfig {
         L_SHEAR_DUST = b.comment("Moth Dust a full roost (5 dust) gives to shears when calmed.").defineInRange("roostShearDust", 3, 0, 16);
         L_CALM_LIGHT = b.comment("Block light under a roost that calms it (End Rod, Void Froglight, a lit Duskcap).").defineInRange("calmLight", 10, 1, 15);
         L_CALM_REACH = b.comment("Blocks under a roost the calming light may be.").defineInRange("calmReach", 3, 1, 8);
-        L_HATCH_TICKS = b.comment("Ticks between hatchings in a roost with 2 or more moths and a chorus flower near (about 2.5 minutes).").defineInRange("hatchTicks", 3000, 20, 1000000);
         L_HATCH_FLOWER = b.comment("Blocks round a roost a chorus flower must be for it to hatch.").defineInRange("hatchFlowerRange", 8, 1, 32);
         L_MOTH_CAP = b.comment("A roost hatches nothing while this many Chorus Moths are within mothCapRange.").defineInRange("mothCap", 8, 0, 64);
         L_MOTH_CAP_RANGE = b.comment("Blocks round a roost the moth cap counts.").defineInRange("mothCapRange", 16, 1, 64);
@@ -486,7 +485,6 @@ public final class UnderConfig {
     public static int roostShearDust() { return get(L_SHEAR_DUST, 3); }
     public static int roostCalmLight() { return get(L_CALM_LIGHT, 10); }
     public static int roostCalmReach() { return get(L_CALM_REACH, 3); }
-    public static int roostHatchTicks() { return get(L_HATCH_TICKS, 3000); }
     public static int roostHatchFlowerRange() { return get(L_HATCH_FLOWER, 8); }
     public static int roostMothCap() { return get(L_MOTH_CAP, 8); }
     public static int roostMothCapRange() { return get(L_MOTH_CAP_RANGE, 16); }

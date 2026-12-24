@@ -42,6 +42,14 @@ public final class MothFlights {
         return NbtUtils.readBlockPos(m.getPersistentData(), HOME).orElse(null);
     }
 
+    /** It won't be back at its roost (killed, or somebody's now): a wild roost makes up for it slowly. */
+    public static void taken(ServerLevel level, ChorusMoth m) {
+        BlockPos home = home(m);
+        if (home == null || level.isLoaded(home) && Nests.kept(level.getBlockState(home))) return;
+        m.getPersistentData().remove(HOME); // lost once, whatever becomes of it
+        RoostLosses.get(level).lose(home, level.getGameTime());
+    }
+
     /** A rest made a flower grow: the moth carries a dust home. */
     public static void giveDust(ChorusMoth m) {
         m.getPersistentData().putBoolean(DUST, true);
@@ -139,7 +147,7 @@ public final class MothFlights {
 
         @Override
         public boolean canUse() {
-            if (!(moth.level() instanceof ServerLevel level) || moth.resting() || moth.fed()) return false; // a fed one is on its way to a cocoon, not home
+            if (!(moth.level() instanceof ServerLevel level) || moth.resting() || moth.fed() || moth.hasCustomName()) return false; // a fed one is on its way to a cocoon, not home; a named one would lose its name inside
             path.clear();
             roost = null;
             flue = null;

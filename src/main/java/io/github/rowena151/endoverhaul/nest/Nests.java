@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -40,6 +41,14 @@ import net.minecraft.world.phys.BlockHitResult;
  */
 public final class Nests {
     private Nests() {}
+
+    /** Set down by a player: like a beehive it holds who lives there, and never makes up for losses by itself as a wild one does. */
+    public static final BooleanProperty KEPT = BooleanProperty.create("kept");
+
+    /** Whether {@code s} is a nest a player set down. */
+    public static boolean kept(BlockState s) {
+        return s.hasProperty(KEPT) && s.getValue(KEPT);
+    }
 
     /** A nest that shears can empty. */
     public interface Shearable {

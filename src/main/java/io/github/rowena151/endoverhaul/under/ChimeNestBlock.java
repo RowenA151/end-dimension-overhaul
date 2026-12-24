@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.under;
 
 import io.github.rowena151.endoverhaul.config.UnderConfig;
+import io.github.rowena151.endoverhaul.nest.Nests;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
@@ -42,12 +43,26 @@ public class ChimeNestBlock extends Block {
 
     public ChimeNestBlock(BlockBehaviour.Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(FED, false).setValue(EGG, false));
+        registerDefaultState(stateDefinition.any().setValue(FED, false).setValue(EGG, false).setValue(Nests.KEPT, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(FED, EGG);
+        b.add(FED, EGG, Nests.KEPT);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+        return defaultBlockState().setValue(Nests.KEPT, true);
+    }
+
+    /** One moved with an egg on the way goes on with it. */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+        super.onPlace(state, level, pos, old, moved);
+        if (old.is(this) || level.isClientSide) return;
+        if (state.getValue(FED)) level.scheduleTick(pos, this, UnderConfig.breedCooldown());
+        else if (state.getValue(EGG)) level.scheduleTick(pos, this, UnderConfig.eggHatchTicks());
     }
 
     /** A hair short of a full block, so faces of eggs that stick out are lit from here and not black from the wall beside it. */
@@ -120,6 +135,7 @@ public class ChimeNestBlock extends Block {
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
+        if (Nests.kept(state)) return; // only wild ones hatch unfed
         double c = UnderConfig.nestHatchChance() * (DeepLife.quiet(level, pos) ? UnderConfig.quietHatchMultiplier() : 1.0);
         if (r.nextDouble() < c && level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 32) && !CrystalChoir.quiet(level, pos)) hatch(level, pos, false);
     }
@@ -158,7 +174,7 @@ public class ChimeNestBlock extends Block {
     public static int alarm(ServerLevel level, BlockPos pos, int range) {
         int n = 0;
         for (BlockPos p : BlockPos.betweenClosed(pos.offset(-range, -range, -range), pos.offset(range, range, range)))
-            if (level.getBlockState(p).is(ModUnder.CHIME_NEST.get()) && hatch(level, p.immutable(), false) != null) n++;
+            if (level.getBlockState(p).is(ModUnder.CHIME_NEST.get()) && !Nests.kept(level.getBlockState(p)) && hatch(level, p.immutable(), false) != null) n++;
         return n;
     }
 }

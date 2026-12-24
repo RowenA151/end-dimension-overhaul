@@ -160,7 +160,6 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue CAVES_MOUTH_CHANCE, CAVES_MOUTH_RUBBLE, CAVES_MOUTH_LIP, CAVES_CACHE_SHARE;
     private static final ModConfigSpec.IntValue CAVES_MOUTH_MIN, CAVES_MOUTH_MAX, CAVES_MOUTH_CLEAR, CAVES_CACHE_SACS_MIN, CAVES_CACHE_SACS_MAX, CAVES_CACHE_SAC_REACH,
             CRAWLER_ALARM_RANGE, CRAWLER_SAC_STRING_MIN, CRAWLER_SAC_STRING_MAX, CRAWLER_SAC_SHEAR_MIN, CRAWLER_SAC_SHEAR_MAX, CRAWLER_SAC_BURN;
-    private static final ModConfigSpec.DoubleValue CRAWLER_SAC_REGROW;
     private static final ModConfigSpec.IntValue CRAWLER_LIGHT, CRAWLER_INTERVAL, CRAWLER_RANGE, CRAWLER_TRIES, CRAWLER_CAP, CRAWLER_DEPTH, CRAWLER_BURST,
             CRAWLER_FREEZE, CRAWLER_SAFE_FALL, CRAWLER_GROW, CRAWLER_HATCH_RANGE, CRAWLER_HATCH_CAP, CRAWLER_FLEE_RANGE;
     private static final ModConfigSpec.DoubleValue CRAWLER_HEALTH, CRAWLER_DAMAGE, CRAWLER_SPEED, CRAWLER_DROP_REACH, CRAWLER_HATCH_CHANCE, CRAWLER_HATCHLING_HEALTH,
@@ -1660,7 +1659,6 @@ public final class EndOverhaulConfig {
         CRAWLER_SAC_STRING_MAX = b.comment("Most string a Crawler Sac drops when broken without Silk Touch.").defineInRange("sacStringMax", 3, 0, 64);
         CRAWLER_SAC_SHEAR_MIN = b.comment("Fewest string shears cut from a full Crawler Sac (3 eggs); the sac stays and grows new eggs.").defineInRange("sacShearMin", 2, 0, 64);
         CRAWLER_SAC_SHEAR_MAX = b.comment("Most string shears cut from a full Crawler Sac.").defineInRange("sacShearMax", 4, 0, 64);
-        CRAWLER_SAC_REGROW = b.comment("Chance on each random tick (about every 68 s) that a Crawler Sac with eggs missing grows one back.").defineInRange("sacRegrowChance", 0.2, 0.0, 1.0);
         CRAWLER_SAC_BURN = b.comment("Ticks the hatchlings that fire drives out of a Crawler Sac burn for.").defineInRange("sacBurnTicks", 60, 0, 1200);
         b.pop();
         b.comment("Endermites (bestiary sphere 2): the residue of travel; their Eye of Ender drop is in loot table minecraft:entities/endermite").push("endermites");
@@ -2311,6 +2309,7 @@ public final class EndOverhaulConfig {
         MobUsesConfig.define(b); // 2026-12-22: mobUses
         EndFolkConfig.define(b); // 2026-12-23: endFolk
         CocoonConfig.define(b); // docs/12 (2026-12-22): cocoon
+        HomesConfig.define(b); // docs/12 (2026-12-23): homes
         MobLifeConfig.define(b); // docs/12 (2026-12-22): mobLife
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
@@ -3510,7 +3509,6 @@ public final class EndOverhaulConfig {
     public static int crawlerSacStringMax() { return safe(CRAWLER_SAC_STRING_MAX, 3); }
     public static int crawlerSacShearMin() { return safe(CRAWLER_SAC_SHEAR_MIN, 2); }
     public static int crawlerSacShearMax() { return Math.max(crawlerSacShearMin(), safe(CRAWLER_SAC_SHEAR_MAX, 4)); }
-    public static double crawlerSacRegrowChance() { return safeD(CRAWLER_SAC_REGROW, 0.2); }
     public static int crawlerSacBurnTicks() { return safe(CRAWLER_SAC_BURN, 60); }
     public static int pondInterval() { return safe(POND_INTERVAL, 200); }
     public static int pondRange() { return safe(POND_RANGE, 48); }

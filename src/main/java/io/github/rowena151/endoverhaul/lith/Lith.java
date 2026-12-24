@@ -271,10 +271,21 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
         var hp = getAttribute(Attributes.MAX_HEALTH);
         if (hp != null) hp.setBaseValue(max);
         setHealth(Mth.clamp(lane.health, 1.0F, max));
+        setCustomName(lane.name);
         updateGrowth(lane, now);
         Vec3 at = where(lane, now);
         moveTo(at.x, at.y, at.z, yawOf(lane, now), 0.0F);
         setYaw(getYRot());
+    }
+
+    /** Its lane remembers its name, as the Lith itself is never saved. */
+    @Override
+    public void setCustomName(@Nullable net.minecraft.network.chat.Component name) {
+        super.setCustomName(name);
+        LithLanes.Lane lane = lane();
+        if (lane == null || java.util.Objects.equals(lane.name, name)) return;
+        lane.name = name;
+        LithLanes.get((ServerLevel) level()).changed();
     }
 
     private void setYaw(float yaw) {
@@ -864,6 +875,7 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
         lane.regrowAt = sl.getGameTime() + Math.max(1, (long) (EndOverhaulConfig.lithRegrowDays() * 24000));
         lane.health = (float) EndOverhaulConfig.lithHealth();
         lane.dying = false;
+        lane.name = null;
         lane.held = 0;
         LithLanes.get(sl).changed();
     }

@@ -127,12 +127,20 @@ Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Frogli
   - All plus Looting, cooked if it died burning; furnace, smoker, campfire, and twice as fast in an End Furnace. The First take them raw as small gifts and wells ask for them cooked. Textures `scripts/creature-meat-textures.py`.
   - **Bone Meal** at 25% (+10% a level of Looting): all of the fish above, the Moonfish, the Void Drifter, the Breath Grazer and the Rasp. **Bones** from the big fliers: Veilwing 2-4, Eyas 0-2 (Wyrms had them already).
   - None from what is hollow or no flesh: Moonfish (all air, so no meat), Puffwisp, Deepwisp, Onlooker, Lith, Tear Cube, Vaulter (a husk), Chorus Moth, the shadows, the constructs and everything that was once a First. The Shardmole keeps its crystals, the Tear Frog, like vanilla's frog, leaves nothing. Game tests `CreatureDropGameTests`.
-- Moths in a Lantern Hollow (2026-12-22, `under/RoostLife`, config `under.lanternHollow`): while a player is within `mothCompanyRange` 64 the roosts keep `mothsOutAlive` 18 moths fluttering in the dome day and night (`mothsOutQuiet` 5 in a quiet one), each out for `mothStayTicks` 2400 to twice that. By day a roost makes up for a lost moth about every `roostRestockTicks` 600: up to 3 where `Domains.life` is at least `alivePotential` or a chorus flower stands below it, one moth in `quietRoostShare` of the roosts elsewhere. Under a roof a moth flutters up to `mothCaveHeight` 12 over the floor. Crawler Sacs sit in the walls: `quietSacs` 5, `aliveSacs` 2.
+- Moths in a Lantern Hollow (2026-12-22, `under/RoostLife`, config `under.lanternHollow`): while a player is within `mothCompanyRange` 64 the roosts keep `mothsOutAlive` 18 moths fluttering in the dome day and night (`mothsOutQuiet` 5 in a quiet one), each out for `mothStayTicks` 2400 to twice that. By day a roost makes up for a moth that strayed about every `roostRestockTicks` 600 (one killed or taken: a day, below): up to 3 where `Domains.life` is at least `alivePotential` or a chorus flower stands below it, one moth in `quietRoostShare` of the roosts elsewhere. Under a roof a moth flutters up to `mothCaveHeight` 12 over the floor. Crawler Sacs sit in the walls: `quietSacs` 5, `aliveSacs` 2.
 - Moth Roosts and Crawler Sacs work like beehives (Rowen 2026-12-22, `nest/Nests`). What is inside shows on the block: a shadow on the
   roost's paper for each moth, Moth Dust caking it up to 5; an egg or a torn husk on the sac (3 eggs, ripe ones with a lit slit). Their items
   and Jade say the counts, a comparator reads them.
   - Shears (a dispenser's too) on a full one: 3 Moth Dust, or `seamCrawler.sacShearMin`-`sacShearMax` 2-4 String. Not calmed, the roost's dust
-    is lost and its moths scatter for `roostScatterTicks`; the sac's eggs hatch at whoever cut it. Eggs grow back (`sacRegrowChance`).
+    is lost and its moths scatter for `roostScatterTicks`; the sac's eggs hatch at whoever cut it.
+- **Nests come back slowly, and only wild ones** (Rowen 2026-12-23: creatures keep coming back to their nest, "but give players the ability to
+  destroy that"; config `homes`). A wild nest makes up for about one creature an in-game day while it stands: a Chorus Nest
+  (`crawler.nestRegrowTicks`), a Crawler Sac's egg (`sacEggTicks`), a roost's killed or taken moth (`mothReturnTicks`, counted in
+  `under/RoostLosses`), a Chime Nest every three days or so. Break it and nothing more comes from it. A nest a player set down has the block state `kept`
+  (`nest/Nests.KEPT`): it holds who lives there like a beehive, saves them while they are out, and never gets new ones for free. They are
+  bred: Chorus Flowers for Crawlers, a chorus flower near for moths (`mothHatchTicks`), raw meat for a sac's egg, Amethyst Shards for a Chime Nest.
+- **What a player named or fed stays** (2026-12-23): a fed Chorus Crawler or Tear Frog is kept like its young, a named moth never goes into a
+  roost (which only counts moths), and a Lith's lane keeps its name.
   - Smoke of a campfire within 5 blocks below calms both (a bright light does too): no hatching, and a roost keeps its moths in at night.
   - Fire beside one drives the moths out, or burning hatchlings (`sacBurnTicks`), and it burns away. A burning arrow lights it.
 - Amethyst in the End (vanilla's block, buds and cluster) has a slow full-bright lilac glow on its facets (`client/AmethystGlow`): looks only, no light.
