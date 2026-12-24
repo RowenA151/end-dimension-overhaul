@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.Blocks;
  * What creeps over the Void Kelp Forest's floor between its stalks (Dec 23), which was bare End Stone. <b>Runners</b>: the
  * stems the kelp spreads by, each out of the ground, over downwind in one wide arch with a curtain of tendrils to walk
  * through, and back in. <b>Young kelp</b>: little stalks three or four blocks high in twos and threes, hung round with
- * tendrils, most of them in the clearings. All of it lands in its own chunk, like the kelp over it.
+ * tendrils, most of them in the clearings. All of it lands in its own chunk.
  */
 public final class KelpFloor {
     private KelpFloor() {}

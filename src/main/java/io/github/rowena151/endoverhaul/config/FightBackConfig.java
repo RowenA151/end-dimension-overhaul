@@ -65,7 +65,7 @@ public final class FightBackConfig {
         ELDER_SHOVE = b.comment("How hard it throws you (less where the ground ends behind you).").defineInRange("shove", 1.5, 0.0, 8.0);
         ELDER_RANGE = b.comment("Blocks away from which it still comes over.").defineInRange("range", 28.0, 1.0, 64.0);
         ELDER_REACH = b.comment("Blocks its breath reaches.").defineInRange("reach", 10.0, 2.0, 32.0);
-        ELDER_HURRY = b.comment("How fast it comes over, times its usual pace.").defineInRange("hurry", 1.6, 0.1, 4.0);
+        ELDER_HURRY = b.comment("How hard it hurries over (1: at its usual pace; the pace grows with about the square of this).").defineInRange("hurry", 2.0, 0.1, 4.0);
         ELDER_PATIENCE = b.comment("Ticks after which it gives up coming over.").defineInRange("patience", 240, 0, 72000);
         ELDER_LOCK = b.comment("Ticks before the blow at which it stops turning to you.").defineInRange("lock", 8, 0, 20);
         ELDER_COOLDOWN = b.comment("Ticks before it does that again.").defineInRange("cooldown", 300, 0, 72000);
@@ -138,7 +138,7 @@ public final class FightBackConfig {
     public static double elderShove() { return get(ELDER_SHOVE, 1.5); }
     public static double elderRange() { return get(ELDER_RANGE, 28.0); }
     public static double elderReach() { return get(ELDER_REACH, 10.0); }
-    public static double elderHurry() { return get(ELDER_HURRY, 1.6); }
+    public static double elderHurry() { return get(ELDER_HURRY, 2.0); }
     public static int elderPatience() { return get(ELDER_PATIENCE, 240); }
     public static int elderLock() { return get(ELDER_LOCK, 8); }
     public static int elderCooldown() { return get(ELDER_COOLDOWN, 300); }

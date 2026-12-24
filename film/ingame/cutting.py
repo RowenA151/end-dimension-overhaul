@@ -1,6 +1,6 @@
 """Joins a take's shots into a film (stage.py cut): the game's own sounds where and when they played, music, a bed of air, titles and credits.
 In a film: music='grove_grown_thick' (a file of assets/endoverhaul/sounds/music), bed='ambient/domain/loop'; a shot's title, text, and in its {more}:
-fade=(in, out) seconds, slow=2 (half speed), sound=[(time, 'endoverhaul:sounds/...ogg', loudness)], quiet=1 (without the game's sounds)."""
+keep=2.6 (only the take's first seconds), fade=(in, out) seconds, slow=2 (half speed), sound=[(time, 'endoverhaul:sounds/...ogg', loudness)], quiet=1 (without the game's sounds)."""
 import csv, glob, json, math, os, shutil, subprocess, tempfile, zipfile
 import numpy as np
 
@@ -21,7 +21,7 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     fps = None; begin, length, pics = [], 0.0, []
     for s in shots:
         p = sorted(glob.glob(f'{take}/{s["name"]}/s*.jpg')); each = s['dur'] * float(s['more'].get('slow', 1)) / len(p)
-        fps = fps or round(len(p) / s['dur']); begin.append(length); pics += [(q, each) for q in p]; length += each * len(p)
+        fps = fps or round(len(p) / s['dur']); p = p[:round(len(p) * s['more'].get('keep', s['dur']) / s['dur'])]; begin.append(length); pics += [(q, each) for q in p]; length += each * len(p)
     ends = begin[1:] + [length]
     with open(f'{work}/p.txt', 'w', encoding='utf-8') as f:
         for q, e in pics: f.write(f"file '{os.path.abspath(q)}'\nduration {e:.6f}\n")
@@ -59,7 +59,7 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
         rows = [] if s['more'].get('quiet') else list(csv.reader(open(f'{d}/sounds.tsv'), delimiter='\t'))
         for t, path, vol, pitch, rel, reach, x, y, z, ex, ey, ez, lx, lz, name in rows:
             t = (float(t) - t0) * slow
-            if t < -.05 or any(k in path or k in name for k in SKIP): continue
+            if t < -.05 or t >= e - b or any(k in path or k in name for k in SKIP): continue
             file = where(path)
             if not file or not os.path.exists(file): missing.add(path); continue
             vol, pitch = float(vol), min(2, max(.5, float(pitch))); gain, pan = min(vol, 1), 0
@@ -79,7 +79,14 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     if loud: print('very loud:', ', '.join(loud))
 
     def under(file, gain, a=1.2, z=2.5, skip=0):
-        x = load(file, ch=2)[int(skip * RATE):]; x = np.tile(x, (len(mix) // len(x) + 1, 1))[:len(mix)]; e = np.ones(len(x), np.float32); i, o, n = int(a * RATE), int(min(z, length / 2) * RATE), int(length * RATE)
+        x = load(file, ch=2)[int(skip * RATE):]
+        if 0 < len(x) < min(4 * RATE, len(mix)) or not x.any(): x = np.resize(x, (len(mix), 2))  # a few notes, or silence: only repeated
+        elif len(x) < len(mix):
+            # round again without a hole: the quiet end goes, and the next round comes in under the last seconds of this one
+            n = len(x) // RATE; heard = np.sqrt((x[:n * RATE].reshape(n, -1) ** 2).mean(1)); x = x[:(np.flatnonzero(heard > .25 * np.median(heard))[-1] + 1) * RATE]
+            k = min(4 * RATE, len(x) // 4); r = np.linspace(0, 1, k, dtype=np.float32)[:, None]; turn = x[k:].copy(); turn[-k:] = turn[-k:] * (1 - r) + x[:k] * r
+            x = np.concatenate([x[:k]] + [turn] * (len(mix) // len(turn) + 1))
+        x = x[:len(mix)]; e = np.ones(len(x), np.float32); i, o, n = int(a * RATE), int(min(z, length / 2) * RATE), int(length * RATE)
         if not loop: e[:i] = np.linspace(0, 1, i); e[n - o:n] = np.linspace(1, 0, o)
         e[n:] = 0
         return x * (e * gain)[:, None]

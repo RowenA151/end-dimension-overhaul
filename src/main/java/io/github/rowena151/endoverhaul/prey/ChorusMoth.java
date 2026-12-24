@@ -164,8 +164,13 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         return getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING;
     }
 
+    private int frightAt = -FRIGHT;
+    /** Ticks a frightened one stays off every perch. */
+    private static final int FRIGHT = 100;
+
     /** Off its perch and up, away from {@code from}. */
     public void takeFright(Vec3 from) {
+        frightAt = tickCount;
         setResting(false);
         Vec3 away = position().subtract(from).multiply(1, 0, 1).normalize();
         setDeltaMovement(away.x * 0.25, 0.4, away.z * 0.25);
@@ -314,7 +319,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
 
         @Override
         public boolean canUse() {
-            if (random.nextInt(60) != 0 || io.github.rowena151.endoverhaul.alive.Encounters.busy(ChorusMoth.this)) return false;
+            if (random.nextInt(60) != 0 || tickCount - frightAt < FRIGHT || io.github.rowena151.endoverhaul.alive.Encounters.busy(ChorusMoth.this)) return false;
             int less = EndOverhaulConfig.mothCaveSettle();
             if (less > 1 && random.nextInt(less) != 0 && io.github.rowena151.endoverhaul.under.MothFlights.hollowAt(level(), blockPosition()) != null) return false;
             perch = perchInReach();
@@ -323,7 +328,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
 
         @Override
         public boolean canContinueToUse() {
-            if (getLastHurtByMob() != null && tickCount - getLastHurtByMobTimestamp() < 100) return false;
+            if (tickCount - frightAt < FRIGHT || getLastHurtByMob() != null && tickCount - getLastHurtByMobTimestamp() < 100) return false;
             BlockState s = level().getBlockState(perch);
             if (!flower(s) && !s.is(Blocks.END_ROD) && !s.is(TENDS)) return false;
             return resting() ? rest > 0 : ticks > 0;

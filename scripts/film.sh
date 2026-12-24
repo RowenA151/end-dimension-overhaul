@@ -2,6 +2,7 @@
 # Films living mobs as a player sees them (client/FilmTour): real AI, walking, climbing, hunting, hurt and death.
 # Usage: scripts/film.sh <mob> ...   e.g. scripts/film.sh seam chorus   (names: the FILMS list in FilmTour, plus cubes, pour, overfull, skydragon, veilwing, dragonblows, ragwingblows, shadowbite, wyrmbite, custodianblow, keeperblow, keeperslam, shellwardglare, stilledblow, peeledblow, knuckleblow, shellwardblow, shelllessblow, seamblow, chainblow, firstblow, cubeblow, skyvisit, dragonvisit, dragonbeats, eyasplays, wyrmswims, elderrides, eyasmourns, keeperfar, footing-small, footing-folk, footing-first, footing-beasts, footing-crawlers, footing-odd, footing-steps, throws, tosses and the herds, meetings and moods in FilmHerds)
 # Creatures fighting each other (FilmFrays): fray-bullet, fray-dodge, fray-bowl, fray-herd, fray-custodian, fray-side, fray-quarrel, fray-cube, fray-house.
+# How the creatures of the sky meet (FilmSky): sky-shelter, sky-bow, sky-mob.
 # What only the variants do (FilmVariants): variant-gale, variant-under, variant-storm, variant-egg, variant-alarm.
 # What the common goods do (FilmGoods): common-lift, common-scutter, common-hive, common-cake; their lineup: scripts/tour.sh film-go,goods-lineup,film-done.
 # Peaceful creatures that strike back (FilmFightBack): back-vaulter, back-dodge, back-calf, back-lances, back-stuck, back-reed, back-ray, back-elder, back-pod.

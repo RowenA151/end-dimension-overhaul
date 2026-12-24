@@ -123,7 +123,7 @@ public final class LanternHollowSmoke {
         require(garden >= Math.PI * share * share / 3, "the chorus garden in the hollow at " + mid + " is sparse: " + garden + " litter blocks");
         double[] a = CaveSites.axis(s, s.top() + 6);
         BlockPos flue = BlockPos.containing(a[0], s.top() + 6, a[1]);
-        require(end.getBlockState(flue).isAir() || end.getBlockState(flue).is(net.minecraft.world.level.block.Blocks.VINE), "the flue at " + flue + " is shut: " + end.getBlockState(flue));
+        require(end.getBlockState(flue).isAir() || end.getBlockState(flue).getCollisionShape(end, flue).isEmpty(), "the flue at " + flue + " is shut: " + end.getBlockState(flue));
         EndOverhaul.LOGGER.info("SMOKE lantern hollow at {} (r {}, floor {}, top {}): {} open columns, {} roosts ({} with moths), {} garden litter, {} dressed",
                 mid, (int) s.rx(), s.floor(), s.top(), open, roosts, lit, garden, LanternHollowFeature.DRESSED.size());
         leads(end, sites, s);
@@ -187,8 +187,8 @@ public final class LanternHollowSmoke {
     /** The first few hollows whose seed plans a Moth Cocoon have one, hung on a wall. */
     private static void cocoons(ServerLevel end, CaveSites sites, int k, int ox, int oz) {
         int hollows = 0, planned = 0, hung = 0;
-        for (int dx = -24; dx <= 24 && hollows < 3; dx++)
-            for (int dz = -24; dz <= 24 && hollows < 3; dz++) {
+        for (int dx = -24; dx <= 24 && hollows < 6; dx++)
+            for (int dz = -24; dz <= 24 && hollows < 6; dz++) {
                 CaveSites.Site s = sites.site(k, ox + dx, oz + dz);
                 if (s == null || LanternHollowFeature.cocoonSpots(s).isEmpty()) continue;
                 hollows++;

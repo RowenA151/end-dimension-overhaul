@@ -74,13 +74,21 @@ public final class CathedralSites {
 
     /** Whether End column (x, z) lies within {@code by} blocks of a Cathedral's middle: what grows on the Shelf keeps out of its hall. */
     public static boolean near(ClusterLattice l, int x, int z, int by) {
+        return !around(l, x, z, by).isEmpty();
+    }
+
+    /** The middles {x, z} of the Cathedrals within {@code by} blocks of End column (x, z), each way. */
+    public static java.util.List<int[]> around(ClusterLattice l, int x, int z, int by) {
         int cell = CathedralConfig.cell();
+        java.util.List<int[]> out = java.util.List.of();
         for (int ci = Math.floorDiv(x - by, cell); ci <= Math.floorDiv(x + by, cell); ci++)
             for (int cj = Math.floorDiv(z - by, cell); cj <= Math.floorDiv(z + by, cell); cj++) {
                 int[] s = site(l, ci, cj).orElse(null);
-                if (s != null && Math.abs(s[0] - x) <= by && Math.abs(s[1] - z) <= by) return true;
+                if (s == null || Math.abs(s[0] - x) > by || Math.abs(s[1] - z) > by) continue;
+                if (out.isEmpty()) out = new java.util.ArrayList<>();
+                out.add(s);
             }
-        return false;
+        return out;
     }
 
     /** Whether a Cathedral at (x, z) would be built into a satellite's arrival room or the court before it. */
@@ -104,6 +112,7 @@ public final class CathedralSites {
                 if (EndBiomes.zone(l, x, z) != EndZones.Zone.SHELF) continue;
                 if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.onWildNest(l.seed(), x, z, CrystalCathedralFeature.REACH + 4)) continue; // a Ragwing's nest is laid there
                 if (atArrival(l, x, z)) continue;
+                if (io.github.rowena151.endoverhaul.worldgen.CausewayStones.onRoad(l, x, z, CrystalCathedralFeature.REACH + 12)) continue; // a causeway's waymarks would be built into it
                 best = hgt;
                 // the middle sits 6-9 blocks into its chunk, so everything it builds stays in the chunks next door
                 bx = (x & ~15) + 7;

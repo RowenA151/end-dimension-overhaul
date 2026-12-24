@@ -29,7 +29,7 @@ F.again('meet', 'meet2', wear=...) keeps camera and moves, so that the two cut t
 import copy, math
 
 SLOT = 20.0
-CUT = ('fade', 'slow', 'sound', 'quiet')  # of a shot, only for cutting.py
+CUT = ('fade', 'slow', 'sound', 'quiet', 'keep')  # of a shot, only for cutting.py
 
 # The stage's light, for a whole film (light=LOOKS['noon'] or a dict of changes) or one shot (light=dict(key=[-120, 25])). key: where the main light stands, degrees to
 # the right of the camera (0 behind it, 90 side light, 150 almost against it) and degrees up. Colours are red, green, blue; the rest is explained in pack/shaders/lib/stage.glsl.
