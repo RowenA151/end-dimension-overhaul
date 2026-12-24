@@ -2,8 +2,9 @@
 
 #moj_import <endoverhaul:lost_land.glsl>
 
-// Lays the storm clouds' layer over the world (client/CloudLight): the boxes were drawn into it as flat, evenly lit
-// faces; here each pixel is lit by the shape round it, fades with distance and is soft where it meets the land.
+// Lays the storm clouds' layer over the world (client/CloudLight): many see-through boxes add up in it to
+// how thick the cloud is, each in the light its place in the cloud gets; here folds between heaps are deepened, the cloud
+// fades with distance and is soft where it meets the land.
 
 uniform sampler2D CloudSampler; // the layer: colour times coverage, coverage
 uniform sampler2D CloudDepth;   // and its depth
@@ -11,7 +12,6 @@ uniform sampler2D SolidDepth;   // the world's depth without the clouds
 uniform vec2 Focal;             // blocks at one block's distance to a share of the screen
 uniform float Opacity;
 uniform float Body;             // coverage from here on is solid cloud
-uniform vec2 Soften;            // how much its boxes run into each other, and over how many blocks
 uniform vec3 Relief;            // how far round (blocks), how dark a fold is, how light a crest is
 uniform vec4 Billow;            // how much lighter and darker patches of a cloud are; the camera's place, for them to stay put
 uniform vec3 Crest;             // the crests' light
@@ -24,7 +24,7 @@ in vec2 texCoord;
 
 out vec4 fragColor;
 
-const int PAIRS = 11;
+const int PAIRS = 8;
 
 float distanceAt(vec2 uv, float depth) {
     return length(placeAt(uv, depth));
@@ -55,55 +55,6 @@ void main() {
     vec3 at = placeAt(texCoord, depth);
     float dist = length(at);
 
-    // A box's soft edges leave a crack where two of its faces meet, and the dark inside of the cloud showed through as a
-    // thin line: what is much farther than both its close neighbours takes their place.
-    vec2 beside = max(Focal * 0.5 / max(dist, 1.0), 1.5 / vec2(textureSize(CloudDepth, 0)));
-    vec4 filled = vec4(0.0);
-    float covers = 0.0, front = 0.0;
-    for (int i = 0; i < 4; i++) {
-        vec2 o = vec2(i == 1 ? 0.0 : 1.0, i == 0 ? 0.0 : i == 3 ? -1.0 : 1.0) * beside;
-        float da = distanceAt(texCoord + o, texture(CloudDepth, texCoord + o).r), db = distanceAt(texCoord - o, texture(CloudDepth, texCoord - o).r);
-        if (max(da, db) < dist - 1.5 && abs(da - db) < 3.0) {
-            filled += texture(CloudSampler, texCoord + o) + texture(CloudSampler, texCoord - o);
-            front += da + db;
-            covers += 2.0;
-        }
-    }
-    if (covers > 0.0) {
-        cloud = filled / covers;
-        at *= front / covers / dist;
-        dist = front / covers;
-        if (cloud.a < 0.004) {
-            discard;
-        }
-    }
-
-    // The boxes' edges run into each other where they lie on one cloud: not past its rim, nor into what lies behind it.
-    // What lies deeper than most of what is round it is a crack the two neighbours above did not close.
-    if (Soften.x > 0.0) {
-        vec2 round = min(Focal * Soften.y / max(dist, 1.0), vec2(0.03));
-        vec4 sum = cloud * 1.5, over = vec4(0.0);
-        float share = 1.5, overs = 0.0, overAt = 0.0;
-        for (int i = 0; i < 12; i++) {
-            float a = float(i) * 2.39996323 + 0.4, r = sqrt((float(i) + 0.5) / 12.0);
-            vec2 uv = texCoord + vec2(cos(a), sin(a)) * r * round;
-            vec4 c = texture(CloudSampler, uv);
-            if (c.a < 0.004) continue;
-            float d = distanceAt(uv, texture(CloudDepth, uv).r), w = (1.2 - r) * (1.0 - smoothstep(Soften.y, 3.0 * Soften.y, abs(d - dist)));
-            sum += c * w;
-            share += w;
-            if (d < dist - 1.5) {
-                over += c;
-                overAt += d;
-                overs += 1.0;
-            }
-        }
-        if (overs > 7.5) {
-            cloud = over / overs;
-            at *= overAt / overs / dist;
-            dist = overAt / overs;
-        } else cloud = mix(cloud, sum / share, Soften.x);
-    }
     vec3 colour = cloud.rgb / cloud.a;
 
     // Folds and crests: on a flat face the depth half way between two opposite neighbours is this pixel's own, however
@@ -120,6 +71,7 @@ void main() {
         shape += gap < 0.0 ? max(gap, -1.0) * smoothstep(-2.5, -0.8, gap) : min(gap, 1.0);
     }
     shape /= float(PAIRS);
+    shape *= smoothstep(0.35, 0.9, cloud.a) * smoothstep(8.0, 45.0, dist); // a thin rim has no folds, and round the eye they would be single blocks' edges
     colour *= 1.0 + Relief.y * min(shape, 0.0);
     colour += (Crest - colour) * Relief.z * max(shape, 0.0) * dot(colour, vec3(0.3, 0.59, 0.11));
 
@@ -127,7 +79,7 @@ void main() {
     vec3 spot = floor((at + Billow.yzw) * 0.5 + 0.01) * 2.0;
     colour *= 1.0 + Billow.x * (noise(spot / 17.0) + 0.6 * noise(spot / 6.0 + 40.0) * smoothstep(260.0, 60.0, dist));
 
-    float a = smoothstep(0.0, Body, cloud.a);
+    float a = min(1.0, cloud.a / Body);
     if (Air > 0.0) a *= exp(-pow(dist / Air, 1.6));
     float solid = Contact > 0.0 || Near.x > 0.0 || Shows.x > 0.0 || Lost.w > 0.0 ? texture(SolidDepth, texCoord).r : 1.0;
     if (solid < 0.9999999) {

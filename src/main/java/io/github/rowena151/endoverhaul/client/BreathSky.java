@@ -43,16 +43,16 @@ import net.neoforged.neoforge.common.NeoForge;
  * frame they are drawn. Visible from the ground, from outside the domain and from above; the particles in
  * {@link BreathLayer} add the close-up texture.
  *
- * <p>Rowen (2026-12-17) wanted vanilla-plus blocky clouds, see-through and layered, in the End's violet and green:
- * every puff, top sheet and far wall mass is drawn as a scatter of soft-edged boxes lined up with the world ("chips",
- * {@link StormBoxes}; {@link #cube}), each partly opaque, lit like vanilla's clouds (top bright, underside dark) and a
- * little brighter or darker than its neighbours, some leaning green. Where many overlap the cloud is dense; at the
- * edges a few loose boxes show.
+ * <p>Rowen (2026-12-17) wanted vanilla-plus blocky clouds, see-through and layered, in the End's violet and green, and
+ * (2026-12-24) as good as the Better Clouds mod's: every cloud is one billowing shape built of many small, plain,
+ * see-through boxes lined up with the world ({@link io.github.rowena151.endoverhaul.domain.CloudForm}). Where many overlap
+ * the cloud is solid; at its rim its single blocks show. Neighbours differ only as the light on the whole shape does.
  */
 public final class BreathSky {
     private BreathSky() {}
 
-    static final net.minecraft.resources.ResourceLocation PUFF = io.github.rowena151.endoverhaul.EndOverhaul.id("textures/environment/storm_puff.png");
+    /** What the boxes wear where vanilla's own shader draws them (they are plain, but that shader asks for a texture). */
+    static final net.minecraft.resources.ResourceLocation PLAIN = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/misc/white.png");
     /** Blocks the camera moves before the boxes are worked out again, and how much farther it may go while that is done. */
     private static final double MOVE_REBUILD = 8.0, MOVE_LATE = 6.0;
     /** Game ticks past {@code deckRebuildTicks} the shown boxes may glide on while the next are worked out. */
@@ -294,14 +294,15 @@ public final class BreathSky {
             drawDirect(mc, ox, oy, oz, churn, heavePhase, swellPhase, cam, built.cam());
             return;
         }
-        // The boxes are drawn into a layer of their own first (with the world's depth, so the ground still hides them),
-        // nearer boxes over farther ones and hiding them, and the layer is then laid over the world at one opacity: the
-        // clouds are evenly see-through, with no streaks where boxes overlap (as Better Clouds does it).
+        // The boxes are drawn into a layer of their own first (with the world's depth, so the ground still hides them), far
+        // to near and all of them, so they add up to how thick the cloud is; then once more for their depth alone, which
+        // CloudLight needs. The layer is then laid over the world.
         int target = beginLayer(mc);
         // A far wall mass is fixed in the world (no drift) and was pulled in toward the camera: it moves with the camera
         // only by its pull, so it keeps its true bearing between builds instead of swimming like something near.
         float mx = (float) (builtX - cam.x), my = (float) (builtY - cam.y), mz = (float) (builtZ - cam.z);
-        boolean drawn = cached && DeckMesh.draw(ox, oy, oz, mx, my, mz, churn, heavePhase, swellPhase);
+        boolean drawn = cached && DeckMesh.draw(ox, oy, oz, mx, my, mz, churn, heavePhase, swellPhase, false)
+                && DeckMesh.draw(ox, oy, oz, mx, my, mz, churn, heavePhase, swellPhase, true);
         boxNanos = 0;
         if (!drawn) {
             // Without the cached mesh: the same boxes built again this frame.
@@ -309,7 +310,7 @@ public final class BreathSky {
             BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             for (int i = 0; i < puffCount; i++) {
                 int o = i * F;
-                float pull = puffs[o + 14];
+                float pull = puffs[o + StormBoxes.PULL];
                 if (pull > 0) cube(b, o, mx * pull, my * pull, mz * pull, churn, heavePhase, swellPhase);
                 else cube(b, o, ox, oy, oz, churn, heavePhase, swellPhase);
             }
@@ -321,7 +322,7 @@ public final class BreathSky {
             }
         }
         // Nothing drawn: laid at no opacity, only putting the target and the state back.
-        float op = (float) (EndOverhaulConfig.deckLayerOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())));
+        float op = (float) (EndOverhaulConfig.deckCloudOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())));
         layLayer(mc, target, drawn ? op : 0.0F);
     }
 
@@ -422,7 +423,7 @@ public final class BreathSky {
         RenderSystem.disableCull();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, PUFF);
+        RenderSystem.setShaderTexture(0, PLAIN);
         return target;
     }
 
@@ -480,10 +481,10 @@ public final class BreathSky {
 
     /** Every box's opacity is scaled by this as it is written ({@link #drawDirect}; 1 when drawn into the layer). */
     private static float alphaScale = 1.0F;
-    /** Boxes nearer to the eye than this many blocks shrink away, as in the {@code storm_deck} shader ({@link #drawBank}; 0 for the deck's own). */
+    /** Boxes nearer to the eye than this many blocks thin away, as in the {@code storm_deck} shader ({@link #drawBank}; 0 for the deck's own). */
     private static float clearing;
 
-    /** The shader-pack path: the same boxes, built this frame, drawn over the world at {@code deckLayerOpacity} each. */
+    /** The shader-pack path: the same boxes, built this frame, drawn over the world at {@code deckCloudOpacity} each. */
     private static void drawDirect(Minecraft mc, float ox, float oy, float oz, float churn, float heavePhase, float swellPhase, Vec3 cam, Vec3 built) {
         float mx = (float) (built.x - cam.x), my = (float) (built.y - cam.y), mz = (float) (built.z - cam.z);
         RenderSystem.enableBlend();
@@ -494,14 +495,14 @@ public final class BreathSky {
         RenderSystem.disableCull();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, PUFF);
+        RenderSystem.setShaderTexture(0, PLAIN);
         long g0 = System.nanoTime();
-        alphaScale = (float) (EndOverhaulConfig.deckLayerOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())));
+        alphaScale = (float) (EndOverhaulConfig.deckCloudOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())));
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         try {
             for (int i = 0; i < puffCount; i++) {
                 int o = i * F;
-                float pull = puffs[o + 14];
+                float pull = puffs[o + StormBoxes.PULL];
                 if (pull > 0) cube(b, o, mx * pull, my * pull, mz * pull, churn, heavePhase, swellPhase);
                 else cube(b, o, ox, oy, oz, churn, heavePhase, swellPhase);
             }
@@ -522,71 +523,62 @@ public final class BreathSky {
         return (float) (EndOverhaulConfig.deckChurn() * (0.15 + 0.85 * storm));
     }
 
-    /** Box {@code o}'s colour on face {@code face} of {@link DeckMesh} (top, bottom, x, x, z, z), lit as {@link #cube} lights it. */
+    /** Box {@code o}'s colour on face {@code face} of {@link DeckMesh} (top, bottom, +x, -x, +z, -z), lit as {@link #cube} lights it. */
     static void faceColour(float[] puffs, int o, int face, float[] out) {
-        float light = face == 0 ? FACE_TOP : face == 1 ? FACE_BOTTOM : face < 4 ? FACE_X : FACE_Z;
-        float glow = puffs[o + 8];
-        for (int c = 0; c < 3; c++) out[c] = Math.min(1.0F, (puffs[o + 4 + c] + (GLOW[c] - puffs[o + 4 + c]) * glow) * light);
+        float glow = puffs[o + StormBoxes.GLOW];
+        for (int c = 0; c < 3; c++) {
+            float own = puffs[o + StormBoxes.COLOUR + c];
+            out[c] = Math.min(1.0F, (own + (GLOW[c] - own) * glow) * FACE[face]);
+        }
     }
 
     /** The clouds' own layer (see {@link #render}), the size of the window. */
     private static RenderTarget layer;
 
-    /** Light on a cube's faces, as vanilla's clouds: the top lit, the sides a little darker, the underside darkest. */
-    private static final float FACE_TOP = 1.0F, FACE_X = 0.86F, FACE_Z = 0.8F, FACE_BOTTOM = 0.74F;
+    /**
+     * Light on a box's faces (top, bottom, +x, -x, +z, -z): just enough that a block reads as a block, a little more on the
+     * sides turned to the End's light in the south-east. What makes the cloud's shape is each box's own light.
+     */
+    private static final float[] FACE = {1.0F, 0.86F, 0.97F, 0.90F, 0.95F, 0.88F};
 
     /**
-     * One chip, a see-through box lined up with the world's axes (Rowen, 2026-12-17: Minecraft is a cube game, as
-     * Better Clouds' clouds are): its half-width {@code r}, half-height the entry's field 10. Only the faces turned to
-     * the camera are drawn (a box is convex, so they never overlap on screen), each the soft square sprite, so a box's
-     * edges are soft and overlapping boxes build up density where a cloud is thick.
+     * One see-through box lined up with the world's axes (Rowen, 2026-12-17: Minecraft is a cube game, as Better Clouds'
+     * clouds are). Only the faces turned to the camera are drawn: a box is convex, so they never overlap on screen.
      */
     private static void cube(BufferBuilder b, int o, float ox, float oy, float oz, float churn, float heavePhase, float swellPhase) {
-        float phase = puffs[o + 13], r0 = puffs[o + 3];
+        float phase = puffs[o + StormBoxes.PHASE], r0 = puffs[o + StormBoxes.WIDE];
         float heave = Mth.sin(heavePhase + phase) * churn, swell = 1.0F + 0.5F * churn * Mth.sin(swellPhase + phase * 1.7F);
         float x = puffs[o] + ox, y = puffs[o + 1] + oy + heave * r0, z = puffs[o + 2] + oz;
-        float hx = r0 * swell, hy = puffs[o + 10] * swell;
+        float hx = r0 * swell, hy = puffs[o + StormBoxes.TALL] * swell;
         // A box the camera is in (or nearly) thins away, so a body is never a wall in the face.
         float d = (float) Math.sqrt(x * x + y * y + z * z);
-        float near = Mth.clamp((d - hx * 0.5F) / (hx * 1.2F), 0.0F, 1.0F);
+        float near = Mth.clamp((d - hx) / (hx * 5), 0.0F, 1.0F);
         if (clearing > 0) {
-            float ex = Math.max(Math.abs(x) - hx, 0), ey = Math.max(Math.abs(y) - hy, 0), ez = Math.max(Math.abs(z) - hx, 0);
-            float t = Mth.clamp((Mth.sqrt(ex * ex + ey * ey + ez * ez) / clearing - 0.25F) / 0.75F, 0.0F, 1.0F);
-            float whole = t * t * (3 - 2 * t);
-            hx *= whole;
-            hy *= whole;
-            near *= Math.min(1, whole * 4);
+            float t = Mth.clamp((d / clearing - 0.25F) / 0.75F, 0.0F, 1.0F);
+            near *= t * t * (3 - 2 * t);
         }
-        float a = puffs[o + 7] * near * alphaScale;
+        float a = puffs[o + StormBoxes.ALPHA] * near * alphaScale;
         if (a < 0.01F) return;
-        int sprite = (int) puffs[o + 9];
-        float u0 = (sprite & 1) * 0.25F, v0 = (sprite >> 1) * 0.5F, u1 = u0 + 0.25F, v1 = v0 + 0.5F;
-        float glow = puffs[o + 8];
-        float cr = puffs[o + 4] + (GLOW[0] - puffs[o + 4]) * glow, cg = puffs[o + 5] + (GLOW[1] - puffs[o + 5]) * glow,
-                cb = puffs[o + 6] + (GLOW[2] - puffs[o + 6]) * glow;
         float x0 = x - hx, x1 = x + hx, y0 = y - hy, y1 = y + hy, z0 = z - hx, z1 = z + hx;
         // The camera is at the origin: a face is seen when the camera is on its outer side.
-        if (y1 < 0) face(b, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, u0, v0, u1, v1, cr, cg, cb, FACE_TOP, a);
-        else if (y0 > 0) face(b, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, u0, v0, u1, v1, cr, cg, cb, FACE_BOTTOM, a);
-        if (x1 < 0) face(b, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, u0, v0, u1, v1, cr, cg, cb, FACE_X, a);
-        else if (x0 > 0) face(b, x0, y0, z0, x0, y1, z0, x0, y1, z1, x0, y0, z1, u0, v0, u1, v1, cr, cg, cb, FACE_X, a);
-        if (z1 < 0) face(b, x0, y0, z1, x0, y1, z1, x1, y1, z1, x1, y0, z1, u0, v0, u1, v1, cr, cg, cb, FACE_Z, a);
-        else if (z0 > 0) face(b, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, u0, v0, u1, v1, cr, cg, cb, FACE_Z, a);
+        if (y1 < 0) face(b, o, 0, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, a);
+        else if (y0 > 0) face(b, o, 1, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, a);
+        if (x1 < 0) face(b, o, 2, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, a);
+        else if (x0 > 0) face(b, o, 3, x0, y0, z0, x0, y1, z0, x0, y1, z1, x0, y0, z1, a);
+        if (z1 < 0) face(b, o, 4, x0, y0, z1, x0, y1, z1, x1, y1, z1, x1, y0, z1, a);
+        else if (z0 > 0) face(b, o, 5, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, a);
     }
 
-    private static void face(BufferBuilder b, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy,
-            float dz, float u0, float v0, float u1, float v1, float r, float g, float bl, float light, float a) {
-        float fr = Math.min(1.0F, r * light), fg = Math.min(1.0F, g * light), fb = Math.min(1.0F, bl * light);
-        float low = ay < by ? foot() : 1; // a side's lower corners
-        b.addVertex(ax, ay, az).setUv(u0, v1).setColor(fr * low, fg * low, fb * low, a);
-        b.addVertex(bx, by, bz).setUv(u0, v0).setColor(fr, fg, fb, a);
-        b.addVertex(cx, cy, cz).setUv(u1, v0).setColor(fr, fg, fb, a);
-        b.addVertex(dx, dy, dz).setUv(u1, v1).setColor(fr * low, fg * low, fb * low, a);
-    }
+    private static final float[] FACE_COLOUR = new float[3];
 
-    /** How much light is left at the foot of a box's sides. */
-    static float foot() {
-        return 1 - LookConfig.CLOUD_FOOT.f();
+    private static void face(BufferBuilder b, int o, int face, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx,
+            float dy, float dz, float a) {
+        faceColour(puffs, o, face, FACE_COLOUR);
+        float cr = FACE_COLOUR[0], cg = FACE_COLOUR[1], cb = FACE_COLOUR[2];
+        b.addVertex(ax, ay, az).setUv(0, 1).setColor(cr, cg, cb, a);
+        b.addVertex(bx, by, bz).setUv(0, 0).setColor(cr, cg, cb, a);
+        b.addVertex(cx, cy, cz).setUv(1, 0).setColor(cr, cg, cb, a);
+        b.addVertex(dx, dy, dz).setUv(1, 1).setColor(cr, cg, cb, a);
     }
 
     static HeartClouds.Params heartParams() {
@@ -611,7 +603,7 @@ public final class BreathSky {
         return out;
     }
 
-    /** Draws a bank's boxes without a cached mesh, its middle at (x, y, z) from the camera, each at {@code alpha} of its opacity and shrinking away within {@code clear} blocks of it. */
+    /** Draws a bank's boxes without a cached mesh, its middle at (x, y, z) from the camera, each at {@code alpha} of its opacity and thinning away within {@code clear} blocks of it. */
     static void drawBank(float[] boxes, float x, float y, float z, float churn, float heavePhase, float swellPhase, float alpha, float clear) {
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         float[] deck = puffs;
