@@ -187,7 +187,7 @@ beast('sky-dragon', 'Veilwing', 'Every sky biome', ['A grown dragon of the open 
  ['Stand still','While it circles you, on level ground, and it lands beside you, lowers its head and sniffs. Run and it is off.'],
  ['The peaceful way','One that leaves its perch sometimes leaves a Dragon Scale there. The nest on the Elder Perch is a favourite.'],
  ['Drops','2 to 4 Bones, 1 or 2 Dragon Scales, and a Wing Membrane a quarter of the time.']]),
-beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin with soft horns, cheek frills and a breath pouch in its throat. In a domain it curls up in small hollows; in the sky it flies in skeins.', 'It is peaceful. Strike it and it rears up for a second, then fights. In the sky up to three of its kin come to its help.'], [
+beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin with soft horns, cheek frills and a breath pouch in its throat. In a domain it curls up in small hollows; in the sky it flies in skeins.', 'It is peaceful. Strike it and it rears up for a second, then fights. In the sky two of its kin may come to its help.'], [
  ['Health','12 hearts'],
  ['By its nest','A Veilwing that comes too close is mobbed: up to four Wyrms fly at it in turn, hissing, until it gives up and goes.'],
  ['Left alone','It sleeps curled up, best beside another. A far noise makes it lift its head; walk up and it flies. Two that meet in the air spiral up round each other, and some play at chasing skyfish, which always get away.'],
