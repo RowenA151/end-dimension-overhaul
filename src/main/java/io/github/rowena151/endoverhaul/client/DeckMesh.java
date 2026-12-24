@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.client;
 
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -8,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -280,21 +282,73 @@ public final class DeckMesh {
     }
 
     /** {@link #draw} for a buffer made by {@link #fill}; {@code clearing}: boxes thin away nearer to the eye than this many blocks (0: none). */
-    static boolean draw(VertexBuffer buffer, float dx, float dy, float dz, float wx, float wy, float wz, float churn, float heavePhase, float swellPhase, float clearing, boolean depth) {
+    private static boolean draw(VertexBuffer buffer, float dx, float dy, float dz, float wx, float wy, float wz, float churn, float heavePhase, float swellPhase, float clearing, boolean depth) {
         if (shader == null) return false;
-        shader.safeGetUniform("DeckOffset").set(dx, dy, dz);
         shader.safeGetUniform("WallOffset").set(wx, wy, wz);
-        shader.safeGetUniform("Churn").set(churn, heavePhase, swellPhase);
+        float[] c = RenderSystem.getShaderColor();
+        many(heavePhase, swellPhase, clearing, depth);
+        one(buffer, dx, dy, dz, churn, c[0], c[3]);
+        done();
+        shader.safeGetUniform("WallOffset").set(0F, 0F, 0F);
+        return true;
+    }
+
+    /** Whether buffers are being drawn one after another ({@link #many}), and the uniforms that change from one to the next. */
+    private static boolean many;
+    @Nullable
+    private static Uniform offset, colour, churns;
+    private static float heaveNow, swellNow, churnNow, lightNow, shareNow;
+
+    static boolean drawingMany() {
+        return many;
+    }
+
+    /**
+     * Gets ready to draw several buffers with {@link #one}, up to {@link #done}. Between two of them only their place and what else
+     * differs goes to the graphics card, as vanilla does for its chunk sections: handing over the whole shader again for each
+     * bank was most of what the clouds cost the processor. {@code depth}: as in {@link #draw}.
+     */
+    static void many(float heavePhase, float swellPhase, float clearing, boolean depth) {
+        if (shader == null) return;
         // (A box too faint to be cloud there gives the cloud no depth.)
         shader.safeGetUniform("Least").set(depth ? 0.05F : 0.004F);
         shader.safeGetUniform("Clearing").set(clearing);
+        shader.setDefaultUniforms(VertexFormat.Mode.QUADS, RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
         RenderSystem.colorMask(!depth, !depth, !depth, !depth);
         RenderSystem.depthMask(depth);
+        shader.apply();
+        many = true;
+        offset = shader.getUniform("DeckOffset");
+        colour = shader.COLOR_MODULATOR;
+        churns = shader.getUniform("Churn");
+        heaveNow = heavePhase;
+        swellNow = swellPhase;
+        churnNow = lightNow = shareNow = Float.NaN;
+    }
+
+    /** One buffer with its boxes moved by (dx, dy, dz), {@code light} as bright and at {@code share} of its opacity. */
+    static void one(VertexBuffer buffer, float dx, float dy, float dz, float churn, float light, float share) {
+        if (!many || offset == null || colour == null || churns == null) return;
+        offset.set(dx, dy, dz);
+        offset.upload();
+        if (churn != churnNow) {
+            churns.set(churnNow = churn, heaveNow, swellNow);
+            churns.upload();
+        }
+        if (light != lightNow || share != shareNow) {
+            colour.set(lightNow = light, light, light, shareNow = share);
+            colour.upload();
+        }
         buffer.bind();
-        buffer.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
+        buffer.draw();
+    }
+
+    static void done() {
+        if (!many) return;
+        many = false;
         VertexBuffer.unbind();
+        if (shader != null) shader.clear();
         RenderSystem.colorMask(true, true, true, true);
         RenderSystem.depthMask(true);
-        return true;
     }
 }
