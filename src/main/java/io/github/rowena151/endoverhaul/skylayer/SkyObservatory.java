@@ -66,6 +66,10 @@ public final class SkyObservatory {
     /** The star over the platform; the volume's half width, lowest and highest. */
     private static final int STAR = SkyShapes.STAR_RISE, LOW = -40, HIGH = 26;
     static final int R = 22;
+    /** The course of slate that runs through the bowl's underside. */
+    private static final int JOINT = FLOOR - 4;
+    /** How much deeper than the outermost each ring of the underside lies, inward. */
+    private static final int[] DEEPER = {0, 2, 3, 4, 5, 6};
 
     /** The Observatory of Halo {@code h}, or null. */
     public static Observatory at(Params p, SkyLayout.Halo h) {
@@ -112,6 +116,7 @@ public final class SkyObservatory {
 
         SkyVolume.Packed build() {
             bowl();
+            plumb();
             map();
             pillars();
             stair();
@@ -159,11 +164,12 @@ public final class SkyObservatory {
                     boolean in = d > 14.4 && d < 20.4 && w < 3.5, way = d <= 14.4 && w < 1.5;
                     if (!in && !way && d < 13.4) continue;
                     boolean hole = fallen && d >= 20.4 && w < 2.2 + n(9, x / 2.0, z / 2.0);
-                    for (int h = FLOOR - 3; h <= FLOOR + 6; h++) {
+                    // its underside steps in like the bowl's
+                    for (int h = FLOOR - 3 - (d < 13.4 ? 0 : (int) Math.min(3, Math.min(4.5 - w, 21.4 - d))); h <= FLOOR + 6; h++) {
                         boolean room = h > FLOOR && (in || way) && h <= FLOOR + 4 || hole && h > FLOOR && h <= FLOOR + 3;
                         if (room) v.set(x, h, z, null);
                         else if (h == FLOOR && (in || way)) v.set(x, h, z, w < 0.6 ? Mat.VOID_SLATE : brick(x, h, z));
-                        else if (d >= 13.4 && v.get(x, h, z) == null && (h < FLOOR + 6 || d < 14.4 && w < 2.5)) v.set(x, h, z, h < FLOOR - 1 ? Mat.VOID_SLATE : h == FLOOR + 5 || h > FLOOR + 2 && d < 14.4 ? Mat.END_STONE_BRICKS : brick(x, h, z));
+                        else if (d >= 13.4 && v.get(x, h, z) == null && (h < FLOOR + 6 || d < 14.4 && w < 2.5)) v.set(x, h, z, h < FLOOR - 1 ? Mat.END_STONE : h == FLOOR + 5 || h > FLOOR + 2 && d < 14.4 ? Mat.END_STONE_BRICKS : brick(x, h, z));
                     }
                 }
             for (int side = -1; side <= 1; side += 2) { // light in the corners by the way in, posts at the arch
@@ -222,12 +228,12 @@ public final class SkyObservatory {
                     double d = x * c + z * sn, w = Math.abs(-x * sn + z * c);
                     boolean in = wide <= 3 && Math.hypot(x, z) > 13.2, way = d > 10.5 && d <= 15 && w < 1.5;
                     if (!in && !way && (wide > 5 || Math.hypot(x, z) < 13.2)) continue;
-                    int under = FLOOR - 2 - (int) Math.round((5 - wide) * (0.6 + 0.9 * n(10, x / 2.5, z / 2.5))); // hung on a keel like the bowl's
+                    int under = FLOOR - 3 - Math.max(0, Math.min(3, 5 - wide)); // its underside steps in like the bowl's
                     for (int h = under; h <= FLOOR + 6; h++) {
                         if (h > FLOOR && h <= FLOOR + 4 && (in || way)) v.set(x, h, z, null);
                         else if (h == FLOOR && (in || way)) v.set(x, h, z, way && w < 0.6 ? Mat.VOID_SLATE : brick(x, h, z));
                         else if (wide <= 5 && Math.hypot(x, z) >= 13.2 && (v.get(x, h, z) == null || wide >= 4 && h > FLOOR && h < FLOOR + 6) && (h < FLOOR + 6 || wide <= 4))
-                            v.set(x, h, z, h < FLOOR - 1 ? Mat.VOID_SLATE : h == FLOOR + 5 || wide == 4 && h == FLOOR + 4 ? Mat.END_STONE_BRICKS : brick(x, h, z));
+                            v.set(x, h, z, h < FLOOR - 1 ? Mat.END_STONE : h == FLOOR + 5 || wide == 4 && h == FLOOR + 4 ? Mat.END_STONE_BRICKS : brick(x, h, z));
                     }
                 }
             List<int[]> niches = new ArrayList<>();
@@ -315,13 +321,27 @@ public final class SkyObservatory {
                     double d = Math.hypot(x, z), b = Math.atan2(z, x);
                     if (d > OUTER || gone(b, d)) continue;
                     int top = ground(d);
-                    double rough = n(3, x / 2.8, z / 2.8);
-                    int low = d < 14 ? FLOOR - 2 - (int) Math.round(10 * (1 - Math.pow(d / 14, 1.6)) * (0.55 + 0.8 * rough)) : top - 3 - (int) Math.round(2 * rough);
-                    low = Math.min(low, top - 2);
-                    int skin = 2 + (int) (3 * n(4, x / 3.0, z / 3.0));
-                    for (int h = low; h <= top; h++) v.set(x, h, z, h == top ? brick(x, h, z) : h > top - skin || Math.floorMod(h + (int) (3 * n(8, x / 6.0, z / 6.0)), 7) < 2 ? Mat.END_STONE : Mat.VOID_SLATE);
+                    // built from under as from over: rings stepping down to a hub, eight ribs across them, one joint of slate all round
+                    double step = Math.max(0, (14 - d) / 2.8);
+                    boolean rib = x == 0 || z == 0 || Math.abs(x) == Math.abs(z), worn = d > 3 && n(3, x / 2.8, z / 2.8) > 0.66;
+                    int low = (d < 14 ? FLOOR - 3 - DEEPER[(int) step] : top - 3) + (worn ? 1 : 0) - (rib ? 1 : 0);
+                    for (int h = low; h <= top; h++)
+                        v.set(x, h, z, h == top || rib || h == low && step % 1 < 0.4 ? brick(x, h, z) : h == JOINT && h > low && d < 14 ? Mat.VOID_SLATE : Mat.END_STONE);
                     if (d > INNER && d < TIERS && n(5, x / 3.2, z / 3.2) > 0.74) v.set(x, top, z, Mat.BREATH_MOSS);
                 }
+        }
+
+        /** The plumb line under the hub: whatever they measured, they measured from straight over the hole. */
+        private void plumb() {
+            int h = -1;
+            for (int q = LOW; q < FLOOR && h == -1; q++) if (v.get(0, q, 0) != null) h = q - 1;
+            for (int q = h; q > LOW + 4; q--) v.set(0, q, 0, Mat.CHAIN);
+            for (int q = LOW + 1; q <= LOW + 4; q++)
+                for (int x = -1; x <= 1; x++)
+                    for (int z = -1; z <= 1; z++) {
+                        int out = Math.abs(x) + Math.abs(z);
+                        if (out == 0 || out == 1 && q > LOW + 1 && q < LOW + 4) v.set(x, q, z, q == LOW + 2 && out == 1 || q == LOW + 1 ? Mat.SHELF_CRYSTAL : Mat.END_STONE_BRICKS);
+                    }
         }
 
         /** The star map laid in the floor: two rings, and constellations of crystal joined by thin lines of slate. */
@@ -458,7 +478,7 @@ public final class SkyObservatory {
             for (int k = 0; k < 6; k++) bits.add(new int[] {px(broken + (u(110 + k) - 0.5) * 1.1, 17 + 3 * u(120 + k)), RIM - 2 - (int) (u(130 + k) * 12), pz(broken + (u(110 + k) - 0.5) * 1.1, 17 + 3 * u(120 + k))});
             for (int[] p : bits)
                 for (int i = 0; i <= 1; i++) for (int j = 0; j <= 1; j++) for (int h = 0; h <= 1; h++)
-                    if (SkyLayout.unit(SkyLayout.hash(s + p[0], i, j, h)) < 0.75 && v.get(p[0] + i, p[1] + h, p[2] + j) == null) v.set(p[0] + i, p[1] + h, p[2] + j, h == 1 ? brick(p[0], p[1], p[2]) : Mat.VOID_SLATE);
+                    if (SkyLayout.unit(SkyLayout.hash(s + p[0], i, j, h)) < 0.75 && v.get(p[0] + i, p[1] + h, p[2] + j) == null) v.set(p[0] + i, p[1] + h, p[2] + j, h == 1 ? brick(p[0], p[1], p[2]) : Mat.END_STONE);
         }
 
         /** The armillary sphere round the star: two broken bands set with crystal, and the worlds between them, stopped where they were. */

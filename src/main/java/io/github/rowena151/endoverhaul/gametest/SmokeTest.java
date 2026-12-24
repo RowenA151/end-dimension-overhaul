@@ -61,9 +61,29 @@ public final class SmokeTest {
             LifeWatch.start(server, () -> failed = !(finished = true));
             return;
         }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("skywatch")) { // this too
+            failed = true;
+            SkyWatch.start(server, () -> failed = !(finished = true));
+            return;
+        }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("skyfollow")) { // and this
+            failed = true;
+            SkyFollow.start(server, () -> failed = !(finished = true));
+            return;
+        }
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("brewerwatch")) { // and this
             failed = true;
             BrewerWatch.start(server, () -> failed = !(finished = true));
+            return;
+        }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("surfacewatch")) { // and this
+            failed = true;
+            SurfaceWatch.start(server, () -> failed = !(finished = true));
+            return;
+        }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("deepwatch")) { // and this
+            failed = true;
+            DeepWatch.start(server, () -> failed = !(finished = true));
             return;
         }
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("angrycrowd")) { // and this
@@ -87,6 +107,7 @@ public final class SmokeTest {
 
         add.accept(new Check("no vanilla dragon fight", () -> require(end.getDragonFight() == null, "EndDragonFight exists")));
         add.accept(new Check("dead ends: a creature that remembers there is no way is never wrong", () -> DeadEndsSmoke.run(end)));
+        add.accept(new Check("Endermen keep to their share, and to a smaller one where a dragon gives life", () -> EndermanCrowdSmoke.check(end, l)));
         add.accept(new Check("no exit portal or pillars at the End origin", () -> {
             // Debris may sit at the origin (it can lie in the spawn cluster's domain); vanilla's fight setup may not.
             for (int[] p : new int[][] {{0, 0}, {42, 0}, {0, 42}, {-42, 0}, {0, -42}, {30, 30}}) {
@@ -176,6 +197,7 @@ public final class SmokeTest {
                     }
             }
             require(sea > 50, "only " + sea + " sea columns looked at round the spawn domain");
+            require(sea - flanks > 40, "only " + (sea - flanks) + " sea columns clear of the crystals looked at round the spawn domain");
             require(shoals == 0, shoals + " shoal columns break the tears' surface near the spawn domain, e.g. " + shoalAt);
             require(highestFloor <= sl - 3, "the sea floor rises to y " + highestFloor + " near the spawn domain, at " + floorAt);
             EndOverhaul.LOGGER.info("SMOKE void sea: {} sea columns ({} on a tear spire's flank), highest floor y {}, no shoals", sea, flanks, highestFloor);
@@ -903,6 +925,11 @@ public final class SmokeTest {
             BlockPos feet = BlockPos.containing(land);
             require(!end.getBlockState(feet).is(net.minecraft.world.level.block.Blocks.CHAIN) && !end.getBlockState(feet.above()).is(net.minecraft.world.level.block.Blocks.CHAIN),
                     "would land in the Eyrie half's chains at " + feet);
+            // Whoever steps out looks at the dragon's hill.
+            int[] nest = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(spawn, e, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.perchOffset());
+            var hill = new net.minecraft.world.phys.Vec3(nest[0], land.y, nest[1]).subtract(land).normalize();
+            var look = io.github.rowena151.endoverhaul.rift.ArrivalView.yaw(end, b, land, pair, 1);
+            require(look.isPresent() && hill.dot(net.minecraft.world.phys.Vec3.directionFromRotation(0, (float) look.getAsDouble())) > 0.95, "arrives with the hill out of sight: " + look);
             player.setPos(land.x, land.y, land.z);
             require(!io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, b, player), "crossed back from the Eyrie while chained");
             // Never stranded: the Eyrie's own portal (lit, two-way, checked above) stands in reach of every Eyrie half.
@@ -961,6 +988,18 @@ public final class SmokeTest {
                         } else for (BlockPos q : BlockPos.betweenClosed(b.offset(-24, -6, -24), b.offset(24, 4, 24))) {
                             core |= end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE.get());
                             vault |= end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT.get());
+                        }
+                        // The gate names the dungeon it was planned as, and whoever steps out looks at its way in.
+                        var named = io.github.rowena151.endoverhaul.structure.DungeonIslandPlan.beyond(end, x);
+                        if (!halls.isEmpty() && halls.get(0).style() != named) bad.add(x.ref() + " says it leads to " + named + " and leads to " + halls.get(0).style());
+                        var stand = io.github.rowena151.endoverhaul.rift.RiftGates.standNear(end, b);
+                        var pair = io.github.rowena151.endoverhaul.rift.RiftRegistry.edit(server, n -> n.ensureExtra(id, x.ref()));
+                        var yaw = io.github.rowena151.endoverhaul.rift.ArrivalView.yaw(end, b, stand, pair, 1);
+                        if (yaw.isEmpty()) bad.add(x.ref() + " turns nobody toward its dungeon");
+                        else for (var room : halls) {
+                            if (room.kind() != io.github.rowena151.endoverhaul.dungeon.TrialHalls.Kind.FLIGHT && room.kind() != io.github.rowena151.endoverhaul.dungeon.TrialHalls.Kind.WELL) continue;
+                            var way = net.minecraft.world.phys.Vec3.atCenterOf(room.inside().getCenter()).subtract(stand).multiply(1, 0, 1).normalize();
+                            if (way.dot(net.minecraft.world.phys.Vec3.directionFromRotation(0, (float) yaw.getAsDouble())) < 0.95) bad.add(x.ref() + ": the stair is not in sight on arrival");
                         }
                         if (!core || !vault) bad.add(x.ref() + " dungeon at " + b + " has core " + core + ", vault " + vault);
                         double out = Math.hypot(x.farX() - s.x() * (double) e, x.farZ() - s.z() * (double) e);
@@ -1226,14 +1265,16 @@ public final class SmokeTest {
             require(floor > end.getMinBuildHeight(), "no sea floor under the tears at " + x + " " + z);
             EndOverhaul.LOGGER.info("SMOKE sea floor at {} {}: y {}", x, z, floor);
             require(end.getBlockState(new BlockPos(x, sl + 2, z)).isAir(), "ocean above the sea level");
-            // Tear spires break the surface here and there (rare and short, so the sea still reads as void): count needles 3 blocks above the tears.
-            // Shoals and Tearspouts keep them off in places, so the search widens ring by ring until it has one (at least 4 rings).
+            // The tears' crystals grow in beds, with bare sea between so it still reads as void: count the chunks with one 3 blocks above the
+            // tears round the middle of the nearest bed. Shoals and Tearspouts keep them off in places, so the search widens ring by ring until it has one.
+            int[] bed = io.github.rowena151.endoverhaul.worldgen.TearSpireFeature.nearestBed(end.registryAccess(), l, x, z, (bx, bz) -> true);
+            require(bed != null, "no crystal bed in the sea round " + x + " " + z);
             int spires = 0, rings = 0;
             for (; rings <= 8 && (rings <= 4 || spires == 0); rings++)
             for (int cx = -rings; cx <= rings; cx++)
                 for (int cz = -rings; cz <= rings; cz++) {
                     if (Math.max(Math.abs(cx), Math.abs(cz)) != rings) continue;
-                    var ch = end.getChunk((x >> 4) + cx, (z >> 4) + cz, ChunkStatus.FULL, true);
+                    var ch = end.getChunk((bed[0] >> 4) + cx, (bed[1] >> 4) + cz, ChunkStatus.FULL, true);
                     boolean found = false;
                     for (int bx = 0; bx < 16 && !found; bx++)
                         for (int bz = 0; bz < 16 && !found; bz++) {
@@ -1243,8 +1284,8 @@ public final class SmokeTest {
                         }
                     if (found) spires++;
                 }
-            EndOverhaul.LOGGER.info("SMOKE tear spires: {} within {} chunks of {} {}", spires, rings - 1, x, z);
-            require(spires > 0, "no tear spires break the sea near " + x + " " + z);
+            EndOverhaul.LOGGER.info("SMOKE tear spires: {} within {} chunks of {} {}", spires, rings - 1, bed[0], bed[1]);
+            require(spires > 0, "no tear spires break the sea in the bed at " + bed[0] + " " + bed[1]);
         }));
         add.accept(new Check("falling into void tears at End (8000, 8000) lands in the Overworld at (1000, 1000)", () -> {
             var t = io.github.rowena151.endoverhaul.travel.PositionalTravel.to(end, ow,
@@ -1748,6 +1789,22 @@ public final class SmokeTest {
             io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, end.getGameTime());
             require(shulker.hasEffect(io.github.rowena151.endoverhaul.registry.ModPotions.DESTABILISED), "no destabilised shulker to recover");
             require(!io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "resummoned with nothing on the perch");
+            // One of the First had settled the dead domain (docs/07).
+            var settler = io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get().create(end);
+            settler.moveTo(sx + 2.5, top(end, sx + 2, sz) + 1, sz + 0.5);
+            require(end.addFreshEntity(settler), "could not set down a First");
+            // A Hollow drifts through a dead domain, not a living one (docs/13).
+            BlockPos drift = null;
+            for (int k = 0; k < 24 && drift == null; k++) { // a well or a ward may keep them from some spots
+                int far = 140 + 40 * (k / 8), hx = floor.getX() + (int) (Math.cos(k * Math.PI / 4) * far), hz = floor.getZ() + (int) (Math.sin(k * Math.PI / 4) * far);
+                end.getChunk(hx >> 4, hz >> 4);
+                BlockPos q = new BlockPos(hx, top(end, hx, hz) + 24, hz);
+                var hollow = io.github.rowena151.endoverhaul.hollow.HollowSpawner.trySpawnAt(end, q, false);
+                if (hollow == null) continue;
+                drift = q;
+                hollow.discard();
+            }
+            require(drift != null, "no Hollow could appear anywhere over the dead domain");
             // The egg and the compass find a living dragon: not this slain cluster's.
             var sensed = io.github.rowena151.endoverhaul.dragon.DragonSense.nearestLiving(end, floor.getX(), floor.getY(), floor.getZ());
             require(sensed != null && Math.hypot(sensed.getX() - floor.getX(), sensed.getZ() - floor.getZ()) > 1000, "the egg senses the slain dragon at " + sensed);
@@ -1837,6 +1894,10 @@ public final class SmokeTest {
             require(fates.touch(spawn.cell(), end.getGameTime()).state() == io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, "domain not active again");
             var d = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, spawn.cell());
             require(d != null, "no dragon rose");
+            var closedOver = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.aberrant.Aberrant.class, settler.getBoundingBox().inflate(3));
+            require(settler.isRemoved() && !closedOver.isEmpty(), "the First who settled the dead domain is no Aberrant after the dragon came back");
+            closedOver.forEach(net.minecraft.world.entity.Entity::discard);
+            require(io.github.rowena151.endoverhaul.hollow.HollowSpawner.trySpawnAt(end, drift, false) == null, "a Hollow appeared in a living domain");
             require(d.getFightOrigin().getY() == pedestal.getY(), "the dragon lands at y " + d.getFightOrigin().getY() + ", not on the socket at " + pedestal.getY());
             d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING);
             d.getPhaseManager().getCurrentPhase().doServerTick();
@@ -3117,6 +3178,7 @@ public final class SmokeTest {
                 // Both the rider and the mount touch the tears: neither carries the rider home.
                 end.getBlockState(top).entityInside(end, top, fp);
                 end.getBlockState(top).entityInside(end, top, d);
+                server.managedBlock(() -> server.getPendingTasksCount() == 0); // a trip home waits in the queue
                 require(fp.level() == end && fp.getVehicle() == d, "the tears carried a Drifter's rider to " + fp.level().dimension().location());
                 // A rider on a mount that rides the Drifter is kept too.
                 var pig = net.minecraft.world.entity.EntityType.PIG.create(end);
@@ -3126,6 +3188,7 @@ public final class SmokeTest {
                 require(pig.startRiding(d, true) && fp.startRiding(pig, true), "could not stack a pig on the Drifter");
                 end.getBlockState(top).entityInside(end, top, pig);
                 end.getBlockState(top).entityInside(end, top, fp);
+                server.managedBlock(() -> server.getPendingTasksCount() == 0); // a trip home waits in the queue
                 require(fp.level() == end, "the tears carried home a rider whose mount rides a Drifter");
                 fp.stopRiding();
                 pig.discard();
@@ -4612,33 +4675,6 @@ public final class SmokeTest {
         return out;
     }
 
-    /**
-     * A First shelter stands on the surface: {@code c} is its middle at the first air over the ground at its door, and
-     * {@code out} the direction away from the well. Its floor is at ground level, the sill meets the ground outside,
-     * a foundation runs under it, and it is built of End blocks with no wood.
-     */
-    private static void requireShelterOnSurface(ServerLevel end, BlockPos c, int[] out) {
-        // The building stands on the surface: c is the first air over the ground at its door.
-        BlockPos door = c.offset(-out[0] * 2, 0, -out[1] * 2), outside = door.offset(-out[0], 0, -out[1]);
-        require(end.getBlockState(door).isAir() && end.getBlockState(door.above()).isAir() && end.getBlockState(door.above(2)).isAir(),
-                "the shelter at " + c + " has no way in at " + door);
-        require(end.getBlockState(door.below()).isSolid(), "the shelter's sill at " + door.below() + " is not a floor: " + end.getBlockState(door.below()));
-        int surface = end.getChunk(outside).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, outside.getX() & 15, outside.getZ() & 15) + 1;
-        require(surface == door.getY(), "the shelter floor at " + door + " is not at the surface outside its door (first air at y " + surface + ")");
-        require(end.getBlockState(c.below()).isSolid() && end.getBlockState(c).isAir() && end.getBlockState(c.above(3)).isAir(),
-                "the shelter at " + c + " has no floor at the surface's level with room for the First over it");
-        require(end.getBlockState(c.offset(out[0] * 2, -2, out[1] * 2)).isSolid(), "the shelter at " + c + " has no foundation under its back wall");
-        int endBlocks = 0;
-        for (BlockPos q : BlockPos.betweenClosed(c.offset(-2, -1, -2), c.offset(2, 5, 2))) {
-            var st = end.getBlockState(q);
-            if (st.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)
-                    || st.is(net.minecraft.world.level.block.Blocks.PURPUR_SLAB) || st.is(io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get())
-                    || st.is(net.minecraft.world.level.block.Blocks.END_ROD) || st.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)) endBlocks++;
-            require(!st.is(net.minecraft.tags.BlockTags.PLANKS) && !st.is(net.minecraft.tags.BlockTags.LOGS), "the shelter at " + c + " holds wood: " + st);
-        }
-        require(endBlocks >= 12, "the shelter at " + c + " has only " + endBlocks + " purpur, Worn End Stone, End Rod and amethyst blocks");
-    }
-
     /** No solid block in the 3x3 around {@code p} at its height and the one above. */
     /** Whether a tear spire (its blocks through the tears' surface) stands within {@code SPIRE_REACH} blocks of column (x, z). */
     private static boolean spireNear(ServerLevel level, int x, int z) {
@@ -4655,8 +4691,8 @@ public final class SmokeTest {
                 || s.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK) || s.is(net.minecraft.world.level.block.Blocks.BUDDING_AMETHYST);
     }
 
-    /** A tear spire's widest base (configured_feature/tear_spire base_max 4.4) plus its lean. */
-    private static final int SPIRE_REACH = 6;
+    /** How far from a stand's crystal, where it breaks the tears, its others and its foot may lie under them. */
+    private static final int SPIRE_REACH = 13;
 
     private static boolean open(ServerLevel level, BlockPos p) {
         for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, 0, -1), p.offset(1, 1, 1)))

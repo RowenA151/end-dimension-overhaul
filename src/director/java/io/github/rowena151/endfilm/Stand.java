@@ -11,8 +11,8 @@ import net.minecraft.resources.ResourceLocation;
 final class Stand extends RemotePlayer {
     private final PlayerSkin skin;
 
-    Stand(ClientLevel level, ResourceLocation texture, boolean slim) {
-        super(level, new GameProfile(UUID.nameUUIDFromBytes("endfilm:traveler".getBytes()), "Traveler"));
+    Stand(ClientLevel level, String name, ResourceLocation texture, boolean slim) {
+        super(level, new GameProfile(UUID.nameUUIDFromBytes(("endfilm:" + name).getBytes()), "Traveler"));
         skin = new PlayerSkin(texture, null, null, null, slim ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE, true);
         getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, (byte) 0x7F);
     }

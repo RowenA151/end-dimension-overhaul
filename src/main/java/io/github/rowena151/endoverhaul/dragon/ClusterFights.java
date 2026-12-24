@@ -564,7 +564,7 @@ public final class ClusterFights {
         // Any First that colonised the dead domain is closed over (docs/07): each becomes an Aberrant Enderman.
         int aberrant = 0;
         for (var f : end.getEntities(io.github.rowena151.endoverhaul.registry.ModFirst.THE_FIRST.get(),
-                f -> f.isAlive() && c.equals(io.github.rowena151.endoverhaul.domain.Domains.activeAt(end, f.getX(), f.getZ()))))
+                f -> f.isAlive() && c.equals(io.github.rowena151.endoverhaul.domain.Domains.livingClusterAt(end, f.getX(), f.getZ()))))
             if (io.github.rowena151.endoverhaul.aberrant.Aberrant.convert(end, f) != null) aberrant++;
         if (aberrant > 0) EndOverhaul.LOGGER.info("{} First in cluster {} became Aberrant Endermen", aberrant, c.cell());
         EndOverhaul.LOGGER.info("Dragon of cluster {} resummoned ({} crystals on {} pillars, {} links re-chained, {} posts replanted)", c.cell(),
