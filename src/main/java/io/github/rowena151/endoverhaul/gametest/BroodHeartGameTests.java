@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.home.BigHomes;
 import io.github.rowena151.endoverhaul.home.BroodHeartBlock;
 import io.github.rowena151.endoverhaul.home.HomeKind;
 import io.github.rowena151.endoverhaul.home.HomeState;
+import io.github.rowena151.endoverhaul.home.HomeTie;
 import io.github.rowena151.endoverhaul.home.Homes;
 import io.github.rowena151.endoverhaul.lattice.Domain;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
@@ -149,12 +150,12 @@ public class BroodHeartGameTests {
         } while (d.tickCount % 20 != 0);
     }
 
-    /** Whoever breaks a living Veilwing's heart has it after them, even if it was away; an Elder Wyrm lent by the offering is not lost to its nest. */
+    /** Whoever breaks a living Veilwing's heart has it after them, even if it was away. */
     @GameTest(template = "empty5", batch = "brood_anger")
     public static void theOwnerComesForWhoeverBreaksItsHeart(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         Homes homes = Homes.get(level);
-        String key = "test/anger", lent = "test/lent";
+        String key = "test/anger";
         homes.forget(key);
         BlockPos at = h.absolutePos(new BlockPos(2, 2, 2));
         var thief = h.makeMockPlayer(GameType.SURVIVAL);
@@ -163,7 +164,6 @@ public class BroodHeartGameTests {
         level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
         Homes.Home home = homes.of(key, HomeKind.VEILWING, 1);
         SkyDragon d = null;
-        io.github.rowena151.endoverhaul.elder.ElderWyrm w = null;
         try {
             level.setBlock(at, heart(HomeKind.VEILWING), Block.UPDATE_ALL);
             homes.laid(home, at, at);
@@ -173,27 +173,74 @@ public class BroodHeartGameTests {
             level.removeBlock(at, false);
             h.assertTrue(d.isHunting(), "it lets them break its heart");
             h.assertTrue(home.state().ended() && home.state().lived(), "the nest is not over, or its owner died with the heart");
-
-            w = ModElderWyrms.ELDER_WYRM.get().create(level);
-            homes.forget(lent);
-            Homes.Home perch = homes.of(lent, HomeKind.ELDER_WYRM, 1);
-            var got = BigHomes.bring(level, perch, ModElderWyrms.ELDER_WYRM.get(), i -> h.absoluteVec(new Vec3(2.5, 30, 2.5)));
-            h.assertTrue(got.size() == 1, "no Elder Wyrm came from its nest");
-            w = got.get(0);
-            w.setPersistenceRequired();
-            w.getPersistentData().putLong(io.github.rowena151.endoverhaul.skylayer.SkyRuntime.LENT_TAG, level.getGameTime() + 1000);
-            second(w);
-            h.assertTrue(perch.state().lived(), "a lent Elder Wyrm is lost to its nest");
-            w.getPersistentData().remove(io.github.rowena151.endoverhaul.skylayer.SkyRuntime.LENT_TAG);
-            second(w);
-            h.assertFalse(perch.state().lived(), "a kept Elder Wyrm still counts as its nest's");
         } finally {
             level.getServer().setDifficulty(peace, true);
             if (d != null) d.discard();
-            if (w != null) w.discard();
             thief.discard();
             homes.forget(key);
-            homes.forget(lent);
+        }
+        h.succeed();
+    }
+
+    /**
+     * An Elder Wyrm stays its nest's while somebody only rides it, borrows it or carries it through a save. Tamed, it is
+     * lost to the nest at once. Where the nest sent it out anew while it was away, one of the two goes.
+     */
+    @GameTest(template = "empty5", batch = "brood_tie")
+    public static void anElderWyrmIsItsNestsUntilItIsTamed(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Homes homes = Homes.get(level);
+        String key = "test/tie";
+        homes.forget(key);
+        Homes.Home home = homes.of(key, HomeKind.ELDER_WYRM, 1);
+        var type = ModElderWyrms.ELDER_WYRM.get();
+        Vec3 up = h.absoluteVec(new Vec3(2.5, 30, 2.5));
+        var p = h.makeMockPlayer(GameType.SURVIVAL);
+        List<Entity> all = new java.util.ArrayList<>(List.of(p));
+        try {
+            var w = BigHomes.bring(level, home, type, i -> up).get(0);
+            all.add(w);
+            p.moveTo(up);
+            w.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            h.assertTrue(p.getVehicle() == w && HomeTie.keep(w) && home.state().lived(), "ridden, it is lost to its nest");
+            p.stopRiding();
+            h.assertTrue(HomeTie.keep(w) && home.state().lived() && !w.shouldBeSaved(), "a wild one that was ridden is lost to its nest, or kept for good");
+
+            // borrowed: nobody else comes, also when it can't be found
+            w.tame(p);
+            HomeTie.lend(w, level.getGameTime() + 1000);
+            h.assertTrue(HomeTie.keep(w) && home.state().lived(), "a lent one is lost to its nest");
+            var saved = w.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            w.discard();
+            h.assertTrue(BigHomes.bring(level, home, type, i -> up).isEmpty(), "another came while it is lent");
+            HomeTie.lend(w, 0); // the time is up while it is in unloaded land
+            var second = BigHomes.bring(level, home, type, i -> up);
+            h.assertTrue(second.size() == 1, "nobody came after the lending");
+            all.add(second.get(0));
+
+            // the first one is loaded again, its lending over: there are two, and it goes
+            var back = type.create(level);
+            back.load(saved);
+            back.getPersistentData().remove(io.github.rowena151.endoverhaul.skylayer.SkyRuntime.LENT_TAG);
+            back.setTame(false, true);
+            all.add(back);
+            h.assertTrue(HomeTie.home(back) == home, "its nest was not saved with it");
+            h.assertTrue(!HomeTie.keep(back) && back.isRemoved() && home.state().lived(), "one nest has two of the same");
+
+            // tamed: lost to the nest from then on, wherever it goes
+            var mine = second.get(0);
+            mine.tame(p);
+            mine.setPersistenceRequired();
+            h.assertTrue(HomeTie.keep(mine) && !mine.isRemoved() && !home.state().lived() && HomeTie.home(mine) == null, "a tamed one still counts as its nest's");
+            h.assertTrue(BigHomes.bring(level, home, type, i -> up).isEmpty(), "another came at once");
+            home.state().restart(level.getGameTime() - HomeKind.ELDER_WYRM.returnTicks());
+            var next = BigHomes.bring(level, home, type, i -> up.add(0, 20, 0));
+            all.addAll(next);
+            h.assertTrue(next.size() == 1, "with a tamed one about, no other ever comes");
+        } finally {
+            p.stopRiding();
+            all.forEach(Entity::discard);
+            homes.forget(key);
         }
         h.succeed();
     }
@@ -253,10 +300,12 @@ public class BroodHeartGameTests {
         a.laid(home, new BlockPos(1, 2, 3), new BlockPos(4, 5, 6));
         home.state().wound(0, 7);
         home.state().lose(1, 99);
+        a.of("over", HomeKind.VEILWING, 1).state().end();
         Homes b = Homes.load(a.save(new net.minecraft.nbt.CompoundTag(), h.getLevel().registryAccess()), h.getLevel().registryAccess());
         Homes.Home got = b.byHeart(new BlockPos(4, 5, 6));
         h.assertTrue(got != null && got.key.equals("x") && got.kind == HomeKind.ELDER_WYRM && got.nest().equals(new BlockPos(1, 2, 3)), "the home was not saved");
         h.assertTrue(got.state().health(0) == 7 && !got.state().alive(1) && new HomeState(1).lived(), "its owners were not saved");
+        h.assertTrue(b.peek("over").state().ended(), "a nest without its heart is not over once the world is loaded again");
         h.succeed();
     }
 }

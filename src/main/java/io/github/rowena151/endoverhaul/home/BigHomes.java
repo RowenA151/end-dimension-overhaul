@@ -11,7 +11,6 @@ import io.github.rowena151.endoverhaul.skylife.SkySpawner;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntBinaryOperator;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
@@ -36,9 +35,8 @@ public final class BigHomes {
 
     /**
      * A place for a heart in a nest of boughs round {@code nest}: against the rim across from the way in, clear of the bare
-     * middle where the dragon lies. Null if there is no room.
+     * middle where the dragon lies; in the very middle where there is no other room, so that no nest is without.
      */
-    @Nullable
     static BlockPos heartIn(ServerLevel level, BlockPos nest, double way, int radius, IntBinaryOperator ground) {
         for (double out = RagwingNest.BARE + 1.2; out < radius - 1.5; out += 0.8)
             for (int k = 0; k < 12; k++) {
@@ -47,7 +45,7 @@ public final class BigHomes {
                 BlockPos at = new BlockPos(x, ground.applyAsInt(x, z), z);
                 if (Math.abs(at.getY() - nest.getY()) <= 3 && room(level, at)) return at;
             }
-        return null;
+        return nest;
     }
 
     /** Whether a heart can lie at {@code at}: on something solid, and nothing there but air or what lies loose. */
@@ -57,9 +55,8 @@ public final class BigHomes {
                 && level.getBlockState(at.below()).isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP);
     }
 
-    @Nullable
-    static BlockPos place(ServerLevel level, @Nullable BlockPos at, HomeKind kind) {
-        if (at != null) level.setBlock(at, ModHomes.BROOD_HEART.get().defaultBlockState().setValue(BroodHeartBlock.KIND, kind).setValue(BroodHeartBlock.OWNER, BroodHeartBlock.Owner.LIVING), Block.UPDATE_CLIENTS);
+    static BlockPos place(ServerLevel level, BlockPos at, HomeKind kind) {
+        level.setBlock(at, ModHomes.BROOD_HEART.get().defaultBlockState().setValue(BroodHeartBlock.KIND, kind).setValue(BroodHeartBlock.OWNER, BroodHeartBlock.Owner.LIVING), Block.UPDATE_CLIENTS);
         return at;
     }
 
@@ -67,15 +64,14 @@ public final class BigHomes {
     public static <T extends Mob & HomeTie.Dweller> List<T> bring(ServerLevel level, Homes.Home h, EntityType<T> type, java.util.function.IntFunction<Vec3> spots) {
         Homes homes = Homes.get(level);
         List<T> out = new ArrayList<>();
-        if (!homes.lived(h, level.getGameTime())) return out;
+        if (!homes.lived(h, level.getGameTime()) || level.getGameTime() < h.lentUntil) return out;
         for (int i = 0; i < h.state.owners(); i++) {
             if (!h.state.alive(i) || homes.out(level, h, i) != null) continue;
             Vec3 at = spots.apply(i);
             T m = at == null ? null : SkySpawner.add(level, type, at);
             if (m == null) continue;
             if (h.state.health(i) < m.getHealth()) m.setHealth(h.state.health(i));
-            m.homeTie(new HomeTie(h.key, i));
-            h.out[i] = m.getUUID();
+            HomeTie.tie(level, m, h, i);
             out.add(m);
         }
         return out;

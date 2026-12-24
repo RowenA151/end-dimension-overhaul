@@ -336,7 +336,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (tie != null && tickCount % 20 == 0 && level() instanceof ServerLevel home) tie = tie.keep(home, this);
+        if (tickCount % 20 == 0 && !HomeTie.keep(this)) return;
         if (!(level() instanceof ServerLevel server)) return;
         if (islandRadius < 0) {
             nextIsland(server);
@@ -1193,17 +1193,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     public void die(DamageSource source) {
         offTheMark();
         super.die(source);
-        if (tie != null && level() instanceof ServerLevel server) tie.died(server);
-        tie = null;
-    }
-
-    /** The nest it came from; null for one with none. */
-    @Nullable
-    private HomeTie tie;
-
-    @Override
-    public void homeTie(HomeTie tie) {
-        this.tie = tie;
+        HomeTie.lost(this);
     }
 
     @Override
@@ -1215,7 +1205,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     /** The middle of its own nest, if that lies within reach of {@code round}. */
     @Nullable
     private BlockPos ownNest(ServerLevel level, Vec3 round) {
-        var home = tie == null ? null : tie.home(level);
+        var home = HomeTie.home(this);
         return home == null || home.nest() == null || home.nest().distToCenterSqr(round) > Mth.square((double) SkyLifeConfig.islandRange()) ? null : home.nest();
     }
 

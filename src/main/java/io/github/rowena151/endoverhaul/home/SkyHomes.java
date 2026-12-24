@@ -16,11 +16,12 @@ import io.github.rowena151.endoverhaul.registry.ModSkyLife;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
 import io.github.rowena151.endoverhaul.skylife.SkySpawner;
 import java.util.Comparator;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntBinaryOperator;
 import javax.annotation.Nullable;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,8 +46,8 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 public final class SkyHomes {
     private SkyHomes() {}
 
-    /** Islands of a stretch, best first, by the stretch's key; found once per server run. */
-    private static final Map<String, List<int[]>> ISLANDS = new HashMap<>();
+    /** Islands of a stretch, best first, by the world's seed and the stretch; found once per server run. */
+    private static final Map<String, List<int[]>> ISLANDS = new ConcurrentHashMap<>();
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
@@ -60,7 +61,7 @@ public final class SkyHomes {
         for (ServerPlayer p : end.players()) {
             if (p.isSpectator() || p.getY() < SkyConfig.biomeBottom() - 64) continue;
             int i = Mth.floor(p.getX() / size), j = Mth.floor(p.getZ() / size);
-            for (int a = i - 1; a <= i + 1; a++) for (int b = j - 1; b <= j + 1; b++) layVeilwing(end, a, b);
+            for (int a = i - 1; a <= i + 1; a++) for (int b = j - 1; b <= j + 1; b++) if (known(end, a, b)) layVeilwing(end, a, b);
             layPerch(end, p.getX(), p.getZ());
         }
     }
@@ -79,9 +80,28 @@ public final class SkyHomes {
         return Homes.get(level).of("veilwing/" + i + "/" + j, HomeKind.VEILWING, u < SkyLifeConfig.coupleChance() ? 2 : 1);
     }
 
+    /** Whether the stretch of sky round (x, z) turned out to have no island a nest can lie on: no Veilwing lives there. */
+    public static boolean bare(ServerLevel end, double x, double z) {
+        int size = HomesConfig.veilwingStretch(), i = Mth.floor(x / size), j = Mth.floor(z / size);
+        if (!known(end, i, j)) return true; // not yet: it comes at a later try
+        Homes.Home h = Homes.get(end).peek("veilwing/" + i + "/" + j);
+        return (h == null || h.nest == null) && (h == null ? 0 : h.pick) >= islands(end, i, j).size();
+    }
+
+    private static String key(ServerLevel end, int i, int j) {
+        return end.getSeed() + "/" + i + "/" + j;
+    }
+
+    /** Whether the islands of stretch (i, j) are found; if not, they are looked for beside the server's tick (25 ms, and a player who crosses into new sky needs three). */
+    private static boolean known(ServerLevel end, int i, int j) {
+        if (ISLANDS.containsKey(key(end, i, j))) return true;
+        Util.backgroundExecutor().execute(() -> islands(end, i, j));
+        return false;
+    }
+
     /** The islands of stretch (i, j) wide enough for a nest, {x, top, z, radius}, in the order they are tried. */
     public static List<int[]> islands(ServerLevel end, int i, int j) {
-        return ISLANDS.computeIfAbsent(i + "/" + j, k -> {
+        return ISLANDS.computeIfAbsent(key(end, i, j), k -> {
             int size = HomesConfig.veilwingStretch();
             List<int[]> all = SkyLayout.landmarks(EndLattice.get(end.getServer()), SkyConfig.layout(), (i + 0.5) * size, (j + 0.5) * size, (int) (size * 0.71));
             // the Elder Perch and the main crag it stands on are the Elder Wyrm's, and a Halo's middle is open air
@@ -161,9 +181,10 @@ public final class SkyHomes {
         return true;
     }
 
+    /** Whether that land is all there. (hasChunk is also true of a chunk still being made, and reading that one waits for it.) */
     private static boolean loaded(ServerLevel end, int x, int z, int r) {
         for (int cx = x - r >> 4; cx <= x + r >> 4; cx++)
-            for (int cz = z - r >> 4; cz <= z + r >> 4; cz++) if (!end.hasChunk(cx, cz)) return false;
+            for (int cz = z - r >> 4; cz <= z + r >> 4; cz++) if (end.getChunkSource().getChunkNow(cx, cz) == null) return false;
         return true;
     }
 
@@ -180,6 +201,22 @@ public final class SkyHomes {
     /** The home of the Elder Wyrm of the sky round (x, z). */
     public static Homes.Home elderAbove(ServerLevel end, double x, double z) {
         return Homes.get(end).of("elder_perch/" + roost(end, x, z).cell().key(), HomeKind.ELDER_WYRM, 1);
+    }
+
+    /** The Elder Wyrm of the sky round {@code at} comes there, from wherever it is; null if none lives, or it is a player's or lent. */
+    @Nullable
+    public static ElderWyrm answer(ServerLevel end, Vec3 at) {
+        Homes.Home h = elderAbove(end, at.x, at.z);
+        if (Homes.get(end).out(end, h, 0) instanceof ElderWyrm w) {
+            if (w.level() != end || w.isTame() || w.isVehicle()) return null;
+            w.teleportTo(at.x, at.y, at.z);
+            return w;
+        }
+        for (int up = 0; up <= 16; up += 4) { // over the rim, if it has no room in the bowl
+            Vec3 there = at.add(0, up, 0);
+            for (ElderWyrm w : BigHomes.bring(end, h, ModElderWyrms.ELDER_WYRM.get(), i -> there)) return w;
+        }
+        return null;
     }
 
     /** Lays the heart in the nearest Elder Perch's bowl once it is loaded; returns where it lies. */
@@ -200,6 +237,7 @@ public final class SkyHomes {
             BlockPos at = nest.offset((int) Math.round(Math.cos(a) * d), 0, (int) Math.round(Math.sin(a) * d));
             if (BigHomes.room(end, at)) heart = at;
         }
+        if (heart == null) heart = nest;
         homes.laid(elderAbove(end, x, z), nest, BigHomes.place(end, heart, HomeKind.ELDER_WYRM));
         return heart;
     }

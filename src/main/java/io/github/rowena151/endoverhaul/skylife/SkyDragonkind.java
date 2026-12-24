@@ -22,7 +22,7 @@ public final class SkyDragonkind {
                     .distance(SkyLifeConfig::dragonSpawnMin, SkyLifeConfig::dragonSpawnMax, true)
                     .air(() -> 12 * SkyLifeConfig.scale(), () -> 8 * SkyLifeConfig.scale())
                     .placedBy((level, near, at, count) -> {
-                        if (SkyDragon.shunned(level, near)) return List.of();
+                        if (SkyDragon.shunned(level, near) || SkyHomes.bare(level, at.x, at.z)) return List.of();
                         // the one that lives round here, if it does; of a pair, the second at the other's shoulder
                         return BigHomes.bring(level, SkyHomes.veilwing(level, at.x, at.z), ModSkyLife.SKY_DRAGON.get(), i -> i == 0 ? at
                                 : at.add(0, 6, 0).add(Vec3.directionFromRotation(0, level.random.nextFloat() * 360).scale(16 * SkyLifeConfig.scale())));

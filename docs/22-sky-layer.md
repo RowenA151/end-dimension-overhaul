@@ -205,8 +205,8 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   fights (hurt within `thermalFightTicks`) the smoke sinks and they lift nobody: Slow Falling brings you down. Levitation
   doesn't move gliders and mounts, so those are pushed up at `thermalRise`, or down at `thermalDowndraft` 0.6 in a fight.
 - **The Elder Perch's offering** (`nestOffering`): `nestScales` 3 Dragon Scales used on the nest (within `nestReach`)
-  call the nearest wild Elder Wyrm (or a new one) to the offerer, tamed for `nestRideTicks` (a day), then it goes its own
-  way. The Dragon Scale sink the audit asked for.
+  call the nearest wild Elder Wyrm, or the one that lives by this nest from wherever it is, to the offerer, tamed for
+  `nestRideTicks` (a day), then it goes its own way. Nobody comes (and nothing is taken) while the nest is empty. The Dragon Scale sink the audit asked for.
 
 ## Ground below the veil (`skylayer/SkyGround`)
 Heightmaps now see the sky's islands. Every run-time heightmap user (spawners, wyrm and elder wyrm heights, dragon

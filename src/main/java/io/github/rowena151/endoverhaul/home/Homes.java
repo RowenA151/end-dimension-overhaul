@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.home;
 
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.DomainRegistry;
 import io.github.rowena151.endoverhaul.domain.DomainState;
 import java.util.ArrayList;
@@ -34,7 +35,9 @@ public final class Homes extends SavedData {
         HomeState state;
         /** Which of its stretch's islands is tried for the nest ({@link SkyHomes}). */
         int pick;
-        /** The owners now in the level; not saved. */
+        /** Until when its owner is lent to a player ({@link HomeTie#lend}): nobody else comes meanwhile. */
+        long lentUntil;
+        /** The owners now about; not saved. */
         final UUID[] out;
 
         Home(String key, HomeKind kind, HomeState state) {
@@ -76,7 +79,7 @@ public final class Homes extends SavedData {
         return hearts.get(at);
     }
 
-    /** Where {@code h}'s nest and heart (null: none found room) were laid. */
+    /** Where {@code h}'s nest and heart were laid. */
     public void laid(Home h, BlockPos nest, @Nullable BlockPos heart) {
         h.nest = nest.immutable();
         setHeart(h, heart);
@@ -124,7 +127,10 @@ public final class Homes extends SavedData {
     /** Owner {@code i} of {@code h}, as it is in the level now, or null. */
     @Nullable
     public LivingEntity out(ServerLevel level, Home h, int i) {
-        return h.out[i] != null && level.getEntity(h.out[i]) instanceof LivingEntity e && e.isAlive() ? e : null;
+        if (h.out[i] == null) return null;
+        // a ridden one may be in another dimension
+        for (ServerLevel l : level.getServer().getAllLevels()) if (l.getEntity(h.out[i]) instanceof LivingEntity e && e.isAlive()) return e;
+        return null;
     }
 
     void wound(String key, int i, float health) {
@@ -176,6 +182,7 @@ public final class Homes extends SavedData {
             return lived(h, now) ? new Pulse(BroodHeartBlock.Owner.LIVING, 0) : new Pulse(BroodHeartBlock.Owner.WAITING, h.state.near(now, wait));
         DomainRegistry.Entry e = DomainRegistry.get(level.getServer()).peek(domainOf(h));
         if (e == null || e.state() == DomainState.ACTIVE) return new Pulse(BroodHeartBlock.Owner.LIVING, 0);
+        if (!EndOverhaulConfig.wildReturns()) return Pulse.NONE;
         long waited = ragwingWaited(domainOf(h), e.stateSince(), now);
         return new Pulse(BroodHeartBlock.Owner.WAITING, wait <= 0 ? 1 : Math.clamp(waited / (double) wait, 0, 1));
     }
@@ -201,6 +208,7 @@ public final class Homes extends SavedData {
             if (h.nest != null) t.putLong("nest", h.nest.asLong());
             if (h.heart != null) t.putLong("heart", h.heart.asLong());
             t.putInt("pick", h.pick);
+            if (h.lentUntil > 0) t.putLong("lent", h.lentUntil);
             t.putLongArray("state", h.state.pack());
             list.add(t);
         }
@@ -214,6 +222,7 @@ public final class Homes extends SavedData {
             CompoundTag t = (CompoundTag) raw;
             Home h = new Home(t.getString("key"), HomeKind.byId(t.getString("kind")), HomeState.unpack(t.getLongArray("state")));
             h.pick = t.getInt("pick");
+            h.lentUntil = t.getLong("lent");
             if (t.contains("nest")) h.nest = BlockPos.of(t.getLong("nest"));
             if (t.contains("heart")) out.hearts.put(h.heart = BlockPos.of(t.getLong("heart")), h);
             out.homes.put(h.key, h);

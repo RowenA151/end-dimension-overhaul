@@ -197,13 +197,22 @@ public final class SkyLayerGameTests {
     @GameTest(template = "empty5")
     public static void theNestLendsAnElderWyrm(GameTestHelper h) {
         var p = h.makeMockServerPlayerInLevel();
-        var w = SkyRuntime.offer(h.getLevel(), p, h.absolutePos(new BlockPos(2, 1, 2)));
+        BlockPos nest = h.absolutePos(new BlockPos(2, 1, 2));
+        var homes = io.github.rowena151.endoverhaul.home.Homes.get(h.getLevel());
+        var home = io.github.rowena151.endoverhaul.home.SkyHomes.elderAbove(h.getLevel(), nest.getX(), nest.getZ());
+        home.state().lose(0, h.getLevel().getGameTime());
+        h.assertTrue(SkyRuntime.offer(h.getLevel(), p, nest) == null, "an Elder Wyrm came though none lives there");
+        homes.forget(home.key);
+        home = io.github.rowena151.endoverhaul.home.SkyHomes.elderAbove(h.getLevel(), nest.getX(), nest.getZ());
+        var w = SkyRuntime.offer(h.getLevel(), p, nest);
         h.assertTrue(w != null && w.isTame() && w.isOwnedBy(p), "the wyrm is not the offerer's");
         h.assertTrue(w.getPersistentData().getLong(SkyRuntime.LENT_TAG) > h.getLevel().getGameTime(), "no lending time");
         w.getPersistentData().putLong(SkyRuntime.LENT_TAG, 0);
         SkyRuntime.returnLentForTests(h.getLevel());
         h.assertFalse(w.isTame(), "still tame once the lending ended");
+        h.assertTrue(io.github.rowena151.endoverhaul.home.HomeTie.keep(w) && home.state().lived() && !w.shouldBeSaved(), "back from its lending, its nest lost it");
         w.discard();
+        homes.forget(home.key);
         h.succeed();
     }
 

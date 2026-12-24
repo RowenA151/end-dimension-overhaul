@@ -2195,6 +2195,7 @@
   "entity.endoverhaul.empty_skin": "Empty Skin",
   "message.endoverhaul.sky.veil_catch": "The Starveil catches your fall",
   "message.endoverhaul.sky.chained": "The dragon's chain holds you under the Starveil",
+  "message.endoverhaul.sky.nest_empty": "No Elder Wyrm answers. None lives by this nest now",
   "message.endoverhaul.sky.nest_more": "The nest wants %s Dragon Scales",
   "message.endoverhaul.sky.nest_taken": "An Elder Wyrm answers the nest: it will carry you for a day",
   "biome.endoverhaul.high_roost": "High Roost",

@@ -380,7 +380,6 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
         if (!isVehicle() && !player.isSecondaryUseActive() && !isBaby()) {
             if (!client) {
                 setOrderedToSit(false);
-                setPersistenceRequired(); // ridden by someone: kept, like a named or leashed creature
                 player.startRiding(this);
                 if (!isTame() && held.is(ModCoral.CORAL_DUST.get()))
                     player.displayClientMessage(Component.translatable("message.endoverhaul.elder_wyrm.hint"), true);
@@ -612,6 +611,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
             tame(player);
             setOrderedToSit(false);
             setPersistenceRequired();
+            HomeTie.keep(this); // its nest lost it, at once
             playAction("tame");
             playSound(ModSounds.ELDER_WYRM_TAME.get(), 1.2F, 1.0F);
             level().broadcastEntityEvent(this, (byte) 7); // hearts
@@ -706,7 +706,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
         useControls(flying());
-        if (tie != null && tickCount % 20 == 0) tie = tie.keep(sl, this);
+        if (tickCount % 20 == 0 && !HomeTie.keep(this)) return;
         if (grudge != null) nurse();
         rebuke.tick(sl);
         if (!flyMode && isOrderedToSit()) navigation.stop();
@@ -859,18 +859,10 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
     /** Server: what it does about somebody who struck it. */
     private final ElderRebuke rebuke = new ElderRebuke(this);
 
-    /** The nest it came from; null for one with none. */
-    @Nullable
-    private HomeTie tie;
     /** Who broke its nest's heart, and until when it goes on coming for them. */
     @Nullable
     private LivingEntity grudge;
     private int grudgeUntil;
-
-    @Override
-    public void homeTie(HomeTie tie) {
-        this.tie = tie;
-    }
 
     @Override
     public void avenge(LivingEntity by) {
@@ -893,8 +885,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
     @Override
     public void die(DamageSource source) {
         super.die(source);
-        if (tie != null && level() instanceof ServerLevel server) tie.died(server);
-        tie = null;
+        HomeTie.lost(this);
     }
 
     @Override

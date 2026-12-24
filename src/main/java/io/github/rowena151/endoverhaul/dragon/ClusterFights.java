@@ -374,7 +374,7 @@ public final class ClusterFights {
         for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++)
             for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++)
                 if (load) end.getChunk(cx, cz, ChunkStatus.FULL, true);
-                else if (!end.hasChunk(cx, cz)) return false;
+                else if (end.getChunkSource().getChunkNow(cx, cz) == null) return false; // hasChunk is true of one still being made too
         return true;
     }
 

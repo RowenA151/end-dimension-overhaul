@@ -25,6 +25,11 @@ final class BroodHomesSmoke {
                 all++;
                 if (SkyHomes.islands(end, i, j).isEmpty()) bare++;
             }
+        long from = System.nanoTime();
+        for (int i = 40; i < 43; i++) for (int j = 40; j < 43; j++) SkyHomes.islands(end, i, j);
+        long found = System.nanoTime();
+        for (int k = 0; k < 1000; k++) for (int i = 40; i < 43; i++) for (int j = 40; j < 43; j++) SkyHomes.layVeilwing(end, i, j);
+        EndOverhaul.LOGGER.info("SMOKE homes: a player's look round, once a second, takes {} microseconds, the first one over new sky {}", (System.nanoTime() - found) / 1000000, (found - from) / 1000);
         EndOverhaul.LOGGER.info("SMOKE homes: {} of {} stretches of sky have no island for a Veilwing's nest", bare, all);
         SmokeTest.require(bare * 10 <= all, bare + " of " + all + " stretches of sky have no island for a Veilwing's nest");
         int seen = 0, moved = 0;
