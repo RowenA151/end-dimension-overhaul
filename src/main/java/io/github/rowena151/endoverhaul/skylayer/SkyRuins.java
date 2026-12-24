@@ -171,9 +171,9 @@ public final class SkyRuins {
                 for (int z = -q; z <= q; z++) {
                     double b = Math.atan2(z, x), t = Math.hypot(x, z) / (size * (0.86 + 0.34 * n(1, 3 + 2.2 * Math.cos(b), 3 + 2.2 * Math.sin(b))));
                     if (t > 1) continue;
-                    int top = t > 0.86 ? -1 : 0, skin = 2 + (int) (2.5 * n(2, x / 3.0 + 40, z / 3.0 + 40));
+                    int top = t > 0.86 ? -1 : 0;
                     int low = top - 1 - (int) Math.round(depth * Math.pow(1 - t, 1.1) * (0.55 + 0.8 * n(3, x / 2.8 + 40, z / 2.8 + 40)));
-                    for (int h = low; h <= top; h++) v.set(x, h, z, h > top - skin ? Mat.END_STONE : Mat.VOID_SLATE);
+                    for (int h = low; h <= top; h++) v.set(x, h, z, h == -4 || h < -8 ? Mat.VOID_SLATE : Mat.END_STONE); // one course, and the tips, as on the islets round it
                     if (t > 0.45 && t < 0.86 && n(4, x / 3.5 + 40, z / 3.5 + 40) > 0.72) v.set(x, top, z, Mat.BREATH_MOSS);
                 }
         }
@@ -401,7 +401,7 @@ public final class SkyRuins {
             // the pin it hangs from, on two blocks of masonry
             for (int side = -1; side <= 1; side += 2)
                 for (int c = 6; c <= 8; c++) for (int a = -1; a <= 1; a++) for (int h = 0; h <= (c == 8 ? 2 : 1); h++) put(a, h, side * c, brick(a, h, c));
-            for (int c = -7; c <= 7; c++) for (int h = 2; h <= 3; h++) put(0, h, c, h == 3 && Math.abs(c) > 5 ? Mat.END_STONE_BRICKS : Mat.VOID_SLATE);
+            for (int c = -7; c <= 7; c++) for (int h = 2; h <= 3; h++) put(0, h, c, Math.abs(c) > 5 ? Mat.END_STONE_BRICKS : brick(0, h, c));
             int last = -(r.links() - 1) * LINK_PITCH;
             // the piece it was tied to, still in its last link
             int held = last - 5;
@@ -410,7 +410,7 @@ public final class SkyRuins {
                     double t = Math.hypot(x, z) / (5 + 1.2 * n(20, x / 2.5 + 30, z / 2.5 + 30));
                     if (t > 1) continue;
                     int low = held - (int) Math.round(4 * Math.sqrt(1 - t) + 1.5 * n(21, x / 2.0 + 30, z / 2.0 + 30));
-                    for (int h = low; h <= held; h++) v.set(x, h, z, h == held ? Mat.END_STONE : Mat.VOID_SLATE);
+                    for (int h = low; h <= held; h++) v.set(x, h, z, h == held - 2 ? Mat.VOID_SLATE : Mat.END_STONE);
                 }
             well(held);
             for (int k = 0; k < r.links(); k++) link(-k * LINK_PITCH, k % 2 == 0);

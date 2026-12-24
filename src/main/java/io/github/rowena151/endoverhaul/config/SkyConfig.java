@@ -162,6 +162,7 @@ public final class SkyConfig {
     }
 
     public static boolean islands() { return b(ISLANDS, true); }
+    public static int starChartScale() { return SkyObservatoryConfig.chartScale(); }
     public static int biomeBottom() { return i(BIOME_BOTTOM, 304); }
     public static int groundCeiling() { return i(GROUND_CEILING, 255); }
     public static boolean veil() { return b(VEIL, true); }

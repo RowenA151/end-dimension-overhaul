@@ -47,6 +47,12 @@ final class SkyObservatorySmoke {
             require(end.getBlockEntity(q) instanceof RandomizableContainer c && c.getLootTable() != null, "an urn with no loot at " + q);
         }
         require(urns == o.urns(), "the Observatory holds " + urns + " urns");
+        // its vault's chart leads to a real Elder Aerie, the nearest
+        var roost = io.github.rowena151.endoverhaul.loot.StarChartFunction.nearest(l, o.x(), o.z());
+        require(roost != null, "no Elder Aerie for the Observatory's Star Chart");
+        var chart = net.minecraft.world.item.MapItem.getSavedData(io.github.rowena151.endoverhaul.loot.StarChartFunction.chart(end, roost), end);
+        require(chart != null && chart.centerX == roost.aerie().x() && chart.centerZ == roost.aerie().z(), "the Star Chart is not drawn round its Aerie");
+        EndOverhaul.LOGGER.info("SMOKE Star Chart from {} {}: Elder Aerie {}", o.x(), o.z(), roost.aerie());
         EndOverhaul.LOGGER.info("SMOKE Starward Observatory at {} {} {}: core {}, vault {}", o.x(), o.y(), o.z(), core, vault);
     }
 }
