@@ -124,7 +124,7 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
             goalSelector.addGoal(2, new AvoidEntityGoal<>(this, TheFirst.class, scare + 4, 1.0, 1.4));
         }
         goalSelector.addGoal(3, new BreedGoal(this, 1.0));
-        goalSelector.addGoal(4, new TemptGoal(this, 1.1, this::isFood, false));
+        goalSelector.addGoal(4, new TemptGoal(this, 1.1, s -> isFood(s) || nibbles(s), false));
         goalSelector.addGoal(5, new FollowParentGoal(this, 1.1) { // vanilla's holds no flags: it would walk a sleeping or playing young one along
             {
                 setFlags(java.util.EnumSet.of(Goal.Flag.MOVE));
@@ -265,6 +265,31 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
         // digCooldown is kept: a new fruit must not skip the wait between finds (refeeding would otherwise double the rate)
     }
 
+    /** A Vaulter Husk: a lighter meal than Chorus Fruit, and nothing to breed on. */
+    public static boolean nibbles(ItemStack stack) {
+        return stack.is(io.github.rowena151.endoverhaul.registry.ModVaulters.VAULTER_HUSK.get()) && io.github.rowena151.endoverhaul.config.CommonGoodsConfig.huskScutterFedTicks() > 0;
+    }
+
+    /** It eats a Vaulter Husk out of {@code player}'s hand: fed for a shorter time, with fewer finds in it. */
+    private net.minecraft.world.InteractionResult nibble(Player player, net.minecraft.world.InteractionHand hand, ItemStack held) {
+        if (level().isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
+        ItemStack bite = held.copyWithCount(1);
+        usePlayerItem(player, hand, held);
+        setPersistenceRequired();
+        getNavigation().stop();
+        getLookControl().setLookAt(player);
+        triggerAnim(Anims.ACTION, "eat");
+        fedTicks = Math.max(fedTicks, io.github.rowena151.endoverhaul.config.CommonGoodsConfig.huskScutterFedTicks());
+        digsLeft = io.github.rowena151.endoverhaul.config.CommonGoodsConfig.huskScutterDigs();
+        feeder = player.getUUID();
+        if (level() instanceof ServerLevel sl) {
+            double yaw = Math.toRadians(getYRot());
+            sl.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, bite), getX() - Math.sin(yaw) * 0.4, getY() + 0.15, getZ() + Math.cos(yaw) * 0.4, 8, 0.08, 0.05, 0.08, 0.04);
+            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.4, getZ(), 3, 0.25, 0.15, 0.25, 0.0);
+        }
+        return net.minecraft.world.InteractionResult.CONSUME;
+    }
+
     /** What it finds in {@code ground}: the End's own, or that of another place; null if it doesn't dig there. */
     @Nullable
     private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> finds(BlockState ground) {
@@ -341,6 +366,7 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
     public net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         boolean food = isFood(held);
+        if (nibbles(held) && !isBaby() && !curled() && !hungryForFinds()) return nibble(player, hand, held);
         var r = super.mobInteract(player, hand);
         if (food && !r.consumesAction() && !isBaby() && !curled() && !hungryForFinds()
                 && io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterFedTicks() > 0) {

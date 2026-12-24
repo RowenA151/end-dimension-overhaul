@@ -440,17 +440,33 @@ def drifting_ender_eye(ctx):
         'rotation': [15, -25, 0], 'translation': [0, 0, 0], 'scale': [1.0, 1.0, 1.0]}))
 
 
-# ---------------------------------------------------------------- anchored upgrade smithing template
+# ---------------------------------------------------------------- breath horn
 
-def anchored_upgrade_smithing_template(ctx):
-    T, im, grid = 'layer0', ctx.image(), ctx.sprite()
-    deep = [[grid[y][x] and rgb(im, x, y) == (0x2f, 0x18, 0x46) for x in range(16)] for y in range(16)]
-    star = [[grid[y][x] and rgb(im, x, y)[1] > 130 for x in range(16)] for y in range(16)]
-    frame = [[grid[y][x] and not deep[y][x] and not star[y][x] for x in range(16)] for y in range(16)]
-    els = []
-    for part, thick in ((frame, 2.0), (deep, 1.2), (star, 2.6)):  # a raised rim, a sunk field, the star standing out of it
-        els += voxel.extrude(T, grid, profile='flat', thickness=thick, z=8, region=part)
-    return mc.model({'layer0': ctx.layer0}, els, display=mc.DISPLAY_ITEM)
+def breath_horn(blown):
+    """A goat's horn, round and tapering, a slate band and mouthpiece on it and the breath in its wide end."""
+    def build(ctx):
+        T = 'layer0'
+        bone, light, shade, dark = px(4, 7), px(4, 6), px(2, 8), px(8, 13)
+        slate, slate2, glow, core = px(8, 12), px(13, 8), px(3, 4), px(4, 4)
+        path = [(3.9, 12.4), (3.8, 9.6), (4.5, 7.0), (6.4, 4.9), (8.9, 3.9), (11.4, 4.3), (13.2, 6.0), (14.0, 7.8)]
+        els = []
+        for i, (a, b) in enumerate(zip(path, path[1:])):
+            t = 5.0 - 0.58 * i
+            uv = slate if i in (3, 6) else (bone, shade, bone)[i % 3]
+            els += bar(a, b, t * (1.12 if i == 3 else 1), T, uv, z=8 + (0.03 if i % 2 else -0.03), extra=t * 0.14,
+                       uvs={'up': slate2 if i in (3, 6) else light, 'down': slate if i in (3, 6) else dark})
+        els += [cbox((1.2, 12.2, 5.9), (6.6, 13.3, 10.1), T, light, uvs={'down': shade}, skip=('up',)),
+                cbox((1.8, 12.2, 5.3), (6.0, 13.3, 10.7), T, light, uvs={'down': shade}, skip=('up',)),
+                cbox((1.7, 12.9, 5.9), (6.1, 13.35, 10.1), T, glow), cbox((2.9, 13.0, 7.0), (4.9, 13.6, 9.0), T, core)]
+        own = ({'thirdperson_righthand': {'rotation': [0, -125, 0], 'translation': [-1, 2, 2], 'scale': [0.5, 0.5, 0.5]},
+                'thirdperson_lefthand': {'rotation': [0, 55, 0], 'translation': [-1, 2, 2], 'scale': [0.5, 0.5, 0.5]},
+                'firstperson_righthand': {'rotation': [0, -55, -5], 'translation': [-1, -4.5, -5.5], 'scale': [0.6, 0.6, 0.6]},
+                'firstperson_lefthand': {'rotation': [0, 115, 5], 'translation': [0, -4.5, -5.5], 'scale': [0.6, 0.6, 0.6]}} if blown else
+               {'thirdperson_righthand': {'rotation': [0, 180, 0], 'translation': [0, 3, 1], 'scale': [0.55, 0.55, 0.55]},
+                'thirdperson_lefthand': {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [0.55, 0.55, 0.55]}})
+        return mc.model({T: ctx.layer0}, els, display=disp(mc.DISPLAY_ITEM, gui={
+            'rotation': [14, -24, 0], 'translation': [0, 0, 0], 'scale': [0.9, 0.9, 0.9]}, **own))
+    return build
 
 
 # ---------------------------------------------------------------- void enchantment (a dark crystal)
@@ -601,6 +617,7 @@ def chorus_ladder(ctx):
 
 
 MODELS = {
+    'breath_horn': breath_horn(False), 'breath_horn_blown': breath_horn(True),
     'swingline': swingline,
     'breathbloom_on_a_stick': breathbloom_on_a_stick,
     'end_guide': end_guide,
@@ -620,7 +637,6 @@ MODELS = {
     'tether_lead': tether(((0xde, 0xce, 0xe8), (0xc4, 0xa6, 0xda), (0x96, 0x70, 0xb0), (0x5c, 0x40, 0x70)), 'lead'),
     'first_trinket': first_trinket,
     'drifting_ender_eye': drifting_ender_eye,
-    'anchored_upgrade_smithing_template': anchored_upgrade_smithing_template,
     'void_enchantment': void_enchantment,
     'chorus_door': chorus_door,
 }

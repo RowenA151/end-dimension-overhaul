@@ -92,17 +92,6 @@
               }
             }
           ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:book",
-          "functions": [
-            {
-              "function": "minecraft:enchant_randomly",
-              "options": "#endoverhaul:void_rare_loot",
-              "only_compatible": false
-            }
-          ]
         }
       ]
     }

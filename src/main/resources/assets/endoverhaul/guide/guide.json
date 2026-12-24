@@ -254,9 +254,6 @@
         },
         {
           "page": "wyrm_egg"
-        },
-        {
-          "page": "anchored_upgrade_smithing_template"
         }
       ]
     },
@@ -327,35 +324,12 @@
           "page": "void_enchantment"
         },
         {
-          "page": "enchantment.voidstep",
-          "enchantment": "endoverhaul:voidstep"
-        },
-        {
           "page": "enchantment.first_sight",
           "enchantment": "endoverhaul:first_sight",
           "picture": "first_sight"
         },
         {
-          "page": "enchantment.voidbane",
-          "enchantment": "endoverhaul:voidbane"
-        },
-        {
-          "page": "enchantment.homing",
-          "enchantment": "endoverhaul:homing"
-        },
-        {
-          "page": "enchantment.pinning",
-          "enchantment": "endoverhaul:pinning"
-        },
-        {
-          "page": "enchantment.rebound",
-          "enchantment": "endoverhaul:rebound"
-        },
-        {
-          "page": "shell_shield"
-        },
-        {
-          "page": "chain_crossbow"
+          "page": "breath_horn"
         },
         {
           "page": "chained_arrow"
@@ -391,6 +365,44 @@
         },
         {
           "page": "hoard_crystal"
+        }
+      ]
+    },
+    {
+      "id": "enhancements",
+      "icon": "minecraft:smithing_table",
+      "entries": [
+        {
+          "chapter": "enhancements",
+          "icon": "minecraft:smithing_table"
+        },
+        {
+          "chapter": "enhancement_anchored",
+          "icon": "endoverhaul:dragon_scale"
+        },
+        {
+          "chapter": "enhancement_drift",
+          "icon": "endoverhaul:drift_crystal"
+        },
+        {
+          "chapter": "enhancement_upfall",
+          "icon": "endoverhaul:upfall_shard"
+        },
+        {
+          "chapter": "enhancement_chained",
+          "icon": "minecraft:chain"
+        },
+        {
+          "chapter": "enhancement_pinned",
+          "icon": "endoverhaul:pinstone"
+        },
+        {
+          "chapter": "enhancement_rebound",
+          "icon": "minecraft:shulker_shell"
+        },
+        {
+          "chapter": "enhancement_hushed",
+          "icon": "endoverhaul:moth_dust"
         }
       ]
     },
@@ -528,7 +540,7 @@
           "page": "vaulter_spawn_egg"
         },
         {
-          "page": "husk_segment"
+          "page": "vaulter_husk"
         },
         {
           "page": "chorus_saddle"
@@ -560,6 +572,9 @@
         },
         {
           "page": "moth_dust"
+        },
+        {
+          "page": "dust_cake"
         },
         {
           "page": "shardmole_spawn_egg",
@@ -1014,6 +1029,33 @@
         },
         {
           "page": "cooked_shellmeat"
+        },
+        {
+          "page": "knucklebone_claw"
+        },
+        {
+          "page": "cooked_knucklebone_claw"
+        },
+        {
+          "page": "skyfin"
+        },
+        {
+          "page": "cooked_skyfin"
+        },
+        {
+          "page": "shellmeat_skewer"
+        },
+        {
+          "page": "claw_boil"
+        },
+        {
+          "page": "skyfin_roll"
+        },
+        {
+          "page": "voidfish_soup"
+        },
+        {
+          "page": "smoked_fillet"
         },
         {
           "page": "driftberries"

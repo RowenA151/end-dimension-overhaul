@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "food",
+  "ingredients": [
+    {
+      "item": "endoverhaul:cooked_drifter_fillet"
+    },
+    {
+      "item": "endoverhaul:driftberries"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:smoked_fillet"
+  }
+}

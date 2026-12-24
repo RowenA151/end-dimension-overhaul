@@ -35,14 +35,14 @@ public final class TabSort {
     /** Items, block or not, that go in a set tab whatever their kind. */
     static final Set<String> CREATURES = Set.of("void_drifter_bucket", "tideray_bucket", "bellfish_bucket", "reedlance_bucket", "deepwisp_bucket", "bottled_void_mote", "wyrm_egg", "crawler_sac", "chime_nest", "bound_cocoon", "chorus_nest", "chorus_hive", "brewer_cage");
     static final Set<String> TOOLS = Set.of("end_guide", "rift_gate", "rift_tether", "broken_rift_gate", "severed_tether", "tuning_fork",
-            "draconic_compass", "drifting_ender_eye", "amethyst_spyglass", "swingline", "slingshot", "pith_slingshot", "chain_crossbow", "chained_arrow", "shell_shield", "dragonwing_elytra", "ender_bundle", "chorus_fruit_on_a_stick",
+            "draconic_compass", "drifting_ender_eye", "amethyst_spyglass", "swingline", "slingshot", "pith_slingshot", "chained_arrow", "breath_horn", "dragonwing_elytra", "ender_bundle", "chorus_fruit_on_a_stick",
             "breathbloom_on_a_stick", "gravity_crystal", "chorus_saddle", "tether_lead", "trial_key", "second_skin", "music_disc_lattice", "void_tears_bucket");
     static final Set<String> MAGIC = Set.of("void_enchantment", "potion_clump", "bottled_culture", "first_liquid",
-            "sealed_first_liquid", "void_tears_bottle", "first_trinket", "golden_chorus_fruit", "anchored_upgrade_smithing_template");
+            "sealed_first_liquid", "void_tears_bottle", "first_trinket", "golden_chorus_fruit");
     static final Set<String> FUNCTIONAL = Set.of("xp_altar", "chain_post", "dragon_heart", "void_well", "well_heart", "cracked_vault",
             "guarded_vault", "top_vault", "eyrie_vault", "ruin_vault", "void_altar", "ender_relay", "crafted_ender_relay", "end_respawn_anchor",
             "lift_pad", "end_furnace", "pinstone", "void_anchor", "ward_lantern", "drift_crystal", "hoard_crystal", "scale_pile",
-            "violet_void_froglight", "teal_void_froglight", "pale_void_froglight", "tendril_mat");
+            "violet_void_froglight", "teal_void_froglight", "pale_void_froglight", "tendril_mat", "dust_cake");
     static final Set<String> FOOD_BLOCKS = Set.of("breath_glazed_grazer_block", "breath_gel_block");
     /** Blocks that are building blocks though no suffix says so. */
     static final Set<String> BUILDING_BLOCKS = Set.of("worn_end_stone", "scorched_end_stone", "chorus_bale", "crumbled_purpur",

@@ -526,7 +526,7 @@ const vaulterMore = [
       [11.05,X => { X.snd('vaulter/hurt',.9,1.5); X.shake(.25); X.emit('crit', X.k, {n:8, sp:2, v:[0,.6,0], size:.14, life:.45, g:4}); }],[11.35,X => X.snd('vaulter/ambient',1,.8)],...[11.5,11.75,12].map(k => [k, X => X.snd('vaulter/step',.8)])]},
   // one that has butted runs, and the herd with it. The one that doesn't get away
   {dur:10.6, slow:[[6.42,6.75,.35]], uses:X => [X.V, X.m2, X.c],
-    set(X){ X.P4 = X.player(); X.P4.hold('sword', .05); X.hs = [0,1].map(() => item(X, 'husk-segment', .026)); },
+    set(X){ X.P4 = X.player(); X.P4.hold('sword', .05); X.hs = [0,1].map(() => item(X, 'vaulter-husk', .026)); },
     upd(t, X){
       const V = X.V, B = X.m2, c = X.c, P = X.P4, H = 1.35, K = 6.42; if (X.nub) X.nub.forEach(m => m.visible = false); X.glow.intensity = 0; [V,B,c].forEach(m => { m.g.visible = true; m.g.rotation.order = 'YXZ'; m.g.rotation.x = m.g.rotation.z = 0; });
       const run = (m, K0, t0, y0) => { if (t < t0) m.at(V3(K0[0][1],0,K0[0][3]), y0); else { const f = e => { const q = line(K0, e); q.y = 0; return q; }; const y = m.g.rotation.y; trot(m, f, t); if (t < t0+.35){ let d = m.g.rotation.y - y0; d = Math.atan2(Math.sin(d), Math.cos(d)); m.g.rotation.y = y0 + d*seg(t,t0,t0+.35); } } };
@@ -541,7 +541,7 @@ const vaulterMore = [
       [1.6, {on:(X,t) => X.v.clone().lerp(X.b, .6).lerp(X.p,.12), at:(X,t,u) => V3(lerp(-1.4,-2.2,u), .45, lerp(5.4,5.8,u)), a:[0,0,3], fov:56, fov2:58, follow:8, dof:.3, hand:2.4}],
       [5.2, {on:X => X.b.clone().lerp(X.p,.35), at:(X,t,u) => V3(lerp(-6.2,-5.8,u), lerp(1,.5,u), lerp(2.7,2.2,u)), a:[0,0,3], fov:48, fov2:40, follow:7, dof:.7}],
       [8.5, {on:(X,t) => V3(-7,.8,-1.1), at:(X,t,u) => V3(lerp(-1.1,-.7,u), lerp(1.35,1.5,u), lerp(1.9,2.3,u)), a:[0,0,3], fov:50, fov2:42, follow:6, dof:.5, focus:(X,t) => X.p.clone().lerp(X.v, seg(t,9,9.5))}]],
-    caps:[[.4,'Once it has struck back, it only runs,'],[1.9,'and the others with it.'],[7.2,'A dead one leaves 1 to 3 Husk Segments.'],[10.2,'']],
+    caps:[[.4,'Once it has struck back, it only runs,'],[1.9,'and the others with it.'],[7.2,'A dead one leaves 1 to 3 Vaulter Husks.'],[10.2,'']],
     cues:[[1.35,X => { X.snd('vaulter/hurt'); X.shake(.35); X.emit('crit', X.b.clone().add(V3(.1,.3,.3)), {n:10, sp:2.2, v:[0,.6,0], size:.15, life:.45, g:4}); }],[1.7,X => X.snd('vaulter/ambient',.9,1.25)],...[2,2.3,2.6,2.9,3.2,3.5,3.8].map(k => [k, X => X.snd('vaulter/step',.7)]),
       [4.45,X => { X.snd('vaulter/hurt',1,1.05); X.shake(.3); X.emit('crit', X.b.clone().add(V3(.1,.3,.3)), {n:10, sp:2.2, v:[0,.6,0], size:.15, life:.45, g:4}); }],[5.7,X => X.snd('vaulter/refuse',.8,.9)],[6.44,X => { X.snd('vaulter/hurt',.7,.95); X.snd('vaulter/death'); X.shake(.45); X.emit('crit', X.b.clone().add(V3(.1,.3,.3)), {n:14, sp:2.4, v:[0,.6,0], size:.16, life:.45, g:4}); }],
       [8.1,X => { X.emit('poof', V3(-3.2,.3,-.9), {n:26, r:1.4, flat:true, sp:.6, v:[0,.4,0], size:.4, life:.9, add:false, op:.7}); }],[9.5,X => X.snd('vaulter/ambient',.5,.85)]]},

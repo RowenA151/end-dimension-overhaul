@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "endoverhaul:grazer_stew",
-    "endoverhaul:duskcap_stew"
+    "endoverhaul:duskcap_stew",
+    "endoverhaul:claw_boil",
+    "endoverhaul:voidfish_soup"
   ]
 }

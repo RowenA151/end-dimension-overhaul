@@ -22,7 +22,7 @@ ICONS = {
         '.LllCclOrcCrrO..', '..lllclOrcrrO...', '...OlllOrrOO....', '.....OlOO.......'],
         {'T': 'b3c2c0', 't': '94a5a4', 'L': '7d8f90', 'l': '677879', 'r': '49585c', 'O': '263236', 'c': '2bb0a8', 'C': '9ff5ea'}),
     # three overlapping plates of a shed Vaulter husk, arched over the hollow
-    'husk_segment': (2, [
+    'vaulter_husk': (2, [
         '.....hhhhhh.....', '...hhlllllmhh...', '..hllmdllmdlmd..', '.hllmdllmdllmdd.', '.hlmdOlmdOlmddO.',
         'hllmdOlmdOllmddO', 'hlmdOOOOOOOOmddO', 'hlmdOkkkkkkkOmdO', 'llmOkk....kkOmdO', 'lmdOk......kOmdO',
         'mdO..........OdO', '.O............O.'],
@@ -111,13 +111,6 @@ ICONS = {
         'OlmO......OhlO..', 'OhlO......OlmO..', '.OlmO....OhlO...', '.OmhlOOOOlmhO...', '..OOmhlmhlmhO...', '....OOOOOOOlmO..',
         '..........OhPPP.', '..........PGTWgP', '...........PgTGP', '............PPP.'],
         {'O': '49345a', 'h': 'e2cfee', 'l': 'bd9ad0', 'm': '9270a8', 'P': '0b3b3c', 'G': '1f7a74', 'g': '14585a', 'T': '35b8a4', 'W': 'c8fff2'}),
-    # a plate of purpur, cut as vanilla's templates are, holding an anchored star
-    'anchored_upgrade_smithing_template': (0, [
-        '....OOOOOOOO....', '..OOhhhhhhhlOO..', '..OhlmmmmmmmdO..', '..OhmkkkkkkmdO..', '..OhkkkCCkkkdO..', '..OhkkCWcCkkdO..',
-        '..OlkCWccbCkdO..', '..OlkkCcbCkkdO..', '..OlkkkCCkkkdO..', '..OlkCkCbkCkdO..', '..OlkbCCbCbkdO..', '..OlmkkbbkkmdO..',
-        '..OlmmkkkkmmdO..', '..OmdddddddddO..', '...OOmddddmOO...', '.....OOOOOO.....'],
-        {'O': '1f0f2e', 'h': 'a679c8', 'l': '8656ab', 'm': '6a3f90', 'd': '4a2a69', 'k': '2f1846', 'C': '3fd6d2', 'W': 'dffffa',
-         'c': '7ff0e6', 'b': '1c8fa0'}),
     # a coil of rope wound from chorus fibre, the loose end still carrying the Gate's light
     'rift_tether': (0, [
         '....OOOOOOO.....', '..OOhlmhlmhOO...', '.OhlmOOOOOhlmO..', 'OhlOOhlmhlOOmhO.', 'OlmOhOOOOOhOhlO.',

@@ -14,6 +14,7 @@ import me.shedaniel.rei.forge.REIPluginCommon;
 public final class EndReiComparators implements REIServerPlugin {
     @Override
     public void registerItemComparators(ItemComparatorRegistry registry) {
+        for (var e : io.github.rowena151.endoverhaul.enhance.Enhancement.values()) registry.registerComponents(e.material());
         registry.registerComponents(ModEnchanting.VOID_ENCHANTMENT_ITEM.get(), ModBrewer.POTION_CLUMP.get(), ModBrewer.BOTTLED_CULTURE.get());
     }
 }

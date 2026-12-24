@@ -873,7 +873,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
             return state.setAndContinue(pose);
         }));
         controllers.add(Anims.folkMoods(this, MODEL, s -> s.isAggressive() || s.isCarrying(), s -> null));
-        controllers.add(Anims.fightActions(this, MODEL, "lift", "lay", "called", "freed", "shove_windup", "shove", "shove_miss", "slam_windup", "slam", "slam_miss", "hurt", "free_hurt", "load_hurt"));
+        controllers.add(Anims.fightActions(this, MODEL, "lift", "lay", "free_hands", "called", "freed", "shove_windup", "shove", "shove_miss", "slam_windup", "slam", "slam_miss", "hurt", "free_hurt", "load_hurt"));
     }
 
     private RawAnimation basePose(boolean moving) {

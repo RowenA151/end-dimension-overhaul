@@ -190,7 +190,7 @@ public final class SkyRenderer {
         if (bright <= 0.002F) return;
         SkySync.Graph graph = SkySync.clientGraph;
         double horizon = horizon(graph, cachedLens), fade = graph.rangeFade();
-        boolean sight = mc.player != null && io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.firstSight(mc.player);
+        boolean sight = mc.player != null && io.github.rowena151.endoverhaul.enchant.SightGlass.reads(mc.player);
         float zoom = zoom(e.getProjectionMatrix());
         // Through a spyglass (and further still with a zoom mod) a star would swell to a blot filling the glass: keep it
         // nearly a point, shrinking with the zoom. Only sizes change with the zoom, never where anything is.
@@ -313,7 +313,7 @@ public final class SkyRenderer {
         Minecraft mc = Minecraft.getInstance();
         var camera = mc.gameRenderer.getMainCamera();
         // First-sight is only ever read through a raised glass.
-        boolean sight = mc.player != null && io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.firstSight(mc.player);
+        boolean sight = mc.player != null && io.github.rowena151.endoverhaul.enchant.SightGlass.reads(mc.player);
         if (mc.player == null || mc.level == null || !sight || !skyShown(mc, camera)
                 || SkyMath.brightness(mc.level.getStarBrightness(1.0F), mc.level.getRainLevel(1.0F)) <= 0.01F
                 || !mc.level.canSeeSky(net.minecraft.core.BlockPos.containing(mc.player.getEyePosition()))) {

@@ -5,10 +5,11 @@ import io.github.rowena151.endoverhaul.alive.FishCompany;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.combat.FightBack;
 import io.github.rowena151.endoverhaul.combat.WindUp;
-import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
+import io.github.rowena151.endoverhaul.enhance.Charging;
 import io.github.rowena151.endoverhaul.registry.ModSkyfish;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -25,6 +26,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
@@ -263,7 +265,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     /** Its school's journey ends here (the edge of the ticking world): a wild fish goes with it, a kept one stays. */
     void letGo() {
         school = null;
-        if (!isPersistenceRequired() && !hasCustomName()) discard();
+        if (!isPersistenceRequired() && !hasCustomName() && !Charging.busy(this)) discard();
     }
 
     /** A wild Skyray is a size of its own. */
@@ -381,6 +383,14 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
             boolean fast = lance() == Lances.NONE || lance() == Lances.THRUSTS;
             if (darting() != fast) entityData.set(DARTING, fast);
             school.lances().drive(sl, this);
+            return;
+        }
+        if (Charging.busy(this)) return; // it keeps its place meanwhile
+        Player asks = species == Species.MOONFISH ? sl.getNearestPlayer(getX(), getY(), getZ(), 14, p -> Charging.trusts(this, (Player) p)) : null;
+        if (asks != null) { // down to the crystal held out to it
+            Vec3 to = asks.getEyePosition().add(asks.getLookAngle().multiply(1, 0, 1).scale(2.2)).subtract(position());
+            setDeltaMovement(getDeltaMovement().lerp(to.scale(0.1).length() > 0.25 ? to.normalize().scale(0.25) : to.scale(0.1), 0.2));
+            face(getDeltaMovement());
             return;
         }
         long now = sl.getGameTime();
@@ -616,13 +626,13 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     @Override
     public boolean shouldBeSaved() {
-        return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName());
+        return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName() || Charging.busy(this)); // it has somebody's crystal
     }
 
     /** No chance despawn in sight: a school goes as one, past 144 blocks. */
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return !isPersistenceRequired() && !hasCustomName() && distance > 144 * 144;
+        return !isPersistenceRequired() && !hasCustomName() && !Charging.busy(this) && distance > 144 * 144;
     }
 
     /** A small body, but a school is worth seeing from afar. */

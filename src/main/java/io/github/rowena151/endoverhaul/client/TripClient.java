@@ -9,7 +9,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
-import io.github.rowena151.endoverhaul.enchant.RareVoidEnchants;
+import io.github.rowena151.endoverhaul.enchant.SightGlass;
 import io.github.rowena151.endoverhaul.firstsight.FirstSightTrip;
 import io.github.rowena151.endoverhaul.firstsight.TripSky;
 import io.github.rowena151.endoverhaul.lattice.LatticeSky;
@@ -68,7 +68,7 @@ public final class TripClient {
     }
 
     private static boolean sight(Minecraft mc) {
-        return mc.player != null && mc.level != null && RareVoidEnchants.firstSight(mc.player);
+        return mc.player != null && mc.level != null && SightGlass.reads(mc.player);
     }
 
     private static List<LatticeSky.Constellation> figures(Minecraft mc, List<FirstSightTrip.Target> ts) {

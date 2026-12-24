@@ -38,8 +38,7 @@ public final class EndInfo {
             "amethyst_spyglass",
             "swingline",
             "chained_arrow",
-            "chain_crossbow",
-            "shell_shield",
+            "breath_horn",
             "slingshot",
             "pith_slingshot",
             "void_enchantment",
@@ -76,7 +75,6 @@ public final class EndInfo {
             "shelf_crystal_cluster",
             "suspended_end_stone",
             "bottled_void_mote",
-            "anchored_upgrade_smithing_template",
             "dragonwing_elytra",
             "end_brewer_spawn_egg",
             "ingestor_spawn_egg",
@@ -137,7 +135,17 @@ public final class EndInfo {
             "cooked_voidfish",
             "shellmeat",
             "cooked_shellmeat",
+            "knucklebone_claw",
+            "cooked_knucklebone_claw",
+            "skyfin",
+            "cooked_skyfin",
+            "shellmeat_skewer",
+            "claw_boil",
+            "skyfin_roll",
+            "voidfish_soup",
+            "smoked_fillet",
             "moth_dust",
+            "dust_cake",
             "grazer_stew",
             "duskcap_stew",
             "driftberry_jelly",
@@ -275,7 +283,7 @@ public final class EndInfo {
             "wyrm_shadow_spawn_egg",
             "elder_wyrm_spawn_egg",
             "breathbloom_on_a_stick",
-            "husk_segment",
+            "vaulter_husk",
             "chorus_saddle",
             "tether_lead",
             "end_stone_stairs",
@@ -399,8 +407,7 @@ public final class EndInfo {
     }
 
     /**
-     * Every item page, plus one per Void enchantment (T18) on its book at its top level, text under
-     * {@code info.endoverhaul.enchantment.<id>} (Void enchantments are data, so they need the world's registries).
+     * Every item page, with the Void Enchantment's on each kind of it (they are data, so they need the world's registries).
      */
     public static List<Page> pages(@javax.annotation.Nullable net.minecraft.core.HolderLookup.Provider registries) {
         List<Page> out = pages();
@@ -415,17 +422,6 @@ public final class EndInfo {
                     one.set(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ENCHANTMENT.get(), h);
                     out.add(new Page(one, Component.translatable("info.endoverhaul.void_enchantment"), "void_enchantment/" + k.location().toString().replace(':', '/')));
                 })));
-        registries.lookup(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .flatMap(r -> r.get(io.github.rowena151.endoverhaul.enchant.VoidBinding.VOID))
-                .ifPresent(tag -> tag.forEach(h -> h.unwrapKey().ifPresent(k -> {
-                    if (!k.location().getNamespace().equals(EndOverhaul.MODID)) return;
-                    ItemStack book = net.minecraft.world.item.EnchantedBookItem.createForEnchantment(
-                            new net.minecraft.world.item.enchantment.EnchantmentInstance(h, h.value().getMaxLevel()));
-                    out.add(new Page(book, Component.translatable("info.endoverhaul.enchantment." + k.location().getPath()), "enchantment/" + k.location().getPath()));
-                })));
         return out;
     }
-
-    /** The Void enchantments with info pages (for tests). */
-    public static final List<String> ENCHANTMENTS = List.of("voidstep", "first_sight", "voidbane", "homing", "pinning", "rebound");
 }

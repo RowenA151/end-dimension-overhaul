@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobUsesConfig;
+import io.github.rowena151.endoverhaul.enhance.Charging;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayDeque;
@@ -307,9 +308,9 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     /** A player who is not sneaking (and not in creative or spectator), or a First, within the burrow range. Public for tests. */
     public boolean threatened() {
         double r = EndOverhaulConfig.shardmoleBurrowRange();
-        if (r <= 0 || ore != null) return false; // at work, it minds nobody
+        if (r <= 0 || ore != null || Charging.busy(this)) return false; // at work, it minds nobody
         return !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r), e -> e.isAlive() && e.distanceToSqr(this) <= r * r
-                && (e instanceof TheFirst || e instanceof Player p && !p.isDiscrete() && !p.isHolding(s -> s.is(FOOD)) && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p))).isEmpty();
+                && (e instanceof TheFirst || e instanceof Player p && !p.isDiscrete() && !p.isHolding(s -> s.is(FOOD)) && !Charging.trusts(this, p) && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p))).isEmpty();
     }
 
     /** Watches for threats here, not in the AI step, so it keeps watching (and climbs out) while dug in. */

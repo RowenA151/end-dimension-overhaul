@@ -11,7 +11,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
-/** End gear progression (2026-12-15): Overcharge at spent Void Altars, and the End enchantments Homing and Pinning. */
+/** End gear progression (2026-12-15): Overcharge at spent Void Altars, and what Pinned does. */
 public final class ModOvercharge {
     private ModOvercharge() {}
 
@@ -38,7 +38,7 @@ public final class ModOvercharge {
             () -> AttachmentType.builder(() -> 0L).serialize(com.mojang.serialization.Codec.LONG).copyOnDeath().build());
 
     public static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, EndOverhaul.MODID);
-    /** Pinned (the Pinning enchantment): no teleporting while it lasts. */
+    /** Pinned (the enhancement, the potion): no teleporting while it lasts. */
     public static final DeferredHolder<MobEffect, MobEffect> PINNED = EFFECTS.register("pinned",
             () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0x6B3FA0) {
                 @Override // not at registration: the particle isn't there yet
@@ -53,8 +53,6 @@ public final class ModOvercharge {
         ITEMS.register(bus);
         EFFECTS.register(bus);
         io.github.rowena151.endoverhaul.overcharge.Overcharge.register();
-        io.github.rowena151.endoverhaul.overcharge.EndEnchants.register();
-        io.github.rowena151.endoverhaul.enchant.RareVoidEnchants.register();
         io.github.rowena151.endoverhaul.overcharge.GoldenChorus.register();
     }
 }

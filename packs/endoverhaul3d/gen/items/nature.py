@@ -1,5 +1,5 @@
 """End nature: corals, shelf and drift crystals, grove plants, chorus litter, tendrils, and the creature drops
-(husk segment, dragon and wyrm scales, wing membrane, architectural fragment).
+(vaulter husk, dragon and wyrm scales, wing membrane, architectural fragment).
 
 Most shapes are thin square bars (stems, branches, bones) and prisms (crystals) built with mc boxes, coloured from
 small gradient textures drawn here in each sprite's own palette. Thin flat parts (coral fan blades, the scales'
@@ -561,8 +561,8 @@ def arc_pieces(tex, k, cx, cy, r, t, z0, z1, angles, v=(0, 16), legs=0.0):
 ARC = (-90, -67.5, -45, -22.5, 0, 22.5, 45, 67.5, 90)
 
 
-def husk_segment(ctx):
-    tex = ctx.save_texture('husk_segment', band_texture([('aa8ab8', '806190'), ('9c7caa', '715281'),
+def vaulter_husk(ctx):
+    tex = ctx.save_texture('vaulter_husk', band_texture([('aa8ab8', '806190'), ('9c7caa', '715281'),
                                                          ('755685', '3e3546'), ('5a5064', '3e3546')]))
     els = arc_pieces('h', 0, 8, 4.0, 5.6, 1.8, 4.0, 12.0, ARC, legs=2.2)
     # a raised rim at each edge of the segment and a ridge down the middle
@@ -898,7 +898,7 @@ MODELS = {
     'breathbloom': breathbloom,
     'void_tendril': void_tendril,
     'tendril_pods': tendril_pods,
-    'husk_segment': husk_segment,
+    'vaulter_husk': vaulter_husk,
     'dragon_scale': dragon_scale,
     'wyrm_scale': wyrm_scale,
     'wing_membrane': wing_membrane,

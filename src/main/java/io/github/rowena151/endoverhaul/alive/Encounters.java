@@ -510,7 +510,7 @@ public final class Encounters {
         EnderMan man = (EnderMan) o;
         BlockPos at = BlockPos.containing(me.position().add(o.position()).scale(0.5));
         BlockState has = man.getCarriedBlock();
-        if (has != null && EventHooks.canEntityGrief(me.level(), man) && me.level().isEmptyBlock(at) && me.level().getBlockState(at.below()).isFaceSturdy(me.level(), at.below(), Direction.UP)
+        if (has != null && !io.github.rowena151.endoverhaul.enhance.Charging.busy(man) && EventHooks.canEntityGrief(me.level(), man) && me.level().isEmptyBlock(at) && me.level().getBlockState(at.below()).isFaceSturdy(me.level(), at.below(), Direction.UP)
                 && !me.level().getBlockState(at.below()).is(Blocks.BEDROCK) && !me.level().getBlockState(at.below()).is(Tags.Blocks.ENDERMAN_PLACE_ON_BLACKLIST)
                 && has.canSurvive(me.level(), at) && me.level().isUnobstructed(has, at, CollisionContext.empty())
                 && !EventHooks.onBlockPlace(man, BlockSnapshot.create(me.level().dimension(), me.level(), at.below()), Direction.UP)) {

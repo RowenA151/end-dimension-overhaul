@@ -12582,14 +12582,6 @@
       "endoverhaul:item/void_mote/burst3"
     ]
   },
-  "item.chain_crossbow.reel": {
-    "subtitle": "subtitles.endoverhaul.item.chain_crossbow.reel",
-    "sounds": [
-      "endoverhaul:item/chain_crossbow/reel1",
-      "endoverhaul:item/chain_crossbow/reel2",
-      "endoverhaul:item/chain_crossbow/reel3"
-    ]
-  },
   "item.chained_arrow.hold": {
     "subtitle": "subtitles.endoverhaul.item.chained_arrow.hold",
     "sounds": [
@@ -14337,6 +14329,110 @@
     "sounds": [
       "endoverhaul:block/void_anchor/catch1",
       "endoverhaul:block/void_anchor/catch2"
+    ]
+  },
+  "item.gear_chain.reel": {
+    "subtitle": "subtitles.endoverhaul.item.gear_chain.reel",
+    "sounds": [
+      "endoverhaul:item/gear_chain/reel1",
+      "endoverhaul:item/gear_chain/reel2",
+      "endoverhaul:item/gear_chain/reel3"
+    ]
+  },
+  "item.enhancement.hang": {
+    "subtitle": "subtitles.endoverhaul.item.enhancement.hang",
+    "sounds": [
+      "endoverhaul:item/enhancement/hang1",
+      "endoverhaul:item/enhancement/hang2",
+      "endoverhaul:item/enhancement/hang3"
+    ]
+  },
+  "item.enhancement.loose": {
+    "subtitle": "subtitles.endoverhaul.item.enhancement.loose",
+    "sounds": [
+      "endoverhaul:item/enhancement/loose1",
+      "endoverhaul:item/enhancement/loose2",
+      "endoverhaul:item/enhancement/loose3"
+    ]
+  },
+  "item.enhancement.upfall": {
+    "subtitle": "subtitles.endoverhaul.item.enhancement.upfall",
+    "sounds": [
+      "endoverhaul:item/enhancement/upfall1",
+      "endoverhaul:item/enhancement/upfall2",
+      "endoverhaul:item/enhancement/upfall3"
+    ]
+  },
+  "item.enhancement.air_jump": {
+    "subtitle": "subtitles.endoverhaul.item.enhancement.air_jump",
+    "sounds": [
+      "endoverhaul:item/enhancement/air_jump1",
+      "endoverhaul:item/enhancement/air_jump2",
+      "endoverhaul:item/enhancement/air_jump3"
+    ]
+  },
+  "item.enhancement.hush": {
+    "subtitle": "subtitles.endoverhaul.item.enhancement.hush",
+    "sounds": [
+      "endoverhaul:item/enhancement/hush1",
+      "endoverhaul:item/enhancement/hush2",
+      "endoverhaul:item/enhancement/hush3"
+    ]
+  },
+  "item.enhancement.take": {
+    "subtitle": "subtitles.endoverhaul.item.enhancement.take",
+    "sounds": [
+      "endoverhaul:item/enhancement/take1",
+      "endoverhaul:item/enhancement/take2",
+      "endoverhaul:item/enhancement/take3"
+    ]
+  },
+  "item.enhancement.work": {
+    "subtitle": "subtitles.endoverhaul.item.enhancement.work",
+    "sounds": [
+      "endoverhaul:item/enhancement/work1",
+      "endoverhaul:item/enhancement/work2",
+      "endoverhaul:item/enhancement/work3",
+      "endoverhaul:item/enhancement/work4"
+    ]
+  },
+  "item.enhancement.knock": {
+    "subtitle": "subtitles.endoverhaul.item.enhancement.knock",
+    "sounds": [
+      "endoverhaul:item/enhancement/knock1",
+      "endoverhaul:item/enhancement/knock2",
+      "endoverhaul:item/enhancement/knock3",
+      "endoverhaul:item/enhancement/knock4"
+    ]
+  },
+  "item.enhancement.pinned": {
+    "subtitle": "subtitles.endoverhaul.item.enhancement.pinned",
+    "sounds": [
+      "endoverhaul:item/enhancement/pinned1",
+      "endoverhaul:item/enhancement/pinned2",
+      "endoverhaul:item/enhancement/pinned3"
+    ]
+  },
+  "item.enhancement.charged": {
+    "subtitle": "subtitles.endoverhaul.item.enhancement.charged",
+    "sounds": [
+      "endoverhaul:item/enhancement/charged1",
+      "endoverhaul:item/enhancement/charged2"
+    ]
+  },
+  "item.breath_horn.blow": {
+    "subtitle": "subtitles.endoverhaul.item.breath_horn.blow",
+    "sounds": [
+      "endoverhaul:item/breath_horn/blow1",
+      "endoverhaul:item/breath_horn/blow2",
+      "endoverhaul:item/breath_horn/blow3"
+    ]
+  },
+  "item.breath_horn.empty": {
+    "subtitle": "subtitles.endoverhaul.item.breath_horn.empty",
+    "sounds": [
+      "endoverhaul:item/breath_horn/empty1",
+      "endoverhaul:item/breath_horn/empty2"
     ]
   }
 }

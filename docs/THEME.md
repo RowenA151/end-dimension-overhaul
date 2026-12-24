@@ -90,14 +90,19 @@ These aren't just boxes to kill creatures. Something at some point in time must 
 ## Items, blocks and mobs
 - **Everything must be useful.** No new item, block or mob unless it earns its place with a real use.
   Prefer giving an existing thing a job over adding a new one. Dead-end items get cut or given a use.
+- **Gear gets new abilities, not new tiers** (Rowen, 2026-12-23). No new weapon or armor sets, nothing above vanilla's
+  best, no enchanted books of our own. What the End gives gear is an enhancement: a material a creature charged, put on any
+  gear at a smithing table without a template (docs/24). Nothing charged is found in loot. A trim hides an enhancement's
+  look on armor and never its effect. Players read "enhancement", never "upgrade".
 - **Tooltips, never UI.** Items get a one-line tooltip saying what they do (no lore, no numbers). Nothing the
   mod adds or generates opens a screen (players may still place vanilla screen blocks). The one exception is the guide book; new info pages go in `guide.json`.
 - **Anything can be broken, not everything can be taken** (Rowen 2026-12-22: "anything can be broken just not
   everthing taken"). Every block mines in survival. Special ones (vaults, Trial Cores, altars, frames, found Relays)
   take as long as vanilla's vault (`registry/Sturdy`) and drop nothing. Only portal films and tears, which are no blocks,
   stay out of reach.
-- **What a creature drops is its own** (Rowen 2026-12-23). One with real flesh drops an End meat, shared by its kin (Voidfish, Shellmeat, Grazer
-  Flank, Drifter Fillet), never a vanilla animal's; fish and many fliers sometimes drop Bone Meal; hollow or esoteric ones drop no meat.
+- **What a creature drops is its own** (Rowen 2026-12-23). One with real flesh drops an End meat, shared by its kin (Voidfish, Skyfin, Shellmeat,
+  Knucklebone Claw, Grazer Flank, Drifter Fillet), never a vanilla animal's; fish and many fliers sometimes drop Bone Meal; hollow or esoteric ones drop no meat.
+  Plain meat only feeds; each family's dish also has an effect.
 - **Every number is a config value.**
 - **Every creature has its own sounds** (Rowen 2026-12-22): idle, step, hurt, death and each special move, with
   subtitles, never a vanilla creature's sound however re-pitched. Recipes live in `scripts/mob-sounds.py`.

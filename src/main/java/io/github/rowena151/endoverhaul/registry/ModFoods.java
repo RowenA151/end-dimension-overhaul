@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.registry;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.CommonGoodsConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.food.DishItem;
 import io.github.rowena151.endoverhaul.food.FarmersDelight;
@@ -8,6 +9,7 @@ import io.github.rowena151.endoverhaul.food.FeastBlock;
 import io.github.rowena151.endoverhaul.item.TooltipBlockItem;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -60,17 +62,54 @@ public final class ModFoods {
 
     // ---- the creatures' own meats (Rowen 2026-12-23: "some sort of meat drop for itself"), for what has flesh and is not hollow
 
-    /** The fishes' and rays' meat, of the sky, the deep void and the Hanging Waters alike: cod's food; cats and Eyases take it. */
+    private static DeferredItem<TooltipItem> meat(String id, int nutrition, float saturation, boolean fast) {
+        FoodProperties.Builder food = new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation);
+        if (fast) food.fast();
+        return ITEMS.register(id, () -> new TooltipItem(new Item.Properties().food(food.build())));
+    }
+
+    /** The meat of the deep void's and the Hanging Waters' fish: cod's food; cats and Eyases take it. */
     public static final DeferredItem<TooltipItem> VOIDFISH = ITEMS.register("voidfish", () -> new TooltipItem(new Item.Properties()
             .food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.1F).build())));
     public static final DeferredItem<TooltipItem> COOKED_VOIDFISH = ITEMS.register("cooked_voidfish", () -> new TooltipItem(new Item.Properties()
             .food(new FoodProperties.Builder().nutrition(5).saturationModifier(0.6F).build())));
 
-    /** What the plated ones, the Scutter and the Knucklebone, have under their plates: rabbit's food, eaten in half the time. */
+    /** What Skyrays and Skylances are made of: light, winged flesh. */
+    public static final DeferredItem<TooltipItem> SKYFIN = meat("skyfin", 2, 0.1F, false);
+    public static final DeferredItem<TooltipItem> COOKED_SKYFIN = meat("cooked_skyfin", 5, 0.6F, false);
+
+    /** A Knucklebone's one good claw: more of a bite than Shellmeat, and slower to get at. */
+    public static final DeferredItem<TooltipItem> KNUCKLEBONE_CLAW = meat("knucklebone_claw", 2, 0.3F, false);
+    public static final DeferredItem<TooltipItem> COOKED_KNUCKLEBONE_CLAW = meat("cooked_knucklebone_claw", 6, 0.6F, false);
+
+    /** What Scutters have under their plates: rabbit's food, eaten in half the time. */
     public static final DeferredItem<TooltipItem> SHELLMEAT = ITEMS.register("shellmeat", () -> new TooltipItem(new Item.Properties()
             .food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.3F).fast().build())));
     public static final DeferredItem<TooltipItem> COOKED_SHELLMEAT = ITEMS.register("cooked_shellmeat", () -> new TooltipItem(new Item.Properties()
             .food(new FoodProperties.Builder().nutrition(5).saturationModifier(0.6F).fast().build())));
+
+    // ---- a dish for each family (Rowen 2026-12-23): plain meat only feeds, a dish also does something
+
+    private static DeferredItem<DishItem> dish(String id, int nutrition, float saturation, boolean fast, net.minecraft.world.level.ItemLike left,
+            net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, java.util.function.IntSupplier ticks) {
+        return ITEMS.register(id, () -> {
+            FoodProperties.Builder food = new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation).effect(() -> new MobEffectInstance(effect, ticks.getAsInt()), 1.0F);
+            if (fast) food.fast();
+            if (left != null) food.usingConvertsTo(left);
+            return new DishItem(new Item.Properties().stacksTo(left == Items.BOWL ? 16 : 64).food(food.build()), false);
+        });
+    }
+
+    /** Shellmeat on a stick: eaten as fast as the meat, and quick hands after it. */
+    public static final DeferredItem<DishItem> SHELLMEAT_SKEWER = dish("shellmeat_skewer", 8, 0.7F, true, Items.STICK, MobEffects.DIG_SPEED, CommonGoodsConfig::skewerHaste);
+    /** A Knucklebone's claw boiled with Duskcap: as hard to crack as it was. */
+    public static final DeferredItem<DishItem> CLAW_BOIL = dish("claw_boil", 10, 0.7F, false, Items.BOWL, MobEffects.DAMAGE_RESISTANCE, CommonGoodsConfig::boilResistance);
+    /** Skyfin rolled in Popped Chorus: long, slow falls. */
+    public static final DeferredItem<DishItem> SKYFIN_ROLL = dish("skyfin_roll", 7, 0.6F, false, null, MobEffects.SLOW_FALLING, CommonGoodsConfig::rollSlowFalling);
+    /** Voidfish with Tendril Pods: breath for the Hanging Waters. */
+    public static final DeferredItem<DishItem> VOIDFISH_SOUP = dish("voidfish_soup", 10, 0.6F, false, Items.BOWL, MobEffects.WATER_BREATHING, CommonGoodsConfig::soupWaterBreathing);
+    /** Drifter Fillet smoked over Driftberries: a Drifter's pace for a while. */
+    public static final DeferredItem<DishItem> SMOKED_FILLET = dish("smoked_fillet", 8, 0.8F, false, null, MobEffects.MOVEMENT_SPEED, CommonGoodsConfig::filletSpeed);
 
     /** One serving of the feast. */
     public static final DeferredItem<DishItem> BREATH_GLAZED_GRAZER = ITEMS.register("breath_glazed_grazer", () -> new DishItem(bowl(FarmersDelight.effect(

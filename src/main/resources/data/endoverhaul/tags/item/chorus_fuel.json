@@ -15,6 +15,7 @@
     "endoverhaul:chorus_trapdoor",
     "endoverhaul:chorus_button",
     "endoverhaul:chorus_pressure_plate",
-    "minecraft:popped_chorus_fruit"
+    "minecraft:popped_chorus_fruit",
+    "endoverhaul:vaulter_husk"
   ]
 }

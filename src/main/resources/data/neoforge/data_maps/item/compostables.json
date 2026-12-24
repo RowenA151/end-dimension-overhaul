@@ -86,6 +86,9 @@
     },
     "endoverhaul:chorus_bale": {
       "chance": 0.85
+    },
+    "endoverhaul:vaulter_husk": {
+      "chance": 0.5
     }
   }
 }

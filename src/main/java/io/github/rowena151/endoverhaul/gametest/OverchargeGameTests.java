@@ -5,7 +5,6 @@ import io.github.rowena151.endoverhaul.block.VoidAltarBlock;
 import io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.overcharge.Charge;
-import io.github.rowena151.endoverhaul.overcharge.EndEnchants;
 import io.github.rowena151.endoverhaul.overcharge.Overcharge;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
 import io.github.rowena151.endoverhaul.registry.ModOvercharge;
@@ -16,13 +15,11 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -109,45 +106,6 @@ public class OverchargeGameTests {
         h.assertTrue(!Overcharge.charged(pick) && pick.get(ModOvercharge.CHARGE.get()) == null && pick.getDamageValue() == 0, "the charge did not run out cleanly");
         pick.hurtAndBreak(1, h.getLevel(), p, i -> {});
         h.assertTrue(pick.getDamageValue() == 1, "durability is still not spent after the charge");
-        h.getLevel().getServer().getPlayerList().remove(p);
-        h.succeed();
-    }
-
-    @GameTest(template = "empty5", batch = "homing")
-    public static void homingSendsBlockDropsStraightToTheInventory(GameTestHelper h) {
-        ServerPlayer p = player(h);
-        ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
-        pick.enchant(ench(h, EndEnchants.HOMING), 1);
-        p.setItemInHand(InteractionHand.MAIN_HAND, pick);
-        BlockPos at = new BlockPos(2, 1, 2);
-        h.setBlock(at, Blocks.COBBLESTONE);
-        p.gameMode.destroyBlock(h.absolutePos(at));
-        h.assertTrue(p.getInventory().countItem(Items.COBBLESTONE) == 1, "the cobblestone did not come straight to the inventory");
-        h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(h.absolutePos(at)).inflate(3)).isEmpty(),
-                "a drop was left lying");
-        h.getLevel().getServer().getPlayerList().remove(p);
-        h.succeed();
-    }
-
-    @GameTest(template = "empty5", batch = "pinning")
-    public static void pinningStopsAnEndermanTeleporting(GameTestHelper h) {
-        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
-        var man = h.spawn(net.minecraft.world.entity.EntityType.ENDERMAN, new BlockPos(2, 1, 2));
-        man.setNoAi(true);
-        man.setPersistenceRequired();
-        ServerPlayer p = player(h);
-        ItemStack sword = new ItemStack(Items.IRON_SWORD);
-        sword.enchant(ench(h, EndEnchants.PINNING), 2);
-        p.setItemInHand(InteractionHand.MAIN_HAND, sword);
-        p.attack(man);
-        h.assertTrue(man.hasEffect(ModOvercharge.PINNED) && man.getEffect(ModOvercharge.PINNED).getDuration() == EndOverhaulConfig.pinningTicksPerLevel() * 2,
-                "a Pinning II hit did not pin it for its time");
-        // Every Enderman (and Peeled, Aberrant, shulker) teleport asks this event first.
-        var ev = net.neoforged.neoforge.event.EventHooks.onEnderTeleport(man, man.getX() + 8, man.getY(), man.getZ());
-        h.assertTrue(ev.isCanceled(), "a pinned Enderman may teleport");
-        man.removeEffect(ModOvercharge.PINNED);
-        h.assertTrue(!net.neoforged.neoforge.event.EventHooks.onEnderTeleport(man, man.getX() + 8, man.getY(), man.getZ()).isCanceled(), "an unpinned Enderman may not teleport");
-        man.discard();
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }

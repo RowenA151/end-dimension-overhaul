@@ -3,7 +3,6 @@ package io.github.rowena151.endoverhaul.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.gear.GearChain;
-import io.github.rowena151.endoverhaul.registry.ModGear;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -17,7 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.phys.Vec3;
 
@@ -44,7 +43,7 @@ public class GearChainRenderer extends EntityRenderer<GearChain> {
         if (t == null) return;
         Vec3 here = chain.getPosition(partial);
         // an arrow drags it by the tail, a creature by the middle
-        Vec3 end = t instanceof AbstractArrow ? t.getPosition(partial).subtract(t.getDeltaMovement().normalize().scale(0.4))
+        Vec3 end = t instanceof Projectile ? t.getPosition(partial).subtract(t.getDeltaMovement().normalize().scale(0.4))
                 : t.getPosition(partial).add(0, t.getBbHeight() * 0.5, 0);
         Vec3 from;
         double sag = 0;
@@ -74,15 +73,15 @@ public class GearChainRenderer extends EntityRenderer<GearChain> {
         super.render(chain, yaw, partial, pose, buffers, light);
     }
 
-    /** Iron links, as on the arrow and the crossbow themselves. */
+    /** Iron links, as on the arrow itself. */
     static void links(PoseStack pose, MultiBufferSource buffers, List<Vec3> points, int light) {
         ChainShotRenderer.links(pose.last(), buffers, points, THICK, light, IRON, -1);
     }
 
-    /** The front of the crossbow in {@code h}'s hands. */
+    /** The front of the weapon in {@code h}'s hands. */
     private Vec3 muzzle(LivingEntity h, float partial) {
         int side = h.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
-        if (!h.getMainHandItem().is(ModGear.CHAIN_CROSSBOW.get())) side = -side;
+        if (!GearChain.chained(h.getMainHandItem())) side = -side;
         if (entityRenderDispatcher.options.getCameraType().isFirstPerson() && h == Minecraft.getInstance().player) {
             double fov = 960.0 / entityRenderDispatcher.options.fov().get().intValue();
             return h.getEyePosition(partial).add(entityRenderDispatcher.camera.getNearPlane().getPointOnPlane(side * 0.42F, -0.62F).scale(fov));

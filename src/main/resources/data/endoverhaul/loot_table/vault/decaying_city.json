@@ -107,7 +107,7 @@
         {
           "type": "minecraft:item",
           "name": "endoverhaul:void_enchantment",
-          "weight": 2,
+          "weight": 4,
           "functions": [
             {
               "function": "endoverhaul:void_enchantment"
@@ -128,49 +128,6 @@
           "type": "minecraft:item",
           "name": "endoverhaul:sealed_first_liquid",
           "weight": 3
-        },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:enchanted_book",
-          "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_enchantments",
-              "enchantments": {
-                "endoverhaul:homing": 1
-              }
-            }
-          ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:enchanted_book",
-          "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_enchantments",
-              "enchantments": {
-                "endoverhaul:pinning": {
-                  "type": "minecraft:uniform",
-                  "min": 1,
-                  "max": 3
-                }
-              }
-            }
-          ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:enchanted_book",
-          "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_enchantments",
-              "enchantments": {
-                "endoverhaul:rebound": 1
-              }
-            }
-          ]
         }
       ]
     },
@@ -215,12 +172,10 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:book",
+          "name": "endoverhaul:void_enchantment",
           "functions": [
             {
-              "function": "minecraft:enchant_randomly",
-              "options": "#endoverhaul:void_rare_loot",
-              "only_compatible": false
+              "function": "endoverhaul:void_enchantment"
             }
           ]
         }

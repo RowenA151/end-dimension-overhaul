@@ -86,6 +86,7 @@ public class SlingshotItem extends TooltipItem {
         if (shot == null) return false;
         shot.shootFromRotation(p, p.getXRot(), p.getYRot(), 0.0F, (float) (SlingAmmo.speed(one) * reach() * draw), (float) SlingConfig.spread());
         SlingAmmo.afterAim(shot);
+        io.github.rowena151.endoverhaul.enhance.ShotEffects.mark(shot, stack, draw >= 1);
         level.addFreshEntity(shot);
         SlingAmmo.rest(p, one);
         ammo.consume(1, p);
