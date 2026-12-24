@@ -286,7 +286,7 @@ public class CustodianGameTests {
     }
 
     /** Its round: at a wall it puts a piece back, at a window it looks out, by its vault it remembers. */
-    @GameTest(template = "empty27", batch = "custodian", timeoutTicks = 6000)
+    @GameTest(template = "empty27", batch = "custodian", timeoutTicks = 3000)
     public static void itsRoundTakesItToWallsWindowsAndItsVault(GameTestHelper h) {
         floor(h);
         for (int x = 6; x <= 20; x++)
@@ -300,13 +300,17 @@ public class CustodianGameTests {
         java.util.Set<String> did = new java.util.TreeSet<>();
         h.onEachTick(() -> {
             String now = c.manners().shown();
-            if (now != null && c.manners().holding() && did.add(now)) {
-                Vec3 look = c.getViewVector(1.0F).multiply(1, 0, 1).normalize().scale(1.6);
+            if (now != null && now.startsWith("idle_") && c.manners().holding() && did.add(now)) {
+                Vec3 look = Vec3.directionFromRotation(0, c.getYRot()); // its body: the head comes round after it
+                if (now.equals("idle_window")) look = look.yRot(32 * net.minecraft.util.Mth.DEG_TO_RAD); // the clip turns its frame the rest of the way
                 BlockPos before = BlockPos.containing(c.position().add(look));
                 boolean wall = !h.getLevel().getBlockState(before).isAir() || !h.getLevel().getBlockState(before.above()).isAir();
-                h.assertTrue(now.equals("idle_remember") || wall, "it does " + now + " before nothing, at " + h.relativePos(c.blockPosition()));
+                h.assertTrue(now.equals("idle_remember") || wall, "it does " + now + " before nothing, at " + c.position() + ", turned to " + c.getYRot());
             }
         });
-        h.succeedWhen(() -> h.assertTrue(did.containsAll(java.util.List.of("idle_tend", "idle_window", "idle_remember")), "its round so far: " + did));
+        var way = h.startSequence();
+        for (String clip : java.util.List.of("idle_tend", "idle_window", "idle_remember"))
+            way = way.thenExecute(() -> c.sendTo(clip)).thenWaitUntil(() -> h.assertTrue(did.contains(clip), "it never came to " + clip));
+        way.thenSucceed();
     }
 }

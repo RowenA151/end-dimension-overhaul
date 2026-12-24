@@ -252,6 +252,9 @@ public final class StilledGameTests {
             h.assertTrue("try_blink".equals(s.company().shown()), "it shows " + s.company().shown());
             h.assertFalse("try_blink".equals(free.company().shown()), "a free one tries");
             h.assertTrue(s.position().distanceTo(stood) < 0.5, "it went somewhere");
+        });
+        h.runAfterDelay(400, () -> {
+            h.assertFalse(s.company().holding(), "it is still at it");
             h.assertFalse(s.tryToBlink(null), "it tries over and over");
             h.succeed();
         });

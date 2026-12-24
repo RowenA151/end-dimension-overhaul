@@ -352,6 +352,11 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
         return true;
     }
 
+    /** In irons, and not just after it tried. */
+    boolean mayTryToBlink() {
+        return !isFree() && tickCount >= tryAgain;
+    }
+
     /** Somebody blinked before its eyes: it tries, or does so as soon as its hands are free. */
     void sawBlink(@Nullable LivingEntity who) {
         if (tickCount >= tryAgain && !tryToBlink(who)) minded = tickCount + IN_MIND;

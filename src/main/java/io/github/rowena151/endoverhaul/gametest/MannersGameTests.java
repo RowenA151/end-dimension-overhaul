@@ -144,17 +144,17 @@ public final class MannersGameTests {
     }
 
     /** Shut at its post, a Shellward peeks at whoever has their back to it; looked at, the lid drops, and it stays shut a while. */
-    @GameTest(template = "empty27", batch = BATCH, timeoutTicks = 700)
+    @GameTest(template = "empty27", batch = BATCH, timeoutTicks = 900)
     public static void aShellwardPeeksBehindYourBack(GameTestHelper h) {
         floor(h);
         Shellward s = one(h, ModKeeperCompanions.SHELLWARD.get(), 4, 8);
         s.setYRot(-90);
         s.setYBodyRot(-90);
         s.setYHeadRot(-90);
-        ServerPlayer p = player(h, 16.5, 8.5);
+        ServerPlayer p = player(h, 15.5, 12.5); // to its side: the box must not turn after them
         boolean[] watching = {true};
         h.onEachTick(() -> {
-            p.setYRot(watching[0] ? 90 : -90);
+            p.setYRot(watching[0] ? 110 : -70);
             p.setYHeadRot(p.getYRot());
             p.setXRot(watching[0] ? 5 : 0);
         });
@@ -170,7 +170,11 @@ public final class MannersGameTests {
                 .thenIdle(3)
                 .thenExecute(() -> {
                     h.assertFalse(s.peeking(), "caught, it goes on");
-                    h.assertFalse(s.peekAt(p) && s.isAwake(), "it woke");
+                    watching[0] = false;
+                })
+                .thenExecuteFor(150, () -> h.assertFalse(s.peeking(), "just caught, it peeks again"))
+                .thenExecute(() -> {
+                    h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(s.yBodyRot + 90)) < 1, "it turned round at its post, to " + s.yBodyRot);
                     p.discard();
                 })
                 .thenSucceed();

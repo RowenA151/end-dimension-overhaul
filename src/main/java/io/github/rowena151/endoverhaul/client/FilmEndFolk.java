@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What vanilla's Endermen and Shulkers do more in the End ({@code endfolk/}), a villager in the player's place:
- * {@code scripts/film.sh folk-hurl folk-bow folk-swap folk-cower folk-greet folk-pass folk-gaze folk-snap folk-shelter folk-shell folk-knock folk-tend folk-peek folk-tryblink folk-crew folk-crewlast folk-crewfall}. With
+ * {@code scripts/film.sh folk-hurl folk-bow folk-swap folk-cower folk-greet folk-pass folk-gaze folk-snap folk-shelter folk-shell folk-knock folk-tend folk-window folk-peek folk-tryblink folk-crew folk-crewlast folk-crewfall}. With
  * {@code TOUR_GRADLE_ARGS=-PwithEmf} and Fresh Animations in run-tour/resourcepacks (and options.txt): the same over its animations.
  */
 final class FilmEndFolk {
@@ -96,6 +96,10 @@ final class FilmEndFolk {
                     for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) end.setBlock(new BlockPos(X + 2, Y + y, Z + 1 + x), Blocks.PURPUR_BLOCK.defaultBlockState(), 3);
                     m[0] = FilmTour.bring(end, "endoverhaul:custodian", "", X + 0.5, Z + 2.5, -90);
                 }, 30, m -> FilmHerds.say("tend", ((io.github.rowena151.endoverhaul.custodian.Custodian) m[0]).stopAt("idle_tend", new BlockPos(X + 2, Y + 2, Z + 2))), 160),
+                new Scene("window", 7, 2.2, m -> {
+                    for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) end.setBlock(new BlockPos(X + 2, Y + y, Z + 1 + x), (x == 1 && y > 0 ? Blocks.MAGENTA_STAINED_GLASS : Blocks.PURPUR_BLOCK).defaultBlockState(), 3);
+                    m[0] = FilmTour.bring(end, "endoverhaul:custodian", "", X + 0.5, Z + 2.5, -90);
+                }, 30, m -> FilmHerds.say("window", ((io.github.rowena151.endoverhaul.custodian.Custodian) m[0]).stopAt("idle_window", new BlockPos(X + 2, Y + 1, Z + 2))), 170),
                 new Scene("peek", 4, 1.4, m -> {
                     m[0] = FilmTour.bring(end, "endoverhaul:shellward", "", X + 0.5, Z + 2.5, 180);
                     m[1] = FilmTour.bring(end, "minecraft:villager", YOU, X - 1.5, Z - 5.5, 180);

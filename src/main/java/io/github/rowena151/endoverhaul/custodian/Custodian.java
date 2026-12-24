@@ -149,7 +149,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         goalSelector.addGoal(1, new HoldGoal());
         goalSelector.addGoal(2, new KeepGoal());
         goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.alive.Manners.Hold(this));
-        goalSelector.addGoal(5, new CustodianRound(this));
+        goalSelector.addGoal(5, round = new CustodianRound(this));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 10.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
     }
@@ -287,9 +287,25 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     private BlockPos wall;
     private int pressIn;
 
+    private CustodianRound round;
+
+    /** Sends it on its round at once, to a place where it does {@code clip}. For tests. */
+    public void sendTo(String clip) {
+        round.wish = clip;
+    }
+
+    /** What it turns to for {@code clip} at {@code at}: at a window a little to one side, for the clip then turns its frame to the glass. */
+    Vec3 facingFor(String clip, BlockPos at) {
+        Vec3 to = at.getCenter();
+        return clip.equals("idle_window") ? position().add(to.subtract(position()).yRot(WINDOW_TURN * net.minecraft.util.Mth.DEG_TO_RAD)) : to;
+    }
+
+    /** How far idle_window turns it, in degrees (custodian_anims.py). */
+    private static final float WINDOW_TURN = -32;
+
     /** It has reached a stop on its round: there it does {@code clip}, facing {@code at}. False if it can't yet. Public for films. */
     public boolean stopAt(String clip, BlockPos at) {
-        if (!manners.show(clip, at.getCenter())) return false;
+        if (!manners.show(clip, facingFor(clip, at))) return false;
         wall = clip.equals("idle_tend") ? at.immutable() : null;
         pressIn = CustodianRound.PRESS;
         return true;

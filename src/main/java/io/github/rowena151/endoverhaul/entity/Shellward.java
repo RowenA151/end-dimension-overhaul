@@ -204,9 +204,9 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
     }
 
     private static final String PEEK = "dormant_peek";
-    /** Ticks into its peek at which the Eye is open, and shut again; how near your look must come to catch it, as a cosine; and how far to its side it sees. */
+    /** Ticks into its peek at which the Eye is open, and shut again. As cosines: your look that near to it has it in view, and catches it; further off than UNSEEN your back is turned; and how far to its side it sees. */
     private static final int PEEK_FROM = 24, PEEK_TO = 118;
-    private static final double CAUGHT = 0.96, SEES = 0.35;
+    private static final double CAUGHT = 0.65, UNSEEN = 0.1, SEES = 0.35;
     /** When its peek began, and from when it may peek again (its own ticks). */
     private int peekedAt = -10000, peekAgain = 100;
 
@@ -215,7 +215,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         if (peekedAt >= 0) {
             int in = tickCount - peekedAt;
             if (in >= PEEK_TO || !PEEK.equals(manners.shown())) peekedAt = -10000;
-            else if (in >= PEEK_FROM && lookedAt()) {
+            else if (in >= PEEK_FROM && lookedAt(CAUGHT)) {
                 peekedAt = -10000;
                 peekAgain = tickCount + 2 * EndFolkConfig.wardPeekRest();
                 stopTriggeredAnim(Anims.MOOD, PEEK);
@@ -225,7 +225,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         }
         if (tickCount < peekAgain || (tickCount + getId()) % 10 != 0 || EndFolkConfig.wardPeeks() <= 0) return;
         Player p = level().getNearestPlayer(getX(), getY(), getZ(), EndFolkConfig.wardPeeks(), q -> !q.isSpectator() && !q.isInvisible()); // nearer than its wake range it wakes
-        if (p != null && !lookedAt()) peekAt(p);
+        if (p != null && !lookedAt(UNSEEN)) peekAt(p);
     }
 
     /** The lid lifts a crack, and the Eye looks at {@code who}. False if it can't see them from where it sits, or has something else on. */
@@ -242,10 +242,11 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         return peekedAt >= 0;
     }
 
-    private boolean lookedAt() {
+    /** Whether anyone who could see it looks its way, to within {@code cos}. */
+    private boolean lookedAt(double cos) {
         for (Player p : level().players()) {
             if (p.isSpectator() || p.distanceToSqr(this) > 32 * 32) continue;
-            if (p.getViewVector(1.0F).dot(getBoundingBox().getCenter().subtract(p.getEyePosition()).normalize()) > CAUGHT && p.hasLineOfSight(this)) return true;
+            if (p.getViewVector(1.0F).dot(getBoundingBox().getCenter().subtract(p.getEyePosition()).normalize()) > cos && p.hasLineOfSight(this)) return true;
         }
         return false;
     }

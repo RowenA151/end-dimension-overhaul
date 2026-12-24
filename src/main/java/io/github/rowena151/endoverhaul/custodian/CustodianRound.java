@@ -26,8 +26,8 @@ final class CustodianRound extends Goal {
     /** Ticks each clip takes, and the one of {@code idle_tend} at which it presses the piece home (custodian_anims.py). */
     static final int TEND = 150, WINDOW = 160, REMEMBER = 160, PRESS = 94;
     /** Spots it looks from, blocks it looks along the floor from each, and ticks it gives a stop. */
-    private static final int LOOKS = 24, ALONG = 12, LONGEST = 500, WAIT = 60;
-    private static final double PACE = 0.7;
+    private static final int LOOKS = 24, ALONG = 12, LONGEST = 500, WAIT = 60, TRIES = 3;
+    private static final double PACE = 0.7, NEAR = 0.35;
 
     private final Custodian me;
     /** Where it goes to stand, the block it goes to see, and what it does there; no block: it only walks. */
@@ -35,6 +35,8 @@ final class CustodianRound extends Goal {
     @Nullable private BlockPos at;
     private String clip = "";
     private int walked, waited;
+    /** The clip it is sent to do next, at once (tests); null: whatever comes. */
+    @Nullable String wish;
     private boolean done;
 
     CustodianRound(Custodian me) {
@@ -48,9 +50,9 @@ final class CustodianRound extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!fit() || !me.onGround() || me.getRandom().nextInt(reducedTickDelay(EndOverhaulConfig.custodianRoundTicks())) != 0) return false;
+        if (!fit() || !me.onGround() || wish == null && me.getRandom().nextInt(reducedTickDelay(EndOverhaulConfig.custodianRoundTicks())) != 0) return false;
         Path way = null;
-        if (find()) way = me.getNavigation().createPath(BlockPos.containing(stand), 0);
+        for (int i = 0; i < TRIES && (way == null || !way.canReach()) && find(); i++) way = me.getNavigation().createPath(BlockPos.containing(stand), 0); // the far side of a wall is no stop
         if (way == null || !way.canReach()) {
             at = null;
             stand = DefaultRandomPos.getPos(me, 10, 7);
@@ -65,6 +67,7 @@ final class CustodianRound extends Goal {
         at = null;
         BlockPos home = me.home();
         if (home == null) return false;
+        if (wish != null) return wish.equals("idle_remember") ? vault(home) : seek(home, wish.equals("idle_window"));
         int kind = me.getRandom().nextInt(3);
         if (kind == 0 && vault(home)) return true;
         return seek(home, kind == 1) || seek(home, kind != 1);
@@ -85,11 +88,11 @@ final class CustodianRound extends Goal {
         for (int i = 0; i < LOOKS; i++) {
             BlockPos p = new BlockPos(home.getX() + me.getRandom().nextInt(2 * r + 1) - r, me.getBlockY(), home.getZ() + me.getRandom().nextInt(2 * r + 1) - r);
             if (i % 2 == 1) p = p.atY(home.getY() - me.getRandom().nextInt(below + 1));
-            if (!me.level().isLoaded(p) || !open(p)) continue;
+            if (!open(p)) continue;
             Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(me.getRandom());
             for (int j = 0; j < ALONG && open(p.relative(d)); j++) p = p.relative(d);
             BlockPos wall = p.relative(d).above(window ? 1 : 2); // where its hand comes to rest
-            if (!me.level().isLoaded(wall) || !stands(p) || !me.isWithinRestriction(p)) continue;
+            if (!here(wall) || !stands(p) || !me.isWithinRestriction(p)) continue;
             BlockState s = me.level().getBlockState(wall);
             if (window && s.isAir()) s = me.level().getBlockState(wall = wall.above());
             boolean glass = s.getBlock() instanceof IronBarsBlock || s.getBlock() instanceof StainedGlassBlock;
@@ -105,12 +108,17 @@ final class CustodianRound extends Goal {
         return true;
     }
 
+    /** Whether the chunk of {@code p} is there to be read: asking for one that isn't would hold up the tick. */
+    private boolean here(BlockPos p) {
+        return me.level().getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) != null;
+    }
+
     private boolean open(BlockPos p) {
-        return me.level().isEmptyBlock(p) && me.level().isEmptyBlock(p.above());
+        return here(p) && me.level().isEmptyBlock(p) && me.level().isEmptyBlock(p.above());
     }
 
     private boolean stands(BlockPos p) {
-        return open(p) && me.level().isEmptyBlock(p.above(2)) && me.level().getBlockState(p.below()).isFaceSturdy(me.level(), p.below(), Direction.UP);
+        return open(p) && me.level().isEmptyBlock(p.above(2)) && me.level().isEmptyBlock(p.above(3)) && me.level().getBlockState(p.below()).isFaceSturdy(me.level(), p.below(), Direction.UP);
     }
 
     @Override
@@ -143,11 +151,16 @@ final class CustodianRound extends Goal {
             done = true;
             return;
         }
-        Vec3 to = at.getCenter();
+        if (waited < WAIT / 2 && me.position().subtract(stand).horizontalDistanceSqr() > NEAR * NEAR) { // its path ends a step short
+            me.getMoveControl().setWantedPosition(stand.x, stand.y, stand.z, PACE);
+            return;
+        }
+        Vec3 to = me.facingFor(clip, at);
         me.getLookControl().setLookAt(to.x, to.y, to.z);
         float yaw = (float) (Mth.atan2(to.z - me.getZ(), to.x - me.getX()) * Mth.RAD_TO_DEG) - 90F;
         me.setYRot(Mth.approachDegrees(me.getYRot(), yaw, 8F));
         me.yBodyRot = me.getYRot();
         done = Mth.degreesDifferenceAbs(me.getYRot(), yaw) < 5 && me.stopAt(clip, at); // from here on its manners hold it there
+        if (done && clip.equals(wish)) wish = null;
     }
 }
