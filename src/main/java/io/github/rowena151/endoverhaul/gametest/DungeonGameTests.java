@@ -21,6 +21,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -343,9 +344,17 @@ public class DungeonGameTests {
     }
 
     /** A wave is laid out before it comes: marks on the floor first, squads where the theme puts them, the leader last wave's. */
-    @GameTest(template = "empty27", batch = "dungeon_arrivals", timeoutTicks = 200)
+    @GameTest(template = "empty27", batch = "dungeon_arrivals", timeoutTicks = 400)
     public static void aWavesCreaturesAreMarkedBeforeTheyStepOut(GameTestHelper h) {
         arena(h);
+        // the core holds everyone back until the arena's chunks have their creatures, which takes them a while on a busy server: begin after that
+        BlockPos at = h.absolutePos(CORE);
+        int leash = DungeonConfig.leashRadius() + 2;
+        h.startSequence().thenWaitUntil(() -> ChunkPos.rangeClosed(new ChunkPos(at.offset(-leash, 0, -leash)), new ChunkPos(at.offset(leash, 0, leash)))
+                .forEach(c -> h.assertTrue(h.getLevel().areEntitiesLoaded(c.toLong()), "the creatures of " + c + " are not loaded"))).thenExecute(() -> markedThenStepOut(h));
+    }
+
+    private static void markedThenStepOut(GameTestHelper h) {
         ServerPlayer p = player(h);
         p.getAbilities().invulnerable = true;
         TrialCoreBlockEntity core = core(h);
