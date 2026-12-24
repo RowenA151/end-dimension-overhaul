@@ -114,7 +114,7 @@ final class Actor {
     private Vec3 path(double t) {
         double[] p = path.at(t);
         Vec3 v = Director.origin.add(p[0], p[1], p[2]).add(shift).add(drift.scale(t - shiftAt));
-        return floor ? new Vec3(v.x, ground(t) + leap(t), v.z) : v;
+        return floor && !flies(t) ? new Vec3(v.x, ground(t) + leap(t), v.z) : v;
     }
 
     /** The land under its way at {@code t}, steps taken smoothly. */
@@ -125,6 +125,13 @@ final class Actor {
             y += Director.floored(Director.origin.add(q[0], q[1], q[2]), true).y / 5;
         }
         return y;
+    }
+
+    /** Whether its path's own height counts at {@code t}: {@code "flies"} are the stretches [from, to] it is thrown or lifted. */
+    private boolean flies(double t) {
+        if (def.has("flies")) for (var j : def.getAsJsonArray("flies"))
+            if (t >= j.getAsJsonArray().get(0).getAsDouble() && t < j.getAsJsonArray().get(1).getAsDouble()) return true;
+        return false;
     }
 
     /**
@@ -228,7 +235,7 @@ final class Actor {
     /** Before its tick: at this tick's place, having come from the last one's, so it reads its own speed right. */
     void beforeTick(double t) {
         place(t, 1.0F);
-        boolean ground = def.has("ground") && t >= def.getAsJsonArray("ground").get(0).getAsDouble() && t < def.getAsJsonArray("ground").get(1).getAsDouble() && leap(t) == 0;
+        boolean ground = def.has("ground") && t >= def.getAsJsonArray("ground").get(0).getAsDouble() && t < def.getAsJsonArray("ground").get(1).getAsDouble() && leap(t) == 0 && !flies(t);
         // "feel": 1: on the ground only where something is under its feet, so that it climbs, jumps and falls as a player does
         if (def.has("feel")) ground &= !entity.level().noCollision(entity, entity.getBoundingBox().move(0, -0.1, 0));
         entity.setOnGround(ground);

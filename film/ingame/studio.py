@@ -17,7 +17,7 @@ see=[dict(at=[0, 5, 0], high=14, wide=24)]. Same shot, other gear:
 In the air: a creature's place with three numbers, [x, y, z], is exactly there, not on the ground; F.school(...) makes a whole school that swims a given
 way; F.glider('name') is a player on open wings, and a shot's fly=dict(name=[(time, x, y, z), ...]) its way
 (with beside=dict(name='ray0') and a preroll counted from where that creature is as the shot begins, for a school never swims the same way twice). preroll=5: seconds a shot runs before it is
-filmed, its creatures there from the start. does=[(1, dict(do='call', tag='dragon', what='goFeed'))] has a creature do now what it does by itself sooner or
+filmed, its creatures there from the start. off=dict(name=[(1, 3)]): between these times its walk heights are true ones, for a bounce or a lift (F.hop). does=[(1, dict(do='call', tag='dragon', what='goFeed'))] has a creature do now what it does by itself sooner or
 later (a public method of its own), {'do': 'go', 'tag': 'wyrm', 'with': 'fish1', 'speed': 5} sends it to another.
 along=dict(name='ray0') is beside= all through the shot; watch=dict(name='lance') looks at the Skylance about to strike; facing=0 fixes the heading start= counts from.
 preroll=4: the creatures are there 3.8 s before the picture
@@ -62,6 +62,13 @@ class Film:
     def lifted(self, name, skin='traveler.png', slim=True, **more):
         """A player off the ground, whose walk's heights count: (time, x, y, z). For whoever rises, sinks or climbs."""
         self.actors[name] = dict(type='player', acts=1, skin=skin, slim=slim, ground=[1e9, 1e9], **more)
+
+    @staticmethod
+    def hop(t, a, b, high, pull=26):
+        """Keys for walk: thrown up at {t} from {a} to come down on {b}, {high} blocks over the start at the top. Returns (keys, time of landing); the shot's
+        off=dict(name=[(t, landing)]) keeps the feet off the ground in between. Its last key and the next hop's first are at one time: a hard bounce."""
+        up = (2 * high / pull) ** .5; lasts = up + (2 * (high + a[1] - b[1]) / pull) ** .5
+        return [(round(t + lasts * k / 12, 4), a[0] + (b[0] - a[0]) * k / 12, a[1] + pull * up * lasts * k / 12 - pull / 2 * (lasts * k / 12) ** 2, a[2] + (b[2] - a[2]) * k / 12) for k in range(13)], round(t + lasts, 4)
 
     @staticmethod
     def school(tag, kind, n, at, to, base, radius=30, gap=2, nbt=''):
@@ -135,6 +142,7 @@ class Film:
         path = {a: [] for a in self.actors}
         aim = {a: [] for a in self.actors}
         jumps = {a: [] for a in self.actors}
+        flies = {a: [] for a in self.actors}
         for n, s in enumerate(self.list):
             if only is not None and s['name'] not in only: continue
             if alone: n = 0
@@ -154,7 +162,7 @@ class Film:
                     see.append(dict(tag=w, type=c[1], at=move([c[2][0], 0, c[2][1]] if len(c[2]) == 2 else c[2]), yaw=c[3], **({'floor': 1} if len(c[2]) == 2 else {}), **more))
                 else: see.append(dict(w, at=move(w['at'])))
             js = dict(name=s['name'], n=n, t=[t, t + s['dur']], see=see, size=s['size'], up=s['up'], fov=s['fov'], side=s['side'], lift=s['lift'],
-                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'fly')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
+                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'fly', 'off')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
             if 'eye' in s['more']:  # told by places, not by what it shows
                 for k in ('see', 'near', 'look', 'from'): js.pop(k, None)
                 js['eye'], js['at'] = ([[k[0], *move(k[1:])] for k in s['more'][q]] for q in ('eye', 'look'))
@@ -171,6 +179,7 @@ class Film:
                 # two keys at one time are a cut: a place far off in the last shot doesn't pull at this one
                 for keys, out in ((w, path[a]), (g, aim[a])):
                     out += 2 * [[t - max(3, s['more'].get('preroll', 0) + 1), *keys[0][1:]]] + ([[t + k[0], *k[1:]] for k in keys] if len(keys) > 1 else []) + 2 * [[t + s['dur'] + 1, *keys[-1][1:]]]
+                flies[a] += [[t + b, t + e] for b, e in s['more'].get('off', {}).get(a, [])]
                 if self.actors[a]['type'] != 'player': continue
                 for slot, item in ({'mainhand': 'minecraft:air', 'offhand': 'minecraft:air', 'head': 'minecraft:air', 'chest': 'minecraft:air', 'legs': 'minecraft:air', 'feet': 'minecraft:air'} | s['wear'].get(a, {})).items():
                     events.append([t - 1.1, dict(do='hold', by=a, slot=slot, item=item)])
@@ -195,7 +204,7 @@ class Film:
                 if rest and isinstance(rest[0], dict): e.update(rest[0])
                 elif rest: e['at' if isinstance(rest[0], str) else 'pos'] = rest[0]
                 events.append([t + when, e])
-        actors = {a: dict(d, path=path[a], jumps=jumps[a], **({} if 'glide' in d else dict(aim=aim[a], ground=d.get('ground', [-1e9, 1e9])))) for a, d in self.actors.items()}
+        actors = {a: dict(d, path=path[a], jumps=jumps[a], flies=flies[a], **({} if 'glide' in d else dict(aim=aim[a], ground=d.get('ground', [-1e9, 1e9])))) for a, d in self.actors.items()}
         o = self.at
         return dict(dict(origin=[o[0] + .5, o[1], o[2] + .5], fps=self.fps, samples=4, shutter=.5, preroll=1.2, width=1920, height=1080, firstWait=20, wait=5, gamma=1.0, clean=1, quit=0,
                     setup=['time set 6000', 'gamerule doFireTick false', 'weather clear'], pack=self.pack, light=self.light, actors=actors, shots=shots, events=sorted(events, key=lambda e: e[0])), **{**self.more, **settings})
