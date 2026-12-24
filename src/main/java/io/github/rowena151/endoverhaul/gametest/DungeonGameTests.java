@@ -98,6 +98,35 @@ public class DungeonGameTests {
         for (Entity e : core.liveMobs()) e.kill();
     }
 
+    /** A vault shows the prizes its core's place pays now, the Threshold Key first; a free-standing one's never the key; nothing with nobody near. */
+    @GameTest(template = "empty27", batch = "dungeon_prizes", timeoutTicks = 300)
+    public static void aVaultShowsWhatItMayHold(GameTestHelper h) {
+        arena(h);
+        core(h).setGround("");
+        BlockPos vaultAt = h.absolutePos(VAULT);
+        java.util.function.Supplier<TrialVaultBlockEntity> vault = () -> (TrialVaultBlockEntity) h.getLevel().getBlockEntity(vaultAt);
+        ServerPlayer p = TestPlayers.survivor(h, Vec3.atBottomCenterOf(STAND));
+        h.runAfterDelay(100, () -> {
+            var shown = vault.get().prizes();
+            h.assertTrue(shown.size() > 2 && shown.get(0) == ModItems.TRIAL_KEY.get(), "the vault shows " + shown);
+            h.assertTrue(shown.contains(net.minecraft.world.item.Items.GOLDEN_APPLE) && !shown.contains(net.minecraft.world.item.Items.ENDER_PEARL), "not the ruin's prizes: " + shown);
+            var saved = vault.get().getUpdateTag(h.getLevel().registryAccess());
+            var copy = new TrialVaultBlockEntity(vaultAt, vault.get().getBlockState());
+            copy.loadWithComponents(saved, h.getLevel().registryAccess());
+            h.assertTrue(copy.prizes().equals(shown), "a client is told " + copy.prizes());
+            vault.get().show(java.util.List.of());
+            h.setBlock(CORE, Blocks.AIR);
+            h.setBlock(CORE, ModDungeons.TRIAL_CORE.get());
+            core(h).setGround("");
+            core(h).setWild();
+        });
+        h.runAfterDelay(200, () -> {
+            var shown = vault.get().prizes();
+            h.assertTrue(shown.size() > 1 && !shown.contains(ModItems.TRIAL_KEY.get()), "a free-standing dungeon's vault shows " + shown);
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty27", batch = "dungeon_run", timeoutTicks = 1200)
     public static void threeWavesClearTheRunPayOnceAndSpendTheDungeonForThatPlayer(GameTestHelper h) {
         arena(h);

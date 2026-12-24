@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.anim.TrialPose.VaultLook;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlockEntity;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -14,12 +15,16 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 /**
  * Draws a Trial Vault's door, prize and lights as the local player should read them (see {@link TrialPose}): shut with a
- * cyan lock until they win the trial, open on a gold crystal while it owes them, open and dark once they have taken it.
+ * cyan lock until they win the trial, open and gold while it owes them, open and dark once they have taken it.
+ * From near by, what it may hold turns in the crystal's place, one thing after another.
  */
 public class TrialVaultRenderer implements BlockEntityRenderer<TrialVaultBlockEntity> {
     public TrialVaultRenderer(BlockEntityRendererProvider.Context ctx) {}
@@ -43,7 +48,20 @@ public class TrialVaultRenderer implements BlockEntityRenderer<TrialVaultBlockEn
         pose.translate(-0.5F, 0F, -0.5F);
 
         TrialModels.lamp(buffers, pose, TrialModels.VAULT_LIGHTS, s, s.glow, light);
-        TrialModels.crystal(buffers, pose, s, s.glow, light);
+        float shown = 0F;
+        List<Item> prizes = be.prizes();
+        if (!prizes.isEmpty() && s.prize > 0.02F) {
+            float far = DungeonConfig.prizeDistance() - (float) Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(be.getBlockPos().getCenter());
+            int each = DungeonConfig.prizeTicks();
+            float at = (now % (each * (long) prizes.size()) + partialTick) / each;
+            shown = Mth.clamp(far, 0F, 1F);
+            if (shown > 0F) {
+                float in = at - (int) at;
+                ItemStack prize = new ItemStack(prizes.get(Math.min((int) at, prizes.size() - 1)));
+                TrialModels.prize(buffers, pose, s, prize, shown * Mth.clamp(Math.min(in, 1F - in) * 6F, 0F, 1F), light, level);
+            }
+        }
+        TrialModels.crystal(buffers, pose, s, s.glow, light, 1F - shown);
         TrialModels.glow(buffers, pose, TrialModels.VAULT_HALO, s, 0.2F * s.glow);
         leaf(buffers, pose, s, light, 3F, 1F, TrialModels.DOOR_RIGHT, TrialModels.LOCK_RIGHT);
         leaf(buffers, pose, s, light, 13F, -1F, TrialModels.DOOR_LEFT, TrialModels.LOCK_LEFT);

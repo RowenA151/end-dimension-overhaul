@@ -41,6 +41,18 @@ class TrialLootTest {
         }
     }
 
+    /** Every trial's vault has two prizes or more to show, and what it shows is what its first pool pays. */
+    @Test
+    void everyVaultHasPrizesToShow() throws IOException {
+        try (Stream<Path> all = Files.list(DATA.resolve("loot_table/dungeon"))) {
+            for (Path p : all.filter(p -> !p.endsWith("common.json")).toList())
+                assertTrue(TrialPrizes.named(JsonParser.parseString(Files.readString(p))).size() > 1, p + " shows nothing much");
+        }
+        assertEquals(List.of("a:b", "a:c"), TrialPrizes.named(JsonParser.parseString("""
+                {"pools":[{"entries":[{"type":"minecraft:item","name":"a:b"},{"type":"minecraft:empty"},
+                {"type":"minecraft:alternatives","children":[{"type":"minecraft:item","name":"a:c"}]}]},{"entries":[{"type":"minecraft:item","name":"a:d"}]}]}""")));
+    }
+
     /** The surface's one-time finds hold something to come for too, however the rest falls. */
     @Test
     void theLastVaultsOfTheDeadPayAPrize() throws IOException {

@@ -17,7 +17,7 @@ public final class DungeonConfig {
     private static ModConfigSpec.IntValue RUN_SECONDS, WAVE_DELAY, COOLDOWN_MINUTES, CLEAR_REST, FAIL_REST, ARENA, SPAWN_MIN, SPAWN_MAX, LEASH, STUCK, ABANDON,
             WAVE_CAP, PARTY_MOST, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, FALL_TICKS, HANG_SECONDS, HANG_REST, BLINK_RANGE, BLINK_REARM, VOLLEY_INTERVAL, VOLLEY_WAVE, BEAM_WARN,
             RELIEF, SHULKERS, LIFT_TOP, SKIRT, TERRACE_STEP, GROUND_STEP, WILD_SPACING, WILD_TRIES, WILD_CAVE_CELLS, WILD_CLEAR, WILD_EYRIE, WILD_CENTRE, BLINK_WINDUP, BEAM_SHOW,
-            DRESS_HEIGHT, RENDER_DISTANCE, ARRIVE, LOSE_HEART, LAST_SECONDS, PULSE_WARN, PULSE_GAP, FALL_WARN, LIFT_WARN, ARRIVE_STAGGER, STRIKE_STAGGER;
+            DRESS_HEIGHT, RENDER_DISTANCE, PRIZES_SHOWN, PRIZE_DISTANCE, PRIZE_TICKS, ARRIVE, LOSE_HEART, LAST_SECONDS, PULSE_WARN, PULSE_GAP, FALL_WARN, LIFT_WARN, ARRIVE_STAGGER, STRIKE_STAGGER;
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, PARTY_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
             EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, LEAD_HEALTH, LEAD_SCALE, LEAD_DAMAGE, MOB_FACTOR, WAVE_HEALTH, WAVE_DAMAGE, ARMOR_PIERCE, SWIFT, PULSE_SPEED, PULSE_HEIGHT, PULSE_DAMAGE, PULSE_PUSH, PULSE_TOSS, FALL_RADIUS, FALL_DAMAGE, LIFT_RADIUS, LIFT_SPEED;
     private static ModConfigSpec.DoubleValue STORE_WARD;
@@ -169,6 +169,9 @@ public final class DungeonConfig {
         BEAM_SHOW = b.comment("Ticks a pushing beam's gust goes on blowing after it fires (it shoves only as it fires).").defineInRange("beamShowTicks", 10, 1, 60);
         RENDER_DISTANCE = b.comment("Blocks away a Trial Core's and Trial Vault's moving, glowing parts are drawn (client side; past it only their stone shows).")
                 .defineInRange("trialRenderDistance", 96, 16, 256);
+        PRIZES_SHOWN = b.comment("A Trial Vault shows the prizes it may hold, one after another: at most this many (0: only its crystal).").defineInRange("prizesShown", 8, 0, 32);
+        PRIZE_DISTANCE = b.comment("Blocks away they are seen from; farther off the vault's crystal turns in their place (client side).").defineInRange("prizeDistance", 12, 0, 64);
+        PRIZE_TICKS = b.comment("Ticks each of them is shown (client side).").defineInRange("prizeTicks", 40, 10, 400);
         b.comment("The halls under a trial dungeon's court (Rowen, Dec 22): rooms joined door to door, one Trial chamber or two, side rooms with",
                 "lesser vaults (world gen).").push("halls");
         OPEN_ARENAS = b.comment("Share of trial dungeons, by a satellite's gate or free-standing, that are an open arena on the surface instead of halls under it.",
@@ -274,6 +277,9 @@ public final class DungeonConfig {
     public static double arenaWear() { return get(WEAR, 0.22); }
     public static double arenaRubble() { return get(RUBBLE, 0.12); }
     public static int trialRenderDistance() { return get(RENDER_DISTANCE, 96); }
+    public static int prizesShown() { return get(PRIZES_SHOWN, 8); }
+    public static int prizeDistance() { return get(PRIZE_DISTANCE, 12); }
+    public static int prizeTicks() { return get(PRIZE_TICKS, 40); }
     public static double arenaBrokenPillars() { return get(BROKEN_PILLARS, 0.35); }
 
     public static double hallTendrils() { return get(HALL_TENDRILS, 0.1); }
