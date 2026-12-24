@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.command.LocateUndercrofts;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.dungeon.DungeonHazards;
+import io.github.rowena151.endoverhaul.dungeon.ThemeTable;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlock;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlockEntity;
@@ -63,6 +64,13 @@ final class Rooms {
     static boolean gust(ServerLevel level, BlockPos pos, Vec3 from, Vec3 to, int warn) {
         if (!(level.getBlockEntity(pos) instanceof TrialCoreBlockEntity core)) return false;
         core.hazards().aim(level, from, to, warn);
+        return true;
+    }
+
+    /** The one blink trap of the core at {@code pos}, whose trial must be under way, on the floor block's top at {@code at}: whoever stands there is blinked away as by the trial's own. False without a core there. */
+    static boolean hole(ServerLevel level, BlockPos pos, BlockPos at) {
+        if (!(level.getBlockEntity(pos) instanceof TrialCoreBlockEntity core)) return false;
+        core.hazards().lay(level, pos, new ThemeTable.Hazards(1, 0), () -> at);
         return true;
     }
 
