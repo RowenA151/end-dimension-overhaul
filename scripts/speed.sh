@@ -7,7 +7,7 @@
 #   ONLY=the_end scripts/speed.sh        only the End
 #   scripts/speed.sh server -PwithC2me   any Gradle flags after the first word
 # In a whole modpack: ./gradlew speedJar, put build/libs/endspeed-*.jar in its mods folder and start the game. It makes its own new world from the title screen,
-# writes endspeed.json into the game's folder and quits. Take the jar out again afterwards.
+# writes endspeed.json into the game's folder and quits. Take the jar and the world endspeed-<number> out again afterwards.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 kind=${1:-server}; shift || true

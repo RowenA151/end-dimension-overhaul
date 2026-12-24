@@ -12,7 +12,7 @@ import software.bernie.geckolib.loading.math.value.Constant;
 
 /**
  * One axis of a bone's moves as plain numbers. GeckoLib keeps five objects for every keyframe of every axis: our creatures' six million took 690 MB, and are about
- * 30 MB like this. Each keyframe is made again when it is asked for, the same as GeckoLib's own, and {@link #at} finds the one a moment falls in by halving
+ * 46 MB like this. Each keyframe is made again when it is asked for, as GeckoLib's own but for rounding, and {@link #at} finds the one a moment falls in by halving
  * instead of going through them all.
  *
  * <p>Put in place as a file is read ({@code mixin/PackedFramesMixin}); keyframes with formulas or an easing of another kind stay as GeckoLib made them.
@@ -43,7 +43,7 @@ public final class PackedFrames extends AbstractList<Keyframe<MathValue>> implem
         double end = 0;
         for (int i = 0; i < n; i++) {
             double length = x.get(i).length();
-            if (y.get(i).length() != length || z.get(i).length() != length) return stack;
+            if (!(length >= 0) || y.get(i).length() != length || z.get(i).length() != length) return stack;
             ends[i] = (float) (end += length);
         }
         PackedFrames px = axis(x, ends), py = axis(y, ends), pz = axis(z, ends);

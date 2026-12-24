@@ -64,6 +64,7 @@ tasks.register('speedJar', Jar) {
     from sourceSets.speed.output
     archiveBaseName = 'endspeed'
 }
+tasks.named('check') { dependsOn 'speedClasses' }
 
 neoForge {
     // Specify the version of NeoForge to use.
@@ -229,6 +230,7 @@ neoForge {
     unitTest {
         enable()
         testedMod = mods."${mod_id}"
+        loadedMods = [mods."${mod_id}"]
     }
 }
 
@@ -243,14 +245,14 @@ configurations {
     // finds its own inner mod jar from there; as a plain classpath mod FML picks its outer jar and its classes go missing.
     sodiumClientRuntime { canBeConsumed = false; canBeResolved = false }
 }
-neoForge.runs.matching { it.name in ['client', 'tourClient', 'filmClient'] }.configureEach {
+neoForge.runs.matching { it.name in ['client', 'tourClient', 'filmClient', 'speedClient'] }.configureEach {
     it.additionalRuntimeClasspathConfiguration.extendsFrom configurations.sodiumClientRuntime
 }
 // -PwithIris (below) is for the client runs only. Iris is a client mod and must sit on the shared runtime classpath
 // for FML to find it (a run's extra classpath only holds libraries), so any other task asked for in the same
 // invocation (build, test, game tests, smoke, server) is refused.
 if (project.hasProperty('withIris')) {
-    def clientRuns = ['runClient', 'runTourClient', 'runFilmClient']
+    def clientRuns = ['runClient', 'runTourClient', 'runFilmClient', 'runSpeedClient']
     def others = gradle.startParameter.taskNames.collect { it.substring(it.lastIndexOf(':') + 1) }.findAll { !(it in clientRuns) }
     if (!others.isEmpty())
         throw new GradleException("-PwithIris is for runClient/runTourClient/runFilmClient only, not for ${others}: run those without it.")
