@@ -33,6 +33,11 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
 - Places: `stage.py find duskcap well` prints where the nearest biomes and structures of those names are; a shot takes `at=[x, y, z]` and is filmed there (land that
   was never seen is made first), `see=[dict(at=[0, 4, 0], high=11, wide=16)]` frames the land itself. Example: `films/places.py`. `cut FILM out.mp4 loop=1` makes a loop.
 - A shot may ask for more time before it begins (`preroll=6.4` seconds, 1.2 otherwise), for what takes long to come about. Example: the falling crystal in `films/dg_hive_spire.py`.
+- In the air: a creature's place with three numbers is exactly there. `F.school('ray', 'endoverhaul:skyray', 14, at, to, base)` makes a school that swims from `at` to `to`; `F.glider('flyer')` is a player on
+  open wings whose way is a shot's `fly=dict(flyer=[(time, x, y, z), ...])`; with `beside=dict(flyer='ray0')` those places count from where that creature is as the shot begins (keep the shot's `at` near the
+  school, or the first second is lit wrongly). Wild creatures are gone at once when the traveler is more than 128 blocks off: park them near (`walk`). `gametime=40000` for a film keeps the drifting clouds
+  the same in every take. A creature does something of its own by `(t, dict(do='call', tag='veilwing', what='goFeed'))` (a public method of it), and swims to another by `do='go'`. `ask "flat x y z r"` lists
+  level places up there. Example: `films/eco_sky.py`.
 - Rooms and halls: `stage.py ask "halls hollow_pith"` lists the nearest trial dungeons of a look room by room (Trial Core, vaults, ways in), `ask "pieces X Z"` every piece of
   the structures at a place, `ask "undercrofts X Z 40"` the rooms under the 40 End Cities nearest there, `ask "endoverhaul locate aerie"` (`observatory`, `skyruin`) the sky's. The stage's search for a camera finds rock in there, so give the camera's
   places: `F.room('store', 4, at=[286, 43, 4430], eye=[(0, -2.5, 2.6, 0), (4, -1, 2.2, 0)], look=[2, 1, -1.5], light=LOOKS['halls'])`. An actor does

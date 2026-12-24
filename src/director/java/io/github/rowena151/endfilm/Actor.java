@@ -88,9 +88,12 @@ final class Actor {
     }
 
     /** {@code "floor": 1} sets the feet on the land under the path, steps taken smoothly. */
+    /** How far its way in this shot is moved, to begin beside a creature (a shot's "beside"). */
+    Vec3 shift = Vec3.ZERO;
+
     private Vec3 path(double t) {
         double[] p = path.at(t);
-        Vec3 v = Director.origin.add(p[0], p[1], p[2]);
+        Vec3 v = Director.origin.add(p[0], p[1], p[2]).add(shift);
         if (!floor) return v;
         double y = 0;
         for (int i = -2; i <= 2; i++) {
@@ -180,6 +183,7 @@ final class Actor {
         Actor m = mount == null ? null : Director.cast.get(mount);
         if (m != null && riding(t) && entity.getVehicle() != m.entity) entity.startRiding(m.entity, true);
         if (m != null && !riding(t) && entity.isPassenger()) entity.stopRiding();
+        if (def.has("glide") && entity instanceof Stand s) s.glide(true);
         if (def.has("pose")) entity.setPose(Pose.valueOf(def.get("pose").getAsString()));
     }
 
@@ -208,7 +212,8 @@ final class Actor {
         entity.zo = entity.zOld = old.z;
         entity.setDeltaMovement(v);
         float[] a = riding(t) ? Director.cast.get(mount).angles(t) : angles(t);
-        float yaw = a[0], pitch = riding(t) ? 0 : a[1], head = yaw;
+        // wings open, looking exactly along its flight, the game's own turn of the body divides by nothing and it is not drawn
+        float yaw = a[0] + (def.has("glide") ? 1 : 0), pitch = riding(t) ? 0 : a[1], head = yaw;
         if (look != null) {
             double[] l = look.at(t);
             head = yaw + (float) l[0];

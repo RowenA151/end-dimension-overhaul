@@ -14,12 +14,17 @@ face, 90 from its right, -90 from its left. The stage looks for a clear view nea
 side, lift: -1 to 1, where in the picture the subject stands. push, orbit, rise: how the camera moves in the shot. at=[x, y, z]: this shot
 is somewhere else in the End (stage.py find tells where a biome or structure is); everything in it counts from there. A shot of the land:
 see=[dict(at=[0, 5, 0], high=14, wide=24)]. Same shot, other gear:
+In the air: a creature's place with three numbers, [x, y, z], is exactly there, not on the ground; F.school(...) makes a whole school that swims a given
+way; F.glider('name') is a player on open wings, and a shot's fly=dict(name=[(time, x, y, z), ...]) its way
+(with beside=dict(name='ray0') and a preroll counted from where that creature is as the shot begins, for a school never swims the same way twice). preroll=5: seconds a shot runs before it is
+filmed, its creatures there from the start. does=[(1, dict(do='call', tag='dragon', what='goFeed'))] has a creature do now what it does by itself sooner or
+later (a public method of its own), {'do': 'go', 'tag': 'wyrm', 'with': 'fish1', 'speed': 5} sends it to another.
 preroll=4: the creatures are there 3.8 s before the picture
 begins (0.2 s less than that; 1 s without it), and does may use times from -4 on. A creature that needs luck for its own habit is told to begin: does=[(-1, 'moth', 'begin',
 dict(goal='SettleGoal'))] (a goal's class name), (0, 'moth', 'meet', dict(at='grazer', name='orbs')) (alive/Encounters), (2, 'moth', 'pollinate'), (-1, 'moth', 'rest') (it sits until frightened), (-1, 'grazer', 'nest') (it stays low), (0, 'first', 'hunt', 'grazer'),
 (-1, 'any', 'forget', (x, y, z)) (a block set there anew does not wait for what the last one had planned).
 F.again('meet', 'meet2', wear=...) keeps camera and moves, so that the two cut together."""
-import copy
+import copy, math
 
 SLOT = 20.0
 CUT = ('fade', 'slow', 'sound', 'quiet')  # of a shot, only for cutting.py
@@ -48,6 +53,27 @@ class Film:
 
     def player(self, name, skin='traveler.png', slim=True, **more):
         self.actors[name] = dict(type='player', acts=1, skin=skin, slim=slim, floor=1, **more)
+
+    def glider(self, name, skin='traveler.png', slim=True, wear=None, **more):
+        """A player on open wings. Only seen: nothing on the server knows of it."""
+        self.actors[name] = dict(type='player', glide=1, skin=skin, slim=slim, wear=dict({'chest': 'minecraft:elytra'}, **(wear or {})), **more)
+
+    @staticmethod
+    def school(tag, kind, n, at, to, base, radius=30, gap=2, nbt=''):
+        """For cast: {n} wild skyfish about {at} (tags: {tag}0, {tag}1 ...), whose patch of air lies round {to}: that is the way they swim.
+        {base}: the shot's own at (a patch is kept in the world's coordinates)."""
+        home = f'SkyHome:{{X:{base[0] + to[0]}d,Y:{base[1] + to[1]}d,Z:{base[2] + to[2]}d,Radius:{radius}d,Height:{radius}d}},PersistenceRequired:0b' + (',' + nbt if nbt else '')
+        yaw = math.degrees(math.atan2(to[2] - at[2], to[0] - at[0])) - 90
+        ahead = math.atan2(to[2] - at[2], to[0] - at[0])
+
+        def spot(i):  # Skyrays start in their wedge, Skylances in ranks of five, the rest in a round cloud: (back, up, aside)
+            side = 1 if i % 2 == 0 else -1
+            if kind.endswith('skyray'): b, u, a = (i + 1) // 2 * 1.7, math.sin(i * 1.7) * .7, side * ((i + 1) // 2) * 1.7
+            elif kind.endswith('skylance'): b, u, a = i // 5 * 2.6 + math.sin(i * 4.1), i // 5 % 2 * 1.8 + math.sin(i * 1.7) * .4, side * ((i % 5 + 1) // 2) * 1.7
+            else: b, u, a = (f(i * 2.4) * gap * i ** .5 for f in (math.cos, lambda q: math.sin(q * .7) * .6, math.sin))
+            c, s = math.cos(ahead), math.sin(ahead)
+            return [round(at[0] - c * b - s * a, 2), round(at[1] + u, 2), round(at[2] - s * b + c * a, 2)]
+        return [(f'{tag}{i}', kind, spot(i), round(yaw), home) for i in range(n)]
 
     @staticmethod
     def item(tag, item, at, yaw=180, rise=1.0, scale=1.0, turn=0, flat=False):
@@ -111,7 +137,7 @@ class Film:
             spot = {c[0]: c for c in s['cast']}
             def place(who):
                 if isinstance(who, str):
-                    if who in spot: c = spot[who]; return move([c[2][0], .9, c[2][1]])
+                    if who in spot: c = spot[who]; return move([c[2][0], .9, c[2][-1]] if len(c[2]) == 2 else c[2])
                     w = s['walk'][who][-1]; return move([w[1], 1.4, w[-1]])
                 return move(who)
             see = []
@@ -119,30 +145,33 @@ class Film:
                 if isinstance(w, str) and w in self.actors: see.append(w)
                 elif isinstance(w, str):
                     c = spot[w]; more = c[5] if len(c) > 5 else {}
-                    see.append(dict(tag=w, type=c[1], at=move([c[2][0], 0, c[2][1]]), yaw=c[3], floor=1, **more))
+                    see.append(dict(tag=w, type=c[1], at=move([c[2][0], 0, c[2][1]] if len(c[2]) == 2 else c[2]), yaw=c[3], **({'floor': 1} if len(c[2]) == 2 else {}), **more))
                 else: see.append(dict(w, at=move(w['at'])))
             js = dict(name=s['name'], n=n, t=[t, t + s['dur']], see=see, size=s['size'], up=s['up'], fov=s['fov'], side=s['side'], lift=s['lift'],
-                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k != 'at'}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
+                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'fly')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
             if 'eye' in s['more']:  # told by places, not by what it shows
                 for k in ('see', 'near', 'look', 'from'): js.pop(k, None)
                 js['eye'], js['at'] = ([[k[0], *move(k[1:])] for k in s['more'][q]] for q in ('eye', 'look'))
             shots.append(js)
             for a in self.actors:
+                if 'glide' in self.actors[a]:  # along its way, from a second before to a second after; elsewhere out of sight
+                    w = [[k[0], *move(k[1:])] for k in s['more'].get('fly', {}).get(a, [(0, 0, -150, 0), (1, 0, -150, 1)])]
+                    path[a] += 2 * [[t - 8, *w[0][1:]]] + [[t + k[0], *k[1:]] for k in w] + 2 * [[t + w[-1][0] + 1, *w[-1][1:]]]
+                    continue
                 w = [[k[0], k[1], k[2], k[3]] if len(k) == 4 else [k[0], k[1], 0, k[2]] for k in s['walk'].get(a, [(0, 0, -150, 0)])]
                 w = [[k[0], *move(k[1:])] for k in w]
                 g = [[k[0], *place(k[1])] for k in s['aim'].get(a, [])]
                 if not g: g = [[0, w[-1][1], 1.5 + w[-1][2], w[-1][3] + 8]]
+                # two keys at one time are a cut: a place far off in the last shot doesn't pull at this one
                 for keys, out in ((w, path[a]), (g, aim[a])):
-                    first, last = keys[0][1:], keys[-1][1:]
-                    # held before and after, and each end twice: two keys at one time cut a shot's stretch off from the others'
-                    out += [[t - 3, *first]] * 2 + ([[t + k[0], *k[1:]] for k in keys] if len(keys) > 1 else []) + [[t + SLOT - 3, *last]] * 2
+                    out += 2 * [[t - max(3, s['more'].get('preroll', 0) + 1), *keys[0][1:]]] + ([[t + k[0], *k[1:]] for k in keys] if len(keys) > 1 else []) + 2 * [[t + s['dur'] + 1, *keys[-1][1:]]]
                 if self.actors[a]['type'] != 'player': continue
                 for slot, item in ({'mainhand': 'minecraft:air', 'offhand': 'minecraft:air', 'head': 'minecraft:air', 'chest': 'minecraft:air', 'legs': 'minecraft:air', 'feet': 'minecraft:air'} | s['wear'].get(a, {})).items():
                     events.append([t - 1.1, dict(do='hold', by=a, slot=slot, item=item)])
             early = s['more'].get('preroll', 1.2)
             events.append([t - 1.15, 'execute as @p at @s run endoverhaul weather here clear'])
             for c in s['cast']:
-                events.append([t - early + .2, dict(do='summon', tag=c[0], type=c[1], at=move([c[2][0], 0, c[2][1]]), yaw=c[3], **({'nbt': c[4]} if len(c) > 4 and c[4] else {}),
+                events.append([t - early + .2, dict(do='summon', tag=c[0], type=c[1], at=move([c[2][0], 0, c[2][1]] if len(c[2]) == 2 else c[2]), yaw=c[3], **({'air': 1} if len(c[2]) == 3 else {}), **({'nbt': c[4]} if len(c) > 4 and c[4] else {}),
                                              **({'rise': c[5].get('lies', c[5]['rise'])} if len(c) > 5 and 'rise' in c[5] else {}))])
                 if len(c) > 5 and c[5].get('turn'):
                     # the game glides from one turn to the next
@@ -159,7 +188,7 @@ class Film:
                 if rest and isinstance(rest[0], dict): e.update(rest[0])
                 elif rest: e['at' if isinstance(rest[0], str) else 'pos'] = rest[0]
                 events.append([t + when, e])
-        actors = {a: dict(d, path=path[a], aim=aim[a], ground=[-1e9, 1e9]) for a, d in self.actors.items()}
+        actors = {a: dict(d, path=path[a], **({} if 'glide' in d else dict(aim=aim[a], ground=[-1e9, 1e9]))) for a, d in self.actors.items()}
         o = self.at
         return dict(dict(origin=[o[0] + .5, o[1], o[2] + .5], fps=self.fps, samples=4, shutter=.5, preroll=1.2, width=1920, height=1080, firstWait=20, wait=5, gamma=1.0, clean=1, quit=0,
-                    setup=['time set 6000', 'gamerule doFireTick false', 'weather clear'], pack=self.pack, light=self.light, actors=actors, shots=shots, events=sorted(events, key=lambda e: e[0])), **self.more, **settings)
+                    setup=['time set 6000', 'gamerule doFireTick false', 'weather clear'], pack=self.pack, light=self.light, actors=actors, shots=shots, events=sorted(events, key=lambda e: e[0])), **{**self.more, **settings})
