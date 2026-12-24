@@ -66,6 +66,11 @@ public final class SmokeTest {
             BrewerWatch.start(server, () -> failed = !(finished = true));
             return;
         }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("surfacewatch")) { // and this
+            failed = true;
+            SurfaceWatch.start(server, () -> failed = !(finished = true));
+            return;
+        }
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("angrycrowd")) { // and this
             failed = true;
             AngryCrowd.start(server, () -> failed = !(finished = true));
@@ -87,6 +92,7 @@ public final class SmokeTest {
 
         add.accept(new Check("no vanilla dragon fight", () -> require(end.getDragonFight() == null, "EndDragonFight exists")));
         add.accept(new Check("dead ends: a creature that remembers there is no way is never wrong", () -> DeadEndsSmoke.run(end)));
+        add.accept(new Check("Endermen keep to their share, and to a smaller one where a dragon gives life", () -> EndermanCrowdSmoke.check(end, l)));
         add.accept(new Check("no exit portal or pillars at the End origin", () -> {
             // Debris may sit at the origin (it can lie in the spawn cluster's domain); vanilla's fight setup may not.
             for (int[] p : new int[][] {{0, 0}, {42, 0}, {0, 42}, {-42, 0}, {0, -42}, {30, 30}}) {
