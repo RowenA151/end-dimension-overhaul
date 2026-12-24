@@ -26,7 +26,7 @@ Not everything needs this. The rain, the hunters and the people from below have 
 1 to 3 happened in that order. 4 to 8 overlap: the sinking and the leaving went on all through them, and the first dragons were already wearing out while towers still went up. 9 is long after.
 
 **1. Loose ground.** The End was close to what the vanilla End still looks like: pale End Stone in black air, chorus, no sky, and nothing alive but the First, whose home it was **[R]**, and the few things that need no ground: the
-Void Mote, the Hollow and the Onlooker. In the pits of the stone lived something small and soft, which nobody noticed until much later (the Shulker). The islands drifted. A path laid between two wells ended in air the next time anyone looked. The First lived with that. They came up out of their wells, they could step
+Void Mote, the Hollow and the Onlooker. And in the pits of the stone lived something small and soft, which nobody noticed until much later (the Shulker). The islands drifted. A path laid between two wells ended in air the next time anyone looked. The First lived with that. They came up out of their wells, they could step
 in directions we do not have (the phase-walk), and they left a little sculk where they walked. Whoever stood on a stone when it swung away was gone, perhaps for good, and one that was away from its well for too long became a Hollow.
 This was happening before there were dragons.
 
@@ -77,7 +77,7 @@ Neither is right, and no place, creature or line may say that one is. Both sides
 
 | Layer | What it is | What a player learns there | What it must never show (in the game) |
 | --- | --- | --- | --- |
-| **Surface** | Where the two lands met. Held where a dragon lives, let go where one died | The ground keeps still here, and somebody was put in irons for it. Killing the dragon looks like the answer | A First inside a living domain; a domain with no trace of the work done for its dragon |
+| **Surface** | Where the two lands met. Held where a dragon lives, let go where one died, and in most of the Wastes never held at all | The ground keeps still here, and somebody was put in irons for it. Killing the dragon looks like the answer | A First inside a living domain; a domain with no trace of the work done for its dragon |
 | **Deep** | What could not bear the weight. The oldest ground of all, and nothing has held it since. A living dragon far above still lights its moss and drives its spouts, and gives it no footing | What happens to the ones no dragon held. The wells are dry, there is sculk where they stood, and the irons no longer look like the worst of it | A well with liquid in it; one of the First living there; fresh stonework |
 | **Sky** | What has not come down yet. The last of the dragons' own country | The dragons had somewhere to be, once. The ones that stayed up there hurt nobody who leaves them alone. What was killed was not born a jailer | Halls for the First's own daily life (they came up only to work, to count and to look for a way past); a well with liquid in it |
 | Under it all, **the tear sea** | Everything that has stopped holding | I fall through this | |
@@ -110,11 +110,11 @@ One people. How hard it was held decides which one you meet.
 
 ## The dragons and what came with them
 
-- They are all one kind. **Eyrie Sovereigns** (vanilla's Ender Dragon is one of them) came down and hold ground; holding is heavy work, and one that has lain down seldom gets far from its perch. **Ragwings** are a smaller kind and hold a small patch, or an old one's leavings; the **Eyas** is their young.
+- They are all one kind. **Eyrie Sovereigns** (vanilla's Ender Dragon is one of them) came down and hold ground; holding is heavy work, and one that has lain down seldom gets far from its perch. **Ragwings** are the small ones, and hold a small patch, or an old one's leavings; the **Eyas** is their young.
   **Veilwings** never came down: they hold nothing and guard nothing but their nests, which is why they let you be. **Wyrms** are the lesser, wingless kin that went wherever the big ones did.
 - What a well is to the First, a crystal is to a dragon. The held First built each Eyrie its towers out of quarry obsidian, with an End Crystal on top, for a thing that spends itself holding ground.
 - **The irons.** Nobody has found iron in the End's ground. There is a great deal of it in the chains. The held First forged them, for the gates, the posts and at last for each other; nobody remembers who asked for those. A living dragon's hold keeps them shut, and its breath raises
-  a broken post again. When it dies they fall open. What had been carried out of its reach stays shut until a hand opens it (a Wick in a torn-off tower), and the chains of the people from below never answered to a dragon at all. Once, in a film (The Four Friends), those people put a living dragon in chains; it is the only one that ever was.
+  a broken post again. When it dies they fall open. What had been carried out of its reach stays shut until a hand opens it (a Wick in a torn-off tower), and the chains of the people from below never answered to a dragon at all. Once, in a film (The Four Friends), those people put a living dragon in chains; nobody else in this story ever kept one so.
 - **A Dragon Heart** goes on holding for a while with no dragon round it. Set down, it shelters what is near. Those that sank into the rock where an old dragon died rooted there, and are the Heart Hollows.
 - The dragons' own work is round, raked, woven and worn. Where a nest has a brick in it, one of the First laid it.
 
