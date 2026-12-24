@@ -413,6 +413,13 @@ public final class Director {
             s.execute(() -> setting(o.get("name").getAsString(), o.get("value").getAsDouble()));
             return;
         }
+        if (does.equals("age")) { // {"do": "age", "ticks": 77, "every": 400}: on to the next world age that is 77 past a multiple of 400, for what comes round by it (a First well's beat). Never back: creatures time their blows by it
+            s.execute(() -> {
+                var world = s.getWorldData().overworldData();
+                world.setGameTime(world.getGameTime() + Math.floorMod(o.get("ticks").getAsLong() - world.getGameTime(), o.get("every").getAsLong()));
+            });
+            return;
+        }
         if (does.equals("wind")) {
             Blows.wind(o);
             return;

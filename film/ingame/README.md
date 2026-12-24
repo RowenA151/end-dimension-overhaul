@@ -88,6 +88,8 @@ What the game itself is to do (since the enhancements film, `film/ingame/enhance
   (uses the held item on the entity tagged `at`), `use`, `release`, `stop`, `crouch` (`on`), `airjump`; `"off": 1` for the other hand.
 - `{"do": "setting", "name": "moteEatChance", "value": 1}` changes one of the mod's config values for this film only (`feud.everyTicks` where a name stands in two
   groups), for something that happens too seldom to wait for. It is set back when the film ends.
+- `{"do": "age", "ticks": 77, "every": 400}` moves the world on to the next age that is 77 ticks past a multiple of 400, for what comes round by it, as a First well's beat does.
+  It never goes back, since creatures time their blows by it. Example: `films/pl_margin.py`.
 - `aim` is a curve of the place an actor looks at; it turns body, head and shots. Two keys at the same time are a cut.
 - Every sound the game plays is written to `out/sounds.tsv` with its scene time, place and the camera's, so the cut can use the game's own.
 - The lineup's stills come from the same stage: `only=gear-upfall,charge-moonfish fps=4`.
