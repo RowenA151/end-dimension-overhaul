@@ -144,6 +144,11 @@ public class TrialHallsPiece extends RuinBuild {
     /** All rooms of a dungeon, whose court's way down starts at {@code start}. {@code gate}: the gate home's pair, null for a free-standing one. */
     public static List<TrialHallsPiece> of(BlockPos start, long seed, List<TrialHalls.Room> rooms, ArenaStyle style, boolean alive, RiftExtras.Extra gate) {
         List<BoundingBox> opens = opens(start, rooms);
+        for (TrialHalls.Room r : rooms) for (BoundingBox b : HallsPassage.cuts(HallsPurpose.of(style), r)) {
+            Rotation t = Rotation.values()[r.dir()];
+            BlockPos at = start.offset(r.x(), r.y(), r.z());
+            opens.add(BoundingBox.fromCorners(at.offset(new BlockPos(b.minX(), b.minY(), b.minZ()).rotate(t)), at.offset(new BlockPos(b.maxX(), b.maxY(), b.maxZ()).rotate(t))));
+        }
         List<TrialHallsPiece> out = new ArrayList<>();
         boolean first = true;
         for (TrialHalls.Room r : rooms) {

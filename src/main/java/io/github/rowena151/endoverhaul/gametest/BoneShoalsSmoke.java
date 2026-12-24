@@ -136,7 +136,7 @@ public final class BoneShoalsSmoke {
         BoneBreath.runForTests(end, bones, 0, Math.min(travel, glow) / 2);
         int[] half = count(end, bones);
         // what it has filled already is lit too
-        require(half[1] + half[2] > marrow / 5 && half[0] > marrow / 5, "half way through the breath " + half[1] + " marrow is lit, " + half[2] + " full and " + half[0] + " is dim, of " + marrow);
+        require(half[1] > 0 && half[1] + half[2] > marrow / 5 && half[0] > marrow / 5, "half way through the breath " + half[1] + " marrow is lit, " + half[2] + " full and " + half[0] + " is dim, of " + marrow);
         BoneBreath.runForTests(end, bones, Math.min(travel, glow) / 2, travel + glow + 1);
         int[] after = count(end, bones);
         require(after[1] == 0, after[1] + " marrow still lit after the breath has gone");

@@ -1,15 +1,19 @@
 package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.dungeon.HallsPurpose;
+import io.github.rowena151.endoverhaul.dungeon.TrialHalls;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
- * What a trial dungeon's use left in the walls of its passages (docs/23), so that a crypt's reads as a crypt before its first room:
+ * What a trial dungeon's use left in the walls of its level passages (docs/23), so that a crypt's reads as a crypt before its first room:
  * places let into both walls, two blocks long, between one lamp and the next.
  */
 final class HallsPassage {
@@ -27,23 +31,26 @@ final class HallsPassage {
         this.f = p.floor(0, v);
     }
 
-    /** Both walls of a level passage. */
-    static void line(TrialHallsPiece p) {
-        int high = p.purpose == HallsPurpose.BIERS ? PLACE : p.purpose == HallsPurpose.TUNING ? SCALE : 0;
-        if (high == 0) return;
-        for (int v = 1; v + 1 < p.room.len(); v += 3) for (int s = -1; s <= 1; s += 2) {
-            HallsPassage at = new HallsPassage(p, s, v);
-            if (!at.clear(high)) continue;
-            if (high == PLACE) at.place();
-            else at.scale();
-        }
+    /** How high the places are cut in dungeons of this use; 0: none. */
+    private static int high(HallsPurpose purpose) {
+        return purpose == HallsPurpose.BIERS ? PLACE : purpose == HallsPurpose.TUNING ? SCALE : 0;
     }
 
-    /** Whether nothing open lies in or close behind this stretch of wall. */
-    private boolean clear(int high) {
-        for (int i = -1; i <= 2; i++) for (int y = 0; y <= high + 1; y++) for (int o = 0; o <= 2; o++)
-            if (p.inside((2 + o) * s, f + y, v + i)) return false;
-        return true;
+    /** What is cut out of the walls of this room, in its own frame (its door's middle at 0), so that no room beside it fills it with rock again. */
+    static List<BoundingBox> cuts(HallsPurpose purpose, TrialHalls.Room room) {
+        int high = room.kind() == TrialHalls.Kind.HALLWAY ? high(purpose) : 0;
+        List<BoundingBox> out = new ArrayList<>();
+        if (high > 0) for (int v = 1; v + 1 < room.len(); v += 3) for (int s = -1; s <= 1; s += 2) out.add(new BoundingBox(2 * s, 1, v, 2 * s, high, v + 1));
+        return out;
+    }
+
+    /** Both walls of a level passage. */
+    static void line(TrialHallsPiece p) {
+        for (BoundingBox b : cuts(p.purpose, p.room)) {
+            HallsPassage at = new HallsPassage(p, b.minX() / 2, b.minZ());
+            if (p.purpose == HallsPurpose.BIERS) at.place();
+            else at.scale();
+        }
     }
 
     private void set(int i, int y, BlockState b) {
