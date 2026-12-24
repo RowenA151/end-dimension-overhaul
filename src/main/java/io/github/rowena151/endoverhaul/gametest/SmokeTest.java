@@ -903,6 +903,11 @@ public final class SmokeTest {
             BlockPos feet = BlockPos.containing(land);
             require(!end.getBlockState(feet).is(net.minecraft.world.level.block.Blocks.CHAIN) && !end.getBlockState(feet.above()).is(net.minecraft.world.level.block.Blocks.CHAIN),
                     "would land in the Eyrie half's chains at " + feet);
+            // Whoever steps out looks at the dragon's hill.
+            int[] nest = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(spawn, e, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.perchOffset());
+            var hill = new net.minecraft.world.phys.Vec3(nest[0], land.y, nest[1]).subtract(land).normalize();
+            var look = io.github.rowena151.endoverhaul.rift.ArrivalView.yaw(end, b, land, pair, 1);
+            require(look.isPresent() && hill.dot(net.minecraft.world.phys.Vec3.directionFromRotation(0, (float) look.getAsDouble())) > 0.95, "arrives with the hill out of sight: " + look);
             player.setPos(land.x, land.y, land.z);
             require(!io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, b, player), "crossed back from the Eyrie while chained");
             // Never stranded: the Eyrie's own portal (lit, two-way, checked above) stands in reach of every Eyrie half.

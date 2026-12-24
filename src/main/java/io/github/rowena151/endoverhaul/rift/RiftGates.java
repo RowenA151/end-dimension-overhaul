@@ -323,8 +323,12 @@ public final class RiftGates {
     /** The name of the dungeon behind a satellite's dungeon gate, as its Trial Core will say it; null for any other half. */
     @org.jetbrains.annotations.Nullable
     public static Component dungeon(MinecraftServer server, Ref ref) {
-        String extra = RiftRegistry.network(server).pair(ref.pair()).map(RiftNetwork.Pair::extra).orElse(null);
-        if (!"dungeon".equals(leads(server, ref))) return null;
+        return "dungeon".equals(leads(server, ref)) ? dungeon(server, RiftRegistry.network(server).pair(ref.pair()).orElseThrow().extra()) : null;
+    }
+
+    /** As {@link #dungeon(MinecraftServer, Ref)}, from a dungeon gate's ref. */
+    @org.jetbrains.annotations.Nullable
+    public static Component dungeon(MinecraftServer server, String extra) {
         RiftExtras.Extra x = RiftExtraGates.fromRef(EndLattice.get(server), extra);
         ServerLevel end = server.getLevel(Level.END);
         if (x == null || end == null) return null;

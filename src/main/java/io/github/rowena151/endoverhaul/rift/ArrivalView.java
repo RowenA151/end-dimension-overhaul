@@ -1,7 +1,9 @@
 package io.github.rowena151.endoverhaul.rift;
 
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.dragon.DragonArena;
 import io.github.rowena151.endoverhaul.dungeon.TrialHalls;
-import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.Satellite;
@@ -11,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
@@ -37,8 +40,8 @@ public final class ArrivalView {
         if (pair.lattice() != null) {
             Satellite s = RiftLattice.fromRef(l, pair.lattice());
             if (side == RiftNetwork.SATELLITE_SIDE) return new Vec3(s.x() * e, 0, s.z() * e); // the arrival room's middle
-            Cluster c = l.cluster(s.cell());
-            return new Vec3(c.centerX() * e, 0, c.centerZ() * e);
+            int[] hill = DragonArena.perch(l.cluster(s.cell()), e, EndOverhaulConfig.perchOffset()); // the cluster's middle is the portal home
+            return new Vec3(hill[0], 0, hill[1]);
         }
         if (pair.extra() == null) return null;
         if (side == 0) { // back at a satellite's waystone: the arrival room
@@ -48,26 +51,34 @@ public final class ArrivalView {
         return inside(level, gate);
     }
 
-    /** The way into the structure a half stands at or beside; a trial dungeon's is its stair. */
+    /** The way into the structure whose piece a half stands in or beside; a trial dungeon's is its stair. */
     private static Vec3 inside(ServerLevel level, BlockPos gate) {
         StructureStart best = null;
-        double least = Double.MAX_VALUE;
+        int least = 9;
         var ids = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        for (StructureStart st : level.structureManager().startsForStructure(new net.minecraft.world.level.ChunkPos(gate), s -> {
+        for (StructureStart st : level.structureManager().startsForStructure(new ChunkPos(gate), s -> {
             var id = ids.getKey(s);
-            return id != null && id.getNamespace().equals(io.github.rowena151.endoverhaul.EndOverhaul.MODID);
-        })) {
-            BoundingBox b = st.getBoundingBox();
-            double d = Math.hypot(gap(gate.getX(), b.minX(), b.maxX()), gap(gate.getZ(), b.minZ(), b.maxZ()));
-            if (d <= 8 && d < least) {
+            return id != null && id.getNamespace().equals(EndOverhaul.MODID);
+        }))
+            for (var p : st.getPieces()) {
+                int d = gap(p.getBoundingBox(), gate); // the nearest room: a whole dungeon's box spans land that isn't its own
+                if (d >= least) continue;
                 least = d;
                 best = st;
             }
-        }
         if (best == null) return null;
+        BlockPos stair = null;
         for (var p : best.getPieces())
-            if (p instanceof TrialHallsPiece h && (h.kind() == TrialHalls.Kind.FLIGHT || h.kind() == TrialHalls.Kind.WELL)) return Vec3.atCenterOf(h.inside().getCenter());
-        return Vec3.atCenterOf(best.getBoundingBox().getCenter());
+            if (p instanceof TrialHallsPiece h && (h.kind() == TrialHalls.Kind.FLIGHT || h.kind() == TrialHalls.Kind.WELL)) {
+                BlockPos c = h.inside().getCenter();
+                if (stair == null || c.distSqr(gate) < stair.distSqr(gate)) stair = c;
+            }
+        return Vec3.atCenterOf(stair != null ? stair : best.getBoundingBox().getCenter());
+    }
+
+    /** Blocks between a box and a block along the axis they are farthest apart on; 0 inside it. */
+    private static int gap(BoundingBox b, BlockPos p) {
+        return Math.max(gap(p.getX(), b.minX(), b.maxX()), Math.max(gap(p.getY(), b.minY(), b.maxY()), gap(p.getZ(), b.minZ(), b.maxZ())));
     }
 
     private static int gap(int v, int min, int max) {
