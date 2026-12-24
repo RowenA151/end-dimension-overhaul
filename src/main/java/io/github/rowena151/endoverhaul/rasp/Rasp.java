@@ -1033,7 +1033,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     @Override
     public boolean removeWhenFarAway(double d) {
-        return friend() == null && !hasCustomName();
+        return d > 128 * 128 && friend() == null && !hasCustomName();
     }
 
     @Override

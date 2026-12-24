@@ -9,8 +9,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class UndercroftConfig {
     private UndercroftConfig() {}
 
-    private static ModConfigSpec.DoubleValue CHANCE, ROCK, SECOND;
-    private static ModConfigSpec.IntValue TRIES, SIDES_MIN, SIDES_MAX, SHULKERS;
+    private static ModConfigSpec.DoubleValue CHANCE, ROCK, SECOND, SEEP;
+    private static ModConfigSpec.IntValue TRIES, SIDES_MIN, SIDES_MAX, SHULKERS, FALLS;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -22,6 +22,8 @@ public final class UndercroftConfig {
         SIDES_MAX = b.comment("Most side rooms.").defineInRange("maxSideRooms", 3, 1, 8);
         TRIES = b.comment("Layouts tried each way the stair could lead before a city goes without.").defineInRange("layoutTries", 4, 1, 32);
         SHULKERS = b.comment("Shulkers asleep in a roost, one of the side rooms, under a living city.").defineInRange("roostShulkers", 1, 0, 4);
+        SEEP = b.comment("Under a Decaying City: share of the floor along the walls where Void Tears have come up through it (0: none).").defineInRange("seepShare", 0.4, 0.0, 1.0);
+        FALLS = b.comment("Under a Decaying City: places in each Trial chamber where the roof has come down, off the ways and clear of the fight (fewer where there is no room).").defineInRange("roofFalls", 2, 0, 8);
         b.pop();
     }
 
@@ -40,4 +42,6 @@ public final class UndercroftConfig {
     public static int maxSideRooms() { return Math.max(minSideRooms(), get(SIDES_MAX, 3)); }
     public static int tries() { return get(TRIES, 4); }
     public static int roostShulkers() { return get(SHULKERS, 1); }
+    public static double seep() { return get(SEEP, 0.4); }
+    public static int roofFalls() { return get(FALLS, 2); }
 }

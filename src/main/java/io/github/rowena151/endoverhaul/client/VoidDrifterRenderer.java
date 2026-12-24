@@ -22,6 +22,8 @@ public class VoidDrifterRenderer extends GeoEntityRenderer<VoidDrifter> implemen
                 double drop = d.yo - d.getY();
                 if (d.isVehicle() && d.inAir() && drop > 0)
                     easePitch((float) (GLIDE_PITCH + (1.0 - GLIDE_PITCH) * MountMath.share(drop, 0.3, 1.5)), "root");
+                // Rearing up in a leap, its head stood between a rider's own eyes and what they leap at.
+                else if (d.isVehicle() && d.inAir() && drop < 0 && ownEyes(d)) easePitch(LookConfig.DRIFTER_RIDER_RISE.f(), "root");
                 // Nor do its filaments stand up in front of the camera as it sinks: under riders they stream out behind.
                 if (d.isVehicle() && d.look().gliding()) easePitch(0.25F, FILAMENTS);
                 float partial = state.getPartialTick();
@@ -35,6 +37,11 @@ public class VoidDrifterRenderer extends GeoEntityRenderer<VoidDrifter> implemen
                     turn("fin_right_" + i, 0.0F, -back, up);
                 }
                 wings(d, partial, d.look().flare(partial) * flare);
+            }
+
+            private static boolean ownEyes(VoidDrifter d) {
+                var mc = net.minecraft.client.Minecraft.getInstance();
+                return mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() != null && mc.getCameraEntity().getVehicle() == d;
             }
 
             /**

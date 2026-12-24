@@ -1129,9 +1129,13 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         return hatchling || super.requiresCustomPersistence();
     }
 
+    /**
+     * In the sky only once it is far off: vanilla's chance to go from 32 blocks on would take it out of clear air before a player's
+     * eyes. Over the ground that chance stays: {@link WyrmSpawner} counts those near by only, and they would pile up.
+     */
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return !hasCustomName() && !isLeashed();
+        return !hasCustomName() && !isLeashed() && (distance > 128 * 128 || !io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position()));
     }
 
     @Override

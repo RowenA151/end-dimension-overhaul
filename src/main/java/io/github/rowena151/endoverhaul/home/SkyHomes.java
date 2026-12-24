@@ -122,6 +122,24 @@ public final class SkyHomes {
         return r != null && r.x() == s[0] && r.z() == s[2];
     }
 
+    /**
+     * Where the nest of the home {@code key} (a Veilwing's) lies, or the top of the island it will be laid on once that land
+     * loads; null for no such place, or none known yet (its islands are being looked for).
+     */
+    @Nullable
+    public static BlockPos whereabouts(ServerLevel end, String key) {
+        String[] k = key.split("/");
+        if (k.length != 3 || !k[0].equals("veilwing")) return null;
+        Homes.Home h = Homes.get(end).peek(key);
+        if (h != null && h.nest != null) return h.nest;
+        int i = Integer.parseInt(k[1]), j = Integer.parseInt(k[2]), pick = h == null ? 0 : h.pick;
+        if (!known(end, i, j)) return null;
+        List<int[]> islands = islands(end, i, j);
+        if (pick >= islands.size()) return null;
+        int[] s = islands.get(pick);
+        return new BlockPos(s[0], s[1], s[2]);
+    }
+
     /** Lays the nest of stretch (i, j) once its island's land is loaded. Returns it where it lies or was just laid. */
     @Nullable
     public static BlockPos layVeilwing(ServerLevel end, int i, int j) {
