@@ -4,7 +4,7 @@ SHOAL, HALO, MOULT = [270, 340, -30], [-3422, 360, -3272], [-1309, 360, 1004]
 OVER = [HALO[0] + 60, HALO[1] + 22, HALO[2]]  # plain sky all round
 F = Film('eco_sky', at=SHOAL, music='sky_unchained', light='low', gametime=40000)
 F.player('traveler', light=7)
-F.glider('flyer', light=8, wear=dict(legs='minecraft:iron_leggings', feet='minecraft:iron_boots'))
+F.glider('flyer', light=8)
 E = 'endoverhaul:'
 AWAY = dict(traveler=[(0, 0, -60, 0)])  # under the clouds, but near: without a player about, wild creatures don't stay
 
@@ -56,13 +56,13 @@ F.shot('carry', 5, ['veilwing'], 'full', at=HALO, start=30, up=0, preroll=3, wal
 F.shot('glide', 5, ['flyer'], 'full', at=OVER, start=145, up=12, preroll=5, lift=.5, fill=.32, walk=AWAY, cast=RAYS([0, 0, 0], [0, 0, 60], OVER, n=11),
        along=dict(flyer='ray0'), fly=dict(flyer=[(-1, 0, 1.6, -1.4), (0, 0, 1.6, -1.2), (5, 0, 1.3, .4), (6, 0, 1.3, .7)]), does=habits(5),
        title='Traveler and Skyrays', text='Glide with three or more and they push you on.')
-F.shot('lift', 5, ['flyer', 'moon0'], 'full', at=OVER, start=64, up=4, preroll=5, fill=.85, walk=AWAY, cast=MOONS([0, 0, 0], [0, 0, 60], OVER, high=3.4, wide=5),
-       beside=dict(flyer='moon0'), fly=dict(flyer=[(-1, 1, -4, -20), (0, .5, -3, -7), (2, .5, -1, 1), (5, .5, 5, 9), (6, .5, 7, 12)]),
+F.shot('lift', 5, ['flyer'], 'full', at=OVER, start=64, up=4, preroll=5, side=-.4, fill=.24, walk=AWAY, cast=MOONS([0, 0, 0], [0, 0, 60], OVER, high=3.4, wide=5),
+       along=dict(flyer='moon0'), fly=dict(flyer=[(-1, .8, -3.5, -2.5), (0, .8, -3, -2), (2, .8, -1.4, -1.4), (5, .8, 3, .4), (6, .8, 4.4, 1)]),
        does=habits(5), title='Traveler and Moonfish', text='Moonfish lift you.')
 CRAG = [3640, 411, 3574]
 SETTINGS = {'skylance.circle': 5, 'skylance.poise': 8}  # they wait for the blow, and come soon after it
 F.shot('strike', 6, ['traveler'], 'full', at=CRAG, start=60, up=-2, preroll=1.6, fill=.36, lift=-1, walk=dict(traveler=[(0, 0, 0)]), aim=dict(traveler=[(0, [0, 1.4, 3])]), watch=dict(traveler='lance'),
-       cast=F.school('lance', E + 'skylance', 7, [0, 1.3, 1.9], [.5, 2, 2.4], CRAG, radius=2), wear=dict(traveler=dict(offhand='minecraft:shield', chest='minecraft:iron_chestplate')),
+       cast=F.school('lance', E + 'skylance', 7, [0, 1.3, 1.9], [.5, 2, 2.4], CRAG, radius=2), wear=dict(traveler=dict(offhand='minecraft:shield')),
        does=habits(1.6, lance=.02) + [(-1.5, dict(do='setting', name=k, value=v)) for k, v in SETTINGS.items()] + [(.7, 'traveler', 'attack', 'lance0', 'right'), (1, 'traveler', 'use', dict(off=1))],
        title='Traveler and Skylances', text='Strike one and the school strikes back, one at a time.')
 SEAT = [-1343, 355, 1010]
