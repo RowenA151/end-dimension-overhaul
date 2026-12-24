@@ -103,9 +103,19 @@ public class VoidTearsBlock extends LiquidBlock {
         return io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(fluid) && entity.getEyeY() < eye.getY() + fluid.getHeight(entity.level(), eye);
     }
 
-    /** A rider is thrown clear and carried home like anyone else (a ridden Void Drifter is the exception). */
+    /**
+     * A rider is thrown clear and carried home like anyone else (a ridden Void Drifter is the exception). The trip waits
+     * for the end of the current task: the tears are touched in the middle of the player's own step, and the server would
+     * finish that step in the Overworld with the End's coordinates and the whole fall, which killed whoever fell in.
+     */
     public static void carryHome(ServerLevel end, ServerPlayer player) {
         if (player.isSpectator() || player.isChangingDimension()) return;
+        player.server.tell(new net.minecraft.server.TickTask(player.server.getTickCount(), () -> carryHomeNow(end, player)));
+    }
+
+    private static void carryHomeNow(ServerLevel end, ServerPlayer player) {
+        // Every block of tears touched asks for the trip: the first one makes it.
+        if (player.level() != end || !player.isAlive() || player.isRemoved() || player.isSpectator() || player.isChangingDimension()) return;
         ServerLevel ow = player.server.overworld();
         PositionalTravel.to(end, ow, player, player.position(), 1.0).ifPresent(t -> {
             if (player.isPassenger()) player.stopRiding();

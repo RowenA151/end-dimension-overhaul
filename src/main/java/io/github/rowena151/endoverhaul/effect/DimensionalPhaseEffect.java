@@ -103,7 +103,7 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
         // Facing the star's gate from where they stand.
         float yaw = (float) Math.toDegrees(Math.atan2(-(x + 0.5 - (land.getX() + 0.5)), z + 0.5 - (land.getZ() + 0.5)));
         var transition = new net.minecraft.world.level.portal.DimensionTransition(end, Vec3.atBottomCenterOf(land), Vec3.ZERO,
-                land.getX() == x && land.getZ() == z ? p.getYRot() : yaw, p.getXRot(), net.minecraft.world.level.portal.DimensionTransition.PLACE_PORTAL_TICKET);
+                land.getX() == x && land.getZ() == z ? p.getYRot() : yaw, p.getXRot(), net.minecraft.world.level.portal.DimensionTransition.PLACE_PORTAL_TICKET.then(Entity::resetFallDistance));
         from.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), p.getX(), p.getY() + 1, p.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
         from.playSound(null, p.blockPosition(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 0.7F);
         io.github.rowena151.endoverhaul.mite.Endermites.residue(from, p.blockPosition(), EndOverhaulConfig.mitePotionChance());
