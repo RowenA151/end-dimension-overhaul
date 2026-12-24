@@ -746,7 +746,7 @@ def ph_lith():
     s.play('t', tuba(), 'd2', 6.4, 4, 40, .4, .2, a=1, r=2.5)
     return s.mix({'o': dict(dry=.3, wet=.5, rt=8, lp=1200), 't': HALL}, -25, .05, 3)
 
-@phrase('unmade', 'The Hollow, the Peeled and the Aberrant', ('hollow', 'peeled', 'hushed_peeled', 'aberrant_enderman'), ('husk_segment',))
+@phrase('unmade', 'The Hollow, the Peeled and the Aberrant', ('hollow', 'peeled', 'hushed_peeled', 'aberrant_enderman'), ('vaulter_husk',))
 def ph_unmade():
     s = Song(15, 113)
     for q, t, p in (('b3', .3, -.5), ('c4', 1.4, .5), ('e4', 3.4, -.2), ('f4', 4.6, .3)): s.play('v', trem_a(), q, t, 6, 40, .3, p, a=2.2, r=3)

@@ -2,7 +2,7 @@
   "replace": false,
   "values": [
     "endoverhaul:wyrm_scale",
-    "endoverhaul:husk_segment",
+    "endoverhaul:vaulter_husk",
     "endoverhaul:breath_gel",
     "endoverhaul:moth_dust",
     "endoverhaul:potion_clump",
@@ -12,6 +12,8 @@
     "minecraft:phantom_membrane",
     "minecraft:popped_chorus_fruit",
     "endoverhaul:voidfish",
-    "endoverhaul:shellmeat"
+    "endoverhaul:shellmeat",
+    "endoverhaul:skyfin",
+    "endoverhaul:knucklebone_claw"
   ]
 }

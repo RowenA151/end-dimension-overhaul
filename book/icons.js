@@ -615,7 +615,7 @@ const D = {
  'wyrm-scale':['scale',{S:'#5ad0c8',D:'#7a4fd0',h:'#f0e0ff'}],
  'grazer-flank':['scale',{S:'#d87a8a',D:'#a8505e',h:'#ffd6dc'}],
  'tether-lead':['thread',{S:'#5ad0c8'}],
- 'husk-segment':['pod',{T:'#5c3d66',P:'#a98fbf',p:'#e2ccff',D:'#6a4e7a'}],
+ 'vaulter-husk':['pod',{T:'#5c3d66',P:'#a98fbf',p:'#e2ccff',D:'#6a4e7a'}],
  'chorus-saddle':['template',{T:'#6a4e7a',t:'#d0c0dc'}],
  'lift-pad':['block',{O:'#2a1450',o:'#6a3fd0',G:'#1a0d36',g:'#f5f0ff'}],
  'chorus-loam':['block',{O:'#5c4458',o:'#7a5e74',G:'#4a3446',g:'#8a6e84'}],

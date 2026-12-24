@@ -1,10 +1,16 @@
 {
   "variants": {
-    "pods=false": {
+    "pods=false,powered=false": {
       "model": "endoverhaul:block/void_tendril"
     },
-    "pods=true": {
+    "pods=false,powered=true": {
+      "model": "endoverhaul:block/void_tendril_limp"
+    },
+    "pods=true,powered=false": {
       "model": "endoverhaul:block/void_tendril_pods"
+    },
+    "pods=true,powered=true": {
+      "model": "endoverhaul:block/void_tendril_pods_limp"
     }
   }
 }

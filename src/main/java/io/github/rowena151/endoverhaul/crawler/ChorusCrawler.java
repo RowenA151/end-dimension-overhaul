@@ -140,6 +140,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new BreedGoal(this, 1.0));
+        goalSelector.addGoal(1, new HuskGoal());
         goalSelector.addGoal(2, new TemptGoal(this, 1.0, this::isFood, false));
         goalSelector.addGoal(3, new HomeGoal());
         goalSelector.addGoal(4, new WeaveGoal());
@@ -181,7 +182,17 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     /** On its way home: with a full load, or with stalks. */
     public boolean laden() {
-        return isFull() || !cut().isEmpty();
+        return isFull() || !cut().isEmpty() && !hasHusk();
+    }
+
+    /** A Vaulter Husk from its hive in its jaws: it chews that up before anything else. */
+    public boolean hasHusk() {
+        return cut().is(io.github.rowena151.endoverhaul.registry.ModVaulters.VAULTER_HUSK.get());
+    }
+
+    /** Whether it is free to come for a husk. */
+    public boolean takesHusk() {
+        return !isBaby() && cut().isEmpty() && !isFull() && !isInLove() && !scattered();
     }
 
     public boolean isFeeding() {
@@ -668,7 +679,8 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     /** Bites a stalk off over its lowest block and takes up all of it that stood above. Public for tests. */
     public boolean cut(ServerLevel level, BlockPos pos) {
-        if (!mayCut(level) || laden() || !Tending.cuttable(level, pos)) return false;
+        if (!mayCut(level) || isFull() || !cut().isEmpty() || // nor over a husk in its jaws
+                 !Tending.cuttable(level, pos)) return false;
         BlockState stalk = level.getBlockState(pos);
         ItemStack got = ItemStack.EMPTY;
         BlockPos top = pos;
@@ -907,7 +919,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
      * finished (the block is turned, or the bud charged). Public for tests.
      */
     public boolean weaveTick(ServerLevel level, ChorusHiveBlockEntity hive, BlockPos pos) {
-        boolean done = hive.weave(level, pos, workRate());
+        boolean done = hive.weave(level, pos, workRate() * hive.weaveSpeed());
         if (done) {
             crack(level, null, -1);
             level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_WEAVE.get(), SoundSource.NEUTRAL, 0.6F, 1.0F);
@@ -916,6 +928,61 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         crack(level, pos, hive.weaveProgress(pos) * 10 / Math.max(1, EndOverhaulConfig.crawlerWeaveTicks()));
         if ((tickCount + getId()) % 6 == 0) weaveBits(level, hive, pos);
         return false;
+    }
+
+    /** With a husk from its hive: comes to the hive's side, chews it up there, and is off to weave. */
+    private class HuskGoal extends Goal {
+        private int ticks, chewed;
+
+        HuskGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return hasHusk() && !scattered();
+        }
+
+        @Override
+        public void start() {
+            ticks = chewed = 0;
+        }
+
+        @Override
+        public void stop() {
+            entityData.set(DATA_FEEDING, false);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (!(level() instanceof ServerLevel sl) || !hasHusk()) return; // goals are asked whether to go on only every other tick
+            ticks++;
+            // It eats by the hive where it can be seen; after 5 s of trying to get there, where it is.
+            if (chewed == 0 && ticks < 100 && hive != null && distanceToSqr(Vec3.atCenterOf(hive)) > 2.5 * 2.5) {
+                BlockPos side = spotBy(sl, hive);
+                if (side != null) {
+                    moveToward(sl, new Vec3(side.getX() + 0.5, side.getY(), side.getZ() + 0.5));
+                    return;
+                }
+            }
+            entityData.set(DATA_FEEDING, true);
+            setDeltaMovement(getDeltaMovement().multiply(0, 1, 0));
+            getNavigation().stop();
+            clingHere();
+            if (chewed++ % 5 == 0) {
+                Vec3 jaws = position().add(getLookAngle().multiply(1, 0, 1).normalize().scale(0.45)).add(0, 0.2, 0);
+                sl.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, cut()), jaws.x, jaws.y, jaws.z, 4, 0.08, 0.06, 0.08, 0.04);
+            }
+            if (chewed % 20 == 5) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_NIBBLE.get(), 0.5F, 1.0F);
+            if (chewed < io.github.rowena151.endoverhaul.config.CommonGoodsConfig.huskChewTicks()) return;
+            carry(ItemStack.EMPTY);
+            if (hiveBlockEntity() instanceof ChorusHiveBlockEntity h) h.huskEaten();
+        }
     }
 
     /** Home when full (or a nymph that has strayed, or a nest-dweller with nobody about): hops back and goes in. */

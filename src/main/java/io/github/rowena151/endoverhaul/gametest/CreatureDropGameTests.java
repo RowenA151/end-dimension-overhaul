@@ -57,9 +57,11 @@ public final class CreatureDropGameTests {
     @GameTest(template = "empty5")
     public static void creaturesWithFleshLeaveTheirOwnMeat(GameTestHelper h) {
         for (String id : new String[] {"skyray", "skylance", "gloamfish", "tideray", "bellfish", "reedlance", "scutter", "gale_scutter", "hushed_scutter", "knucklebone", "eggshell_knucklebone"}) {
-            boolean shell = id.endsWith("scutter") || id.endsWith("knucklebone");
-            Item raw = shell ? ModFoods.SHELLMEAT.get() : ModFoods.VOIDFISH.get();
-            Item cooked = shell ? ModFoods.COOKED_SHELLMEAT.get() : ModFoods.COOKED_VOIDFISH.get();
+            Item[] meat = id.endsWith("scutter") ? new Item[] {ModFoods.SHELLMEAT.get(), ModFoods.COOKED_SHELLMEAT.get()}
+                    : id.endsWith("knucklebone") ? new Item[] {ModFoods.KNUCKLEBONE_CLAW.get(), ModFoods.COOKED_KNUCKLEBONE_CLAW.get()}
+                    : id.startsWith("sky") ? new Item[] {ModFoods.SKYFIN.get(), ModFoods.COOKED_SKYFIN.get()}
+                    : new Item[] {ModFoods.VOIDFISH.get(), ModFoods.COOKED_VOIDFISH.get()};
+            Item raw = meat[0], cooked = meat[1];
             int most = id.equals("reedlance") ? 2 : 1;
             LivingEntity e = make(h, id);
             boolean one = false, two = false;
@@ -108,7 +110,8 @@ public final class CreatureDropGameTests {
 
     @GameTest(template = "empty5")
     public static void theMeatsCookAndFeed(GameTestHelper h) {
-        Item[][] pairs = {{ModFoods.VOIDFISH.get(), ModFoods.COOKED_VOIDFISH.get()}, {ModFoods.SHELLMEAT.get(), ModFoods.COOKED_SHELLMEAT.get()}};
+        Item[][] pairs = {{ModFoods.VOIDFISH.get(), ModFoods.COOKED_VOIDFISH.get()}, {ModFoods.SHELLMEAT.get(), ModFoods.COOKED_SHELLMEAT.get()},
+                {ModFoods.SKYFIN.get(), ModFoods.COOKED_SKYFIN.get()}, {ModFoods.KNUCKLEBONE_CLAW.get(), ModFoods.COOKED_KNUCKLEBONE_CLAW.get()}};
         var recipes = h.getLevel().getRecipeManager();
         for (Item[] p : pairs) {
             SingleRecipeInput in = new SingleRecipeInput(new ItemStack(p[0]));
@@ -117,8 +120,7 @@ public final class CreatureDropGameTests {
                     recipes.getRecipeFor(RecipeType.CAMPFIRE_COOKING, in, h.getLevel()).map(r -> r.value().assemble(in, h.getLevel().registryAccess())));
             for (var m : made) h.assertTrue(m.isPresent() && m.get().is(p[1]), p[0] + " cooks to " + m);
         }
-        ItemStack fish = new ItemStack(ModFoods.VOIDFISH.get());
-        h.assertTrue(fish.is(ItemTags.CAT_FOOD) && fish.is(ItemTags.OCELOT_FOOD) && fish.is(ItemTags.FISHES) && fish.is(YoungDragon.FOOD), "Voidfish is not fish to cats, dolphins or an Eyas");
+        for (ItemStack fish : List.of(new ItemStack(ModFoods.VOIDFISH.get()), new ItemStack(ModFoods.SKYFIN.get()))) h.assertTrue(fish.is(ItemTags.CAT_FOOD) && fish.is(ItemTags.OCELOT_FOOD) && fish.is(ItemTags.FISHES) && fish.is(YoungDragon.FOOD), fish + " is not fish to cats, dolphins or an Eyas");
         ItemStack shell = new ItemStack(ModFoods.COOKED_SHELLMEAT.get());
         h.assertTrue(shell.is(ItemTags.WOLF_FOOD), "wolves don't eat Shellmeat");
         h.assertTrue(shell.getFoodProperties(null).eatDurationTicks() * 2 == new ItemStack(Items.COOKED_BEEF).getFoodProperties(null).eatDurationTicks(), "Shellmeat is not quick to eat");
