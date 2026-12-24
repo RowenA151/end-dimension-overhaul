@@ -1,7 +1,7 @@
 """What the End City's own do by themselves (PR 908), at the foot of a tower (seed 20261214, the land of 2026-12-24; stage.py ask "cities 2259 675 12")."""
 from studio import Film, LOOKS
 A = [3593, 58, -909]  # before the tower's east wall, whose two windows are at x 3590, y 59 and 60, z -911 and -908
-F = Film('cityfolk', at=A, music='domain_what_sleeps', light=dict(LOOKS['low'], key=[60, 30], fill=.5, exposure=1.2), gametime=40000)
+F = Film('cityfolk', at=A, music='domain_what_sleeps', light=dict(LOOKS['low'], key=[60, 30], fill=.7, exposure=.95), gametime=40000)
 F.player('traveler', light=8)
 E = 'endoverhaul:'
 F.shot('press', 5.5, ['keeper'], 'full', start=300, up=6, push=.1, preroll=4.2, cast=[('keeper', E + 'custodian', [-.1, -.5], 90, 'attributes:[{id:"minecraft:generic.movement_speed",base:0}]')],
