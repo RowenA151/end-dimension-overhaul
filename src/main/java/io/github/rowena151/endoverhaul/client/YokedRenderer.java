@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The Yoked's model (GeckoLib, scripts/models/yoked.py): its irons and the dragons' purpur while it has them, then sacks for what it carries. */
 public class YokedRenderer extends GeoEntityRenderer<Yoked> implements QuickCubes<Yoked> {
@@ -17,7 +16,7 @@ public class YokedRenderer extends GeoEntityRenderer<Yoked> implements QuickCube
     public YokedRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("yoked"));
         shadowRadius = 1.0F;
-        addRenderLayer(new AutoGlowingGeoLayer<>(this)); // its eyes
+        addRenderLayer(new MaskGlowLayer<>(this)); // its eyes
         addRenderLayer(new GlowLayer<>(this, LookConfig.CITY_GLOW::get));
     }
 

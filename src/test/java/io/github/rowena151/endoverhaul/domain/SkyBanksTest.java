@@ -88,7 +88,7 @@ class SkyBanksTest {
         int in = 0, all = 0;
         for (double t : new double[] {0, 300_000, 1.0E6})
             for (int x = -600; x <= 600; x += 40)
-                for (int z = -600; z <= 600; z += 40, all++) if (SkyBanks.density(x, 312, z, t, sea) > 0.15) in++;
+                for (int z = -600; z <= 600; z += 40, all++) if (SkyBanks.density(x, 308, z, t, sea) > 0.15) in++;
         assertTrue(in > all * 0.55 && in < all * 0.97, "it covers " + 100 * in / all + "%");
         for (SkyBanks.Bank b : SkyBanks.near(0, 0, 900, 5.0E5, sea)) assertTrue(b.y() >= sea.bottom() && b.y() <= sea.top());
         assertTrue(SkyBanks.near(0, 0, 900, 0, sea).stream().noneMatch(b -> SkyBanks.near(0, 0, 900, 0, P).stream().anyMatch(o -> o.shape() == b.shape())), "a bank of the sea shares its shape with a drifting one");

@@ -118,19 +118,20 @@ VAULT_TOP = half([
     "432abbbd",
     "432accdL"])
 VAULT_TOP += VAULT_TOP[::-1]
+# A barred gate: what the vault may hold is seen through it.
 VAULT_DOOR = half([
     "bbbbbbbb",
     "bbbbbbbb",
     "bbbbbbbb",
-    "bbbdcccb",
-    "bbbccccb",
-    "bbbcbbba",
-    "bbbeddde",
-    "bbbcbbdL",
-    "bbbcbbdL",
-    "bbbedddk",
-    "bbbcbbba",
-    "bbbccccb",
+    "bbbdcccc",
+    "bbbc....",
+    "bbbc....",
+    "bbbc....",
+    "bbbc....",
+    "bbbc....",
+    "bbbedddd",
+    "bbbcbbbL",
+    "bbbcbbbL",
     "bbbaaaaa",
     "bbbbbbbb",
     "bbbbbbbb",
@@ -301,7 +302,7 @@ part("trial_vault_halo", halo(bars, 0.3))
 # The door's two leaves, each with half the lock.
 for n, x0, x1, l0, l1 in (("right", 3, 8, 7, 8), ("left", 8, 13, 8, 9)):
     part("trial_vault_door_" + n, [box((x0, 3, 1), (x1, 13, 2), None, tint=False)], "trial_vault_door")
-    part("trial_vault_lock_" + n, [box((l0, 7, 1 - D), (l1, 9, 1), WHITE, ("north",))])
+    part("trial_vault_lock_" + n, [box((l0, 4, 1 - D), (l1, 6, 1), WHITE, ("north",))])
 write("blockstates/trial_core.json", {"variants": {"": {"model": "endoverhaul:block/trial_core"}}})
 write("blockstates/trial_vault.json", {"variants": {
     "facing=" + f: dict({"model": "endoverhaul:block/trial_vault"}, **({"y": y} if y else {})) for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})

@@ -5,7 +5,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * How strongly our creatures' added light ({@code RenderType.eyes}) is drawn under a shader pack. Packs take the colour of
+ * How strongly our creatures' added light ({@link GlowTypes#added}) is drawn under a shader pack. Packs take the colour of
  * such light to a power (1.5 in Complementary, 2.2 in BSL) before they add it, so light that fades in shows late and
  * soft light is weak; some then make it stronger again (BSL), so how much of it is right is the player's to say.
  */

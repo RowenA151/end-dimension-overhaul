@@ -83,6 +83,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         any |= dress(level, l, layer, x0, z0, rings, crags, r);
         any |= FallenCrags.build(level, l, crags, x0, z0);
         any |= SunkRing.build(level, rings, x0, z0);
+        any |= SunkRing.trails(level, l, x0, z0);
         any |= HangingWatersDressing.dress(level, l, x0, z0, r);
         any |= io.github.rowena151.endoverhaul.boneshoals.BoneShoals.dress(level, l, x0, z0, r);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();

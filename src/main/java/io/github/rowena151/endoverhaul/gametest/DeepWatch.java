@@ -92,6 +92,7 @@ final class DeepWatch {
         wire = new EmbeddedChannel(conn);
         server.getPlayerList().placeNewPlayer(conn, watcher, cookie);
         watcher.setGameMode(GameType.SURVIVAL);
+        watcher.getAbilities().invulnerable = Boolean.getBoolean("endoverhaul.deepwatchLeftAlone"); // nothing hunts it: how they live by themselves
         watcher.setNoGravity(true);
         next();
     }

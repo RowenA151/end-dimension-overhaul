@@ -11,8 +11,8 @@ import net.minecraft.resources.ResourceLocation;
 final class Stand extends RemotePlayer {
     private final PlayerSkin skin;
 
-    Stand(ClientLevel level, ResourceLocation texture, boolean slim) {
-        super(level, new GameProfile(UUID.nameUUIDFromBytes("endfilm:traveler".getBytes()), "Traveler"));
+    Stand(ClientLevel level, String name, ResourceLocation texture, boolean slim) {
+        super(level, new GameProfile(UUID.nameUUIDFromBytes(("endfilm:" + name).getBytes()), "Traveler"));
         skin = new PlayerSkin(texture, null, null, null, slim ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE, true);
         getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, (byte) 0x7F);
     }
@@ -20,6 +20,19 @@ final class Stand extends RemotePlayer {
     @Override
     public PlayerSkin getSkin() {
         return skin;
+    }
+
+    /** Wings open (it wears an Elytra), lying on the air. */
+    void glide(boolean on) {
+        setSharedFlag(7, on);
+    }
+
+    /** Swimming along, whatever its speed: a player on the client alone never starts by itself. */
+    boolean swims;
+
+    @Override
+    public boolean isSwimming() {
+        return swims || super.isSwimming();
     }
 
     @Override

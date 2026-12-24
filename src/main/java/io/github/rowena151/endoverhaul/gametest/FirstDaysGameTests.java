@@ -81,7 +81,7 @@ public class FirstDaysGameTests {
     public static void aFirstSearchesWhereItsPreyDugIn(GameTestHelper h) {
         WellHeartBlockEntity be = well(h);
         TheFirst f = first(h, be, FirstRole.GATHERER, 6, 6);
-        f.hurry(FirstDays.SearchGoal.class); // its other day goals wait
+        f.hurry(FirstDays.class); // a goal of no kind: all the others wait, for one that is busy takes no notice
         var mole = h.spawn(io.github.rowena151.endoverhaul.registry.ModPrey.SHARDMOLE.get(), new BlockPos(14, 1, 6));
         mole.setPersistenceRequired();
         f.setTarget(mole);
@@ -116,10 +116,12 @@ public class FirstDaysGameTests {
     public static void theFirstTurnToAMoteSetFree(GameTestHelper h) {
         WellHeartBlockEntity be = well(h);
         TheFirst f = first(h, be, FirstRole.MENDER, 9, 13);
+        f.hurry(FirstDays.class); // a goal of no kind: all the others wait, for one that is busy takes no notice
         var p = h.makeMockServerPlayerInLevel();
         Vec3 at = h.absoluteVec(new Vec3(13.5, 2, 9.5));
         p.moveTo(at.x, at.y, at.z);
-        h.runAfterDelay(5, () -> { // the well's place in the world's list is taken a tick late
+        // Once it is listed at its well (a tick late) and has nothing on: one that is busy takes no notice.
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(f.idle() && be.first(h.getLevel()).contains(f), "it is never idle at its well")).thenExecute(() -> {
             var mote = io.github.rowena151.endoverhaul.mote.BottledVoidMoteItem.release(h.getLevel(), p, p.getEyePosition());
             h.assertTrue(f.attending(mote), "it took no notice of the mote");
             h.runAfterDelay(FirstDaysConfig.moteWatchTicks() + 5, () -> {

@@ -48,6 +48,17 @@ public class VariantGameTests {
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) h.setBlock(new BlockPos(x, y, z), Blocks.END_STONE);
     }
 
+    /** Walls round the plot. A flier that picks ground beyond it comes to a neighbouring test's, or stops in the air where nothing ticks. */
+    private static void walls(GameTestHelper h, int low, int high) {
+        for (int y = low; y <= high; y++)
+            for (int i = 0; i < 27; i++) {
+                h.setBlock(new BlockPos(i, y, 0), Blocks.BARRIER);
+                h.setBlock(new BlockPos(i, y, 26), Blocks.BARRIER);
+                h.setBlock(new BlockPos(0, y, i), Blocks.BARRIER);
+                h.setBlock(new BlockPos(26, y, i), Blocks.BARRIER);
+            }
+    }
+
     @SuppressWarnings("removal")
     private static ServerPlayer player(GameTestHelper h, Vec3 at) {
         ServerPlayer p = h.makeMockServerPlayerInLevel();
@@ -63,18 +74,18 @@ public class VariantGameTests {
     public static void theWindCarriesAFrightenedGaleScutterToOtherGround(GameTestHelper h) {
         slab(h, 1, 14, 1, 5, 5);
         slab(h, 17, 14, 1, 23, 7);
+        walls(h, 10, 26);
         GaleScutter s = h.spawn(ModVariants.GALE_SCUTTER.get(), new BlockPos(3, 15, 3));
-        Vec3 from = h.absoluteVec(new Vec3(3.5, 15, 3.5));
         GaleScutter beside = h.spawn(ModVariants.GALE_SCUTTER.get(), new BlockPos(4, 15, 4));
         boolean[] flew = {false, false};
         h.onEachTick(() -> flew[1] |= beside.flying());
         h.onEachTick(() -> flew[0] |= s.flying());
-        Zombie by = h.spawn(EntityType.ZOMBIE, new BlockPos(1, 15, 3)); // on its other side, so that it goes to our island and not to a neighbouring test's
+        Zombie by = h.spawn(EntityType.ZOMBIE, new BlockPos(1, 15, 3)); // on its other side, so that it goes to our island
         by.setNoAi(true);
         h.runAfterDelay(10, () -> h.assertTrue(s.hurt(h.getLevel().damageSources().mobAttack(by), 1), "it could not be hurt"));
         h.succeedWhen(() -> {
             h.assertTrue(flew[0] && flew[1], "the wind never took " + (flew[0] ? "the one beside it" : "it"));
-            h.assertTrue(!s.flying() && s.onGround() && s.position().distanceTo(from) > VariantConfig.GALE_NEAREST.get() - 2, "it has not come down on other ground: " + h.relativeVec(s.position()));
+            h.assertTrue(!s.flying() && s.onGround() && h.relativeVec(s.position()).x > 16 && h.relativeVec(s.position()).y > 14, "it has not come down on other ground: " + h.relativeVec(s.position()));
             h.assertTrue(s.getHealth() > s.getMaxHealth() - 2, "it was hurt on the way");
         });
     }
@@ -143,6 +154,25 @@ public class VariantGameTests {
         h.assertTrue(s.danger(h.getLevel()), "a Hushed Peeled did not frighten it");
         p.discard();
         h.succeed();
+    }
+
+    /** It grows used to a monster that stays and hunts nobody, until that is after somebody. */
+    @GameTest(template = "empty5", batch = "variants_used", timeoutTicks = 500)
+    public static void aHushedScutterGrowsUsedToAQuietMonster(GameTestHelper h) {
+        HushedScutter s = h.spawn(ModVariants.HUSHED_SCUTTER.get(), new BlockPos(1, 1, 1));
+        Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 3));
+        z.goalSelector.removeAllGoals(g -> true);
+        z.targetSelector.removeAllGoals(g -> true);
+        z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+        h.runAfterDelay(60, () -> h.assertTrue(s.curled(), "it did not roll up for one that had just come"));
+        h.runAfterDelay(300, () -> {
+            h.assertFalse(s.curled(), "it is still rolled up for one that hunts nobody");
+            z.setTarget(s);
+        });
+        h.runAfterDelay(330, () -> {
+            h.assertTrue(s.curled(), "it did not roll up for one on the hunt");
+            h.succeed();
+        });
     }
 
     // ---- the Hushed Peeled
