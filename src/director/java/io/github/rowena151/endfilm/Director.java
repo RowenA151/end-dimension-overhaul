@@ -368,6 +368,14 @@ public final class Director {
                     o.get("type").getAsString(), p.x, p.y, p.z, o.has("tag") ? o.get("tag").getAsString() : "extra", num(o, "yaw", 0), more));
             return;
         }
+        if (does.equals("target")) { // {"do": "target", "by": tag, "at": tag}: a hunter takes up its hunt now, not when its next look round falls due
+            s.execute(() -> {
+                Entity by = tagged(s, o.get("by").getAsString()), at = tagged(s, o.get("at").getAsString());
+                if (by instanceof net.minecraft.world.entity.Mob m && at instanceof net.minecraft.world.entity.LivingEntity prey) m.setTarget(prey);
+                else LOG.error("FILM could not do {}", e);
+            });
+            return;
+        }
         s.execute(() -> {
             try {
                 Understudy.act(s.getLevel(net.minecraft.world.level.Level.END), e.getAsJsonObject());
@@ -377,16 +385,22 @@ public final class Director {
         });
     }
 
+    /** The creature of a shot's cast with this tag, or null. Server thread. */
+    private static Entity tagged(MinecraftServer s, String tag) {
+        for (Entity e : s.getLevel(net.minecraft.world.level.Level.END).getAllEntities()) if (e.getTags().contains(tag)) return e;
+        return null;
+    }
+
     private static void clear() {
         MinecraftServer s = MC.getSingleplayerServer();
         s.submit(() -> clear(s)).join();
     }
 
-    /** Takes away, without a trace, all that a shot has left behind. Server thread. */
+    /** Takes away, without a trace, all that a shot has left behind, also one filmed far from here: the next shot may use the same tags. Server thread. */
     private static void clear(MinecraftServer s) {
         java.util.List<Entity> all = new java.util.ArrayList<>();
         s.getLevel(net.minecraft.world.level.Level.END).getAllEntities().forEach(all::add);
-        for (Entity e : all) if (!(e instanceof net.minecraft.world.entity.player.Player) && e.position().distanceTo(eye) < 128) e.discard();
+        for (Entity e : all) if (!(e instanceof net.minecraft.world.entity.player.Player) && (e.getTags().contains("film") || e.position().distanceTo(eye) < 128)) e.discard();
     }
 
     static double now() {
