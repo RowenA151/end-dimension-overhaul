@@ -68,7 +68,7 @@ final class EnhanceTour {
                     stand(x - 1.6, y + 1, z + 6.2, 180, e, ""), stand(x + 0.5, y + 1, z + 6.2, 20, e, ""), stand(x + 2.6, y + 1, z + 6.2, 215, e, trim)), 30, () -> { use(false); view(CameraType.FIRST_PERSON); Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true); });
         }
         List<String> wings = new ArrayList<>(List.of("kill @e[type=minecraft:armor_stand]", END + "tp @s " + (x + 0.5) + " " + (y + 1) + " " + (z + 3.5) + " 0 8"));
-        for (int i = 0; i < all.length; i++) wings.add(END + "summon minecraft:armor_stand " + (x - 4 + 1.5 * i) + " " + (y + 1) + " " + (z + 7.5) + " {ArmorItems:[{},{},{id:\"minecraft:elytra\",count:1,components:{\"endoverhaul:enhancements\":[\"" + all[i].getSerializedName() + "\"]}},{}]}");
+        for (int i = 0; i < all.length; i++) wings.add(END + "summon minecraft:armor_stand " + (x - 4 + 1.5 * i) + " " + (y + 1) + " " + (z + 7.5) + " {ArmorItems:[{},{},{id:\"" + (i % 2 == 0 ? "endoverhaul:dragonwing_elytra" : "minecraft:elytra") + "\",count:1,components:{\"endoverhaul:enhancements\":[\"" + all[i].getSerializedName() + "\"]}},{}]}");
         sink.add("enh-wings", wings, 30, null);
         sink.add("enh-smith", List.of("kill @e[type=minecraft:armor_stand]"), 20, () -> server.execute(() -> {
             var p = server.getPlayerList().getPlayers().getFirst();
@@ -118,7 +118,8 @@ final class EnhanceTour {
                 ItemStack it = new ItemStack(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(items[r])));
                 Enhancement[] all = Enhancement.values();
                 if (c < 7) it.set(ModEnhance.ENHANCEMENTS.get(), new Enhancements(java.util.Collections.nCopies(level, all[c])));
-                else if (c == 8) it.set(ModEnhance.ENHANCEMENTS.get(), new Enhancements(List.of(all[r], all[(r + 2) % 7], all[(r + 4) % 7])));
+                if (c == 5) it.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+                if (c == 8) it.set(ModEnhance.ENHANCEMENTS.get(), new Enhancements(List.of(all[r], all[(r + 2) % 7], all[(r + 4) % 7])));
                 box.setItem(r * 9 + c, it);
             }
             server.getPlayerList().getPlayers().getFirst().openMenu(new SimpleMenuProvider((id, inv, who) -> net.minecraft.world.inventory.ChestMenu.sixRows(id, inv, box), Component.literal(name)));

@@ -15,8 +15,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -34,6 +34,8 @@ final class EnhanceArt {
     /** What the shapes are drawn with: the colour is in their corners. */
     static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
     private static final ResourceLocation INDEX = EndOverhaul.id("enhancement/gear.json");
+    static final List<String> KINDS = List.of("sword", "pickaxe", "axe", "shovel", "hoe", "bow", "bow_drawn", "bow_full", "crossbow", "crossbow_loaded", "mace", "trident", "trident_held",
+            "slingshot", "slingshot_held", "shield", "helmet", "chestplate", "leggings", "boots", "elytra");
     /** Where the loose specks and the outlines begin on the sheet. */
     private static final int LOOSE = 336, OUTLINE = 672, CELL = 16;
 
@@ -43,6 +45,10 @@ final class EnhanceArt {
     /** A drawing on an item: what is fixed to it and the specks that hang beside it. */
     record Drawing(Shape fixed, Shape loose) {}
 
+    private record Fit(ResourceLocation icon, List<String> from) {}
+
+    private record Lined(ResourceLocation icon, Enhancement e, int zone) {}
+
     private record Kind(int y, int height) {}
 
     private final Map<String, Kind> kinds = new HashMap<>();
@@ -50,9 +56,10 @@ final class EnhanceArt {
     private final Map<Enhancement, int[]> shades = new EnumMap<>(Enhancement.class);
     private final Set<String> lit = new HashSet<>();
     private final int[][] pixels;
-    private final Map<String, Drawing> drawings = new ConcurrentHashMap<>();
-    private final Map<String, Shape> lined = new ConcurrentHashMap<>();
-    private final Map<String, String> fits = new ConcurrentHashMap<>();
+    /** Each kind's drawings: enhancement by zone. */
+    private final Map<String, Drawing[][]> drawings = new HashMap<>();
+    private final Map<Lined, Shape> lined = new HashMap<>();
+    private final Map<Fit, String> fits = new HashMap<>();
 
     EnhanceArt(ResourceManager from) throws IOException {
         try (var in = from.open(TEXTURE); NativeImage im = NativeImage.read(in)) {
@@ -63,7 +70,21 @@ final class EnhanceArt {
         try (var in = from.openAsReader(INDEX)) {
             index = JsonParser.parseReader(in).getAsJsonObject();
         }
+        JsonArray size = index.getAsJsonArray("size");
+        if (pixels.length != size.get(1).getAsInt() || pixels[0].length != size.get(0).getAsInt()) throw new IOException(TEXTURE + " is not " + size + " pixels");
         index.getAsJsonObject("kinds").entrySet().forEach(k -> kinds.put(k.getKey(), new Kind(k.getValue().getAsJsonArray().get(0).getAsInt(), k.getValue().getAsJsonArray().get(1).getAsInt())));
+        // everything is made here, where a broken resource pack can still be caught
+        for (String kind : KINDS) {
+            Kind k = kinds.get(kind);
+            if (k == null) throw new IOException(INDEX + " has no " + kind);
+            Drawing[][] all = new Drawing[Enhancement.values().length][3];
+            for (int e = 0; e < all.length; e++) for (int zone = 0; zone < 3; zone++) {
+                int x = (e * 3 + zone) * CELL;
+                float sheen = k.height > CELL ? 1 / 6F : 1 / 64F; // as much of the glint as the item's own model shows
+                all[e][zone] = new Drawing(new Shape(cut(x, k.y, CELL, k.height), 0, k.height, sheen), new Shape(cut(x + LOOSE, k.y, CELL, k.height), 0, k.height, sheen));
+            }
+            drawings.put(kind, all);
+        }
         for (Enhancement e : Enhancement.values()) {
             String id = e.getSerializedName();
             JsonArray ramp = index.getAsJsonObject("shades").getAsJsonArray(id);
@@ -72,7 +93,7 @@ final class EnhanceArt {
             index.getAsJsonObject("parts").getAsJsonObject(id).entrySet().forEach(p -> {
                 JsonArray a = p.getValue().getAsJsonArray();
                 int w = a.get(2).getAsInt(), h = a.get(3).getAsInt();
-                parts.put(p.getKey(), new Shape(cut(a.get(0).getAsInt(), a.get(1).getAsInt(), w, h), w / 2F, h, 1));
+                parts.put(p.getKey(), new Shape(cut(a.get(0).getAsInt(), a.get(1).getAsInt(), w, h), w / 2F, h, 0));
             });
             Map<EquipmentSlot, List<Part>> slots = new EnumMap<>(EquipmentSlot.class);
             index.getAsJsonObject("worn").getAsJsonObject(id).entrySet().forEach(s -> {
@@ -80,7 +101,7 @@ final class EnhanceArt {
                 s.getValue().getAsJsonArray().forEach(j -> {
                     JsonObject p = j.getAsJsonObject();
                     JsonArray at = p.getAsJsonArray("at"), turn = p.getAsJsonArray("turn");
-                    on.add(new Part(parts.get(p.get("part").getAsString()), p.get("bone").getAsString(), at.get(0).getAsFloat(), at.get(1).getAsFloat(), at.get(2).getAsFloat(),
+                    on.add(new Part(Objects.requireNonNull(parts.get(p.get("part").getAsString()), p.toString()), p.get("bone").getAsString(), at.get(0).getAsFloat(), at.get(1).getAsFloat(), at.get(2).getAsFloat(),
                             turn.get(0).getAsFloat(), turn.get(1).getAsFloat(), turn.get(2).getAsFloat(), p.get("both").getAsBoolean(), p.get("motion").getAsString()));
                 });
                 slots.put(EquipmentSlot.byName(s.getKey()), on);
@@ -116,24 +137,32 @@ final class EnhanceArt {
 
     /** {@code e} as drawn for {@code kind}, in the place of slot {@code zone}. Its corner is the lower left one of the item's picture. */
     Drawing drawing(String kind, Enhancement e, int zone) {
-        return drawings.computeIfAbsent(kind + zone + e.ordinal(), key -> {
-            Kind k = kinds.get(kind);
-            int x = (e.ordinal() * 3 + zone) * CELL;
-            return new Drawing(new Shape(cut(x, k.y, CELL, k.height), 0, k.height, 1), new Shape(cut(x + LOOSE, k.y, CELL, k.height), 0, k.height, 1));
-        });
+        return drawings.get(kind)[e.ordinal()][zone];
+    }
+
+    /** Whether the icon has something at this one of 16 by 16 places. */
+    private static boolean solid(TextureAtlasSprite icon, int x, int y) {
+        var c = icon.contents();
+        return x >= 0 && y >= 0 && x < CELL && y < CELL && !c.isTransparent(0, Math.min(c.width() - 1, (x * 2 + 1) * c.width() / 32), Math.min(c.height() - 1, (y * 2 + 1) * c.height() / 32));
+    }
+
+    /** Whether the icon is a picture of a thing, not a full square: a solid model may name any block's texture, or none. */
+    static boolean pictured(TextureAtlasSprite icon) {
+        for (int y = 0; y < CELL; y++) for (int x = 0; x < CELL; x++) if (!solid(icon, x, y)) return true;
+        return false;
     }
 
     /** Which of {@code kinds} has the outline of {@code icon}, or null if it looks like none of them. */
     @Nullable
     String fit(TextureAtlasSprite icon, List<String> from, float least) {
-        String found = fits.computeIfAbsent(icon.contents().name() + from.toString(), key -> {
+        String found = fits.computeIfAbsent(new Fit(icon.contents().name(), from), key -> {
             String best = "";
             float most = least;
             for (String kind : from) {
                 Kind k = kinds.get(kind);
-                int both = 0, either = 0, w = icon.contents().width(), h = icon.contents().height();
+                int both = 0, either = 0;
                 for (int y = 0; y < CELL; y++) for (int x = 0; x < CELL; x++) {
-                    boolean a = pixels[k.y + y][OUTLINE + x] != 0, b = !icon.contents().isTransparent(0, Math.min(w - 1, (x * 2 + 1) * w / 32), Math.min(h - 1, (y * 2 + 1) * h / 32));
+                    boolean a = pixels[k.y + y][OUTLINE + x] != 0, b = solid(icon, x, y);
                     if (a && b) both++;
                     if (a || b) either++;
                 }
@@ -149,20 +178,17 @@ final class EnhanceArt {
 
     /** For gear of a shape nothing was drawn for: its edge lined in the enhancement's colours, the far third for the first slot, then the middle, then the grip. */
     Shape lined(TextureAtlasSprite icon, Enhancement e, int zone) {
-        return lined.computeIfAbsent(icon.contents().name() + "/" + zone + e.ordinal(), key -> {
-            int w = icon.contents().width(), h = icon.contents().height();
-            int[][] out = new int[h][w];
+        return lined.computeIfAbsent(new Lined(icon.contents().name(), e, zone), key -> {
+            int[][] out = new int[CELL][CELL]; // in vanilla's grain, whatever the resource pack's
             int[] ramp = shades.get(e);
-            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-                if (icon.contents().isTransparent(0, x, y)) continue;
-                boolean edge = x == 0 || y == 0 || x == w - 1 || y == h - 1 || icon.contents().isTransparent(0, x - 1, y) || icon.contents().isTransparent(0, x + 1, y)
-                        || icon.contents().isTransparent(0, x, y - 1) || icon.contents().isTransparent(0, x, y + 1);
-                float along = (x / (float) w + 1 - y / (float) h) / 2;
-                if (!edge || (along > 0.6F ? 0 : along > 0.36F ? 1 : 2) != zone) continue;
-                int shade = 1 + Math.floorMod(x * CELL / w - y * CELL / h, 4);
+            for (int y = 0; y < CELL; y++) for (int x = 0; x < CELL; x++) {
+                if (!solid(icon, x, y) || solid(icon, x - 1, y) && solid(icon, x + 1, y) && solid(icon, x, y - 1) && solid(icon, x, y + 1)) continue;
+                int along = x + CELL - 1 - y;
+                if ((along > 18 ? 0 : along > 11 ? 1 : 2) != zone) continue;
+                int shade = 1 + Math.floorMod(x - y, 4);
                 out[y][x] = ramp[shade] & 0xFFFFFF | 255 - shade << 24;
             }
-            return new Shape(out, 0, h, 16F / w);
+            return new Shape(out, 0, CELL, 1 / 64F);
         });
     }
 
@@ -171,13 +197,17 @@ final class EnhanceArt {
         /** For each face: four corners of x, y, which side of z and how much the pixel stands out; then red, green, blue, whether it shines, and the way it faces. */
         private final List<float[]> faces = new ArrayList<>();
 
-        Shape(int[][] p, float left, float foot, float size) {
+        /** How much of the glint's texture a sixteenth of a block covers. */
+        private final float sheen;
+
+        Shape(int[][] p, float left, float foot, float sheen) {
+            this.sheen = sheen / 16;
             for (int y = 0; y < p.length; y++) for (int x = 0; x < p[y].length; x++) {
                 int c = p[y][x], a = c >>> 24;
                 if (a == 0) continue;
                 int code = 255 - a;
                 float deep = (code & 15) / 8F, in = 0.03F;
-                float x0 = (x - left) * size, x1 = x0 + size, y1 = (foot - y) * size, y0 = y1 - size;
+                float x0 = x - left, x1 = x0 + 1, y1 = foot - y, y0 = y1 - 1;
                 float l = depth(p, x - 1, y), r = depth(p, x + 1, y), u = depth(p, x, y - 1), d = depth(p, x, y + 1);
                 float fx0 = l < 0 ? x0 - in : x0, fx1 = r < 0 ? x1 + in : x1, fy1 = u < 0 ? y1 + in : y1, fy0 = d < 0 ? y0 - in : y0;
                 for (int s = 1; s >= -1; s -= 2) face(c, code, Direction.fromAxisAndDirection(Direction.Axis.Z, s > 0 ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE),
@@ -225,9 +255,9 @@ final class EnhanceArt {
         void draw(PoseStack.Pose pose, VertexConsumer to, float half, boolean front, int light, int overlay) {
             int lit = LightTexture.pack(Math.max(LightTexture.block(light), 13), LightTexture.sky(light));
             for (float[] f : faces) {
-                if (front && f[22] < 0) continue;
+                if (front && f[2] < 0 && f[6] < 0 && f[10] < 0 && f[14] < 0) continue;
                 for (int i = 0; i < 16; i += 4)
-                    to.addVertex(pose, f[i] / 16, f[i + 1] / 16, (front && f[i + 2] < 0 ? half : f[i + 2] * (half + f[i + 3])) / 16).setColor(f[16], f[17], f[18], 1).setUv(f[i] / 16, 1 - f[i + 1] / 16)
+                    to.addVertex(pose, f[i] / 16, f[i + 1] / 16, (front && f[i + 2] < 0 ? half : f[i + 2] * (half + f[i + 3])) / 16).setColor(f[16], f[17], f[18], 1).setUv(f[i] * sheen, -f[i + 1] * sheen)
                             .setOverlay(overlay).setLight(f[19] > 0 ? lit : light).setNormal(pose, f[20], f[21], f[22]);
             }
         }

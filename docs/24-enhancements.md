@@ -46,9 +46,9 @@ Rowen, 2026-12-24, on the first try (one small lump per slot): "extremely lazy".
 | Rebound | shulker shell with the pale seam showing |
 | Hushed | moth fluff with the eyes of a moth's wing |
 
-**On other mods' gear.** The picture goes by what the item is and only if its outline is close enough to the one the picture was drawn for. Any other shape gets its edge lined in the enhancement's colours, in the same three places.
+**On other mods' gear.** The picture goes by what the item is and only if its outline is close enough to the one the picture was drawn for. Any other shape gets its edge lined in the enhancement's colours, in the same three places. A solid model of unknown shape gets the binding and the grip.
 
-**On worn armor.** Each piece is painted, and has parts that stand off it: horns and a spine, a ring of crystals round the head, a crown, hanging chain, nails, shell pauldrons, feelers and moth wings. They follow the body and move a little.
+**On worn armor.** Each piece is painted, and has parts that stand off it: horns and a spine, a ring of crystals round the head, a crown, hanging chain, nails, shell pauldrons, feelers and moth wings. They follow the body and move a little. Babies wear only the paint, and so does anyone more than 40 blocks away; armor that another mod draws with a model of its own gets only the parts.
 
 **With a trim.** A trim on armor takes the place of all that, on the body and in the bag: the wearer chooses the look, the enhancement works either way. Now and then the trim's own lines glimmer in the enhancement's colour. Weapons always show theirs.
 

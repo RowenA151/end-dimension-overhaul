@@ -252,6 +252,23 @@ for e, t3 in L.items():
 for t in TOOLS + ("mace", "trident"):
     k = 11 if t in ("mace", "trident") else 12
     put(t, 1, "hushed", shear("5|......../.....4../..43.43./.4.33q3./..433.4./...4.2..", k))
+
+
+# the slingshot in the hand is a solid model with a narrower fork: the picture's arms move in to it
+def narrow(g):
+    o = blank()
+    for y in range(16):
+        dx = 2 if y < 6 else 1 if y == 6 else 0
+        for x in range(16):
+            X = x + dx if x < 8 else x - dx
+            if g[y][x] != "." and (X < 8) == (x < 8):
+                o[y][X] = g[y][x]
+    return ["".join(r) for r in o]
+
+
+for z in (0, 1, 2):
+    for e in E:
+        put("slingshot_held", z, e, narrow(G["slingshot"][z][e]))
 # shield: 16 wide 32 tall, the plate is x 2-13, y 5-26. Zones: 0 the boss, 1 above, 2 below
 SHI = {
     "anchored": (

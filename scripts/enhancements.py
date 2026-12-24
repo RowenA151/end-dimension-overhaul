@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What the enhancements look like (2026-12-23, docs/24): the small thing each one sets into gear, the Breath Horn's icon and Adrift's.
+"""What the enhancements look like (2026-12-23, docs/24): a picture of each one for every kind of gear, the Breath Horn's icon and Adrift's.
 
   python3 scripts/enhancements.py <unzipped 1.21.1 client>/assets/minecraft/textures
 
@@ -44,7 +44,7 @@ SHINES = {"anchored": "e", "drift": "345v", "upfall": "45", "pinned": "56"}
 LOOSE = ("drift", "hushed", "upfall")  # specks of these that touch nothing hang in the air and move
 GEAR = {  # the outline each kind was drawn for: gear of another shape gets its edge lined instead (client/EnhanceArt)
     "sword": "iron_sword", "pickaxe": "iron_pickaxe", "axe": "iron_axe", "shovel": "iron_shovel", "hoe": "iron_hoe", "bow": "bow", "bow_drawn": "bow_pulling_1",
-    "bow_full": "bow_pulling_2", "crossbow": "crossbow_standby", "crossbow_loaded": "crossbow_arrow", "mace": "mace", "trident": "trident", "slingshot": None,
+    "bow_full": "bow_pulling_2", "crossbow": "crossbow_standby", "crossbow_loaded": "crossbow_arrow", "mace": "mace", "trident": "trident", "slingshot": None, "slingshot_held": "",
     "helmet": "iron_helmet", "chestplate": "iron_chestplate", "leggings": "iron_leggings", "boots": "iron_boots", "elytra": "elytra", "shield": "", "trident_held": ""}
 
 

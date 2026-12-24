@@ -3,7 +3,7 @@
 # each palette dark to light; letters are accents
 PAL = {
     "anchored": {"1": "130b1e", "2": "2a1a40", "3": "46306c", "4": "6d4fa8", "5": "a98af0", "w": "efe6cf", "v": "b8a98c", "e": "ff6cf4"},
-    "drift": {"1": "a8620c", "2": "dc9716", "3": "ffc833", "4": "fff08c", "5": "ffffff", "t": "256d78", "u": "57b7c0", "v": "c4f7f4"},
+    "drift": {"1": "ae8420", "2": "e0a92a", "3": "ffd447", "4": "fff08c", "5": "ffffff", "t": "256d78", "u": "57b7c0", "v": "c4f7f4"},
     "upfall": {"1": "5338b8", "2": "8a6cf2", "3": "c0b0ff", "4": "ebe5ff", "5": "ffffff"},
     "chained": {"1": "10141f", "2": "2a3346", "3": "4d5d7c", "4": "8494b4", "5": "cfdaf0"},
     "pinned": {"1": "1b172c", "2": "332c4d", "3": "4d4570", "4": "6d6496", "5": "c5b8ff", "6": "ffffff"},

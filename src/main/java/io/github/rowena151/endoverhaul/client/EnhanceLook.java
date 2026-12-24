@@ -4,12 +4,14 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import com.mojang.math.Axis;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.enhance.Enhancement;
 import io.github.rowena151.endoverhaul.enhance.Enhancements;
 import io.github.rowena151.endoverhaul.enhance.GearKind;
 import io.github.rowena151.endoverhaul.sling.SlingshotItem;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -70,11 +72,18 @@ public final class EnhanceLook {
             HELD = List.of("sword", "pickaxe", "axe", "shovel", "hoe", "mace", "trident", "bow", "crossbow", "slingshot");
     /** How much of an item's outline must be the one a picture was drawn for: gear whose class we know, and any other. */
     private static final float KNOWN = 0.55F, UNKNOWN = 0.75F;
+    /** Half the thickness of a thing that draws itself, in pixels: a guess. */
+    private static final float SOLID = 1;
     /** Added to a trim's own colours: a glimmer has no shape of its own. */
-    private static final RenderType GLIMMER = RenderType.create("endoverhaul_trim_glimmer", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, true,
-            RenderType.CompositeState.builder().setShaderState(RenderStateShard.RENDERTYPE_EYES_SHADER).setTextureState(new RenderStateShard.TextureStateShard(Sheets.ARMOR_TRIMS_SHEET, false, false))
-                    .setTransparencyState(RenderStateShard.ADDITIVE_TRANSPARENCY).setCullState(RenderStateShard.NO_CULL).setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING).createCompositeState(false));
+    private static final class Glimmer { // of its own, so that it is made at the first trim: Sheets must not load before the mods have registered theirs
+        static final RenderType TYPE = RenderType.create("endoverhaul_trim_glimmer", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, true,
+                RenderType.CompositeState.builder().setShaderState(RenderStateShard.RENDERTYPE_EYES_SHADER).setTextureState(new RenderStateShard.TextureStateShard(Sheets.ARMOR_TRIMS_SHEET, false, false))
+                        .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY).setCullState(RenderStateShard.NO_CULL).setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                        .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING).createCompositeState(false));
+    }
+
+    private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    private static final double FAR = 40;
 
     @Nullable
     private static EnhanceArt art;
@@ -101,7 +110,9 @@ public final class EnhanceLook {
         Enhancements on = Enhancements.on(stack);
         GearKind gear = art == null || on.all().isEmpty() ? null : GearKind.of(stack);
         if (gear == null || gear == GearKind.ARMOR && stack.has(DataComponents.TRIM)) return;
-        VertexConsumer to = ItemRenderer.getFoilBufferDirect(buffers, RenderType.entityCutoutNoCull(EnhanceArt.WHITE), true, stack.hasFoil());
+        RenderType type = RenderType.entityCutoutNoCull(EnhanceArt.WHITE);
+        VertexConsumer to = OverchargeRenderTypes.shimmers(stack) ? VertexMultiConsumer.create(buffers.getBuffer(OverchargeRenderTypes.GLINT), buffers.getBuffer(type))
+                : ItemRenderer.getFoilBufferDirect(buffers, type, true, stack.hasFoil());
         pose.pushPose();
         if (gear == GearKind.SHIELD) {
             if (model.isCustomRenderer()) pose.translate(-0.5F, -1, 1.5F / 16); // the plate is drawn round the corner, from 1 to 2 in front of it
@@ -111,13 +122,16 @@ public final class EnhanceLook {
             pose.translate(-7.5F / 16, -28F / 16, 0);
             zones("trident_held", on, pose, to, 0.5F, false, light, overlay);
         } else {
-            float half = THICKNESS.computeIfAbsent(model, EnhanceLook::thickness);
-            boolean flat = half < 0.7F;
             TextureAtlasSprite icon = model.getParticleIcon();
+            boolean sling = stack.getItem() instanceof SlingshotItem;
+            float half = model.isCustomRenderer() ? SOLID : THICKNESS.computeIfAbsent(model, EnhanceLook::thickness);
+            boolean flat = half < 0.7F && EnhanceArt.pictured(icon), bag = flat && ctx == ItemDisplayContext.GUI;
             String kind = kind(stack, icon, flat);
             pose.translate(0, 0, 0.5F);
-            if (kind != null) zones(kind, on, pose, to, half, false, light, overlay);
-            else if (flat) for (int i = 0; i < Math.min(3, on.all().size()); i++) art.lined(icon, on.all().get(i), gear == GearKind.ARMOR ? 0 : i).draw(pose.last(), to, half + i * 0.01F, false, light, overlay);
+            if (gear == GearKind.ARMOR) on = new Enhancements(List.of(on.all().getLast())); // the one that is seen on the body too
+            if (kind != null) zones(kind, on, pose, to, sling && !flat ? 0.8F : half, bag, light, overlay);
+            else if (flat) for (int i = 0; i < Math.min(3, on.all().size()); i++) art.lined(icon, on.all().get(i), i).draw(pose.last(), to, half + i * 0.01F, bag, light, overlay);
+            else if (gear != GearKind.ARMOR) for (int i = 0; i < Math.min(2, on.all().size()); i++) art.drawing("pickaxe", on.all().get(i), i + 1).fixed().draw(pose.last(), to, half, false, light, overlay); // a solid thing of unknown shape: its handle
         }
         pose.popPose();
     }
@@ -146,27 +160,49 @@ public final class EnhanceLook {
                 : item instanceof HoeItem ? List.of("hoe") : item instanceof MaceItem ? List.of("mace") : item instanceof TridentItem ? List.of("trident") : item instanceof BowItem ? BOWS
                 : item instanceof CrossbowItem ? CROSSBOWS : item instanceof SlingshotItem ? List.of("slingshot") : item instanceof ElytraItem ? List.of("elytra")
                 : item instanceof ArmorItem a && a.getType() != ArmorItem.Type.BODY ? List.of(a.getType().getName()) : List.of();
-        if (!flat) return known.isEmpty() ? null : known.getFirst(); // a solid model has no outline to compare
+        if (!flat) return known.isEmpty() ? null : item instanceof SlingshotItem ? "slingshot_held" : known.getFirst(); // a solid model has no outline to compare
         String fit = known.isEmpty() ? null : art.fit(icon, known, KNOWN);
         return fit != null ? fit : art.fit(icon, HELD, UNKNOWN);
     }
 
+    /** Half of how thick most of a model is: one thick guard must not set the depth for the whole blade. */
     private static float thickness(BakedModel model) {
-        float most = 0;
+        List<Float> depths = new ArrayList<>();
         RandomSource random = RandomSource.create(42);
         for (int s = -1; s < 6; s++) for (var quad : model.getQuads(null, s < 0 ? null : Direction.from3DDataValue(s), random)) {
             int[] v = quad.getVertices();
+            float most = 0;
             for (int i = 0; i < 4; i++) most = Math.max(most, Math.abs(Float.intBitsToFloat(v[i * (v.length / 4) + 2]) - 0.5F));
+            depths.add(most);
         }
-        return Mth.clamp(most * 16, 0.5F, 2.5F);
+        depths.sort(null);
+        return depths.isEmpty() ? SOLID : Mth.clamp(depths.get(depths.size() / 2) * 16, 0.5F, 2.5F);
     }
 
     // ---- worn
+
+    /** The slots {@link #onArmor} has seen of the body that is being drawn, a bit each. */
+    private static int seen;
+
+    public static void beforeArmor() {
+        seen = 0;
+    }
+
+    /** Armor that another mod draws in its own way never came by {@link #onArmor}: it still gets the parts that stand off the body. */
+    public static void afterArmor(PoseStack pose, MultiBufferSource buffers, LivingEntity who, int light, HumanoidModel<?> body) {
+        for (EquipmentSlot slot : SLOTS) {
+            ItemStack stack = who.getItemBySlot(slot);
+            Enhancements on = Enhancements.on(stack);
+            if (art == null || on.all().isEmpty() || (seen & 1 << slot.getIndex()) != 0 || stack.has(DataComponents.TRIM) || stack.getItem() instanceof ElytraItem || GearKind.of(stack) != GearKind.ARMOR) continue;
+            parts(pose, buffers, who, slot, light, on.all().getLast(), body);
+        }
+    }
 
     /** Everything on one worn piece of armor; {@code model} is the one the armor itself was just drawn with. */
     public static void onArmor(PoseStack pose, MultiBufferSource buffers, LivingEntity who, EquipmentSlot slot, int light, Model model, ItemStack stack, HumanoidModel<?> body) {
         Enhancements on = Enhancements.on(stack);
         if (art == null || on.all().isEmpty() || GearKind.of(stack) != GearKind.ARMOR) return;
+        seen |= 1 << slot.getIndex();
         Enhancement e = on.all().getLast();
         boolean inner = slot == EquipmentSlot.LEGS;
         ArmorTrim trim = stack.get(DataComponents.TRIM);
@@ -174,8 +210,8 @@ public final class EnhanceLook {
             glimmer(pose, buffers, who, model, stack, trim, e, inner);
             return;
         }
-        paint(pose, buffers, light, model, e, inner ? "inner" : "outer");
-        if (!body.young) parts(pose, buffers, who, slot, light, e, body); // a baby's bones are scaled only while they draw
+        if (model == body) paint(pose, buffers, light, model, e, inner ? "inner" : "outer"); // another mod's own model has another layout
+        parts(pose, buffers, who, slot, light, e, body);
     }
 
     /** The wings, after they were drawn themselves with {@code wings}. */
@@ -196,6 +232,8 @@ public final class EnhanceLook {
     }
 
     private static void parts(PoseStack pose, MultiBufferSource buffers, LivingEntity who, EquipmentSlot slot, int light, Enhancement e, HumanoidModel<?> body) {
+        // a baby's bones are scaled only while they draw; from far off the paint is enough
+        if (body.young || Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(who.position()) > FAR * FAR) return;
         VertexConsumer to = buffers.getBuffer(RenderType.entityCutoutNoCull(EnhanceArt.WHITE));
         float t = now() + who.getId() * 7;
         for (EnhanceArt.Part p : art.parts(e, slot)) for (int side = 1; side >= (p.both() ? -1 : 1); side -= 2) {
@@ -230,7 +268,7 @@ public final class EnhanceLook {
         ResourceLocation at = inner ? trim.innerTexture(armor.getMaterial()) : trim.outerTexture(armor.getMaterial());
         TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager().getAtlas(Sheets.ARMOR_TRIMS_SHEET).getSprite(at);
         int c = e.color(), k = (int) (beat * beat * 230);
-        model.renderToBuffer(pose, sprite.wrap(buffers.getBuffer(GLIMMER)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFF000000 | (c >> 16 & 255) * k / 255 << 16 | (c >> 8 & 255) * k / 255 << 8 | (c & 255) * k / 255);
+        model.renderToBuffer(pose, sprite.wrap(buffers.getBuffer(Glimmer.TYPE)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFF000000 | (c >> 16 & 255) * k / 255 << 16 | (c >> 8 & 255) * k / 255 << 8 | (c & 255) * k / 255);
     }
 
     private static float now() {
