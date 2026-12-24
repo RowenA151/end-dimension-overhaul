@@ -370,6 +370,7 @@ public final class EndInfo {
         for (String[] e : ON_OTHER_ITEMS) out.add(e[0]);
         out.add("cluster_chart");
         out.add("keeper_survey");
+        out.add("star_chart");
         return out;
     }
 
@@ -405,6 +406,10 @@ public final class EndInfo {
         ItemStack survey = new ItemStack(Items.FILLED_MAP);
         survey.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.translatable("item.endoverhaul.keeper_survey"));
         out.add(new Page(survey, Component.translatable("info.endoverhaul.keeper_survey"), "keeper_survey"));
+        // And the Star Chart (loot/StarChartFunction).
+        ItemStack stars = new ItemStack(Items.FILLED_MAP);
+        stars.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.translatable("item.endoverhaul.star_chart"));
+        out.add(new Page(stars, Component.translatable("info.endoverhaul.star_chart"), "star_chart"));
         return out;
     }
 
