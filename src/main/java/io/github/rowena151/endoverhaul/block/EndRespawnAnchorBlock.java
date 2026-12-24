@@ -33,7 +33,7 @@ import net.minecraft.world.phys.BlockHitResult;
 /**
  * The End Respawn Anchor (docs/08): First-origin, a respawn point in any dimension that never explodes. Its charges
  * do not pay for respawning; they pay for a death. Charged, it pulls everything a player carried back to itself when
- * they die, and that death spends every charge. Uncharged it is only a place to wake. Setting it never touches the
+ * they die, and that death spends one charge. Uncharged it is only a place to wake. Setting it never touches the
  * sleep timer (phantoms still come).
  */
 public class EndRespawnAnchorBlock extends TooltipBlock {
@@ -214,9 +214,9 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
         return RespawnAnchorBlock.getScaledChargeLevel(state, 15);
     }
 
-    /** The anchor's half of a death: spend every charge and say so. */
+    /** The anchor's half of a death: spend its charge ({@code anchor.chargesPerDeath}, never below empty) and say so. */
     public static void spend(ServerLevel level, BlockPos pos, BlockState state) {
-        level.setBlock(pos, state.setValue(CHARGE, 0), Block.UPDATE_ALL);
+        level.setBlock(pos, state.setValue(CHARGE, Math.max(0, charge(state) - EndOverhaulConfig.anchorChargesPerDeath())), Block.UPDATE_ALL);
         level.playSound(null, pos, ModSounds.END_ANCHOR_DEPLETE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.sendParticles(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 16, 0.3, 0.3, 0.3, 0.02);
     }

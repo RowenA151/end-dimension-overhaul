@@ -127,7 +127,7 @@ public final class SkyMoult {
         return null;
     }
 
-    private static boolean haloNear(ClusterLattice lattice, SkyLayout.Params sky, int x, int z, int r) {
+    static boolean haloNear(ClusterLattice lattice, SkyLayout.Params sky, int x, int z, int r) {
         int c = sky.haloCell();
         for (int a = Math.floorDiv(x - r, c); a <= Math.floorDiv(x + r, c); a++)
             for (int b = Math.floorDiv(z - r, c); b <= Math.floorDiv(z + r, c); b++) {
