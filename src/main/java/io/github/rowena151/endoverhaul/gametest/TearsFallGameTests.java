@@ -73,6 +73,8 @@ public final class TearsFallGameTests {
         BlockPos pool = new BlockPos(here.getX(), 120, here.getZ());
         for (BlockPos q : BlockPos.betweenClosed(pool.offset(-1, -5, -1), pool.offset(1, 105, 1)))
             end.setBlock(q, intoTears && q.getY() <= pool.getY() && q.getY() > pool.getY() - 4 ? ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+        // a player counts no fall while a chunk within two blocks of them isn't loaded, and the test's spot may lie at a chunk's edge
+        for (int dx = -2; dx <= 2; dx += 4) for (int dz = -2; dz <= 2; dz += 4) end.getChunk(pool.offset(dx, 0, dz));
         p.teleportTo(end, pool.getX() + 0.5, pool.getY() + 101, pool.getZ() + 0.5, 0, 0);
         answer(p);
         vulnerable(p);
