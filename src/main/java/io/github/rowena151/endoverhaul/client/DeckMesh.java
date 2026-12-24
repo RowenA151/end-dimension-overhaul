@@ -33,7 +33,7 @@ public final class DeckMesh {
     private static VertexFormatElement box;
     /** Per vertex: how far a far wall mass was pulled in toward the camera (0 for the deck's own boxes). */
     private static VertexFormatElement pull;
-    /** Per vertex: the corner's side on x, y, z (0 or 2), and face + 8 * sprite + 32 * corner of the face. */
+    /** Per vertex: the corner's side on x, y, z (0 or 2), and face + 8 * corner of the face. */
     private static VertexFormatElement corner;
     private static VertexFormat format;
     /** 12 position + 4 colour + 16 box + 4 pull + 4 corner. */
@@ -214,7 +214,7 @@ public final class DeckMesh {
         float grow = 1.0F + 0.5F * churn, shrink = 1.0F - 0.5F * churn;
         for (int i = 0; i < count; i++) {
             int o = i * f;
-            float x = puffs[o], y = puffs[o + 1], z = puffs[o + 2], r0 = puffs[o + 3], hy0 = puffs[o + 10];
+            float x = puffs[o], y = puffs[o + 1], z = puffs[o + 2], r0 = puffs[o + StormBoxes.WIDE], hy0 = puffs[o + StormBoxes.TALL];
             float heave = churn * r0;
             // Each face it may show before the next rebuild: its far side never, if the camera cannot cross its plane.
             boolean top = y - margin - heave + hy0 * shrink < 0, bottom = y + margin + heave - hy0 * shrink > 0;
@@ -223,13 +223,12 @@ public final class DeckMesh {
             int faces = (top ? 1 : 0) + (bottom ? 1 : 0) + (px ? 1 : 0) + (nx ? 1 : 0) + (pz ? 1 : 0) + (nz ? 1 : 0);
             if (faces == 0) continue;
             long p = bytes.reserve(STRIDE * 4 * faces);
-            int sprite = (int) puffs[o + 9];
-            if (top) p = face(p, puffs, o, TOP, sprite, face, col);
-            if (bottom) p = face(p, puffs, o, BOTTOM, sprite, face, col);
-            if (px) p = face(p, puffs, o, PX, sprite, face, col);
-            if (nx) p = face(p, puffs, o, NX, sprite, face, col);
-            if (pz) p = face(p, puffs, o, PZ, sprite, face, col);
-            if (nz) face(p, puffs, o, NZ, sprite, face, col);
+            if (top) p = face(p, puffs, o, TOP, face, col);
+            if (bottom) p = face(p, puffs, o, BOTTOM, face, col);
+            if (px) p = face(p, puffs, o, PX, face, col);
+            if (nx) p = face(p, puffs, o, NX, face, col);
+            if (pz) p = face(p, puffs, o, PZ, face, col);
+            if (nz) face(p, puffs, o, NZ, face, col);
             vertices += 4 * faces;
         }
         var result = bytes.build();
@@ -245,7 +244,7 @@ public final class DeckMesh {
         void colour(float[] puffs, int o, int face, float[] out);
     }
 
-    private static long face(long p, float[] puffs, int o, int face, int sprite, FaceColour colour, float[] col) {
+    private static long face(long p, float[] puffs, int o, int face, FaceColour colour, float[] col) {
         colour.colour(puffs, o, face, col);
         // As a BufferBuilder stores a float colour: each channel times 255, truncated (the opacity goes in Box).
         int rgba = (int) (col[0] * 255.0F) & 0xFF | ((int) (col[1] * 255.0F) & 0xFF) << 8 | ((int) (col[2] * 255.0F) & 0xFF) << 16 | 0xFF << 24;
@@ -255,15 +254,15 @@ public final class DeckMesh {
             MemoryUtil.memPutFloat(p + 4, puffs[o + 1]);
             MemoryUtil.memPutFloat(p + 8, puffs[o + 2]);
             MemoryUtil.memPutInt(p + 12, rgba);
-            MemoryUtil.memPutFloat(p + 16, puffs[o + 3]);
-            MemoryUtil.memPutFloat(p + 20, puffs[o + 10]);
-            MemoryUtil.memPutFloat(p + 24, puffs[o + 13]);
-            MemoryUtil.memPutFloat(p + 28, puffs[o + 7]);
-            MemoryUtil.memPutFloat(p + 32, puffs[o + 14]);
+            MemoryUtil.memPutFloat(p + 16, puffs[o + StormBoxes.WIDE]);
+            MemoryUtil.memPutFloat(p + 20, puffs[o + StormBoxes.TALL]);
+            MemoryUtil.memPutFloat(p + 24, puffs[o + StormBoxes.PHASE]);
+            MemoryUtil.memPutFloat(p + 28, puffs[o + StormBoxes.ALPHA]);
+            MemoryUtil.memPutFloat(p + 32, puffs[o + StormBoxes.PULL]);
             MemoryUtil.memPutByte(p + 36, (byte) (s[0] + 1));
             MemoryUtil.memPutByte(p + 37, (byte) (s[1] + 1));
             MemoryUtil.memPutByte(p + 38, (byte) (s[2] + 1));
-            MemoryUtil.memPutByte(p + 39, (byte) (face + 8 * sprite + 32 * k));
+            MemoryUtil.memPutByte(p + 39, (byte) (face + 8 * k));
             p += STRIDE;
         }
         return p;
@@ -273,23 +272,29 @@ public final class DeckMesh {
      * Draws the uploaded build into the bound target with the current model-view and projection: {@code deck} the
      * offset of the deck's boxes from where they were built (camera move and drift), {@code wall} the camera's move
      * (a far wall mass moves by it times its pull), and the build's churn and its two phases now. False if there is
-     * nothing uploaded to draw.
+     * nothing uploaded to draw. {@code depth}: only their depth is drawn, not their colour; draw it after all colours, or
+     * boxes hide the ones behind them.
      */
-    static boolean draw(float dx, float dy, float dz, float wx, float wy, float wz, float churn, float heavePhase, float swellPhase) {
-        return filled && buffer != null && draw(buffer, dx, dy, dz, wx, wy, wz, churn, heavePhase, swellPhase, 0);
+    static boolean draw(float dx, float dy, float dz, float wx, float wy, float wz, float churn, float heavePhase, float swellPhase, boolean depth) {
+        return filled && buffer != null && draw(buffer, dx, dy, dz, wx, wy, wz, churn, heavePhase, swellPhase, 0, depth);
     }
 
-    /** {@link #draw} for a buffer made by {@link #fill}; {@code clearing}: boxes shrink away nearer to the eye than this many blocks (0: none). */
-    static boolean draw(VertexBuffer buffer, float dx, float dy, float dz, float wx, float wy, float wz, float churn, float heavePhase, float swellPhase, float clearing) {
+    /** {@link #draw} for a buffer made by {@link #fill}; {@code clearing}: boxes thin away nearer to the eye than this many blocks (0: none). */
+    static boolean draw(VertexBuffer buffer, float dx, float dy, float dz, float wx, float wy, float wz, float churn, float heavePhase, float swellPhase, float clearing, boolean depth) {
         if (shader == null) return false;
         shader.safeGetUniform("DeckOffset").set(dx, dy, dz);
         shader.safeGetUniform("WallOffset").set(wx, wy, wz);
         shader.safeGetUniform("Churn").set(churn, heavePhase, swellPhase);
-        shader.safeGetUniform("Foot").set(BreathSky.foot());
+        // (A box too faint to be cloud there gives the cloud no depth.)
+        shader.safeGetUniform("Least").set(depth ? 0.05F : 0.004F);
         shader.safeGetUniform("Clearing").set(clearing);
+        RenderSystem.colorMask(!depth, !depth, !depth, !depth);
+        RenderSystem.depthMask(depth);
         buffer.bind();
         buffer.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
         VertexBuffer.unbind();
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.depthMask(true);
         return true;
     }
 }

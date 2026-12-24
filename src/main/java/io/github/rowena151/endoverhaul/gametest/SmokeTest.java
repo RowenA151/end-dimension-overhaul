@@ -1831,6 +1831,8 @@ public final class SmokeTest {
             require(compass.has(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER), "the compass found no dragon");
             require(!io.github.rowena151.endoverhaul.dragon.DragonSense.point(compass, end, floor.getX(), floor.getY() + 3, floor.getZ()),
                     "the compass was rewritten with no change of target");
+            require(io.github.rowena151.endoverhaul.dragon.DragonSense.tell(end, floor.getX(), floor.getZ()).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents told
+                    && !told.getKey().endsWith("none") && told.getArgs().length == 3, "the compass has nothing to tell of the dragon");
             io.github.rowena151.endoverhaul.dragon.DragonSense.point(compass, ow, 0, 64, 0);
             require(!compass.has(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER), "the compass points in the Overworld");
             end.setBlock(pedestal, io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART.get().defaultBlockState(), 3);
@@ -2241,7 +2243,9 @@ public final class SmokeTest {
                             rubble++;
                             require(end.getBlockState(q.below()).isFaceSturdy(end, q.below(), net.minecraft.core.Direction.UP), "Fragment Rubble at " + q + " lies on nothing");
                         } else if (st.is(io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get())) {
-                            pools++;
+                            // the undercroft's forge under a living city keeps its quenching trough full: no decay
+                            BlockPos w = q.immutable();
+                            if (!alive || start.getPieces().stream().noneMatch(p -> p instanceof io.github.rowena151.endoverhaul.structure.CityUndercroftPiece && p.getBoundingBox().isInside(w))) pools++;
                             if (alive && pools == 1) EndOverhaul.LOGGER.info("SMOKE tears in the Domain City at {}", q);
                             require(st.getFluidState().isSource(), "a city tear pool at " + q + " is flowing: it spilled");
                         } else if (st.is(net.minecraft.world.level.block.Blocks.CHEST)) chests++;
@@ -2455,7 +2459,7 @@ public final class SmokeTest {
                 reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
             }
         }));
-        add.accept(new Check("spawn-cluster arrival rooms get an arrival court (the old gate ruins' stones) with a Wayfinder stone that never points up and an urn, and no portal of any kind", () -> {
+        add.accept(new Check("spawn-cluster arrival rooms get an arrival court (the old gate ruins' stones) with a Wayfinder stone that never points up, nor does a rod set there again, and an urn, and no portal of any kind", () -> {
             var reg = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var room = reg.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "arrival_room")));
@@ -2482,6 +2486,14 @@ public final class SmokeTest {
                             && end.getBlockState(q.below(2)).is(net.minecraft.world.level.block.Blocks.OBSIDIAN)) {
                         rods++;
                         if (st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING) == net.minecraft.core.Direction.UP) up++;
+                        // broken and set again, the rod finds the way too (it looked less far, and pointed up)
+                        BlockPos rod = q.immutable();
+                        end.setBlock(rod, net.minecraft.world.level.block.Blocks.END_ROD.defaultBlockState(), 2);
+                        var well = io.github.rowena151.endoverhaul.lift.EndRodUses.orient(end, rod);
+                        var again = end.getBlockState(rod).getValue(net.minecraft.world.level.block.EndRodBlock.FACING);
+                        if (well == null || again == net.minecraft.core.Direction.UP) up++;
+                        else require(again == st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING), "the court's rod at " + rod + " was made pointing " + st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING) + ", but the nearest standing well is " + again + ": " + well);
+                        EndOverhaul.LOGGER.info("SMOKE arrival rod at {}: made {}, set again {} to {}", rod.toShortString(), st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING), again, well);
                     }
                     if (st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) pots++;
                 }

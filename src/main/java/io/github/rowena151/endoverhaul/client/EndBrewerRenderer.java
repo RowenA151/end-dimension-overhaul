@@ -64,7 +64,7 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
 
     public static EndBrewerRenderer<Ingestor> ingestor(EntityRendererProvider.Context ctx) {
         EndBrewerRenderer<Ingestor> r = new EndBrewerRenderer<>(ctx, "ingestor", 1.4F);
-        r.addRenderLayer(new software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer<>(r)); // its throat and eyes
+        r.addRenderLayer(new MaskGlowLayer<>(r)); // its throat and eyes
         r.addRenderLayer(new BlockAndItemGeoLayer<>(r) {
             @Override
             protected ItemStack getStackForBone(GeoBone bone, Ingestor ingestor) {

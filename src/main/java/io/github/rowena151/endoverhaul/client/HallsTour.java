@@ -90,6 +90,10 @@ final class HallsTour {
                 sink.add(n + "-s" + (i < 10 ? "0" : "") + i, List.of(), 50, () -> {
                     if (k < halls.size()) room(server, end, halls.get(k), true);
                 });
+                // what is overhead, back toward the way in
+                sink.add(n + "-u" + (i < 10 ? "0" : "") + i, List.of(), 40, () -> {
+                    if (k < halls.size() && (halls.get(k).chamber() != null || halls.get(k).kind() == TrialHalls.Kind.WORK)) over(server, end, halls.get(k));
+                });
             }
         }
     }
@@ -107,6 +111,12 @@ final class HallsTour {
         if (k == TrialHalls.Kind.WELL) look(server, end, p, far ? 2.6 : 1.5, far ? -10.6 : 5.5, far ? 0.6 : -2.5, far ? 1 : 0, far ? -13.5 : -3, far ? 6 : 4);
         else if (far) look(server, end, p, k == TrialHalls.Kind.WORK ? 1.4 : k.half - 0.4, 2.6 + Math.min(0, down - 1.4) * 0.9, k.len - 1.2, 0, 2.5, 0);
         else look(server, end, p, 0.4, 2.7, k == TrialHalls.Kind.FLIGHT ? 0 : -0.6, 0, down, Math.min(k.len, 10));
+    }
+
+    /** From the far end of a room, up at its ceiling and the wall over its way in. */
+    private static void over(MinecraftServer server, ServerLevel end, TrialHallsPiece p) {
+        TrialHalls.Chamber c = p.chamber();
+        look(server, end, p, 2.4, 1.4, c == null ? p.kind().len - 1.5 : c.coreV() - 3.5, -0.5, c == null ? 5 : c.high - 1, -1);
     }
 
     private static void look(MinecraftServer server, ServerLevel end, TrialHallsPiece p, double u, double y, double v, double fu, double fy, double fv) {

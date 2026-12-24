@@ -15,6 +15,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -74,10 +77,36 @@ final class TrialModels {
 
     /** The crystal in the middle of the block, an End Crystal in small in its glass, turning like the creature in a spawner. */
     static void crystal(MultiBufferSource buffers, PoseStack pose, TrialPose.State s, float k, int light) {
-        if (s.prize < 0.02F) return;
+        crystal(buffers, pose, s, k, light, 1F);
+    }
+
+    /** One of a vault's prizes in the crystal's place, {@code size} of its full size, bright and in a soft light of the state's colour: most of them are dark things. */
+    static void prize(MultiBufferSource buffers, PoseStack pose, TrialPose.State s, ItemStack item, float size, int light, Level level) {
+        if (size * s.prize < 0.02F) return;
+        pose.pushPose();
+        pose.translate(0.5F, 8.4F * PX, 0.5F);
+        pose.pushPose();
+        tilt(pose, s.spin);
+        halo(buffers, pose, s, 1.5F, 0.16F * s.glow);
+        halo(buffers, pose, s, 2.1F, 0.1F * s.glow);
+        pose.popPose();
+        pose.mulPose(Axis.YP.rotation(s.spin));
+        pose.scale(PRIZE * s.prize * size, PRIZE * s.prize * size, PRIZE * s.prize * size);
+        Minecraft.getInstance().getItemRenderer().renderStatic(item, ItemDisplayContext.FIXED, LightTexture.pack(Math.max(LightTexture.block(light), PRIZE_LIGHT), LightTexture.sky(light)),
+                OverlayTexture.NO_OVERLAY, pose, buffers, level, 0);
+        pose.popPose();
+    }
+
+    /** A prize's width in the cage, blocks, and the least light it stands in. */
+    private static final float PRIZE = 0.56F;
+    private static final int PRIZE_LIGHT = 15;
+
+    /** As above, {@code heart} of its size. */
+    static void crystal(MultiBufferSource buffers, PoseStack pose, TrialPose.State s, float k, int light, float heart) {
+        if (s.prize * heart < 0.02F) return;
         pose.pushPose();
         pose.translate(0.5F, 8F * PX, 0.5F);
-        pose.scale(s.prize, s.prize, s.prize);
+        pose.scale(s.prize * heart, s.prize * heart, s.prize * heart);
         pose.pushPose();
         tilt(pose, s.spin);
         lamp(buffers, pose, CRYSTAL, s, k, light);
@@ -115,7 +144,7 @@ final class TrialModels {
     static void glow(MultiBufferSource buffers, PoseStack pose, ModelResourceLocation model, TrialPose.State s, float k) {
         if (PackGlow.covers()) k = model == CHARGE ? 2F * k : 0F;
         if (k <= 0.004F) return;
-        VertexConsumer c = buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS));
+        VertexConsumer c = buffers.getBuffer(GlowTypes.added(InventoryMenu.BLOCK_ATLAS));
         boolean pack = PackGlow.world() && DeckMesh.shaderPackInUse();
         float lit = pack ? 1F : k, alpha = pack ? Math.min(1F, k) : 1F;
         for (BakedQuad q : Minecraft.getInstance().getModelManager().getModel(model).getQuads(null, null, RandomSource.create(42), ModelData.EMPTY, null))
