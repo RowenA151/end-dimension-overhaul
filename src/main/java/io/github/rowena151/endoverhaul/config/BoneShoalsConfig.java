@@ -43,7 +43,7 @@ public final class BoneShoalsConfig {
         BOULDER_MIN = b.comment("Smallest such lump, blocks from its middle.").defineInRange("boulderMin", 1.3, 0.5, 3.0);
         BOULDER_MAX = b.comment("Greatest.").defineInRange("boulderMax", 2.8, 0.5, 3.0);
         SCRAP = b.comment("Chance a block of the ground carries a loose scrap of bone.").defineInRange("scrapChance", 0.004, 0.0, 1.0);
-        SPLINTER = b.comment("Chance a chunk out of the skeleton's reach holds the end of a rib that flew off and stands in the ground.").defineInRange("splinterChance", 0.6, 0.0, 1.0);
+        SPLINTER = b.comment("Chance a chunk out of the skeleton's reach holds the end of a rib that flew off and stands in the ground.").defineInRange("splinterChance", 0.4, 0.0, 1.0);
         SPLINTER_MIN = b.comment("Shortest such rib end, blocks.").defineInRange("splinterMin", 5, 2, 16);
         SPLINTER_MAX = b.comment("Tallest.").defineInRange("splinterMax", 11, 2, 16);
         b.pop();
@@ -120,7 +120,7 @@ public final class BoneShoalsConfig {
     public static double boulderChance() { return get(BOULDER, 0.35); }
     public static double boulderMin() { return get(BOULDER_MIN, 1.3); }
     public static double boulderMax() { return Math.max(boulderMin(), get(BOULDER_MAX, 2.8)); }
-    public static double splinterChance() { return get(SPLINTER, 0.6); }
+    public static double splinterChance() { return get(SPLINTER, 0.4); }
     public static int splinterMin() { return get(SPLINTER_MIN, 5); }
     public static int splinterMax() { return get(SPLINTER_MAX, 11); }
     public static double scrapChance() { return get(SCRAP, 0.004); }

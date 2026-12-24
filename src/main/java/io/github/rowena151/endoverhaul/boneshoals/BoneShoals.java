@@ -131,6 +131,7 @@ public final class BoneShoals {
     private static void splinter(WorldGenLevel level, Dragonfall falls, Dragonfall.Site site, int x0, int z0, RandomSource r) {
         if (r.nextDouble() >= BoneShoalsConfig.splinterChance()) return;
         int cx = 0, cz = 0, low = 0, high = 0;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean stands = false;
         for (int t = 0; t < 6 && !stands; t++) {
             cx = x0 + 5 + r.nextInt(6);
@@ -140,29 +141,39 @@ public final class BoneShoals {
             for (int dx = -1; dx <= 1; dx++)
                 for (int dz = -1; dz <= 1; dz++) {
                     int top = top(falls, site, cx + dx, cz + dz);
+                    // whole ground only: no crack, tear pool or Hoard Crystal under it
+                    if (top != Integer.MIN_VALUE && !footing(level.getBlockState(m.set(cx + dx, top, cz + dz)))) top = Integer.MIN_VALUE;
                     low = Math.min(low, top);
                     high = Math.max(high, top);
                 }
-            stands = low != Integer.MIN_VALUE && high - low <= 2; // not over a crack
+            stands = low != Integer.MIN_VALUE && high - low <= 2;
         }
         if (!stands) return;
         int tall = BoneShoalsConfig.splinterMin() + r.nextInt(Math.max(1, BoneShoalsConfig.splinterMax() - BoneShoalsConfig.splinterMin() + 1));
         double away = Math.atan2(cz + 0.5 - site.z(), cx + 0.5 - site.x()) + (r.nextDouble() - 0.5) * 1.6, lean = Math.min(4, tall * (0.25 + 0.2 * r.nextDouble()));
         BlockState bone = Blocks.BONE_BLOCK.defaultBlockState();
         Direction.Axis flat = Math.abs(Math.cos(away)) > Math.abs(Math.sin(away)) ? Direction.Axis.X : Direction.Axis.Z;
-        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        int px = cx, pz = cz;
         for (int k = low - high - 1; k < tall; k++) {
             double t = Math.max(0, k / (double) tall), off = lean * t * t, thick = 1.5 - 1.05 * t;
             double ax = cx + 0.5 + Math.cos(away) * off, az = cz + 0.5 + Math.sin(away) * off;
+            int nx = (int) Math.floor(ax), nz = (int) Math.floor(az);
             for (int x = (int) Math.floor(ax - 2); x <= ax + 2; x++)
                 for (int z = (int) Math.floor(az - 2); z <= az + 2; z++) {
-                    boolean core = x == (int) Math.floor(ax) && z == (int) Math.floor(az);
+                    // where its middle steps aside, over the block below first, so it holds together to its tip
+                    boolean core = z == nz && (x == nx || x == px) || x == px && z == pz;
                     if (!core && Math.hypot(x + 0.5 - ax, z + 0.5 - az) > thick - 0.35 || x < x0 || x > x0 + 15 || z < z0 || z > z0 + 15) continue;
                     BlockState there = level.getBlockState(m.set(x, high + 1 + k, z));
                     if (k >= 0 && !there.isAir()) continue;
                     level.setBlock(m, bone.setValue(RotatedPillarBlock.AXIS, t > 0.75 ? flat : Direction.Axis.Y), Block.UPDATE_CLIENTS);
                 }
+            px = nx;
+            pz = nz;
         }
+    }
+
+    private static boolean footing(BlockState s) {
+        return s.is(ModGround.VOID_SLATE.get()) || s.is(ModGround.COBBLED_VOID_SLATE.get()) || s.is(ModEndStone.END_COBBLESTONE.get()) || s.is(Blocks.END_STONE) || s.is(Blocks.BONE_BLOCK);
     }
 
     /** The topmost block of the ground in column (x, z), or {@link Integer#MIN_VALUE}. */
