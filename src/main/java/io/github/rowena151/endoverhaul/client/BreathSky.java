@@ -232,9 +232,6 @@ public final class BreathSky {
         }
     }
 
-    /** A placed Heart this far over the eye or nearer keeps its own clouds in sight from the deep layer. */
-    private static final int DEEP_HEART = 48;
-
     private static void draw(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
@@ -247,9 +244,15 @@ public final class BreathSky {
         // Placed Dragon Hearts breathe clouds of their own, deck or no deck (V1-F).
         java.util.List<net.minecraft.core.BlockPos> hearts = heartsNear(mc, cam, view + EndOverhaulConfig.heartCloudRadius());
         if (!deck && hearts.isEmpty()) return;
-        // From the deep layer the clouds are lost in its fog; those of a Heart set down there still show.
-        double left = hearts.stream().anyMatch(h -> h.getY() < cam.y + DEEP_HEART) ? 1 : DeepVeil.cloudsLeft(cam.y);
-        if (left <= 0) return;
+        // From the deep layer the clouds are lost in its fog; those of a Heart set down in it still show, alone.
+        double left = DeepVeil.cloudsLeft(cam.y);
+        boolean deep = left <= 0;
+        if (deep) {
+            deck = false;
+            hearts = hearts.stream().filter(h -> h.getY() < io.github.rowena151.endoverhaul.config.UnderConfig.veilBottom()).toList();
+            if (hearts.isEmpty()) return;
+            left = 1;
+        }
         int radius = deck ? DomainSync.clientLayerRadius : 0;
         double cx = DomainSync.clientLayerX + 0.5, cz = DomainSync.clientLayerZ + 0.5;
         double wallReach = EndOverhaulConfig.deckWallOpacity() > 0 ? EndOverhaulConfig.deckWallParams().reach() : 0;
@@ -281,7 +284,7 @@ public final class BreathSky {
             pending = start(scene(mc, cam, time, cx, cz, radius, view, fast, p, deck, hearts, key, cached));
             if (!EndOverhaulConfig.deckOffThread()) take();
         }
-        if (puffCount == 0) return;
+        if (puffCount == 0 || deep && shown.scene.deck()) return; // on the way down the domain's clouds never flash back while the Heart's alone are worked out
         // Between builds every puff glides with the drift where the camera is: the cells in view all move very
         // nearly that way, and a build is never more than a few ticks old.
         double[] drift = deck ? BreathDeck.drift(cam.x - cx, cam.z - cz, radius, p) : new double[] {0, 0};

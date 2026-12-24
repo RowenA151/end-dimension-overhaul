@@ -46,6 +46,9 @@ public class TearSpireFeature extends Feature<TearSpireFeature.Config> {
                 Codec.floatRange(0f, 1f).fieldOf("crowned").forGetter(Config::crowned)).apply(i, Config::new));
     }
 
+    /** How far under the tears' surface a stand's foot lies: about on the sea floor. */
+    private static final int FOOT = 7;
+
     /** The most blocks a crystal leans out from its foot: with its own thickness it stays in the chunks round its own. */
     private static final int REACH = 10;
 
@@ -63,16 +66,12 @@ public class TearSpireFeature extends Feature<TearSpireFeature.Config> {
         ClusterLattice l = EndLattice.activeOrNull();
         double bed = l == null ? 1 : new CrystalReef(l.seed(), c.bedScale(), c.bedShare()).depth(ctx.origin().getX(), ctx.origin().getZ());
         if (bed <= 0) return false;
-        // The placement gives the column alone (a heightmap would stop at the shoal or the lake over it): down through the
-        // tears from their surface to the sea floor.
+        // The placement gives the column alone (a heightmap would stop at the shoal or the lake over it). The foot stands at one height, down
+        // where the sea floor lies, and what is under the floor is never set: a neighbour chunk's stand already in this column changes nothing.
         int sea = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL;
-        BlockPos.MutableBlockPos w = ctx.origin().mutable().setY(sea);
-        while (w.getY() > level.getMinBuildHeight() && !level.getBlockState(w).is(TEARS.get())) w.move(Direction.DOWN);
-        sea = w.getY() + 1;
-        while (w.getY() > level.getMinBuildHeight() && level.getBlockState(w).is(TEARS.get())) w.move(Direction.DOWN);
-        BlockState ground = level.getBlockState(w);
-        if (!ground.is(Blocks.OBSIDIAN) && !ground.is(Blocks.AMETHYST_BLOCK) && !ground.is(Blocks.CRYING_OBSIDIAN)) return false;
-        BlockPos o = w.above();
+        BlockPos.MutableBlockPos w = ctx.origin().mutable().setY(sea - 1);
+        if (!level.getBlockState(w).is(TEARS.get()) && !own(level.getBlockState(w))) return false;
+        BlockPos o = w.setY(sea - FOOT).immutable();
         double size = bed * (0.55 + 0.45 * r.nextDouble()); // the middle has small ones too
         int top = sea + 1 + c.riseMin() + (int) Math.round(size * Math.max(0, c.riseMax() - c.riseMin()));
         double thick = c.thickMin() + size * Math.max(0, c.thickMax() - c.thickMin());
@@ -90,32 +89,34 @@ public class TearSpireFeature extends Feature<TearSpireFeature.Config> {
                             if (top < lowest) return false;
                         }
         double height = top - o.getY();
-        List<CaveShapes.Crystal> stand = CrystalReef.stand(o.getX() + 0.5, o.getY() - 1, o.getZ() + 0.5, height + 1, Math.min(thick, height / 5),
+        List<CaveShapes.Crystal> stand = CrystalReef.stand(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, height, Math.min(thick, height / 5),
                 (int) Math.round(c.others() * (0.5 + 0.5 * size)), c.spread(), REACH, new java.util.SplittableRandom(r.nextLong()));
         BlockState obsidian = Blocks.OBSIDIAN.defaultBlockState(), crying = Blocks.CRYING_OBSIDIAN.defaultBlockState(),
                 amethyst = Blocks.AMETHYST_BLOCK.defaultBlockState(), budding = Blocks.BUDDING_AMETHYST.defaultBlockState();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         List<BlockPos> open = new ArrayList<>();
         int[] placed = {0};
-        int surface = sea;
         for (CaveShapes.Crystal k : stand)
             for (int cx = (o.getX() - reach) >> 4; cx <= (o.getX() + reach) >> 4; cx++)
                 for (int cz = (o.getZ() - reach) >> 4; cz <= (o.getZ() + reach) >> 4; cz++)
                     k.visit(0, cx << 4, cz << 4, (x, y, z, t, d) -> {
-                        if (y < o.getY() || !replaceable(level.getBlockState(p.set(x, y, z)))) return;
-                        // dark rock to the tears' surface, ragged where the crystal breaks out of it
-                        boolean root = y < surface - 1 + r.nextInt(3);
-                        level.setBlock(p, root ? r.nextFloat() < c.crying() ? crying : obsidian : amethyst, 2);
+                        // every roll is drawn whether the block is set or not, so what a neighbour chunk left here shifts none of the others
+                        boolean root = y < sea - 1 + r.nextInt(3), weeps = r.nextFloat() < c.crying(); // dark rock to the surface, ragged where the crystal breaks out of it
+                        if (!root && y > sea && d > -1) open.add(new BlockPos(x, y, z));
+                        if (!replaceable(level.getBlockState(p.set(x, y, z)))) return;
+                        level.setBlock(p, root ? weeps ? crying : obsidian : amethyst, 2);
                         placed[0]++;
-                        if (!root && y > surface && d > -1) open.add(p.immutable());
                     });
-        for (int i = 0; i < c.buddingOnTop() && !open.isEmpty(); i++) level.setBlock(open.remove(r.nextInt(open.size())), budding, 2);
+        for (int i = 0; i < c.buddingOnTop() && !open.isEmpty(); i++) {
+            BlockPos b = open.remove(r.nextInt(open.size()));
+            if (level.getBlockState(b).is(Blocks.AMETHYST_BLOCK)) level.setBlock(b, budding, 2);
+        }
         // a cluster on some of the points that end in the open
         for (CaveShapes.Crystal k : stand) {
             if (r.nextFloat() >= c.crowned()) continue;
             p.set(Math.floor(k.x() + k.ux() * k.length()), Math.floor(k.y() + k.uy() * k.length()) + 1, Math.floor(k.z() + k.uz() * k.length()));
             for (int i = 0; i < 3 && level.getBlockState(p.below()).isAir(); i++) p.move(Direction.DOWN);
-            if (p.getY() > surface && level.getBlockState(p).isAir() && crystal(level.getBlockState(p.below())))
+            if (p.getY() > sea && level.getBlockState(p).isAir() && crystal(level.getBlockState(p.below())))
                 level.setBlock(p, Blocks.AMETHYST_CLUSTER.defaultBlockState().setValue(AmethystClusterBlock.FACING, Direction.UP), 2);
         }
         return placed[0] > 0;
@@ -143,8 +144,13 @@ public class TearSpireFeature extends Feature<TearSpireFeature.Config> {
      */
     private static boolean bars(WorldGenLevel level, BlockPos p) {
         BlockState s = level.getBlockState(p);
-        if (s.isAir() || s.is(Blocks.OBSIDIAN) || s.is(Blocks.CRYING_OBSIDIAN) || s.is(Blocks.AMETHYST_BLOCK) || s.is(Blocks.BUDDING_AMETHYST)) return false;
+        if (s.isAir() || own(s)) return false;
         return !s.getFluidState().isEmpty() || s.isCollisionShapeFullBlock(level, p);
+    }
+
+    /** What the stands are built of. */
+    private static boolean own(BlockState s) {
+        return s.is(Blocks.OBSIDIAN) || s.is(Blocks.CRYING_OBSIDIAN) || crystal(s);
     }
 
     private static boolean crystal(BlockState s) {

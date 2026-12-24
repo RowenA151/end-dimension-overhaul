@@ -156,7 +156,8 @@ public final class DeepVeil {
     static float cloudsLeft(double y) {
         var level = Minecraft.getInstance().level;
         if (level == null || level.dimension() != Level.END || !UnderConfig.deepOn() || y >= UnderConfig.veilBottom()) return 1;
-        float deep = Mth.clamp((float) ((UnderConfig.veilBottom() - y) / UnderConfig.deepBlend()), 0, 1);
+        // gone in the first third of the way in: the highest shoals' tops lie within deepBlend of the veil
+        float deep = Mth.clamp((float) (3 * (UnderConfig.veilBottom() - y) / UnderConfig.deepBlend()), 0, 1);
         return Mth.lerp(deep, 1, (float) UnderConfig.deepCloudShow());
     }
 

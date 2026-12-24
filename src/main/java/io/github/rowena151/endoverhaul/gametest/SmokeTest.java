@@ -176,6 +176,7 @@ public final class SmokeTest {
                     }
             }
             require(sea > 50, "only " + sea + " sea columns looked at round the spawn domain");
+            require(sea - flanks > 40, "only " + (sea - flanks) + " sea columns clear of the crystals looked at round the spawn domain");
             require(shoals == 0, shoals + " shoal columns break the tears' surface near the spawn domain, e.g. " + shoalAt);
             require(highestFloor <= sl - 3, "the sea floor rises to y " + highestFloor + " near the spawn domain, at " + floorAt);
             EndOverhaul.LOGGER.info("SMOKE void sea: {} sea columns ({} on a tear spire's flank), highest floor y {}, no shoals", sea, flanks, highestFloor);
