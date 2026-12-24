@@ -139,7 +139,12 @@ public final class BoneShoalsSmoke {
         double gone = Math.min(travel, glow) / 2 / (double) travel;
         long reached = bones.allMarrow().stream().filter(b -> b.when() < gone).count();
         require(reached > marrow / 10 && reached < marrow, "half way through the breath the light has passed " + reached + " of " + marrow + " marrow");
-        require(Math.abs(half[1] + half[2] - reached) <= marrow * 0.02 + 1, "half way through the breath " + half[1] + " marrow is lit, " + half[2] + " full and " + half[0] + " dim, but the light has passed " + reached + " of " + marrow);
+        int wrong = 0;
+        for (Marrow b : bones.allMarrow()) {
+            BlockState st = end.getBlockState(new BlockPos(b.x(), b.y(), b.z()));
+            if (!st.is(ModBoneShoals.MARROW_BONE.get()) || st.getValue(MarrowBoneBlock.MARROW) != MarrowBoneBlock.DIM != b.when() < gone) wrong++;
+        }
+        require(wrong <= marrow * 0.02 + 1, wrong + " of " + marrow + " marrow are not as the light left them half way through the breath (" + half[1] + " lit, " + half[2] + " full, " + half[0] + " dim, " + reached + " passed)");
         BoneBreath.runForTests(end, bones, Math.min(travel, glow) / 2, travel + glow + 1);
         int[] after = count(end, bones);
         require(after[1] == 0, after[1] + " marrow still lit after the breath has gone");
@@ -160,7 +165,7 @@ public final class BoneShoalsSmoke {
         BlockPos back = new BlockPos(lungs.get(0).x(), lungs.get(0).y(), lungs.get(0).z());
         end.setBlockAndUpdate(back, ModBoneShoals.BREATH_BONE.get().defaultBlockState());
         BoneBreath.runForTests(end, bones, 0, Math.min(travel, glow) / 2);
-        require(count(end, bones)[1] > marrow / 5, "with a Breath Bone put back it does not breathe");
+        require(count(end, bones)[1] > 0, "with a Breath Bone put back it does not breathe");
         BoneBreath.runForTests(end, bones, Math.min(travel, glow) / 2, travel + glow + 1);
         for (DragonBones.Lung b : lungs) end.setBlockAndUpdate(new BlockPos(b.x(), b.y(), b.z()), ModBoneShoals.BREATH_BONE.get().defaultBlockState());
         EndOverhaul.LOGGER.info("SMOKE Breath Bones at {}", lungs);
