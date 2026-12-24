@@ -57,6 +57,10 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   `(.4, 'traveler', 'hole', {'pos': CORE, 'to': [x, y, z]})` lays the trial's one blink trap there while the trial is on; whoever stands on it is gone 0.7 s later, so cut the walk there (`films/dg_lantern_crypt.py`).
 - Caves: `ask "caves heart 3"` (any part of a cave biome's name) lists the nearest three with their middle, reach, roof, shaft, niche and giant crystals; `ask "plan X Y Z 16"` draws the floor round any place as steps from Y,
   `ask "blocks X Y Z 20 moth_roost"` finds blocks by a part of their name. `F.lifted('rider')` is a player off the ground whose walk's heights count, for whoever rises or sinks. Example: `films/pl_caves.py`.
+- The deep void: `ask deep` lists the shoals, lakes, air bell, fall, sunk ring, fallen crags and the Bone Shoals nearest the spawn Eyrie, `ask "open water X Z R"` where there is room to swim,
+  `ask "heights X Y Z R STEP"` a map of the ground (s: sculk).
+  `F.swimmer('name')` swims along a shot's `fly`; `dict(do='breath', tick=200)` sets the fallen dragon's breath so many ticks into its run (it leaves the jaws at 260);
+  `dict(do='charge', pos=[x, y, z])` sends a charge over the sculk from that block to the ring. Example: `films/pl_deep.py`.
 - Another dimension: a shot takes `dim='endoverhaul:dead_lattice'` (everything else as usual). `ask stray` (or `"stray grotto"`, `crystal`, `lantern`, `heart`, `breach`) finds the nearest Stray Doorway
   of each cave, makes the Strayed Hall behind it and lists its platforms, doors, cores and vaults. The halls are only made then, in that order, so a film of them has `first='stray'`. A plain command in `does` runs in the Overworld: put `execute in ... run` before it. Example: `films/dg_strayed_halls.py`.
 - With a graphics card: `python film/ingame/station.py FILM samples=8` does everything on that computer and packs the pictures.

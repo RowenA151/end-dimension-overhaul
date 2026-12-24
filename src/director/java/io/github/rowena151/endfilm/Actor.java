@@ -246,6 +246,7 @@ final class Actor {
         if (m != null && riding(t) && entity.getVehicle() != m.entity) entity.startRiding(m.entity, true);
         if (m != null && !riding(t) && entity.isPassenger()) entity.stopRiding();
         if (def.has("glide") && entity instanceof Stand s) s.glide(true);
+        if (def.has("swim") && entity instanceof Stand s) s.swims = true;
         if (def.has("pose")) entity.setPose(Pose.valueOf(def.get("pose").getAsString()));
     }
 
