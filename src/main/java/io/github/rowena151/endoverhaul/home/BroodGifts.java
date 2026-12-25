@@ -108,7 +108,6 @@ public final class BroodGifts {
         d.setBreed(h.kind);
         d.raise(pos);
         Vec3 at = d.roomBy(pos);
-        if (at == null) return false;
         d.moveTo(at.x, at.y, at.z, level.random.nextFloat() * 360, 0);
         if (!level.addFreshEntity(d)) return false;
         h.young = d.getUUID();
