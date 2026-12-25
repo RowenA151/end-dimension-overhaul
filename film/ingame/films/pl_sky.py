@@ -3,7 +3,7 @@ from studio import Film, LOOKS
 SKY = dict(LOOKS['low'], fill=.5, exposure=1.2, haze=.004)
 GREAT, CAVE = [142, 345, -273], [146, 336, -297]      # a Great Shoal: its middle, and the cave's floor under the vent
 CRAG, PERCH = [4088, 365, 3481], [4088, 397, 3492]    # the main crag of the Roost, and the bowl of the Elder Perch over it
-NEST = [77, 417, 37]                                  # a Wyrm nest with a stair of stones up to it
+NEST = [77, 419, 37]                                  # a Wyrm nest with a stair of stones up to it
 MOULT, SKIN = [-661, 387, 1632], [-677, 365, 1640]    # the great needle, and a skin slung between two others
 HALO, STAR = [-3515, 362, -2518], [-3515, 367, -2518]
 EGG = (NEST[0] - 2, NEST[1], NEST[2] + 2)
@@ -31,7 +31,7 @@ F.room('offer', 4.5, at=PERCH, eye=[(0, 5.6, 2.8, 6), (1.4, 5.5, 2.6, 5.9), (3, 
        title='The Elder Perch', text='Give the nest three Dragon Scales and an Elder Wyrm comes to carry you.')
 F.room('stair', 3, at=NEST, eye=[(0, 24, 7.6, 24), (4, 21.6, 7, 21.4)], look=[(0, 9, 0, 10), (4, 9, 1.4, 5)], fov=60, light=SKY, walk=dict(traveler=[(0, 10.5, -1, 17.5), (.9, 12.5, 0, 14.5), (1.7, 13.5, 1, 11.5), (2.3, 14.5, 1, 9.5), (3.1, 14.5, 2, 6.5), (4, 13.5, 3, 3.5)]), does=[(t, 'traveler', 'jump') for t in (.3, 1.2, 2.5, 3.3)],
        title='Wyrm Cradle', text='Stairs of broken stones wind up to the nests of the Wyrms.')
-F.room('eggs', 4, at=NEST, eye=[(0, 3.6, 2.7, 6), (5, 3, 2.6, 5.4)], look=[-1.8, 1.7, 0], fov=70, light=SKY, preroll=1.2, walk=dict(traveler=[(0, .8, 2.9), (.6, .2, 2.6), (2.6, .2, 2.6), (3.4, .3, 2.2)]), aim=dict(traveler=[(0, [-2, .3, 2]), (1.6, [-2, .3, 2]), (2.1, 'w1')]), wear=dict(traveler=dict(mainhand='minecraft:iron_pickaxe')),
+F.room('eggs', 4, at=NEST, eye=[(0, 3.6, 2.7, 6), (5, 3, 2.6, 5.4)], look=[-1.6, 1.1, .3], fov=70, light=SKY, preroll=1.2, walk=dict(traveler=[(0, .8, 2.9), (.6, .2, 2.6), (2.6, .2, 2.6), (3.4, .3, 2.2)]), aim=dict(traveler=[(0, [-2, .3, 2]), (1.6, [-2, .3, 2]), (2.1, 'w1')]), wear=dict(traveler=dict(mainhand='minecraft:iron_pickaxe')),
        cast=[('w1', 'endoverhaul:wyrm', [-4.5, 4.4, -4], 310), ('w2', 'endoverhaul:wyrm', [0, 4.8, -5.5], 350)], does=[(-1.1, END + 'setblock %d %d %d endoverhaul:wyrm_egg' % EGG), (.5, 'traveler', 'swing'), (.85, 'traveler', 'swing'), (1.2, 'traveler', 'mine', EGG)],
        title='Wyrm Eggs', text='Break one and the Wyrms near it turn on you.')
 F.room('moult', 3, at=MOULT, eye=[(0, -60, 6, 66), (4, -55, 6, 60)], look=[0, -4, 0], fov=60, light=SKY, walk=AWAY, preroll=3, cast=[dragon([-18, 4, 34], 90, MOULT, [-24, 4, 30])], title='The Moult', text='Dragons rub off their old skins here, and the skins bear your weight.')

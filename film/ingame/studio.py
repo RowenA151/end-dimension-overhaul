@@ -214,7 +214,7 @@ class Film:
                                                                                          creature=self.actors[a]['type'] != 'player', angle=angle)
                 rigs[a].append(dict(t=t + run, fps=acting.FPS, tracks=own))
             js = dict(name=s['name'], n=n, t=[t, t + s['dur']], see=see, size=s['size'], up=s['up'], fov=s['fov'], side=s['side'], lift=s['lift'],
-                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'fly', 'builds', 'facts', 'off', 'flip', 'heads', 'act', 'says')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
+                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'fly', 'builds', 'facts', 'off', 'flip', 'carried', 'heads', 'act', 'says')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
             if 'eye' in s['more']:  # told by places, not by what it shows; with eyeOf='name', atOf='name' counted from that actor
                 for k in ('see', 'near', 'look', 'from'): js.pop(k, None)
                 js['eye'], js['at'] = ([[k[0], *(k[1:] if of in js else move(k[1:]))] for k in s['more'][q]] for q, of in (('eye', 'eyeOf'), ('look', 'atOf')))

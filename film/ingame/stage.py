@@ -206,7 +206,7 @@ def on_air(F, d, s):
         if m[2] not in s['walk'] or float(m[5]) < 0 or float(m[3]) > 1 or float(m[6]) < 0 or float(m[4]) > 1: continue  # waits far off, or is out of the picture
         if a.get('type') == 'player' and not {'glide', 'swim', 'ride'} & set(a): way.setdefault(m[2], []).append((float(m[1]) - t0, float(m[9]), float(m[11].split()[1])))
     for who, w in way.items():
-        since = None
+        since = None; w = [q for q in w if not any(b <= q[0] <= e for b, e in s['more'].get('carried', {}).get(who, []))]
         for i in range(len(w) + 1):
             j = i
             while j and (i == len(w) or w[i][0] - w[j][0] < .2): j -= 1  # its speed over a fifth of a second: the heights are told to a tenth of a block

@@ -682,7 +682,7 @@ public final class Director {
         release();
         wait = (int) num(scene, shot == (int) num(scene, "firstShot", 0) ? "firstWait" : "wait", 60);
         settled = 0;
-        patience = System.nanoTime() + (far > 0 ? 45 : 120) * 1_000_000_000L; // the outermost chunks of a far shot may never come
+        patience = System.nanoTime() + (far > 0 ? 20 : 120) * 1_000_000_000L; // the outermost chunks of a far shot may never come
         step = Step.SETTLE;
     }
 
