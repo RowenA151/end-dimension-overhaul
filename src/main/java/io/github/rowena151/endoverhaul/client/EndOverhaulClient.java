@@ -153,6 +153,8 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCustodian.CUSTODIAN.get(), CustodianRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBosses.GREAT_CRAB.get(), GreatCrabRenderer::new); // 2026-12-25: bosses you call
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBosses.CRAB_BOULDER.get(), CrabBoulderRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBosses.THE_GATHERED.get(), GatheredRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBosses.GATHERED_HAND.get(), GatheredRenderer.Hand::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.STILLED.get(), StilledRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.CAST_OFF.get(), CastOffRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModMoult.RASP.get(), RaspRenderer::new);

@@ -30,7 +30,7 @@ from pathlib import Path
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sound_synth import *  # noqa: E402,F403
-from sound_samples import bell, cry, hit, hits, key, prompt, rec, shape  # noqa: E402
+from sound_samples import bell, cry, hit, hits, key, prompt, rec, recording, shape  # noqa: E402
 from small_sounds import KINDS, MORE, SMALL, part, reach  # noqa: E402
 from long_sounds import HEADROOM, LONG, halved, heard, loop  # noqa: E402
 from long_sounds import reach as far_beds  # noqa: E402
@@ -2914,6 +2914,173 @@ def _(R, v):
 def _(R, v):  # it bursts out of the ground, house and all, with a roar like a foghorn
     horn = mix((rec("cow_b", 0, 1.55, [(0, 0.34), (0.3, 0.42), (1, 0.3)], fade=(0.06, 0.7)), 0, 1), (rec("low_growl", 0.4, 1.6, 0.42, fade=(0.1, 0.8)), 0, 0.6))
     return space(R, mix((dragon_slam(R, 0.8, 0), 0, 1), (rec("debris", 0.3, 2.0, 0.7, fade=(0.01, 1.0)), 0.05, 0.8), (horn, 0.35, 0.8), (big_knock(R, 0.8, 1), 0.85, 0.5)), 1.4, 0.28, 2600)
+
+
+# ---------------------------------------------------------------- The Gathered: several who breathe at once, dry joints, wet ground
+
+def lasting(name, start, secs, speed, **kw):  # rec, but secs is how long it is heard, whatever the speed; less if the recording is over by then
+    pace = speed if not isinstance(speed, list) else sum(k for _, k in speed) / len(speed)
+    whole = len(recording(name)) / SR
+    dur = min(secs * pace, whole)
+    for at in (start, 0.0, 0.1, 0.25, 0.4, 0.8):  # somewhere there is something to hear
+        try:
+            return rec(name, min(at, whole - dur), dur, speed, **kw)
+        except ValueError:
+            continue
+    raise ValueError(f"{name}: nothing to hear")
+
+
+def many(R, name, starts, dur, speed, spread, amp=0.7, room=1.6):  # the same throat from several places, no two of them together
+    parts = [(lasting(name, a, dur, speed * R.uniform(0.93, 1.07), fade=(0.15 * dur, 0.35 * dur)), i * spread * R.uniform(0.7, 1.3), amp * (1 - 0.08 * i)) for i, a in enumerate(starts)]
+    return mix(*parts)
+
+
+def limb(R, k, v, n=7, gap=0.08):  # an arm with too many joints, one after another
+    return mix((hits(R, "knuckles", n, gap, 0.1, 0.62 * k, slow=0.95), 0, 1), (hits(R, "bones_crunch", max(2, n // 2), gap * 2, 0.1, 0.6 * k), 0.02, 0.45), (lasting("creak_a", 0.1 + 0.3 * v, n * gap, 0.5 * k, fade=(0.1, 0.15)), 0, 0.4))
+
+
+def wet_hand(R, k, v):  # a flat hand on wet ground: hits at 0
+    p = [1, 0.92, 1.07][v % 3] * k
+    return mix((hit("concrete_slap", v, 0.35, 0.6 * p), 0, 1), (unit(thump(R, 52 * p, 0.35, 1.1, 0.5)), 0, 0.7), (lasting("squelch", 0.1 + 0.25 * v, 0.4, 0.7 * p, fade=(0.005, 0.25)), 0.01, 0.5), (hits(R, "bones_rattle", 4, 0.05, 0.1, 0.7 * p), 0.03, 0.3))
+
+
+@sound("the_gathered.ambient", -21, 4, "The Gathered breathes")
+def _(R, v):  # not one breath but several, and somebody among them who whispers
+    p = [1, 0.92, 1.06, 0.96][v]
+    return space(R, mix((many(R, "dying_breath", [0.1, 0.9, 0.5], 1.3, 0.55 * p, 0.34), 0, 1), (lasting("whispers", 0.4 + 0.9 * v, 1.4, 0.62 * p, fade=(0.3, 0.6)), 0.5, 0.4), (lasting("groan", 0.1, 1.2, 0.45 * p, fade=(0.3, 0.5)), 0.3, 0.35)), 1.9, 0.36, 2200)
+
+
+@sound("the_gathered.hurt", -17, 4, "The Gathered hurts")
+def _(R, v):  # dry wood and a throat; the others answer a moment late
+    p = [1, 0.92, 1.07, 0.96][v]
+    cry = lasting(["gasp_a", "groan", "gasp_b", "groan"][v], [0.02, 0.2, 0.02, 0.6][v], 0.45, [(0, 0.66 * p), (1, 0.45 * p)], fade=(0.01, 0.2))
+    return space(R, mix((hit("bones_crunch", v, 0.3, 0.55 * p), 0, 1), (cry, 0.02, 0.8), (cry, 0.13, 0.35), (cry, 0.22, 0.2)), 1.2, 0.28, 2400)
+
+
+@sound("the_gathered.death", -11, 1, "The Gathered come apart")
+def _(R, v):  # 6.1 s with the clip: all of them breathe out, its arms give at 1.1 and 1.5 s, one after another lets go, and it is drawn under
+    out = many(R, "dying_breath", [0.1, 0.5, 0.9, 1.2, 0.3, 0.7], 1.9, 0.6, 0.62, 0.8)
+    chord = [(lasting("sing_glass", 0.3 + 0.15 * i, 2.4, k, fade=(0.5, 1.6)), 1.2 + 0.55 * i, 0.28) for i, k in enumerate((0.5, 0.6, 0.75, 0.67, 0.5))]
+    return space(R, mix((lasting("scream_hiss", 0.3, 1.0, [(0, 0.6), (1, 0.3)], fade=(0.03, 0.8)), 0, 0.7), (out, 0.4, 1), (limb(R, 0.9, 0, 6), 0.95, 0.6), (limb(R, 0.85, 1, 6), 1.4, 0.5), *chord,
+                         (lasting("ground", 0.1, 2.2, 0.5, fade=(0.5, 0.9)), 3.7, 0.7), (lasting("squelch", 0.2, 0.9, 0.5, fade=(0.1, 0.5)), 4.9, 0.4)), 2.6, 0.4, 2600)
+
+
+@sound("the_gathered.step", -28, 5, STEP)
+def _(R, v):  # the heel of a big hand, and its fingers after it
+    p = [1, 0.92, 1.07, 0.96, 1.03][v]
+    return mix((hit("concrete_slap", v % 3, 0.22, 0.52 * p), 0, 1), (hits(R, "stone_taps", 4, 0.028, 0.1, 0.75 * p), 0.03, 0.6), (hit("knuckles", v, 0.1, 0.6 * p), 0.05, 0.4))
+
+
+@sound("the_gathered.draw", -19, 3, "The Gathered draws back a hand")
+def _(R, v):  # 0.7 s: joint after joint, and a breath held
+    p = [1, 0.93, 1.06][v]
+    return space(R, mix((limb(R, p, v, 8, 0.085), 0, 1), (lasting("long_breath", 1.3, 0.7, [(0, 0.6 * p), (1, 0.9 * p)], back=True, fade=(0.2, 0.03)), 0, 0.5)), 0.9, 0.22, 2600)
+
+
+@sound("the_gathered.reach", -13, 3, "The Gathered reaches")
+def _(R, v):  # it closes a quarter of a second in
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((lasting("low_woosh", 0.1, 0.5, 1.1 * p, fade=(0.06, 0.2)), 0, 0.9), (hits(R, "knuckles", 6, 0.035, 0.1, 0.75 * p), 0, 0.5), (hit("bones_crunch", v, 0.35, 0.5 * p), 0.25, 1), (hit("walnut", v, 0.25, 0.4 * p), 0.25, 0.6),
+                         (unit(thump(R, 60 * p, 0.25, 1.1, 0.4)), 0.25, 0.5)), 0.9, 0.22, 2800)
+
+
+@sound("the_gathered.slap", -13, 3, "The Gathered's hand feels for somebody")
+def _(R, v):
+    return space(R, wet_hand(R, 1, v), 1.0, 0.24, 2400)
+
+
+@sound("the_gathered.pound", -10, 3, "The Gathered's hands come down")
+def _(R, v):
+    return mix((dragon_slam(R, 0.9, v), 0, 0.9), (wet_hand(R, 0.85, v), 0, 0.8), (wet_hand(R, 0.8, v + 1), 0.035, 0.5))
+
+
+@sound("the_gathered.hush", -15, 2, "The Gathered listens")
+def _(R, v):  # one breath in, by all of them at once, that stops short; then nothing but a ring at the edge of hearing
+    p = [1, 0.95][v]
+    inn = mix(*[(lasting("breath_scared", 0.1 + 0.3 * i, 0.8, [(0, 0.5 * p), (1, 0.75 * p)], back=True, fade=(0.3, 0.02)), 0.02 * i, 0.7) for i in range(3)])
+    return space(R, mix((inn, 0, 1), (lasting("long_breath", 1.3, 0.85, [(0, 0.5 * p), (1, 0.8 * p)], back=True, fade=(0.3, 0.02)), 0, 0.8), (lasting("sing_glass", 0.4, 2.4, 1.5 * p, fade=(0.6, 1.4)), 0.8, 0.14)), 1.4, 0.3, 3000)
+
+
+@sound("the_gathered.heart", -17, 2, "Something beats in the dark")
+def _(R, v):
+    p = [1, 0.94][v]
+    return space(R, mix((unit(thump(R, 46 * p, 0.22, 1.1, 0.3)), 0, 1), (lasting("pipe_thump", 0.05, 0.3, 0.45 * p), 0, 0.35), (unit(thump(R, 40 * p, 0.3, 1.1, 0.3)), 0.21, 0.75)), 1.3, 0.3, 900)
+
+
+@sound("the_gathered.slump", -14, 2, "The Gathered hangs open")
+def _(R, v):  # all of it breathes out and lets go
+    p = [1, 0.94][v]
+    return space(R, mix((many(R, "dying_breath", [0.1, 0.8, 0.4], 1.6, 0.5 * p, 0.16, 0.9), 0, 1), (limb(R, 0.85 * p, v, 6, 0.09), 0.1, 0.6), (lasting("creak_b", 0.2, 0.9, 0.5 * p, fade=(0.1, 0.4)), 0.35, 0.5), (lasting("squelch", 0.1 + 0.3 * v, 0.6, 0.5 * p, fade=(0.05, 0.3)), 0.6, 0.45)), 1.6, 0.32, 2200)
+
+
+@sound("the_gathered.fall", -13, 2, "The Gathered sinks on its arms")
+def _(R, v):
+    p = [1, 0.93][v]
+    return space(R, mix((unit(thump(R, 40 * p, 0.45, 1.2, 0.5)), 0, 1), (hit("bones_rattle", v, 0.5, 0.45 * p), 0, 0.7), (wet_hand(R, 0.7 * p, v), 0.02, 0.6), (lasting("debris", 0.4, 0.8, 0.7 * p, fade=(0.01, 0.5)), 0.05, 0.4)), 1.1, 0.24, 2200)
+
+
+@sound("the_gathered.scream", -7, 2, "The Gathered screams")
+def _(R, v):  # it lands a tenth of a second in: seven throats, none of them in tune with another
+    p = [1, 0.94][v]
+    voices = [("long_scream", 0.3, 0.42, 0.9), ("scream_hiss", 0.3, 0.55, 0.8), ("man_scream", 0.1, 0.5, 0.6), ("howler", 0.3, 0.6, 0.5), ("long_scream", 0.9, 0.3, 0.8)]
+    out = [(lasting(n, a, 2.0, [(0, 0.85 * k * p), (0.08, 1.05 * k * p), (0.5, k * p), (1, 0.6 * k * p)], fade=(0.015, 1.1)), 0.09 + 0.02 * i, amp) for i, (n, a, k, amp) in enumerate(voices)]
+    return space(R, mix((lasting("gasp_a", 0.02, 0.12, 0.7 * p, fade=(0.01, 0.02)), 0, 0.4), *out, (unit(thump(R, 38 * p, 0.7, 1.2, 0.5)), 0.1, 0.7), (lasting("thunder_a", 0.45, 1.8, 0.5 * p, fade=(0.004, 1.2)), 0.1, 0.4)), 2.6, 0.36, 2800)
+
+
+@sound("the_gathered.seek", -19, 3, "The Gathered feels about")
+def _(R, v):  # fingers over stone, a stop, a sniff
+    p = [1, 0.93, 1.06][v]
+    return space(R, mix((hits(R, "stone_taps", 9, 0.09, 0.1, 0.7 * p, slow=1.04), 0, 0.7), (lasting("rock_scrape", 0.1 + 0.3 * v, 0.7, 0.8 * p, fade=(0.1, 0.3)), 0.2, 0.35), (lasting("breath_scared", 0.1 + 0.3 * v, 0.5, 0.6 * p, back=True, fade=(0.15, 0.05)), 1.15, 0.7),
+                         (lasting("whispers", 0.6 + v, 0.9, 0.6 * p, fade=(0.2, 0.4)), 0.9, 0.35)), 1.3, 0.28, 2600)
+
+
+@sound("the_gathered.sink", -13, 2, "The Gathered goes under")
+def _(R, v):  # 1.6 s, drawn down through wet ground
+    p = [1, 0.94][v]
+    return space(R, mix((lasting("ground", 0.1, 1.6, [(0, 0.7 * p), (1, 0.4 * p)], fade=(0.2, 0.5)), 0, 1), (lasting("slime", 0.2, 1.3, 0.5 * p, fade=(0.2, 0.4)), 0.2, 0.7), (many(R, "dying_breath", [0.2, 0.9], 1.3, 0.45 * p, 0.3), 0.1, 0.6), (unit(rumble(R, 1.8, 26, 90)), 0, 0.5)), 1.2, 0.26, 1800)
+
+
+@sound("the_gathered.under", -13, 2, "Something comes up from below")
+def _(R, v):  # 1.2 s that grow under the feet
+    p = [1, 0.94][v]
+    return shape(mix((unit(rumble(R, 1.3, 28, 110)), 0, 1), (hits(R, "rocks", 10, 0.13, 0.1, 0.6 * p, slow=0.9), 0, 0.7), (limb(R, 0.7 * p, v, 12, 0.09), 0.05, 0.6)), [(0, 0.15), (0.6, 0.5), (0.95, 1), (1, 0.6)])
+
+
+@sound("the_gathered.rise", -10, 2, "The Gathered bursts out of the ground")
+def _(R, v):  # nine ticks before it bites: the ground goes a moment in, and it comes with a breath through every throat
+    p = [1, 0.94][v]
+    return space(R, mix((dragon_slam(R, 0.85 * p, v), 0.12, 1), (lasting("ground", 0.1, 0.5, 0.8 * p, fade=(0.1, 0.2)), 0, 0.7), (lasting("scream_hiss", 0.3, 0.9, [(0, 0.4 * p), (0.5, 0.7 * p), (1, 0.4 * p)], fade=(0.1, 0.5)), 0.12, 0.7), (hits(R, "knuckles", 8, 0.04, 0.1, 0.6 * p), 0.1, 0.4)), 1.4, 0.26, 2600)
+
+
+@sound("the_gathered.bite", -11, 2, "The Gathered's ribs snap shut")
+def _(R, v):
+    p = [1, 0.93][v]
+    return space(R, mix((hit("walnut", v, 0.4, 0.3 * p), 0, 1), (hit("bones_crunch", v, 0.45, 0.45 * p), 0, 1), (hit("wood_knock", v, 0.35, 0.4 * p), 0.012, 0.7), (unit(thump(R, 55 * p, 0.3, 1.1, 0.4)), 0, 0.6)), 1.0, 0.24, 2600)
+
+
+@sound("the_gathered.lose", -12, 3, "A face of The Gathered goes out")
+def _(R, v):  # a mask cracks, somebody breathes out for the last time, and the light rings down
+    p = [1, 0.92, 1.07][v]
+    return space(R, mix((hit("ceramic_a", 0, 0.4, 0.5 * p), 0, 0.9), (hit("bones_crunch", v, 0.4, 0.6 * p), 0, 0.9), (hits(R, "ceramic_b", 5, 0.09, 0.12, 0.7 * p, slow=1.1), 0.15, 0.45), (lasting("dying_breath", 0.1 + 0.3 * v, 1.4, 0.75 * p, fade=(0.1, 0.8)), 0.15, 0.7),
+                         (lasting("sing_glass", 0.4, 1.8, [(0, 0.8 * p), (1, 0.4 * p)], fade=(0.05, 1.2)), 0.05, 0.35)), 2.0, 0.34, 3200)
+
+
+@sound("the_gathered.haul", -13, 3, "The Gathered hauls itself up")
+def _(R, v):
+    p = [1, 0.94, 1.05][v]
+    return space(R, mix((lasting("rock_scrape", 0.05 + 0.2 * v, 0.8, 0.5 * p, fade=(0.1, 0.3)), 0, 1), (limb(R, 0.8 * p, v, 6, 0.1), 0, 0.7), (lasting("groan", 0.2 + 0.4 * v, 0.9, 0.42 * p, fade=(0.15, 0.4)), 0.05, 0.7), (lasting("debris", 0.3 + 0.4 * v, 0.9, 0.7 * p, fade=(0.02, 0.5)), 0.2, 0.5)), 1.4, 0.28, 2200)
+
+
+@sound("the_gathered.hand", -15, 3, "Fingers come up out of the ground")
+def _(R, v):  # it closes at 0.8 s (the_gathered.close)
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((hits(R, "pebbles", 7, 0.07, 0.1, 0.8 * p), 0, 0.7), (hits(R, "knuckles", 9, 0.08, 0.1, 0.8 * p, slow=0.92), 0.02, 0.8), (lasting("ground", 0.1 + 0.2 * v, 0.7, [(0, 0.7 * p), (1, 1.0 * p)], fade=(0.1, 0.15)), 0.05, 0.8)), 0.8, 0.22, 2800)
+
+
+@sound("the_gathered.close", -13, 3, "A hand closes")
+def _(R, v):
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((hit("bones_crunch", v, 0.3, 0.6 * p), 0, 1), (hit("walnut", v, 0.25, 0.45 * p), 0, 0.7), (hits(R, "knuckles", 5, 0.012, 0.1, 0.7 * p), 0, 0.6), (lasting("squelch", 0.1 + 0.25 * v, 0.3, 0.7 * p, fade=(0.005, 0.2)), 0.02, 0.4)), 0.7, 0.2, 2800)
 
 
 # ---------------------------------------------------------------- the small sounds between calls (small_sounds.py)

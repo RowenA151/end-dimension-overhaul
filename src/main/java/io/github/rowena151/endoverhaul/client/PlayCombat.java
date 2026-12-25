@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
  * Dev-only: the {@link PlayTour} scenes that try the combat gear on a platform over the End's void, case after case with the real
  * keys: {@code combat_bench} (damage against a target that stands still), {@code combat_sling}, {@code combat_gear},
  * {@code combat_brew}, {@code combat_fray}, {@code combat_struck} and {@code combat_swim} (peaceful creatures hit once, or fought to the end) and
- * {@code combat_duels} (everything that attacks, one on one) and {@code combat_crab} (the Great Crab). Each case logs one CASE line: how long, what each creature lost, how far it was moved, what it had on it,
+ * {@code combat_duels} (everything that attacks, one on one) {@code combat_crab} (the Great Crab) and {@code combat_gathered} (The Gathered). Each case logs one CASE line: how long, what each creature lost, how far it was moved, what it had on it,
  * what the player lost and what lay about after.
  */
 final class PlayCombat {
@@ -100,6 +100,7 @@ final class PlayCombat {
             case "combat_swim" -> PlayCombat::swim;
             case "combat_duels" -> PlayCombat::duels;
             case "combat_crab" -> PlayCombat::crab;
+            case "combat_gathered" -> PlayCombat::gathered;
             default -> PlayCombat::fray;
         };
         list.run();
@@ -268,6 +269,36 @@ final class PlayCombat {
         };
         add("the Great Crab, sword", "minecraft:diamond_sword", "", 3600, called, PlayCombat::strike);
         add("the Great Crab, bow", "minecraft:bow", "minecraft:arrow 64", 1200, called, draw(20, 3.0, 0.05));
+    }
+
+    /**
+     * The Gathered, called at a ring of the platform's own: fought with a sword by somebody who keeps still and quiet while it
+     * listens, by somebody who never does, and then only shot at.
+     */
+    private static void gathered() {
+        Runnable called = () -> {
+            BlockPos well = MID.offset(9, 0, 0);
+            level().setBlockAndUpdate(well.below(), Blocks.SCULK_CATALYST.defaultBlockState());
+            List<BlockPos> places = new ArrayList<>();
+            for (int k = 0; k < 7; k++) places.add(well.offset((int) Math.round(4 * Math.cos(k * Math.PI * 2 / 7)), 2, (int) Math.round(4 * Math.sin(k * Math.PI * 2 / 7))));
+            for (int k = 0; k < 7; k++) io.github.rowena151.endoverhaul.boss.BossCalls.stand(level(), well.below(), places, player(), new ItemStack(net.minecraft.world.item.Items.ECHO_SHARD));
+            io.github.rowena151.endoverhaul.boss.BossCalls.pour(level(), well.below(), player(), new ItemStack(io.github.rowena151.endoverhaul.registry.ModFirst.FIRST_LIQUID.get()));
+            for (var g : level().getEntitiesOfClass(io.github.rowena151.endoverhaul.boss.TheGathered.class, new AABB(well).inflate(3))) {
+                tallies.put(g, new Tally(g));
+                mark = g.getId();
+            }
+        };
+        Act quiet = (me, m, t) -> {
+            if (m instanceof io.github.rowena151.endoverhaul.boss.TheGathered g && g.act() == io.github.rowena151.endoverhaul.boss.TheGathered.HUSH) {
+                PlayTour.sneak = true;
+            } else {
+                PlayTour.sneak = false;
+                strike(me, m, t);
+            }
+        };
+        add("The Gathered, sword, quiet when it listens", "minecraft:diamond_sword", "", 3600, called, quiet);
+        add("The Gathered, sword, never quiet", "minecraft:diamond_sword", "", 2400, called, PlayCombat::strike);
+        add("The Gathered, bow", "minecraft:bow", "minecraft:arrow 64", 1200, called, draw(20, 3.0, 0.05));
     }
 
     /** The Overfull Brewer: a wild one let come, shot, held, settled; one's own among monsters. */

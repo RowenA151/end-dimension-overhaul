@@ -134,7 +134,7 @@
       "values": ["endoverhaul:wyrm_cradle"]
     },
     {
-      "entries": ["endoverhaul:hushed_scutter", "endoverhaul:hushed_peeled"],
+      "entries": ["endoverhaul:hushed_scutter", "endoverhaul:hushed_peeled", "endoverhaul:the_gathered"],
       "values": ["endoverhaul:hushed_shoals"]
     }
   ]

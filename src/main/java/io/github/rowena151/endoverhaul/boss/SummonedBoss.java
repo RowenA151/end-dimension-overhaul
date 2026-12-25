@@ -10,8 +10,10 @@ import io.github.rowena151.endoverhaul.entity.BossFighters;
 import io.github.rowena151.endoverhaul.entity.KeeperRules;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +28,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
@@ -37,11 +40,15 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.NotNull;
@@ -217,6 +224,96 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
         attr.removeModifier(COOP_HEALTH);
         if (mult > 1) attr.addPermanentModifier(new AttributeModifier(COOP_HEALTH, mult - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         setHealth(getMaxHealth() * share);
+    }
+
+    // ---------------------------------------------------------------- what its acts are made of
+
+    /** Toward {@code at}: straight where it can walk, round about where it can't, no nearer than {@code stop}, turning on the spot there. */
+    protected void approach(ServerLevel sl, Vec3 at, @Nullable Entity look, double stop, double speed) {
+        if (look != null) getLookControl().setLookAt(look, 12, 20);
+        Vec3 way = at.subtract(position()).multiply(1, 0, 1);
+        if (way.length() < stop) {
+            getNavigation().stop();
+            face(at, 0, 5);
+            return;
+        }
+        if ((look == null || hasLineOfSight(look)) && !horizontalCollision && ground(sl, way.normalize(), Math.min(3.5, getBbWidth() / 2 + 1.4))) {
+            getNavigation().stop();
+            getMoveControl().setWantedPosition(at.x, getY(), at.z, speed);
+        } else if (tickCount % 10 == 0) {
+            getNavigation().moveTo(at.x, at.y, at.z, speed);
+        }
+    }
+
+    /** Whether there is something to stand on {@code far} blocks {@code way}, no more than a few blocks down. */
+    protected boolean ground(ServerLevel sl, Vec3 way, double far) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int side = -1; side <= 1; side++) {
+            double x = getX() + way.x * far - way.z * side * 1.3, z = getZ() + way.z * far + way.x * side * 1.3;
+            boolean found = false;
+            for (int down = -2; down <= 4 && !found; down++) {
+                p.set(Mth.floor(x), Mth.floor(getY()) - down, Mth.floor(z));
+                found = !sl.getBlockState(p).getCollisionShape(sl, p).isEmpty();
+            }
+            if (!found) return false;
+        }
+        return true;
+    }
+
+    protected float yawTo(Vec3 at) {
+        return (float) (Mth.atan2(at.z - getZ(), at.x - getX()) * Mth.RAD_TO_DEG) - 90;
+    }
+
+    /** Turns to {@code at}, {@code lead} degrees short of it (for a claw that hangs to one side), {@code most} degrees a tick. */
+    protected void face(Vec3 at, float lead, float most) {
+        float yaw = Mth.approachDegrees(getYRot(), yawTo(at) - lead, most);
+        setYRot(yaw);
+        setYBodyRot(yaw);
+        setYHeadRot(yaw);
+    }
+
+    /** The point {@code right}, {@code up} and {@code ahead} blocks from its feet, as it stands. */
+    protected Vec3 from(double right, double up, double ahead) {
+        double r = yBodyRot * Mth.DEG_TO_RAD, s = Math.sin(r), c = Math.cos(r);
+        return position().add(-s * ahead - c * right, up, c * ahead - s * right);
+    }
+
+    protected static float lead(double right, double ahead) {
+        return (float) (Mth.atan2(right, ahead) * Mth.RAD_TO_DEG);
+    }
+
+    /** Those on its own side, whom its blows pass by. */
+    protected boolean spares(LivingEntity e) {
+        return false;
+    }
+
+    protected boolean mayHurt(LivingEntity e) {
+        return e != this && e.isAlive() && !spares(e) && !(e instanceof ArmorStand) && canAttack(e) && !(e instanceof SummonedBoss) && e.getVehicle() != this;
+    }
+
+    protected List<LivingEntity> within(Vec3 at, double r, double tall) {
+        return level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r, tall, r), e -> mayHurt(e) && Math.hypot(e.getX() - at.x, e.getZ() - at.z) <= r + e.getBbWidth() / 2);
+    }
+
+    protected boolean strike(LivingEntity e, double damage, Vec3 push) {
+        if (!e.hurt(damageSources().mobAttack(this), (float) damage)) return false;
+        double keeps = 1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+        e.push(push.x * keeps, push.y * keeps, push.z * keeps);
+        e.hurtMarked = true;
+        return true;
+    }
+
+    protected void say(Supplier<SoundEvent> what, float volume, float pitch) {
+        level().playSound(null, getX(), getY(0.4), getZ(), what.get(), getSoundSource(), volume, pitch * (0.96F + random.nextFloat() * 0.08F));
+    }
+
+    protected static BlockState under(ServerLevel sl, Vec3 at) {
+        BlockPos.MutableBlockPos p = BlockPos.containing(at).mutable().move(0, 1, 0);
+        for (int i = 0; i < 6; i++, p.move(0, -1, 0)) {
+            BlockState s = sl.getBlockState(p);
+            if (!s.getCollisionShape(sl, p).isEmpty() && s.getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL) return s;
+        }
+        return Blocks.BONE_BLOCK.defaultBlockState();
     }
 
     // ---------------------------------------------------------------- blows

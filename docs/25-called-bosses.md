@@ -1,6 +1,6 @@
 # 25. Bosses you call
 
-Rowen, 2026-12-25: bosses that have to be summoned on purpose, like the Wither, one for each layer of the End. They "CANNOT be the same vibe between ecosphere layers and their drops need to genuinely be useful and not some specific niche thing". Three are planned: the Great Crab on the surface, the Gathered in the deep, the True Wyrm in the sky. The Great Crab is built.
+Rowen, 2026-12-25: bosses that have to be summoned on purpose, like the Wither, one for each layer of the End. They "CANNOT be the same vibe between ecosphere layers and their drops need to genuinely be useful and not some specific niche thing". Three are planned: the Great Crab on the surface, the Gathered in the deep, the True Wyrm in the sky. The Great Crab and The Gathered are built.
 
 ## What they share (`boss/SummonedBoss`)
 
@@ -35,3 +35,29 @@ A piece of the house breaks off at each sixth of its health. In the end the hous
 - Code: `boss/GreatCrab` (acts), `boss/CrabRules` (pure maths), `boss/BossCalls` (the house), `boss/GreatShellBlock`.
 - Model, clips: `scripts/models/great_crab.py`, `great_crab_anims.py` (parts in `bosskit.py`). The block: `scripts/boss-blocks.py`. Music: `boss_great_crab` in `scripts/music/tracks.py`; a boss's own piece plays when `music.json` has a mood of its entity's name.
 - Tests: `CrabRulesTest`, `GreatCrabGameTests`. A bot fights it with real keys: `scripts/play.sh combat_crab`. On film: `film/ingame/films/great_crab.py`.
+
+## The Gathered (deep)
+
+Seven of the First who faded in one ring and set into one another: horror, in the dark, and it hunts by sound.
+
+**Calling it.** At a sunk ring of the Hushed Shoals (`under/SunkRing`), on the Sculk Catalyst in its dry well: an Echo Shard for each of the seven places (they hang over the heads and one over the empty place; sneaking with an empty hand takes one back), then a bottle of First Liquid. Not on Peaceful.
+
+**What it knows.** Nothing it does looks at where anybody is. It goes for the last thing a Sculk Sensor would have heard (`TheGathered.hear`): steps, blows, a landing arrow, a broken block. Sneaking and standing still are silent. A thrown thing sends it elsewhere. Creatures make no noise it cares for.
+
+**Fighting it.** 420 health. A face goes out at each seventh, and it rests less after each.
+
+| It does | Damage | What to do |
+| --- | --- | --- |
+| One arm goes out 9.5 blocks and closes | 14 | Be off the line to your last noise |
+| It gropes: a flat hand, the other, then both together | 11, 11, 16 | Sneak away while it slaps at where you were |
+| The hush: it draws in its breath and listens for two and a half seconds | | Do not move or strike. If all is still, its ribs hang open and blows count double |
+| Heard in the hush, or with somebody right under it: it screams | 8, and thrown back | Hands come up under whoever made the noise, three times (10 each): keep moving |
+| From its second lost face: down into the ground and up under a noise | 17 | The ground shakes there for a second first |
+
+A Goat Horn or an explosion within 14 blocks opens it as well, at most once every 30 seconds. If it can't get at a noise it sends hands there, or goes under.
+
+**What it leaves: the Gathered Heart.** Whoever sets it down leaves nothing behind when they die, in any dimension: all their drops go into the heart, with half their experience, all of it on a full beacon. Using it gives everything back and puts armor on again. One at a time each: the last set down or used. It comes before a charged End Respawn Anchor, which is then not charged for it; a grave mod that takes the drops first wins.
+
+- Code: `boss/TheGathered` (acts), `boss/GatheredHand`, `boss/GatheredRules` (pure maths), `boss/BossCalls` (the ring), `boss/GatheredHeartBlock`, `boss/HeartKeep` (who dies with one).
+- Model, clips: `scripts/models/the_gathered.py`, `the_gathered_anims.py`. Music: `boss_the_gathered`.
+- Tests: `GatheredRulesTest`, `TheGatheredGameTests`. A bot fights it: `scripts/play.sh combat_gathered`.

@@ -869,6 +869,25 @@ def _(R, v):  # small claws at work on metal, somewhere in it
     return mix((hit("knuckles", v % 2, 0.12, 1.1 * p), 0, 0.6), (hit("spoons", v % 2, 0.25, 0.9 * p), 0.09, 0.5), (hit("knuckles", (v + 1) % 2, 0.12, 1.2 * p), 0.2, 0.5), (rec("sing_glass", 0.4, 0.6, 1.0 * p, fade=(0.1, 0.3)), 0.15, 0.25))
 
 
+@sound("block.gathered_heart.beat", -24, 3, "Gathered Heart beats")
+def _(R, v):
+    p = pick(v, 0.95, 1.0, 1.05)
+    return mix((hit("stump_hit", 0, 0.22, 0.4 * p), 0, 0.9), (hit("stump_hit", 0, 0.22, 0.35 * p), 0.2, 0.6), (rec("dying_breath", 0.2 + 0.3 * v, 0.7, 0.8 * p, fade=(0.2, 0.3)), 0.25, 0.25))
+
+
+@sound("block.gathered_heart.take", -14, 2, "Gathered Heart takes in what somebody left")
+def _(R, v):  # drawn in from everywhere at once, and shut
+    p = pick(v, 0.95, 1.05)
+    return mix((rec("whoosh_long", 0.2, 0.9 * 0.8 * p, 0.8 * p, back=True, fade=(0.1, 0.04)), 0, 0.8), (rec("whispers", 0.6 + v, 0.9 * 0.7 * p, 0.7 * p, fade=(0.3, 0.05)), 0, 0.5), (hit("bones_crunch", v, 0.3, 0.6 * p), 0.88, 0.7),
+               (rec("bowl_hit", 0, 1.1, 0.45 * p, fade=(0.003, 1.2)), 0.9, 0.6), (hit("stump_hit", 0, 0.3, 0.4 * p), 0.9, 0.7))
+
+
+@sound("block.gathered_heart.give", -16, 2, "Gathered Heart gives back")
+def _(R, v):
+    p = pick(v, 0.95, 1.05)
+    return mix((rec("dying_breath", 0.3, 0.9, 0.8 * p, fade=(0.1, 0.5)), 0, 0.6), (rec("bowl_mid", 0, 1.6, 0.6 * p, fade=(0.005, 1.0)), 0.08, 0.5), (rec("bowl_high", 0, 1.4, 0.75 * p, fade=(0.005, 0.9)), 0.24, 0.4), (rec("velvet_bag", 0.1, 0.5, 0.9 * p, fade=(0.02, 0.25)), 0.1, 0.6))
+
+
 # ---- gates, relays, the Lattice
 
 @sound("rift.travel", -13, 2, "Something passes through a Rift Gate")

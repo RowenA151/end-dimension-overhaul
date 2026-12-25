@@ -683,6 +683,38 @@ def too_big_for_the_house():
     return s.mix({'lo': dict(dry=.8, wet=.15, rt=2, lp=2600), 'bo': dict(dry=.7, wet=.22, rt=2.4), 'tu': dict(dry=.55, wet=.25, rt=2.6), 'cl': dict(dry=.7, wet=.2, rt=2), 'st': dict(dry=.7, wet=.2, rt=2.4), 'dr': dict(dry=.55, wet=.3, rt=3, lp=3200), 'ro': dict(dry=.4, wet=.3, rt=3, lp=2500),
                   'br': dict(dry=.45, wet=.35, rt=3.2), 'wo': dict(dry=.6, wet=.28, rt=2.8), 'hi': dict(dry=.3, wet=.4, rt=4, lp=5000)}, -18.5, .3, 3)
 
+@track('boss_the_gathered', 0, 'Seven in the Ring', the_gathered=1)
+def seven_in_the_ring():
+    # The Gathered: it listens, so the music leaves holes. A heart that is not quite in time, fingers on wood, seven voices a half step apart,
+    # and one low call that never finishes. E phrygian, whose second is no step at all.
+    s = Song(150, 141); bar = 2.6; T = lambda b: 1.5 + b * bar; low = ['e2', 'e2', 'c2', 'e2', 'f2', 'e2', 'b1', 'e2']
+    for b in range(56):
+        hush = b % 14 in (11, 12); full = b >= 14 and not hush  # everything stops, and you hear yourself
+        r = n(low[b % 8])
+        if not hush:
+            drum(s, T(b), .75 if full else .5, 'e2'); drum(s, T(b) + .42, .5 if full else .32, 'e2')
+            line(s, 'cb', bass, [(r, bar * .9)], T(b), .5 if full else .34, 0, .3, .8, .1, 60)
+        if full:
+            hits = (0, .325, .65, 1.3, 1.625, 2.275) if b % 2 else (0, .65, .975, 1.625, 1.95)
+            for k, x in enumerate(hits): s.play('st', spic_c(), r + 12, T(b) + x, None, 100 if k in (0, 3) else 62, .75 if k in (0, 3) else .42, .25, loose=.012)
+            if b % 4 == 3: s.play('ro', timp_roll(), 'e2', T(b) + bar * .4, bar * .6, 70, .5, 0, a=1.2, r=.1, free=True)
+        if b % 2 == 0 and not hush:
+            for k in range(3 + b % 5): s.play('fi', marimba(), n('e4') + (0, 1, 7, 8, 3)[(b + k) % 5], T(b) + 1.45 + .11 * k, None, 60, .34 - .03 * k, (-.5, .5)[k % 2], loose=.03)
+        if hush and b % 14 == 11:
+            line(s, 'gl', trem_v, [('b5', bar * 1.9)], T(b) + .3, .17, .3, 1.6, .2, .05)
+            s.play('be', tubular(), 'e4', T(b), None, 45, .3)
+    # the seven, a half step apart, thicker each time
+    for b, notes in ((4, 'e4 f4'), (8, 'e4 f4 b4'), (18, 'e4 f4 b4 c5'), (28, 'e4 f4 a4 b4 c5'), (32, 'b3 e4 f4 a4 b4'), (42, 'b3 c4 e4 f4 b4 c5 e5'), (46, 'b3 c4 e4 f4 g4 b4 c5')):
+        strings(s, 'cl', notes.split(), T(b), bar * 3.6, .34 + .02 * len(notes), 2.2, 1.4)
+    call = [('e3', 2.6), ('b3', 1.3), ('c4', 2.6), ('b3', 1.3), ('f3', 5.2)]  # and no way home
+    line(s, 'tr', trombone, call, T(14), .7, .2, .2, .8, .08, 95); line(s, 'tr', trombone, call, T(28), .8, .2, .2, .8, .08, 100)
+    line(s, 'hn', horn, [(q, d) for q, (_, d) in zip(('b3', 'e4', 'g4', 'e4', 'c4'), call)], T(33), .6, -.35, .2, .8, .08, 95)
+    line(s, 'vc', cellos, [('e4', 1.3), ('f4', 1.3), ('e4', 2.6), ('b3', 1.3), ('c4', 1.3), ('b3', 5.2)], T(19), .6, -.15, .15, .8, .12)
+    for b in (42, 47): line(s, 'tr', trombone, call, T(b), .95, .2, .1, .8, .06, 115); line(s, 'tu', tuba, [(n(q) - 12, d) for q, d in call], T(b), .8, 0, .1, .7, .05, 110); line(s, 'hn', horn, [(q, d) for q, (_, d) in zip(('f3', 'c4', 'd4', 'c4', 'g3'), call)], T(b) + 1.3, .55, -.4, .1, .9, .08, 105)
+    drum(s, T(56), .9, 'e2'); s.play('be', tubular(), 'e4', T(56), None, 60, .4); line(s, 'cb', bass, [('e2', 3)], T(56), .5, 0, .1, 2, .1, 60)
+    return s.mix({'dr': dict(dry=.6, wet=.35, rt=4.5, lp=900), 'cb': dict(dry=.4, wet=.35, rt=5, lp=1400), 'st': dict(dry=.6, wet=.28, rt=3, lp=4200), 'ro': dict(dry=.3, wet=.4, rt=5, lp=1600), 'fi': dict(dry=.5, wet=.4, rt=4, lp=3600), 'gl': dict(dry=.15, wet=.5, rt=7, lp=7000),
+                  'be': dict(dry=.1, wet=.5, rt=9, lp=2000), 'cl': dict(dry=.25, wet=.5, rt=7, lp=3000), 'tr': dict(dry=.4, wet=.42, rt=5), 'hn': dict(dry=.2, wet=.5, rt=6, lp=2800), 'vc': dict(dry=.35, wet=.45, rt=6, lp=3000), 'tu': dict(dry=.45, wet=.35, rt=5)}, -18.5, .3, 5)
+
 @track('after_the_fall', 0, 'After the Fall', after=1)
 def after_the_fall():
     # The dragon is dead and the sky is very large. One cello finishes the call; the horns take it up; nobody cheers. D dorian.

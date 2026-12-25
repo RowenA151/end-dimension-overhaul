@@ -211,7 +211,7 @@ final class PlayTour {
                 case "moult", "boneshoals", "waters", "cliffglide", "cityaltar", "journey", "eyriebow", "eyriesword" -> PlayPlaces.scene(sink, scene, name, ax, az, perch, c);
                 // creatures put to use as a player would, mostly at home in the Overworld (PlayUses)
                 case "uses_lith", "uses_chime", "uses_shadow", "uses_mole", "uses_moth", "uses_stilled", "uses_hive", "uses_rasp" -> PlayUses.scene(sink, scene, name);
-                case "combat_bench", "combat_sling", "combat_gear", "combat_brew", "combat_fray", "combat_struck", "combat_swim", "combat_duels", "combat_crab" -> PlayCombat.scene(sink, scene, name);
+                case "combat_bench", "combat_sling", "combat_gear", "combat_brew", "combat_fray", "combat_struck", "combat_swim", "combat_duels", "combat_crab", "combat_gathered" -> PlayCombat.scene(sink, scene, name);
                 case "relays", "kelpclimb", "cradleway", "mothlead", "quarrels", "wayposts", "wellbed", "waystones" -> PlayTreks.scene(sink, scene, name, perch);
                 case "fightveilwing", "fightwyrms", "fightelder" -> scene(sink, scene, () -> PlaySky.place(name), 1500, Bot.USES, "advancement grant @s only minecraft:end/kill_dragon"); // the sky's dragonkind (PlaySky)
                 case "voidworm" -> scene(sink, scene, () -> PlayWorm.place(perch[0] - 160.5, perch[1] - 160.5), 6000, Bot.USES); // Alex's Mobs' Void Worm (PlayWorm)

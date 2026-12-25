@@ -1130,6 +1130,14 @@
       }
     ]
   },
+  "music.end.boss_the_gathered": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/boss_the_gathered",
+        "stream": true
+      }
+    ]
+  },
   "music.end.after_the_fall": {
     "sounds": [
       {
@@ -14718,6 +14726,301 @@
       {
         "name": "endoverhaul:entity/great_crab/murmur6",
         "attenuation_distance": 30
+      }
+    ]
+  },
+  "block.gathered_heart.beat": {
+    "subtitle": "subtitles.endoverhaul.block.gathered_heart.beat",
+    "sounds": [
+      "endoverhaul:block/gathered_heart/beat1",
+      "endoverhaul:block/gathered_heart/beat2",
+      "endoverhaul:block/gathered_heart/beat3"
+    ]
+  },
+  "block.gathered_heart.take": {
+    "subtitle": "subtitles.endoverhaul.block.gathered_heart.take",
+    "sounds": [
+      "endoverhaul:block/gathered_heart/take1",
+      "endoverhaul:block/gathered_heart/take2"
+    ]
+  },
+  "block.gathered_heart.give": {
+    "subtitle": "subtitles.endoverhaul.block.gathered_heart.give",
+    "sounds": [
+      "endoverhaul:block/gathered_heart/give1",
+      "endoverhaul:block/gathered_heart/give2"
+    ]
+  },
+  "entity.the_gathered.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.ambient",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/ambient1",
+      "endoverhaul:entity/the_gathered/ambient2",
+      "endoverhaul:entity/the_gathered/ambient3",
+      "endoverhaul:entity/the_gathered/ambient4"
+    ]
+  },
+  "entity.the_gathered.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.hurt",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/hurt1",
+      "endoverhaul:entity/the_gathered/hurt2",
+      "endoverhaul:entity/the_gathered/hurt3",
+      "endoverhaul:entity/the_gathered/hurt4"
+    ]
+  },
+  "entity.the_gathered.death": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.death",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/death1"
+    ]
+  },
+  "entity.the_gathered.step": {
+    "subtitle": "subtitles.block.generic.footsteps",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/step1",
+      "endoverhaul:entity/the_gathered/step2",
+      "endoverhaul:entity/the_gathered/step3",
+      "endoverhaul:entity/the_gathered/step4",
+      "endoverhaul:entity/the_gathered/step5"
+    ]
+  },
+  "entity.the_gathered.draw": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.draw",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/draw1",
+      "endoverhaul:entity/the_gathered/draw2",
+      "endoverhaul:entity/the_gathered/draw3"
+    ]
+  },
+  "entity.the_gathered.reach": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.reach",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/reach1",
+      "endoverhaul:entity/the_gathered/reach2",
+      "endoverhaul:entity/the_gathered/reach3"
+    ]
+  },
+  "entity.the_gathered.slap": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.slap",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/slap1",
+      "endoverhaul:entity/the_gathered/slap2",
+      "endoverhaul:entity/the_gathered/slap3"
+    ]
+  },
+  "entity.the_gathered.pound": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.pound",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/pound1",
+      "endoverhaul:entity/the_gathered/pound2",
+      "endoverhaul:entity/the_gathered/pound3"
+    ]
+  },
+  "entity.the_gathered.hush": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.hush",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/hush1",
+      "endoverhaul:entity/the_gathered/hush2"
+    ]
+  },
+  "entity.the_gathered.heart": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.heart",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/heart1",
+      "endoverhaul:entity/the_gathered/heart2"
+    ]
+  },
+  "entity.the_gathered.slump": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.slump",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/slump1",
+      "endoverhaul:entity/the_gathered/slump2"
+    ]
+  },
+  "entity.the_gathered.fall": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.fall",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/fall1",
+      "endoverhaul:entity/the_gathered/fall2"
+    ]
+  },
+  "entity.the_gathered.scream": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.scream",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/scream1",
+      "endoverhaul:entity/the_gathered/scream2"
+    ]
+  },
+  "entity.the_gathered.seek": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.seek",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/seek1",
+      "endoverhaul:entity/the_gathered/seek2",
+      "endoverhaul:entity/the_gathered/seek3"
+    ]
+  },
+  "entity.the_gathered.sink": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.sink",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/sink1",
+      "endoverhaul:entity/the_gathered/sink2"
+    ]
+  },
+  "entity.the_gathered.under": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.under",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/under1",
+      "endoverhaul:entity/the_gathered/under2"
+    ]
+  },
+  "entity.the_gathered.rise": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.rise",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/rise1",
+      "endoverhaul:entity/the_gathered/rise2"
+    ]
+  },
+  "entity.the_gathered.bite": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.bite",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/bite1",
+      "endoverhaul:entity/the_gathered/bite2"
+    ]
+  },
+  "entity.the_gathered.lose": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.lose",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/lose1",
+      "endoverhaul:entity/the_gathered/lose2",
+      "endoverhaul:entity/the_gathered/lose3"
+    ]
+  },
+  "entity.the_gathered.haul": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.haul",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/haul1",
+      "endoverhaul:entity/the_gathered/haul2",
+      "endoverhaul:entity/the_gathered/haul3"
+    ]
+  },
+  "entity.the_gathered.hand": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.hand",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/hand1",
+      "endoverhaul:entity/the_gathered/hand2",
+      "endoverhaul:entity/the_gathered/hand3"
+    ]
+  },
+  "entity.the_gathered.close": {
+    "subtitle": "subtitles.endoverhaul.entity.the_gathered.close",
+    "sounds": [
+      "endoverhaul:entity/the_gathered/close1",
+      "endoverhaul:entity/the_gathered/close2",
+      "endoverhaul:entity/the_gathered/close3"
+    ]
+  },
+  "entity.the_gathered.breath": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/the_gathered/breath1",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/breath2",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/breath3",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/breath4",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/breath5",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/breath6",
+        "attenuation_distance": 26
+      }
+    ]
+  },
+  "entity.the_gathered.fidget": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/the_gathered/fidget1",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/fidget2",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/fidget3",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/fidget4",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/fidget5",
+        "attenuation_distance": 26
+      }
+    ]
+  },
+  "entity.the_gathered.shift": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/the_gathered/shift1",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/shift2",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/shift3",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/shift4",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/shift5",
+        "attenuation_distance": 26
+      }
+    ]
+  },
+  "entity.the_gathered.murmur": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/the_gathered/murmur1",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/murmur2",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/murmur3",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/murmur4",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/murmur5",
+        "attenuation_distance": 26
+      },
+      {
+        "name": "endoverhaul:entity/the_gathered/murmur6",
+        "attenuation_distance": 26
       }
     ]
   }

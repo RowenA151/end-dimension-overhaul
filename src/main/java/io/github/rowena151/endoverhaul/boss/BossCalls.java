@@ -1,7 +1,10 @@
 package io.github.rowena151.endoverhaul.boss;
 
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModBosses;
+import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.under.SunkRing;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -9,26 +12,39 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
 /** How the bosses are called (Rowen 2026-12-25): on purpose, by something you build or do, never by accident. */
 public final class BossCalls {
     private BossCalls() {}
+
+    /** On the Echo Shards that stand over a sunk ring's places. */
+    private static final String STANDS = "endoverhaul.ring_echo";
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((BlockEvent.EntityPlaceEvent e) -> {
@@ -42,6 +58,19 @@ public final class BossCalls {
             // on the server alone: a client that refused would hold on to somebody long let go. Only sneaking off is refused, never a teleport
             if (e.isDismounting() && !e.getLevel().isClientSide() && e.getEntityMounting().isShiftKeyDown() && e.getEntityBeingMounted() instanceof GreatCrab c && c.grips(e.getEntityMounting())) e.setCanceled(true);
         });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> {
+            if (!(e.getLevel().getBlockState(e.getPos()).is(Blocks.SCULK_CATALYST)) || e.getEntity().isSpectator()) return;
+            boolean echo = e.getItemStack().is(Items.ECHO_SHARD), liquid = e.getItemStack().is(ModFirst.FIRST_LIQUID.get());
+            boolean back = e.getItemStack().isEmpty() && e.getHand() == InteractionHand.MAIN_HAND && e.getEntity().isShiftKeyDown();
+            if (!echo && !liquid && !back || !(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
+            SunkRing.Site ring = SunkRing.nearest(EndLattice.get(level.getServer()), e.getPos().getX(), e.getPos().getZ(), 4);
+            if (ring == null || !ring.heart().equals(e.getPos())) return;
+            if (!(echo ? stand(level, ring.heart(), ring.places(), e.getEntity(), e.getItemStack()) : liquid ? pour(level, ring.heart(), e.getEntity(), e.getItemStack()) : take(level, ring.heart(), e.getEntity()))) return;
+            e.setCanceled(true);
+            e.setCancellationResult(InteractionResult.SUCCESS);
+        });
+        NeoForge.EVENT_BUS.addListener(TheGathered::onGameEvent);
+        HeartKeep.register();
         // whoever leaves the game in its claw would take it with them into their own save
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (e.getEntity().getVehicle() instanceof SummonedBoss b) b.letGo();
@@ -98,5 +127,74 @@ public final class BossCalls {
     private static GreatCrab refuse(@Nullable Player by, String why) {
         if (by != null) by.displayClientMessage(Component.translatable("message.endoverhaul.great_crab." + why), true);
         return null;
+    }
+
+    // ---------------------------------------------------------------- a sunk ring, filled again
+
+    /** The Echo Shards standing round the well at {@code heart}. */
+    private static List<Display.ItemDisplay> standing(ServerLevel level, BlockPos heart) {
+        return level.getEntitiesOfClass(Display.ItemDisplay.class, new AABB(heart).inflate(7, 6, 7), d -> d.getTags().contains(STANDS));
+    }
+
+    /** One of the seven stands again, for one Echo Shard: over the next of {@code places} that nobody is at. Public for tests. */
+    public static boolean stand(ServerLevel level, BlockPos heart, List<BlockPos> places, Player by, ItemStack echo) {
+        List<Display.ItemDisplay> there = standing(level, heart);
+        BlockPos free = places.stream().filter(p -> there.stream().noneMatch(d -> d.blockPosition().equals(p))).findFirst().orElse(null);
+        if (free == null) {
+            by.displayClientMessage(Component.translatable("message.endoverhaul.the_gathered.full"), true);
+            return true;
+        }
+        CompoundTag tag = new CompoundTag();
+        tag.putString("id", "minecraft:item_display");
+        tag.put("item", new ItemStack(Items.ECHO_SHARD).save(level.registryAccess()));
+        tag.putString("billboard", "vertical");
+        CompoundTag bright = new CompoundTag();
+        bright.putInt("sky", 15);
+        bright.putInt("block", 15);
+        tag.put("brightness", bright);
+        if (!(EntityType.loadEntityRecursive(tag, level, e -> e) instanceof Display.ItemDisplay d)) return false;
+        d.setPos(Vec3.atCenterOf(free));
+        d.addTag(STANDS);
+        if (!level.addFreshEntity(d)) return false;
+        echo.consume(1, by);
+        level.sendParticles(ParticleTypes.SCULK_SOUL, d.getX(), d.getY() - 0.6, d.getZ(), 6, 0.15, 0.4, 0.15, 0.02);
+        level.playSound(null, free, ModSounds.THE_GATHERED_SEEK.get(), SoundSource.HOSTILE, 1, 0.8F + there.size() * 0.07F);
+        by.displayClientMessage(Component.translatable("message.endoverhaul.the_gathered.stand", there.size() + 1, places.size()), true);
+        return true;
+    }
+
+    /** Sneaking, with nothing in hand: one of the shards back. */
+    public static boolean take(ServerLevel level, BlockPos heart, Player by) {
+        List<Display.ItemDisplay> there = standing(level, heart);
+        if (there.isEmpty()) return false;
+        there.getLast().discard();
+        by.getInventory().placeItemBackInInventory(new ItemStack(Items.ECHO_SHARD));
+        return true;
+    }
+
+    /** First Liquid into the dry well: with all seven there, they get up. Public for tests. */
+    public static boolean pour(ServerLevel level, BlockPos heart, Player by, ItemStack liquid) {
+        List<Display.ItemDisplay> there = standing(level, heart);
+        String why = level.getDifficulty() == Difficulty.PEACEFUL ? "peaceful" : there.size() < GatheredRules.FACES ? "missing" : null;
+        if (why != null) {
+            by.displayClientMessage(Component.translatable("message.endoverhaul.the_gathered." + why, there.size(), GatheredRules.FACES), true);
+            return true;
+        }
+        TheGathered g = ModBosses.THE_GATHERED.get().create(level);
+        if (g == null) return false;
+        g.moveTo(heart.getX() + 0.5, heart.getY() + 1, heart.getZ() + 0.5, 0, 0);
+        g.setYRot((float) Math.toDegrees(Math.atan2(by.getZ() - g.getZ(), by.getX() - g.getX())) - 90);
+        g.setYBodyRot(g.getYRot());
+        g.setYHeadRot(g.getYRot());
+        if (!level.addFreshEntity(g)) return true; // another mod would not have it: nothing is used up
+        g.arrive(); // only now: a clip goes to those who see it already
+        for (Display.ItemDisplay d : there) {
+            level.sendParticles(ParticleTypes.SCULK_SOUL, d.getX(), d.getY(), d.getZ(), 8, 0.2, 0.3, 0.2, 0.05);
+            d.discard();
+        }
+        level.playSound(null, heart, ModSounds.FIRST_LIQUID_SPILL.get(), SoundSource.BLOCKS, 1, 0.8F);
+        if (!by.hasInfiniteMaterials()) by.getInventory().placeItemBackInInventory(new ItemStack(Items.GLASS_BOTTLE));
+        liquid.consume(1, by);
+        return true;
     }
 }
