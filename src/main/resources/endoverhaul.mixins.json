@@ -156,6 +156,8 @@
     "LevelRendererRiderMixin",
     "ClipReaderMixin",
     "PackedFramesMixin",
-    "PackedFramesLookupMixin"
+    "PackedFramesLookupMixin",
+    "ToastsInLatticeMixin",
+    "GuiInLatticeMixin"
   ]
 }
