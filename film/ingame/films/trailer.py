@@ -35,12 +35,12 @@ act('home',
     ('pl_shelf', 'land', 4.5, dict(fade=(1, 0), hush=.5, card=[(.8, 4.5, 'THE END', 'T')])))
 # 2. the land
 act('land',
-    ('pl_wastes', 'land', 5, dict(keep=3.6)), ('trailer_own', 'grove', 4), ('trailer_own', 'crowns', 4), ('trailer_dive', 'kelp', 5, dict(keep=4.4)), ('pl_duskcap', 'forest', 3), ('pl_duskcap', 'bounce', 4.2), ('pl_duskcap', 'glide', 3.4), ('trailer_dive', 'ribbon', 5, dict(keep=4.2)), ('trailer_dive', 'fen', 4.5, dict(keep=3.6)), ('pl_obsidian', 'wave', 5, dict(keep=3)), ('pl_obsidian', 'islet', 4.5, dict(skip=1, keep=3)), ('pl_wastes', 'stacks', 3, dict(exposure=0.85)),
+    ('pl_wastes', 'land', 5, dict(keep=3.6)), ('trailer_own', 'grove', 4), ('trailer_own', 'crowns', 4), ('trailer_dive', 'kelp', 5, dict(exposure=0.8, keep=4.4)), ('pl_duskcap', 'forest', 3), ('pl_duskcap', 'bounce', 4.2), ('pl_duskcap', 'glide', 3.4), ('trailer_dive', 'ribbon', 5, dict(keep=4.2)), ('trailer_dive', 'fen', 4.5, dict(exposure=0.95, keep=3.6)), ('pl_obsidian', 'wave', 5, dict(exposure=0.8, keep=3)), ('pl_obsidian', 'islet', 4.5, dict(skip=1, keep=3)), ('pl_wastes', 'stacks', 3, dict(exposure=0.85)),
     ('pl_inverted', 'step', 3.3), ('pl_inverted', 'caught', 4.5), ('pl_inverted', 'walk', 3.5), ('pl_inverted', 'rolled', 4, dict(keep=3.4)), ('pl_inverted', 'wings', 5, dict(keep=4)))
 # 3. who lives there
 act('life',
     ('deepfolk', 'ferry', 6, dict(exposure=0.8, skip=.6, keep=4.4)), ('eco_tears', 'join', 4, dict(exposure=0.7, keep=3.4)), ('eco_stone', 'feed', 4, dict(keep=3.4)), ('eco_grove', 'calf', 4, dict(exposure=0.8, keep=3.2)), ('hard_crabs', 'trade', 12, dict(skip=1, keep=5.4)),
-    ('meetings', 'picks', 6.5, dict(skip=1, keep=3.6)), ('pl_grove', 'brewer', 5.5, dict(skip=.6, keep=4.7)), ('trailer_dive', 'drink', 5),
+    ('meetings', 'picks', 6.5, dict(skip=1, keep=3.6)), ('pl_grove', 'brewer', 5.5, dict(exposure=0.85, skip=.6, keep=4.7)), ('trailer_dive', 'drink', 5, dict(exposure=0.85)),
     ('ho_riding', 'charge', 3, dict(skip=.6, keep=1.9)), ('ho_riding', 'vault', 3.5, dict(keep=3.3)), ('ho_riding', 'skim', 3, dict(keep=2.4)), ('ho_riding', 'leap', 4.6), ('ho_riding', 'lith', 4, dict(keep=3)))
 # 4. those who were there before
 act('first',
