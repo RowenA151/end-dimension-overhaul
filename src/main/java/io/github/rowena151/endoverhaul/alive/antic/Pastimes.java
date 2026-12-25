@@ -202,7 +202,7 @@ public final class Pastimes {
                 return false;
             }
             Vec3 next = mob.position().add(way.x / far * Math.min(far, 0.6), 0, way.z / far * Math.min(far, 0.6));
-            if (mob.level().noCollision(new net.minecraft.world.phys.AABB(next, next).inflate(0.05, 0, 0.05).expandTowards(0, -1.1, 0))) {
+            if (mob.onGround() && mob.level().noCollision(new net.minecraft.world.phys.AABB(next, next).inflate(0.05, 0, 0.05).expandTowards(0, -1.1, 0))) {
                 walked = WALK; // a gap lies between
                 return false;
             }
@@ -215,9 +215,11 @@ public final class Pastimes {
 
         /** The game's own {@code moveTo} is content a block short, and leads a wide body by the corner of the cells it fills. */
         private void go(Vec3 to) {
+            // one that hardly moves by itself (the Ingestor) would not cover two blocks before it is given up
+            double speed = Math.max(0.8, 0.12 / Math.max(0.01, mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)));
             double corner = (int) (mob.getBbWidth() + 1) * 0.5 - 0.5;
             var path = mob.getNavigation().createPath(BlockPos.containing(to.x - corner, to.y, to.z - corner), 0);
-            if (path == null || !path.canReach() || !mob.getNavigation().moveTo(path, 0.8)) mob.getNavigation().moveTo(to.x, to.y, to.z, 0.8);
+            if (path == null || !path.canReach() || !mob.getNavigation().moveTo(path, speed)) mob.getNavigation().moveTo(to.x, to.y, to.z, speed);
         }
 
         private void face(Spot.Place at) {

@@ -55,7 +55,7 @@ final class BrewPastimes {
                     if (n > 20 && n < 37 && n % 3 == 0) level.sendParticles(ParticleTypes.BUBBLE_POP, pool.x, pool.y, pool.z, 2, 0.2, 0.02, 0.2, 0.01);
                     if (n == 88) level.sendParticles(ParticleTypes.SPLASH, pool.x, pool.y + 0.1, pool.z, 24, 0.35, 0.1, 0.35, 0.1);
                 }),
-                brewers("stone_rest", 116, Spot.beside(BrewPastimes::stone, 3, 0, 1.75)).weight(1.5).when(free),
+                brewers("stone_rest", 116, Spot.beside(BrewPastimes::stone, 4, 0, 0, 1.75)).weight(1.5).when(free),
                 brewers("lip_bubble", 112, Spot.here()).when(free));
     }
 

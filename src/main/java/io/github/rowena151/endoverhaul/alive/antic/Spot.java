@@ -58,13 +58,18 @@ public interface Spot {
 
     /** Beside a block that is {@code what}, within {@code reach}, no higher than {@code high} over its feet nor lower than them by more than one; facing it, {@code off} blocks from its middle. */
     static Spot beside(Predicate<BlockState> what, int reach, int high, double off) {
+        return beside(what, reach, -1, high, off);
+    }
+
+    /** The same, looked for from {@code low} blocks over its feet: 0 leaves out the ground it stands on. */
+    static Spot beside(Predicate<BlockState> what, int reach, int low, int high, double off) {
         return me -> {
             Level level = me.level();
             RandomSource r = me.getRandom();
             // the nearest of what a look round finds
             BlockPos best = null;
             for (int i = 0; i < 3 * TRIES; i++) {
-                BlockPos at = me.blockPosition().offset(r.nextInt(2 * reach + 1) - reach, r.nextInt(high + 2) - 1, r.nextInt(2 * reach + 1) - reach);
+                BlockPos at = me.blockPosition().offset(r.nextInt(2 * reach + 1) - reach, r.nextInt(high - low + 1) + low, r.nextInt(2 * reach + 1) - reach);
                 if ((best == null || at.distSqr(me.blockPosition()) < best.distSqr(me.blockPosition())) && level.isLoaded(at) && what.test(level.getBlockState(at))) best = at;
             }
             if (best == null) return null;
