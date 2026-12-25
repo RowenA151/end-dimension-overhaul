@@ -28,8 +28,8 @@ public final class LatticeSkyConfig {
         MARKER_SHARE = b.comment("...and this share of its own radius on top.").defineInRange("markerConeShare", 0.35, 0.0, 2.0);
         MARKER_GOING = b.comment("Seconds it takes to go.").defineInRange("markerGoSeconds", 0.7, 0.0, 60.0);
         MARKER_COMING = b.comment("Seconds it takes to be back once nobody looks.").defineInRange("markerComeSeconds", 0.9, 0.0, 60.0);
-        MARKER_EVERY = b.comment("Seconds from one straying of its gaze to the next.").defineInRange("markerStrayEvery", 11.0, 0.5, 3600.0);
-        MARKER_STRAY = b.comment("Seconds its gaze strays (0: never).").defineInRange("markerStraySeconds", 1.9, 0.0, 60.0);
+        MARKER_EVERY = b.comment("Seconds from one of its small movements to the next.").defineInRange("markerStrayEvery", 11.0, 0.5, 3600.0);
+        MARKER_STRAY = b.comment("Seconds such a movement lasts (0: it never moves).").defineInRange("markerStraySeconds", 1.9, 0.0, 60.0);
         WELL_RANGE = b.comment("A traveller in the Lattice sees the standing First wells within this many End blocks of where they are, as small dim figures.")
                 .defineInRange("wellRange", 1200.0, 0.0, 100000.0);
         MAX_WELLS = b.comment("Most passing wells shown at once (nearest first; 0: none). One view carries at most 64.").defineInRange("maxWells", 24, 0, 64);

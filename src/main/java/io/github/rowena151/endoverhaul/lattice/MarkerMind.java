@@ -20,6 +20,18 @@ public final class MarkerMind {
 
     private double clock, seen, there, gazeX, gazeY;
 
+    /** Longer than this between two frames (seconds), either way, and it begins anew. */
+    private static final double ANEW = 2.0;
+
+    /**
+     * Seconds from one frame to the next by the game's clock (ticks); NaN: begin anew. The server sets a client's clock
+     * back a little about once a second when it lags: that is no time at all, not a new beginning.
+     */
+    public static double between(double last, double now) {
+        double seconds = (now - last) / 20.0;
+        return Math.abs(seconds) < ANEW ? Math.max(0, seconds) : Double.NaN;
+    }
+
     /** @param off degrees between where the traveller looks and its middle, {@code radius} its angular radius */
     public void step(double seconds, double off, double radius, Rules r) {
         if (seconds <= 0) return;
@@ -27,7 +39,7 @@ public final class MarkerMind {
         boolean looked = off < r.cone() + radius * r.share();
         // Glances add up, but are forgotten four times as fast.
         seen = looked ? Math.min(r.seen() * 2, seen + seconds) : Math.max(0, seen - seconds * 4);
-        boolean gone = seen > r.seen();
+        boolean gone = seen > r.seen() || looked && r.seen() <= 0;
         there = clamp(there + (gone ? -seconds / Math.max(1e-3, r.going()) : seconds / Math.max(1e-3, r.coming())));
         double at = r.every() > 0 ? clock % r.every() : r.stray() + SNAP;
         // Never while it is looked at: then it looks back.

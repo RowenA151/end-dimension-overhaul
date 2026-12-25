@@ -29,8 +29,6 @@ final class LatticeMarker {
     private LatticeMarker() {}
 
     private static final float DIST = 100.0F;
-    /** Longer than this between two frames (seconds): another ride, or the game stood still. */
-    private static final double NEW_RIDE = 2.0;
     /** Seconds in which it turns most of the way upright again after a ride has passed under it. */
     private static final double RIGHTING = 0.8;
 
@@ -60,9 +58,9 @@ final class LatticeMarker {
     /** @param at its direction and angular radius ({@code LatticeSky.marker}), {@code look} where the camera looks, {@code time} in ticks */
     static void draw(Matrix4f pose, double[] at, Vector3f look, double time) {
         Vector3f n = new Vector3f((float) at[0], (float) at[1], (float) at[2]).normalize();
-        double seconds = (time - last) / 20.0;
+        double seconds = MarkerMind.between(last, time);
         last = time;
-        if (!(seconds >= 0 && seconds < NEW_RIDE)) {
+        if (Double.isNaN(seconds)) { // another ride, or the game stood still
             mind = new MarkerMind();
             side = null;
             seconds = 0;
