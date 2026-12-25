@@ -240,7 +240,8 @@ public final class Director {
             file.delete();
             if (asked.length < 2) return;
             // "in endfilm:old_end heights 0 64 0 9 1": asked in another dimension
-            String[] elsewhere = asked[1].startsWith("in ") ? asked[1].split(" +", 3) : null;
+            String[] words = asked[1].split(" +", 3);
+            String[] elsewhere = words.length == 3 && words[0].equals("in") ? words : null;
             String c = elsewhere == null ? asked[1] : elsewhere[2];
             s.execute(() -> {
                 StringBuilder said = new StringBuilder();

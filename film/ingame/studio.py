@@ -35,7 +35,7 @@ import acting
 
 FILM = os.path.abspath(f'{os.path.dirname(os.path.abspath(__file__))}/../../run-film/film')
 SLOT = 20.0
-CUT = ('fade', 'slow', 'sound', 'quiet', 'keep', 'skip', 'hush', 'card', 'voice', 'black', 'dir')  # of a shot, only for cutting.py
+CUT = ('fade', 'slow', 'sound', 'quiet', 'keep', 'skip', 'hush', 'card', 'voice', 'black', 'dir', 'gamma', 'glass', 'count')  # of a shot, only for cutting.py
 
 # The stage's light, for a whole film (light=LOOKS['noon'] or a dict of changes) or one shot (light=dict(key=[-120, 25])). key: where the main light stands, degrees to
 # the right of the camera (0 behind it, 90 side light, 150 almost against it) and degrees up. Colours are red, green, blue; the rest is explained in pack/shaders/lib/stage.glsl.

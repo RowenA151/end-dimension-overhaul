@@ -46,13 +46,13 @@ def swing(t):  # over the crowns in wide bends, forty degrees to each side
     along, aside = 15 * t, 11 * math.sin(t * math.pi / 2.2)
     return (t, -44 + .55 * along + .83 * aside + CROWN[0] - A[0], 31 - 2.2 * t + .28 * t * t + CROWN[1] - A[1], 42 - .83 * along + .55 * aside + CROWN[2] - A[2])
 F.room('crownfly', 5.5, light=dict(key=[60, 30], fill=.5, exposure=1), fly=dict(flyer=[swing(-2 + i * .5) for i in range(18)]), **dict(LEAN, soar=5))
-# Aileron's launch: crouched on a campfire until it is charged, then thrown up in smoke and flames
+# Aileron's launch: crouched on a campfire until it is charged, then thrown up in smoke and flames. The fire is lit just after builds=1 has kept the land, and put out by the launch itself
 HEARTH = [4100, 82, 3947]
-FIRE = [(-1.15, f'execute in minecraft:the_end run setblock {HEARTH[0]} {HEARTH[1]} {HEARTH[2]} minecraft:campfire')]
+FIRE = [(-1.05, f'execute in minecraft:the_end run setblock {HEARTH[0]} {HEARTH[1]} {HEARTH[2]} minecraft:campfire')]
 F.player('camper', light=8)
 sparks = lambda a, b: [(a + i * .1, f'execute in minecraft:the_end run particle minecraft:{("flame", "smoke")[i % 2]} {HEARTH[0] + .5} {HEARTH[1] + 1} {HEARTH[2] + .5} .7 .6 .7 .02 6') for i in range(int((b - a) * 10))]
 puff = [(2.9, f'execute in minecraft:the_end run playsound minecraft:item.firecharge.use player @a {HEARTH[0]} {HEARTH[1]} {HEARTH[2]} 1 .8')]
 F.room('charge', 3, at=HEARTH, builds=1, eye=[(0, 3, 1.7, -3.2), (3, 2.4, 1.4, -2.6)], look=[(0, 0, 1.1, 0), (3, 0, 1.2, 0)], fov=54, light=dict(key=[60, 25], fill=.5, exposure=1), walk=dict(camper=[(0, -1, 1), (.7, 0, 0), (3, 0, 0)]), aim=dict(camper=[(0, [10, 5, -12])]), wear=dict(camper=dict(chest='minecraft:elytra')),
        does=[*FIRE, (.9, 'camper', 'crouch', dict(on=1)), *sparks(1.1, 3), *puff])
 UP = [(t, x + HEARTH[0] - A[0], y + HEARTH[1] - A[1], z + HEARTH[2] - A[2]) for t, x, y, z in ((-1, 0, -60, 0), (-.05, 0, -4, 0), (0, 0, 1, 0), (.4, .6, 12, -.6), (.9, 3, 25, -3), (1.5, 9, 36, -9), (2.2, 20, 42, -20), (3, 34, 41, -34), (4, 52, 34, -52))]
-F.room('launch', 3.4, eyeOf='flyer', atOf='flyer', eye=[(0, -5, 1.4, 6), (1.2, -4.4, 2.6, 5), (3.4, -4.4, 1.6, 4.4)], look=[0, .2, 0], fov=78, preroll=.6, light=dict(key=[60, 25], fill=.5, exposure=1), does=FIRE, fly=dict(flyer=UP), blast=dict(flyer=[(0, 1.3)]), trail=dict(flyer=[(.8, 3.4)]), far=12)
+F.room('launch', 3.4, eyeOf='flyer', atOf='flyer', eye=[(0, -5, 1.4, 6), (1.2, -4.4, 2.6, 5), (3.4, -4.4, 1.6, 4.4)], look=[0, .2, 0], fov=78, preroll=.6, light=dict(key=[60, 25], fill=.5, exposure=1), does=[(-.5, FIRE[0][1]), (3.3, FIRE[0][1].replace('campfire', 'air'))], fly=dict(flyer=UP), blast=dict(flyer=[(0, 1.3)]), trail=dict(flyer=[(.8, 3.4)]), far=12)

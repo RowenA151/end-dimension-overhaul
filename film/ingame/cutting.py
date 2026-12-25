@@ -211,7 +211,8 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     if (F.actors or 'voxels' in used) and 'credits' not in F.more: ass += say(max(0, length - 3), length - .1, 'K', thanks)
     open(f'{work}/t.ass', 'w', encoding='utf-8').write(ass); shutil.copytree(f'{ROOT}/film/fonts', f'{work}/fonts')  # ffmpeg's filters can't read a path with a drive in it
     size = f'scale=-2:{height}:flags=lanczos,' if height else ''
-    bars = "drawbox=0:0:iw:ih*0.118:black:fill,drawbox=0:ih*0.882:iw:ih*0.13:black:fill," if wide else ''
+    # the frames are full range pictures, and the boxes' black is that of a film: painted on them before this step it would come out dark grey
+    bars = "scale=out_range=tv,format=yuv420p,drawbox=0:0:iw:ih*0.118:black:fill,drawbox=0:ih*0.882:iw:ih*0.13:black:fill," if wide else ''
     vf = f"fps={fps},{size}{bars}{''.join(b + ',' for b in black)}ass=t.ass:fontsdir=fonts,{'' if loop else f'fade=t=in:d=0.4,fade=t=out:st={length - .6:.3f}:d=0.6,'}format=yuv420p"
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{work}/p.txt', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', f'{work}/m.f32', '-vf', vf, '-af', f'volume={lift:.2f}dB,alimiter=limit=.84:level=0', '-ar', '48000',
                     '-c:v', 'libx264', '-preset', 'medium', '-crf', str(crf), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{length:.3f}', f'{work}/whole.mp4' if loop else os.path.abspath(out)], check=True, cwd=work)
