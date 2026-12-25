@@ -92,6 +92,7 @@ final class LatticeStillSmoke {
             rider.startUsingItem(InteractionHand.MAIN_HAND);
             require(rider.isUsingItem(), "no spyglass can be raised in the End either");
             require(LatticeTravel.enterGuided(rider, 3000, 0), "no ride began");
+            require(Math.abs(rider.getYRot() + 90) < 1, "a rider bound east came in facing " + rider.getYRot());
             LatticeTravel.tick(rider);
             require(rider.level() == lattice && !rider.isUsingItem(), "a spyglass raised in the End is still up in the Lattice");
             require(!placesTorch(rider, lattice, rider.blockPosition()), "a rider placed a torch");

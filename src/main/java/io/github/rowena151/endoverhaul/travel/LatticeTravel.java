@@ -104,7 +104,9 @@ public final class LatticeTravel {
         Vec3 park = parking(slot);
         buildCell(lattice, park);
         LatticeNav.State start = new LatticeNav.State(ex + 0.5, ez + 0.5, 0, 0, 0, false, ex, ez);
-        p.changeDimension(new DimensionTransition(lattice, park, Vec3.ZERO, p.getYRot(), 0, entity -> {
+        // They come in looking the way they are carried: the nearest well can lie behind a drinker, and the sky they would face is all but empty.
+        float yaw = tx == ex && tz == ez ? p.getYRot() : (float) Math.toDegrees(Math.atan2(ex - tx, tz - ez));
+        p.changeDimension(new DimensionTransition(lattice, park, Vec3.ZERO, yaw, 0, entity -> {
             if (entity instanceof ServerPlayer sp) {
                 sp.setData(ModLattice.TRIP, LatticeTrip.guided(start, slot, tx, tz));
                 sp.setPortalCooldown();
