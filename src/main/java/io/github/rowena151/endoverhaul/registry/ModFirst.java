@@ -104,7 +104,8 @@ public final class ModFirst {
         PIECES.register(bus);
         // After the mod's other bottling (Void Tears, Breath), which take precedence.
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, io.github.rowena151.endoverhaul.first.WellCloud::onUse);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, io.github.rowena151.endoverhaul.first.AnchorDeaths::onDrops);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, true, (net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) -> io.github.rowena151.endoverhaul.first.AnchorDeaths.onDrops(e, false));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, true, (net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) -> io.github.rowena151.endoverhaul.first.AnchorDeaths.onDrops(e, true));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Colonies::onLevelTick);
         // A First now and then visits the Overworld (docs/07); mobs take no notice of it.
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Pilgrims::onLevelTick);

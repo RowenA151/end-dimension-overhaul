@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock;
 import io.github.rowena151.endoverhaul.first.FirstWell;
 import io.github.rowena151.endoverhaul.first.Offerings;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -16,6 +17,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -49,6 +52,46 @@ public class AnchorGameTests {
         h.succeed();
     }
 
+    /** Does {@code death} while another mod, at NORMAL as Quark, adds an emerald to what {@code p} drops. */
+    static void withLateDrop(ServerPlayer p, Runnable death) {
+        Consumer<LivingDropsEvent> adds = d -> {
+            if (d.getEntity() == p) d.getDrops().add(new ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), new ItemStack(Items.EMERALD)));
+        };
+        NeoForge.EVENT_BUS.addListener(LivingDropsEvent.class, adds);
+        try {
+            death.run();
+        } finally {
+            NeoForge.EVENT_BUS.unregister(adds);
+        }
+    }
+
+    /** A grave mod that listens at NORMAL gets nothing from a charged anchor, and what is added after costs no second charge. */
+    @GameTest(template = "empty5")
+    public static void theAnchorComesBeforeAGrave(GameTestHelper h) {
+        h.setBlock(ANCHOR, ModFirst.END_RESPAWN_ANCHOR.get().defaultBlockState().setValue(EndRespawnAnchorBlock.CHARGE, 3));
+        ServerPlayer p = player(h, ANCHOR);
+        int[] buried = {0};
+        Consumer<LivingDropsEvent> grave = d -> {
+            if (d.getEntity() != p || d.getDrops().isEmpty()) return;
+            buried[0] += d.getDrops().size();
+            d.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(LivingDropsEvent.class, grave);
+        try {
+            p.die(h.getLevel().damageSources().generic());
+        } finally {
+            NeoForge.EVENT_BUS.unregister(grave);
+        }
+        h.assertTrue(buried[0] == 0 && count(h, ANCHOR.above(), 1.5, Items.DIAMOND) == 3, buried[0] + " went to the grave");
+        withLateDrop(p, () -> { // the second death: the pockets are empty by now
+            p.getInventory().add(new ItemStack(Items.STICK));
+            p.die(h.getLevel().damageSources().generic());
+        });
+        int charge = EndRespawnAnchorBlock.charge(h.getBlockState(ANCHOR));
+        h.assertTrue(charge == 1 && count(h, ANCHOR.above(), 1.5, Items.EMERALD) == 1, "two deaths left charge " + charge + ", " + count(h, ANCHOR.above(), 1.5, Items.EMERALD) + " emeralds at the anchor");
+        h.succeed();
+    }
+
     /** Each death spends one charge: two charges bring back two deaths' items, and the third death's stay where the player fell. */
     @GameTest(template = "empty5")
     public static void everyChargeCoversOneDeath(GameTestHelper h) {
@@ -60,7 +103,7 @@ public class AnchorGameTests {
             h.assertTrue(left == 2 - home, "death " + death + " left charge " + left);
             h.assertTrue(count(h, ANCHOR.above(), 1.5, Items.DIAMOND) == 3 * home, "death " + death + ": " + count(h, ANCHOR.above(), 1.5, Items.DIAMOND) + " diamonds at the anchor");
         }
-        h.assertTrue(count(h, fell, 2.5, Items.DIAMOND) == 3, "an empty anchor still took the items");
+        if (!net.neoforged.fml.ModList.get().isLoaded("quark")) h.assertTrue(count(h, fell, 2.5, Items.DIAMOND) == 3, "an empty anchor still took the items");
         h.succeed();
     }
 
@@ -97,7 +140,8 @@ public class AnchorGameTests {
         ServerPlayer p = player(h, ANCHOR);
         p.die(h.getLevel().damageSources().generic());
         h.assertTrue(count(h, ANCHOR.above(), 1.2, Items.DIAMOND) == 0, "an uncharged anchor took the items");
-        h.assertTrue(count(h, new BlockPos(0, 1, 0), 3, Items.DIAMOND) == 3, "the items did not drop where the player fell");
+        if (!net.neoforged.fml.ModList.get().isLoaded("quark")) // it puts them in its totem
+            h.assertTrue(count(h, new BlockPos(0, 1, 0), 3, Items.DIAMOND) == 3, "the items did not drop where the player fell");
         h.succeed();
     }
 

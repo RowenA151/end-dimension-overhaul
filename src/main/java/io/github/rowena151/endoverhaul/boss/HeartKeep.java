@@ -46,6 +46,7 @@ public final class HeartKeep extends SavedData {
     private static final class Dying {
         final Map<EquipmentSlot, ItemStack> worn = new EnumMap<>(EquipmentSlot.class);
         int points, lay;
+        boolean told;
     }
 
     /** Between a death and its drops, in one tick. */
@@ -56,10 +57,13 @@ public final class HeartKeep extends SavedData {
     }
 
     static void register() {
-        // last: whatever another mod adds to the drops comes along, and whoever keeps them itself has already done so
+        // the drops early, after Curios has added what was worn but before the grave mods: who has set down a heart wants them
+        // there. Quark's Totem of Holding asks to come last, but its library lets it listen at NORMAL. Of nothing left no
+        // grave is made. Then once more, for what another mod has added since
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, HeartKeep::onDeath);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, HeartKeep::onExperience);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, HeartKeep::onDrops);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, true, (LivingDropsEvent e) -> onDrops(e, false));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, true, (LivingDropsEvent e) -> onDrops(e, true));
     }
 
     public void put(UUID owner, ServerLevel level, BlockPos pos) {
@@ -114,14 +118,15 @@ public final class HeartKeep extends SavedData {
         e.setDroppedExperience(0);
     }
 
-    /** Comes after the experience, for everybody who dies. */
-    private static void onDrops(LivingDropsEvent e) {
+    /** Comes after the experience, for everybody who dies, twice: {@code last} is the second time. */
+    private static void onDrops(LivingDropsEvent e, boolean last) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
-        Dying d = get(p.server).dying.remove(p.getUUID());
+        Map<UUID, Dying> dying = get(p.server).dying;
+        Dying d = last ? dying.remove(p.getUUID()) : dying.get(p.getUUID());
         if (d == null) d = new Dying();
         GatheredHeartBlock.Entity heart = e.isCanceled() ? null : of(p);
         if (heart == null || !(heart.getLevel() instanceof ServerLevel there)) { // a grave took the things: the experience falls as it would have
-            if (d.lay > 0) ExperienceOrb.award(p.serverLevel(), p.position(), d.lay);
+            if (last && d.lay > 0) ExperienceOrb.award(p.serverLevel(), p.position(), d.lay);
             return;
         }
         if (e.getDrops().isEmpty() && d.points == 0) return;
@@ -132,7 +137,10 @@ public final class HeartKeep extends SavedData {
             items.add(new GatheredHeartBlock.Entity.Kept(i.getItem(), worn));
         }
         heart.take(items, d.points);
+        d.points = d.lay = 0;
         e.getDrops().clear();
+        if (d.told) return;
+        d.told = true;
         BlockPos at = heart.getBlockPos();
         there.playSound(null, at, ModSounds.GATHERED_HEART_TAKE.get(), SoundSource.BLOCKS, 1.2F, 1);
         p.serverLevel().playSound(null, p.blockPosition(), ModSounds.GATHERED_HEART_TAKE.get(), SoundSource.PLAYERS, 0.8F, 1.1F);
