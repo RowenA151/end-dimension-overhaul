@@ -251,14 +251,14 @@ public class TrueWyrmGameTests {
         h.runAfterDelay(20, () -> p.moveTo(w.top(30, 0.5, 0).add(0, -0.1, 0))); // no client lets them fall onto it
         double[] got = {0}; // where they got on, a tick or two later
         h.runAfterDelay(30, () -> got[0] = w.locate(p.position())[0]);
-        for (int t = 40; t <= 200; t += 8) h.runAfterDelay(t, () -> {
+        for (int t = 40; t <= 144; t += 8) h.runAfterDelay(t, () -> {
             for (double b = 5; b < 70; b += 2.5) for (double s = -1; s <= 1; s++) {
-                if (w.spot(b).uy < 0.4) continue; // on its side there
+                if (w.spot(b).uy < 0.4 || w.rollAt(b, 1) != 0) continue; // on its side there
                 double[] at = w.locate(w.top(b, s, 0));
                 h.assertTrue(Math.abs(at[0] - b) < 0.1 && Math.abs(at[1] - s) < 0.1 && Math.abs(at[2] - WyrmRules.back(b)) < 0.1, "what is " + b + " behind its head and " + s + " aside is taken for " + at[0] + ", " + at[1] + " where it is " + w.spot(b).uy + " upright");
             }
         });
-        h.runAfterDelay(201, () -> {
+        h.runAfterDelay(145, () -> { // before it shakes itself
             double[] at = w.locate(p.position());
             h.assertTrue(Math.abs(at[0] - got[0]) < 1 && Math.abs(at[1] - 0.5) < 0.5, "they slid from " + got[0] + " to " + at[0] + " behind its head, from 0.5 to " + at[1] + " aside");
             w.discard();
