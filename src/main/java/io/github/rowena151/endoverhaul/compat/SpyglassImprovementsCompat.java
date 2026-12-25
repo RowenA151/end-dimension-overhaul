@@ -46,6 +46,37 @@ public final class SpyglassImprovementsCompat {
         return -1;
     }
 
+    /** The hotbar slot the player was on before the hotkey, and whether it went to a spyglass's from there; -1 before the first look. */
+    private static int ownSlot = -1;
+    private static boolean onGlass;
+
+    private static boolean glass(ItemStack stack) {
+        return stack.is(Items.SPYGLASS) || stack.getItem() instanceof AmethystSpyglassItem;
+    }
+
+    private static void noteSlot() {
+        var p = Minecraft.getInstance().player;
+        KeyMapping key = key();
+        if (p == null || key == null) return;
+        if (key.isDown() && ownSlot >= 0 && p.getInventory().selected != ownSlot && glass(p.getMainHandItem())) onGlass = true;
+        else if (!onGlass || !glass(p.getMainHandItem())) {
+            ownSlot = p.getInventory().selected;
+            onGlass = false;
+        }
+    }
+
+    /**
+     * Back to the player's own slot once the hotkey is let go. The mod does this itself only when it heard the key pressed,
+     * and one held as a ride through the Lattice begins or ends is down without a press.
+     */
+    private static void backToSlot() {
+        var p = Minecraft.getInstance().player;
+        KeyMapping key = key();
+        if (p == null || key == null || !onGlass || key.isDown() || p.isUsingItem() || Minecraft.getInstance().screen != null) return;
+        if (glass(p.getMainHandItem())) p.getInventory().selected = ownSlot;
+        onGlass = false;
+    }
+
     /** The main-inventory slot (9 and up) the hotkey took an Amethyst Spyglass from this tick, seen before its tick. */
     private static int candidate = -1;
     /** The slot an Amethyst Spyglass we saw swapped into the off hand came from, to go back to on release; -1 if none. */
@@ -93,6 +124,7 @@ public final class SpyglassImprovementsCompat {
 
     /** Before the hotkey's tick: would it now swap an Amethyst Spyglass from the main inventory into the off hand? */
     private static void before() {
+        noteSlot();
         candidate = -1;
         Minecraft mc = Minecraft.getInstance();
         KeyMapping key = key();
@@ -105,6 +137,7 @@ public final class SpyglassImprovementsCompat {
 
     /** After it: note a swap we saw happen, and undo it once the hotkey is let go and the glass lowered. */
     private static void after() {
+        backToSlot();
         Minecraft mc = Minecraft.getInstance();
         KeyMapping key = key();
         if (mc.player == null || mc.gameMode == null || key == null) {

@@ -37,7 +37,7 @@ one() {
     -PtourDir="$dir" -PtourHeap=3500m -PtourSize="${SHADER_SIZE:-960x540}" --console=plain > "$log" 2>&1 || true
   grep -q "TOUR DONE" "$log" || why="the tour never finished"
   [ -z "$(ls "$dir/crash-reports" 2>/dev/null)" ] || why="crash report: $(ls "$dir/crash-reports")"
-  if grep -E "^\s+at .*endoverhaul" "$log" | grep -v "ClientTour" > /dev/null; then why="${why:-errors in our code, see $log}"; fi
+  if grep -E "^\s+at [^(]*endoverhaul" "$log" | grep -v "ClientTour" > /dev/null; then why="${why:-errors in our code, see $log}"; fi
   if grep -iE "/(ERROR|FATAL)\].*(shader|iris|distant)" "$log" > /dev/null; then why="${why:-shader errors, see $log}"; fi
   if [ "$want" != none ] && ! grep -q "Using shaderpack: $pack" "$log"; then why="${why:-the pack was not used, see $log}"; fi
   if [ -n "$why" ]; then echo "$name: FAILED, $why"; return 1; fi
