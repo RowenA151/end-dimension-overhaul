@@ -33,49 +33,6 @@ def blank(w=16, h=16):
     return [["."] * w for _ in range(h)]
 
 
-def direct(src, mirror=None):
-    """'y0|row/row/...' rows start at x 0; mirror=k adds (x,y)->(k-y,k-x), a shade darker"""
-    y0, rows = src.split("|")
-    g = blank()
-    y0 = int(y0)
-    for i, r in enumerate(rows.split("/")):
-        for x, c in enumerate(r):
-            if c not in ". " and x < 16 and y0 + i < 16:
-                g[y0 + i][x] = c
-    if mirror is not None:
-        for y in range(16):
-            for x in range(16):
-                c = g[y][x]
-                X, Y = mirror - y, mirror - x
-                if c != "." and x + y < mirror and 0 <= X < 16 and 0 <= Y < 16 and g[Y][X] == ".":
-                    g[Y][X] = DARKER.get(c, c)
-    return ["".join(r) for r in g]
-
-
-def shear(src, k):
-    """col 0 of row y is x=k-y"""
-    y0, rows = src.split("|")
-    g = blank()
-    y0 = int(y0)
-    for i, r in enumerate(rows.split("/")):
-        y = y0 + i
-        for j, c in enumerate(r):
-            x = k - y + j
-            if c not in ". " and 0 <= x < 16 and y < 16:
-                g[y][x] = c
-    return ["".join(r) for r in g]
-
-
-def trans(src, dark=True):
-    g = [list(r) for r in direct(src)]
-    for y in range(16):
-        for x in range(16):
-            c = g[y][x]
-            if x > y and c != "." and g[x][y] == ".":
-                g[x][y] = DARKER.get(c, c) if dark else c
-    return ["".join(r) for r in g]
-
-
 def lr(src, w=16, h=16, dark=True):
     y0, rows = src.split("|")
     g = blank(w, h)
@@ -86,19 +43,4 @@ def lr(src, w=16, h=16, dark=True):
                 g[y0 + i][x] = c
                 if x < w // 2 and g[y0 + i][w - 1 - x] == "." and len(r) <= w // 2:
                     g[y0 + i][w - 1 - x] = DARKER.get(c, c) if dark else c
-    return ["".join(r) for r in g]
-
-
-def tall(src, w, h, mir=True, dark=True):
-    y0, rows = src.split("|")
-    g = blank(w, h)
-    y0 = int(y0)
-    for i, r in enumerate(rows.split("/")):
-        for x, c in enumerate(r):
-            if c in ". ":
-                continue
-            if 0 <= x < w and y0 + i < h:
-                g[y0 + i][x] = c
-            if mir and x < w // 2 and len(r) <= (w + 1) // 2 and g[y0 + i][w - 1 - x] == ".":
-                g[y0 + i][w - 1 - x] = DARKER.get(c, c) if dark else c
     return ["".join(r) for r in g]
