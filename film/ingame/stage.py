@@ -81,10 +81,11 @@ def open_stage(iris, flat=False):
     with open(f'{RUN}/config/betterclouds-v1.json', 'w') as f:
         json.dump(dict(lastTelemetryVersion=3, issueReportEnabled=False, gpuIncompatibleMessageEnabled=False, cloudsDisabledMessageEnabled=False, selectedPreset=0, travelSpeed=0, yOffset=-24,
                        presets=[dict(title='Film', key=None, editable=True, gamma=1.5, day_brightness=2.4, saturation=.75, opacity=.75)]), f)
+    with open(f'{RUN}/config/aileron.json', 'w') as f: json.dump(dict(doCameraRoll=True, cameraRollScale=2.0, cameraRollSpeed=.1), f)  # its lean at twice the usual, for a film
     with open(f'{RUN}/config/iris.properties', 'w') as f: f.write('enableShaders=false\n')
     for old in ('next.json', 'game.pid', 'close', 'ask.txt'):
         if os.path.exists(f'{DIR}/{old}'): os.remove(f'{DIR}/{old}')
-    args = [f'{ROOT}/gradlew' + ('.bat' if os.name == 'nt' else ''), 'runFilmClient', '-PwithDirector', '-PfilmStay', '-PwithEmf', '-PwithFilmPacks', '--console=plain'] + (['-PwithIris'] if iris else [])
+    args = [f'{ROOT}/gradlew' + ('.bat' if os.name == 'nt' else ''), 'runFilmClient', '-PwithDirector', '-PfilmStay', '-PwithEmf', '-PwithFilmPacks', '--console=plain'] + (['-PwithIris'] if iris else []) + (['-PwithAileron'] if os.environ.get('AILERON') else [])  # for shots with pilot=
     if os.name != 'nt' and not os.environ.get('DISPLAY'): args = ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24'] + args
     p = subprocess.Popen(args, cwd=ROOT, stdout=open(LOG, 'w'), stderr=subprocess.STDOUT, start_new_session=True, env=dict(os.environ, ALSOFT_DRIVERS='null'))
     t = time.time()
