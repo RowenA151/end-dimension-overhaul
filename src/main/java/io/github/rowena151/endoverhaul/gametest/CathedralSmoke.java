@@ -58,7 +58,20 @@ final class CathedralSmoke {
                     FootPath.Spot at0 = Math.abs(y - floor) > 12 ? null : feet.standing(new BlockPos(x, y, z), 1);
                     if (at0 != null && !starts.contains(at0)) starts.add(at0);
                 }
+            StringBuilder sb = new StringBuilder();
+            for (int out = 17; out >= CrystalCathedralFeature.REACH + 1; out--) for (int side = -4; side <= 4; side += 2) {
+                int x = s[0] + ox * out - oz * side, z = s[1] + oz * out + ox * side;
+                int y = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                sb.append(y - floor).append(':').append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(end.getBlockState(new BlockPos(x, y - 1, z)).getBlock()).getPath()).append(' ');
+            }
+            EndOverhaul.LOGGER.info("SMOKE CATH{} floor {} dir {} {} starts {}: {}", at, floor, ox, oz, starts.size(), sb);
             if (starts.isEmpty()) {
+                for (int up = 60; up >= -4; up--) {
+                    StringBuilder row = new StringBuilder();
+                    for (int out = 24; out >= 0; out -= 3) for (int side = -4; side <= 4; side += 4)
+                        row.append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(end.getBlockState(new BlockPos(s[0] + ox * out - oz * side, floor + up, s[1] + oz * out + ox * side)).getBlock()).getPath()).append(' ');
+                    if (row.toString().replace("air ", "").length() > 0) EndOverhaul.LOGGER.info("SMOKE CATHROW {} {}", up, row);
+                }
                 bad.add("nowhere to stand before the door" + at);
                 continue;
             }
