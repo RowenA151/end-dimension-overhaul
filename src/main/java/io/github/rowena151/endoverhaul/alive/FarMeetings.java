@@ -472,6 +472,7 @@ final class FarMeetings {
         if (beat < 45) quiet(other);
         if (beat == 0) Antics.play(me, "duet_call", 45);
         if (beat == 6) ((TearFrog) me).croak();
+        if (beat >= 6 && beat < 45) ((TearFrog) me).chorus().swell();
         if (beat == 46) Antics.play(me, "duet_listen", 40);
         if (beat == 45) other.playSound(SoundEvents.FROG_AMBIENT, 1.0F, 1.0F);
         if (beat >= 45 && beat < 80 && other.getPose() == Pose.STANDING) other.setPose(Pose.CROAKING);
