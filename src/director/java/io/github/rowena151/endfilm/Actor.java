@@ -186,7 +186,12 @@ final class Actor {
 
     /** Whether its path's own height counts at {@code t}: {@code "flies"} are the stretches [from, to] it is thrown or lifted. */
     private boolean flies(double t) {
-        if (def.has("flies")) for (var j : def.getAsJsonArray("flies"))
+        return during("flies", t);
+    }
+
+    /** Whether {@code t} is in one of the stretches [from, to] called {@code key}. */
+    private boolean during(String key, double t) {
+        if (def.has(key)) for (var j : def.getAsJsonArray(key))
             if (t >= j.getAsJsonArray().get(0).getAsDouble() && t < j.getAsJsonArray().get(1).getAsDouble()) return true;
         return false;
     }
@@ -268,6 +273,11 @@ final class Actor {
 
     /** Which way it faces: its {@code face} keys, or along its path (with its climb as pitch). */
     float[] angles(double t) {
+        // a creature on its way looks where it goes, whatever its aim says: none of them flies backwards
+        if (aim != null && !(entity instanceof Stand) && !def.has("puppet")) {
+            Vec3 d = path(t + 0.15).subtract(path(t - 0.15));
+            if (d.horizontalDistance() > 0.6) return new float[] {(float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90, (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG)};
+        }
         if (aim != null) {
             double[] g = aim.at(t);
             Vec3 d = (gaze != null ? gaze : Director.origin.add(g[0], g[1], g[2])).subtract(path(t).add(0, 1.62, 0));
@@ -332,8 +342,10 @@ final class Actor {
         // what the server says of its place (its understudy stands elsewhere) must not pull at it: the pull reads as great speed, and whoever strolls then runs
         if (entity instanceof LivingEntity l) l.lerpTo(l.getX(), l.getY(), l.getZ(), l.getYRot(), l.getXRot(), 0);
         boolean ground = def.has("ground") && t >= def.getAsJsonArray("ground").get(0).getAsDouble() && t < def.getAsJsonArray("ground").get(1).getAsDouble() && leap(t) == 0 && !flies(t);
-        // "feel": 1: on the ground only where something is under its feet, so that it climbs, jumps and falls as a player does
-        if (def.has("feel")) ground &= !entity.level().noCollision(entity, entity.getBoundingBox().move(0, -0.1, 0));
+        boolean flipped = during("flipped", t);
+        if (def.has("flipped")) flip((LivingEntity) entity, flipped);
+        // "feel": 1: on the ground only where something is under its feet (over them, head-down), so that it climbs, jumps and falls as a player does
+        if (def.has("feel")) ground &= !entity.level().noCollision(entity, entity.getBoundingBox().move(0, flipped ? 0.1 : -0.1, 0));
         entity.setOnGround(ground);
         entity.setSprinting(ground && entity.getDeltaMovement().horizontalDistance() > 0.25); // 5 blocks a second: walking is 4.3, sprinting 5.6
         entity.setInvisible(!shown(t));
@@ -343,8 +355,18 @@ final class Actor {
         if (m != null && riding(t) && entity.getVehicle() != m.entity) entity.startRiding(m.entity, true);
         if (m != null && !riding(t) && entity.isPassenger()) entity.stopRiding();
         if (def.has("glide") && entity instanceof Stand s) s.glide(true);
-        if (def.has("swim") && entity instanceof Stand s) s.swims = true;
+        if (def.has("swim") && entity instanceof Stand s) {
+            s.swims = true;
+            s.setPose(Pose.SWIMMING); // a client leaves another player's pose to the server, whose side of it only stands there
+        }
         if (def.has("pose")) entity.setPose(Pose.valueOf(def.get("pose").getAsString()));
+    }
+
+    /** Head-down or not as the shot says ({@code "flipped": [[from, to], ...]}), whatever the fields by its server side say: what of theirs arrives late would leave it upright under a ceiling. */
+    private static void flip(LivingEntity it, boolean over) {
+        var g = it.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY);
+        g.removeModifier(io.github.rowena151.endoverhaul.gravity.Upfall.MODIFIER);
+        g.setBaseValue(over ? -0.08 : 0.08);
     }
 
     private Vec3 last;

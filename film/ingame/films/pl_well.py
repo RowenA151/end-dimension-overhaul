@@ -38,7 +38,7 @@ def ours(at, w=WELL):
 
 SWEPT = [(-1.15, END + f'fill {WELL[0] - 9} 61 {WELL[2] - 9} {WELL[0] + 9} 65 {WELL[2] + 9} minecraft:air replace minecraft:sculk_vein'), CLEAR]
 ALL = ('wellkeeper', 'elder', 'gatherer', 'mender', 'mourner')
-DARK = [(-1 + i * .2, END + 'kill @e[type=endoverhaul:void_mote]') for i in range(33)]  # Void Motes drift past the lens in the near shots
+DARK = [(-1 + i * .2, END.replace(' run ', ' as @e[type=endoverhaul:void_mote] run ') + 'tp @s ~ ~150 ~') for i in range(33)]  # Void Motes drift past the lens in the near shots, and one that is killed there bursts in it
 WORK = 1000  # an hour with no vigil in it
 
 F = Film('pl_well', at=WELL, music='margin_they_remember', light=OPEN)
