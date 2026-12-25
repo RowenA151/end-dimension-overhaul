@@ -25,7 +25,7 @@ public final class DeathLines {
      * named item keeps vanilla's line, which shows the item.
      */
     public static final Set<String> KILLERS = Set.of("cluster_dragon", "sky_dragon", "threshold_keeper", "custodian", "stilled", "shellward", "peeled",
-            "hushed_peeled", "aberrant_enderman", "seam_crawler", "chime_crawler", "chainbound_crawler", "wyrm", "wyrm_shadow", "tear_cube", "onlooker", "great_crab", "the_gathered");
+            "hushed_peeled", "aberrant_enderman", "seam_crawler", "chime_crawler", "chainbound_crawler", "wyrm", "wyrm_shadow", "tear_cube", "onlooker", "great_crab", "the_gathered", "true_wyrm");
 
     private DeathLines() {}
 

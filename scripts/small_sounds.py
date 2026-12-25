@@ -257,6 +257,11 @@ small("the_gathered",
       fidget=(-29, 5, lambda R, v: hits(R, "knuckles", 3 + v % 3, 0.1, 0.1, 0.65 * p(R))),
       shift=(-26, 5, lambda R, v: mix((hits(R, "knuckles", 6, 0.09, 0.1, 0.55 * p(R)), 0, 0.8), (part(R, v, "creak_b", 0.6, 0.5 * p(R), 5, (0.1, 0.25)), 0.05, 0.6))),
       murmur=(-28, 6, lambda R, v: part(R, v, "whispers", 0.9, 0.62 * p(R), 6, (0.2, 0.35))))
+small("true_wyrm",
+      breath=(-22, 6, lambda R, v: mix((air(R, v, "long_breath", 2.2, 0.36 * p(R), 1500), 0, 1), (air(R, v, "gale", 1.8, 0.5 * p(R), 1200), 0.2, 0.5))),
+      fidget=(-23, 5, lambda R, v: hits(R, "ceramic_c", 3 + v % 3, 0.11, 0.1, 0.55 * p(R))),
+      shift=(-20, 5, lambda R, v: mix((hits(R, "ceramic_c", 9, 0.08, 0.1, 0.5 * p(R)), 0, 0.8), (part(R, v, "creak_a", 0.9, 0.36 * p(R), 5, (0.2, 0.4)), 0.05, 0.6))),
+      murmur=(-21, 6, lambda R, v: part(R, v, ["cow_b", "purr"][v % 2], 1.0, 0.36 * p(R), 6, (0.3, 0.45))))
 small("scutter",
       breath=(-39, 6, lambda R, v: air(R, v, "dog_nose", 0.25, 1.7 * p(R), 4200)),
       sleep=(-38, 5, lambda R, v: air(R, v, "snore", 0.7, 2.1 * p(R), 3200, 5)),

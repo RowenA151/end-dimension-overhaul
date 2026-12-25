@@ -98,7 +98,7 @@ for _n in ('breath_grazer_lavender', 'breath_grazer_rose_gold'):
 for _n in ('tear_frog_violet', 'tear_frog_teal', 'tear_frog_pale'):
     MOBS[_n] = ([E + 'crystal_shelf'], [E + 'void_kelp_forest'])
 # Bosses keep a single look but still glow.
-EMISSIVE_ONLY = ['threshold_keeper', 'cluster_dragon', 'great_crab', 'the_gathered', 'gathered_hand']
+EMISSIVE_ONLY = ['threshold_keeper', 'cluster_dragon', 'great_crab', 'the_gathered', 'gathered_hand', 'true_wyrm']
 
 
 def shift(im, dh, ds, dv):

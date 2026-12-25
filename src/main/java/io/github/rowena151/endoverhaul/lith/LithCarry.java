@@ -73,7 +73,7 @@ public final class LithCarry {
     }
 
     /** A player whose client runs this mod (and so carries itself). Game-test players have no mod channels. */
-    static boolean modClient(ServerPlayer p) {
+    public static boolean modClient(ServerPlayer p) {
         return p.connection != null && p.connection.hasChannel(io.github.rowena151.endoverhaul.sky.SkySync.Graph.TYPE);
     }
 
@@ -121,7 +121,7 @@ public final class LithCarry {
     }
 
     /** Resets the server's "floating too long" count for a player standing on a Lith. */
-    static void keepGrounded(ServerPlayer p) {
+    public static void keepGrounded(ServerPlayer p) {
         if (p.connection != null) ((io.github.rowena151.endoverhaul.mixin.ServerGamePacketListenerAccessor) p.connection).endoverhaul$setAboveGroundTickCount(0);
     }
 }

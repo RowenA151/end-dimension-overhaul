@@ -8,6 +8,8 @@ import io.github.rowena151.endoverhaul.boss.GatheredHeartBlock;
 import io.github.rowena151.endoverhaul.boss.GreatCrab;
 import io.github.rowena151.endoverhaul.boss.GreatShellBlock;
 import io.github.rowena151.endoverhaul.boss.TheGathered;
+import io.github.rowena151.endoverhaul.boss.TrueWyrm;
+import io.github.rowena151.endoverhaul.boss.WyrmStarBlock;
 import io.github.rowena151.endoverhaul.item.TooltipBlockItem;
 import java.util.List;
 import java.util.function.Supplier;
@@ -67,6 +69,15 @@ public final class ModBosses {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GatheredHeartBlock.Entity>> GATHERED_HEART_BE =
             BLOCK_ENTITIES.register("gathered_heart", () -> BlockEntityType.Builder.of(GatheredHeartBlock.Entity::new, GATHERED_HEART.get()).build(null));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<TrueWyrm>> TRUE_WYRM = ENTITIES.register("true_wyrm",
+            () -> EntityType.Builder.of(TrueWyrm::new, MobCategory.MISC).sized(3.4F, 3.2F).eyeHeight(1.9F).fireImmune().clientTrackingRange(16).updateInterval(1).build("true_wyrm"));
+    public static final DeferredItem<DeferredSpawnEggItem> TRUE_WYRM_SPAWN_EGG = egg("true_wyrm", TRUE_WYRM, 0xC4CCF0, 0xFFF2C0);
+
+    public static final DeferredBlock<WyrmStarBlock> WYRM_STAR = BLOCKS.register("wyrm_star", () -> new WyrmStarBlock(prize().mapColor(MapColor.QUARTZ).sound(ModSounds.MARROW_BONE).lightLevel(s -> 15)));
+    public static final DeferredItem<BlockItem> WYRM_STAR_ITEM = item(WYRM_STAR);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WyrmStarBlock.Entity>> WYRM_STAR_BE =
+            BLOCK_ENTITIES.register("wyrm_star", () -> BlockEntityType.Builder.of(WyrmStarBlock.Entity::new, WYRM_STAR.get()).build(null));
+
     /** A boss's block: nothing blows it up, no piston moves it, and a pickaxe takes it back. */
     private static BlockBehaviour.Properties prize() {
         return BlockBehaviour.Properties.of().strength(4.0F, 1200.0F).noOcclusion().pushReaction(PushReaction.BLOCK);
@@ -93,6 +104,7 @@ public final class ModBosses {
         bus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(GREAT_CRAB.get(), GreatCrab.createAttributes().build());
             e.put(THE_GATHERED.get(), TheGathered.createAttributes().build());
+            e.put(TRUE_WYRM.get(), TrueWyrm.createAttributes().build());
         });
         BossCalls.register();
     }

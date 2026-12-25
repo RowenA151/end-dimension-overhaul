@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
  * Dev-only: the {@link PlayTour} scenes that try the combat gear on a platform over the End's void, case after case with the real
  * keys: {@code combat_bench} (damage against a target that stands still), {@code combat_sling}, {@code combat_gear},
  * {@code combat_brew}, {@code combat_fray}, {@code combat_struck} and {@code combat_swim} (peaceful creatures hit once, or fought to the end) and
- * {@code combat_duels} (everything that attacks, one on one) {@code combat_crab} (the Great Crab) and {@code combat_gathered} (The Gathered). Each case logs one CASE line: how long, what each creature lost, how far it was moved, what it had on it,
+ * {@code combat_duels} (everything that attacks, one on one) {@code combat_crab} (the Great Crab) and {@code combat_gathered} (The Gathered) {@code combat_wyrm} (the True Wyrm). Each case logs one CASE line: how long, what each creature lost, how far it was moved, what it had on it,
  * what the player lost and what lay about after.
  */
 final class PlayCombat {
@@ -101,6 +101,7 @@ final class PlayCombat {
             case "combat_duels" -> PlayCombat::duels;
             case "combat_crab" -> PlayCombat::crab;
             case "combat_gathered" -> PlayCombat::gathered;
+            case "combat_wyrm" -> PlayCombat::wyrm;
             default -> PlayCombat::fray;
         };
         list.run();
@@ -299,6 +300,91 @@ final class PlayCombat {
         add("The Gathered, sword, quiet when it listens", "minecraft:diamond_sword", "", 3600, called, quiet);
         add("The Gathered, sword, never quiet", "minecraft:diamond_sword", "", 2400, called, PlayCombat::strike);
         add("The Gathered, bow", "minecraft:bow", "minecraft:arrow 64", 1200, called, draw(20, 3.0, 0.05));
+    }
+
+    /** The True Wyrm, called over the platform: boarded as it comes by and fought on its back with a sword, then only shot at. */
+    private static void wyrm() {
+        Runnable called = () -> {
+            // a small island, as those up there are: the edge it comes by is never far
+            for (BlockPos p : BlockPos.betweenClosed(MID.offset(-WIDE, -1, -WIDE), MID.offset(WIDE, -1, WIDE)))
+                if (p.distSqr(MID) > 12 * 12) level().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            var light = EntityType.END_CRYSTAL.create(level());
+            light.moveTo(Vec3.atBottomCenterOf(MID.offset(9, 0, 0)));
+            light.setShowBottom(false);
+            level().addFreshEntity(light);
+            Mob w = io.github.rowena151.endoverhaul.boss.TrueWyrm.call(level(), Vec3.atBottomCenterOf(MID), light, player());
+            tallies.put(w, new Tally(w));
+            mark = w.getId();
+        };
+        add("the True Wyrm, sword, on its back", "minecraft:diamond_sword", "", 9000, called, PlayCombat::board);
+        add("the True Wyrm, bow", "minecraft:bow", "minecraft:arrow 64", 1500, called, draw(20, 3.0, 0.05));
+    }
+
+    private static int bestride;
+
+    /** Up onto it when it comes by, along it to the nearest star, and held on to as it rolls. */
+    private static void board(LocalPlayer me, Entity m, int t) {
+        Minecraft mc = Minecraft.getInstance();
+        PlayTour.forward = PlayTour.left = PlayTour.right = PlayTour.jump = PlayTour.sneak = false;
+        me.getInventory().selected = 0;
+        if (!(m instanceof io.github.rowena151.endoverhaul.boss.TrueWyrm w)) return;
+        boolean on = io.github.rowena151.endoverhaul.boss.WyrmBack.aboard();
+        if (on != bestride > 0) {
+            bestride = on ? 1 : 0;
+            PlayTour.note("RIDE", (on ? "on it" : "off it") + String.format(" at %.1f %.1f %.1f, act %d", me.getX(), me.getY(), me.getZ(), w.act()));
+        }
+        if (on) {
+            if (w.act() == io.github.rowena151.endoverhaul.boss.TrueWyrm.SHAKE || w.act() == io.github.rowena151.endoverhaul.boss.TrueWyrm.WRITHE) {
+                PlayTour.sneak = true;
+                PlayTour.look(me, me.getEyePosition().add(w.flow(20).scale(20)), 0.2F);
+                return;
+            }
+            Entity at = null;
+            for (var p : w.getParts()) if ((w.burning() == 0 || p.star >= 0 && w.burns(p.star)) && (at == null || p.distanceTo(me) < at.distanceTo(me))) at = p;
+            Vec3 c = at.getBoundingBox().getCenter();
+            // along the middle of its back, so as not to step off where it bends
+            double mine = w.locate(me.position())[0], its = w.locate(c)[0], by = its - mine;
+            PlayTour.look(me, Math.abs(by) > 3 ? w.top(mine + Math.signum(by) * 2.5, 0, 1.2) : c, 0.5F);
+            PlayTour.forward = Math.hypot(c.x - me.getX(), c.z - me.getZ()) > 2.4;
+            if (c.distanceTo(me.getEyePosition()) < 3.6 && me.getAttackStrengthScale(0) >= 1) {
+                mc.gameMode.attack(me, at);
+                me.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            }
+            return;
+        }
+        if (!me.onGround()) { // in the air: at its back
+            Vec3 back = w.top(w.locate(me.position())[0], 0, 0);
+            PlayTour.look(me, back, 0.5F);
+            PlayTour.forward = back.distanceTo(me.position()) < 7 && !me.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING);
+            return;
+        }
+        int act = w.act();
+        if (act == io.github.rowena151.endoverhaul.boss.TrueWyrm.RUSH || act == io.github.rowena151.endoverhaul.boss.TrueWyrm.DIVE || act == io.github.rowena151.endoverhaul.boss.TrueWyrm.BREATHE) {
+            PlayTour.look(me, w.position(), 0.4F);
+            boolean in = me.getZ() > PlayTour.home.z; // toward the middle of the platform, across its line
+            float yaw = me.getYRot() * Mth.DEG_TO_RAD;
+            boolean leftIsIn = Math.sin(yaw) < 0 != in;
+            PlayTour.left = leftIsIn;
+            PlayTour.right = !leftIsIn;
+            return;
+        }
+        double[] at = w.locate(me.position());
+        Vec3 back = w.top(at[0], 0, 0);
+        double flat = Math.hypot(back.x - me.getX(), back.z - me.getZ()), up = back.y - me.getY();
+        if (t % 10 == 0) PlayTour.note("WYRM", String.format("act %d, its nearest place %.0f behind its head, %.1f off, %.1f up", act, at[0], flat, up));
+        PlayTour.look(me, flat < 18 ? back : w.position(), 0.5F);
+        if (flat < 16 && up < 3 && up > -12 && at[0] > 4 && at[0] < 70) {
+            PlayTour.forward = true;
+            me.setSprinting(true);
+            Vec3 ahead = Vec3.directionFromRotation(0, me.getYRot());
+            boolean brink = mc.level.getBlockState(BlockPos.containing(me.position().add(ahead.scale(0.9))).below()).isAir();
+            boolean soon = mc.level.getBlockState(BlockPos.containing(me.position().add(ahead.scale(2.6))).below()).isAir();
+            PlayTour.jump = brink && flat < 6 || flat < 3.5;
+            if (soon && flat > 6) { // too wide yet
+                PlayTour.forward = false;
+                me.setSprinting(false);
+            }
+        }
     }
 
     /** The Overfull Brewer: a wild one let come, shot, held, settled; one's own among monsters. */

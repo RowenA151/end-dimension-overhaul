@@ -55,6 +55,13 @@ final class SkyMoultSmoke {
             BlockPos at = new BlockPos(u[0], u[1], u[2]);
             require(end.getBlockEntity(at) != null, "no urn in the Great Skin's throat at " + at + ": " + end.getBlockState(at));
         }
+        // the True Wyrm is called from the jaws (docs/25): room there to stand and to put an End Crystal on a block of Obsidian
+        int[] j = m.jaws();
+        require(j != null, "the nearest Moult has no Great Skin");
+        BlockPos jaws = new BlockPos(j[0], j[1], j[2]);
+        long stand = BlockPos.betweenClosedStream(jaws.offset(-5, -4, -5), jaws.offset(5, 4, 5)).filter(b -> end.getBlockState(b).isFaceSturdy(end, b, net.minecraft.core.Direction.UP)
+                && end.isEmptyBlock(b.above()) && end.isEmptyBlock(b.above(2)) && end.isEmptyBlock(b.above(3))).count();
+        require(stand >= 6, "only " + stand + " places to stand in the Great Skin's jaws at " + jaws);
         // cut skins away round a seat; the dragon that moults there hangs new ones in the gaps, and nowhere else
         int[] s = m.seats().get(0);
         BlockPos seat = new BlockPos(s[0], s[1] + 1, s[2]);
@@ -71,8 +78,8 @@ final class SkyMoultSmoke {
         require(cut > 0 && hung >= want, "of " + cut + " skins cut away the dragon hung " + hung);
         require(hung <= cut + (planned - there), "the dragon hung " + hung + " skins, more than were gone");
         rasps(end, m);
-        EndOverhaul.LOGGER.info("SMOKE Moult at {} {}: {} needles, {} of {} skin blocks, {} ms a chunk, tail {}, jaws {}, {} of {} cut skins grown back", m.x(), m.z(), m.needles().size(),
-                there, planned, String.format("%.1f", ms), java.util.Arrays.toString(m.tail()), java.util.Arrays.toString(m.jaws()), hung, cut);
+        EndOverhaul.LOGGER.info("SMOKE Moult at {} {}: {} needles, {} of {} skin blocks, {} ms a chunk, tail {}, jaws {} with {} places to stand, {} of {} cut skins grown back", m.x(), m.z(), m.needles().size(),
+                there, planned, String.format("%.1f", ms), java.util.Arrays.toString(m.tail()), java.util.Arrays.toString(m.jaws()), stand, hung, cut);
     }
 
     /** Three Rasps left to themselves for four minutes: they lie, run and glide, and are never found in the rock or off in the void. */

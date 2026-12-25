@@ -18,7 +18,7 @@
 # fightwhole (a whole dragon fight on foot: every tower climbed by its lift, its crystal broken, then the dragon killed).
 # uses_lith, uses_chime, uses_shadow, uses_mole, uses_moth, uses_stilled, uses_hive and uses_rasp (creatures put to use with real clicks, mostly in the Overworld).
 # combat_bench, combat_sling, combat_gear, combat_brew, combat_fray, combat_struck and combat_swim (peaceful creatures that strike back) and combat_duels (everything
-# that attacks, one on one), combat_crab and combat_gathered (a summoned boss called and fought): the slingshots, bows, shields, Overfull Brewers and fights, case
+# that attacks, one on one), combat_crab, combat_gathered and combat_wyrm (a summoned boss called and fought): the slingshots, bows, shields, Overfull Brewers and fights, case
 # after case on a platform over the void; a CASE line in log.tsv says what each did.
 # wayposts (a Waypost of each ending from the walk outside to its anchor) and wellbed (a well's crystal bed robbed under its Onlookers); waystones (each gate by an
 # arrival room, walked up to and gone through by a thrown pearl).

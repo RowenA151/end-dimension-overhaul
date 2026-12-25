@@ -3088,6 +3088,131 @@ def _(R, v):
 SOUNDS.update(SMALL)
 
 
+# ---------------------------------------------------------------- The True Wyrm: a throat eighty blocks long, wind, and glass far inside it
+
+def deep_song(R, k, secs, v=0):  # what whales would sing if they were made of sky: two low calls that slide, and a rubbed glass that follows them
+    a = lasting(["cow_b", "howler", "cow_a", "howler"][v % 4], [0.05, 0.4, 0.2, 1.1][v % 4], secs, [(0, 0.3 * k), (0.35, 0.42 * k), (0.7, 0.36 * k), (1, 0.25 * k)], fade=(0.25 * secs, 0.45 * secs))
+    b = lasting("bowed_glass", 0.2 + 0.3 * (v % 3), secs * 0.8, [(0, 0.32 * k), (0.5, 0.4 * k), (1, 0.3 * k)], fade=(0.3 * secs, 0.4 * secs))
+    return mix((a, 0, 1), (b, 0.18 * secs, 0.4), (lasting("tube_roar", 0.2, secs, 0.4 * k, fade=(0.3 * secs, 0.5 * secs)), 0, 0.35))
+
+
+def its_scales(R, k, n, gap):  # plates as big as doors, one over the next
+    return mix((hits(R, "ceramic_c", n, gap, 0.12, 0.5 * k, slow=1.02), 0, 1), (hits(R, "saucers", max(3, n // 2), gap * 2, 0.12, 0.6 * k), 0.03, 0.5), (hits(R, "wood_knock", n, gap, 0.1, 0.5 * k), 0.015, 0.5))
+
+
+def its_wind(R, v, secs, k, rise=False):  # that much of it going by
+    a, b = lasting("gale", 0.6 + 1.1 * v, secs, 0.7 * k, fade=(0.25 * secs, 0.4 * secs)), lasting("whoosh_long", 0.3, secs, 0.45 * k, fade=(0.3 * secs, 0.4 * secs))
+    return shape(mix((a, 0, 1), (b, 0, 0.8), (unit(rumble(R, secs, 24, 80)), 0, 0.35)), [(0, 0.1), (0.85, 1), (1, 0.7)] if rise else [(0, 0.4), (0.4, 1), (1, 0)])
+
+
+@sound("true_wyrm.ambient", -13, 4, "True Wyrm sings")
+def _(R, v):
+    return space(R, deep_song(R, [1, 0.9, 1.08, 0.96][v], [4.2, 4.8, 3.8, 4.4][v], v), 3.2, 0.42, 1700)
+
+
+@sound("true_wyrm.answer", -7, 1, "Something answers from below")
+def _(R, v):  # from very far down, and then not so far
+    return space(R, mix((deep_song(R, 0.72, 5.0, 0), 0, 0.75), (deep_song(R, 0.9, 3.6, 1), 2.6, 1), (its_wind(R, 1, 4.5, 0.8, True), 2.2, 0.8), (unit(rumble(R, 6.5, 20, 70)), 0, 0.5)), 3.6, 0.45, 1500)
+
+
+@sound("true_wyrm.hurt", -13, 4, "True Wyrm hurts")
+def _(R, v):
+    p = [1, 0.92, 1.07, 0.96][v]
+    return space(R, mix((hit("ceramic_c", v, 0.3, 0.45 * p), 0, 0.8), (lasting(["howler", "cow_b", "howler", "cow_a"][v], [0.5, 0.1, 1.2, 0.3][v], 0.8, [(0, 0.62 * p), (0.2, 0.7 * p), (1, 0.42 * p)], fade=(0.02, 0.4)), 0.01, 1), (lasting("bowed_glass", 0.3 * v, 0.7, 0.55 * p, fade=(0.02, 0.4)), 0, 0.3)), 1.6, 0.3, 2300)
+
+
+@sound("true_wyrm.death", -6, 1, "True Wyrm comes apart")
+def _(R, v):  # 7.5 s with the clip: a scream, a long call that runs down, and plate after plate coming off from the tail on
+    cry = mix((lasting("howler", 0.4, 2.2, [(0, 0.55), (0.12, 0.75), (1, 0.4)], fade=(0.03, 1.2)), 0, 1), (lasting("scream_hiss", 0.3, 1.8, [(0, 0.45), (1, 0.28)], fade=(0.05, 1.0)), 0, 0.5))
+    song = lasting("cow_b", 0.05, 4.6, [(0, 0.36), (0.5, 0.27), (1, 0.16)], fade=(0.8, 2.5))
+    return space(R, mix((cry, 0, 1), (song, 1.7, 0.9), (its_scales(R, 0.9, 30, 0.15), 1.7, 0.45), (lasting("bowed_glass", 0.2, 3.5, [(0, 0.42), (1, 0.24)], fade=(0.8, 2.0)), 3.4, 0.4), (its_wind(R, 0, 5, 0.7), 1.5, 0.5), (unit(rumble(R, 6, 20, 75)), 0, 0.4)), 3.6, 0.42, 1900)
+
+
+@sound("true_wyrm.roar", -6, 2, "True Wyrm roars")
+def _(R, v):  # its jaws are down at half a second, and it holds
+    p = [1, 0.93][v]
+    voices = [("howler", 0.4, 0.42, 1), ("cow_b", 0.1, 0.5, 0.8), ("tube_roar", 0.2, 0.62, 0.8), ("dino_hiss", 1.4, 0.55, 0.5), ("scream_hiss", 0.4, 0.34, 0.45)]
+    out = [(lasting(n, a, 2.0, [(0, 0.75 * k * p), (0.25, 1.1 * k * p), (0.6, k * p), (1, 0.62 * k * p)], fade=(0.18, 1.0)), 0.08 + 0.015 * i, amp) for i, (n, a, k, amp) in enumerate(voices)]
+    return space(R, mix(*out, (lasting("bowed_glass", 0.4, 1.8, 0.42 * p, fade=(0.3, 0.9)), 0.3, 0.3), (its_scales(R, 0.9 * p, 8, 0.05), 0.12, 0.3), (unit(rumble(R, 2.4, 22, 90)), 0, 0.5)), 3.0, 0.4, 2300)
+
+
+@sound("true_wyrm.swallow", -8, 1, "True Wyrm's jaws close")
+def _(R, v):  # shut at 0 s on something that rings, and it goes down a very long way
+    return space(R, mix((hit("walnut", 0, 0.4, 0.25), 0, 0.8), (unit(thump(R, 40, 0.6, 1.2, 0.5)), 0, 1), (hit("window_break", 0, 0.8, 0.6), 0.02, 0.5), (lasting("bowl_high", 0, 2.4, [(0, 0.9), (1, 0.4)], fade=(0.01, 1.6)), 0.05, 0.6), (lasting("swallow", 4.05, 1.2, 0.3), 0.6, 0.7), (lasting("tube_roar", 0.2, 1.8, [(0, 0.6), (1, 0.3)], fade=(0.4, 0.8)), 0.6, 0.4)), 2.6, 0.38, 2300)
+
+
+@sound("true_wyrm.snap", -11, 3, "True Wyrm snaps")
+def _(R, v):
+    p = [1, 0.92, 1.07][v]
+    return space(R, mix((hit("walnut", v, 0.4, 0.26 * p), 0, 1), (hit("wood_knock", v, 0.35, 0.34 * p), 0.01, 0.8), (unit(thump(R, 46 * p, 0.35, 1.1, 0.4)), 0, 0.8), (lasting("dino_hiss", 1.4, 0.6, 0.6 * p, fade=(0.02, 0.4)), 0.04, 0.4)), 1.4, 0.28, 2600)
+
+
+@sound("true_wyrm.rush", -8, 3, "True Wyrm rushes past")
+def _(R, v):  # it is on you a second in, and the length of it follows
+    p = [1, 0.93, 1.06][v]
+    return space(R, mix((its_wind(R, v, 3.4, 1.15 * p), 0, 1), (lasting("thunder_roll", 0.3, 3.0, 0.7 * p, fade=(0.5, 1.6)), 0, 0.45), (its_scales(R, 1.1 * p, 22, 0.1), 0.6, 0.28), (lasting("howler", 0.6, 1.4, [(0, 0.4 * p), (0.5, 0.55 * p), (1, 0.34 * p)], fade=(0.3, 0.7)), 0, 0.4)), 1.8, 0.28, 2400)
+
+
+@sound("true_wyrm.inhale", -11, 2, "True Wyrm draws breath")
+def _(R, v):  # 1.4 s: the air goes the wrong way
+    p = [1, 0.93][v]
+    return space(R, shape(mix((lasting("long_breath", 0.6, 1.45, [(0, 0.4 * p), (1, 0.8 * p)], back=True, fade=(0.2, 0.03)), 0, 1), (lasting("gale", 1.0, 1.45, [(0, 0.5 * p), (1, 1.2 * p)], fade=(0.3, 0.03)), 0, 0.8), (lasting("bowed_glass", 0.3, 1.4, [(0, 0.35 * p), (1, 0.6 * p)], fade=(0.4, 0.04)), 0, 0.4), (lasting("tube_roar", 0.2, 1.4, [(0, 0.35 * p), (1, 0.55 * p)], fade=(0.3, 0.04)), 0, 0.5)), [(0, 0.15), (0.6, 0.55), (0.96, 1), (1, 0.4)]), 1.3, 0.26, 2600)
+
+
+@sound("true_wyrm.blast", -8, 2, "True Wyrm breathes out")
+def _(R, v):  # 2.8 s, as long as it lasts
+    p = [1, 0.93][v]
+    body = mix((lasting("torch", 0.5, 2.9, 0.5 * p, fade=(0.03, 0.7)), 0, 1), (lasting("gale", 0.8 + v, 2.9, 1.0 * p, fade=(0.03, 0.7)), 0, 0.9), (lasting("tube_roar", 0.2, 2.8, 0.6 * p, fade=(0.03, 0.8)), 0, 0.8), (lasting("spray_a", 0.1, 2.6, 0.5 * p, fade=(0.05, 0.8)), 0, 0.3))
+    return space(R, mix((body, 0, 1), (lasting("howler", 0.5, 2.2, 0.36 * p, fade=(0.05, 1.0)), 0, 0.5), (unit(rumble(R, 3, 24, 90)), 0, 0.45)), 1.8, 0.28, 2700)
+
+
+@sound("true_wyrm.rattle", -10, 2, "True Wyrm's scales stand up")
+def _(R, v):  # 1.3 s, from its head to its tail, faster and faster: hold on
+    p = [1, 0.94][v]
+    return space(R, mix((shape(its_scales(R, 1.15 * p, 26, 0.05), [(0, 0.2), (0.8, 1), (1, 0.8)]), 0, 1), (shape(hits(R, "rainstick", 12, 0.1, 0.15, 0.8 * p), [(0, 0.3), (1, 1)]), 0, 0.6), (lasting("low_growl", 0.4, 1.3, [(0, 0.4 * p), (1, 0.62 * p)], fade=(0.2, 0.1)), 0, 0.7)), 1.2, 0.24, 2800)
+
+
+@sound("true_wyrm.roll", -8, 2, "True Wyrm rolls over")
+def _(R, v):
+    p = [1, 0.94][v]
+    return space(R, mix((its_wind(R, v, 2.8, 0.95 * p), 0, 1), (its_scales(R, 0.85 * p, 28, 0.075), 0, 0.5), (lasting("creak_a", 0.1, 1.8, 0.3 * p, fade=(0.2, 0.8)), 0.1, 0.5), (lasting("cow_b", 0.1, 1.8, [(0, 0.3 * p), (0.5, 0.42 * p), (1, 0.26 * p)], fade=(0.2, 0.9)), 0.1, 0.6)), 1.8, 0.28, 2400)
+
+
+@sound("true_wyrm.writhe", -6, 2, "True Wyrm writhes")
+def _(R, v):  # 3.3 s: it screams, and again, lower
+    p = [1, 0.94][v]
+    one = mix((lasting("howler", 0.4, 1.5, [(0, 0.6 * p), (0.2, 0.85 * p), (1, 0.45 * p)], fade=(0.02, 0.8)), 0, 1), (lasting("long_scream", 0.4, 1.3, 0.34 * p, fade=(0.03, 0.7)), 0, 0.5))
+    two = mix((lasting("cow_b", 0.05, 1.9, [(0, 0.55 * p), (0.3, 0.62 * p), (1, 0.3 * p)], fade=(0.05, 1.1)), 0, 1), (lasting("dino_hiss", 1.4, 1.5, 0.5 * p, fade=(0.1, 0.9)), 0, 0.45))
+    return space(R, mix((one, 0, 1), (two, 1.25, 0.95), (its_scales(R, p, 26, 0.1), 0.2, 0.35), (its_wind(R, v, 3.2, 1.0 * p), 0, 0.6)), 2.6, 0.36, 2300)
+
+
+@sound("true_wyrm.dim", -8, 2, "A star of the True Wyrm goes out")
+def _(R, v):  # glass breaks round a light, and the note it held slides away
+    p = [1, 0.94][v]
+    return space(R, mix((hit("window_break", v, 1.0, 0.7 * p), 0, 1), (lasting("bowl_high", 0, 3.2, [(0, 1.1 * p), (0.3, 0.8 * p), (1, 0.32 * p)], fade=(0.005, 2.2)), 0, 0.9), (lasting("bowl_low", 0, 3.0, [(0, 0.7 * p), (1, 0.35 * p)], fade=(0.02, 2.0)), 0.1, 0.6), (unit(thump(R, 42 * p, 0.6, 1.2, 0.5)), 0, 0.7), (hits(R, "tiny_chimes_a", 8, 0.13, 0.2, 0.7 * p, slow=1.1), 0.2, 0.35)), 3.0, 0.4, 3600)
+
+
+@sound("true_wyrm.coil", -12, 2, "True Wyrm winds round you")
+def _(R, v):
+    p = [1, 0.93][v]
+    return space(R, mix((its_wind(R, v, 3.0, 0.75 * p), 0, 1), (lasting("low_growl", 0.4, 2.6, [(0, 0.34 * p), (0.5, 0.45 * p), (1, 0.34 * p)], fade=(0.6, 1.0)), 0.1, 0.8), (its_scales(R, 0.7 * p, 16, 0.16), 0.2, 0.2)), 1.8, 0.3, 1900)
+
+
+@sound("true_wyrm.dive", -6, 2, "True Wyrm falls out of the sky")
+def _(R, v):  # its jaws are open half a second in; then the fall, which grows till it is there
+    p = [1, 0.94][v]
+    fall = shape(mix((lasting("howler", 0.4, 2.8, [(0, 0.95 * p), (1, 0.42 * p)], fade=(0.1, 0.4)), 0, 1), (lasting("scream_hiss", 0.3, 2.4, [(0, 0.6 * p), (1, 0.3 * p)], fade=(0.1, 0.4)), 0, 0.5), (its_wind(R, v, 2.8, 1.3 * p, True), 0, 1)), [(0, 0.3), (0.2, 0.7), (0.9, 1), (1, 0.5)])
+    return space(R, mix((lasting("cow_b", 0.1, 1.2, [(0, 0.4 * p), (0.5, 0.6 * p), (1, 0.45 * p)], fade=(0.1, 0.5)), 0, 0.7), (fall, 0.35, 1)), 2.0, 0.3, 2500)
+
+
+@sound("true_wyrm.step", -24, 5, STEP)
+def _(R, v):  # a boot on a plate with an arm's length of hollow under it
+    return mix((hit("ceramic_d", v, 0.16, 0.55 * R.uniform(0.94, 1.06)), 0, 1), (hit("wood_knock", v, 0.16, 0.6 * R.uniform(0.94, 1.06)), 0, 0.6))
+
+
+# ---------------------------------------------------------------- creatures that turned into their own kind
+
+
 def longer(fn, had, recipes):
     return lambda R, v: fn(R, v) if v < had else recipes[v - had](R, v)
 

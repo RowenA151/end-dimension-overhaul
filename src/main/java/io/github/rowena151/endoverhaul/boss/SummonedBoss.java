@@ -150,12 +150,12 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
         footing = position();
         if (!(level() instanceof ServerLevel sl)) return;
         double r = BossConfig.coopRange();
-        for (ServerPlayer p : sl.players()) if (canFight(p) && p.distanceToSqr(this) <= r * r) counted.add(p.getUUID());
+        for (ServerPlayer p : sl.players()) if (canFight(p) && p.distanceToSqr(stage()) <= r * r) counted.add(p.getUUID());
         rescale();
         setHealth(getMaxHealth());
     }
 
-    private static boolean canFight(Player p) {
+    protected static boolean canFight(Player p) {
         return p.isAlive() && !p.isSpectator() && !p.getAbilities().instabuild;
     }
 
@@ -169,14 +169,24 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
         if (tickCount % 10 == 0) bars(sl);
         if (isNoAi()) return;
-        if (onGround() && tickCount % 10 == 0) footing = position();
+        if (!leavesAtFooting() && onGround() && tickCount % 10 == 0) footing = position();
         manners().tick(sl);
         LivingEntity t = getTarget();
-        if (t != null && (!canAttack(t) || t instanceof Player p && !canFight(p) || t.level() != sl || t.distanceToSqr(this) > sqr(BossConfig.forgetRange()))) setTarget(null);
+        if (t != null && (!canAttack(t) || t instanceof Player p && !canFight(p) || t.level() != sl || tooFar(t))) setTarget(null);
         if (peaceful()) setTarget(null);
         setAggressive(getTarget() != null);
         mend();
         fight(sl);
+    }
+
+    /** The middle of the place it is fought at. */
+    protected Vec3 stage() {
+        return position();
+    }
+
+    /** Beyond where it cares for anybody. */
+    protected boolean tooFar(Entity e) {
+        return e.distanceToSqr(this) > sqr(BossConfig.forgetRange());
     }
 
     private static double sqr(double v) {
@@ -298,9 +308,21 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
     protected boolean strike(LivingEntity e, double damage, Vec3 push) {
         if (!e.hurt(damageSources().mobAttack(this), (float) damage)) return false;
         double keeps = 1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+        push = heldBack(e.position(), push);
         e.push(push.x * keeps, push.y * keeps, push.z * keeps);
         e.hurtMarked = true;
         return true;
+    }
+
+    /** {@code push}, or as much of it as does not throw whoever stands at {@code at} off the island: a blow is not the void. Public for tests. */
+    public Vec3 heldBack(Vec3 at, Vec3 push) {
+        if (!groundUnder(at.add(0, 0.5, 0), 6)) return push;
+        for (double much = 1; much > 0.2; much -= 0.25) {
+            boolean lands = true;
+            for (double far = 2; lands && far <= 8; far += 2) lands = groundUnder(at.add(push.x * far * much, 2, push.z * far * much), 26);
+            if (lands) return push.multiply(much, 1, much);
+        }
+        return push.multiply(0.1, 1, 0.1);
     }
 
     protected void say(Supplier<SoundEvent> what, float volume, float pitch) {
@@ -332,7 +354,7 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
         }
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide) {
-            if (source.getEntity() != null && source.getEntity().distanceToSqr(this) <= sqr(BossConfig.forgetRange())) lastBlow = tickCount;
+            if (source.getEntity() != null && !tooFar(source.getEntity())) lastBlow = tickCount;
             fighters.attackedBy(source.getEntity());
             if (source.getEntity() instanceof ServerPlayer p && canFight(p) && counted.add(p.getUUID()) && isAlive()) rescale();
         }
@@ -368,9 +390,14 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
         if (e != null) {
             e.setUnlimitedLifetime();
             e.setInvulnerable(true);
-            if (footing != null && !groundUnder(position(), 512)) e.setPos(footing.x, footing.y + 0.5, footing.z);
+            if (footing != null && (leavesAtFooting() || !groundUnder(position(), 512))) e.setPos(footing.x, footing.y + 0.5, footing.z);
         }
         return e;
+    }
+
+    /** Whether what it leaves lies where it was fought from, wherever it died. */
+    protected boolean leavesAtFooting() {
+        return false;
     }
 
     /** Something to stand on at most {@code down} blocks below {@code at}. */

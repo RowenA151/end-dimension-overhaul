@@ -1,0 +1,145 @@
+package io.github.rowena151.endoverhaul.boss;
+
+import com.mojang.serialization.MapCodec;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.BossConfig;
+import io.github.rowena151.endoverhaul.registry.ModBosses;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.jetbrains.annotations.NotNull;
+
+/**
+ * The Wyrm Star, the last light of the True Wyrm: whoever is near it can fly, as in Creative. Whoever flies out of its
+ * reach comes down softly.
+ */
+public class WyrmStarBlock extends BossBlock {
+    public static final MapCodec<WyrmStarBlock> CODEC = simpleCodec(WyrmStarBlock::new);
+    private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 14, 13);
+    /** Ticks between two rounds, and after which nobody has said anything and a player can't fly any more. */
+    static final int EVERY = 10, LASTS = 25;
+    private static final ResourceLocation FLIES = EndOverhaul.id("wyrm_star");
+    /** Who can fly because of one, and since which tick nobody has said so. */
+    private static final Map<UUID, Integer> LIFTED = new HashMap<>();
+
+    public WyrmStarBlock(Properties properties) {
+        super(properties);
+    }
+
+    static void register() {
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            int now = e.getServer().getTickCount();
+            if (now % 5 != 0 || LIFTED.isEmpty()) return;
+            LIFTED.entrySet().removeIf(l -> {
+                if (now - l.getValue() <= LASTS && now >= l.getValue()) return false;
+                ServerPlayer p = e.getServer().getPlayerList().getPlayer(l.getKey());
+                if (p != null) drop(p);
+                return true;
+            });
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> LIFTED.remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> LIFTED.clear());
+    }
+
+    @Override
+    protected @NotNull MapCodec<WyrmStarBlock> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected VoxelShape shape() {
+        return SHAPE;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(@NotNull BlockPos pos, @NotNull BlockState state) {
+        return new Entity(pos, state);
+    }
+
+    @Override
+    @Nullable
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> type) {
+        if (level.isClientSide || type != ModBosses.WYRM_STAR_BE.get()) return null;
+        return (l, p, s, e) -> {
+            if ((l.getGameTime() + p.hashCode()) % EVERY == 0) lift((ServerLevel) l, p);
+        };
+    }
+
+    /** One round: everybody in range can fly until some time after the next. Public for tests. */
+    public static int lift(ServerLevel level, BlockPos pos) {
+        int range = crowned(level, pos) ? BossConfig.starBeaconRange() : BossConfig.starRange(), n = 0;
+        Vec3 at = pos.getCenter();
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator() || !p.isAlive() || p.distanceToSqr(at) > (double) range * range) continue;
+            n++;
+            var flight = p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
+            if (flight == null) continue;
+            if (!flight.hasModifier(FLIES)) {
+                flight.addTransientModifier(new AttributeModifier(FLIES, 1, AttributeModifier.Operation.ADD_VALUE));
+                level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.WYRM_STAR_LIFT.get(), SoundSource.BLOCKS, 0.5F, 1.1F);
+                level.sendParticles(ModWeather.VOID_SPARK.get(), p.getX(), p.getY() + 0.2, p.getZ(), 14, 0.4, 0.1, 0.4, 0.03);
+            }
+            LIFTED.put(p.getUUID(), level.getServer().getTickCount());
+        }
+        return n;
+    }
+
+    /** Out of its reach: not a fall. Public for tests. */
+    public static void drop(ServerPlayer p) {
+        var flight = p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
+        if (flight == null || !flight.removeModifier(FLIES) || p.isCreative() || p.isSpectator()) return;
+        boolean flew = p.getAbilities().flying;
+        if (!p.mayFly()) {
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+        }
+        if (!flew || p.getAbilities().flying) return;
+        p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0, false, false, true));
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.WYRM_STAR_LEAVE.get(), SoundSource.BLOCKS, 0.6F, 1);
+    }
+
+    /** Whether {@code p} flies by a star's leave. */
+    public static boolean lifts(Player p) {
+        var flight = p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
+        return flight != null && flight.hasModifier(FLIES);
+    }
+
+    @Override
+    public void animateTick(@NotNull BlockState state, Level level, BlockPos pos, @NotNull RandomSource random) {
+        if (random.nextInt(3) == 0) level.addParticle(ModWeather.VOID_SPARK.get(), pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() + 0.4, pos.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0.03, 0);
+        if (random.nextInt(60) == 0) level.playLocalSound(pos, ModSounds.WYRM_STAR_HUM.get(), SoundSource.BLOCKS, 0.4F, 0.9F + random.nextFloat() * 0.2F, false);
+    }
+
+    /** Only there to be ticked. */
+    public static class Entity extends BlockEntity {
+        public Entity(BlockPos pos, BlockState state) {
+            super(ModBosses.WYRM_STAR_BE.get(), pos, state);
+        }
+    }
+}

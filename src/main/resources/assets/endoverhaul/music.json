@@ -199,6 +199,9 @@
     "the_gathered": {
       "boss_the_gathered": 1
     },
+    "true_wyrm": {
+      "boss_true_wyrm": 1
+    },
     "wastes": {
       "wastes_far_shore": 4,
       "alone_no_one_here": 4,
@@ -269,6 +272,7 @@
     "fight_the_keeper": -1,
     "boss_great_crab": 0,
     "boss_the_gathered": 0,
+    "boss_true_wyrm": 0,
     "after_the_fall": 0
   },
   "phrases": {

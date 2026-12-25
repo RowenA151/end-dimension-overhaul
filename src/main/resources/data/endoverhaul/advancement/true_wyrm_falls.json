@@ -1,0 +1,37 @@
+{
+  "parent": "endoverhaul:the_keeper_falls",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:wyrm_star"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.true_wyrm_falls.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.true_wyrm_falls.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "true_wyrm_falls": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "endoverhaul:true_wyrm"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 200
+  }
+}

@@ -715,6 +715,46 @@ def seven_in_the_ring():
     return s.mix({'dr': dict(dry=.6, wet=.35, rt=4.5, lp=900), 'cb': dict(dry=.4, wet=.35, rt=5, lp=1400), 'st': dict(dry=.6, wet=.28, rt=3, lp=4200), 'ro': dict(dry=.3, wet=.4, rt=5, lp=1600), 'fi': dict(dry=.5, wet=.4, rt=4, lp=3600), 'gl': dict(dry=.15, wet=.5, rt=7, lp=7000),
                   'be': dict(dry=.1, wet=.5, rt=9, lp=2000), 'cl': dict(dry=.25, wet=.5, rt=7, lp=3000), 'tr': dict(dry=.4, wet=.42, rt=5), 'hn': dict(dry=.2, wet=.5, rt=6, lp=2800), 'vc': dict(dry=.35, wet=.45, rt=6, lp=3000), 'tu': dict(dry=.45, wet=.35, rt=5)}, -18.5, .3, 5)
 
+@track('boss_true_wyrm', 0, 'Eighty Blocks of Sky', true_wyrm=1)
+def eighty_blocks_of_sky():
+    # The True Wyrm: the one of the three that is beautiful. Twelve quick beats to a bar that never stop turning, strings that wind round
+    # one another as it does, and over them horns with a tune as long as its body. A minor, and the sky opens on F and C.
+    s = Song(152, 142); e = .2; bar = 12 * e; T = lambda b: 1.0 + b * bar; roots = ['a2', 'a2', 'f2', 'f2', 'c3', 'c3', 'g2', 'e2']
+    for b in range(58):
+        calm = 28 <= b < 34; thick = b >= 10 and not calm; r = n(roots[b % 8])
+        minor = roots[b % 8] in ('a2', 'e2'); third = 3 if minor else 4
+        wind_ = (0, 7, 12, 12 + third, 19, 12 + third, 12, 7, 12, 12 + third, 12, 7)  # up its back and down again
+        if b % 8 == 7: wind_ = (0, 7, 12, 15, 12, 7, 0, 7, 10, 12, 10, 7)
+        for i, k in enumerate(wind_):
+            on = i % 3 == 0
+            if not calm: s.play('st', spic_c(), r + 12 + k - (12 if k > 12 else 0), T(b) + i * e, None, 96 if on else 58, (.62 if on else .36) * (1 if thick else .7), .3, loose=.008)
+            if thick and b % 2: s.play('sv', pizz_v(), r + 24 + k - (12 if k > 12 else 0), T(b) + i * e, None, 90 if on else 55, .26 if on else .16, -.35, loose=.008)
+            if calm and i % 2 == 0: s.play('hp', pizz_v(), r + 24 + k - (12 if k > 12 else 0), T(b) + i * e, None, 50, .3, (-.3, .3)[i % 4 // 2], loose=.012)
+        line(s, 'cb', bass, [(r - 12 if r > 40 else r, bar * .95)], T(b), .55 if thick else .35, 0, .15, .5, .06, 70)
+        if thick:
+            drum(s, T(b), .85, 'a2'); drum(s, T(b) + 6 * e, .55, 'e2')
+            if b % 2: drum(s, T(b) + 9 * e, .4, 'a2'); drum(s, T(b) + 10 * e, .45, 'a2')
+            if b % 8 == 7: s.play('ro', timp_roll(), 'e2', T(b) + 6 * e, 6 * e, 80, .6, 0, a=.9, r=.1, free=True)
+    q = 3 * e
+    song = [('a3', 3 * q), ('e4', 5 * q), ('d4', q), ('c4', q), ('a3', 2 * q), ('c4', 3 * q), ('g3', q), ('e4', 3 * q), ('g4', 5 * q), ('f4', q), ('d4', q), ('b3', 2 * q), ('e4', 4 * q)]  # eight bars
+    rise = [('c4', 3 * q), ('d4', q), ('e4', 4 * q), ('f4', 3 * q), ('g4', q), ('a4', 4 * q), ('g4', 3 * q), ('e4', q), ('c4', 2 * q), ('d4', 2 * q), ('b3', 4 * q), ('b3', 2 * q), ('e4', 2 * q)]
+    up = lambda m, k=12: [(None if a is None else n(a) + k, d) for a, d in m]
+    line(s, 'hn', horn, song, T(2), .6, -.25, .15, .8, .1, 75)
+    line(s, 'hn', horn, song, T(10), .85, -.25, .1, .7, .08, 95); line(s, 'tr', trombone, up(song, -12), T(10), .5, .25, .1, .6, .08, 90)
+    line(s, 'hn', horn, rise, T(18), .9, -.25, .1, .7, .08, 100); line(s, 'hi', trem_v, up(song), T(18), .34, -.35, .5, .8, .2)
+    # it goes by: everything thins, and one flute is out there alone
+    line(s, 'fl', flute, up(song[:8]), T(28), .5, .15, .2, .9, .15); strings(s, 'pa', ['a3', 'e4', 'c5'], T(28), bar * 3, .32, 1.6, 1.6); strings(s, 'pa', ['f3', 'c4', 'a4'], T(31), bar * 1.6, .32, 1.2, 1.2); strings(s, 'pa', ['e3', 'b3', 'g4'], T(32.6), bar * 1.4, .36, .8, .5)
+    for b in (34, 42, 50):
+        a, c = (song, rise) if b != 42 else (rise, song)
+        line(s, 'hn', horn, a, T(b), 1, -.25, .08, .7, .06, 112); line(s, 'tr', trombone, up(a, -12), T(b), .7, .25, .08, .6, .06, 108)
+        line(s, 'hi', trem_v, up(c), T(b), .42, -.35, .3, .8, .15)
+        for k in range(0, 8, 2): s.play('ti', tubular(), roots[k] if k != 4 else 'c3', T(b + k), None, 60, .22)
+        strings(s, 'pa', ['a3', 'e4', 'a4', 'c5'], T(b), bar * 1.9, .3, .6, .8); strings(s, 'pa', ['f3', 'c4', 'a4', 'c5'], T(b + 2), bar * 1.9, .3, .5, .8); strings(s, 'pa', ['g3', 'c4', 'e4', 'g4'], T(b + 4), bar * 1.9, .3, .5, .8); strings(s, 'pa', ['g3', 'b3', 'd4', 'g4'], T(b + 6), bar * 1.8, .3, .5, .6)
+    drum(s, T(58), 1, 'a2'); line(s, 'hn', horn, [('a3', 6), ], T(58), .9, -.25, .05, 3, .1, 105); line(s, 'tr', trombone, [('a2', 6)], T(58), .7, .25, .05, 3, .1, 100); strings(s, 'pa', ['a3', 'e4', 'b4', 'c5'], T(58), 5, .4, .1, 4); s.play('ti', tubular(), 'a3', T(58), None, 70, .4)
+    s.add('air', wind(150, seed=142), 0, .5)
+    return s.mix({'st': dict(dry=.6, wet=.3, rt=3.4, lp=4600), 'sv': dict(dry=.5, wet=.35, rt=3.6, lp=6000), 'hp': dict(dry=.4, wet=.45, rt=6, lp=5000), 'cb': dict(dry=.45, wet=.3, rt=4, lp=1500), 'dr': dict(dry=.5, wet=.35, rt=4, lp=1600), 'ro': dict(dry=.35, wet=.35, rt=4, lp=1800),
+                  'hn': dict(dry=.35, wet=.5, rt=6.5, lp=4200), 'tr': dict(dry=.35, wet=.42, rt=5.5, lp=3800), 'hi': dict(dry=.25, wet=.5, rt=6, lp=6500), 'fl': dict(dry=.3, wet=.55, rt=8), 'pa': dict(dry=.25, wet=.5, rt=7, lp=3800), 'ti': dict(dry=.1, wet=.5, rt=9, lp=2600), 'air': dict(dry=.35, wet=.3, lp=800)}, -18.5, .3, 5)
+
 @track('after_the_fall', 0, 'After the Fall', after=1)
 def after_the_fall():
     # The dragon is dead and the sky is very large. One cello finishes the call; the horns take it up; nobody cheers. D dorian.

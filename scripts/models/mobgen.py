@@ -65,6 +65,7 @@ class Cube:
         self.origin, self.size, self.mat, self.inflate = origin, size, mat, inflate
         self.rotation, self.pivot, self.faces = rotation, pivot, faces
         self.uv = None
+        self.like = None  # another cube, of about the same size, whose patch of the texture this one wears
 
 
 class Bone:
@@ -103,6 +104,8 @@ class Model:
         boxes = []
         for b in self.bones:
             for c in b.cubes:
+                if c.like:
+                    continue
                 w, h, dd = self._sizes(c)
                 boxes.append((c, 2 * dd + 2 * w, dd + h))
         tw = 64
@@ -142,6 +145,7 @@ class Model:
         return out, y + rowh <= th
 
     def _face_rects(self, c):
+        c = c.like or c
         w, h, d = self._sizes(c)
         u, v = c.uv
         return {'up': (u + d, v, w, d), 'down': (u + d + w, v, w, d), 'east': (u, v + d, d, h),
@@ -154,6 +158,8 @@ class Model:
         any_glow = False
         for b in self.bones:
             for ci, c in enumerate(b.cubes):
+                if c.like:
+                    continue
                 m = c.mat
                 rng = random.Random(f'{self.name}/{b.name}/{ci}/{m.seed}')
                 for face, (x0, y0, w, h) in self._face_rects(c).items():

@@ -274,4 +274,16 @@ public class GreatCrabGameTests {
             h.assertTrue(before - pick.getDamageValue() == BossConfig.shellBeaconMends(), "on the beacon it gave " + (before - pick.getDamageValue()));
         });
     }
+
+    /** Its blows throw nobody off the island, and hold nothing back where there is ground to land on. */
+    @GameTest(template = "empty27", batch = "great_crab")
+    public static void itThrowsNobodyIntoTheVoid(GameTestHelper h) {
+        for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 15, z), Blocks.AIR); // the lid of the room
+        for (int x = 0; x < 14; x++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 26, z), Blocks.END_STONE);
+        var crab = ModBosses.GREAT_CRAB.get().create(h.getLevel());
+        Vec3 at = h.absoluteVec(new Vec3(12.5, 27, 13.5)), out = new Vec3(1.2, 0.55, 0);
+        h.assertTrue(crab.heldBack(at, out).x < 0.2, "it throws them over the edge: " + crab.heldBack(at, out));
+        h.assertTrue(crab.heldBack(at, out.scale(-1)).x == -1.2, "it holds back where there is room");
+        h.succeed();
+    }
 }

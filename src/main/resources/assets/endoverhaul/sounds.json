@@ -1138,6 +1138,14 @@
       }
     ]
   },
+  "music.end.boss_true_wyrm": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/boss_true_wyrm",
+        "stream": true
+      }
+    ]
+  },
   "music.end.after_the_fall": {
     "sounds": [
       {
@@ -15022,6 +15030,257 @@
         "name": "endoverhaul:entity/the_gathered/murmur6",
         "attenuation_distance": 26
       }
+    ]
+  },
+  "block.wyrm_star.hum": {
+    "subtitle": "subtitles.endoverhaul.block.wyrm_star.hum",
+    "sounds": [
+      "endoverhaul:block/wyrm_star/hum1",
+      "endoverhaul:block/wyrm_star/hum2",
+      "endoverhaul:block/wyrm_star/hum3"
+    ]
+  },
+  "block.wyrm_star.lift": {
+    "subtitle": "subtitles.endoverhaul.block.wyrm_star.lift",
+    "sounds": [
+      "endoverhaul:block/wyrm_star/lift1",
+      "endoverhaul:block/wyrm_star/lift2"
+    ]
+  },
+  "block.wyrm_star.leave": {
+    "subtitle": "subtitles.endoverhaul.block.wyrm_star.leave",
+    "sounds": [
+      "endoverhaul:block/wyrm_star/leave1",
+      "endoverhaul:block/wyrm_star/leave2"
+    ]
+  },
+  "entity.true_wyrm.breath": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/true_wyrm/breath1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/breath2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/breath3",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/breath4",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/breath5",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/breath6",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.true_wyrm.fidget": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/true_wyrm/fidget1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/fidget2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/fidget3",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/fidget4",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/fidget5",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.true_wyrm.shift": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/true_wyrm/shift1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/shift2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/shift3",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/shift4",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/shift5",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.true_wyrm.murmur": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/true_wyrm/murmur1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/murmur2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/murmur3",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/murmur4",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/murmur5",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "endoverhaul:entity/true_wyrm/murmur6",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.true_wyrm.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.ambient",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/ambient1",
+      "endoverhaul:entity/true_wyrm/ambient2",
+      "endoverhaul:entity/true_wyrm/ambient3",
+      "endoverhaul:entity/true_wyrm/ambient4"
+    ]
+  },
+  "entity.true_wyrm.answer": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.answer",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/answer1"
+    ]
+  },
+  "entity.true_wyrm.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.hurt",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/hurt1",
+      "endoverhaul:entity/true_wyrm/hurt2",
+      "endoverhaul:entity/true_wyrm/hurt3",
+      "endoverhaul:entity/true_wyrm/hurt4"
+    ]
+  },
+  "entity.true_wyrm.death": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.death",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/death1"
+    ]
+  },
+  "entity.true_wyrm.roar": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.roar",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/roar1",
+      "endoverhaul:entity/true_wyrm/roar2"
+    ]
+  },
+  "entity.true_wyrm.swallow": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.swallow",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/swallow1"
+    ]
+  },
+  "entity.true_wyrm.snap": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.snap",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/snap1",
+      "endoverhaul:entity/true_wyrm/snap2",
+      "endoverhaul:entity/true_wyrm/snap3"
+    ]
+  },
+  "entity.true_wyrm.rush": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.rush",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/rush1",
+      "endoverhaul:entity/true_wyrm/rush2",
+      "endoverhaul:entity/true_wyrm/rush3"
+    ]
+  },
+  "entity.true_wyrm.inhale": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.inhale",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/inhale1",
+      "endoverhaul:entity/true_wyrm/inhale2"
+    ]
+  },
+  "entity.true_wyrm.rattle": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.rattle",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/rattle1",
+      "endoverhaul:entity/true_wyrm/rattle2"
+    ]
+  },
+  "entity.true_wyrm.roll": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.roll",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/roll1",
+      "endoverhaul:entity/true_wyrm/roll2"
+    ]
+  },
+  "entity.true_wyrm.writhe": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.writhe",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/writhe1",
+      "endoverhaul:entity/true_wyrm/writhe2"
+    ]
+  },
+  "entity.true_wyrm.dim": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.dim",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/dim1",
+      "endoverhaul:entity/true_wyrm/dim2"
+    ]
+  },
+  "entity.true_wyrm.coil": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.coil",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/coil1",
+      "endoverhaul:entity/true_wyrm/coil2"
+    ]
+  },
+  "entity.true_wyrm.dive": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.dive",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/dive1",
+      "endoverhaul:entity/true_wyrm/dive2"
+    ]
+  },
+  "entity.true_wyrm.step": {
+    "subtitle": "subtitles.block.generic.footsteps",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/step1",
+      "endoverhaul:entity/true_wyrm/step2",
+      "endoverhaul:entity/true_wyrm/step3",
+      "endoverhaul:entity/true_wyrm/step4",
+      "endoverhaul:entity/true_wyrm/step5"
+    ]
+  },
+  "entity.true_wyrm.blast": {
+    "subtitle": "subtitles.endoverhaul.entity.true_wyrm.blast",
+    "sounds": [
+      "endoverhaul:entity/true_wyrm/blast1",
+      "endoverhaul:entity/true_wyrm/blast2"
     ]
   }
 }

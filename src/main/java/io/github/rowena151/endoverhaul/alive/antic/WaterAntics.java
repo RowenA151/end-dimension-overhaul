@@ -106,6 +106,14 @@ final class WaterAntics {
                 new Antic("regard", Cue.SEEN, 26, 90).act((m, p, n) -> {
                     if (n == 12 || n == 55) call(m, ModSounds.THE_GATHERED_AMBIENT.get(), 0.7F, n == 12 ? 1.05F : 0.9F);
                 }));
+        // The True Wyrm, which has seen everything
+        t.of(ModBosses.TRUE_WYRM.get(),
+                new Antic("regard", Cue.STILL, 40, 100).act((m, p, n) -> {
+                    if (n == 26) call(m, ModSounds.TRUE_WYRM_AMBIENT.get(), 1.5F, 1.1F);
+                }),
+                new Antic("yawn", Cue.SEEN, 60, 104).act((m, p, n) -> {
+                    if (n == 14) call(m, ModSounds.TRUE_WYRM_AMBIENT.get(), 2, 0.8F);
+                }));
     }
 
     private static void shoals(Antics.Table t) {
