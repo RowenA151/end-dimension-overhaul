@@ -49,7 +49,7 @@ act('first',
     ('pl_well', 'sink', 4.5, dict(exposure=0.75, skip=.9, keep=3.4, fade=(0, .5))))
 # 5. under it all
 act('deep',
-    ('pl_caves', 'grotto', 3, dict(exposure=1.7, fade=(.6, 0))), ('pl_caves', 'choir', 3.5, dict(exposure=2.2, look=[0, 2.2, 0], keep=2.8)), ('pl_caves', 'lantern', 3, dict(keep=2.7)), ('pl_deep', 'spout', 3.5), ('pl_deep', 'waters', 3.5, dict(keep=3)), ('pl_deep', 'tow', 3.5, dict(exposure=1.7, keep=3)),
+    ('pl_caves', 'grotto', 3, dict(exposure=1.7, fade=(.6, 0))), ('pl_caves', 'choir', 3.5, dict(exposure=2.2, look=[(0, 0, 2.2, 0)], keep=2.8)), ('pl_caves', 'lantern', 3, dict(keep=2.7)), ('pl_deep', 'spout', 3.5), ('pl_deep', 'waters', 3.5, dict(keep=3)), ('pl_deep', 'tow', 3.5, dict(exposure=1.7, keep=3)),
     ('pl_deep', 'ribs', 3.5, dict(keep=3)), ('pl_deep', 'breath', 4))
 # 6. what was built there, and by whom
 act('halls',
