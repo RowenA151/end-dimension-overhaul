@@ -3489,7 +3489,7 @@ public final class SmokeTest {
                     if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, ccx * 16 + 8.5, ccz * 16 + 8.5)
                             != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.GROVE) continue;
                     if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(end.getSeed(), ccx * 16 + 8.5, ccz * 16 + 8.5) > 0) continue; // the perch's breath zone grows none (T13)
-                    if (looked++ >= 24) break search;
+                    if (looked++ >= 80) break search; // about one in thirteen has one by some Eyries (2026-12-25)
                     var ch = end.getChunk(ccx, ccz);
                     for (var be : ch.getBlockEntities().values())
                         if (be instanceof io.github.rowena151.endoverhaul.crawler.ChorusHiveBlockEntity nest && nest.natural()) {
