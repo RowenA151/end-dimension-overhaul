@@ -54,8 +54,8 @@ public class Deepwisp extends WaterKin {
 
     @Override
     protected Vec3 drive(ServerLevel level) {
-        if (tickCount >= throwAt && tickCount % 2 == 0 && !over().isEmpty()) toss(level);
-        if (tickCount >= stingAt && tickCount % 5 == 0) sting(level);
+        if (!isBaby() && tickCount >= throwAt && tickCount % 2 == 0 && !over().isEmpty()) toss(level);
+        if (!isBaby() && tickCount >= stingAt && tickCount % 5 == 0) sting(level);
         if (Double.isNaN(keepY) || random.nextInt(500) == 0) keepY = depth();
         if (random.nextInt(160) == 0) course += random.nextGaussian();
         if (horizontalCollision) course += 1.5;

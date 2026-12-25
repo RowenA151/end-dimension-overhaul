@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.entity;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.FamilyConfig;
 import io.github.rowena151.endoverhaul.domain.Destabilisation;
 import io.github.rowena151.endoverhaul.domain.DomainRegistry;
 import io.github.rowena151.endoverhaul.domain.Domains;
@@ -227,6 +228,57 @@ public final class WyrmNests extends SavedData {
         level.playSound(null, spot, io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_LAY.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         nests.record(top, now);
         return spot;
+    }
+
+    // ---- tended pairs (Rowen 2026-12-25) ----
+
+    /** Blocks within which two fed ones find each other, and round its home (or itself) that one looks for a place to lay. */
+    private static final int COURT_RANGE = 24, LAY_REACH = 4;
+
+    /** {@code w}, tended and grown, was fed what makes it court; false if it takes none now. Public for tests. */
+    public static boolean court(ServerLevel level, Wyrm w) {
+        int crowd = FamilyConfig.wyrmCrowd();
+        if (crowd <= 0 || w.courting > 0 || level.getGameTime() < w.courtsAgain || !w.isTended() || w.isHatchling()) return false;
+        if (level.getEntitiesOfClass(Wyrm.class, w.getBoundingBox().inflate(32), Wyrm::isTended).size() >= crowd) return false;
+        w.courting = FamilyConfig.loveTicks();
+        hearts(level, w, 5);
+        return true;
+    }
+
+    /** Each tick of one that courts: with another that does in reach they dance, and then lay one egg, tended as they are. */
+    static void courts(ServerLevel level, Wyrm w) {
+        w.courting--;
+        if (w.courting % 16 != 0) return;
+        hearts(level, w, 1);
+        Wyrm mate = null;
+        for (Wyrm o : level.getEntitiesOfClass(Wyrm.class, w.getBoundingBox().inflate(COURT_RANGE), o -> o != w && o.isAlive() && o.courting > 0 && o.isTended()))
+            if (mate == null || o.distanceToSqr(w) < mate.distanceToSqr(w)) mate = o;
+        if (mate == null || mate.getId() < w.getId()) return; // one of the two sees to it
+        if (w.dance == null && mate.dance == null && w.courting > FamilyConfig.loveTicks() / 2) io.github.rowena151.endoverhaul.alive.WyrmRounds.begin(w, mate);
+        if (Math.max(w.courting, mate.courting) > FamilyConfig.loveTicks() - FamilyConfig.waitTicks()) return;
+        layTended(level, w, mate);
+    }
+
+    /** Lays the egg of {@code w} and {@code mate} near where one of them lives. Returns its place; null for no room. Public for tests. */
+    @Nullable
+    public static BlockPos layTended(ServerLevel level, Wyrm w, Wyrm mate) {
+        for (BlockPos about : new BlockPos[] {w.home(), mate.home(), w.blockPosition()}) {
+            if (about == null || !level.isLoaded(about)) continue;
+            for (BlockPos p : BlockPos.withinManhattan(about, LAY_REACH, LAY_REACH, LAY_REACH)) {
+                if (!level.isLoaded(p) || !level.getBlockState(p).isAir() || !level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) continue;
+                w.courting = mate.courting = 0;
+                w.courtsAgain = mate.courtsAgain = level.getGameTime() + FamilyConfig.restTicks();
+                level.setBlockAndUpdate(p, ModWyrms.WYRM_EGG.get().defaultBlockState().setValue(WyrmEggBlock.TENDED, true));
+                level.playSound(null, p, io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_LAY.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+                hearts(level, w, 5);
+                return p.immutable();
+            }
+        }
+        return null;
+    }
+
+    private static void hearts(ServerLevel level, Wyrm w, int n) {
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, w.getX(), w.getY(0.9), w.getZ(), n, 0.4, 0.3, 0.4, 0.02);
     }
 
     /** Whether the tree at {@code top} is off its cooldown. */

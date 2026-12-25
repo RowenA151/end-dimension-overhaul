@@ -86,6 +86,7 @@ MOBS = {
     'vaulter': None,
     'wild_dragon': ([E + 'crystal_shelf', E + 'ribbons'], [E + 'obsidian_wastes', E + 'duskcap_forest']),
     'young_dragon': None,
+    'veilwing_eyas': None,
     'sky_dragon': ([E + 'halo', E + 'wyrm_cradle'], [E + 'high_roost']),
 }
 # Colour is identity here (a Grazer's coat, a frog's colour and its Froglight, a Tear Cube full of water): keep the hue.

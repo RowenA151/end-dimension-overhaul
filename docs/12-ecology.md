@@ -432,3 +432,26 @@ Rowen, 2026-12-23: the vanilla Endermen and Shulkers in the End get "new interac
 - **The Keeper's crew.** Rowen, 2026-12-23, picked this from three ideas for what sits inside the Threshold Keeper. Four Shellless work it: one in each arm, one at the legs, one at the chain, and the Eye gives the orders. Below its floor they knock and shift about. Awake, its limbs jerk each in its own time (`anim/motion/CrewMotion`). At each new phase one breaks out through the plate of an arm and runs; the arm hangs slack and the Keeper stands open for `crewOpening` (34) ticks until the others have it, and the hole stays (`scripts/keeper-broken.py`). When it falls the last two climb out of the rubble. They fight nobody, keep away from players, and squeeze in with the nearest Shellward (`crewPerBox`, two at most) or Shulker within `crewRange` (24); a Shellward that breaks lets them out again. In its own hall the Shellwards break with the Keeper, so the last two find no box there and just keep their distance. `crewGetsOut` false turns it off. Numbers: section `keeperCombat`. Code: `entity/KeeperCrew`. No text in the game says any of this: players find it by watching.
 - **Animation packs.** Poses are laid over whatever moves the model: at the end of `EndermanModel.setupAnim`, or with Entity Model Features and a pack (Fresh Animations) after the pack's own animation (`compat/EmfPoses`), so its walk, idle and face stay. The Shulker's snap uses vanilla's own lid value, which a pack reads too. No pack file is in the mod.
 - Tests: `EndermanPoseTest`, `EndFolkGameTests`, `CrewMotionTest`, `KeeperCrewGameTests`. Films: `scripts/film.sh folk-hurl folk-bow folk-swap folk-cower folk-snap folk-shelter folk-shell folk-knock`, and for the crew `folk-crew folk-crewlast folk-crewfall`, also with `TOUR_GRADLE_ARGS=-PwithEmf` and the pack in `run-tour/resourcepacks` (never commit it).
+
+## Young ones (2026-12-25, Rowen: every creature that should have a baby and has none, "including some of these dragons")
+
+Fed what it likes, a creature looks for `family.loveTicks` (600) for another that was fed. The two come together and have one young one: half their size, with a large
+head, kept for good, no loot and none of its kind's tricks (no charge, no ore, no air to give, no blow struck back). It grows up in `growTicks` (24000), sooner
+if fed. Its parents rest `restTicks` (6000). They follow the food in a hand and don't shy from who holds it. Now and then a wild group has a young one too.
+
+| Creature | Fed | Its young |
+|---|---|---|
+| Shardmole, Storm Shardmole | Duskcaps | stubs for crystals or rods |
+| Chorus Moth | Driftberries | short wings |
+| Knucklebone, Eggshell Knucklebone | raw fish | small claws, a small house |
+| Rasp | Vaulter Husk | knows who raised it, climbs on them once grown |
+| Skyray, Moonfish, Skylance, Gloamfish | Moth Dust | stays in the air where they were fed |
+| Tideray, Bellfish, Deepwisp, Reedlance | Moth Dust | stays its age in a bucket |
+| Wyrm, tended | raw fish | an egg by their home, at most `tendedWyrmCrowd` (8) about |
+| Ragwing, Veilwing, Elder Wyrm | raw meat or fish on the Brood Heart | an Eyas, or a Wyrm Egg (docs/05) |
+
+- They had young before: Breath Grazer, Puffwisp, Scutter and its variants, Chorus, Seam and Chime Crawler, Vaulter, Void Drifter, Tear Frog, End Brewer, Lith, Tear Cube.
+- None on purpose: what was made (Wick, Yoked, Custodian, Threshold Keeper, Shellward, Chainbound Crawler), what is dead, possessed or a trace of something (Stilled, Hollow,
+  Peeled, Aberrant, Wyrm Shadow, Void Mote, Onlooker, Shellless Shulker), and the First, who are never young.
+- Code: `family/Family` (age, courting, following) for creatures that are no vanilla `Animal`; the creature implements `family/Member`. Looks: `client/BabyLook`.
+- Checks: `FamilyGameTests`, `scripts/tour.sh family`.

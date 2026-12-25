@@ -86,7 +86,7 @@ public class Bellfish extends WaterKin {
             gulpEnds = 0;
             return flee(level);
         }
-        if (full() && tickCount % 10 == getId() % 10) look(level);
+        if (full() && !isBaby() && tickCount % 10 == getId() % 10) look(level);
         if (friend != null) {
             if (!full() || !needs(friend) || friend.distanceToSqr(this) > 16 * 16) friend = null;
             else return toward(friend.getEyePosition().add(0, -0.4, 0), WaterKinConfig.bellfishSpeed() * 2.2);

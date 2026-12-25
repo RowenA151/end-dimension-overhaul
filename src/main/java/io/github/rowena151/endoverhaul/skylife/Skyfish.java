@@ -8,6 +8,8 @@ import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
 import io.github.rowena151.endoverhaul.enhance.Charging;
+import io.github.rowena151.endoverhaul.family.Family;
+import io.github.rowena151.endoverhaul.family.Member;
 import io.github.rowena151.endoverhaul.registry.ModSkyfish;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Locale;
@@ -33,6 +35,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -49,7 +52,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * ({@link #FLEE}) and closes up again. A player gliding among them is carried ({@link Slipstream}). Wild ones are not
  * saved; a named or egg-spawned one is, with its patch.
  */
-public class Skyfish extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, FishCompany.Shoaler, WindUp {
+public class Skyfish extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, FishCompany.Shoaler, WindUp, Member {
     /** What skyfish scatter from: dragons and Wyrms. */
     public static final TagKey<EntityType<?>> FLEE = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("skyfish_flee"));
     private static final EntityDataAccessor<Boolean> DARTING = SynchedEntityData.defineId(Skyfish.class, EntityDataSerializers.BOOLEAN);
@@ -158,6 +161,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         super.defineSynchedData(b);
         b.define(DARTING, false);
         b.define(LANCE, Lances.NONE);
+        b.define(BABY, false);
     }
 
     @Override
@@ -173,6 +177,61 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     /** Whether it is fleeing something. */
     public boolean darting() {
         return entityData.get(DARTING);
+    }
+
+    // ---- young ones ----
+
+    private static final EntityDataAccessor<Boolean> BABY = SynchedEntityData.defineId(Skyfish.class, EntityDataSerializers.BOOLEAN);
+    /** What two of a kind are fed to have a young one: skyfish and water kin alike. */
+    public static final TagKey<Item> BREEDS_ON = TagKey.create(Registries.ITEM, EndOverhaul.id("fish_breeding_food"));
+    private final Family family = new Family(this, BABY, BREEDS_ON);
+
+    @Override
+    public Family family() {
+        return family;
+    }
+
+    @Override
+    public boolean isBaby() {
+        return entityData.get(BABY);
+    }
+
+    @Override
+    public void setBaby(boolean young) {
+        family.setBaby(young);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (BABY.equals(key)) refreshDimensions();
+    }
+
+    /** Its school is its family. */
+    @Override
+    public boolean follows() {
+        return false;
+    }
+
+    @Override
+    public boolean courts() {
+        return !darting() && lance() == Lances.NONE && !isPassenger() && (school == null || !school.migrates());
+    }
+
+    /** Somebody's from now on, it keeps to the air it was fed in: its wild school would be off without it. */
+    @Override
+    public void fed(boolean first) {
+        if (!first) return;
+        if (school != null) school.leave(this);
+        school = null;
+        double high = MobUsesConfig.keptPatch() * 0.4;
+        home = SkyHome.at(position().add(0, high * 0.5, 0), MobUsesConfig.keptPatch(), high);
+    }
+
+    @Override
+    public void born(Mob one, Mob other) {
+        grow();
+        home = ((Skyfish) one).home;
     }
 
     // ---- its part when Skylances charge (Lances) ----
@@ -372,9 +431,11 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
             return;
         }
         if (isLeashed()) {
+            family.tick();
             led(sl);
             return;
         }
+        family.tick();
         if (school == null) join(findSchool(sl));
         school.tick(sl);
         if (school == null) return; // let go
@@ -394,6 +455,14 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
             return;
         }
         long now = sl.getGameTime();
+        Vec3 pulled = school.scared(now) ? null : family.pull(species.speed() * 2.2);
+        if (pulled != null) { // to its mate, or to food in a hand
+            if (darting()) entityData.set(DARTING, false);
+            if (horizontalCollision) pulled = pulled.add(0, 0.2, 0);
+            setDeltaMovement(getDeltaMovement().lerp(pulled, 0.2));
+            face(getDeltaMovement());
+            return;
+        }
         if (school.shelter() != null) {
             hide(sl, school.shelter(), now);
             return;
@@ -552,6 +621,12 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return true; // it swims in the open sky: no light or ground rule
     }
 
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        var ate = family.interact(player, hand, voice("ambient"));
+        return ate != null ? ate : super.mobInteract(player, hand);
+    }
+
     /** Three led to the same place are a school there, which carries a glider as any school does. */
     @Override
     public boolean canBeLeashed() {
@@ -690,6 +765,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        family.save(tag);
         if (home != null) {
             tag.put("SkyHome", home.save());
             tag.putString("SkyHomeIn", level().dimension().location().toString());
@@ -699,6 +775,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        family.load(tag);
         // through a portal it is this same tag in another world, where its old patch means nothing
         if (tag.contains("SkyHome") && (!tag.contains("SkyHomeIn") || tag.getString("SkyHomeIn").equals(level().dimension().location().toString()))) home = SkyHome.load(tag.getCompound("SkyHome"));
     }

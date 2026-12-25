@@ -43,6 +43,13 @@ public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> implements Quick
         super.render(fish, yaw, partialTick, pose, buffers, LightTexture.pack(Math.max(fish.species() == Skyfish.Species.MOONFISH ? BUBBLE_LIGHT : SELF_LIGHT, LightTexture.block(light)), LightTexture.sky(light)));
     }
 
+    @Override
+    public void preRender(com.mojang.blaze3d.vertex.PoseStack pose, Skyfish e, software.bernie.geckolib.cache.object.BakedGeoModel model, net.minecraft.client.renderer.MultiBufferSource buffers,
+            com.mojang.blaze3d.vertex.VertexConsumer buffer, boolean isReRender, float partialTick, int light, int overlay, int colour) {
+        super.preRender(pose, e, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
+        if (!isReRender) BabyLook.scale(pose, e);
+    }
+
     /** One in a dragon's jaws is drawn there, by {@link CatchLayer}. */
     @Override
     public boolean shouldRender(Skyfish fish, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
@@ -53,7 +60,7 @@ public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> implements Quick
     @Override
     protected void applyRotations(Skyfish fish, PoseStack pose, float ageInTicks, float rotationYaw, float partialTick, float nativeScale) {
         super.applyRotations(fish, pose, ageInTicks, rotationYaw, partialTick, nativeScale);
-        float mid = fish.getBbHeight() / 2;
+        float mid = fish.getBbHeight() / 2 / BabyLook.size(fish);
         pose.rotateAround(Axis.XP.rotationDegrees(-Mth.lerp(partialTick, fish.xRotO, fish.getXRot())), 0, mid, 0);
         if (fish.species() == Skyfish.Species.SKYRAY) pose.rotateAround(Axis.ZP.rotationDegrees(-fish.lean(partialTick)), 0, mid, 0);
     }

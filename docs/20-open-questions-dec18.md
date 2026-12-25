@@ -39,6 +39,8 @@ Rowen picked "wildlife at old living nests", then added (2026-12-18 23:58Z): "ma
 
 **Fed young dragons (2026-12-19, gameplay audit ticket B).** Young dragons gave nothing, so they now pay their way without a kill. A player crouching with its food (`#endoverhaul:young_dragon_food`: Grazer Flank, and since 2026-12-23 Raw Voidfish and Raw Skyfin) in either hand never startles one. Used on it, the flank is eaten: the young dragon is calm for `youngDragons.fedCalmTicks` (2400) (it flees no one, a fed perch lasts at least that long) and, if `youngDragons.fedShedTicks` (24000, a day) have passed since its last, sheds one **Wing Membrane**, the Dragonwing Elytra's renewable source that is not a kill. Fed sooner it eats and calms but sheds nothing; a hurt ends its calm. Both times are saved with it. Killed by a player it now gives `youngDragons.xp` (10) and its loot table `entities/young_dragon` (one Dragon Scale, a Wing Membrane at 15%, Looting raises it; since 2026-12-23 also 0-2 Bones), and still sends its parent. Tooltips on the spawn egg, Grazer Flank and Wing Membrane say so; JEI pages and the Field Guide too. Game test `aYoungDragonFedAGrazerFlankCalmsAndShedsAWingMembrane`.
 
+**Raised at the nest (2026-12-25).** A player can also have an Eyas raised, by feeding the Brood Heart of a living Ragwing or Veilwing (docs/05). Such a one makes no domain of its own.
+
 ## First-sight
 
 Rowen (2026-12-19): "First sight should be an effect and also an enchantment for the spyglass. It modifies your vision making it all purply but it also directly draws lines from portals showing their immediate direction." Then: "don't make it a potion at all the first can gift you with the enchant."

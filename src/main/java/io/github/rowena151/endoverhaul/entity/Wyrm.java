@@ -835,6 +835,13 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         return home;
     }
 
+    /** What two tended ones are fed to lay an egg (Rowen 2026-12-25). */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> BREEDS_ON =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, io.github.rowena151.endoverhaul.EndOverhaul.id("wyrm_breeding_food"));
+    /** Ticks a tended one still courts, and the game time from which it takes that food again. */
+    int courting;
+    long courtsAgain;
+
     public boolean isTended() {
         return tended;
     }
@@ -861,6 +868,10 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     @Override
     protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        if (held.is(BREEDS_ON) && tended && !hatchling && !isFalling()) {
+            if (level() instanceof ServerLevel sl && WyrmNests.court(sl, this)) held.consume(1, player);
+            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (!held.is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get()) || !tended || hatchling || isFalling())
             return super.mobInteract(player, hand);
         if (level() instanceof ServerLevel sl) feedGel(sl, player, held);
@@ -1036,6 +1047,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             if (p != null) burst(sl, p);
         }
         if (hatchling) return; // too young to shed or nest
+        if (courting > 0) WyrmNests.courts(sl, this);
         if (!tended && (tickCount + getId()) % EndOverhaulConfig.wyrmEggCheckTicks() == 0) WyrmNests.tryLay(sl, this, false);
         if (shedTicks < 0) shedTicks = nextShed();
         // Checked once a second: the timer only runs while it is nourished and awake (the shed clip would straighten a
@@ -1240,6 +1252,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         if (hatchling) tag.putInt("GrowTicks", growTicks);
         if ((hatchling || tended) && home != null) tag.putLong("Home", home.asLong());
         if (tended) tag.putBoolean("Tended", true);
+        if (courtsAgain > 0) tag.putLong("CourtsAgain", courtsAgain);
         if (gelReadyAt != 0) tag.putLong("GelReadyAt", gelReadyAt);
     }
 
@@ -1257,6 +1270,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         hatchling = tag.contains("GrowTicks");
         growTicks = hatchling ? Math.max(1, tag.getInt("GrowTicks")) : 0;
         tended = tag.getBoolean("Tended");
+        courtsAgain = tag.getLong("CourtsAgain");
         home = (hatchling || tended) && tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
         gelReadyAt = tag.getLong("GelReadyAt");
     }

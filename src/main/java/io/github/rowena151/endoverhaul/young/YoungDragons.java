@@ -373,6 +373,7 @@ public final class YoungDragons {
 
     /** Whether a young dragon still has a living domain (one from a spawn egg, with none, always does). */
     public static boolean belongs(ServerLevel end, YoungDragon d) {
+        if (d.heart() != null) return io.github.rowena151.endoverhaul.home.BroodGifts.belongs(end, d);
         if (d.domainKey() == 0) return true;
         DomainRegistry reg = DomainRegistry.get(end.getServer());
         DomainRegistry.Young y = reg.young(d.domainKey());
@@ -385,6 +386,7 @@ public final class YoungDragons {
     /** Where the parent of {@code d} fell, as near as anyone here knows (its nest, over the horizon), if it was slain; else null. For an Eyas first seen after. */
     @javax.annotation.Nullable
     static net.minecraft.world.phys.Vec3 slainParent(ServerLevel end, YoungDragon d) {
+        if (d.heart() != null) return io.github.rowena151.endoverhaul.home.BroodGifts.mourns(end, d);
         DomainRegistry reg = DomainRegistry.get(end.getServer());
         DomainRegistry.Young y = d.domainKey() == 0 ? null : reg.young(d.domainKey());
         if (y == null || y.dragon() != null && !y.dragon().equals(d.getUUID())) return null;
@@ -417,6 +419,7 @@ public final class YoungDragons {
 
     /** A young dragon was killed: its small domain fades, as a slain dragon's does, and is then forgotten. */
     static void onKilled(ServerLevel end, YoungDragon d) {
+        if (d.heart() != null) io.github.rowena151.endoverhaul.home.BroodGifts.gone(end, d);
         if (d.domainKey() == 0) return;
         DomainRegistry reg = DomainRegistry.get(end.getServer());
         DomainRegistry.Young y = reg.young(d.domainKey());
@@ -430,6 +433,7 @@ public final class YoungDragons {
      * missing Eyrie dragon is fetched) and answers when it is.
      */
     public static void onHurt(ServerLevel end, YoungDragon young, Player attacker) {
+        if (young.heart() != null) io.github.rowena151.endoverhaul.home.BroodGifts.hurt(end, young, attacker);
         if (young.domainKey() == 0 || attacker.isSpectator()) return;
         DomainRegistry.Young y = DomainRegistry.get(end.getServer()).young(young.domainKey());
         if (y == null) return;

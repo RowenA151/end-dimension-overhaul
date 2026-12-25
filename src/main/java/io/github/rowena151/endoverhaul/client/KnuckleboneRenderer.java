@@ -33,6 +33,12 @@ public class KnuckleboneRenderer extends GeoEntityRenderer<Knucklebone> implemen
         for (Knucklebone.House h : Knucklebone.House.values())
             getGeoModel().getBone("shell_" + h.name().toLowerCase(Locale.ROOT)).ifPresent(b -> b.setHidden(h != k.house()));
         super.preRender(pose, k, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
+        if (!isReRender) BabyLook.scale(pose, k);
+    }
+
+    @Override
+    protected float getShadowRadius(Knucklebone k) {
+        return 0.45F * BabyLook.size(k);
     }
 
     /** It goes down by its own death animation, not vanilla's sideways tip. */

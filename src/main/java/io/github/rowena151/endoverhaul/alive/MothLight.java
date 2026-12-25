@@ -49,7 +49,7 @@ final class MothLight extends Goal {
     }
 
     private boolean busy() {
-        return moth.hurtTime > 0 || moth instanceof ChorusMoth m && m.resting(); // a full one comes too, until it sees a wall for its cocoon
+        return moth.hurtTime > 0 || io.github.rowena151.endoverhaul.family.Family.of(moth) instanceof io.github.rowena151.endoverhaul.family.Family f && f.busy() || moth instanceof ChorusMoth m && m.resting(); // a full one comes too, until it sees a wall for its cocoon
     }
 
     @Override

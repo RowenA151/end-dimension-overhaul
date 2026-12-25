@@ -58,6 +58,7 @@ public class NamedGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
         ClipEase.apply(this, animatable, instanceId, state);
         beforeLife(animatable, state);
         LifeLayer.apply(this, animatable, instanceId, state, name);
+        BabyLook.shape(this, name, animatable);
         if (grip != null) grip.accept(animatable, instanceId);
     }
 

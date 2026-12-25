@@ -110,6 +110,16 @@ public final class BroodHeartBlock extends Block {
             sl.sendParticles(ModWeather.VOID_SPARK.get(), pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 24, 0.4, 0.3, 0.4, 0.05);
     }
 
+    /** Raw meat or fish for the young one its living owner is to have ({@link BroodGifts}). */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        if (!stack.is(io.github.rowena151.endoverhaul.young.YoungDragon.FOOD) || io.github.rowena151.endoverhaul.config.FamilyConfig.heartFood() <= 0)
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        if (level instanceof ServerLevel sl) BroodGifts.offer(sl, pos, stack, player);
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     /** Its owner feels it, and comes for whoever broke it. */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
@@ -126,10 +136,11 @@ public final class BroodHeartBlock extends Block {
         if (pulse.owner() == Owner.NONE) return; // it lies still until a nest takes it (setPlacedBy sets it off again)
         if (beat) {
             boolean lives = pulse.owner() == Owner.LIVING;
+            if (lives) BroodGifts.beat(level, pos);
             level.playSound(null, pos, ModSounds.BROOD_HEART_BEAT.get(), SoundSource.BLOCKS, lives ? 1.0F : 0.6F, lives ? 1.0F : (float) (0.85 + 0.35 * pulse.near()));
             level.sendParticles(ModWeather.VOID_SPARK.get(), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, lives ? 3 : 1, 0.3, 0.2, 0.3, 0.01);
         }
-        level.scheduleTick(pos, this, beat ? LIT : Math.max(LIT, (pulse.owner() == Owner.LIVING ? HomesConfig.beatLiving() : gap(HomesConfig.beatWaiting(), HomesConfig.beatNear(), pulse.near())) - LIT));
+        level.scheduleTick(pos, this, beat ? LIT : Math.max(LIT, (pulse.owner() == Owner.LIVING ? BroodGifts.carries(level, pos) ? HomesConfig.beatLiving() / 2 : HomesConfig.beatLiving() : gap(HomesConfig.beatWaiting(), HomesConfig.beatNear(), pulse.near())) - LIT));
     }
 
     /** Ticks between two beats of a waiting heart: from {@code slow} right after the death to {@code fast} just before the next comes. */

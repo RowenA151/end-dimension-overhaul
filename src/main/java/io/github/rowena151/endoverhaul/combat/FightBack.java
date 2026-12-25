@@ -27,7 +27,7 @@ public final class FightBack {
 
     /** May {@code m} strike at {@code by}? Never one that somebody keeps, nor at its own side, a dragon or whom nothing can hurt. */
     public static boolean may(Mob m, LivingEntity by) {
-        return FightBackConfig.enabled() && by != m && by.isAlive() && !by.isRemoved() && by.level() == m.level() && m.level().getDifficulty() != Difficulty.PEACEFUL
+        return FightBackConfig.enabled() && !m.isBaby() && by != m && by.isAlive() && !by.isRemoved() && by.level() == m.level() && m.level().getDifficulty() != Difficulty.PEACEFUL
                 && !(by instanceof Player p && (p.isCreative() || p.isSpectator())) && !Frays.apart(by) && !Frays.kin(m, by) && !m.isAlliedTo(by) && m.canAttack(by)
                 && !m.isNoAi() && !Strays.kept(m);
     }

@@ -1,21 +1,27 @@
 package io.github.rowena151.endoverhaul.prey;
 
+import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.CocoonConfig;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
+import io.github.rowena151.endoverhaul.family.Family;
+import io.github.rowena151.endoverhaul.family.FamilyGoal;
+import io.github.rowena151.endoverhaul.family.Member;
 import io.github.rowena151.endoverhaul.moth.MothCocoonBlock;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -31,6 +37,7 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.FlyingAnimal;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
@@ -55,7 +62,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * around a rest, rest with five idle variations, and one-shots on the action controller: startle (a player comes
  * close while it rests), dust_puff (a rest grew the flower), hurt; death as it spirals down.
  */
-public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity, EndPrey {
+public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity, EndPrey, Member {
     private static final EntityDataAccessor<Boolean> RESTING = SynchedEntityData.defineId(ChorusMoth.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> MEALS = SynchedEntityData.defineId(ChorusMoth.class, EntityDataSerializers.INT);
     /** What it eats from a hand on its way to a cocoon. */
@@ -78,6 +85,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         super.defineSynchedData(b);
         b.define(RESTING, false);
         b.define(MEALS, 0);
+        b.define(BABY, false);
     }
 
     @Override
@@ -93,6 +101,13 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     protected void registerGoals() {
         goalSelector.addGoal(0, new PanicGoal(this, 1.6));
         goalSelector.addGoal(1, new CocoonGoal()); // before MothLight's 2, so a full one can be led to a wall
+        goalSelector.addGoal(1, new FamilyGoal(this, 1.2) {
+            @Override
+            public void start() {
+                setResting(false);
+                super.start();
+            }
+        });
         goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.under.MothFlights.FlightGoal(this));
         goalSelector.addGoal(3, new SettleGoal());
         goalSelector.addGoal(5, new FlutterGoal());
@@ -135,6 +150,40 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     @Override
     public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
         return false;
+    }
+
+    // ---- young ones ----
+
+    private static final EntityDataAccessor<Boolean> BABY = SynchedEntityData.defineId(ChorusMoth.class, EntityDataSerializers.BOOLEAN);
+    /** What two of them are fed to have a young one; {@link #FOOD} is for a cocoon. */
+    public static final TagKey<Item> BREEDS_ON = TagKey.create(Registries.ITEM, EndOverhaul.id("chorus_moth_breeding_food"));
+    private final Family family = new Family(this, BABY, BREEDS_ON);
+
+    @Override
+    public Family family() {
+        return family;
+    }
+
+    @Override
+    public boolean isBaby() {
+        return entityData.get(BABY);
+    }
+
+    @Override
+    public void setBaby(boolean young) {
+        family.setBaby(young);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (BABY.equals(key)) refreshDimensions();
+    }
+
+    /** One that is on its way to a cocoon has other things on its mind. */
+    @Override
+    public boolean courts() {
+        return !full();
     }
 
     // ---- resting on flowers ----
@@ -481,6 +530,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     @Override
     public void aiStep() {
         super.aiStep();
+        family.tick();
         if (level() instanceof ServerLevel sl) {
             if (puffIn > 0 && --puffIn == 0 && isAlive()) {
                 triggerAnim(Anims.ACTION, "dust_puff");
@@ -524,7 +574,9 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     @Override
     protected net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
         var held = player.getItemInHand(hand);
-        if (!held.is(FOOD) || !isAlive() || meals() >= CocoonConfig.meals()) return super.mobInteract(player, hand);
+        var ate = family.interact(player, hand, ModSounds.CHORUS_MOTH_EAT.get());
+        if (ate != null) return ate;
+        if (!held.is(FOOD) || !isAlive() || isBaby() || meals() >= CocoonConfig.meals()) return super.mobInteract(player, hand);
         if (level() instanceof ServerLevel sl) {
             if (sl.getGameTime() < nextMeal) return net.minecraft.world.InteractionResult.CONSUME; // still at the last one
             sl.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, held.copyWithCount(1)),
@@ -666,12 +718,14 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         super.readAdditionalSaveData(tag);
         setResting(false);
         setMeals(tag.getInt("Meals"));
+        family.load(tag);
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (fed()) tag.putInt("Meals", meals());
+        family.save(tag);
     }
 
     @Override

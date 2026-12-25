@@ -64,6 +64,9 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     private static final int EASY = 0, STARTLED = 1, ASLEEP = 2, CROUCHED = 3, MOURNS = 4;
     private static final EntityDataAccessor<Float> SCALE = SynchedEntityData.defineId(YoungDragon.class, EntityDataSerializers.FLOAT);
 
+    /** Whether it is a Veilwing's, not a Ragwing's. */
+    private static final EntityDataAccessor<Boolean> VEIL = SynchedEntityData.defineId(YoungDragon.class, EntityDataSerializers.BOOLEAN);
+
     /** The id of what it looks at (dragon/Gaze). */
     private static final EntityDataAccessor<Integer> WATCHING = SynchedEntityData.defineId(YoungDragon.class, EntityDataSerializers.INT);
     private final io.github.rowena151.endoverhaul.dragon.Gaze gaze = new io.github.rowena151.endoverhaul.dragon.Gaze();
@@ -83,6 +86,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     /** Server: its domain's key (0: none, a spawn egg's), its island, what it is doing and for how long. */
     private long domainKey;
     @Nullable private BlockPos home;
+    /** The Brood Heart it was raised at (home/BroodGifts); null for one of a small domain of its own, or from an egg. */
+    @Nullable private BlockPos heart;
     private int modeTicks, modeLength;
     /** Ticks it still gathers its legs under it before it leaves its perch, and until it begs again. */
     private int crouch, begAgain;
@@ -128,6 +133,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         super.defineSynchedData(b);
         b.define(MODE, GLIDE_MODE);
         b.define(MANNER, EASY);
+        b.define(VEIL, false);
         b.define(WATCHING, io.github.rowena151.endoverhaul.dragon.Gaze.NOTHING);
         b.define(SCALE, (float) YoungDragonConfig.renderScale());
     }
@@ -149,6 +155,33 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         // the type is the Eyrie dragon's body box (16 x 6.4), drawn at its scale
         float s = entityData == null ? (float) YoungDragonConfig.renderScale() : renderScale();
         return super.getDefaultDimensions(pose).scale(s);
+    }
+
+    /** Whether it is a Veilwing's young: its down is of the sky, and it lives there. */
+    public boolean isVeil() {
+        return entityData.get(VEIL);
+    }
+
+    @Override
+    protected net.minecraft.network.chat.Component getTypeName() {
+        return isVeil() ? net.minecraft.network.chat.Component.translatable("entity.endoverhaul.young_dragon.veilwing") : super.getTypeName();
+    }
+
+    /** A Veilwing's or (any other kind) a Ragwing's. */
+    public void setBreed(io.github.rowena151.endoverhaul.home.HomeKind kind) {
+        entityData.set(VEIL, kind == io.github.rowena151.endoverhaul.home.HomeKind.VEILWING);
+    }
+
+    /** The Brood Heart it was raised at, or null. */
+    @Nullable
+    public BlockPos heart() {
+        return heart;
+    }
+
+    /** It is raised at the Brood Heart at {@code at}, and lives round it. */
+    public void raise(BlockPos at) {
+        heart = at.immutable();
+        settle(at, 0);
     }
 
     public boolean isPerched() {
@@ -283,7 +316,10 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
                 return;
             }
             steer(leaveDir.add(0, 0.25, 0).normalize().scale(YoungDragonConfig.fleeSpeed()), 0.1);
-            if (modeTicks >= modeLength) discard();
+            if (modeTicks >= modeLength) {
+                if (heart != null) io.github.rowena151.endoverhaul.home.BroodGifts.gone(server, this);
+                discard();
+            }
             return;
         }
         if (startled > 0) startled--;
@@ -802,7 +838,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     @Override
     public float getVoicePitch() {
-        return 0.95F + random.nextFloat() * 0.15F;
+        return (isVeil() ? 1.1F : 0.95F) + random.nextFloat() * 0.15F;
     }
 
     @Override
@@ -821,6 +857,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (domainKey != 0) tag.putLong("YoungDomain", domainKey);
+        if (heart != null) tag.putLong("Heart", heart.asLong());
+        if (isVeil()) tag.putBoolean("Veil", true);
         if (home != null) tag.putIntArray("Home", new int[] {home.getX(), home.getY(), home.getZ()});
         if (mode() == LEAVE_MODE) tag.putBoolean("Leaving", true);
         if (calmUntil != 0) tag.putLong("CalmUntil", calmUntil);
@@ -832,6 +870,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         domainKey = tag.getLong("YoungDomain");
+        heart = tag.contains("Heart") ? BlockPos.of(tag.getLong("Heart")) : null;
+        entityData.set(VEIL, tag.getBoolean("Veil"));
         int[] h = tag.getIntArray("Home");
         if (h.length == 3) home = new BlockPos(h[0], h[1], h[2]);
         if (tag.getBoolean("Leaving")) leave();

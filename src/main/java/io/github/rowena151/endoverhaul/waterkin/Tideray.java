@@ -275,7 +275,7 @@ public class Tideray extends WaterKin {
     public void tow(ServerLevel level) {
         double r = WaterKinConfig.towRange();
         towing = false;
-        if (r <= 0 || getDeltaMovement().lengthSqr() < 0.0016) return;
+        if (r <= 0 || isBaby() || getDeltaMovement().lengthSqr() < 0.0016) return;
         for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(r), p -> p.isAlive() && !p.isSpectator() && p.isSwimming() && p.distanceToSqr(this) <= r * r)) {
             p.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, WaterKinConfig.towTicks(), 0, true, true, true), this);
             towing = true;
