@@ -11,6 +11,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -46,35 +47,34 @@ public final class SpyglassImprovementsCompat {
         return -1;
     }
 
-    /** The hotbar slot the player was on before the hotkey, and whether it went to a spyglass's from there; -1 before the first look. */
-    private static int ownSlot = -1;
-    private static boolean onGlass;
+    /** The hotbar slot the hotkey took the player from, to go back to on release; -1 if none. {@link #slotSeen}: the slot just before the mod's tick. */
+    private static int ownSlot = -1, slotSeen = -1;
 
     private static boolean glass(ItemStack stack) {
         return stack.is(Items.SPYGLASS) || stack.getItem() instanceof AmethystSpyglassItem;
     }
 
-    private static void noteSlot() {
+    /** Just before the mod's tick (it ticks at the end of the client's, at normal priority). */
+    private static void seeSlot() {
         var p = Minecraft.getInstance().player;
-        KeyMapping key = key();
-        if (p == null || key == null) return;
-        if (key.isDown() && ownSlot >= 0 && p.getInventory().selected != ownSlot && glass(p.getMainHandItem())) onGlass = true;
-        else if (!onGlass || !glass(p.getMainHandItem())) {
-            ownSlot = p.getInventory().selected;
-            onGlass = false;
-        }
+        slotSeen = p == null ? -1 : p.getInventory().selected;
+        if (p == null) ownSlot = -1;
     }
 
     /**
-     * Back to the player's own slot once the hotkey is let go. The mod does this itself only when it heard the key pressed,
-     * and one held as a ride through the Lattice begins or ends is down without a press.
+     * Just after it: a slot that changed in between was the hotkey's doing, not the player's. Once the key is let go, back to
+     * their own. The mod does this itself only when it heard the key pressed, and one held as a ride through the Lattice begins
+     * or ends is down without a press.
      */
     private static void backToSlot() {
         var p = Minecraft.getInstance().player;
         KeyMapping key = key();
-        if (p == null || key == null || !onGlass || key.isDown() || p.isUsingItem() || Minecraft.getInstance().screen != null) return;
+        if (p == null || key == null || slotSeen < 0) return;
+        int now = p.getInventory().selected;
+        if (now != slotSeen && key.isDown() && glass(p.getMainHandItem())) ownSlot = slotSeen;
+        if (ownSlot < 0 || key.isDown() && glass(p.getMainHandItem()) || p.isUsingItem() || Minecraft.getInstance().screen != null) return;
         if (glass(p.getMainHandItem())) p.getInventory().selected = ownSlot;
-        onGlass = false;
+        ownSlot = -1;
     }
 
     /** The main-inventory slot (9 and up) the hotkey took an Amethyst Spyglass from this tick, seen before its tick. */
@@ -108,6 +108,8 @@ public final class SpyglassImprovementsCompat {
             return;
         }
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> before());
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ClientTickEvent.Post e) -> seeSlot());
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ClientTickEvent.Post e) -> backToSlot());
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> after());
     }
 
@@ -124,7 +126,6 @@ public final class SpyglassImprovementsCompat {
 
     /** Before the hotkey's tick: would it now swap an Amethyst Spyglass from the main inventory into the off hand? */
     private static void before() {
-        noteSlot();
         candidate = -1;
         Minecraft mc = Minecraft.getInstance();
         KeyMapping key = key();
@@ -137,7 +138,6 @@ public final class SpyglassImprovementsCompat {
 
     /** After it: note a swap we saw happen, and undo it once the hotkey is let go and the glass lowered. */
     private static void after() {
-        backToSlot();
         Minecraft mc = Minecraft.getInstance();
         KeyMapping key = key();
         if (mc.player == null || mc.gameMode == null || key == null) {
