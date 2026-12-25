@@ -49,8 +49,8 @@ F.room('kelp', 8.2, at=[950, 74, -386], eye=[(0, 72, 4, -16), (8.2, 60, 3, -14)]
 
 # the dragonkind of the sky
 SKY = dict(LOOKS['low'], fill=.5, exposure=.95, haze=.003)
-SWIM = lambda s, rise=2.2: [(t * .75 - 2, -14 + t * 4.4, rise * (1 if t % 4 < 2 else -1) * (.6 if t % 2 else 1), s * 3 * (1 if (t + 1) % 4 < 2 else -1)) for t in range(13)]
-F.room('wyrm', 5, at=OVER, eye=[(0, -1, -4, 9), (5, 30, -3.6, 8.7)], look=[(0, -4.5, 2.4, 0), (5, 25.5, 2.4, 0)], fov=50, preroll=1.5, light=dict(SKY, fill=.9, exposure=1.35), walk=AWAY, fly=dict(wyrm=SWIM(1, 1.6)))
+SWIM = lambda s, rise=2.2, side=3: [(t * .75 - 2, -14 + t * 4.4, rise * (1 if t % 4 < 2 else -1) * (.6 if t % 2 else 1), s * side * (1 if (t + 1) % 4 < 2 else -1)) for t in range(13)]
+F.room('wyrm', 5, at=OVER, eye=[(0, -1, -3.4, 9), (5, 30, -3.2, 8.7)], look=[(0, -4.5, 1, 0), (5, 25.5, 1, 0)], fov=48, preroll=1.5, light=dict(SKY, fill=.9, exposure=1.35), walk=AWAY, fly=dict(wyrm=SWIM(1, .8, 1.6)))
 F.room('elder', 5, at=OVER, eye=[(0, 0, 1.4, 12.5), (5, 29, 2, 12)], look=[(0, -6, 0, 0), (5, 23, 0, 0)], fov=50, preroll=1.5, light=SKY, walk=AWAY, fly=dict(elder=SWIM(-1, 1.1)))
 F.shot('veil', 5, ['veilwing'], 'full', at=OVER, start=150, up=8, preroll=4, walk=AWAY, follow=2, fill=.8, light=dict(SKY, exposure=.8), cast=[dragon(OVER, [0, 0, 0], 0, [0, -10, 200], wide=9, high=4)])
 
