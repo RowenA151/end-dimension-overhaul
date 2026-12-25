@@ -52,6 +52,8 @@ final class ChimePack {
     private long turnSince = -1000, lastTurn;
     /** Ticks till it springs back out (-1: not about to). */
     private int springIn = -1;
+    /** It is on its way in for its bite. */
+    private boolean dashing;
     /** Room for a ring round its target, looked at now and then. */
     private boolean room;
     private int roomUntil;
@@ -195,10 +197,33 @@ final class ChimePack {
             turnSince = now;
         }
         boolean dash = turn && room && t != null && me.distanceTo(t) < CrawlerCombatConfig.circleRadius() + 0.6 && hunters(t).size() >= CrawlerCombatConfig.biters() && !WindUp.of(me);
+        dashing = dash;
         var speed = me.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null || dash == speed.hasModifier(DASH)) return;
         if (dash) speed.addTransientModifier(new AttributeModifier(DASH, CrawlerCombatConfig.dashSpeed() - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         else speed.removeModifier(DASH);
+    }
+
+    /**
+     * Where to run while it dashes in over open ground, or null: its prey, in a curve the way the pack goes round. Not by the
+     * game's paths: they lead one as wide as this along the corners of blocks, half a block to the south-east of where it means
+     * to go, and so the whole pack ended up on that side of its prey.
+     */
+    @Nullable
+    private Vec3 dashTo() {
+        LivingEntity t = me.getTarget();
+        if (!dashing || t == null || Math.abs(t.getY() - me.getY()) > 0.6) return null;
+        Vec3 in = t.position().subtract(me.position()).multiply(1, 0, 1);
+        double far = in.length();
+        for (double d = 0.7; d < far; d += 0.7) if (!stands(me.position().add(in.scale(d / far)), 1.2)) return null;
+        if (far < 2) return t.position();
+        Vec3 curve = in.add(new Vec3(in.z, 0, -in.x).scale(0.6 * round(t)));
+        return stands(me.position().add(curve.normalize().scale(0.9)), 1.2) ? me.position().add(curve) : t.position();
+    }
+
+    /** The way the whole pack goes round {@code t} now, 1 or -1; it turns about every few seconds. */
+    private int round(LivingEntity t) {
+        return (me.level().getGameTime() / 160 + t.getId() & 1) == 0 ? 1 : -1;
     }
 
     /** In a pack with others to wait: did the last turn begin only just now? However many they are, they come no faster than that. */
@@ -357,7 +382,10 @@ final class ChimePack {
             return push;
         }
 
-        /** The way with more room to the next of its fellows; now and then it doubles back. */
+        /**
+         * The way with more room to the next of its fellows. Once they stand well round their prey, the way all of them go
+         * now, which changes every few seconds; now and then one doubles back.
+         */
         private void choose(LivingEntity t, Vec3 off) {
             double mine = Math.atan2(off.z, off.x), left = 9, right = 9;
             for (ChimeCrawler c : hunters(t)) {
@@ -366,7 +394,10 @@ final class ChimePack {
                 right = Math.min(right, Math.PI * 2 - a);
             }
             if (Math.min(left, right) < 1 || Math.abs(left - right) > 1.2) way = left > right ? 1 : -1;
-            else if (me.getRandom().nextInt(6) == 0) way = -way;
+            else {
+                way = round(t);
+                if (me.getRandom().nextInt(6) == 0) way = -way;
+            }
         }
 
         private boolean go(Vec3 to, double speed) {
@@ -725,6 +756,8 @@ final class ChimePack {
         public void tick() {
             LivingEntity t = crawler.getTarget();
             if (way == null || t == null) {
+                Vec3 to = operation == Operation.MOVE_TO ? crawler.hunt.dashTo() : null;
+                if (to != null) setWantedPosition(to.x, to.y, to.z, speedModifier);
                 super.tick();
                 return;
             }

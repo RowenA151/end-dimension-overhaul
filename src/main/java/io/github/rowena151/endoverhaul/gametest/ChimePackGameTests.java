@@ -150,11 +150,11 @@ public final class ChimePackGameTests {
         });
     }
 
-    /** No more than two have their turn, the others keep off and go round, each comes in and goes out again, and none stays where it is. */
+    /** No more than two have their turn, the others keep off and go round, each comes in and goes out again, none stays where it is, and they are all round it, not on one side. */
     @GameTest(template = "empty27", batch = "chimering", timeoutTicks = 900)
     public static void aChimePackGoesRoundItsPreyAndTakesTurns(GameTestHelper h) {
         double[] round = new double[4], last = new double[4];
-        int[] near = new int[4], out = new int[4], stood = new int[4], most = {0, 0};
+        int[] near = new int[4], out = new int[4], stood = new int[4], most = {0, 0}, bunched = {0};
         Vec3[] was = new Vec3[4];
         hunt(h, 25, 25, MIDDLE, FOUR, (s, t) -> {
             int turns = 0;
@@ -174,12 +174,19 @@ public final class ChimePackGameTests {
                 last[i] = a;
                 if (c.hasTurn() && !io.github.rowena151.endoverhaul.combat.WindUp.of(c)) turns++;
             }
+            if (t > 200) { // the widest gap between one and the next
+                double[] at = java.util.Arrays.stream(last).sorted().toArray();
+                double gap = at[0] + Math.PI * 2 - at[3];
+                for (int i = 1; i < 4; i++) gap = Math.max(gap, at[i] - at[i - 1]);
+                if (gap > Math.toRadians(200)) bunched[0]++;
+            }
             if (t > 60) most[0] = Math.max(most[0], turns);
             h.assertTrue(t > 700, "still watching");
-            String told = "round " + java.util.Arrays.toString(round) + " near " + java.util.Arrays.toString(near) + " out " + java.util.Arrays.toString(out) + " turns " + most[0] + " stood " + most[1];
+            String told = "round " + java.util.Arrays.toString(round) + " near " + java.util.Arrays.toString(near) + " out " + java.util.Arrays.toString(out) + " turns " + most[0] + " stood " + most[1] + " bunched " + bunched[0];
             EndOverhaul.LOGGER.info("CHIMEPACK ring: {}", told);
-            for (int i = 0; i < 4; i++) if (round[i] < 180 || near[i] < 20 || out[i] < 150) throw wrong(h, "one of them doesn't take part: " + told);
+            for (int i = 0; i < 4; i++) if (round[i] < 360 || near[i] < 20 || out[i] < 150) throw wrong(h, "one of them doesn't take part: " + told);
             if (most[0] > io.github.rowena151.endoverhaul.config.CrawlerCombatConfig.biters()) throw wrong(h, "too many go in at once: " + told);
+            if (bunched[0] > 100) throw wrong(h, "they are all on one side of it: " + told);
             if (most[1] > 90) throw wrong(h, "one of them is stuck: " + told);
         });
     }
