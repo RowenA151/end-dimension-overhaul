@@ -6,7 +6,7 @@
 
 trailer_own's shot death kills the dragon, and the storm over its land breaks up for good: film what has that sky before it, the sky's own films after it, and any shot of the fight again only in a new copy of the world.
 
-PLAN is the order: (source film, shot, seconds, {changes}). A source of None is a black card. {changes}: what cutting.py knows (keep, skip, fade, card, voice, sound ...), or anything of the shot itself (light, eye ...)."""
+PLAN is the order: (source film, shot, seconds, {changes}). A source of None is a black card. {changes}: what cutting.py knows (keep, skip, fade, card, voice, sound ...), exposure (the shot's light, brighter or darker: Rethinking Voxels burns out pale ground), extra (commands before it), or anything of the shot itself (light, eye ...)."""
 import copy, importlib, os
 from studio import Film
 
@@ -22,31 +22,34 @@ def act(name, *shots):
 SAID = lambda n: f'film/audio/trailer/first{n}.mp3'
 BOOM = lambda t, g=.8: (t, 'endoverhaul:sounds/entity/cluster_dragon/slam1.ogg', g)
 
+# the tree of the house in ho_home, which an older piece of land already has, stands before the falling stars
+BARE = ['execute in minecraft:the_end run fill -5898 58 -1052 -5876 72 -1028 air replace minecraft:%s' % b for b in ('oak_log', 'oak_leaves')]
+
 # 1. what everybody knows, and what nobody stayed for
 act('home',
     (None, 'know', 3.4, dict(card=[(.6, 3.2, 'Everyone knows how the End ends.', 'C')])),
     ('pl_weather', 'storm', 4.2, dict(fade=(.6, 0), card=[(1, 3.8, 'You kill the dragon.', 'L')])),
-    ('trailer_own', 'egg', 4, dict(keep=3.4, card=[(.6, 3.1, 'You take the egg.', 'L')])),
-    ('pl_arrival', 'home', 3.4, dict(card=[(.5, 2.9, 'You go home.', 'L')])),
+    ('trailer_own', 'egg', 4, dict(exposure=0.9, keep=3.4, card=[(.6, 3.1, 'You take the egg.', 'L')])),
+    ('pl_arrival', 'home', 3.4, dict(exposure=0.95, card=[(.5, 2.9, 'You go home.', 'L')])),
     (None, 'stays', 3.6, dict(card=[(.5, 3.4, 'Nobody stays to see the rest.', 'C')])),
     ('pl_shelf', 'land', 4.5, dict(fade=(1, 0), hush=.5, card=[(.8, 4.5, 'THE END', 'T')])))
 # 2. the land
 act('land',
-    ('pl_wastes', 'land', 5, dict(keep=3.6)), ('trailer_own', 'grove', 4), ('trailer_own', 'crowns', 4), ('pl_duskcap', 'forest', 3), ('pl_duskcap', 'bounce', 4.2), ('pl_duskcap', 'glide', 3.4), ('pl_wastes', 'stacks', 3),
+    ('pl_wastes', 'land', 5, dict(keep=3.6)), ('trailer_own', 'grove', 4), ('trailer_own', 'crowns', 4), ('pl_duskcap', 'forest', 3), ('pl_duskcap', 'bounce', 4.2), ('pl_duskcap', 'glide', 3.4), ('pl_wastes', 'stacks', 3, dict(exposure=0.85)),
     ('pl_shelf', 'drop', 4, dict(keep=3)), ('pl_inverted', 'step', 3.3), ('pl_inverted', 'caught', 4.5), ('pl_inverted', 'walk', 3.5), ('pl_inverted', 'rolled', 4, dict(keep=3.4)))
 # 3. who lives there
 act('life',
-    ('deepfolk', 'ferry', 6, dict(skip=.6, keep=4.4)), ('eco_tears', 'join', 4, dict(keep=3.4)), ('eco_stone', 'feed', 4, dict(keep=3.4)), ('eco_grove', 'calf', 4, dict(keep=3.2)), ('hard_crabs', 'trade', 12, dict(skip=1, keep=5.4)),
+    ('deepfolk', 'ferry', 6, dict(exposure=0.8, skip=.6, keep=4.4)), ('eco_tears', 'join', 4, dict(exposure=0.7, keep=3.4)), ('eco_stone', 'feed', 4, dict(keep=3.4)), ('eco_grove', 'calf', 4, dict(exposure=0.8, keep=3.2)), ('hard_crabs', 'trade', 12, dict(skip=1, keep=5.4)),
     ('ho_riding', 'charge', 3, dict(skip=.6, keep=1.9)), ('ho_riding', 'vault', 3.5, dict(keep=3.3)), ('ho_riding', 'skim', 3, dict(keep=2.4)), ('ho_riding', 'leap', 4.6), ('ho_riding', 'lith', 4, dict(keep=3)))
 # 4. those who were there before
 act('first',
-    ('pl_margin', 'cairn', 4, dict(fade=(.8, 0), keep=3.4)), ('pl_well', 'well', 4.5, dict(keep=4)),
-    ('trailer_own', 'talk', 9, dict(voice=[(.4, 'gatherer', 'They come for the egg.', SAID(1)), (3.3, 'wellkeeper', 'They go home.', SAID(2)), (5.9, 'mourner', 'They always go home.', SAID(3))])),
-    ('trailer_own', 'still', 6.4, dict(voice=[(.3, 'gatherer', 'This one is still here.', SAID(4)), (3.2, 'wellkeeper', 'Then show it the well.', SAID(5))])),
-    ('pl_well', 'sink', 4.5, dict(skip=.9, keep=3.4, fade=(0, .5))))
+    ('pl_margin', 'cairn', 4, dict(fade=(.8, 0), keep=3.4)), ('pl_well', 'well', 4.5, dict(exposure=0.8, keep=4)),
+    ('trailer_own', 'talk', 9, dict(exposure=0.95, voice=[(.4, 'gatherer', 'They come for the egg.', SAID(1)), (3.3, 'wellkeeper', 'They go home.', SAID(2)), (5.9, 'mourner', 'They always go home.', SAID(3))])),
+    ('trailer_own', 'still', 6.4, dict(exposure=0.9, voice=[(.3, 'gatherer', 'This one is still here.', SAID(4)), (3.2, 'wellkeeper', 'Then show it the well.', SAID(5))])),
+    ('pl_well', 'sink', 4.5, dict(exposure=0.75, skip=.9, keep=3.4, fade=(0, .5))))
 # 5. under it all
 act('deep',
-    ('pl_caves', 'breach', 2.5, dict(fade=(.5, 0))), ('pl_caves', 'grotto', 3, dict(keep=2.6)), ('pl_caves', 'choir', 3.5, dict(keep=2.8)), ('pl_caves', 'lantern', 3, dict(keep=2.7)), ('pl_deep', 'spout', 3.5), ('pl_deep', 'waters', 3.5, dict(keep=3)), ('pl_deep', 'tow', 3.5, dict(keep=3)),
+    ('pl_caves', 'grotto', 3, dict(exposure=1.7, fade=(.6, 0))), ('pl_caves', 'choir', 3.5, dict(exposure=2.2, look=[0, 2.2, 0], keep=2.8)), ('pl_caves', 'lantern', 3, dict(keep=2.7)), ('pl_deep', 'spout', 3.5), ('pl_deep', 'waters', 3.5, dict(keep=3)), ('pl_deep', 'tow', 3.5, dict(exposure=1.7, keep=3)),
     ('pl_deep', 'ribs', 3.5, dict(keep=3)), ('pl_deep', 'breath', 4))
 # 6. what was built there, and by whom
 act('halls',
@@ -55,13 +58,13 @@ act('halls',
     ('dg_keeper', 'slam', 5.2, dict(skip=1.8, keep=3)), ('dg_keeper', 'fall', 5.5, dict(skip=.3, keep=4.4, fade=(0, .7))))
 # 7. the dragon, and what it costs
 act('dragon',
-    ('pl_eyrie', 'eyrie', 4.5, dict(fade=(.6, 0))), ('pl_eyrie', 'nest', 4, dict(keep=3.6)), ('pl_eyrie', 'warn', 4.5, dict(keep=3.6)), ('trailer_own', 'dive', 6.5), ('pl_eyrie', 'beam', 4, dict(skip=.4, keep=3.4)), ('trailer_own', 'sweep', 6, dict(keep=3.4)), ('trailer_own', 'rake', 5, dict(keep=2.8)), ('trailer_own', 'death', 8, dict(skip=2, keep=5.6)),
-    ('pl_duskcap', 'dim', 3.8, dict(card=[(.4, 3.6, 'Kill it, and its land dies with it.', 'L')])), ('pl_fen', 'dead', 5, dict(keep=3.4, fade=(0, .9))))
+    ('pl_eyrie', 'eyrie', 4.5, dict(exposure=1.6, fade=(.6, 0))), ('pl_eyrie', 'nest', 4, dict(exposure=1.25, keep=3.6)), ('pl_eyrie', 'warn', 4.5, dict(exposure=1.15, keep=3.6)), ('trailer_own', 'dive', 6.5, dict(exposure=1.0)), ('pl_eyrie', 'beam', 4, dict(skip=.4, keep=3.4)), ('trailer_own', 'sweep', 6, dict(exposure=1.0, keep=3.4)), ('trailer_own', 'rake', 5, dict(exposure=1.0, keep=2.8)), ('trailer_own', 'death', 8, dict(skip=2, keep=5.6)),
+    ('pl_duskcap', 'dim', 3.8, dict(card=[(.4, 3.6, 'Kill it, and its land dies with it.', 'L')])), ('pl_fen', 'dead', 5, dict(exposure=0.8, keep=3.4, fade=(0, .9))))
 # 8. and then
 act('sky',
     (None, 'opens', 3, dict(card=[(.5, 2.8, 'Then the sky opens.', 'C')])),
-    ('pl_sky', 'vent', 3.5), ('eco_sky', 'rays', 4), ('eco_sky', 'glide', 5, dict(keep=4)), ('pl_sky', 'halo', 3), ('pl_sky', 'moult', 3), ('hard_veil', 'stoop', 3.6), ('eco_sky', 'moons', 3), ('hard_veil', 'pair', 6, dict(keep=4.4)), ('ho_riding', 'soar', 5.5),
-    ('pl_weather', 'sky', 3.2), ('pl_weather', 'star', 4.6, dict(keep=4)), ('ho_home', 'home', 4, dict(fade=(0, 1.2), card=[(.6, 3.4, 'Stay a while.', 'L')])),
+    ('pl_sky', 'vent', 3.5, dict(exposure=0.8)), ('eco_sky', 'rays', 4), ('eco_sky', 'glide', 5, dict(keep=4)), ('pl_sky', 'halo', 3), ('pl_sky', 'moult', 3), ('hard_veil', 'stoop', 3.6), ('eco_sky', 'moons', 3), ('hard_veil', 'pair', 6, dict(keep=4.4)), ('ho_riding', 'soar', 5.5),
+    ('pl_weather', 'sky', 3.2, dict(extra=BARE)), ('pl_weather', 'star', 4.6, dict(extra=BARE, keep=4)), ('ho_home', 'home', 4, dict(exposure=0.85, fade=(0, 1.2), card=[(.6, 3.4, 'Stay a while.', 'L')])),
     (None, 'end', 9, dict(card=[(.5, 4.4, 'This is the End.', 'C'), (5, 8.8, CREDITS, 'E')])))
 
 # which piece plays from the start of which act: (piece, from its second, loudness, seconds of coming in, seconds early)
@@ -98,6 +101,8 @@ def part(source):
         p = mine[s['name']]; s.update(title=None, text=None, dur=p['dur'])
         s['more'].pop('keep', None)
         for k, v in p['more'].items():
+            if k == 'exposure': s['light'] = dict(s['light'], exposure=v); continue
+            if k == 'extra': s['does'] = [*((-1.15, c) for c in v), *s['does']]; continue
             if k in s: s[k] = v
             else: s['more'][k] = v
     if len(F.list) < len(mine): raise ValueError(f'{source} has no ' + ', '.join(set(mine) - {s['name'] for s in F.list}))
