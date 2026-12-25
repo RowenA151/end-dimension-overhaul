@@ -3,8 +3,8 @@
 
   python3 scripts/enhancements.py <unzipped 1.21.1 client>/assets/minecraft/textures
 
-The pictures themselves are text in scripts/enhancement/ (grid.py: colours; tools.py, weapons.py, armor.py: gear as it lies in
-the bag; worn.py: painted on a body; parts.py: what stands off it). This writes textures/enhancement/ and enhancement/gear.json,
+The pictures themselves are text in scripts/enhancement/ (grid.py: colours; held.py: weapons, tools and shields; armor.py: armor as it lies
+in the bag; worn.py: painted on a body; parts.py: what stands off it). This writes textures/enhancement/ and enhancement/gear.json,
 which client/EnhanceArt reads, and textures/item/breath_horn.png with its models and textures/mob_effect/adrift.png.
 """
 import json
@@ -14,13 +14,20 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "enhancement"))
-from armor import G  # noqa: E402  (every picture; armor.py builds on weapons.py and tools.py)
+from armor import G  # noqa: E402  (every picture; armor.py builds on held.py)
 from grid import PAL, WORN  # noqa: E402
 from parts import PARTS, W  # noqa: E402
 from worn import wings, worn  # noqa: E402
 
 VANILLA = Path(sys.argv[1])
 ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/endoverhaul"
+
+HORNS = {(X, y) for y in range(1, 6) for x in range(1, 5) for X in (x + 2, 13 - x)}
+BODY = {  # where a thing with a model of its own is, on its picture
+    "shield": {(x, y) for x in range(2, 14) for y in range(5, 27)},
+    "trident_held": {(7, y) for y in range(31)} | {(x, y) for x in (5, 9) for y in range(1, 5)} | {(x, y) for x in (6, 8) for y in (4, 5)},
+    "slingshot_held": HORNS | {(x, y) for x in range(5, 11) for y in range(6, 9)} | {(x, y) for x in range(7, 10) for y in range(9, 16)}}
+
 
 def rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
@@ -42,21 +49,22 @@ def model(name, data):
     path.write_text(json.dumps(data, indent=2) + "\n")
 
 
-# How far a pixel stands off the gear, in eighths of a pixel, and which ones shine; written into the alpha as 255 - depth - 16 if it shines.
-DEPTH = {"1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "w": 5, "v": 3, "e": 6, "t": 2, "u": 3, "y": 2, "z": 1, "p": 3, "q": 4}
+# Written into a pixel's alpha as 255 less: how far it stands off, in eighths of a pixel; 16 if it shines; 32 if it is outside the gear, where it is thin.
+DEPTH = {"1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "p": 3, "q": 4, "t": 2, "u": 3, "v": 3, "6": 6}  # of the parts of worn armor
+RAISED = "ew6qy"  # on an item everything lies an eighth of a pixel proud, and these two
 SHINES = {"anchored": "e", "drift": "345v", "upfall": "45", "pinned": "56"}
 WORN_SHINES = {"drift": "5", "upfall": "5"}
 ARMOR = ("helmet", "chestplate", "leggings", "boots")
 LOOSE = ("drift", "hushed", "upfall")  # specks of these that touch nothing hang in the air and move
-GEAR = {  # the outline each kind was drawn for: gear of another shape gets its edge lined instead (client/EnhanceArt)
+GEAR = {  # the outline each kind was drawn for: gear of another shape gets thin bands across it instead (client/EnhanceArt)
     "sword": "iron_sword", "pickaxe": "iron_pickaxe", "axe": "iron_axe", "shovel": "iron_shovel", "hoe": "iron_hoe", "bow": "bow", "bow_drawn": "bow_pulling_1",
     "bow_full": "bow_pulling_2", "crossbow": "crossbow_standby", "crossbow_loaded": "crossbow_arrow", "mace": "mace", "trident": "trident", "slingshot": None, "slingshot_held": "",
     "helmet": "iron_helmet", "chestplate": "iron_chestplate", "leggings": "iron_leggings", "boots": "iron_boots", "elytra": "elytra", "shield": "", "trident_held": ""}
 
 
-def pixel(e, c, coded=True, worn=False):
+def pixel(e, c, coded=True, worn=False, deep=None, outside=False):
     r = rgb((WORN if worn else PAL)[e][c])
-    return r[:3] + (255 - DEPTH[c] - (16 if c in (WORN_SHINES if worn else SHINES).get(e, "") else 0),) if coded else r
+    return r[:3] + (255 - (DEPTH[c] if deep is None else deep) - 32 * outside - (16 if c in (WORN_SHINES if worn else SHINES).get(e, "") else 0),) if coded else r
 
 
 def specks(rows, solid):
@@ -72,7 +80,7 @@ def specks(rows, solid):
                 if n in todo:
                     todo.remove(n)
                     edge.append(n)
-        if len(island) <= 2 and not island & solid:
+        if len(island) <= 2 and not any((x + i, y + j) in solid for x, y in island for i, j in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))):
             out |= island
     return out
 
@@ -89,16 +97,17 @@ def sheet():
             solid = {(x, y) for x in range(16) for y in range(16) if base.getpixel((x, y))[3] > 25}
             for x, y in solid:
                 im.putpixel((672 + x, y0 + y), (255, 255, 255, 255))
+        body = solid or BODY[kind]
         index["kinds"][kind] = [y0, h]
         for zone, by in zones.items():
             for col, e in enumerate(PAL):
                 if e not in by:
                     continue
-                loose = specks(by[e], solid) if e in LOOSE and solid and kind not in ARMOR else set()
+                loose = specks(by[e], body) if e in LOOSE and kind not in ARMOR else set()
                 for y, row in enumerate(by[e]):
                     for x, c in enumerate(row):
                         if c != ".":
-                            im.putpixel(((col * 3 + zone) * 16 + x + (336 if (x, y) in loose else 0), y0 + y), pixel(e, c, worn=kind in ARMOR))
+                            im.putpixel(((col * 3 + zone) * 16 + x + (336 if (x, y) in loose else 0), y0 + y), pixel(e, c, worn=kind in ARMOR, deep=(x, y) in body and 1 + (c in RAISED), outside=(x, y) not in body))
         y0 += h
     x0, low = 0, 0
     for e, parts in PARTS.items():
