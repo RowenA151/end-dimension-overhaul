@@ -42,8 +42,8 @@ act('home',
 # 2. the land
 act('land',
     ('pl_shelf', 'land', 5, dict(fade=(1, 0), hush=.5, card=[(.8, 4.8, '{\\fs92}THE TRUE{\\fs270}\\NEND', 'T')])),
-    ('pl_wastes', 'land', 5, dict(keep=3.2)), ('trailer_own', 'grove', 4, dict(keep=3.4)), ('trailer_dive', 'crownfly', 5.5, dict(exposure=0.85, skip=.3, keep=4)), ('trailer_dive', 'kelpfly', 5.5, dict(exposure=0.8, skip=.4, keep=4.4)),
-    ('pl_duskcap', 'bounce', 4.2), ('trailer_dive', 'ribbonfly', 5.5, dict(exposure=0.9, skip=.4, keep=4.4)), ('trailer_dive', 'fen', 4.5, dict(exposure=0.95, keep=3.2)), ('pl_obsidian', 'wave', 5, dict(exposure=0.8, keep=2.8)),
+    ('pl_wastes', 'land', 5, dict(keep=3.2)), ('trailer_own', 'grove', 4, dict(keep=3.4)), ('trailer_dive', 'crownfly', 5.5, dict(wind=(0, .45), exposure=0.85, skip=.3, keep=4)), ('trailer_dive', 'kelpfly', 5.5, dict(wind=(0, .45), exposure=0.8, skip=.4, keep=3.5)),
+    ('pl_duskcap', 'bounce', 4.2), ('trailer_dive', 'ribbonfly', 5.5, dict(wind=(0, .45), exposure=0.9, skip=.4, keep=4.4)), ('trailer_dive', 'fen', 4.5, dict(exposure=0.95, keep=3.2)), ('pl_obsidian', 'wave', 5, dict(exposure=0.8, keep=2.8)),
     ('pl_inverted', 'step', 3.3), ('pl_inverted', 'caught', 4.5), ('pl_inverted', 'walk', 3.5, dict(keep=3)), ('pl_inverted', 'wings', 5, dict(keep=4)))
 # 3. who lives there
 act('life',
@@ -60,13 +60,13 @@ act('first',
     ('pl_well', 'sink', 4.5, dict(exposure=0.75, skip=.9, keep=3.4, fade=(0, .5))))
 # 5. under it all
 act('deep',
-    (None, 'below', .375), ('trailer_dive', 'edge', 6, dict(skip=.3, keep=4.71)),
+    (None, 'below', .585), ('trailer_dive', 'edge', 6, dict(skip=.3, keep=4.5, wind=(0, .5))),
     ('pl_caves', 'choir', 3.5, dict(exposure=2.2, look=[(0, 0, 2.2, 0)], keep=2.8)), ('pl_caves', 'lantern', 3, dict(keep=2.7)), ('pl_deep', 'spout', 3.5, dict(keep=3)), ('pl_deep', 'waters', 3.5, dict(keep=3)),
-    ('trailer_dive', 'bell', 5, dict(skip=.6, keep=3.6)), ('pl_deep', 'hushed', 4.5, dict(keep=2.8)), ('pl_deep', 'breath', 4))
+    ('trailer_dive', 'bell', 5, dict(wind=(0, .5), skip=.6, keep=3.6)), ('pl_deep', 'hushed', 4.5, dict(keep=2.8)), ('pl_deep', 'breath', 4))
 # 6. what was built there, and what it does to visitors
 act('halls',
     ('dg_strayed_halls', 'far', 4, dict(fade=(.5, 0), card=[(.6, 3.6, 'Somebody built all this.', 'L')])), ('trailer_dive', 'city', 4, dict(keep=2.8)), ('trailer_dive', 'across', 4.5, dict(keep=3.1)),
-    ('trailer_city', 'roof', 6.5, dict(exposure=0.95, skip=.6, keep=5.2)), ('trailer_city', 'off', 4.5, dict(keep=3.8)),
+    ('trailer_city', 'roof', 6.5, dict(exposure=0.95, skip=.6, keep=5.2)), ('trailer_city', 'off', 4.5, dict(wind=(0, .45), keep=3.8)),
     ('dg_wayfarer', 'touch', 4, dict(keep=3)), ('dg_wayfarer', 'crawler', 5, dict(skip=1, keep=3)), ('dg_hive_spire', 'wave', 6, dict(keep=3.8)), ('dg_upturned', 'lift', 5, dict(skip=1, keep=3)), ('dg_observatory', 'glare', 5, dict(keep=4)),
     ('dg_chain_forge', 'lash', 5, dict(skip=1, keep=3)), ('hard_chimes', 'ring', 5, dict(keep=2.6)), ('dg_elder_aerie', 'dive', 5.5, dict(keep=4.4)))
 # 7. what one makes of it all
@@ -82,9 +82,9 @@ act('dragon',
 # 9. and then: up, and from there all the way down
 act('sky',
     (None, 'opens', 3, dict(card=[(.5, 2.8, 'Then the sky opens.', 'C')])),
-    ('trailer_dive', 'launch', 6, dict(exposure=0.85, skip=.6, keep=4.6, extra=TEARS)),
+    ('trailer_dive', 'launch', 6, dict(wind=(1.4, .55), exposure=0.85, skip=.6, keep=4.6, extra=TEARS)),
     ('pl_sky', 'shoal', 3.5, dict(keep=3)), ('eco_sky', 'glide', 5, dict(keep=3.8)), ('pl_sky', 'halo', 3), ('pl_sky', 'eggs', 4, dict(keep=3.2)), ('pl_nests', 'fight', 4.5, dict(keep=4)), ('hard_veil', 'stoop', 3.6), ('hard_veil', 'pair', 6, dict(keep=4.4)), ('ho_riding', 'soar', 5.5, dict(keep=4.8)),
-    ('trailer_dive', 'fall', 15.5, dict(count=DEPTH, card=[(.5, 3.2, 'One sky.', 'L'), (8, 10.6, 'One land.', 'L'), (12.3, 15.2, 'And all that lies below.', 'L')])))
+    ('trailer_dive', 'fall', 15.5, dict(wind=(0, .6), count=DEPTH, card=[(.5, 3.2, 'One sky.', 'L'), (8, 10.6, 'One land.', 'L'), (12.3, 15.2, 'And all that lies below.', 'L')])))
 # 10. every star over home
 act('stars',
     ('pl_weather', 'star', 4.6, dict(extra=BARE, keep=4)), ('trailer_night', 'raise', 4, dict(gamma=1.4, card=[(.5, 3.7, 'Every star in your sky is a place.', 'L')])), ('trailer_stars', 'scope', 5, dict(gamma=1.5, glass=1, keep=4.6)),
