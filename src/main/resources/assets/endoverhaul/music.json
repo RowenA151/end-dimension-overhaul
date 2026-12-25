@@ -76,6 +76,9 @@
       "fight_the_chain_breaks": 3,
       "fight_stormfall": 3
     },
+    "great_crab": {
+      "boss_great_crab": 1
+    },
     "grotto": {
       "kelp_slow_water": 2,
       "kelp_between_the_leaves": 1,
@@ -261,6 +264,7 @@
     "fight_the_chain_breaks": 0,
     "fight_stormfall": -2,
     "fight_the_keeper": -1,
+    "boss_great_crab": 0,
     "after_the_fall": 0
   },
   "phrases": {

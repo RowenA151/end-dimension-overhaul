@@ -2348,6 +2348,7 @@ public final class EndOverhaulConfig {
         RaspConfig.define(b);
         WickConfig.define(b); // 2026-12-22: wick
         KnuckleboneConfig.define(b); // 2026-12-22: knucklebone
+        BossConfig.define(b); // 2026-12-25: summonedBosses
         VariantConfig.define(b); // 2026-12-23: variants
         YokedConfig.define(b); // 2026-12-22: yoked
         QuarryConfig.define(b); // w4 audit ticket C: quarry

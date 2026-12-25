@@ -105,6 +105,7 @@ public final class SmallTable {
         row("chainbound_crawler", 11, "head", 0, false, 3, 8, 8);
         row("knucklebone", 9, "head", 3.4, false, 3, 7, 7);
         row("eggshell_knucklebone", 9, "head", 3.4, false, 3, 7, 7);
+        row("great_crab", 30, "head", 4.6, false, 5, 9, 9);
         row("scutter", 9, "head", 2.6, true, 3, 7, 6);
         row("gale_scutter", 9, "head", 2.4, true, 3, 7, 6);
         row("hushed_scutter", 9, "head", 3, true, 2.5, 8, 8);

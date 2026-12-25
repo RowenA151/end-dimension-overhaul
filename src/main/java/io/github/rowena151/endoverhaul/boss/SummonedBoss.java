@@ -1,0 +1,373 @@
+package io.github.rowena151.endoverhaul.boss;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.alive.Manners;
+import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.anim.SafeGeoEntity;
+import io.github.rowena151.endoverhaul.config.BossConfig;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.entity.BossFighters;
+import io.github.rowena151.endoverhaul.entity.KeeperRules;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * What the bosses you call yourself share (Rowen 2026-12-25): its bar and music for those who fight it, more health for
+ * more of them, one act at a time, an arrival in which nothing touches it, a death played to its end, and its wounds
+ * closing once everybody has gone. What it does is an "act" of the boss's own, a number the clients see too; the clip that
+ * goes with it is triggered as the act begins, so {@link #actTicks} runs along with the clip on both sides.
+ */
+public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Manners.Mannered {
+    /** Nothing in hand, and coming to where it was called: every boss has these two. */
+    public static final int NONE = 0, ARRIVE = 1;
+
+    private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(SummonedBoss.class, EntityDataSerializers.INT);
+    private static final ResourceLocation COOP_HEALTH = EndOverhaul.id("boss_coop_health");
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+    private final ServerBossEvent bar = new ServerBossEvent(getType().getDescription(), barColor(), BossEvent.BossBarOverlay.NOTCHED_6);
+    {
+        bar.setPlayBossMusic(true); // its own piece: client/EndMusic
+    }
+    private final BossFighters fighters = new BossFighters();
+    /** Everyone its health counts: who was near as it came, and who has hurt it. Forgotten once it is whole again. */
+    private final Set<UUID> counted = new HashSet<>();
+    private int actSince, alone;
+    /** The last solid ground it stood on: where it comes back up if it is pushed off its island. */
+    @Nullable
+    protected Vec3 footing;
+
+    protected SummonedBoss(EntityType<? extends SummonedBoss> type, Level level) {
+        super(type, level);
+        setPersistenceRequired();
+        if (!level.isClientSide) {
+            measure();
+            setHealth(getMaxHealth());
+        }
+    }
+
+    /** Sets its health, damage and speed from the config. */
+    protected abstract void measure();
+
+    protected abstract BossEvent.BossBarColor barColor();
+
+    /** Its own part of a server tick, alive and not on Peaceful. */
+    protected abstract void fight(ServerLevel level);
+
+    /** Ticks its death clip takes, and the blow of it, whatever that is, each tick. */
+    protected abstract int deathTicks();
+
+    protected void dying(ServerLevel level, int tick) {}
+
+    // ---------------------------------------------------------------- acts
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(ACT, NONE);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(@NotNull EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (ACT.equals(key)) actSince = tickCount;
+    }
+
+    /** What it is at. The upper bits count the acts, so the same one twice is still a new one. */
+    public int act() {
+        return entityData.get(ACT) & 0xFF;
+    }
+
+    /** Ticks since it began that. */
+    public int actTicks() {
+        return tickCount - actSince;
+    }
+
+    /** Begins {@code act}, with its {@code clip} unless that is null (a pose of the base controller). */
+    public void begin(int act, @Nullable String clip) {
+        entityData.set(ACT, (entityData.get(ACT) >> 8) + 1 << 8 | act);
+        actSince = tickCount;
+        if (clip != null) triggerAnim(Anims.ACTION, clip);
+    }
+
+    /** Over: it is free again. */
+    protected void done() {
+        begin(NONE, null);
+    }
+
+    // ---------------------------------------------------------------- ticking
+
+    /** It has just been called: it comes up out of the ground, for the players round it. */
+    public void arrive() {
+        begin(ARRIVE, "arrive");
+        footing = position();
+        if (!(level() instanceof ServerLevel sl)) return;
+        double r = BossConfig.coopRange();
+        for (ServerPlayer p : sl.players()) if (canFight(p) && p.distanceToSqr(this) <= r * r) counted.add(p.getUUID());
+        rescale();
+        setHealth(getMaxHealth());
+    }
+
+    private static boolean canFight(Player p) {
+        return p.isAlive() && !p.isSpectator() && !p.getAbilities().instabuild;
+    }
+
+    protected boolean peaceful() {
+        return level().getDifficulty() == Difficulty.PEACEFUL;
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
+        if (tickCount % 10 == 0) bars(sl);
+        if (isNoAi()) return;
+        if (onGround() && tickCount % 10 == 0) footing = position();
+        manners().tick(sl);
+        LivingEntity t = getTarget();
+        if (t != null && (!canAttack(t) || t instanceof Player p && !canFight(p) || t.level() != sl || t.distanceToSqr(this) > sqr(BossConfig.forgetRange()))) setTarget(null);
+        if (peaceful()) setTarget(null);
+        setAggressive(getTarget() != null);
+        mend();
+        fight(sl);
+    }
+
+    private static double sqr(double v) {
+        return v * v;
+    }
+
+    /** With nobody to fight for a while its wounds close, and it forgets how many they were. */
+    private void mend() {
+        if (getTarget() != null || !fighters.isEmpty()) {
+            alone = 0;
+            return;
+        }
+        if (++alone < BossConfig.mendAfter() || tickCount % 20 != 0) return;
+        if (getHealth() < getMaxHealth()) heal((float) (getMaxHealth() * BossConfig.mendShare()));
+        else if (!counted.isEmpty()) {
+            counted.clear();
+            rescale();
+        }
+    }
+
+    private void bars(ServerLevel sl) {
+        bar.setProgress(getHealth() / getMaxHealth());
+        fighters.prune(this, sl.getServer().getPlayerList().getPlayers(), EndOverhaulConfig.dragonBarRange());
+        for (ServerPlayer p : new ArrayList<>(bar.getPlayers())) if (!fighters.has(p.getUUID())) bar.removePlayer(p);
+        for (ServerPlayer p : sl.players()) if (fighters.has(p.getUUID())) bar.addPlayer(p);
+    }
+
+    /** Who sees its bar. */
+    public ServerBossEvent bar() {
+        return bar;
+    }
+
+    /** Players its health counts. */
+    public int counted() {
+        return counted.size();
+    }
+
+    /** Its health for as many as fight it, as the Keeper's: its share of it stays the same. */
+    private void rescale() {
+        var attr = getAttribute(Attributes.MAX_HEALTH);
+        double mult = KeeperRules.healthMultiplier(counted.size(), BossConfig.healthPerFighter(), BossConfig.maxFighters());
+        var old = attr.getModifier(COOP_HEALTH);
+        if (Math.abs((old == null ? 0 : old.amount()) - (mult - 1)) < 1e-6) return;
+        float share = getHealth() / getMaxHealth();
+        attr.removeModifier(COOP_HEALTH);
+        if (mult > 1) attr.addPermanentModifier(new AttributeModifier(COOP_HEALTH, mult - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        setHealth(getMaxHealth() * share);
+    }
+
+    // ---------------------------------------------------------------- blows
+
+    /** What of a blow reaches it now: more where it is open, less where it is covered. */
+    protected float share(DamageSource source) {
+        return 1;
+    }
+
+    @Override
+    public boolean hurt(@NotNull DamageSource source, float amount) {
+        boolean beyond = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY); // /kill and the void
+        if (!level().isClientSide && !beyond) {
+            if (act() == ARRIVE) return false;
+            amount *= share(source);
+        }
+        boolean hit = super.hurt(source, amount);
+        if (hit && !level().isClientSide) {
+            fighters.attackedBy(source.getEntity());
+            if (source.getEntity() instanceof ServerPlayer p && canFight(p) && counted.add(p.getUUID()) && isAlive()) rescale();
+        }
+        return hit;
+    }
+
+    @Override
+    public void die(@NotNull DamageSource source) {
+        super.die(source);
+        if (level().isClientSide || !dead) return;
+        ejectPassengers();
+        entityData.set(ACT, NONE);
+        stopTriggeredAnim(Anims.ACTION, null);
+        bar.setProgress(0);
+    }
+
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (!(level() instanceof ServerLevel sl)) return;
+        dying(sl, deathTime);
+        if (deathTime >= deathTicks() && !isRemoved()) {
+            sl.broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
+    /** What it leaves lies there for good, and nothing burns it. */
+    @Override
+    @Nullable
+    public ItemEntity spawnAtLocation(@NotNull ItemStack stack, float up) {
+        ItemEntity e = super.spawnAtLocation(stack, up);
+        if (e != null) {
+            e.setUnlimitedLifetime();
+            e.setInvulnerable(true);
+        }
+        return e;
+    }
+
+    /** Off the edge of the world it would be gone, and what it was called with: it digs itself out again where it last stood. */
+    @Override
+    protected void onBelowWorld() {
+        if (level().isClientSide || footing == null || !isAlive()) {
+            super.onBelowWorld();
+            return;
+        }
+        ejectPassengers();
+        setDeltaMovement(Vec3.ZERO);
+        resetFallDistance();
+        teleportTo(footing.x, footing.y, footing.z);
+        begin(ARRIVE, "arrive");
+    }
+
+    // ---------------------------------------------------------------- what it is not
+
+    @Override
+    public void stopSeenByPlayer(@NotNull ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        bar.removePlayer(player);
+    }
+
+    @Override
+    public void setCustomName(@Nullable Component name) {
+        super.setCustomName(name);
+        if (bar != null) bar.setName(getDisplayName());
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distSqr) {
+        return false;
+    }
+
+    @Override
+    protected boolean shouldDespawnInPeaceful() {
+        return false;
+    }
+
+    @Override
+    public boolean canChangeDimensions(@NotNull Level from, @NotNull Level to) {
+        return false;
+    }
+
+    @Override
+    protected boolean canRide(@NotNull Entity vehicle) {
+        return false;
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, @NotNull DamageSource source) {
+        return false;
+    }
+
+    @Override
+    public boolean calm() {
+        return isAlive() && getTarget() == null && act() == NONE;
+    }
+
+    @Override
+    public boolean wary() {
+        return false; // whoever walks up is somebody to fight
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    // ---------------------------------------------------------------- saving
+
+    @Override
+    public void addAdditionalSaveData(@NotNull CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        fighters.save(tag);
+        ListTag list = new ListTag();
+        for (UUID id : counted) list.add(NbtUtils.createUUID(id));
+        tag.put("Counted", list);
+        if (footing != null) {
+            tag.putDouble("FootingX", footing.x);
+            tag.putDouble("FootingY", footing.y);
+            tag.putDouble("FootingZ", footing.z);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(@NotNull CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        fighters.load(tag);
+        counted.clear();
+        for (Tag id : tag.getList("Counted", Tag.TAG_INT_ARRAY)) counted.add(NbtUtils.loadUUID(id));
+        if (tag.contains("FootingY")) footing = new Vec3(tag.getDouble("FootingX"), tag.getDouble("FootingY"), tag.getDouble("FootingZ"));
+        if (hasCustomName()) bar.setName(getDisplayName());
+    }
+}
