@@ -120,7 +120,7 @@ def score(begins, length, acts=None):
     out = []
     for i, (a, t) in enumerate(starts):
         piece, skip, gain, a_in, early = MUSIC[a]; t = max(0, t - early); till = starts[i + 1][1] + 1.2 if i + 1 < len(starts) else length
-        out.append((piece, t, skip, till - t, gain, a_in, 2.2 if i + 1 < len(starts) else 5))
+        out.append((piece, t, skip, till - t, gain, a_in, (1.1 if a == 'hype' else 2.2) if i + 1 < len(starts) else 5))  # the showcase's last blow is let ring
     return out
 
 
