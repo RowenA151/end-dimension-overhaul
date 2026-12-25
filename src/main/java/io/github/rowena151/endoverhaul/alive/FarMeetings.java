@@ -494,7 +494,9 @@ final class FarMeetings {
             // somebody rides it already, or is on the way up
             if (!o.level().getEntitiesOfClass(TearFrog.class, o.getBoundingBox().inflate(1.5, 1.5, 1.5), f -> f != me && (f.getPose() == Pose.LONG_JUMPING || f.getY() > o.getY() + 0.5)).isEmpty()) return false;
             g.hold(o, 20);
-            if (!Encounters.reach(me, o, 0.9, 1.6, t)) return t < 300;
+            quiet(me); // one that croaks stands still
+            // a path can end over a block short, and a swimmer's body takes no step without one: it leaps from there
+            if (!Encounters.reach(me, o, 1.5, 1.6, t)) return t < 300;
             if (Math.abs(o.getY() - me.getY()) > 1) return false; // out of a hop's reach
             g.at = me.position();
             g.there = 1;
