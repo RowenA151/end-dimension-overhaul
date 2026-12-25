@@ -295,7 +295,7 @@ public class TheGatheredGameTests {
             buried[0] += d.getDrops().size();
             d.setCanceled(true);
         };
-        if (!quark) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.event.entity.living.LivingDropsEvent.class, grave);
+        if (!quark) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingDropsEvent.class, grave); // at NORMAL, as Quark's
         try {
             for (ServerPlayer one : new ServerPlayer[] {p, q}) {
                 one.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 5));
@@ -308,6 +308,18 @@ public class TheGatheredGameTests {
         } finally {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(grave);
         }
+        h.succeed();
+    }
+
+    /** What another mod adds to the drops after the heart has taken them comes along too. */
+    @GameTest(template = "empty27", batch = "gathered_heart")
+    public static void theHeartTakesWhatIsAddedLater(GameTestHelper h) {
+        floor(h);
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(20.5, 1, 20.5));
+        GatheredHeartBlock.Entity e = heartOf(h, new BlockPos(4, 1, 4), p);
+        p.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 5));
+        AnchorGameTests.withLateDrop(p, () -> p.die(h.getLevel().damageSources().generic()));
+        h.assertTrue(e.kept().size() == 2 && lying(h) == 0, "the heart has " + e.kept() + ", and " + lying(h) + " lie about");
         h.succeed();
     }
 

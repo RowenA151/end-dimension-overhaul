@@ -19,24 +19,32 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 public final class AnchorDeaths {
     private AnchorDeaths() {}
 
-    /** Runs early (HIGH), before the grave mods: Quark's Totem of Holding, which listens at NORMAL, would else take it all from a charged anchor. */
-    public static void onDrops(LivingDropsEvent e) {
+    /** The death a charge has just been spent on, until its second pass. */
+    private static LivingDropsEvent paid;
+
+    /**
+     * Runs early (HIGH), before the grave mods: Quark's Totem of Holding, which listens at NORMAL, would else take it all from
+     * a charged anchor. Then once more ({@code last}, LOW), for what another mod has added since, on the same charge.
+     */
+    public static void onDrops(LivingDropsEvent e, boolean last) {
+        boolean free = last && paid == e;
+        paid = null;
         if (e.isCanceled() || !(e.getEntity() instanceof ServerPlayer sp)) return;
         if (sp.serverLevel().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) return;
         if (HeartKeep.keeps(sp)) return; // it all goes to their Gathered Heart, which asks nothing for it
-        returnToAnchor(sp, e.getDrops());
+        if (returnToAnchor(sp, e.getDrops(), free) != null && !last) paid = e;
     }
 
-    /** Moves the drops to the player's charged anchor. Returns the items now waiting there, or null if none protected them. */
-    public static List<ItemEntity> returnToAnchor(ServerPlayer sp, java.util.Collection<ItemEntity> drops) {
+    /** Moves the drops to the player's charged anchor. Returns the items now waiting there, or null if none protected them. {@code free}: a charge is spent already. */
+    public static List<ItemEntity> returnToAnchor(ServerPlayer sp, java.util.Collection<ItemEntity> drops, boolean free) {
         BlockPos pos = sp.getRespawnPosition();
         if (pos == null) return null;
         ServerLevel level = sp.server.getLevel(sp.getRespawnDimension());
         if (level == null) return null;
         BlockState state = level.getBlockState(pos);
-        if (!EndRespawnAnchorBlock.isCharged(state)) return null;
+        if (!free && !EndRespawnAnchorBlock.isCharged(state)) return null;
         if (drops.stream().allMatch(d -> d.getItem().isEmpty())) return null; // nothing to bring back, so nothing to pay for
-        EndRespawnAnchorBlock.spend(level, pos, state);
+        if (!free) EndRespawnAnchorBlock.spend(level, pos, state);
         List<ItemEntity> moved = new ArrayList<>();
         double x = pos.getX() + 0.5, y = pos.getY() + 1.05, z = pos.getZ() + 0.5;
         for (var it = drops.iterator(); it.hasNext(); ) {
