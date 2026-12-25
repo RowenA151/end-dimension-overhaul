@@ -2,7 +2,7 @@
 In a film: music='grove_grown_thick' (a file of assets/endoverhaul/sounds/music), bed='ambient/domain/loop' (or a file of ours: 'film/audio/sfx/hill.mp3'; bedloud=.35); a shot's title, text, and in its {more}:
 keep=2.6 (only the take's first seconds), fade=(in, out) seconds, slow=2 (half speed), sound=[(time, 'endoverhaul:sounds/...ogg', loudness)], quiet=1 (without the game's sounds), hush=.5 (them, but softer).
 For a film joined out of others' takes (reel.py), also: skip=1.5 (without the take's first seconds; every other time in the shot counts from there), dir='...' (where its take lies), card=[(from, to, words, style)] (lettering in the
-middle of the picture; Style lines below), count=[(t, number), ...] (a height that runs along in the corner, 'Y 421'), lift=1.8 (its picture brighter by that power, for a night sky) and glass=1 (seen through a spyglass, with the game's own
+middle of the picture; Style lines below), count=[(t, number), ...] (a height that runs along in the corner, 'Y 421'), gamma=1.8 (its picture brighter by that power, for a night sky) and glass=1 (seen through a spyglass, with the game's own
 frame round it), voice=[(time, who, words, file)] (somebody of the picture speaks, with the words under it), a shot without a see and an eye, black=1 (nothing), and of the film
 score=[(piece, at, skip, length, loudness, in, out)] (several pieces of music, each with its own way in and out) and credits=1 (it writes its credits itself, on a card)."""
 import csv, glob, json, math, os, shutil, subprocess, tempfile, zipfile
@@ -40,12 +40,14 @@ def graded(pics, to, lift=1.0, glass=None):
     from PIL import Image
     os.makedirs(to); out = []; table = [round(255 * (i / 255) ** (1 / lift)) for i in range(256)] * 3; ring = None
     for i, p in enumerate(pics):
-        im = Image.open(p).convert('RGB').point(table)
+        im = Image.open(p).convert('RGB')
+        if lift != 1: im = Image.fromarray(np.clip(np.asarray(im, np.int16) + np.random.default_rng(i).integers(-1, 2, (im.height, im.width, 1)), 0, 255).astype(np.uint8))  # a little grain, or a dark glow shows its steps
+        im = im.point(table)
         if glass:
             if ring is None:
                 jar = (glob.glob(f'{ROOT}/build/moddev/artifacts/*client-extra*.jar') + glob.glob(os.path.expanduser('~/.gradle/caches/neoformruntime/artifacts/minecraft_*_client.jar')))[0]
                 with zipfile.ZipFile(jar) as z: scope = Image.open(z.open('assets/minecraft/textures/misc/spyglass_scope.png')).convert('RGBA')
-                W, H = im.size; ring = Image.new('RGBA', (W, H), (0, 0, 0, 255)); side = round(H * 1.02); ring.paste(scope.resize((side, side), Image.NEAREST), ((W - side) // 2, (H - side) // 2))
+                W, H = im.size; ring = Image.new('RGBA', (W, H), (0, 0, 0, 255)); side = round(H * .84); scope.putalpha(scope.getchannel('A').point(lambda a: 255 if a > 250 else 0)); ring.paste(scope.resize((side, side), Image.NEAREST), ((W - side) // 2, (H - side) // 2))
             im.paste(ring, (0, 0), ring)
         out.append(f'{to}/s{i:05d}.jpg'); im.save(out[-1], quality=95)
     return out
@@ -64,7 +66,7 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
         if s['more'].get('black'): n = round(s['dur'] * 24); begin.append(length); pics += [(f'{work}/black.jpg', 1 / 24)] * n; length += n / 24; continue
         p = sorted(glob.glob(f'{folder(s)}/s*.jpg')); each = s['dur'] * float(s['more'].get('slow', 1)) / len(p); skip = s['more'].get('skip', 0)
         fps = max(fps or 0, round(len(p) / s['dur'])); p = p[round(len(p) * skip / s['dur']):round(len(p) * (skip + s['more'].get('keep', s['dur'])) / s['dur'])]
-        if s['more'].get('lift') or s['more'].get('glass'): p = graded(p, f'{work}/{len(begin)}', s['more'].get('lift', 1), s['more'].get('glass'))
+        if s['more'].get('gamma') or s['more'].get('glass'): p = graded(p, f'{work}/{len(begin)}', s['more'].get('gamma', 1), s['more'].get('glass'))
         begin.append(length); pics += [(q, each) for q in p]; length += each * len(p)
     ends = begin[1:] + [length]
     with open(f'{work}/p.txt', 'w', encoding='utf-8') as f:

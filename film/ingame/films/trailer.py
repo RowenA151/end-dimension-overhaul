@@ -87,8 +87,8 @@ act('sky',
     ('trailer_dive', 'fall', 24.5, dict(count=DEPTH, card=[(.6, 3.6, 'One sky.', 'L'), (12.6, 15.2, 'One land.', 'L'), (18.4, 21.8, 'And all that lies below.', 'L')])))
 # 10. every star over home
 act('stars',
-    ('pl_weather', 'star', 4.6, dict(extra=BARE, keep=4)), ('trailer_night', 'raise', 4, dict(card=[(.5, 3.7, 'Every star in your sky is a place.', 'L')])), ('trailer_stars', 'scope', 5, dict(lift=1.9, glass=1, keep=4.6)),
-    ('trailer_stars', 'lattice', 6, dict(lift=1.6, keep=5.6)), ('trailer_stars', 'eye', 5, dict(lift=1.6, keep=4.4)),
+    ('pl_weather', 'star', 4.6, dict(extra=BARE, keep=4)), ('trailer_night', 'raise', 4, dict(card=[(.5, 3.7, 'Every star in your sky is a place.', 'L')])), ('trailer_stars', 'scope', 5, dict(gamma=1.5, glass=1, keep=4.6)),
+    ('trailer_stars', 'lattice', 6, dict(gamma=1.35, keep=5.6)), ('trailer_stars', 'eye', 5, dict(gamma=1.35, keep=4.4)),
     ('ho_home', 'home', 4, dict(exposure=0.85, fade=(0, 1.2), card=[(.6, 3.4, 'Stay a while.', 'L')])),
     (None, 'end', 9.5, dict(card=[(.5, 4.6, 'This is the true End.', 'C'), (5.2, 9.3, CREDITS, 'E')])))
 

@@ -13,6 +13,6 @@ def to(yaw, high, far=20): return [far * math.cos(math.radians(yaw)) * math.cos(
 LATTICE = dict(dim='endoverhaul:lattice', light={})
 TRIP = [9000, 9000, 1200, 1100]  # toward the middle of the End, where the Eye hangs: along yaw 225
 way = lambda t, k, up=0: (t, *(a + b for a, b in zip(to(225, 0, k), (0, up, 0))))
-F.room('lattice', 6, eye=[(0, .6, 1, 3.4), (6, 1.4, 1.5, 3.2)], look=[(0, *to(225, 5)), (6, *to(225, 8))], fov=82, trip=[*TRIP, 60], fly=dict(flyer=[way(-2, -.6), way(0, 0), way(6, 1.8, .3), way(7.5, 2.2, .4)]), **LATTICE)
-F.room('eye', 5, eye=[0, 0, 0], look=[(0, *to(225, 72)), (5, *to(225, 80))], fov=44, roll=[[0, 46], [5, 50]], trip=[*TRIP, 150], **LATTICE)
-F.room('scope', 5, at=[500, 160, 454], dim='minecraft:overworld', eye=[0, 0, 0], look=[(0, *to(152, 19)), (1.6, *to(158, 17.6)), (2.6, *to(159, 17.4)), (5, *to(159, 17.4))], fov=9, scope=1, light={})
+F.room('lattice', 6, eye=[(0, .6, 1, 3.4), (6, 1.4, 1.5, 3.2)], look=[(0, *to(223, -17)), (6, *to(223, -14))], fov=74, trip=[*TRIP, 60], fly=dict(flyer=[way(-2, -.6), way(0, 0), way(6, 1.8, .3), way(7.5, 2.2, .4)]), **LATTICE)
+F.room('eye', 5, eye=[0, 0, 0], look=[(0, *to(225, 80)), (5, *to(225, 88))], fov=44, roll=[[0, 46], [5, 50]], trip=[*TRIP, 150], **LATTICE)
+F.room('scope', 5, at=[500, 160, 454], dim='minecraft:overworld', eye=[0, 0, 0], look=[(0, *to(152, 19)), (1.6, *to(158.4, 16.9)), (2.6, *to(159, 16.6)), (5, *to(159.1, 16.6))], fov=6.4, scope=1, light={})
