@@ -37,6 +37,12 @@ public final class Homes extends SavedData {
         int pick;
         /** Until when its owner is lent to a player ({@link HomeTie#lend}): nobody else comes meanwhile. */
         long lentUntil;
+        /** What was laid on its heart for a young one ({@link BroodGifts}): pieces so far, when the young one is due (0: none is), until when it takes no more, and the Eyas it brought. */
+        int fed;
+        long due, restUntil;
+        @Nullable UUID young;
+        /** Beats in a row at which that Eyas was nowhere about; not saved. */
+        int missed;
         /** The owners now about; not saved. */
         final UUID[] out;
 
@@ -97,6 +103,9 @@ public final class Homes extends SavedData {
         Home h = hearts.get(at);
         if (h == null) return;
         setHeart(h, null);
+        h.fed = 0;
+        h.due = 0;
+        h.young = null;
         h.state.end();
     }
 
@@ -209,6 +218,10 @@ public final class Homes extends SavedData {
             if (h.heart != null) t.putLong("heart", h.heart.asLong());
             t.putInt("pick", h.pick);
             if (h.lentUntil > 0) t.putLong("lent", h.lentUntil);
+            if (h.fed > 0) t.putInt("fed", h.fed);
+            if (h.due > 0) t.putLong("due", h.due);
+            if (h.restUntil > 0) t.putLong("rest", h.restUntil);
+            if (h.young != null) t.putUUID("young", h.young);
             t.putLongArray("state", h.state.pack());
             list.add(t);
         }
@@ -223,6 +236,10 @@ public final class Homes extends SavedData {
             Home h = new Home(t.getString("key"), HomeKind.byId(t.getString("kind")), HomeState.unpack(t.getLongArray("state")));
             h.pick = t.getInt("pick");
             h.lentUntil = t.getLong("lent");
+            h.fed = t.getInt("fed");
+            h.due = t.getLong("due");
+            h.restUntil = t.getLong("rest");
+            if (t.hasUUID("young")) h.young = t.getUUID("young");
             if (t.contains("nest")) h.nest = BlockPos.of(t.getLong("nest"));
             if (t.contains("heart")) out.hearts.put(h.heart = BlockPos.of(t.getLong("heart")), h);
             out.homes.put(h.key, h);

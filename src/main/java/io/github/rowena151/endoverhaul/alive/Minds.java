@@ -1,7 +1,11 @@
 package io.github.rowena151.endoverhaul.alive;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.FamilyConfig;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
+import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
+import io.github.rowena151.endoverhaul.family.Member;
+import io.github.rowena151.endoverhaul.skylife.Skyfish;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -12,6 +16,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -231,9 +236,16 @@ public final class Minds {
 
     /** Now and then one of a wild group is a young one, if a grown one is there for it to follow. */
     private static void onSpawn(FinalizeSpawnEvent e) {
-        if (e.getSpawnType() != MobSpawnType.NATURAL || !(e.getEntity() instanceof AgeableMob a) || !MobLifeConfig.enabled()) return;
-        Nature n = Nature.of(a.getType());
-        if (n == null || !n.has(Nature.Trait.PLAYS) || a.getRandom().nextDouble() >= MobLifeConfig.youngChance()) return;
-        if (!a.level().getEntitiesOfClass(AgeableMob.class, a.getBoundingBox().inflate(10), o -> o != a && o.getType() == a.getType() && !o.isBaby()).isEmpty()) a.setBaby(true);
+        if (e.getSpawnType() != MobSpawnType.NATURAL || !(e.getEntity() instanceof Mob a) || !MobLifeConfig.enabled()) return;
+        if (a instanceof Member) {
+            if (!FamilyConfig.enabled()) return;
+        } else if (!(a instanceof AgeableMob) || !(Nature.of(a.getType()) instanceof Nature n) || !n.has(Nature.Trait.PLAYS)) return;
+        if (a.getRandom().nextDouble() >= MobLifeConfig.youngChance()) return;
+        // a school keeps enough grown ones to carry a glider (skylife/Slipstream): a young one carries nobody
+        int grown = a instanceof Skyfish ? Math.max(1, SkyFlyersConfig.draftFish()) : 1;
+        if (a.level().getEntitiesOfClass(Mob.class, a.getBoundingBox().inflate(10), o -> o != a && o.getType() == a.getType() && !o.isBaby()).size() >= grown) {
+            a.setBaby(true);
+            if (a instanceof Member m) m.family().wildBorn();
+        }
     }
 }

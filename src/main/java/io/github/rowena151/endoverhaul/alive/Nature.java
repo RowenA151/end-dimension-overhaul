@@ -78,8 +78,8 @@ public record Nature(Set<Trait> traits, double ahead, Predicate<PathfinderMob> f
         m.put(ModPrey.SCUTTER.get(), of(0.4, always, Trait.HERD, Trait.GREETS, Trait.PLAYS, Trait.DOZES, Trait.CALLS, Trait.DREADS));
         m.put(ModVariants.GALE_SCUTTER.get(), of(0.4, e -> !(e instanceof io.github.rowena151.endoverhaul.variant.GaleScutter s) || !s.flying(), Trait.HERD, Trait.GREETS, Trait.PLAYS, Trait.DOZES, Trait.CALLS, Trait.DREADS));
         m.put(ModVariants.HUSHED_SCUTTER.get(), of(0.4, always, Trait.HERD, Trait.GREETS, Trait.PLAYS, Trait.DOZES, Trait.CALLS));
-        m.put(ModPrey.SHARDMOLE.get(), of(0.3, always, Trait.HERD, Trait.GREETS, Trait.DOZES, Trait.CALLS, Trait.DREADS));
-        m.put(ModVariants.STORM_SHARDMOLE.get(), of(0.3, e -> !(e instanceof io.github.rowena151.endoverhaul.variant.StormShardmole s) || !s.hanging(), Trait.HERD, Trait.GREETS, Trait.DOZES, Trait.CALLS, Trait.DREADS));
+        m.put(ModPrey.SHARDMOLE.get(), of(0.3, always, Trait.HERD, Trait.GREETS, Trait.PLAYS, Trait.DOZES, Trait.CALLS, Trait.DREADS));
+        m.put(ModVariants.STORM_SHARDMOLE.get(), of(0.3, e -> !(e instanceof io.github.rowena151.endoverhaul.variant.StormShardmole s) || !s.hanging(), Trait.HERD, Trait.GREETS, Trait.PLAYS, Trait.DOZES, Trait.CALLS, Trait.DREADS));
         // it sleeps on its perch (ChorusMoth.SettleGoal)
         m.put(ModPrey.CHORUS_MOTH.get(), of(0, always, Trait.LIGHT));
         m.put(ModVaulters.VAULTER.get(), of(1.4, e -> !(e instanceof Vaulter v) || !v.isOrderedToSit() && v.charge() == 0 && !v.guarding(),

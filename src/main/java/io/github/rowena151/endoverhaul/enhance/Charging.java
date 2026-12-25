@@ -81,7 +81,7 @@ public final class Charging {
     /** Which material {@code e} charges, as it is now; null for none. */
     @Nullable
     public static Enhancement charges(Entity e) {
-        if (!(e instanceof Mob m) || !m.isAlive()) return null;
+        if (!(e instanceof Mob m) || !m.isAlive() || m.isBaby()) return null;
         if (m instanceof Stilled s) return s.isFree() && !s.isCarrying() ? Enhancement.ANCHORED : null;
         if (m instanceof Skyfish f) return f.species() == Skyfish.Species.MOONFISH ? Enhancement.DRIFT : null;
         if (m instanceof StormShardmole s) return s.burrowed() || s.hanging() ? null : Enhancement.UPFALL;

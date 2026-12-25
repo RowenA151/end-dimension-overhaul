@@ -1,16 +1,24 @@
 package io.github.rowena151.endoverhaul.waterkin;
 
+import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.FishCompany;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.combat.FightBack;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.WaterKinConfig;
+import io.github.rowena151.endoverhaul.family.Family;
+import io.github.rowena151.endoverhaul.family.Member;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -25,6 +33,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
@@ -37,7 +46,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * steer themselves a tick at a time, look ahead and never swim out of the water into the void, bolt when one of them is
  * hurt, and flop like any fish on dry land. What each does with its day is {@link #drive}.
  */
-public abstract class WaterKin extends WaterAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.entity.InSight.Kept, FishCompany.Shoaler, Bucketable, WindUp {
+public abstract class WaterKin extends WaterAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.entity.InSight.Kept, FishCompany.Shoaler, Bucketable, WindUp, Member {
     /** Ways tried in turn when what lies ahead is no water: straight on, then turned and tilted, last of all back. */
     private static final double[][] TURNS = {{0, 0}, {0.7, 0}, {-0.7, 0}, {0, 0.8}, {0, -0.8}, {1.5, 0.2}, {-1.5, 0.2}, {1.5, -0.6}, {-1.5, -0.6}, {Math.PI, 0}, {0, 1.5}, {0, -1.5}};
 
@@ -81,6 +90,52 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.MOVEMENT_SPEED, 0.2);
     }
 
+    // ---- young ones ----
+
+    private static final EntityDataAccessor<Boolean> BABY = SynchedEntityData.defineId(WaterKin.class, EntityDataSerializers.BOOLEAN);
+    /** What two of a kind are fed to have a young one: skyfish and water kin alike. */
+    public static final TagKey<Item> BREEDS_ON = TagKey.create(Registries.ITEM, EndOverhaul.id("fish_breeding_food"));
+    private final Family family = new Family(this, BABY, BREEDS_ON);
+
+    @Override
+    public Family family() {
+        return family;
+    }
+
+    @Override
+    public boolean isBaby() {
+        return entityData.get(BABY);
+    }
+
+    @Override
+    public void setBaby(boolean young) {
+        family.setBaby(young);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (BABY.equals(key)) refreshDimensions();
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(BABY, false);
+    }
+
+    @Override
+    public boolean courts() {
+        return !scared() && !windingUp() && isInWater();
+    }
+
+    /** As large as its parents are, between them. */
+    @Override
+    public void born(net.minecraft.world.entity.Mob one, net.minecraft.world.entity.Mob other) {
+        var size = getAttribute(Attributes.SCALE);
+        if (size != null) size.setBaseValue((one.getScale() + other.getScale()) / 2);
+    }
+
     // ---- steering ----
 
     /** The velocity it wants this tick, blocks a tick. Called on the server while it is in water. */
@@ -104,11 +159,13 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
             stranded();
             return;
         }
-        Vec3 want = drive(sl);
+        family.tick();
+        Vec3 want = drive(sl), pulled = courts() ? family.pull(WaterKinConfig.tideraySpeed() * 1.5) : null;
         company.tick(sl);
-        boolean called = tickCount < calledUntil && calm() && !windingUp();
+        boolean called = pulled == null && tickCount < calledUntil && calm() && !windingUp();
         if (called) want = toward(calledTo, calledFast);
-        if (!touching()) want = keepIn(want);
+        if (pulled != null) want = pulled; // to its mate, to food in a hand, or after a grown one
+        if (pulled != null || !touching()) want = keepIn(want);
         Vec3 now = getDeltaMovement();
         if (now.distanceToSqr(course) > 0.0004) course = now; // knocked, thrown or stopped by a wall
         course = course.lerp(want, grip());
@@ -324,7 +381,7 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
             Entity by = source.getEntity();
             Vec3 from = by != null ? by.position() : position();
             for (WaterKin k : level().getEntitiesOfClass(WaterKin.class, getBoundingBox().inflate(10), k -> k.getType() == getType())) k.scare(from);
-            if (isAlive() && !fromBucket && !windingUp() && FightBack.culprit(this, source) instanceof LivingEntity who) provoked(who);
+            if (isAlive() && !isBaby() && !fromBucket && !windingUp() && FightBack.culprit(this, source) instanceof LivingEntity who) provoked(who);
         }
         return hit;
     }
@@ -410,12 +467,14 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
     @SuppressWarnings("deprecation")
     public void saveToBucketTag(net.minecraft.world.item.ItemStack stack) {
         Bucketable.saveDefaultDataToBucketTag(this, stack);
+        if (family.age() != 0) net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA, stack, family::save);
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public void loadFromBucketTag(net.minecraft.nbt.CompoundTag tag) {
         Bucketable.loadDefaultDataFromBucketTag(this, tag);
+        family.load(tag);
     }
 
     @Override
@@ -431,18 +490,22 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
 
     @Override
     protected net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        var ate = family.interact(player, hand, getAmbientSound());
+        if (ate != null) return ate;
         return bucket() == null ? super.mobInteract(player, hand) : Bucketable.bucketMobPickup(player, hand, this).orElseGet(() -> super.mobInteract(player, hand));
     }
 
     @Override
     public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        family.save(tag);
         tag.putBoolean("FromBucket", fromBucket);
     }
 
     @Override
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        family.load(tag);
         fromBucket = tag.getBoolean("FromBucket");
     }
 

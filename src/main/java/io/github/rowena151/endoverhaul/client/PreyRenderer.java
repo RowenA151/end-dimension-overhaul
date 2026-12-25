@@ -67,7 +67,7 @@ public class PreyRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityR
             protected void applyRotations(StormShardmole m, PoseStack pose, float ageInTicks, float rotationYaw, float partialTick, float nativeScale) {
                 super.applyRotations(m, pose, ageInTicks, rotationYaw, partialTick, nativeScale);
                 if (!m.hanging()) return;
-                pose.translate(0, m.getBbHeight(), 0);
+                pose.translate(0, m.getBbHeight() / BabyLook.size(m), 0);
                 pose.mulPose(Axis.ZP.rotationDegrees(180));
             }
         };

@@ -252,6 +252,7 @@ public class Reedlance extends WaterKin {
     public boolean hunt(ServerLevel level) {
         double r = WaterKinConfig.huntRange();
         prey = null;
+        if (isBaby()) return false;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r), e -> e != this && e.getType().is(PREY) && e.isAlive() && e.isInWater()
                 && !e.hasCustomName() && !(e instanceof Mob m && (m.isPersistenceRequired() || m.requiresCustomPersistence())))) {
             double d = e.distanceTo(this);

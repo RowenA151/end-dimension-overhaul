@@ -83,6 +83,13 @@ public final class BigHomes {
         Homes.Home h = homes.byHeart(pos);
         if (h == null || by.isCreative() || by.isSpectator() || level.getDifficulty() == Difficulty.PEACEFUL
                 || homes.pulse(level, pos).owner() != BroodHeartBlock.Owner.LIVING) return;
+        comeFor(level, h, pos, by);
+        EndOverhaul.LOGGER.debug("The heart of {} was broken; its owners go for {}", h.key, by.getScoreboardName());
+    }
+
+    /** {@code h}'s living owners come for {@code by}, to the heart at {@code pos}. */
+    static void comeFor(ServerLevel level, Homes.Home h, BlockPos pos, Player by) {
+        Homes homes = Homes.get(level);
         if (h.kind == HomeKind.RAGWING) {
             ClusterDragon d = ClusterFights.find(level, Homes.domainOf(h));
             if (d != null && d.isAlive()) d.huntFor(by, h.nest, HomesConfig.angerTicks());
@@ -95,6 +102,5 @@ public final class BigHomes {
         SkyHomes.callHome(level, h, pos);
         for (int i = 0; i < h.state.owners(); i++)
             if (homes.out(level, h, i) instanceof HomeTie.Dweller d) d.avenge(by);
-        EndOverhaul.LOGGER.debug("The heart of {} was broken; its owners go for {}", h.key, by.getScoreboardName());
     }
 }

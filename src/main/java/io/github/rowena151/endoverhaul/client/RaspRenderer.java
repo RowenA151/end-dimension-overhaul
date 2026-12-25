@@ -15,6 +15,13 @@ public class RaspRenderer extends GeoEntityRenderer<Rasp> implements QuickCubes<
         addRenderLayer(new MaskGlowLayer<>(this));
     }
 
+    @Override
+    public void preRender(com.mojang.blaze3d.vertex.PoseStack pose, Rasp e, software.bernie.geckolib.cache.object.BakedGeoModel model, net.minecraft.client.renderer.MultiBufferSource buffers,
+            com.mojang.blaze3d.vertex.VertexConsumer buffer, boolean isReRender, float partialTick, int light, int overlay, int colour) {
+        super.preRender(pose, e, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
+        if (!isReRender) BabyLook.scale(pose, e);
+    }
+
     /** From behind their own eyes, whoever carries it does not see it. */
     @Override
     public boolean shouldRender(Rasp r, Frustum frustum, double x, double y, double z) {
@@ -24,7 +31,7 @@ public class RaspRenderer extends GeoEntityRenderer<Rasp> implements QuickCubes<
 
     @Override
     protected void applyRotations(Rasp r, PoseStack pose, float age, float yaw, float partial, float scale) {
-        Vec3 off = r.shownAt(partial).subtract(r.getPosition(partial));
+        Vec3 off = r.shownAt(partial).subtract(r.getPosition(partial)).scale(1 / BabyLook.size(r)); // drawn small already
         pose.translate(off.x, off.y, off.z);
         pose.mulPose(r.shownTurn(partial));
     }
@@ -32,7 +39,7 @@ public class RaspRenderer extends GeoEntityRenderer<Rasp> implements QuickCubes<
     /** It casts a shadow only where it lies on the ground. */
     @Override
     protected float getShadowRadius(Rasp r) {
-        return r.mode() == Rasp.CARRIED || r.mode() == Rasp.GROOMING || r.face() != net.minecraft.core.Direction.UP ? 0 : 0.3F;
+        return r.mode() == Rasp.CARRIED || r.mode() == Rasp.GROOMING || r.face() != net.minecraft.core.Direction.UP ? 0 : 0.3F * BabyLook.size(r);
     }
 
     @Override

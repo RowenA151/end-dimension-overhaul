@@ -938,6 +938,11 @@ final class JadeLines {
             data.putString("Owner", pulse.owner().getSerializedName());
             long wait = a.getBlockState().getValue(io.github.rowena151.endoverhaul.home.BroodHeartBlock.KIND).returnTicks();
             data.putInt("Days", (int) Math.ceil((1 - pulse.near()) * wait / 24000.0));
+            var young = io.github.rowena151.endoverhaul.home.BroodGifts.says(sl, a.getPosition());
+            if (young == null) return;
+            data.putString("Young", young.key());
+            data.putInt("YoungA", young.a());
+            data.putInt("YoungB", young.b());
         }
 
         @Override
@@ -948,11 +953,37 @@ final class JadeLines {
             String owner = d.getString("Owner");
             if (owner.equals("waiting")) grey(t, d.getInt("Days") <= 1 ? "brood_heart.soon" : "brood_heart.waiting", kind, d.getInt("Days"));
             else grey(t, "brood_heart." + owner, kind);
+            if (d.contains("Young")) grey(t, "brood_heart." + d.getString("Young"), d.getInt("YoungA"), d.getInt("YoungB"));
         }
 
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("brood_heart");
+        }
+    }
+
+    /** A young one of the Family creatures: how long until it is grown. A grown one that was fed: it looks for a mate. */
+    enum FamilyInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, EntityAccessor a) {
+            var f = io.github.rowena151.endoverhaul.family.Family.of(a.getEntity());
+            if (f == null) return;
+            if (f.age() != 0) data.putInt("Age", f.age());
+            if (f.inLove()) data.putBoolean("Love", true);
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            CompoundTag d = a.getServerData();
+            if (d.getInt("Age") < 0) grey(t, "family.young", (-d.getInt("Age") + 1199) / 1200);
+            else if (d.getBoolean("Love")) grey(t, "family.love");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("family");
         }
     }
 

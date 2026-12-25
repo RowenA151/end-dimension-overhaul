@@ -6,6 +6,9 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.enhance.Charging;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
+import io.github.rowena151.endoverhaul.family.Family;
+import io.github.rowena151.endoverhaul.family.FamilyGoal;
+import io.github.rowena151.endoverhaul.family.Member;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -63,7 +66,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>Fed an Amethyst Shard it finds ore (Rowen 2026-12-22: worth taking somewhere else): it feels for the nearest ore buried
  * round it, in any dimension, goes to stand over it, points at it, digs in there and throws up bits of that ore.
  */
-public class Shardmole extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, EndPrey {
+public class Shardmole extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, EndPrey, Member {
     private static final EntityDataAccessor<Boolean> BURROWED = SynchedEntityData.defineId(Shardmole.class, EntityDataSerializers.BOOLEAN);
     /** It stands over an ore, pointing at it. */
     private static final EntityDataAccessor<Boolean> POINTS = SynchedEntityData.defineId(Shardmole.class, EntityDataSerializers.BOOLEAN);
@@ -85,6 +88,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         super.defineSynchedData(b);
         b.define(BURROWED, false);
         b.define(POINTS, false);
+        b.define(BABY, false);
     }
 
     @Override
@@ -92,10 +96,44 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(0, new HoldStillGoal(this, this::burrowed));
         goalSelector.addGoal(1, new SeekGoal());
-        goalSelector.addGoal(4, new TemptGoal(this, 1.2, s -> s.is(FOOD), false));
+        goalSelector.addGoal(2, new FamilyGoal(this, 1.1));
+        goalSelector.addGoal(4, new TemptGoal(this, 1.2, s -> s.is(FOOD) && !isBaby(), false));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+    }
+
+    // ---- young ones ----
+
+    private static final EntityDataAccessor<Boolean> BABY = SynchedEntityData.defineId(Shardmole.class, EntityDataSerializers.BOOLEAN);
+    /** What two of them are fed to have a young one. */
+    public static final TagKey<Item> BREEDS_ON = TagKey.create(Registries.ITEM, EndOverhaul.id("shardmole_breeding_food"));
+    private final Family family = new Family(this, BABY, BREEDS_ON);
+
+    @Override
+    public Family family() {
+        return family;
+    }
+
+    @Override
+    public boolean isBaby() {
+        return entityData.get(BABY);
+    }
+
+    @Override
+    public void setBaby(boolean young) {
+        family.setBaby(young);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (BABY.equals(key)) refreshDimensions();
+    }
+
+    @Override
+    public boolean courts() {
+        return !burrowed() && ore == null;
     }
 
     // ---- finding ore ----
@@ -138,7 +176,12 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        if (!held.is(FOOD) || !isAlive() || MobUsesConfig.oreRange() <= 0) return super.mobInteract(player, hand);
+        InteractionResult fed = family.interact(player, hand, ModSounds.SHARDMOLE_AMBIENT.get());
+        if (fed != null) {
+            if (fed == InteractionResult.SUCCESS && !level().isClientSide) triggerAnim(Anims.ACTION, "idle_eat");
+            return fed;
+        }
+        if (!held.is(FOOD) || !isAlive() || isBaby() || MobUsesConfig.oreRange() <= 0) return super.mobInteract(player, hand);
         if (!level().isClientSide) {
             if (ore != null || burrowed()) return InteractionResult.CONSUME; // busy, or it can't reach the shard
             BlockPos found = smell();
@@ -315,7 +358,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null) shownTo = tickCount + 40;
         double bold = tickCount < shownTo ? Math.min(r, 3.5) : r; // taking a good look at somebody, it lets a player come nearer than else
         return !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r), e -> e.isAlive() && e.distanceToSqr(this) <= (e instanceof Player ? bold * bold : r * r)
-                && (e instanceof TheFirst || e instanceof Player p && !p.isDiscrete() && !p.isHolding(s -> s.is(FOOD)) && !Charging.trusts(this, p) && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p))).isEmpty();
+                && (e instanceof TheFirst || e instanceof Player p && !p.isDiscrete() && !p.isHolding(s -> s.is(FOOD) || family.isFood(s)) && !Charging.trusts(this, p) && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p))).isEmpty();
     }
 
     /** Watches for threats here, not in the AI step, so it keeps watching (and climbs out) while dug in. */
@@ -324,6 +367,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         super.aiStep();
         if (level().isClientSide || !isAlive() || isNoAi()) return;
         prospect();
+        family.tick();
         if ((tickCount + getId()) % 5 != 0) return;
         boolean near = threatened();
         if (burrowed()) {
@@ -370,6 +414,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        family.save(tag);
         tag.putBoolean("Burrowed", burrowed());
         if (ore != null) {
             tag.putLong("Ore", ore.asLong());
@@ -381,6 +426,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        family.load(tag);
         entityData.set(BURROWED, tag.getBoolean("Burrowed"));
         ore = tag.contains("Ore") ? BlockPos.of(tag.getLong("Ore")) : null;
         walkLeft = tag.getInt("OreWalk");
@@ -434,7 +480,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
             String tour = Anims.tourPose(this);
             if (tour != null) return state.setAndContinue(Anims.loopOrHold(MODEL, tour));
             // Its feet plant: play the gait at the pace the body covers.
-            double ground = Math.hypot(getX() - xo, getZ() - zo) * 20;
+            double ground = Math.hypot(getX() - xo, getZ() - zo) * 20 / getAgeScale();
             RawAnimation a = basePose(ground);
             state.setControllerSpeed(a == WALK ? Anims.gaitFor(ground, WALK_BPS, 0.4F, 2.0F)
                     : a == RUN ? Anims.gaitFor(ground, RUN_BPS, 0.6F, 1.8F) : 1F);

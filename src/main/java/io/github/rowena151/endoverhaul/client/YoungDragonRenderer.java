@@ -25,6 +25,13 @@ public class YoungDragonRenderer extends GeoEntityRenderer<YoungDragon> implemen
             super(YoungDragon.MODEL);
         }
 
+        private static final net.minecraft.resources.ResourceLocation VEIL = EndOverhaul.id("textures/entity/veilwing_eyas.png");
+
+        @Override
+        public net.minecraft.resources.ResourceLocation getTextureResource(YoungDragon dragon) {
+            return dragon.isVeil() ? VEIL : super.getTextureResource(dragon);
+        }
+
         @Override
         public void setCustomAnimations(YoungDragon dragon, long instanceId, AnimationState<YoungDragon> state) {
             POSER.pose(this, dragon, instanceId, dragon.motion(state.getPartialTick()), dragon.motionCalls());

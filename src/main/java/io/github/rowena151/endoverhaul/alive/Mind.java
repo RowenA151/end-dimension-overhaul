@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.alive;
 
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
+import io.github.rowena151.endoverhaul.family.Family;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -74,6 +75,7 @@ public final class Mind {
     private boolean free0() {
         return mob.isAlive() && burst == null && danger == null && dread == null && mob.getTarget() == null && !mob.isLeashed() && !mob.isPassenger() && !mob.isVehicle()
                 && !mob.isInFluidType() && !(mob instanceof net.minecraft.world.entity.animal.Animal a && a.isInLove()) && mob.hurtTime == 0
+                && !(Family.of(mob) instanceof Family f && f.busy())
                 && nature.free().test(mob);
     }
 

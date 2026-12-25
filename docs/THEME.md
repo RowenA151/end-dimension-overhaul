@@ -143,6 +143,9 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   A nest a player set down is a beehive: it keeps who lives there and never refills for free (`nest/Nests.KEPT`).
   The great ones (Ragwing, Veilwing, Elder Wyrm) come back by the **Brood Heart** in their nest (`home/`): nothing big appears
   at random. The heart's light and beat say whether its owner lives and how soon the next one comes; no GUI does.
+- **What could have young, has young** (Rowen, 2026-12-25). A new living creature gets a baby and a way to breed it, as a state of the same creature
+  (`family/`), never as another creature. The made, the dead and the possessed have none, and the First are never young. A dragon's young is raised at
+  its Brood Heart, never bred between two dragons.
 - **Creatures do not eat a biome away** (Rowen, 2026-12-23, of the Onlookers and sculk): what one feeds on stays or grows back; feeding never thins the ground.
 - The First are neutral to players. All roles are still called "the First"; roles show in looks and builds.
 - All dungeons share one timed, repeatable system (key, timer, waves, per-player cooldown), themed per place.

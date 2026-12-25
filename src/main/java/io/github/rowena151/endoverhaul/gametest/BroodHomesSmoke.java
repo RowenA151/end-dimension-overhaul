@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.HomesConfig;
 import io.github.rowena151.endoverhaul.dragon.RagwingNest;
+import io.github.rowena151.endoverhaul.home.BroodGifts;
 import io.github.rowena151.endoverhaul.home.BroodHeartBlock;
 import io.github.rowena151.endoverhaul.home.HomeKind;
 import io.github.rowena151.endoverhaul.home.Homes;
@@ -10,6 +11,7 @@ import io.github.rowena151.endoverhaul.home.SkyHomes;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import io.github.rowena151.endoverhaul.registry.ModHomes;
+import io.github.rowena151.endoverhaul.young.YoungDragon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -63,6 +65,7 @@ final class BroodHomesSmoke {
                 for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
                     for (int up = 3; up < 9; up++) SmokeTest.require(end.getBlockState(nest.offset(dx, up, dz)).isAir(), "over the nest at " + nest + " hangs " + end.getBlockState(nest.offset(dx, up, dz)));
                 EndOverhaul.LOGGER.info("SMOKE homes: a Veilwing's nest at {} ({} blocks)", nest, laid);
+                if (seen == 0) eyas(end, SkyHomes.veilwing(end, nest.getX(), nest.getZ()));
                 seen++;
             }
         SmokeTest.require(seen > 0, "no Veilwing's nest near the origin");
@@ -85,5 +88,30 @@ final class BroodHomesSmoke {
         var s = end.getBlockState(h.heart());
         SmokeTest.require(s.is(ModHomes.BROOD_HEART.get()) && s.getValue(BroodHeartBlock.KIND) == kind, "at the heart of " + h.key + " is " + s);
         SmokeTest.require(!end.getBlockState(h.heart().below()).isAir(), "the heart at " + h.heart() + " hangs in the air");
+    }
+
+    /** The Eyas of a fed Veilwing's heart lives on its island and comes down there, not on the land or in the void below it. */
+    private static void eyas(ServerLevel end, Homes.Home h) {
+        BlockPos at = h.heart();
+        for (int i = -5; i <= 5; i++) for (int j = -5; j <= 5; j++) end.getChunk((at.getX() >> 4) + i, (at.getZ() >> 4) + j);
+        var food = new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModFoods.VOIDFISH.get(), 64);
+        for (int i = 0; i < io.github.rowena151.endoverhaul.config.FamilyConfig.heartFood(); i++)
+            SmokeTest.require(BroodGifts.offer(end, at, food, null), "the heart at " + at + " takes no food");
+        BroodGifts.hasten(end, at);
+        for (int i = 0; i < 3 && "due".equals(BroodGifts.says(end, at).key()); i++) end.getBlockState(at).tick(end, at, end.random);
+        YoungDragon d = null;
+        for (var e : end.getEntities().getAll()) if (e instanceof YoungDragon y && at.equals(y.heart())) d = y;
+        SmokeTest.require(d != null && d.isVeil(), "no Eyas came to the Veilwing's nest at " + at + ", which says " + BroodGifts.says(end, at));
+        int sat = 0;
+        for (int i = 0; i < 6000 && sat < 100; i++) {
+            d.tickCount++;
+            d.tick();
+            SmokeTest.require(!d.isRemoved() && d.getY() > at.getY() - 40, "after " + i + " ticks the Eyas is at " + d.position() + ", its nest at " + at);
+            if (i > 200 && d.isPerched()) sat++;
+        }
+        EndOverhaul.LOGGER.info("SMOKE homes: an Eyas raised at {} sits at {}", at, d.position());
+        d.discard();
+        BroodGifts.gone(end, d);
+        SmokeTest.require(sat == 100, "it never came down on its island");
     }
 }

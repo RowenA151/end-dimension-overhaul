@@ -4,6 +4,8 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.RaspConfig;
+import io.github.rowena151.endoverhaul.family.Family;
+import io.github.rowena151.endoverhaul.family.Member;
 import io.github.rowena151.endoverhaul.registry.ModMoult;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
@@ -69,7 +71,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>It has no pathfinding: a run goes from cell to cell of the surface it lies on, a glide follows a curve found clear
  * before it leaps. On a back it does not ride as a passenger; server and client each work out where it lies.
  */
-public class Rasp extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public class Rasp extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, Member {
     public static final String MODEL = "rasp";
     /** What it eats, and what it mends on whoever carries it. */
     public static final TagKey<Item> FOOD = TagKey.create(Registries.ITEM, EndOverhaul.id("rasp_food")), MENDS = TagKey.create(Registries.ITEM, EndOverhaul.id("rasp_mends"));
@@ -119,7 +121,68 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         b.define(AHEAD, new Vector3f(0, 0, 1));
         b.define(HOST, -1);
         b.define(MEAL, 0);
+        b.define(BABY, false);
         b.define(FRIEND, java.util.Optional.empty());
+    }
+
+    // ---- young ones ----
+
+    private static final EntityDataAccessor<Boolean> BABY = SynchedEntityData.defineId(Rasp.class, EntityDataSerializers.BOOLEAN);
+    /** What two of them are fed to have a young one; {@link #FOOD} is what makes one a friend. */
+    public static final TagKey<Item> BREEDS_ON = TagKey.create(Registries.ITEM, EndOverhaul.id("rasp_breeding_food"));
+    private final Family family = new Family(this, BABY, BREEDS_ON);
+
+    @Override
+    public Family family() {
+        return family;
+    }
+
+    @Override
+    public boolean isBaby() {
+        return entityData.get(BABY);
+    }
+
+    @Override
+    public void setBaby(boolean young) {
+        family.setBaby(young);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (BABY.equals(key)) refreshDimensions();
+    }
+
+    @Override
+    public boolean courts() {
+        return mode() != CARRIED;
+    }
+
+    /** It keeps to its own holds. */
+    @Override
+    public boolean follows() {
+        return false;
+    }
+
+    /** It lies beside {@code one}, and knows whoever raised it. */
+    @Override
+    public void born(Mob one, Mob other) {
+        Rasp r = (Rasp) one;
+        if (family.feeder() != null) befriend(family.feeder());
+        home = r.home;
+        lie(r.belly(), r.face());
+        head(r.ahead());
+        run(alongAny(face()), 1.2);
+    }
+
+    /** Off to lie by its mate, if there is a clear way. */
+    private boolean toMate() {
+        if (!(family.mate() instanceof Rasp m) || m.mode() != LYING || m.belly().distanceTo(belly()) < 1.6) return false;
+        for (int i = 0; i < 6; i++) {
+            Vec3 at = m.belly().add(alongAny(m.face()).scale(0.9));
+            if (holds(level(), at, m.face()) && glideTo(at, m.face(), null)) return true;
+        }
+        return false;
     }
 
     // ---------------------------------------------------------------- what it is doing
@@ -183,7 +246,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     /** Nothing has scared it, and nobody holds out food. */
     boolean calm() {
-        return scareIn < 0 && scared == 0 && hurtTime == 0 && !(level() instanceof ServerLevel server && (modeTicks % 10 == 0 || !company.busy()) && tempter(server) != null);
+        return scareIn < 0 && scared == 0 && hurtTime == 0 && !(level() instanceof ServerLevel server && (modeTicks % 10 == 0 || !company.busy()) && waits(server));
     }
 
     /** Whoever it lies on; null when it lies on none, or they are not here. */
@@ -269,6 +332,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         modeTicks++;
         if (scared > 0) scared--;
         company.tick(server);
+        family.tick();
         switch (mode()) {
             case LYING -> lying(server);
             case RUNNING -> running();
@@ -308,20 +372,24 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             for (Rasp o : server.getEntitiesOfClass(Rasp.class, getBoundingBox().inflate(RaspConfig.alarm()), o -> o != this && o.mode() == LYING && o.scared == 0)) o.startle(14 + random.nextInt(14));
             return;
         }
+        if (family.mate() != null && !company.busy()) { // courting, it goes nowhere else
+            if (modeTicks % 20 == 10 && family.mate().getId() < getId()) toMate();
+            return;
+        }
         if (company.busy() || held()) return;
         if (modeTicks % 20 == 0 && tempter(server) instanceof Player p && toFood(server, p)) return;
-        if (friend() != null && modeTicks > 10 && calm() && tarnished(server, under(belly(), face()))) {
+        if (friend() != null && !isBaby() && modeTicks > 10 && calm() && tarnished(server, under(belly(), face()))) {
             setMode(SCRAPING);
             return;
         }
         if (modeTicks < stay) return;
         stay = Mth.nextInt(random, RaspConfig.stayMin(), RaspConfig.stayMax());
         modeTicks = 0;
-        if (tempter(server) != null) return; // it waits for what they hold
-        if (random.nextDouble() < RaspConfig.dragonChance() && toDragon(server)) return;
-        if (friend() == null && !hasCustomName() && random.nextDouble() < RaspConfig.rideChance() && toRay(server)) return; // one of yours stays about
+        if (waits(server)) return; // it waits for what they hold
+        if (!isBaby() && random.nextDouble() < RaspConfig.dragonChance() && toDragon(server)) return;
+        if (!isBaby() && friend() == null && !hasCustomName() && random.nextDouble() < RaspConfig.rideChance() && toRay(server)) return; // one of yours stays about
         if (strayed() && leap(server, false)) return;
-        if (friend() != null && (toArmadillo(server) || toCopper(server))) return; // the Armadillo first: it is seldom due, and a big copper roof never done
+        if (friend() != null && !isBaby() && (toArmadillo(server) || toCopper(server))) return; // the Armadillo first: it is seldom due, and a big copper roof never done
         if (random.nextDouble() < RaspConfig.runShare()) {
             run(alongAny(face()), 2 + random.nextInt(5));
         } else leap(server, false);
@@ -439,20 +507,27 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     private Player scary(ServerLevel server) {
         int r = RaspConfig.wary();
         return r <= 0 ? null : server.getNearestPlayer(getX(), getY(), getZ(), r, e -> e instanceof Player p && !p.isSpectator() && !p.isCreative() && !p.isShiftKeyDown()
-                && !p.getUUID().equals(friend()) && !holdsFood(p));
+                && !p.getUUID().equals(friend()) && !holdsFood(p) && !family.offered(p));
     }
 
-    /** Who holds what it eats, near enough to wait for. Somebody's friend waits for nobody, or it would lie still from its first meal for as long as they keep the rest in hand. */
+    /** Whether it lies still for food in a hand. Somebody's friend waits for nobody, or it would lie there for as long as they keep the rest in hand. */
+    private boolean waits(ServerLevel server) {
+        return friend() == null && tempter(server) != null;
+    }
+
+    /** Who holds what it eats, near enough to come to: Dragon Slough for one that has no friend yet, what it breeds on for any that is hungry for it. */
     @Nullable
     private Player tempter(ServerLevel server) {
-        return friend() != null ? null : server.getNearestPlayer(getX(), getY(), getZ(), RaspConfig.tempt(), e -> e instanceof Player p && !p.isSpectator() && holdsFood(p));
+        boolean slough = friend() == null && !isBaby(), husk = family.hungry();
+        return !slough && !husk ? null : server.getNearestPlayer(getX(), getY(), getZ(), RaspConfig.tempt(), e -> e instanceof Player p && !p.isSpectator() && (slough && holdsFood(p) || husk && family.offered(p)));
     }
 
     /** Off to a hold within reach of {@code p}, who holds what it eats, unless it or another is there already. Public for tests. */
     public boolean toFood(ServerLevel server, Player p) {
         double close = RaspConfig.temptClose();
         // only one that would take it, and not to somebody who has one already
-        if (close <= 0 || !hungry() || friend() != null || carriedBy(p) != null || !server.getEntitiesOfClass(Rasp.class, getBoundingBox().inflate(RaspConfig.tempt() * 2),
+        boolean husk = family.hungry() && family.offered(p);
+        if (close <= 0 || !husk && (!hungry() || friend() != null || carriedBy(p) != null) || !server.getEntitiesOfClass(Rasp.class, getBoundingBox().inflate(RaspConfig.tempt() * 2),
                 o -> o.mode() != CARRIED && (o.mode() == GLIDING && o.length > 0 && o.toHost == null ? o.to : o.middle()).distanceTo(p.getEyePosition()) < close + 0.5).isEmpty()) return false;
         Vec3 eye = p.getEyePosition();
         for (int i = 0; i < 16; i++) {
@@ -692,7 +767,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     public boolean toRay(ServerLevel server) {
         int r = RaspConfig.rideRange();
         if (r <= 0) return false;
-        for (Skyfish f : server.getEntitiesOfClass(Skyfish.class, getBoundingBox().inflate(r), f -> f.species() == Skyfish.Species.SKYRAY && f.isAlive() && !f.isPassenger() && f.getScale() >= RaspConfig.rideScale()))
+        for (Skyfish f : server.getEntitiesOfClass(Skyfish.class, getBoundingBox().inflate(r), f -> f.species() == Skyfish.Species.SKYRAY && f.isAlive() && !f.isBaby() && !f.isPassenger() && f.getScale() >= RaspConfig.rideScale()))
             if (server.getEntitiesOfClass(Rasp.class, f.getBoundingBox().inflate(r), o -> o != this && (o.host() == f || o.toHost == f)).isEmpty() && glideTo(lyingOn(f), null, f)) return true;
         return false;
     }
@@ -731,12 +806,19 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     @Override
     protected InteractionResult mobInteract(Player p, InteractionHand hand) {
         ItemStack held = p.getItemInHand(hand);
+        if (family.isFood(held) && mode() == CARRIED) return InteractionResult.PASS;
+        InteractionResult fed = family.interact(p, hand, ModSounds.RASP_EAT.get());
+        if (fed != null) {
+            if (fed == InteractionResult.SUCCESS && !level().isClientSide) triggerAnim(Anims.ACTION, "eat");
+            return fed;
+        }
         if (held.is(FOOD)) {
+            if (isBaby()) return InteractionResult.PASS;
             if (friend() != null && !p.getUUID().equals(friend()) || !hungry()) return InteractionResult.PASS;
             if (!level().isClientSide) feed(p, held);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
-        if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && p.getUUID().equals(friend()) && mode() != CARRIED) {
+        if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && p.getUUID().equals(friend()) && mode() != CARRIED && !isBaby()) {
             if (!level().isClientSide && carriedBy(p) == null) climbOn(p);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
@@ -1056,6 +1138,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        family.save(tag);
         tag.putBoolean("Carried", mode() == CARRIED);
         tag.putInt("Face", face().get3DDataValue());
         tag.putInt("Meal", meal());
@@ -1067,6 +1150,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        family.load(tag);
         befriend(tag.hasUUID("Friend") ? tag.getUUID("Friend") : null);
         entityData.set(MEAL, tag.getInt("Meal"));
         home = tag.contains("Home") ? GlobalPos.CODEC.parse(NbtOps.INSTANCE, tag.get("Home")).result().orElse(null) : null;

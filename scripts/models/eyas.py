@@ -11,16 +11,28 @@ stands 31 px at the shoulder, not 46. Bones of its own, all of them down that li
 the neck, crest_1..2 on its head, spine_1..6 along the back; frill_* are its ears (frill_tip_* their ends), fin_* the halves of
 its tail brush. Drawn at youngDragons.renderScale (0.25) in the game.
 
-Usage (repo root): python3 scripts/models/eyas.py && python3 scripts/models/eyas_anims.py
+The Veilwing's young (Rowen 2026-12-25) is the same body in down the blue of its parent: `eyas.py veil` paints
+textures/entity/veilwing_eyas.png and its glow, and leaves the model alone.
+
+Usage (repo root): python3 scripts/models/eyas.py && python3 scripts/models/eyas_anims.py && python3 scripts/models/eyas.py veil
 """
 import math
+import os
+import sys
 
 from detail_kit import flat
 from dragon_body import along, belly, finger, forward_horny, horny, lit, scales, web, write
 from dragon_rig import horn, mirror, ray
-from mobgen import Material, Model, mix, where
+from mobgen import ASSETS, Material, Model, mix, where
 
-M = "young_dragon"
+VEIL = sys.argv[1:] == ["veil"]
+M = "veilwing_eyas" if VEIL else "young_dragon"
+
+
+def of(ragwing, veilwing):
+    """A colour for each of the two breeds."""
+    return veilwing if VEIL else ragwing
+
 
 NECK = [(0, 39, -20), (0, 43.5, -25), (0, 48, -29.5), (0, 52, -33), (0, 55.5, -36)]
 FORE = ((9.5, 30, -16), (10.5, 18, -10), (10.5, 5, -15))
@@ -68,21 +80,21 @@ def tufty(root, tip, seed, glow=0.0):
     return Material(root, fn=fn, seed=seed, glow_fn=(lambda f, x, y, w, h: None if gone(f, x, y, w, h) else lit(tip, glow)) if glow else None)
 
 
-COAT = downy((222, 222, 238), (234, 233, 240), (246, 240, 242), 1, (150, 130, 180), 0.24)
-COAT_S = downy((230, 229, 240), (237, 235, 241), (248, 243, 244), 2, glow=0.24)
-TUFT = tufty((206, 198, 214), (252, 250, 252), 3, 0.26)
-TUFT_V = tufty((170, 152, 194), (226, 214, 238), 4, 0.22)
-TUFT_W = tufty((228, 222, 226), (255, 253, 248), 5, 0.26)
-SKIN = belly((244, 218, 220), 6)  # bare still
-SHIN = scales((178, 166, 190), (190, 178, 198), (222, 210, 216), 7, cell=(3, 3), depth=16)
-BUD = horny((150, 134, 160), (222, 212, 230), 8, rings=4)
-CLAW = forward_horny((96, 82, 112), (196, 184, 204), 9)
+COAT = downy(of((222, 222, 238), (152, 184, 238)), of((234, 233, 240), (180, 208, 246)), of((246, 240, 242), (226, 240, 252)), 1, of((150, 130, 180), (74, 98, 164)), 0.24)
+COAT_S = downy(of((230, 229, 240), (166, 196, 242)), of((237, 235, 241), (192, 216, 248)), of((248, 243, 244), (230, 243, 253)), 2, glow=0.24)
+TUFT = tufty(of((206, 198, 214), (134, 168, 230)), of((252, 250, 252), (214, 234, 253)), 3, 0.26)
+TUFT_V = tufty(of((170, 152, 194), (92, 122, 194)), of((226, 214, 238), (166, 200, 242)), 4, 0.22)
+TUFT_W = tufty(of((228, 222, 226), (186, 212, 246)), of((255, 253, 248), (240, 249, 255)), 5, 0.26)
+SKIN = belly(of((244, 218, 220), (214, 230, 250)), 6)  # bare still
+SHIN = scales(of((178, 166, 190), (108, 132, 190)), of((190, 178, 198), (128, 154, 208)), of((222, 210, 216), (180, 204, 236)), 7, cell=(3, 3), depth=16)
+BUD = horny(of((150, 134, 160), (86, 102, 140)), of((222, 212, 230), (222, 234, 242)), 8, rings=4)
+CLAW = forward_horny(of((96, 82, 112), (58, 70, 104)), of((196, 184, 204), (190, 206, 224)), 9)
 EGG = flat((255, 250, 232), var=3, edge=0.0, seed=10)
 GAPE = Material((240, 226, 176), var=5, edge=0.12, seed=11)
 MOUTH = flat((150, 92, 142), seed=12)
 TONGUE = flat((196, 140, 192), var=6, edge=0.15, seed=13)
 DARK = flat((66, 50, 84), var=4, edge=0.0, seed=14)
-WINGBONE = downy((222, 214, 226), (230, 224, 230), (240, 230, 234), 16, glow=0.22)
+WINGBONE = downy(of((222, 214, 226), (140, 172, 232)), of((230, 224, 230), (164, 194, 240)), of((240, 230, 234), (212, 232, 250)), 16, glow=0.22)
 
 
 def ear(part):
@@ -102,13 +114,13 @@ def ear(part):
             return (0, 0, 0, 0)
         n = rng.uniform(-5, 5)
         if d < 0.24:
-            return (*(v + n + (7 if (x + y) % 2 else -7) for v in (240, 234, 240)), 255)
-        return (*(v + n - (14 if (x + 2 * y) % 5 == 0 else 0) for v in mix((178, 134, 190), (224, 184, 224), d)), 255)
+            return (*(v + n + (7 if (x + y) % 2 else -7) for v in of((240, 234, 240), (212, 230, 252))), 255)
+        return (*(v + n - (14 if (x + 2 * y) % 5 == 0 else 0) for v in mix(of((178, 134, 190), (92, 124, 196)), of((224, 184, 224), (160, 206, 236)), d)), 255)
     return Material((206, 168, 212), fn=fn, seed=15 + part)
 
 
 def skin(i, scallop=0.0, span=(0.0, 1.0)):
-    return web((196, 160, 214), (236, 212, 246), 20 + i, scallop=scallop, span=span, veins=4, edge_glow=0.08)
+    return web(of((196, 160, 214), (76, 108, 178)), of((236, 212, 246), (136, 216, 232)), 20 + i, scallop=scallop, span=span, veins=4, edge_glow=0.08)
 
 
 def big_eye(face, x, y, w, h, rng):
@@ -194,7 +206,7 @@ def bib():
         if face not in ("north", "south") or 1 - (y + 0.5) / h < cut(x, w):
             return (0, 0, 0, 0)
         n = rng.uniform(-4, 4) + (6 if x % 2 else -7)
-        return (*(v + n for v in mix((226, 216, 224), (255, 252, 248), (y + 0.5) / h)), 255)
+        return (*(v + n for v in mix(of((226, 216, 224), (178, 206, 246)), of((255, 252, 248), (240, 249, 255)), (y + 0.5) / h)), 255)
     return Material((240, 234, 236), fn=fn, seed=18, glow_fn=lambda f, x, y, w, h: lit((250, 250, 255), 0.24) if f == "north" and 1 - (y + 0.5) / h >= cut(x, w) else None)
 
 
@@ -446,3 +458,7 @@ def build():
 
 if __name__ == "__main__":
     write(build())
+    if VEIL:  # only its skin is its own
+        for f in ("geo/%s.geo.json", "animations/%s.animation.json"):
+            if os.path.exists(os.path.join(ASSETS, f % M)):
+                os.remove(os.path.join(ASSETS, f % M))

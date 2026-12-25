@@ -29,11 +29,18 @@ public class WaterKinRenderer<T extends WaterKin> extends GeoEntityRenderer<T> i
         super.render(kin, yaw, partialTick, pose, buffers, LightTexture.pack(Math.max(SELF_LIGHT, LightTexture.block(light)), LightTexture.sky(light)));
     }
 
+    @Override
+    public void preRender(com.mojang.blaze3d.vertex.PoseStack pose, T e, software.bernie.geckolib.cache.object.BakedGeoModel model, net.minecraft.client.renderer.MultiBufferSource buffers,
+            com.mojang.blaze3d.vertex.VertexConsumer buffer, boolean isReRender, float partialTick, int light, int overlay, int colour) {
+        super.preRender(pose, e, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
+        if (!isReRender) BabyLook.scale(pose, e);
+    }
+
     /** It pitches about its middle, up or down the way it swims. */
     @Override
     protected void applyRotations(T kin, PoseStack pose, float ageInTicks, float rotationYaw, float partialTick, float nativeScale) {
         super.applyRotations(kin, pose, ageInTicks, rotationYaw, partialTick, nativeScale);
-        float mid = kin.getBbHeight() / 2;
+        float mid = kin.getBbHeight() / 2 / BabyLook.size(kin);
         pose.rotateAround(Axis.XP.rotationDegrees(-Mth.lerp(partialTick, kin.xRotO, kin.getXRot())), 0, mid, 0);
     }
 

@@ -2323,6 +2323,7 @@ public final class EndOverhaulConfig {
         MobUsesConfig.define(b); // 2026-12-22: mobUses
         EndFolkConfig.define(b); // 2026-12-23: endFolk
         CocoonConfig.define(b); // docs/12 (2026-12-22): cocoon
+        FamilyConfig.define(b); // docs/12 (2026-12-25): young ones
         HomesConfig.define(b); // docs/12 (2026-12-23): homes
         MobLifeConfig.define(b); // docs/12 (2026-12-22): mobLife
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife

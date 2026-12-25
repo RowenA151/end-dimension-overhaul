@@ -76,6 +76,11 @@ public class StormShardmole extends Shardmole {
         goalSelector.addGoal(0, new HoldStillGoal(this, this::hanging));
     }
 
+    @Override
+    public boolean courts() {
+        return !hanging() && super.courts();
+    }
+
     public boolean charged() {
         return entityData.get(CHARGED);
     }
@@ -104,7 +109,7 @@ public class StormShardmole extends Shardmole {
     public static StormShardmole draws(ServerLevel level, Vec3 at, Collection<StormShardmole> taken) {
         double r = VariantConfig.STORM_RANGE.get();
         if (r <= 0) return null;
-        return level.getEntitiesOfClass(StormShardmole.class, AABB.ofSize(at, 2 * r, 2 * r, 2 * r), m -> m.isAlive() && !m.charged() && !m.hanging() && !taken.contains(m) && m.distanceToSqr(at) <= r * r)
+        return level.getEntitiesOfClass(StormShardmole.class, AABB.ofSize(at, 2 * r, 2 * r, 2 * r), m -> m.isAlive() && !m.isBaby() && !m.charged() && !m.hanging() && !taken.contains(m) && m.distanceToSqr(at) <= r * r)
                 .stream().min(Comparator.comparingDouble(m -> m.distanceToSqr(at))).orElse(null);
     }
 
@@ -113,7 +118,7 @@ public class StormShardmole extends Shardmole {
     public void thunderHit(ServerLevel level, LightningBolt bolt) {
         for (BlockPos p : BlockPos.betweenClosed(bolt.blockPosition().offset(-1, -1, -1), bolt.blockPosition().offset(1, 1, 1)))
             if (level.getBlockState(p).is(BlockTags.FIRE)) level.removeBlock(p, false);
-        if (!charged()) struck(level); // a bolt strikes more than once
+        if (!charged() && !isBaby()) struck(level); // a bolt strikes more than once
     }
 
     @Override
@@ -157,7 +162,7 @@ public class StormShardmole extends Shardmole {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        if (!held.is(FOOD) || !isAlive()) return super.mobInteract(player, hand);
+        if (!held.is(FOOD) || !isAlive() || isBaby()) return super.mobInteract(player, hand);
         if (level() instanceof ServerLevel sl && !burrowed() && !hanging()) {
             if (rods()) {
                 held.consume(1, player);
@@ -191,7 +196,7 @@ public class StormShardmole extends Shardmole {
         }
         if (bare > 0 && --bare == 0) entityData.set(RODS, true);
         if (isNoAi()) return;
-        if (!charged() && (tickCount + getId()) % 100 == 0 && random.nextDouble() < VariantConfig.STORM_CLOUD.get() && inStorm(sl)) {
+        if (!charged() && !isBaby() && (tickCount + getId()) % 100 == 0 && random.nextDouble() < VariantConfig.STORM_CLOUD.get() && inStorm(sl)) {
             Roost.strike(sl, blockPosition(), ModWeather.DRAGON_LIGHTNING.get());
             struck(sl);
         }

@@ -14,6 +14,9 @@ import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import io.github.rowena151.endoverhaul.enhance.Charging;
+import io.github.rowena151.endoverhaul.family.Family;
+import io.github.rowena151.endoverhaul.family.FamilyGoal;
+import io.github.rowena151.endoverhaul.family.Member;
 import io.github.rowena151.endoverhaul.fray.Feuds;
 import io.github.rowena151.endoverhaul.prey.HoldStillGoal;
 import io.github.rowena151.endoverhaul.registry.ModCaves;
@@ -31,6 +34,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -49,6 +53,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -72,7 +77,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * It is always after a better house. Offer it a Bone Block or a Skeleton Skull and it moves in, and leaves behind the old one with all it had
  * hoarded in there. Hurt one, and the other bones lying about get up. What it does among its own: {@link CrabCompany}.
  */
-public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
+public class Knucklebone extends PathfinderMob implements SafeGeoEntity, Member {
     public static final String MODEL = "knucklebone";
     public static final ResourceKey<LootTable> HOARD = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("gameplay/knucklebone_hoard"));
 
@@ -158,6 +163,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         b.define(SHUT, false);
         b.define(READY, true);
         b.define(MOVING, false);
+        b.define(BABY, false);
     }
 
     @Override
@@ -180,9 +186,38 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
                 Antics.play(Knucklebone.this, "treat_measure", 68);
             }
         });
+        goalSelector.addGoal(2, new FamilyGoal(this, 0.9));
         goalSelector.addGoal(3, new CrabCompany.Keep(this));
         goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+    }
+
+    // ---- young ones ----
+
+    private static final EntityDataAccessor<Boolean> BABY = SynchedEntityData.defineId(Knucklebone.class, EntityDataSerializers.BOOLEAN);
+    /** What two of them are fed to have a young one. */
+    public static final TagKey<Item> BREEDS_ON = TagKey.create(Registries.ITEM, EndOverhaul.id("knucklebone_breeding_food"));
+    private final Family family = new Family(this, BABY, BREEDS_ON);
+
+    @Override
+    public Family family() {
+        return family;
+    }
+
+    @Override
+    public boolean isBaby() {
+        return entityData.get(BABY);
+    }
+
+    @Override
+    public void setBaby(boolean young) {
+        family.setBaby(young);
+        if (young) setHouse(House.KNUCKLE); // too small for anything else
+    }
+
+    @Override
+    public boolean courts() {
+        return free() && getTarget() == null && !company.trading();
     }
 
     // ---------------------------------------------------------------- state
@@ -200,7 +235,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     }
 
     public boolean ready() {
-        return entityData.get(READY);
+        return entityData.get(READY) && !isBaby(); // a young one fills its first house
     }
 
     public boolean moving() {
@@ -217,7 +252,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
 
     /** Whether somebody near holds out a house it would take. */
     boolean tempted() {
-        return ready() && level().getNearestPlayer(getX(), getY(), getZ(), 10, e -> e instanceof Player p && !p.isSpectator()
+        return family.busy() || ready() && level().getNearestPlayer(getX(), getY(), getZ(), 10, e -> e instanceof Player p && !p.isSpectator()
                 && (House.from(p.getMainHandItem()) != null || House.from(p.getOffhandItem()) != null)) != null;
     }
 
@@ -287,7 +322,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
 
     /** Comes for {@code who}, knocking on its own house to wake the rest. */
     private void rouse(LivingEntity who) {
-        if (moving() || !canAttack(who)) return;
+        if (moving() || isBaby() || !canAttack(who)) return;
         angerLeft = KnuckleboneConfig.angerTicks();
         boolean fighting = getTarget() != null;
         setTarget(who);
@@ -301,6 +336,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide || !isAlive()) return;
+        family.tick();
         if (hoardWait > 0 && --hoardWait == 0) {
             entityData.set(READY, true);
             settle(); // where it filled up counts, not where it is asked for it
@@ -328,7 +364,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         int r = KnuckleboneConfig.shyRange();
         if (r <= 0) return false;
         for (Player p : level().players())
-            if (p.distanceToSqr(this) < r * r && !p.isDiscrete() && !Charging.trusts(this, p) && EntitySelector.NO_SPECTATORS.test(p) && !(ready() && (House.from(p.getMainHandItem()) != null || House.from(p.getOffhandItem()) != null))) return true;
+            if (p.distanceToSqr(this) < r * r && !p.isDiscrete() && !Charging.trusts(this, p) && !family.offered(p) && EntitySelector.NO_SPECTATORS.test(p) && !(ready() && (House.from(p.getMainHandItem()) != null || House.from(p.getOffhandItem()) != null))) return true;
         return false;
     }
 
@@ -336,8 +372,10 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        InteractionResult fed = family.interact(player, hand, ModSounds.KNUCKLEBONE_AMBIENT.get());
+        if (fed != null) return fed;
         House h = House.from(held);
-        if (h == null) return super.mobInteract(player, hand);
+        if (h == null || isBaby()) return super.mobInteract(player, hand);
         if (!ready() || moving() || getTarget() != null || !isAlive()) return InteractionResult.CONSUME; // nor is the block set down against it
         if (!level().isClientSide) {
             held.consume(1, player);
@@ -410,7 +448,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         if (!isAlive() || moving()) return hit;
         if (!WindUp.of(this)) triggerAnim(Anims.ACTION, "hurt"); // never over the pose that warns of its pinch
         // the one that is hit leaves it to the others, if there are others and it is not in the fight already
-        if (alone || getTarget() != null) rouse(who);
+        if ((alone || getTarget() != null) && !isBaby()) rouse(who);
         else hide(KnuckleboneConfig.shutTicks());
         return hit;
     }
@@ -450,7 +488,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     // ---------------------------------------------------------------- coming and going
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData data) {
-        setHouse(level.getRandom().nextDouble() < KnuckleboneConfig.boneBlockShare() ? House.BLOCK : House.KNUCKLE);
+        setHouse(!isBaby() && level.getRandom().nextDouble() < KnuckleboneConfig.boneBlockShare() ? House.BLOCK : House.KNUCKLE);
         return super.finalizeSpawn(level, difficulty, reason, data);
     }
 
@@ -467,6 +505,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        family.save(tag);
         tag.putByte("House", (byte) house().ordinal());
         tag.putBoolean("Shut", shut());
         tag.putInt("ShutLeft", shutLeft);
@@ -480,6 +519,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        family.load(tag);
         setHouse(House.of(tag.getByte("House")));
         shutLeft = Math.max(tag.getBoolean("Shut") ? 1 : 0, tag.getInt("ShutLeft"));
         entityData.set(SHUT, tag.getBoolean("Shut"));
@@ -533,6 +573,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (BABY.equals(key)) refreshDimensions();
         if (SHUT.equals(key) && level().isClientSide && tickCount > 0) turnedAt = tickCount;
     }
 
@@ -541,7 +582,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         controllers.add(Anims.gaitController(this, "base", 3, state -> {
             String tour = Anims.tourPose(this);
             if (tour != null) return state.setAndContinue(Anims.loopOrHold(MODEL, tour));
-            double speed = Math.hypot(getX() - xo, getZ() - zo) * 20;
+            double speed = Math.hypot(getX() - xo, getZ() - zo) * 20 / getAgeScale();
             RawAnimation a = basePose(speed);
             state.setControllerSpeed(a == WALK ? Anims.gaitFor(speed, WALK_BPS, 0.5F, 2.4F) : a == RUN ? Anims.gaitFor(speed, RUN_BPS, 0.6F, 2.2F) : 1F);
             return state.setAndContinue(a);
