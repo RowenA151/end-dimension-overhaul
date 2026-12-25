@@ -50,6 +50,7 @@ public final class MotionSounds {
             Map.entry("yoked", new Beat(ModSounds.YOKED_STEP::get, 0.9F, true, 18, 0.7F, "upper_arm_left", "upper_arm_right")),
             Map.entry("threshold_keeper", new Beat(ModSounds.THRESHOLD_KEEPER_STEP::get, 1.0F, true, 20, 0.9F, "thigh_left", "thigh_right")),
             Map.entry("custodian", new Beat(ModSounds.CUSTODIAN_STEP::get, 0.8F, true, 25, 1.1F, "thigh_left", "thigh_right")),
+            Map.entry("the_gathered", new Beat(ModSounds.THE_GATHERED_STEP::get, 1.3F, true, 9, 1.2F, "y:prop_0_l", "y:prop_0_r", "y:prop_1_l", "y:prop_1_r")),
             Map.entry("great_crab", new Beat(ModSounds.GREAT_CRAB_STEP::get, 1.4F, true, 9, 0.8F, "y:leg_0_l", "y:leg_1_r", "y:leg_2_l")),
             Map.entry("peeled", new Beat(ModSounds.PEELED_STEP::get, 0.5F, true, 25, 1.4F, "thigh_left", "thigh_right")),
             Map.entry("hushed_peeled", new Beat(ModSounds.HUSHED_PEELED_STEP::get, 0.5F, true, 25, 1.4F, "thigh_left", "thigh_right")),

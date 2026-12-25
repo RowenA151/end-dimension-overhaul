@@ -107,9 +107,10 @@ def solve_path(foot, targets, start, stiff=0.004, lo=-100.0, hi=100.0, cyclic=Tr
     cyclic: the last sample is followed by the first (leave the closing sample, t = length, out of targets).
     Returns ([values per sample], [miss in px per sample]). Set OPENBLAS_NUM_THREADS=1 before running a script that uses
     this: many small solves on several threads take minutes instead of seconds."""
-    n, m = len(targets), len(start)
+    start = np.array(start, float)                                       # or one row a sample
+    n, m = len(targets), start.shape[-1]
     lo, hi = np.broadcast_to(np.array(lo, float), (m,)), np.broadcast_to(np.array(hi, float), (m,))
-    P = np.tile(np.array(start, float), (n, 1))
+    P = start.copy() if start.ndim == 2 else np.tile(start, (n, 1))
     T = np.array(targets, float)
     # second differences of each joint along the clip
     D = np.zeros((n, n))

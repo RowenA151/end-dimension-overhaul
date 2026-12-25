@@ -44,8 +44,10 @@ class Lag:
 
 
 class Stage:
-    def __init__(self, rig, legs=(), ground=0.0, lags=(), stiff=0.006):
-        self.rig, self.legs, self.ground, self.lags, self.stiff = rig, legs, ground, lags, stiff
+    def __init__(self, rig, legs=(), ground=0.0, lags=(), stiff=0.006, limit=100, start=None):
+        """limit: how far a joint turns either way (degrees). start(k, p) -> the joint values leg k
+        is solved from in pose p, if not its rest."""
+        self.rig, self.legs, self.ground, self.lags, self.stiff, self.limit, self.start = rig, legs, ground, lags, stiff, limit, start
         self.rest = rest_feet(rig, legs, ground) if legs else []
 
     def shoot(self, length, fn, loop=True, fps=16, feet=None):
@@ -72,7 +74,8 @@ class Stage:
                 continue
             parents = [m[self.rig.bones[leg[0][0]]["parent"]] for m in mats]
             targets = [np.array([self.rest[k][0] + s[0], self.ground + s[1], self.rest[k][2] + s[2]]) for s in spots]
-            sol, _ = solve_path(limb_foot(self.rig, leg, parents), targets, [0.0] * sum(len(a) for _, a in leg), self.stiff, -100, 100, cyclic=loop, iters=18)
+            begin = [self.start(k, p) for _, p in frames[:n]] if self.start else [0.0] * sum(len(a) for _, a in leg)
+            sol, _ = solve_path(limb_foot(self.rig, leg, parents), targets, begin, self.stiff, -self.limit, self.limit, cyclic=loop, iters=40 if self.start else 18)
             if loop:
                 sol.append(sol[0])
                 spots.append(spots[0])

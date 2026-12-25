@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.mixin.BeaconLevelsAccessor;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -39,7 +40,14 @@ public abstract class BossBlock extends TooltipBlock implements EntityBlock {
 
     /** Whether the block at {@code pos} stands on a beacon with all its layers. */
     public static boolean crowned(Level level, BlockPos pos) {
-        return level.getBlockEntity(pos.below()) instanceof BeaconBlockEntity b && ((BeaconLevelsAccessor) b).endoverhaul$levels() >= WHOLE;
+        return level.getBlockEntity(pos.below()) instanceof BeaconBlockEntity b && (((BeaconLevelsAccessor) b).endoverhaul$levels() >= WHOLE || whole(level, pos.below()));
+    }
+
+    /** The layers under a beacon counted by hand: one that was loaded a moment ago has not counted its own yet. */
+    private static boolean whole(Level level, BlockPos beacon) {
+        for (int layer = 1; layer <= WHOLE; layer++)
+            for (BlockPos p : BlockPos.betweenClosed(beacon.offset(-layer, -layer, -layer), beacon.offset(layer, -layer, layer))) if (!level.getBlockState(p).is(BlockTags.BEACON_BASE_BLOCKS)) return false;
+        return true;
     }
 
     protected abstract VoxelShape shape();

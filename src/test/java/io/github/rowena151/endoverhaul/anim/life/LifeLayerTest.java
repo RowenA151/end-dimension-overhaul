@@ -162,7 +162,7 @@ class LifeLayerTest {
      * still be there, hinged in the same place.
      */
     /** Models of things that aren't alive. */
-    private static final java.util.Set<String> THINGS = java.util.Set.of("stilled_irons");
+    private static final java.util.Set<String> THINGS = java.util.Set.of("stilled_irons", "gathered_hand");
     private static final java.util.Map<String, String> SHARED_RIGS = java.util.Map.of();
     /** Variants play their parent's clips too, on longer legs, feelers or rods of their own: every bone is there, on the same parent. */
     private static final java.util.Map<String, String> VARIANTS = java.util.Map.of("gale_scutter", "scutter", "hushed_scutter", "scutter", "storm_shardmole", "shardmole",

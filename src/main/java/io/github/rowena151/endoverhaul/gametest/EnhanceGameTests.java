@@ -34,7 +34,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -67,16 +66,8 @@ public final class EnhanceGameTests {
     }
 
     /** A survival mock player looking along +x. */
-    @SuppressWarnings("removal")
     private static ServerPlayer player(GameTestHelper h, double x, double y, double z) {
-        ServerPlayer p = h.makeMockServerPlayerInLevel();
-        p.setGameMode(GameType.SURVIVAL);
-        p.getAbilities().instabuild = false;
-        p.getAbilities().invulnerable = false;
-        Vec3 at = h.absoluteVec(new Vec3(x, y, z));
-        p.moveTo(at.x, at.y, at.z, -90, 0);
-        p.setYHeadRot(-90);
-        return p;
+        return TestPlayers.survivor(h, new Vec3(x, y, z));
     }
 
     private static ItemStack with(Item gear, Enhancement... on) {

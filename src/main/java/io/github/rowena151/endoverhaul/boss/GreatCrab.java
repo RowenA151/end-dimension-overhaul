@@ -1,20 +1,18 @@
 package io.github.rowena151.endoverhaul.boss;
 
+import io.github.rowena151.endoverhaul.alive.Manners;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.anim.GaitController;
-import io.github.rowena151.endoverhaul.alive.Manners;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.combat.Effort;
 import io.github.rowena151.endoverhaul.config.BossConfig;
 import io.github.rowena151.endoverhaul.fx.Stir;
 import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
-import io.github.rowena151.endoverhaul.registry.ModBosses;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -35,13 +33,11 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -185,7 +181,7 @@ public class GreatCrab extends SummonedBoss {
         outOfReach = near ? 0 : outOfReach + 1;
         if (rest > 0) rest--;
         if (rest > 0 || !onGround()) {
-            approach(sl, foe, far);
+            approach(sl, foe.position(), foe, 5, 1);
             return;
         }
         if (spinDue || anger > 0 && tickCount >= spinAt) {
@@ -216,82 +212,13 @@ public class GreatCrab extends SummonedBoss {
             begin(HURL, "hurl");
             say(ModSounds.GREAT_CRAB_DIG, 1.6F, 1);
         } else {
-            approach(sl, foe, far);
+            approach(sl, foe.position(), foe, 5, 1);
         }
     }
 
-    /** At its foe: straight at them where it can walk, round about where it can't. It turns on the spot when they are at its feet. */
-    private void approach(ServerLevel sl, LivingEntity foe, double far) {
-        getLookControl().setLookAt(foe, 12, 20);
-        if (far < 5) {
-            getNavigation().stop();
-            face(foe.position(), 0, 5);
-            return;
-        }
-        Vec3 way = foe.position().subtract(position()).multiply(1, 0, 1).normalize();
-        if (hasLineOfSight(foe) && !horizontalCollision && ground(sl, way, 3.5)) {
-            getNavigation().stop();
-            getMoveControl().setWantedPosition(foe.getX(), getY(), foe.getZ(), 1);
-        } else if (tickCount % 10 == 0) {
-            getNavigation().moveTo(foe, 1);
-        }
-    }
-
-    /** Whether there is something to stand on {@code far} blocks {@code way}, no more than a few blocks down. */
-    private boolean ground(ServerLevel sl, Vec3 way, double far) {
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int side = -1; side <= 1; side++) {
-            double x = getX() + way.x * far - way.z * side * 1.3, z = getZ() + way.z * far + way.x * side * 1.3;
-            boolean found = false;
-            for (int down = -2; down <= 4 && !found; down++) {
-                p.set(Mth.floor(x), Mth.floor(getY()) - down, Mth.floor(z));
-                found = !sl.getBlockState(p).getCollisionShape(sl, p).isEmpty();
-            }
-            if (!found) return false;
-        }
-        return true;
-    }
-
-    private float yawTo(Vec3 at) {
-        return (float) (Mth.atan2(at.z - getZ(), at.x - getX()) * Mth.RAD_TO_DEG) - 90;
-    }
-
-    /** Turns to {@code at}, {@code lead} degrees short of it (for a claw that hangs to one side), {@code most} degrees a tick. */
-    private void face(Vec3 at, float lead, float most) {
-        float yaw = Mth.approachDegrees(getYRot(), yawTo(at) - lead, most);
-        setYRot(yaw);
-        setYBodyRot(yaw);
-        setYHeadRot(yaw);
-    }
-
-    /** The point {@code right}, {@code up} and {@code ahead} blocks from its feet, as it stands. */
-    private Vec3 from(double right, double up, double ahead) {
-        double r = yBodyRot * Mth.DEG_TO_RAD, s = Math.sin(r), c = Math.cos(r);
-        return position().add(-s * ahead - c * right, up, c * ahead - s * right);
-    }
-
-    private static float lead(double right, double ahead) {
-        return (float) (Mth.atan2(right, ahead) * Mth.RAD_TO_DEG);
-    }
-
-    private boolean mayHurt(LivingEntity e) {
-        return e != this && e.isAlive() && !(e instanceof Knucklebone) && !(e instanceof ArmorStand) && canAttack(e) && !(e instanceof SummonedBoss) && e.getVehicle() != this;
-    }
-
-    private List<LivingEntity> within(Vec3 at, double r, double tall) {
-        return level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r, tall, r), e -> mayHurt(e) && Math.hypot(e.getX() - at.x, e.getZ() - at.z) <= r + e.getBbWidth() / 2);
-    }
-
-    private boolean strike(LivingEntity e, double damage, Vec3 push) {
-        if (!e.hurt(damageSources().mobAttack(this), (float) damage)) return false;
-        double keeps = 1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
-        e.push(push.x * keeps, push.y * keeps, push.z * keeps);
-        e.hurtMarked = true;
-        return true;
-    }
-
-    private void say(Supplier<SoundEvent> what, float volume, float pitch) {
-        level().playSound(null, getX(), getY(0.4), getZ(), what.get(), getSoundSource(), volume, pitch * (0.96F + random.nextFloat() * 0.08F));
+    @Override
+    protected boolean spares(LivingEntity e) {
+        return e instanceof Knucklebone;
     }
 
     // ---- the great claw comes down, and sticks
@@ -453,15 +380,6 @@ public class GreatCrab extends SummonedBoss {
             torn = null;
         }
         over(t, HURL_ENDS);
-    }
-
-    private static BlockState under(ServerLevel sl, Vec3 at) {
-        BlockPos.MutableBlockPos p = BlockPos.containing(at).mutable().move(0, 1, 0);
-        for (int i = 0; i < 6; i++, p.move(0, -1, 0)) {
-            BlockState s = sl.getBlockState(p);
-            if (!s.getCollisionShape(sl, p).isEmpty() && s.getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL) return s;
-        }
-        return Blocks.BONE_BLOCK.defaultBlockState();
     }
 
     // ---- shut in, it goes round and round

@@ -98,6 +98,14 @@ final class WaterAntics {
                 new Antic("pose", Cue.SEEN, 24, 84).act((m, p, n) -> {
                     if (n == 27 || n == 57) call(m, ModSounds.GREAT_CRAB_SNAP.get(), 0.8F, n == 27 ? 1 : 1.06F);
                 }));
+        // The Gathered hears that somebody is there, and that they are no use to it
+        t.of(ModBosses.THE_GATHERED.get(),
+                new Antic("bend", Cue.STILL, 12, 100).act((m, p, n) -> {
+                    if (n == 24 || n == 62) call(m, ModSounds.THE_GATHERED_SEEK.get(), 0.7F, n == 24 ? 1.1F : 0.95F);
+                }),
+                new Antic("regard", Cue.SEEN, 26, 90).act((m, p, n) -> {
+                    if (n == 12 || n == 55) call(m, ModSounds.THE_GATHERED_AMBIENT.get(), 0.7F, n == 12 ? 1.05F : 0.9F);
+                }));
     }
 
     private static void shoals(Antics.Table t) {

@@ -7,9 +7,13 @@ public final class BossConfig {
     private BossConfig() {}
 
     private static ModConfigSpec.IntValue COOP_RANGE, FORGET, MEND_AFTER, MAX_FIGHTERS, CRAB_XP, CRAB_REST, CRAB_BOUNCES, CRAB_SPIN_EVERY, CRAB_DIZZY, CRAB_KIN, CRAB_HURL_AFTER,
-            SHELL_RANGE, SHELL_BEACON_RANGE, SHELL_AMOUNT, SHELL_BEACON_AMOUNT;
+            SHELL_RANGE, SHELL_BEACON_RANGE, SHELL_AMOUNT, SHELL_BEACON_AMOUNT,
+            GATHERED_XP, GATHERED_REST, GATHERED_HEARS, GATHERED_LISTENS, GATHERED_LOSES, GATHERED_HUSH, GATHERED_SINK, GATHERED_BARE, GATHERED_DARK, GATHERED_DEAF, HAND_WARNS, HAND_HOLDS;
     private static ModConfigSpec.DoubleValue PER_FIGHTER, MEND, CRAB_HEALTH, CRAB_ARMOR, CRAB_SPEED, CRAB_SLAM, CRAB_SLAM_RADIUS, CRAB_SWEEP, CRAB_SWEEP_REACH, CRAB_GRAB, CRAB_TOSS_UP,
-            CRAB_TOSS_BACK, CRAB_SPIN, CRAB_SPIN_SPEED, CRAB_HURL, CRAB_HURL_RADIUS, CRAB_SHELL, CRAB_SHUT, CRAB_OPEN;
+            CRAB_TOSS_BACK, CRAB_SPIN, CRAB_SPIN_SPEED, CRAB_HURL, CRAB_HURL_RADIUS, CRAB_SHELL, CRAB_SHUT, CRAB_OPEN,
+            GATHERED_HEALTH, GATHERED_ARMOR, GATHERED_SPEED, GATHERED_GRASP, GATHERED_GROPE, GATHERED_BOTH, GATHERED_SCREAM, GATHERED_SNAP, GATHERED_SNAP_RADIUS, GATHERED_SCREAM_RADIUS, GATHERED_RISE, GATHERED_RISE_RADIUS,
+            GATHERED_HAND, GATHERED_OPEN, HEART_XP, HEART_BEACON_XP;
+    private static ModConfigSpec.BooleanValue HEART_KEEPS;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("Bosses you call yourself, and the blocks they leave.").push("summonedBosses");
@@ -45,6 +49,41 @@ public final class BossConfig {
         CRAB_SHELL = b.comment("Share of a blow from behind that gets through its house.").defineInRange("shellDamage", 0.25, 0.0, 1.0);
         CRAB_SHUT = b.comment("Share of any blow while it is shut in and spinning.").defineInRange("shutDamage", 0.1, 0.0, 1.0);
         CRAB_OPEN = b.comment("A blow while its claw is stuck, or while it is dizzy, times this.").defineInRange("openDamage", 1.5, 1.0, 10.0);
+        b.pop();
+
+        b.comment("The Gathered: seven Echo Shards and First Liquid in the well of a sunk ring call it.").push("theGathered");
+        GATHERED_HEALTH = b.defineInRange("health", 420.0, 1.0, 10000.0);
+        GATHERED_ARMOR = b.defineInRange("armor", 4.0, 0.0, 30.0);
+        GATHERED_SPEED = b.comment("Its speed at a run; it walks at a little over half of it.").defineInRange("movementSpeed", 0.36, 0.0, 1.0);
+        GATHERED_XP = b.defineInRange("xp", 500, 0, 10000);
+        GATHERED_REST = b.comment("Ticks between two of its attacks; up to half less as its faces go out.").defineInRange("restTicks", 24, 0, 400);
+        GATHERED_HEARS = b.comment("Blocks from which it hears a noise.").defineInRange("hears", 40, 4, 128);
+        GATHERED_LISTENS = b.comment("Ticks after a noise in which it still goes for the place.").defineInRange("remembersTicks", 50, 5, 1200);
+        GATHERED_LOSES = b.comment("Ticks of silence after which it gives somebody up.").defineInRange("losesAfterTicks", 700, 20, 72000);
+        GATHERED_GRASP = b.comment("Damage of its long arm closing on somebody.").defineInRange("graspDamage", 14.0, 0.0, 1000.0);
+        GATHERED_GROPE = b.comment("Damage of one hand coming down on a noise, and of both at once.").defineInRange("gropeDamage", 11.0, 0.0, 1000.0);
+        GATHERED_BOTH = b.defineInRange("bothHandsDamage", 16.0, 0.0, 1000.0);
+        GATHERED_SNAP = b.comment("Damage of its ribs shutting on whoever is right under it.").defineInRange("snapDamage", 15.0, 0.0, 1000.0);
+        GATHERED_SNAP_RADIUS = b.defineInRange("snapRadius", 3.4, 0.0, 16.0);
+        GATHERED_HUSH = b.comment("Ticks between two hushes, in which it stands still and listens for whoever moves (0: never).").defineInRange("hushEvery", 460, 0, 12000);
+        GATHERED_SCREAM = b.comment("Damage of its scream to whoever stands next to it.").defineInRange("screamDamage", 8.0, 0.0, 1000.0);
+        GATHERED_SCREAM_RADIUS = b.defineInRange("screamRadius", 5.5, 0.0, 32.0);
+        GATHERED_HAND = b.comment("Damage of a hand that comes up out of the ground.").defineInRange("handDamage", 10.0, 0.0, 1000.0);
+        HAND_WARNS = b.comment("Ticks from its fingertips showing to its closing.").defineInRange("handWarnsTicks", 16, 14, 100);
+        HAND_HOLDS = b.comment("Ticks whoever it caught can hardly move.").defineInRange("handHoldsTicks", 30, 0, 1200);
+        GATHERED_SINK = b.comment("Ticks between two times it sinks away, from its second lost face on (0: only when it can't get at a noise).").defineInRange("sinkEvery", 420, 0, 12000);
+        GATHERED_RISE = b.comment("Damage of its coming up under somebody.").defineInRange("riseDamage", 17.0, 0.0, 1000.0);
+        GATHERED_RISE_RADIUS = b.defineInRange("riseRadius", 3.2, 0.5, 16.0);
+        GATHERED_BARE = b.comment("Ticks its ribs stand open after it heard nothing, or far too much; its clip lasts 100.").defineInRange("bareTicks", 100, 0, 100);
+        GATHERED_OPEN = b.comment("A blow while they do, times this.").defineInRange("openDamage", 2.0, 1.0, 10.0);
+        GATHERED_DEAF = b.comment("Ticks before another horn or explosion can stun it so.").defineInRange("deafenEvery", 600, 0, 12000);
+        GATHERED_DARK = b.comment("Ticks of Darkness its hush, its scream and its rising bring (0: none).").defineInRange("darknessTicks", 110, 0, 1200);
+        b.pop();
+
+        b.comment("The Gathered Heart: keeps what its owner drops when they die, wherever that is.").push("gatheredHeart");
+        HEART_KEEPS = b.define("enabled", true);
+        HEART_XP = b.comment("Share of their experience it keeps too.").defineInRange("keepsXp", 0.5, 0.0, 1.0);
+        HEART_BEACON_XP = b.comment("The same on top of a beacon with all four layers under it.").defineInRange("beaconKeepsXp", 1.0, 0.0, 1.0);
         b.pop();
 
         b.comment("The Great Shell: mends all gear carried near it.").push("greatShell");
@@ -100,4 +139,41 @@ public final class BossConfig {
     public static int shellBeaconRange() { return get(SHELL_BEACON_RANGE, 96); }
     public static int shellMends() { return get(SHELL_AMOUNT, 2); }
     public static int shellBeaconMends() { return get(SHELL_BEACON_AMOUNT, 8); }
+
+    public static double gatheredHealth() { return get(GATHERED_HEALTH, 420.0); }
+    public static double gatheredArmor() { return get(GATHERED_ARMOR, 4.0); }
+    public static double gatheredSpeed() { return get(GATHERED_SPEED, 0.36); }
+    public static int gatheredXp() { return get(GATHERED_XP, 500); }
+    public static int gatheredRest() { return get(GATHERED_REST, 24); }
+    public static int hears() { return get(GATHERED_HEARS, 40); }
+    public static int remembers() { return get(GATHERED_LISTENS, 50); }
+    public static int losesAfter() { return get(GATHERED_LOSES, 700); }
+    public static double graspDamage() { return get(GATHERED_GRASP, 14.0); }
+    public static double gropeDamage() { return get(GATHERED_GROPE, 11.0); }
+    public static double bothHandsDamage() { return get(GATHERED_BOTH, 16.0); }
+    public static int hushEvery() { return get(GATHERED_HUSH, 460); }
+    public static double snapDamage() {
+        return get(GATHERED_SNAP, 15.0);
+    }
+
+    public static double snapRadius() {
+        return get(GATHERED_SNAP_RADIUS, 3.4);
+    }
+
+    public static double screamDamage() { return get(GATHERED_SCREAM, 8.0); }
+    public static double screamRadius() { return get(GATHERED_SCREAM_RADIUS, 5.5); }
+    public static double handDamage() { return get(GATHERED_HAND, 10.0); }
+    public static int handWarns() { return get(HAND_WARNS, 16); }
+    public static int handHolds() { return get(HAND_HOLDS, 30); }
+    public static int sinkEvery() { return get(GATHERED_SINK, 420); }
+    public static double riseDamage() { return get(GATHERED_RISE, 17.0); }
+    public static double riseRadius() { return get(GATHERED_RISE_RADIUS, 3.2); }
+    public static int bareTicks() { return get(GATHERED_BARE, 100); }
+    public static double bareDamage() { return get(GATHERED_OPEN, 2.0); }
+    public static int deafenEvery() { return get(GATHERED_DEAF, 600); }
+    public static int darkness() { return get(GATHERED_DARK, 110); }
+
+    public static boolean heartKeeps() { return get(HEART_KEEPS, true); }
+    public static double heartXp() { return get(HEART_XP, 0.5); }
+    public static double heartBeaconXp() { return get(HEART_BEACON_XP, 1.0); }
 }

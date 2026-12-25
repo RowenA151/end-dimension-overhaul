@@ -86,6 +86,13 @@ public final class SunkRing {
             return (int) Math.floor(z + 0.5 + Math.sin(bearing(k)) * out);
         }
 
+        /** Over the heads of the seven, round from the first: the empty place too. */
+        public List<BlockPos> places() {
+            List<BlockPos> all = new ArrayList<>();
+            for (int k = 0; k < STOOD; k++) all.add(on(x(k, PLACE), z(k, PLACE)).above(k == went() ? 1 : 3));
+            return all;
+        }
+
         /** The urns beside those who stayed, and last the one outside. */
         public List<BlockPos> urns() {
             List<BlockPos> all = new ArrayList<>();

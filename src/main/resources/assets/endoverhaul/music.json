@@ -196,6 +196,9 @@
       "kelp_between_the_leaves": 1,
       "sky_loose_stars": 5
     },
+    "the_gathered": {
+      "boss_the_gathered": 1
+    },
     "wastes": {
       "wastes_far_shore": 4,
       "alone_no_one_here": 4,
@@ -265,6 +268,7 @@
     "fight_stormfall": -2,
     "fight_the_keeper": -1,
     "boss_great_crab": 0,
+    "boss_the_gathered": 0,
     "after_the_fall": 0
   },
   "phrases": {

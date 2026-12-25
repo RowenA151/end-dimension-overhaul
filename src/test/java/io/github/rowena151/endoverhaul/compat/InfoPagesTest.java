@@ -32,6 +32,7 @@ class InfoPagesTest {
                 if (!NOT_ITEMS.contains(id) && !FRAMES.matcher(id).matches() && !EndInfo.ids().contains(id)) bad.add("no info page: " + id);
             }
         }
+        for (String id : EndInfo.ids()) if (!Files.exists(assets.resolve("models/item/" + id + ".json"))) bad.add("no item model: " + id);
         for (String id : EndInfo.ids()) if (!lang.has("info.endoverhaul." + id)) bad.add("no info text: " + id);
         // Every End enchantment has its text (the guide shows it).
         try (Stream<Path> en = Files.list(root.resolve("src/main/resources/data/endoverhaul/enchantment"))) {

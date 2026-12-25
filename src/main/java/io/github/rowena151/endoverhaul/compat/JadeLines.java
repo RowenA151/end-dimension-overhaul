@@ -314,6 +314,8 @@ final class JadeLines {
             else if (s.getBlock() instanceof io.github.rowena151.endoverhaul.boss.GreatShellBlock) {
                 boolean crowned = io.github.rowena151.endoverhaul.boss.BossBlock.crowned(a.getLevel(), a.getPosition());
                 grey(t, crowned ? "great_shell.crowned" : "great_shell.range", crowned ? io.github.rowena151.endoverhaul.config.BossConfig.shellBeaconRange() : io.github.rowena151.endoverhaul.config.BossConfig.shellRange());
+            } else if (s.getBlock() instanceof io.github.rowena151.endoverhaul.boss.GatheredHeartBlock) {
+                grey(t, s.getValue(io.github.rowena151.endoverhaul.boss.GatheredHeartBlock.FULL) ? "gathered_heart.full" : "gathered_heart.waits");
             } else if (s.getBlock() instanceof io.github.rowena151.endoverhaul.home.WardLanternBlock && !io.github.rowena151.endoverhaul.home.WardLanternBlock.lit(s))
                 grey(t, "ward_lantern.out");
         }
@@ -856,6 +858,22 @@ final class JadeLines {
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("great_crab");
+        }
+    }
+
+    /** The Gathered: what it goes by, and when to hit it. */
+    enum TheGatheredInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.boss.TheGathered g)
+                grey(t, g.open() ? "the_gathered.open" : g.act() == io.github.rowena151.endoverhaul.boss.TheGathered.HUSH ? "the_gathered.hush" : "the_gathered.hears");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("the_gathered");
         }
     }
 

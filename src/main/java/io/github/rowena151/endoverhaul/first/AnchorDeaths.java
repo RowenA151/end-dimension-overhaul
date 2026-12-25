@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.first;
 
+import io.github.rowena151.endoverhaul.boss.HeartKeep;
 import io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +23,7 @@ public final class AnchorDeaths {
     public static void onDrops(LivingDropsEvent e) {
         if (e.isCanceled() || !(e.getEntity() instanceof ServerPlayer sp)) return;
         if (sp.serverLevel().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) return;
+        if (HeartKeep.keeps(sp)) return; // it all goes to their Gathered Heart, which asks nothing for it
         returnToAnchor(sp, e.getDrops());
     }
 

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,full=false": {
+      "model": "endoverhaul:block/gathered_heart"
+    },
+    "facing=north,full=true": {
+      "model": "endoverhaul:block/gathered_heart_full"
+    },
+    "facing=east,full=false": {
+      "model": "endoverhaul:block/gathered_heart",
+      "y": 90
+    },
+    "facing=east,full=true": {
+      "model": "endoverhaul:block/gathered_heart_full",
+      "y": 90
+    },
+    "facing=south,full=false": {
+      "model": "endoverhaul:block/gathered_heart",
+      "y": 180
+    },
+    "facing=south,full=true": {
+      "model": "endoverhaul:block/gathered_heart_full",
+      "y": 180
+    },
+    "facing=west,full=false": {
+      "model": "endoverhaul:block/gathered_heart",
+      "y": 270
+    },
+    "facing=west,full=true": {
+      "model": "endoverhaul:block/gathered_heart_full",
+      "y": 270
+    }
+  }
+}
