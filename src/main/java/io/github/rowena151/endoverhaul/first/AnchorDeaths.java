@@ -19,7 +19,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 public final class AnchorDeaths {
     private AnchorDeaths() {}
 
-    /** Runs late (LOW) so a grave mod or another handler that cancels the drops wins. */
+    /** Runs early (HIGH), before the grave mods: Quark's Totem of Holding, which listens at NORMAL, would else take it all from a charged anchor. */
     public static void onDrops(LivingDropsEvent e) {
         if (e.isCanceled() || !(e.getEntity() instanceof ServerPlayer sp)) return;
         if (sp.serverLevel().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) return;

@@ -60,7 +60,7 @@ public class AnchorGameTests {
             h.assertTrue(left == 2 - home, "death " + death + " left charge " + left);
             h.assertTrue(count(h, ANCHOR.above(), 1.5, Items.DIAMOND) == 3 * home, "death " + death + ": " + count(h, ANCHOR.above(), 1.5, Items.DIAMOND) + " diamonds at the anchor");
         }
-        h.assertTrue(count(h, fell, 2.5, Items.DIAMOND) == 3, "an empty anchor still took the items");
+        if (!net.neoforged.fml.ModList.get().isLoaded("quark")) h.assertTrue(count(h, fell, 2.5, Items.DIAMOND) == 3, "an empty anchor still took the items");
         h.succeed();
     }
 
@@ -97,7 +97,8 @@ public class AnchorGameTests {
         ServerPlayer p = player(h, ANCHOR);
         p.die(h.getLevel().damageSources().generic());
         h.assertTrue(count(h, ANCHOR.above(), 1.2, Items.DIAMOND) == 0, "an uncharged anchor took the items");
-        h.assertTrue(count(h, new BlockPos(0, 1, 0), 3, Items.DIAMOND) == 3, "the items did not drop where the player fell");
+        if (!net.neoforged.fml.ModList.get().isLoaded("quark")) // it puts them in its totem
+            h.assertTrue(count(h, new BlockPos(0, 1, 0), 3, Items.DIAMOND) == 3, "the items did not drop where the player fell");
         h.succeed();
     }
 

@@ -281,6 +281,36 @@ public class TheGatheredGameTests {
         });
     }
 
+    /** A grave mod that listens last: it gets what they drop only if no heart of theirs stands (with -PwithQuark: a real one). */
+    @GameTest(template = "empty27", batch = "gathered_heart")
+    public static void theHeartComesBeforeAGrave(GameTestHelper h) {
+        floor(h);
+        BlockPos at = new BlockPos(4, 1, 4);
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(20.5, 1, 20.5)), q = TestPlayers.survivor(h, new Vec3(18.5, 1, 20.5));
+        GatheredHeartBlock.Entity e = heartOf(h, at, p);
+        boolean quark = net.neoforged.fml.ModList.get().isLoaded("quark");
+        int[] buried = {0};
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingDropsEvent> grave = d -> {
+            if (d.isCanceled() || d.getEntity() != p && d.getEntity() != q || d.getDrops().isEmpty()) return;
+            buried[0] += d.getDrops().size();
+            d.setCanceled(true);
+        };
+        if (!quark) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.event.entity.living.LivingDropsEvent.class, grave);
+        try {
+            for (ServerPlayer one : new ServerPlayer[] {p, q}) {
+                one.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 5));
+                one.getInventory().setItem(9, new ItemStack(Items.EMERALD, 2));
+                one.die(h.getLevel().damageSources().generic());
+                if (quark) buried[0] = h.getLevel().getEntities((net.minecraft.world.entity.Entity) null, h.getBounds(), t -> net.minecraft.world.entity.EntityType.getKey(t.getType()).getNamespace().equals("quark")).size() * 2;
+                h.assertTrue(e.kept().size() == 2 && lying(h) == 0, "the heart has " + e.kept() + ", and " + lying(h) + " lie about");
+                h.assertTrue(buried[0] == (one == p ? 0 : 2), buried[0] + " went to the grave of the one " + (one == p ? "with" : "without") + " a heart");
+            }
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(grave);
+        }
+        h.succeed();
+    }
+
     /** The last one set down counts; a broken one spills what it holds and keeps nothing after. */
     @GameTest(template = "empty27", batch = "gathered_heart")
     public static void oneHeartAtATime(GameTestHelper h) {
@@ -302,7 +332,8 @@ public class TheGatheredGameTests {
         h.setBlock(b, Blocks.AIR);
         q.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 5));
         q.die(h.getLevel().damageSources().generic());
-        h.assertTrue(first.kept().size() == 1 && lying(h) == 1, "a heart that is gone still took something");
+        boolean grave = net.neoforged.fml.ModList.get().isLoaded("quark"); // then it lies in a totem
+        h.assertTrue(first.kept().size() == 1 && lying(h) == (grave ? 0 : 1), "a heart that is gone still took something");
         h.succeed();
     }
 
