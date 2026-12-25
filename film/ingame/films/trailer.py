@@ -4,7 +4,7 @@
     python film/ingame/station.py trailer:pl_sky trailer:pl_grove pack=voxels-high        # on the desktop
     python3 film/ingame/reel.py OUT.mp4 [draft=1]                 # the whole of it
 
-trailer_own's shot death kills the dragon, and the storm over its land breaks up for good: film what has that sky before it, the sky's own films after it, and any shot of the fight again only in a new copy of the world.
+trailer_own's shot death kills the dragon, and the storm over its land breaks up for good: film what has that sky, and trailer_fights, before it, the sky's own films after it, and any shot of the fight again only in a new copy of the world.
 
 The opening is the End of the plain game (trailer_old), and the plain game draws the Lattice too (trailer_stars): film both with pack=none.
 
@@ -13,7 +13,7 @@ import copy, importlib, os
 from studio import Film
 
 PLAN = []
-CREDITS = r'\N'.join(('{\\fs44}End Dimension Overhaul  ·  NeoForge 1.21.1{\\fs34}', '', 'Filmed in the game. Player: Fresh Animations Player Extension by FreshLX,', 'Just Expressions by saphire.vt (CC BY-NC-SA 4.0), Better Combat by ZsoltMolnarrr', 'Vanilla creatures: Fresh Animations by FreshLX. Items: MB-3D by mbanders',
+CREDITS = r'\N'.join(('{\\fs44}End Dimension Overhaul  ·  NeoForge 1.21.1{\\fs34}', '', 'Filmed in the game. Player: Fresh Animations Player Extension by FreshLX,', 'Just Expressions by saphire.vt (CC BY-NC-SA 4.0), Better Combat by ZsoltMolnarrr', 'Vanilla creatures: Fresh Animations by FreshLX. Items: MB-3D by mbanders. Clouds: Better Clouds by Qendolin',
                           'Light: Rethinking Voxels by gri573, edited, on Complementary by EminGT'))
 
 
@@ -58,7 +58,7 @@ act('first',
     ('trailer_own', 'talk', 9, dict(exposure=0.95, voice=[(.4, 'gatherer', 'They come for the egg.', SAID(1)), (3.3, 'wellkeeper', 'They go home.', SAID(2)), (5.9, 'mourner', 'They always go home.', SAID(3))])),
     ('trailer_own', 'still', 6.4, dict(exposure=0.9, voice=[(.3, 'gatherer', 'This one is still here.', SAID(4)), (3.2, 'wellkeeper', 'Then show it the well.', SAID(5))])),
     ('pl_well', 'sink', 4.5, dict(exposure=0.75, skip=.9, keep=3.4, fade=(0, .5))))
-# 5. what was built there; and the wings that lie in a ship by it. Nobody flies before this, and everybody after it
+# 5. what was built there; and the wings that lie in a ship by it. Nobody flies before this
 act('city',
     ('trailer_dive', 'city', 4, dict(fade=(.5, 0), card=[(.5, 3.4, 'Somebody built all this.', 'L')], keep=3.6)), ('trailer_city', 'roof', 6.5, dict(exposure=0.95, skip=.6, keep=5.2)), ('trailer_dive', 'across', 4.5, dict(keep=3.1)),
     ('trailer_walk', 'wings', 4.5, dict(card=[(2.3, 4.3, 'Take the wings.', 'L')])))
