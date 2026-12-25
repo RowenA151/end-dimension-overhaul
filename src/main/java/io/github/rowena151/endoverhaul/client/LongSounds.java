@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.Mind;
 import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.sound.LongTable;
+import io.github.rowena151.endoverhaul.sound.Tuned;
 import io.github.rowena151.endoverhaul.sound.SmallTable;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -96,6 +97,7 @@ public final class LongSounds {
         private final Entity of;
         private final LongTable.Bed bed;
         private final float own;
+        private final boolean tuned;
         /** Of the volume, while it is among those heard; 0 once it no longer is. */
         float share;
         int age;
@@ -106,6 +108,7 @@ public final class LongSounds {
             super(SoundEvent.createVariableRangeEvent(EndOverhaul.id("entity." + name + ".bed")), e.getSoundSource(), RandomSource.create(e.getUUID().getLeastSignificantBits()));
             of = e;
             bed = LongTable.of(name);
+            tuned = Tuned.is(name);
             own = 0.95F + 0.1F * (float) Math.floorMod(e.getUUID().getMostSignificantBits(), 1000) / 1000;
             looping = true;
             delay = 0;
@@ -148,7 +151,7 @@ public final class LongSounds {
                 return;
             }
             volume = loud * LookConfig.LONG_VOLUME.f();
-            pitch = own * bed.pitch(speed) * (of instanceof LivingEntity l && l.isBaby() ? 1.25F : 1);
+            pitch = tuned ? 1 : own * bed.pitch(speed) * (of instanceof LivingEntity l && l.isBaby() ? 1.25F : 1);
         }
     }
 }

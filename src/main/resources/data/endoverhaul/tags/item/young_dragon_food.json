@@ -3,6 +3,12 @@
   "values": [
     "endoverhaul:grazer_flank",
     "endoverhaul:voidfish",
-    "endoverhaul:skyfin"
+    "endoverhaul:skyfin",
+    "minecraft:cod",
+    "minecraft:salmon",
+    {
+      "id": "#c:foods/raw_fish",
+      "required": false
+    }
   ]
 }

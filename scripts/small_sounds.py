@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from sound_samples import hit, hits, rec, recording
+from sound_samples import bell, hit, hits, key, rec, recording
 from sound_synth import SR, lowpass, mix, n_of, space
 
 TABLE = Path(__file__).resolve().parent.parent / "src/main/java/io/github/rowena151/endoverhaul/sound/SmallTable.java"
@@ -232,12 +232,12 @@ small("chorus_crawler",
       fidget=(-34, 5, lambda R, v: hits(R, "pencils", 1 + v % 3, 0.055, 0.06, 1.35 * p(R))),
       shift=(-32, 5, lambda R, v: mix((legs(R, "pencils", 0.95 * p(R)), 0, 1), (part(R, v, "leaf_pile", 0.4, 0.9, 5, (0.05, 0.2)), 0.1, 0.35))),
       murmur=(-32, 6, lambda R, v: mix((part(R, v, ["cricket", "purr_b", "ant"][v % 3], 0.3, [0.36, 1.3, 0.8][v % 3] * p(R), fade=(0.05, 0.15)), 0, 0.9), (part(R, v, "creak_a", 0.2, 1.4, fade=(0.03, 0.1)), 0.18, 0.35))))
-small("chime_crawler",
-      breath=(-38, 6, lambda R, v: air(R, v, "sing_glass", 0.5, 0.7 * p(R), 2600)),
-      sleep=(-38, 5, lambda R, v: air(R, v, "sing_glass", 0.9, 0.5 * p(R), 1700, 5)),
-      fidget=(-35, 5, lambda R, v: mix((hit("glass_strings", 3 * v, 0.2, 1.3 * p(R)), 0, 1), (hit("flasks", 2 * v, 0.08, 1.8), 0.05, 0.4))),
-      shift=(-33, 5, lambda R, v: mix((legs(R, "flasks", 1.7 * p(R)), 0, 1), (part(R, v, "glass_strings", 0.4, 1.1, 5, (0.05, 0.25)), 0.1, 0.45))),
-      murmur=(-34, 6, lambda R, v: mix((part(R, v, ["bell_charm", "tiny_chimes_a"][v % 2], 0.4, 1.0 * p(R), fade=(0.06, 0.25)), 0, 1), (hits(R, "flasks", 2, 0.07, 0.07, 1.6), 0.08, 0.35))))
+small("chime_crawler",  # in tune with each other: see its calls in mob-sounds.py
+      breath=(-38, 6, lambda R, v: air(R, v, "sing_glass", 0.5, key([3, 5, 2][v % 3]) / 1112, 2600)),
+      sleep=(-38, 5, lambda R, v: air(R, v, "sing_glass", 0.9, key([0, 2, 0, 3, 1][v]) / 1112, 1700, 5)),
+      fidget=(-35, 5, lambda R, v: mix((bell("tiny_chimes_a", [8, 10, 7, 9, 6][v], 0.25), 0, 1), (hit("flasks", 2 * v, 0.06, 1.3), 0.05, 0.3))),
+      shift=(-33, 5, lambda R, v: mix((lowpass(legs(R, "flasks", 1.3), 3200), 0, 1), (bell("water_glass", [5, 3, 6, 5, 7][v], 0.5), 0.1, 0.4))),
+      murmur=(-34, 6, lambda R, v: mix(*[(bell("tiny_chimes_a", n, 0.45), 0.14 * i, 1 - 0.3 * i) for i, n in enumerate([(5, 6), (8, 7), (7, 8), (6, 5), (5, 8), (10, 8)][v])])))
 small("chainbound_crawler",
       fidget=(-32, 5, lambda R, v: part(R, v, "chain_small", 0.2, 1.05 * p(R), 5, (0.01, 0.1))),
       shift=(-30, 5, lambda R, v: mix((legs(R, "stone_taps", 0.95 * p(R)), 0, 0.8), (part(R, v, "chain_ground", 0.5, 0.95, 5, (0.08, 0.2)), 0.08, 0.7))),
@@ -353,7 +353,7 @@ def calls(event, n, fn):
 
 calls("seam_crawler.ambient", 4, lambda R, v: mix((hits(R, "stone_taps", 3 + v, [0.05, 0.11, 0.06, 0.09][v], 0.07, 1.2 * p(R), slow=[1.2, 0.8, 1, 1.1][v]), 0, 1), (part(R, v, ["cat_rasp", "raptor_growl"][v % 2], 0.45, 1.5 * p(R), 4, (0.05, 0.2)), [0.25, 0, 0.3, 0.05][v], 0.4)))
 calls("chorus_crawler.ambient", 4, lambda R, v: mix((hits(R, ["pencils", "wood_tap"][v % 2], 3 + v, [0.1, 0.06, 0.05, 0.12][v], 0.09, 0.9 * p(R), slow=[0.85, 1.2, 1, 0.9][v]), 0, 1), (part(R, v, ["creak_b", "purr_b"][v % 2], 0.5, [0.95, 1.2][v % 2] * p(R), 4, (0.08, 0.2)), [0.3, 0.1, 0.25, 0][v], 0.45)))
-calls("chime_crawler.ambient", 4, lambda R, v: mix((part(R, v, ["glass_strings", "chime_run"][v % 2], 0.6, 1.0 * p(R), 4, (0.03, 0.35)), 0, 0.9), (hits(R, "flasks", 3 + v % 2, 0.07, 0.12, 1.4 * p(R)), 0.1, 0.45)))
+calls("chime_crawler.ambient", 4, lambda R, v: mix(*[(bell(["water_glass", "tiny_chimes_a"][v % 2], n, 0.8), [0.17, 0.1, 0.12, 0.2][v] * i, 0.9 - 0.2 * i) for i, n in enumerate([(3, 6, 5), (10, 8), (5, 3, 2), (7, 10)][v])], (lowpass(hits(R, "flasks", 3 + v % 2, 0.07, 0.06, 1.3, spread=0.02), 3200), 0.1, 0.3)))
 calls("chainbound_crawler.ambient", 4, lambda R, v: mix((part(R, v, ["cat_rasp", "metal_creak"][v % 2], 0.7, [0.8, 0.75][v % 2] * p(R), 4, (0.08, 0.3)), 0.05, 0.9), (part(R, v, "chain_small", 0.6, 0.9 * p(R), 4, (0.02, 0.25)), 0, 0.6)))
 calls("the_first.ambient", 5, lambda R, v: space(R, mix((rec(["slow_voice", "murmur_a", "slow_voice", "murmur_b", "groan"][v], [1.3, 0.3, 0.8, 0.35, 1.0][v], [1.5, 0.95, 1.6, 0.9, 1.6][v], bend([0.95, 0.5, 1.05, 0.55, 0.8][v] * p(R, 0.04), [1, 0.92, 1.05, 1.08, 0.95][v], [1.1, 1.04, 0.92, 0.95, 1.05][v], [0.84, 0.98, 0.86, 0.84, 0.8][v]), fade=(0.06, 0.3)), 0, 1),
                                                          (rec(["slow_voice", "murmur_a", "slow_voice", "murmur_b", "groan"][v], [1.3, 0.3, 0.8, 0.35, 1.0][v], [1.0, 0.7, 1.1, 0.6, 1.1][v], [0.63, 0.34, 0.7, 0.37, 0.54][v], fade=(0.1, 0.4)), 0.02, 0.5)), 0.9, 0.25, 2000))

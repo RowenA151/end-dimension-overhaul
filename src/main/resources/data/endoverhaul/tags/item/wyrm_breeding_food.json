@@ -3,6 +3,12 @@
   "values": [
     "endoverhaul:voidfish",
     "endoverhaul:skyfin",
-    "endoverhaul:drifter_fillet"
+    "endoverhaul:drifter_fillet",
+    "minecraft:cod",
+    "minecraft:salmon",
+    {
+      "id": "#c:foods/raw_fish",
+      "required": false
+    }
   ]
 }
