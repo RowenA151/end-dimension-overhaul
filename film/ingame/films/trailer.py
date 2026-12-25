@@ -88,7 +88,7 @@ act('sky',
 # 10. every star over home
 act('stars',
     ('pl_weather', 'star', 4.6, dict(extra=BARE, keep=4)), ('trailer_night', 'raise', 4, dict(gamma=1.4, card=[(.5, 3.7, 'Every star in your sky is a place.', 'L')])), ('trailer_stars', 'scope', 5, dict(gamma=1.5, glass=1, keep=4.6)),
-    ('trailer_stars', 'lattice', 6, dict(gamma=1.35, keep=4.6)), ('trailer_stars', 'eye', 6.4, dict(gamma=1.35, keep=5.2)),
+    ('trailer_stars', 'lattice', 6, dict(gamma=1.35, keep=4.6)), ('trailer_stars', 'eye', 6.4, dict(gamma=1.35, keep=4.8)),
     ('ho_home', 'home', 4, dict(exposure=0.85, fade=(0, 1.2), card=[(.6, 3.4, 'Stay a while.', 'L')])))
 # 11. everything at once, on the beat: the picture falls apart into who wears what, where it all is and who lives there, and comes together again before the dragon
 BAR = 1.332  # of the_chain_breaks; its last blow falls on the last picture
@@ -99,7 +99,7 @@ LANDS = (('trailer_hype', 'grove', 'Chorus Grove', 'grazer', 'breath_grazer/call
 WINGED = (('trailer_hype', 'veil', 'Veilwing', 'sky_dragon/growl1', 0), ('pl_nests', 'watch', 'Ragwing', 'wild_dragon/growl1', 1.2, dict(high=.42, centre=(.53, .52))), ('trailer_hype', 'wyrm', 'Wyrm', 'wyrm/rear1', 0), ('trailer_hype', 'elder', 'Elder Wyrm', 'elder_wyrm/ambient1', 0))
 panel = lambda film, shot, i, of, when, top=0, low=1, **more: dict(source=film, shot=shot, box=(i / of, top, (i + 1) / of, low), when=when * BAR, way=1 if i % 2 else -1, **more)
 act('hype',
-    ('split', 'armors', 5 * BAR, dict(split=[panel('trailer_hype', 'suit-' + e, i, 7, i / 2, skip=.5, name=e.capitalize()) for i, e in enumerate(SUITS)])),
+    ('split', 'armors', 5 * BAR, dict(split=[panel('trailer_hype', 'suit-' + e, i, 7, i / 2, skip=1.85 if e == 'upfall' else .5, name=e.capitalize()) for i, e in enumerate(SUITS)])),
     ('split', 'lands', 6 * BAR, dict(split=[panel(f, n, i, 6, i / 2, name=name, long=8.2, alone=n in ('forest', 'roost'), until=(3 + i / 4) * BAR, centre=(.6 if n == 'grove' else .5, .5)) for i, (f, n, name, _, _) in enumerate(LANDS)] + [panel('trailer_hype', it, i, 6, 3 + i / 4, .5, high=.85) | dict(way=1) for i, (*_, it, _) in enumerate(LANDS)],
                                      sound=[CALL((3 + i / 4) * BAR, c) for i, (*_, c) in enumerate(LANDS)])),
     ('split', 'dragons', 3 * BAR, dict(split=[panel(f, n, i % 2, 2, i / 2, i // 2 / 2, (i // 2 + 1) / 2, name=name, skip=skip, **(more[0] if more else {})) for i, (f, n, name, _, skip, *more) in enumerate(WINGED)], sound=[CALL(i / 2 * BAR, c, .4) for i, (_, _, _, c, *_) in enumerate(WINGED)])),
