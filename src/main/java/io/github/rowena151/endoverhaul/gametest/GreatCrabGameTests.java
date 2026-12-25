@@ -147,10 +147,11 @@ public class GreatCrabGameTests {
         boolean[] held = {false}, thrown = {false};
         h.onEachTick(() -> {
             if (p.getVehicle() == c) {
+                p.setShiftKeyDown(true);
                 p.stopRiding();
                 h.assertTrue(p.getVehicle() == c, "they got out of its claw at tick " + c.actTicks());
                 held[0] = true;
-            } else if (held[0] && !thrown[0]) {
+            } else if (held[0] && !thrown[0] && c.actTicks() >= GreatCrab.TOSS_LETS_GO + 1) { // the throw itself comes a tick after it lets go
                 thrown[0] = true;
                 Vec3 v = p.getDeltaMovement();
                 h.assertTrue(v.y > 0.9, "thrown up at only " + v.y);
@@ -160,6 +161,38 @@ public class GreatCrabGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(held[0], "it caught nobody");
             h.assertTrue(thrown[0], "it never let go");
+            c.discard();
+        });
+    }
+
+    /** Somebody taken away while it holds them is gone, and somebody who leaves the game does not take it along. */
+    @GameTest(template = "empty27", batch = "great_crab", timeoutTicks = 200)
+    public static void whoLeavesItsClawIsFree(GameTestHelper h) {
+        GreatCrab c = crab(h);
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(13.5, 1, 18.5));
+        c.setTarget(p);
+        c.begin(GreatCrab.GRAB, "grab");
+        h.succeedWhen(() -> {
+            h.assertTrue(p.getVehicle() == c, "it caught nobody yet");
+            p.setShiftKeyDown(true);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
+            h.assertTrue(p.getVehicle() == null && c.getPassengers().isEmpty(), "it still holds who left");
+            c.discard();
+        });
+    }
+
+    /** Water at its feet is no way to be left alone. */
+    @GameTest(template = "empty27", batch = "great_crab", timeoutTicks = 300)
+    public static void waterDoesNotStopIt(GameTestHelper h) {
+        GreatCrab c = crab(h);
+        for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 1, z), x == 0 || z == 0 || x == 26 || z == 26 ? Blocks.END_STONE : Blocks.WATER);
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(13.5, 1, 18));
+        h.onEachTick(() -> {
+            p.setHealth(20);
+            c.setTarget(p);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(c.isInWater() && c.act() != GreatCrab.NONE && c.act() != GreatCrab.ARRIVE, "it does nothing in the water");
             c.discard();
         });
     }

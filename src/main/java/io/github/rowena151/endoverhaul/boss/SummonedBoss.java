@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -42,6 +43,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.NotNull;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.util.GeckoLibUtil;
@@ -67,7 +69,10 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
     private final BossFighters fighters = new BossFighters();
     /** Everyone its health counts: who was near as it came, and who has hurt it. Forgotten once it is whole again. */
     private final Set<UUID> counted = new HashSet<>();
-    private int actSince, alone;
+    /** Players whose client knows of it. */
+    private final Set<UUID> watching = new HashSet<>();
+    private boolean letting;
+    private int actSince, alone, lastBlow = -100;
     /** The last solid ground it stood on: where it comes back up if it is pushed off its island. */
     @Nullable
     protected Vec3 footing;
@@ -171,9 +176,9 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
         return v * v;
     }
 
-    /** With nobody to fight for a while its wounds close, and it forgets how many they were. */
+    /** With nobody near to fight for a while its wounds close, whoever shoots at it from out of its reach, and it forgets how many they were. */
     private void mend() {
-        if (getTarget() != null || !fighters.isEmpty()) {
+        if (getTarget() != null || tickCount - lastBlow < 100) {
             alone = 0;
             return;
         }
@@ -188,8 +193,8 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
     private void bars(ServerLevel sl) {
         bar.setProgress(getHealth() / getMaxHealth());
         fighters.prune(this, sl.getServer().getPlayerList().getPlayers(), EndOverhaulConfig.dragonBarRange());
-        for (ServerPlayer p : new ArrayList<>(bar.getPlayers())) if (!fighters.has(p.getUUID())) bar.removePlayer(p);
-        for (ServerPlayer p : sl.players()) if (fighters.has(p.getUUID())) bar.addPlayer(p);
+        for (ServerPlayer p : new ArrayList<>(bar.getPlayers())) if (!fighters.has(p.getUUID()) || !watching.contains(p.getUUID())) bar.removePlayer(p);
+        for (ServerPlayer p : sl.players()) if (fighters.has(p.getUUID()) && watching.contains(p.getUUID())) bar.addPlayer(p);
     }
 
     /** Who sees its bar. */
@@ -230,6 +235,7 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
         }
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide) {
+            if (source.getEntity() != null && source.getEntity().distanceToSqr(this) <= sqr(BossConfig.forgetRange())) lastBlow = tickCount;
             fighters.attackedBy(source.getEntity());
             if (source.getEntity() instanceof ServerPlayer p && canFight(p) && counted.add(p.getUUID()) && isAlive()) rescale();
         }
@@ -265,8 +271,29 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
         if (e != null) {
             e.setUnlimitedLifetime();
             e.setInvulnerable(true);
+            if (footing != null && !groundUnder(position(), 512)) e.setPos(footing.x, footing.y + 0.5, footing.z);
         }
         return e;
+    }
+
+    /** Something to stand on at most {@code down} blocks below {@code at}. */
+    private boolean groundUnder(Vec3 at, int down) {
+        BlockPos.MutableBlockPos p = BlockPos.containing(at).mutable();
+        for (int i = 0; i <= down && p.getY() >= level().getMinBuildHeight(); i++, p.move(0, -1, 0)) if (!level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) return true;
+        return false;
+    }
+
+    /** Where it last stood, or if that ground is gone the nearest there is. */
+    private Vec3 backUp() {
+        if (groundUnder(footing.add(0, -0.5, 0), 1)) return footing;
+        for (int r = 1; r <= 24; r++) for (int a = 0; a < 16; a++) {
+            double x = footing.x + Math.cos(a * Math.PI / 8) * r, z = footing.z + Math.sin(a * Math.PI / 8) * r;
+            for (int y = 8; y >= -16; y--) {
+                BlockPos p = BlockPos.containing(x, footing.y + y, z);
+                if (level().getBlockState(p).getCollisionShape(level(), p).isEmpty() && !level().getBlockState(p.below()).getCollisionShape(level(), p.below()).isEmpty()) return Vec3.atBottomCenterOf(p);
+            }
+        }
+        return footing;
     }
 
     /** Off the edge of the world it would be gone, and what it was called with: it digs itself out again where it last stood. */
@@ -276,9 +303,10 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
             super.onBelowWorld();
             return;
         }
-        ejectPassengers();
+        letGo();
         setDeltaMovement(Vec3.ZERO);
         resetFallDistance();
+        footing = backUp();
         teleportTo(footing.x, footing.y, footing.z);
         begin(ARRIVE, "arrive");
     }
@@ -286,8 +314,21 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
     // ---------------------------------------------------------------- what it is not
 
     @Override
+    public void startSeenByPlayer(@NotNull ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        watching.add(player.getUUID());
+    }
+
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        bar.removeAllPlayers();
+    }
+
+    @Override
     public void stopSeenByPlayer(@NotNull ServerPlayer player) {
         super.stopSeenByPlayer(player);
+        watching.remove(player.getUUID());
         bar.removePlayer(player);
     }
 
@@ -300,6 +341,29 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
     @Override
     public boolean isPushable() {
         return false;
+    }
+
+    /** It walks on the bottom, and no water stops or drowns it. */
+    @Override
+    public boolean isPushedByFluid(@NotNull FluidType type) {
+        return false;
+    }
+
+    @Override
+    public boolean canDrownInFluidType(@NotNull FluidType type) {
+        return false;
+    }
+
+    /** Lets whoever it holds go. */
+    public void letGo() {
+        letting = true;
+        ejectPassengers();
+        letting = false;
+    }
+
+    /** In the middle of {@link #letGo}. */
+    protected boolean letting() {
+        return letting;
     }
 
     /** Too big to walk into: whoever stands in it is moved out, on their own client, where a player's movement is worked out. */

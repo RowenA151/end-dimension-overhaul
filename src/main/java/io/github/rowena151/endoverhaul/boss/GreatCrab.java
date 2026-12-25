@@ -31,7 +31,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -67,6 +66,8 @@ public class GreatCrab extends SummonedBoss {
 
     /** Ticks into each act at which it lands, from its clip: a triggered clip is seen three ticks late (Anims.SEEN_AFTER). */
     public static final int SLAM_LANDS = 24, STUCK_UNTIL = 75, SWEEP_LANDS = 14, GRAB_SHUTS = 16, TOSS_LETS_GO = 34, HURL_DIGS = 9, HURL_LETS_GO = 26, TUCK_SHUT = 18, CALL_ANSWERED = 24;
+    /** On the Knucklebones it called up. */
+    private static final String CALLED = "endoverhaul.called";
     private static final int SLAM_ENDS = 98, SWEEP_ENDS = 33, TOSS_ENDS = 54, MISS_ENDS = 35, HURL_ENDS = 46, CALL_ENDS = 36, CRACK_ENDS = 34, ARRIVE_ENDS = 122, DEATH_TICKS = 154;
     /** How far ahead and to the right its great claw comes down, and closes. */
     private static final double SLAM_AHEAD = 4.8, SLAM_RIGHT = 2.0, GRAB_AHEAD = 5.6, GRAB_RIGHT = 2.05;
@@ -85,8 +86,9 @@ public class GreatCrab extends SummonedBoss {
     private final Set<Integer> bowled = new HashSet<>();
     @Nullable
     private BlockState torn;
-    /** Lets whoever it holds go, for the one moment it means to. */
-    private boolean letting;
+    /** Whom it has just thrown, for the one tick between letting go and the throw. */
+    @Nullable
+    private Entity thrown;
 
     public GreatCrab(EntityType<? extends GreatCrab> type, Level level) {
         super(type, level);
@@ -113,7 +115,6 @@ public class GreatCrab extends SummonedBoss {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(3, new Manners.Hold(this));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
@@ -143,6 +144,7 @@ public class GreatCrab extends SummonedBoss {
         float share = getHealth() / getMaxHealth();
         house(sl, share);
         int t = actTicks();
+        if (act() != TOSS && isVehicle()) letGo();
         if (act() != NONE) {
             getNavigation().stop();
             getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0);
@@ -209,7 +211,7 @@ public class GreatCrab extends SummonedBoss {
             } else {
                 begin(SWEEP, "sweep");
             }
-        } else if (outOfReach > BossConfig.boulderAfter() && far < 40 && hasLineOfSight(foe)) {
+        } else if (outOfReach > BossConfig.boulderAfter() && far < BossConfig.forgetRange() && hasLineOfSight(foe)) {
             outOfReach = 0;
             begin(HURL, "hurl");
             say(ModSounds.GREAT_CRAB_DIG, 1.6F, 1);
@@ -371,23 +373,30 @@ public class GreatCrab extends SummonedBoss {
         if (t == TOSS_LETS_GO) {
             Entity held = getFirstPassenger();
             if (held != null) {
-                Vec3 at = held.position(), back = Vec3.directionFromRotation(0, yBodyRot).scale(-BossConfig.tossBack());
-                letting = true;
-                held.stopRiding();
-                letting = false;
-                held.teleportTo(at.x, at.y, at.z);
-                held.setDeltaMovement(back.x, BossConfig.tossUp(), back.z);
-                held.hurtMarked = true;
+                Vec3 at = held.position();
+                letGo();
+                if (held.level() == sl) { // unless it was taken somewhere else in that very moment
+                    held.teleportTo(at.x, at.y, at.z);
+                    thrown = held;
+                }
                 say(ModSounds.GREAT_CRAB_THROW, 1.8F, 1);
                 sl.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.8, at.z, 10, 0.3, 0.3, 0.3, 0.08);
             }
+        }
+        if (t == TOSS_LETS_GO + 1 && thrown != null) { // a tick later: letting go sets a player's client down first, and that would stop them
+            Vec3 back = Vec3.directionFromRotation(0, yBodyRot).scale(-BossConfig.tossBack());
+            if (thrown.isAlive() && thrown.level() == sl) {
+                thrown.setDeltaMovement(back.x, BossConfig.tossUp(), back.z);
+                thrown.hurtMarked = true;
+            }
+            thrown = null;
         }
         over(t, TOSS_ENDS);
     }
 
     /** Whether it has {@code e} in its claw and does not mean to let go. */
     public boolean grips(Entity e) {
-        return !letting && isAlive() && !isRemoved() && e.isAlive() && !e.isRemoved() && act() == TOSS && e.getVehicle() == this && actTicks() <= TOSS_LETS_GO;
+        return !letting() && isAlive() && !isRemoved() && e.isAlive() && !e.isRemoved() && act() == TOSS && e.getVehicle() == this && actTicks() <= TOSS_LETS_GO;
     }
 
     @Override
@@ -527,7 +536,7 @@ public class GreatCrab extends SummonedBoss {
     private void call(ServerLevel sl, int t) {
         if (t == 12 || t == 19) say(ModSounds.GREAT_CRAB_KNOCK, 2.2F, t == 12 ? 1 : 0.92F);
         if (t == CALL_ANSWERED) {
-            int here = level().getEntitiesOfClass(Knucklebone.class, getBoundingBox().inflate(24), k -> k.getTarget() != null).size();
+            int here = level().getEntitiesOfClass(Knucklebone.class, getBoundingBox().inflate(32), k -> k.getTags().contains(CALLED)).size();
             for (int i = here; i < BossConfig.calledKnucklebones(); i++) up(sl);
         }
         over(t, CALL_ENDS);
@@ -545,6 +554,8 @@ public class GreatCrab extends SummonedBoss {
             k.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, random.nextFloat() * 360, 0);
             if (sl.getBlockState(p.below()).getCollisionShape(sl, p.below()).isEmpty() || !sl.noCollision(k)) continue;
             k.finalizeSpawn(sl, sl.getCurrentDifficultyAt(p), MobSpawnType.MOB_SUMMONED, null);
+            k.addTag(CALLED);
+            k.spendHoard(); // it brings nothing along: calling them is no way to come by Marrow
             sl.addFreshEntity(k);
             k.setDeltaMovement(0, 0.35, 0);
             if (foe != null) k.setTarget(foe);
@@ -707,6 +718,8 @@ public class GreatCrab extends SummonedBoss {
         super.readAdditionalSaveData(tag);
         broken = tag.getInt("Broken");
         anger = tag.getInt("Anger");
+        spinAt = tickCount + 200; // ticks lived start anew with a world: not all at once
+        callAt = tickCount + 300;
     }
 
     @Override

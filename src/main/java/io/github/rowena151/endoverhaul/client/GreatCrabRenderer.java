@@ -25,6 +25,9 @@ public class GreatCrabRenderer extends GeoEntityRenderer<GreatCrab> implements Q
             boolean off = i < gone;
             getGeoModel().getBone(GreatCrab.PIECES[i]).ifPresent(b -> b.setHidden(off));
         }
+        // Its arrival begins deep in the ground, but the clip takes a moment to be seen: until then it would stand there whole.
+        boolean below = c.act() == GreatCrab.ARRIVE && c.actTicks() < 16;
+        getGeoModel().getBone("root").ifPresent(b -> b.setHidden(below));
         super.preRender(pose, c, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
     }
 

@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
 /** How the bosses are called (Rowen 2026-12-25): on purpose, by something you build or do, never by accident. */
@@ -38,7 +39,12 @@ public final class BossCalls {
             level.getServer().tell(new TickTask(level.getServer().getTickCount(), () -> crab(level, head, by instanceof Player p ? p : null)));
         });
         NeoForge.EVENT_BUS.addListener((EntityMountEvent e) -> {
-            if (e.isDismounting() && e.getEntityBeingMounted() instanceof GreatCrab c && c.grips(e.getEntityMounting())) e.setCanceled(true);
+            // on the server alone: a client that refused would hold on to somebody long let go. Only sneaking off is refused, never a teleport
+            if (e.isDismounting() && !e.getLevel().isClientSide() && e.getEntityMounting().isShiftKeyDown() && e.getEntityBeingMounted() instanceof GreatCrab c && c.grips(e.getEntityMounting())) e.setCanceled(true);
+        });
+        // whoever leaves the game in its claw would take it with them into their own save
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            if (e.getEntity().getVehicle() instanceof SummonedBoss b) b.letGo();
         });
     }
 
@@ -72,17 +78,17 @@ public final class BossCalls {
         for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(room.minX, room.minY, room.minZ), BlockPos.containing(room.maxX, room.maxY, room.maxZ)))
             if (!p.equals(head) && !bones.contains(p) && !level.getBlockState(p).getCollisionShape(level, p).isEmpty()) return refuse(by, "cramped");
         if (level.getBlockState(door.below()).getCollisionShape(level, door.below()).isEmpty()) return refuse(by, "cramped");
+        if (by != null) c.setYRot((float) Math.toDegrees(Math.atan2(by.getZ() - c.getZ(), by.getX() - c.getX())) - 90);
+        c.setYBodyRot(c.getYRot());
+        c.setYHeadRot(c.getYRot());
+        if (!level.addFreshEntity(c)) return null; // another mod would not have it: the house stands
+        c.arrive(); // only now: a clip goes to those who see it already
         bones.add(head);
         for (BlockPos p : bones) {
             BlockState s = level.getBlockState(p);
             level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, p, Block.getId(s));
             level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
-        if (by != null) c.setYRot((float) Math.toDegrees(Math.atan2(by.getZ() - c.getZ(), by.getX() - c.getX())) - 90);
-        c.setYBodyRot(c.getYRot());
-        c.setYHeadRot(c.getYRot());
-        c.arrive();
-        level.addFreshEntity(c);
         level.playSound(null, door, ModSounds.GREAT_CRAB_CRACK.get(), SoundSource.HOSTILE, 1.4F, 1.2F);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState()), door.getX() + 0.5, door.getY() + 1.5, door.getZ() + 0.5, 40, 1, 1, 1, 0.1);
         return c;
