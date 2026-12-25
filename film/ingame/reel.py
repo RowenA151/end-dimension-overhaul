@@ -25,7 +25,7 @@ def main(out, **k):
             else:
                 if m['source'] not in parts: parts[m['source']] = trailer.part(m['source'])
                 P = parts[m['source']]
-                air += [f"{s['name']}: {who} {what} {a:.1f} to {b:.1f} s" for what, all in (('walks on air', stage.on_air(P, m['dir'], next(q for q in P.list if q['name'] == m['shot']))), ('goes backwards', stage.backwards(m['dir'], P.actors))) for who, a, b in all if b > m.get('skip', 0) and a < m.get('skip', 0) + m.get('keep', s['dur'])]
+                air += [f"{s['name']}: {who} {what} {a:.1f} to {b:.1f} s" for what, all in (('walks on air', stage.on_air(P, m['dir'], next(q for q in P.list if q['name'] == m['shot']))), ('goes backwards', stage.backwards(P, m['dir'], next(q for q in P.list if q['name'] == m['shot'])))) for who, a, b in all if b > m.get('skip', 0) and a < m.get('skip', 0) + m.get('keep', s['dur'])]
                 if os.path.exists(f'{take}/pack.txt'): used.add(open(f'{take}/pack.txt').read())
         s['begins'] = at; at += m.get('keep', s['dur']) * m.get('slow', 1)
         if k.get('list'): print(f"{s['begins']:7.2f}  {at - s['begins']:5.2f}  {s['name']}")

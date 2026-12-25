@@ -194,6 +194,18 @@ def shoot(F, kind, only, settings):
 
 # ---- what is wrong with a shot, told from its marks and its pictures
 
+def carried(s, who, t): return any(b <= t <= e for b, e in s['more'].get('carried', {}).get(who, []))
+
+
+def runs(way):
+    """What one actor's marks say, cut where they are missing (out of the picture, carried): no speed is told across a gap."""
+    out = []
+    for q in way:
+        if not out or q[0] - out[-1][-1][0] > .4: out.append([])
+        out[-1].append(q)
+    return out
+
+
 def on_air(F, d, s):
     """What nobody can do, however the shot was meant: a player who stays level for over half a second with nothing underfoot (overhead, if they hang head-down).
     From the marks, so from the land it was filmed in: a place found in another world is told too. [(who, from, to)], in the shot's seconds."""
@@ -203,39 +215,46 @@ def on_air(F, d, s):
     for m in rows(f'{d}/marks.tsv'):
         if m[0] == 'camera' or m[3] == 'gone': continue
         a = F.actors.get(m[2], {})
-        if m[2] not in s['walk'] or float(m[5]) < 0 or float(m[3]) > 1 or float(m[6]) < 0 or float(m[4]) > 1: continue  # waits far off, or is out of the picture
+        if m[2] not in s['walk'] or not seen(m) or carried(s, m[2], float(m[1]) - t0): continue  # waits far off, or is out of the picture
         if a.get('type') == 'player' and not {'glide', 'swim', 'ride'} & set(a): way.setdefault(m[2], []).append((float(m[1]) - t0, float(m[9]), float(m[11].split()[1])))
-    for who, w in way.items():
-        since = None; w = [q for q in w if not any(b <= q[0] <= e for b, e in s['more'].get('carried', {}).get(who, []))]
-        for i in range(len(w) + 1):
-            j = i
-            while j and (i == len(w) or w[i][0] - w[j][0] < .2): j -= 1  # its speed over a fifth of a second: the heights are told to a tenth of a block
-            level = 0 < i < len(w) and min(q[1] for q in w[j:i + 1]) > .45 and abs(w[i][2] - w[j][2]) < 1 * (w[i][0] - w[j][0]) + .05 and w[i][2] > -100 and not any(0 < w[i][0] - k < 2 for k in soft)
-            if level: since = w[j][0] if since is None else since
-            elif since is not None:
-                if w[i - 1][0] - since > .55: got.append((who, since, w[i - 1][0]))
-                since = None
+    for who, all in way.items():
+        for w in runs(all):
+            since = None
+            for i in range(len(w) + 1):
+                j = i
+                while j and (i == len(w) or w[i][0] - w[j][0] < .2): j -= 1  # its speed over a fifth of a second: the heights are told to a tenth of a block
+                level = 0 < i < len(w) and min(q[1] for q in w[j:i + 1]) > .45 and abs(w[i][2] - w[j][2]) < 1 * (w[i][0] - w[j][0]) + .05 and w[i][2] > -100 and not any(0 < w[i][0] - k < 2 for k in soft)
+                if level: since = w[j][0] if since is None else since
+                elif since is not None:
+                    if w[i - 1][0] - since > .55: got.append((who, since, w[i - 1][0]))
+                    since = None
     return got
 
 
-def backwards(d, only=None):
-    """Who goes tail first for over half a second: [(who, from, to)]. A player may step back, so for one only a run counts."""
+def seen(m): return float(m[5]) >= 0 and float(m[3]) <= 1 and float(m[6]) >= 0 and float(m[4]) <= 1
+
+
+def backwards(F, d, s):
+    """Who goes tail first for over half a second: [(who, from, to)]. A player may step back, so for one only a run counts; carried= says that it is meant."""
     if not os.path.exists(f'{d}/shot.json'): return []
     t0, way, got = json.load(open(f'{d}/shot.json'))['t'][0], {}, []
     for m in rows(f'{d}/marks.tsv'):
-        if m[0] == 'camera' or m[2] in ('camera', 'place') or m[3] == 'gone' or len(m) < 13: continue
-        if float(m[5]) < 0 or float(m[3]) > 1 or float(m[6]) < 0 or float(m[4]) > 1: continue
+        if m[0] == 'camera' or m[2] in ('camera', 'place') or m[3] == 'gone' or len(m) < 13 or not seen(m) or carried(s, m[2], float(m[1]) - t0): continue
         x, _, z = map(float, m[11].split()); way.setdefault(m[2], []).append((float(m[1]) - t0, x, z, float(m[12])))
-    for who, w in way.items():
-        since, j, fast = None, 0, 3.5 if only and only.get(who, {}).get('type') == 'player' else 1.5
-        for i in range(1, len(w)):
-            while w[i][0] - w[j + 1][0] >= .3: j += 1
-            dt, x, z = w[i][0] - w[j][0], w[i][1] - w[j][1], w[i][2] - w[j][2]
-            wrong = dt < .6 and math.hypot(x, z) > fast * dt and abs((math.degrees(math.atan2(z, x)) - 90 - w[i][3] + 180) % 360 - 180) > 115
-            if wrong and since is None: since = w[j][0]
-            if since is not None and (not wrong or i == len(w) - 1):
-                if w[i][0] - since > .6: got.append((who, since, w[i][0]))
-                since = None
+    for who, all in way.items():
+        fast = 3.5 if F.actors.get(who, {}).get('type') == 'player' else 1.5
+        for w in runs(all):
+            since, j = None, 0
+            for i in range(1, len(w) + 1):
+                wrong = False
+                if i < len(w):
+                    while w[i][0] - w[j + 1][0] >= .3: j += 1
+                    dt, x, z = w[i][0] - w[j][0], w[i][1] - w[j][1], w[i][2] - w[j][2]
+                    wrong = math.hypot(x, z) > fast * dt and abs((math.degrees(math.atan2(z, x)) - 90 - w[i][3] + 180) % 360 - 180) > 115
+                if wrong: since = w[j][0] if since is None else since
+                elif since is not None:
+                    if w[i - 1][0] - since > .6: got.append((who, since, w[i - 1][0]))
+                    since = None
     return got
 
 
@@ -273,7 +292,7 @@ def faults(F, take, name):
             elif by.size and abs(float(on.mean()) - float(by.mean())) < 9 and on.std() < 22: say('melts into what is behind', m)
             if (s['title'] or s['text']) and a < 480 * .5 and c > 480 * .06 and e > 270 * .86 and b > 270 * .55: say('under the title', m)
     for who, a, b in on_air(F, d, s): found.append(f'!! {who} WALKS ON AIR ({a:.1f} to {b:.1f} s): reel.py will not cut it')
-    for who, a, b in backwards(d, F.actors): found.append(f'!! {who} GOES BACKWARDS ({a:.1f} to {b:.1f} s): reel.py will not cut it')
+    for who, a, b in backwards(F, d, s): found.append(f'!! {who} GOES BACKWARDS ({a:.1f} to {b:.1f} s): reel.py will not cut it')
     n = max(1, len({m[0] for m in marks}))
     for (what, who), ts in tally.items():
         if len(ts) / n >= .2 or what in ('is not there',) and len(ts) > 1: found.append(f'{who} {what}' + (f' ({ts[0]:.1f} to {ts[-1]:.1f} s)' if len(ts) < n else ''))

@@ -682,7 +682,7 @@ public final class Director {
         release();
         wait = (int) num(scene, shot == (int) num(scene, "firstShot", 0) ? "firstWait" : "wait", 60);
         settled = 0;
-        patience = System.nanoTime() + (far > 0 ? 20 : 120) * 1_000_000_000L; // the outermost chunks of a far shot may never come
+        patience = System.nanoTime() + 120_000_000_000L;
         step = Step.SETTLE;
     }
 
@@ -694,7 +694,11 @@ public final class Director {
     /** Whether every chunk round the camera has come, out to {@code land} chunks (the render distance by default, 8 at most). */
     private static boolean landed() {
         int r = (int) num(scene, "land", far > 0 ? far - 1 : Math.min(8, MC.options.getEffectiveRenderDistance() - 1)), x = Mth.floor(eye.x) >> 4, z = Mth.floor(eye.z) >> 4;
-        for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) if (i * i + j * j <= r * r && !MC.level.getChunkSource().hasChunk(x + i, z + j)) return System.nanoTime() > patience;
+        for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) if (i * i + j * j <= r * r && !MC.level.getChunkSource().hasChunk(x + i, z + j)) {
+            // the outermost chunks of a far shot may never come
+            if (System.nanoTime() > (far > 0 && i * i + j * j > 64 ? patience - 100_000_000_000L : patience)) continue;
+            return false;
+        }
         return true;
     }
 

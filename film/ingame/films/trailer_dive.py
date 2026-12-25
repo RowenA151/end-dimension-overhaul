@@ -18,7 +18,7 @@ F.room('edge', 6, eye=[(0, 3.4, .4, 5), (1.6, 4, -2, 4.6), (3, 4, -3.4, 3), (4.4
        far=12, title='Over the edge', text='The deep is right under you.')
 POT = [3100, 59, 3117]  # in a Chorus Grove, as in pl_grove
 F.room('drink', 5, at=POT, eye=[(0, -2.7, 1.5, -1.9), (2.2, -2.5, 1.45, -1.7), (3.2, -3, 1.7, -2.6), (5, -3.2, 1.8, -3)], look=[(0, -.6, 1.05, .8), (2.2, -.6, 1.1, .8), (3.4, 1.4, 1, 4), (5, 3, 1.2, 9)], fov=52, light=dict(key=[60, 30], fill=.5, exposure=1.1), wear=dict(traveler=dict(mainhand='minecraft:potion[minecraft:potion_contents={potion:"minecraft:swiftness"}]')),
-       walk=dict(traveler=[(0, -.7, .8), (2.4, -.7, .8), (3.2, 1, 3.4), (5, 6.5, 14)]), aim=dict(traveler=[(0, [-2, 1.5, -3]), (2, [-2, 1.5, -3]), (2.6, [5, 1.4, 11])]), does=[(.3, 'traveler', 'use')], act=dict(traveler=[(.75, 'drink'), (2.1, 'rest')]),
+       walk=dict(traveler=[(0, -.7, .8), (2.4, -.7, .8), (3.2, 1, 3.4), (5, 6.5, 14)]), aim=dict(traveler=[(0, [-2, 1.5, -3]), (2, [-2, 1.5, -3]), (2.6, [9.4, 1.4, 20])]), does=[(.3, 'traveler', 'use')], act=dict(traveler=[(.75, 'drink'), (2.1, 'rest')]),
        title='A potion', text='Speed, brewed on the spot.')
 SKY = dict(LOOKS['low'], fill=.5, exposure=1.2, haze=.003)
 CHASE = dict(look=[0, .2, 0], eyeOf='flyer', atOf='flyer', preroll=2, light=SKY, far=12)
