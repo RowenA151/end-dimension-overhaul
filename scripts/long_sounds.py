@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from small_sounds import p, part
-from sound_samples import SOURCES, hit, hits
+from sound_samples import SOURCES, bell, hit, hits, key
 from sound_synth import SR, eq, highpass, lowpass, mix, n_of, unit, wander
 
 TABLE = Path(__file__).resolve().parent.parent / "src/main/java/io/github/rowena151/endoverhaul/sound/LongTable.java"
@@ -163,8 +163,8 @@ long("custodian", -38, 20,  # millstones, and the bell metal in them
 long("lith", -38, 20,  # a stone that hums to itself on its way
      lambda R, n: 1.0 * lowpass(weave(R, "bowl_mid", n, 0.38, 2.6), 700) * swell(R, n, 0.2, 0.6) + 0.35 * lowpass(weave(R, "rainstick", n, 0.4, 1.8), 1300) * swell(R, n, 0.3, 1))
 long("chime_crawler", -46, 14,  # its glass answers every step and every sound
-     lambda R, n: weave(R, "sing_glass", n, 0.8, 2) * swell(R, n, 0.4, 0.9),
-     (2.5, 0.35, lambda R, i: hit("glass_strings", 3 * i, 0.5, 1.2 * p(R), fade=(0.004, 0.4))))
+     lambda R, n: weave(R, "sing_glass", n, key(5) / 1112, 2) * swell(R, n, 0.4, 0.9),
+     (2.5, 0.35, lambda R, i: bell("tiny_chimes_a", (8, 5, 7, 10, 6)[i % 5], 0.6)))
 long("onlooker", -44, 16,  # the hum of being looked at
      lambda R, n: lowpass(weave(R, "bowl_high", n, 0.45, 2.4), 1100) * swell(R, n, 0.5, 0.7) + 0.4 * lowpass(weave(R, "bowed_glass", n, 0.35, 1.8), 900) * swell(R, n, 0.3, 1),
      (6, 0.3, lambda R, i: part(R, i, "balloon", 0.4, 0.5 * p(R), fade=(0.15, 0.4))))
