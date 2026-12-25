@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -312,7 +313,7 @@ final class Lens {
         return s.live;
     }
 
-    /** One line for each subject: where it is in the picture (0 to 1 from the top left), how much of it shows, how it faces the camera, how far its feet are off the ground. */
+    /** One line for each subject: where it is in the picture (0 to 1 from the top left), how much of it shows, how it faces the camera, how far its feet are off the ground, where it is and which way its front is. */
     static void mark(Lens lens, List<Subject> cast, int shot, int frame, double t, Vec3 eye, Vec3 at, double fov, double aspect, List<String> out) {
         Vec3 f = at.subtract(eye).normalize(), r = new Vec3(-f.z, 0, f.x).normalize(), u = r.cross(f);
         double v = Math.tan(fov * Mth.DEG_TO_RAD / 2), h = v * aspect;
@@ -339,15 +340,32 @@ final class Lens {
                 y1 = Math.max(y1, y);
             }
             double face = e == null ? 0 : Mth.wrapDegrees(e.getYHeadRot() - (Mth.atan2(eye.z - e.getZ(), eye.x - e.getX()) * Mth.RAD_TO_DEG - 90));
-            double feet = 0;
-            if (e != null) {
-                Vec3 p = e.position();
-                BlockHitResult g = MC.level.clip(new ClipContext(p.add(0, 0.6, 0), p.add(0, -4, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, MC.player));
-                feet = p.y - (g.getType() == HitResult.Type.MISS ? p.y - 4 : g.getLocation().y);
-            }
-            out.add(String.format(Locale.ROOT, "%d\t%d\t%.3f\t%s\t%.3f\t%.3f\t%.3f\t%.3f\t%.2f\t%.0f\t%.2f\t%b\t%.1f %.1f %.1f", shot, frame, t, s.name == null ? "place" : s.name, x0, y0, x1, y1, seen(eye, b), face, feet, stuck,
-                    e == null ? 0 : e.getX(), e == null ? 0 : e.getY(), e == null ? 0 : e.getZ()));
+            double feet = e == null ? 0 : feet(e);
+            out.add(String.format(Locale.ROOT, "%d\t%d\t%.3f\t%s\t%.3f\t%.3f\t%.3f\t%.3f\t%.2f\t%.0f\t%.2f\t%b\t%.1f %.1f %.1f\t%.0f", shot, frame, t, s.name == null ? "place" : s.name, x0, y0, x1, y1, seen(eye, b), face, feet, stuck,
+                    e == null ? 0 : e.getX(), e == null ? 0 : e.getY(), e == null ? 0 : e.getZ(), e == null ? 0 : front(e)));
         }
+    }
+
+    /** Which way its front is drawn. */
+    private static double front(Entity e) {
+        if (e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon d) return Mth.wrapDegrees(d.getLatencyPos(7, 1)[0] + 180);
+        return Mth.wrapDegrees(e instanceof LivingEntity l ? l.yBodyRot : e.getYRot());
+    }
+
+    /** How far {@code e} is off what it stands on (4 at most, less than nothing: sunk in): the nearest under its middle and its corners, or over them if it hangs head-down. */
+    private static double feet(Entity e) {
+        if (e.isInWater()) return 0;
+        boolean over = e instanceof LivingEntity l && io.github.rowena151.endoverhaul.gravity.Upfall.headDown(l);
+        double way = over ? 1 : -1, foot = over ? e.getY() + e.getBbHeight() : e.getY(), half = Math.min(0.15, e.getBbWidth() / 2), least = 4;
+        for (int i = 0; i < 5; i++) {
+            Vec3 p = new Vec3(e.getX() + (i == 0 ? 0 : (i & 1) == 0 ? half : -half), foot, e.getZ() + (i == 0 ? 0 : i < 3 ? half : -half));
+            BlockHitResult g = MC.level.clip(new ClipContext(p.add(0, -way * 0.6, 0), p.add(0, way * 4, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, MC.player));
+            double off = g.getType() == HitResult.Type.MISS ? 4 : (g.getLocation().y - foot) * way;
+            if (i == 0 && off < 0.3) return off;
+            if (i > 0 && off < least) least = Math.max(0, off); // a corner in the wall beside it isn't sunk
+            else if (i == 0) least = off;
+        }
+        return least;
     }
 
     void mark(int n, int frame, double t, Vec3 eye, Vec3 at, double fov, List<String> out) {

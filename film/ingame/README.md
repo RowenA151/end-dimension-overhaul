@@ -24,6 +24,7 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   (`station.py` does so by itself); without one it takes 10 to 20 s a small picture, so draft with our own pack, which has the same lights in the same places. The edited pack is never passed on.
 - How a player moves: Fresh Animations with its Player Extension and Just Expressions (`PLAYER=fm` before `open` for Fresh Moves instead), Better Combat's stances and blows
   (`(1.2, 'traveler', 'attack', 'foe', 'slam')`: right, left, stab, slam, uppercut, wide, back, down, heavy, spin; `BLOWS` in `studio.py`; the blow lands at the time you give).
+  An actor keeps the last pose of its last blow until it strikes again: end a fight with `right`, which ends on both feet; after `slam` it stands there with a knee up.
   `(2, 'traveler', 'jump')` is a jump (0.6 s, 1.25 blocks), `(2, 'traveler', 'jump', dict(gravity=.25))` one near a Drift Crystal (2 s, 4 blocks; off a high place it drifts down to whatever `walk` leads to); `(2, 'traveler', 'fall', dict(high=9, back=.35))` a fall that ends there, `back` the share of its speed that soft ground gives back; a height in `walk` is no jump, since a player's feet are always set on the ground.
   Thrown or lifted higher than that: `keys, landing = F.hop(t, from, to, high)` for `walk`, with `off=dict(traveler=[(t, landing)])`, where the heights in `walk` count (`films/pl_duskcap.py`).
   `films/moves.py` shows them: draft it with `fps=12` after a change.
@@ -64,7 +65,8 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   school, or the first second is lit wrongly). Wild creatures are gone at once when the traveler is more than 128 blocks off: park them near (`walk`). `gametime=40000` for a film keeps the drifting clouds
   the same in every take. A particle within 2.5 blocks of the camera is not drawn. A creature does something of its own by `(t, dict(do='call', tag='veilwing', what='goFeed'))` (a public method of it; `company.visit` is one of what its `company()` gives), and swims to another by `do='go'`. `args=['idle_tend', [x, y, z]]` hands such a method words, whole numbers and places (these, and `pos`, in the world's coordinates); `do='blink', pos=` sends an Enderman elsewhere so that others notice;
   `do='arrow', **{'with': 'traveler'}` shoots at it from there (a sky dragon only rolls away while it hunts: `what='hunt'` first). A chained Stilled tries to blink no sooner than 10 s after it appeared, a Shellward peeks no sooner than 5. Examples: `films/cityfolk.py`, `films/dodge.py`. `ask "flat x y z r"` lists
-  level places up there. `along=dict(flyer='ray0')` in place of `beside` keeps those places counted from the creature all through the shot;
+  level places up there. `far=16` on a shot draws 16 chunks round the camera instead of 9 for as long as it runs, for a view down from the sky (slow in the cloud). One dive through all three layers: `films/trailer_dive.py`.
+  `along=dict(flyer='ray0')` in place of `beside` keeps those places counted from the creature all through the shot;
   `watch=dict(traveler='lance')` turns an actor to whichever of lance0, lance1 ... is about to strike; `facing=0` counts the camera's side from that heading instead of the creature's own. Two config keys
   can share a name: write `skyfish.fleeRange`, or the setting lands on another creature. A school keeps to its spot with a small `radius` in `F.school`; what wild creatures do differs a little in each take, so look at every take. Example: `films/eco_sky.py`.
 - Several creatures that act together on time: `films/hard_crabs.py` (two trade houses, answer the breath, hide), `hard_chimes.py` (a pack round a player), `hard_veil.py` (a stoop, a catch, two that change places). All they do is the game's own;
@@ -81,6 +83,9 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   from the shot of that name: no creature is sent away in between, and the two are filmed again together.
   Example: `films/dg_hollow_pith.py`.
   `(.4, 'traveler', 'gust', {'pos': CORE, 'from': [x, y, z], 'to': [x, y, z], 'warn': 40})` blows a trial's pushing beam along that line while the trial is on (`films/dg_long_road.py`, which also shows how to hold back the trial's own waves).
+- `!! traveler WALKS ON AIR (1.0 to 2.5 s)` in a list of faults: a player who stays level with nothing underfoot. The land changed under an old place, or the shot needs `flip`. `ask "heights X Y Z 9 1"` finds the ground;
+  `reel.py` will not cut such a shot, nor one with `!! dragon GOES BACKWARDS`. An actor that is a creature looks along its way by itself once it moves, so give it no `aim` for that. `carried=dict(rider=[(.4, 3.6)])` says that a beam does carry them just then, or that they go backwards on purpose (a blast, a dodge). `flip=dict(traveler=[(0, 4)])` has a player hang head-down for that time, feet at the walk's height + 1.8 (a ceiling of Upfall crystals: `films/pl_inverted.py`).
+  A player without `floor` falls, never runs, wherever nothing is underfoot; a `F.swimmer` lies flat and swims.
 - A player who climbs, jumps or falls: a second actor without `floor` and with `feel=1`, whose path gives every height; the game sees it on the ground only where it stands on
   something, so the pack's climb and fall play. Example: `climber` in `films/pl_kelp.py`.
 - `(1.5, 'traveler', 'mine', (x, y, z))` breaks a block with what is held (an urn with a sword spills what is in it); `ask "ribbons X Z R"` lists the Wayposts and wind fins within R blocks. Example: `films/pl_ribbons.py`.
@@ -138,6 +143,7 @@ What the game itself is to do (since the enhancements film, `film/ingame/enhance
 - Every sound the game plays is written to `out/sounds.tsv` with its scene time, place and the camera's, so the cut can use the game's own.
 - The lineup's stills come from the same stage: `only=gear-upfall,charge-moonfish fps=4`.
 - Give each shot its own stretch of the clock, and summon creatures on the ground's real height: one block too low and they suffocate, flashing red.
+- The game dies a few seconds after it opened, without a crash report (`exit value 132`): the graphics driver's cache was made on another machine. Delete `~/.cache/mesa_shader_cache` and open again with `MESA_SHADER_CACHE_DISABLE=true`.
 
 Credits, wherever a film made with them is shown: Fresh Animations and its Player Extension by FreshLX, Just Expressions by saphire.vt (CC BY-NC-SA 4.0), Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), Better Combat by ZsoltMolnarrr, MB-3D Items Pack by mbanders (MIT),
 Rethinking Voxels by gri573 on Complementary Shaders by EminGT, Better Clouds by Qendolin. No pack files here.

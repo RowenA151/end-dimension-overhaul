@@ -44,7 +44,7 @@ F.room('wave', 6, at=CORE, eye=[(0, -3.2, 2.2, 6.6), (6, -2.6, 1.9, 6.2)], look=
        walk=dict(traveler=[(0, -2.2, 2.8), (1, -1.4, 2.9), (2, -2.1, 2.7), (3.6, -1.2, 2.3), (6, -1.8, 2.8)]), aim=dict(traveler=[(0, 'foe'), (2.8, 'foe'), (3.2, 'two')]), wear=SW,
        does=trial(2.9, 1, 1) + [(.5, 'traveler', 'attack', 'foe'), (1.8, 'traveler', 'attack', 'foe'), (3.7, 'traveler', 'attack', 'two'), (4.8, 'traveler', 'attack', 'two')],
        title='Waves of Shulkers', text='Some wear their shells, some fight without.')
-F.room('fall', 5.5, at=CORE, eye=[(0, .8, 1.6, 9.6), (5.5, .2, 1.6, 9)], look=[-1.4, 2.3, 3.4], fov=68, light=IN, preroll=6.4, cast=[('foe', 'endoverhaul:shellward', [2.6, 3], 90, 'UUID:[I;7,7,7,2]')],
+F.room('fall', 5.5, at=CORE, carried=dict(traveler=[(2, 4)]), eye=[(0, .8, 1.6, 9.6), (5.5, .2, 1.6, 9)], look=[-1.4, 2.3, 3.4], fov=68, light=IN, preroll=6.4, cast=[('foe', 'endoverhaul:shellward', [2.6, 3], 90, 'UUID:[I;7,7,7,2]')],
        walk=dict(traveler=[(0, -1, 4), (2.2, -1, 4), (3, -4, 3.4), (5.5, -4.4, 3.2)]), aim=dict(traveler=[(0, 'foe'), (1.6, 'foe'), (1.9, [-1, 6, 4]), (2.3, [-6, 1.6, 3]), (3.2, [-1, .8, 4])]), wear=SW,
        does=trial(5.6, 3, 2), title='Falling crystal', text='Crumbs trickle down first. Move before it lands.')
 F.room('vault', 5.5, at=VAULT, eye=[(0, -3.3, 2, 3.2), (5.5, -2.7, 1.7, 2.6)], look=[-.4, .8, -.1], light=IN, walk=dict(traveler=[(0, -4.6, -.8), (1.4, -1.5, -.5)]), aim=dict(traveler=[(0, [0, .7, 0])]), wear=BARE,

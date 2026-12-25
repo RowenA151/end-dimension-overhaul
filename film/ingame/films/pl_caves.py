@@ -34,7 +34,7 @@ F.room('choir', 3.5, at=CRYSTAL, eye=[(0, -3, 7.4, -11.5), (4, -2.2, 7.2, -10.8)
 MOTHS = [(f'm{i}', 'endoverhaul:chorus_moth', [x, y, z], 0) for i, (x, y, z) in enumerate([(-3, 2, 2), (-2, 3, 4), (0, 2.5, 5), (2, 3, 2), (1, 2, 1), (-1, 4, 1)])]
 LAMP = dict(traveler=dict(mainhand='minecraft:lantern'))
 PAPER = dict(lamp=[.7, .5, .36], glow=.6, bloom=.12, exposure=1.3)  # the roosts as lamps of paper, not white holes
-F.room('lantern', 3, at=LANTERN, eye=[(0, 9.5, 3.4, 5.5), (3.5, 8.5, 3.2, 5)], look=[-1, 3, 0], light=PAPER, walk=dict(traveler=[(0, 2.4, 1.6), (3, 4.2, 1.8)]), wear=LAMP, cast=MOTHS, preroll=5,
+F.room('lantern', 3, at=LANTERN, eye=[(0, 9.5, 3.4, 5.5), (3.5, 8.5, 3.2, 5)], look=[-1, 3, 0], light=PAPER, walk=dict(traveler=[(0, 2.6, 1.7), (3, 4.2, 1.8)]), wear=LAMP, cast=MOTHS, preroll=5,
        title='Lantern Hollow', text='Moth Roosts light the room. Chorus Moths come to a light in your hand.')
 MARK = (4394, 25, 3159)  # the one brick in the wall that closes the niche
 F.room('lead', 3.5, at=LANTERN, eye=[(0, 9.4, 3, 6), (4, 8.6, 2.6, 6.6)], look=[4.8, .9, 10], light=PAPER, walk=dict(traveler=[(0, 7, 4.5), (1.4, 6.4, 9.6)]), aim=dict(traveler=[(0, [4.5, .5, 10])]), wear=LAMP,

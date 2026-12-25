@@ -35,7 +35,7 @@ F.room('crowns', 4, at=GROVE, eye=[(0, 3.2, 1.3, 4.4), (4, 3, 1.4, 2.6)], look=[
 F.room('egg', 4, eye=[(0, *P(2.2, .9, -3.6)), (4, *P(1.9, .8, -2.9))], look=[(0, *P(.2, 1.1, 1)), (4, *P(.2, 1.1, 1))], fov=52, light=E.OPEN, cast=E.CRYSTALS, builds=1, at=[X, Y, Z], walk=walk((0, -1.4, 6), (2.6, -.5, 1.6)), aim=dict(traveler=[(0, P(.5, .8, .5))]),
        does=[*E.LIVES, CLEAN, (-.8, f'execute in minecraft:the_end positioned {X + GROUND[0]} 60 {Z + GROUND[1]} positioned over motion_blocking run setblock ~ ~ ~ minecraft:dragon_egg')])
 K = lambda *keys: [(t, *P(x, y, z)) for t, x, y, z in keys]
-F.room('dive', 6.5, eye=K((0, 9, 1.4, -10), (3, 8.4, 1.2, -9.4), (6.5, 8, 1.6, -9)), look=K((0, 0, 7, 4), (2.2, 0, 7, 3), (3.4, 0, 3, 0), (6.5, 0, 2.6, 0)), fov=72, light=E.OPEN, preroll=2.5,
+F.room('dive', 6.5, carried=dict(traveler=[(2, 4)]), eye=K((0, 9, 1.4, -10), (3, 8.4, 1.2, -9.4), (6.5, 8, 1.6, -9)), look=K((0, 0, 7, 4), (2.2, 0, 7, 3), (3.4, 0, 3, 0), (6.5, 0, 2.6, 0)), fov=72, light=E.OPEN, preroll=2.5,
        walk=walk((0, 0, 0), (2.3, 0, 0), (3.2, 4.6, -4.2), (4.6, 5, -4.6), (5.2, 3.4, -3)), aim=dict(traveler=[(0, [GROUND[0], 26, GROUND[1] + 6]), (2.6, [GROUND[0], 20, GROUND[1] + 4]), (3.6, [GROUND[0], 6, GROUND[1]])]), wear=SW,
        **fight([10, 30, -30], 'STARFALL_DIVE', 0, more=[(5.3, 'traveler', 'attack', 'dragon', 'down'), (6, 'traveler', 'attack', 'dragon', 'right')]))
 F.room('sweep', 6, eye=K((0, 12, 1.6, -9), (6, 13, 2, -7)), look=K((0, -2, 6, 3), (6, -3, 5, 3)), fov=70, light=E.OPEN, preroll=2.5, walk=walk((0, 0, 0), (1.6, 0, 0), (3.6, -8, -4), (6, -12, -2)), aim=dict(traveler=[(0, 'dragon')]), wear=SW, **fight([4, 24, -34], 'BREATH_SWEEP', -1.5))

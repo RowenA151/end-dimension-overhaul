@@ -52,6 +52,7 @@ POSES = dict(
     whisper=dict(armR=[96, 18, 30, 30, 118], torso=[20, 0, 0], head=[-6, 0, 10], hips=[0, -1, 1]),
     listen=dict(armR=[112, 34, 0, 20, 128], torso=[8, 0, -12], head=[0, -30, -14]),
     grab_head=dict(arm=[128, 24, 14, 20, 122], torso=[-4, 0, 0], shoulders=[1.2, 0, 0]),
+    drink=dict(armR=[80, 0, 24, 10, 100], torso=[-4, 0, 0], head=[-13, 0, 0]),
     peer=dict(armR=[118, 26, 22, 10, 108], torso=[14, 0, 0], head=[-6, 0, 0], hips=[0, -.6, 1]),
 )
 

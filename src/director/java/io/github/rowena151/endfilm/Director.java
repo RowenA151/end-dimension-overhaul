@@ -391,7 +391,7 @@ public final class Director {
     static Vec3 floored(Vec3 p, boolean ask) {
         if (!ask || MC.level == null) return p;
         double top = -1.0E9;
-        for (double[] d : new double[][] {{0, 0}, {.29, .29}, {-.29, .29}, {.29, -.29}, {-.29, -.29}}) {
+        for (double[] d : new double[][] {{0, 0}, {.12, .12}, {-.12, .12}, {.12, -.12}, {-.12, -.12}}) { // the game lets a player stand by the last bit of a corner, which looks like standing on air
             Vec3 a = p.add(d[0], 2.2, d[1]);
             var hit = MC.level.clip(new net.minecraft.world.level.ClipContext(a, a.add(0, -8, 0), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, MC.player));
             if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) top = Math.max(top, hit.getLocation().y);
@@ -669,6 +669,9 @@ public final class Director {
         if (s.has("see")) eye = origin.add(s.has("near") ? new Vec3(s.getAsJsonArray("near").get(0).getAsDouble(), s.getAsJsonArray("near").get(1).getAsDouble(), s.getAsJsonArray("near").get(2).getAsDouble()) : Vec3.ZERO).add(0, 3, 0);
         else camera(shotStart);
         if (cleaned(s)) clear();
+        if (usual == 0) usual = MC.options.renderDistance().get();
+        far = (int) num(s, "far", 0);
+        MC.options.renderDistance().set(far > 0 ? far : usual);
         command(String.format(java.util.Locale.ROOT, "execute in " + stage.location() + " run tp @a %.3f %.3f %.3f", eye.x, eye.y - 1.62, eye.z));
         if (scene.has("gametime")) { // the sky's clouds drift by the world's age: the same for every take
             MinecraftServer server = MC.getSingleplayerServer();
@@ -683,13 +686,19 @@ public final class Director {
         step = Step.SETTLE;
     }
 
+    /** The chunks one sees by default, and those this shot asks for ({@code far}, 0: the default): from up in the sky the land is far below. */
+    private static int usual, far;
     private static int settled;
     private static long patience;
 
     /** Whether every chunk round the camera has come, out to {@code land} chunks (the render distance by default, 8 at most). */
     private static boolean landed() {
-        int r = (int) num(scene, "land", Math.min(8, MC.options.getEffectiveRenderDistance() - 1)), x = Mth.floor(eye.x) >> 4, z = Mth.floor(eye.z) >> 4;
-        for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) if (i * i + j * j <= r * r && !MC.level.getChunkSource().hasChunk(x + i, z + j)) return System.nanoTime() > patience;
+        int r = (int) num(scene, "land", far > 0 ? far - 1 : Math.min(8, MC.options.getEffectiveRenderDistance() - 1)), x = Mth.floor(eye.x) >> 4, z = Mth.floor(eye.z) >> 4;
+        for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) if (i * i + j * j <= r * r && !MC.level.getChunkSource().hasChunk(x + i, z + j)) {
+            // the outermost chunks of a far shot may never come
+            if (System.nanoTime() > (far > 0 && i * i + j * j > 64 ? patience - 100_000_000_000L : patience)) continue;
+            return false;
+        }
         return true;
     }
 
