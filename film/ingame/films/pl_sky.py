@@ -21,7 +21,7 @@ def dragon(at, yaw, base, over, **box):
     return ('veilwing', 'endoverhaul:sky_dragon', at, yaw, f'Island:{n - (1 << 64) if n >> 63 else n}L,IslandRadius:12')
 
 
-F.room('shoal', 3.5, eye=[(0, 78, 24, -34), (4, 70, 20, -32)], look=[0, -2, -4], fov=58, light=SKY, walk=AWAY, fly=dict(flyer=[(-1, 74, 21.4, -30), (0, 70, 20.4, -29), (4, 53, 15.6, -23), (5, 49, 14.5, -22)]),
+F.room('shoal', 3.5, eye=[(0, 78, 24, -34), (4, 70, 20, -32)], look=[0, -2, -4], fov=58, light=SKY, walk=dict(traveler=[(0, 110, 10, -46)]), fly=dict(flyer=[(-1, 74, 21.4, -30), (0, 70, 20.4, -29), (4, 53, 15.6, -23), (5, 49, 14.5, -22)]),
        title='Starward Shoals', text='Islands shaped like fish, all pointing to the nearest Halo.')
 F.room('vent', 3.5, at=CAVE, eye=[(0, -4.4, 22.8, 9.4), (4, -4, 22.6, 9)], look=[(0, 0, 21, 0), (1.6, 0, 22.6, 0), (2.6, .4, 22.4, .8), (4, 1.2, 21.4, 2)], fov=66, light=SKY, flip=dict(rider=[(-1.2, 2.5)]), walk=dict(rider=[(0, 0, 13, 0), (1.5, 0, 21, 0), (2.1, 0, 23.8, 0), (2.5, 1, 24.6, 1.4), (2.9, 2.2, 23.8, 3), (3.4, 3, 20.6, 4.2), (4, 3.2, 20.5, 4.6)]), aim=dict(rider=[(0, [5, 26, 12])]),
        title='A Great Shoal', text='It is hollow. The beam in its cave turns you over and lifts you out on top.')
