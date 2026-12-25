@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.boss.GatheredHand;
 import io.github.rowena151.endoverhaul.boss.TheGathered;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
@@ -15,6 +16,12 @@ public class GatheredRenderer extends GeoEntityRenderer<TheGathered> implements 
         super(ctx, new NamedGeoModel<>(TheGathered.MODEL));
         shadowRadius = 1.8F;
         addRenderLayer(new MaskGlowLayer<>(this));
+    }
+
+    /** Red for a moment as it is struck, but not all through its death: that is a scene of its own. */
+    @Override
+    public int getPackedOverlay(TheGathered boss, float u, float partialTick) {
+        return OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(boss.hurtTime > 0));
     }
 
     @Override

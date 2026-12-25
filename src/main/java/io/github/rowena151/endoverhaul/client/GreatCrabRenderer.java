@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.rowena151.endoverhaul.boss.GreatCrab;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
@@ -14,6 +15,12 @@ public class GreatCrabRenderer extends GeoEntityRenderer<GreatCrab> implements Q
         super(ctx, new NamedGeoModel<>(GreatCrab.MODEL));
         shadowRadius = 2.6F;
         addRenderLayer(new MaskGlowLayer<>(this)); // the light in the sockets of its house, and its eyes a little
+    }
+
+    /** Red for a moment as it is struck, but not all through its death: that is a scene of its own. */
+    @Override
+    public int getPackedOverlay(GreatCrab boss, float u, float partialTick) {
+        return OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(boss.hurtTime > 0));
     }
 
     @Override
