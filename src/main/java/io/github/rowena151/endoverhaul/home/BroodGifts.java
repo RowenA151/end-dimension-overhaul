@@ -16,6 +16,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
@@ -45,6 +46,9 @@ public final class BroodGifts {
         Homes.Home h = homes.byHeart(pos);
         if (h == null || !takes(level, h, pos)) {
             level.playSound(null, pos, ModSounds.BROOD_HEART_BEAT.get(), SoundSource.BLOCKS, 0.5F, 0.7F);
+            Says why = says(level, pos);
+            if (by != null) by.displayClientMessage(why == null ? Component.translatable("message.endoverhaul.brood_heart.nobody")
+                    : Component.translatable("jade.endoverhaul.brood_heart." + why.key(), why.a(), why.b()), true);
             return false;
         }
         Vec3 at = Vec3.atCenterOf(pos).add(0, 0.35, 0);
