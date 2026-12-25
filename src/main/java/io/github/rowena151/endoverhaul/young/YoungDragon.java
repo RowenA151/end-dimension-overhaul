@@ -525,21 +525,51 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         return false;
     }
 
-    /** Lands within 8 blocks of {@code about} (beside {@code by}, if given: level with them, and not on them). */
+    /** Lands within {@link #REACH} blocks of {@code about} (beside {@code by}, if given: level with them, and not on them). */
     private boolean landNear(BlockPos about, @Nullable Player by) {
         for (int i = 0; i < 24; i++) {
-            int x = about.getX() + random.nextInt(17) - 8, z = about.getZ() + random.nextInt(17) - 8;
-            if (!level().hasChunk(x >> 4, z >> 4)) continue;
-            int y = ground(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            if (y <= level().getMinBuildHeight() + 5) continue;
-            if (by != null && (Math.abs(y - by.getY()) > 6 || Math.hypot(x + 0.5 - by.getX(), z + 0.5 - by.getZ()) < getBbWidth())) continue;
-            Vec3 at = new Vec3(x + 0.5, y, z + 0.5);
-            if (!openAbove(at)) continue;
+            // one raised at a nest rests by it, not on the land under its island; another's home may be a treetop
+            double rise = by != null ? 6 : heart != null ? SAME_ISLAND : Double.MAX_VALUE;
+            Vec3 at = openSpot(about.getX() + random.nextInt(2 * REACH + 1) - REACH, about.getZ() + random.nextInt(2 * REACH + 1) - REACH,
+                    by != null ? by.getY() : about.getY(), rise);
+            if (at == null || by != null && Math.hypot(at.x - by.getX(), at.z - by.getZ()) < getBbWidth()) continue;
             perchSpot = at;
             setMode(LAND_MODE, 400);
             return true;
         }
         return false;
+    }
+
+    /**
+     * Where one that comes out of the egg at {@code about} has room for its whole body: the nearest open ground, or the air
+     * right over it. Set down among a nest's boughs it would never get out of them.
+     */
+    public Vec3 roomBy(BlockPos about) {
+        Vec3 best = null, from = Vec3.atBottomCenterOf(about);
+        for (int x = -REACH; x <= REACH; x++)
+            for (int z = -REACH; z <= REACH; z++) {
+                Vec3 at = openSpot(about.getX() + x, about.getZ() + z, about.getY(), SAME_ISLAND);
+                if (at != null && (best == null || at.distanceToSqr(from) < best.distanceToSqr(from))) best = at;
+            }
+        if (best != null) return best;
+        double top = from.y;
+        for (int x = -REACH; x <= REACH; x++) for (int z = -REACH; z <= REACH; z++) top = Math.max(top, surface(from.add(x, 0, z)));
+        return new Vec3(from.x, top + 1, from.z); // it takes wing from there
+    }
+
+    /** How far over or under its home the ground still counts as its island's, not as land far below the edge. */
+    private static final int SAME_ISLAND = 12;
+    /** How far from its home it comes down, in blocks along each axis. */
+    private static final int REACH = 8;
+
+    /** The ground at {@code x}, {@code z}, at most {@code rise} over or under {@code height}; null if it can't sit there. */
+    @Nullable
+    private Vec3 openSpot(int x, int z, double height, double rise) {
+        if (!level().hasChunk(x >> 4, z >> 4)) return null;
+        int y = ground(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        if (y <= level().getMinBuildHeight() + 5 || Math.abs(y - height) > rise) return null;
+        Vec3 at = new Vec3(x + 0.5, y, z + 0.5);
+        return openAbove(at) ? at : null;
     }
 
     /** How far over the ground (and whoever stands on it) it comes in to land. */
