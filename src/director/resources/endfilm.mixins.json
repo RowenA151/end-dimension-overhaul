@@ -1,2 +1,2 @@
 { "required": true, "minVersion": "0.8", "package": "io.github.rowena151.endfilm.mixin", "compatibilityLevel": "JAVA_21",
-  "client": ["BonesMixin", "EntityLightMixin", "EntityTurnMixin", "GlfwTimeMixin", "HandMixin", "IrisMemoryMixin", "IrisShadowMixin", "IrisTimerMixin", "LensParticleMixin", "PoseMixin"], "injectors": { "defaultRequire": 0 } }
+  "client": ["BonesMixin", "EntityLightMixin", "EntityTurnMixin", "GlfwTimeMixin", "HandMixin", "IrisMemoryMixin", "IrisShadowMixin", "IrisTimerMixin", "LensParticleMixin", "PilotSkinMixin", "PoseMixin"], "injectors": { "defaultRequire": 0 } }

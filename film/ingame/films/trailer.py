@@ -14,7 +14,7 @@ from studio import Film
 
 PLAN = []
 CREDITS = r'\N'.join(('{\\fs44}End Dimension Overhaul  ·  NeoForge 1.21.1{\\fs34}', '', 'Filmed in the game. Player: Fresh Animations Player Extension by FreshLX,', 'Just Expressions by saphire.vt (CC BY-NC-SA 4.0), Better Combat by ZsoltMolnarrr', 'Vanilla creatures: Fresh Animations by FreshLX. Items: MB-3D by mbanders',
-                          'Light: Rethinking Voxels by gri573, edited, on Complementary by EminGT'))
+                          'Flight: Aileron by Team Lodestar. Light: Rethinking Voxels by gri573, edited, on Complementary by EminGT'))
 
 
 def act(name, *shots):
@@ -29,7 +29,7 @@ BARE = ['execute in minecraft:the_end run fill -5898 58 -1052 -5876 72 -1028 air
 
 # Dimensional Tears are no longer part of the land (2026-12-25): those that still stand in the film world near a shot go before it
 TEARS = ['execute in minecraft:the_end run fill %d %d %d %d %d %d minecraft:air' % (x, y, z, x, y + 2, z) for x, y, z in ((4062, 61, 3943), (4072, -55, -1227), (4047, -20, -1381))]
-DEPTH = [(0, 421), (2.6, 402), (5.2, 352), (7, 306), (8.8, 258), (10.6, 208), (12.4, 160), (14.2, 112), (16.2, 52), (18, 6), (19.6, -22), (21.4, -34), (23.4, -33), (24.5, -30)]
+DEPTH = [(0, 420), (1, 413), (2, 399), (3, 369), (4, 326), (5, 277), (6, 240), (7, 205), (8, 175), (9, 151), (10, 116), (11, 72), (12, 29), (13, -11), (14, -30), (15, -35), (15.5, -35)]  # as the flight's own log tells it
 
 # 1. what everybody came for, in the End as the game has it by itself, and whether that was all
 act('home',
@@ -42,7 +42,7 @@ act('home',
 # 2. the land
 act('land',
     ('pl_shelf', 'land', 5, dict(fade=(1, 0), hush=.5, card=[(.8, 4.8, '{\\fs92}THE TRUE{\\fs270}\\NEND', 'T')])),
-    ('pl_wastes', 'land', 5, dict(keep=3.2)), ('trailer_own', 'grove', 4, dict(keep=3.4)), ('trailer_dive', 'crownfly', 5.5, dict(exposure=0.85, skip=.4, keep=4.4)), ('trailer_dive', 'kelpfly', 5.5, dict(exposure=0.8, skip=.4, keep=4.4)),
+    ('pl_wastes', 'land', 5, dict(keep=3.2)), ('trailer_own', 'grove', 4, dict(keep=3.4)), ('trailer_dive', 'crownfly', 5.5, dict(exposure=0.85, skip=.3, keep=4)), ('trailer_dive', 'kelpfly', 5.5, dict(exposure=0.8, skip=.4, keep=4.4)),
     ('pl_duskcap', 'bounce', 4.2), ('trailer_dive', 'ribbonfly', 5.5, dict(exposure=0.9, skip=.4, keep=4.4)), ('trailer_dive', 'fen', 4.5, dict(exposure=0.95, keep=3.2)), ('pl_obsidian', 'wave', 5, dict(exposure=0.8, keep=2.8)),
     ('pl_inverted', 'step', 3.3), ('pl_inverted', 'caught', 4.5), ('pl_inverted', 'walk', 3.5, dict(keep=3)), ('pl_inverted', 'wings', 5, dict(keep=4)))
 # 3. who lives there
@@ -60,9 +60,9 @@ act('first',
     ('pl_well', 'sink', 4.5, dict(exposure=0.75, skip=.9, keep=3.4, fade=(0, .5))))
 # 5. under it all
 act('deep',
-    (None, 'below', .375), ('trailer_dive', 'edge', 6, dict(skip=.58, keep=4.71)),  # after that the camera goes through a pillar
+    (None, 'below', .375), ('trailer_dive', 'edge', 6, dict(skip=.3, keep=4.71)),
     ('pl_caves', 'choir', 3.5, dict(exposure=2.2, look=[(0, 0, 2.2, 0)], keep=2.8)), ('pl_caves', 'lantern', 3, dict(keep=2.7)), ('pl_deep', 'spout', 3.5, dict(keep=3)), ('pl_deep', 'waters', 3.5, dict(keep=3)),
-    ('trailer_dive', 'bell', 5, dict(skip=1.2, keep=3.6)), ('pl_deep', 'hushed', 4.5, dict(keep=2.8)), ('pl_deep', 'breath', 4))
+    ('trailer_dive', 'bell', 5, dict(skip=.6, keep=3.6)), ('pl_deep', 'hushed', 4.5, dict(keep=2.8)), ('pl_deep', 'breath', 4))
 # 6. what was built there, and what it does to visitors
 act('halls',
     ('dg_strayed_halls', 'far', 4, dict(fade=(.5, 0), card=[(.6, 3.6, 'Somebody built all this.', 'L')])), ('trailer_dive', 'city', 4, dict(keep=2.8)), ('trailer_dive', 'across', 4.5, dict(keep=3.1)),
@@ -82,9 +82,9 @@ act('dragon',
 # 9. and then: up, and from there all the way down
 act('sky',
     (None, 'opens', 3, dict(card=[(.5, 2.8, 'Then the sky opens.', 'C')])),
-    ('trailer_dive', 'charge', 3, dict(exposure=0.85, keep=2.3, extra=TEARS)), ('trailer_dive', 'launch', 3.4, dict(exposure=0.85, keep=3.1, extra=TEARS)),
+    ('trailer_dive', 'launch', 6, dict(exposure=0.85, skip=.6, keep=4.6, extra=TEARS)),
     ('pl_sky', 'shoal', 3.5, dict(keep=3)), ('eco_sky', 'glide', 5, dict(keep=3.8)), ('pl_sky', 'halo', 3), ('pl_sky', 'eggs', 4, dict(keep=3.2)), ('pl_nests', 'fight', 4.5, dict(keep=4)), ('hard_veil', 'stoop', 3.6), ('hard_veil', 'pair', 6, dict(keep=4.4)), ('ho_riding', 'soar', 5.5, dict(keep=4.8)),
-    ('trailer_dive', 'fall', 24.5, dict(count=DEPTH, card=[(.6, 3.6, 'One sky.', 'L'), (12.6, 15.2, 'One land.', 'L'), (18.4, 21.8, 'And all that lies below.', 'L')])))
+    ('trailer_dive', 'fall', 15.5, dict(count=DEPTH, card=[(.5, 3.2, 'One sky.', 'L'), (8, 10.6, 'One land.', 'L'), (12.3, 15.2, 'And all that lies below.', 'L')])))
 # 10. every star over home
 act('stars',
     ('pl_weather', 'star', 4.6, dict(extra=BARE, keep=4)), ('trailer_night', 'raise', 4, dict(gamma=1.4, card=[(.5, 3.7, 'Every star in your sky is a place.', 'L')])), ('trailer_stars', 'scope', 5, dict(gamma=1.5, glass=1, keep=4.6)),

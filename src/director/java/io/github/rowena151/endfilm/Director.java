@@ -47,7 +47,7 @@ import org.slf4j.Logger;
  * Pictures land in {@code film/out/}.
  */
 public final class Director {
-    private static final Logger LOG = LogUtils.getLogger();
+    static final Logger LOG = LogUtils.getLogger();
     private static final Minecraft MC = Minecraft.getInstance();
 
     static Vec3 origin = Vec3.ZERO;
@@ -78,7 +78,10 @@ public final class Director {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> scope());
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> {
+            scope();
+            if (step == Step.PREROLL || step == Step.ROLL) Pilot.tick(sceneTime - shotStart);
+        });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) -> Understudy.tickAll());
         NeoForge.EVENT_BUS.addListener(Director::heard);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) -> Acting.begin(e));
@@ -90,14 +93,14 @@ public final class Director {
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> before(e.getPartialTick().getGameTimeDeltaPartialTick(true)));
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> after());
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeCameraAngles e) -> {
-            if (step == Step.IDLE || step == Step.DONE) return;
+            if (step == Step.IDLE || step == Step.DONE || Pilot.on()) return;
             Vec3 d = at.subtract(eye);
             e.setYaw((float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90);
             e.setPitch((float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG));
             e.setRoll((float) roll);
         });
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov e) -> {
-            if (step != Step.IDLE && step != Step.DONE) e.setFOV(fov);
+            if (step != Step.IDLE && step != Step.DONE) e.setFOV(Pilot.on() ? fov * e.getFOV() / MC.options.fov().get() : fov); // whoever flies sees wider the faster it goes
         });
     }
 
@@ -111,6 +114,7 @@ public final class Director {
 
     /** The packed light on an entity, raised to its actor's own {@code light}. */
     public static int lit(Entity entity, int packed) {
+        if (Pilot.on() && entity == MC.player) return LightTexture.pack(Math.max(LightTexture.block(packed), Pilot.light()), LightTexture.sky(packed));
         for (Actor a : cast.values()) if (a.entity == entity) return LightTexture.pack(Math.max(LightTexture.block(packed), a.light), LightTexture.sky(packed));
         return packed;
     }
@@ -379,6 +383,7 @@ public final class Director {
 
     /** Everybody off the stage, so that the next film finds it empty. */
     private static void leave() {
+        Pilot.ready(null);
         for (Actor a : cast.values()) a.entity.discard();
         cast.clear();
         Acting.HELD.clear();
@@ -408,7 +413,7 @@ public final class Director {
         return o.has(key) ? o.get(key).getAsDouble() : other;
     }
 
-    private static void command(String c) {
+    static void command(String c) {
         MinecraftServer s = MC.getSingleplayerServer();
         s.execute(() -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), c));
     }
@@ -673,6 +678,8 @@ public final class Director {
         // before the land is there nobody can say what is in the way: only roughly where to go
         if (s.has("see")) eye = origin.add(s.has("near") ? new Vec3(s.getAsJsonArray("near").get(0).getAsDouble(), s.getAsJsonArray("near").get(1).getAsDouble(), s.getAsJsonArray("near").get(2).getAsDouble()) : Vec3.ZERO).add(0, 3, 0);
         else camera(shotStart);
+        Pilot.ready(s.has("pilot") ? s.getAsJsonObject("pilot") : null);
+        if (Pilot.on()) eye = Pilot.start().add(0, 1.62, 0);
         if (cleaned(s)) clear();
         if (usual == 0) usual = MC.options.renderDistance().get();
         far = (int) num(s, "far", 0);
@@ -863,6 +870,16 @@ public final class Director {
             a.place(sceneTime, partial);
             a.entity.setInvisible(!a.shown(sceneTime));
         }
+        if (Pilot.on()) { // the game's own camera, wherever that is
+            if (step == Step.SETTLE) Pilot.hold();
+            fov = shots.get(shot).getAsJsonObject().get("fov").getAsDouble();
+            var c = MC.gameRenderer.getMainCamera();
+            eye = step == Step.SETTLE ? Pilot.start().add(0, 1.62, 0) : c.getPosition();
+            at = eye.add(new Vec3(c.getLookVector()));
+            if (step == Step.ROLL && sub == 0 && frame % Math.max(1, fps / 4) == 0) mark();
+            Stagelight.take(step == Step.ROLL ? sub + frame % 7 * subs : 0, eye, Math.max(sceneTime, shotStart) - shotStart);
+            return;
+        }
         // a held shot (preroll) looks from where it will begin
         if (step == Step.SETTLE && lens == null && shots.get(shot).getAsJsonObject().has("see")) {
             at = eye.add(1, -0.5, 1); // waiting for the land
@@ -960,6 +977,7 @@ public final class Director {
                 Packs.check(); // some faults of a pack show only once this dimension is drawn
                 if (shots.get(shot).getAsJsonObject().has("trip")) trip(shots.get(shot).getAsJsonObject());
                 hold();
+                if (Pilot.on()) Pilot.go();
                 frame = sub = 0;
                 nextEvent = 0;
                 while (nextEvent < events.size() && events.get(nextEvent).getAsJsonArray().get(0).getAsDouble() < sceneTime) nextEvent++;

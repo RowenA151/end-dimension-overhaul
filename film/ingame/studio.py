@@ -158,6 +158,15 @@ class Film:
         keys = lambda p: [list(k) for k in p] if isinstance(p[0], (list, tuple)) else [[0, *p]]
         self.shot(name, dur, [], fov=fov, eye=keys(eye), look=keys(look), **more)
 
+    def pilot(self, name, dur, *way, wear={}, run=2, fov=80, light=None, far=12, preroll=None, setup=(), does=(), title=None, text=None, **how):
+        """A real flight by the game's own player, seen by its own camera, so with Aileron in it (open the stage with AILERON=1): past {way}, the world's own places,
+        which is only what it steers after. {how}: speed (blocks a tick at the start), turn (degrees a tick), front=1, dash=[times] with charges=3, crouch=[from, to] on a
+        campfire, light (Pilot.java). A flight takes its own time: the draft writes where it is every half second to the log (FILM pilot), and whether it touches the land."""
+        first = [k - a for k, a in zip(way[0], self.at)]
+        wings = {'armor.chest': 'minecraft:elytra[minecraft:enchantments={levels:{"aileron:smokestack":3}}]'}
+        self.room(name, dur, eye=first, look=[first[0], first[1], first[2] + 5], fov=fov, light=light or {}, preroll=run if preroll is None else preroll, far=far, setup=list(setup), does=list(does), title=title, text=text,
+                  pilot=dict(way=[list(k) for k in way], wear={**wings, **wear}, **how))
+
     def again(self, name, new, **other):
         s = copy.deepcopy(next(s for s in self.list if s['name'] == name))
         s.update(name=new, title=None, text=None)
