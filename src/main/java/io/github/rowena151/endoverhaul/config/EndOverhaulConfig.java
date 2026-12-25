@@ -136,8 +136,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue LATTICE_PORTAL_TICKS;
     private static final ModConfigSpec.DoubleValue LATTICE_FLIGHT_MIN, LATTICE_FLIGHT_MAX, LATTICE_FLIGHT_PER_THOUSAND, LATTICE_HOLD;
     private static final ModConfigSpec.IntValue LATTICE_LEAVE_TICKS, SKY_MIN_STARS, SKY_MAX_STARS, SKY_FIELD;
-    private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS, SKY_MARKER_HEIGHT,
-            SKY_MARKER_SIZE, SKY_MARKER_MIN, SKY_MARKER_MAX;
+    private static final ModConfigSpec.DoubleValue SKY_BAND, SKY_SIZE, SKY_APPARENT, SKY_MIN_RADIUS, SKY_MAX_RADIUS;
     private static final ModConfigSpec.IntValue FIRST_WELL_RADIUS, FIRST_SPAWN_SWEEP, FIRST_REACH, FIRST_FOLLOW, FIRST_STAND, FIRST_OFFER_RADIUS, FIRST_MOURN, FIRST_BOTTLE_COOLDOWN, FIRST_PHASE_RANGE, FIRST_DOMAIN_CHECK, FIRST_CAUGHT, FIRST_ABERRANT_MOURN, VILLAGE_MIN, VILLAGE_MAX, WELL_REFILL, WELL_DRAIN_MEMORY, WELL_INSISTENT, WELL_SHRINK, SHRIEK_DARKNESS, SHRIEK_DISTANCE, CLOUD_PASSES, CLOUD_COOLDOWN, VILLAGE_CLEARANCE, CLOUD_BOTTLES, CLOUD_REGEN, STABLE_CHORUS_REACH,
             ANCHOR_MAX, ANCHOR_DEATH, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
@@ -1184,10 +1183,6 @@ public final class EndOverhaulConfig {
         SKY_MAX_RADIUS = b.comment("Largest constellation radius, degrees.").defineInRange("skyMaxRadius", 18.0, 0.1, 45.0);
         SKY_MIN_STARS = b.comment("Fewest stars in a Lattice figure that is not a gate (a gate's figure has 1 + its real links).").defineInRange("skyMinStars", 4, 1, 16);
         SKY_MAX_STARS = b.comment("Most stars in a Lattice figure that is not a gate (a gate's figure has 1 + its real links).").defineInRange("skyMaxStars", 7, 1, 16);
-        SKY_MARKER_HEIGHT = b.comment("Height above the End's origin of what is above.").defineInRange("skyMarkerHeight", 60000.0, 1.0, 10000000.0);
-        SKY_MARKER_SIZE = b.comment("Its size: angular radius is atan(skyMarkerSize / distance).").defineInRange("skyMarkerSize", 9000.0, 1.0, 10000000.0);
-        SKY_MARKER_MIN = b.comment("Its smallest angular radius, degrees.").defineInRange("skyMarkerMin", 2.5, 0.1, 45.0);
-        SKY_MARKER_MAX = b.comment("Its largest angular radius, degrees.").defineInRange("skyMarkerMax", 14.0, 0.1, 45.0);
         SKY_FIELD = b.comment("Faint fixed stars in the Lattice sky.").defineInRange("skyFieldStars", 900, 0, 5000);
         b.pop();
         b.comment("The Lattice shows the road (docs/07): passing wells, a glimpse of the far end, turning aside to a passing well.").push("latticeSky");
@@ -3181,8 +3176,8 @@ public final class EndOverhaulConfig {
         double band = safeD(SKY_BAND, d.band());
         return new io.github.rowena151.endoverhaul.lattice.LatticeSky.Params(band, safeD(SKY_SIZE, d.size()), safeD(SKY_APPARENT, d.apparent()),
                 safeD(SKY_MIN_RADIUS, d.minRadius()), safeD(SKY_MAX_RADIUS, d.maxRadius()), safe(SKY_MIN_STARS, d.minStars()), safe(SKY_MAX_STARS, d.maxStars()),
-                safeD(SKY_MARKER_HEIGHT, d.markerHeight()), safeD(SKY_MARKER_SIZE, d.markerSize()), safeD(SKY_MARKER_MIN, d.markerMin()),
-                safeD(SKY_MARKER_MAX, d.markerMax()), safe(SKY_FIELD, d.field()));
+                LatticeSkyConfig.markerHeight(), LatticeSkyConfig.markerSize(), LatticeSkyConfig.markerMin(),
+                LatticeSkyConfig.markerMax(), safe(SKY_FIELD, d.field()));
     }
     public static int wellkeeperRadius() { return safe(WELLKEEPER_RADIUS, 5); }
     public static int keeperQuietTicks() { return safe(KEEPER_QUIET, 24000); }
