@@ -11,6 +11,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -46,6 +47,36 @@ public final class SpyglassImprovementsCompat {
         return -1;
     }
 
+    /** The hotbar slot the hotkey took the player from, to go back to on release; -1 if none. {@link #slotSeen}: the slot just before the mod's tick. */
+    private static int ownSlot = -1, slotSeen = -1;
+
+    private static boolean glass(ItemStack stack) {
+        return stack.is(Items.SPYGLASS) || stack.getItem() instanceof AmethystSpyglassItem;
+    }
+
+    /** Just before the mod's tick (it ticks at the end of the client's, at normal priority). */
+    private static void seeSlot() {
+        var p = Minecraft.getInstance().player;
+        slotSeen = p == null ? -1 : p.getInventory().selected;
+        if (p == null) ownSlot = -1;
+    }
+
+    /**
+     * Just after it: a slot that changed in between was the hotkey's doing, not the player's. Once the key is let go, back to
+     * their own. The mod does this itself only when it heard the key pressed, and one held as a ride through the Lattice begins
+     * or ends is down without a press.
+     */
+    private static void backToSlot() {
+        var p = Minecraft.getInstance().player;
+        KeyMapping key = key();
+        if (p == null || key == null || slotSeen < 0) return;
+        int now = p.getInventory().selected;
+        if (now != slotSeen && key.isDown() && glass(p.getMainHandItem())) ownSlot = slotSeen;
+        if (ownSlot < 0 || key.isDown() && glass(p.getMainHandItem()) || p.isUsingItem() || Minecraft.getInstance().screen != null) return;
+        if (glass(p.getMainHandItem())) p.getInventory().selected = ownSlot;
+        ownSlot = -1;
+    }
+
     /** The main-inventory slot (9 and up) the hotkey took an Amethyst Spyglass from this tick, seen before its tick. */
     private static int candidate = -1;
     /** The slot an Amethyst Spyglass we saw swapped into the off hand came from, to go back to on release; -1 if none. */
@@ -77,6 +108,8 @@ public final class SpyglassImprovementsCompat {
             return;
         }
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> before());
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ClientTickEvent.Post e) -> seeSlot());
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ClientTickEvent.Post e) -> backToSlot());
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> after());
     }
 

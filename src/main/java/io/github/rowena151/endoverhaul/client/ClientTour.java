@@ -1717,6 +1717,9 @@ public final class ClientTour {
      * then with the gaze held on the nearest passing well (the divert hint on the action bar).
      */
     private static void latticeStops(Minecraft mc, net.minecraft.server.MinecraftServer server) {
+        // The End before and after the rides: under a shader pack, which the Lattice goes without, both must look the same.
+        List<String> home = List.of("gamemode spectator @s", "execute in minecraft:the_end run tp @s 0.5 110 -140.5 0 10");
+        STOPS.add(new Stop("lattice-before", home, 160));
         STOPS.add(new Stop("lattice-ride", List.of(), 100, () -> latticeRide(server)));
         STOPS.add(new Stop("lattice-ride-2", List.of(), 30));
         // Third person, the inventory, a pop-up and a chat line are all asked for: the shot must show the sky alone.
@@ -1755,6 +1758,7 @@ public final class ClientTour {
                     EndOverhaul.LOGGER.info("TOUR LATTICE LOCK {} keys pressed, still in the Lattice {}", keys.size(), LatticeClient.inLattice());
             });
         }));
+        STOPS.add(new Stop("lattice-after", home, 160));
     }
 
     /** Starts a ride from a standing well near the spawn cluster. */
