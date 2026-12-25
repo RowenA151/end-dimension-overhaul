@@ -58,9 +58,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 
 /**
- * What an enhancement looks like. Every kind of gear has its own picture of each one ({@link EnhanceArt}): the first slot
- * changes the blade or head, the second the guard, the third the grip, so a level III covers the whole thing. It is drawn over
- * whatever model the item has ({@code mixin/ItemRendererEnhanceMixin}), so other mods' gear and resource packs show it too.
+ * What an enhancement looks like. Every kind of gear has a fine design of its own that each one fills with its material
+ * ({@link EnhanceArt}), and gear of any other shape gets thin bands. The first slot is on the blade or head, the second on the
+ * guard, the third on the grip, so a level III runs the length of the gear. It is drawn over whatever model the item has ({@code mixin/ItemRendererEnhanceMixin}), so other mods' gear and resource packs show it too.
  * Worn armor has a band of the material on every piece and a small part or two that stand off it, so that the metal stays most
  * of what is seen. A trim takes the place of the rest, never of the band: which enhancement it is can always be told (Rowen, 2026-12-24).
  */
@@ -125,10 +125,10 @@ public final class EnhanceLook {
         if (gear == GearKind.SHIELD) {
             if (model.isCustomRenderer()) pose.translate(-0.5F, -1, 1.5F / 16); // the plate is drawn round the corner, from 1 to 2 in front of it
             else pose.translate(0, -0.5F, 0.5F);
-            zones("shield", on, 0, pose, to, 0.5F, model.isCustomRenderer(), light, overlay);
+            zones("shield", null, on, 0, pose, to, 0.5F, model.isCustomRenderer(), light, overlay);
         } else if (stack.getItem() instanceof TridentItem && model.isCustomRenderer()) {
             pose.translate(-7.5F / 16, -28F / 16, 0);
-            zones("trident_held", on, 0, pose, to, 0.5F, false, light, overlay);
+            zones("trident_held", null, on, 0, pose, to, 0.5F, false, light, overlay);
         } else {
             TextureAtlasSprite icon = model.getParticleIcon();
             boolean sling = stack.getItem() instanceof SlingshotItem;
@@ -137,18 +137,18 @@ public final class EnhanceLook {
             String kind = kind(stack, icon, flat);
             pose.translate(0, 0, 0.5F);
             if (gear == GearKind.ARMOR) on = new Enhancements(List.of(on.all().getLast())); // the one that is seen on the body too
-            if (kind != null) zones(kind, on, gear == GearKind.ARMOR && stack.has(DataComponents.TRIM) && !(stack.getItem() instanceof ElytraItem) ? 1 : 0, pose, to, sling && !flat ? 0.8F : half, bag, light, overlay);
-            else if (flat) for (int i = 0; i < Math.min(3, on.all().size()); i++) art.lined(icon, on.all().get(i), i).draw(pose.last(), to, half + i * 0.01F, bag, light, overlay);
+            if (kind != null) zones(kind, flat ? icon : null, on, gear == GearKind.ARMOR && stack.has(DataComponents.TRIM) && !(stack.getItem() instanceof ElytraItem) ? 1 : 0, pose, to, sling && !flat ? 0.8F : half, bag, light, overlay);
+            else if (flat) for (int i = 0; i < Math.min(3, on.all().size()); i++) art.banded(icon, on.all().get(i), i).draw(pose.last(), to, half + i * 0.01F, bag, light, overlay);
             else if (gear != GearKind.ARMOR) for (int i = 0; i < Math.min(2, on.all().size()); i++) art.drawing("pickaxe", on.all().get(i), i + 1).fixed().draw(pose.last(), to, half, false, light, overlay); // a solid thing of unknown shape: its handle
         }
         pose.popPose();
     }
 
     /** {@code from}: the place of the first one. Armor has one at a time; its second place is the picture for a piece with a trim. */
-    private static void zones(String kind, Enhancements on, int from, PoseStack pose, VertexConsumer to, float half, boolean front, int light, int overlay) {
+    private static void zones(String kind, @Nullable TextureAtlasSprite icon, Enhancements on, int from, PoseStack pose, VertexConsumer to, float half, boolean front, int light, int overlay) {
         for (int i = 0; i < Math.min(3 - from, on.all().size()); i++) {
             Enhancement e = on.all().get(i);
-            EnhanceArt.Drawing d = art.drawing(kind, e, from + i);
+            EnhanceArt.Drawing d = icon == null ? art.drawing(kind, e, from + i) : art.drawing(icon, kind, e, from + i);
             d.fixed().draw(pose.last(), to, half + i * 0.02F, front, light, overlay); // never quite as deep as its neighbour, where two meet
             if (d.loose().isEmpty()) continue;
             pose.pushPose();
@@ -161,7 +161,7 @@ public final class EnhanceLook {
         }
     }
 
-    /** Which picture {@code stack} gets; null if none was drawn for its shape. */
+    /** Which design {@code stack} gets; null if there is none for its shape, as with much of other mods' gear. */
     @Nullable
     private static String kind(ItemStack stack, TextureAtlasSprite icon, boolean flat) {
         var item = stack.getItem();

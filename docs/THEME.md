@@ -94,8 +94,9 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   Prefer giving an existing thing a job over adding a new one. Dead-end items get cut or given a use.
 - **Gear gets new abilities, not new tiers** (Rowen, 2026-12-23). No new weapon or armor sets, nothing above vanilla's
   best, no enchanted books of our own. What the End gives gear is an enhancement: a material a creature charged, put on any
-  gear at a smithing table without a template (docs/24). Each one has a picture of its own for every
-  kind of gear, drawn to read on a flat 16-pixel item (Rowen, 2026-12-24: one small lump for all was "extremely lazy").
+  gear at a smithing table without a template (docs/24). Every kind of
+  gear has a design of its own that each one fills with its material, drawn to read on a flat 16-pixel item (Rowen, 2026-12-24:
+  one small lump for all was "extremely lazy"), and fine: an inlay, not a crust (Rowen, 2026-12-25: "significantly too thick").
   Nothing charged is found in loot. On armor the metal stays most of what is seen, and with a trim a band of the
   material still tells which enhancement it is (Rowen, 2026-12-24). Players read "enhancement", never "upgrade".
 - **Tooltips, never UI.** Items get a one-line tooltip saying what they do (no lore, no numbers), 60 characters at most; a Jade line 42 (Rowen, 2026-12-24: they ran off the page; `LangKeysTest`). Nothing the

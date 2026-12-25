@@ -48,6 +48,26 @@ class EnhanceArtTest {
         assertEquals(List.of(), bare);
     }
 
+    /** At level III the gear is still what is seen: a fine inlay, close on it, little beside it (Rowen, 2026-12-25: "significantly too thick"). */
+    @Test
+    void heldGearStaysMostlyBare() throws IOException {
+        JsonObject kinds = index().getAsJsonObject("kinds");
+        BufferedImage sheet = image("gear");
+        List<String> thick = new ArrayList<>();
+        for (String kind : kinds.keySet()) for (int e = 0; e < ENHANCEMENTS.size() && pictures(kind) == 3; e++) {
+            int top = kinds.getAsJsonArray(kind).get(0).getAsInt(), height = kinds.getAsJsonArray(kind).get(1).getAsInt(), painted = 0, beside = 0, deepest = 0;
+            for (int y = 0; y < height; y++) for (int x = 0; x < 96; x++) { // the fixed ones, then the loose ones
+                int alpha = sheet.getRGB(e * 48 + x % 48 + (x < 48 ? 0 : 336), top + y) >>> 24;
+                if (alpha == 0) continue;
+                painted++;
+                if ((255 - alpha & 32) != 0) beside++;
+                deepest = Math.max(deepest, 255 - alpha & 15);
+            }
+            if (painted > (kind.equals("shield") ? 54 : 30) || beside > 6 || deepest > 2) thick.add(kind + " " + ENHANCEMENTS.get(e) + ": " + painted + " pixels, " + beside + " beside it, " + deepest + " eighths deep");
+        }
+        assertEquals(List.of(), thick);
+    }
+
     @Test
     void everyWornPieceIsPaintedAndItsPartsExist() throws IOException {
         JsonObject index = index();

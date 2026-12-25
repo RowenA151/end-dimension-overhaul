@@ -32,27 +32,27 @@ A creature at work stops what it was doing, looks at whoever gave the thing, and
 
 ## How it looks
 
-Rowen, 2026-12-24, on the first try (one small lump per slot): "extremely lazy". Every kind of gear needs its own picture, made for flat items.
+Rowen, 2026-12-24, on the first try (one small lump per slot): "extremely lazy". Every kind of gear needs its own picture, made for flat items. Rowen again, 2026-12-25: finer, "maybe one visual per like type", and a generic one for tools and weapons that aren't like any of vanilla's.
 
-**On items.** There is a picture for each enhancement on each kind of gear: sword, pickaxe, axe, shovel, hoe, bow (also drawn), crossbow, trident, mace, slingshots, shield, helmet, chestplate, leggings, boots and Elytra. They read in the bag at 16 pixels, and in the hand their pixels stand off the item by a depth of their own. The first slot changes the blade or head, the second the guard or binding, the third the grip: level III covers the whole thing, and three different ones each have their place. Part of the head always stays bare, so diamond still looks like diamond.
+**On items.** Every kind of gear has one fine design of its own: sword, pickaxe, axe, shovel, hoe, mace, trident, bow (also drawn), crossbow, slingshots and shield. It is an inlay, a line one pixel wide with a bright key in it: down the blade of a sword, along both arms of a pickaxe, round the boss of a shield. The enhancement fills it with its material. The first slot is on the blade or head, the second on the guard or binding, the third on the grip, so level III runs the length of the gear and three different ones each have their place. The gear stays what is seen first (Rowen, 2026-12-25, on pictures that lay all over the item and stood far off it: "significantly too thick"): at level III a design covers no more than 30 of an item's 16 by 16 pixels (54 on a shield), stands off it by a quarter of a pixel at most, and has six small pixels beside it at most, thinner than the item. `EnhanceArtTest` holds it to that.
 
 | | |
 |---|---|
-| Anchored | black dragon scales with violet rims, bone claws, a lit eye |
-| Drift | gold crystal set in teal, chips hovering beside it |
-| Upfall | pearl shards that all grow up, whichever way the item lies |
-| Chained | chain wound round it, loose ends hanging |
-| Pinned | bands of Pinstone with white nails driven through |
-| Rebound | shulker shell with the pale seam showing |
-| Hushed | moth fluff with the eyes of a moth's wing |
+| Anchored | violet dragon scale, darker away from the key, tipped with bone claws |
+| Drift | gold crystal, a few teal chips hovering by the head |
+| Upfall | pearl to violet, two or three shards growing up off the head |
+| Chained | steel links, a loose one hanging |
+| Pinned | dark Pinstone with white nails |
+| Rebound | shulker shell with its pale seam, nothing beside it |
+| Hushed | pale moth fluff, small tufts at the tips |
 
-**On other mods' gear.** The picture goes by what the item is and only if its outline is close enough to the one the picture was drawn for. Any other shape gets its edge lined in the enhancement's colours, in the same three places. A solid model of unknown shape gets the binding and the grip.
+**On other mods' gear.** An item gets the design of what it is, if its outline is close enough to the one the design was drawn for; what would lie or hang in the air, touching nothing, is left out. A tool or weapon of any other shape, or of a kind nobody drew, gets the generic look: thin bands of the material across it, two at the far end for the first slot, one in the middle and one at the grip, wherever those are on its shape. A solid model of unknown shape gets the binding and the grip.
 
 **On worn armor.** The metal stays most of what is seen (Rowen, 2026-12-24, on armor painted all over with crowns, horns and wings: "a bit overdone"). Every piece has one band of the material itself, in the colours the material has in the hand and with its grain: lapped scales, gold crystals set in teal, shards that grow up, links, Pinstone's stripes and studs, shell plates, fluff with a moth's eyes. A helmet and a chestplate also have a crest and something on the breast and back, and a small part or two that stand off them: a horn, a chip of crystal, a tuft of shards, a loose end of chain, a nail, a lip of shell, two feelers. Babies wear only the paint, and so does anyone more than 40 blocks away; armor that another mod draws with a model of its own gets only the parts. `EnhanceArtTest` fails if more than two fifths of a sheet are painted.
 
 **With a trim.** The trim takes the place of the crest and the breast; the band stays, on the body and in the bag, and so do the small parts on the body, so that the enhancement can always be told (Rowen, 2026-12-24: with the whole look hidden it was "very unclear what the type is"). Weapons always show theirs.
 
-`client/EnhanceLook` draws it (`mixin/ItemRendererEnhanceMixin`, `HumanoidArmorEnhanceMixin`, `ElytraLayerEnhanceMixin`), `client/EnhanceArt` reads the pictures. They are written as text in `scripts/enhancement/`; `scripts/enhancements.py` makes the textures and `enhancement/gear.json` from them.
+`client/EnhanceLook` draws it (`mixin/ItemRendererEnhanceMixin`, `HumanoidArmorEnhanceMixin`, `ElytraLayerEnhanceMixin`), `client/EnhanceArt` reads the pictures. They are written as text in `scripts/enhancement/` (`held.py`: weapons, tools and shields; `armor.py`); `scripts/enhancements.py` makes the textures and `enhancement/gear.json` from them.
 
 ## The Breath Horn
 
