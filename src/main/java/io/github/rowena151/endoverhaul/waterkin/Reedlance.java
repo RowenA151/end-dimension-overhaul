@@ -49,7 +49,7 @@ public class Reedlance extends WaterKin {
     private static final String MODEL = "reedlance";
     private static final RawAnimation SWIM = Anims.loop(MODEL, "swim"), COIL = Anims.hold(MODEL, "coil"), DART = Anims.loop(MODEL, "dart"), STRIKE = Anims.loop(MODEL, "strike"), DEATH = Anims.hold(MODEL, "death");
 
-    private static final Anims.Idles GLIDE = Anims.idles(MODEL, "glide", "glide_ripple", "glide_yawn"), LURK = Anims.idles(MODEL, "lurk", "lurk_peek", "lurk_gust");
+    private static final Anims.Idles GLIDE = Anims.idles(MODEL, "glide", "glide_ripple", "glide_yawn", "glide_scratch", "glide_snap"), LURK = Anims.idles(MODEL, "lurk", "lurk_peek", "lurk_gust");
 
     /** Ticks in this state, the tick it is hungry again, and the one it moves to another stand. */
     private int since, hungryAt, moveAt;

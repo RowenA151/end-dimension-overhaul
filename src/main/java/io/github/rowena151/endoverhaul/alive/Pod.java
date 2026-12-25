@@ -12,7 +12,8 @@ import net.minecraft.world.phys.Vec3;
  * One Void Drifter's place in its pod (server only, never saved): it swims with the others near it, the way the one they
  * go by is going; when one leaps clear of the tears the rest follow it up one after another; hurt one and all of them
  * make off from there together. A Drifter with a rider leads any wild ones it passes. Now and then two draw up nose to nose
- * and greet; small ones play, and go up out of the tears after it; and under a dragon each lies still and folds itself up.
+ * and greet, and some of those go off round each other after it; one that swims behind another may nip it in its strands;
+ * small ones play, and go up out of the tears after it; and under a dragon each lies still and folds itself up.
  */
 public final class Pod {
     private final VoidDrifter self;
@@ -22,6 +23,14 @@ public final class Pod {
     @Nullable private VoidDrifter friend;
     private boolean plays, asked;
     private int met, until, companyReady;
+    /** What the two are up to besides: round and round each other once they have greeted, or a nip from behind; ticks into it (0: not yet), and into the clip of the nip. */
+    private enum Game { NONE, WHEEL, NIP }
+
+    private Game game = Game.NONE;
+    private int round, bite;
+    private Vec3 middle = Vec3.ZERO;
+    private double out, angle;
+    private float aim;
     /** Ticks into lying low under a dragon (0: it isn't), and when it may again. */
     private int low, lowReady;
     @Nullable private Entity dread;
@@ -145,12 +154,17 @@ public final class Pod {
             int every = Math.min(rate(MobLifeConfig.greetInterval()), small(self) ? rate(MobLifeConfig.playInterval()) : Integer.MAX_VALUE);
             if (near.isEmpty() || every == Integer.MAX_VALUE || self.tickCount < companyReady || self.getRandom().nextInt(every) != 0) return;
             for (VoidDrifter d : near)
-                if (d.distanceToSqr(self) < 12 * 12 && d.tickCount >= d.pod().companyReady && meet(d)) return;
+                if (d.distanceToSqr(self) < 12 * 12 && d.tickCount >= d.pod().companyReady && (self.getRandom().nextInt(3) == 0 && nip(d) || (self.getRandom().nextInt(3) == 0 ? wheel(d) : meet(d)))) return;
             return;
         }
         Pod o = friend.pod();
         if (o.friend != self || !free() || !friend.isAlive() || self.tickCount > until && met == 0) {
             drop();
+            return;
+        }
+        if (round > 0) {
+            if (game == Game.WHEEL) round();
+            else nipping();
             return;
         }
         double want = room(friend) + 0.4;
@@ -170,7 +184,7 @@ public final class Pod {
                 self.mood("greet");
                 self.playAmbientSound();
             }
-            if (met > MobLifeConfig.greetTicks() + 30) part();
+            if (met > MobLifeConfig.greetTicks() + 30 && !(game == Game.WHEEL && begin())) part();
         }
     }
 
@@ -213,6 +227,8 @@ public final class Pod {
 
     private void turnTo(VoidDrifter d, boolean first) {
         friend = d;
+        game = Game.NONE;
+        round = bite = 0;
         asked = first;
         plays = small(self) && small(d) && MobLifeConfig.playInterval() > 0;
         met = 0;
@@ -222,7 +238,124 @@ public final class Pod {
     private void drop() {
         if (friend == null) return;
         friend = null;
+        round = 0;
         companyReady = self.tickCount + MobLifeConfig.greetCooldown() / 2 + self.getRandom().nextInt(MobLifeConfig.greetCooldown() + 1);
+    }
+
+    /** Of the wheel: how long the two go round (scripts/models/mount_pastimes.py WHEEL_D), and how far out from the middle, in body widths. */
+    private static final int WHEEL = 130;
+    private static final double RING = 0.6;
+
+    /** Sets the two drawing up to each other, to greet and then to go round after each other's strands. Returns whether both were free to. */
+    public boolean wheel(VoidDrifter d) {
+        if (!meet(d)) return false;
+        game = d.pod().game = Game.WHEEL;
+        plays = d.pod().plays = false;
+        return true;
+    }
+
+    /** At a game with another. */
+    public boolean playing() {
+        return friend != null && round > 0;
+    }
+
+    /** They have greeted; if the tears are open all about them, round they go. */
+    private boolean begin() {
+        Vec3 mid = self.position().add(friend.position()).scale(0.5);
+        if (!self.openTears(mid.x, mid.z, self.getBbWidth() * (RING + 0.6))) return false;
+        turnRound(mid);
+        friend.pod().turnRound(mid);
+        return true;
+    }
+
+    private void turnRound(Vec3 mid) {
+        Vec3 off = self.position().subtract(mid).multiply(1, 0, 1);
+        middle = mid;
+        out = off.length();
+        angle = toward(off);
+        round = 1;
+        self.mood("wheel_play");
+    }
+
+    /** One tick of it: in to the ring, faster and faster, and off along it. */
+    private void round() {
+        round++;
+        double go = Math.min(1, round / 24.0), ring = Mth.lerp(Mth.smoothstep(Math.min(1, round / 44.0)), out, RING * (self.getBbWidth() + friend.getBbWidth()) / 2);
+        angle += go * (3.4 + 2.6 * Mth.smoothstep(Mth.clamp((round - 40) / 45.0, 0, 1)));
+        aim = (float) angle + 90;
+        self.setYRot(Mth.approachDegrees(self.getYRot(), aim, 9));
+        drive(middle.add(Vec3.directionFromRotation(0, (float) angle).scale(ring)), 0.42);
+        if (round > 40 && round % 9 == 0) spray(-0.5, 5);
+        if (round < WHEEL) return;
+        VoidDrifter other = friend;
+        drop();
+        other.pod().drop();
+        self.swimTo(aim - 40, 60); // off outward, each its own way
+        other.swimTo(other.getYRot() - 40, 60);
+    }
+
+    /** Moves it to {@code to} this tick, or as far of that as {@code most}. */
+    private void drive(Vec3 to, double most) {
+        Vec3 way = to.subtract(self.position()).multiply(1, 0, 1);
+        double d = way.length();
+        if (d > most) way = way.scale(most / d);
+        self.setDeltaMovement(way.x, self.getDeltaMovement().y, way.z);
+    }
+
+    private void spray(double along, int n) {
+        double w = self.getBbWidth(), y = self.tearsSurface();
+        if (!(self.level() instanceof net.minecraft.server.level.ServerLevel sl) || Double.isNaN(y)) return;
+        Vec3 at = self.position().add(Vec3.directionFromRotation(0, self.getYRot()).scale(along * w));
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), at.x, y + 0.1, at.z, n, w * 0.15, 0.05, w * 0.15, 0.12);
+    }
+
+    /** The moments of nip_play and nip_flick, ticks: it has a strand, it is off with its mouth open, both are done. */
+    private static final int HAS = 46, OFF = 60, DONE = 103;
+    /** From middle to middle, in body widths, when the one has the other's strands in its mouth. */
+    private static final double BEHIND = 2.55;
+
+    /** Goes up behind {@code d}, who swims before it, for a nip at its strands. Returns whether both were free to, and lay so. */
+    public boolean nip(VoidDrifter d) {
+        Vec3 off = self.position().subtract(d.position()).multiply(1, 0, 1);
+        double w = d.getBbWidth();
+        if (friend != null || d.pod().friend != null || !free() || !d.pod().free() || Math.abs(self.getBbWidth() - w) > 0.3 * w || off.length() < 1.9 * w || off.length() > 3.2 * w + 1
+                || off.normalize().dot(Vec3.directionFromRotation(0, d.getYRot())) > -0.75 || Math.abs(Mth.wrapDegrees(self.getYRot() - d.getYRot())) > 70 || self.turningBack() || d.turningBack()) return false;
+        turnTo(d, true);
+        d.pod().turnTo(self, false);
+        game = d.pod().game = Game.NIP;
+        plays = d.pod().plays = false;
+        round = d.pod().round = met = d.pod().met = 1;
+        aim = d.pod().aim = d.getYRot();
+        return true;
+    }
+
+    private void nipping() {
+        round++;
+        if (bite > 0) bite++;
+        Vec3 way = Vec3.directionFromRotation(0, aim);
+        double w = self.getBbWidth();
+        if (!asked) { // it swims on, slower and slower, and knows nothing
+            double v = bite == 0 ? Math.max(0, 0.06 - round * 0.002) : bite >= OFF + 4 && bite < OFF + 18 ? 0.04 * w * 0.8 : 0;
+            drive(self.position().add(way.scale(v)), 0.2);
+            if (bite == HAS) self.playAmbientSound();
+            if (bite == OFF - 4 || bite == OFF + 3) spray(-1.2, 16);
+            return;
+        }
+        Vec3 place = friend.position().subtract(way.scale(BEHIND * w));
+        if (bite == 0) {
+            drive(place, 0.13);
+            if (place.subtract(self.position()).horizontalDistance() < 0.12 && Math.abs(Mth.wrapDegrees(self.getYRot() - aim)) < 6) {
+                bite = friend.pod().bite = 1;
+                self.mood("nip_play");
+                friend.mood("nip_flick");
+            } else if (round > 160) part();
+            return;
+        }
+        if (bite < OFF) drive(place, 0.05);
+        else drive(self.position().subtract(way.scale(bite < OFF + 16 ? 0.03 * w * (OFF + 16 - bite) / 12.0 : 0)), 0.2);
+        if (bite == HAS) self.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.VOID_DRIFTER_EAT.get(), 0.6F, 1.3F);
+        if (bite == OFF + 2) spray(0.8, 14);
+        if (bite >= DONE) part();
     }
 
     /** How far apart the two lie so that neither's head is in the other: a head reaches a third of its body's width past the hit box. */
@@ -233,6 +366,7 @@ public final class Pod {
     /** The heading that keeps it with its pod; NaN when it leads, is alone, or is in its place. */
     public float heading() {
         if (guard.busy()) return guard.heading();
+        if (friend != null && round > 0) return aim;
         if (friend != null) return toward(friend.position().subtract(self.position()));
         VoidDrifter lead = leader();
         if (lead == null || self.isLeashed()) return Float.NaN;

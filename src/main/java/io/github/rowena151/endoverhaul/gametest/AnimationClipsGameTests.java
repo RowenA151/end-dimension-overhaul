@@ -54,7 +54,7 @@ public class AnimationClipsGameTests {
             for (String clip : new String[] {"idle", "fall", "reel", "land", "paddle", "stagger", "regain", "recover", "pitch", "rock"})
                 if (GaitController.HEAVY.contains(model) ? !Set.of("stagger", "regain", "recover", "pitch").contains(clip) : !clip.equals("rock") && (!clip.equals("paddle") || !GaitController.SWIMMERS.contains(model))) names.add(Anims.name(model, clip));
         h.assertTrue(creatures >= 15, "only " + creatures + " GeckoLib creatures found");
-        Map<String, JsonObject> files = new HashMap<>();
+        Map<String, Set<String>> files = new HashMap<>(); // only the names: all the files at once don't fit in memory
         StringBuilder missing = new StringBuilder();
         for (String n : names) {
             String[] parts = n.split("\\.");
@@ -62,8 +62,8 @@ public class AnimationClipsGameTests {
                 missing.append(' ').append(n).append(" (not animation.<model>.<clip>)");
                 continue;
             }
-            JsonObject anims = files.computeIfAbsent(parts[1], AnimationClipsGameTests::load);
-            if (anims == null || !anims.has(n)) missing.append(' ').append(n);
+            Set<String> anims = files.computeIfAbsent(parts[1], model -> load(model) instanceof JsonObject all ? new TreeSet<>(all.keySet()) : Set.of());
+            if (!anims.contains(n)) missing.append(' ').append(n);
         }
         h.assertTrue(missing.isEmpty(), "clips the code plays but no animation file has:" + missing);
         h.assertTrue(names.size() > 150, "only " + names.size() + " clip names gathered");
@@ -87,6 +87,18 @@ public class AnimationClipsGameTests {
                 }
                 double ticks = file.getAsJsonObject(n).get("animation_length").getAsDouble() * 20;
                 if (a.ticks() < ticks - 1 || a.ticks() > ticks + 60) off.append(' ').append(n).append(" is ").append(ticks).append(" ticks, its row ").append(a.ticks());
+            }
+        }
+        for (EntityType<?> type : io.github.rowena151.endoverhaul.alive.antic.Antics.potterers()) {
+            if (!(type.create(h.getLevel()) instanceof GeoEntity geo)) continue;
+            Set<String> names = new TreeSet<>();
+            for (AnimationController<?> c : geo.getAnimatableInstanceCache().getManagerForId(((Entity) geo).getId()).getAnimationControllers().values()) names.addAll(triggerables(c));
+            for (var p : io.github.rowena151.endoverhaul.alive.antic.Pastimes.of(type)) {
+                String n = names.stream().filter(s -> s.endsWith("." + p.clip())).findFirst().orElse(null);
+                JsonObject file = n == null ? null : load(n.split("\\.")[1]);
+                double ticks = file == null || !file.has(n) ? -1 : file.getAsJsonObject(n).get("animation_length").getAsDouble() * 20;
+                // one may go on after its clip: it plays others itself
+                if (ticks < 0 || p.ticks() < ticks - 1) off.append(' ').append(EntityType.getKey(type).getPath()).append('.').append(p.clip()).append(" is ").append(ticks).append(" ticks, its pastime ").append(p.ticks());
             }
         }
         h.assertTrue(off.isEmpty(), "antics that don't fit their clips:" + off);

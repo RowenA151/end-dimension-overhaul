@@ -29,7 +29,8 @@ public class ChorusCrawlerRenderer extends GeoEntityRenderer<ChorusCrawler> impl
 
     /** Drawn size of a nymph. */
     private static final float NYMPH_SIZE = 0.55F;
-    private final CrawlerGrip<ChorusCrawler> grip = new CrawlerGrip<>(CrawlerGrip.TWINER, c -> c.clinging() || c.onClimbable(), ChorusCrawler::headDown);
+    private final GroundFollow<ChorusCrawler> ground = new GroundFollow<ChorusCrawler>(GroundRig.TWINER).climbing(c -> c.clinging() || c.onClimbable(), ChorusCrawler::headDown)
+            .sized(c -> c.isBaby() ? NYMPH_SIZE : 1);
 
     public ChorusCrawlerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("chorus_crawler") {
@@ -60,8 +61,7 @@ public class ChorusCrawlerRenderer extends GeoEntityRenderer<ChorusCrawler> impl
                 pose.popPose();
             }
         });
-        NamedGeoModel<ChorusCrawler> model = (NamedGeoModel<ChorusCrawler>) getGeoModel();
-        model.grip((e, id) -> grip.pose(model, e, id));
+        ground.on((NamedGeoModel<ChorusCrawler>) getGeoModel());
         shadowRadius = 0.3F;
     }
 
@@ -80,7 +80,7 @@ public class ChorusCrawlerRenderer extends GeoEntityRenderer<ChorusCrawler> impl
 
     @Override
     protected void applyRotations(ChorusCrawler c, com.mojang.blaze3d.vertex.PoseStack pose, float age, float yaw, float partial, float scale) {
-        grip.lean(c, getInstanceId(c), pose, age, yaw, partial, scale * (c.isBaby() ? NYMPH_SIZE : 1));
+        ground.lean(c, getInstanceId(c), pose, age, yaw, partial);
         super.applyRotations(c, pose, age, yaw, partial, scale);
     }
 

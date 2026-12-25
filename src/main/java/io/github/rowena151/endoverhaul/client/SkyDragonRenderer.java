@@ -48,6 +48,7 @@ public class SkyDragonRenderer extends GeoEntityRenderer<SkyDragon> implements Q
 
         Model() {
             super(SkyDragon.MODEL);
+            new GroundFollow<SkyDragon>(GroundRig.DRAGON).standing(SkyDragon::isPerched).sized(SkyDragon::renderScale).on(this);
         }
 
         @Override

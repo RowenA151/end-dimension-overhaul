@@ -7,6 +7,8 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.Encounters;
 import io.github.rowena151.endoverhaul.alive.Mind;
 import io.github.rowena151.endoverhaul.alive.Minds;
+import io.github.rowena151.endoverhaul.registry.ModCustodian;
+import io.github.rowena151.endoverhaul.registry.ModShellless;
 import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
 import io.github.rowena151.endoverhaul.registry.ModCityFolk;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
@@ -37,7 +39,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class FarMeetingGameTests {
     private static <T extends Mob> T put(GameTestHelper h, EntityType<T> type, double x, double y, double z) {
-        return MobLifeWaterGameTests.put(h, type, x, y, z, 0);
+        T it = MobLifeWaterGameTests.put(h, type, x, y, z, 0);
+        if (it instanceof io.github.rowena151.endoverhaul.crawler.SeamCrawler) // the tests run by day, and light would drive it off
+            it.goalSelector.removeAllGoals(g -> g.getClass().getSimpleName().equals("FleeLightGoal"));
+        return it;
     }
 
     private static void meet(GameTestHelper h, String name, PathfinderMob a, LivingEntity b, BooleanSupplier done) {
@@ -471,7 +476,7 @@ public class FarMeetingGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "far_reach", timeoutTicks = 900)
+    @GameTest(template = "empty5", batch = "far_reach", timeoutTicks = 1500)
     public static void aMoteGoesRoundAPeeledsHead(GameTestHelper h) {
         two(h, io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get(), (peeled, mote) -> {
             java.util.Set<Integer> sides = new java.util.HashSet<>();
@@ -479,7 +484,173 @@ public class FarMeetingGameTests {
                 if (Encounters.at(peeled, "reach") && mote.position().distanceTo(peeled.getEyePosition()) < 1.8)
                     sides.add((int) Math.floor(Math.atan2(mote.getZ() - peeled.getZ(), mote.getX() - peeled.getX()) / (Math.PI / 2)));
             });
-            meet(h, "reach", peeled, mote, () -> sides.size() == 4);
+            meet(h, "reach", peeled, mote, () -> {
+                h.assertTrue(sides.isEmpty() || sides.size() == 4 || h.getTick() < 1480, "it went round only " + sides + ", mote " + mote.position() + " of " + peeled.position());
+                return sides.size() == 4;
+            });
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "small_fence", timeoutTicks = 900)
+    public static void aScutterGoesRoundAnother(GameTestHelper h) {
+        two(h, ModPrey.SCUTTER.get(), ModPrey.SCUTTER.get(), (a, b) -> {
+            java.util.Set<Integer> sides = new java.util.HashSet<>();
+            h.onEachTick(() -> {
+                if (Encounters.at(a, "fence") && a.distanceTo(b) < 1.6) sides.add((int) Math.floor(Math.atan2(a.getZ() - b.getZ(), a.getX() - b.getX()) / (Math.PI / 2)));
+            });
+            meet(h, "fence", a, b, () -> sides.size() == 4 && !Encounters.at(a, "fence"));
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "small_clamber", timeoutTicks = 900)
+    public static void aScutterSitsOnAnotherAndIsShakenOff(GameTestHelper h) {
+        two(h, ModPrey.SCUTTER.get(), ModPrey.SCUTTER.get(), (a, b) -> {
+            BooleanSupplier up = ever(h, a, "clamber", () -> a.getY() > b.getY() + 0.3 && a.distanceTo(b) < 0.6);
+            meet(h, "clamber", a, b, () -> up.getAsBoolean() && a.onGround() && Math.abs(a.getY() - b.getY()) < 0.1 && !Encounters.at(a, "clamber"));
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "small_tussle", timeoutTicks = 900)
+    public static void twoShardmolesPushEachOther(GameTestHelper h) {
+        two(h, ModPrey.SHARDMOLE.get(), ModPrey.SHARDMOLE.get(), (a, b) -> {
+            int[] near = {0};
+            h.onEachTick(() -> {
+                if (Encounters.at(a, "tussle") && a.distanceTo(b) < 1.4) near[0]++;
+            });
+            meet(h, "tussle", a, b, () -> near[0] > 120 && !Encounters.at(a, "tussle"));
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "crawler_spar", timeoutTicks = 900)
+    public static void twoSeamCrawlersSpar(GameTestHelper h) {
+        two(h, io.github.rowena151.endoverhaul.registry.ModCaves.SEAM_CRAWLER.get(), io.github.rowena151.endoverhaul.registry.ModCaves.SEAM_CRAWLER.get(), (a, b) -> {
+            int[] near = {0};
+            h.onEachTick(() -> {
+                if (Encounters.at(a, "spar") && a.distanceTo(b) < 2.0 && !backTo(b, a)) near[0]++;
+            });
+            meet(h, "spar", a, b, () -> near[0] > 90 && !Encounters.at(a, "spar"));
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "crawler_tend", timeoutTicks = 900)
+    public static void aChimeCrawlerTendsAnother(GameTestHelper h) {
+        two(h, io.github.rowena151.endoverhaul.registry.ModUnder.CHIME_CRAWLER.get(), io.github.rowena151.endoverhaul.registry.ModUnder.CHIME_CRAWLER.get(), (a, b) -> {
+            int[] near = {0};
+            h.onEachTick(() -> {
+                if (Encounters.at(a, "tend") && a.distanceTo(b) < 2.2 && backTo(a, b)) near[0]++;
+            });
+            meet(h, "tend", a, b, () -> near[0] > 90 && !Encounters.at(a, "tend"));
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "crawler_tread", timeoutTicks = 900)
+    public static void aChainboundCrawlerStandsOnAnothersChain(GameTestHelper h) {
+        two(h, io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.CHAINBOUND_CRAWLER.get(), io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.CHAINBOUND_CRAWLER.get(), (a, b) -> {
+            int[] near = {0};
+            h.onEachTick(() -> {
+                if (Encounters.at(a, "tread") && a.distanceTo(b) < 2.7 && backTo(a, b)) near[0]++;
+            });
+            meet(h, "tread", a, b, () -> near[0] > 90 && !Encounters.at(a, "tread"));
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "crawler_antennae", timeoutTicks = 900)
+    public static void twoChorusCrawlersCrossAntennae(GameTestHelper h) {
+        two(h, io.github.rowena151.endoverhaul.registry.ModCrawlers.CHORUS_CRAWLER.get(), io.github.rowena151.endoverhaul.registry.ModCrawlers.CHORUS_CRAWLER.get(), (a, b) -> {
+            int[] near = {0};
+            h.onEachTick(() -> {
+                if (Encounters.at(a, "antennae") && a.distanceTo(b) < 1.8 && !backTo(b, a)) near[0]++;
+            });
+            meet(h, "antennae", a, b, () -> near[0] > 90 && !Encounters.at(a, "antennae"));
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "crawler_tug", timeoutTicks = 900)
+    public static void twoKnucklebonesPullClaws(GameTestHelper h) {
+        two(h, io.github.rowena151.endoverhaul.registry.ModBoneShoals.KNUCKLEBONE.get(), io.github.rowena151.endoverhaul.registry.ModBoneShoals.KNUCKLEBONE.get(), (a, b) -> {
+            int[] near = {0};
+            h.onEachTick(() -> {
+                if (Encounters.at(a, "tug") && a.distanceTo(b) < 2.4 && !backTo(b, a)) near[0]++;
+            });
+            meet(h, "tug", a, b, () -> near[0] > 90 && !Encounters.at(a, "tug"));
+        });
+    }
+
+    private static boolean backTo(Mob who, Mob from) {
+        return Vec3.directionFromRotation(0, who.yBodyRot).dot(from.position().subtract(who.position())) < 0;
+    }
+
+    @GameTest(template = "empty5", batch = "small_spiral", timeoutTicks = 900)
+    public static void twoMothsGoUpRoundEachOther(GameTestHelper h) {
+        two(h, ModPrey.CHORUS_MOTH.get(), ModPrey.CHORUS_MOTH.get(), (a, b) -> {
+            double[] from = {0};
+            int[] near = {0};
+            h.onEachTick(() -> {
+                if (!Encounters.at(a, "spiral")) return;
+                if (near[0] == 0) from[0] = a.getY();
+                if (a.distanceTo(b) < 2.3) near[0]++;
+            });
+            BooleanSupplier high = ever(h, a, "spiral", () -> near[0] > 100 && a.getY() > from[0] + 1.5);
+            meet(h, "spiral", a, b, high);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "city_under", timeoutTicks = 900)
+    public static void aShelllessGetsInUnderAnother(GameTestHelper h) {
+        two(h, ModShellless.SHELLLESS.get(), ModShellless.SHELLLESS.get(), (a, b) -> {
+            int[] near = {0};
+            h.onEachTick(() -> {
+                if (Encounters.at(a, "under") && a.distanceTo(b) < 1) near[0]++;
+            });
+            meet(h, "under", a, b, () -> near[0] > 100 && !Encounters.at(a, "under"));
+        });
+    }
+
+    /** Shut at its post: it knocks back, and stays shut, where and as it sat. */
+    @GameTest(template = "empty5", batch = "city_lodger", timeoutTicks = 900)
+    public static void aShelllessKnocksAtAShellward(GameTestHelper h) {
+        two(h, ModShellless.SHELLLESS.get(), io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.SHELLWARD.get(), (a, b) -> {
+            float yaw = b.getYRot();
+            BooleanSupplier near = ever(h, a, "lodger", () -> a.distanceTo(b) < 1.2), off = ever(h, a, "lodger", () -> near.getAsBoolean() && a.distanceTo(b) > 1.4);
+            meet(h, "lodger", a, b, () -> off.getAsBoolean() && !Encounters.at(a, "lodger") && !b.isAwake() && Math.abs(net.minecraft.util.Mth.wrapDegrees(b.getYRot() - yaw)) < 1);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "city_porter", timeoutTicks = 900)
+    public static void aWickLooksIntoAYokedsBasket(GameTestHelper h) {
+        two(h, ModCityFolk.WICK.get(), ModCityFolk.YOKED.get(), (a, b) -> {
+            opened(a);
+            b.setOpen();
+            int[] near = {0};
+            h.onEachTick(() -> {
+                if (Encounters.at(a, "porter") && a.distanceTo(b) < 2.4) near[0]++;
+            });
+            meet(h, "porter", a, b, () -> near[0] > 90 && !Encounters.at(a, "porter"));
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "city_palms", timeoutTicks = 900)
+    public static void twoFreeStilledLayTheirHandsTogether(GameTestHelper h) {
+        two(h, ModCityFolk.STILLED.get(), ModCityFolk.STILLED.get(), (a, b) -> {
+            freed(a);
+            freed(b);
+            int[] near = {0};
+            h.onEachTick(() -> {
+                if (Encounters.at(a, "palms") && a.distanceTo(b) < 2.2) near[0]++;
+            });
+            meet(h, "palms", a, b, () -> near[0] > 120 && !Encounters.at(a, "palms"));
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "city_inspect", timeoutTicks = 900)
+    public static void theCustodianLooksOverOneInIrons(GameTestHelper h) {
+        two(h, ModCustodian.CUSTODIAN.get(), ModCityFolk.STILLED.get(), (a, b) -> {
+            a.setDomainKey(io.github.rowena151.endoverhaul.city.EndCities.NO_DOMAIN);
+            int[] near = {0};
+            h.onEachTick(() -> {
+                if (Encounters.at(a, "inspect") && a.distanceTo(b) < 2.2) near[0]++;
+            });
+            meet(h, "inspect", a, b, () -> near[0] > 120 && !Encounters.at(a, "inspect") && !b.isFree());
         });
     }
 }

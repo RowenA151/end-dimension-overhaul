@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.rowena151.endoverhaul.brewer.EndBrewer;
 import io.github.rowena151.endoverhaul.brewer.Ingestor;
 import io.github.rowena151.endoverhaul.config.LookConfig;
+import java.util.List;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -31,6 +32,9 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
 
     private static final String[] CLUMPS = {"clump_1", "clump_2", "clump_3"};
 
+    /** How much larger its clumps hang than the model has them. */
+    private static final float CLUMP = 1.5F;
+
     /** An Overfull Brewer's own body, and whether the one being drawn is Overfull. */
     private final NamedGeoModel<T> overfull = new NamedGeoModel<>("overfull", "overfull", true);
     private boolean full;
@@ -41,34 +45,57 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
     }
 
     private EndBrewerRenderer(EntityRendererProvider.Context ctx, String model, float shadow) {
-        super(ctx, new NamedGeoModel<>(model, model, true));
+        super(ctx, new NamedGeoModel<>(model, model, true) {
+            @Override
+            protected void beforeLife(T b, software.bernie.geckolib.animation.AnimationState<T> state) {
+                heed(this, b, state.getPartialTick());
+            }
+        });
         shadowRadius = shadow;
+        new GroundFollow<T>(model.equals("ingestor") ? GroundRig.INGESTOR : GroundRig.END_BREWER).sized(EndBrewerRenderer::size).on((NamedGeoModel<T>) super.getGeoModel());
+        new GroundFollow<T>(GroundRig.OVERFULL).sized(EndBrewerRenderer::size).on(overfull);
         // its glints: they shine up as it changes shape
         addRenderLayer(new GlowLayer<T>(this, LookConfig.BREWER_GLOW::get).brighter((b, pt) -> 1 + b.changeLit(pt) + 1.5F * b.overfullness().swell(pt)));
     }
 
+    /** It leans to what somebody holds out to it, or away from it, and tips back to show what hangs under it: under whatever else it does. */
+    private static <T extends EndBrewer> void heed(NamedGeoModel<T> model, T b, float partialTick) {
+        float lean = b.lean(partialTick), offer = b.offer(partialTick);
+        if (Math.abs(lean) < 0.01F && offer < 0.01F || b.isDeadOrDying()) return;
+        boolean big = b instanceof Ingestor;
+        // on: nose down. Drawn, the neck goes first and farthest; wary, it is the body that goes
+        turn(model, "body", (lean > 0 ? big ? 5 : 7 : big ? 4 : 9) * lean - 11 * offer);
+        if (!big) {
+            turn(model, "neck", (lean > 0 ? 9 : -5) * lean + 6 * offer);
+            turn(model, "head", (lean > 0 ? 3 : -4) * lean + 5 * offer); // its eyes stay on them
+        }
+    }
+
+    private static void turn(NamedGeoModel<?> model, String bone, float degrees) {
+        model.getBone(bone).ifPresent(b -> {
+            b.setRotX(b.getRotX() - degrees * Mth.DEG_TO_RAD);
+            b.resetStateChanges(); // or the next one drawn starts from it
+        });
+    }
+
+    private static float size(EndBrewer b) {
+        return b instanceof Ingestor ? 1.0F : b.renderScale() * (b.isBaby() ? 0.5F : 1.0F);
+    }
+
     public static EndBrewerRenderer<EndBrewer> brewer(EntityRendererProvider.Context ctx) {
-        return new EndBrewerRenderer<>(ctx, "end_brewer", 0.4F) {
-            /** The moods and gaits are made for an empty one and hide the clumps: one that holds some shows them in every clip. */
-            @Override
-            public void preRender(PoseStack pose, EndBrewer brewer, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer, boolean isReRender,
-                    float partialTick, int light, int overlay, int colour) {
-                super.preRender(pose, brewer, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
-                if (isReRender || brewer.overfull() || brewer.state() != EndBrewer.READY || brewer.isDeadOrDying()) return;
-                for (String c : CLUMPS) model.getBone(c).ifPresent(b -> {
-                    if (b.getScaleY() < 0.3F) b.updateScale(1, 1, 1);
-                });
-            }
-        };
+        EndBrewerRenderer<EndBrewer> r = new EndBrewerRenderer<>(ctx, "end_brewer", 0.4F);
+        r.addRenderLayer(new TakenItem<>(r));
+        return r;
     }
 
     public static EndBrewerRenderer<Ingestor> ingestor(EntityRendererProvider.Context ctx) {
         EndBrewerRenderer<Ingestor> r = new EndBrewerRenderer<>(ctx, "ingestor", 1.4F);
         r.addRenderLayer(new MaskGlowLayer<>(r)); // its throat and eyes
+        r.addRenderLayer(new TakenItem<>(r));
         r.addRenderLayer(new BlockAndItemGeoLayer<>(r) {
             @Override
             protected ItemStack getStackForBone(GeoBone bone, Ingestor ingestor) {
-                return "culture".equals(bone.getName()) ? ingestor.seed() : null;
+                return "culture".equals(bone.getName()) && (ingestor.taken().isEmpty() || ingestor.takenAge(0) > 41) ? ingestor.seed() : null;
             }
 
             @Override
@@ -79,13 +106,18 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
             @Override
             protected void renderStackForBone(PoseStack pose, GeoBone bone, ItemStack stack, Ingestor ingestor, MultiBufferSource buffers,
                     float partialTick, int light, int overlay) {
-                pose.pushPose();
                 float t = ingestor.tickCount + partialTick;
-                pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(t * 1.5F));
-                pose.translate(0, Math.sin(t / 20.0) * 0.08, 0);
-                pose.scale(1.6F, 1.6F, 1.6F);
-                super.renderStackForBone(pose, bone, stack, ingestor, buffers, partialTick, light, overlay);
-                pose.popPose();
+                // the seed, and round it what has grown from it, each drifting on its own
+                int grown = io.github.rowena151.endoverhaul.brewer.Cultures.solid(stack) ? Math.min(6, ingestor.stock()) : 0;
+                for (int i = 0; i <= grown; i++) {
+                    pose.pushPose();
+                    pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(t * (i == 0 ? 1.5F : 0.7F) + i * 137.5F));
+                    pose.translate(i == 0 ? 0 : 0.26 + 0.05 * (i % 3), Math.sin(t / 20.0 + i * 1.9) * 0.08 + (i == 0 ? 0 : (i * 5 % 7 - 3) * 0.075), 0);
+                    float s = i == 0 ? 1.6F : 1.15F;
+                    pose.scale(s, s, s);
+                    super.renderStackForBone(pose, bone, stack, ingestor, buffers, partialTick, light, overlay);
+                    pose.popPose();
+                }
             }
         });
         return r;
@@ -101,7 +133,7 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
             float partialTick, int light, int overlay, int colour) {
         super.preRender(pose, brewer, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
         if (isReRender) return;
-        float s = brewer instanceof Ingestor ? 1.0F : brewer.renderScale() * (brewer.isBaby() ? 0.5F : 1.0F);
+        float s = size(brewer);
         if (full) {
             // swelling, it is wider than it is taller, and shivers
             float w = brewer.overfullness().swell(partialTick), shiver = 1 + 0.03F * w * Mth.sin((brewer.tickCount + partialTick) * 2.6F);
@@ -145,7 +177,7 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
         if (bone.getName().startsWith("liquid")) {
             // Tint the liquid (and the bubbles or swirls in it) with what it brews or grows; the bones below inherit it.
             float lit = brewer.changeLit(partialTick);
-            int rgb = FastColor.ARGB32.lerp(lit, 0xFF000000 | brewer.liquidColor(), BREATH);
+            int rgb = FastColor.ARGB32.lerp(lit, 0xFF000000 | brewer.shownColor(partialTick), BREATH);
             colour = FastColor.ARGB32.multiply(colour, rgb);
             if (!isReRender) light = brewLight(brewer, partialTick, lit, light);
         }
@@ -153,6 +185,22 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
         if (isReRender && "breath_bud".equals(bone.getName()) && brewer instanceof Ingestor i) {
             float full = Math.max(brewer.changeLit(partialTick), Mth.clamp((float) i.stock() / Math.max(1, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.ingestorStock()), 0, 1));
             colour = FastColor.ARGB32.multiply(colour, FastColor.ARGB32.lerp(full, 0xFF404040, 0xFFFFFFFF));
+        }
+        int clump = full || brewer instanceof Ingestor ? -1 : List.of(CLUMPS).indexOf(bone.getName());
+        if (clump >= 0 && !brewer.isDeadOrDying()) {
+            // most clips are made for an empty one: how many hang there is not for them to say
+            float is = CLUMP * brewer.clumpSize(clump, partialTick);
+            if (is <= 0) return;
+            // each is a drop of what it brewed, so one can count them from where one stands
+            colour = FastColor.ARGB32.multiply(colour, FastColor.ARGB32.lerp(0.25F, 0xFF000000 | brewer.shownColor(partialTick), 0xFFFFFFFF));
+            if (!isReRender) light = LightTexture.pack(Math.max(11, LightTexture.block(light)), LightTexture.sky(light));
+            float x = bone.getScaleX(), y = bone.getScaleY(), z = bone.getScaleZ();
+            boolean shaped = y >= 0.3F;
+            bone.updateScale(is * (shaped ? x : 1), is * (shaped ? y : 1), is * (shaped ? z : 1));
+            super.renderRecursively(pose, brewer, bone, renderType, buffers, buffer, isReRender, partialTick, light, overlay, colour);
+            bone.updateScale(x, y, z);
+            bone.resetStateChanges();
+            return;
         }
         super.renderRecursively(pose, brewer, bone, renderType, buffers, buffer, isReRender, partialTick, light, overlay, colour);
     }

@@ -673,7 +673,20 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     /** Holds on to the wall it is at, or lets go of it. */
     protected void clingHere(boolean on) {
         hanging = on;
+        wallUntil = 0;
         if (!on) setClimbing(false);
+    }
+
+    /** Until when it is on a wall of its own choice (alive/antic). */
+    private int wallUntil;
+
+    /** For the next {@code ticks} it holds on to the wall it stands at, going up it by {@code up} blocks a tick. */
+    public void holdWall(int ticks, double up) {
+        if (level().isClientSide) return;
+        clingHere(true);
+        wallUntil = tickCount + ticks;
+        setDeltaMovement(0, up, 0);
+        resetFallDistance();
     }
 
     public boolean isClimbingDown() {
@@ -684,6 +697,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     public void tick() {
         super.tick();
         if (!level().isClientSide) takeLedge();
+        if (wallUntil > 0 && tickCount >= wallUntil) clingHere(false);
         if (hanging && !level().isClientSide) setClimbing(true); // the spider only counts as climbing while it pushes at the wall
     }
 
@@ -717,6 +731,10 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     protected String model() {
         return MODEL;
     }
+    /** What comes between its main idle. */
+    protected String[] idles() {
+        return new String[] {"idle_groom", "idle_taste", "idle_twitch", "idle_shift", "idle_drowse", "idle_itch", "idle_hark"};
+    }
     /** The shared clips' own speeds at controller speed 1 (scripts/models/crawler_clips.py: each model's script prints them). */
     private static final double WALK_BPS = 3.37, SIDLE_BPS = 3.54, STALK_BPS = 0.39, CLIMB_BPS = 2.01, TURN_DPS = 70;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
@@ -728,7 +746,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         final String model = model();
         final io.github.rowena151.endoverhaul.anim.Anims.Idles idles =
-                io.github.rowena151.endoverhaul.anim.Anims.idles(model, "idle", "idle_groom", "idle_taste", "idle_twitch");
+                io.github.rowena151.endoverhaul.anim.Anims.idles(model, "idle", idles());
         // Short jerky bursts and dead-still freezes: almost no blend into or out of a gait.
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 1, state -> {
             state.setControllerSpeed(1);

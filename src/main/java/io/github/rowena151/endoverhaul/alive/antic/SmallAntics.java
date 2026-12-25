@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 final class SmallAntics {
     private SmallAntics() {}
 
-    private static final DustParticleOptions MOTH_DUST = new DustParticleOptions(new org.joml.Vector3f(0.86F, 0.78F, 0.96F), 0.7F);
+    static final DustParticleOptions MOTH_DUST = new DustParticleOptions(new org.joml.Vector3f(0.86F, 0.78F, 0.96F), 0.7F);
 
     static void fill(Antics.Table t) {
         // All back and feelers: it stands up on its last legs to smell who that is, and falls flat again.
@@ -131,7 +131,7 @@ final class SmallAntics {
     }
 
     /** It comes down on the ground {@code ahead} blocks before its middle, and the ground shows it. */
-    private static void thump(Mob me, double ahead, int bits) {
+    static void thump(Mob me, double ahead, int bits) {
         if (!(me.level() instanceof ServerLevel level)) return;
         Vec3 at = me.position().add(Vec3.directionFromRotation(0, me.yBodyRot).scale(ahead));
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, me.getBlockStateOn()), at.x, at.y + 0.08, at.z, bits, 0.25, 0.03, 0.25, 0.06);

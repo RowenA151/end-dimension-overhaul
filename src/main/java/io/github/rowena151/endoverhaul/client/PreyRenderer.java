@@ -33,8 +33,18 @@ public class PreyRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityR
         shadowRadius = shadow;
     }
 
+    /** Its body follows the ground ({@link GroundFollow}). */
+    PreyRenderer<T> follow(GroundFollow<T> ground) {
+        ground.on((NamedGeoModel<T>) getGeoModel());
+        return this;
+    }
+
+    private static <S extends Scutter> GroundFollow<S> plates() {
+        return new GroundFollow<S>(GroundRig.SCUTTER).except(Scutter::curled);
+    }
+
     public static PreyRenderer<Scutter> scutter(EntityRendererProvider.Context ctx) {
-        return new PreyRenderer<>(ctx, "scutter", 0.3F);
+        return new PreyRenderer<Scutter>(ctx, "scutter", 0.3F).follow(plates());
     }
 
     public static PreyRenderer<ChorusMoth> moth(EntityRendererProvider.Context ctx) {
@@ -42,20 +52,20 @@ public class PreyRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityR
     }
 
     public static PreyRenderer<Shardmole> shardmole(EntityRendererProvider.Context ctx) {
-        return new PreyRenderer<>(ctx, "shardmole", 0.35F);
+        return new PreyRenderer<Shardmole>(ctx, "shardmole", 0.35F).follow(new GroundFollow<Shardmole>(GroundRig.SHARDMOLE).except(Shardmole::burrowed));
     }
 
     public static PreyRenderer<GaleScutter> galeScutter(EntityRendererProvider.Context ctx) {
-        return new PreyRenderer<>(ctx, "scutter", "gale_scutter", 0.35F);
+        return new PreyRenderer<GaleScutter>(ctx, "scutter", "gale_scutter", 0.35F).follow(plates());
     }
 
     public static PreyRenderer<HushedScutter> hushedScutter(EntityRendererProvider.Context ctx) {
-        return new PreyRenderer<>(ctx, "scutter", "hushed_scutter", 0.3F);
+        return new PreyRenderer<HushedScutter>(ctx, "scutter", "hushed_scutter", 0.3F).follow(plates());
     }
 
     /** Its rods are gone while they grow back, and under an islet it walks upside down. */
     public static PreyRenderer<StormShardmole> stormShardmole(EntityRendererProvider.Context ctx) {
-        return new PreyRenderer<>(ctx, "shardmole", "storm_shardmole", 0.35F) {
+        return new PreyRenderer<StormShardmole>(ctx, "shardmole", "storm_shardmole", 0.35F) {
             @Override
             public void preRender(PoseStack pose, StormShardmole m, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer, boolean isReRender, float partialTick,
                     int light, int overlay, int colour) {
@@ -70,7 +80,7 @@ public class PreyRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityR
                 pose.translate(0, m.getBbHeight() / BabyLook.size(m), 0);
                 pose.mulPose(Axis.ZP.rotationDegrees(180));
             }
-        };
+        }.follow(new GroundFollow<StormShardmole>(GroundRig.SHARDMOLE).except(m -> m.burrowed() || m.hanging()));
     }
 
     /** A dug-in Shardmole casts no shadow (only its crystals stand above the ground); a calf is half size. */

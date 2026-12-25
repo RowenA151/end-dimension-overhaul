@@ -82,7 +82,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     private static final String ACTION = "action";
     private static final String MODEL = "breath_grazer";
     /** At rest: the hand-made idle and its variations, picked on a timer (anim/IdleCycle). */
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "hover_bob", "idle_stretch", "idle_preen", "idle_loll");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "hover_bob", "idle_stretch", "idle_preen", "idle_loll", "idle_nod", "idle_itch", "idle_sneeze");
     private static final RawAnimation CRUISE = Anims.loop(MODEL, "cruise"),
             SWOOP = Anims.loop(MODEL, "swoop"),
             GRAZE = Anims.loop(MODEL, "graze"),
@@ -352,6 +352,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
             feedTicks = 0;
             exhale(sl);
         }
+        pastime();
         // Now and then, at rest, it peeks about.
         if (!feeding && !fleeing && getDeltaMovement().lengthSqr() < 1.0E-3 && random.nextInt(600) == 0) triggerAnim(ACTION, "idle_peek");
         // Idle in the air it bobs gently up and down.
@@ -362,6 +363,47 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
             setDeltaMovement(dm.x, net.minecraft.util.Mth.lerp(0.2, dm.y, bob), dm.z);
         }
         if (swoopCooldown > 0) swoopCooldown--;
+    }
+
+    /** Where it means to do what it is about to ({@link io.github.rowena151.endoverhaul.alive.antic.Pastimes}), and the tick it was last flown by hand. */
+    @Nullable private Vec3 headed;
+    private int flown = -100;
+
+    /** It goes to {@code at} to do something there. */
+    public void headFor(Vec3 at) {
+        headed = at;
+    }
+
+    /** Server: moves it at {@code v} this tick, whatever else it had in mind. */
+    public void fly(Vec3 v) {
+        setDeltaMovement(v);
+        flown = steeredTick = tickCount;
+    }
+
+    /** Server: a tick of its way straight to {@code to}, at {@code most} at the fastest: it gathers way, and eases in. Nothing if there is something between. */
+    public void glide(Vec3 to, double most) {
+        Vec3 way = to.subtract(position());
+        double d = way.length();
+        if (d < 0.02) {
+            fly(Vec3.ZERO);
+            return;
+        }
+        if (d > 0.5 && !level().noBlockCollision(this, getBoundingBox().move(way.scale(Math.min(1, 1.2 / d))))) return;
+        fly(getDeltaMovement().lerp(way.scale(Math.min(most, d * 0.1 + 0.004) / d), 0.25));
+        if (way.horizontalDistance() < 1) return;
+        setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), (float) (net.minecraft.util.Mth.atan2(way.z, way.x) * net.minecraft.util.Mth.RAD_TO_DEG) - 90, 7));
+        yBodyRot = getYRot();
+    }
+
+    /** Its way to where it does something with itself, which its own wings are too slow for and no path is fine enough; and it hangs still there. */
+    private void pastime() {
+        if (io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(this) == null) {
+            headed = null;
+            return;
+        }
+        if (io.github.rowena151.endoverhaul.alive.antic.Pastimes.doing(this) == null) {
+            if (headed != null) glide(headed, 0.13);
+        } else if (tickCount - flown > 1) fly(getDeltaMovement().scale(0.7));
     }
 
     /** A blow is carrying it off: it does not steer. */

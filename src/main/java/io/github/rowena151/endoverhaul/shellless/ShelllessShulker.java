@@ -65,7 +65,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
     private static final String MODEL_NAME = "shellless_shulker";
     /** Still on the ground: its idle, rearing up to look about, curled tight, a shiver (T13a). */
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
-            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL_NAME, "idle", "idle_look", "idle_curl", "idle_shiver");
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL_NAME, "idle", "idle_look", "idle_curl", "idle_shiver", "idle_yawn", "idle_itch", "idle_sag");
     /** The gaits' own speeds at controller speed 1 (scripts/models/shellless_shulker_anims.py prints them). */
     private static final double WALK_BPS = 1.53, RUN_BPS = 2.98;
     /** Client side: whether it is running (a bound, when it chases) rather than trotting, with hysteresis. */

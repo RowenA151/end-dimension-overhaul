@@ -526,10 +526,10 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
     // ---- model (GeckoLib) ----
 
     private static final String MODEL = "puffwisp";
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_pulse", "idle_curl", "idle_twirl", "idle_stretch", "idle_sink");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_pulse", "idle_curl", "idle_twirl", "idle_stretch", "idle_sink", "idle_shake", "idle_twitch");
     private static final RawAnimation DRIFT = Anims.loop(MODEL, "drift");
     /** A giant is five to nine times the size, and everything about it as much slower: clips of its own. */
-    private static final Anims.Idles GIANT_IDLES = Anims.idles(MODEL, "giant_idle", "giant_unfurl", "giant_roll", "giant_flare");
+    private static final Anims.Idles GIANT_IDLES = Anims.idles(MODEL, "giant_idle", "giant_unfurl", "giant_roll", "giant_flare", "giant_gather", "giant_lie_over");
     private static final RawAnimation GIANT_DRIFT = Anims.loop(MODEL, "giant_drift");
     private static final RawAnimation TETHERED = Anims.loop(MODEL, "tethered");
     private static final RawAnimation POP = Anims.hold(MODEL, "pop");
@@ -554,6 +554,8 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
 
     private RawAnimation basePose() {
         if (isDeadOrDying()) return POP;
+        String tour = Anims.tourPose(this);
+        if (tour != null) return Anims.loopOrHold(MODEL, tour);
         if (isLeashed()) return TETHERED;
         double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo, sp = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (sp > 0.025) lastFast = tickCount;

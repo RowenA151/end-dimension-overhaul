@@ -593,7 +593,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity, Member 
     // ---------------------------------------------------------------- animation
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), RUN = Anims.loop(MODEL, "run"), HIDDEN = Anims.loop(MODEL, "hidden"),
             HIDE = RawAnimation.begin().thenPlay(Anims.name(MODEL, "hide")).thenLoop(Anims.name(MODEL, "hidden")), OUT = Anims.hold(MODEL, "come_out"), DEATH = Anims.hold(MODEL, "death");
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_look", "idle_sift");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_look", "idle_sift", "idle_drowse", "idle_wipe", "idle_house");
     /** The clips' own speeds, blocks a second (scripts/models/knucklebone_anims.py prints them), and the speed from which it runs. */
     private static final double WALK_BPS = 0.75, RUN_BPS = 1.823, RUNS_FROM = 1.7;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);

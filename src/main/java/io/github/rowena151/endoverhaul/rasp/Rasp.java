@@ -205,6 +205,11 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         return new Vec3(entityData.get(AHEAD));
     }
 
+    /** The way its head points, along the face it lies on. */
+    public Vec3 facing() {
+        return ahead();
+    }
+
     private void head(Vec3 way) {
         Vec3 w = way.normalize();
         entityData.set(AHEAD, new Vector3f((float) w.x, (float) w.y, (float) w.z));
@@ -271,7 +276,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     }
 
     /** The point its belly touches. Its box stands round that, with the box's middle a little out from the face. */
-    Vec3 belly() {
+    public Vec3 belly() {
         Direction f = face();
         return f == Direction.UP ? position() : position().add(-f.getStepX() * OUT, getBbHeight() / 2, -f.getStepZ() * OUT);
     }
@@ -1184,7 +1189,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         return ModSounds.RASP_DEATH.get();
     }
 
-    private static final Anims.Idles CLING = Anims.idles(MODEL, "cling", "cling_bob", "cling_look", "cling_lick", "cling_fan");
+    private static final Anims.Idles CLING = Anims.idles(MODEL, "cling", "cling_bob", "cling_look", "cling_lick", "cling_fan", "cling_stretch", "cling_warm");
     private static final RawAnimation SCUTTLE = Anims.loop(MODEL, "scuttle"), GLIDE = Anims.loop(MODEL, "glide"), GROOM = Anims.loop(MODEL, "groom"), DOZE = Anims.loop(MODEL, "doze"),
             RIDE = Anims.loop(MODEL, "ride"), RIDE_GLIDE = Anims.loop(MODEL, "ride_glide"), DEATH = Anims.hold(MODEL, "death");
 

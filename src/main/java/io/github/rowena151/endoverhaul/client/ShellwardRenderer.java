@@ -29,6 +29,7 @@ public class ShellwardRenderer extends GeoEntityRenderer<Shellward> implements Q
         addRenderLayer(new MaskGlowLayer<>(this));
         addRenderLayer(new SeamLayer(this));
         shadowRadius = 0.5F;
+        new GroundFollow<Shellward>(GroundRig.SHELLWARD).sized(e -> 1).on((NamedGeoModel<Shellward>) getGeoModel());
     }
 
     @Override

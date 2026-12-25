@@ -106,8 +106,8 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
     /** Blocks a free one leaves to a blast as they are. */
     public static final TagKey<Block> LEAVES = TagKey.create(Registries.BLOCK, EndOverhaul.id("stilled_leaves"));
 
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_shift", "idle_hands", "idle_up", "idle_wrists", "idle_lean"),
-            FREE_IDLES = Anims.idles(MODEL, "free_idle", "free_hands", "free_stretch", "free_far"), LOAD_IDLES = Anims.idles(MODEL, "idle_load", "idle_heft");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_shift", "idle_hands", "idle_up", "idle_wrists", "idle_lean", "idle_doze"),
+            FREE_IDLES = Anims.idles(MODEL, "free_idle", "free_hands", "free_stretch", "free_far", "free_ache", "free_draught"), LOAD_IDLES = Anims.idles(MODEL, "idle_load", "idle_heft");
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), WALK_LOAD = Anims.loop(MODEL, "walk_load"), FREE_WALK = Anims.loop(MODEL, "free_walk"),
             RUN = Anims.loop(MODEL, "run"), DEATH = Anims.hold(MODEL, "death");
     /** Blocks a second its clips' feet are planted at (stilled_anims.py prints them). */

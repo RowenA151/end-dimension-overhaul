@@ -229,6 +229,24 @@ public final class RaspGameTests {
         });
     }
 
+    /** One nods, and the other nods back; then both are free again. */
+    @GameTest(template = "empty5", timeoutTicks = 500, batch = "rasp_nods")
+    public static void raspsNodToEachOther(GameTestHelper h) {
+        TestChunks.force(h, 16);
+        box(h, -4, 0, -4, 8, 0, 8);
+        Rasp a = on(h, new Vec3(0.5, 2, 1.5), new Vec3(0, -2, 0)), b = on(h, new Vec3(4.5, 2, 3.5), new Vec3(0, -2, 0));
+        int[] on = {0};
+        h.onEachTick(() -> {
+            if (!a.company().busy() && on[0] == 0) a.company().nod(b);
+            if (a.company().nodding() && b.company().nodding() && a.distanceTo(b) < 3.2) on[0]++;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(on[0] > 100 && !a.company().nodding() && !b.company().nodding(), "they never nodded: " + on[0]);
+            a.discard();
+            b.discard();
+        });
+    }
+
     /** On a wall too, two lie down side by side and doze; hurt one and both are awake. */
     @GameTest(template = "empty5", timeoutTicks = 500, batch = "rasp_naps")
     public static void raspsDozeSideBySide(GameTestHelper h) {

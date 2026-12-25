@@ -46,6 +46,7 @@ public final class Antics {
         private final Map<EntityType<?>, Set<String>> clips = new HashMap<>();
         private final Map<EntityType<?>, Set<String>> moving = new HashMap<>();
         private final Set<EntityType<?>> afloat = new HashSet<>();
+        private final Map<EntityType<?>, List<Pastime>> pastimes = new HashMap<>();
 
         /** What {@code type} does about players. */
         public void of(EntityType<?> type, Antic... antics) {
@@ -53,6 +54,15 @@ public final class Antics {
             for (Antic a : antics) {
                 clips.computeIfAbsent(type, t -> new HashSet<>()).add(a.clip());
                 if (a.moves()) moving.computeIfAbsent(type, t -> new HashSet<>()).add(a.clip());
+            }
+        }
+
+        /** What {@code type} does with itself ({@link Pastimes}). */
+        public void pastimes(EntityType<?> type, Pastime... rows) {
+            pastimes.computeIfAbsent(type, t -> new ArrayList<>()).addAll(Arrays.asList(rows));
+            for (Pastime p : rows) {
+                clips(type, p.clip());
+                if (p.moves()) movingClips(type, p.clip());
             }
         }
 
@@ -86,6 +96,14 @@ public final class Antics {
             FirstAntics.fill(t);
             WaterAntics.fill(t);
             GreatAntics.fill(t);
+            SmallPastimes.fill(t);
+            MountPastimes.fill(t);
+            BrewPastimes.fill(t);
+            CrawlerPastimes.fill(t);
+            CityPastimes.fill(t);
+            FirstPastimes.fill(t);
+            WaterPastimes.fill(t);
+            GreatPastimes.fill(t);
             table = t;
         }
         return table;
@@ -94,6 +112,15 @@ public final class Antics {
     /** What {@code type} does about players; empty for one that does nothing of its own. */
     public static List<Antic> of(EntityType<?> type) {
         return table().rows.getOrDefault(type, List.of());
+    }
+
+    static List<Pastime> pastimes(EntityType<?> type) {
+        return table().pastimes.getOrDefault(type, List.of());
+    }
+
+    /** Every kind that does something with itself. */
+    public static Set<EntityType<?>> potterers() {
+        return table().pastimes.keySet();
     }
 
     /** Every kind with a row. */
@@ -113,8 +140,10 @@ public final class Antics {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
-            if (!(e.getLevel() instanceof ServerLevel) || !(e.getEntity() instanceof Mob mob) || !(mob instanceof GeoEntity) || !MobLifeConfig.enabled() || of(mob.getType()).isEmpty()) return;
-            if (mob.goalSelector.getAvailableGoals().stream().noneMatch(g -> g.getGoal() instanceof Watch)) mob.goalSelector.addGoal(3, new Watch(mob, table().afloat.contains(mob.getType())));
+            if (!(e.getLevel() instanceof ServerLevel) || !(e.getEntity() instanceof Mob mob) || !(mob instanceof GeoEntity) || !MobLifeConfig.enabled()) return;
+            boolean afloat = table().afloat.contains(mob.getType());
+            if (!of(mob.getType()).isEmpty() && mob.goalSelector.getAvailableGoals().stream().noneMatch(g -> g.getGoal() instanceof Watch)) mob.goalSelector.addGoal(3, new Watch(mob, afloat));
+            if (!pastimes(mob.getType()).isEmpty() && mob.goalSelector.getAvailableGoals().stream().noneMatch(g -> g.getGoal() instanceof Pastimes.Potter)) mob.goalSelector.addGoal(4, new Pastimes.Potter(mob, afloat));
         });
     }
 
@@ -126,7 +155,7 @@ public final class Antics {
     }
 
     /** Its other small moods keep quiet for {@code ticks}, so none cuts in. */
-    private static void settle(LivingEntity mob, int ticks) {
+    static void settle(LivingEntity mob, int ticks) {
         if (mob instanceof Manners.Mannered m) m.manners().occupy(ticks);
         if (mob instanceof FolkCompany.Folk f) f.company().occupy(ticks);
         if (mob instanceof FishCompany.Shoaler s) s.company().occupy(ticks);
@@ -161,12 +190,13 @@ public final class Antics {
     }
 
     /** Whether {@code mob} has nothing better to do than show off. */
-    private static boolean free(Mob mob) {
+    static boolean free(Mob mob) {
         if (!mob.isAlive() || mob.isNoAi() || mob.getTarget() != null || mob.hurtTime > 0 || mob.isLeashed() || mob.isPassenger() || mob.isVehicle()
                 || mob.getTags().contains(TrialCoreBlockEntity.MOB_TAG) || mob.getPose() == Mind.DOZING) return false;
         if (mob instanceof net.minecraft.world.entity.animal.Animal a && a.isInLove()) return false;
         if (mob instanceof net.minecraft.world.entity.TamableAnimal t && t.isOrderedToSit()) return false;
         if (mob instanceof PathfinderMob p && Encounters.busy(p)) return false;
+        if (mob instanceof net.minecraft.world.entity.animal.Animal p && Mind.tempted(p)) return false; // food comes first
         if (Minds.of(mob) instanceof Mind m && !m.idle()) return false;
         if (mob instanceof Manners.Mannered m && (!m.calm() || m.dormant())) return false;
         if (mob instanceof FolkCompany.Folk f && (!f.calm() || f.waiting() != null)) return false;

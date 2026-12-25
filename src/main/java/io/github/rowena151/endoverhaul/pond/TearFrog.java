@@ -204,7 +204,7 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
 
     /** The clips' own speeds at controller speed 1 (scripts/models/tear_frog_anims.py prints the hops'). */
     private static final double WALK_BPS = 0.44, HOP_FAST_BPS = 1.06, SWIM_BPS = 1.2;
-    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES = io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_look", "idle_shift", "idle_settle");
+    private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES = io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_look", "idle_shift", "idle_settle", "idle_scratch", "idle_yawn", "idle_watch");
     /** Client side: whether it is hopping fast (with hysteresis between the two hops). */
     private boolean hoppingFast;
 
@@ -316,13 +316,24 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
     protected void customServerAiStep() {
         super.customServerAiStep();
         chorus.tick();
-        if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null) sitStill();
+        boolean busy = io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(this) != null;
+        if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null || io.github.rowena151.endoverhaul.alive.antic.Pastimes.doing(this) != null) sitStill();
+        else if (busy) {
+            keepOn();
+            getNavigation().setSpeedModifier(1.6); // it hops there: at a mob's usual pace a frog hardly gets anywhere
+        }
+        if (tickCount < seatedUntil) { // over whatever else it would look at
+            setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), seatedYaw, 12));
+            yBodyRot = getYRot();
+            Vec3 on = getEyePosition().add(Vec3.directionFromRotation(0, seatedYaw).scale(4));
+            getLookControl().setLookAt(on.x, on.y, on.z);
+        }
         // Down from a long jump: it lands with a thump (the leap clip holds its flight pose until then).
         boolean jumping = getPose() == net.minecraft.world.entity.Pose.LONG_JUMPING;
         if (wasLongJumping && !jumping && onGround() && !isInWater() && !inTears()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "land");
         wasLongJumping = jumping;
         // Idle moments, sitting still: it looks round, or puffs its back sacs.
-        if (getPose() == net.minecraft.world.entity.Pose.STANDING && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4 && random.nextInt(320) == 0)
+        if (!busy && getPose() == net.minecraft.world.entity.Pose.STANDING && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4 && random.nextInt(320) == 0)
             triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, random.nextBoolean() ? "look" : "sac_puff");
         // The frog brain's own love-making only looks for vanilla frogs, so a Tear Frog in love finds its mate here.
         if (isInLove() && (tickCount + getId()) % 5 == 0) seekMate((ServerLevel) level());
@@ -349,12 +360,25 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
     }
 
     private boolean wasLongJumping;
+    private float seatedYaw;
+    private int seatedUntil;
+
+    /** It sits looking the way of {@code yaw} for {@code ticks} (alive/WaterMeetings). */
+    public void sitFacing(float yaw, int ticks) {
+        seatedYaw = yaw;
+        seatedUntil = tickCount + ticks;
+    }
 
     /** At something of its own (alive/antic): its brain neither walks it off, nor leaps, nor croaks over it. */
     private void sitStill() {
+        keepOn();
+        getNavigation().stop();
+    }
+
+    /** It is on its way to something of its own: its brain has nowhere else to be, and neither leaps nor croaks. */
+    private void keepOn() {
         getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
         getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.LONG_JUMP_COOLDOWN_TICKS, 60);
-        getNavigation().stop();
         if (getPose() == net.minecraft.world.entity.Pose.CROAKING) setPose(net.minecraft.world.entity.Pose.STANDING);
     }
 

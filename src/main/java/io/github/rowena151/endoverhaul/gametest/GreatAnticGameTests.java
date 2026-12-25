@@ -87,7 +87,7 @@ public class GreatAnticGameTests {
     /** What may have kept it from it. */
     private static String about(Mob m) {
         var p = m.level().getNearestPlayer(m, 200);
-        return "; " + m.tickCount + " ticks old" + (m.isRemoved() ? ", gone" : "") + (m.hurtTime > 0 ? ", hurt" : "") + ", target " + m.getTarget()
+        return "; " + m.tickCount + " ticks old" + (m.isRemoved() ? ", gone" : "") + (m.hurtTime > 0 ? ", hurt" : "") + ", target " + m.getTarget() + ", pastime " + io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(m)
                 + (m instanceof SkyDragon d ? ", mode " + d.mode() + (d.isWarning() ? " warns" : "") : m instanceof YoungDragon y ? ", mode " + y.mode() + (y.isAsleep() ? " asleep" : "") : "")
                 + (p == null ? ", nobody there" : ", player " + p.distanceTo(m) + " off, health " + p.getHealth() + ", seen " + m.hasLineOfSight(p));
     }

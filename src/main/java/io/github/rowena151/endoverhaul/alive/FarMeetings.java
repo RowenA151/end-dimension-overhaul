@@ -598,7 +598,8 @@ final class FarMeetings {
     static boolean reach(Meet g, PathfinderMob me, LivingEntity o, int t) {
         var mote = (io.github.rowena151.endoverhaul.mote.VoidMote) o;
         if (g.there == 0) {
-            if (!Encounters.reach(me, o, 0.5, 0.6, t)) return t < 300;
+            mote.drawTo(new Vec3(o.getX(), me.getEyeY(), o.getZ())); // it has seen it too: it hangs there and sinks to its height
+            if (!Encounters.reach(me, o, 1.6, 0.6, t)) return t < 300; // a path to what hangs over its head ends a block short
             Encounters.answer(me, "perk", o);
         }
         int n = ++g.there;

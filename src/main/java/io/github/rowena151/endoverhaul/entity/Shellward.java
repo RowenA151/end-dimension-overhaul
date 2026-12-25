@@ -195,7 +195,8 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             return;
         }
         LivingEntity t = getTarget();
-        if (t != null && t.isAlive() || io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null) {
+        if (t != null && t.isAlive() || io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null || io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(this) != null
+                || io.github.rowena151.endoverhaul.alive.Encounters.busy(this)) {
             idle = 0;
         } else if (++idle > EndOverhaulConfig.shellwardRestTicks() && atPost() && !open) {
             entityData.set(DATA_AWAKE, false); // home and no one about: it shuts and stands guard again
@@ -603,8 +604,8 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             OPEN_IDLE = Anims.loop(MODEL, "open_idle"),
             CLOSE = Anims.once(MODEL, "close"),
             CHARGE = RawAnimation.begin().thenPlay(Anims.name(MODEL, "charge")).thenLoop(Anims.name(MODEL, "charge_hold"));
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_peek", "idle_shift", "idle_rattle"),
-            DORMANTS = Anims.idles(MODEL, "dormant", "dormant_knock", "dormant_turn"); // dormant_peek is for somebody: peek
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_peek", "idle_shift", "idle_rattle", "idle_yawn", "idle_tap"),
+            DORMANTS = Anims.idles(MODEL, "dormant", "dormant_knock", "dormant_turn", "dormant_shuffle"); // dormant_peek is for somebody: peek
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
     /**
      * Client side: when it last woke or shut down, opened or closed, began charging (tickCount), its gait, and whether

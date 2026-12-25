@@ -31,7 +31,7 @@ public class Bellfish extends WaterKin {
     private static final String MODEL = "bellfish";
     private static final RawAnimation SWIM = Anims.loop(MODEL, "swim"), DART = Anims.loop(MODEL, "dart"),
             SPENT = Anims.loop(MODEL, "spent"), DEATH = Anims.hold(MODEL, "death");
-    private static final Anims.Idles GLIDE = Anims.idles(MODEL, "glide", "glide_hiccup", "glide_polish", "glide_nod");
+    private static final Anims.Idles GLIDE = Anims.idles(MODEL, "glide", "glide_hiccup", "glide_polish", "glide_nod", "glide_yawn", "glide_shake");
     /** Ticks into a gulp at which its brow swells (the clip's 0.95 s). */
     private static final int GULP_TICKS = 18;
 

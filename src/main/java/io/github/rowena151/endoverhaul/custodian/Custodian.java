@@ -83,7 +83,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     private static final ResourceLocation COOP_HEALTH = io.github.rowena151.endoverhaul.EndOverhaul.id("custodian_coop_health");
     private static final DustParticleOptions VIOLET = new DustParticleOptions(new Vector3f(0.78F, 0.45F, 1.0F), 1.2F);
 
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_crown", "idle_slab") /* what it does at a place is its round's: Round */,
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_crown", "idle_slab", "idle_seize", "idle_lull") /* what it does at a place is its round's: Round */,
             WATCHED_IDLES = Anims.idles(MODEL, "idle_watched", "watched_strain", "watched_level");
     /** Blocks a second its walk clip's feet are planted at: stride 20 px over 0.55 of 2.4 s (custodian_anims.py). */
     private static final double WALK_SPEED = 20 / (0.55 * 2.4) / 16;
@@ -247,7 +247,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             return false;
         }
         if (getTarget() != null) return true;
-        if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null || io.github.rowena151.endoverhaul.alive.Encounters.busy(this)) return false;
+        if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null || io.github.rowena151.endoverhaul.alive.antic.Pastimes.doing(this) != null || io.github.rowena151.endoverhaul.alive.Encounters.busy(this)) return false;
         return ++looked > io.github.rowena151.endoverhaul.config.MobLifeConfig.custodianLookHolds() && looked < io.github.rowena151.endoverhaul.config.MobLifeConfig.custodianLookTires();
     }
 
@@ -302,6 +302,11 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     private int pressIn;
 
     private CustodianRound round;
+
+    /** Whether it is on its round, going to a stop or at one. */
+    public boolean onRound() {
+        return goalSelector.getAvailableGoals().stream().anyMatch(g -> g.getGoal() == round && g.isRunning());
+    }
 
     /** Sends it on its round at once, to a place where it does {@code clip}. For tests. */
     public void sendTo(String clip) {

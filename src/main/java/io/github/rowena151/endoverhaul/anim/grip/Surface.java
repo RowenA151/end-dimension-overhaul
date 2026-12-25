@@ -89,6 +89,38 @@ public final class Surface {
         return true;
     }
 
+    /**
+     * How high the ground is under the spot ({@code x}, {@code z}): the highest face between {@code to} and {@code from}, or
+     * -infinity if there is none. NaN where something solid stands higher than {@code from}: a wall, no ground to go by.
+     */
+    public double floor(double x, double z, double from, double to) {
+        double best = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < n * 6; i += 6) {
+            if (x < box[i] || x > box[i + 3] || z < box[i + 2] || z > box[i + 5] || box[i + 1] >= from) continue;
+            if (box[i + 4] > from) return Double.NaN;
+            if (box[i + 4] >= to) best = Math.max(best, box[i + 4]);
+        }
+        return best;
+    }
+
+    /** The nearest spot to {@code p} on a top face between {@code to} and {@code from}, {@code in} inside its edge, that nothing stands on; false if there is none within {@code reach} sideways. */
+    public boolean ledge(Vector3d p, double from, double to, double in, double reach, Vector3d at) {
+        double best = reach * reach;
+        boolean any = false;
+        for (int i = 0; i < n * 6; i += 6) {
+            double top = box[i + 4];
+            if (top > from || top < to) continue;
+            double mx = Math.min(in, (box[i + 3] - box[i]) / 2), mz = Math.min(in, (box[i + 5] - box[i + 2]) / 2);
+            double x = clamp(p.x, box[i] + mx, box[i + 3] - mx), z = clamp(p.z, box[i + 2] + mz, box[i + 5] - mz);
+            double d = (x - p.x) * (x - p.x) + (z - p.z) * (z - p.z);
+            if (d >= best || floor(x, z, from, to) != top) continue;
+            best = d;
+            any = true;
+            at.set(x, top, z);
+        }
+        return any;
+    }
+
     private static double clamp(double v, double lo, double hi) {
         return Math.max(lo, Math.min(hi, v));
     }

@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.rasp;
 
 import io.github.rowena151.endoverhaul.alive.Mind;
 import io.github.rowena151.endoverhaul.alive.Minds;
+import io.github.rowena151.endoverhaul.alive.antic.Antics;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
 import io.github.rowena151.endoverhaul.config.RaspConfig;
@@ -14,11 +15,11 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What Rasps do with each other (docs/22): two on one face show off, push-up for push-up, until one bolts and the other is after it; one
- * lies down beside another and both doze; and each lays its head on one side when a dragon goes over. Server side, never saved. Of two, the
+ * lies down beside another and both doze; one nods, body and all, and another nods back; and each lays its head on one side when a dragon goes over. Server side, never saved. Of two, the
  * one that began it steers both.
  */
 public final class RaspCompany {
-    private enum Act { NONE, SHOW, CHASE, NAP }
+    private enum Act { NONE, SHOW, CHASE, NAP, NOD }
 
     private static final int LOOK = 20, CHASE_MOST = 500;
     /** Blocks it runs from there before it turns back. */
@@ -28,7 +29,7 @@ public final class RaspCompany {
 
     private final Rasp rasp;
     private Act act = Act.NONE;
-    private int t, there, tries, tags, showAt, napAt, lookAt;
+    private int t, there, tries, tags, showAt, napAt, nodAt, lookAt;
     /** Where the chase began: it keeps round there. */
     private Vec3 ground = Vec3.ZERO;
     @Nullable private Rasp mate;
@@ -38,6 +39,7 @@ public final class RaspCompany {
         this.rasp = rasp;
         showAt = rasp.getRandom().nextInt(200);
         napAt = 200 + rasp.getRandom().nextInt(600);
+        nodAt = 100 + rasp.getRandom().nextInt(400);
     }
 
     public boolean busy() {
@@ -46,6 +48,10 @@ public final class RaspCompany {
 
     public boolean showing() {
         return act == Act.SHOW;
+    }
+
+    public boolean nodding() {
+        return act == Act.NOD;
     }
 
     public boolean chasing() {
@@ -82,6 +88,7 @@ public final class RaspCompany {
                 case SHOW -> show();
                 case CHASE -> chase();
                 case NAP -> nap();
+                case NOD -> nod();
                 default -> { }
             }
             return;
@@ -92,6 +99,9 @@ public final class RaspCompany {
         if (show > 0 && rasp.tickCount >= showAt && r.nextInt(Math.max(1, show / LOOK)) == 0) {
             Rasp o = nearest(level);
             if (o != null) show(o);
+        } else if (show > 0 && rasp.tickCount >= nodAt && r.nextInt(Math.max(1, show / LOOK)) == 0) {
+            Rasp o = nearest(level);
+            if (o != null) nod(o);
         } else if (nap > 0 && rasp.tickCount >= napAt && r.nextInt(Math.max(1, nap / LOOK)) == 0) nap(nearest(level));
     }
 
@@ -191,6 +201,32 @@ public final class RaspCompany {
             }
             default -> { }
         }
+    }
+
+    /** It nods to {@code o}, up on its arms, and that one nods back: nothing comes of it. Returns whether both had time. Public for tests and films. */
+    public boolean nod(Rasp o) {
+        if (o == rasp || !idle() || !o.company().idle() || o.face() != rasp.face()) return false;
+        join(Act.NOD, o);
+        for (RaspCompany c : new RaspCompany[] {this, o.company()}) c.nodAt = c.rasp.tickCount + RaspConfig.showCooldown() / 2;
+        return true;
+    }
+
+    private void nod() {
+        if (there == 0) {
+            Vec3 d = along(mate.belly());
+            if (d.length() > 3 && !reach(rasp, mate.belly().subtract(d.normalize().scale(1.9)), 0.5)) return;
+            if (d.length() > 5 || rasp.face() != mate.face()) {
+                end();
+                return;
+            }
+            rasp.turnTo(mate.belly());
+            mate.turnTo(rasp.belly());
+        }
+        if (there++ == 14) {
+            Antics.play(rasp, "nod_first", 104);
+            Antics.play(mate, "nod_after", 104);
+        }
+        if (there > 122) end();
     }
 
     private static void flaunt(Rasp r) {

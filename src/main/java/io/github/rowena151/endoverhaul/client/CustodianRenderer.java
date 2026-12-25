@@ -21,6 +21,7 @@ public class CustodianRenderer extends GeoEntityRenderer<Custodian> implements Q
     public CustodianRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("custodian"));
         shadowRadius = 0.55F;
+        new GroundFollow<Custodian>(GroundRig.TALL).sized(e -> 1).on((NamedGeoModel<Custodian>) getGeoModel());
         addRenderLayer(new MaskGlowLayer<>(this)); // the violet seams and cores
         addRenderLayer(new GlowLayer<>(this, () -> slab * LookConfig.GLOW_SLAB.get()));
     }

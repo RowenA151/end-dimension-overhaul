@@ -458,7 +458,7 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
     private static final RawAnimation CURLED_ROLL = Anims.loop(MODEL, "curled_roll");
     private static final RawAnimation UNCURL = Anims.hold(MODEL, "uncurl");
     private static final RawAnimation DEATH = Anims.hold(MODEL, "death");
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_groom", "idle_ripple", "idle_sniff");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_groom", "idle_ripple", "idle_sniff", "idle_itch", "idle_nod", "idle_hark", "idle_lick");
     /** The clips' own speeds at controller speed 1 (scripts/models/scutter_anims.py prints them). */
     private static final double WALK_BPS = 1.15, RUN_BPS = 2.56;
     /** Ticks curl_in and uncurl last (0.5 s and 0.8 s). */

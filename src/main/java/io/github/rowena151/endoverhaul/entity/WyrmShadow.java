@@ -37,7 +37,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public class WyrmShadow extends Phantom implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private static final String MODEL = "wyrm_shadow";
     /** Its glide and the glide's variations (it never perches: its idles are in the air). */
-    private static final Anims.Idles GLIDES = Anims.idles(MODEL, "glide", "glide_ripple", "glide_roll", "glide_snap", "glide_soar");
+    private static final Anims.Idles GLIDES = Anims.idles(MODEL, "glide", "glide_ripple", "glide_roll", "glide_snap", "glide_soar", "glide_fold", "glide_wake");
     private static final RawAnimation CIRCLE_LEFT = Anims.loop(MODEL, "circle_left"), CIRCLE_RIGHT = Anims.loop(MODEL, "circle_right"),
             SWOOP = Anims.loop(MODEL, "swoop"), CLIMB = Anims.loop(MODEL, "climb"), DEATH = Anims.hold(MODEL, "death");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -269,8 +269,44 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
         super.playSound(ModSounds.WYRM_SHADOW_FLARE.get(), 4.0F, 0.95F + random.nextFloat() * 0.1F);
     }
 
+    /** Where what it does with itself takes it ({@code alive/antic/GreatPastimes}), blocks a tick; for this tick only. */
+    @javax.annotation.Nullable private net.minecraft.world.phys.Vec3 drift;
+    private float driftYaw;
+    /** Where it is on its way to for that, and until when. */
+    @javax.annotation.Nullable private net.minecraft.world.phys.Vec3 bound;
+    private int boundUntil;
+
+    public void drift(net.minecraft.world.phys.Vec3 way, float yaw) {
+        drift = way;
+        driftYaw = yaw;
+        bound = null;
+    }
+
+    public void sendTo(net.minecraft.world.phys.Vec3 to, int ticks) {
+        bound = to;
+        boundUntil = tickCount + ticks;
+    }
+
+    /** At peace, it goes its own way instead of a phantom's. */
+    private void stray() {
+        if (bound != null && (tickCount > boundUntil || getTarget() != null || distanceToSqr(bound) < 0.5)) bound = null;
+        if (getTarget() != null) drift = null;
+        if (drift == null && bound != null) {
+            net.minecraft.world.phys.Vec3 way = bound.subtract(position());
+            drift = getDeltaMovement().lerp(way.normalize().scale(Math.min(0.3, 0.06 + way.length() * 0.12)), 0.25);
+            driftYaw = net.minecraft.util.Mth.approachDegrees(getYRot(), (float) (net.minecraft.util.Mth.atan2(way.z, way.x) * net.minecraft.util.Mth.RAD_TO_DEG) - 90, 12);
+        }
+        if (drift == null) return;
+        setDeltaMovement(getDeltaMovement().lerp(drift, 0.6));
+        setYRot(driftYaw);
+        yBodyRot = yHeadRot = driftYaw;
+        setXRot(getXRot() * 0.7F);
+        drift = null;
+    }
+
     @Override
     public void travel(net.minecraft.world.phys.Vec3 input) {
+        if (!level().isClientSide) stray();
         if (flare > 0 && !level().isClientSide) {
             net.minecraft.world.entity.LivingEntity t = getTarget();
             if (t == null || !isAlive()) {

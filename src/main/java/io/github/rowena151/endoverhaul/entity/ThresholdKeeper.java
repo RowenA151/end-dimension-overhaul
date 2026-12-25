@@ -119,7 +119,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     private static final String MODEL = "threshold_keeper";
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
             io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle_guard", "idle_scan", "idle_chains", "idle_shift",
-                    "idle_keystone", "idle_vigil");
+                    "idle_keystone", "idle_vigil", "idle_visor", "idle_crew");
     /**
      * Blocks a second each gait's feet are planted at (scripts/models/threshold_keeper_anims.py: step / (stance * cycle)),
      * so the clips play at the speed it really covers ground.

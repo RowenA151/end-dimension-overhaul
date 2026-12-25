@@ -97,6 +97,11 @@ public abstract class CityKin extends PathfinderMob implements SafeGeoEntity, Fo
         return domainKey;
     }
 
+    /** In the middle of a pastime of its own, and whoever it follows has gone on without it. */
+    protected boolean leftBehind() {
+        return friendHere() instanceof Player p && distanceToSqr(p) > 36 && io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(this) != null;
+    }
+
     /** Free from the start (a Decaying City's), and no one's yet. {@link #open} is the moment itself. */
     public void setOpen() {
         entityData.set(OPEN, true);

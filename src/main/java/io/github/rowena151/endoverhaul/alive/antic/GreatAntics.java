@@ -117,7 +117,7 @@ public final class GreatAntics {
         return m instanceof ClusterDragon d && d.isWild() == wild && d.cruising();
     }
 
-    private static boolean stands(SkyDragon d) {
+    static boolean stands(SkyDragon d) {
         return d.mode() == SkyDragon.PERCHED && !d.isWarning();
     }
 
@@ -151,7 +151,7 @@ public final class GreatAntics {
 
     // ---- what goes with the clip ----
 
-    private static void turnTo(Mob m, Entity to, float most, float near) {
+    static void turnTo(Mob m, Entity to, float most, float near) {
         float off = side(m, to);
         if (Math.abs(off) < near) return;
         m.setYRot(m.getYRot() + Mth.clamp(off, -most, most));
@@ -193,19 +193,19 @@ public final class GreatAntics {
         return Antics.at(me) == null ? null : me.level().getNearestPlayer(me, 64);
     }
 
-    private static boolean ready(Mob m) {
+    static boolean ready(Mob m) {
         Shown s = SHOWN.get(m);
         return (s == null || m.tickCount >= s.again) && m.getTarget() == null && m.hurtTime == 0 && !m.isVehicle() && !m.isNoAi() && Antics.at(m) == null;
     }
 
-    private static void show(Mob me, Entity to, String clip, int ticks) {
+    static void show(Mob me, Entity to, String clip, int ticks) {
         double rate = Math.max(0.01, MobLifeConfig.encounterRate());
         SHOWN.put(me, new Shown(new java.lang.ref.WeakReference<>(to), me.tickCount + ticks, me.tickCount + ticks + (int) (MobLifeConfig.encounterCooldown() * (0.75 + me.getRandom().nextDouble() / 2) / rate)));
         Antics.play(me, clip, ticks);
     }
 
     @Nullable
-    private static <T extends Mob> T near(Mob me, Class<T> kind, double r, Predicate<T> which) {
+    static <T extends Mob> T near(Mob me, Class<T> kind, double r, Predicate<T> which) {
         T best = null;
         for (T o : me.level().getEntitiesOfClass(kind, me.getBoundingBox().inflate(r), o -> o != me && o.isAlive() && which.test(o)))
             if ((best == null || o.distanceToSqr(me) < best.distanceToSqr(me)) && me.hasLineOfSight(o)) best = o;

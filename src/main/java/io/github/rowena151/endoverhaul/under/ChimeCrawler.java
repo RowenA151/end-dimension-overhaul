@@ -619,6 +619,11 @@ public class ChimeCrawler extends SeamCrawler {
     }
 
     @Override
+    protected String[] idles() {
+        return new String[] {"idle_groom", "idle_taste", "idle_twitch", "idle_shift", "idle_drowse", "idle_itch", "idle_sway"};
+    }
+
+    @Override
     protected io.github.rowena151.endoverhaul.anim.BlowController<SeamCrawler> actions() {
         var c = actions(ChimePack.ACTIONS);
         c.triggerableAnim("brace", ChimePack.braced(MODEL));
