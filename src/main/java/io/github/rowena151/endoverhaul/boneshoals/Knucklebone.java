@@ -3,12 +3,15 @@ package io.github.rowena151.endoverhaul.boneshoals;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.ModAdvancements;
 import io.github.rowena151.endoverhaul.advancement.Moment;
+import io.github.rowena151.endoverhaul.alive.Encounters;
+import io.github.rowena151.endoverhaul.alive.Minds;
 import io.github.rowena151.endoverhaul.alive.antic.Antics;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.anim.SafeGeoEntity;
 import io.github.rowena151.endoverhaul.combat.Swing;
 import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.combat.WindUp;
+import io.github.rowena151.endoverhaul.config.FamilyConfig;
 import io.github.rowena151.endoverhaul.config.KnuckleboneConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
@@ -220,6 +223,25 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity, Member 
         return free() && getTarget() == null && !company.trading();
     }
 
+    @Override
+    public String unwilling() {
+        return company.trading() || moving() || getTarget() != null ? "busy" : shut() ? "shut" : "coming";
+    }
+
+    @Override
+    public void declines() {
+        if (courts()) triggerAnim(Anims.ACTION, "clack");
+        else if (shut()) playSound(ModSounds.KNUCKLEBONE_CLACK.get(), 0.5F, 0.7F); // from in there
+    }
+
+    /** Shut in, it smells food held out to it and looks out, unless something else frightens it. */
+    private boolean smellsFood() {
+        if (!shut() || shutLeft <= 1 || shutFor() < HIDE_TICKS || !family.hungry() || tricks.at() != null || company.spying() || Charging.busy(this) || Encounters.busy(this)) return false;
+        int r = FamilyConfig.temptRange();
+        return r > 0 && level().getNearestPlayer(getX(), getY(), getZ(), r, e -> e instanceof Player p && p.isAlive() && !p.isSpectator() && family.offered(p)) != null
+                && Minds.terrorOver(this) == null;
+    }
+
     // ---------------------------------------------------------------- state
     public House house() {
         return House.of(entityData.get(HOUSE));
@@ -354,7 +376,10 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity, Member 
             return;
         }
         if (tickCount % 5 == 0 && !company.startled() && frightened()) hide(KnuckleboneConfig.shutTicks());
-        else if (shutLeft > 0 && --shutLeft == 0) comeOut();
+        else {
+            if (tickCount % 5 == 0 && smellsFood()) lookOut();
+            if (shutLeft > 0 && --shutLeft == 0) comeOut();
+        }
     }
 
     /** A player near who neither sneaks nor holds out a house, or a Seam Crawler, that would have it out of there. */

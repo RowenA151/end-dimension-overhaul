@@ -12,7 +12,7 @@ public final class CrawlerCombatConfig {
     private CrawlerCombatConfig() {}
 
     private static ModConfigSpec.IntValue GAZE_NERVE, GAZE_BOLD, POUNCE_WINDUP, POUNCE_LOCK, POUNCE_COOLDOWN, POUNCE_MISS, POUNCE_SLOW, POUNCE_SLOW_LEVEL, RETREAT, RETREAT_RANGE,
-            DROP_WARN, BURST_WINDUP, BURST_COOLDOWN, BURST_STAGGER, BURST_ECHO_MAX, BITERS, DART, DART_REST, TURN_GAP, SCATTER, STAGGER, NOTICE_FREEZE, NOTICE_GAP, NOTICE_AGAIN, DEFLECT_EXPOSED, PUFF_SWELL, PUFF_COOLDOWN, PUFF_DELAY,
+            DROP_WARN, CALL_REST, BURST_WINDUP, BURST_COOLDOWN, BURST_STAGGER, BURST_ECHO_MAX, BITERS, DART, DART_REST, TURN_GAP, SCATTER, STAGGER, NOTICE_FREEZE, NOTICE_GAP, NOTICE_AGAIN, DEFLECT_EXPOSED, PUFF_SWELL, PUFF_COOLDOWN, PUFF_DELAY,
             PUFF_BLINK, PUFF_BLINK_DROP, COCOON_RANGE, COCOON_CAP, COCOON_STIR, COCOON_REST_MIN, COCOON_REST_MAX;
     private static ModConfigSpec.DoubleValue GAZE_DEGREES, POUNCE_MIN, POUNCE_MAX, POUNCE_LIFT, BURST_TRIGGER, BURST_RADIUS, BURST_DAMAGE, BURST_ECHO, BURST_KNOCKBACK,
             BURST_BREAK, CIRCLE_RADIUS, RING_ROOM, DART_SPEED, DASH_SPEED, BURST_BERTH, BURST_ECHO_RANGE, SCATTER_WALL, NOTICE_RANGE, DEFLECT_ARC, PUFF_RADIUS, PUFF_COLONY;
@@ -55,6 +55,8 @@ public final class CrawlerCombatConfig {
         NOTICE_FREEZE = b.comment("Ticks they stand frozen before the first turns...").defineInRange("noticeFreeze", 16, 0, 200);
         NOTICE_GAP = b.comment("...and ticks between one and the next.").defineInRange("noticeGap", 10, 0, 200);
         NOTICE_AGAIN = b.comment("Ticks without a player in sight after which the next is new to them.").defineInRange("noticeAgainTicks", 1200, 0, 720000);
+        CALL_REST = b.comment("When one is hurt it rings, and up to three of those it wakes answer with other notes of the chord. The pack doesn't ring again for this many ticks,",
+                        "however often they are hit (they still all turn on whoever did it).").defineInRange("callRest", 80, 0, 1200);
         BURST_TRIGGER = b.comment("It starts its burst with its target this close, blocks (0: never).").defineInRange("burstTrigger", 3.5, 0.0, 16.0);
         BURST_RADIUS = b.comment("Blocks the burst reaches (the ground shivers that far while it rings).").defineInRange("burstRadius", 4.0, 0.5, 16.0);
         BURST_WINDUP = b.comment("Ticks its crystals ring, rising, before the burst.").defineInRange("burstWindup", 30, 1, 200);
@@ -137,6 +139,7 @@ public final class CrawlerCombatConfig {
     public static int noticeFreeze() { return i(NOTICE_FREEZE, 16); }
     public static int noticeGap() { return i(NOTICE_GAP, 10); }
     public static int noticeAgain() { return i(NOTICE_AGAIN, 1200); }
+    public static int callRest() { return i(CALL_REST, 80); }
     public static double burstBerth() { return d(BURST_BERTH, 2.6); }
     public static int noteStagger() { return i(STAGGER, 32); }
     public static int scatterTicks() { return i(SCATTER, 80); }
