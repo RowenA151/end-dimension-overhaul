@@ -298,9 +298,9 @@ dependencies {
     if (project.hasProperty('withFD')) localRuntime "maven.modrinth:farmers-delight:1.21.1-1.3.4"
     // -PwithCreate: Create in the dev runs, to check its processing recipes load.
     if (project.hasProperty('withCreate')) localRuntime "maven.modrinth:create:6.0.10+mc1.21.1"
-    // -PwithQuark: Quark (and its Zeta) in the dev runs, to check the two coexist in the End.
+    // -PwithQuark: Quark (and its Zeta) in the dev runs, to check the two coexist in the End. 4.1-485 is the pack's, and 4.1-489 on want a newer NeoForge than Rowen's pack has.
     if (project.hasProperty('withQuark')) {
-        localRuntime "maven.modrinth:quark:4.1-490"
+        localRuntime "maven.modrinth:quark:4.1-485"
         localRuntime "maven.modrinth:zeta:1.1-41"
     }
     // -PwithDnt: Dungeons and Taverns (data packs in mod jars, no classes) in the dev runs, to check nothing of ours is
