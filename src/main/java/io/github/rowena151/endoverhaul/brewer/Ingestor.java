@@ -425,7 +425,8 @@ public class Ingestor extends EndBrewer {
         }
         if (pourWait > 0) {
             pourWait--;
-            if (hailed != 0) hail(sl);
+            if (hailed != 0 && hailing) hail(sl);
+            if (pourWait == 0) hailing = false;
             return;
         }
         int range = EndOverhaulConfig.ingestorPourRange();
@@ -459,6 +460,7 @@ public class Ingestor extends EndBrewer {
             hailed = near.getId();
             near.getNavigation().stop();
             pourWait = HAIL;
+            hailing = true;
             io.github.rowena151.endoverhaul.alive.antic.Antics.play(this, "call_over", 42);
             sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_AMBIENT.get(), SoundSource.NEUTRAL, 1.2F, 1.25F);
             return;
@@ -470,15 +472,16 @@ public class Ingestor extends EndBrewer {
         if (calls > 12 || !nav.moveTo(nav.createPath(spot, 0), 1.2)) { // to that very block: moveTo(x, y, z) stops one short, where it may stand already
             calls = 0;
             silent.add(near.getId());
+            hailed = 0;
             pourIntoCauldron(sl);
         }
     }
 
-    /** A Brewer it could fill where it stands or call over: free, not above its lip, and not one that didn't come when called. */
     /** Ticks from its call until the Brewer comes, and when in them that answers. */
     private static final int HAIL = 50, ANSWER = 28;
     /** The Brewer it called over last, until it has poured. */
     private int hailed;
+    private boolean hailing;
 
     /** While it calls, they turn to each other; the Brewer jumps at it. */
     private void hail(ServerLevel sl) {
@@ -491,6 +494,7 @@ public class Ingestor extends EndBrewer {
         sl.playSound(null, b.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_AMBIENT.get(), SoundSource.NEUTRAL, 1.0F, 1.4F);
     }
 
+    /** A Brewer it could fill where it stands or call over: free, not above its lip, and not one that didn't come when called. */
     private boolean callable(EndBrewer b) {
         double up = b.getY() - getY();
         return b.takesPour() && !b.catching() && (b.onGround() || b.isNoAi()) && up > -1.5 && up <= SPOUT_UP - FUNNEL_UP && !silent.contains(b.getId());
@@ -563,6 +567,8 @@ public class Ingestor extends EndBrewer {
     }
 
     private void stopPour() {
+        hailed = 0;
+        hailing = false;
         if (pour != null) pour.over.run();
         pour = null;
         pourTicks = POUR_TICKS;

@@ -72,7 +72,7 @@ final class CrawlerAntics {
         t.movingClips(ModCaves.SEAM_CRAWLER.get(), "prod_start", "teach_try");
 
         t.of(ModUnder.CHIME_CRAWLER.get(),
-                new Antic("crystal_rattle", Cue.SEEN, 18, 60).when((m, p) -> !((ChimeCrawler) m).isTuned()).act((m, p, n) -> {
+                new Antic("crystal_rattle", Cue.SEEN, 18, 60).when((m, p) -> !((ChimeCrawler) m).isTuned() && !((ChimeCrawler) m).inPack()).act((m, p, n) -> {
                     if (n == 10 || n == 21 || n == 33) chime(m, 0.7F, 0.9F + n * 0.006F, 3 + n / 5);
                 }),
                 new Antic("post_stamp", Cue.NEAR, 4.5, 52).when((m, p) -> !((ChimeCrawler) m).isTuned()).act((m, p, n) -> {
@@ -92,6 +92,8 @@ final class CrawlerAntics {
                     }
                     if (n == 46) chime(m, 0.7F, 1.3F, 8);
                 }));
+
+        t.clips(ModUnder.CHIME_CRAWLER.get(), "pack_freeze", "crystals_lift");
 
         t.of(ModKeeperCompanions.CHAINBOUND_CRAWLER.get(),
                 new Antic("chain_strain", Cue.SEEN, 20, 60).act((m, p, n) -> {

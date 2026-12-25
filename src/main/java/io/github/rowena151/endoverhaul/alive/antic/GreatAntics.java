@@ -180,7 +180,7 @@ public final class GreatAntics {
     // ---- each other ----
 
     /** Whom each is showing something, and until when; when it will next. */
-    private record Shown(Entity to, int until, int again) {}
+    private record Shown(java.lang.ref.WeakReference<Entity> to, int until, int again) {} // weak: two that show each other something would keep their world
 
     private static final Map<Mob, Shown> SHOWN = new WeakHashMap<>();
 
@@ -188,7 +188,8 @@ public final class GreatAntics {
     @Nullable
     public static Entity minds(Mob me) {
         Shown s = SHOWN.get(me);
-        if (s != null && me.tickCount < s.until && s.to.isAlive()) return s.to;
+        Entity to = s == null ? null : s.to.get();
+        if (to != null && me.tickCount < s.until && to.isAlive() && to.level() == me.level()) return to;
         return Antics.at(me) == null ? null : me.level().getNearestPlayer(me, 64);
     }
 
@@ -199,7 +200,7 @@ public final class GreatAntics {
 
     private static void show(Mob me, Entity to, String clip, int ticks) {
         double rate = Math.max(0.01, MobLifeConfig.encounterRate());
-        SHOWN.put(me, new Shown(to, me.tickCount + ticks, me.tickCount + ticks + (int) (MobLifeConfig.encounterCooldown() * (0.75 + me.getRandom().nextDouble() / 2) / rate)));
+        SHOWN.put(me, new Shown(new java.lang.ref.WeakReference<>(to), me.tickCount + ticks, me.tickCount + ticks + (int) (MobLifeConfig.encounterCooldown() * (0.75 + me.getRandom().nextDouble() / 2) / rate)));
         Antics.play(me, clip, ticks);
     }
 
@@ -214,7 +215,7 @@ public final class GreatAntics {
     /**
      * Server, each tick of a great one: now and then it does something about another that is by. An Eyas makes itself small
      * before any grown dragon, and a Ragwing lays its chin over its own; a Ragwing shows a passing Veilwing its side, two
-     * Veilwings open their wings to each other or tip them in the air, a Wyrm rolls over for its elder, who looks it over, and
+     * Veilwings open their wings to each other (what two do on the wing is {@code SkyDragon.wing}), a Wyrm rolls over for its elder, who looks it over, and
      * a shadow bows to the Wyrm that cast it.
      */
     public static void meet(Mob me) {
@@ -225,7 +226,7 @@ public final class GreatAntics {
                 Mob grown = great != null ? great : near(small, SkyDragon.class, 32, d -> !d.isHunting());
                 if (grown == null) return;
                 float off = side(small, grown);
-                if (Math.abs(off) > 60) small.setYRot(small.getYRot() + off * 0.8F);
+                if (Math.abs(off) > 60) small.setYRot(small.getYRot() + Mth.clamp(off * 0.8F, -45, 45));
                 show(small, grown, "small_greet", 68);
                 if (great != null && great.isWild() && great.atEase() && ready(great) && ahead(great, small, 70)) show(great, small, "nestle_groom", 80);
                 else if (grown instanceof SkyDragon s && stands(s) && ready(s)) show(s, small, "crest_perk", 72);
@@ -243,10 +244,6 @@ public final class GreatAntics {
                 if (other == null) return;
                 show(d, other, "curtain_display", 88);
                 if (stands(other) && ready(other)) show(other, d, "crest_perk", 72);
-            }
-            case SkyDragon d when d.mode() == SkyDragon.WINGING -> {
-                SkyDragon other = near(d, SkyDragon.class, 24, s -> s.mode() == SkyDragon.WINGING);
-                if (other != null) show(d, other, side(d, other) < 0 ? "left_sail" : "right_sail", 70);
             }
             case Wyrm w when w.free() && w.dance == null && !w.isCurled() -> {
                 ElderWyrm elder = near(w, ElderWyrm.class, 12, e -> e.flying() && !e.isVehicle());

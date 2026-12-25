@@ -121,6 +121,11 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             }
 
             @Override
+            protected void missedOrHit(boolean hit) {
+                bitten(hit);
+            }
+
+            @Override
             protected boolean mayProwlTo(Vec3 at) {
                 return !isBright(BlockPos.containing(at)); // never into the light
             }
@@ -141,8 +146,16 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     private static final int FRESH = 20;
     private int warnedUntil = FRESH;
 
+    /** It came out for a fight: it doesn't look first, nor warn. */
+    public void roused() {
+        roused = true;
+    }
+
+    private boolean roused;
+
     /** Whether it is showing somebody something ({@code alive/antic}) or has just done so: a warning is worth nothing with the bite right behind it. */
-    private boolean sizingUp() {
+    protected boolean sizingUp() {
+        if (roused) return false;
         if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null) warnedUntil = tickCount + io.github.rowena151.endoverhaul.config.MobLifeConfig.anticGrace();
         return tickCount < warnedUntil;
     }
@@ -151,6 +164,9 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     protected Swing bite() {
         return Swing.of(MobCombatConfig.CRAWLER_BITE, "bite_windup", "bite", "bite_miss", 3, ModSounds.SEAM_CRAWLER_REAR, ModSounds.SEAM_CRAWLER_BITE);
     }
+
+    /** Its bite is done, landed or not. */
+    protected void bitten(boolean hit) {}
 
     /** Is it on its feet and at it (not sprawled, nor running from what it pounced on)? */
     protected boolean mayBite() {
@@ -654,6 +670,12 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         calculateEntityAnimation(false);
     }
 
+    /** Holds on to the wall it is at, or lets go of it. */
+    protected void clingHere(boolean on) {
+        hanging = on;
+        if (!on) setClimbing(false);
+    }
+
     public boolean isClimbingDown() {
         return ledge != null;
     }
@@ -696,7 +718,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         return MODEL;
     }
     /** The shared clips' own speeds at controller speed 1 (scripts/models/crawler_clips.py: each model's script prints them). */
-    private static final double WALK_BPS = 3.37, STALK_BPS = 0.39, CLIMB_BPS = 2.01, TURN_DPS = 70;
+    private static final double WALK_BPS = 3.37, SIDLE_BPS = 3.54, STALK_BPS = 0.39, CLIMB_BPS = 2.01, TURN_DPS = 70;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
     /** Client side: smoothed body turn (degrees/second, + to the right) and whether it is bursting (with hysteresis). */
     private float turnRate;
@@ -718,6 +740,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             double ground = Math.hypot(getX() - xo, getZ() - zo) * 20 / size;
             switch (a) {
                 case "walk" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, WALK_BPS, 0.4F, 2.0F));
+                case "sidle_left", "sidle_right" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, SIDLE_BPS, 0.4F, 2.0F));
                 case "stalk" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, STALK_BPS, 0.5F, 2.5F));
                 case "climb" -> state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(
                         Math.max(ground, Math.abs(getY() - yo) * 20 / size), CLIMB_BPS, 0.02F, 2.5F));
@@ -742,6 +765,12 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         return c;
     }
 
+    /** How it goes to its {@code left}, or right, with its face to its prey; null for one that has no such gait. */
+    @Nullable
+    protected String sideways(boolean left) {
+        return null;
+    }
+
     /** The base clip now, or null for an idle (client side, from the base controller every frame). Hunting, it
      *  freezes dead still between bursts; at peace it grooms, tastes the air, twitches (T13a). */
     private String basePose(boolean moving) {
@@ -753,6 +782,11 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             if (isClimbing()) return "climb";
             bursting = ground > (bursting ? 0.9 : 1.2);
             turnRate = 0;
+            double yaw = Math.toRadians(yBodyRot), left = (getX() - xo) * Math.cos(yaw) + (getZ() - zo) * Math.sin(yaw), on = (getZ() - zo) * Math.cos(yaw) - (getX() - xo) * Math.sin(yaw);
+            if (bursting && Math.abs(left) > 1.2 * Math.abs(on)) {
+                String side = sideways(left > 0);
+                if (side != null) return side;
+            }
             return bursting ? "walk" : "stalk";
         }
         bursting = false;

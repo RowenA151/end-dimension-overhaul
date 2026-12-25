@@ -86,7 +86,7 @@ final class CityAntics {
                     if (n == 28) say(me, ModSounds.WICK_AMBIENT, 0.5F, 1.15F);
                 }),
                 new Antic("latch_show", Cue.BOW, 10, 74).when(BOUND).act((me, p, n) -> {
-                    if (n == 20 || n == 24 || n == 36 || n == 40) me.level().playSound(null, me, net.minecraft.sounds.SoundEvents.CHAIN_HIT, me.getSoundSource(), 0.6F, 1.3F);
+                    if (n == 20 || n == 24 || n == 36 || n == 40) say(me, ModSounds.STILLED_CHAIN, 0.6F, 1.3F);
                     if (n == 48) say(me, ModSounds.WICK_AMBIENT, 0.7F, 0.9F);
                 }),
                 // (its friend it leads in earnest)

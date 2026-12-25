@@ -521,7 +521,7 @@ final class FarMeetings {
             if (n == 78 || n == 162) Antics.play(me, "ferry_ride", 80);
             if (n == 250) crab.getNavigation().stop();
             if (n < 76 || n >= 250) g.hold(o, 5);
-            else if (n % 50 == 26) { // and off with it
+            else if (n % 50 == 26 || n % 10 == 6 && crab.getNavigation().isDone()) { // and off with it, till it finds a way
                 Vec3 on = net.minecraft.world.entity.ai.util.LandRandomPos.getPos(crab, 7, 2);
                 if (on != null) crab.getNavigation().moveTo(on.x, on.y, on.z, 0.9);
             }

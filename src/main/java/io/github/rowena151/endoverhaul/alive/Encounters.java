@@ -709,7 +709,7 @@ public final class Encounters {
         else me.getNavigation().stop();
         if (n < 150 || o instanceof Shulker) me.getLookControl().setLookAt(o, 10, 40);
         if (n == 44) Antics.play(me, "knock", 60);
-        if (n == 55 || n == 60 || n == 66) o.playSound(net.minecraft.sounds.SoundEvents.SHULKER_HURT_CLOSED, 0.35F, 1.3F);
+        if (n == 55 || n == 60 || n == 66) o.playSound(o instanceof Knucklebone ? io.github.rowena151.endoverhaul.registry.ModSounds.KNUCKLEBONE_CLACK.get() : net.minecraft.sounds.SoundEvents.SHULKER_HURT_CLOSED, 0.35F, 1.3F);
         return o instanceof Knucklebone k ? shooed(g, me, k, n) : letIn(me, o, g, n);
     }
 

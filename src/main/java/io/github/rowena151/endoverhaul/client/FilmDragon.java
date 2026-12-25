@@ -33,6 +33,7 @@ final class FilmDragon {
         if (onlys.stream().anyMatch(o -> "film-ragwing-".startsWith(o))) reel(end, "ragwing", true, sink);
         if (onlys.stream().anyMatch(o -> "film-dragonkin-".startsWith(o))) kin(end, sink);
         if (onlys.stream().anyMatch(o -> "film-wyrmkin-".startsWith(o))) wyrms(end, sink);
+        for (String take : List.of("hunt", "meal", "pair", "glide")) if (onlys.stream().anyMatch(o -> ("film-veil-" + take + "-").startsWith(o))) veil(end, take, sink);
         for (Guest g : GUESTS) if (onlys.stream().anyMatch(o -> ("film-manners-" + g.name() + "-").startsWith(o))) manners(end, g, sink);
     }
 
@@ -158,6 +159,120 @@ final class FilmDragon {
             FilmTour.cut();
             guest.discard();
         });
+    }
+
+    /** High in the open air, and where the camera hangs from what it follows (null: it keeps its place). */
+    private static final Vec3 AIR = new Vec3(X, 380, Z);
+    private static volatile Vec3 beside;
+    private static volatile int[] cast = {};
+    private static boolean carried;
+    private static volatile boolean gliding;
+    private static final List<io.github.rowena151.endoverhaul.skylife.SkyDragon> VEILS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /**
+     * What a Veilwing does on the wing, all of it by itself once it is asked (scripts/film.sh veil-hunt, veil-meal (the same from
+     * near its head), veil-pair), and what it does about somebody who really glides by it (veil-glide: nobody asks it, and the
+     * log says what it did).
+     */
+    private static void veil(ServerLevel end, String take, VisualPassTour.Sink sink) {
+        String n = "film-veil-" + take;
+        boolean glide = take.equals("glide"), pair = take.equals("pair");
+        var all = VEILS;
+        sink.add(n + "-set", List.of("tick rate 20", "gamemode spectator @s", "effect clear @s", FilmTour.END + "tp @s " + (AIR.x - 24) + " " + AIR.y + " " + (AIR.z - 20) + " 0 0"), 80, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            all.clear();
+            if (!carried) NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> carry());
+            if (!carried) NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
+                if (e.getLevel() == end) for (var d : all) said(end, d);
+            });
+            carried = true;
+        });
+        sink.add(n + "-roll", glide ? List.of("item replace entity @s armor.chest with minecraft:elytra", "gamemode creative @s") : List.of("tick rate 10"), 14, () -> {
+            for (int i = 0; i < (pair ? 2 : 1); i++) {
+                Vec3 at = pair ? AIR.add(i * 30, 60 + i * 4, -60 - i * 12) : glide ? AIR.add(30, 63, 10) : AIR.add(0, 0, -55);
+                var d = (io.github.rowena151.endoverhaul.skylife.SkyDragon) FilmTour.bring(end, "endoverhaul:sky_dragon", "", at.x, at.z, 0);
+                d.moveTo(at.x, at.y, at.z, 0, 0);
+                d.setDeltaMovement(0, 0, 0.55);
+                d.keepTo(BlockPos.containing(AIR.add(glide ? 60 : -50, pair || glide ? 40 : -26, glide ? 40 : 30)), 0);
+                d.soar();
+                all.add(d);
+            }
+            FilmTour.follow(all.getFirst());
+            cast = all.stream().mapToInt(net.minecraft.world.entity.Entity::getId).toArray();
+            beside = glide ? null : pair ? new Vec3(0, 7, 44) : take.equals("meal") ? new Vec3(-12, 3, 15) : new Vec3(-18, 2, 10);
+            FilmTour.ease = 0.5;
+            if (glide) {
+                var p = end.players().getFirst();
+                p.moveTo(AIR.x + 54, AIR.y + 63, AIR.z, 0, 0);
+                p.connection.teleport(AIR.x + 54, AIR.y + 63, AIR.z, 0, -3);
+                p.setNoGravity(true);
+            } else if (!pair) for (var f : io.github.rowena151.endoverhaul.skylife.Skyfish.place(end, io.github.rowena151.endoverhaul.skylife.Skyfish.type(io.github.rowena151.endoverhaul.skylife.Skyfish.Species.SKYRAY),
+                    io.github.rowena151.endoverhaul.skylife.Skyfish.Species.SKYRAY, AIR.add(0, -20, 10), 7)) f.addTag("film");
+        });
+        sink.add(n + "-play", glide ? List.of("tick rate 10") : List.of(), 12, () -> FilmTour.roll("veil-" + take));
+        if (glide) {
+            for (int i = 0; i < 2; i++) sink.add(n + "-by-" + i, List.of(), 210, () -> {
+                var p = end.players().getFirst();
+                p.setNoGravity(false);
+                gliding = true;
+            });
+        } else sink.add(n + "-go", List.of(), pair ? 560 : 300, () -> {
+            boolean went = pair ? all.getLast().pairUp(end) : all.getFirst().goFeed(end);
+            io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.info("FILM veil {}: {} {}", take, went, all);
+        });
+        sink.add(n + "-cut", List.of("tick rate 20", "gamemode spectator @s", "effect clear @s"), 5, () -> {
+            beside = null;
+            gliding = false;
+            FilmTour.fixed = null;
+            cast = new int[0];
+            FilmTour.cut();
+            FilmTour.ease = 0.08;
+            all.forEach(net.minecraft.world.entity.Entity::discard);
+            all.clear();
+        });
+    }
+
+    private static String saidLast = "";
+
+    private static void said(ServerLevel end, io.github.rowena151.endoverhaul.skylife.SkyDragon d) {
+        String at = io.github.rowena151.endoverhaul.alive.antic.Antics.at(d);
+        var p = end.players().isEmpty() ? null : end.players().getFirst();
+        String now = d.getId() + " mode " + d.mode() + " antic " + at + " tossing " + (d.tossing() >= 0) + " vehicle " + d.isVehicle();
+        if (now.equals(saidLast) || cast.length > 1 && d.getId() != cast[1]) return;
+        saidLast = now;
+        io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.info("FILM veil at {}: {}, player {} off at {}, gliding {}, {}", end.getGameTime(), now, p == null ? "?" : String.format("%.0f", d.distanceTo(p)), p == null ? "" : p.position(), p != null && p.isFallFlying(), p == null ? "" : p.gameMode.getGameModeForPlayer());
+    }
+
+    /** Client: the camera goes along with what it films. */
+    private static void carry() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        Vec3 off = beside;
+        if (gliding && mc.player != null && !mc.player.isFallFlying()) { // as the jump key does
+            mc.player.startFallFlying();
+            mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(mc.player, net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+        }
+        if (gliding && mc.player != null && cast.length == 1 && mc.level.getEntity(cast[0]) instanceof net.minecraft.world.entity.Entity d) {
+            // a glider who keeps to its left side, a little ahead, wherever the camera looks
+            Vec3 way = Vec3.directionFromRotation(0, d.getYRot()), to = d.position().add(new Vec3(way.z, 0, -way.x).scale(19)).add(way.scale(9)).subtract(mc.player.position());
+            mc.player.setDeltaMovement(d.getDeltaMovement().add(to.scale(0.08)));
+        }
+        if (off == null || mc.level == null || mc.player == null || cast.length == 0) return;
+        Vec3 mid = Vec3.ZERO;
+        int n = 0;
+        for (int id : cast) if (mc.level.getEntity(id) instanceof net.minecraft.world.entity.Entity e) {
+            mid = mid.add(e.position());
+            n++;
+        }
+        if (n < cast.length) return;
+        mid = mid.scale(1.0 / n);
+        if (n > 1) FilmTour.fixed = FilmTour.fixed == null ? mid : FilmTour.fixed.lerp(mid.add(0, 4, 0), 0.4);
+        float yaw = mc.level.getEntity(cast[0]).getYRot() * Mth.DEG_TO_RAD;
+        double c = Mth.cos(yaw), s = Mth.sin(yaw);
+        Vec3 want = mid.add(off.x * c - off.z * s, off.y, off.x * s + off.z * c), at = mc.player.position();
+        want = want.distanceTo(at) > 60 ? want : at.lerp(want, 0.3).add(n > 1 ? Vec3.ZERO : mc.level.getEntity(cast[0]).getDeltaMovement().scale(0.5));
+        mc.player.setDeltaMovement(Vec3.ZERO);
+        mc.player.setPos(want);
     }
 
     /** An Eyas set down before a Ragwing at rest, then before a Veilwing (scripts/film.sh dragonkin): it makes itself small, and is answered. */

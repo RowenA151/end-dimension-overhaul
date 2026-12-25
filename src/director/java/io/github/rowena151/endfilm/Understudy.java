@@ -142,7 +142,8 @@ final class Understudy extends FakePlayer {
      * plant at {@code pos}), and it does not wander off meanwhile;
      * {@code nest}: a Grazer stays low, where it is, instead of rising to the breath layer; {@code rest}: a moth
      * sits where it is until something frightens it; {@code hunt}: it goes for
-     * the one tagged {@code at} (and lets it be again where it would never hunt it); {@code forget}: the block at {@code pos}
+     * the one tagged {@code at} (and lets it be again where it would never hunt it); {@code notice}: a Chime Crawler and its pack
+     * stop dead for the one tagged {@code at} and turn to them one after another; {@code forget}: the block at {@code pos}
      * no longer waits for what it had planned (a bloom eaten in a shot before stays shut a day, and one set there anew would wait as long).
      */
     private static void creature(ServerLevel level, JsonObject o, String does) {
@@ -159,6 +160,10 @@ final class Understudy extends FakePlayer {
         }
         if (does.equals("hunt")) {
             ((net.minecraft.world.entity.Mob) by).setTarget((net.minecraft.world.entity.LivingEntity) tagged(level, o.get("at").getAsString()));
+            return;
+        }
+        if (does.equals("notice")) {
+            if (!((io.github.rowena151.endoverhaul.under.ChimeCrawler) by).notice((net.minecraft.world.entity.LivingEntity) tagged(level, o.get("at").getAsString()))) LogUtils.getLogger().warn("FILM {} is alone or busy and notices nobody", o.get("by"));
             return;
         }
         if (does.equals("nest")) {
@@ -225,7 +230,7 @@ final class Understudy extends FakePlayer {
     /** {@code {"do": what, "by": actor, ...}} from a scene's events. Server thread. */
     static void act(ServerLevel level, JsonObject o) {
         String does = o.get("do").getAsString();
-        if (java.util.Set.of("meet", "pollinate", "begin", "nest", "forget", "hunt", "rest").contains(does)) {
+        if (java.util.Set.of("meet", "pollinate", "begin", "nest", "forget", "hunt", "notice", "rest").contains(does)) {
             creature(level, o, does);
             return;
         }

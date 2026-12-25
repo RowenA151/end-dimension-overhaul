@@ -92,7 +92,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(0, new HoldStillGoal(this, this::burrowed));
         goalSelector.addGoal(1, new SeekGoal());
-        goalSelector.addGoal(3, new TemptGoal(this, 1.2, s -> s.is(FOOD), false));
+        goalSelector.addGoal(4, new TemptGoal(this, 1.2, s -> s.is(FOOD), false));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));

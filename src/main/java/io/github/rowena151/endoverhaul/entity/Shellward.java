@@ -225,7 +225,12 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
     /** Shut at its post, it knows a bow from outside its reach: two crouches, and it gets up, dips and sits again. */
     private void bowedTo() {
         Player p = level().getNearestPlayer(getX(), getY(), getZ(), 14, q -> !q.isSpectator() && !q.isInvisible());
-        boolean down = p != null && p.isCrouching();
+        if (p == null) {
+            crouched = false;
+            bows = 0;
+            return;
+        }
+        boolean down = p.isCrouching();
         if (down && !crouched) {
             bows = tickCount < bowUntil ? bows + 1 : 1;
             bowUntil = tickCount + 40;

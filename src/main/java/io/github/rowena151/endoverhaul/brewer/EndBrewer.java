@@ -844,7 +844,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     private void calm() {
         setFeral(false);
         playAction("demonstrate"); // it shows off its bulb to whoever calmed it
-        if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 3, 0.3, 0.2, 0.3, 0.0);
+        if (level() instanceof ServerLevel sl) sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), getX(), getY() + getBbHeight(), getZ(), 6, 0.3, 0.2, 0.3, 0.0);
         level().playSound(null, blockPosition(), ModSounds.END_BREWER_DRINK.get(), SoundSource.NEUTRAL, 0.8F, 1.15F);
     }
 

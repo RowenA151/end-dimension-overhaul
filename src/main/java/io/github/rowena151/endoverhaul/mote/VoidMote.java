@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A Void Mote (bestiary sphere 1): a tiny drifting light that marks First territory. It drifts slowly about where it
- * appeared, takes no notice of players and can't be hurt; a glass bottle catches it. Left alone it fades after a while.
+ * appeared, minds a player only in passing (it opens, dims, or shuts at a bottle) and can't be hurt; a glass bottle catches it. Left alone it fades after a while.
  * The cheapest entity in the mod: a few lines of drift in {@link #aiStep()}, and no AI goal but the one that watches what a
  * player does ({@code alive/antic}).
  *

@@ -20,8 +20,8 @@ public final class SkyLifeConfig {
 
     private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS, ELDER_ODDS, SLIP_EVERY, SLIP_RANGE, BREATH_TICKS, SLIP_TICKS, GIVE_UP, ROUND_RANGE, KIN, KIN_RANGE, WYRM_COOLDOWN;
     private static ModConfigSpec.DoubleValue BREATH_SPREAD, RUSH, WEAVE;
-    private static ModConfigSpec.IntValue FEED_RANGE, FEED_TICKS, CARRY, PAIR_RANGE, PAIR_TICKS, SLEEP_TICKS;
-    private static ModConfigSpec.DoubleValue DRAGON_CHANCE, COUPLE, BROOD_DRAW, FEED, PAIR, SLEEP, WYRM_CHASE, WYRM_REST, ELDER_TRAIN, VISIT_OFF, VISIT_MOVE, VISIT_STARTLE;
+    private static ModConfigSpec.IntValue FEED_RANGE, FEED_TICKS, CARRY, MARK_TICKS, PAIR_RANGE, PAIR_TICKS, SLEEP_TICKS;
+    private static ModConfigSpec.DoubleValue TOSS, PAIR_GAP, PAIR_OVER, DRAGON_CHANCE, COUPLE, BROOD_DRAW, FEED, PAIR, SLEEP, WYRM_CHASE, WYRM_REST, ELDER_TRAIN, VISIT_OFF, VISIT_MOVE, VISIT_STARTLE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The dragons' sky (docs/22): sky dragons, Wyrms and Elder Wyrms that fly in the sky biomes round a player who is up there,",
@@ -125,9 +125,13 @@ public final class SkyLifeConfig {
         FEED_RANGE = b.comment("How far off it sees one, blocks.").defineInRange("dragonFeedRange", 80, 0, 256);
         FEED_TICKS = b.comment("Ticks before it gives a skyfish up.").defineInRange("dragonFeedTicks", 260, 20, 72000);
         CARRY = b.comment("Ticks it carries a catch in its jaws before it eats it.").defineInRange("dragonCarryTicks", 140, 0, 72000);
+        MARK_TICKS = b.comment("Ticks it slows and holds its wings up, its eyes on one skyfish, before it rolls over into its stoop; fewer when the fish is near (0: it drops at once).").defineInRange("dragonMarkTicks", 40, 0, 200);
+        TOSS = b.comment("How high it throws its catch before it swallows it, blocks.").defineInRange("dragonTossHeight", 5.0, 0.0, 16.0);
         PAIR = b.comment("Chance that a sky dragon done with a circle falls in beside another that is near.").defineInRange("dragonPairChance", 0.35, 0.0, 1.0);
         PAIR_RANGE = b.comment("How near that other must be, blocks.").defineInRange("dragonPairRange", 96, 8, 512);
         PAIR_TICKS = b.comment("Ticks two sky dragons fly together.").defineInRange("dragonPairTicks", 640, 20, 72000);
+        PAIR_GAP = b.comment("How far beside the other it flies, in its own widths: their wings reach 0.75 of one to either side.").defineInRange("dragonPairGap", 1.8, 1.5, 6.0);
+        PAIR_OVER = b.comment("How high over the other's back it rolls to take the lead, blocks (0: it only peels away).").defineInRange("dragonPairOver", 17.0, 0.0, 48.0);
         SLEEP = b.comment("Chance that a sky dragon come down to perch curls up and sleeps there.").defineInRange("dragonSleepChance", 0.4, 0.0, 1.0);
         SLEEP_TICKS = b.comment("Ticks it sleeps, if nobody wakes it.").defineInRange("dragonSleepTicks", 1600, 20, 72000);
         WYRM_REST = b.comment("Share of wyrm.restChance at which a Wyrm in the sky curls up in a nook: up there they are out to be seen.").defineInRange("wyrmSkyRest", 0.3, 0.0, 1.0);
@@ -246,6 +250,10 @@ public final class SkyLifeConfig {
     public static int feedRange() { return i(FEED_RANGE, 80); }
     public static int feedTicks() { return i(FEED_TICKS, 260); }
     public static int carryTicks() { return i(CARRY, 140); }
+    public static int markTicks() { return i(MARK_TICKS, 40); }
+    public static double tossHeight() { return d(TOSS, 5.0); }
+    public static double pairGap() { return d(PAIR_GAP, 1.8); }
+    public static double pairOver() { return d(PAIR_OVER, 17.0); }
     public static double pairChance() { return d(PAIR, 0.35); }
     public static int pairRange() { return i(PAIR_RANGE, 96); }
     public static int pairTicks() { return i(PAIR_TICKS, 640); }

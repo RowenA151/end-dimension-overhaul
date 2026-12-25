@@ -31,8 +31,12 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
     public record Now(float time, int seed, Stance stance, float speed, float climb, float turn, float gather, float spent, boolean healing,
             boolean airborne, float age, String held) {}
 
-    /** What tells one dragon from another: its clock, its size of beat, its small habits, and its {@code manners}: what it does about somebody near. */
-    public record Nature(float beat, float hangBeat, float cruise, float walkSpeed, List<String> habits, float habitEvery, List<String> manners) {
+    /** What tells one dragon from another: its clock, its size of beat, its small habits, its {@code manners}: what it does about somebody near, and the moves of its own that take its {@code whole} body, as {@link #BLOWS} do. */
+    public record Nature(float beat, float hangBeat, float cruise, float walkSpeed, List<String> habits, float habitEvery, List<String> manners, List<String> whole) {
+        public Nature(float beat, float hangBeat, float cruise, float walkSpeed, List<String> habits, float habitEvery, List<String> manners) {
+            this(beat, hangBeat, cruise, walkSpeed, habits, habitEvery, manners, List.of());
+        }
+
         public Nature(float beat, float hangBeat, float cruise, float walkSpeed, List<String> habits, float habitEvery) {
             this(beat, hangBeat, cruise, walkSpeed, habits, habitEvery, List.of());
         }
@@ -80,7 +84,7 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
     private float in, at;
     private float hang, dive, bank, lift, spent, effort, walk;
     private float habitAt = -1;
-    /** The blow it is in the middle of ({@link #BLOWS}; "": none), and seconds into it. */
+    /** The blow it is in the middle of ({@link #BLOWS} or {@link Nature#whole}; "": none), and seconds into it. */
     private String blow = "";
     private float blowAt;
     private int habits;
@@ -110,7 +114,7 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
             return;
         }
         if (name.equals("notice") && overlays.minding()) return; // it has
-        if (!BLOWS.contains(name)) overlays.call(name);
+        if (!BLOWS.contains(name) && !nature.whole.contains(name)) overlays.call(name);
         else if (clips.apply(name) != null) {
             if (!blow.isEmpty()) mover.turned(); // one straight after another
             overlays.dropHabits();
@@ -359,6 +363,7 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
         all.addAll(BLOWS);
         all.addAll(nature.habits);
         all.addAll(nature.manners);
+        all.addAll(nature.whole);
         all.addAll(calls);
         return all;
     }

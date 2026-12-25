@@ -37,6 +37,7 @@ final class FilmHerds {
 
     static void stops(ServerLevel end, List<String> onlys, VisualPassTour.Sink sink) {
         for (Herd h : HERDS) if (wanted(onlys, "film-herd-" + h.name() + "-")) herd(end, h, sink);
+        FilmChimes.add(end, onlys, sink);
         if (wanted(onlys, "film-pod-")) pod(end, sink);
         if (wanted(onlys, "film-anticdrifter-")) anticDrifter(end, sink);
         if (wanted(onlys, "film-anticvaulters-")) anticFresh(end, "anticvaulters", "endoverhaul:vaulter", 3.4, sink, "dash_play", "topple_play", "after_wonder", "arch_glad");
@@ -103,6 +104,9 @@ final class FilmHerds {
         for (String id : List.of("moonfish", "skylance", "skyray", "gloamfish")) if (wanted(onlys, "film-school-" + id + "-")) shoal(end, id, false, sink);
         if (wanted(onlys, "film-meet-race-")) race(end, sink);
         if (wanted(onlys, "film-crabantics-")) crab(end, sink);
+        if (wanted(onlys, "film-crabvisit-")) crabVisit(end, sink);
+        if (wanted(onlys, "film-crabmeet-")) crabMeet(end, sink);
+        if (wanted(onlys, "film-crabdread-")) crabDread(end, sink);
         if (wanted(onlys, "film-raspantics-")) rasp(end, sink);
         if (wanted(onlys, "film-own-")) own(end, sink);
         if (wanted(onlys, "film-work-")) work(end, sink);
@@ -696,6 +700,77 @@ final class FilmHerds {
             say("knucklebone " + clip, k[0].tricks().ask(clip));
         });
         end(n, sink);
+    }
+
+    /** A Knucklebone comes to look at the camera, which keeps low, stirs once, and stands up in the end. */
+    private static void crabVisit(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-crabvisit-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        var k = new io.github.rowena151.endoverhaul.boneshoals.Knucklebone[1];
+        java.util.function.Consumer<Boolean> low = b -> end.players().forEach(p -> p.setShiftKeyDown(b));
+        sink.add(n + "set", List.of("tick rate 20", "gamemode creative @s", "clear @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + y + " " + (z - 2) + " 0 12"), 30, () -> stage(end, 14));
+        sink.add(n + "roll", List.of("tick rate 10"), 90, () -> {
+            low.accept(true);
+            k[0] = (io.github.rowena151.endoverhaul.boneshoals.Knucklebone) FilmTour.bring(end, "endoverhaul:knucklebone", "", x + 0.8, z + 2.2, 180);
+            FilmTour.follow(k[0]);
+            FilmTour.roll("crabvisit");
+        });
+        sink.add(n + "come", List.of(), 45, () -> say("crabvisit", k[0].company().visit(end.players().getFirst())));
+        sink.add(n + "stir", List.of(), 330, () -> end.players().getFirst().swing(net.minecraft.world.InteractionHand.MAIN_HAND, true));
+        sink.add(n + "again", List.of(), 170, () -> {
+            k[0].moveTo(x + 0.6, y, z + 0.6, 180, 0);
+            say("crabvisit again", k[0].company().visit(end.players().getFirst()));
+        });
+        sink.add(n + "stand", List.of(), 80, () -> low.accept(false));
+        end(n, sink);
+    }
+
+    /** Two Knucklebones size each other up and trade houses. */
+    private static void crabMeet(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-crabmeet-";
+        var two = crabPair(end, n, 2.2, sink);
+        sink.add(n + "trade", List.of(), 330, () -> {
+            FilmTour.roll("crabmeet");
+            say("crabmeet", two.get(0).company().meetToTrade(two.get(1)));
+        });
+        end(n, sink);
+    }
+
+    /** They knock as the breath goes by; a dragon goes over, and they are bones; one eye, and it is gone. */
+    private static void crabDread(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-crabdread-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        var two = crabPair(end, n, 1.3, sink);
+        sink.add(n + "knock", List.of(), 90, () -> {
+            FilmTour.roll("crabdread");
+            two.get(0).company().breathPasses(5);
+            two.get(1).company().breathPasses(14);
+        });
+        sink.add(n + "over", List.of(), 150, () -> {
+            Mob d = EntityType.ENDER_DRAGON.create(end);
+            d.moveTo(x + 0.5, y + 16, z + 5, 90, 0);
+            d.setNoAi(true);
+            end.addFreshEntity(d);
+        });
+        sink.add(n + "gone", List.of(), 170, () -> FilmTour.strikeDragons(end));
+        end(n, sink);
+    }
+
+    /** Two in houses of different kinds, {@code apart} to each side of the middle, and the camera low before them. */
+    private static List<io.github.rowena151.endoverhaul.boneshoals.Knucklebone> crabPair(ServerLevel end, String n, double apart, VisualPassTour.Sink sink) {
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        List<io.github.rowena151.endoverhaul.boneshoals.Knucklebone> two = new ArrayList<>();
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y - 0.4) + " " + (z - 2.4) + " 0 12"), 30, () -> stage(end, 10));
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 0.45, z + 1);
+            two.clear();
+            for (int i = 0; i < 2; i++) {
+                var k = (io.github.rowena151.endoverhaul.boneshoals.Knucklebone) FilmTour.bring(end, "endoverhaul:knucklebone", ",House:" + i * 2 + "b", x + 0.5 + (2 * i - 1) * apart, z + 1, i == 0 ? -90 : 90);
+                k.goalSelector.removeAllGoals(g -> g instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal);
+                two.add(k);
+            }
+        });
+        return two;
     }
 
     /** A Rasp and somebody it knows. It is put back between the two, for it soon glides off. */

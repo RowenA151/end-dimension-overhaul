@@ -132,11 +132,15 @@ public final class Antics {
         if (mob instanceof FishCompany.Shoaler s) s.company().occupy(ticks);
     }
 
+    /** Ticks an asked antic waits for its chance. */
+    private static final int ASKED = 40;
+
     /** The antic {@code clip} begins at the next chance, toward the nearest player. Returns whether {@code mob} has it. For tests and films. */
     public static boolean ask(Mob mob, String clip) {
         for (var g : mob.goalSelector.getAvailableGoals()) if (g.getGoal() instanceof Watch w)
             for (Antic a : of(mob.getType())) if (a.clip().equals(clip)) {
                 w.asked = a;
+                w.askedUntil = mob.tickCount + ASKED;
                 return true;
             }
         return false;
@@ -147,6 +151,13 @@ public final class Antics {
     public static String at(Mob mob) {
         for (var g : mob.goalSelector.getAvailableGoals()) if (g.isRunning() && g.getGoal() instanceof Watch w && w.now != null) return w.now.clip();
         return null;
+    }
+
+    /** Enough of its kind near {@code mob} are at something of the sort already. */
+    static boolean crowded(Mob mob) {
+        int n = 0;
+        for (Mob m : mob.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(8), m -> m != mob && m.getType() == mob.getType())) if (at(m) != null || SideWatch.at(m)) n++;
+        return n >= MobLifeConfig.anticCrowd();
     }
 
     /** Whether {@code mob} has nothing better to do than show off. */
@@ -176,7 +187,7 @@ public final class Antics {
         private final Map<Antic, Integer> ready = new HashMap<>();
         @Nullable private Antic asked, now, next;
         @Nullable private Player who;
-        private int t, wait, quietUntil, lastSeen = -1_000_000;
+        private int t, wait, askedUntil, quietUntil, lastSeen = -1_000_000;
         // what the player has been at
         private boolean near, down;
         private int beside, stared, still, bows, bowUntil, hops, hopUntil;
@@ -191,6 +202,7 @@ public final class Antics {
 
         @Override
         public boolean canUse() {
+            if (mob.tickCount > askedUntil) asked = null;
             if (asked != null) {
                 Player p = mob.level().getNearestPlayer(mob, 48);
                 if (p == null || !free(mob)) return false;
@@ -202,7 +214,7 @@ public final class Antics {
             if (MobLifeConfig.anticRate() <= 0 || mob.tickCount % LOOK != mob.getId() % LOOK && mob.tickCount % LOOK != (mob.getId() + 1) % LOOK) return false;
             Player p = mob.level().getNearestPlayer(mob.getX(), mob.getY(), mob.getZ(), sight + 4, q -> !q.isSpectator() && !q.isInvisible() && q.isAlive());
             if (p == null) {
-                forget();
+                if (now == null) forget();
                 return false;
             }
             if (p != who) forget();
@@ -219,6 +231,7 @@ public final class Antics {
         }
 
         private void forget() {
+            who = null;
             near = false;
             beside = stared = still = bows = hops = 0;
         }
@@ -272,9 +285,7 @@ public final class Antics {
 
         /** Enough of its kind near it are at theirs already: a herd that does the same thing at once looks like a machine. */
         private boolean crowded() {
-            int n = 0;
-            for (Mob m : mob.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(8), m -> m != mob && m.getType() == mob.getType())) if (at(m) != null) n++;
-            return n >= MobLifeConfig.anticCrowd();
+            return Antics.crowded(mob);
         }
 
         @Override

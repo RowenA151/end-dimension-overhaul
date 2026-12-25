@@ -224,7 +224,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         upFor = entityData.get(RESTING) || flyingPose() ? 0 : upFor + 1;
         // an End dragon's goals are never asked: the only one it has is what it does about people (alive/antic)
         if (calm() && !isDeadOrDying() && !attacking() && !isStaggered()) {
-            goalSelector.tick();
+            if ((tickCount + getId()) % 2 == 0) goalSelector.tick(); // as vanilla does: asked every other tick
+            else goalSelector.tickRunningGoals(false);
             io.github.rowena151.endoverhaul.alive.antic.GreatAntics.meet(this);
         } else if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null) goalSelector.getAvailableGoals().forEach(g -> {
             if (g.isRunning()) g.stop();
@@ -266,7 +267,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 if (curled) stirNow(up);
                 else stirUntil = Math.max(stirUntil, time + up);
             }
-            if (mood == DragonMood.WARN && io.github.rowena151.endoverhaul.alive.antic.GreatAntics.minds(this) == null && time - warnedAt >= io.github.rowena151.endoverhaul.config.DragonMoodConfig.WARN_EVERY.i()) {
+            if (mood == DragonMood.WARN && time - warnedAt >= io.github.rowena151.endoverhaul.config.DragonMoodConfig.WARN_EVERY.i()) {
                 warnedAt = time;
                 if (!curled) playAction("perch_roar");
                 if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 4.0F, 0.75F);

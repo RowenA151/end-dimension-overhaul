@@ -101,6 +101,11 @@ final class WaterAntics {
         // shut in, it sees to its own (boneshoals/BoneTricks)
         t.movingClips(ModBoneShoals.KNUCKLEBONE.get(), "shut_peek", "shut_sidle", "shut_knock");
         t.clips(ModBoneShoals.KNUCKLEBONE.get(), "ferry_feel", "ferry_off", "fetch_tug", "fetch_free");
+        // among its own, and up to somebody who keeps still (boneshoals/CrabCompany)
+        for (var type : java.util.List.of(ModBoneShoals.KNUCKLEBONE.get(), io.github.rowena151.endoverhaul.registry.ModVariants.EGGSHELL_KNUCKLEBONE.get())) {
+            t.clips(type, io.github.rowena151.endoverhaul.boneshoals.CrabCompany.CLIPS);
+            t.movingClips(type, io.github.rowena151.endoverhaul.boneshoals.CrabCompany.GOING);
+        }
         t.of(ModMoult.RASP.get(),
                 new Antic("seen_fans", Cue.SEEN, 13, 58).when((m, p) -> lies(m)).moving((m, p, n) -> {
                     lie(m, p, n, 60);

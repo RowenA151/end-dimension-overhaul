@@ -50,6 +50,12 @@ public final class SideWatch extends Goal {
         return false;
     }
 
+    /** Whether {@code mob} is at something of these. */
+    static boolean at(Mob mob) {
+        for (var g : mob.goalSelector.getAvailableGoals()) if (g.isRunning() && g.getGoal() instanceof SideWatch) return true;
+        return false;
+    }
+
     private boolean free() {
         return mob.isAlive() && mob.getTarget() == null && mob.hurtTime == 0 && !mob.isLeashed() && !mob.isPassenger() && !mob.isVehicle();
     }
@@ -78,7 +84,7 @@ public final class SideWatch extends Goal {
         double far = p.distanceTo(mob);
         List<Antic> out = new ArrayList<>();
         for (Antic a : can) if (cues.contains(a.cue()) && far <= a.range() && mob.tickCount >= ready.getOrDefault(a.clip(), 0) && a.when().test(mob, p)) out.add(a);
-        if (out.isEmpty() || !mob.hasLineOfSight(p)) return false;
+        if (out.isEmpty() || !mob.hasLineOfSight(p) || Antics.crowded(mob)) return false;
         now = out.get(mob.getRandom().nextInt(out.size()));
         return true;
     }

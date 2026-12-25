@@ -386,12 +386,12 @@ def veilwing():
     def slip(sx):
         def fn(p, t, u):
             """In the air, beside someone who glides: slides over on to that side until its belly is to them, ribbons flung out,
-            the head staying level and looking straight at them; hangs there; and slides back."""
+            the head staying level (its gaze turns it to them: a turn here as well would take it past them); hangs there; and slides back."""
             k = keys(t, (0, 0), (0.35, -0.12), (1.15, 1.05), (1.45, 1), (2.1, 1), (3.1, -0.06), (3.4, 0))
             l = keys(t, (0.1, 0), (0.8, 1.05), (1.1, 1), (2.3, 1), (3.1, 0))
-            p.rot("body", -4 * k, 0, 46 * sx * k)
+            p.rot("body", -4 * k, 0, 38 * sx * k)
             p.pos("root", 0, 5 * k, 0)
-            neck(p, *(v * l for v in (-6, -6, 0, 4, 6)), y=[-v * sx * l for v in (10, 14, 18, 20, 18)], z=[0, 0, -6 * sx * k, -12 * sx * k, -20 * sx * k])
+            neck(p, *(v * l for v in (-6, -6, -8, -12, -14)))  # turned aside, up is what keeps it level
             p.both("wing_arm", 0, 0, -9 * k).both("wing_tip", 0, 0, -6 * k).both("primary", 0, 0, -14 * k)
             vanes(p, -0.2 * k, 10 * k, 8 * k)
             tail(p, lambda i: (-1.2 * k, 2.2 * sx * keys(t - 0.06 * i, (0.3, 0), (1.2, 1), (2.2, 0.6), (3.2, 0))))
@@ -582,7 +582,7 @@ def wyrm():
         st.crests(p, 40 * k + 10 * abs(a))
         st.scales(p, 1, lambda v: 30 * keys(t - 0.5 * v, (0.08, 0), (0.26, 1), (0.5, 0.7), (1.1, 0)))
         st.whiskers(p, t, 5, back=-26 * bump(0.9, 1.3, 2.5, 3.0, t))
-        st.taste(p, t, 1.32, 1.6, 2.1)
+        st.taste(p, t, 1.32, 2.0)
         st.lids(p, 0.9 * bump(0.6, 0.66, 0.7, 0.8, t))
         p.both("tail_fan", 0, 26 * k)
         for kind, sx, _ in LEGS:
@@ -616,7 +616,7 @@ def wyrm():
         p.rot("neck_1", 20 * k - 26 * up + 30 * out).rot("neck_2", -6 * k - 14 * up + 14 * out).rot("head", -20 * k - 22 * up + 24 * out, 0, 10 * bump(1.0, 1.2, 1.4, 1.7, t))
         p.pos("neck_1", 0, 0, -3 * k)
         along(p, N, lambda i: math.sin(min(math.pi, 0.5 * i)) * (-8 * k + 20 * up - 24 * out))
-        st.taste(p, t, 0.5, 0.78, 1.05, reach=5.5)
+        st.taste(p, t, 0.5, 1.05, reach=5.5)
         st.whiskers(p, t * 1.5, 7 * k, back=-34 * k)
         st.frills(p, 14 * k - 20 * up + 46 * out)
         p.rot("jaw", 15 * up + 30 * strike(1.84, 1.98, 2.3, t))

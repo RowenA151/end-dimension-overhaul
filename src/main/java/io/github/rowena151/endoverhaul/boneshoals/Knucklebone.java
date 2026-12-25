@@ -222,11 +222,11 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     }
 
     /** Out of its house and off to another's: as when it moves, nothing else gets a hold of it. */
-    void tradeBegins() {
+    void tradeBegins(String clip) {
         entityData.set(MOVING, true);
         getNavigation().stop();
-        triggerAnim(Anims.ACTION, "trade");
-        playSound(ModSounds.KNUCKLEBONE_MOVE.get(), 0.7F, 1.15F);
+        triggerAnim(Anims.ACTION, clip);
+        playSound(ModSounds.KNUCKLEBONE_HIDE.get(), 0.6F, 0.85F); // the house let down
     }
 
     /** Backed into the other's house. From here each is shut in its own again: they look alike, and nothing of either shows. */
@@ -240,7 +240,8 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     void tradeOver() {
         if (moveLeft == 0) entityData.set(MOVING, false);
         if (!isAlive()) return;
-        stopTriggeredAnim(Anims.ACTION, "trade");
+        stopTriggeredAnim(Anims.ACTION, "trade_first");
+        stopTriggeredAnim(Anims.ACTION, "trade_second");
         entityData.set(SHUT, true);
         shutLeft = Math.max(shutLeft, 14);
     }
@@ -263,6 +264,11 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     /** Ticks since it last shut itself in. */
     public int shutFor() {
         return tickCount - shutAt;
+    }
+
+    /** Nothing keeps it in any more, as far as it can see. */
+    void lookOut() {
+        if (!frightened()) shutLeft = 1;
     }
 
     private void comeOut() {
@@ -311,7 +317,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
             comeOut();
             return;
         }
-        if (tickCount % 5 == 0 && frightened()) hide(KnuckleboneConfig.shutTicks());
+        if (tickCount % 5 == 0 && !company.startled() && frightened()) hide(KnuckleboneConfig.shutTicks());
         else if (shutLeft > 0 && --shutLeft == 0) comeOut();
     }
 
@@ -542,7 +548,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         }));
         // what a bone does, and what a crab does
         controllers.add(Anims.manners(this, MODEL, false, (k, clip) -> k.shut() ? clip.startsWith("shut_") || clip.equals("fetch_tug") : !k.moving() && !clip.startsWith("shut_") && !clip.equals("fetch_tug"), java.util.List.of()));
-        controllers.add(Anims.fightActions(this, MODEL, "pinch_windup", "pinch", "pinch_miss", "clack", "move", "hurt", "greet", "drum", "look_up", "trade"));
+        controllers.add(Anims.fightActions(this, MODEL, "pinch_windup", "pinch", "pinch_miss", "clack", "move", "hurt", "greet", "drum", "visit_start", "trade_first", "trade_second").atOnce("visit_start"));
     }
 
     private RawAnimation basePose(double speed) {

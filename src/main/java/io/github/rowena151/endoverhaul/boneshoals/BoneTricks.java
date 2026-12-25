@@ -52,7 +52,7 @@ public final class BoneTricks {
     }
 
     void tick() {
-        if (!crab.shut() || crab.getTarget() != null || crab.hurtTime > 0 || crab.isPassenger() || crab.isLeashed() || Encounters.busy(crab)) {
+        if (!crab.shut() || crab.company().spying() || crab.getTarget() != null || crab.hurtTime > 0 || crab.isPassenger() || crab.isLeashed() || Encounters.busy(crab)) {
             now = -1; // whatever it was at, the clip stops by itself on what is no bone any more
             still = stared = 0;
             return;
