@@ -28,7 +28,7 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   Thrown or lifted higher than that: `keys, landing = F.hop(t, from, to, high)` for `walk`, with `off=dict(traveler=[(t, landing)])`, where the heights in `walk` count (`films/pl_duskcap.py`).
   `films/moves.py` shows them: draft it with `fps=12` after a change.
 - **Acting** (`acting.py`, over whatever pack moves the player): `act=dict(name=[(1, 'point'), (2, 'mood', 'shocked'), (2.5, 'look', 'dragon'), (3, 'shrug', dict(size=1.5, quick=.15)), (4, 'rest')])`.
-  27 gestures with bent elbows and knees, 12 moods, looks, blinks; a gesture may also be a dict of angles. `films/act_gestures.py` shows them all: draft it after a change there.
+  34 gestures with bent elbows and knees, 13 moods, looks, blinks; a gesture may also be a dict of angles. `films/act_gestures.py` shows them all: draft it after a change there.
   Faces come from `face.py`, which takes eyes and mouth off a skin (`F.player(name, skin='ari-deep.png')`: any of the game's nine faces, `-wide` for the broad ones) and draws ones that move.
   Speech: `says=dict(name=[(.3, 'b5_dad')])` is a line of `film/audio/friends` with its voice, any other text only moves the mouth.
 - **Creatures on cue**: `F.puppet('mole', 'endoverhaul:shardmole')` walks and looks as a player does, `facts=dict(mole=[(0, 'hold', 'idle'), (1, 'hold', 'dig_in')])` keeps it in a clip (also two at once:
@@ -36,6 +36,10 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   (`films/act_beast.py`; `films/act_cues.py` for small ones). Give such shots `eye` and `look` yourself: the stage measures a creature by its box, not by its looks.
 - **Light within a shot**: `light=dict(over=[(0, dict(exposure=.4)), (2, dict(exposure=1, key=[60, 30]))])` moves any dial; `lamps=[dict(of='traveler', at=[0, 1.5, 1.6], color=[3, 1.6, .6], reach=9, flicker=.2)]`
   are up to two lamps that go along with an actor (`lamp0`, `lamp1` in `over` dim them). `films/act_light.py`. In the End only: in the Overworld the lamps and `key` do nothing under Rethinking Voxels.
+- **How much** (Rowen, 2026-12-24: "overblown, overdramatic, and don't really fit"): act small. Moods and settling are toned down by themselves; use the quiet poses (`hand`, `little_shrug`, `tilt`, `nod`, `lean_in`, `turn_away`, `map`),
+  one or two a shot, and let people mostly look at who speaks. `Film(..., flair=1)` gives the full cartoon. Creatures do what the game has them do: no `bones` made up for a film.
+- **Voices** (`says`): the cut takes the recording room's ring out, puts each voice where its speaker is in the picture and lowers the music under it. Show the speaker's face, or nobody knows whose voice it is: let them look past
+  the camera's side of the other one (`TO_BETT` in `films/act_hill.py`). `bed='film/audio/sfx/hill.mp3'` is open air; puppets' steps are given by `sound`.
 - **In the Overworld**: `dim='minecraft:overworld'` on a shot; the sun is the game's (`setup=['time set 1500', ...]`), the clouds are the Better Clouds mod's (Rowen, 2026-12-24), and Rethinking Voxels' own are off.
   Drafts in our own pack have a dark sky there: it was made for the End. `films/act_hill.py`.
 - Two ways to move in one picture: `F.player('tuck', moves='fm')` goes by Fresh Moves while the others keep Fresh Animations.
@@ -58,11 +62,13 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
 - In the air: a creature's place with three numbers is exactly there. `F.school('ray', 'endoverhaul:skyray', 14, at, to, base)` makes a school that swims from `at` to `to`; `F.glider('flyer')` is a player on
   open wings whose way is a shot's `fly=dict(flyer=[(time, x, y, z), ...])`; with `beside=dict(flyer='ray0')` those places count from where that creature is as the shot begins (keep the shot's `at` near the
   school, or the first second is lit wrongly). Wild creatures are gone at once when the traveler is more than 128 blocks off: park them near (`walk`). `gametime=40000` for a film keeps the drifting clouds
-  the same in every take. A particle within 2.5 blocks of the camera is not drawn. A creature does something of its own by `(t, dict(do='call', tag='veilwing', what='goFeed'))` (a public method of it), and swims to another by `do='go'`. `args=['idle_tend', [x, y, z]]` hands such a method words, whole numbers and places (these, and `pos`, in the world's coordinates); `do='blink', pos=` sends an Enderman elsewhere so that others notice;
+  the same in every take. A particle within 2.5 blocks of the camera is not drawn. A creature does something of its own by `(t, dict(do='call', tag='veilwing', what='goFeed'))` (a public method of it; `company.visit` is one of what its `company()` gives), and swims to another by `do='go'`. `args=['idle_tend', [x, y, z]]` hands such a method words, whole numbers and places (these, and `pos`, in the world's coordinates); `do='blink', pos=` sends an Enderman elsewhere so that others notice;
   `do='arrow', **{'with': 'traveler'}` shoots at it from there (a sky dragon only rolls away while it hunts: `what='hunt'` first). A chained Stilled tries to blink no sooner than 10 s after it appeared, a Shellward peeks no sooner than 5. Examples: `films/cityfolk.py`, `films/dodge.py`. `ask "flat x y z r"` lists
   level places up there. `along=dict(flyer='ray0')` in place of `beside` keeps those places counted from the creature all through the shot;
   `watch=dict(traveler='lance')` turns an actor to whichever of lance0, lance1 ... is about to strike; `facing=0` counts the camera's side from that heading instead of the creature's own. Two config keys
   can share a name: write `skyfish.fleeRange`, or the setting lands on another creature. A school keeps to its spot with a small `radius` in `F.school`; what wild creatures do differs a little in each take, so look at every take. Example: `films/eco_sky.py`.
+- Several creatures that act together on time: `films/hard_crabs.py` (two trade houses, answer the breath, hide), `hard_chimes.py` (a pack round a player), `hard_veil.py` (a stoop, a catch, two that change places). All they do is the game's own;
+  the film only picks the moment, and `generic.movement_speed` 0 in the nbt keeps one from strolling off before it.
 - Riding: `F.mount('drifter', 'endoverhaul:void_drifter', nbt='...')` is a creature and the player on its back, seated where the game seats them. Its way is a shot's `fly`, like a glider's; `facts` tells what
   the game would show of it (a charge, a one-off clip), `off` is when the rider is not in the saddle, `heads` turns the rider's head. Only seen: the server knows nothing of them, so cast a real creature for
   feeding and the like. An `off` that reaches before a shot's start hides the rider in the shot before it. Example: `films/ho_riding.py`.
@@ -92,6 +98,10 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   `sink` (`ticks`, under 30) then `swallow` takes whoever stands in the liquid, `surface` is the coming out. `begin` works for the First's own goals (`VigilGoal`, `RimGoal`). Example: `films/pl_well.py`.
 - Another dimension: a shot takes `dim='endoverhaul:dead_lattice'` (everything else as usual). `ask stray` (or `"stray grotto"`, `crystal`, `lantern`, `heart`, `breach`) finds the nearest Stray Doorway
   of each cave, makes the Strayed Hall behind it and lists its platforms, doors, cores and vaults. The halls are only made then, in that order, so a film of them has `first='stray'`. A plain command in `does` runs in the Overworld: put `execute in ... run` before it. Example: `films/dg_strayed_halls.py`.
+- A dragon that attacks by itself: `(t, dict(do='assault', tag='dragon', what='STARFALL_DIVE', **{'with': 'traveler'}))` begins one of the Sovereign's own attacks (`BREATH_SWEEP`, `TALON_RAKE` ...) and makes a summoned dragon its domain's own, or it would be gone after five seconds (`films/trailer_own.py`).
+  Killing it breaks up the storm over its land for good: film that last, or in a copy of the world.
+- One of the First speaks over a shot: `voice=[(second, who, words, file)]`; words on the picture or on black: `card=[(from, to, words, style)]`, `black=1`. A long film out of many others' shots is a plan like `films/trailer.py`, cut by `film/ingame/reel.py`.
+- Older land for dungeons and caves whose place has moved: `station.py ... overlay=FOLDER`, or `film/ingame/overlay.py FOLDER` (region files of an older world laid into the film world).
 - With a graphics card: `python film/ingame/station.py FILM samples=8` does everything on that computer and packs the pictures.
 - `pack='none'` films the plain game, `pack='NAME.zip'` another shader pack from `run-film/shaderpacks`.
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""The stage on a computer with a graphics card, all in one go: python film/ingame/station.py FILM[:LOOK] ... [samples=8] [pack=voxels-film] [world=new|copy] [give=cut|take]
+"""The stage on a computer with a graphics card, all in one go: python film/ingame/station.py FILM[:LOOK] ... [samples=8] [pack=voxels-film] [world=new|copy] [overlay=FOLDER] [give=cut|take|none]
 Needs Python 3, git, JAVA_HOME at a JDK 21 and the skin at run-film/film/traveler.png. It makes the world, fetches the player's animations and the
 free shader packs (Rethinking Voxels made ready by voxels.py), opens the game, films, closes it, and packs each film's pictures, sounds and times into
 station-out/FILM.tar.0, .1 ... of at most 380 MB (put together: cat FILM.tar.*; unpack in run-film/film/takes; then stage.py cut). world=new makes a fresh world from this code first, and keeps the old one beside it.
-world=copy films in a fresh copy of the world made last, for films that change the land. give=cut (needs ffmpeg and numpy) hands over the finished film
+world=copy films in a fresh copy of the world made last, for films that change the land. overlay=FOLDER lays pieces of an older world into it (overlay.py). give=none leaves the pictures in run-film/film/takes. give=cut (needs ffmpeg and numpy) hands over the finished film
 station-out/FILM.mp4 and a sheet of its pictures, station-out/FILM.jpg, in place of the pictures themselves, which stay in run-film/film/takes.
 At its end it names the shots filmed in this run whose camera stood inside a block (with numpy and Pillow there; else nothing is looked at).
 LOOK sets the variable LOOK for films that read it (films/bench.py). A shader pack that is not fetched here: put it in run-film/shaderpacks."""
-from stage import is_open as stage_open
+from stage import is_open as stage_open, new_world
 import glob, os, shutil, subprocess, sys, tarfile, time, urllib.request, zipfile
 
 ROOT = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..'); os.chdir(ROOT)
@@ -24,8 +24,8 @@ OUT = 'station-out'; PART = 380_000_000
 films = [a for a in sys.argv[1:] if '=' not in a]; given = dict(a.split('=', 1) for a in sys.argv[1:] if '=' in a)
 if not films: sys.exit(__doc__)
 os.environ.update(FRESH_DIR=os.path.abspath(FRESH), LIMIT='1800')
-world = given.pop('world', ''); fresh = world == 'new'; give = given.pop('give', 'take')
-if world not in ('', 'new', 'copy') or give not in ('take', 'cut'): sys.exit(__doc__)
+world = given.pop('world', ''); fresh = world == 'new'; give = given.pop('give', 'take'); overlay = given.pop('overlay', '')
+if world not in ('', 'new', 'copy') or give not in ('take', 'cut', 'none'): sys.exit(__doc__)
 if give == 'cut' and not shutil.which('ffmpeg'): sys.exit('give=cut needs ffmpeg')
 log = open('station-log.txt', 'w')
 
@@ -53,6 +53,9 @@ if world and stage_open(): sys.exit('a stage is open here: stage.py close first'
 if world and os.path.exists('run-film/saves/film'): os.rename('run-film/saves/film', time.strftime('run-film/film-world-until-%Y%m%d-%H%M%S'))
 if fresh or not os.path.exists('run-film/saves/film') and not os.path.exists('run-smoke/world/level.dat'):
     if run('world', [gradle, 'runSmokeTest', '-PsmokeOnly=benchmark', '--console=plain']): sys.exit('no world')
+if overlay:
+    if not os.path.exists('run-film/saves/film'): new_world()
+    if run('overlay', [sys.executable, 'film/ingame/overlay.py', overlay]): sys.exit('no overlay')
 # the game's own nine faces, for people beside the traveler
 for jar in glob.glob('build/moddev/artifacts/*.jar') if not os.path.isdir(f'{FRESH}/mc') else []:
     with zipfile.ZipFile(jar) as z: z.extractall(f'{FRESH}/mc.part', [n for n in z.namelist() if n.startswith('assets/minecraft/textures/entity/player/')])
@@ -85,6 +88,7 @@ class Parts:
 
 for name, (f, look) in dict(zip(names, [(f.partition(':')[0], f.partition(':')[2]) for f in films])).items():
     if not os.path.isdir(f'run-film/film/takes/{name}-take'): bad.append(f'{name} (no take)'); continue
+    if give == 'none': continue
     for old in os.listdir(OUT):
         if old.startswith(f'{name}.tar.'): os.remove(f'{OUT}/{old}')
     if give == 'cut':

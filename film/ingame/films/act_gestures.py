@@ -1,7 +1,7 @@
 """Every gesture and mood of acting.py, one after another, to look at after a change: draft it with fps=8."""
 import acting
 from studio import Film, LOOKS
-F = Film('act_gestures', at=[3388, 59, 2028], light=dict(LOOKS['low'], exposure=.9, key=[40, 30]))
+F = Film('act_gestures', flair=1, at=[3388, 59, 2028], light=dict(LOOKS['low'], exposure=.9, key=[40, 30]))
 F.player('traveler')
 NAMES = [p for p in acting.POSES if p != 'rest']; MOODS = list(acting.MOODS)
 for i in range(0, len(NAMES), 6):
