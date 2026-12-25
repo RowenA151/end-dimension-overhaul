@@ -1418,6 +1418,22 @@ Rowen, 2026-12-23: the vanilla Endermen and Shulkers in the End get "new interac
 - **Animation packs.** Poses are laid over whatever moves the model: at the end of `EndermanModel.setupAnim`, or with Entity Model Features and a pack (Fresh Animations) after the pack's own animation (`compat/EmfPoses`), so its walk, idle and face stay. The Shulker's snap uses vanilla's own lid value, which a pack reads too. No pack file is in the mod.
 - Tests: `EndermanPoseTest`, `EndFolkGameTests`, `CrewMotionTest`, `KeeperCrewGameTests`. Films: `scripts/film.sh folk-hurl folk-bow folk-swap folk-cower folk-snap folk-shelter folk-shell folk-knock`, and for the crew `folk-crew folk-crewlast folk-crewfall`, also with `TOUR_GRADLE_ARGS=-PwithEmf` and the pack in `run-tour/resourcepacks` (never commit it).
 
+### They show themselves (2026-12-24)
+
+Rowen, on films shot in the game beside the book's trailers: "The mob animations are underwhelming as compared to the engine version ... we probably need to improve our mob animations more in those interactions, as well as
+player interactions and custom things they do when they see players. Just for flair." Every creature used to answer a player with the same half-second twitch.
+
+- **Antics** (`alive/antic`): each kind has a row of acts, each with its clip, what sets it off and how near. The cues: a player is first seen, comes close, crouches twice (a bow), stares, holds out its food, jumps about, keeps still beside it, leaves, or
+  glides by. One goal (`Antics.Watch`) watches the nearest player; it never runs in a fight, asleep, frightened, led or ridden. `SideWatch` does the same for those `Antics` leaves alone (an Overfull Brewer, a giant Puffwisp), `BoneTricks` for a shut
+  Knucklebone, `GreatAntics` for dragons and Wyrms. Config `mobLife`: `anticRate` (0 = never), `anticCooldown`, `anticGap`, `anticForgetTicks`, `anticCrowd`.
+- **Hunters warn first.** Seam, Chime and Chainbound Crawlers leave a player `anticGrace` 30 ticks to back off after a display (not those out of a Bound Cocoon). A Shellless or a Shellward that sees somebody come makes itself big for about four seconds before its
+  first attack, at most every `anticWarnCooldown` 1200 ticks, never in a trial; a blow ends it. A Custodian with nothing against you is held by your look only after `custodianLookHolds` 40 ticks, and gets used to it after `custodianLookTires` 140. Tiny Tear Cubes mind a player only once struck.
+- **Meetings** (`alive/Encounters`, `FarMeetings`) have clips made for the moment, for both of them. New: a grown Seam Crawler teaches a hatchling to pounce (`teach`), a Chorus Crawler combs its nymph (`comb`); dragons, Eyas and Wyrms greet or warn each other (`GreatAntics.meet`).
+- **Knuckleboness** size each other up and trade houses in a hurry, and one comes to look at a player who keeps low and still (`CrabCompany`). **Chime Crawlers** hunt as a pack (`under/ChimePack`): they turn to you one by one, two bite while the rest go round, all give room to
+  one that hums, and a broken hum scatters them; bites a minute are about what they were. A **Veilwing** marks its fish, rolls into the stoop, tosses the catch and swallows it, and two flying together change places by rolling over (`skylife/SkyDragon`).
+- **The Breath Grazer** has no breath built into its model any more: only particles.
+- Clips: `scripts/models/*_antics.py`. Films: `scripts/film.sh antic-<entity id>`, `meet-<row>`, `show-<name>`, `crabvisit crabmeet crabdread chimes-notice chimes-ring chimes-note veil-hunt veil-meal veil-pair veil-glide`. Tests: `antic_<entity id>`, `GreatAnticGameTests`, `ChimePackGameTests`, `everyAnticLastsAsLongAsItsClip`.
+
 ## Lore
 
 from everything the mod, the guide, the design book and the films already said. Lines marked **[R]** are Rowen's decisions; everything else is Claude's and open to change._

@@ -149,8 +149,25 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         yBodyRot = yHeadRot = getYRot();
     }
 
+    /** Until when it is at something of its own (alive/antic) and goes nowhere for the fun of it. */
+    private int heldUntil;
+
+    /** It stays where it lies for {@code ticks}, unless something scares it. */
+    public void hold(int ticks) {
+        heldUntil = Math.max(heldUntil, tickCount + ticks);
+    }
+
+    boolean held() {
+        return tickCount < heldUntil;
+    }
+
+    /** Lying there with nothing on and nobody it is afraid of. Server only. */
+    public boolean atLeisure() {
+        return mode() == LYING && !company.busy() && scareIn < 0 && scared == 0 && hurtTime == 0;
+    }
+
     /** Round to face {@code to}, which is on its own face. */
-    void turnTo(Vec3 to) {
+    public void turnTo(Vec3 to) {
         turn(to.subtract(belly()));
     }
 
@@ -291,7 +308,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             for (Rasp o : server.getEntitiesOfClass(Rasp.class, getBoundingBox().inflate(RaspConfig.alarm()), o -> o != this && o.mode() == LYING && o.scared == 0)) o.startle(14 + random.nextInt(14));
             return;
         }
-        if (company.busy()) return;
+        if (company.busy() || held()) return;
         if (modeTicks % 20 == 0 && tempter(server) instanceof Player p && toFood(server, p)) return;
         if (friend() != null && modeTicks > 10 && calm() && tarnished(server, under(belly(), face()))) {
             setMode(SCRAPING);
@@ -1094,6 +1111,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             if (pose != null) return state.setAndContinue(Anims.loopOrHold(MODEL, pose));
             return state.setAndContinue(basePose());
         }));
+        controllers.add(Anims.manners(this, MODEL, true, (r, clip) -> r.mode() == LYING && r.getPose() != io.github.rowena151.endoverhaul.alive.Mind.DOZING, java.util.List.of()));
         controllers.add(Anims.actions(this, MODEL, "leap", "land", "startle", "eat", "hurt", "display", "look_up"));
     }
 

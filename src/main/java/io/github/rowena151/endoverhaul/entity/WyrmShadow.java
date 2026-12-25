@@ -82,6 +82,7 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
         super.customServerAiStep();
         hurry();
         gapes();
+        io.github.rowena151.endoverhaul.alive.antic.GreatAntics.meet(this);
         // Whoever else is under its swoop is bitten in its target's stead, and the swoop is over.
         if (!isGuard() && flare == 0 && turnOn != null && getDeltaMovement().y < -0.1
                 && io.github.rowena151.endoverhaul.fray.Strays.touched(this, turnOn, getBoundingBox().inflate(0.2), getDeltaMovement(), false) instanceof net.minecraft.world.entity.LivingEntity other) {
@@ -153,6 +154,7 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
             return state.setAndContinue(pose);
         }));
         controllers.add(Anims.fightActions(this, MODEL, "spawn", "gape", "bite", "bite_miss", "recoil", "hurt", "flare"));
+        controllers.add(Anims.manners(this, MODEL, true, (me, clip) -> true, java.util.List.of()));
     }
 
     /**

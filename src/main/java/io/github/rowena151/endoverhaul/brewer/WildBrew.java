@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 final class WildBrew extends Goal {
     /** What it picks at. */
     static final TagKey<Block> PICKS = TagKey.create(Registries.BLOCK, EndOverhaul.id("brewer_picks"));
-    private static final int REACH = 7, WALK = 360, PICK = 44, DRINK = 44, SWALLOW = 24;
+    private static final int REACH = 7, WALK = 360, PICK = 44, DRINK = 44, SWALLOW = 11, UP = 24;
 
     private final EndBrewer me;
     /** The plant it goes to; null while it drinks. */
@@ -111,9 +111,9 @@ final class WildBrew extends Goal {
             done = true;
             return;
         }
-        if (at++ == 0) me.playAction("feed");
-        if (at % 7 == 4) {
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, what), to.x, to.y + 0.2, to.z, 4, 0.2, 0.15, 0.2, 0.05);
+        if (at++ == 0) me.playAction("pick_plant");
+        if (at == 11 || at == 18 || at == 27) { // its three tugs
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, what), to.x, to.y + 0.2, to.z, at == 27 ? 12 : 5, 0.2, 0.15, 0.2, 0.05);
             level.playSound(null, plant, what.getSoundType(level, plant, me).getHitSound(), SoundSource.NEUTRAL, 0.4F, 1.3F);
         }
         if (at < PICK) return;
@@ -122,9 +122,9 @@ final class WildBrew extends Goal {
     }
 
     private void drink(ServerLevel level) {
-        if (at++ == 0) me.playAction("demonstrate");
+        if (at++ == 0) me.playAction("drink_up");
         if (at == SWALLOW) level.playSound(null, me.blockPosition(), ModSounds.END_BREWER_DRINK.get(), SoundSource.NEUTRAL, 1.0F, 0.9F);
-        if (at > SWALLOW && at % 3 == 0)
+        if (at > UP && at % 3 == 0)
             level.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | me.liquidColor()), me.getX(), me.getY() + me.getBbHeight(), me.getZ(), 2, 0.2, 0.1, 0.2, 1.0);
         if (at < DRINK) return;
         me.drinkWild();

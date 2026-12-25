@@ -6,8 +6,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class KnuckleboneConfig {
     private KnuckleboneConfig() {}
 
-    private static ModConfigSpec.DoubleValue HEALTH, SPEED, DAMAGE, CHANCE, BLOCK_CHANCE, SHUT_DAMAGE, TRADE, SKY_CHANCE;
-    private static ModConfigSpec.IntValue XP, INTERVAL, MOST, SPAWN_NEAR, SPAWN_FAR, SHY, SHUT, ROUSE, ANGER, HOARD, MEET_RANGE, MEET, MEET_COOLDOWN, CURIOUS, CURIOUS_TICKS, CURIOUS_COOLDOWN, SEAM, DRUM, SKY_INTERVAL, CAP_ROOST, CAP_CRADLE, CAP_MOULT, CAP_SHOALS, CAP_HALO, SKY_GROUP, SKY_NEAR, SKY_FAR, SKY_REACH, SKY_TRIES;
+    private static ModConfigSpec.DoubleValue HEALTH, SPEED, DAMAGE, CHANCE, BLOCK_CHANCE, SHUT_DAMAGE, TRADE, VISIT_NEAR, SKY_CHANCE;
+    private static ModConfigSpec.IntValue XP, INTERVAL, MOST, SPAWN_NEAR, SPAWN_FAR, SHY, SHUT, ROUSE, ANGER, HOARD, MEET_RANGE, MEET, MEET_COOLDOWN, CURIOUS, CURIOUS_TICKS, CURIOUS_COOLDOWN, SCUTTLE, PAUSE, DUCKS, SEAM, DRUM, SKY_INTERVAL, CAP_ROOST, CAP_CRADLE, CAP_MOULT, CAP_SHOALS, CAP_HALO, SKY_GROUP, SKY_NEAR, SKY_FAR, SKY_REACH, SKY_TRIES;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -35,6 +35,10 @@ public final class KnuckleboneConfig {
         CURIOUS = b.comment("Blocks within which it comes to look at somebody who sneaks and keeps still (0: never).").defineInRange("curiousRange", 9, 0, 32);
         CURIOUS_TICKS = b.comment("Ticks they have to keep still.").defineInRange("curiousTicks", 60, 0, 12000);
         CURIOUS_COOLDOWN = b.comment("Ticks before it comes again.").defineInRange("curiousCooldown", 900, 1, 1728000);
+        SCUTTLE = b.comment("Ticks it scuttles toward them at a time.").defineInRange("visitScuttleTicks", 11, 2, 200);
+        PAUSE = b.comment("Ticks it then stands and looks at them with its eyes up (at least as long as that takes, about 25).").defineInRange("visitPauseTicks", 26, 1, 1200);
+        VISIT_NEAR = b.comment("How near it comes before it looks up at their face, blocks.").defineInRange("visitNear", 1.35, 1.0, 8.0);
+        DUCKS = b.comment("How often it ducks because they stirred before it leaves them alone.").defineInRange("visitDucks", 3, 1, 100);
         SEAM = b.comment("Blocks within which a Seam Crawler makes it hide (0: none).").defineInRange("seamRange", 5, 0, 32);
         DRUM = b.comment("Blocks round marrow the breath passes in which it knocks on its house in answer (0: never).").defineInRange("drumRange", 10, 0, 32);
         b.comment("Knucklebones on the islands of the sky biomes (docs/22), most of them where dragons left bones.").push("sky");
@@ -85,6 +89,10 @@ public final class KnuckleboneConfig {
     public static int curiousRange() { return get(CURIOUS, 9); }
     public static int curiousTicks() { return get(CURIOUS_TICKS, 60); }
     public static int curiousCooldown() { return get(CURIOUS_COOLDOWN, 900); }
+    public static int visitScuttle() { return get(SCUTTLE, 11); }
+    public static int visitPause() { return get(PAUSE, 26); }
+    public static int visitDucks() { return get(DUCKS, 3); }
+    public static double visitNear() { return get(VISIT_NEAR, 1.35); }
     public static int seamRange() { return get(SEAM, 5); }
     public static int drumRange() { return get(DRUM, 10); }
     public static double skyChance() { return get(SKY_CHANCE, 0.7); }

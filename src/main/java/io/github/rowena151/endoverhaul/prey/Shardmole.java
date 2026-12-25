@@ -92,7 +92,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(0, new HoldStillGoal(this, this::burrowed));
         goalSelector.addGoal(1, new SeekGoal());
-        goalSelector.addGoal(3, new TemptGoal(this, 1.2, s -> s.is(FOOD), false));
+        goalSelector.addGoal(4, new TemptGoal(this, 1.2, s -> s.is(FOOD), false));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -305,11 +305,16 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, below), getX(), getY() + 0.1, getZ(), n, 0.35, 0.05, 0.35, 0.08);
     }
 
+    /** Until when it is taken up with a player ({@code alive.antic}). */
+    private int shownTo;
+
     /** A player who is not sneaking (and not in creative or spectator), or a First, within the burrow range. Public for tests. */
     public boolean threatened() {
         double r = EndOverhaulConfig.shardmoleBurrowRange();
         if (r <= 0 || ore != null || Charging.busy(this)) return false; // at work, it minds nobody
-        return !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r), e -> e.isAlive() && e.distanceToSqr(this) <= r * r
+        if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null) shownTo = tickCount + 40;
+        double bold = tickCount < shownTo ? Math.min(r, 3.5) : r; // taking a good look at somebody, it lets a player come nearer than else
+        return !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r), e -> e.isAlive() && e.distanceToSqr(this) <= (e instanceof Player ? bold * bold : r * r)
                 && (e instanceof TheFirst || e instanceof Player p && !p.isDiscrete() && !p.isHolding(s -> s.is(FOOD)) && !Charging.trusts(this, p) && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p))).isEmpty();
     }
 

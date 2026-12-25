@@ -108,6 +108,7 @@ public class BoundCocoonBlock extends Block {
         if (!EventHooks.checkSpawnPosition(c, level, MobSpawnType.SPAWNER)) return null;
         EventHooks.finalizeMobSpawn(c, level, level.getCurrentDifficultyAt(exit), MobSpawnType.SPAWNER, null);
         if (c.isSpawnCancelled()) return null;
+        c.roused();
         level.addFreshEntity(c);
         level.playSound(null, pos, ModSounds.CHAINBOUND_HATCH.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(pos)), pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 24, 0.3, 0.2, 0.3, 0.05);

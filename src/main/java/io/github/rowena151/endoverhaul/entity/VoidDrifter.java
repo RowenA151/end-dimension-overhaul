@@ -824,6 +824,12 @@ public class VoidDrifter extends Animal implements io.github.rowena151.endoverha
 
     private final io.github.rowena151.endoverhaul.alive.Pod pod = new io.github.rowena151.endoverhaul.alive.Pod(this);
 
+    /** It floats: it takes no step a clip would have to stop for ({@code Anims.moods} drops one begun over the walk). */
+    @Override
+    protected void updateWalkAnimation(float moved) {
+        super.updateWalkAnimation(0);
+    }
+
     /** The others it swims with. */
     public io.github.rowena151.endoverhaul.alive.Pod pod() {
         return pod;

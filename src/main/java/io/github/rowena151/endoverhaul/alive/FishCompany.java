@@ -58,6 +58,31 @@ public final class FishCompany {
         return "play".equals(shown) && fish.tickCount < busyUntil;
     }
 
+    /** It is at something of its own ({@code antic/}) for {@code ticks}: no mood of its begins meanwhile, and whoever is here has been noticed. */
+    public void occupy(int ticks) {
+        busyUntil = Math.max(busyUntil, fish.tickCount + ticks);
+        near = true;
+    }
+
+    /** When the shoal last passed something on through it (-1: never). */
+    private int signalledAt = -1;
+
+    /** Whether the shoal did something together less than {@code ticks} ago. */
+    public boolean signalled(int ticks) {
+        return signalledAt >= 0 && fish.tickCount - signalledAt < ticks;
+    }
+
+    /** What one of a shoal does goes through all of it: those within {@code far} blocks that have not done it yet do it now. */
+    public void signal(ServerLevel level, String clip, int ticks, double far) {
+        signalledAt = fish.tickCount;
+        for (Mob m : level.getEntitiesOfClass(Mob.class, fish.getBoundingBox().inflate(far), m -> m != fish && m.getType() == fish.getType() && m.distanceToSqr(fish) < far * far)) {
+            FishCompany c = ((Shoaler) m).company();
+            if (c.signalled(ticks) || !m.isAlive() || m.isNoAi() || !((Shoaler) m).calm()) continue;
+            c.signalledAt = m.tickCount;
+            io.github.rowena151.endoverhaul.alive.antic.Antics.play(m, clip, ticks);
+        }
+    }
+
     private boolean free() {
         return fish.isAlive() && !fish.isNoAi() && fish.tickCount >= busyUntil && ((Shoaler) fish).calm();
     }

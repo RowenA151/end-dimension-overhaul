@@ -249,7 +249,7 @@ public class WaterKinGameTests {
         p.setGameMode(GameType.SURVIVAL);
         p.moveTo(h.absoluteVec(new Vec3(7, 6, 5)));
         h.runAfterDelay(25, () -> {
-            for (Bellfish f : b) h.assertValueEqual(f.company().shown(), "perk", "what one does when somebody comes up");
+            for (Bellfish f : b) h.assertTrue("perk".equals(f.company().shown()) || f.company().signalled(40) || io.github.rowena151.endoverhaul.alive.antic.Antics.at(f) != null, "one took no notice of somebody who comes up"); // it pricks up, or tolls with all of them
             p.discard();
         });
         h.runAfterDelay(110, () -> {

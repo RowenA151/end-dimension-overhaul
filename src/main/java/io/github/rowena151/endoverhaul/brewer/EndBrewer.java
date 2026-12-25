@@ -116,7 +116,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
 
     /** The one-shot animations it can play over its base pose. */
     protected String[] actionAnims() {
-        return new String[] {"feed", "take_clump", "demonstrate", "catch_pour", "hurt"};
+        return new String[] {"feed", "take_clump", "demonstrate", "catch_pour", "hurt", "pick_plant", "drink_up"};
     }
 
     /** Ticks its death animation runs before it is removed: its length plus the 5-tick blend into it and the sync. */
@@ -190,7 +190,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, model, true));
         var actions = io.github.rowena151.endoverhaul.anim.Anims.actions(this, model, actionAnims());
-        if (canOverfill()) for (String a : new String[] {Overfull.TIP, "jolt"}) actions.triggerableAnim(a, io.github.rowena151.endoverhaul.anim.Anims.once(Overfull.MODEL, a));
+        if (canOverfill()) for (String a : new String[] {Overfull.TIP, "jolt", "full_notice", "full_bow", "full_beg", "full_sigh"}) actions.triggerableAnim(a, io.github.rowena151.endoverhaul.anim.Anims.once(Overfull.MODEL, a));
         // its clip is made to loop: shown off once is enough
         if (canOverfill()) actions.triggerableAnim("demonstrate", software.bernie.geckolib.animation.RawAnimation.begin().then("animation." + model + ".demonstrate", software.bernie.geckolib.animation.Animation.LoopType.PLAY_ONCE));
         controllers.add(actions);
@@ -232,7 +232,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     }
 
     protected void playAction(String anim) {
-        if (overfull() && !anim.equals(Overfull.TIP) && !anim.equals("jolt")) return; // the other clips are for its own body
+        if (overfull() && !anim.equals(Overfull.TIP) && !anim.equals("jolt") && !anim.startsWith("full_")) return; // the other clips are for its own body
         if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
     }
 
@@ -393,6 +393,10 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         if (canOverfill()) {
             goalSelector.addGoal(1, new Overfull.RushGoal(this));
             targetSelector.addGoal(1, new Overfull.SeekGoal(this));
+            goalSelector.addGoal(3, new io.github.rowena151.endoverhaul.alive.antic.SideWatch(this, this::sideAntics, (clip, ticks) -> {
+                if (overfull()) playAction(clip);
+                else io.github.rowena151.endoverhaul.alive.antic.Antics.play(this, clip, ticks);
+            }));
         }
         goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.AvoidEntityGoal<>(this, Player.class, (float) Math.max(1, EndOverhaulConfig.brewerFeralFlee()), 1.0, 1.4) {
             @Override
@@ -409,6 +413,13 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+    }
+
+    /** What it does about a player while its mind is on other things: Overfull, or with its brew ready for one it knows. */
+    private java.util.List<io.github.rowena151.endoverhaul.alive.antic.Antic> sideAntics() {
+        if (change() != STEADY) return java.util.List.of();
+        if (overfull()) return fuse() > 0 || overfull.tipping() ? java.util.List.of() : io.github.rowena151.endoverhaul.alive.antic.BrewAntics.OVERFULL;
+        return state() == READY && !feral() ? io.github.rowena151.endoverhaul.alive.antic.BrewAntics.READY : java.util.List.of();
     }
 
     @Override
@@ -833,7 +844,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     private void calm() {
         setFeral(false);
         playAction("demonstrate"); // it shows off its bulb to whoever calmed it
-        if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 3, 0.3, 0.2, 0.3, 0.0);
+        if (level() instanceof ServerLevel sl) sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), getX(), getY() + getBbHeight(), getZ(), 6, 0.3, 0.2, 0.3, 0.0);
         level().playSound(null, blockPosition(), ModSounds.END_BREWER_DRINK.get(), SoundSource.NEUTRAL, 0.8F, 1.15F);
     }
 
