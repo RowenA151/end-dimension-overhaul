@@ -124,6 +124,10 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         super.travel(input);
     }
 
+    /** It has no walk to swing, and drifting about must not count as walking off from what it plays ({@link Anims#moods}). */
+    @Override
+    protected void updateWalkAnimation(float partialTick) {}
+
     @Override
     public boolean isFlying() {
         return !resting();
@@ -162,6 +166,25 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     /** Asleep on its perch. */
     public boolean sleeping() {
         return getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING;
+    }
+
+    /** Which tick of its visit to somebody it got there, or -1 ({@code alive.antic}). */
+    public int cameAt = -1;
+
+    /** In the air it goes to {@code spot} and hangs there, its face to {@code to}; whether it is there. Asked every tick, after its own goals. */
+    public boolean hangAt(Vec3 spot, double speed, Vec3 to) {
+        if (resting()) return false;
+        Vec3 off = spot.subtract(position());
+        if (off.lengthSqr() > 0.5) {
+            moveControl.setWantedPosition(spot.x, spot.y, spot.z, speed);
+            return false;
+        }
+        moveControl.setWantedPosition(getX(), getY(), getZ(), 0); // or it would turn about at every breath of air
+        setDeltaMovement(getDeltaMovement().scale(0.6).add(off.scale(0.12)));
+        float yaw = (float) (Mth.atan2(to.z - getZ(), to.x - getX()) * Mth.RAD_TO_DEG) - 90;
+        setYRot(Mth.approachDegrees(getYRot(), yaw, 25));
+        yBodyRot = yHeadRot = getYRot();
+        return true;
     }
 
     private int frightAt = -FRIGHT;
@@ -488,7 +511,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
                         getX(), getY() + 0.3, getZ(), 14, 0.3, 0.15, 0.3, 0.02);
             }
             if (startleCooldown > 0) startleCooldown--;
-            else if (resting() && puffIn == 0 && isAlive() && EndOverhaulConfig.mothStartleRange() > 0) {
+            else if (resting() && puffIn == 0 && io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) == null && isAlive() && EndOverhaulConfig.mothStartleRange() > 0) {
                 var p = sl.getNearestPlayer(this, EndOverhaulConfig.mothStartleRange());
                 if (p != null && !p.isSpectator()) {
                     triggerAnim(Anims.ACTION, "startle");
@@ -750,7 +773,17 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
             state.setControllerSpeed(a == FLY ? Anims.gaitFor(airSpeed, FLY_BPS, 0.85F, 1.5F) : 1);
             return state.setAndContinue(a);
         }));
+        software.bernie.geckolib.animation.AnimationController<?>[] mood = new software.bernie.geckolib.animation.AnimationController<?>[1];
+        var moods = Anims.moods(this, MODEL, true, m -> m.misplaced(mood[0]));
+        mood[0] = moods;
+        controllers.add(moods);
         controllers.add(Anims.actions(this, MODEL, "startle", "dust_puff", "hurt"));
+    }
+
+    /** What it does in the air ("air_...") is not gone on with on a perch, nor what it does on a perch in the air. Asked on the client. */
+    private boolean misplaced(@Nullable software.bernie.geckolib.animation.AnimationController<?> mood) {
+        var now = mood == null ? null : mood.getCurrentAnimation();
+        return now != null && now.animation().name().contains(".air_") == resting();
     }
 
     /** Dead, resting (landing first), taking off, or in the air: hovering when nearly still, flapping hard when fast or

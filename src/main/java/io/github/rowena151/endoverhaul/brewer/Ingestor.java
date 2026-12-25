@@ -222,6 +222,7 @@ public class Ingestor extends EndBrewer {
                     && Cultures.of(level(), player.getOffhandItem()).isEmpty()) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.ingestor.refuses", seedNames()), false); // chat: the list is wider than any screen
                 level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+                if (pourTicks >= POUR_TICKS) io.github.rowena151.endoverhaul.alive.antic.Antics.play(this, "turn_down", 48);
             }
             return InteractionResult.PASS;
         }
@@ -424,6 +425,7 @@ public class Ingestor extends EndBrewer {
         }
         if (pourWait > 0) {
             pourWait--;
+            if (hailed != 0) hail(sl);
             return;
         }
         int range = EndOverhaulConfig.ingestorPourRange();
@@ -443,7 +445,7 @@ public class Ingestor extends EndBrewer {
         called = near.getId();
         double dx = near.getX() - getX(), dz = near.getZ() - getZ(), d = Math.sqrt(dx * dx + dz * dz);
         if (inReach(near)) {
-            calls = 0;
+            calls = hailed = 0;
             pourIntoBrewer(near, dx / d, dz / d);
             return;
         }
@@ -452,6 +454,14 @@ public class Ingestor extends EndBrewer {
             dx = -Math.sin(Math.toRadians(yBodyRot));
             dz = Math.cos(Math.toRadians(yBodyRot));
             d = 1;
+        }
+        if (hailed != near.getId()) { // it calls, and is answered, before the Brewer sets out
+            hailed = near.getId();
+            near.getNavigation().stop();
+            pourWait = HAIL;
+            io.github.rowena151.endoverhaul.alive.antic.Antics.play(this, "call_over", 42);
+            sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_AMBIENT.get(), SoundSource.NEUTRAL, 1.2F, 1.25F);
+            return;
         }
         // Left alone once on its way: a path asked for again starts from the middle of its own block, so it would hardly move.
         var spot = net.minecraft.core.BlockPos.containing(getX() + dx / d * POUR_SPOT, near.getY() + 0.1, getZ() + dz / d * POUR_SPOT);
@@ -465,6 +475,22 @@ public class Ingestor extends EndBrewer {
     }
 
     /** A Brewer it could fill where it stands or call over: free, not above its lip, and not one that didn't come when called. */
+    /** Ticks from its call until the Brewer comes, and when in them that answers. */
+    private static final int HAIL = 50, ANSWER = 28;
+    /** The Brewer it called over last, until it has poured. */
+    private int hailed;
+
+    /** While it calls, they turn to each other; the Brewer jumps at it. */
+    private void hail(ServerLevel sl) {
+        if (!(sl.getEntity(hailed) instanceof EndBrewer b) || !b.takesPour() || b.isNoAi()) return;
+        turn(this, b.position());
+        if (pourWait > HAIL - 8) return;
+        turn(b, position());
+        if (pourWait != ANSWER) return;
+        io.github.rowena151.endoverhaul.alive.antic.Antics.play(b, "answer_call", ANSWER);
+        sl.playSound(null, b.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_AMBIENT.get(), SoundSource.NEUTRAL, 1.0F, 1.4F);
+    }
+
     private boolean callable(EndBrewer b) {
         double up = b.getY() - getY();
         return b.takesPour() && !b.catching() && (b.onGround() || b.isNoAi()) && up > -1.5 && up <= SPOUT_UP - FUNNEL_UP && !silent.contains(b.getId());

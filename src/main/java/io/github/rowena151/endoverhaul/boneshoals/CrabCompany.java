@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.boneshoals;
 
 import io.github.rowena151.endoverhaul.alive.Minds;
+import io.github.rowena151.endoverhaul.alive.antic.Antics;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.KnuckleboneConfig;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
@@ -68,7 +69,7 @@ public final class CrabCompany {
     }
 
     private boolean idle() {
-        return act == Act.NONE && hideIn == 0 && calm();
+        return act == Act.NONE && hideIn == 0 && calm() && Antics.at(crab) == null;
     }
 
     void tick(ServerLevel level) {

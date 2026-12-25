@@ -31,8 +31,12 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
     public record Now(float time, int seed, Stance stance, float speed, float climb, float turn, float gather, float spent, boolean healing,
             boolean airborne, float age, String held) {}
 
-    /** What tells one dragon from another: its clock, its size of beat, its small habits. */
-    public record Nature(float beat, float hangBeat, float cruise, float walkSpeed, List<String> habits, float habitEvery) {}
+    /** What tells one dragon from another: its clock, its size of beat, its small habits, and its {@code manners}: what it does about somebody near. */
+    public record Nature(float beat, float hangBeat, float cruise, float walkSpeed, List<String> habits, float habitEvery, List<String> manners) {
+        public Nature(float beat, float hangBeat, float cruise, float walkSpeed, List<String> habits, float habitEvery) {
+            this(beat, hangBeat, cruise, walkSpeed, habits, habitEvery, List.of());
+        }
+    }
 
     /** Where in the body each looseness sits (bone name prefixes, first match): shared by every dragon on this skeleton. */
     public static final List<MotionRig.Feel> FEEL = List.of(
@@ -86,7 +90,7 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
         this.clips = clips;
         this.nature = nature;
         mover = new Mover(rig);
-        overlays = new Overlays(clips, nature.habits);
+        overlays = new Overlays(clips, nature.habits, nature.manners);
     }
 
     @Override
@@ -101,6 +105,11 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
 
     @Override
     public void call(String name) {
+        if (name.equals(LEAVE_OFF)) {
+            overlays.dropHabits();
+            return;
+        }
+        if (name.equals("notice") && overlays.minding()) return; // it has
         if (!BLOWS.contains(name)) overlays.call(name);
         else if (clips.apply(name) != null) {
             if (!blow.isEmpty()) mover.turned(); // one straight after another
@@ -156,7 +165,8 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
         habitAt = -1;
         if (was == Stance.LAND && flies(stance)) overlays.began("land", -1); // up again before its feet were down
         // what it was about to do of its own accord, it leaves
-        if (was != null) overlays.dropHabits();
+        if (was != null && stands(was) && stands(stance)) overlays.dropIdling();
+        else if (was != null) overlays.dropHabits();
         if (fresh) return;
         if (stance == Stance.REST && was == Stance.REST_WATCH) in = SETTLED; // it only lays its head down again
         if (stance == Stance.WAKE && was == Stance.REST_WATCH) in = HEAD_UP;
@@ -168,6 +178,11 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
             case LAND -> overlays.began("land", 0);
             default -> {}
         }
+    }
+
+    /** On its feet and awake, one way or another: what it does about somebody goes on when it only thinks differently of them. */
+    private static boolean stands(Stance s) {
+        return s == Stance.PERCH || s == Stance.WATCH || s == Stance.ALERT || s == Stance.WARN;
     }
 
     /** Its speed, climb and turn, smoothed as a body that heavy would. */
@@ -343,6 +358,7 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
                 "notice", "dream", "look_back", "shake_off", "brake", "stamp", "snap", "tail_slap", "rake", "crash"));
         all.addAll(BLOWS);
         all.addAll(nature.habits);
+        all.addAll(nature.manners);
         all.addAll(calls);
         return all;
     }

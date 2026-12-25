@@ -691,10 +691,11 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     private static final int BREATH_FROM = 22, BREATH_FOR = 18;
     /** Ticks of that clip still to go until the breath is out; server only. */
     private int breathOut;
+    private int breathFor = BREATH_FOR;
 
     /** The breath leaves its mouth as the clip pushes it out, thins and hangs in the air. */
     private void puff(ServerLevel level) {
-        if (breathOut-- > BREATH_FOR) return;
+        if (breathOut-- > breathFor) return;
         float rad = yBodyRot * net.minecraft.util.Mth.DEG_TO_RAD, size = getScale();
         double fx = -net.minecraft.util.Mth.sin(rad), fz = net.minecraft.util.Mth.cos(rad), push = 0.09 * size;
         for (int i = 0; i < 2; i++) // no count: the rest is each one's way
@@ -705,8 +706,21 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     /** Breathes out: a puff at its mouth that thins away in the air, never a cloud on the ground. */
     public void exhale(ServerLevel level) {
         breathOut = BREATH_FROM + BREATH_FOR;
+        breathFor = BREATH_FOR;
         level.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.BREATH_GRAZER_EXHALE.get(), SoundSource.NEUTRAL, 0.8F, 1.0F);
         triggerAnim(ACTION, "exhale");
+    }
+
+    /** It hangs in the air: it takes no step a clip would have to stop for ({@code Anims.moods} drops one begun over the walk). */
+    @Override
+    protected void updateWalkAnimation(float moved) {
+        super.updateWalkAnimation(0);
+    }
+
+    /** The breath alone, from now on for {@code ticks}, for a clip that has its own way of letting it out. */
+    public void breathe(int ticks) {
+        breathOut = breathFor = ticks;
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.BREATH_GRAZER_EXHALE.get(), 0.7F, 1.0F + random.nextFloat() * 0.1F);
     }
 
     public int feedTicks() {

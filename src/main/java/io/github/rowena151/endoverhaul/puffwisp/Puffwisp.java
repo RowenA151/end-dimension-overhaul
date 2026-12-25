@@ -95,7 +95,10 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
             }
         });
         goalSelector.addGoal(2, new BreedGoal(this, 1.0));
-        goalSelector.addGoal(3, new TemptGoal(this, 1.2, this::isFood, false) {
+        // Those that keep no mind of their own (alive/Nature): the sky's giants and shoals.
+        goalSelector.addGoal(3, new io.github.rowena151.endoverhaul.alive.antic.SideWatch(this, () -> giant() ? io.github.rowena151.endoverhaul.alive.antic.BrewAntics.GIANT
+                : skyHome != null ? io.github.rowena151.endoverhaul.alive.antic.BrewAntics.SMALL : java.util.List.of(), (clip, ticks) -> io.github.rowena151.endoverhaul.alive.antic.Antics.play(this, clip, ticks)));
+        goalSelector.addGoal(4, new TemptGoal(this, 1.2, this::isFood, false) {
             @Override
             public boolean canUse() {
                 return !giant() && super.canUse();

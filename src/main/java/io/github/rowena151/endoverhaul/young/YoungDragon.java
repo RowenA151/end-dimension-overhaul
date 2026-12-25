@@ -48,7 +48,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     public static final String MODEL = "young_dragon";
     /** Its beat, and what it does of its own accord on its perch (anim/motion/DragonMotion): it is never still for long. */
     public static final DragonMotion.Nature NATURE = new DragonMotion.Nature(0.66F, 0.5F, 8, 1.0F,
-            List.of("practise", "practise", "wonder", "wonder", "chase_tail", "nod_off", "sneeze", "stretch", "scratch", "shake", "sniff", "yawn", "shift_feet"), 3.5F);
+            List.of("practise", "practise", "wonder", "wonder", "chase_tail", "nod_off", "sneeze", "stretch", "scratch", "shake", "sniff", "yawn", "shift_feet"), 3.5F,
+            List.of("flat_perk", "bow_play", "spring_play", "creep_scent", "left_wonder", "small_greet", "tumble_left_play", "tumble_right_play"));
     /** The one-shots the server can trigger, and those its client adds. */
     private static final String[] ACTIONS = {"hurt", "call", "beg", "eat", "wiggle", "pounce"};
     private static final List<String> CALLS = List.of("hurt", "flinch_left", "flinch_right", "call", "beg", "eat", "wiggle", "pounce");
@@ -272,6 +273,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         }
         modeTicks++;
         act(server);
+        io.github.rowena151.endoverhaul.alive.antic.GreatAntics.meet(this);
         mannerNow();
     }
 
@@ -290,7 +292,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         if (tickCount % 5 == 0) lookForPlayers();
         if (tickCount % 10 == 0) {
             // curious about everything; fleeing it looks where it goes
-            net.minecraft.world.entity.Entity at = napping ? gaze.fix(null) : startledBy != null ? gaze.fix(startledBy) : mode() == POUNCE_MODE ? gaze.fix(toy)
+            net.minecraft.world.entity.Entity minds = io.github.rowena151.endoverhaul.alive.antic.GreatAntics.minds(this);
+            net.minecraft.world.entity.Entity at = napping ? gaze.fix(null) : minds != null ? gaze.fix(minds) : startledBy != null ? gaze.fix(startledBy) : mode() == POUNCE_MODE ? gaze.fix(toy)
                     : mode() == FLEE_MODE || YoungDragonConfig.watchDistance() <= 0 ? gaze.fix(null) : gaze.glance(this, YoungDragonConfig.watchDistance(), 10);
             entityData.set(WATCHING, at == null ? io.github.rowena151.endoverhaul.dragon.Gaze.NOTHING : at.getId());
         }
@@ -674,6 +677,10 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     /** Left alone, or beside one it trusts, it curls up now and then, and is up again before it has to fly. */
     private void nap() {
+        if (!napping && io.github.rowena151.endoverhaul.alive.antic.GreatAntics.minds(this) != null) { // at play with somebody: wide awake
+            awake = 0;
+            return;
+        }
         if (napping) {
             napped++;
             if (modeTicks >= modeLength - GETS_UP || napped >= YoungDragonConfig.napTicks() || modeTicks % 10 == 0 && wanted()) napping = false;
@@ -941,6 +948,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(MotionCalls.carrier(this, MODEL, this::call, ACTIONS));
+        controllers.add(MotionCalls.manners(this, clip -> MODEL, this::call));
     }
 
     @Override

@@ -108,7 +108,12 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true) {
+            @Override
+            public boolean canUse() {
+                return super.canUse() && !sizesUp((Player) target);
+            }
+        });
     }
 
     /** Its own voice for an attack ({@code windup}, {@code bite}, {@code leap}, {@code splat}). */
@@ -361,6 +366,22 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
     private static final int DEATH_TICKS = 34;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    /** Until when it only makes itself big at a player, and from when it would do it again (its own ticks). */
+    private int sizingUp = -1, sizeAgain;
+
+    /** A player it sees from far enough off it first shows how big it is, for a moment (or begs for the shell they hold); then it goes for them. */
+    private boolean sizesUp(Player p) {
+        if (tickCount < sizingUp) return true;
+        if (tickCount < sizeAgain || io.github.rowena151.endoverhaul.config.MobLifeConfig.anticRate() <= 0 || distanceToSqr(p) < 6 * 6 || !onGround() || lodged() || donning() || splatted > 0 || isPassenger()
+                || hurtTime > 0 || getTags().contains(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG)
+                || !level().getEntitiesOfClass(ShelllessShulker.class, getBoundingBox().inflate(8), s -> s != this && s.tickCount < s.sizingUp).isEmpty()) return false;
+        String how = p.isHolding(net.minecraft.world.item.Items.SHULKER_SHELL) ? "reach_shell" : p.isCrouching() ? "shut_tight" : "puff_up";
+        if (!io.github.rowena151.endoverhaul.alive.antic.Antics.ask(this, how)) return false;
+        sizingUp = tickCount + 72;
+        sizeAgain = tickCount + 1200;
+        return true;
+    }
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {

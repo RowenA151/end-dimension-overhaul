@@ -4,6 +4,9 @@ package io.github.rowena151.endoverhaul.anim.motion;
 public interface BodyMotion<N> {
     MotionRig rig();
 
+    /** What {@link #call} is told when somebody it was minding is no longer worth it: it leaves off what it was at for them. */
+    String LEAVE_OFF = "leave_off";
+
     /** Lays a one-shot over whatever it is doing. */
     void call(String name);
 

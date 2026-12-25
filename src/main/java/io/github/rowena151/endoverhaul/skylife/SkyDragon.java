@@ -68,7 +68,8 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     public static final String MODEL = "sky_dragon";
     /** Its ways (client/DragonPoser plays it): a slow beat on long wings, and long spells of standing still. */
     public static final DragonMotion.Nature NATURE = new DragonMotion.Nature(2.7F, 1.8F, 12, 2.0F,
-            List.of("look_about", "nod", "nod", "set_sail", "comb", "ruffle", "preen", "shift_feet", "sniff", "yawn", "wing_stretch"), 9);
+            List.of("look_about", "nod", "nod", "set_sail", "comb", "ruffle", "preen", "shift_feet", "sniff", "yawn", "wing_stretch"), 9,
+            List.of("crest_perk", "veil_peek", "curtain_display", "one_wing_unfurl", "left_sail", "right_sail"));
     /** The one-shots the server can trigger, and those its client adds. */
     private static final String[] ACTIONS = {"hurt", "roar_air", "spit", "sniff", "wingover", "talons", "downbeat"};
     private static final List<String> CALLS = List.of("hurt", "flinch_left", "flinch_right", "roar_air", "spit", "sniff", "wingover", "talons");
@@ -445,6 +446,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
             default -> glide(server);
         }
         if (!isPerched()) unstick();
+        io.github.rowena151.endoverhaul.alive.antic.GreatAntics.meet(this);
         if (tickCount % 10 == 0) {
             Entity at = eyesOn();
             entityData.set(WATCHING, at == null ? io.github.rowena151.endoverhaul.dragon.Gaze.NOTHING : at.getId());
@@ -465,6 +467,8 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     /** Whom it hunts, visits, looks over or flies beside; at peace now one thing and now another. */
     @Nullable
     private Entity eyesOn() {
+        Entity minds = io.github.rowena151.endoverhaul.alive.antic.GreatAntics.minds(this);
+        if (minds != null) return gaze.fix(minds);
         return switch (mode()) {
             case ASLEEP, STOOPING -> gaze.fix(null);
             case HUNTING, REARING, LABOURING -> gaze.fix(quarry);
@@ -1702,6 +1706,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(MotionCalls.carrier(this, MODEL, this::call, ACTIONS));
+        controllers.add(MotionCalls.manners(this, clip -> MODEL, this::call));
     }
 
     @Override

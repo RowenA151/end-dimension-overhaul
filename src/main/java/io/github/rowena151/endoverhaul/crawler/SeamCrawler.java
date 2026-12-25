@@ -129,7 +129,22 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true) {
+            @Override
+            public boolean canUse() {
+                return !sizingUp() && super.canUse();
+            }
+        });
+    }
+
+    /** Ticks it leaves somebody to back off in after a display, and ticks after it appears in which it only looks. */
+    private static final int WARNED = 30, FRESH = 20;
+    private int warnedUntil = FRESH;
+
+    /** Whether it is showing somebody something ({@code alive/antic}) or has just done so: a warning is worth nothing with the bite right behind it. */
+    private boolean sizingUp() {
+        if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null) warnedUntil = tickCount + WARNED;
+        return tickCount < warnedUntil;
     }
 
     /** Its bite: it rears with its forelegs up, then lunges. */

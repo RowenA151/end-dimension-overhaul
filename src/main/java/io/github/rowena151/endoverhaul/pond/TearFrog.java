@@ -316,6 +316,7 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
     protected void customServerAiStep() {
         super.customServerAiStep();
         chorus.tick();
+        if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null) sitStill();
         // Down from a long jump: it lands with a thump (the leap clip holds its flight pose until then).
         boolean jumping = getPose() == net.minecraft.world.entity.Pose.LONG_JUMPING;
         if (wasLongJumping && !jumping && onGround() && !isInWater() && !inTears()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "land");
@@ -348,6 +349,14 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
     }
 
     private boolean wasLongJumping;
+
+    /** At something of its own (alive/antic): its brain neither walks it off, nor leaps, nor croaks over it. */
+    private void sitStill() {
+        getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
+        getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.LONG_JUMP_COOLDOWN_TICKS, 60);
+        getNavigation().stop();
+        if (getPose() == net.minecraft.world.entity.Pose.CROAKING) setPose(net.minecraft.world.entity.Pose.STANDING);
+    }
 
     private void seekMate(ServerLevel level) {
         int r = EndOverhaulConfig.pondBreedRange();

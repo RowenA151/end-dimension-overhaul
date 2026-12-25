@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.boneshoals;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.ModAdvancements;
 import io.github.rowena151.endoverhaul.advancement.Moment;
+import io.github.rowena151.endoverhaul.alive.antic.Antics;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.anim.SafeGeoEntity;
 import io.github.rowena151.endoverhaul.combat.Swing;
@@ -10,6 +11,7 @@ import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.KnuckleboneConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
+import io.github.rowena151.endoverhaul.config.MobLifeConfig;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import io.github.rowena151.endoverhaul.enhance.Charging;
 import io.github.rowena151.endoverhaul.fray.Feuds;
@@ -123,13 +125,15 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     public static final int MOVE_TICKS = 80, SWAP_AT = 36;
     private static final int HIDE_TICKS = 12, OUT_TICKS = 32, DEATH_TICKS = 40;
 
-    private int shutLeft, angerLeft, hoardWait, moveLeft;
+    private static final int MEASURE_EVERY = 400;
+    private int shutLeft, angerLeft, hoardWait, moveLeft, measureAt, shutAt = -100;
     /** Until when it is still getting its legs out, and does nothing else. */
     private int outUntil;
     private House next = House.BLOCK;
     @Nullable
     private UUID giver;
     private final CrabCompany company = new CrabCompany(this);
+    private final BoneTricks tricks = new BoneTricks(this);
 
     public Knucklebone(EntityType<? extends Knucklebone> type, Level level) {
         super(type, level);
@@ -166,7 +170,16 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
                 return free();
             }
         });
-        goalSelector.addGoal(2, new TemptGoal(this, 0.8, s -> ready() && House.from(s) != null, false));
+        goalSelector.addGoal(2, new TemptGoal(this, 0.8, s -> ready() && !shut() && House.from(s) != null, false) {
+            @Override
+            public void tick() {
+                super.tick();
+                // up to what is held out: it takes its measure (alive/antic/WaterAntics)
+                if (player == null || tickCount < measureAt || distanceToSqr(player) > 6.25 || !MobLifeConfig.enabled()) return;
+                measureAt = tickCount + MEASURE_EVERY;
+                Antics.play(Knucklebone.this, "treat_measure", 68);
+            }
+        });
         goalSelector.addGoal(3, new CrabCompany.Keep(this));
         goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(5, new RandomLookAroundGoal(this));
@@ -196,6 +209,10 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
 
     public CrabCompany company() {
         return company;
+    }
+
+    public BoneTricks tricks() {
+        return tricks;
     }
 
     /** Whether somebody near holds out a house it would take. */
@@ -238,8 +255,14 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         shutLeft = Math.max(shutLeft, ticks);
         if (shut() || moving()) return;
         entityData.set(SHUT, true);
+        shutAt = tickCount;
         getNavigation().stop();
         playSound(ModSounds.KNUCKLEBONE_HIDE.get(), 0.9F, getVoicePitch());
+    }
+
+    /** Ticks since it last shut itself in. */
+    public int shutFor() {
+        return tickCount - shutAt;
     }
 
     private void comeOut() {
@@ -281,6 +304,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
             return;
         }
         company.tick((ServerLevel) level());
+        tricks.tick();
         if (company.trading()) return;
         if (getTarget() != null && (--angerLeft <= 0 || !canAttack(getTarget()))) setTarget(null);
         if (getTarget() != null) {
@@ -516,6 +540,8 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
             state.setControllerSpeed(a == WALK ? Anims.gaitFor(speed, WALK_BPS, 0.5F, 2.4F) : a == RUN ? Anims.gaitFor(speed, RUN_BPS, 0.6F, 2.2F) : 1F);
             return state.setAndContinue(a);
         }));
+        // what a bone does, and what a crab does
+        controllers.add(Anims.manners(this, MODEL, false, (k, clip) -> k.shut() ? clip.startsWith("shut_") || clip.equals("fetch_tug") : !k.moving() && !clip.startsWith("shut_") && !clip.equals("fetch_tug"), java.util.List.of()));
         controllers.add(Anims.fightActions(this, MODEL, "pinch_windup", "pinch", "pinch_miss", "clack", "move", "hurt", "greet", "drum", "look_up", "trade"));
     }
 

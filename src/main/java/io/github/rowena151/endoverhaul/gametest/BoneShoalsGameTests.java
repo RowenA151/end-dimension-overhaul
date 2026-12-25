@@ -227,6 +227,24 @@ public class BoneShoalsGameTests {
                 .thenSucceed();
     }
 
+    /** Shut in, it still looks out at somebody who stands by it for long, without being asked to; and it knows its other two. */
+    @GameTest(template = "empty5", timeoutTicks = 700, batch = "knucklebone_tricks")
+    public static void aBoneHasTricksOfItsOwn(GameTestHelper h) {
+        Knucklebone k = knucklebone(h, AT);
+        player(h, new Vec3(2.5, 1, 4.5));
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue("shut_peek".equals(k.tricks().at()), "nobody looks out of the bone; it is at " + k.tricks().at() + ", shut " + k.shut()))
+                .thenExecuteAfter(75, () -> {
+                    h.assertTrue(k.shut() && k.tricks().at() == null, "it never gets done with looking out");
+                    k.tricks().ask("shut_knock");
+                })
+                .thenWaitUntil(() -> h.assertTrue("shut_knock".equals(k.tricks().at()), "it does not knock"))
+                .thenExecuteAfter(55, () -> k.tricks().ask("shut_sidle"))
+                .thenWaitUntil(() -> h.assertTrue("shut_sidle".equals(k.tricks().at()), "it does not walk off"))
+                .thenExecuteAfter(50, k::discard)
+                .thenSucceed();
+    }
+
     /** Given a Bone Block it moves in, leaves its hoard once, and takes no other house until it has hoarded again; a saved one remembers. */
     @GameTest(template = "empty5", timeoutTicks = 300, batch = "knucklebone_moves")
     public static void aKnuckleboneMovesHouseAndLeavesItsHoard(GameTestHelper h) {

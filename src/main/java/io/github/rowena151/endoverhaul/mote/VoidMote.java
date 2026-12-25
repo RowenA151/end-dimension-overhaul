@@ -24,7 +24,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * A Void Mote (bestiary sphere 1): a tiny drifting light that marks First territory. It drifts slowly about where it
  * appeared, takes no notice of players and can't be hurt; a glass bottle catches it. Left alone it fades after a while.
- * The cheapest entity in the mod: no AI goals, a few lines of drift in {@link #aiStep()}.
+ * The cheapest entity in the mod: a few lines of drift in {@link #aiStep()}, and no AI goal but the one that watches what a
+ * player does ({@code alive/antic}).
  *
  * <p>Model (GeckoLib): it turns and bobs in a loop; one let out of a bottle rises out of it, and a wild one shrinks
  * away over its last two seconds.
@@ -342,6 +343,13 @@ public class VoidMote extends AmbientCreature implements io.github.rowena151.end
             state.setControllerSpeed(moving ? io.github.rowena151.endoverhaul.anim.Anims.gait(this, 1.2, 0.7F, 1.6F) : 1.0F);
             return state.setAndContinue(moving ? FOLLOW : IDLES.pick(this));
         }));
+        // What it does about a player (alive/antic), over its drifting and under the rest.
+        software.bernie.geckolib.animation.AnimationController<VoidMote> moods =
+                new software.bernie.geckolib.animation.AnimationController<>(this, io.github.rowena151.endoverhaul.anim.Anims.MOOD, 3, state ->
+                        state.getController().isPlayingTriggeredAnimation() ? software.bernie.geckolib.animation.PlayState.CONTINUE : software.bernie.geckolib.animation.PlayState.STOP);
+        moods.receiveTriggeredAnimations();
+        io.github.rowena151.endoverhaul.anim.Anims.antics(this, MODEL, moods);
+        controllers.add(moods);
         software.bernie.geckolib.animation.AnimationController<VoidMote> actions =
                 new software.bernie.geckolib.animation.AnimationController<>(this, io.github.rowena151.endoverhaul.anim.Anims.ACTION, 0,
                         state -> software.bernie.geckolib.animation.PlayState.STOP);

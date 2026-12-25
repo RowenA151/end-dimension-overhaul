@@ -5,9 +5,10 @@ import io.github.rowena151.endoverhaul.endfolk.EndermanCompany;
 import io.github.rowena151.endoverhaul.endfolk.EndermanPose;
 import io.github.rowena151.endoverhaul.endfolk.Gestures;
 import io.github.rowena151.endoverhaul.alive.Encounters.Meet;
+import io.github.rowena151.endoverhaul.alive.antic.Antics;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
-import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.pond.TearFrog;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.prey.Scutter;
@@ -68,13 +69,17 @@ final class FarMeetings {
                 frog.playSound(SoundEvents.FROG_TONGUE, 1.0F, 1.1F);
                 moth.takeFright(o.position());
             }
-            if ((t == 62 || t == 112) && frog.getPose() == Pose.USING_TONGUE) frog.setPose(Pose.STANDING);
+            if ((t == 62 || t == 112) && frog.getPose() == Pose.USING_TONGUE) {
+                frog.setPose(Pose.STANDING);
+                Antics.play(o, "miss_shake", 28); // there is nothing on it
+            }
             return true;
         }
         if (g.there == 0 && !perch(moth, o, 0, 0)) return t < 300;
         int n = ++g.there;
         if (n < 140) {
-            if (n == 25) Encounters.answer(o, "look_up", me); // it can feel that
+            if (n == 6 || n == 80) Antics.play(o, "moth_hold", 56); // it can feel that
+            if (n == 24) Antics.play(moth, "land_unfurl", 72);
             return perch(moth, o, 0, 0);
         }
         if (n == 140) {
@@ -94,6 +99,8 @@ final class FarMeetings {
         g.hold(o, 20);
         if (g.there == 0 && !perch(moth, o, STOOP, 0.2)) return t < 300;
         int n = ++g.there;
+        if (n == 20 || n == 200) Antics.play(moth, "land_unfurl", 72);
+        if (n == 40) Antics.play(o, "free_moth_wonder", 92);
         if (n < 300) return perch(moth, o, STOOP, 0.2);
         if (n == 300) moth.takeFright(o.position().add(o.getLookAngle().scale(-1)));
         if (n >= 312 && g.times == 0 && Encounters.answer(o, "greet", me)) g.times = n; // as soon as its hands are free
@@ -145,9 +152,8 @@ final class FarMeetings {
             o.resetFallDistance();
         }
         if (n == LIFT) g.times = 1; // all of it done
-        if (n < LIFT + 26) return true;
-        Encounters.answer(o, "greet", me); // no harm done
-        return false;
+        if (n == LIFT + 28 && !ball.curled()) Antics.play(o, "look_shake", 48); // up at whoever that was, and it shakes itself out
+        return n < LIFT + 78;
     }
 
     /** Ticks a client shows a creature's place late, but not a gesture. */
@@ -175,19 +181,24 @@ final class FarMeetings {
         me.getNavigation().stop();
         me.getLookControl().setLookAt(o, 30, 40);
         if (n == 20) me.playSound(SoundEvents.ENDERMAN_AMBIENT, 0.6F, 0.7F);
-        if (n == 45) Encounters.answer(o, "greet", me);
+        if (n == 25) Antics.play(o, "hand_glad", 80);
+        if (n == 80 && o instanceof io.github.rowena151.endoverhaul.entity.BreathGrazer b) b.breathe(16); // it sighs
         if (n == STROKE) g.times = 1;
         return n < STROKE;
     }
 
     /** A bee and a moth, one of the day and one of the night, go up round each other. */
     static boolean waltz(Meet g, PathfinderMob me, LivingEntity o, int t) {
-        if (((ChorusMoth) o).resting()) return false;
+        ChorusMoth moth = (ChorusMoth) o;
+        if (moth.resting()) return false;
         g.hold(o, 20);
+        if (t == 6 || t == 74 || t == 142) Antics.play(o, "air_waltz", 64);
+        if (t == 212) Antics.play(o, "air_display", 48); // it takes its leave
         if (t == 0) g.at = me.position().add(o.position()).scale(0.5);
         double a = t * 0.09, r = 0.9 + 0.3 * Mth.sin(t * 0.04F), y = g.at.y + 0.3 + Math.min(1.6, t * 0.008);
         me.getMoveControl().setWantedPosition(g.at.x + Math.cos(a) * r, y + 0.25 * Mth.sin(t * 0.11F), g.at.z + Math.sin(a) * r, 1.0);
-        ((PathfinderMob) o).getMoveControl().setWantedPosition(g.at.x - Math.cos(a) * r, y - 0.25 * Mth.sin(t * 0.11F), g.at.z - Math.sin(a) * r, 1.2);
+        if (t >= 212) moth.hangAt(moth.position(), 1, me.position());
+        else moth.getMoveControl().setWantedPosition(g.at.x - Math.cos(a) * r, y - 0.25 * Mth.sin(t * 0.11F), g.at.z - Math.sin(a) * r, 1.2);
         me.getLookControl().setLookAt(o, 30, 30);
         return t < 260;
     }
@@ -209,6 +220,7 @@ final class FarMeetings {
         if (n == 40 || n == 150) wolf.setIsInterested(false);
         Vec3 to = o.position().subtract(me.position()).multiply(1, 0, 1).normalize();
         int pull = (n - 48) % 16;
+        if (n == 44) Antics.play(crab, "fetch_tug", 56);
         if (n >= 48 && n < 96 && pull < 6) { // three tugs, and it comes along a bit each time
             Vec3 back = to.scale(-0.07);
             if (Encounters.ground(o, back.scale(14)) && Encounters.ground(me, back.scale(14))) {
@@ -222,13 +234,13 @@ final class FarMeetings {
         if (g.times == 0) {
             if (crab.shut()) return n < 260;
             g.times = n;
-            crab.triggerAnim(Anims.ACTION, "clack");
             crab.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.KNUCKLEBONE_CLACK.get(), 1.0F, 1.0F);
             wolf.playSound(SoundEvents.WOLF_AMBIENT, 1.0F, 1.3F);
             if (me.onGround() && Encounters.ground(me, to.scale(-1))) me.setDeltaMovement(to.x * -0.35, 0.32, to.z * -0.35);
         }
         g.hold(o, 20);
         int since = n - g.times; // once round it for joy
+        if (since == 2) Antics.play(crab, "fetch_free", 44);
         if (since > 15 && since % 8 == 0) {
             double a = Math.atan2(me.getZ() - o.getZ(), me.getX() - o.getX()) + 0.9;
             me.getNavigation().moveTo(o.getX() + Math.cos(a) * 2.6, o.getY(), o.getZ() + Math.sin(a) * 2.6, 1.3);
@@ -266,10 +278,10 @@ final class FarMeetings {
             ball.curl(0);
             me.setDeltaMovement(way.x * 0.22, 0.4, way.z * 0.22);
             me.playSound(SoundEvents.CHICKEN_AMBIENT, 1.0F, 1.3F);
-            Encounters.answer(o, "perk", me);
         }
+        if (g.times == 16) Antics.play(o, "look_shake", 48); // rid of her
         me.getLookControl().setLookAt(o, 30, 40);
-        return g.times < 40;
+        return g.times < 66;
     }
 
     /** An Armadillo and a Scutter, each of which rolls up when it isn't sure: both do, both peep out, and both do it again. */
@@ -285,20 +297,22 @@ final class FarMeetings {
             dillo.getBrain().setMemoryWithExpiry(MemoryModuleType.DANGER_DETECTED_RECENTLY, true, 80);
             scutter.curl(n == 10 ? 90 : 70);
         }
-        if (n == 310) Encounters.answer(o, "greet", me);
-        return n < 350;
+        if (n == 114 && !scutter.curled()) Antics.play(o, "rear_notice", 52); // up to look over at the other ball
+        if (n == 310) Antics.play(o, "bow_greet", 56);
+        return n < 368;
     }
 
     /** A cat has found something that is warm and gives light: it lies down by the lamp and purrs. */
     static boolean hearth(Meet g, PathfinderMob me, LivingEntity o, int t) {
         Cat cat = (Cat) me;
         if (g.there == 0) {
-            if (!Encounters.reach(me, o, 0.45, 0.8, t)) return t < 300;
-            Encounters.answer(o, "greet", me);
+            if (!Encounters.reach(me, o, 0.7, 0.8, t)) return t < 300;
         }
         int n = g.there++;
-        if (n < 80) g.hold(o, 10);
+        if (n < 135) g.hold(o, 10);
         if (o.distanceToSqr(me) > 9) return false; // its light goes on
+        if (n == 30) Antics.play(o, "hearth_warm", 100);
+        if (n == 34) o.playSound(ModSounds.WICK_FREE.get(), 0.4F, 1.1F);
         if (n < 25) return true;
         cat.setLying(true);
         if (n % 60 == 30) cat.playSound(SoundEvents.CAT_PURR, 0.6F, 1.0F);
@@ -308,28 +322,35 @@ final class FarMeetings {
     /** An Iron Golem, made to stand guard, holds out a flower to one that was. */
     static boolean flower(Meet g, PathfinderMob me, LivingEntity o, int t) {
         IronGolem golem = (IronGolem) me;
-        if (g.there == 0 && !Encounters.reach(me, o, 1.1, 0.7, t)) return t < 300;
+        if (g.there == 0 && !Encounters.reach(me, o, 1.6, 0.7, t)) return t < 300;
         int n = g.there++;
         g.hold(o, 20);
         me.getLookControl().setLookAt(o, 20, 40);
         if (n == 8) golem.offerFlower(true);
-        if (n >= 70 && n < 150 && g.times == 0 && Encounters.answer(o, "greet", me)) g.times = 1;
+        if (n == 40) {
+            Encounters.answer(o, "greet", me); // it turns to it
+            Antics.play(o, "flower_take", 106);
+        }
+        if (n == 42) o.playSound(ModSounds.STILLED_STEP.get(), 0.7F, 0.9F);
+        if (n == 108) o.playSound(ModSounds.STILLED_FREE.get(), 0.7F, 0.9F);
         if (n == 170) golem.offerFlower(false);
         return n < 180;
     }
 
-    /** Before what the dragons made of its own, a First bows, and is answered. */
+    /** A First and what the dragons made of its own: each shows the other what is left of the halo, then the First stoops, and is answered. */
     static boolean kin(Meet g, PathfinderMob me, LivingEntity o, int t) {
-        TheFirst first = (TheFirst) me;
-        if (g.there == 0 && !Encounters.reach(me, o, 2.7, 0.9, t)) return t < 300;
+        if (g.there == 0 && !Encounters.reach(me, o, 2.4, 0.9, t)) return t < 300;
         int n = g.there++;
         g.hold(o, 20);
         me.getNavigation().stop();
         me.getLookControl().setLookAt(o, 20, 40);
-        if (n == 25) first.playAction("bow");
-        if (n >= 95 && n < 160 && g.times == 0 && Encounters.answer(o, "greet", me)) g.times = 1;
-        if (n == 170) first.playAction("nod");
-        return n < 220;
+        if (n < 50 && me.distanceToSqr(o) < 4.4) me.getMoveControl().strafe(-1, 0); // its arms need the room
+        if (n >= 5 && n < 50 && g.times == 0 && Encounters.answer(o, "greet", me)) g.times = 1; // it knows what comes to it
+        if (n == 55) Antics.play(me, "kin_halo", 84);
+        if (n == 66) Antics.play(o, "free_kin", 84);
+        if (n == 155) Antics.play(me, "stoop", 78);
+        if (n == 170) Antics.play(o, "free_kin_answer", 76);
+        return n < 252;
     }
 
     /** Under a Puffwisp everything weighs less: a Scutter hops, the Puffwisp puffs, and up it goes and comes down slowly. */
@@ -339,22 +360,26 @@ final class FarMeetings {
         if (g.there == 0) {
             if (dx * dx + dz * dz > 1.2) {
                 if (t % 10 == 0) me.getNavigation().moveTo(o.getX(), me.getY(), o.getZ(), 1.0);
+                else if (me.getNavigation().isDone() && dx * dx + dz * dz < 9) me.getMoveControl().setWantedPosition(o.getX(), me.getY(), o.getZ(), 1.0); // a path ends a block short
                 return t < 300;
             }
             me.getNavigation().stop();
         }
         me.resetFallDistance();
-        if (g.there < 20 && !me.onGround()) return t < 700; // still on its way down
+        if (g.there < 26 && !me.onGround()) return t < 700; // still on its way down
         int n = ++g.there;
         me.getLookControl().setLookAt(o, 30, 60);
-        if (n == 1) Encounters.answer(me, "play", o);
-        if (n == 20) {
+        if (n == 7) { // it has come to a stand: both gather themselves for it
+            Antics.play(me, "lift_play", 60);
+            Antics.play(o, "lift_tend", 36);
+        }
+        if (n == 26) {
             ((Puffwisp) o).pulse();
             me.setDeltaMovement(0, 0.6, 0); // it jumped just as the lift came
             me.hasImpulse = true;
             me.resetFallDistance();
         }
-        if (n >= 30) {
+        if (n >= 70) {
             g.there = 0;
             g.times++;
         }
@@ -364,10 +389,15 @@ final class FarMeetings {
     /** It lies down to sleep in the lee of something very big that has been told to wait. */
     static boolean lean(Meet g, PathfinderMob me, LivingEntity o, int t) {
         if (!Encounters.reach(me, o, 0.25, 0.8, t)) return t < 300;
-        if (g.there++ < 30) return true;
+        if (g.there == 4) Antics.play(me, "lean_rub", 52);
+        if (g.there == 22) Antics.play(o, Mth.wrapDegrees((float) (Mth.atan2(me.getZ() - o.getZ(), me.getX() - o.getX()) * Mth.RAD_TO_DEG) - 90 - o.yBodyRot) < 0 ? "kneel_heed_left" : "kneel_heed_right", 88);
+        if (g.there++ < 58) return true;
         if (Minds.of(me) instanceof Mind m) m.settleHere();
         return false;
     }
+
+    /** Ticks into a round of {@link #whack} at which the calf gives up on the hole. */
+    private static final int WHACK_OUT = 98;
 
     /** A young Vaulter springs at a Shardmole, which is gone into the ground, and comes up somewhere else. */
     static boolean whack(Meet g, PathfinderMob me, LivingEntity o, int t) {
@@ -375,21 +405,33 @@ final class FarMeetings {
         if (g.there == 0) {
             if (mole.burrowed() || !Encounters.reach(me, o, 1.5, 1.2, t)) return t < 400;
             if (!mole.canDig()) return false;
+            g.there = -10; // it comes to a stand first
         }
         int n = g.there++;
+        if (g.there == 0) g.there = 1;
         g.hold(o, 10);
-        me.getLookControl().setLookAt(o, 40, 60);
-        if (n == 0) Encounters.answer(me, "play", o); // down on its front, tail up
-        Vec3 to = o.position().subtract(me.position()).multiply(1, 0, 1).normalize();
-        if (n == 20 && me.onGround()) me.setDeltaMovement(to.x * 0.3, 0.36, to.z * 0.3);
-        if (n == 23) mole.setBurrowed(true);
-        if (n == 50) tunnel(mole);
-        if (n == 70 && mole.burrowed()) mole.setBurrowed(false);
-        if (n >= 95) {
+        if (n == 23) g.at = mole.position();
+        boolean gone = n >= 23 && n < WHACK_OUT; // it keeps to the hole, whatever is going on behind it
+        Vec3 eye = gone ? g.at : o.getEyePosition(), to = (gone ? g.at : o.position()).subtract(me.position()).multiply(1, 0, 1);
+        me.getLookControl().setLookAt(eye.x, eye.y, eye.z, 40, 60);
+        if (to.lengthSqr() > 0.04 && (n < 23 || n >= WHACK_OUT)) {
+            me.setYRot(Mth.approachDegrees(me.getYRot(), (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90, 14));
+            me.yBodyRot = me.getYRot();
+        }
+        to = to.normalize();
+        if (n == -1) Antics.play(me, "pounce_play", 52); // down on its front, tail up
+        if (n == 22 && me.onGround()) me.setDeltaMovement(to.x * 0.3, 0.36, to.z * 0.3);
+        if (n == 24) mole.setBurrowed(true);
+        if (n == 53) Antics.play(me, "hole_sniff", 44);
+        if (n == 52) tunnel(mole);
+        if (n == 66 && mole.burrowed()) mole.setBurrowed(false);
+        if (n == 76) Antics.play(mole, "behind_peek", 48); // up behind it, to see it dig
+        if (n == WHACK_OUT + 6) Antics.play(me, "startle_up", 38);
+        if (n >= 142) {
             g.there = 0;
             g.times++;
         }
-        return g.times < 3 && t < 700;
+        return g.times < 3 && t < 740;
     }
 
     /** Dug in, it goes a few blocks through the ground to where it can come up. */
@@ -426,9 +468,11 @@ final class FarMeetings {
         int n = g.there++, beat = n % 90;
         me.getLookControl().setLookAt(o, 30, 40);
         // a frog's brain croaks as it likes, over the other, and stops when it likes: here each keeps to its turn
-        quiet(beat < 45 ? other : me);
-        if (beat == 0) ((TearFrog) me).croak();
-        if (beat < FrogChorus.CROAK_TICKS - 1) ((TearFrog) me).chorus().swell();
+        quiet(me);
+        if (beat < 45) quiet(other);
+        if (beat == 0) Antics.play(me, "duet_call", 45);
+        if (beat == 6) ((TearFrog) me).croak();
+        if (beat == 46) Antics.play(me, "duet_listen", 40);
         if (beat == 45) other.playSound(SoundEvents.FROG_AMBIENT, 1.0F, 1.0F);
         if (beat >= 45 && beat < 80 && other.getPose() == Pose.STANDING) other.setPose(Pose.CROAKING);
         if (beat == 80) quiet(other);
@@ -466,20 +510,23 @@ final class FarMeetings {
         }
         if (n == 12 && me.getPose() == Pose.LONG_JUMPING) me.setPose(Pose.STANDING);
         if (n < 260) {
-            if (!put(me, new Vec3(o.getX(), o.getBoundingBox().maxY, o.getZ()))) return false; // under a low roof it slips off
+            if (!put(me, new Vec3(o.getX(), o.getBoundingBox().maxY - 0.06, o.getZ()))) return false; // under a low roof it slips off
             me.resetFallDistance();
             me.setYRot(o.yBodyRot);
             me.yBodyRot = me.yHeadRot = o.yBodyRot;
-            if (n == 20) Encounters.answer(o, "look_up", me); // it feels that
-            if (n < 60) g.hold(o, 5);
-            else if (n % 50 == 10) { // and off with it
+            if (n == 13) { // it feels that
+                Antics.play(me, "ferry_perch", 42);
+                Antics.play(o, "ferry_feel", 60);
+            }
+            if (n == 78 || n == 162) Antics.play(me, "ferry_ride", 80);
+            if (n == 250) crab.getNavigation().stop();
+            if (n < 76 || n >= 250) g.hold(o, 5);
+            else if (n % 50 == 26) { // and off with it
                 Vec3 on = net.minecraft.world.entity.ai.util.LandRandomPos.getPos(crab, 7, 2);
                 if (on != null) crab.getNavigation().moveTo(on.x, on.y, on.z, 0.9);
             }
-            if ((n == 110 || n == 200) && !frog.chorus().hushed()) {
-                frog.croak();
-                frog.chorus().swell();
-            }
+            if (frog.getPose() == Pose.CROAKING) quiet(frog); // up there it holds itself as somebody carried does
+            if ((n == 110 || n == 200) && !frog.chorus().hushed()) frog.croak();
             return true;
         }
         if (n == 260) {
@@ -489,7 +536,9 @@ final class FarMeetings {
             me.setDeltaMovement(way.scale(0.22).add(0, 0.36, 0));
             me.hasImpulse = true;
         }
-        return n < 290;
+        g.hold(o, 5);
+        if (n == 262) Antics.play(o, "ferry_off", 46);
+        return n < 306;
     }
 
     /** Moves {@code me} to {@code at}, unless there is a block in the way. */
@@ -507,15 +556,22 @@ final class FarMeetings {
         PathfinderMob guide = (PathfinderMob) o;
         if (g.there == 0) { // a leg begins with the two of them together
             g.hold(o, 20);
-            if (!Encounters.reach(me, o, 0.8, 0.7, t)) return t < 1400;
+            if (!Encounters.reach(me, o, 0.8, 0.7, t)) {
+                // it has stopped ahead, and holds out a hand for the other to come to
+                if (g.times > 0 && o.distanceTo(me) > 2.5 && (g.at = g.at.add(1, 0, 0)).x == 14) Antics.play(o, "lead_wait", 50);
+                return t < 1400;
+            }
+            g.at = Vec3.ZERO;
             if (g.times == 3) g.times = 10;
-            if (g.times == 0) Encounters.answer(o, "perk", me);
+            else Antics.play(o, "lead_show", 44);
         }
         int n = ++g.there;
         if (g.times == 10) { // together, a while
             g.hold(o, 20);
             me.getLookControl().setLookAt(o, 10, 40);
-            return n < 80;
+            if (n == 8) Antics.play(o, "lead_met", 78);
+            if (n == 14) Antics.play(me, "lead_met", 78);
+            return n < 98;
         }
         if (n < 40) {
             g.hold(o, 5);
@@ -527,7 +583,7 @@ final class FarMeetings {
                 Vec3 on = net.minecraft.world.entity.ai.util.LandRandomPos.getPosAway(guide, 8, 2, me.position());
                 if (on != null) guide.getNavigation().moveTo(on.x, on.y, on.z, 0.7);
             }
-            if (n == 70) Encounters.answer(me, "perk", o); // it hears where that went
+            if (n == 62) Antics.play(me, "lead_hear", 36); // it hears where that went
             return true;
         }
         g.there = 0;
@@ -535,7 +591,7 @@ final class FarMeetings {
         return true;
     }
 
-    /** What is coming apart stands before a light it remembers, and the light goes round its head. */
+    /** What is coming apart stands before a light it remembers: that goes round its head, stands in its two hands a while, and is let go. */
     static boolean reach(Meet g, PathfinderMob me, LivingEntity o, int t) {
         var mote = (io.github.rowena151.endoverhaul.mote.VoidMote) o;
         if (g.there == 0) {
@@ -545,9 +601,14 @@ final class FarMeetings {
         int n = ++g.there;
         me.getNavigation().stop();
         me.getLookControl().setLookAt(o, 8, 40);
-        double a = me.getId() + n * 0.028; // no faster than a mote can follow
-        mote.drawTo(new Vec3(me.getX() + Math.cos(a) * 1.2, me.getEyeY() + 0.15 * Mth.sin(n * 0.06F), me.getZ() + Math.sin(a) * 1.2));
-        if (n == 150) Encounters.answer(me, "look_up", o);
-        return n < 320;
+        Vec3 ahead = Vec3.directionFromRotation(0, me.yBodyRot);
+        if (n < 350) {
+            double a = Math.atan2(o.getZ() - me.getZ(), o.getX() - me.getX()) + 0.8; // always a little ahead of it, as fast as it can go
+            mote.drawTo(new Vec3(me.getX() + Math.cos(a) * 0.9, me.getEyeY() + 0.15 * Mth.sin(n * 0.06F), me.getZ() + Math.sin(a) * 0.9));
+        } else if (n < 452) mote.drawTo(new Vec3(me.getX() + ahead.x * 1.15, me.getEyeY() - 0.65, me.getZ() + ahead.z * 1.15));
+        else mote.drawTo(new Vec3(me.getX() + ahead.x * 1.1, me.getEyeY() + 1.6, me.getZ() + ahead.z * 1.1));
+        if (n == 350) Antics.play(me, "reach_cup", 96);
+        if (n == 447) Antics.play(me, "reach_let", 76);
+        return n < 528;
     }
 }

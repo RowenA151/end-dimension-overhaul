@@ -171,7 +171,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         goalSelector.addGoal(7, new AwakeGoal(new LookAtPlayerGoal(this, Player.class, 10.0F)));
         // Target goals keep running through a Glare (stopping one drops the target): they only need it awake.
         targetSelector.addGoal(1, new AwakeGoal(new HurtByTargetGoal(this), true));
-        targetSelector.addGoal(2, new AwakeGoal(new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, p -> validTarget(p)), true));
+        targetSelector.addGoal(2, new AwakeGoal(new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, p -> validTarget(p) && tickCount >= rearing), true));
     }
 
     @Override
@@ -190,11 +190,12 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             peek();
             if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return; // it stands shut at its post
             Player p = level().getNearestPlayer(this, EndOverhaulConfig.shellwardWakeRange());
-            if (p != null && validTarget(p)) wake(p);
+            if (p != null && validTarget(p)) rouse(p);
+            else bowedTo();
             return;
         }
         LivingEntity t = getTarget();
-        if (t != null && t.isAlive()) {
+        if (t != null && t.isAlive() || io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null) {
             idle = 0;
         } else if (++idle > EndOverhaulConfig.shellwardRestTicks() && atPost() && !open) {
             entityData.set(DATA_AWAKE, false); // home and no one about: it shuts and stands guard again
@@ -203,7 +204,44 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         }
     }
 
-    private static final String PEEK = "dormant_peek";
+    private static final String PEEK = "dormant_peek", CAUGHT_AT_IT = "dormant_caught", BOW = "dormant_bow";
+    /** Until when, just woken, it only rears up at whoever woke it, and from when it would do that again (its own ticks). */
+    private int rearing = -1, rearAgain;
+
+    /** Somebody has come too near its post: it is up on its hind feet at them first, and then it goes for them. */
+    private void rouse(Player p) {
+        boolean show = io.github.rowena151.endoverhaul.config.MobLifeConfig.anticRate() > 0 && tickCount >= rearAgain && onGround() && !getTags().contains(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG)
+                && io.github.rowena151.endoverhaul.alive.antic.Antics.ask(this, "rear_up");
+        wake(show ? null : p);
+        if (!show) return;
+        rearing = tickCount + 80;
+        rearAgain = tickCount + 1200;
+    }
+
+    /** Who last crouched to it, how often, and until when that counts. */
+    private boolean crouched;
+    private int bows, bowUntil, bowAgain;
+
+    /** Shut at its post, it knows a bow from outside its reach: two crouches, and it gets up, dips and sits again. */
+    private void bowedTo() {
+        Player p = level().getNearestPlayer(getX(), getY(), getZ(), 14, q -> !q.isSpectator() && !q.isInvisible());
+        boolean down = p != null && p.isCrouching();
+        if (down && !crouched) {
+            bows = tickCount < bowUntil ? bows + 1 : 1;
+            bowUntil = tickCount + 40;
+        }
+        crouched = down;
+        if (bows < 2 || down) return;
+        bows = 0;
+        if (tickCount < bowAgain || io.github.rowena151.endoverhaul.config.MobLifeConfig.anticRate() <= 0 || peeking() || !hasLineOfSight(p)) return;
+        if (manners.show(BOW, p.getEyePosition())) bowAgain = tickCount + 400;
+    }
+
+    /** Plays one of its moments at its post at once. For films. */
+    public boolean showAtPost(String clip) {
+        return manners.show(clip, null);
+    }
+
     /** Ticks into its peek at which the Eye is open, and shut again. As cosines: your look that near to it has it in view, and catches it; further off than UNSEEN your back is turned; and how far to its side it sees. */
     private static final int PEEK_FROM = 24, PEEK_TO = 118;
     private static final double CAUGHT = 0.65, UNSEEN = 0.1, SEES = 0.35;
@@ -218,8 +256,8 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             else if (in >= PEEK_FROM && lookedAt(CAUGHT)) {
                 peekedAt = -10000;
                 peekAgain = tickCount + 2 * EndFolkConfig.wardPeekRest();
-                stopTriggeredAnim(Anims.MOOD, PEEK);
-                playSound(ModSounds.SHELLWARD_CLOSE.get(), 0.5F, 1.35F);
+                io.github.rowena151.endoverhaul.alive.antic.Antics.play(this, CAUGHT_AT_IT, 34);
+                playSound(ModSounds.SHELLWARD_CLOSE.get(), 0.9F, 1.1F);
             }
             return;
         }
@@ -634,7 +672,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         return (open ? 0.7F : 0.5F) + 0.06F * (float) Math.sin(t * Math.PI * 2 / 3.0);
     }
 
-    private static final java.util.Map<String, Integer> MOMENTS = java.util.Map.of("perk", 28, "look_up", 60, "greet", 46, "stir", 52, PEEK, 160);
+    private static final java.util.Map<String, Integer> MOMENTS = java.util.Map.of("perk", 28, "look_up", 60, "greet", 46, "stir", 52, PEEK, 160, CAUGHT_AT_IT, 34, BOW, 62);
     private final io.github.rowena151.endoverhaul.alive.Manners manners = new io.github.rowena151.endoverhaul.alive.Manners(this, MOMENTS);
 
     @Override
@@ -694,7 +732,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             if (tickCount - openAt < CLOSE_TICKS) return state.setAndContinue(CLOSE);
             return software.bernie.geckolib.animation.PlayState.STOP;
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (s, clip) -> !s.isOpen() && !s.isCharging() && s.isAwake() != (clip.equals(STIR) || clip.equals(PEEK)), MOMENTS.keySet()));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (s, clip) -> !s.isOpen() && !s.isCharging() && s.isAwake() != (clip.equals(STIR) || clip.startsWith("dormant_")), MOMENTS.keySet()));
         controllers.add(Anims.actions(this, MODEL, "bash", "bash_windup", "bash_miss", "fire", "hurt_shut", "hurt_open").atOnce("fire"));
     }
 

@@ -55,7 +55,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     public static final String MODEL = "wyrm";
     /** Its links and how it swims, and what it does of its own accord while it hangs about ({@link SerpentMotion}). */
     public static final SerpentMotion.Nature NATURE = new SerpentMotion.Nature(14, 0.3125F, 4.5F, 28, 1.3F, 4, 1.5F,
-            List.of("look_around", "look_around", "stretch", "preen", "tail_flick", "tail_flick", "scratch", "shake", "snap", "yawn"), 5);
+            List.of("look_around", "look_around", "stretch", "preen", "tail_flick", "tail_flick", "scratch", "shake", "snap", "yawn"), 5,
+            List.of("hook_perk", "ripple_greet", "nose_taste", "bob_play", "behind_peek", "yield_greet"));
     /** The one-shots the server can trigger, and those its client adds. */
     private static final String[] ACTIONS = {"burst", "shed", "hurt", "anger", "lunge", "bite", "reel", "peer", "look_around", "stretch", "preen", "tail_flick", "scratch", "shake"};
     private static final List<String> CALLS = List.of("burst", "shed", "hurt", "flinch_left", "flinch_right", "anger", "lunge", "bite", "reel", "peer", "hunt", "rear", "fall");
@@ -77,6 +78,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(MotionCalls.carrier(this, MODEL, move -> calls.add(move, random.nextBoolean()), ACTIONS));
+        controllers.add(MotionCalls.manners(this, clip -> MODEL, move -> calls.add(move, false)));
     }
 
     /** Client: the one-shots its next frame lays over what it is doing. */
@@ -1008,6 +1010,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         if (!(level() instanceof ServerLevel sl)) return;
         welcome.watch();
         squeezeOut();
+        io.github.rowena151.endoverhaul.alive.antic.GreatAntics.meet(this);
         if (isFalling()) {
             getNavigation().stop();
             return;

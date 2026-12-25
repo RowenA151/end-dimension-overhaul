@@ -46,4 +46,33 @@ public final class MotionCalls {
         for (String a : actions) c.triggerableAnim(a, RawAnimation.begin().thenPlay(Anims.name(model, a)));
         return c;
     }
+
+    /** The same for what {@code owner} does about somebody ({@code alive/antic}), which can also be called off. {@code model}: whose file a clip is in. */
+    public static <T extends net.minecraft.world.entity.Entity & GeoAnimatable> AnimationController<T> manners(T owner, java.util.function.UnaryOperator<String> model, java.util.function.Consumer<String> heard) {
+        AnimationController<T> c = new AnimationController<>(owner, Anims.MOOD, 3, state -> PlayState.STOP) {
+            private RawAnimation at;
+
+            @Override
+            public boolean tryTriggerAnimation(String anim) {
+                at = triggerableAnimations.get(anim);
+                if (owner.level().isClientSide && at != null) heard.accept(anim);
+                return at != null;
+            }
+
+            @Override
+            public RawAnimation getTriggeredAnimation() {
+                return at;
+            }
+
+            @Override
+            protected boolean stopTriggeredAnimation() {
+                if (at == null) return false;
+                at = null;
+                if (owner.level().isClientSide) heard.accept(io.github.rowena151.endoverhaul.anim.motion.BodyMotion.LEAVE_OFF);
+                return true;
+            }
+        };
+        for (String a : io.github.rowena151.endoverhaul.alive.antic.Antics.clips(owner.getType())) c.triggerableAnim(a, RawAnimation.begin().thenPlay(Anims.name(model.apply(a), a)));
+        return c;
+    }
 }

@@ -67,7 +67,7 @@ public final class RaspCompany {
     }
 
     private boolean idle() {
-        return act == Act.NONE && calm();
+        return act == Act.NONE && !rasp.held() && calm();
     }
 
     void tick(ServerLevel level) {

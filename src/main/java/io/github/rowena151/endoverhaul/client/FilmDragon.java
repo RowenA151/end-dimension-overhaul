@@ -31,6 +31,9 @@ final class FilmDragon {
     static void stops(ServerLevel end, List<String> onlys, VisualPassTour.Sink sink) {
         if (onlys.stream().anyMatch(o -> "film-sovereign-".startsWith(o))) reel(end, "sovereign", false, sink);
         if (onlys.stream().anyMatch(o -> "film-ragwing-".startsWith(o))) reel(end, "ragwing", true, sink);
+        if (onlys.stream().anyMatch(o -> "film-dragonkin-".startsWith(o))) kin(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-wyrmkin-".startsWith(o))) wyrms(end, sink);
+        for (Guest g : GUESTS) if (onlys.stream().anyMatch(o -> ("film-manners-" + g.name() + "-").startsWith(o))) manners(end, g, sink);
     }
 
     private static void reel(ServerLevel end, String name, boolean wild, VisualPassTour.Sink sink) {
@@ -90,6 +93,176 @@ final class FilmDragon {
             case DOWN + 120 -> star.playAction("yawn");
             case BREATHE + 25 -> star.playAction("stagger");
             default -> {}
+        }
+    }
+
+    /** One that stands for {@link #manners}: how far off the camera is, and how far round it stands; what it does on its feet, and in the air. */
+    private record Guest(String name, String type, String nbt, double far, float round, double rings, List<String> stands, List<String> flies) {}
+
+    private static final List<Guest> GUESTS = List.of(
+            new Guest("sovereign", "cluster_dragon", ",Cell:987654321L,AgeStep:-1", 23, 24, 17, List.of("loom_heed", "eye_peek", "old_greet", "outstare_snort"), List.of("left_peek", "right_peek")),
+            new Guest("ragwing", "cluster_dragon", ",Cell:123456789L,Wild:1,AgeStep:-1", 16.5, 24, 17, List.of("slink_heed", "snatch_scent", "scrape_greet", "broadside_rattle", "nestle_groom"), List.of("left_perk", "right_perk")),
+            new Guest("veilwing", "sky_dragon", "", 23, 20, 15, List.of("crest_perk", "veil_peek", "curtain_display", "one_wing_unfurl"), List.of("left_sail", "right_sail")),
+            new Guest("eyas", "young_dragon", ",CalmUntil:999999999L", 4.2, 20, 6, List.of("flat_perk", "bow_play", "spring_play", "creep_scent", "left_wonder", "small_greet"), List.of("tumble_left_play", "tumble_right_play")));
+
+    private static net.minecraft.world.entity.Mob guest;
+    private static boolean aloft, held;
+    private static float turn;
+    private static double ring;
+
+    /** Everything a dragon does about somebody (scripts/film.sh manners-sovereign, manners-ragwing, manners-veilwing, manners-eyas): on its feet before the camera, then circling it. */
+    private static void manners(ServerLevel end, Guest g, VisualPassTour.Sink sink) {
+        String n = "film-manners-" + g.name();
+        Vec3 spot = new Vec3(X + 0.5, Y, Z + 4.5);
+        sink.add(n + "-set", List.of("tick rate 20", "gamemode creative @s", "clear @s", FilmTour.END + "tp @s " + spot.x + " " + Y + " " + (spot.z - g.far()) + " 0 0"), 40, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            for (BlockPos p : BlockPos.betweenClosed(X - 30, Y - 2, Z - 24, X + 30, Y + 30, Z + 34))
+                end.setBlock(p, p.getY() < Y ? Blocks.END_STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 100, () -> {
+            guest = FilmTour.bring(end, "endoverhaul:" + g.type(), g.nbt(), spot.x, spot.z, 180);
+            aloft = false;
+            turn = g.round();
+            ring = g.rings();
+            if (guest instanceof ClusterDragon d) d.setFightOrigin(BlockPos.containing(spot));
+            if (guest instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon d) {
+                d.keepTo(BlockPos.containing(spot), 0); // with no island of its own it is off to find one
+                d.sitForTests();
+            }
+            if (guest instanceof io.github.rowena151.endoverhaul.young.YoungDragon d) {
+                d.settle(d.blockPosition(), 0);
+                d.sit(9000);
+            }
+            t = 0;
+            hold(spot);
+            FilmTour.follow(guest);
+            if (!held) NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
+                if (guest != null && e.getLevel() == guest.level() && !guest.isRemoved()) hold(spot);
+            });
+            held = true;
+        });
+        sink.add(n + "-play", List.of(), 10, () -> FilmTour.roll("manners-" + g.name()));
+        for (String clip : g.stands()) show(g, clip, n, sink);
+        sink.add(n + "-up", List.of(), 60, () -> {
+            aloft = true;
+            t = 0;
+            if (guest instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon d) d.soar();
+            if (guest instanceof io.github.rowena151.endoverhaul.young.YoungDragon d) d.sit(1); // and off
+        });
+        for (String clip : g.flies()) { // it goes by with the side the clip is for toward the camera
+            sink.add(n + "-by-" + clip, List.of(), 25, () -> t = (int) (clip.contains("left") ? -55 : Math.PI * ring / 0.45 - 55));
+            show(g, clip, n, sink);
+        }
+        sink.add(n + "-cut", List.of("tick rate 20", "gamemode spectator @s"), 5, () -> {
+            FilmTour.cut();
+            guest.discard();
+        });
+    }
+
+    /** An Eyas set down before a Ragwing at rest, then before a Veilwing (scripts/film.sh dragonkin): it makes itself small, and is answered. */
+    private static void kin(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-dragonkin";
+        Vec3 spot = new Vec3(X + 0.5, Y, Z + 7.5);
+        var small = new io.github.rowena151.endoverhaul.young.YoungDragon[1];
+        sink.add(n + "-set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (X - 9.5) + " " + (Y + 2.5) + " " + (Z - 9.5) + " 0 0"), 40, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            for (BlockPos p : BlockPos.betweenClosed(X - 26, Y - 2, Z - 24, X + 26, Y + 24, Z + 30))
+                end.setBlock(p, p.getY() < Y ? Blocks.END_STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+        });
+        for (String type : List.of("cluster_dragon", "sky_dragon")) {
+            sink.add(n + "-roll-" + type, List.of("tick rate 10"), 110, () -> {
+                if (guest != null) guest.discard();
+                if (small[0] != null) small[0].discard();
+                small[0] = null;
+                boolean rag = type.equals("cluster_dragon");
+                guest = FilmTour.bring(end, "endoverhaul:" + type, rag ? ",Cell:123456789L,Wild:1,AgeStep:-1" : "", spot.x, spot.z, 180);
+                aloft = false;
+                turn = 0;
+                if (guest instanceof ClusterDragon d) d.setFightOrigin(BlockPos.containing(spot));
+                if (guest instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon d) {
+                d.keepTo(BlockPos.containing(spot), 0); // with no island of its own it is off to find one
+                d.sitForTests();
+            }
+                hold(spot);
+                if (!held) NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
+                    if (guest != null && e.getLevel() == guest.level() && !guest.isRemoved()) hold(spot);
+                });
+                held = true;
+                FilmTour.fixed = new Vec3(X + 0.5, Y + 3, Z + 0.5);
+            });
+            sink.add(n + "-meet-" + type, List.of(), 190, () -> {
+                if (type.equals("cluster_dragon")) FilmTour.roll("dragonkin");
+                small[0] = (io.github.rowena151.endoverhaul.young.YoungDragon) FilmTour.bring(end, "endoverhaul:young_dragon", ",CalmUntil:999999999L", X + 1.5, Z - (type.equals("cluster_dragon") ? 5.5 : 2.5), 20);
+                small[0].settle(small[0].blockPosition(), 0);
+                small[0].sit(9000);
+            });
+        }
+        sink.add(n + "-cut", List.of("tick rate 20"), 5, () -> {
+            FilmTour.fixed = null;
+            FilmTour.cut();
+            guest.discard();
+            small[0].discard();
+        });
+    }
+
+    /** A Wyrm comes upon its elder (scripts/film.sh wyrmkin): it rolls over for it, and is looked over. */
+    private static void wyrms(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-wyrmkin";
+        sink.add(n + "-set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (X + 0.5) + " " + (Y + 1.6) + " " + (Z - 7.5) + " 0 0"), 40, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            FilmTour.build(end, FilmTour.Set.FLOOR);
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 260, () -> {
+            var elder = FilmTour.bring(end, "endoverhaul:elder_wyrm", "", X + 3.5, Z + 1.5, 90);
+            var small = FilmTour.bring(end, "endoverhaul:wyrm", "", X - 3.5, Z + 1.5, -90);
+            elder.goalSelector.removeAllGoals(g -> true);
+            small.goalSelector.removeAllGoals(g -> true);
+            elder.setPos(X + 3.5, Y + 2, Z + 1.5);
+            small.setPos(X - 3.5, Y + 1.4, Z + 1.5);
+            FilmTour.fixed = new Vec3(X + 0.5, Y + 2, Z + 1.5);
+            FilmTour.roll("wyrmkin");
+        });
+        sink.add(n + "-cut", List.of("tick rate 20"), 5, () -> {
+            FilmTour.fixed = null;
+            FilmTour.cut();
+        });
+    }
+
+    private static void show(Guest g, String clip, String n, VisualPassTour.Sink sink) {
+        int lasts = io.github.rowena151.endoverhaul.alive.antic.Antics.of(guestType(g)).stream().filter(a -> a.clip().equals(clip)).mapToInt(io.github.rowena151.endoverhaul.alive.antic.Antic::ticks).findFirst().orElse(80);
+        sink.add(n + "-" + clip, List.of(), lasts + 30, () -> {
+            io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.info("FILM manners {}: {}, {}", g.name(), clip, guest.position());
+            if (!io.github.rowena151.endoverhaul.alive.antic.Antics.ask(guest, clip)) io.github.rowena151.endoverhaul.alive.antic.Antics.play(guest, clip, lasts);
+        });
+    }
+
+    private static net.minecraft.world.entity.EntityType<?> guestType(Guest g) {
+        return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(io.github.rowena151.endoverhaul.EndOverhaul.id(g.type()));
+    }
+
+    /** Keeps it on its spot facing a little past the camera, or on its round in the air. */
+    private static void hold(Vec3 spot) {
+        t++;
+        boolean end = guest instanceof ClusterDragon;
+        Vec3 at = spot;
+        float faces = 180 + turn;
+        if (aloft) {
+            double a = -Math.PI / 2 + t * 0.45 / ring;
+            at = spot.add(ring * Math.cos(a), ring * 0.45, 6 + ring * Math.sin(a));
+            faces = (float) (a * Mth.RAD_TO_DEG); // along the ring, its left to the middle
+        }
+        guest.setPos(at);
+        guest.setYRot(end ? faces + 180 : faces);
+        guest.yBodyRot = guest.getYRot();
+        if (aloft) guest.setDeltaMovement(Vec3.directionFromRotation(0, faces).scale(0.45));
+        if (guest instanceof ClusterDragon d) {
+            var want = aloft ? EnderDragonPhase.HOLDING_PATTERN : EnderDragonPhase.SITTING_SCANNING;
+            if (d.getPhaseManager().getCurrentPhase().getPhase() != want) d.getPhaseManager().setPhase(want);
+            d.setDeltaMovement(Vec3.ZERO);
+            if (!aloft) d.stirNow(100);
         }
     }
 
