@@ -27,9 +27,10 @@ F.room('sweep', 5, at=[T.X, T.Y, T.Z], eye=T.K((0, -15, 1.3, -10), (5, -16.5, 1.
 
 # the slingshot throws a fire charge; the Pith Slingshot takes a Scutter in its pouch and bowls somebody over with it
 PITH = 'endoverhaul:pith_slingshot'
+CLEAR = [(-1.1, 'execute in minecraft:the_end run fill 3364 57 2076 3386 75 2087 minecraft:air')]  # what grew on the spot goes first
 F.room('fire', 4, eye=[(0, 1.6, 1.5, 10), (.9, 1.4, 1.5, 9.9), (1.5, -3, 1.7, 9.6), (4, -2.8, 1.6, 9.7)], look=[(0, -.4, 1.2, 7), (.9, -.2, 1.2, 7), (1.5, 3, .9, 6.8), (4, 3.4, .9, 6.8)], fov=58, cast=[('a', 'endoverhaul:seam_crawler', [6, 6.4], 90), ('b', 'endoverhaul:seam_crawler', [7.4, 8.2], 90)],
-       walk=dict(traveler=[(0, -.6, 7), (2.6, -.6, 7), (3.4, -1.2, 7.1)]), aim=dict(traveler=[(0, 'a')]), wear=dict(traveler=dict(mainhand='endoverhaul:slingshot', offhand='minecraft:fire_charge')), does=[(.1, 'traveler', 'use'), (1.2, 'traveler', 'release')])
+       walk=dict(traveler=[(0, -.6, 7), (2.6, -.6, 7), (3.4, -1.2, 7.1)]), aim=dict(traveler=[(0, 'a')]), wear=dict(traveler=dict(mainhand='endoverhaul:slingshot', offhand='minecraft:fire_charge')), does=CLEAR + [(.1, 'traveler', 'use'), (1.2, 'traveler', 'release')])
 F.room('load', 3.5, eye=[(0, 2.2, 1.3, 9.6), (3.5, 2, 1.2, 9.3)], look=[(0, .1, .6, 7), (1.8, 0, .7, 7), (3.5, -.3, 1, 7.1)], fov=50, cast=[('ball', 'endoverhaul:scutter', [.9, 7], 80, 'NoAI:1b')], wear=dict(traveler=dict(mainhand=PITH)), walk=dict(traveler=[(0, -.6, 7.1)]),
-       aim=dict(traveler=[(0, [.9, .3, 7]), (1.7, [.9, .3, 7]), (2.3, [8, 1.6, 10])]), does=[(.7, 'traveler', 'crouch', dict(on=True)), (1.3, 'traveler', 'swing'), (1.35, 'traveler', 'give', 'ball'), (1.9, 'traveler', 'crouch', dict(on=False))])
+       aim=dict(traveler=[(0, [.9, .3, 7]), (1.7, [.9, .3, 7]), (2.3, [8, 1.6, 10])]), does=CLEAR + [(.7, 'traveler', 'crouch', dict(on=True)), (1.3, 'traveler', 'swing'), (1.35, 'traveler', 'give', 'ball'), (1.9, 'traveler', 'crouch', dict(on=False))])
 F.room('loose', 4, eye=[(0, -2.8, 1.9, 9.6), (4, -2.4, 1.7, 9.8)], look=[(0, 2.6, .9, 6.8), (4, 3.4, .8, 6.8)], fov=56, cast=[('foe', 'endoverhaul:seam_crawler', [7.5, 7], 90)], wear=dict(traveler=dict(mainhand=PITH + '[endoverhaul:slung_mob={id:"endoverhaul:scutter"}]')), walk=dict(traveler=[(0, -.6, 7.1)]),
-       aim=dict(traveler=[(0, 'foe')]), does=[(-.2, 'foe', 'hunt', 'traveler'), (0, 'traveler', 'use'), (1, 'traveler', 'release')])
+       aim=dict(traveler=[(0, 'foe')]), does=CLEAR + [(-.2, 'foe', 'hunt', 'traveler'), (0, 'traveler', 'use'), (1, 'traveler', 'release')])
