@@ -122,10 +122,10 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         dart = Anims.loop(m, "dart");
         death = Anims.hold(m, "death");
         glide = switch (species) {
-            case SKYRAY -> Anims.idles(m, "glide", species.idle, "glide_skim", "glide_shiver");
-            case MOONFISH -> Anims.idles(m, "glide", species.idle, "blow", "tumble", "lap", "dizzy");
-            case SKYLANCE -> Anims.idles(m, "glide", species.idle, "glide_fan", "glide_slash");
-            case GLOAMFISH -> Anims.idles(m, "glide", species.idle, "glide_angle", "glide_flicker", "glide_yawn");
+            case SKYRAY -> Anims.idles(m, "glide", species.idle, "glide_skim", "glide_shiver", "glide_stretch", "glide_twitch");
+            case MOONFISH -> Anims.idles(m, "glide", species.idle, "blow", "tumble", "lap", "dizzy", "glide_yawn", "glide_shake");
+            case SKYLANCE -> Anims.idles(m, "glide", species.idle, "glide_fan", "glide_slash", "glide_stretch", "glide_flick");
+            case GLOAMFISH -> Anims.idles(m, "glide", species.idle, "glide_angle", "glide_flicker", "glide_yawn", "glide_shake", "glide_polish");
         };
         // it points its own nose: the usual look control would level it off again every tick
         lookControl = new net.minecraft.world.entity.ai.control.LookControl(this) {
@@ -406,7 +406,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return home;
     }
 
-    int schoolSize() {
+    public int schoolSize() {
         return school == null ? 0 : school.size();
     }
 
@@ -473,7 +473,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         Vec3 v = getDeltaMovement(), want;
         if (!scared && tickCount < calledUntil) {
             Vec3 to = calledTo.subtract(position()).scale(0.12);
-            setDeltaMovement(v.lerp(to.length() > CALLED_SPEED ? to.normalize().scale(CALLED_SPEED) : to, 0.2));
+            setDeltaMovement(v.lerp(to.length() > calledFast ? to.normalize().scale(calledFast) : to, 0.2));
             face(regards.subtract(position()));
             return;
         }
@@ -508,10 +508,17 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     private static final double CALLED_SPEED = 0.14;
     private int calledUntil;
+    private double calledFast = CALLED_SPEED;
     private Vec3 calledTo = Vec3.ZERO, regards = Vec3.ZERO;
 
     /** For {@code ticks} it leaves its school for {@code at}, or keeps there, with its nose to {@code look} (alive/antic). */
     public void call(Vec3 at, Vec3 look, int ticks) {
+        call(at, look, ticks, CALLED_SPEED);
+    }
+
+    /** The same, at {@code fast} blocks a tick. */
+    public void call(Vec3 at, Vec3 look, int ticks, double fast) {
+        calledFast = fast;
         calledTo = at;
         regards = look;
         calledUntil = tickCount + ticks;
@@ -521,6 +528,30 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     @Nullable
     public io.github.rowena151.endoverhaul.puffwisp.Puffwisp shelter() {
         return school == null ? null : school.shelter();
+    }
+
+    /** Whether it swims in one school with {@code o}, and one of more than {@code few}. */
+    public boolean schoolsWith(Skyfish o, int few) {
+        return school != null && school == o.school && school.size() > few;
+    }
+
+    /** Whether two of its school are at a game now. */
+    public boolean schoolPlays() {
+        return school != null && school.plays();
+    }
+
+    /** Its place in its school (x back, y up, z to the side of the way it swims). */
+    public Vec3 slot() {
+        return slot;
+    }
+
+    /** Swims at {@code off} in its school, as {@link #slot} is counted, for the next few ticks: for games on the way. */
+    public void swimAt(Vec3 off) {
+        if (school == null) return;
+        // it trails what it swims after by its speed over 0.12, so it aims that much ahead
+        Vec3 way = school.way(off.x), at = school.place(off).add(way.scale(school.speed() / 0.12));
+        double most = Math.max(school.speed() * 1.6, species.speed() * 2.5);
+        call(at, position().add(getDeltaMovement().lengthSqr() < 1e-4 ? way : getDeltaMovement().normalize().scale(4)), 4, most);
     }
 
     /** Whether its school plays before a Lith's bow. */

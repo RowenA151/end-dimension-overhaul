@@ -2,7 +2,9 @@ package io.github.rowena151.endoverhaul.alive.antic;
 
 import io.github.rowena151.endoverhaul.alive.antic.Antic.Cue;
 import io.github.rowena151.endoverhaul.brewer.Cultures;
+import io.github.rowena151.endoverhaul.brewer.BrewNoises;
 import io.github.rowena151.endoverhaul.brewer.EndBrewer;
+import io.github.rowena151.endoverhaul.brewer.HeldWatch;
 import io.github.rowena151.endoverhaul.brewer.Ingestor;
 import io.github.rowena151.endoverhaul.fx.Stir;
 import io.github.rowena151.endoverhaul.mote.VoidMote;
@@ -53,7 +55,8 @@ public final class BrewAntics {
 
     /** What a Brewer does whose brew is done, when somebody it knows comes up. */
     public static final List<Antic> READY = List.of(
-            new Antic("offer_clump", Cue.NEAR, 5, 56).act((me, p, t) -> {
+            // to an empty hand it shows them by itself, for as long as that is there (HeldWatch)
+            new Antic("offer_clump", Cue.NEAR, 5, 56).when((me, p) -> !p.getMainHandItem().isEmpty()).act((me, p, t) -> {
                 if (t == 8) say(me, ModSounds.END_BREWER_AMBIENT, 0.8F, 1.2F);
                 if (t == 17 || t == 27) say(me, ModSounds.END_BREWER_READY, 0.35F, 1.3F);
                 if (t == 44) clack(me);
@@ -124,8 +127,11 @@ public final class BrewAntics {
                 }),
                 new Antic("look_after", Cue.LEFT, 14, 68).act((me, p, n) -> {
                     if (n == 38) say(me, ModSounds.END_BREWER_AMBIENT, 0.8F, 0.75F);
-                }));
-        t.clips(brewer, "answer_call", "offer_clump");
+                }),
+                // somebody right beside it, with nothing in their hands
+                new Antic("peer_up", Cue.NEAR, 4, 56).when((me, p) -> !wild(me) && p.getMainHandItem().isEmpty() && ((EndBrewer) me).state() == EndBrewer.IDLE).act((me, p, n) -> BrewNoises.tick(me, "peer_up", n)));
+        t.clips(brewer, "answer_call", "offer_clump", "bowl_show", "bowl_look", "big_stare");
+        t.clips(brewer, HeldWatch.CLIPS.toArray(String[]::new));
 
         Predicate<Mob> free = me -> me instanceof Ingestor i && i.change() == EndBrewer.STEADY && i.pourTo() == null;
         var ingestor = ModBrewer.INGESTOR.get();
@@ -158,7 +164,8 @@ public final class BrewAntics {
                     dust(me, 1.3, 40);
                     Stir.shake((ServerLevel) me.level(), me.position(), 6, 0.7);
                 }));
-        t.clips(ingestor, "call_over", "turn_down");
+        t.clips(ingestor, "call_over", "turn_down", "bend_over");
+        t.clips(ingestor, HeldWatch.BIG_CLIPS.toArray(String[]::new));
 
         var wisp = ModPuffwisps.PUFFWISP.get();
         t.of(wisp, SMALL.toArray(Antic[]::new));

@@ -26,6 +26,7 @@ public class TearFrogRenderer extends GeoEntityRenderer<TearFrog> implements Qui
         });
         addRenderLayer(new MaskGlowLayer<>(this));
         shadowRadius = 0.3F;
+        new GroundFollow<TearFrog>(GroundRig.TEAR_FROG).sized(f -> 1).on((NamedGeoModel<TearFrog>) getGeoModel());
     }
 
     @Override

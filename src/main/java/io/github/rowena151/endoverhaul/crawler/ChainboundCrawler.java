@@ -240,6 +240,11 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         return MODEL;
     }
 
+    @Override
+    protected String[] idles() {
+        return new String[] {"idle_groom", "idle_taste", "idle_twitch", "idle_shift", "idle_drowse", "idle_itch", "idle_links"};
+    }
+
     /** The Seam Crawler's actions, its wind-up, and the lash: the whip over its head, then the haul back on the chain. */
     @Override
     protected io.github.rowena151.endoverhaul.anim.BlowController<SeamCrawler> actions() {

@@ -38,7 +38,7 @@ public class Tideray extends WaterKin {
     private static final String MODEL = "tideray";
     private static final RawAnimation SWIM = Anims.loop(MODEL, "swim"), DART = Anims.loop(MODEL, "dart"), DEATH = Anims.hold(MODEL, "death");
 
-    private static final Anims.Idles GLIDE = Anims.idles(MODEL, "glide", "glide_belly", "glide_scoop"), REST = Anims.idles(MODEL, "rest", "rest_bury", "rest_peek");
+    private static final Anims.Idles GLIDE = Anims.idles(MODEL, "glide", "glide_belly", "glide_scoop", "glide_ruffle", "glide_flick"), REST = Anims.idles(MODEL, "rest", "rest_bury", "rest_peek");
 
     /** The tick it next changes between resting and swimming. */
     private int turnAt;

@@ -106,6 +106,11 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         company = new io.github.rowena151.endoverhaul.alive.CubeCompany(this);
         goalSelector.addGoal(2, company);
         goalSelector.addGoal(1, new TearCubeSeekGoal(this)); // over the slime's own attack and wandering (2 and 3)
+        // the slime turns about all the time, and nothing of its own would ever get a turn: that comes last
+        for (var g : goalSelector.getAvailableGoals().stream().filter(w -> w.getPriority() == 3).toList()) {
+            goalSelector.removeGoal(g.getGoal());
+            goalSelector.addGoal(6, g.getGoal());
+        }
     }
 
     /** Set while its goals are, which is before the fields with a value of their own; so it has none here. */
@@ -262,7 +267,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
 
     private static final String MODEL = "tear_cube";
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
-            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_wobble", "idle_swirl", "idle_settle");
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_wobble", "idle_swirl", "idle_settle", "idle_sniff", "idle_gulp", "idle_drip");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
     /** About how many ticks before a hop it crouches (its anticipation; the "crouch" clip holds until the hop). */
@@ -304,6 +309,11 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         wasGrounded = grounded;
         // its own control (getMoveControl() is the vehicle's while it rides a mob)
         if (!(moveControl instanceof io.github.rowena151.endoverhaul.mixin.SlimeMoveControlAccessor control)) return;
+        // on its way to something of its own (alive/antic): it turns to it
+        if (io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(this) != null && io.github.rowena151.endoverhaul.alive.antic.Pastimes.doing(this) == null && lookControl.isLookingAtTarget()) {
+            float yaw = (float) (Mth.atan2(lookControl.getWantedZ() - getZ(), lookControl.getWantedX() - getX()) * Mth.RAD_TO_DEG) - 90;
+            control.endoverhaul$setDirection(Mth.approachDegrees(getYRot(), yaw, 18), false);
+        }
         int countdown = control.endoverhaul$jumpDelay();
         if (countdown != lastCountdown) {
             if (countdown < lastCountdown) ticksPerStep = Math.max(1, Math.min(2, tickCount - countdownChanged));

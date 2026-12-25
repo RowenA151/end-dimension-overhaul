@@ -58,6 +58,17 @@ public final class FishCompany {
         return "play".equals(shown) && fish.tickCount < busyUntil;
     }
 
+    private int alongUntil;
+
+    /** For {@code ticks} it is after another of its kind, or has one after it ({@link WaterMeetings}). */
+    void goAlong(int ticks) {
+        alongUntil = fish.tickCount + ticks;
+    }
+
+    public boolean along() {
+        return fish.tickCount < alongUntil;
+    }
+
     /** It is at something of its own ({@code antic/}) for {@code ticks}: no mood of its begins meanwhile, and whoever is here has been noticed. */
     public void occupy(int ticks) {
         busyUntil = Math.max(busyUntil, fish.tickCount + ticks);

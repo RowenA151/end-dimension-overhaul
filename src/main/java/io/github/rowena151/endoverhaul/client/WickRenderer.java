@@ -17,6 +17,7 @@ public class WickRenderer extends GeoEntityRenderer<Wick> implements QuickCubes<
     public WickRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("wick"));
         shadowRadius = 0.35F;
+        new GroundFollow<Wick>(GroundRig.WICK).sized(e -> 1).on((NamedGeoModel<Wick>) getGeoModel());
         // its eyes, its flame and its lamp, which dim while it is folded up over them
         addRenderLayer(new MaskGlowLayer<>(this) {
             @Override

@@ -41,7 +41,7 @@ public class Hollow extends PathfinderMob implements io.github.rowena151.endover
      * curled up like a seed, a try at the stretch-phase it can't finish, a slow turn about in the air.
      */
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles DRIFTS =
-            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_reach", "drift_look", "drift_curl", "drift_remember", "drift_turn");
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_reach", "drift_look", "drift_curl", "drift_remember", "drift_turn", "drift_sleep", "drift_hold");
     private static final software.bernie.geckolib.animation.RawAnimation LOOSE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift_loose"),
             STEADY_POSE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "steady"),
             DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
@@ -157,6 +157,20 @@ public class Hollow extends PathfinderMob implements io.github.rowena151.endover
         mindsUntil = tickCount + ticks;
     }
 
+    /** Where it does something for itself (alive/antic), what it looks at there, and how many ticks it has been at it. */
+    private Vec3 workAt = Vec3.ZERO, workFrom = Vec3.ZERO;
+    private int workUntil = -1, worked;
+
+    /** It drifts to {@code from} and turns to {@code at}, for as long as this is asked every tick. Returns the ticks it has been there, 0 on the way. */
+    public int work(Vec3 at, Vec3 from, boolean begin) {
+        if (tickCount > workUntil) worked = 0;
+        workAt = at;
+        workFrom = from;
+        workUntil = tickCount + 2;
+        if (worked > 0 || begin || from.distanceToSqr(position()) < 0.04) worked++;
+        return worked;
+    }
+
     /** A mote was set free near it: steadied for a while, and it follows {@code by}. */
     public void steady(Player by, long now) {
         steadyUntil = now + EndOverhaulConfig.hollowWindow();
@@ -208,6 +222,14 @@ public class Hollow extends PathfinderMob implements io.github.rowena151.endover
             return;
         }
         minds = null;
+        if (tickCount <= workUntil) {
+            Vec3 way = workFrom.subtract(position());
+            double far = way.length();
+            Vec3 go = far < 0.02 ? Vec3.ZERO : way.scale(Math.min(0.09, far * 0.15) / far);
+            setDeltaMovement(getDeltaMovement().lerp(go, 0.25));
+            turn((float) (Mth.atan2(workAt.z - getZ(), workAt.x - getX()) * Mth.RAD_TO_DEG) - 90F, 7);
+            return;
+        }
         double s = EndOverhaulConfig.hollowDriftSpeed();
         Vec3 dir = new Vec3(-Mth.sin(heading * Mth.DEG_TO_RAD), Mth.sin(tickCount * 0.03F) * 0.1, Mth.cos(heading * Mth.DEG_TO_RAD));
         drift(dir.scale(s));

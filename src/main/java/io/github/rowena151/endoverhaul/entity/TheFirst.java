@@ -41,7 +41,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
      * a glance over its shoulder, weighing something (consider), watching its halo, swaying, studying its hands,
      * reaching with arms that lengthen; and two mannerisms of its role's own.
      */
-    private static final String[] SHARED_IDLES = {"idle_shift", "idle_glance", "consider", "idle_halo", "idle_sway", "idle_hands", "idle_reach", "idle_robes", "idle_settle"};
+    private static final String[] SHARED_IDLES = {"idle_shift", "idle_glance", "consider", "idle_halo", "idle_sway", "idle_hands", "idle_reach", "idle_robes", "idle_settle", "idle_drowse", "idle_wind"};
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles[] IDLES = new io.github.rowena151.endoverhaul.anim.Anims.Idles[
             io.github.rowena151.endoverhaul.first.FirstRole.values().length];
 
@@ -158,7 +158,8 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         // nothing it has set out to do is broken off for one: only its strolls and looks
         return idle() && !isAggressive() && !pilgrim() && goalSelector.getAvailableGoals().stream()
                 .noneMatch(g -> g.isRunning() && g.getPriority() < 9 && !(g.getGoal() instanceof io.github.rowena151.endoverhaul.alive.Manners.Hold)
-                        && g.getGoal().getClass().getEnclosingClass() != io.github.rowena151.endoverhaul.alive.antic.Antics.class); // nor what it does about a player
+                        && g.getGoal().getClass().getEnclosingClass() != io.github.rowena151.endoverhaul.alive.antic.Antics.class // nor what it does about a player
+                        && g.getGoal().getClass().getEnclosingClass() != io.github.rowena151.endoverhaul.alive.antic.Pastimes.class); // or with itself
     }
 
     /** Who comes to its well is greeted, by how they are held (FirstDays). */

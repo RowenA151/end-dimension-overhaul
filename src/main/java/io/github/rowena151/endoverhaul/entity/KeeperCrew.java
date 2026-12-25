@@ -177,10 +177,18 @@ public final class KeeperCrew {
         }
     }
 
-    /** Still below at its post, they can be heard and seen to shift about: a knock, and grit that jumps on the floor. */
+    /** Still below at its post, they can be heard and seen to shift about: a knock, an answer, and grit that jumps on the floor. */
     static void stirBelow(ThresholdKeeper k, ServerLevel level) {
-        if (k.tickCount % 20 != 0 || k.getRandom().nextInt(6) != 0 || level.getNearestPlayer(k, 16) == null) return;
-        double x = k.getX() + (k.getRandom().nextDouble() - 0.5) * 1.8, z = k.getZ() + (k.getRandom().nextDouble() - 0.5) * 1.8;
+        if (level.getNearestPlayer(k, 16) == null) return;
+        // one knocks, now and then twice, and somebody on the other side of it answers
+        var roll = net.minecraft.util.RandomSource.create(k.getId() * 31L + k.tickCount / 24);
+        int beat = k.tickCount % 24;
+        if (roll.nextInt(6) != 0) return;
+        double side = roll.nextDouble() * Math.PI * 2;
+        boolean twice = roll.nextBoolean(), answered = roll.nextInt(3) > 0;
+        if (beat != 0 && !(beat == 5 && twice) && !(answered && (beat == 14 || beat == 19 && twice))) return;
+        double off = 0.5 + 0.4 * roll.nextDouble(), way = beat < 14 ? side : side + Math.PI;
+        double x = k.getX() + Math.cos(way) * off, z = k.getZ() + Math.sin(way) * off;
         BlockPos floor = BlockPos.containing(x, k.getY() - 0.2, z);
         var s = level.getBlockState(floor);
         if (s.isAir()) return;

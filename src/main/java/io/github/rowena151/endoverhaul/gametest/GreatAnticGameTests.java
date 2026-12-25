@@ -47,14 +47,14 @@ public class GreatAnticGameTests {
 
     /** Asked for each of its antics in turn, it plays it. */
     private static void all(GameTestHelper h, Mob mob) {
-        TestPlayers.survivor(h, new Vec3(2.5, 1, -18.5));
+        player(h, new Vec3(2.5, 1, -18.5));
         List<String> left = new ArrayList<>(Antics.of(mob.getType()).stream().map(Antic::clip).toList());
         h.onEachTick(() -> {
             String at = Antics.at(mob);
             if (at != null) left.remove(at);
             else if (!left.isEmpty() && h.getTick() % 10 == 0) Antics.ask(mob, left.getFirst());
         });
-        h.succeedWhen(() -> h.assertTrue(left.isEmpty(), "never did " + left));
+        h.succeedWhen(() -> h.assertTrue(left.isEmpty(), "never did " + left + about(mob)));
     }
 
     /** With nobody asking: a dragon at rest answers a player who bows to it, each kind in its own way. */
@@ -78,22 +78,36 @@ public class GreatAnticGameTests {
         answers(h, eyas(h), "bow_play", 12);
     }
 
+    /** Somebody before it, with nothing of another test's left where they stand or between the two. */
+    private static ServerPlayer player(GameTestHelper h, Vec3 at) {
+        for (BlockPos p : BlockPos.betweenClosed(0, 1, (int) at.z - 3, 5, 12, 2)) h.setBlock(p, net.minecraft.world.level.block.Blocks.AIR);
+        return TestPlayers.survivor(h, at);
+    }
+
+    /** What may have kept it from it. */
+    private static String about(Mob m) {
+        var p = m.level().getNearestPlayer(m, 200);
+        return "; " + m.tickCount + " ticks old" + (m.isRemoved() ? ", gone" : "") + (m.hurtTime > 0 ? ", hurt" : "") + ", target " + m.getTarget() + ", pastime " + io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(m)
+                + (m instanceof SkyDragon d ? ", mode " + d.mode() + (d.isWarning() ? " warns" : "") : m instanceof YoungDragon y ? ", mode " + y.mode() + (y.isAsleep() ? " asleep" : "") : "")
+                + (p == null ? ", nobody there" : ", player " + p.distanceTo(m) + " off, health " + p.getHealth() + ", seen " + m.hasLineOfSight(p));
+    }
+
     private static void answers(GameTestHelper h, Mob mob, String clip, double far) {
-        ServerPlayer p = TestPlayers.survivor(h, new Vec3(2.5, 1, 4.5 - far));
+        ServerPlayer p = player(h, new Vec3(2.5, 1, 4.5 - far));
         List<String> seen = new ArrayList<>();
         h.onEachTick(() -> {
             p.setShiftKeyDown(h.getTick() % 24 < 10);
             String at = Antics.at(mob);
             if (at != null && !seen.contains(at)) seen.add(at);
         });
-        h.succeedWhen(() -> h.assertTrue(seen.contains(clip), "no answer to the bow: it did " + seen));
+        h.succeedWhen(() -> h.assertTrue(seen.contains(clip), "no answer to the bow: it did " + seen + about(mob)));
     }
 
     /** One that is fought has no manners. */
     @GameTest(template = "empty5", batch = "great_antic_fight", timeoutTicks = 700)
     public static void aDragonInAFightDoesNoneOfIt(GameTestHelper h) {
         ClusterDragon d = dragon(h, false);
-        ServerPlayer p = TestPlayers.survivor(h, new Vec3(2.5, 1, -15.5));
+        ServerPlayer p = player(h, new Vec3(2.5, 1, -15.5));
         h.runAfterDelay(100, () -> d.hurt(d.damageSources().playerAttack(p), 1));
         h.onEachTick(() -> {
             if (h.getTick() < 110) return;

@@ -236,12 +236,41 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         if (phase % 5 == 0 || (focus != null && !focus.isAlive())) chooseFocus(sl);
         if (busyFor > 0 && busyAt != null) turnTo(busyAt);
         else if (heard != null && now >= heardFrom && hollow == null && state() != WARN) turnTo(heard);
+        else if (regarding()) turnTo(regards);
         else turnToward(lookAt);
         if (now > heardUntil) heard = null;
         if ((now + getId()) % Math.max(1, OnlookerConfig.strayCheckTicks()) == 0) gatherStray(sl);
         if ((now + getId()) % Math.max(1, OnlookerConfig.endermanCheckTicks()) == 0) turnEndermenAway(sl);
         if (busyFor > 0) busyFor--;
         else setState(lookAt == null ? IDLE : hollow != null && lookAt == hollow ? SHADOW : lookAt == focus ? WATCH : WARN);
+    }
+
+    /** Something it has gone to look at for itself (alive/antic), where from, and how many ticks it has been at it. */
+    private Vec3 regards = Vec3.ZERO, regardsFrom = Vec3.ZERO;
+    private int regardsUntil = -1, regarded;
+
+    /** It goes to {@code from} and looks at {@code at}, for as long as this is asked every tick. Returns the ticks it has been there, 0 on the way. */
+    public int regard(Vec3 at, Vec3 from, boolean begin) {
+        if (tickCount > regardsUntil) regarded = 0;
+        regards = at;
+        regardsFrom = from;
+        regardsUntil = tickCount + 2;
+        if (regarded > 0 || begin || from.distanceToSqr(position()) < 0.25) regarded++;
+        return regarded;
+    }
+
+    /** Ticks it has been at that. */
+    public int studied() {
+        return tickCount > regardsUntil ? 0 : regarded;
+    }
+
+    private boolean regarding() {
+        return tickCount <= regardsUntil && calm();
+    }
+
+    /** Nothing it ought to be at: no sculk under it, no stone to fill, nowhere to be. */
+    public boolean atLeisure() {
+        return calm() && sculk == null && seeking == null && !feeding() && !angry();
     }
 
     /** A dragon or an Elder Wyrm going by its flock: all of its eyes go with it. */
@@ -1000,6 +1029,14 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             int d = OnlookerConfig.wellDistance();
             wellNear = d <= 0 || bed != null || seeking != null ? null : BottledVoidMoteItem.nearestWell(sl, blockPosition(), d).orElse(null);
         }
+        if (regarding()) {
+            Vec3 way = regardsFrom.subtract(position());
+            double far = way.length();
+            Vec3 go = far < 0.02 ? Vec3.ZERO : way.scale(Math.min(OnlookerConfig.flyingSpeed() * 2.2, far * 0.12) / far);
+            setDeltaMovement(getDeltaMovement().add(go.subtract(getDeltaMovement()).scale(0.2)));
+            wanted = null;
+            return;
+        }
         if (--nextSteer <= 0 || wanted == null) {
             nextSteer = 10;
             Vec3 w = steer(sl);
@@ -1125,7 +1162,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     // ---- model (GeckoLib) ----
 
     private static final String MODEL = "onlooker";
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_scan", "idle_dilate", "idle_roll", "idle_sink");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_scan", "idle_dilate", "idle_roll", "idle_sink", "idle_lull", "idle_comb");
     private static final RawAnimation DRIFT = Anims.loop(MODEL, "drift");
     private static final RawAnimation WATCHING = Anims.loop(MODEL, "watch");
     private static final RawAnimation WARNING = Anims.loop(MODEL, "warn");

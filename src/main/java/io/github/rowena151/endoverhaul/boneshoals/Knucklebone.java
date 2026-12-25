@@ -192,6 +192,17 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity, Member 
         goalSelector.addGoal(5, new RandomLookAroundGoal(this));
     }
 
+    /** Right up to a place: the usual way ends a block short of it, and for one this small that is too far off to begin anything there. */
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(net.minecraft.world.level.Level level) {
+        return new net.minecraft.world.entity.ai.navigation.GroundPathNavigation(this, level) {
+            @Override
+            public boolean moveTo(double x, double y, double z, double speed) {
+                return moveTo(createPath(x, y, z, 0), speed);
+            }
+        };
+    }
+
     // ---- young ones ----
 
     private static final EntityDataAccessor<Boolean> BABY = SynchedEntityData.defineId(Knucklebone.class, EntityDataSerializers.BOOLEAN);
@@ -563,7 +574,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity, Member 
     // ---------------------------------------------------------------- animation
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), RUN = Anims.loop(MODEL, "run"), HIDDEN = Anims.loop(MODEL, "hidden"),
             HIDE = RawAnimation.begin().thenPlay(Anims.name(MODEL, "hide")).thenLoop(Anims.name(MODEL, "hidden")), OUT = Anims.hold(MODEL, "come_out"), DEATH = Anims.hold(MODEL, "death");
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_look", "idle_sift");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_look", "idle_sift", "idle_drowse", "idle_wipe", "idle_house");
     /** The clips' own speeds, blocks a second (scripts/models/knucklebone_anims.py prints them), and the speed from which it runs. */
     private static final double WALK_BPS = 0.75, RUN_BPS = 1.823, RUNS_FROM = 1.7;
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);

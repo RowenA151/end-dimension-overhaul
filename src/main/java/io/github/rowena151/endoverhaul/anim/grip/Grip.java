@@ -10,14 +10,22 @@ import org.joml.Vector3d;
  * over to the nearest hold, half the feet at a time. On a flat face {@link #rough} is 0 and its clips walk it as they always did.
  */
 public final class Grip {
-    /** What a kind is like, in blocks at scale 1. {@code height}: its middle over the ground; {@code reach}: how far about it feels for ground. */
-    public record Build(double height, double reach, double stride, double lift) {}
+    /** What a kind is like, in blocks at scale 1. {@code height}: its middle over the ground; {@code reach}: how far about it feels for ground;
+     * {@code lean}: how far (degrees) its body tips as it stands; on a wall it lies as the wall does;
+     * {@code curl}: the share of its bend a part takes that hangs past an edge with no ground in reach, so it goes on down (0: it stays straight). */
+    public record Build(double height, double reach, double stride, double lift, double lean, double curl) {
+        public Build(double height, double reach, double stride, double lift) {
+            this(height, reach, stride, lift, 180, 0);
+        }
+    }
 
     /** The creature this frame. {@code held}: it stands or clings; {@code climbing}: to a wall. */
     public record Body(double x, double y, double z, double yaw, double scale, double vx, double vy, double vz, boolean held, boolean climbing) {}
 
     /** How much a wall beside it counts while it walks past on the ground. */
     private static final double PASSING = 0.4;
+    /** The steepest a part that hangs past an edge gets. */
+    private static final double DOWN = Math.toRadians(82);
 
     private static final class Foot {
         final Vector3d at = new Vector3d(), from = new Vector3d(), hold = new Vector3d();
@@ -33,7 +41,7 @@ public final class Grip {
     private final Vector3d a = new Vector3d(), b = new Vector3d(), c = new Vector3d(), e = new Vector3d();
     private final Vector3d origin = new Vector3d(), move = new Vector3d();
     private final Quaterniond tilt = new Quaterniond(), turn = new Quaterniond();
-    private double over, wall, contact, rough, scale = 1, dt;
+    private double over, wall, contact, rough, scale = 1, dt, time;
     private boolean fresh = true;
 
     /** {@code feet}: how many; {@code joints}: how many {@link #bend}s it asks for. */
@@ -47,6 +55,7 @@ public final class Grip {
     /** Leans and seats the body for this frame, {@code dt} seconds after the last (0: drawn again). */
     public void body(Surface ground, Body in, double dt) {
         this.dt = dt = Math.min(dt, 0.1);
+        time += dt;
         scale = in.scale();
         double h = build.height() * scale, r = build.reach() * scale;
         mid.set(in.x(), in.y() + h, in.z());
@@ -65,6 +74,11 @@ public final class Grip {
             if (side < 0.05) aim.set(0, 1, 0);
             else aim.set(aim.x * 0.98 / side, -0.2, aim.z * 0.98 / side);
         }
+        double most = Math.toRadians(build.lean()), leant = Math.acos(Math.max(-1, Math.min(1, aim.y)));
+        if (!in.climbing() && leant > most) {
+            double side = Math.sin(most) / Math.hypot(aim.x, aim.z);
+            aim.set(aim.x * side, Math.cos(most), aim.z * side);
+        }
         double turning = up.angle(aim);
         if (fresh) up.set(aim);
         else up.lerp(aim, ease(11)).normalize();
@@ -74,7 +88,7 @@ public final class Grip {
         a.set(up).negate();
         double d = ground.ray(mid, a, r * 1.3);
         if (d < 0) d = ground.nearest(mid, a) ? a.sub(mid).negate().dot(up) : h;
-        d = Math.max(0.3 * h, Math.min(d, h + (0.35 * scale) * (1 - wall) + r * wall));
+        d = Math.max(0.3 * h, Math.min(d, h + (build.lean() < 180 ? 0.3 * h : 0.35 * scale) * (1 - wall) + r * wall));
         d = h + (d - h) * contact;
         over = fresh ? d : over + (d - over) * ease(14);
 
@@ -82,6 +96,19 @@ public final class Grip {
         tilt.rotationTo(0, 1, 0, up.x, up.y, up.z);
         turn.set(tilt).rotateY(Math.toRadians(180 - in.yaw()));
         if (hold > 0 && turning > Math.toRadians(8)) rough += (1 - rough) * ease(14);
+        fresh = false;
+    }
+
+    /** For one that turns itself to the face it is on: how it lies there now, instead of {@link #body}. {@code turned}: from its model to the world. */
+    public void lie(Vector3d at, Quaterniond turned, double scale, boolean held, double dt) {
+        this.dt = dt = Math.min(dt, 0.1);
+        this.scale = scale;
+        origin.set(at);
+        turn.set(turned);
+        turn.transform(up.set(0, 1, 0));
+        mid.set(at).fma(build.height() * scale, up);
+        contact = fresh ? held ? 1 : 0 : contact + ((held ? 1 : 0) - contact) * ease(9);
+        wall = 1;
         fresh = false;
     }
 
@@ -102,6 +129,16 @@ public final class Grip {
     /** 0 (on a flat face, or in the air: its clips move its legs) to 1 (its feet find their own holds). */
     public double rough() {
         return rough * contact;
+    }
+
+    /** How much it is held, 0 in the air to 1. */
+    public double contact() {
+        return contact;
+    }
+
+    /** The model's turn in the world: its lean and its yaw. */
+    public Quaterniond turn() {
+        return turn;
     }
 
     /** From the model (blocks) to the world. */
@@ -141,7 +178,9 @@ public final class Grip {
             if (!f.found) {
                 // Nothing to stand on: it hangs, feeling about for a hold.
                 f.step = -1;
-                f.at.lerp(a.fma(-0.3 * scale, up), ease(9));
+                double far = 0.18 * reach, t = time * 5 + i * 2.1;
+                a.fma(-0.2 * reach + far * Math.sin(t), up).fma(far * Math.sin(0.7 * t + i), turn.transform(c.set(0, 0, 1)));
+                f.at.lerp(a, ease(9));
                 continue;
             }
             double away = f.at.distance(f.hold), slack = speed > 0.15 ? stride : 0.3 * stride;
@@ -209,6 +248,10 @@ public final class Grip {
         if (contact > 0.05 && ground.out(a, about * scale, PASSING + (1 - PASSING) * wall, b)) {
             turn.transform(c.set(0, 0, -1)); // the way it faces
             want = Math.atan2(b.dot(c), b.dot(up)) - before;
+        } else if (contact > 0.05 && build.curl() > 0) {
+            // on down, but never back under the edge
+            double front = at.z < 0 ? 1 : -1, now = front * Math.asin(Math.max(-1, Math.min(1, -turn.transform(c.set(0, 0, -1)).y))) * (1 - wall);
+            want = front * Math.max(0, Math.min(build.curl() * limit, DOWN - now - front * before));
         }
         want = Math.max(-limit, Math.min(limit, want)) * contact;
         return bends[i] += (want - bends[i]) * ease(10);

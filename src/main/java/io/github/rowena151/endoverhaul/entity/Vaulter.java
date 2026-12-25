@@ -73,7 +73,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), CHARGE = Anims.loop(MODEL, "charge"),
             LEAP = Anims.hold(MODEL, "leap"), GLIDE = Anims.loop(MODEL, "glide"), SIT = Anims.loop(MODEL, "sit"), DEATH = Anims.hold(MODEL, "death"), LIES_FLAT = Anims.loop(MODEL, "cower");
 
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_rear", "idle_stretch", "idle_roll");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_rear", "idle_stretch", "idle_roll", "idle_itch", "idle_nod", "idle_listen");
     /** The walk clip's ground at controller speed 1 (scripts/models/vaulter_anims.py prints it): its ends hold at this. */
     private static final double WALK_BPS = 1.07, GALLOP_BPS = 2.56;
     private static final RawAnimation GALLOP = Anims.loop(MODEL, "gallop");

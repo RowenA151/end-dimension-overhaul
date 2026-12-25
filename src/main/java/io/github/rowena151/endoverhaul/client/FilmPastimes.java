@@ -24,6 +24,12 @@ final class FilmPastimes {
     private static Mob actor;
 
     static void stops(ServerLevel end, List<String> onlys, VisualPassTour.Sink sink) {
+        FilmGreatPastimes.stops(end, onlys, sink);
+        FilmSmallPastimes.stops(end, onlys, sink);
+        FilmWaterPastimes.stops(end, onlys, sink);
+        FilmMountPastimes.stops(end, onlys, sink);
+        FilmCrawlerPastimes.stops(end, onlys, sink);
+        FilmFirstPastimes.stops(end, onlys, sink);
         for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
             var key = BuiltInRegistries.ENTITY_TYPE.getKey(type);
             if (!key.getNamespace().equals(EndOverhaul.MODID)) continue;
@@ -55,6 +61,7 @@ final class FilmPastimes {
             sink.add(n + p.clip(), List.of("tick rate 10"), 50, () -> {
                 FilmTour.strike(end);
                 actor = FilmTour.bring(end, "endoverhaul:" + id, "", x + 0.5, z + 1.5, 160);
+                PastimeYard.ready(actor, p.clip());
                 FilmTour.fixed = null;
                 FilmTour.follow(actor);
                 if (first) FilmTour.roll("past-" + id);
@@ -76,7 +83,10 @@ final class FilmPastimes {
         sink.add(n + "set", List.of("tick rate 20", "gamemode creative @s", "clear @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + y + " " + (z - 6.5) + " 0 8"), 30, () -> set(end));
         sink.add(n + "roll", List.of("tick rate 10"), 400, () -> {
             cast.clear();
-            for (int i = 0; i < 3; i++) cast.add(FilmTour.bring(end, "endoverhaul:" + id, "", x - 1.5 + 2 * i, z + 2 + i % 2, 120 * i));
+            for (int i = 0; i < 3; i++) {
+                cast.add(FilmTour.bring(end, "endoverhaul:" + id, "", x - 1.5 + 2 * i, z + 2 + i % 2, 120 * i));
+                PastimeYard.ready(cast.get(i), i == 0 ? "" : "free_"); // one in irons, two without
+            }
             FilmTour.fixed = new Vec3(x + 0.5, y + 0.6, z + 2.5);
             FilmTour.roll("yard-" + id);
         });

@@ -74,7 +74,7 @@ public class Yoked extends CityKin {
     /** Stacks it carries for its friend. */
     private static final EntityDataAccessor<Integer> CARRIED = SynchedEntityData.defineId(Yoked.class, EntityDataSerializers.INT);
 
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_hitch", "idle_nod", "idle_strain", "idle_shift"), FREE_IDLES = Anims.idles(MODEL, "free_idle", "free_scent", "free_shake", "free_stretch", "free_heed");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_hitch", "idle_nod", "idle_strain", "idle_shift", "idle_chafe"), FREE_IDLES = Anims.idles(MODEL, "free_idle", "free_scent", "free_shake", "free_stretch", "free_heed", "free_cud", "free_itch");
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), FREE_WALK = Anims.loop(MODEL, "free_walk"), TROT = Anims.loop(MODEL, "trot"), KNEEL = Anims.loop(MODEL, "kneel"),
             HUNKER = Anims.loop(MODEL, "hunker"), DEATH = Anims.hold(MODEL, "death");
     /** Blocks a second its clips' feet are planted at (yoked_anims.py prints them), and the speed from which it trots. */
@@ -148,7 +148,7 @@ public class Yoked extends CityKin {
 
     @Override
     public boolean calm() {
-        return !isHunkered() && openedLeft <= 0;
+        return !isHunkered() && openedLeft <= 0 && !leftBehind();
     }
 
     @Override

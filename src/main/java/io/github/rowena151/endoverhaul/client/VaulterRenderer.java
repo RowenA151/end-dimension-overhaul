@@ -72,6 +72,7 @@ public class VaulterRenderer extends GeoEntityRenderer<Vaulter> implements Quick
         addRenderLayer(new NubLayer(this));
         addRenderLayer(new SaddleLayer<>(this, "vaulter"));
         shadowRadius = 0.9F;
+        new GroundFollow<Vaulter>(GroundRig.VAULTER).on((NamedGeoModel<Vaulter>) getGeoModel());
     }
 
     private static boolean riddenInFirstPerson(Vaulter v) {

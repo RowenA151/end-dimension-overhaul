@@ -65,9 +65,9 @@ public class VoidDrifter extends Animal implements io.github.rowena151.endoverha
             LEAP = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "leap"),
             LEAP_FALL = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "leap_fall"),
             DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
-    /** Drifting at rest: its main drift, a lazy roll, a yawn, a fan of its filaments, a dip of the head under the tears. */
+    /** Drifting at rest: its main drift, a lazy roll, a yawn, a fan of its filaments, a dip of the head under the tears, an itch, a nod, a shiver. */
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
-            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_roll", "drift_yawn", "drift_filaments", "drift_dip");
+            io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "drift", "drift_roll", "drift_yawn", "drift_filaments", "drift_dip", "drift_itch", "drift_nod", "drift_shiver");
     /** Client: in the air (a leap out of the tears, or thrown off a ledge), and coming down, checked once a tick. */
     private boolean inAir, falling;
     /** Client: its turn, smoothed (degrees a tick, + to the right), and the turn clip it plays (-1 left, 1 right, 0 none). */
@@ -575,7 +575,7 @@ public class VoidDrifter extends Animal implements io.github.rowena151.endoverha
             fallTicks = 0;
             resetFallDistance();
             // Steered: the rider's speed; drifting: a slow push forward. Friction 0.9 makes the top speed ten times this.
-            float push = ridden ? getSpeed() * 0.25F : isNoAi() || pod.still() ? 0.0F : (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * (pod.hurrying() ? 0.09 : 0.0375));
+            float push = ridden ? getSpeed() * 0.25F : isNoAi() || pod.still() || lying() ? 0.0F : (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * (pod.hurrying() ? 0.09 : 0.0375));
             // Just down from a leap and still going faster than it swims: it skims on, its speed fading slowly down to
             // its own top speed, rather than stopping dead in the tears.
             double top = push * 10.0, h = getDeltaMovement().horizontalDistance();
@@ -771,6 +771,8 @@ public class VoidDrifter extends Animal implements io.github.rowena151.endoverha
         }
         pod.tick();
         if (leaping) return; // up out of the tears: it keeps its heading till it is down
+        if (lie > 0) lie--;
+        if (floe != null && toFloe()) return;
         float podHeading;
         // Find a partner in love, or drift: a new heading now and then, and away from shores and walls.
         if (pod.guard().busy()) {
@@ -878,6 +880,83 @@ public class VoidDrifter extends Animal implements io.github.rowena151.endoverha
         double power = MobLifeConfig.breachPower() * (0.85 + random.nextDouble() * 0.3);
         setDeltaMovement(getDeltaMovement().x + fx * EndOverhaulConfig.drifterLeapForward() * power * 0.6, EndOverhaulConfig.drifterLeapPower() * power,
                 getDeltaMovement().z + fz * EndOverhaulConfig.drifterLeapForward() * power * 0.6);
+        return true;
+    }
+
+    /** Ticks it makes no way of its own; and the floe or shore it has gone up to for the feel of it: where it lies before it, which way it faces, and how long it has left for that. */
+    private int lie, floeTicks;
+    @Nullable private Vec3 floe;
+    private float floeYaw;
+    private boolean atFloe;
+
+    /** It lies where it is for {@code ticks}, as far as the tears let it. */
+    public void lieStill(int ticks) {
+        lie = ticks;
+    }
+
+    private boolean lying() {
+        return lie > 0 || atFloe;
+    }
+
+    /** Lying with its nose to a floe. If there is one near, it goes there now and then for being asked. */
+    public boolean atFloe() {
+        if (floe == null && shoreBackoff == 0 && random.nextInt(40) == 0) findFloe();
+        return floe != null && atFloe;
+    }
+
+    /** It has had enough of the floe. */
+    public void leaveFloe() {
+        floe = null;
+        atFloe = false;
+    }
+
+    /** An edge no higher than the tears, straight ahead or to a side, with tears all the way there. */
+    private void findFloe() {
+        double surface = tearsSurface(), half = getBbWidth() * 0.5;
+        if (Double.isNaN(surface)) return;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL.shuffledCopy(random)) {
+            for (int i = 1; i <= 10; i++) {
+                double x = getX() + d.getStepX() * i, z = getZ() + d.getStepZ() * i;
+                BlockPos p = BlockPos.containing(x, surface - 0.2, z);
+                if (isTears(level().getFluidState(p)) && tearsAt(x + d.getStepZ() * half, z - d.getStepX() * half) && tearsAt(x - d.getStepZ() * half, z + d.getStepX() * half)) continue;
+                if (i <= half || !level().getBlockState(p).isFaceSturdy(level(), p, d.getOpposite()) || !level().getBlockState(p.above()).getCollisionShape(level(), p.above()).isEmpty()) break;
+                double off = half + 0.05;
+                floe = new Vec3(d.getStepX() == 0 ? getX() : p.getX() + 0.5 - d.getStepX() * (0.5 + off), getY(), d.getStepZ() == 0 ? getZ() : p.getZ() + 0.5 - d.getStepZ() * (0.5 + off));
+                floeYaw = d.toYRot();
+                floeTicks = 400;
+                return;
+            }
+        }
+    }
+
+    /** A tick of going to the floe, or of lying at it; false once that is over. */
+    private boolean toFloe() {
+        if (--floeTicks <= 0 || hurtTime > 0 || isLeashed() || isInLove() || pod.withFriend() || pod.still() || pod.hurrying() || pod.rising()) {
+            leaveFloe();
+            return false;
+        }
+        Vec3 way = floe.subtract(position()).multiply(1, 0, 1);
+        double d = way.length();
+        boolean close = d < 2.5;
+        swimTo(close ? floeYaw : (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F, 20);
+        turnToDriftYaw();
+        if (close) {
+            lie = 2;
+            Vec3 v = getDeltaMovement();
+            double s = d < 0.03 ? 0 : Math.min(0.06, d * 0.2) / d;
+            setDeltaMovement(way.x * s, v.y, way.z * s);
+        }
+        if (!atFloe && d < 0.12 && Math.abs(Mth.wrapDegrees(floeYaw - getYRot())) < 4) {
+            atFloe = true;
+            floeTicks = 200;
+            io.github.rowena151.endoverhaul.alive.antic.Pastimes.ask(this, "floe_sniff");
+        }
+        return true;
+    }
+
+    /** Whether the tears are open round {@code (x, z)}, {@code r} blocks out. */
+    public boolean openTears(double x, double z, double r) {
+        for (int i = 0; i < 8; i++) if (!tearsAt(x + r * Math.cos(i * Math.PI / 4), z + r * Math.sin(i * Math.PI / 4))) return false;
         return true;
     }
 

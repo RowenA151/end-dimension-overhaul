@@ -46,7 +46,7 @@ public final class CubeCompany extends Goal {
     private int sprang;
 
     /** What two of them do together. */
-    public enum Way { GREET, PLAY, CLIMB }
+    public enum Way { GREET, PLAY, CLIMB, PRESS }
 
     public CubeCompany(TearCube cube) {
         this.cube = cube;
@@ -162,8 +162,8 @@ public final class CubeCompany extends Goal {
         for (TearCube c : cube.level().getEntitiesOfClass(TearCube.class, cube.getBoundingBox().inflate(r, 3, r), c -> c != cube && !cube.canJoin(c))) {
             CubeCompany o = c.company();
             if (o == null || c.tickCount < o.companyReady || !cube.hasLineOfSight(c) || !TearCubeSeekGoal.footing(cube.level(), cube.position(), c.position())) continue;
-            boolean small = cube.getSize() <= 2 && c.getSize() <= 2;
-            if (climbs(c) ? meet(c, Way.CLIMB) : o.climbs(cube) ? o.meet(cube, Way.CLIMB) : meet(c, small ? Way.PLAY : Way.GREET)) return true;
+            boolean small = cube.getSize() <= 2 && c.getSize() <= 2, even = cube.getSize() == c.getSize() && cube.getRandom().nextInt(5) < 2;
+            if (climbs(c) ? meet(c, Way.CLIMB) : o.climbs(cube) ? o.meet(cube, Way.CLIMB) : meet(c, even ? Way.PRESS : small ? Way.PLAY : Way.GREET)) return true;
         }
         return false;
     }
@@ -330,7 +330,27 @@ public final class CubeCompany extends Goal {
                 if (met > 236) part();
             }
             case CLIMB -> climb(o);
+            case PRESS -> press(o);
         }
+    }
+
+    /** Face against face, and they stick; it takes a pull from both to get them apart. */
+    private void press(TearCube o) {
+        Vec3 way = o.position().subtract(cube.position()).multiply(1, 0, 1);
+        way = way.lengthSqr() < 1.0E-4 ? Vec3.ZERO : way.normalize();
+        if (met < 16) { // they creep up to each other
+            if (gap(o) > 0.12) cube.setDeltaMovement(way.x * 0.05, cube.getDeltaMovement().y, way.z * 0.05);
+            return;
+        }
+        if (met == 16) {
+            io.github.rowena151.endoverhaul.alive.antic.Antics.play(cube, "press_play", 80);
+            cube.playSound(ModSounds.TEAR_CUBE_SQUISH.get(), 0.5F, 0.9F);
+        }
+        if (met == 66 && TearCubeSeekGoal.footing(cube.level(), cube.position(), cube.position().subtract(way.scale(1.5)))) {
+            cube.setDeltaMovement(way.x * -0.16, cube.getDeltaMovement().y, way.z * -0.16);
+            cube.playSound(ModSounds.TEAR_CUBE_SQUISH.get(), 0.7F, 1.5F);
+        }
+        if (met > 100) part();
     }
 
     private void climb(TearCube o) {

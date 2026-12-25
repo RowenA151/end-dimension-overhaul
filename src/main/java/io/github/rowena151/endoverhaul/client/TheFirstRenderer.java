@@ -40,6 +40,7 @@ public class TheFirstRenderer extends GeoEntityRenderer<TheFirst> implements Qui
             }
         });
         shadowRadius = 0.4F;
+        new GroundFollow<TheFirst>(GroundRig.TALL).sized(e -> 1).on((NamedGeoModel<TheFirst>) getGeoModel());
         // What it carries (a Gatherer's block for a cairn, a Mender's chorus): held in its right hand.
         addRenderLayer(new software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer<>(this) {
             @Override

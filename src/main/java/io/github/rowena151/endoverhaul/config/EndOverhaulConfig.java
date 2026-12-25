@@ -2105,7 +2105,7 @@ public final class EndOverhaulConfig {
         ANIM_LIFE = b.comment("Whether creatures get the life layer over their clips (client): heads that look at you, breathing, blinking, tails and tendrils that trail their motion.").define("lifeLayer", true);
         CLIP_EASE = b.comment("Ticks a creature takes to ease out of a clip that ends or is cut short: a greeting, a blow, a flinch (client; 0: it jumps back at once).").defineInRange("clipEaseTicks", 5, 0, 40);
         ANIM_LIFE_STRENGTH = b.comment("How strongly the life layer moves creatures (1 as made; 0.5 calmer; 2 exaggerated).").defineInRange("lifeStrength", 1.0, 0.0, 3.0);
-        ANIM_GRIP = b.comment("Crawlers within this many blocks of you lean round edges and corners, and each foot finds its own hold on uneven ground (client; 0: only their clips move them).").defineInRange("crawlerGripRange", 40.0, 0.0, 256.0);
+        ANIM_GRIP = b.comment("Creatures within this many blocks of you follow the ground they stand on: they bend down over an edge, tip on steps and slabs, and each foot finds its own hold (client; 0: only their clips move them).").defineInRange("groundFollowRange", 40.0, 0.0, 256.0);
         STIR_CHANCE = b.comment("Chance per second that a calm dragon curled up on its perch stirs: it gets up, looks about, stretches, and lies down again.").defineInRange("dragonStirChance", 0.01, 0.0, 1.0);
         STIR_MIN = b.comment("Fewest ticks a stirring dragon stays up before it curls up again.").defineInRange("dragonStirMinTicks", 300, 20, 12000);
         STIR_MAX = b.comment("Most ticks a stirring dragon stays up.").defineInRange("dragonStirMaxTicks", 700, 20, 12000);
@@ -3983,7 +3983,7 @@ public final class EndOverhaulConfig {
     private static ModConfigSpec.IntValue CLIP_EASE;
     public static int clipEaseTicks() { return safe(CLIP_EASE, 5); }
     public static boolean animLife() { return safeB(ANIM_LIFE, true); }
-    public static double crawlerGripRange() { return safeD(ANIM_GRIP, 40.0); }
+    public static double groundFollowRange() { return safeD(ANIM_GRIP, 40.0); }
     public static double animLifeStrength() { return safeD(ANIM_LIFE_STRENGTH, 1.0); }
     public static double dragonStirChance() { return safeD(STIR_CHANCE, 0.01); }
     public static int dragonStirMin() { return safe(STIR_MIN, 300); }

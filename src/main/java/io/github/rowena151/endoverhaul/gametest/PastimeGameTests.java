@@ -30,6 +30,7 @@ public class PastimeGameTests {
     public static Collection<TestFunction> everyKindKeepsItselfBusy() {
         List<TestFunction> out = new ArrayList<>();
         for (EntityType<?> type : Antics.potterers()) {
+            if (GreatPastimeGameTests.KINDS.contains(type)) continue; // on ground of their own
             String id = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
             int ticks = Pastimes.of(type).stream().mapToInt(p -> p.ticks() + 260).sum() + 200;
             out.add(new TestFunction("past_" + id, "past_" + id, EndOverhaul.MODID + ":empty5", Rotation.NONE, ticks, 0, true, h -> busy(h, type)));
@@ -39,7 +40,11 @@ public class PastimeGameTests {
 
     private static void busy(GameTestHelper h, EntityType<?> type) {
         MobLifeWaterGameTests.force(h, true);
-        PastimeYard.lay((p, s) -> h.setBlock(p.offset(MIDDLE), s));
+        if (type == io.github.rowena151.endoverhaul.registry.ModDrifters.VOID_DRIFTER.get()) PastimeYard.sea((p, s) -> h.setBlock(p.offset(MIDDLE), s));
+        else if (PastimeYard.swims(type.create(h.getLevel()))) {
+            boolean wet = type.create(h.getLevel()) instanceof io.github.rowena151.endoverhaul.waterkin.WaterKin;
+            PastimeYard.tank(wet, (p, s) -> h.setBlock(p.offset(MIDDLE), s));
+        } else PastimeYard.lay((p, s) -> h.setBlock(p.offset(MIDDLE), s));
         List<Pastime> left = new ArrayList<>(Pastimes.of(type));
         Mob[] it = {null};
         String[] seen = {"nothing"};
@@ -47,15 +52,15 @@ public class PastimeGameTests {
             if (left.isEmpty()) return;
             String clip = left.getFirst().clip();
             if (it[0] == null) { // a new one for each, from the middle
-                it[0] = (Mob) type.create(h.getLevel());
-                it[0].moveTo(h.absoluteVec(Vec3.atBottomCenterOf(MIDDLE)));
-                it[0].setPersistenceRequired();
-                h.getLevel().addFreshEntity(it[0]);
+                it[0] = PastimeYard.actor(h.getLevel(), type, clip, h.absoluteVec(Vec3.atBottomCenterOf(MIDDLE)));
             }
             if (Pastimes.at(it[0]) != null) seen[0] = Pastimes.at(it[0]);
             if (clip.equals(Pastimes.doing(it[0]))) {
                 left.removeFirst();
-                it[0].discard();
+                PastimeYard.remove(h.getLevel(), it[0]);
+                it[0] = null;
+            } else if (Pastimes.at(it[0]) == null && it[0].tickCount > 160) { // wandered off, and won't find the place any more
+                PastimeYard.remove(h.getLevel(), it[0]);
                 it[0] = null;
             } else if (Pastimes.at(it[0]) == null && it[0].tickCount % 10 == 5) Pastimes.ask(it[0], clip);
         });

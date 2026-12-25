@@ -165,7 +165,7 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
         boolean called = pulled == null && tickCount < calledUntil && calm() && !windingUp();
         if (called) want = toward(calledTo, calledFast);
         if (pulled != null) want = pulled; // to its mate, to food in a hand, or after a grown one
-        if (pulled != null || !touching()) want = keepIn(want);
+        if (pulled != null || !touching() && !(called && calledClose && wet(calledTo.add(0, getBbHeight() / 2, 0)))) want = keepIn(want);
         Vec3 now = getDeltaMovement();
         if (now.distanceToSqr(course) > 0.0004) course = now; // knocked, thrown or stopped by a wall
         course = course.lerp(want, grip());
@@ -176,6 +176,7 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
 
     private static final double CALLED_SPEED = 0.09;
     private int calledUntil;
+    private boolean calledClose;
     private double calledFast = CALLED_SPEED;
     private Vec3 calledTo = Vec3.ZERO, regards = Vec3.ZERO;
 
@@ -186,10 +187,17 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
 
     /** The same, at {@code fast} blocks a tick. */
     public void call(Vec3 at, Vec3 look, int ticks, double fast) {
+        calledClose = false;
         calledFast = fast;
         calledTo = at;
         regards = look;
         calledUntil = tickCount + ticks;
+    }
+
+    /** The same, and it means to touch what is there. */
+    public void callClose(Vec3 at, Vec3 look, int ticks, double fast) {
+        call(at, look, ticks, fast);
+        calledClose = true;
     }
 
     /** On dry land: it flops, as vanilla's fish do, but back toward water if there is any near. */

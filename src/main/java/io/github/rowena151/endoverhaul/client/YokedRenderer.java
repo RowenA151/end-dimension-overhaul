@@ -16,6 +16,7 @@ public class YokedRenderer extends GeoEntityRenderer<Yoked> implements QuickCube
     public YokedRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("yoked"));
         shadowRadius = 1.0F;
+        new GroundFollow<Yoked>(GroundRig.YOKED).sized(e -> 1).on((NamedGeoModel<Yoked>) getGeoModel());
         addRenderLayer(new MaskGlowLayer<>(this)); // its eyes
         addRenderLayer(new GlowLayer<>(this, LookConfig.CITY_GLOW::get));
     }

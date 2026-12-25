@@ -174,6 +174,12 @@ final class School {
         for (Skyfish f : members) f.takePlace(nextSlot++);
     }
 
+    /** Whether two of it are at a game now. */
+    boolean plays() {
+        for (Skyfish f : members) if (f.company().along()) return true;
+        return false;
+    }
+
     int size() {
         return members.size();
     }

@@ -35,7 +35,7 @@ import software.bernie.geckolib.animation.RawAnimation;
 public class Deepwisp extends WaterKin {
     private static final String MODEL = "deepwisp";
     private static final RawAnimation DEATH = Anims.hold(MODEL, "death");
-    private static final Anims.Idles SINK = Anims.idles(MODEL, "sink", "sink_gather", "sink_shimmer");
+    private static final Anims.Idles SINK = Anims.idles(MODEL, "sink", "sink_gather", "sink_shimmer", "sink_ripple", "sink_stretch");
     /** Entity event: it throws up what is over it; a player's own client moves them. */
     private static final byte THROW = 71;
 

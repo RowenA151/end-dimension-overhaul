@@ -82,6 +82,18 @@ final class FilmHerds {
         meet(end, onlys, "duet", "endoverhaul:tear_frog", "", "minecraft:frog", "", 4, 420, sink);
         meet(end, onlys, "house", "endoverhaul:shellless_shulker", "", "endoverhaul:knucklebone", "", 5, 300, sink);
         meet(end, onlys, "brew", "endoverhaul:chorus_moth", "", "endoverhaul:end_brewer", ",BrewState:1,BrewTicks:2000,Potion:\"minecraft:swiftness\"", 5, 560, sink);
+        meet(end, onlys, "wrestle", "endoverhaul:vaulter", "", "endoverhaul:vaulter", "", 6, 320, sink);
+        meet(end, onlys, "hoops", "endoverhaul:vaulter", "", "endoverhaul:vaulter", ",Age:-24000", 6, 420, sink);
+        meet(end, onlys, "brows", "endoverhaul:breath_grazer", "", "endoverhaul:breath_grazer", "", 6, 420, sink);
+        meet(end, onlys, "under", "endoverhaul:shellless_shulker", "", "endoverhaul:shellless_shulker", "", 3, 260, sink);
+        meet(end, onlys, "lodger", "endoverhaul:shellless_shulker", "", "endoverhaul:shellward", "", 4, 300, sink);
+        meet(end, onlys, "porter", "endoverhaul:wick", ",Open:1b", "endoverhaul:yoked", ",Open:1b,Loaded:0b", 6, 280, sink);
+        meet(end, onlys, "palms", "endoverhaul:stilled", ",Free:1b,Worn:0b", "endoverhaul:stilled", ",Free:1b,Worn:0b", 5, 280, sink);
+        meet(end, onlys, "inspect", "endoverhaul:custodian", ",Domain:" + io.github.rowena151.endoverhaul.city.EndCities.NO_DOMAIN + "L", "endoverhaul:stilled", "", 6, 300, sink);
+        meet(end, onlys, "fence", "endoverhaul:scutter", "", "endoverhaul:scutter", "", 4, 380, sink);
+        meet(end, onlys, "clamber", "endoverhaul:scutter", "", "endoverhaul:scutter", "", 4, 260, sink);
+        meet(end, onlys, "tussle", "endoverhaul:shardmole", "", "endoverhaul:shardmole", "", 4, 280, sink);
+        meet(end, onlys, "spiral", "endoverhaul:chorus_moth", "", "endoverhaul:chorus_moth", "", 4, 330, sink);
         meet(end, onlys, "nose", "minecraft:fox", "", "endoverhaul:scutter", "", 5, 330, sink);
         if (wanted(onlys, "film-uses-")) uses(end, sink);
         // by role, and awake: an "antic-" film brings a creature as it is made
