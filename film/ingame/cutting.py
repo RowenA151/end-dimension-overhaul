@@ -2,7 +2,7 @@
 In a film: music='grove_grown_thick' (a file of assets/endoverhaul/sounds/music), bed='ambient/domain/loop' (or a file of ours: 'film/audio/sfx/hill.mp3'; bedloud=.35); a shot's title, text, and in its {more}:
 keep=2.6 (only the take's first seconds), fade=(in, out) seconds, slow=2 (half speed), sound=[(time, 'endoverhaul:sounds/...ogg', loudness)], quiet=1 (without the game's sounds), hush=.5 (them, but softer).
 For a film joined out of others' takes (reel.py), also: skip=1.5 (without the take's first seconds; every other time in the shot counts from there), dir='...' (where its take lies), card=[(from, to, words, style)] (lettering in the
-middle of the picture; Style lines below), count=[(t, number), ...] (a height that runs along in the corner, 'Y 421'), gamma=1.8 (its picture brighter by that power, for a night sky) and glass=1 (seen through a spyglass, with the game's own
+middle of the picture; Style lines below), count=[(t, number), ...] (a height that runs along in the corner, 'Y 421'), wind=(from, loudness) (the air round open wings), gamma=1.8 (its picture brighter by that power, for a night sky) and glass=1 (seen through a spyglass, with the game's own
 frame round it), voice=[(time, who, words, file)] (somebody of the picture speaks, with the words under it), a shot without a see and an eye, black=1 (nothing), and of the film
 score=[(piece, at, skip, length, loudness, in, out)] (several pieces of music, each with its own way in and out) and credits=1 (it writes its credits itself, on a card)."""
 import csv, glob, json, math, os, shutil, subprocess, tempfile, zipfile
@@ -102,6 +102,11 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     missing = set(); spoken = []
     for s, b, e in zip(shots, begin, ends):
         for t, path, g in s['more'].get('sound', []): lay(b + t, load(where(path)), g, g, length)
+        if s['more'].get('wind'):  # the game's own sound of open wings, which starts silent and so is in no list of sounds; it runs round, each round laid over the end of the last
+            t, g = s['more']['wind']; air = load(where('minecraft:sounds/item/elytra/elytra_loop.ogg')); k = int(.5 * RATE); n = int((e - b - t + .4) * RATE); long = np.zeros((n + len(air), *air.shape[1:]), np.float32)
+            up = np.linspace(0, 1, k, dtype=np.float32).reshape(-1, *[1] * (air.ndim - 1)); one = air.copy(); one[:k] *= np.sqrt(up); one[-k:] *= np.sqrt(up[::-1])
+            for i in range(0, n, len(one) - k): long[i:i + len(one)] += one[:len(long) - i]
+            lay(b + t, long, g, g, e - .3)
         if s['more'].get('black'): continue
         d = folder(s); hush = s['more'].get('hush', 1); t0 = s['more'].get('skip', 0) + json.load(open(f'{d}/shot.json'))['t'][0]; slow = float(s['more'].get('slow', 1))
         rows = [] if s['more'].get('quiet') else list(csv.reader(open(f'{d}/sounds.tsv'), delimiter='\t'))
