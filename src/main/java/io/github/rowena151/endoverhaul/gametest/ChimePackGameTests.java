@@ -191,6 +191,39 @@ public final class ChimePackGameTests {
         });
     }
 
+    /** One that dashes in and is caught by a light turns and runs for the dark, whoever's turn it is. */
+    @GameTest(template = "empty27", batch = "chimelight", timeoutTicks = 900)
+    public static void aChimePackLeavesOneThatLightsALamp(GameTestHelper h) {
+        int[] lit = {0, 0};
+        hunt(h, 25, 25, MIDDLE, FOUR, (s, t) -> {
+            for (ChimeCrawler c : s.pack) c.setBurstCooldown(1000);
+            if (lit[0] == 0 && t > 60 && s.pack.stream().anyMatch(c -> c.hasTurn() && c.distanceTo(s.prey) < 3)) {
+                lit[0] = t;
+                h.setBlock(new BlockPos(12, 3, 12), Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 15));
+            }
+            if (lit[0] > 0) for (ChimeCrawler c : s.pack) if (c.isBright(c.blockPosition())) lit[1]++;
+            h.assertTrue(lit[0] > 0 && t > lit[0] + 200, "still watching");
+            EndOverhaul.LOGGER.info("CHIMEPACK light: {} ticks in it", lit[1]);
+            if (lit[1] > 45) throw wrong(h, "they stay in the light: " + lit[1]);
+        });
+    }
+
+    /** Magma Blocks beside its prey: they go round, and one that slides onto them gets off (lava's light alone keeps them off). */
+    @GameTest(template = "empty27", batch = "chimemagma", timeoutTicks = 900)
+    public static void aChimePackKeepsOffMagma(GameTestHelper h) {
+        int[] burnt = {0};
+        hunt(h, 25, 25, MIDDLE, FOUR, (s, t) -> {
+            if (h.getBlockState(new BlockPos(9, 0, 12)).is(Blocks.STONE)) for (int x = 8; x <= 10; x++) for (int z = 10; z <= 14; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.MAGMA_BLOCK);
+            for (ChimeCrawler c : s.pack) {
+                c.setBurstCooldown(1000);
+                if (c.getBlockStateOn().is(Blocks.MAGMA_BLOCK)) burnt[0]++;
+            }
+            h.assertTrue(t > 500, "still watching");
+            EndOverhaul.LOGGER.info("CHIMEPACK magma: {} ticks on it", burnt[0]);
+            if (burnt[0] > 45) throw wrong(h, "they stay on the magma: " + burnt[0]);
+        });
+    }
+
     /** While one rings, no other bites, and they stand clear of it. */
     @GameTest(template = "empty27", batch = "chimebrace", timeoutTicks = 600)
     public static void aChimePackGivesTheOneThatRingsRoom(GameTestHelper h) {

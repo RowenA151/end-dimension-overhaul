@@ -26,6 +26,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -167,13 +168,14 @@ final class ChimePack {
         return room = free >= 12 * CrawlerCombatConfig.ringRoom();
     }
 
-    /** Could it stand at {@code at}, a block higher or lower, or up to {@code drop} blocks lower? */
+    /** Could it stand at {@code at} without burning, a block higher or lower, or up to {@code drop} blocks lower? */
     private boolean stands(Vec3 at, double drop) {
         double w = me.getBbWidth() / 2 - 0.05;
         for (int up = 0; up <= 1; up++) {
             AABB box = new AABB(at.x - w, at.y + up + 0.05, at.z - w, at.x + w, at.y + up + me.getBbHeight(), at.z + w);
             if (!me.level().noBlockCollision(me, box)) continue;
             if (me.level().noBlockCollision(me, new AABB(at.x - 0.3, at.y + up - drop, at.z - 0.3, at.x + 0.3, at.y + up + 0.05, at.z + 0.3))) return false;
+            if (me.level().getBlockStates(new AABB(box.minX, box.minY - 0.9, box.minZ, box.maxX, box.minY + 0.5, box.maxZ)).anyMatch(WalkNodeEvaluator::isBurningBlock)) return false;
             return !me.isBright(BlockPos.containing(at.x, at.y + up + 0.1, at.z)) || me.isBright(me.blockPosition());
         }
         return false;
@@ -207,12 +209,12 @@ final class ChimePack {
     /**
      * Where to run while it dashes in over open ground, or null: its prey, in a curve the way the pack goes round. Not by the
      * game's paths: they lead one as wide as this along the corners of blocks, half a block to the south-east of where it means
-     * to go, and so the whole pack ended up on that side of its prey.
+     * to go, and so the whole pack ended up on that side of its prey. One caught in the light is on its way out of it.
      */
     @Nullable
     private Vec3 dashTo() {
         LivingEntity t = me.getTarget();
-        if (!dashing || t == null || Math.abs(t.getY() - me.getY()) > 0.6) return null;
+        if (!dashing || t == null || me.isBright(me.blockPosition()) || Math.abs(t.getY() - me.getY()) > 0.6) return null;
         Vec3 in = t.position().subtract(me.position()).multiply(1, 0, 1);
         double far = in.length();
         for (double d = 0.7; d < far; d += 0.7) if (!stands(me.position().add(in.scale(d / far)), 1.2)) return null;
@@ -325,6 +327,12 @@ final class ChimePack {
             if (far < 1.0E-3) off = new Vec3(1, 0, 0);
             off = off.normalize();
             if (!me.onGround()) return; // still coming down from its spring
+            if (WalkNodeEvaluator.isBurningBlock(me.getBlockStateOn())) for (int i = 0; i < 8; i++) { // it slid onto what burns: off it again
+                Vec3 to = new Vec3(1, 0, 0).yRot(i * Mth.PI / 4);
+                if (!stands(me.position().add(to.scale(1.2)), 1.2)) continue;
+                me.step(to, CrawlerCombatConfig.dartSpeed());
+                return;
+            }
             ChimeCrawler ringer = ringer();
             if (ringer != null) {
                 Vec3 from = me.position().subtract(ringer.position()).multiply(1, 0, 1);

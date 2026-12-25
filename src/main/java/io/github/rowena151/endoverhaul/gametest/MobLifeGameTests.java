@@ -201,7 +201,7 @@ public class MobLifeGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "moblife_nest", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "moblife_nest", timeoutTicks = 600) // it may be up a wall when its nest is set down
     public static void aChimeCrawlerSleepsAtItsNest(GameTestHelper h) {
         pen(h, 6);
         for (int x = -5; x < 10; x++) for (int z = -5; z < 10; z++) for (int y = 1; y < 5; y++)
