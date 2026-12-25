@@ -56,7 +56,7 @@ SHINES = {"anchored": "e", "drift": "345v", "upfall": "45", "pinned": "56"}
 WORN_SHINES = {"drift": "5", "upfall": "5"}
 ARMOR = ("helmet", "chestplate", "leggings", "boots")
 LOOSE = ("drift", "hushed", "upfall")  # specks of these that touch nothing hang in the air and move
-GEAR = {  # the outline each kind was drawn for: gear of another shape gets its edge lined instead (client/EnhanceArt)
+GEAR = {  # the outline each kind was drawn for: gear of another shape gets thin bands across it instead (client/EnhanceArt)
     "sword": "iron_sword", "pickaxe": "iron_pickaxe", "axe": "iron_axe", "shovel": "iron_shovel", "hoe": "iron_hoe", "bow": "bow", "bow_drawn": "bow_pulling_1",
     "bow_full": "bow_pulling_2", "crossbow": "crossbow_standby", "crossbow_loaded": "crossbow_arrow", "mace": "mace", "trident": "trident", "slingshot": None, "slingshot_held": "",
     "helmet": "iron_helmet", "chestplate": "iron_chestplate", "leggings": "iron_leggings", "boots": "iron_boots", "elytra": "elytra", "shield": "", "trident_held": ""}
@@ -80,7 +80,7 @@ def specks(rows, solid):
                 if n in todo:
                     todo.remove(n)
                     edge.append(n)
-        if len(island) <= 2 and not island & solid:
+        if len(island) <= 2 and not any((x + i, y + j) in solid for x, y in island for i, j in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))):
             out |= island
     return out
 
@@ -103,7 +103,7 @@ def sheet():
             for col, e in enumerate(PAL):
                 if e not in by:
                     continue
-                loose = specks(by[e], solid) if e in LOOSE and solid and kind not in ARMOR else set()
+                loose = specks(by[e], body) if e in LOOSE and kind not in ARMOR else set()
                 for y, row in enumerate(by[e]):
                     for x, c in enumerate(row):
                         if c != ".":

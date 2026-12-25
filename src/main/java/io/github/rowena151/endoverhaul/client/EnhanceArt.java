@@ -10,6 +10,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.enhance.Enhancement;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -154,14 +155,26 @@ final class EnhanceArt {
     Drawing drawing(TextureAtlasSprite icon, String kind, Enhancement e, int zone) {
         return laid.computeIfAbsent(new Laid(icon.contents().name(), kind, e, zone), key -> {
             int[][] p = cut((e.ordinal() * 3 + zone) * CELL, kinds.get(kind).y, CELL, CELL);
-            boolean changed = false;
-            for (int y = 0; y < CELL; y++) for (int x = 0; x < CELL; x++) if (p[y][x] >>> 24 != 0 && !beside(p[y][x]) && !solid(icon, x, y)) {
-                p[y][x] = 0;
-                changed = true;
+            int[][] all = p.clone();
+            p = new int[CELL][CELL];
+            for (int y = 0; y < CELL; y++) for (int x = 0; x < CELL; x++) if (!beside(all[y][x]) && solid(icon, x, y)) p[y][x] = all[y][x];
+            // a claw stays where it still touches the item, and a second link where the first does
+            for (int link = 0; link < 2; link++) {
+                int[][] before = Arrays.stream(p).map(int[]::clone).toArray(int[][]::new);
+                for (int y = 0; y < CELL; y++) for (int x = 0; x < CELL; x++) if (all[y][x] >>> 24 != 0 && beside(all[y][x]) && holds(icon, before, x, y)) p[y][x] = all[y][x];
             }
+            boolean changed = !Arrays.deepEquals(all, p);
             Drawing drawn = drawing(kind, e, zone);
             return changed ? new Drawing(new Shape(p, 0, CELL, 1 / 64F), drawn.loose()) : drawn;
         });
+    }
+
+    /** Whether the item, or something already beside it, is next to this place, corners too. */
+    private static boolean holds(TextureAtlasSprite icon, int[][] kept, int x, int y) {
+        for (int v = Math.max(0, y - 1); v <= Math.min(CELL - 1, y + 1); v++) for (int u = Math.max(0, x - 1); u <= Math.min(CELL - 1, x + 1); u++) {
+            if (solid(icon, u, v) || kept[v][u] >>> 24 != 0) return true;
+        }
+        return false;
     }
 
     /** Whether a pixel is one outside the gear. */
@@ -220,12 +233,22 @@ final class EnhanceArt {
             int[] ramp = shades.get(e);
             for (float at : zone == 0 ? new float[] {0.82F, 0.7F} : new float[] {zone == 1 ? 0.45F : 0.15F}) {
                 int along = Math.round(least + (most - least) * at);
-                List<int[]> band = new ArrayList<>();
-                for (int x = 0; x < CELL; x++) if (solid(icon, x, x + CELL - 1 - along)) band.add(new int[] {x, x + CELL - 1 - along});
+                List<int[]> band = across(icon, along);
+                for (int i = 1; band.isEmpty() && i < 4; i++) { // a thin staff lies on every second one only
+                    band = across(icon, along - i);
+                    if (band.isEmpty()) band = across(icon, along + i);
+                }
                 for (int i = Math.max(0, (band.size() - WIDEST) / 2); i < Math.min(band.size(), (band.size() + WIDEST) / 2); i++) out[band.get(i)[1]][band.get(i)[0]] = ramp[Math.max(1, 4 - Math.abs(2 * i + 1 - band.size()) / 2)] & 0xFFFFFF | 254 << 24;
             }
             return new Shape(out, 0, CELL, 1 / 64F);
         });
+    }
+
+    /** The icon's own pixels on one line across it, {@code along} from the lower left corner. */
+    private static List<int[]> across(TextureAtlasSprite icon, int along) {
+        List<int[]> out = new ArrayList<>();
+        for (int x = 0; x < CELL; x++) if (solid(icon, x, x + CELL - 1 - along)) out.add(new int[] {x, x + CELL - 1 - along});
+        return out;
     }
 
     /** Pixels made solid. The origin is {@code left}, {@code foot} pixels from the upper left corner; a unit is a sixteenth of a block; up is +y. */
@@ -293,10 +316,11 @@ final class EnhanceArt {
         void draw(PoseStack.Pose pose, VertexConsumer to, float half, boolean front, int light, int overlay) {
             int lit = LightTexture.pack(Math.max(LightTexture.block(light), 13), LightTexture.sky(light));
             for (float[] f : faces) {
-                if (front && f[2] < 0 && f[6] < 0 && f[10] < 0 && f[14] < 0) continue;
-                float foot = f[23] > 0 ? Math.min(THIN, half) : half;
+                boolean beside = f[23] > 0, cut = front && !beside; // what is beside the gear is seen from behind too
+                if (cut && f[2] < 0 && f[6] < 0 && f[10] < 0 && f[14] < 0) continue;
+                float foot = beside ? Math.min(THIN, half) : half;
                 for (int i = 0; i < 16; i += 4)
-                    to.addVertex(pose, f[i] / 16, f[i + 1] / 16, (front && f[i + 2] < 0 ? half : f[i + 2] * (foot + f[i + 3])) / 16).setColor(f[16], f[17], f[18], 1).setUv(f[i] * sheen, -f[i + 1] * sheen)
+                    to.addVertex(pose, f[i] / 16, f[i + 1] / 16, (cut && f[i + 2] < 0 ? half : f[i + 2] * (foot + f[i + 3])) / 16).setColor(f[16], f[17], f[18], 1).setUv(f[i] * sheen, -f[i + 1] * sheen)
                             .setOverlay(overlay).setLight(f[19] > 0 ? lit : light).setNormal(pose, f[20], f[21], f[22]);
             }
         }

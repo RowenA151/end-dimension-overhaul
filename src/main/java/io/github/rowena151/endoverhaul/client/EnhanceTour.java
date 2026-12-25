@@ -62,7 +62,7 @@ final class EnhanceTour {
         }
         // every kind of gear at level III in the round, turned so that its thickness shows; and the tools nobody drew a design for (other mods' too, if they are there)
         String[][] racks = {{"diamond_sword", "diamond_pickaxe", "iron_axe", "netherite_shovel", "golden_hoe", "bow"}, {"crossbow", "trident", "mace", "shield", "endoverhaul:slingshot", "endoverhaul:pith_slingshot"},
-                {"shears", "flint_and_steel", "fishing_rod", "brush", net.neoforged.fml.ModList.get().isLoaded("farmersdelight") ? "farmersdelight:diamond_knife" : "warped_fungus_on_a_stick", "carrot_on_a_stick"}};
+                net.neoforged.fml.ModList.get().isLoaded("farmersdelight") ? new String[] {"shears", "fishing_rod", "farmersdelight:diamond_knife"} : new String[] {"shears", "fishing_rod"}};
         for (int half = 0; half < racks.length; half++) for (int from = 0; from < all.length; from += 4) {
             List<String> rack = new ArrayList<>(List.of("kill @e[tag=enh]", "kill @e[type=minecraft:armor_stand]", "kill @e[type=minecraft:item]", END + "fill " + (x - 9) + " " + (y + 1) + " " + (z + 7) + " " + (x + 9) + " " + (y + 8) + " " + (z + 7) + " minecraft:light_blue_terracotta",
                     "item replace entity @s weapon.mainhand with minecraft:air", END + "tp @s " + (x + 0.5) + " " + (y + 1) + " " + (z + 2.5) + " 0 0"));
@@ -73,6 +73,16 @@ final class EnhanceTour {
                         + "\",count:1,components:{\"endoverhaul:enhancements\":[" + on + "," + on + "," + on + "]}}}");
             }
             sink.add("enh-rack-" + (half * 2 + from / 4), rack, 25, () -> { view(CameraType.FIRST_PERSON); Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true); });
+        }
+        // the shields by themselves, near and from the side, then from behind
+        for (boolean back : new boolean[] {false, true}) {
+            List<String> shields = new ArrayList<>(List.of("kill @e[tag=enh]"));
+            for (int i = 0; i < all.length; i++) {
+                String on = '"' + all[i].getSerializedName() + '"';
+                shields.add(END + "summon minecraft:item_display " + (x + 3.5 - i % 4 * 2) + " " + (y + 3.6 - i / 4 * 2) + " " + (z + 5.6) + " {Tags:[\"enh\"],Rotation:[" + (back ? 145 : -35) + "f,0f],brightness:{sky:15,block:15},item:{id:\"minecraft:shield\",count:1,components:{\"endoverhaul:enhancements\":["
+                        + on + "," + on + "," + on + "]}}}");
+            }
+            sink.add("enh-rack-shields" + (back ? "-back" : ""), shields, 25, null);
         }
         sink.add("enh-rack-off", List.of("kill @e[tag=enh]", END + "fill " + (x - 9) + " " + (y + 1) + " " + (z + 7) + " " + (x + 9) + " " + (y + 8) + " " + (z + 7) + " minecraft:air"), 5, null);
         sink.add("enh-horn", List.of("item replace entity @s weapon.mainhand with endoverhaul:breath_horn[endoverhaul:breaths=8]"), 25, () -> use(true));

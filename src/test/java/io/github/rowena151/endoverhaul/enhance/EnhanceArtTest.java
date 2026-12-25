@@ -56,8 +56,8 @@ class EnhanceArtTest {
         List<String> thick = new ArrayList<>();
         for (String kind : kinds.keySet()) for (int e = 0; e < ENHANCEMENTS.size() && pictures(kind) == 3; e++) {
             int top = kinds.getAsJsonArray(kind).get(0).getAsInt(), height = kinds.getAsJsonArray(kind).get(1).getAsInt(), painted = 0, beside = 0, deepest = 0;
-            for (int y = 0; y < height; y++) for (int x = 0; x < 48; x++) {
-                int alpha = sheet.getRGB(e * 48 + x, top + y) >>> 24;
+            for (int y = 0; y < height; y++) for (int x = 0; x < 96; x++) { // the fixed ones, then the loose ones
+                int alpha = sheet.getRGB(e * 48 + x % 48 + (x < 48 ? 0 : 336), top + y) >>> 24;
                 if (alpha == 0) continue;
                 painted++;
                 if ((255 - alpha & 32) != 0) beside++;
