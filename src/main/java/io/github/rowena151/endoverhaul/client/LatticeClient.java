@@ -131,14 +131,19 @@ public final class LatticeClient {
 
     /**
      * Whether the game and every mod in it should hear nothing of a key ({@code KeysInLatticeMixin}): in a ride only Esc, F3
-     * with what it is held for, and {@link #stillAnswers} do. A key held on the way in is still let go of.
+     * with what it is held for, and {@link #stillAnswers} do. A key held on the way in or out is still let go of.
      */
     public static boolean dropsKey(int key, int scanCode, int action) {
-        if (action == GLFW.GLFW_RELEASE) return DROPPED.remove(key);
+        if (action == GLFW.GLFW_RELEASE) {
+            if (!DROPPED.remove(key) || !riding()) return false;
+            // The game counts a held key as down again by itself whenever a screen closes (KeyMapping.setAll).
+            KeyMapping.set(InputConstants.getKey(key, scanCode), false);
+            return true;
+        }
         if (!riding() || key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_F3
                 || InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_F3)
                 || anyAnswers(k -> k.matches(key, scanCode))) return false;
-        DROPPED.add(key);
+        if (action == GLFW.GLFW_PRESS) DROPPED.add(key);
         return true;
     }
 
@@ -156,6 +161,7 @@ public final class LatticeClient {
      * death or a change of world, which would strand the player.
      */
     private static boolean refuses(Screen s) {
+        if (s == null) return false; // another mod may have set none
         if (s instanceof AbstractContainerScreen<?> || s instanceof GuideScreen) return true;
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen != null) return false;
