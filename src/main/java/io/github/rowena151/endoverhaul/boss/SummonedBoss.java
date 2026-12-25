@@ -407,6 +407,20 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
         return false;
     }
 
+    /** Where what it leaves can lie: at {@code at}, on the nearest ground there is, or by whoever fought it. */
+    protected Vec3 leaves(Vec3 at) {
+        footing = at;
+        Vec3 to = backUp();
+        if (groundUnder(to.add(0, 1, 0), 24)) return to;
+        Vec3 near = to;
+        return level().players().stream().filter(p -> fighters.has(p.getUUID()) && groundUnder(p.position(), 24)).min(java.util.Comparator.comparingDouble(p -> p.distanceToSqr(near))).map(Entity::position).orElse(to);
+    }
+
+    /** Whether somebody near enough has struck it within {@code ticks}. */
+    protected boolean struckIn(int ticks) {
+        return lastBlow > 0 && tickCount - lastBlow < ticks;
+    }
+
     /** Where it last stood, or if that ground is gone the nearest there is. */
     private Vec3 backUp() {
         if (groundUnder(footing.add(0, -0.5, 0), 1)) return footing;

@@ -358,6 +358,10 @@ public final class EndOverhaulClient {
             if (mc.level != null && mc.player != null && !mc.isPaused()) io.github.rowena151.endoverhaul.boss.WyrmBack.client(mc.player);
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut out) -> io.github.rowena151.endoverhaul.boss.WyrmBack.leave());
+        // the world that is left tells its creatures nothing
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload gone) -> {
+            if (gone.getLevel().isClientSide()) io.github.rowena151.endoverhaul.boss.WyrmBack.leave();
+        });
         TripClient.register(); // the First-sight trip (2026-12-21): End horizon figures, the charge pings, the price on the XP bar
         UpfallClient.register(); // change plan 2026-12-20 (E2): flipped gravity
         WaymastLampsClient.register(); // Dec 21: the Waymast lamps

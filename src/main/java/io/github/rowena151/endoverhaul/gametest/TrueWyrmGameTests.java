@@ -204,6 +204,44 @@ public class TrueWyrmGameTests {
         });
     }
 
+    @GameTest(template = "empty27", batch = "true_wyrm_rush", timeoutTicks = 200)
+    public static void aLevelRushHurtsWhomItMeets(GameTestHelper h) {
+        TrueWyrm w = wyrm(h);
+        ServerPlayer p = tough(h, MID.add(0, 40, 24)); // as if on a pillar, on the line of its jaws
+        p.setNoGravity(true);
+        h.runAfterDelay(5, () -> {
+            w.moveTo(p.getX(), p.getY() - 1, p.getZ() - 24, 0, 0);
+            w.lay();
+            w.setTarget(p);
+            w.begin(h.getLevel(), TrueWyrm.RUSH, p);
+        });
+        h.succeedWhen(() -> {
+            h.assertFalse(w.laden(), "whoever is before its jaws counts as on its back");
+            h.assertTrue(p.getHealth() < p.getMaxHealth(), "it goes through them and does nothing");
+            w.discard();
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "true_wyrm_killed", timeoutTicks = 300)
+    public static void whoeverKillsItFromItsBackIsSetDown(GameTestHelper h) {
+        TrueWyrm w = wyrm(h);
+        ServerPlayer p = tough(h, MID);
+        p.setOnGround(true);
+        h.runAfterDelay(20, () -> p.moveTo(w.top(30, 0, 0).add(0, -0.1, 0)));
+        h.runAfterDelay(30, () -> {
+            h.assertTrue(w.laden(), "they are not on it");
+            w.setHealth(1);
+            star(w, 1).hurt(h.getLevel().damageSources().playerAttack(p), 100);
+            h.assertTrue(w.isDeadOrDying(), "it is not dead");
+        });
+        h.runAfterDelay(33, () -> h.assertTrue(p.getDeltaMovement().subtract(0, p.getDeltaMovement().y, 0).length() > 0.05 || p.getDeltaMovement().y < 0, "nothing brings them back: " + p.getDeltaMovement()));
+        h.runAfterDelay(35, () -> {
+            h.assertFalse(w.laden(), "they still count as on its back");
+            w.discard();
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty27", batch = "wyrm_star", timeoutTicks = 200)
     public static void aWyrmStarLetsOneFly(GameTestHelper h) {
         floor(h);

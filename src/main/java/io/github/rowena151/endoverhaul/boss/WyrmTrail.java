@@ -100,34 +100,36 @@ public final class WyrmTrail {
         int p = (count - 1) * MARK;
         double dx = x - marks[p], dy = y - marks[p + 1], dz = z - marks[p + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
         double ux = marks[p + 3], uy = marks[p + 4], uz = marks[p + 5];
-        if (d > 1e-5) {
-            dx /= d;
-            dy /= d;
-            dz /= d;
-            double k = ux * dx + uy * dy + uz * dz;
-            ux -= k * dx;
-            uy -= k * dy;
-            uz -= k * dz;
-            // toward the sky, the more the flatter it swims; from straight upside down over its side
-            double level = Math.max(0, 1 - Math.abs(dy)), w = 0.2 * level * Math.min(1, d);
-            double sx = -dy * dx, sy = 1 - dy * dy, sz = -dy * dz;
-            if (ux * sx + uy * sy + uz * sz < -0.98 * Math.sqrt(sx * sx + sy * sy + sz * sz)) {
-                sx -= dz;
-                sz += dx;
-            }
-            ux += w * sx;
-            uy += w * sy;
-            uz += w * sz;
-            double l = Math.sqrt(ux * ux + uy * uy + uz * uz);
-            if (l > 1e-6) {
-                ux /= l;
-                uy /= l;
-                uz /= l;
-            } else {
-                ux = 0;
-                uy = 1;
-                uz = 0;
-            }
+        if (d < 1e-5) { // it hangs still, and needs no mark for that
+            lastStep = 0;
+            return;
+        }
+        dx /= d;
+        dy /= d;
+        dz /= d;
+        double k = ux * dx + uy * dy + uz * dz;
+        ux -= k * dx;
+        uy -= k * dy;
+        uz -= k * dz;
+        // toward the sky, the more the flatter it swims; from straight upside down over its side
+        double level = Math.max(0, 1 - Math.abs(dy)), w = 0.2 * level * Math.min(1, d);
+        double sx = -dy * dx, sy = 1 - dy * dy, sz = -dy * dz;
+        if (ux * sx + uy * sy + uz * sz < -0.98 * Math.sqrt(sx * sx + sy * sy + sz * sz)) {
+            sx -= dz;
+            sz += dx;
+        }
+        ux += w * sx;
+        uy += w * sy;
+        uz += w * sz;
+        double l = Math.sqrt(ux * ux + uy * uy + uz * uz);
+        if (l > 1e-6) {
+            ux /= l;
+            uy /= l;
+            uz /= l;
+        } else {
+            ux = 0;
+            uy = 1;
+            uz = 0;
         }
         add(x, y, z, ux, uy, uz);
     }

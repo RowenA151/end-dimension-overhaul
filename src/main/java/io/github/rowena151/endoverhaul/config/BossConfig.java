@@ -95,7 +95,7 @@ public final class BossConfig {
         WYRM_ON_HEAD = b.defineInRange("headDamage", 0.6, 0.0, 1.0);
         WYRM_RUSH = b.comment("Damage of its jaws as it comes straight at somebody.").defineInRange("rushDamage", 14.0, 0.0, 1000.0);
         WYRM_RUSH_SPEED = b.defineInRange("rushSpeed", 1.45, 0.3, 3.0);
-        WYRM_BREATH = b.comment("Damage of its breath, every eight ticks.").defineInRange("breathDamage", 4.0, 0.0, 1000.0);
+        WYRM_BREATH = b.comment("Damage of its breath, every ten ticks.").defineInRange("breathDamage", 4.0, 0.0, 1000.0);
         WYRM_DIVE = b.comment("Damage of its coming down on somebody from above, and how far round them.").defineInRange("diveDamage", 17.0, 0.0, 1000.0);
         WYRM_DIVE_RADIUS = b.defineInRange("diveRadius", 4.0, 0.5, 16.0);
         WYRM_SHAKES = b.comment("Ticks somebody is on its back before it shakes itself.").defineInRange("shakesAfterTicks", 130, 0, 12000);

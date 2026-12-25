@@ -85,9 +85,11 @@ public final class WyrmBack {
         for (ServerPlayer p : level.players()) {
             if (!modClient(p)) step(p, THEIRS.computeIfAbsent(p.getUUID(), id -> new Seat()));
             for (TrueWyrm w : all) {
-                if (!p.isAlive() || p.isSpectator() || p.isPassenger() || p.isFallFlying() || p.getAbilities().flying || !w.reaches(p.position(), 6)) continue;
+                if (w.isDeadOrDying() || !p.isAlive() || p.isSpectator() || p.isPassenger() || p.isFallFlying() || p.getAbilities().flying || !w.reaches(p.position(), 6)) continue;
                 double[] at = w.locate(p.position());
                 double high = at[2] - WyrmRules.back(at[0]);
+                // not whoever is before its jaws, nor whoever stands on an island it swims past
+                if (!over(at[0]) || p.onGround() && !level.noBlockCollision(p, p.getBoundingBox().move(0, -0.1, 0))) continue;
                 // the server's wyrm is a few ticks ahead of what they stand on
                 if (Math.abs(at[1]) > WyrmRules.width(at[0]) / 2 + 1.5 || high < -3 || high > LEAP + 1) continue;
                 w.carries(p);

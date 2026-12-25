@@ -197,7 +197,7 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
         return trail.at(behind, 1 - partial, to);
     }
 
-    private void lay() {
+    public void lay() {
         double r = getYRot() * Mth.DEG_TO_RAD;
         dir = new Vec3(-Math.sin(r), 0, Math.cos(r));
         trail.lay(getX(), getY() + HALF, getZ(), dir.x, dir.z);
@@ -531,6 +531,7 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
         w.placeParts();
         if (by != null) w.ground.put(by.getUUID(), by.position());
         w.footing = by == null ? at : by.position();
+        level.getChunkSource().addRegionTicket(KEEP, w.chunkPosition(), 3, w.chunkPosition());
         if (!level.addFreshEntity(w)) return null;
         w.arrive();
         return w;
@@ -585,12 +586,17 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
     }
 
     private int actAt;
-    private boolean gaped;
+    /** {@code again}: it was saved as it arrived, and has to begin that anew. */
+    private boolean gaped, again;
 
     // ---------------------------------------------------------------- the fight
 
     @Override
     protected void fight(ServerLevel sl) {
+        if (again) {
+            again = false;
+            arrive();
+        }
         if (home == null) home = position().add(0, -4, 0);
         if (footing == null) footing = home;
         keep(sl);
@@ -730,9 +736,10 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
     }
 
     private void rush(ServerLevel sl, LivingEntity foe, int t) {
+        if (along == null) along = dir;
         Vec3 at = foe.getBoundingBox().getCenter(), to = at.subtract(centre());
         boolean before = to.dot(along) > 0 && t < 60;
-        if (before) from = centre();
+        if (before || from == null) from = centre();
         Vec3 goal = before ? at.add(foe.getDeltaMovement().multiply(4, 0, 4)) : centre().add(along.scale(20)).add(0, 3, 0);
         swim(sl, goal, BossConfig.rushSpeed(), before ? 1.5 : 3, !before);
         look(null);
@@ -838,7 +845,7 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
                 break;
             }
         }
-        if (t % 8 == 4)
+        if (t % 10 == 4) // no sooner: a second blow of the same strength would not be felt
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new AABB(mouth, mouth.add(aimed.scale(far))).inflate(4), this::mayHurt)) {
                 Vec3 to = e.getBoundingBox().getCenter().subtract(mouth);
                 double d = to.dot(aimed);
@@ -1007,7 +1014,7 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
     private void fallen(ServerLevel sl) {
         for (ServerPlayer p : sl.players()) {
             UUID id = p.getUUID();
-            if (!canFight(p) || tooFar(p) || p.isPassenger()) {
+            if (!canFight(p) || tooFar(p) || p.isPassenger() || p.isShiftKeyDown() && !laden(p)) { // whoever sneaks wants to fall
                 borne.remove(id);
                 continue;
             }
@@ -1033,14 +1040,14 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
             boolean there = to.y < 0.6 && Math.hypot(to.x, to.z) < 1.2;
             if (there || p.isFallFlying() || tickCount - since > 300) {
                 borne.remove(id);
-                p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, there ? 15 : 80, 0, false, false, true));
+                p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, there ? 15 + (int) Math.max(0, -to.y * 12) : 80, 0, false, false, true));
                 if (there) {
                     p.setDeltaMovement(0, -0.1, 0);
                     p.hurtMarked = true;
                 }
                 continue;
             }
-            double up = Mth.clamp(to.y * 0.12 + 0.27, 0.05, 1.35), over = 0.12; // 0.27: what they fall meanwhile
+            double up = Mth.clamp(to.y * 0.12 + 0.27, -0.45, 1.35), over = 0.12; // 0.27: what they fall meanwhile
             if (to.y > 0.6 && Math.hypot(to.x, to.z) > 1.5) up = Math.min(up, 0.25);
             Vec3 flat = new Vec3(to.x, 0, to.z);
             double pace = Math.min(0.9, flat.length() * over);
@@ -1073,7 +1080,7 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
 
     /** Whom it goes for: one it can get at rather than one on its back, and not always the same. */
     private void choose(ServerLevel sl) {
-        List<ServerPlayer> all = sl.getPlayers(p -> canFight(p) && canAttack(p) && !tooFar(p) && !p.isInvisible());
+        List<ServerPlayer> all = sl.getPlayers(p -> canFight(p) && canAttack(p) && !tooFar(p));
         List<ServerPlayer> off = all.stream().filter(p -> !laden(p)).toList();
         if (off.isEmpty()) off = all;
         if (off.isEmpty()) return;
@@ -1173,9 +1180,10 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
         return Mth.clamp(WyrmRules.LINKS - (int) ((deathTime + partial - FADES) / FADE_EACH), 0, WyrmRules.LINKS);
     }
 
-    /** The land where it is stays awake, however near they have set their world to end: it would hang there, or never leave a thing. */
+    /** While anybody fights it the land where it is stays awake, however near they have set their world to end: it would hang there, or never leave a thing. */
     private void keep(ServerLevel sl) {
-        if (tickCount % 20 == 0) sl.getChunkSource().addRegionTicket(KEEP, chunkPosition(), 3, chunkPosition());
+        if (tickCount % 20 != 0) return;
+        if (act() == ARRIVE || isDeadOrDying() || getTarget() != null || struckIn(600)) sl.getChunkSource().addRegionTicket(KEEP, chunkPosition(), 3, chunkPosition());
     }
 
     /** It turns its face up, slows, and comes apart from the tail on, as a skin does that nobody is in. */
@@ -1183,10 +1191,14 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
     protected void dying(ServerLevel sl, int t) {
         keep(sl);
         if (t == 1) {
+            // it was fought from its back: whoever is there is set down where they came from
+            for (UUID id : aboard.keySet()) if (ground.containsKey(id)) borne.putIfAbsent(id, tickCount);
+            aboard.clear();
             stars[0] = stars[1] = stars[2] = 0;
             syncStars();
             look(null);
         }
+        fallen(sl);
         Vec3 c = centre(), flat = new Vec3(dir.x, 0, dir.z);
         flat = flat.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : flat.normalize();
         swim(sl, c.add(flat.scale(10)).add(0, t < 40 ? 8 : 16, 0), Math.max(0.16, 0.6 - t * 0.006), 2, true);
@@ -1201,7 +1213,8 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
         if (t != DEATH_TICKS - 2) return;
         flakes(sl, c, 60, 1.6);
         sl.sendParticles(ModWeather.VOID_SPARK.get(), c.x, c.y, c.z, 60, 1, 1, 1, 0.2);
-        if (footing == null) footing = stage();
+        for (UUID id : borne.keySet()) if (sl.getPlayerByUUID(id) instanceof ServerPlayer p) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0, false, false, true));
+        footing = leaves(footing == null ? stage() : footing);
         deathTime = DEATH_TICKS - 2;
         dropAllDeathLoot(sl, killedBy == null ? damageSources().generic() : killedBy);
         sl.sendParticles(ModWeather.VOID_SPARK.get(), footing.x, footing.y + 1, footing.z, 40, 0.3, 1.6, 0.3, 0.03);
@@ -1240,6 +1253,11 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
     public void addAdditionalSaveData(@NotNull CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         for (int i = 0; i < stars.length; i++) tag.putDouble("Star" + i, stars[i]);
+        if (act() == ARRIVE && crystal != null) {
+            tag.putDouble("LightX", crystal.x);
+            tag.putDouble("LightY", crystal.y);
+            tag.putDouble("LightZ", crystal.z);
+        }
         if (home != null) {
             tag.putDouble("HomeX", home.x);
             tag.putDouble("HomeY", home.y);
@@ -1252,6 +1270,10 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
         super.readAdditionalSaveData(tag);
         for (int i = 0; i < stars.length; i++) if (tag.contains("Star" + i)) stars[i] = tag.getDouble("Star" + i);
         syncStars();
+        if (tag.contains("LightY")) {
+            crystal = new Vec3(tag.getDouble("LightX"), tag.getDouble("LightY"), tag.getDouble("LightZ"));
+            again = true;
+        }
         if (tag.contains("HomeY")) home = new Vec3(tag.getDouble("HomeX"), tag.getDouble("HomeY"), tag.getDouble("HomeZ"));
     }
 

@@ -73,20 +73,20 @@ Eighty blocks of the sky's oldest creature, with ground and chorus grown on its 
 
 **Its back can be stood on** (`boss/WyrmBack`). It carries along and turns whoever stands there, walks there or jumps there; whoever walks at its side goes up it. Nobody sneaking steps off its edge.
 
-**Fighting it.** 480 health. Its scales take most of a blow. Its three stars take 85 damage each, in full from a blade and about two thirds from an arrow, and it writhes when one goes out. With all three out its scales no longer help it, and it is faster.
+**Fighting it.** 480 health. Its scales take most of a blow. Its three stars take 85 damage each: a blade does half as much again to them, an arrow about its own damage, and it writhes when one goes out. With all three out its scales no longer help it, and it is faster.
 
 | It does | Damage | What to do |
 | --- | --- | --- |
 | It gets into line, roars and comes straight at somebody | 14 | Go sideways. Its back goes by right after |
 | It goes slowly by, its back level with your feet | | Get on |
-| It draws in its breath, then breathes as it goes over | 4 every eight ticks | Get off the line, or under something |
+| It draws in its breath, then breathes as it goes over | 4 every ten ticks | Get off the line, or under something |
 | It winds round and round the island | | Get on, or shoot at a star |
 | It climbs out of sight above and comes down | 17 | Be away from where you stood |
 | Somebody is on it for some seconds: its scales stand up, then it rolls all the way over, link after link | 4 | Sneak to hold on. Whoever does not is thrown off |
 
-Whoever falls off the place is borne up again by the wind of it and set down where they last stood.
+Whoever falls off the place is borne up again by the wind of it and set down where they last stood, also from its back as it dies. Whoever sneaks as they fall is left alone.
 
-**What it leaves: the Wyrm Star.** Every player within 48 blocks of it can fly as in Creative; on a full beacon within 128. Whoever flies out of its reach comes down slowly. It lies where whoever fought it last stood on the ground, never in the void.
+**What it leaves: the Wyrm Star.** Every player within 48 blocks of it can fly as in Creative; on a full beacon within 128. Whoever flies out of its reach comes down slowly. The dragons' chains hold a flier by a star as they hold wings: near a Chain Post of a living domain, and in a sky still shut to them. It lies where whoever fought it last stood on the ground, never in the void.
 
 - Code: `boss/TrueWyrm` (acts), `boss/WyrmRules` (measures, pure maths), `boss/WyrmTrail` (the way its body goes, pure), `boss/WyrmBack` (standing on it: each client carries its own player), `boss/WyrmStarBlock`, `client/TrueWyrmRenderer` (lays its links along the trail).
 - Model, clips: `scripts/models/true_wyrm.py`, `true_wyrm_anims.py`: the clips move only its head. Music: `boss_true_wyrm`.

@@ -3,6 +3,10 @@ package io.github.rowena151.endoverhaul.boss;
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.BossConfig;
+import io.github.rowena151.endoverhaul.config.SkyConfig;
+import io.github.rowena151.endoverhaul.domain.Grounding;
+import io.github.rowena151.endoverhaul.dragonwing.DragonwingElytraItem;
+import io.github.rowena151.endoverhaul.skylayer.SkyRuntime;
 import io.github.rowena151.endoverhaul.registry.ModBosses;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
@@ -96,7 +100,7 @@ public class WyrmStarBlock extends BossBlock {
         int range = crowned(level, pos) ? BossConfig.starBeaconRange() : BossConfig.starRange(), n = 0;
         Vec3 at = pos.getCenter();
         for (ServerPlayer p : level.players()) {
-            if (p.isSpectator() || !p.isAlive() || p.distanceToSqr(at) > (double) range * range) continue;
+            if (p.isSpectator() || !p.isAlive() || p.distanceToSqr(at) > (double) range * range || chained(level, p)) continue;
             n++;
             var flight = p.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
             if (flight == null) continue;
@@ -108,6 +112,13 @@ public class WyrmStarBlock extends BossBlock {
             LIFTED.put(p.getUUID(), level.getServer().getTickCount());
         }
         return n;
+    }
+
+    /** The dragons' chains hold whoever flies, on wings or by a star: in a living domain, and in a sky still shut to them. */
+    private static boolean chained(ServerLevel level, ServerPlayer p) {
+        if (level.dimension() != Level.END || p.isCreative()) return false;
+        if (SkyConfig.skyChain() && p.getY() > SkyConfig.chainFloor() && !SkyRuntime.unchained(p)) return true;
+        return !DragonwingElytraItem.wornBy(p) && Grounding.holdingPost(level, p.position()).isPresent();
     }
 
     /** Out of its reach: not a fall. Public for tests. */
