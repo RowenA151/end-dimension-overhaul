@@ -98,6 +98,10 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   `sink` (`ticks`, under 30) then `swallow` takes whoever stands in the liquid, `surface` is the coming out. `begin` works for the First's own goals (`VigilGoal`, `RimGoal`). Example: `films/pl_well.py`.
 - Another dimension: a shot takes `dim='endoverhaul:dead_lattice'` (everything else as usual). `ask stray` (or `"stray grotto"`, `crystal`, `lantern`, `heart`, `breach`) finds the nearest Stray Doorway
   of each cave, makes the Strayed Hall behind it and lists its platforms, doors, cores and vaults. The halls are only made then, in that order, so a film of them has `first='stray'`. A plain command in `does` runs in the Overworld: put `execute in ... run` before it. Example: `films/dg_strayed_halls.py`.
+- A dragon that attacks by itself: `(t, dict(do='assault', tag='dragon', what='STARFALL_DIVE', **{'with': 'traveler'}))` begins one of the Sovereign's own attacks (`BREATH_SWEEP`, `TALON_RAKE` ...) and makes a summoned dragon its domain's own, or it would be gone after five seconds (`films/trailer_own.py`).
+  Killing it breaks up the storm over its land for good: film that last, or in a copy of the world.
+- One of the First speaks over a shot: `voice=[(second, who, words, file)]`; words on the picture or on black: `card=[(from, to, words, style)]`, `black=1`. A long film out of many others' shots is a plan like `films/trailer.py`, cut by `film/ingame/reel.py`.
+- Older land for dungeons and caves whose place has moved: `station.py ... overlay=FOLDER`, or `film/ingame/overlay.py FOLDER` (region files of an older world laid into the film world).
 - With a graphics card: `python film/ingame/station.py FILM samples=8` does everything on that computer and packs the pictures.
 - `pack='none'` films the plain game, `pack='NAME.zip'` another shader pack from `run-film/shaderpacks`.
 

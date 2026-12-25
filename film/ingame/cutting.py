@@ -1,6 +1,9 @@
 """Joins a take's shots into a film (stage.py cut): the game's own sounds where and when they played, music, a bed of air, titles and credits.
 In a film: music='grove_grown_thick' (a file of assets/endoverhaul/sounds/music), bed='ambient/domain/loop' (or a file of ours: 'film/audio/sfx/hill.mp3'; bedloud=.35); a shot's title, text, and in its {more}:
-keep=2.6 (only the take's first seconds), fade=(in, out) seconds, slow=2 (half speed), sound=[(time, 'endoverhaul:sounds/...ogg', loudness)], quiet=1 (without the game's sounds)."""
+keep=2.6 (only the take's first seconds), fade=(in, out) seconds, slow=2 (half speed), sound=[(time, 'endoverhaul:sounds/...ogg', loudness)], quiet=1 (without the game's sounds), hush=.5 (them, but softer).
+For a film joined out of others' takes (reel.py), also: skip=1.5 (without the take's first seconds; every other time in the shot counts from there), dir='...' (where its take lies), card=[(from, to, words, style)] (lettering in the
+middle of the picture; Style lines below), voice=[(time, who, words, file)] (somebody of the picture speaks, with the words under it), a shot without a see and an eye, black=1 (nothing), and of the film
+score=[(piece, at, skip, length, loudness, in, out)] (several pieces of music, each with its own way in and out) and credits=1 (it writes its credits itself, on a card)."""
 import csv, glob, json, math, os, shutil, subprocess, tempfile, zipfile
 import numpy as np
 import acting
@@ -26,14 +29,24 @@ def dry(x, tail=.5):
     return (out / 1.5)[n:n + len(x), None].astype(np.float32)
 
 
+def spoken_for(x):
+    """Where the words of a line end and only its hall goes on, in samples: a little after the last tenth of a second that is half as loud as the loudest."""
+    n = RATE // 10; loud = np.sqrt((x[:len(x) // n * n, 0].reshape(-1, n) ** 2).mean(1)); return min(len(x), int((np.flatnonzero(loud > .4 * loud.max())[-1] + 1) * n + .5 * RATE))
+
+
 def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0):
-    idx = index(); work = tempfile.mkdtemp(); shots = [s for s in F.list if (not only or s['name'] in only.split(',')) and glob.glob(f'{take}/{s["name"]}/s*.jpg')]
+    folder = lambda s: s['more'].get('dir') or f'{take}/{s["name"]}'
+    idx = index(); work = tempfile.mkdtemp(); shots = [s for s in F.list if (not only or s['name'] in only.split(',')) and (s['more'].get('black') or glob.glob(f'{folder(s)}/s*.jpg'))]
     lost = [s['name'] for s in F.list if s not in shots]
     if lost and not only: print('without the shots not filmed yet:', ', '.join(lost))
     fps = None; begin, length, pics = [], 0.0, []
+    if any(s['more'].get('black') for s in shots):
+        some = next(sorted(glob.glob(f'{folder(s)}/s*.jpg'))[0] for s in shots if not s['more'].get('black'))
+        subprocess.run(['ffmpeg', '-v', 'error', '-i', some, '-vf', 'lutyuv=y=0:u=128:v=128', '-q:v', '2', f'{work}/black.jpg'], check=True)  # as large as the others, or the join breaks
     for s in shots:
-        p = sorted(glob.glob(f'{take}/{s["name"]}/s*.jpg')); each = s['dur'] * float(s['more'].get('slow', 1)) / len(p)
-        fps = fps or round(len(p) / s['dur']); p = p[:round(len(p) * s['more'].get('keep', s['dur']) / s['dur'])]; begin.append(length); pics += [(q, each) for q in p]; length += each * len(p)
+        if s['more'].get('black'): n = round(s['dur'] * 24); begin.append(length); pics += [(f'{work}/black.jpg', 1 / 24)] * n; length += n / 24; continue
+        p = sorted(glob.glob(f'{folder(s)}/s*.jpg')); each = s['dur'] * float(s['more'].get('slow', 1)) / len(p); skip = s['more'].get('skip', 0)
+        fps = max(fps or 0, round(len(p) / s['dur'])); p = p[round(len(p) * skip / s['dur']):round(len(p) * (skip + s['more'].get('keep', s['dur'])) / s['dur'])]; begin.append(length); pics += [(q, each) for q in p]; length += each * len(p)
     ends = begin[1:] + [length]
     with open(f'{work}/p.txt', 'w', encoding='utf-8') as f:
         for q, e in pics: f.write(f"file '{os.path.abspath(q)}'\nduration {e:.6f}\n")
@@ -67,35 +80,38 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
 
     missing = set(); spoken = []
     for s, b, e in zip(shots, begin, ends):
-        d = f'{take}/{s["name"]}'; t0 = json.load(open(f'{d}/shot.json'))['t'][0]; slow = float(s['more'].get('slow', 1))
+        for t, path, g in s['more'].get('sound', []): lay(b + t, load(where(path)), g, g, length)
+        if s['more'].get('black'): continue
+        d = folder(s); hush = s['more'].get('hush', 1); t0 = s['more'].get('skip', 0) + json.load(open(f'{d}/shot.json'))['t'][0]; slow = float(s['more'].get('slow', 1))
         rows = [] if s['more'].get('quiet') else list(csv.reader(open(f'{d}/sounds.tsv'), delimiter='\t'))
         for t, path, vol, pitch, rel, reach, x, y, z, ex, ey, ez, lx, lz, name in rows:
             t = (float(t) - t0) * slow
             if t < -.05 or t >= e - b or any(k in path or k in name for k in SKIP): continue
             file = where(path)
             if not file or not os.path.exists(file): missing.add(path); continue
-            vol, pitch = float(vol), min(2, max(.5, float(pitch))); gain, pan = min(vol, 1), 0
+            vol, pitch = float(vol), min(2, max(.5, float(pitch))); gain, pan = min(vol, 1) * hush, 0
             if rel != 'true':
                 v = [float(a) - float(c) for a, c in zip((x, y, z), (ex, ey, ez))]; lx, lz = float(lx), float(lz)
                 # a close shot hears what it shows: a camera with a long lens stands far off
                 gain *= max(.15 if math.dist(v, (0, 0, 0)) < 24 else 0, 1 - math.dist(v, (0, 0, 0)) / (float(reach) * max(vol, 1))); h = math.hypot(lx, lz) * math.hypot(v[0], v[2])
                 if h > .01: pan = .6 * (lx * v[2] - lz * v[0]) / h
+            if len(cache) > 400: cache.clear()
             if (path, pitch) not in cache: cache[path, pitch] = load(file, pitch)
             lay(b + t, cache[path, pitch], gain * math.sqrt((1 - pan) / 2) * 1.3, gain * math.sqrt((1 + pan) / 2) * 1.3, e)
-        for t, path, g in s['more'].get('sound', []): lay(b + t, load(where(path)), g, g, length)
         # a voice stands where its mouth is in the picture, softer and duller the smaller that person is
         seen = {}
         if os.path.exists(f'{d}/marks.tsv'):
             for m in csv.reader(open(f'{d}/marks.tsv'), delimiter='\t'):
                 if m[0] != 'camera' and m[3] != 'gone': seen.setdefault(m[2], []).append(((float(m[1]) - t0) * slow, *map(float, m[3:7])))
-        for who, said in s['more'].get('says', {}).items():
-            for t, what, *_ in said:
-                if what not in acting.lines(): continue
-                x = dry(load(f'{acting.VOICES}/{what}.mp3')); x = x * (.17 / max(.01, float(np.sqrt((x[np.abs(x) > .02] ** 2).mean())))); pan, far = 0, 0
-                if who in seen:
-                    _, x0, y0, x1, y1 = min(seen[who], key=lambda m: abs(m[0] - t)); pan = max(-.5, min(.5, (x0 + x1 - 1) * .55)); far = max(0, min(1, (.75 - (y1 - y0)) / .6))
-                if far: k = 1 + int(far * 6); x = (1 - .4 * far) * np.convolve(x[:, 0], np.ones(k, np.float32) / k, 'same')[:, None]
-                spoken.append((b + t, b + t + len(x) / RATE)); lay(b + t, x, math.sqrt(1 - pan), math.sqrt(1 + pan), length)
+        said = [(t, who, f'{acting.VOICES}/{what}.mp3', 1) for who, all in s['more'].get('says', {}).items() for t, what, *_ in all if what in acting.lines()]
+        for t, who, file, ring in said + [(t, who, f'{ROOT}/{file}', 2) for t, who, _, file in s['more'].get('voice', [])]:
+            x = load(file); x = dry(x, 1.2 if ring > 1 else .5)
+            if ring > 1: x = x[:min(spoken_for(x), int((min([v[0] for v in s['more']['voice'] if v[0] > t], default=99) + .2 - t) * RATE))]; k = min(len(x), int(.6 * RATE)); x[len(x) - k:] *= np.linspace(1, 0, k, dtype=np.float32)[:, None]  # one of the First: the words, without the hall after them
+            x = x * (.17 / max(.01, float(np.sqrt((x[np.abs(x) > .02] ** 2).mean())))); pan, far = 0, 0
+            if who in seen:
+                _, x0, y0, x1, y1 = min(seen[who], key=lambda m: abs(m[0] - t)); pan = max(-.5, min(.5, (x0 + x1 - 1) * .55)); far = max(0, min(1, (.75 - (y1 - y0)) / .6))
+            if far: k = 1 + int(far * 6); x = (1 - .4 * far) * np.convolve(x[:, 0], np.ones(k, np.float32) / k, 'same')[:, None]
+            spoken.append((b + t, b + t + len(x) / RATE)); lay(b + t, x, math.sqrt(1 - pan), math.sqrt(1 + pan), length)
 
     # nobody listens before it is shown: say which shots have nothing of their own to hear, and which are far too loud
     level = {s['name']: float(np.sqrt((mix[int(b * RATE):int(e * RATE)] ** 2).mean())) for s, b, e in zip(shots, begin, ends)}
@@ -116,8 +132,16 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
         e[n:] = 0
         return x * (e * gain)[:, None]
     if F.bed: mix += under(f'{ROOT}/{F.bed}' if F.bed.startswith('film/') else where(f'endoverhaul:sounds/{F.bed}.ogg'), F.more.get('bedloud', .35))
-    if F.music and music:
-        m = under(where(f'endoverhaul:sounds/music/{F.music}.ogg'), .7 * music, skip=F.more.get('musicfrom', 0))
+    m = None
+    if F.more.get('score'):
+        m = np.zeros_like(mix)
+        for piece, at, skip, lasts, gain, a, z in F.more['score']:
+            x = load(where(f'endoverhaul:sounds/music/{piece}.ogg'), ch=2)[int(skip * RATE):int((skip + lasts) * RATE)]; i = min(len(m), int(at * RATE)); x = x[:len(m) - i] * gain * .7
+            if a: k = min(len(x), int(a * RATE)); x[:k] *= np.linspace(0, 1, k, dtype=np.float32)[:, None]
+            if z: k = min(len(x), int(z * RATE)); x[-k:] *= np.linspace(1, 0, k, dtype=np.float32)[:, None]
+            m[i:i + len(x)] += x
+    elif F.music and music: m = under(where(f'endoverhaul:sounds/music/{F.music}.ogg'), .7 * music, skip=F.more.get('musicfrom', 0))
+    if m is not None:
         # the music gives way while something is heard
         k = RATE // 20; n = len(mix) // k; loud = np.sqrt((mix[:n * k].mean(1).reshape(n, k) ** 2).mean(1)); loud = np.convolve(loud, np.ones(9) / 9, 'same')
         m *= np.interp(np.arange(len(m)), np.arange(n) * k, 1 - .5 * np.clip(loud / .08, 0, 1)).astype(np.float32)[:, None]
@@ -134,10 +158,19 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     T = lambda t: f'{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}'
     style = lambda n, size, align, side, up: f'Style: {n},Cormorant Garamond,{size},&H00FFFFFF,&H0,&H18301020,&H60200A18,-1,0,0,0,100,100,1,0,1,3.4,2.5,{align},{side},{side},{up},1\n'
     ass = '[Script Info]\nPlayResX: 1920\nPlayResY: 1080\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n'
-    ass += style('S', 84, 1, 90, 60) + style('K', 28, 8, 60, 30) + '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
+    ass += style('S', 84, 1, 90, 60) + style('K', 28, 8, 60, 30)
+    big = lambda n, size, align, up, gap, ink, italic=0: f'Style: {n},Cormorant Garamond,{size},&H00FFFFFF,&H0,&H{ink}181010,&H60200A18,{0 if italic else -1},{-italic},0,0,100,100,{gap},0,1,{2 if italic else 1.6},{2 if italic else 0},{align},160,160,{up},1\n'
+    # of a trailer: C plain words in the middle, L the same low in a picture, T the title, U small under it, W what somebody of the picture says, E the credits of the end
+    ass += big('C', 92, 5, 0, 3, '60') + big('L', 88, 2, 165 if wide else 90, 2, '10') + big('T', 270, 5, 0, 46, '60') + big('U', 50, 5, 0, 14, '60') + big('W', 70, 2, 150 if wide else 80, 1, '20', 1) + big('E', 34, 5, 0, 1, 'FF') + '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
     say = lambda a, b, st, text: f'Dialogue: 0,{T(a)},{T(b)},{st},,0,0,0,,{{\\fad(350,300)}}{text}\n'
-    black = []
+    black = []; SOFT = r'\blur3\bord4\3a&H50&'
     for s, b, e in zip(shots, begin, ends):
+        for f, z, words, st in s['more'].get('card', []):
+            soft = SOFT if st == 'L' else ''; ass += f'Dialogue: 1,{T(b + f)},{T(b + z)},{st},,0,0,0,,{{\\fad(500,400){soft}}}{words}\n'
+        talk = s['more'].get('voice', [])
+        for i, (t, _, words, file) in enumerate(talk):
+            till = min(t + max(1.3, spoken_for(dry(load(f'{ROOT}/{file}'), 1.2)) / RATE), talk[i + 1][0] - .1 if i + 1 < len(talk) else e - b)  # one line at a time
+            ass += f'Dialogue: 0,{T(b + t)},{T(b + till)},W,,0,0,0,,{{\\fad(200,250)}}{words}\n'
         # one block: a long line may take two rows, and then the title moves up. Large, for a phone held upright shows a film 6 cm wide
         said = ([r'{\fs118}' + s['title'] + r'{\fs84}'] if s['title'] else []) + ([s['text']] if s['text'] else [])
         if said: ass += say(b + .25, e - .1, 'S', r'\N'.join(said))
@@ -150,10 +183,10 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     thanks = ('Player: ' + ', '.join(thanks) + '. ' if F.actors else '') + 'Vanilla creatures: Fresh Animations by FreshLX' + ('. Light: Rethinking Voxels by gri573, edited, on Complementary by EminGT' if 'voxels' in used else '')
     if any(s['more'].get('dim') == 'minecraft:overworld' for s in shots): thanks += '. Clouds: Better Clouds by Qendolin'
     if any('Fresh ' in a.get('called', '') for a in F.actors.values()) and 'fm.zip' not in used: thanks += '. Also Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0)'
-    if F.actors or 'voxels' in used: ass += say(max(0, length - 3), length - .1, 'K', thanks)
+    if (F.actors or 'voxels' in used) and 'credits' not in F.more: ass += say(max(0, length - 3), length - .1, 'K', thanks)
     open(f'{work}/t.ass', 'w', encoding='utf-8').write(ass); shutil.copytree(f'{ROOT}/film/fonts', f'{work}/fonts')  # ffmpeg's filters can't read a path with a drive in it
     size = f'scale=-2:{height}:flags=lanczos,' if height else ''
-    bars = "drawbox=0:0:iw:ih*0.118:black:fill,drawbox=0:ih*0.882:iw:ih*0.118:black:fill," if wide else ''
+    bars = "drawbox=0:0:iw:ih*0.118:black:fill,drawbox=0:ih*0.882:iw:ih*0.13:black:fill," if wide else ''
     vf = f"fps={fps},{size}{bars}{''.join(b + ',' for b in black)}ass=t.ass:fontsdir=fonts,{'' if loop else f'fade=t=in:d=0.4,fade=t=out:st={length - .6:.3f}:d=0.6,'}format=yuv420p"
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{work}/p.txt', '-f', 'f32le', '-ar', str(RATE), '-ac', '2', '-i', f'{work}/m.f32', '-vf', vf, '-af', f'volume={lift:.2f}dB,alimiter=limit=.84:level=0', '-ar', '48000',
                     '-c:v', 'libx264', '-preset', 'medium', '-crf', str(crf), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{length:.3f}', f'{work}/whole.mp4' if loop else os.path.abspath(out)], check=True, cwd=work)
