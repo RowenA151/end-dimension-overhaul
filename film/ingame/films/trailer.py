@@ -103,7 +103,7 @@ act('hype',
     ('split', 'lands', 6 * BAR, dict(split=[panel(f, n, i, 6, i / 2, name=name, long=8.2, alone=n in ('forest', 'roost'), until=(3 + i / 4) * BAR, centre=(.6 if n == 'grove' else .5, .5)) for i, (f, n, name, _, _) in enumerate(LANDS)] + [panel('trailer_hype', it, i, 6, 3 + i / 4, .5, high=.85) | dict(way=1) for i, (*_, it, _) in enumerate(LANDS)],
                                      sound=[CALL((3 + i / 4) * BAR, c) for i, (*_, c) in enumerate(LANDS)])),
     ('split', 'dragons', 3 * BAR, dict(split=[panel(f, n, i % 2, 2, i / 2, i // 2 / 2, (i // 2 + 1) / 2, name=name, skip=skip, **(more[0] if more else {})) for i, (f, n, name, _, skip, *more) in enumerate(WINGED)], sound=[CALL(i / 2 * BAR, c, .7) for i, (_, _, _, c, *_) in enumerate(WINGED)])),
-    ('trailer_hype', 'sovereign', 3.4, dict(keep=2 * BAR, sound=[CALL(.1, 'cluster_dragon/growl1', 1)])), ('trailer_hype', 'march', 3.4, dict(skip=.3, keep=2 * BAR)), ('trailer_hype', 'stand', 3.4, dict(skip=.4, keep=2 * BAR)), ('trailer_hype', 'roar', 4, dict(keep=2 * BAR)))
+    ('trailer_hype', 'sovereign', 3.4, dict(keep=2 * BAR, sound=[CALL(.1, 'cluster_dragon/growl1', 1)])), ('trailer_hype', 'march', 3.4, dict(skip=.3, keep=2 * BAR)), ('trailer_hype', 'stand', 3.4, dict(skip=.4, keep=2 * BAR)), ('trailer_hype', 'roar', 4, dict(keep=2 * BAR, sound=[CALL(.6, 'cluster_dragon/roar1', 1)])))
 act('end', (None, 'end', 10.5, dict(card=[(1.2, 5.4, 'This is the true End.', 'C'), (6, 10.3, CREDITS, 'E')])))
 
 # which piece plays from the start of which act: (piece, from its second, loudness, seconds of coming in, seconds early)

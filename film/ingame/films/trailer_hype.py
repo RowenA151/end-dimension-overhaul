@@ -70,5 +70,5 @@ def face(name, dur, eye, look, z, clips, does=(), **how):
 
 face('march', 3.4, [(0, -2.4, 1.5, -31), (3.4, -1.6, 1.3, -28)], [(0, 0, 3, 0), (3.4, 0, 3.3, 0)], [(0, -17.4), (3.4, -12.6)], [(-1, 'hold', 'warn')], fov=36)
 face('stand', 3.4, [(0, 2.4, .7, -7.2), (3.4, 1, .6, -7.7)], [(0, .3, 1.6, -13), (3.4, .1, 1.6, -13)], [(0, -12.6), (.4, -12.2)], [(-1, 'hold', 'warn')], fov=64, does=[blow(1.5 + .16 * i, w, m) for i, (w, m) in enumerate((('traveler', 'one_handed_slash_horizontal_right'), ('noor', 'one_handed_slash_horizontal_left'), ('kai', 'one_handed_slash_horizontal_right'), ('efe', 'one_handed_slash_horizontal_left')))])
-face('roar', 4, [(0, -5.4, .9, -21.5), (4, -4.6, .7, -19.6)], [(0, .6, 3.8, 0), (4, .8, 4.6, 0)], [(0, -12.2), (4, -11.8)], [(-1, 'hold', 'warn'), (.5, 'hold', 'perch_roar')], fov=48, sound=[(.7, 'endoverhaul:sounds/entity/cluster_dragon/roar1.ogg', 1)])
+face('roar', 4, [(0, -5.4, .9, -21.5), (4, -4.6, .7, -19.6)], [(0, .6, 3.8, 0), (4, .8, 4.6, 0)], [(0, -12.2), (4, -11.8)], [(-1, 'hold', 'warn'), (.5, 'hold', 'perch_roar')], fov=48)
 face('sovereign', 3.4, [(0, -6.4, 2.2, -12.4), (3.4, -3.2, 1.2, -14)], [(0, 0, 4.4, -2), (3.4, .4, 4.8, -2)], [(0, -34)], [(-1, 'hold', 'warn')], fov=56)

@@ -73,7 +73,7 @@ def split(panels, length, to, rate=24):
             a, b, c, d = q['box']; x0, x1 = round(a * W) + gap * (a > 0), round(c * W) - gap * (c < 1); y0, y1 = round(top + b * tall) + gap * (b > 0), round(top + d * tall) - gap * (d < 1); w, h = x1 - x0, y1 - y0
             im = Image.open(pics[min(len(pics) - 1, int((old + q.get('skip', 0)) * len(pics) / q['dur']))]).convert('RGB')
             ch = min(H * q.get('high', 1), W * h / w); cw = ch * w / h; cx, cy = q.get('centre', (.5, .5)); cx = min(max(cx * W, cw / 2), W - cw / 2); cy = min(max(cy * H, ch / 2), H - ch / 2)
-            im = im.resize((w, h), Image.LANCZOS, (cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)); glow = 1 + .9 * max(0, 1 - old / .3)
+            im = im.resize((w, h), Image.LANCZOS, (max(0, cx - cw / 2), max(0, cy - ch / 2), min(W, cx + cw / 2), min(H, cy + ch / 2))); glow = 1 + .9 * max(0, 1 - old / .3)
             if glow > 1: im = im.point([min(255, round(v * glow)) for v in range(256)] * 3)
             page.paste(im, (x0, y0 + round(q.get('way', 1) * tall * max(0, 1 - old / .16) ** 2)))
         page.save(f'{to}/s{i:05d}.jpg', quality=95); return f'{to}/s{i:05d}.jpg'
