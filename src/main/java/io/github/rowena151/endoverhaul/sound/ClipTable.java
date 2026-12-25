@@ -40,9 +40,10 @@ public final class ClipTable {
             Map.entry("groom", PICK), Map.entry("preen", PICK), Map.entry("scratch", PICK), Map.entry("polish", PICK), Map.entry("tend", PICK), Map.entry("lick", PICK),
             Map.entry("wrists", PICK), Map.entry("hands", PICK), Map.entry("pick", PICK), Map.entry("twitch", PICK), Map.entry("sift", PICK), Map.entry("comb", PICK),
             Map.entry("shake", SHAKE), Map.entry("shiver", SHAKE), Map.entry("ruffle", SHAKE), Map.entry("rattle", SHAKE), Map.entry("bury", SHAKE),
-            Map.entry("bristle", SHAKE), Map.entry("sneeze", SNEEZE), Map.entry("gnaw", PICK), Map.entry("rub", PICK), Map.entry("wonder", START), Map.entry("listen", START),
+            Map.entry("bristle", SHAKE), Map.entry("itch", PICK), Map.entry("bump", SHAKE), Map.entry("splash", MOVE), Map.entry("sneeze", SNEEZE), Map.entry("gnaw", PICK), Map.entry("rub", PICK), Map.entry("wonder", START), Map.entry("listen", START),
             Map.entry("feet", MOVE), Map.entry("sweep", MOVE), Map.entry("flick", MOVE), Map.entry("practise", MOVE), Map.entry("unfurl", MOVE), Map.entry("sail", MOVE),
-            Map.entry("stretch", MOVE), Map.entry("wake", MOVE));
+            Map.entry("stretch", MOVE), Map.entry("sprawl", MOVE), Map.entry("wake", MOVE),
+            Map.entry("tussle", MOVE), Map.entry("raise", MOVE), Map.entry("belly", MOVE), Map.entry("stem", MOVE), Map.entry("plunge", MOVE), Map.entry("spiral", MOVE));
 
     /** First words of the variants a creature plays now and then over its base pose: one with no word of its own is heard as a move. */
     private static final List<String> BASES = List.of("idle", "free", "glide", "rest", "cling", "lurk", "sink", "drift", "dormant", "perch", "hover", "watched");

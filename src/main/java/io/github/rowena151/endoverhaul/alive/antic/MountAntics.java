@@ -83,7 +83,7 @@ final class MountAntics {
     }
 
     /** It comes down: dust out from under it, and the sound of its landing. */
-    private static void thump(Mob me, double power, float loud, float pitch) {
+    static void thump(Mob me, double power, float loud, float pitch) {
         if (me.level() instanceof ServerLevel sl) {
             if (power >= 0.5) Stir.blow(sl, me.position(), 1.2, power);
             var under = me.getBlockStateOn();
@@ -92,7 +92,7 @@ final class MountAntics {
         if (loud > 0) me.playSound(ModSounds.VAULTER_LAND.get(), loud, pitch);
     }
 
-    private static float side(Mob me) {
+    static float side(Mob me) {
         return me.getId() % 2 == 0 ? 1 : -1;
     }
 
@@ -114,7 +114,7 @@ final class MountAntics {
         if (n % 5 == 0) me.playSound(ModSounds.VAULTER_STEP.get(), 0.4F, 1.4F);
     }
 
-    private static void turn(Mob me, float yaw) {
+    static void turn(Mob me, float yaw) {
         me.setYRot(yaw);
         me.yBodyRot = me.yHeadRot = yaw;
     }
@@ -127,7 +127,7 @@ final class MountAntics {
         return true;
     }
 
-    private static boolean clear(Mob me, Vec3 at) {
+    static boolean clear(Mob me, Vec3 at) {
         BlockPos under = BlockPos.containing(at.x, at.y - 0.1, at.z);
         return me.level().getBlockState(under).isFaceSturdy(me.level(), under, Direction.UP) && me.level().noBlockCollision(me, me.getBoundingBox().move(at.subtract(me.position())).move(0, 0.05, 0));
     }
@@ -196,7 +196,7 @@ final class MountAntics {
     }
 
     /** The tears thrown up at {@code along} body widths ahead of its middle. */
-    private static void splash(Mob me, double along, double power) {
+    static void splash(Mob me, double along, double power) {
         if (!(me.level() instanceof ServerLevel sl)) return;
         double w = me.getBbWidth(), surface = ((VoidDrifter) me).tearsSurface(), y = Double.isNaN(surface) ? me.getY() + 0.3 : surface + 0.1;
         Vec3 at = me.position().add(Vec3.directionFromRotation(0, me.yBodyRot).scale(along * w));

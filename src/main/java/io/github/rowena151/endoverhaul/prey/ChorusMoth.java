@@ -396,7 +396,8 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
 
         @Override
         public boolean canUse() {
-            if (random.nextInt(60) != 0 || tickCount - frightAt < FRIGHT || io.github.rowena151.endoverhaul.alive.Encounters.busy(ChorusMoth.this)) return false;
+            if (random.nextInt(60) != 0 || tickCount - frightAt < FRIGHT || io.github.rowena151.endoverhaul.alive.Encounters.busy(ChorusMoth.this)
+                    || io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(ChorusMoth.this) != null) return false;
             int less = EndOverhaulConfig.mothCaveSettle();
             if (less > 1 && random.nextInt(less) != 0 && io.github.rowena151.endoverhaul.under.MothFlights.hollowAt(level(), blockPosition()) != null) return false;
             perch = perchInReach();
@@ -788,7 +789,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
             DEATH = Anims.hold(MODEL, "death");
     private static final RawAnimation TAKE_OFF = RawAnimation.begin().thenPlay(Anims.name(MODEL, "take_off")).thenLoop(Anims.name(MODEL, "fly"));
     private static final RawAnimation LAND = RawAnimation.begin().thenPlay(Anims.name(MODEL, "land")).thenLoop(Anims.name(MODEL, "rest"));
-    private static final Anims.Idles RESTS = Anims.idles(MODEL, "rest", "rest_fan", "rest_groom", "rest_sniff", "rest_shiver", "rest_sip");
+    private static final Anims.Idles RESTS = Anims.idles(MODEL, "rest", "rest_fan", "rest_groom", "rest_sniff", "rest_shiver", "rest_sip", "rest_turn", "rest_nod", "rest_unfold");
     private static final RawAnimation REST = RESTS.clips().get(0);
     /** Ticks the take_off (0.6 s) and land (0.85 s) clips are kept as the base pose after the rest starts or ends. */
     private static final int TAKE_OFF_TICKS = 12, LAND_TICKS = 17;

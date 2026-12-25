@@ -83,6 +83,7 @@ final class PartingView {
         picture.moveTo(was.getX(), was.getY(), was.getZ(), was.getYRot(), was.getXRot());
         picture.noCulling = true; // it is looked for by its box, which place() puts away
         picture.blocksBuilding = false;
+        picture.setOnGround(was.onGround());
         place(picture, picture.position());
         picture.tickCount = was.tickCount;
         if (was instanceof LivingEntity a && picture instanceof LivingEntity b) {

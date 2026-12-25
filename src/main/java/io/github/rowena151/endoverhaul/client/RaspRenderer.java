@@ -13,6 +13,17 @@ public class RaspRenderer extends GeoEntityRenderer<Rasp> implements QuickCubes<
     public RaspRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("rasp"));
         addRenderLayer(new MaskGlowLayer<>(this));
+        new GroundFollow<Rasp>(GroundRig.RASP).except(r -> r.mode() == Rasp.CARRIED || r.mode() == Rasp.GROOMING || r.mode() == Rasp.GLIDING).lying(new GroundFollow.Lies<>() {
+            @Override
+            public Vec3 at(Rasp r, float partial) {
+                return r.shownAt(partial);
+            }
+
+            @Override
+            public org.joml.Quaternionf turn(Rasp r, float partial) {
+                return r.shownTurn(partial);
+            }
+        }).on((NamedGeoModel<Rasp>) getGeoModel());
     }
 
     @Override

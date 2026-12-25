@@ -13,6 +13,7 @@ public class ShelllessRenderer extends GeoEntityRenderer<ShelllessShulker> imple
     public ShelllessRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("shellless_shulker"));
         shadowRadius = 0.3F;
+        new GroundFollow<ShelllessShulker>(GroundRig.SHELLLESS).sized(e -> 1).except(e -> e.isSplatted() || e.lodged()).on((NamedGeoModel<ShelllessShulker>) getGeoModel());
     }
 
     /** It lights up inside as it squashes down to leap. */

@@ -24,6 +24,7 @@ public class KnuckleboneRenderer extends GeoEntityRenderer<Knucklebone> implemen
         super(ctx, new NamedGeoModel<>(Knucklebone.MODEL, model, model, false));
         shadowRadius = 0.45F;
         addRenderLayer(new MaskGlowLayer<>(this)); // its eyes
+        new GroundFollow<Knucklebone>(GroundRig.KNUCKLEBONE).on((NamedGeoModel<Knucklebone>) getGeoModel());
     }
 
     @Override

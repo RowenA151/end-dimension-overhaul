@@ -160,6 +160,29 @@ public class SkyFlyersGameTests {
         });
     }
 
+    /** Two of a school at their game swim on with it. */
+    @GameTest(template = "empty5", batch = "skygame", timeoutTicks = 700)
+    public static void twoOfASchoolPlayOnTheWay(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            List<Skyfish> school = keep(Skyfish.place(h.getLevel(), Skyfish.type(Skyfish.Species.SKYRAY), Skyfish.Species.SKYRAY, h.absoluteVec(new Vec3(2.5, 40, 2.5)), 8));
+            Skyfish a = school.get(1), b = school.get(3);
+            int[] close = {0};
+            double[] far = {0};
+            h.runAfterDelay(100, () -> io.github.rowena151.endoverhaul.alive.Encounters.ask(a, "trail", b));
+            every(h, 5, 100, () -> {
+                if (!io.github.rowena151.endoverhaul.alive.Encounters.at(a, "trail")) return;
+                if (a.distanceTo(b) < 3.6) close[0]++;
+                far[0] = Math.max(far[0], Math.max(a.astray(), b.astray()));
+            }, () -> {
+                h.assertTrue(close[0] > 25, "they were close to each other only " + close[0] * 5 + " ticks");
+                h.assertTrue(far[0] < 9, "one was " + far[0] + " blocks from its place");
+                h.assertTrue(strayed(school) < TOGETHER, "the school strung out: " + strayed(school) + " blocks from their places");
+                school.forEach(Entity::discard);
+                done(h);
+            });
+        });
+    }
+
     /** Blocks the fish of a school may be from their places on average: in 240 schools a tight turn took them to 1.7 at most. */
     private static final double TOGETHER = 2.5;
 

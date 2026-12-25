@@ -197,10 +197,19 @@ final class FirstAntics {
                 new Antic("follow_hop", Cue.JUMP, 14, 66),
                 new Antic("thirst", Cue.TREAT, 12, 78).when((me, p) -> holds(p, s -> s.is(Items.EXPERIENCE_BOTTLE))).act((me, p, n) -> {
                     if (n == 12) say(me, ModOnlookers.DRAW, 0.4F, 0.7F);
+                }),
+                // whatever else they hold: it comes down to see it
+                new Antic("look_over", Cue.TREAT, 16, 158).when((me, p) -> (!p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty())
+                        && !holds(p, s -> s.is(Items.EXPERIENCE_BOTTLE)) && me instanceof io.github.rowena151.endoverhaul.onlooker.Onlooker o && o.atLeisure()).act((me, p, n) -> {
+                    Vec3 hand = p.position().add(Vec3.directionFromRotation(0, p.yBodyRot).scale(0.6)).add(0, 1, 0);
+                    Vec3 off = me.position().subtract(p.position()).multiply(1, 0, 1);
+                    off = off.lengthSqr() < 0.01 ? Vec3.directionFromRotation(0, p.yBodyRot) : off.normalize();
+                    int m = FirstPastimes.visit(me, "look_over", 100, hand, p.position().add(off.scale(3.4)).add(0, 0.7, 0), n == 0 ? 0 : n + 34);
+                    if (m == 66) say(me, ModOnlookers.AMBIENT, 0.6F, 1.1F);
                 }));
     }
 
-    private static FirstRole role(Mob me) {
+    static FirstRole role(Mob me) {
         return me instanceof TheFirst f ? f.role() : FirstRole.NONE;
     }
 
@@ -217,23 +226,23 @@ final class FirstAntics {
         if (t == 0 && me instanceof Hollow h) h.mind(p, ticks);
     }
 
-    private static void say(Mob me, Supplier<SoundEvent> what, float volume, float pitch) {
+    static void say(Mob me, Supplier<SoundEvent> what, float volume, float pitch) {
         me.level().playSound(null, me.getX(), me.getY() + me.getBbHeight() * 0.7, me.getZ(), what.get(), me.getSoundSource(), volume, pitch * (0.96F + me.getRandom().nextFloat() * 0.08F));
     }
 
-    private static ParticleOptions stone(Mob me) {
+    static ParticleOptions stone(Mob me) {
         return new BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.END_STONE_BRICKS.defaultBlockState());
     }
 
     /** {@code n} of {@code what} in the air, {@code ahead} blocks before it and {@code up} blocks over its feet. */
-    private static void puff(Mob me, ParticleOptions what, double ahead, double up, int n, double wide, double speed) {
+    static void puff(Mob me, ParticleOptions what, double ahead, double up, int n, double wide, double speed) {
         if (!(me.level() instanceof ServerLevel level)) return;
         Vec3 at = me.position().add(Vec3.directionFromRotation(0, me.yBodyRot).scale(ahead));
         level.sendParticles(what, at.x, at.y + up, at.z, n, wide, wide, wide, speed);
     }
 
     /** Bits of what it stands on. */
-    private static void ground(Mob me, double ahead, double up, int n, double speed) {
+    static void ground(Mob me, double ahead, double up, int n, double speed) {
         if (!me.getBlockStateOn().isAir()) puff(me, new BlockParticleOption(ParticleTypes.BLOCK, me.getBlockStateOn()), ahead, up, n, 0.2, speed);
     }
 }

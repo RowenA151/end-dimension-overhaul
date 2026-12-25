@@ -47,12 +47,13 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     /** Its own model, clips and life layer, on the dragons' shared rig. */
     public static final String MODEL = "young_dragon";
     /** Its beat, and what it does of its own accord on its perch (anim/motion/DragonMotion): it is never still for long. */
-    public static final DragonMotion.Nature NATURE = new DragonMotion.Nature(0.66F, 0.5F, 8, 1.0F,
-            List.of("practise", "practise", "wonder", "wonder", "chase_tail", "nod_off", "sneeze", "stretch", "scratch", "shake", "sniff", "yawn", "shift_feet"), 3.5F,
-            List.of("flat_perk", "bow_play", "spring_play", "creep_scent", "left_wonder", "small_greet", "tumble_left_play", "tumble_right_play"));
+    public static final DragonMotion.Nature NATURE = new DragonMotion.Nature(0.66F, 0.5F, 8, 0.47F,
+            List.of("practise", "wonder", "wash_lick", "tangle_ruffle", "far_listen", "sprawl", "practise", "wonder", "nod_off", "sneeze", "stretch", "scratch", "shake", "sniff", "yawn", "shift_feet"), 3.5F,
+            List.of("flat_perk", "bow_play", "spring_play", "creep_scent", "left_wonder", "small_greet", "tumble_left_play", "tumble_right_play",
+                    "tail_whirl", "mote_bat", "brink_peek", "leap_practise", "flail_play", "bough_gnaw", "small_roar", "roll_shake", "tread_tend", "ambush_play", "box_play", "chase_tail"));
     /** The one-shots the server can trigger, and those its client adds. */
-    private static final String[] ACTIONS = {"hurt", "call", "beg", "eat", "wiggle", "pounce"};
-    private static final List<String> CALLS = List.of("hurt", "flinch_left", "flinch_right", "call", "beg", "eat", "wiggle", "pounce");
+    private static final String[] ACTIONS = {"hurt", "call", "beg", "eat", "wiggle", "pounce", "hop_up", "flail_play"};
+    private static final List<String> CALLS = List.of("hurt", "flinch_left", "flinch_right", "call", "beg", "eat", "wiggle", "pounce", "hop_up");
 
     static {
         // so a test finds a clip missing from the file
@@ -62,7 +63,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     /** What it is doing, and how it is about it (both sides). */
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(YoungDragon.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MANNER = SynchedEntityData.defineId(YoungDragon.class, EntityDataSerializers.INT);
-    private static final int EASY = 0, STARTLED = 1, ASLEEP = 2, CROUCHED = 3, MOURNS = 4;
+    private static final int EASY = 0, STARTLED = 1, ASLEEP = 2, CROUCHED = 3, MOURNS = 4, WALKS = 5, FALLS = 6;
     private static final EntityDataAccessor<Float> SCALE = SynchedEntityData.defineId(YoungDragon.class, EntityDataSerializers.FLOAT);
 
     /** Whether it is a Veilwing's, not a Ragwing's. */
@@ -111,6 +112,14 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     /** What it pounces at, and how long it still sits after. */
     @Nullable private net.minecraft.world.entity.LivingEntity toy;
     private int sitLeft;
+    /** Where it is walking to, and for how long it has been; the clip it means to play there ({@code alive/antic/GreatPastimes}). */
+    @Nullable private io.github.rowena151.endoverhaul.alive.antic.Spot.Place errand;
+    private String errandFor = "";
+    private int errandTicks, falling;
+    private boolean arrived;
+    /** A hop up on to something, or down off it: from, to, and how far into it. */
+    @Nullable private Vec3 hopFrom, hopTo;
+    private int hop;
 
     public YoungDragon(EntityType<? extends YoungDragon> type, Level level) {
         super(type, level);
@@ -244,6 +253,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     private void setMode(int m, int length) {
         crouch = mode() == PERCH_MODE && m != PERCH_MODE && m != POUNCE_MODE ? CROUCH : 0;
+        stay();
+        if (m != PERCH_MODE) io.github.rowena151.endoverhaul.alive.antic.GreatPastimes.drop(this);
         napping = false;
         awake = 0;
         entityData.set(MODE, m);
@@ -259,7 +270,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     private void mannerNow() {
         entityData.set(MANNER, switch (mode()) {
-            case PERCH_MODE -> startledBy != null ? STARTLED : napping ? ASLEEP : EASY;
+            case PERCH_MODE -> startledBy != null ? STARTLED : napping ? ASLEEP : errand != null && !arrived && hopTo == null && errandTicks > 0 ? WALKS : EASY;
+            case GLIDE_MODE -> falling > 0 ? FALLS : EASY;
             case POUNCE_MODE -> modeTicks < WIGGLE ? CROUCHED : EASY;
             case LEAVE_MODE -> mournLeft > 0 && mourned != null ? MOURNS : EASY;
             default -> EASY;
@@ -335,7 +347,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         if (tickCount % 10 == 0) {
             // curious about everything; fleeing it looks where it goes
             net.minecraft.world.entity.Entity minds = io.github.rowena151.endoverhaul.alive.antic.GreatAntics.minds(this);
-            net.minecraft.world.entity.Entity at = napping ? gaze.fix(null) : minds != null ? gaze.fix(minds) : startledBy != null ? gaze.fix(startledBy) : mode() == POUNCE_MODE ? gaze.fix(toy)
+            net.minecraft.world.entity.Entity at = napping || busy() && minds == null ? gaze.fix(null) : minds != null ? gaze.fix(minds) : startledBy != null ? gaze.fix(startledBy) : mode() == POUNCE_MODE ? gaze.fix(toy)
                     : mode() == FLEE_MODE || YoungDragonConfig.watchDistance() <= 0 ? gaze.fix(null) : gaze.glance(this, YoungDragonConfig.watchDistance(), 10);
             entityData.set(WATCHING, at == null ? io.github.rowena151.endoverhaul.dragon.Gaze.NOTHING : at.getId());
         }
@@ -381,6 +393,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         if (mode() == PERCH_MODE && YoungDragonConfig.startleTicks() > 0 && p.distanceTo(this) > r * 0.5) {
             if (startledBy == null) {
                 startledBy = p;
+                stay();
+                io.github.rowena151.endoverhaul.alive.antic.GreatPastimes.drop(this);
                 napping = false;
                 startled = YoungDragonConfig.startleTicks();
                 playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_AMBIENT.get(), 0.8F, 1.4F);
@@ -434,6 +448,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     /** Eats one of {@code food} from {@code by}; true if it shed a membrane. Public for tests. */
     public boolean feed(ServerLevel server, Player by, net.minecraft.world.item.ItemStack food) {
+        stay();
+        io.github.rowena151.endoverhaul.alive.antic.GreatPastimes.drop(this);
         food.consume(1, by);
         long now = server.getGameTime();
         calmUntil = now + YoungDragonConfig.fedCalmTicks();
@@ -505,6 +521,10 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     }
 
     private void glide() {
+        if (falling > 0) {
+            fall();
+            return;
+        }
         if (glideHeight < 0 || modeLength == 0) {
             startGlide();
             return;
@@ -738,6 +758,12 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         if (napping) return;
         awake++;
         begAgain--;
+        if (busy()) {
+            if (offeredBy() != null) stay();
+            if (errand != null) walk();
+            if (perchSpot != null && distanceToSqr(perchSpot) > 0.25) moveTo(perchSpot.x, perchSpot.y, perchSpot.z, getYRot(), 0);
+            return;
+        }
         if (begAgain <= 0 && startledBy == null && modeTicks % 10 == 0) beg();
         if (startledBy == null && modeTicks % 20 == 10 && level().getGameTime() >= pounceAgain && random.nextDouble() < YoungDragonConfig.pounceChance() && goPounce(server)) return;
         if (modeTicks > 60 && awake > GETS_UP && landByFriend()) return;
@@ -749,7 +775,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     /** Left alone, or beside one it trusts, it curls up now and then, and is up again before it has to fly. */
     private void nap() {
-        if (!napping && io.github.rowena151.endoverhaul.alive.antic.GreatAntics.minds(this) != null) { // at play with somebody: wide awake
+        if (!napping && (busy() || io.github.rowena151.endoverhaul.alive.antic.GreatAntics.minds(this) != null)) { // at play with somebody: wide awake
             awake = 0;
             return;
         }
@@ -786,6 +812,142 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         begAgain = YoungDragonConfig.begEvery();
         playAction("beg");
         playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_AMBIENT.get(), 1.0F, 1.35F);
+    }
+
+    // ---- about its own business ----
+
+    /** At something of its own, or on the way to it. */
+    private boolean busy() {
+        return errand != null || io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(this) != null;
+    }
+
+    /** Whether it has {@code ticks} left on its perch, and nothing on its mind but {@code clip}. */
+    public boolean leisure(String clip, int ticks) {
+        return mode() == PERCH_MODE && !napping && startledBy == null && modeTicks > LANDS && modeLength - modeTicks > ticks && offeredBy() == null && (errand == null || errandFor.equals(clip));
+    }
+
+    /** Sends it on foot to {@code at}, to do {@code clip} there. */
+    public void sendTo(io.github.rowena151.endoverhaul.alive.antic.Spot.Place at, String clip) {
+        errand = at;
+        errandFor = clip;
+        errandTicks = 0;
+        arrived = false;
+    }
+
+    /** The place it was sent to for {@code clip}, once it stands there (asked for once); null before. */
+    @Nullable
+    public io.github.rowena151.endoverhaul.alive.antic.Spot.Place cameFor(String clip) {
+        var at = errand;
+        if (at == null || !arrived || !errandFor.equals(clip)) return null;
+        stay();
+        return at;
+    }
+
+    /** Whether it is on its way somewhere. */
+    public boolean isOut() {
+        return errand != null;
+    }
+
+    private void stay() {
+        errand = null;
+        arrived = false;
+        if (hopTo != null) perchSpot = hopTo; // it lands it all the same
+        hopFrom = hopTo = null;
+    }
+
+    /** Blocks a tick on foot, and ticks after which it gives up. */
+    private static final double WADDLE = 0.042;
+    private static final int GIVES_UP = 260, HOP = 9;
+
+    /** On foot, a waddle at a time: it turns first, hops what is a block high, and comes round to what it came for. */
+    private void walk() {
+        if (hopTo != null) {
+            float u = ++hop / (float) HOP;
+            Vec3 at = hopFrom.lerp(hopTo, Math.min(1, u)).add(0, 0.45 * 4 * u * (1 - u), 0);
+            if (u >= 1) {
+                at = hopTo;
+                hopFrom = hopTo = null;
+            }
+            setPos(at);
+            perchSpot = at;
+            return;
+        }
+        if (++errandTicks > GIVES_UP + (arrived ? 40 : 0) || errand.other() != null && !errand.other().isAlive()) {
+            stay();
+            return;
+        }
+        Vec3 to = errand.stand().subtract(position());
+        double far = to.horizontalDistance();
+        if (far < 0.06) {
+            Vec3 look = (errand.other() == null ? errand.look() : errand.other().position()).subtract(position());
+            float off = Math.abs(Mth.wrapDegrees((float) (Mth.atan2(look.z, look.x) * Mth.RAD_TO_DEG) - 90 - getYRot()));
+            if (off > 6 && look.horizontalDistanceSqr() > 0.01) faceTo(look, 9);
+            else if (!arrived) {
+                arrived = true;
+                errandTicks = GIVES_UP;
+                io.github.rowena151.endoverhaul.alive.antic.Pastimes.ask(this, errandFor);
+            }
+            return;
+        }
+        faceTo(to, 10);
+        float off = Math.abs(Mth.wrapDegrees((float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90 - getYRot()));
+        if (off > 35 && far > 0.3) return; // round first
+        Vec3 way = to.multiply(1, 0, 1).scale(1 / far), next = position().add(way.scale(Math.min(far, WADDLE)));
+        double here = footing(next), ahead = footing(position().add(way.scale(Math.min(far, 0.85))));
+        double step = Double.isNaN(ahead) ? Double.NaN : ahead - getY();
+        if (Math.abs(step) > 0.4 && Math.abs(step) < 1.3) {
+            hopFrom = position();
+            hopTo = new Vec3(getX() + way.x * Math.min(far, 0.95), ahead, getZ() + way.z * Math.min(far, 0.95));
+            hop = 0;
+            playAction("hop_up");
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_FLAP.get(), 0.4F, 1.5F);
+            return;
+        }
+        if (Double.isNaN(here) || Double.isNaN(ahead) || Math.abs(step) >= 1.3) {
+            stay(); // no way on
+            return;
+        }
+        setPos(next.x, getY() + Mth.clamp(here - getY(), -0.12, 0.12), next.z);
+        perchSpot = position();
+    }
+
+    /** The top of what it would stand on at {@code at}, a block up or down; not a number where there is nothing, or a wall. */
+    private double footing(Vec3 at) {
+        BlockPos p = io.github.rowena151.endoverhaul.alive.antic.Spot.floor(level(), BlockPos.containing(at.x, at.y + 0.3, at.z), 1);
+        if (p == null) return Double.NaN;
+        return p.getY() - 1 + Math.min(1, level().getBlockState(p.below()).getCollisionShape(level(), p.below()).max(net.minecraft.core.Direction.Axis.Y));
+    }
+
+    /** Off the brink it stands on, before it meant to: it drops, wings anyhow, catches itself, and is soon back. */
+    public void slipOff(Vec3 way) {
+        startGlide();
+        crouch = 0;
+        falling = FALL;
+        modeLength = 100;
+        glideHeight = Math.max(3, YoungDragonConfig.glideHeightMin() * 0.5);
+        setDeltaMovement(way.x * 0.16, 0.02, way.z * 0.16);
+        mannerNow();
+        playAction("flail_play");
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_AMBIENT.get(), 1.0F, 1.6F);
+    }
+
+    /** Ticks from its foot slipping to its wings having it again. */
+    private static final int FALL = 26;
+
+    private void fall() {
+        falling--;
+        Vec3 v = getDeltaMovement();
+        // down like a stone, then its wings open and it swoops out of it
+        if (falling > 12 && !verticalCollisionBelow) setDeltaMovement(v.x * 0.97, v.y - 0.035, v.z * 0.97);
+        else setDeltaMovement(v.x * 0.99, v.y * 0.72 + 0.09, v.z * 0.99);
+        if (falling == 11) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_FLAP.get(), 1.0F, 1.1F);
+    }
+
+    /** Turns on the spot, {@code by} degrees. */
+    public void spin(float by) {
+        setYRot(getYRot() + by);
+        yBodyRot = getYRot();
+        yHeadRot = getYRot();
     }
 
     /** Turns on the spot. */
@@ -1009,9 +1171,11 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
             if (manner == STARTLED) return DragonMotion.Stance.ALERT;
             if (manner == ASLEEP) return DragonMotion.Stance.REST;
             if ((modeBefore == LAND_MODE || modeBefore == POUNCE_MODE) && since < LANDS) return DragonMotion.Stance.LAND;
+            if (manner == WALKS) return DragonMotion.Stance.WALK;
             return mannerBefore == ASLEEP && mannerSince < WAKES ? DragonMotion.Stance.WAKE : DragonMotion.Stance.PERCH;
         }
         if (manner == CROUCHED) return DragonMotion.Stance.PERCH;
+        if (manner == FALLS) return DragonMotion.Stance.HANG;
         if (takingOff(mode())) return DragonMotion.Stance.TAKEOFF;
         return manner == MOURNS || flaring ? DragonMotion.Stance.HANG : DragonMotion.Stance.FLY;
     }

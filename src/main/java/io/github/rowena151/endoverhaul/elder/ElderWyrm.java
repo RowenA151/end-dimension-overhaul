@@ -81,8 +81,9 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
     public static final String MODEL = "elder_wyrm";
     /** Its links and how it swims, and what it does of its own accord while it hangs about ({@link SerpentMotion}): all of it slower than a young one's. */
     public static final SerpentMotion.Nature NATURE = new SerpentMotion.Nature(20, 0.3125F, 5.6F, 24, 0.9F, 4.5F, 1,
-            List.of("look_around", "look_around", "stretch", "preen", "rub", "nod", "nod", "shake", "tail_flick", "yawn"), 8,
-            List.of("sail_heed", "antler_greet", "whisker_scent", "eyes_wonder", "spread_sail"));
+            List.of("look_around", "look_around", "stretch", "preen", "rub", "nod", "nod", "shake", "tail_flick", "yawn", "sail_ruffle", "breath_taste", "breath_taste", "hind_scratch"), 8,
+            List.of("sail_heed", "antler_greet", "whisker_scent", "eyes_wonder", "spread_sail",
+                    "bark_rub", "plume_gust", "ring_nod", "slow_belly", "feeler_sift", "brow_rub"));
     /** The one-shots the server can trigger, and those its client adds. */
     private static final String[] ACTIONS = {"eat", "refuse", "tame", "hurt", "hum", "peer", "rebuke"};
     private static final List<String> CALLS = List.of("eat", "refuse", "tame", "hurt", "flinch_left", "flinch_right", "hum", "peer", "rebuke", "carry");

@@ -474,7 +474,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     private static final RawAnimation BURROWED_LOOP = Anims.loop(MODEL, "burrowed");
     private static final RawAnimation DIG_OUT = Anims.hold(MODEL, "dig_out");
     private static final RawAnimation DEATH = Anims.hold(MODEL, "death");
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_sniff", "idle_scratch", "idle_shake", "idle_eat");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_sniff", "idle_scratch", "idle_shake", "idle_eat", "idle_itch", "idle_nod", "idle_sneeze");
     /** The clips' own speeds at controller speed 1 (scripts/models/shardmole_anims.py prints them). */
     private static final double WALK_BPS = 0.53, RUN_BPS = 1.33;
     /** Ticks dig_out lasts (1.2 s). */

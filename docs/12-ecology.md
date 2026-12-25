@@ -473,3 +473,17 @@ player interactions and custom things they do when they see players. Just for fl
   one that hums, and a broken hum scatters them; bites a minute are about what they were. A **Veilwing** marks its fish, rolls into the stoop, tosses the catch and swallows it, and two flying together change places by rolling over (`skylife/SkyDragon`).
 - **The Breath Grazer** has no breath built into its model any more: only particles.
 - Clips: `scripts/models/*_antics.py`. Films: `scripts/film.sh antic-<entity id>`, `meet-<row>`, `show-<name>`, `crabvisit crabmeet crabdread chimes-notice chimes-ring chimes-note veil-hunt veil-meal veil-pair veil-glide`. Tests: `antic_<entity id>`, `GreatAnticGameTests`, `ChimePackGameTests`, `everyAnticLastsAsLongAsItsClip`.
+
+## They keep themselves busy (2026-12-25)
+
+Rowen: "I want it to look like they're kind of just doing their own things a lot of the time. Although, don't take it too far ... interacting with each other and the environment in cool ways where they're just messing around."
+
+- **Pastimes** (`alive/antic/Pastimes`, rows in `<Family>Pastimes`): with a player within `pastimeSight` 40 blocks and nothing better to do, a creature picks something of its own, walks to where that is done (`Spot`: an edge, a wall, a block of its biome, something high, somebody)
+  and does it. A Scutter feels its way down a brink and backs off; a Shellless tries a pot for size; a freed Yoked browses a chorus plant while a chained one only eases its muzzle; a Tear Frog misses a mote twice. About every `pastimeGap` 160 ticks, the same one not again for
+  about `pastimeCooldown` 1500, never the same as a neighbour of its kind within 10 blocks. It never moves a block or an item, and never runs in a fight, a trial, asleep, led or ridden; tame ones stay within 4 blocks. `pastimeRate` 0 turns it off. Dragons and Wyrms have theirs in `GreatPastimes`.
+- **Idles**: two to four more for nearly every kind, and livelier main ones for the crawlers, prey, dragons and Wyrms.
+- **Two of a kind** mess about too (`alive/*Meetings`): Scutters cross feelers and climb on each other, moles and frogs wrestle, Vaulters play-fight, Drifters nod off side by side, First straighten a robe or hand something over, Knuckleboness tug, fish swim nose to tail and swap.
+- **End Brewer and Ingestor** (`brewer/BrewShow`, `HeldWatch`): it takes sweet, bitter, fizzy, chewy things each in its own way; the brew goes through simmer, boil and nearly done with its pot tended between; it tips back to show the clumps and looks into its bowl after the last;
+  it follows what you hold: begs for what it wants, sniffs off what it can't use, shrinks from a blade, gets bored. What it takes, how long it brews and what it gives are as before.
+- **Bodies follow the ground** (`client/GroundFollow`, `GroundRig`, pure maths in `anim/grip`; client config `groundFollowRange` 40): over an edge a walker's front, head and tail bend down one after another, feet in the air grope or find the lower block, and it tips on steps and slabs.
+- Clips: `scripts/models/*_pastimes.py`. Films: `scripts/film.sh past-<entity id>` (each once), `yard-<entity id>` (three left alone), `edge-<entity id>`, `brew-*`, `great-*`. Tests: `past_<entity id>` on `gametest/PastimeYard`.

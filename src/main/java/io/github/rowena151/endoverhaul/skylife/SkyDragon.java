@@ -68,8 +68,9 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     public static final String MODEL = "sky_dragon";
     /** Its ways (client/DragonPoser plays it): a slow beat on long wings, and long spells of standing still. */
     public static final DragonMotion.Nature NATURE = new DragonMotion.Nature(2.7F, 1.8F, 12, 2.0F,
-            List.of("look_about", "nod", "nod", "set_sail", "comb", "ruffle", "preen", "shift_feet", "sniff", "yawn", "wing_stretch"), 9,
-            List.of("crest_perk", "veil_peek", "curtain_display", "one_wing_unfurl", "left_sail", "right_sail"),
+            List.of("look_about", "nod", "nod", "set_sail", "comb", "ruffle", "preen", "shift_feet", "sniff", "yawn", "wing_stretch", "side_stretch", "plume_shake", "plume_shake", "beak_wipe"), 9,
+            List.of("crest_perk", "veil_peek", "curtain_display", "one_wing_unfurl", "left_sail", "right_sail",
+                    "stilt_nod", "mist_sip", "sun_bask", "still_strike", "down_toss", "wind_sail", "bow_greet", "tail_tease"),
             List.of("mark_left", "mark_right", "tip_left", "tip_right", "snatch", "toss_gulp", "over_left", "over_right"));
     /** The one-shots the server can trigger, and those its client adds. */
     private static final String[] ACTIONS = {"hurt", "roar_air", "spit", "sniff", "wingover", "talons", "downbeat",
@@ -487,6 +488,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     /** Whom it hunts, visits, looks over or flies beside; at peace now one thing and now another. */
     @Nullable
     private Entity eyesOn() {
+        if (io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(this) != null) return gaze.fix(null); // its own business has its eyes
         Entity minds = io.github.rowena151.endoverhaul.alive.antic.GreatAntics.minds(this);
         if (minds != null) return gaze.fix(minds);
         return switch (mode()) {

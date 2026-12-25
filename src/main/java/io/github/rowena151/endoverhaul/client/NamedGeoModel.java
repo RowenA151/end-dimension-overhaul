@@ -44,11 +44,16 @@ public class NamedGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
         return animations;
     }
 
-    /** Set for a creature that holds on to the blocks round it: its feet go on last, over its clips and life layer. */
-    private java.util.function.ObjLongConsumer<T> grip;
+    /** What {@link GroundFollow} does to a creature's bones: last, over its clips and life layer. */
+    public interface Ground<T> {
+        void pose(T animatable, long instanceId, float partialTick);
+    }
 
-    public void grip(java.util.function.ObjLongConsumer<T> pose) {
-        grip = pose;
+    private Ground<T> ground;
+
+    /** Set for a creature whose body follows the ground. */
+    public void ground(Ground<T> pose) {
+        ground = pose;
     }
 
     /** Subclasses that override this call super first, then change bones: the life layer goes on before their changes. */
@@ -59,7 +64,7 @@ public class NamedGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
         beforeLife(animatable, state);
         LifeLayer.apply(this, animatable, instanceId, state, name);
         BabyLook.shape(this, name, animatable);
-        if (grip != null) grip.accept(animatable, instanceId);
+        if (ground != null) ground.pose(animatable, instanceId, state.getPartialTick());
     }
 
     /**

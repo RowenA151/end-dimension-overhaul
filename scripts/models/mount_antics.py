@@ -83,6 +83,8 @@ def swell(p, want):
 class Worm(Moments):
     def __init__(self):
         super().__init__("vaulter", "idle")
+        for leg in LEG_OF:  # lie() finds the soles anew each time: what the idle has for them would come on top
+            self.start.get(leg, {}).pop("rotation", None)
         pts = {b: corners(self.rig.bones[b]) for b in self.rig.bones if self.rig.bones[b].get("cubes")}
         low = {b: v for b, v in pts.items() if b.startswith(("seg_", "head", "tail", "foot_"))}
         self.all = pts

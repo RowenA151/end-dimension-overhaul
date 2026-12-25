@@ -87,6 +87,9 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> impl
         private static final DragonPoser<io.github.rowena151.endoverhaul.anim.motion.DragonMotion.Now> SOVEREIGN = DragonPoser.dragon("cluster_dragon", ANIMATIONS, ClusterDragon.SOVEREIGN, 0.13F, 1),
                 RAGWING = DragonPoser.dragon("wild_dragon", WILD_ANIMATIONS, ClusterDragon.RAGWING, 0.10F, 1);
 
+        private final GroundFollow<ClusterDragon> ground = new GroundFollow<ClusterDragon>(GroundRig.DRAGON).standing(d -> d.getPhaseManager().getCurrentPhase().isSitting()).sized(ClusterDragon::renderScale)
+                .facing((d, partial) -> 180 + (float) d.getLatencyPos(7, partial)[0]);
+
         @Override
         public ResourceLocation getModelResource(ClusterDragon dragon) {
             return dragon.isWild() ? WILD_GEO : GEO;
@@ -115,6 +118,7 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> impl
                 tuck("wing_fore_left", 0.0F, 0.0F, 90.0F * t);
                 tuck("wing_fore_right", 0.0F, 0.0F, -90.0F * t);
             }
+            ground.pose(this, e, instanceId, state.getPartialTick());
         }
 
         /** Adds a turn (degrees) to a bone on top of what its clips posed this frame (cleared next frame, as LifeLayer). */

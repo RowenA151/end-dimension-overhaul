@@ -36,12 +36,14 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
 
     /** The Eyrie Sovereign's ways (client/DragonPoser plays it): beats, cruising speed, and what it does for no reason. */
     public static final DragonMotion.Nature SOVEREIGN = new DragonMotion.Nature(
-            2.0F, 1.45F, 16, 2.0F, java.util.List.of("look_about", "shift_feet", "tail_sweep", "yawn", "wing_stretch", "sniff", "preen", "shake", "scratch"), 7,
-            java.util.List.of("loom_heed", "eye_peek", "old_greet", "outstare_snort", "left_peek", "right_peek"));
+            2.0F, 1.45F, 16, 2.0F, java.util.List.of("look_about", "shift_feet", "tail_sweep", "yawn", "wing_stretch", "sniff", "preen", "shake", "scratch", "deep_sigh", "deep_sigh", "foot_lick", "wing_ruffle", "doze_nod"), 7,
+            java.util.List.of("loom_heed", "eye_peek", "old_greet", "outstare_snort", "left_peek", "right_peek",
+                    "web_preen", "jaw_rub", "cat_stretch", "breath_yawn", "mote_watch", "nest_tread", "low_peek", "tail_tease"));
     /** The Ragwing's: a quicker beat, and it is never still for long. */
     public static final DragonMotion.Nature RAGWING = new DragonMotion.Nature(
-            1.4F, 1.05F, 15, 2.2F, java.util.List.of("look_about", "listen", "listen", "sniff", "gnaw", "bristle", "scratch", "shake", "shift_feet", "yawn", "tail_sweep", "wing_stretch"), 4.5F,
-            java.util.List.of("slink_heed", "snatch_scent", "scrape_greet", "broadside_rattle", "nestle_groom", "left_perk", "right_perk"));
+            1.4F, 1.05F, 15, 2.2F, java.util.List.of("look_about", "listen", "listen", "sniff", "gnaw", "bristle", "scratch", "shake", "shift_feet", "yawn", "tail_sweep", "wing_stretch", "chop_lick", "far_perk", "far_perk", "low_stretch"), 4.5F,
+            java.util.List.of("slink_heed", "snatch_scent", "scrape_greet", "broadside_rattle", "nestle_groom", "left_perk", "right_perk",
+                    "shoulder_rub", "dig_sniff", "flea_gnaw", "claw_scratch", "nothing_bristle", "rag_tend", "rim_peek", "tail_tease"));
     /** What either is told to do over whatever it is doing. */
     private static final java.util.List<String> CALLS = java.util.List.of("hurt", "flinch_left", "flinch_right", "shed_scale", "spit", "perch_roar", "replant",
             "roar_air", "breath_air", "stagger", "stagger_air", "hesitate", "recoil", "talons");
@@ -227,7 +229,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             if ((tickCount + getId()) % 2 == 0) goalSelector.tick(); // as vanilla does: asked every other tick
             else goalSelector.tickRunningGoals(false);
             io.github.rowena151.endoverhaul.alive.antic.GreatAntics.meet(this);
-        } else if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null) goalSelector.getAvailableGoals().forEach(g -> {
+            // it doesn't lie down in the middle of something
+            if (io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(this) != null) stirUntil = Math.max(stirUntil, server.getGameTime() + 20);
+        } else if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null || io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(this) != null) goalSelector.getAvailableGoals().forEach(g -> {
             if (g.isRunning()) g.stop();
         });
         if (tickCount % LOOK_EVERY == 0) lookAround(server);
@@ -269,6 +273,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             }
             if (mood == DragonMood.WARN && time - warnedAt >= io.github.rowena151.endoverhaul.config.DragonMoodConfig.WARN_EVERY.i()) {
                 warnedAt = time;
+                io.github.rowena151.endoverhaul.alive.antic.GreatPastimes.drop(this);
                 if (!curled) playAction("perch_roar");
                 if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 4.0F, 0.75F);
             }
@@ -284,6 +289,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     private net.minecraft.world.entity.Entity eyesOn(ServerLevel server, DragonMood mood, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.player.Player near) {
         if (isDeadOrDying() || isStaggered() || mood == DragonMood.ASLEEP || attacks.diving()) return gaze.fix(null);
         if (mood == DragonMood.WARN || mood == DragonMood.REST_WATCH) return gaze.fix(near);
+        if (io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(this) != null) return gaze.fix(null); // its own business has its eyes
         var minds = io.github.rowena151.endoverhaul.alive.antic.GreatAntics.minds(this);
         if (minds != null && mood != DragonMood.FIGHTING) return gaze.fix(minds);
         if (mood != DragonMood.FIGHTING) return gaze.glance(this, io.github.rowena151.endoverhaul.config.DragonMoodConfig.WATCH.get(), LOOK_EVERY);

@@ -72,6 +72,7 @@ public final class YokedGameTests {
         floor(h);
         Yoked y = yoked(h);
         ServerPlayer p = player(h, 8.5, 5.5);
+        var round = y.getBoundingBox().inflate(5); // free, it may walk off from what it had
         ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
         use(p, y, new ItemStack(Items.DIAMOND));
         h.assertTrue(y.carried() == 0 && p.getMainHandItem().getCount() == 1, "a chained one took something from a stranger");
@@ -88,7 +89,7 @@ public final class YokedGameTests {
             h.assertTrue(!y.hasIrons() && !y.isLoaded() && p.getUUID().equals(y.friend()), "it still wears its irons or its load, or does not know who freed it");
             h.assertTrue(pick.getDamageValue() == YokedConfig.strikes(), "the pickaxe took " + pick.getDamageValue() + " wear");
             h.assertTrue(y.getHealth() == y.getMaxHealth(), "the pickaxe hurt it");
-            int purpur = h.getLevel().getEntitiesOfClass(ItemEntity.class, y.getBoundingBox().inflate(5), e -> e.getItem().is(Items.PURPUR_BLOCK)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+            int purpur = h.getLevel().getEntitiesOfClass(ItemEntity.class, round, e -> e.getItem().is(Items.PURPUR_BLOCK)).stream().mapToInt(e -> e.getItem().getCount()).sum();
             h.assertTrue(purpur == YokedConfig.loadDrops(), purpur + " purpur fell off its back");
             p.discard();
             h.succeed();

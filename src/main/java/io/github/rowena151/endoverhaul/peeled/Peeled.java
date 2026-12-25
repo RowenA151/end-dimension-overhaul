@@ -40,7 +40,7 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
      * round, scratching its peeling back, losing its balance, staring at a hand that half remembers the stretch-phase.
      */
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES = io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle",
-            "idle_pick", "idle_twitch", "idle_look", "idle_scratch", "idle_stumble", "idle_remember");
+            "idle_pick", "idle_twitch", "idle_look", "idle_scratch", "idle_stumble", "idle_remember", "idle_doze", "idle_sway");
     /**
      * Blocks a second each locomotion clip's feet are planted at: step / (stance * length) / 16 with the step, stance
      * and length in peeled_anims.py (walk 22 px, 0.62, 1.1 s; run 29, 0.4, 0.55 s; led 14, 0.7, 1.6 s).

@@ -89,6 +89,9 @@ final class FilmTour {
             new Film("giantwisp", "endoverhaul:puffwisp", Set.FLOOR, null, 16, 3.0, ",attributes:[{id:\"minecraft:generic.scale\",base:5.0}]"),
             new Film("mote", "endoverhaul:void_mote", Set.FLOOR, null, 3, 1.6, ""));
 
+    /** Filmed up and over a wall as edge-NAME; every other walker by {@link FilmGround}. */
+    private static final java.util.Set<String> CLIMBERS = java.util.Set.of("spider", "seam", "chime", "chainbound", "chorus", "nymph", "hatchling");
+
     static final int FPS = 30, X = 1400, Y = 100, Z = 300;
     static final String END = "execute in minecraft:the_end run ";
     private static boolean registered;
@@ -130,9 +133,12 @@ final class FilmTour {
         if (onlys.stream().anyMatch(o -> "film-overfull-".startsWith(o))) overfull(end, sink);
         if (onlys.stream().anyMatch(o -> "film-change-".startsWith(o))) change(end, sink);
         for (Film f : FILMS)
-            if (onlys.stream().anyMatch(o -> ("film-edge-" + f.mob() + "-").startsWith(o))) edges(end, f, sink);
+            if (CLIMBERS.contains(f.mob()) && onlys.stream().anyMatch(o -> ("film-edge-" + f.mob() + "-").startsWith(o))) edges(end, f, sink);
+        FilmGround.stops(end, onlys, sink);
         FilmHerds.stops(end, onlys, sink);
         FilmAntics.stops(end, onlys, sink);
+        FilmPastimes.stops(end, onlys, sink);
+        FilmBrewers.stops(end, onlys, sink);
         FilmFish.stops(end, onlys, sink);
         FilmSky.stops(end, onlys, sink);
         FilmFrays.stops(end, onlys, sink);

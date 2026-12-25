@@ -20,6 +20,7 @@ public class PeeledRenderer extends GeoEntityRenderer<Peeled> implements QuickCu
     private PeeledRenderer(EntityRendererProvider.Context ctx, String model) {
         super(ctx, new NamedGeoModel<>("peeled", model, model, false));
         shadowRadius = 0.5F;
+        new GroundFollow<Peeled>(GroundRig.PEELED).sized(e -> 1).on((NamedGeoModel<Peeled>) getGeoModel());
     }
 
     @Override

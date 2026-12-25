@@ -111,7 +111,7 @@ public class Ingestor extends EndBrewer {
 
     @Override
     protected String[] actionAnims() {
-        return new String[] {"feed", "give", "pour", "pour_into", "hurt"};
+        return new String[] {"feed", "give", "pour", "pour_into", "hurt", "eat", "grow_one", "grown_full", "heave"};
     }
 
     @Override
@@ -132,12 +132,22 @@ public class Ingestor extends EndBrewer {
 
     @Override
     protected String[] idleVariants() {
-        return new String[] {"idle_look", "idle_swirl", "idle_gulp", "idle_stamp", "idle_yawn"};
+        return new String[] {"idle_look", "idle_swirl", "idle_gulp", "idle_stamp", "idle_yawn", "idle_belch", "idle_nod", "idle_shuffle"};
     }
 
     @Override
     protected String[] basePoses() {
         return new String[] {"death", "walk", "cultivate"};
+    }
+
+    @Override
+    protected String[] longPose() {
+        return new String[] {"cultivate", "cult_turn", "cult_look", "cult_hum"};
+    }
+
+    /** Whether it has nothing to do that needs all of it: no pour. */
+    boolean idleHands() {
+        return pourTicks >= POUR_TICKS;
     }
 
     @Override
@@ -207,7 +217,7 @@ public class Ingestor extends EndBrewer {
             if (level().isClientSide) return InteractionResult.SUCCESS;
             ItemStack out = seed().copyWithCount(stock());
             entityData.set(DATA_STOCK, 0);
-            playAction("give");
+            show().play("heave", 64);
             player.setItemInHand(hand, out.split(Math.min(out.getCount(), out.getMaxStackSize())));
             if (!out.isEmpty() && !player.getInventory().add(out)) player.drop(out, false);
             level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_GIVE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
@@ -241,12 +251,11 @@ public class Ingestor extends EndBrewer {
         entityData.set(DATA_STOCK, 0);
         grownAt = level().getGameTime();
         setLiquidColor(Cultures.color(level(), culture));
-        playAction("feed");
+        show().take(held, player, false);
         // A liquid's bottle goes down with it and comes back with the seed, so it is not handed back here.
         ItemStack remainder = Cultures.solid(culture) && !held.is(ModBrewer.BOTTLED_CULTURE.get()) ? held.getCraftingRemainingItem() : ItemStack.EMPTY;
         held.consume(1, player);
         if (!remainder.isEmpty() && !player.hasInfiniteMaterials() && !player.getInventory().add(remainder)) player.drop(remainder, false);
-        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_GULP.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         return InteractionResult.SUCCESS;
     }
 
@@ -348,7 +357,8 @@ public class Ingestor extends EndBrewer {
         if (grown > 0) {
             entityData.set(DATA_STOCK, stock() + grown);
             sl.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | liquidColor()), getX(), getY() + getBbHeight() * 0.7, getZ(), 12, 0.6, 0.5, 0.6, 1.0);
-            sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_GROW.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+            if (idleHands() && !show().busy() && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4) show().play(stock() >= cap ? "grown_full" : "grow_one", stock() >= cap ? 74 : 50); // and it is heard
+            else sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_GROW.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         }
     }
 
@@ -458,6 +468,7 @@ public class Ingestor extends EndBrewer {
         }
         if (hailed != near.getId()) { // it calls, and is answered, before the Brewer sets out
             hailed = near.getId();
+            near.called(HAIL + 100);
             near.getNavigation().stop();
             pourWait = HAIL;
             hailing = true;
@@ -497,7 +508,7 @@ public class Ingestor extends EndBrewer {
     /** A Brewer it could fill where it stands or call over: free, not above its lip, and not one that didn't come when called. */
     private boolean callable(EndBrewer b) {
         double up = b.getY() - getY();
-        return b.takesPour() && !b.catching() && (b.onGround() || b.isNoAi()) && up > -1.5 && up <= SPOUT_UP - FUNNEL_UP && !silent.contains(b.getId());
+        return b.takesPour() && !b.catching() && !io.github.rowena151.endoverhaul.alive.Encounters.busy(b) && io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(b) == null && (b.onGround() || b.isNoAi()) && up > -1.5 && up <= SPOUT_UP - FUNNEL_UP && !silent.contains(b.getId());
     }
 
     private boolean inReach(EndBrewer b) {

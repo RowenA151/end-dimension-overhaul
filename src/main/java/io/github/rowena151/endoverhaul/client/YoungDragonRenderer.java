@@ -23,6 +23,7 @@ public class YoungDragonRenderer extends GeoEntityRenderer<YoungDragon> implemen
 
         Model() {
             super(YoungDragon.MODEL);
+            new GroundFollow<YoungDragon>(GroundRig.DRAGON).standing(YoungDragon::isPerched).sized(YoungDragon::renderScale).on(this);
         }
 
         private static final net.minecraft.resources.ResourceLocation VEIL = EndOverhaul.id("textures/entity/veilwing_eyas.png");

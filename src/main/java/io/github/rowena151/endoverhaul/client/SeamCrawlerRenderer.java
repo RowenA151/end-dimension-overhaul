@@ -12,7 +12,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * (scripts/models/seam_crawler.py, chime_crawler.py, chainbound_crawler.py). A hatchling's size comes from its scale.
  */
 public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRenderer<T> implements QuickCubes<T> {
-    private final CrawlerGrip<T> grip = new CrawlerGrip<>(CrawlerGrip.HUNTER, SeamCrawler::isClimbing, c -> c.isClimbing() && c.getY() - c.yOld < -0.05);
+    private final GroundFollow<T> ground = new GroundFollow<T>(GroundRig.HUNTER).climbing(SeamCrawler::isClimbing, c -> c.isClimbing() && c.getY() - c.yOld < -0.05);
 
     private SeamCrawlerRenderer(EntityRendererProvider.Context ctx, String model) {
         this(ctx, new NamedGeoModel<>(model));
@@ -21,7 +21,7 @@ public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRendere
     private SeamCrawlerRenderer(EntityRendererProvider.Context ctx, NamedGeoModel<T> model) {
         super(ctx, model);
         addRenderLayer(new MaskGlowLayer<>(this));
-        model.grip((e, id) -> grip.pose(model, e, id));
+        ground.on(model);
         shadowRadius = 0.7F;
     }
 
@@ -39,7 +39,7 @@ public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRendere
 
     @Override
     protected void applyRotations(T crawler, com.mojang.blaze3d.vertex.PoseStack pose, float age, float yaw, float partial, float scale) {
-        grip.lean(crawler, getInstanceId(crawler), pose, age, yaw, partial, scale);
+        ground.lean(crawler, getInstanceId(crawler), pose, age, yaw, partial);
         super.applyRotations(crawler, pose, age, yaw, partial, scale);
     }
 

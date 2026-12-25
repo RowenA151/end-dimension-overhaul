@@ -23,6 +23,7 @@ public class StilledRenderer extends GeoEntityRenderer<Stilled> implements Quick
     public StilledRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("stilled"));
         shadowRadius = 0.45F;
+        new GroundFollow<Stilled>(GroundRig.STILLED).sized(e -> 1).on((NamedGeoModel<Stilled>) getGeoModel());
         addRenderLayer(new MaskGlowLayer<>(this)); // its eyes
         addRenderLayer(new GlowLayer<>(this, LookConfig.CITY_GLOW::get));
         addRenderLayer(new BlockAndItemGeoLayer<>(this, (bone, s) -> null, (bone, s) -> bone.getName().equals("load") ? s.load() : null) {

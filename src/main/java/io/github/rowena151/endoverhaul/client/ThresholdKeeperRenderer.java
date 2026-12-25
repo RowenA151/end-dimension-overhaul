@@ -46,6 +46,8 @@ public class ThresholdKeeperRenderer extends GeoEntityRenderer<ThresholdKeeper> 
                 TEXTURE = EndOverhaul.id("textures/entity/threshold_keeper.png"),
                 ANIMATIONS = EndOverhaul.id("animations/threshold_keeper.animation.json");
 
+        private final GroundFollow<ThresholdKeeper> footing = new GroundFollow<ThresholdKeeper>(GroundRig.KEEPER).sized(k -> 1).except(k -> k.syncedPhase() == ThresholdKeeper.DORMANT);
+
         @Override
         public ResourceLocation getModelResource(ThresholdKeeper keeper) {
             return GEO;
@@ -67,6 +69,7 @@ public class ThresholdKeeperRenderer extends GeoEntityRenderer<ThresholdKeeper> 
             ClipEase.apply(this, e, instanceId, state);
             LifeLayer.apply(this, e, instanceId, state, "threshold_keeper");
             crew(e, state.getPartialTick());
+            footing.pose(this, e, instanceId, state.getPartialTick());
             getBone("chain_1").ifPresent(b -> { // thrown, it is out there (chain/ChainShot), not in its hand
                 b.setHidden(e.chainThrown());
                 b.setChildrenHidden(e.chainThrown());

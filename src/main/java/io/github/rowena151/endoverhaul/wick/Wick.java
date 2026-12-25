@@ -59,7 +59,7 @@ public class Wick extends CityKin {
     private static final EntityDataAccessor<Boolean> DOOR = SynchedEntityData.defineId(Wick.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> MOOD = SynchedEntityData.defineId(Wick.class, EntityDataSerializers.BYTE);
 
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_tend", "idle_flame", "idle_grip", "idle_sag"), FREE_IDLES = Anims.idles(MODEL, "free_idle", "free_look", "free_polish", "free_sway");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_tend", "idle_flame", "idle_grip", "idle_sag", "idle_count", "idle_draught"), FREE_IDLES = Anims.idles(MODEL, "free_idle", "free_look", "free_polish", "free_sway", "free_hat", "free_toes");
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), FREE_WALK = Anims.loop(MODEL, "free_walk"), RUN = Anims.loop(MODEL, "run"), WARN = Anims.loop(MODEL, "warn"),
             REST = Anims.loop(MODEL, "rest"), COWER = Anims.loop(MODEL, "cower"), DEATH = Anims.hold(MODEL, "death");
     /** Blocks a second its clips' feet are planted at (wick_anims.py prints them), and the speed from which it runs. */
@@ -145,7 +145,7 @@ public class Wick extends CityKin {
 
     @Override
     public boolean calm() {
-        return openedLeft <= 0 && !isCowering() && !isWarning() && !lead.underWay();
+        return openedLeft <= 0 && !isCowering() && !isWarning() && !lead.underWay() && !leftBehind();
     }
 
     @Override
