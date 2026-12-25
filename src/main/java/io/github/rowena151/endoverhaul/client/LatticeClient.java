@@ -133,8 +133,9 @@ public final class LatticeClient {
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> {
             if (!inLattice()) return;
             var s = e.getNewScreen();
-            if (s instanceof AbstractContainerScreen<?> || s instanceof SocialInteractionsScreen || s instanceof GuideScreen
-                    || s instanceof AdvancementsScreen && Minecraft.getInstance().screen == null) e.setCanceled(true); // Esc's own list still opens
+            if (s instanceof AbstractContainerScreen<?> || s instanceof GuideScreen
+                    || (s instanceof AdvancementsScreen || s instanceof SocialInteractionsScreen) && Minecraft.getInstance().screen == null)
+                e.setCanceled(true); // from the Esc menu the last two still open
         });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
             var p = Minecraft.getInstance().player;

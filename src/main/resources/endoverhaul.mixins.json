@@ -157,6 +157,7 @@
     "ClipReaderMixin",
     "PackedFramesMixin",
     "PackedFramesLookupMixin",
-    "ToastsInLatticeMixin"
+    "ToastsInLatticeMixin",
+    "GuiInLatticeMixin"
   ]
 }
