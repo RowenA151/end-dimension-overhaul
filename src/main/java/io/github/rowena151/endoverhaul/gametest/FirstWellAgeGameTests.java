@@ -163,8 +163,7 @@ public final class FirstWellAgeGameTests {
 
     /**
      * A border well has its rubble and its basin, and no Dimensional Tear (cut 2026-12-25). Its layout is seeded by its seed and its
-     * position, so it is built with several seeds at the test's spot: a tear landing on a fallen pillar or a
-     * sculk vein (2026-12-21: about one border well in twenty) shows whatever the batch's position.
+     * position, so it is built with several seeds at the test's spot: a clash between its parts shows whatever the batch's position.
      */
     @GameTest(template = "empty27", timeoutTicks = 200)
     public static void aBorderWellHasRubbleAndItsBasinAndNoTears(GameTestHelper h) {
