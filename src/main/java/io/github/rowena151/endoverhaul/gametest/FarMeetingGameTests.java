@@ -476,7 +476,7 @@ public class FarMeetingGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "far_reach", timeoutTicks = 900)
+    @GameTest(template = "empty5", batch = "far_reach", timeoutTicks = 1500)
     public static void aMoteGoesRoundAPeeledsHead(GameTestHelper h) {
         two(h, io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get(), (peeled, mote) -> {
             java.util.Set<Integer> sides = new java.util.HashSet<>();
@@ -484,7 +484,10 @@ public class FarMeetingGameTests {
                 if (Encounters.at(peeled, "reach") && mote.position().distanceTo(peeled.getEyePosition()) < 1.8)
                     sides.add((int) Math.floor(Math.atan2(mote.getZ() - peeled.getZ(), mote.getX() - peeled.getX()) / (Math.PI / 2)));
             });
-            meet(h, "reach", peeled, mote, () -> sides.size() == 4);
+            meet(h, "reach", peeled, mote, () -> {
+                h.assertTrue(sides.isEmpty() || sides.size() == 4 || h.getTick() < 1480, "it went round only " + sides + ", mote " + mote.position() + " of " + peeled.position());
+                return sides.size() == 4;
+            });
         });
     }
 

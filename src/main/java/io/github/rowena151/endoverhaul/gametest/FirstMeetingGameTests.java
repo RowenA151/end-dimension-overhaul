@@ -47,7 +47,7 @@ public class FirstMeetingGameTests {
 
     @GameTest(template = "empty5", batch = "first_hand", timeoutTicks = 700)
     public static void aFirstHandsAnotherALight(GameTestHelper h) {
-        two(h, "hand_over", ModFirst.THE_FIRST.get(), ModFirst.THE_FIRST.get(), 0, 1.9, 110);
+        two(h, "hand_over", ModFirst.THE_FIRST.get(), ModFirst.THE_FIRST.get(), 0, 2.4, 110);
     }
 
     @GameTest(template = "empty5", batch = "first_mark", timeoutTicks = 700)

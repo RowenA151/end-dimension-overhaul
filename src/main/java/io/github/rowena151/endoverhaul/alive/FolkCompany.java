@@ -127,6 +127,10 @@ public final class FolkCompany {
         }
         if ((self.tickCount + self.getId()) % LOOK != 0 || !MobLifeConfig.enabled()) return;
         boolean home = home(level);
+        if (self.tickCount >= dreadAt && io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(self) != null && Minds.terrorOver(self) != null) {
+            io.github.rowena151.endoverhaul.alive.antic.Pastimes.leave(self); // a dragon comes before its own business
+            busyUntil = 0;
+        }
         if (!free()) return;
         if (home && glad()) return;
         if (folk.waiting() != null) return;

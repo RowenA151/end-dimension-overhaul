@@ -46,6 +46,12 @@ public final class Pastimes {
         return p == null || p.now == null || p.t < 0 ? null : p.now.clip();
     }
 
+    /** Something matters more: it leaves off what it is at. */
+    public static void leave(Mob mob) {
+        Potter p = goal(mob);
+        if (p != null) p.left = true;
+    }
+
     /** It does {@code clip} at the next chance, as soon as it finds a place for it. Returns whether it has it. For tests and films. */
     public static boolean ask(Mob mob, String clip) {
         Potter g = goal(mob);
@@ -76,6 +82,7 @@ public final class Pastimes {
         @Nullable private Pastime asked, now;
         private Spot.Place at;
         private int t, walked, stood, askedUntil, next;
+        private boolean left;
 
         Potter(Mob mob, boolean afloat) {
             this.mob = mob;
@@ -137,7 +144,7 @@ public final class Pastimes {
 
         @Override
         public boolean canContinueToUse() {
-            return now != null && t < now.ticks() && walked < WALK && Antics.free(mob) && (at.other() == null || at.other().isAlive() && at.other().distanceToSqr(mob) < 20 * 20);
+            return now != null && !left && t < now.ticks() && walked < WALK && Antics.free(mob) && (at.other() == null || at.other().isAlive() && at.other().distanceToSqr(mob) < 20 * 20);
         }
 
         @Override
@@ -148,6 +155,7 @@ public final class Pastimes {
         @Override
         public void start() {
             t = -1;
+            left = false;
             walked = stood = 0;
             Antics.settle(mob, now.ticks() + 40);
         }
