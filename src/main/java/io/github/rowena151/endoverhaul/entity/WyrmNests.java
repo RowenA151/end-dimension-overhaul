@@ -234,13 +234,22 @@ public final class WyrmNests extends SavedData {
 
     /** {@code w}, tended and grown, was fed what makes it court; false if it takes none now. Public for tests. */
     public static boolean court(ServerLevel level, Wyrm w) {
-        int crowd = FamilyConfig.wyrmCrowd();
-        if (crowd <= 0 || w.courting > 0 || level.getGameTime() < w.courtsAgain || !w.isTended() || w.isHatchling()) return false;
-        if (level.getEntitiesOfClass(Wyrm.class, w.getBoundingBox().inflate(FamilyConfig.wyrmCrowdRange()), Wyrm::isTended).size() >= crowd) return false;
+        if (refusal(level, w) != null) return false;
         w.courting = FamilyConfig.loveTicks();
         w.courted = 0;
         hearts(level, w, 5);
         return true;
+    }
+
+    /** Why {@code w} takes no food to breed now, a line of {@code message.endoverhaul.family.*}; null if it does. */
+    @Nullable
+    static String refusal(ServerLevel level, Wyrm w) {
+        int crowd = FamilyConfig.wyrmCrowd();
+        if (!w.isTended()) return "wild";
+        if (w.isHatchling()) return "young";
+        if (w.courting > 0) return "love";
+        if (level.getGameTime() < w.courtsAgain) return "rests";
+        return level.getEntitiesOfClass(Wyrm.class, w.getBoundingBox().inflate(FamilyConfig.wyrmCrowdRange()), Wyrm::isTended).size() >= crowd ? "crowd" : null;
     }
 
     /** Each tick of one that courts: with another that does in reach they dance, and then lay one egg, tended as they are. */
