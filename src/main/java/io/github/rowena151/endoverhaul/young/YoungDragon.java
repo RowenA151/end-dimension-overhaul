@@ -528,18 +528,41 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     /** Lands within 8 blocks of {@code about} (beside {@code by}, if given: level with them, and not on them). */
     private boolean landNear(BlockPos about, @Nullable Player by) {
         for (int i = 0; i < 24; i++) {
-            int x = about.getX() + random.nextInt(17) - 8, z = about.getZ() + random.nextInt(17) - 8;
-            if (!level().hasChunk(x >> 4, z >> 4)) continue;
-            int y = ground(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            if (y <= level().getMinBuildHeight() + 5) continue;
-            if (by != null && (Math.abs(y - by.getY()) > 6 || Math.hypot(x + 0.5 - by.getX(), z + 0.5 - by.getZ()) < getBbWidth())) continue;
-            Vec3 at = new Vec3(x + 0.5, y, z + 0.5);
-            if (!openAbove(at)) continue;
+            Vec3 at = openSpot(about, by == null ? SAME_ISLAND : 6);
+            if (at == null || by != null && Math.hypot(at.x - by.getX(), at.z - by.getZ()) < getBbWidth()) continue;
             perchSpot = at;
             setMode(LAND_MODE, 400);
             return true;
         }
         return false;
+    }
+
+    /**
+     * The open ground by {@code about} nearest to it that has room for its whole body, for one that comes out of the egg
+     * there: set down among a nest's boughs it would never get out of them. Null if it found none.
+     */
+    @Nullable
+    public Vec3 roomBy(BlockPos about) {
+        Vec3 best = null, from = Vec3.atBottomCenterOf(about);
+        for (int i = 0; i < 64; i++) {
+            Vec3 at = openSpot(about, SAME_ISLAND);
+            if (at != null && (best == null || at.distanceToSqr(from) < best.distanceToSqr(from))) best = at;
+        }
+        return best;
+    }
+
+    /** How far over or under its home the ground still counts as its island's, not as land far below the edge. */
+    private static final int SAME_ISLAND = 12;
+
+    /** A random spot on the ground within 8 blocks of {@code about}, at most {@code rise} over or under it; null if it can't sit there. */
+    @Nullable
+    private Vec3 openSpot(BlockPos about, int rise) {
+        int x = about.getX() + random.nextInt(17) - 8, z = about.getZ() + random.nextInt(17) - 8;
+        if (!level().hasChunk(x >> 4, z >> 4)) return null;
+        int y = ground(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        if (y <= level().getMinBuildHeight() + 5 || Math.abs(y - about.getY()) > rise) return null;
+        Vec3 at = new Vec3(x + 0.5, y, z + 0.5);
+        return openAbove(at) ? at : null;
     }
 
     /** How far over the ground (and whoever stands on it) it comes in to land. */
