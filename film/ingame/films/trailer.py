@@ -25,21 +25,22 @@ BOOM = lambda t, g=.8: (t, 'endoverhaul:sounds/entity/cluster_dragon/slam1.ogg',
 # the tree of the house in ho_home, which an older piece of land already has, stands before the falling stars
 BARE = ['execute in minecraft:the_end run fill -5898 58 -1052 -5876 72 -1028 air replace minecraft:%s' % b for b in ('oak_log', 'oak_leaves')]
 
-# 1. what everybody knows, and what nobody stayed for
+# 1. what everybody came for, and that it is no longer all there is
 act('home',
-    (None, 'know', 3.4, dict(card=[(.6, 3.2, 'Everyone knows how the End ends.', 'C')])),
-    ('pl_weather', 'storm', 4.2, dict(fade=(.6, 0), card=[(1, 3.8, 'You kill the dragon.', 'L')])),
-    ('trailer_own', 'egg', 4, dict(exposure=0.9, keep=3.4, card=[(.6, 3.1, 'You take the egg.', 'L')])),
-    ('pl_arrival', 'home', 3.4, dict(exposure=0.95, card=[(.5, 2.9, 'You go home.', 'L')])),
-    (None, 'stays', 3.6, dict(card=[(.5, 3.4, 'Nobody stays to see the rest.', 'C')])),
+    (None, 'came', 3.4, dict(card=[(.6, 3.2, 'Everyone came to the End for one thing.', 'C')])),
+    ('pl_weather', 'storm', 4.2, dict(fade=(.6, 0), card=[(1, 3.8, 'Kill the dragon.', 'L')])),
+    ('trailer_own', 'egg', 4, dict(exposure=0.9, keep=3.4, card=[(.6, 3.1, 'Take the egg.', 'L')])),
+    ('pl_arrival', 'home', 3.4, dict(exposure=0.95, card=[(.5, 2.9, 'Go home.', 'L')])),
+    (None, 'now', 3.6, dict(card=[(.5, 3.4, 'Now there is so much more.', 'C')])),
     ('pl_shelf', 'land', 4.5, dict(fade=(1, 0), hush=.5, card=[(.8, 4.5, 'THE END', 'T')])))
 # 2. the land
 act('land',
-    ('pl_wastes', 'land', 5, dict(keep=3.6)), ('trailer_own', 'grove', 4), ('trailer_own', 'crowns', 4), ('pl_duskcap', 'forest', 3), ('pl_duskcap', 'bounce', 4.2), ('pl_duskcap', 'glide', 3.4), ('pl_wastes', 'stacks', 3, dict(exposure=0.85)),
-    ('pl_shelf', 'drop', 4, dict(keep=3)), ('pl_inverted', 'step', 3.3), ('pl_inverted', 'caught', 4.5), ('pl_inverted', 'walk', 3.5), ('pl_inverted', 'rolled', 4, dict(keep=3.4)))
+    ('pl_wastes', 'land', 5, dict(keep=3.6)), ('trailer_own', 'grove', 4), ('trailer_own', 'crowns', 4), ('pl_kelp', 'forest', 5, dict(keep=3)), ('pl_kelp', 'climb', 5, dict(skip=.6, keep=2.8)), ('pl_duskcap', 'forest', 3), ('pl_duskcap', 'bounce', 4.2), ('pl_duskcap', 'glide', 3.4), ('pl_ribbons', 'strips', 4.5, dict(keep=2.8)), ('pl_ribbons', 'glide', 5, dict(keep=4)), ('pl_fen', 'fen', 5, dict(keep=2.8)), ('pl_fen', 'ride', 5, dict(skip=.6, keep=3.8)), ('pl_obsidian', 'wave', 5, dict(keep=3)), ('pl_obsidian', 'islet', 4.5, dict(skip=1, keep=3)), ('pl_wastes', 'stacks', 3, dict(exposure=0.85)),
+    ('pl_inverted', 'step', 3.3), ('pl_inverted', 'caught', 4.5), ('pl_inverted', 'walk', 3.5), ('pl_inverted', 'rolled', 4, dict(keep=3.4)), ('pl_inverted', 'wings', 5, dict(keep=4)))
 # 3. who lives there
 act('life',
     ('deepfolk', 'ferry', 6, dict(exposure=0.8, skip=.6, keep=4.4)), ('eco_tears', 'join', 4, dict(exposure=0.7, keep=3.4)), ('eco_stone', 'feed', 4, dict(keep=3.4)), ('eco_grove', 'calf', 4, dict(exposure=0.8, keep=3.2)), ('hard_crabs', 'trade', 12, dict(skip=1, keep=5.4)),
+    ('brewers', 'herd', 5, dict(keep=2.8)), ('meetings', 'picks', 6.5, dict(skip=1, keep=3.6)), ('pl_grove', 'brewer', 5.5, dict(skip=.6, keep=4.7)), ('trailer_dive', 'drink', 5),
     ('ho_riding', 'charge', 3, dict(skip=.6, keep=1.9)), ('ho_riding', 'vault', 3.5, dict(keep=3.3)), ('ho_riding', 'skim', 3, dict(keep=2.4)), ('ho_riding', 'leap', 4.6), ('ho_riding', 'lith', 4, dict(keep=3)))
 # 4. those who were there before
 act('first',
@@ -49,11 +50,11 @@ act('first',
     ('pl_well', 'sink', 4.5, dict(exposure=0.75, skip=.9, keep=3.4, fade=(0, .5))))
 # 5. under it all
 act('deep',
-    ('pl_caves', 'grotto', 3, dict(exposure=1.7, fade=(.6, 0))), ('pl_caves', 'choir', 3.5, dict(exposure=2.2, look=[(0, 0, 2.2, 0)], keep=2.8)), ('pl_caves', 'lantern', 3, dict(keep=2.7)), ('pl_deep', 'spout', 3.5), ('pl_deep', 'waters', 3.5, dict(keep=3)), ('pl_deep', 'tow', 3.5, dict(exposure=1.7, keep=3)),
-    ('pl_deep', 'ribs', 3.5, dict(keep=3)), ('pl_deep', 'breath', 4))
+    ('trailer_dive', 'edge', 6), ('pl_caves', 'grotto', 3, dict(exposure=1.7)), ('pl_caves', 'choir', 3.5, dict(exposure=2.2, look=[(0, 0, 2.2, 0)], keep=2.8)), ('pl_caves', 'lantern', 3, dict(keep=2.7)), ('pl_caves', 'heart', 3, dict(keep=2.6)), ('pl_deep', 'spout', 3.5), ('pl_deep', 'waters', 3.5, dict(keep=3)), ('pl_deep', 'tow', 3.5, dict(exposure=1.7, keep=3)),
+    ('pl_kelp', 'bell', 5, dict(keep=2.8)), ('pl_deep', 'hushed', 4.5, dict(keep=2.8)), ('pl_deep', 'ribs', 3.5, dict(keep=3)), ('pl_deep', 'breath', 4))
 # 6. what was built there, and by whom
 act('halls',
-    ('dg_strayed_halls', 'far', 4, dict(fade=(.5, 0), card=[(.6, 3.6, 'Somebody built all this.', 'L')])), ('dg_upturned', 'over', 4, dict(keep=3)), ('dg_drowned_reliquary', 'hall', 3, dict(keep=2.6)), ('dg_wayfarer', 'touch', 4, dict(keep=3)),
+    ('dg_strayed_halls', 'far', 4, dict(fade=(.5, 0), card=[(.6, 3.6, 'Somebody built all this.', 'L')])), ('pl_city', 'city', 4, dict(keep=2.8)), ('pl_city', 'across', 4.5, dict(keep=4)), ('dg_upturned', 'over', 4, dict(keep=3)), ('dg_drowned_reliquary', 'hall', 3, dict(keep=2.6)), ('dg_wayfarer', 'touch', 4, dict(keep=3)),
     ('dg_wayfarer', 'crawler', 5, dict(skip=1, keep=3)), ('dg_chain_forge', 'lash', 5, dict(skip=1, keep=3)), ('dg_keeper', 'wake', 4.5), ('dg_keeper', 'sweep', 5, dict(skip=1.6, keep=3)), ('hard_chimes', 'ring', 5, dict(keep=2.6)), ('dg_hive_spire', 'fall', 4.5, dict(skip=1, keep=3)),
     ('dg_keeper', 'slam', 5.2, dict(skip=1.8, keep=3)), ('dg_keeper', 'fall', 5.5, dict(skip=.3, keep=4.4, fade=(0, .7))))
 # 7. the dragon, and what it costs
@@ -63,7 +64,8 @@ act('dragon',
 # 8. and then
 act('sky',
     (None, 'opens', 3, dict(card=[(.5, 2.8, 'Then the sky opens.', 'C')])),
-    ('pl_sky', 'vent', 3.5, dict(exposure=0.8)), ('eco_sky', 'rays', 4), ('eco_sky', 'glide', 5, dict(keep=4)), ('pl_sky', 'halo', 3), ('pl_sky', 'moult', 3), ('hard_veil', 'stoop', 3.6), ('eco_sky', 'moons', 3), ('hard_veil', 'pair', 6, dict(keep=4.4)), ('ho_riding', 'soar', 5.5),
+    ('pl_sky', 'vent', 3.5, dict(exposure=0.8)), ('pl_sky', 'shoal', 3.5, dict(keep=3)), ('eco_sky', 'rays', 4), ('eco_sky', 'glide', 5, dict(keep=4)), ('pl_sky', 'halo', 3), ('pl_sky', 'stair', 3), ('pl_sky', 'eggs', 4, dict(keep=3.6)), ('pl_sky', 'moult', 3), ('hard_veil', 'stoop', 3.6), ('eco_sky', 'moons', 3), ('hard_veil', 'pair', 6, dict(keep=4.4)), ('ho_riding', 'soar', 5.5),
+    ('trailer_dive', 'through', 13, dict(card=[(.5, 2.7, 'One sky.', 'L'), (5.8, 7.8, 'One land.', 'L'), (9.6, 12, 'And all that lies below.', 'L')])),
     ('pl_weather', 'sky', 3.2, dict(extra=BARE)), ('pl_weather', 'star', 4.6, dict(extra=BARE, keep=4)), ('ho_home', 'home', 4, dict(exposure=0.85, fade=(0, 1.2), card=[(.6, 3.4, 'Stay a while.', 'L')])),
     (None, 'end', 9, dict(card=[(.5, 4.4, 'This is the End.', 'C'), (5, 8.8, CREDITS, 'E')])))
 

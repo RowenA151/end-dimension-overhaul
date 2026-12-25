@@ -16,7 +16,7 @@ F.room('shoals', 4, eye=[(0, -25, 7, 15), (4, -23, 6, 13.5)], look=[4, -1.5, -3]
        title='The deep void', text='Shoals of dark rock lie far below the islands.')
 F.room('spout', 3.5, eye=[(0, -9.5, 4, -8.8), (3.5, -9, 3.5, -8.2)], look=[(0, 0, 3.2, 0), (3.5, -.8, 1.8, 0)], fov=62, light=OPEN, wear=dict(riser=SW),
        walk=dict(riser=[(0, .5, -6, .5), (1, .5, 5.2, .5), (1.4, .2, 5.7, .2), (1.8, -1.4, 4.6, -.8), (2.3, -3.6, 0, -2.4), (3.5, -4.6, 0, -4)]), aim=dict(riser=[(0, [-6, 3, -5]), (3.5, [-9, 1, -8])]), title='Tearspout', text='Jump into a Tearspout and it carries you up.')
-F.room('waters', 4, at=FALL, eye=[(0, 13, .5, 22), (4, 12, .2, 20)], look=[0, 0, 0], fov=70, light=OPEN, fly=dict(swimmer=[(-1, 11, -5.2, 12), (0, 10, -5.2, 10.5), (4, 5, -5.2, 4), (5, 4, -5.2, 3)]),
+F.room('waters', 4, at=FALL, eye=[(0, 13, .5, 22), (4, 12, .2, 20)], look=[0, 0, 0], fov=70, light=OPEN, fly=dict(swimmer=[(-1, 11, -4.3, 12), (0, 10, -4.3, 10.5), (4, 5, -4.3, 4), (5, 4, -4.3, 3)]),
        title='The Hanging Waters', text='Lakes hang in the air. Falls run from one to the next.')
 F.shot('tow', 3.5, ['ray'], 'full', at=LAKE, start=122, up=20, follow=4, preroll=1.6, light=OPEN, cast=[('ray', E + 'tideray', [0, -2.6, 5], 180, None, dict(wide=4.4, high=1.6))],
        beside=dict(swimmer='ray'), fly=dict(swimmer=[(-1, 0, .3, 5.4), (0, 0, .3, 2.8), (3.5, 0, .3, -6.3), (4.5, 0, .3, -8.9)]), does=[(t, dict(do='swim', tag='ray', pos=GOAL)) for t in (-1.3, -.5, .5, 1.5, 2.5)], title='Tideray', text='Swim in its wake and it tows you.')

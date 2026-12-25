@@ -18,7 +18,7 @@ builds=1: the land within 12 blocks is as it was again after it.
 In the air: a creature's place with three numbers, [x, y, z], is exactly there, not on the ground; F.school(...) makes a whole school that swims a given
 way; F.glider('name') is a player on open wings, F.swimmer('name') one swimming, and a shot's fly=dict(name=[(time, x, y, z), ...]) its way
 (with beside=dict(name='ray0') and a preroll counted from where that creature is as the shot begins, for a school never swims the same way twice). preroll=5: seconds a shot runs before it is
-filmed, its creatures there from the start. off=dict(name=[(1, 3)]): between these times its walk heights are true ones, for a bounce or a lift (F.hop). does=[(1, dict(do='call', tag='dragon', what='goFeed'))] has a creature do now what it does by itself sooner or
+filmed, its creatures there from the start. off=dict(name=[(1, 3)]): between these times its walk heights are true ones, for a bounce or a lift (F.hop). flip=dict(name=[(1, 3)]): between these times a player hangs head-down, feet at its walk's height + 1.8, as in a field of Upfall crystals. does=[(1, dict(do='call', tag='dragon', what='goFeed'))] has a creature do now what it does by itself sooner or
 later (a public method of its own), {'do': 'go', 'tag': 'wyrm', 'with': 'fish1', 'speed': 5} sends it to another.
 along=dict(name='ray0') is beside= all through the shot; watch=dict(name='lance') looks at the Skylance about to strike; facing=0 fixes the heading start= counts from.
 preroll=4: the creatures are there 3.8 s before the picture
@@ -94,7 +94,7 @@ class Film:
 
     def swimmer(self, name, skin='traveler-deep.png', slim=True, wear=None, **more):
         """A player swimming; its way is a shot's fly, as a glider's. Creatures know of it: (1, dict(do='call', tag='bell', what='give', **{'with': 'name'}))."""
-        self.actors[name] = dict(type='player', acts=1, swim=1, skin=skin, slim=slim, wear=wear or {}, **more)
+        self.actors[name] = dict(type='player', acts=1, swim=2, skin=skin, slim=slim, wear=wear or {}, **more)
 
     @staticmethod
     def school(tag, kind, n, at, to, base, radius=30, gap=2, nbt=''):
@@ -173,6 +173,7 @@ class Film:
         aim = {a: [] for a in self.actors}
         jumps = {a: [] for a in self.actors}; falls = {a: [] for a in self.actors}
         flies = {a: [] for a in self.actors}
+        flipped = {a: [] for a in self.actors}
         facts = {a: [] for a in self.actors}
         rides = {a: dict(facts=[], off=[], look=[]) for a in self.actors if 'saddle' in self.actors[a]}
         for n, s in enumerate(self.list):
@@ -213,7 +214,7 @@ class Film:
                                                                                          creature=self.actors[a]['type'] != 'player', angle=angle)
                 rigs[a].append(dict(t=t + run, fps=acting.FPS, tracks=own))
             js = dict(name=s['name'], n=n, t=[t, t + s['dur']], see=see, size=s['size'], up=s['up'], fov=s['fov'], side=s['side'], lift=s['lift'],
-                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'fly', 'builds', 'facts', 'off', 'heads', 'act', 'says')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
+                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'fly', 'builds', 'facts', 'off', 'flip', 'heads', 'act', 'says')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
             if 'eye' in s['more']:  # told by places, not by what it shows; with eyeOf='name', atOf='name' counted from that actor
                 for k in ('see', 'near', 'look', 'from'): js.pop(k, None)
                 js['eye'], js['at'] = ([[k[0], *(k[1:] if of in js else move(k[1:]))] for k in s['more'][q]] for q, of in (('eye', 'eyeOf'), ('look', 'atOf')))
@@ -238,6 +239,7 @@ class Film:
                     out += 2 * [[t - max(3, s['more'].get('preroll', 0) + 1), *keys[0][1:]]] + ([[t + k[0], *k[1:]] for k in keys] if len(keys) > 1 else []) + 2 * [[t + s['dur'] + 1, *keys[-1][1:]]]
                 if 'puppet' in self.actors[a]: facts[a] += [[t - s['more'].get('preroll', 1.2) + .05, 'hold', '']] + [[t + k[0], *k[1:]] for k in s['more'].get('facts', {}).get(a, [])]
                 flies[a] += [[t + b, t + e] for b, e in s['more'].get('off', {}).get(a, [])]
+                flipped[a] += [[t + b, t + e] for b, e in s['more'].get('flip', {}).get(a, [])]
                 if self.actors[a]['type'] != 'player': continue
                 for slot, item in ({'mainhand': 'minecraft:air', 'offhand': 'minecraft:air', 'head': 'minecraft:air', 'chest': 'minecraft:air', 'legs': 'minecraft:air', 'feet': 'minecraft:air'} | s['wear'].get(a, {})).items():
                     events.append([t - 1.1, dict(do='hold', by=a, slot=slot, item=item)])
@@ -264,9 +266,11 @@ class Film:
                 if rest and isinstance(rest[0], dict): e.update(rest[0])
                 elif rest: e['at' if isinstance(rest[0], str) else 'pos'] = rest[0]
                 events.append([t + when, e])
-        actors = {a: dict(d, path=path[a], jumps=jumps[a], falls=falls[a], flies=flies[a], **{k: v for k, v in rides.get(a, {}).items() if v}, **({} if {'glide', 'swim'} & set(d) or a in rides else dict(aim=aim[a], ground=d.get('ground', [-1e9, 1e9])))) for a, d in self.actors.items()}
+        actors = {a: dict(d, path=path[a], jumps=jumps[a], falls=falls[a], flies=flies[a], **({'flipped': flipped[a]} if flipped[a] else {}), **{k: v for k, v in rides.get(a, {}).items() if v}, **({} if {'glide', 'swim'} & set(d) or a in rides else dict(aim=aim[a], ground=d.get('ground', [-1e9, 1e9])))) for a, d in self.actors.items()}
         for a, d in actors.items():
             if facts[a]: d['facts'] = facts[a]
+            # whose way tells its own height stands only where there is ground: elsewhere it falls, and never runs on air
+            if d['type'] == 'player' and not {'floor', 'glide', 'swim', 'ride'} & set(d): d.setdefault('feel', 1)
             if not rigs[a]: continue
             d['rig'] = rigs[a]
             told = f"{FILM}/{d.get('skin', '').replace('-deep.png', '-face.json')}"

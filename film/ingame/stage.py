@@ -11,7 +11,7 @@
 
 FILM is a file in film/ingame/films/ (studio.py tells how to write one). Settings as key=value: samples=8 width=1280 height=720 fps=24 pack=NAME.zip aperture=.05.
 It needs a smoke world (./gradlew runSmokeTest -PsmokeOnly=benchmark) for its first opening, and a skin at run-film/film/traveler.png."""
-import csv, glob, hashlib, importlib.util, json, os, re, shutil, signal, subprocess, sys, time
+import csv, glob, hashlib, importlib.util, json, math, os, re, shutil, signal, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(f'{HERE}/../..'); RUN = f'{ROOT}/run-film'; DIR = f'{RUN}/film'
 sys.path[:0] = [HERE, f"{HERE}/films"]
@@ -194,6 +194,51 @@ def shoot(F, kind, only, settings):
 
 # ---- what is wrong with a shot, told from its marks and its pictures
 
+def on_air(F, d, s):
+    """What nobody can do, however the shot was meant: a player who stays level for over half a second with nothing underfoot (overhead, if they hang head-down).
+    From the marks, so from the land it was filmed in: a place found in another world is told too. [(who, from, to)], in the shot's seconds."""
+    if not os.path.exists(f'{d}/shot.json'): return []
+    t0, got, way = json.load(open(f'{d}/shot.json'))['t'][0], [], {}
+    soft = [w[0] for w in s['does'] if len(w) == 4 and w[2] == 'jump']  # by a Drift Crystal one all but hangs at the top of a jump
+    for m in rows(f'{d}/marks.tsv'):
+        if m[0] == 'camera' or m[3] == 'gone': continue
+        a = F.actors.get(m[2], {})
+        if m[2] not in s['walk'] or float(m[5]) < 0 or float(m[3]) > 1 or float(m[6]) < 0 or float(m[4]) > 1: continue  # waits far off, or is out of the picture
+        if a.get('type') == 'player' and not {'glide', 'swim', 'ride'} & set(a): way.setdefault(m[2], []).append((float(m[1]) - t0, float(m[9]), float(m[11].split()[1])))
+    for who, w in way.items():
+        since = None
+        for i in range(len(w) + 1):
+            j = i
+            while j and (i == len(w) or w[i][0] - w[j][0] < .2): j -= 1  # its speed over a fifth of a second: the heights are told to a tenth of a block
+            level = 0 < i < len(w) and min(q[1] for q in w[j:i + 1]) > .45 and abs(w[i][2] - w[j][2]) < 1 * (w[i][0] - w[j][0]) + .05 and w[i][2] > -100 and not any(0 < w[i][0] - k < 2 for k in soft)
+            if level: since = w[j][0] if since is None else since
+            elif since is not None:
+                if w[i - 1][0] - since > .55: got.append((who, since, w[i - 1][0]))
+                since = None
+    return got
+
+
+def backwards(d, only=None):
+    """Who goes tail first for over half a second: [(who, from, to)]. A player may step back, so for one only a run counts."""
+    if not os.path.exists(f'{d}/shot.json'): return []
+    t0, way, got = json.load(open(f'{d}/shot.json'))['t'][0], {}, []
+    for m in rows(f'{d}/marks.tsv'):
+        if m[0] == 'camera' or m[2] in ('camera', 'place') or m[3] == 'gone' or len(m) < 13: continue
+        if float(m[5]) < 0 or float(m[3]) > 1 or float(m[6]) < 0 or float(m[4]) > 1: continue
+        x, _, z = map(float, m[11].split()); way.setdefault(m[2], []).append((float(m[1]) - t0, x, z, float(m[12])))
+    for who, w in way.items():
+        since, j, fast = None, 0, 3.5 if only and only.get(who, {}).get('type') == 'player' else 1.5
+        for i in range(1, len(w)):
+            while w[i][0] - w[j + 1][0] >= .3: j += 1
+            dt, x, z = w[i][0] - w[j][0], w[i][1] - w[j][1], w[i][2] - w[j][2]
+            wrong = dt < .6 and math.hypot(x, z) > fast * dt and abs((math.degrees(math.atan2(z, x)) - 90 - w[i][3] + 180) % 360 - 180) > 115
+            if wrong and since is None: since = w[j][0]
+            if since is not None and (not wrong or i == len(w) - 1):
+                if w[i][0] - since > .6: got.append((who, since, w[i][0]))
+                since = None
+    return got
+
+
 def faults(F, take, name):
     import numpy as np
     from PIL import Image
@@ -227,6 +272,8 @@ def faults(F, take, name):
             if on.size and on.mean() < 26: say('too dark to read', m)
             elif by.size and abs(float(on.mean()) - float(by.mean())) < 9 and on.std() < 22: say('melts into what is behind', m)
             if (s['title'] or s['text']) and a < 480 * .5 and c > 480 * .06 and e > 270 * .86 and b > 270 * .55: say('under the title', m)
+    for who, a, b in on_air(F, d, s): found.append(f'!! {who} WALKS ON AIR ({a:.1f} to {b:.1f} s): reel.py will not cut it')
+    for who, a, b in backwards(d, F.actors): found.append(f'!! {who} GOES BACKWARDS ({a:.1f} to {b:.1f} s): reel.py will not cut it')
     n = max(1, len({m[0] for m in marks}))
     for (what, who), ts in tally.items():
         if len(ts) / n >= .2 or what in ('is not there',) and len(ts) > 1: found.append(f'{who} {what}' + (f' ({ts[0]:.1f} to {ts[-1]:.1f} s)' if len(ts) < n else ''))
