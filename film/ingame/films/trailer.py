@@ -50,8 +50,8 @@ act('life',
     ('deepfolk', 'ferry', 6, dict(exposure=0.8, skip=.6, keep=4.2)), ('eco_tears', 'join', 4, dict(exposure=0.7, keep=3.2)), ('eco_grove', 'calf', 4, dict(exposure=0.8, keep=3)), ('hard_crabs', 'trade', 12, dict(skip=1, keep=5.4)),
     ('ho_riding', 'charge', 3, dict(skip=.6, keep=1.9, extra=TEARS)), ('ho_riding', 'vault', 3.5, dict(keep=3.3, extra=TEARS)), ('ho_riding', 'leap', 4.6, dict(extra=TEARS)), ('ho_riding', 'lith', 4, dict(keep=3, extra=TEARS)))
 act('brew',
-    ('meetings', 'picks', 6.5, dict(skip=1, keep=3.6)), ('trailer_brew', 'hand', 6, dict(exposure=0.8, skip=.4, keep=5)), ('trailer_brew', 'gulp', 5, dict(exposure=0.8, keep=4.6)),
-    ('trailer_brew', 'swell', 8, dict(exposure=0.8, skip=.2, keep=7.4)), ('trailer_brew', 'pour', 7, dict(exposure=0.8, keep=4.6)))
+    ('meetings', 'picks', 6.5, dict(skip=1, keep=3.6)), ('trailer_brew', 'hand', 6, dict(exposure=0.8, skip=.3, keep=4.7)), ('trailer_brew', 'offer', 5, dict(exposure=0.8, skip=.7, keep=2.8)), ('trailer_brew', 'gulp', 5, dict(exposure=0.8, keep=4.6)),
+    ('trailer_brew', 'swell', 8, dict(exposure=0.8, skip=.2, keep=7.4)), ('trailer_brew', 'bend', 9, dict(exposure=0.8, skip=1.7, keep=6.6)))
 # 4. those who were there before
 act('first',
     ('pl_margin', 'cairn', 4, dict(fade=(.8, 0), keep=3.2)), ('pl_well', 'well', 4.5, dict(exposure=0.8, keep=3.6)),
