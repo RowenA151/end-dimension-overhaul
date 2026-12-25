@@ -8,12 +8,14 @@ public final class BossConfig {
 
     private static ModConfigSpec.IntValue COOP_RANGE, FORGET, MEND_AFTER, MAX_FIGHTERS, CRAB_XP, CRAB_REST, CRAB_BOUNCES, CRAB_SPIN_EVERY, CRAB_DIZZY, CRAB_KIN, CRAB_HURL_AFTER,
             SHELL_RANGE, SHELL_BEACON_RANGE, SHELL_AMOUNT, SHELL_BEACON_AMOUNT,
-            GATHERED_XP, GATHERED_REST, GATHERED_HEARS, GATHERED_LISTENS, GATHERED_LOSES, GATHERED_HUSH, GATHERED_SINK, GATHERED_BARE, GATHERED_DARK, GATHERED_DEAF, HAND_WARNS, HAND_HOLDS;
+            GATHERED_XP, GATHERED_REST, GATHERED_HEARS, GATHERED_LISTENS, GATHERED_LOSES, GATHERED_HUSH, GATHERED_SINK, GATHERED_BARE, GATHERED_DARK, GATHERED_DEAF, HAND_WARNS, HAND_HOLDS,
+            WYRM_XP, WYRM_REST, WYRM_SHAKES, STAR_RANGE, STAR_BEACON_RANGE;
     private static ModConfigSpec.DoubleValue PER_FIGHTER, MEND, CRAB_HEALTH, CRAB_ARMOR, CRAB_SPEED, CRAB_SLAM, CRAB_SLAM_RADIUS, CRAB_SWEEP, CRAB_SWEEP_REACH, CRAB_GRAB, CRAB_TOSS_UP,
             CRAB_TOSS_BACK, CRAB_SPIN, CRAB_SPIN_SPEED, CRAB_HURL, CRAB_HURL_RADIUS, CRAB_SHELL, CRAB_SHUT, CRAB_OPEN,
             GATHERED_HEALTH, GATHERED_ARMOR, GATHERED_SPEED, GATHERED_GRASP, GATHERED_GROPE, GATHERED_BOTH, GATHERED_SCREAM, GATHERED_SNAP, GATHERED_SNAP_RADIUS, GATHERED_SCREAM_RADIUS, GATHERED_RISE, GATHERED_RISE_RADIUS,
-            GATHERED_HAND, GATHERED_OPEN, HEART_XP, HEART_BEACON_XP;
-    private static ModConfigSpec.BooleanValue HEART_KEEPS;
+            GATHERED_HAND, GATHERED_OPEN, HEART_XP, HEART_BEACON_XP,
+            WYRM_HEALTH, WYRM_ARMOR, WYRM_SPEED, WYRM_STAR, WYRM_ON_STAR, WYRM_STAR_THROWN, WYRM_ON_HIDE, WYRM_ON_HEAD, WYRM_RUSH, WYRM_RUSH_SPEED, WYRM_BREATH, WYRM_DIVE, WYRM_DIVE_RADIUS, WYRM_RAKE;
+    private static ModConfigSpec.BooleanValue HEART_KEEPS, WYRM_BEARS;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("Bosses you call yourself, and the blocks they leave.").push("summonedBosses");
@@ -78,6 +80,32 @@ public final class BossConfig {
         GATHERED_OPEN = b.comment("A blow while they do, times this.").defineInRange("openDamage", 2.0, 1.0, 10.0);
         GATHERED_DEAF = b.comment("Ticks before another horn or explosion can stun it so.").defineInRange("deafenEvery", 600, 0, 12000);
         GATHERED_DARK = b.comment("Ticks of Darkness its hush, its scream and its rising bring (0: none).").defineInRange("darknessTicks", 110, 0, 1200);
+        b.pop();
+
+        b.comment("The True Wyrm: a Breath Horn blown in the jaws of a Great Skin, with an End Crystal there, calls it.").push("trueWyrm");
+        WYRM_HEALTH = b.defineInRange("health", 600.0, 1.0, 10000.0);
+        WYRM_ARMOR = b.defineInRange("armor", 4.0, 0.0, 30.0);
+        WYRM_XP = b.defineInRange("xp", 500, 0, 10000);
+        WYRM_SPEED = b.comment("Blocks a tick it swims at when nothing presses it.").defineInRange("swimSpeed", 0.62, 0.2, 1.5);
+        WYRM_REST = b.comment("Ticks it circles between two of its attacks; half of that once its stars are out.").defineInRange("restTicks", 50, 0, 1200);
+        WYRM_STAR = b.comment("Damage each of its three stars takes before it goes out.").defineInRange("starHealth", 110.0, 1.0, 10000.0);
+        WYRM_ON_STAR = b.comment("A blow on a star that burns, times this; and times this again if it was shot or thrown.").defineInRange("starDamage", 1.5, 0.0, 10.0);
+        WYRM_STAR_THROWN = b.defineInRange("starShotDamage", 0.7, 0.0, 10.0);
+        WYRM_ON_HIDE = b.comment("Share of a blow that gets through its scales, and of one on its head, while a star burns.").defineInRange("scaleDamage", 0.25, 0.0, 1.0);
+        WYRM_ON_HEAD = b.defineInRange("headDamage", 0.6, 0.0, 1.0);
+        WYRM_RUSH = b.comment("Damage of its jaws as it comes straight at somebody.").defineInRange("rushDamage", 14.0, 0.0, 1000.0);
+        WYRM_RUSH_SPEED = b.defineInRange("rushSpeed", 1.45, 0.3, 3.0);
+        WYRM_BREATH = b.comment("Damage of its breath, every ten ticks.").defineInRange("breathDamage", 4.0, 0.0, 1000.0);
+        WYRM_DIVE = b.comment("Damage of its coming down on somebody from above, and how far round them.").defineInRange("diveDamage", 17.0, 0.0, 1000.0);
+        WYRM_DIVE_RADIUS = b.defineInRange("diveRadius", 4.0, 0.5, 16.0);
+        WYRM_SHAKES = b.comment("Ticks somebody is on its back before it shakes itself.").defineInRange("shakesAfterTicks", 130, 0, 12000);
+        WYRM_RAKE = b.comment("Damage of its scales to whoever holds on while it does.").defineInRange("rakeDamage", 4.0, 0.0, 1000.0);
+        WYRM_BEARS = b.comment("Whether the wind of it bears up whoever falls from the place it is fought at.").define("bearsTheFallen", true);
+        b.pop();
+
+        b.comment("The Wyrm Star: whoever is near it can fly.").push("wyrmStar");
+        STAR_RANGE = b.defineInRange("range", 48, 0, 256);
+        STAR_BEACON_RANGE = b.comment("The same on top of a beacon with all four layers under it.").defineInRange("beaconRange", 128, 0, 512);
         b.pop();
 
         b.comment("The Gathered Heart: keeps what its owner drops when they die, wherever that is.").push("gatheredHeart");
@@ -176,4 +204,26 @@ public final class BossConfig {
     public static boolean heartKeeps() { return get(HEART_KEEPS, true); }
     public static double heartXp() { return get(HEART_XP, 0.5); }
     public static double heartBeaconXp() { return get(HEART_BEACON_XP, 1.0); }
+
+    public static double wyrmHealth() { return get(WYRM_HEALTH, 600.0); }
+    public static double wyrmArmor() { return get(WYRM_ARMOR, 4.0); }
+    public static int wyrmXp() { return get(WYRM_XP, 500); }
+    public static double wyrmSpeed() { return get(WYRM_SPEED, 0.62); }
+    public static int wyrmRest() { return get(WYRM_REST, 50); }
+    public static double wyrmStar() { return get(WYRM_STAR, 110.0); }
+    public static double onStar() { return get(WYRM_ON_STAR, 1.5); }
+    public static double starShot() { return get(WYRM_STAR_THROWN, 0.7); }
+    public static double onScales() { return get(WYRM_ON_HIDE, 0.25); }
+    public static double onHead() { return get(WYRM_ON_HEAD, 0.6); }
+    public static double rushDamage() { return get(WYRM_RUSH, 14.0); }
+    public static double rushSpeed() { return get(WYRM_RUSH_SPEED, 1.45); }
+    public static double breathDamage() { return get(WYRM_BREATH, 4.0); }
+    public static double diveDamage() { return get(WYRM_DIVE, 17.0); }
+    public static double diveRadius() { return get(WYRM_DIVE_RADIUS, 4.0); }
+    public static int shakesAfter() { return get(WYRM_SHAKES, 130); }
+    public static double rakeDamage() { return get(WYRM_RAKE, 4.0); }
+    public static boolean bearsTheFallen() { return get(WYRM_BEARS, true); }
+
+    public static int starRange() { return get(STAR_RANGE, 48); }
+    public static int starBeaconRange() { return get(STAR_BEACON_RANGE, 128); }
 }

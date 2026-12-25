@@ -1,9 +1,11 @@
 package io.github.rowena151.endoverhaul.boss;
 
+import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModBosses;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.skylayer.SkyMoult;
 import io.github.rowena151.endoverhaul.under.SunkRing;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +25,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -40,6 +43,8 @@ import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /** How the bosses are called (Rowen 2026-12-25): on purpose, by something you build or do, never by accident. */
 public final class BossCalls {
@@ -83,6 +88,12 @@ public final class BossCalls {
         });
         NeoForge.EVENT_BUS.addListener(TheGathered::onGameEvent);
         HeartKeep.register();
+        WyrmStarBlock.register();
+        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
+            if (e.getLevel() instanceof ServerLevel level) WyrmBack.server(level);
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> WyrmBack.forget(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> WyrmBack.clear());
         // whoever leaves the game in its claw would take it with them into their own save
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (e.getEntity().getVehicle() instanceof SummonedBoss b) b.letGo();
@@ -216,5 +227,34 @@ public final class BossCalls {
         if (!by.hasInfiniteMaterials()) by.getInventory().placeItemBackInInventory(new ItemStack(Items.GLASS_BOTTLE));
         liquid.consume(1, by);
         return true;
+    }
+
+    // ---------------------------------------------------------------- the horn in the empty skin
+
+    /** Ticks a Breath Horn has to sound in the jaws of a Great Skin, and how near them one stands and the light is. */
+    public static final int SOUNDS = 50;
+    private static final double IN_JAWS = 7, LIT = 9;
+
+    /** A Breath Horn has been blown for {@link #SOUNDS} ticks: in the jaws of a Great Skin the whole skin sounds. */
+    public static void horn(ServerLevel level, Player by) {
+        if (level.dimension() != Level.END) return;
+        SkyMoult.Moult m = SkyMoult.at(EndLattice.get(level.getServer()), SkyConfig.layout(), by.getX(), by.getZ(), 0);
+        if (m == null) return;
+        int[] j = m.jaws();
+        if (j != null) horn(level, new Vec3(j[0] + 0.5, j[1] + 1, j[2] + 0.5), by);
+    }
+
+    /** The same for jaws at {@code jaws}. Public for tests. */
+    @Nullable
+    public static TrueWyrm horn(ServerLevel level, Vec3 jaws, Player by) {
+        if (by.position().distanceTo(jaws) > IN_JAWS) return null;
+        EndCrystal light = level.getEntitiesOfClass(EndCrystal.class, new AABB(jaws, jaws).inflate(LIT)).stream().min(java.util.Comparator.comparingDouble(c -> c.position().distanceTo(jaws))).orElse(null);
+        String why = level.getDifficulty() == Difficulty.PEACEFUL ? "peaceful" : light == null ? "dark" : WyrmBack.in(level).stream().anyMatch(w -> w.stage().distanceTo(jaws) < 200) ? "here" : null;
+        level.playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.TRUE_WYRM_COIL.get(), SoundSource.HOSTILE, 4, 0.7F); // the skin, all of it
+        if (why != null) {
+            by.displayClientMessage(Component.translatable("message.endoverhaul.true_wyrm." + why), true);
+            return null;
+        }
+        return TrueWyrm.call(level, by.position(), light, by);
     }
 }

@@ -134,6 +134,10 @@
       "values": ["endoverhaul:wyrm_cradle"]
     },
     {
+      "entries": ["endoverhaul:true_wyrm"],
+      "values": ["endoverhaul:moult"]
+    },
+    {
       "entries": ["endoverhaul:hushed_scutter", "endoverhaul:hushed_peeled", "endoverhaul:the_gathered"],
       "values": ["endoverhaul:hushed_shoals"]
     }

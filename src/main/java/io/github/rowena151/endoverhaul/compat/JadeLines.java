@@ -316,6 +316,9 @@ final class JadeLines {
                 grey(t, crowned ? "great_shell.crowned" : "great_shell.range", crowned ? io.github.rowena151.endoverhaul.config.BossConfig.shellBeaconRange() : io.github.rowena151.endoverhaul.config.BossConfig.shellRange());
             } else if (s.getBlock() instanceof io.github.rowena151.endoverhaul.boss.GatheredHeartBlock) {
                 grey(t, s.getValue(io.github.rowena151.endoverhaul.boss.GatheredHeartBlock.FULL) ? "gathered_heart.full" : "gathered_heart.waits");
+            } else if (s.getBlock() instanceof io.github.rowena151.endoverhaul.boss.WyrmStarBlock) {
+                boolean crowned = io.github.rowena151.endoverhaul.boss.BossBlock.crowned(a.getLevel(), a.getPosition());
+                grey(t, crowned ? "wyrm_star.crowned" : "wyrm_star.range", crowned ? io.github.rowena151.endoverhaul.config.BossConfig.starBeaconRange() : io.github.rowena151.endoverhaul.config.BossConfig.starRange());
             } else if (s.getBlock() instanceof io.github.rowena151.endoverhaul.home.WardLanternBlock && !io.github.rowena151.endoverhaul.home.WardLanternBlock.lit(s))
                 grey(t, "ward_lantern.out");
         }
@@ -874,6 +877,24 @@ final class JadeLines {
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("the_gathered");
+        }
+    }
+
+    /** The True Wyrm: where to hit it. */
+    enum TrueWyrmInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            var e = a.getEntity() instanceof io.github.rowena151.endoverhaul.boss.WyrmPart p ? p.getParent() : a.getEntity();
+            if (!(e instanceof io.github.rowena151.endoverhaul.boss.TrueWyrm w)) return;
+            if (w.burning() > 0) grey(t, "true_wyrm.stars", w.burning());
+            else grey(t, "true_wyrm.dark");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("true_wyrm");
         }
     }
 

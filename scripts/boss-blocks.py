@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Textures and block models of what the summoned bosses leave (2026-12-25): the Great Shell and the Gathered Heart.
+"""Textures and block models of what the summoned bosses leave (2026-12-25): the Great Shell, the Gathered Heart and the Wyrm Star.
 
 python3 scripts/boss-blocks.py   (from the repo root; fixed seeds, so a rerun gives the same files)
 """
@@ -144,7 +144,42 @@ def gathered_heart():
               'core': 'endoverhaul:block/gathered_heart_core' + ('_full' if full else '')}, boxes, 'endoverhaul:block/gathered_heart_flesh', 'full')
 
 
+def wyrm_star():
+    hide = ramp(clumps(61, count=26, size=(1.0, 2.2), stretch=2.2, angle=1.4), ['5f6aa6', '7f8bc4', 'a4aee0', 'c4ccf0', 'e2e6fb'], [10, 24, 32, 24, 10])
+    for x in range(16):
+        put(hide, x, 0, 'f3f5ff')
+        put(hide, x, 1, 'e2e6fb')
+    for y in range(2, 16):
+        for x in (0, 7, 8, 15):
+            put(hide, x, y, '6d78b4' if x in (0, 8) else 'd3d9f7')
+    save(hide, 'block/wyrm_star_scale')
+    base = ramp(clumps(62, count=30, size=(1.0, 2.0), stretch=1.2), ['3f4778', '535d94', '6d78b4', '8c97cf'], [22, 34, 30, 14])
+    save(base, 'block/wyrm_star_root')
+    light = ramp(clumps(63, count=14, size=(1.2, 2.6), stretch=1.2), ['ffd97a', 'ffe9a8', 'fff6d6', 'ffffff'], [16, 30, 34, 20])
+    save(light, 'block/wyrm_star_light')
+    b = lambda f, t, tex='scale', light=0, turn=None: (f, t, tex, {}, light, turn)
+    lean = lambda a, o, axis='z': {'origin': o, 'axis': axis, 'angle': a}
+    boxes = [
+        b([4, 0, 4], [12, 2, 12], 'root'), b([5.5, 2, 5.5], [10.5, 3, 10.5], 'root'),
+        b([6, 4.75, 6], [10, 10.75, 10], 'light', 15), b([5, 5.75, 6.75], [11, 9.75, 9.25], 'light', 15), b([6.75, 5.75, 5], [9.25, 9.75, 11], 'light', 15),   # the star
+        b([7, 10.75, 7], [9, 13, 9], 'light', 15), b([7, 3, 7], [9, 4.75, 9], 'light', 15),
+    ]
+    # Eight scales round it, as a flower not yet open: the four at the sides stand higher.
+    for axis, s in (('z', 1), ('z', -1), ('x', 1), ('x', -1)):
+        lo, hi = (12.25, 13.25) if s > 0 else (2.75, 3.75)
+        way = -22.5 * s if axis == 'z' else 22.5 * s
+        at = [12 if s > 0 else 4, 1, 8] if axis == 'z' else [8, 1, 12 if s > 0 else 4]
+        tall, low = ((lo, 6), (hi, 10)), ((lo - 0.4 * s, 4.25), (hi - 0.4 * s, 11.75))
+        for (a, c), y0, y1 in ((tall, 6, 13), (low, 0.5, 6.5)):
+            f, t = ([a[0], y0, a[1]], [c[0], y1, c[1]]) if axis == 'z' else ([a[1], y0, a[0]], [c[1], y1, c[0]])
+            boxes.append(b(f, t, turn=lean(way, at, axis)))
+    for x, z in ((3, 3), (11, 3), (3, 11), (11, 11)):
+        boxes.append(b([x, 0, z], [x + 2, 6.5, z + 2]))
+    model('wyrm_star', {'scale': 'endoverhaul:block/wyrm_star_scale', 'root': 'endoverhaul:block/wyrm_star_root', 'light': 'endoverhaul:block/wyrm_star_light'}, boxes, 'endoverhaul:block/wyrm_star_scale')
+
+
 if __name__ == '__main__':
     os.makedirs(BASE + 'textures/block', exist_ok=True)
     great_shell()
     gathered_heart()
+    wyrm_star()

@@ -888,6 +888,24 @@ def _(R, v):
     return mix((rec("dying_breath", 0.3, 0.9, 0.8 * p, fade=(0.1, 0.5)), 0, 0.6), (rec("bowl_mid", 0, 1.6, 0.6 * p, fade=(0.005, 1.0)), 0.08, 0.5), (rec("bowl_high", 0, 1.4, 0.75 * p, fade=(0.005, 0.9)), 0.24, 0.4), (rec("velvet_bag", 0.1, 0.5, 0.9 * p, fade=(0.02, 0.25)), 0.1, 0.6))
 
 
+@sound("block.wyrm_star.hum", -28, 3, "Wyrm Star hums")
+def _(R, v):
+    p = pick(v, 0.95, 1.0, 1.06)
+    return mix((rec("bowed_glass", 0.3 + 0.3 * v, 1.0, 0.5 * p, fade=(0.5, 0.9)), 0, 1), (rec("bowl_high", 0, 1.3, 0.5 * p, fade=(0.4, 1.2)), 0.2, 0.5))
+
+
+@sound("block.wyrm_star.lift", -18, 2, "Ground lets go of you")
+def _(R, v):  # up, and the air under one's feet
+    p = pick(v, 0.95, 1.05)
+    return mix((rec("bowl_high", 0, 1.3, [(0, 0.6 * p), (1, 0.95 * p)], fade=(0.05, 0.8)), 0, 0.7), (rec("whoosh_long", 0.3, 0.9, [(0, 0.7 * p), (1, 1.2 * p)], fade=(0.2, 0.4)), 0, 0.8), (rec("bowed_glass", 0.3, 0.9, [(0, 0.6 * p), (1, 0.9 * p)], fade=(0.2, 0.5)), 0.15, 0.4))
+
+
+@sound("block.wyrm_star.leave", -20, 2, "Wyrm Star lets go of you")
+def _(R, v):
+    p = pick(v, 0.95, 1.05)
+    return mix((rec("bowl_high", 0, 1.4, [(0, 0.9 * p), (1, 0.5 * p)], fade=(0.02, 1.0)), 0, 0.7), (rec("whoosh_long", 0.3, 0.8, [(0, 1.0 * p), (1, 0.6 * p)], fade=(0.1, 0.5)), 0, 0.7))
+
+
 # ---- gates, relays, the Lattice
 
 @sound("rift.travel", -13, 2, "Something passes through a Rift Gate")

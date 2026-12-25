@@ -155,6 +155,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBosses.CRAB_BOULDER.get(), CrabBoulderRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBosses.THE_GATHERED.get(), GatheredRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBosses.GATHERED_HAND.get(), GatheredRenderer.Hand::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBosses.TRUE_WYRM.get(), TrueWyrmRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.STILLED.get(), StilledRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.CAST_OFF.get(), CastOffRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModMoult.RASP.get(), RaspRenderer::new);
@@ -351,6 +352,15 @@ public final class EndOverhaulClient {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post tick) -> {
             var mc = net.minecraft.client.Minecraft.getInstance(); // footsteps and wingbeats of the big creatures not on screen
             if (mc.level != null && !mc.isPaused()) mc.level.entitiesForRendering().forEach(io.github.rowena151.endoverhaul.sound.MotionSounds::tick);
+        });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post tick) -> {
+            var mc = net.minecraft.client.Minecraft.getInstance(); // last of all: everything has moved, and now whoever stands on it does
+            if (mc.level != null && mc.player != null && !mc.isPaused()) io.github.rowena151.endoverhaul.boss.WyrmBack.client(mc.player);
+        });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut out) -> io.github.rowena151.endoverhaul.boss.WyrmBack.leave());
+        // the world that is left tells its creatures nothing
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload gone) -> {
+            if (gone.getLevel().isClientSide()) io.github.rowena151.endoverhaul.boss.WyrmBack.leave();
         });
         TripClient.register(); // the First-sight trip (2026-12-21): End horizon figures, the charge pings, the price on the XP bar
         UpfallClient.register(); // change plan 2026-12-20 (E2): flipped gravity

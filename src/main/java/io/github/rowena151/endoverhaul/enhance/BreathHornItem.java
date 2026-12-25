@@ -77,6 +77,7 @@ public class BreathHornItem extends TooltipItem {
             sl.gameEvent(GameEvent.INSTRUMENT_PLAY, who.position(), GameEvent.Context.of(who));
         }
         if (blown % 2 == 0) smoke(sl, who);
+        if (blown == io.github.rowena151.endoverhaul.boss.BossCalls.SOUNDS && who instanceof Player p) io.github.rowena151.endoverhaul.boss.BossCalls.horn(sl, p);
         if (blown == 0 || blown % EnhanceConfig.HORN_EVERY.i() != 0) return;
         boolean free = who instanceof Player p && p.getAbilities().instabuild;
         if (!free) {

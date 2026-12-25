@@ -203,4 +203,15 @@ public class SoundAndSculkGameTests {
         for (String id : book.biomes().keySet()) h.assertTrue(biomes.containsKey(net.minecraft.resources.ResourceLocation.parse(id)), "no biome " + id);
         h.succeed();
     }
+
+    /** An item without a model is a purple and black square, and only a client would say so. */
+    @GameTest(template = "empty5")
+    public static void everyItemHasAModel(GameTestHelper h) {
+        var jar = net.neoforged.fml.ModList.get().getModFileById(EndOverhaul.MODID).getFile();
+        List<String> none = new ArrayList<>();
+        for (ResourceLocation id : BuiltInRegistries.ITEM.keySet())
+            if (id.getNamespace().equals(EndOverhaul.MODID) && !Files.isRegularFile(jar.findResource("assets", EndOverhaul.MODID, "models", "item", id.getPath() + ".json"))) none.add(id.getPath());
+        h.assertTrue(none.isEmpty(), "no item model: " + none);
+        h.succeed();
+    }
 }

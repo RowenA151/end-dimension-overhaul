@@ -290,6 +290,12 @@
         },
         {
           "page": "gathered_heart"
+        },
+        {
+          "page": "true_wyrm_spawn_egg"
+        },
+        {
+          "page": "wyrm_star"
         }
       ]
     },

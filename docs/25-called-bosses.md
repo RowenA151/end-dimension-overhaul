@@ -1,6 +1,6 @@
 # 25. Bosses you call
 
-Rowen, 2026-12-25: bosses that have to be summoned on purpose, like the Wither, one for each layer of the End. They "CANNOT be the same vibe between ecosphere layers and their drops need to genuinely be useful and not some specific niche thing". Three are planned: the Great Crab on the surface, the Gathered in the deep, the True Wyrm in the sky. The Great Crab and The Gathered are built.
+Rowen, 2026-12-25: bosses that have to be summoned on purpose, like the Wither, one for each layer of the End. They "CANNOT be the same vibe between ecosphere layers and their drops need to genuinely be useful and not some specific niche thing". They are the Great Crab on the surface, The Gathered in the deep and the True Wyrm in the sky.
 
 ## What they share (`boss/SummonedBoss`)
 
@@ -62,3 +62,32 @@ A Goat Horn or an explosion within 14 blocks opens it as well, at most once ever
 - Code: `boss/TheGathered` (acts), `boss/GatheredHand`, `boss/GatheredRules` (pure maths), `boss/BossCalls` (the ring), `boss/GatheredHeartBlock`, `boss/HeartKeep` (who dies with one).
 - Model, clips: `scripts/models/the_gathered.py`, `the_gathered_anims.py`. Music: `boss_the_gathered`.
 - Tests: `GatheredRulesTest`, `TheGatheredGameTests`. A bot fights it: `scripts/play.sh combat_gathered`.
+
+## The True Wyrm (sky)
+
+Eighty blocks of the sky's oldest creature, with ground and chorus grown on its back and three stars burning in it. It never lands, so the fight is had in the air: from an island as it goes by, on wings beside it, or on its back.
+
+**Calling it.** In the jaws of a Great Skin at a Moult (`terrain/SkyMoult`): put an End Crystal on a block of Obsidian there and blow a Breath Horn for two and a half seconds. It comes up out of the dark round the island and swallows the crystal. Not on Peaceful, and not while another is there.
+
+**It swims where its head goes** (`boss/WyrmTrail`): its body follows the very way its head took, so whoever sees the head sees what is coming. Its links bank as it turns.
+
+**Its back can be stood on** (`boss/WyrmBack`). It carries along and turns whoever stands there, walks there or jumps there; whoever walks at its side goes up it. Nobody sneaking steps off its edge.
+
+**Fighting it.** 600 health. Its scales take most of a blow. Its three stars take 110 damage each: a blade does half as much again to them, an arrow about its own damage, and it writhes when one goes out. With all three out its scales no longer help it, and it is faster.
+
+| It does | Damage | What to do |
+| --- | --- | --- |
+| It gets into line, roars and comes straight at somebody | 14 | Go sideways. Its back goes by right after |
+| It goes slowly by, its back level with your feet | | Get on |
+| It draws in its breath, then breathes as it goes over | 4 every ten ticks | Get off the line, or under something |
+| It winds round and round the island | | Get on, or shoot at a star |
+| It climbs out of sight above and comes down | 17 | Be away from where you stood |
+| Somebody is on it for some seconds: its scales stand up, then it rolls all the way over, link after link | 4 | Sneak to hold on. Whoever does not is thrown off |
+
+Whoever falls off the place is borne up again by the wind of it and set down where they last stood, also from its back as it dies. Whoever sneaks as they fall is left alone.
+
+**What it leaves: the Wyrm Star.** Every player within 48 blocks of it can fly as in Creative; on a full beacon within 128. Whoever flies out of its reach comes down slowly. The dragons' chains hold a flier by a star as they hold wings: near a Chain Post of a living domain, and in a sky still shut to them. It lies where whoever fought it last stood on the ground, never in the void.
+
+- Code: `boss/TrueWyrm` (acts), `boss/WyrmRules` (measures, pure maths), `boss/WyrmTrail` (the way its body goes, pure), `boss/WyrmBack` (standing on it: each client carries its own player), `boss/WyrmStarBlock`, `client/TrueWyrmRenderer` (lays its links along the trail).
+- Model, clips: `scripts/models/true_wyrm.py`, `true_wyrm_anims.py`: the clips move only its head. Music: `boss_true_wyrm`.
+- Tests: `WyrmTrailTest`, `TrueWyrmGameTests`; the Moult's smoke check looks for room in the jaws. A bot fights it: `scripts/play.sh combat_wyrm`.
