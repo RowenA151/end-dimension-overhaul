@@ -73,7 +73,7 @@ Eighty blocks of the sky's oldest creature, with ground and chorus grown on its 
 
 **Its back can be stood on** (`boss/WyrmBack`). It carries along and turns whoever stands there, walks there or jumps there; whoever walks at its side goes up it. Nobody sneaking steps off its edge.
 
-**Fighting it.** 480 health. Its scales take most of a blow. Its three stars take 85 damage each: a blade does half as much again to them, an arrow about its own damage, and it writhes when one goes out. With all three out its scales no longer help it, and it is faster.
+**Fighting it.** 600 health. Its scales take most of a blow. Its three stars take 110 damage each: a blade does half as much again to them, an arrow about its own damage, and it writhes when one goes out. With all three out its scales no longer help it, and it is faster.
 
 | It does | Damage | What to do |
 | --- | --- | --- |

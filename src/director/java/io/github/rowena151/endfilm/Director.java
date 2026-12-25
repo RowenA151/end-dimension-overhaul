@@ -862,6 +862,7 @@ public final class Director {
         MC.getToasts().clear();
         MC.gui.getChat().clearMessages(false);
         if (MC.screen != null) MC.setScreen(null);
+        OnBack.set(shots.get(shot).getAsJsonObject(), sceneTime, shotStart, partial);
         for (Actor a : cast.values()) {
             if (a.entity.isRemoved()) { // the server takes a player's understudy, and with it its actor, off this client when a shot is far from the last
                 a.entity.revive();

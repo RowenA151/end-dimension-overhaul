@@ -87,7 +87,7 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
     /** Every one there is, this side's and the client's apart: the two of one creature are equal, as their ids are. */
     private static final List<TrueWyrm> HERE = new CopyOnWriteArrayList<>(), SHOWN = new CopyOnWriteArrayList<>();
 
-    static List<TrueWyrm> all(boolean client) {
+    public static List<TrueWyrm> all(boolean client) {
         return client ? SHOWN : HERE;
     }
 
@@ -216,8 +216,12 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
 
     /** A place on its back: {@code side} blocks to the right of the middle, turned with it as it rolls; {@code tall}: how tall whoever hangs there is. */
     public Vec3 top(double behind, double side, double tall) {
-        WyrmTrail.Spot s = spot(behind);
-        double a = Math.toRadians(rollAt(behind)), c = Math.cos(a), n = Math.sin(a), h = WyrmRules.back(behind);
+        return top(behind, side, tall, 1);
+    }
+
+    public Vec3 top(double behind, double side, double tall, float partial) {
+        WyrmTrail.Spot s = spot(behind, partial, new WyrmTrail.Spot());
+        double a = Math.toRadians(rollAt(behind, partial)), c = Math.cos(a), n = Math.sin(a), h = WyrmRules.back(behind);
         double rx = s.rx(), ry = s.ry(), rz = s.rz();
         double ux = s.ux * c + rx * n, uy = s.uy * c + ry * n, uz = s.uz * c + rz * n;
         double qx = rx * c - s.ux * n, qy = ry * c - s.uy * n, qz = rz * c - s.uz * n;
@@ -254,13 +258,19 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
                 behind = b;
             }
         }
-        for (int i = 0; i < 3; i++) {
+        // so far along its body, and so far aside, that only a way straight up or down is left between them and that place: one who
+        // jumps stays over it, and one who stands where it climbs or leans does not slide
+        double side = 0, high = 0;
+        for (int i = 0; i < 6; i++) {
             spot(behind, 1, s);
-            behind = Mth.clamp(behind - ((at.x - s.x) * s.fx + (at.y - s.y) * s.fy * 0 + (at.z - s.z) * s.fz), 0, WyrmRules.LENGTH);
+            double h = WyrmRules.back(behind), dx = at.x - s.x - s.ux * h, dz = at.z - s.z - s.uz * h, rx = s.rx(), rz = s.rz();
+            double by = s.fx * rz - s.fz * rx; // how upright it is there
+            if (Math.abs(by) < 0.35) by = by < 0 ? -0.35 : 0.35;
+            side = (s.fx * dz - s.fz * dx) / by;
+            high = at.y - s.y - s.uy * h - side * s.ry() + h;
+            if (i < 5) behind = Mth.clamp(behind - (dx * rz - dz * rx) / by * 0.9, 0, WyrmRules.LENGTH);
         }
-        spot(behind, 1, s);
-        double dx = at.x - s.x, dy = at.y - s.y, dz = at.z - s.z;
-        return new double[] {behind, dx * s.rx() + dz * s.rz(), dy};
+        return new double[] {behind, side, high};
     }
 
     private AABB outline = new AABB(0, 0, 0, 0, 0, 0);
@@ -651,6 +661,11 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
         could.removeIf(a -> a == lastAct);
         int next = could.get(random.nextInt(could.size()));
         begin(sl, next, foe);
+    }
+
+    /** The same against whom it is after, for the film. */
+    public void take(int next) {
+        if (level() instanceof ServerLevel sl && getTarget() != null) begin(sl, next, getTarget());
     }
 
     /** Begins {@code next} against {@code foe}. Public for tests and the tour. */

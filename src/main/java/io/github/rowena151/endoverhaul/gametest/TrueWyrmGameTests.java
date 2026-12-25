@@ -209,7 +209,7 @@ public class TrueWyrmGameTests {
         TrueWyrm w = wyrm(h);
         ServerPlayer p = tough(h, MID.add(0, 40, 24)); // as if on a pillar, on the line of its jaws
         p.setNoGravity(true);
-        h.runAfterDelay(5, () -> {
+        h.runAfterDelay(65, () -> { // nothing hurts a player who has just come
             w.moveTo(p.getX(), p.getY() - 1, p.getZ() - 24, 0, 0);
             w.lay();
             w.setTarget(p);
@@ -237,6 +237,25 @@ public class TrueWyrmGameTests {
         h.runAfterDelay(33, () -> h.assertTrue(p.getDeltaMovement().subtract(0, p.getDeltaMovement().y, 0).length() > 0.05 || p.getDeltaMovement().y < 0, "nothing brings them back: " + p.getDeltaMovement()));
         h.runAfterDelay(35, () -> {
             h.assertFalse(w.laden(), "they still count as on its back");
+            w.discard();
+            h.succeed();
+        });
+    }
+
+    /** Whoever stands still on its back keeps their place on it, up and down and round every bend. */
+    @GameTest(template = "empty27", batch = "true_wyrm_keeps", timeoutTicks = 300)
+    public static void nobodySlidesAlongItsBack(GameTestHelper h) {
+        TrueWyrm w = wyrm(h);
+        ServerPlayer p = tough(h, MID);
+        h.runAfterDelay(20, () -> p.moveTo(w.top(30, 0.5, 0)));
+        h.runAfterDelay(200, () -> {
+            for (double b = 5; b < 70; b += 5) for (double s = -1; s <= 1; s++) {
+                if (w.spot(b).uy < 0.4) continue; // on its side there
+                double[] at = w.locate(w.top(b, s, 0));
+                h.assertTrue(Math.abs(at[0] - b) < 0.1 && Math.abs(at[1] - s) < 0.1 && Math.abs(at[2] - WyrmRules.back(b)) < 0.1, "what is " + b + " behind its head and " + s + " aside is taken for " + at[0] + ", " + at[1]);
+            }
+            double[] at = w.locate(p.position());
+            h.assertTrue(Math.abs(at[0] - 30) < 1 && Math.abs(at[1] - 0.5) < 0.5, "they slid from 30 to " + at[0] + " behind its head, from 0.5 to " + at[1] + " aside");
             w.discard();
             h.succeed();
         });

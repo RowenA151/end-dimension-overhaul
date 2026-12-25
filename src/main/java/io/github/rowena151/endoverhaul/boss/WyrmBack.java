@@ -35,6 +35,8 @@ public final class WyrmBack {
     private static final double LEAP = 3.6;
     /** How steeply it may climb or dive where somebody gets on, and where who is on it stays on. */
     private static final double STEEP = 0.8, SLIDES = 0.93;
+    /** How far the scales at its sides stand out from its trunk and still carry somebody. */
+    private static final double EDGE = 0.6;
     /** Blocks from its hide in which it draws a glider along. */
     private static final double DRAWS = 7;
 
@@ -147,7 +149,7 @@ public final class WyrmBack {
         double was = s.high;
         s.high = high;
         boolean holds = p.isShiftKeyDown() && s.wyrm != null && s.on;
-        boolean over = (Math.abs(side) <= half + 0.15 || holds) && over(behind); // nobody sneaks off an edge
+        boolean over = (Math.abs(side) <= half + EDGE || holds) && over(behind); // nobody sneaks off an edge
         if (roll > LOSES && roll < 360 - LOSES / 2 && !holds) {
             if (s.wyrm != null && s.high < 1.5) hurl(p, s, w, behind);
             else s.wyrm = null;
@@ -176,7 +178,7 @@ public final class WyrmBack {
             s.wyrm = w;
             s.on = true;
             s.behind = behind;
-            s.side = Mth.clamp(side, -half, half);
+            s.side = Mth.clamp(side, -half - EDGE, half + EDGE);
             s.spot = w.top(behind, s.side, 0);
             place(p, s.spot);
             s.high = 0;

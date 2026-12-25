@@ -83,12 +83,12 @@ public final class BossConfig {
         b.pop();
 
         b.comment("The True Wyrm: a Breath Horn blown in the jaws of a Great Skin, with an End Crystal there, calls it.").push("trueWyrm");
-        WYRM_HEALTH = b.defineInRange("health", 480.0, 1.0, 10000.0);
+        WYRM_HEALTH = b.defineInRange("health", 600.0, 1.0, 10000.0);
         WYRM_ARMOR = b.defineInRange("armor", 4.0, 0.0, 30.0);
         WYRM_XP = b.defineInRange("xp", 500, 0, 10000);
         WYRM_SPEED = b.comment("Blocks a tick it swims at when nothing presses it.").defineInRange("swimSpeed", 0.62, 0.2, 1.5);
         WYRM_REST = b.comment("Ticks it circles between two of its attacks; half of that once its stars are out.").defineInRange("restTicks", 50, 0, 1200);
-        WYRM_STAR = b.comment("Damage each of its three stars takes before it goes out.").defineInRange("starHealth", 85.0, 1.0, 10000.0);
+        WYRM_STAR = b.comment("Damage each of its three stars takes before it goes out.").defineInRange("starHealth", 110.0, 1.0, 10000.0);
         WYRM_ON_STAR = b.comment("A blow on a star that burns, times this; and times this again if it was shot or thrown.").defineInRange("starDamage", 1.5, 0.0, 10.0);
         WYRM_STAR_THROWN = b.defineInRange("starShotDamage", 0.7, 0.0, 10.0);
         WYRM_ON_HIDE = b.comment("Share of a blow that gets through its scales, and of one on its head, while a star burns.").defineInRange("scaleDamage", 0.25, 0.0, 1.0);
@@ -205,12 +205,12 @@ public final class BossConfig {
     public static double heartXp() { return get(HEART_XP, 0.5); }
     public static double heartBeaconXp() { return get(HEART_BEACON_XP, 1.0); }
 
-    public static double wyrmHealth() { return get(WYRM_HEALTH, 480.0); }
+    public static double wyrmHealth() { return get(WYRM_HEALTH, 600.0); }
     public static double wyrmArmor() { return get(WYRM_ARMOR, 4.0); }
     public static int wyrmXp() { return get(WYRM_XP, 500); }
     public static double wyrmSpeed() { return get(WYRM_SPEED, 0.62); }
     public static int wyrmRest() { return get(WYRM_REST, 50); }
-    public static double wyrmStar() { return get(WYRM_STAR, 85.0); }
+    public static double wyrmStar() { return get(WYRM_STAR, 110.0); }
     public static double onStar() { return get(WYRM_ON_STAR, 1.5); }
     public static double starShot() { return get(WYRM_STAR_THROWN, 0.7); }
     public static double onScales() { return get(WYRM_ON_HIDE, 0.25); }

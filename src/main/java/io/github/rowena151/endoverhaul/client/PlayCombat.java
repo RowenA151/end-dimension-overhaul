@@ -322,6 +322,13 @@ final class PlayCombat {
 
     private static int bestride;
 
+    private static String where(io.github.rowena151.endoverhaul.boss.TrueWyrm w, Entity e) {
+        double[] at = w.locate(e.position());
+        var s = w.spot(at[0]);
+        return String.format("%.1f behind its head, %.2f aside of %.2f, %.2f over its back, climbing %.2f, rolled %.0f", at[0], at[1], io.github.rowena151.endoverhaul.boss.WyrmRules.width(at[0]) / 2,
+                at[2] - io.github.rowena151.endoverhaul.boss.WyrmRules.back(at[0]), s.fy, w.rollAt(at[0]));
+    }
+
     /** Up onto it when it comes by, along it to the nearest star, and held on to as it rolls. */
     private static void board(LocalPlayer me, Entity m, int t) {
         Minecraft mc = Minecraft.getInstance();
@@ -331,7 +338,7 @@ final class PlayCombat {
         boolean on = io.github.rowena151.endoverhaul.boss.WyrmBack.aboard();
         if (on != bestride > 0) {
             bestride = on ? 1 : 0;
-            PlayTour.note("RIDE", (on ? "on it" : "off it") + String.format(" at %.1f %.1f %.1f, act %d", me.getX(), me.getY(), me.getZ(), w.act()));
+            PlayTour.note("RIDE", (on ? "on it" : "off it") + String.format(" at %.1f %.1f %.1f, act %d, ", me.getX(), me.getY(), me.getZ(), w.act()) + where(w, me));
         }
         if (on) {
             if (w.act() == io.github.rowena151.endoverhaul.boss.TrueWyrm.SHAKE || w.act() == io.github.rowena151.endoverhaul.boss.TrueWyrm.WRITHE) {
