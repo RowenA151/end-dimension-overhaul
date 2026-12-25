@@ -9,6 +9,7 @@
     "EffectParticlesAccessor",
     "PhantomAnchorAccessor",
     "PhantomSweepAccessor",
+    "BeaconLevelsAccessor",
     "LocateCommandMixin",
     "ChunkAccessPendingAccessor",
     "TearSeaNoLavaMixin",

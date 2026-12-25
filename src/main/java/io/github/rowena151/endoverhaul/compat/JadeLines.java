@@ -311,7 +311,10 @@ final class JadeLines {
             BlockState s = a.getBlockState();
             if (s.getBlock() instanceof io.github.rowena151.endoverhaul.home.VoidAnchorBlock)
                 grey(t, "void_anchor.pearls", s.getValue(io.github.rowena151.endoverhaul.home.VoidAnchorBlock.PEARLS), io.github.rowena151.endoverhaul.home.VoidAnchorBlock.MOST);
-            else if (s.getBlock() instanceof io.github.rowena151.endoverhaul.home.WardLanternBlock && !io.github.rowena151.endoverhaul.home.WardLanternBlock.lit(s))
+            else if (s.getBlock() instanceof io.github.rowena151.endoverhaul.boss.GreatShellBlock) {
+                boolean crowned = io.github.rowena151.endoverhaul.boss.BossBlock.crowned(a.getLevel(), a.getPosition());
+                grey(t, crowned ? "great_shell.crowned" : "great_shell.range", crowned ? io.github.rowena151.endoverhaul.config.BossConfig.shellBeaconRange() : io.github.rowena151.endoverhaul.config.BossConfig.shellRange());
+            } else if (s.getBlock() instanceof io.github.rowena151.endoverhaul.home.WardLanternBlock && !io.github.rowena151.endoverhaul.home.WardLanternBlock.lit(s))
                 grey(t, "ward_lantern.out");
         }
 
@@ -838,6 +841,21 @@ final class JadeLines {
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("knucklebone");
+        }
+    }
+
+    /** The Great Crab: when to hit it. */
+    enum GreatCrabInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.boss.GreatCrab c) grey(t, c.open() ? "great_crab.open" : c.shut() ? "great_crab.shut" : "great_crab.front");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("great_crab");
         }
     }
 

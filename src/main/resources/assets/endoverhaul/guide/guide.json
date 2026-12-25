@@ -272,6 +272,22 @@
       ]
     },
     {
+      "id": "bosses",
+      "icon": "minecraft:dragon_head",
+      "entries": [
+        {
+          "chapter": "bosses",
+          "icon": "minecraft:dragon_head"
+        },
+        {
+          "page": "great_crab_spawn_egg"
+        },
+        {
+          "page": "great_shell"
+        }
+      ]
+    },
+    {
       "id": "first",
       "icon": "endoverhaul:the_first_spawn_egg",
       "entries": [

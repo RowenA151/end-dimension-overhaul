@@ -21,13 +21,13 @@ import net.minecraft.world.entity.LivingEntity;
 public final class MotionSounds {
     private MotionSounds() {}
 
-    /** An angle of the model as drawn: a bone's turn about x (0) or z (2), in degrees; NaN if it has no such bone. */
+    /** An angle of the model as drawn: a bone's turn about x (0), y (1) or z (2), in degrees; NaN if it has no such bone. */
     @FunctionalInterface
     public interface Pose {
         float degrees(String bone, int axis);
     }
 
-    /** {@code every}: blocks a step covers (feet) or ticks a beat takes (wings) while it isn't drawn; 0 leaves that to the creature. */
+    /** {@code every}: blocks a step covers (feet) or ticks a beat takes (wings) while it isn't drawn; 0 leaves that to the creature. A bone written {@code y:name} is a leg that swings out sideways, as a crab's. */
     record Beat(Supplier<SoundEvent> sound, float volume, boolean feet, float least, float every, String... bones) {}
 
     private static final class State {
@@ -50,6 +50,7 @@ public final class MotionSounds {
             Map.entry("yoked", new Beat(ModSounds.YOKED_STEP::get, 0.9F, true, 18, 0.7F, "upper_arm_left", "upper_arm_right")),
             Map.entry("threshold_keeper", new Beat(ModSounds.THRESHOLD_KEEPER_STEP::get, 1.0F, true, 20, 0.9F, "thigh_left", "thigh_right")),
             Map.entry("custodian", new Beat(ModSounds.CUSTODIAN_STEP::get, 0.8F, true, 25, 1.1F, "thigh_left", "thigh_right")),
+            Map.entry("great_crab", new Beat(ModSounds.GREAT_CRAB_STEP::get, 1.4F, true, 9, 0.8F, "y:leg_0_l", "y:leg_1_r", "y:leg_2_l")),
             Map.entry("peeled", new Beat(ModSounds.PEELED_STEP::get, 0.5F, true, 25, 1.4F, "thigh_left", "thigh_right")),
             Map.entry("hushed_peeled", new Beat(ModSounds.HUSHED_PEELED_STEP::get, 0.5F, true, 25, 1.4F, "thigh_left", "thigh_right")),
             Map.entry("the_first", new Beat(ModSounds.THE_FIRST_STEP::get, 0.5F, true, 20, 1.6F, "thigh_left", "thigh_right")),
@@ -77,7 +78,8 @@ public final class MotionSounds {
         s.gone = 0;
         for (int i = 0; i < b.bones.length; i++) {
             // GeckoLib turns x the other way round from the clip files: a thigh swung forward and a left wing raised
-            float a = b.feet ? pose.degrees(b.bones[i], 0) : -pose.degrees(b.bones[i], 2);
+            boolean sideways = b.bones[i].startsWith("y:");
+            float a = sideways ? pose.degrees(b.bones[i].substring(2), 1) : b.feet ? pose.degrees(b.bones[i], 0) : -pose.degrees(b.bones[i], 2);
             if (!Float.isNaN(a) && s.limbs[i].turned(a) && moves(e, b)) play(e, b);
         }
     }

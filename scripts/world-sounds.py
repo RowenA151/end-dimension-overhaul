@@ -863,6 +863,12 @@ def _(R, v):  # air dragged backwards, then stone under the feet
                (hit("stump_hit", 0, 0.4, 0.5), 0.32, 0.6))
 
 
+@sound("block.great_shell.mend", -24, 3, "Great Shell mends")
+def _(R, v):  # small claws at work on metal, somewhere in it
+    p = pick(v, 0.95, 1.05, 1.15)
+    return mix((hit("knuckles", v % 2, 0.12, 1.1 * p), 0, 0.6), (hit("spoons", v % 2, 0.25, 0.9 * p), 0.09, 0.5), (hit("knuckles", (v + 1) % 2, 0.12, 1.2 * p), 0.2, 0.5), (rec("sing_glass", 0.4, 0.6, 1.0 * p, fade=(0.1, 0.3)), 0.15, 0.25))
+
+
 # ---- gates, relays, the Lattice
 
 @sound("rift.travel", -13, 2, "Something passes through a Rift Gate")

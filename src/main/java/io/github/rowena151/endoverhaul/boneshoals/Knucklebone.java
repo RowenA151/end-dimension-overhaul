@@ -429,13 +429,18 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity, Member 
         if (moveLeft == 0) entityData.set(MOVING, false);
     }
 
+    /** Its house is empty, and fills up again as after a trade. */
+    public void spendHoard() {
+        hoardWait = KnuckleboneConfig.hoardTicks();
+        entityData.set(READY, hoardWait <= 0);
+    }
+
     /** The old house goes to pieces, and what was in it lies there. */
     private void swap(ServerLevel sl) {
         ItemStack old = house().left();
         BlockState dust = dust();
         setHouse(next);
-        hoardWait = KnuckleboneConfig.hoardTicks();
-        entityData.set(READY, hoardWait <= 0);
+        spendHoard();
         double yaw = Math.toRadians(yBodyRot), x = getX() + Math.sin(yaw) * 0.2, z = getZ() - Math.cos(yaw) * 0.2;
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, dust), x, getY() + 0.4, z, 45, 0.3, 0.3, 0.3, 0.08);
         if (!old.isEmpty()) spawnAtLocation(old, 0.4F);

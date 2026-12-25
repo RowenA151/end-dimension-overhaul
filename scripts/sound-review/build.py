@@ -113,7 +113,7 @@ def write(out, page, legacy, title, intro, search, groups_word, groups):
 FAMILIES = """chorus_crawler seam_crawler chime_crawler chainbound_crawler
 cluster_dragon wild_dragon sky_dragon young_dragon wyrm elder_wyrm wyrm_shadow void_drifter
 the_first hollow peeled hushed_peeled aberrant stilled wick yoked
-threshold_keeper custodian shellward shellless_shulker lith
+threshold_keeper great_crab custodian shellward shellless_shulker lith
 end_brewer ingestor breath_grazer vaulter tear_frog tear_cube
 scutter gale_scutter hushed_scutter shardmole storm_shardmole knucklebone eggshell_knucklebone rasp chorus_moth
 skyray moonfish skylance gloamfish tideray bellfish deepwisp reedlance puffwisp onlooker void_mote""".split()

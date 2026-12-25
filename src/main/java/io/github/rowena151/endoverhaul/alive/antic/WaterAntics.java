@@ -10,6 +10,7 @@ import io.github.rowena151.endoverhaul.mixin.SlimeMoveControlAccessor;
 import io.github.rowena151.endoverhaul.pond.TearFrog;
 import io.github.rowena151.endoverhaul.rasp.Rasp;
 import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
+import io.github.rowena151.endoverhaul.registry.ModBosses;
 import io.github.rowena151.endoverhaul.registry.ModLith;
 import io.github.rowena151.endoverhaul.registry.ModMoult;
 import io.github.rowena151.endoverhaul.registry.ModSkyfish;
@@ -45,6 +46,7 @@ final class WaterAntics {
     static void fill(Antics.Table t) {
         pond(t);
         shoals(t);
+        great(t);
         t.afloat(ModLith.LITH.get(), ModSkyfish.MOONFISH.get(), ModSkyfish.SKYLANCE.get(), ModSkyfish.SKYRAY.get(), ModSkyfish.GLOAMFISH.get(),
                 ModWaterKin.TIDERAY.get(), ModWaterKin.BELLFISH.get(), ModWaterKin.DEEPWISP.get(), ModWaterKin.REEDLANCE.get());
         lith(t);
@@ -84,6 +86,17 @@ final class WaterAntics {
                     turn(m, p);
                     if (n == 2) call(m, ModSounds.TEAR_CUBE_SQUISH.get(), 0.4F, 1.7F);
                     if (n == 3) back(m, p, 0.16, 0.2);
+                }));
+    }
+
+    /** The Great Crab, when you are nobody to fight: on Peaceful, or a guest in Creative. */
+    private static void great(Antics.Table t) {
+        t.of(ModBosses.GREAT_CRAB.get(),
+                new Antic("peer", Cue.STILL, 12, 80).act((m, p, n) -> {
+                    if (n == 14 || n == 48) call(m, ModSounds.GREAT_CRAB_AMBIENT.get(), 0.8F, n == 14 ? 1.1F : 0.95F);
+                }),
+                new Antic("pose", Cue.SEEN, 24, 84).act((m, p, n) -> {
+                    if (n == 27 || n == 57) call(m, ModSounds.GREAT_CRAB_SNAP.get(), 0.8F, n == 27 ? 1 : 1.06F);
                 }));
     }
 

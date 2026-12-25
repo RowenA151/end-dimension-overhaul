@@ -124,7 +124,7 @@ These aren't just boxes to kill creatures. Something at some point in time must 
 - **Bodies follow the ground** (Rowen, 2026-12-25: over an edge it should "bend its body down like it was going to crawl down"): a new walker gets a row in `client/GroundRig`.
 - **Creatures of different kinds deal with each other** (Rowen 2026-12-22): a row a pair in `alive/Encounters`. The less
   likely two are to meet, the more unusual what they do.
-- **No more new mobs; make the ones there are worth having** (Rowen 2026-12-22: "stop trying to add more mobs"). Each should be of some use in
+- **No more new mobs; make the ones there are worth having** (Rowen 2026-12-22: "stop trying to add more mobs"). The three bosses you call yourself are the exception (Rowen 2026-12-25, docs/25): one for each layer, none like another, and each leaves something useful to anybody. Each should be of some use in
   its own biome, not "so ridiculously niche that most are useless", and worth taking somewhere else for what it does there (`mobUses`, docs/12).
   Keep it mostly within what vanilla would do.
 - **Bodies are styled like Minecraft; the detail goes into the movement** (Rowen 2026-12-22: "The models got too detailed", "Styled like

@@ -24,7 +24,7 @@ class EtfPackCoverageTest {
     /** Layers drawn over a body (saddles, nubs, seams, cracks, glowmasks), worn items and the skin a player leaves: not creatures. */
     private static final Set<String> LAYERS = Set.of("dragonwing_elytra", "empty_skin", "shellward_seams", "shulker_cracks", "threshold_keeper_broken_1", "threshold_keeper_broken_2", "vaulter_saddle", "void_drifter_saddle");
     /** One look each: they only glow. */
-    private static final Set<String> BOSSES = Set.of("threshold_keeper", "cluster_dragon");
+    private static final Set<String> BOSSES = Set.of("threshold_keeper", "cluster_dragon", "great_crab");
 
     /** The project directory: the unit tests run from a run folder under it. */
     private static Path root() {
