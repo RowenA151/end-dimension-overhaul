@@ -52,13 +52,15 @@ final class CathedralSmoke {
             FootPath feet = new FootPath(end);
             List<FootPath.Spot> starts = new ArrayList<>();
             List<Integer> heights = new ArrayList<>();
-            for (int out = 17; out >= CrystalCathedralFeature.REACH + 1; out--)
+            for (int out = 18; out >= CrystalCathedralFeature.REACH + 2; out--) // standing() looks one block round, so not its own last step
                 for (int side = -4; side <= 4; side += 2) {
                     int x = s[0] + ox * out - oz * side, z = s[1] + oz * out + ox * side;
                     // off the chunk itself: the level calls the ground of a chunk it has let go the bottom of the world (Dec 25)
                     int y = SkyGround.chunkHeight(end.getChunk(x >> 4, z >> 4), Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;
                     heights.add(y - floor);
-                    FootPath.Spot at0 = Math.abs(y - floor) > 12 ? null : feet.standing(new BlockPos(x, y, z), 1);
+                    // a Duskcap's cap can hang over the whole door, 20 blocks up: the ground is what lies under it
+                    FootPath.Spot at0 = null;
+                    for (int h = Math.min(y, floor + 12); at0 == null && h >= floor - 12; h--) at0 = feet.standing(new BlockPos(x, h, z), 1);
                     if (at0 != null && !starts.contains(at0)) starts.add(at0);
                 }
             if (starts.isEmpty()) {
