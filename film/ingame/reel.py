@@ -14,27 +14,26 @@ from studio import FILM
 
 def main(out, **k):
     kind = 'draft' if k.get('draft') else 'take'; acts = k['act'].split(',') if k.get('act') else None
-    F = trailer.whole(acts); at, lost, used, air, parts = 0.0, [], set(), [], {}
+    F = trailer.whole(acts); at, lost, gone, used, air, parts = 0.0, [], set(), set(), [], {}
     for s in F.list:
         m = s['more']
-        if not m.get('black'):
-            take = f'{FILM}/takes/trailer-{m["source"]}-{kind}'; m['dir'] = f'{take}/{m["shot"]}'
-            if not os.path.isdir(m['dir']):
-                lost.append(s['name'])
-                if not k.get('list'): continue
-            else:
-                if m['source'] not in parts: parts[m['source']] = trailer.part(m['source'])
-                P = parts[m['source']]
-                air += [f"{s['name']}: {who} {what} {a:.1f} to {b:.1f} s" for what, all in (('walks on air', stage.on_air(P, m['dir'], next(q for q in P.list if q['name'] == m['shot']))), ('goes backwards', stage.backwards(P, m['dir'], next(q for q in P.list if q['name'] == m['shot'])))) for who, a, b in all if b > m.get('skip', 0) and a < m.get('skip', 0) + m.get('keep', s['dur'])]
-                if os.path.exists(f'{take}/pack.txt'): used.add(open(f'{take}/pack.txt').read())
+        for q in m.get('split') or ([] if m.get('black') else [m]):  # a split shot is made of several takes
+            take = f'{FILM}/takes/trailer-{q["source"]}-{kind}'; q['dir'] = f'{take}/{q["shot"]}'; since = m.get('skip', 0) if q is m else q.get('skip', 0); long = m.get('keep', s['dur']) if q is m else s['dur'] - q.get('when', 0)
+            if not os.path.isdir(q['dir']): lost.append(s['name'] if q is m else f"{s['name']} ({q['source']}.{q['shot']})"); gone.add(s['name']); continue
+            if q['source'] not in parts: parts[q['source']] = trailer.part(q['source'])
+            P = parts[q['source']]; shot = next(o for o in P.list if o['name'] == q['shot']); q['dur'] = shot['dur'] if q is not m else q.get('dur')
+            if q is not m and since + long > shot['dur'] + .05: print(f"{s['name']}: {q['source']}.{q['shot']} stands still for its last {since + long - shot['dur']:.1f} s")
+            air += [f"{q['shot']}: {who} {what} {a:.1f} to {b:.1f} s" for what, all in (('walks on air', stage.on_air(P, q['dir'], shot)), ('goes backwards', stage.backwards(P, q['dir'], shot))) for who, a, b in all if b > since and a < since + long]
+            if os.path.exists(f'{take}/pack.txt'): used.add(open(f'{take}/pack.txt').read())
+        if s['name'] in gone and not k.get('list'): continue
         s['begins'] = at; at += m.get('keep', s['dur']) * m.get('slow', 1)
         if k.get('list'): print(f"{s['begins']:7.2f}  {at - s['begins']:5.2f}  {s['name']}")
-    print(f'{at:.1f} s, {len(F.list) - (0 if k.get("list") else len(lost))} shots' + (', not filmed: ' + ' '.join(lost) if lost else ''))
+    print(f'{at:.1f} s, {len(F.list) - (0 if k.get("list") else len(gone))} shots' + (', not filmed: ' + ' '.join(lost) if lost else ''))
     if air: print('WRONG:\n  ' + '\n  '.join(air))
     if k.get('list'): return
     if air and not k.get('anyway'): sys.exit('film those again')
     if lost and not k.get('draft'): sys.exit('film those first')
-    F.list = [s for s in F.list if s['name'] not in lost]
+    F.list = [s for s in F.list if s['name'] not in gone]
     F.more['score'] = trailer.score({s['name']: s['begins'] for s in F.list}, at, acts)
     cutting.cut(F, '', out, crf=int(k.get('crf', 18)), height=k.get('height'), wide=1)
 

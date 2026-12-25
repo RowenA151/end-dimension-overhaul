@@ -347,9 +347,20 @@ final class Actor {
         return own(t);
     }
 
+    /** {@code "bank": 1}: a flyer leans into its turns as far as its speed and the bend ask for, a little before the bend itself, in degrees. */
+    private float bank(double t) {
+        double much = num("bank", 0);
+        if (much == 0) return 0;
+        Vec3 now = path(t + 0.65).subtract(path(t - 0.35)), pull = path(t + 0.65).add(path(t - 0.35)).subtract(path(t + 0.15).scale(2)).scale(4);
+        double flat = Math.max(0.1, now.horizontalDistance());
+        return (float) (Mth.clamp(Math.atan2((now.x * pull.z - now.z * pull.x) / flat * much, 16) * Mth.RAD_TO_DEG, -72, 72));
+    }
+
     private Quaternionf own(double t) {
-        if (spin == null) return new Quaternionf();
-        double[] s = spin.at(t);
+        float lean = bank(t);
+        if (spin == null && lean == 0) return new Quaternionf();
+        double[] s = spin == null ? new double[3] : spin.at(t);
+        s[2] += lean;
         // in the actor's own frame: pitch tips it forward, whichever way it faces
         float yaw = -angles(t)[0] * Mth.DEG_TO_RAD;
         return new Quaternionf().rotateY(yaw).rotateY((float) Math.toRadians(-s[0])).rotateX((float) Math.toRadians(s[1])).rotateZ((float) Math.toRadians(s[2])).rotateY(-yaw);
