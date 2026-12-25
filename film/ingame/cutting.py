@@ -2,7 +2,8 @@
 In a film: music='grove_grown_thick' (a file of assets/endoverhaul/sounds/music), bed='ambient/domain/loop' (or a file of ours: 'film/audio/sfx/hill.mp3'; bedloud=.35); a shot's title, text, and in its {more}:
 keep=2.6 (only the take's first seconds), fade=(in, out) seconds, slow=2 (half speed), sound=[(time, 'endoverhaul:sounds/...ogg', loudness)], quiet=1 (without the game's sounds), hush=.5 (them, but softer).
 For a film joined out of others' takes (reel.py), also: skip=1.5 (without the take's first seconds; every other time in the shot counts from there), dir='...' (where its take lies), card=[(from, to, words, style)] (lettering in the
-middle of the picture; Style lines below), voice=[(time, who, words, file)] (somebody of the picture speaks, with the words under it), a shot without a see and an eye, black=1 (nothing), and of the film
+middle of the picture; Style lines below), count=[(t, number), ...] (a height that runs along in the corner, 'Y 421'), lift=1.8 (its picture brighter by that power, for a night sky) and glass=1 (seen through a spyglass, with the game's own
+frame round it), voice=[(time, who, words, file)] (somebody of the picture speaks, with the words under it), a shot without a see and an eye, black=1 (nothing), and of the film
 score=[(piece, at, skip, length, loudness, in, out)] (several pieces of music, each with its own way in and out) and credits=1 (it writes its credits itself, on a card)."""
 import csv, glob, json, math, os, shutil, subprocess, tempfile, zipfile
 import numpy as np
@@ -34,6 +35,22 @@ def spoken_for(x):
     n = RATE // 10; loud = np.sqrt((x[:len(x) // n * n, 0].reshape(-1, n) ** 2).mean(1)); return min(len(x), int((np.flatnonzero(loud > .4 * loud.max())[-1] + 1) * n + .5 * RATE))
 
 
+def graded(pics, to, lift=1.0, glass=None):
+    """Copies of these pictures, brighter and with the frame of a raised spyglass (the plain game draws it with the rest of what a film leaves out)."""
+    from PIL import Image
+    os.makedirs(to); out = []; table = [round(255 * (i / 255) ** (1 / lift)) for i in range(256)] * 3; ring = None
+    for i, p in enumerate(pics):
+        im = Image.open(p).convert('RGB').point(table)
+        if glass:
+            if ring is None:
+                jar = (glob.glob(f'{ROOT}/build/moddev/artifacts/*client-extra*.jar') + glob.glob(os.path.expanduser('~/.gradle/caches/neoformruntime/artifacts/minecraft_*_client.jar')))[0]
+                with zipfile.ZipFile(jar) as z: scope = Image.open(z.open('assets/minecraft/textures/misc/spyglass_scope.png')).convert('RGBA')
+                W, H = im.size; ring = Image.new('RGBA', (W, H), (0, 0, 0, 255)); side = round(H * 1.02); ring.paste(scope.resize((side, side), Image.NEAREST), ((W - side) // 2, (H - side) // 2))
+            im.paste(ring, (0, 0), ring)
+        out.append(f'{to}/s{i:05d}.jpg'); im.save(out[-1], quality=95)
+    return out
+
+
 def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0):
     folder = lambda s: s['more'].get('dir') or f'{take}/{s["name"]}'
     idx = index(); work = tempfile.mkdtemp(); shots = [s for s in F.list if (not only or s['name'] in only.split(',')) and (s['more'].get('black') or glob.glob(f'{folder(s)}/s*.jpg'))]
@@ -46,7 +63,9 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     for s in shots:
         if s['more'].get('black'): n = round(s['dur'] * 24); begin.append(length); pics += [(f'{work}/black.jpg', 1 / 24)] * n; length += n / 24; continue
         p = sorted(glob.glob(f'{folder(s)}/s*.jpg')); each = s['dur'] * float(s['more'].get('slow', 1)) / len(p); skip = s['more'].get('skip', 0)
-        fps = max(fps or 0, round(len(p) / s['dur'])); p = p[round(len(p) * skip / s['dur']):round(len(p) * (skip + s['more'].get('keep', s['dur'])) / s['dur'])]; begin.append(length); pics += [(q, each) for q in p]; length += each * len(p)
+        fps = max(fps or 0, round(len(p) / s['dur'])); p = p[round(len(p) * skip / s['dur']):round(len(p) * (skip + s['more'].get('keep', s['dur'])) / s['dur'])]
+        if s['more'].get('lift') or s['more'].get('glass'): p = graded(p, f'{work}/{len(begin)}', s['more'].get('lift', 1), s['more'].get('glass'))
+        begin.append(length); pics += [(q, each) for q in p]; length += each * len(p)
     ends = begin[1:] + [length]
     with open(f'{work}/p.txt', 'w', encoding='utf-8') as f:
         for q, e in pics: f.write(f"file '{os.path.abspath(q)}'\nduration {e:.6f}\n")
@@ -161,12 +180,16 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     ass += style('S', 84, 1, 90, 60) + style('K', 28, 8, 60, 30)
     big = lambda n, size, align, up, gap, ink, italic=0: f'Style: {n},Cormorant Garamond,{size},&H00FFFFFF,&H0,&H{ink}181010,&H60200A18,{0 if italic else -1},{-italic},0,0,100,100,{gap},0,1,{2 if italic else 1.6},{2 if italic else 0},{align},160,160,{up},1\n'
     # of a trailer: C plain words in the middle, L the same low in a picture, T the title, U small under it, W what somebody of the picture says, E the credits of the end
-    ass += big('C', 92, 5, 0, 3, '60') + big('L', 88, 2, 165 if wide else 90, 2, '10') + big('T', 270, 5, 0, 46, '60') + big('U', 50, 5, 0, 14, '60') + big('W', 70, 2, 150 if wide else 80, 1, '20', 1) + big('E', 34, 5, 0, 1, 'FF') + '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
+    ass += big('C', 92, 5, 0, 3, '60') + big('L', 88, 2, 165 if wide else 90, 2, '10') + big('T', 270, 5, 0, 46, '60') + big('U', 50, 5, 0, 14, '60') + big('W', 70, 2, 150 if wide else 80, 1, '20', 1) + big('E', 34, 5, 0, 1, 'FF') + big('N', 64, 3, 150 if wide else 70, 2, '20') + '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
     say = lambda a, b, st, text: f'Dialogue: 0,{T(a)},{T(b)},{st},,0,0,0,,{{\\fad(350,300)}}{text}\n'
     black = []; SOFT = r'\blur3\bord4\3a&H50&'
     for s, b, e in zip(shots, begin, ends):
         for f, z, words, st in s['more'].get('card', []):
             soft = SOFT if st == 'L' else ''; ass += f'Dialogue: 1,{T(b + f)},{T(b + z)},{st},,0,0,0,,{{\\fad(500,400){soft}}}{words}\n'
+        way = s['more'].get('count')
+        if way:  # a tenth of a second each
+            ts, vs = zip(*way); steps = [ts[0] + i * .1 for i in range(int((ts[-1] - ts[0]) * 10))]
+            for t in steps: ass += f'Dialogue: 0,{T(b + t)},{T(b + t + .1)},N,,0,0,0,,Y {round(float(np.interp(t, ts, vs)))}\n'.replace('Y -', 'Y −')
         talk = s['more'].get('voice', [])
         for i, (t, _, words, file) in enumerate(talk):
             till = min(t + max(1.3, spoken_for(dry(load(f'{ROOT}/{file}'), 1.2)) / RATE), talk[i + 1][0] - .1 if i + 1 < len(talk) else e - b)  # one line at a time
