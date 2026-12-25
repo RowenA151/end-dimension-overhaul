@@ -4,7 +4,7 @@ from studio import Film, LOOKS
 from eco_sky import OVER
 E = 'endoverhaul:'
 X, Y, Z = OVER
-F = Film('true_wyrm', at=OVER, music='boss_true_wyrm', light=dict(LOOKS['low'], exposure=.95), gametime=40000)
+F = Film('true_wyrm', at=OVER, music='boss_true_wyrm', light=dict(LOOKS['low'], exposure=.95), gametime=40000, wait=70)
 F.player('traveler', light=6)
 F.lifted('rider', light=6)
 GEAR = dict(mainhand='minecraft:diamond_sword', chest='minecraft:diamond_chestplate', legs='minecraft:diamond_leggings', feet='minecraft:diamond_boots')
