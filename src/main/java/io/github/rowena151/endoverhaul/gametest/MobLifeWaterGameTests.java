@@ -37,7 +37,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class MobLifeWaterGameTests {
     /** What a pen or pool covers can reach past the template's own chunks, where nothing would tick. */
-    private static void force(GameTestHelper h, boolean on) {
+    static void force(GameTestHelper h, boolean on) {
         ChunkPos c = new ChunkPos(h.absolutePos(new BlockPos(2, 0, 2)));
         if (on) {
             MobLifeGameTests.dismiss(h);

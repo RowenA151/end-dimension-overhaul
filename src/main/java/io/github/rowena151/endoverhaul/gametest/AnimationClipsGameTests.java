@@ -89,6 +89,18 @@ public class AnimationClipsGameTests {
                 if (a.ticks() < ticks - 1 || a.ticks() > ticks + 60) off.append(' ').append(n).append(" is ").append(ticks).append(" ticks, its row ").append(a.ticks());
             }
         }
+        for (EntityType<?> type : io.github.rowena151.endoverhaul.alive.antic.Antics.potterers()) {
+            if (!(type.create(h.getLevel()) instanceof GeoEntity geo)) continue;
+            Set<String> names = new TreeSet<>();
+            for (AnimationController<?> c : geo.getAnimatableInstanceCache().getManagerForId(((Entity) geo).getId()).getAnimationControllers().values()) names.addAll(triggerables(c));
+            for (var p : io.github.rowena151.endoverhaul.alive.antic.Pastimes.of(type)) {
+                String n = names.stream().filter(s -> s.endsWith("." + p.clip())).findFirst().orElse(null);
+                JsonObject file = n == null ? null : load(n.split("\\.")[1]);
+                double ticks = file == null || !file.has(n) ? -1 : file.getAsJsonObject(n).get("animation_length").getAsDouble() * 20;
+                // one may go on after its clip: it plays others itself
+                if (ticks < 0 || p.ticks() < ticks - 1) off.append(' ').append(EntityType.getKey(type).getPath()).append('.').append(p.clip()).append(" is ").append(ticks).append(" ticks, its pastime ").append(p.ticks());
+            }
+        }
         h.assertTrue(off.isEmpty(), "antics that don't fit their clips:" + off);
         h.succeed();
     }
