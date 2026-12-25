@@ -1733,6 +1733,17 @@ public final class ClientTour {
         STOPS.add(new Stop("lattice-ride-look", List.of(), 16, () -> perTick = ClientTour::lookAtPassingWell));
         STOPS.add(new Stop("lattice-ride-star", List.of(), 16, () -> perTick = () -> lookAtFixedStar(false)));
         STOPS.add(new Stop("lattice-ride-star-open", List.of(), 16, () -> perTick = () -> lookAtFixedStar(true)));
+        // A ride in to the origin: what stands over it, from the corner of the eye (there) and looked at (gone), far, halfway and near.
+        STOPS.add(new Stop("lattice-eye-far", List.of(), 60, () -> {
+            var p = player0();
+            var end = server.getLevel(net.minecraft.world.level.Level.END);
+            if (p == null || end == null) return;
+            p.teleportTo(end, 40000.5, 200, 0.5, 90, 0);
+            EndOverhaul.LOGGER.info("TOUR LATTICE EYE ride in {}", io.github.rowena151.endoverhaul.travel.LatticeTravel.enterGuided(p, 1500, 0));
+            perTick = () -> besideMarker(14);
+        }));
+        STOPS.add(new Stop("lattice-eye-gone", List.of(), 60, () -> perTick = () -> besideMarker(0)));
+        for (String at : List.of("half", "nearer", "near")) STOPS.add(new Stop("lattice-eye-" + at, List.of(), 70, () -> perTick = () -> besideMarker(30)));
         // Another ride, on which every key the game and the mods beside us have is pressed, as the keyboard sends it: none may
         // open a thing or turn the view. F12 beforehand: Quark's camera mode, if it is here, is on as the ride begins.
         STOPS.add(new Stop("lattice-keys-in", List.of(), 60, () -> {
@@ -1759,6 +1770,19 @@ public final class ClientTour {
             });
         }));
         STOPS.add(new Stop("lattice-after", home, 160));
+    }
+
+    /** Turns the traveller to look {@code aside} degrees to the right of what stands over the origin, and says how much of it is there. */
+    private static void besideMarker(float aside) {
+        var p = player0();
+        if (p == null) return;
+        var trip = p.getData(io.github.rowena151.endoverhaul.registry.ModLattice.TRIP);
+        if (!trip.active()) return;
+        double[] m = io.github.rowena151.endoverhaul.lattice.LatticeSky.marker(trip.x(), trip.z(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeSky());
+        float up = (float) Math.toDegrees(Math.asin(m[1]));
+        p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), (float) Math.toDegrees(Math.atan2(-m[0], m[2])) + aside, aside == 0 ? -up : -Math.max(0, up - aside));
+        if (p.tickCount % 10 == 0) EndOverhaul.LOGGER.info("TOUR LATTICE EYE {} blocks out, {} degrees wide, looked {} beside it, there {}",
+                Math.round(Math.hypot(trip.x(), trip.z())), Math.round(m[3] * 2), aside, String.format(java.util.Locale.ROOT, "%.2f", LatticeMarker.there()));
     }
 
     /** Starts a ride from a standing well near the spawn cluster. */
