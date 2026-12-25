@@ -175,10 +175,16 @@ final class ChimePack {
             AABB box = new AABB(at.x - w, at.y + up + 0.05, at.z - w, at.x + w, at.y + up + me.getBbHeight(), at.z + w);
             if (!me.level().noBlockCollision(me, box)) continue;
             if (me.level().noBlockCollision(me, new AABB(at.x - 0.3, at.y + up - drop, at.z - 0.3, at.x + 0.3, at.y + up + 0.05, at.z + 0.3))) return false;
-            if (me.level().getBlockStates(new AABB(box.minX, box.minY - 0.9, box.minZ, box.maxX, box.minY + 0.5, box.maxZ)).anyMatch(WalkNodeEvaluator::isBurningBlock)) return false;
+            boolean step = me.level().noBlockCollision(me, new AABB(box.minX, box.minY - 0.3, box.minZ, box.maxX, box.minY, box.maxZ)); // a floor lower down
+            if (burns(box, step ? drop + 0.3 : 0.9)) return false;
             return !me.isBright(BlockPos.containing(at.x, at.y + up + 0.1, at.z)) || me.isBright(me.blockPosition());
         }
         return false;
+    }
+
+    /** Is there magma, fire, lava or the like where {@code body} would be, or up to {@code under} below its feet? */
+    private boolean burns(AABB body, double under) {
+        return me.level().getBlockStates(new AABB(body.minX, body.minY - under, body.minZ, body.maxX, body.minY + 0.5, body.maxZ)).anyMatch(WalkNodeEvaluator::isBurningBlock);
     }
 
     // ---- each tick ----
@@ -327,10 +333,16 @@ final class ChimePack {
             if (far < 1.0E-3) off = new Vec3(1, 0, 0);
             off = off.normalize();
             if (!me.onGround()) return; // still coming down from its spring
-            if (WalkNodeEvaluator.isBurningBlock(me.getBlockStateOn())) for (int i = 0; i < 8; i++) { // it slid onto what burns: off it again
-                Vec3 to = new Vec3(1, 0, 0).yRot(i * Mth.PI / 4);
-                if (!stands(me.position().add(to.scale(1.2)), 1.2)) continue;
-                me.step(to, CrawlerCombatConfig.dartSpeed());
+            if (burns(me.getBoundingBox().deflate(0.05), 0.9)) { // it slid onto what burns: off it, the shortest way
+                Vec3 away = off;
+                search:
+                for (double d = 0.8; d < 3.5; d += 0.8) for (int i = 0; i < 8; i++) {
+                    Vec3 to = new Vec3(1, 0, 0).yRot(i * Mth.PI / 4);
+                    if (!stands(me.position().add(to.scale(d)), 1.2)) continue;
+                    away = to;
+                    break search;
+                }
+                me.step(away, CrawlerCombatConfig.dartSpeed());
                 return;
             }
             ChimeCrawler ringer = ringer();
