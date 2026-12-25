@@ -38,8 +38,13 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
      * @param idle   blocks a second the wave runs down it when it hangs still
      * @param cruise blocks a second at which it swims in earnest
      * @param quick  how much faster than a grown dragon's its loose parts answer
+     * @param manners what it does about somebody near
      */
-    public record Nature(int links, float link, float wave, float sway, float idle, float cruise, float quick, List<String> habits, float habitEvery) {}
+    public record Nature(int links, float link, float wave, float sway, float idle, float cruise, float quick, List<String> habits, float habitEvery, List<String> manners) {
+        public Nature(int links, float link, float wave, float sway, float idle, float cruise, float quick, List<String> habits, float habitEvery) {
+            this(links, link, wave, sway, idle, cruise, quick, habits, habitEvery, List.of());
+        }
+    }
 
     private static final float RAD = (float) (Math.PI / 180), TURN = (float) (2 * Math.PI);
     /** The most one link bends on the one before it, degrees. */
@@ -101,7 +106,7 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
         this.clips = clips;
         this.nature = nature;
         mover = new Mover(rig);
-        overlays = new Overlays(clips, nature.habits);
+        overlays = new Overlays(clips, nature.habits, nature.manners);
         root = rig.bones.indexOf("root");
         neck = rig.bones.indexOf("neck_1");
         head = rig.bones.indexOf("head");
@@ -131,6 +136,10 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
     /** {@inheritDoc} "spin" is a roll about its own length, which runs down it like any other turn. */
     @Override
     public void call(String name) {
+        if (name.equals(LEAVE_OFF)) {
+            overlays.dropHabits();
+            return;
+        }
         if (name.equals("spin")) {
             if (rolling <= 0 && follow > 0.6F) rolling = ROLL;
             return;
@@ -388,6 +397,7 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
     public static List<String> names(Nature nature, List<String> calls) {
         List<String> all = new ArrayList<>(List.of("death", "coil", "curl", "wake", "slither", "hover", "swim", "dream", "look_back"));
         all.addAll(nature.habits);
+        all.addAll(nature.manners);
         all.addAll(calls);
         all.remove("spin");
         return all;

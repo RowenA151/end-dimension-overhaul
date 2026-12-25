@@ -157,7 +157,8 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
     public boolean calm() {
         // nothing it has set out to do is broken off for one: only its strolls and looks
         return idle() && !isAggressive() && !pilgrim() && goalSelector.getAvailableGoals().stream()
-                .noneMatch(g -> g.isRunning() && g.getPriority() < 9 && !(g.getGoal() instanceof io.github.rowena151.endoverhaul.alive.Manners.Hold));
+                .noneMatch(g -> g.isRunning() && g.getPriority() < 9 && !(g.getGoal() instanceof io.github.rowena151.endoverhaul.alive.Manners.Hold)
+                        && g.getGoal().getClass().getEnclosingClass() != io.github.rowena151.endoverhaul.alive.antic.Antics.class); // nor what it does about a player
     }
 
     /** Who comes to its well is greeted, by how they are held (FirstDays). */

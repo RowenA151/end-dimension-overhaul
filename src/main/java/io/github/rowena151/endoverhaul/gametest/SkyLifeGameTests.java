@@ -281,6 +281,64 @@ public final class SkyLifeGameTests {
         h.succeed();
     }
 
+    /** Its catch is carried in plain sight, thrown up, and gone only once it has come down in its throat; it leaves nothing behind. */
+    @GameTest(template = "empty5", batch = "sky_dragon13")
+    public static void aSkyDragonTossesItsCatchBeforeItIsGone(GameTestHelper h) {
+        TestChunks.force(h, 128);
+        SkyDragon d = dragon(h, 40);
+        var fish = io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get().create(h.getLevel());
+        fish.moveTo(d.getX() + 6, d.getY() - 16, d.getZ() + 44);
+        fish.setNoAi(true);
+        h.getLevel().addFreshEntity(fish);
+        try {
+            Vec3 from = d.position();
+            h.assertTrue(d.goFeed(h.getLevel()), "it sees no fish");
+            fly(d, SkyLifeConfig.markTicks() - 2, () -> false);
+            h.assertTrue(d.getY() > from.y - 3 && d.watching() == fish, "it falls before it has marked its fish (" + (d.getY() - from.y) + " up, watching " + d.watching() + ")");
+            h.assertTrue(fly(d, SkyLifeConfig.feedTicks(), () -> d.getFirstPassenger() == fish), "it caught nothing");
+            int held = 0, tossed = 0;
+            for (int i = 0; i < SkyLifeConfig.carryTicks() + 5 && !fish.isRemoved(); i++) {
+                h.assertTrue(fish.getVehicle() == d, "it lost its catch after " + i + " ticks");
+                if (d.tossing() >= 0) tossed++;
+                else held++;
+                fly(d, 1, () -> false);
+            }
+            h.assertTrue(fish.isRemoved() && !d.isVehicle(), "it never swallowed it");
+            h.assertTrue(held >= 60, "it held it in sight for only " + held + " ticks");
+            h.assertTrue(tossed >= SkyDragon.GONE - 1 && tossed <= SkyDragon.GONE + 1, "its catch was gone " + tossed + " ticks into the toss, not " + SkyDragon.GONE);
+        } finally {
+            fish.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    /** Somebody who glides by one, whom nothing asks to look, is looked at, and it tips a wing on their side. */
+    @GameTest(template = "empty5", batch = "sky_dragon14", timeoutTicks = 400)
+    public static void aSkyDragonTipsAWingToWhoGlidesBy(GameTestHelper h) {
+        SkyDragon d = dragon(h, 60);
+        d.soar();
+        var p = TestPlayers.survivor(h, new Vec3(2.5, 60, 2.5));
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA));
+        String[] did = {null};
+        boolean[] looked = {false};
+        h.onEachTick(() -> {
+            if (d.isRemoved()) return;
+            Vec3 ahead = Vec3.directionFromRotation(0, d.getYRot()), left = new Vec3(ahead.z, 0, -ahead.x), at = d.position().add(left.scale(26)).add(ahead.scale(4));
+            p.moveTo(at.x, at.y, at.z);
+            p.connection.resetPosition();
+            p.startFallFlying();
+            String now = io.github.rowena151.endoverhaul.alive.antic.Antics.at(d);
+            if (now != null) did[0] = now;
+            if (now != null && d.watching() == p) looked[0] = true;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue("left_sail".equals(did[0]), "it did " + did[0] + " (mode " + d.mode() + ")");
+            h.assertTrue(looked[0], "it does not look at them");
+            d.discard();
+        });
+    }
+
     /** A fish that slips away from under its jaws: they snap shut on nothing and it lets it go. */
     @GameTest(template = "empty5", batch = "sky_dragon11")
     public static void aSkyDragonsJawsSnapOnAMissedBite(GameTestHelper h) {
@@ -293,7 +351,7 @@ public final class SkyLifeGameTests {
         try {
             h.assertTrue(d.goFeed(h.getLevel()), "it sees no fish");
             h.assertTrue(fly(d, SkyLifeConfig.feedTicks(), () -> {
-                if (d.jawsFrom(fish) < 6.5) fish.setPos(fish.position().add(0, 7, 0)); // it darts away
+                if (d.jawsFrom(fish) < 6.5) fish.setPos(fish.position().add(0, 0, 7)); // it darts aside
                 return d.missesForTests() > 0;
             }), "its jaws never snapped (mode " + d.mode() + ", " + d.jawsFrom(fish) + " off)");
             h.assertTrue(d.mode() == SkyDragon.SOARING && fish.isAlive() && !fish.isPassenger(), "it did not let it go");
@@ -422,13 +480,20 @@ public final class SkyLifeGameTests {
             boolean joins = third.pairUp(h.getLevel());
             third.discard();
             h.assertFalse(joins, "a third falls in with a pair");
-            double near = 0;
+            double near = 0, over = 0, closest = Double.MAX_VALUE;
             for (int i = 0; i < 500; i++) {
                 fly(a, 1, () -> false);
                 fly(b, 1, () -> false);
+                if (i >= 200) {
+                    double aside = Math.hypot(b.getX() - a.getX(), b.getZ() - a.getZ());
+                    closest = Math.min(closest, a.distanceTo(b));
+                    if (aside < a.getBbWidth()) over = Math.max(over, b.getY() - a.getY());
+                }
                 if (i >= 300 && a.distanceTo(b) < 36) near++;
             }
             h.assertTrue(a.mode() == SkyDragon.WINGING && b.mode() == SkyDragon.SOARING, "they never changed places (modes " + a.mode() + " and " + b.mode() + ")");
+            h.assertTrue(over > a.getBbHeight() * 1.5, "it never flew over the other's back (" + over + " over it)");
+            h.assertTrue(closest > a.getBbWidth() * 1.1, "their wings met: " + closest + " apart");
             h.assertTrue(near > 160, "together " + near + " of 200 ticks, now " + a.distanceTo(b) + " apart (mode " + b.mode() + ")");
         } finally {
             a.discard();

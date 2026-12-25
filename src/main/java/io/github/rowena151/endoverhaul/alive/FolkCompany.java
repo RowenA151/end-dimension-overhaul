@@ -103,6 +103,12 @@ public final class FolkCompany {
         return p.distanceToSqr(self) < r * r && (shown != null && shown.endsWith("glad") || p.getKnownMovement().horizontalDistanceSqr() < 0.01);
     }
 
+    /** It is at something of its own ({@code antic/}) for {@code ticks}: no mood of its begins meanwhile, and whoever is here has been noticed. */
+    public void occupy(int ticks) {
+        busyUntil = Math.max(busyUntil, self.tickCount + ticks);
+        near = true;
+    }
+
     private boolean free() {
         return self.isAlive() && !self.isNoAi() && stood >= STILL && self.tickCount >= busyUntil && !self.isLeashed() && !self.isPassenger() && self.onGround() && folk.calm();
     }

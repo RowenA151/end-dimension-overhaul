@@ -132,6 +132,7 @@ final class FilmTour {
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-edge-" + f.mob() + "-").startsWith(o))) edges(end, f, sink);
         FilmHerds.stops(end, onlys, sink);
+        FilmAntics.stops(end, onlys, sink);
         FilmFish.stops(end, onlys, sink);
         FilmSky.stops(end, onlys, sink);
         FilmFrays.stops(end, onlys, sink);

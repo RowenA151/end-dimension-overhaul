@@ -63,6 +63,7 @@ public final class Minds {
         NeoForge.EVENT_BUS.addListener(Minds::onDeath);
         NeoForge.EVENT_BUS.addListener(Minds::onSpawn);
         Keeping.register();
+        io.github.rowena151.endoverhaul.alive.antic.Antics.register();
     }
 
     /** The mind of {@code e}; null on a client, and for a creature without one. */

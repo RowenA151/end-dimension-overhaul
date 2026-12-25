@@ -60,7 +60,8 @@ public final class FolkCompanyGameTests {
 
     /** Goes on with {@code then} once it shows {@code mood}: it may have something of its own to end first. Fails after {@code ticks}. */
     private static void until(GameTestHelper h, FolkCompany.Folk who, String mood, int ticks, Runnable then) {
-        if (mood.equals(who.company().shown())) {
+        // walked up to, it may do something of its own instead (alive/antic)
+        if (mood.equals(who.company().shown()) || mood.equals("perk") && who instanceof net.minecraft.world.entity.Mob m && io.github.rowena151.endoverhaul.alive.antic.Antics.at(m) != null) {
             then.run();
             return;
         }

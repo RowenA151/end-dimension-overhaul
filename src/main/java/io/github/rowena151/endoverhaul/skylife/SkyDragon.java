@@ -68,10 +68,13 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     public static final String MODEL = "sky_dragon";
     /** Its ways (client/DragonPoser plays it): a slow beat on long wings, and long spells of standing still. */
     public static final DragonMotion.Nature NATURE = new DragonMotion.Nature(2.7F, 1.8F, 12, 2.0F,
-            List.of("look_about", "nod", "nod", "set_sail", "comb", "ruffle", "preen", "shift_feet", "sniff", "yawn", "wing_stretch"), 9);
+            List.of("look_about", "nod", "nod", "set_sail", "comb", "ruffle", "preen", "shift_feet", "sniff", "yawn", "wing_stretch"), 9,
+            List.of("crest_perk", "veil_peek", "curtain_display", "one_wing_unfurl", "left_sail", "right_sail"),
+            List.of("mark_left", "mark_right", "tip_left", "tip_right", "snatch", "toss_gulp", "over_left", "over_right"));
     /** The one-shots the server can trigger, and those its client adds. */
-    private static final String[] ACTIONS = {"hurt", "roar_air", "spit", "sniff", "wingover", "talons", "downbeat"};
-    private static final List<String> CALLS = List.of("hurt", "flinch_left", "flinch_right", "roar_air", "spit", "sniff", "wingover", "talons");
+    private static final String[] ACTIONS = {"hurt", "roar_air", "spit", "sniff", "wingover", "talons", "downbeat",
+            "mark_left", "mark_right", "tip_left", "tip_right", "gape", "snatch", "toss_gulp", "dip_left", "dip_right", "over_left", "over_right"};
+    private static final List<String> CALLS = List.of("hurt", "flinch_left", "flinch_right", "roar_air", "spit", "sniff", "wingover", "talons", "gape", "dip_left", "dip_right");
 
     static {
         // so a test finds a clip missing from the file
@@ -124,6 +127,19 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     /** Game time before which it does not growl at someone from its perch again. */
     private long growlAgain;
     private boolean led;
+    /** Hunting skyfish: ticks it marks one before it stoops, whether it rolls over into that, and whether its jaws are open for it. */
+    private int marking;
+    private boolean tips, gaped;
+    /** Home-bound: ticks from setting off to its call (it may still have its mouth full). */
+    private int callAt;
+    /** Beside another: the side of it that it flies on (1: its right), ticks into rolling over it, and how it lay to it as that began. */
+    private int flank, rolling;
+    /** How fast the other turns, evened out, in radians a tick. */
+    private double turning;
+    private double fromAcross, fromAlong, fromUp;
+    /** Who flies beside it and is looking across at it, until when. */
+    @Nullable private SkyDragon beside;
+    private int besideUntil;
     /** Who has caught its eye from its perch. */
     @Nullable private Player noticed;
     @Nullable private Vec3 perch;
@@ -445,10 +461,13 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
             default -> glide(server);
         }
         if (!isPerched()) unstick();
-        if (tickCount % 10 == 0) {
-            Entity at = eyesOn();
-            entityData.set(WATCHING, at == null ? io.github.rowena151.endoverhaul.dragon.Gaze.NOTHING : at.getId());
-        }
+        io.github.rowena151.endoverhaul.alive.antic.GreatAntics.meet(this);
+        if (tickCount % 10 == 0) look();
+    }
+
+    private void look() {
+        Entity at = eyesOn();
+        entityData.set(WATCHING, at == null ? io.github.rowena151.endoverhaul.dragon.Gaze.NOTHING : at.getId());
     }
 
     @Override
@@ -465,11 +484,16 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     /** Whom it hunts, visits, looks over or flies beside; at peace now one thing and now another. */
     @Nullable
     private Entity eyesOn() {
+        Entity minds = io.github.rowena151.endoverhaul.alive.antic.GreatAntics.minds(this);
+        if (minds != null) return gaze.fix(minds);
         return switch (mode()) {
             case ASLEEP, STOOPING -> gaze.fix(null);
             case HUNTING, REARING, LABOURING -> gaze.fix(quarry);
             case ESCORTING -> gaze.fix(watched);
-            case FEEDING -> gaze.fix(isVehicle() ? null : prey);
+            case FEEDING -> gaze.fix(isVehicle() || overNow() ? null : prey);
+            // its head is turned by the roll itself while that lasts
+            case WINGING -> gaze.fix(rolling > 0 || !talking() ? null : partner);
+            case SOARING -> beside != null && tickCount < besideUntil && beside.isAlive() ? gaze.fix(beside) : gaze.glance(this, io.github.rowena151.endoverhaul.config.DragonMoodConfig.WATCH.get(), 10);
             case PERCHED -> visiting != null ? gaze.fix(visiting) : noticed != null ? gaze.fix(noticed) : gaze.glance(this, io.github.rowena151.endoverhaul.config.DragonMoodConfig.WATCH.get(), 10);
             default -> gaze.glance(this, io.github.rowena151.endoverhaul.config.DragonMoodConfig.WATCH.get(), 10);
         };
@@ -920,8 +944,42 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         prey = found;
         nearest = Double.MAX_VALUE;
         farthest = 0;
-        setMode(FEEDING, SkyLifeConfig.feedTicks());
+        gaped = false;
+        Vec3 to = found.position().subtract(position());
+        tips = to.y < -TIPS;
+        // from near by it has less time to look, or it would be past it
+        marking = !tips ? 0 : (int) Math.max(1, Math.min(SkyLifeConfig.markTicks(), (to.horizontalDistance() - getBbWidth()) / (SkyLifeConfig.speed() * MARK_PACE)));
+        setMode(FEEDING, SkyLifeConfig.feedTicks() + marking);
+        if (marking > 6) playAction("mark_" + sideOf(to));
+        look();
         return true;
+    }
+
+    /** Blocks a fish must be below it for it to roll over into its stoop, and the share of its speed it keeps while it marks one. */
+    private static final double TIPS = 4, MARK_PACE = 0.6;
+    /** Ticks its roll into the stoop lasts (tip_left), those of them it still floats, and from its jaws opening to their closing on something (gape). */
+    private static final int TIP = 24, FLOATS = 7, GAPES = 9;
+    /**
+     * Ticks from the start of toss_gulp to when its catch leaves its jaws, is back in them, and is gone down its throat
+     * (scripts/models/veil_hunt_antics.py); and how long it hangs on opened wings after the snatch.
+     */
+    public static final int RELEASE = 13, CAUGHT = 27, GONE = 36;
+    private static final int PULLS_OUT = 24;
+
+    /** The side of it on which {@code to} lies. */
+    private String sideOf(Vec3 to) {
+        Vec3 h = Vec3.directionFromRotation(0, getYRot());
+        return h.x * to.z - h.z * to.x > 0 ? "right" : "left";
+    }
+
+    /** In the middle of its roll into a stoop. */
+    private boolean overNow() {
+        return tips && modeTicks >= marking && modeTicks < marking + TIP;
+    }
+
+    /** Ticks since it began to toss up its catch, or below zero. Public for tests. */
+    public int tossing() {
+        return mode() == FEEDING && isVehicle() && modeLength >= GONE ? modeTicks - (modeLength - GONE) : -1;
     }
 
     private boolean isPrey(LivingEntity e) {
@@ -933,10 +991,19 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         if (getFirstPassenger() instanceof LivingEntity caught) {
             if (modeTicks >= modeLength) {
                 swallow(server, caught);
-                if (SkyLifeConfig.homeChance() > 0 && goHome(server)) return;
+                if (SkyLifeConfig.homeChance() > 0 && goHome(server)) {
+                    callAt = 50; // once it has it down
+                    return;
+                }
                 nextIsland(server);
                 soar();
+            } else if (modeTicks < PULLS_OUT) { // out of its fall, on wings thrown open
+                Vec3 h = heading();
+                steer(new Vec3(h.x, 0, h.z).normalize().scale(SkyLifeConfig.speed()).add(0, SkyLifeConfig.speed() * 0.5, 0), 0.11, true);
             } else {
+                int t = tossing();
+                if (t == 0) playAction("toss_gulp");
+                if (t == CAUGHT && !isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_EAT.get(), 3.0F, 0.75F);
                 turnBack(server);
                 circle(Vec3.atBottomCenterOf(island), circle, height, SkyLifeConfig.speed());
             }
@@ -947,6 +1014,18 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
             leaveOff(server);
             return;
         }
+        if (modeTicks < marking + (tips ? FLOATS : 0)) { // slow and level, its eyes on it; the roll lifts it a little first
+            Vec3 flat = prey.position().subtract(position()).multiply(1, 0, 1);
+            boolean over = modeTicks >= marking;
+            if (modeTicks == marking) {
+                playAction("tip_" + sideOf(flat));
+                look();
+                if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_FLAP.get(), 3.0F, 1.25F);
+            }
+            steer((flat.lengthSqr() < 1 ? heading() : flat.normalize()).scale(SkyLifeConfig.speed() * MARK_PACE).add(0, over ? 0.12 : 0, 0), 0.09, true);
+            return;
+        }
+        if (tips && modeTicks == marking + TIP) look();
         Vec3 to = prey.position().subtract(mouth());
         nearest = Math.min(nearest, to.length());
         if (nearest == to.length() || farthest == 0) farthest = Math.max(farthest, nearest);
@@ -963,15 +1042,25 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
             leaveOff(server);
             return;
         }
+        if (!gaped && to.length() - 3 < getDeltaMovement().length() * GAPES) {
+            gaped = true;
+            playAction("gape");
+        }
         if (to.lengthSqr() < 9) {
             if (!prey.startRiding(this, true)) {
                 leaveOff(server);
                 return;
             }
             prey = null;
-            climbTicks = 20;
             setMode(FEEDING, SkyLifeConfig.carryTicks());
-            snap();
+            playAction("snatch");
+            look();
+            Vec3 at = mouth();
+            server.sendParticles(ParticleTypes.CLOUD, at.x, at.y, at.z, 14, 0.8, 0.6, 0.8, 0.06);
+            if (!isSilent()) {
+                playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_EAT.get(), 3.0F, 0.6F);
+                playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_FLAP.get(), 5.0F, 0.75F);
+            }
             return;
         }
         boolean close = to.lengthSqr() < 40 * 40;
@@ -1009,10 +1098,8 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     }
 
     private void swallow(ServerLevel server, LivingEntity caught) {
-        Vec3 at = caught.position();
         caught.stopRiding();
         caught.discard();
-        server.sendParticles(ParticleTypes.CLOUD, at.x, at.y, at.z, 10, 0.4, 0.3, 0.4, 0.03);
         if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_EAT.get(), 3.0F, 0.7F);
     }
 
@@ -1057,7 +1144,26 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         return true;
     }
 
-    /** Off the other's shoulder, a little over it, now on one side and now, crossing over it, on the other. */
+    /** Ticks before they change places that it dips a wing to the other, how long the other takes to answer, and how long they look at each other before and after. */
+    private static final int DIPS = 84, ANSWERS = 26, LOOKS = 60;
+    /** Ticks it takes to roll over the other (over_left), and those it waits at most to be in its place for it. */
+    private static final int OVER = 90, WAITS = 60;
+
+    /** The tick of its turn beside the other in which it sets about taking the lead, or (having led) in which they have a word once more. */
+    private int turnAt() {
+        return modeLength / 2;
+    }
+
+    /** Whether they are looking across at each other. */
+    private boolean talking() {
+        int t = modeTicks - (turnAt() - DIPS);
+        return t > -LOOKS && t < DIPS + (led ? 0 : OVER);
+    }
+
+    /**
+     * Off the other's shoulder, a little over it, with room between their wings. They look across at each other, it dips the
+     * near wing, the other dips its own; then it rolls right over the other's back and flies on ahead of it.
+     */
     private void wing(ServerLevel server) {
         SkyDragon o = partner;
         if (o == null || o.isRemoved() || !o.isAlive() || o.mode() != SOARING || modeTicks >= modeLength || distanceToSqr(o) > Mth.square(SkyLifeConfig.pairRange() * 1.5)) {
@@ -1066,20 +1172,82 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
             soar();
             return;
         }
-        if (calledBack(server)) return;
-        if (!led && modeTicks * 2 >= modeLength) {
-            takeTheLead(o);
+        Vec3 h = o.heading().multiply(1, 0, 1).normalize(), side = new Vec3(-h.z, 0, h.x), off = position().subtract(o.position());
+        if (modeTicks == 1) {
+            flank = off.dot(side) < 0 ? -1 : 1;
+            rolling = 0;
+        }
+        if (rolling > 0) {
+            over(o, h, side, off);
             return;
         }
-        if (modeTicks == 100) o.playAction("roar_air"); // it is answered
-        Vec3 h = o.heading(), side = new Vec3(-h.z, 0, h.x).normalize();
-        double across = Math.cos(modeTicks * Math.PI / 160), gap = getBbWidth() * 1.8; // the wings reach 1.5 widths, tip to tip
-        double rise = Math.min(1, (1 - Math.abs(across)) * 2.5); // over the other before their wings could meet
-        Vec3 at = o.position().add(side.scale(across * gap)).add(h.scale(-getBbWidth() * 0.6)).add(0, 1.5 + rise * getBbHeight() * 1.6, 0);
-        Vec3 to = at.subtract(position());
-        double speed = Mth.clamp(SkyLifeConfig.speed() + (to.length() - 4) * 0.04, SkyLifeConfig.speed() * 0.7, SkyLifeConfig.huntSpeed());
-        // ahead of its place as much as toward it, so it flies with the other, not at it
-        steer(to.scale(0.12).add(h.scale(0.8)).normalize().scale(speed), 0.08, true);
+        if (calledBack(server)) return;
+        if (talking()) {
+            o.beside = this;
+            o.besideUntil = o.tickCount + 12;
+        }
+        double gap = getBbWidth() * SkyLifeConfig.pairGap(), sway = Math.sin(modeTicks * Math.PI / 90);
+        Vec3 station = side.scale(flank * gap * (1 + 0.06 * sway)).add(h.scale(-getBbWidth() * 0.6)).add(0, 1.5 + sway, 0), to = station.subtract(off);
+        boolean there = to.length() < 12;
+        int t = modeTicks - turnAt();
+        if (t == -DIPS || t == ANSWERS - DIPS) {
+            SkyDragon dips = t == -DIPS ? this : o;
+            dips.playAction("dip_" + dips.sideOf((dips == this ? o : this).position().subtract(dips.position())));
+            if (!isSilent()) dips.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 3.0F, t == -DIPS ? 1.3F : 1.1F);
+            look();
+            o.look();
+        }
+        if (!led && t >= 0) {
+            boolean clear = SkyLifeConfig.pairOver() > 0 && !blocked(position(), position().add(0, SkyLifeConfig.pairOver() + 8, 0)) && !landAhead(h);
+            if (there && clear) {
+                rolling = 1;
+                fromAcross = off.dot(side);
+                fromAlong = off.dot(h);
+                fromUp = off.y;
+                playAction("over_" + sideOf(off.reverse()));
+                look();
+                if (!isSilent()) {
+                    playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 4.0F, 1.15F);
+                    playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_FLAP.get(), 5.0F, 0.85F);
+                }
+                over(o, h, side, off);
+                return;
+            }
+            if (t >= WAITS || !clear) {
+                playAction("wingover"); // it peels away
+                takeTheLead(o);
+                return;
+            }
+        }
+        // as fast as its place goes, which on the outside of a turn is faster than the other flies, and a little toward it
+        turning = Mth.lerp(0.2, turning, Mth.clamp(Mth.wrapDegrees(o.getYRot() - o.yRotO), -3, 3) * Mth.DEG_TO_RAD);
+        Vec3 pull = to.scale(0.05), v = o.getDeltaMovement().add(-station.z * turning, 0, station.x * turning).add(pull.length() > 0.6 ? pull.normalize().scale(0.6) : pull);
+        double speed = Mth.clamp(v.length(), SkyLifeConfig.speed() * 0.5, SkyLifeConfig.stoopSpeed());
+        steer(v.normalize().scale(speed), 0.12, true);
+    }
+
+    /** Where it is to the other {@code t} ticks into rolling over it: across (in {@code x}), up, and along. */
+    private Vec3 overAt(double t) {
+        double u = Mth.clamp((t - 8) / (OVER - 14), 0, 1), e = u * u * (3 - 2 * u);
+        double w = getBbWidth(), up = SkyLifeConfig.pairOver() * Math.min(1, 1.3 * Math.sin(Math.PI * e));
+        double out = 1.5 * Math.sin(Math.PI * Mth.clamp(t / 16, 0, 1)); // away from it first
+        return new Vec3(Mth.lerp(e, fromAcross, -Math.signum(fromAcross) * w * SkyLifeConfig.pairGap() * 0.7) + Math.signum(fromAcross) * out,
+                Mth.lerp(e, fromUp, 1.5) + up - out, Mth.lerp(e, fromAlong, w * 1.3));
+    }
+
+    /** Over the other's back, kept to its path so that their wings never meet, and into the lead. */
+    private void over(SkyDragon o, Vec3 h, Vec3 side, Vec3 off) {
+        o.beside = this;
+        o.besideUntil = o.tickCount + 12;
+        Vec3 now = overAt(rolling), step = overAt(rolling + 1).subtract(now), lag = now.subtract(new Vec3(off.dot(side), off.y, off.dot(h)));
+        Vec3 go = step.add(lag.scale(0.15)), v = o.getDeltaMovement().add(side.scale(go.x)).add(h.scale(go.z)).add(0, go.y, 0);
+        double most = SkyLifeConfig.stoopSpeed() * 1.4;
+        setDeltaMovement(getDeltaMovement().lerp(v.length() > most ? v.normalize().scale(most) : v, 0.35));
+        face(h.scale(1.5).add(side.scale(go.x)), 3.0F); // its nose stays by the way they fly
+        if (++rolling > OVER || horizontalCollision || verticalCollision) {
+            rolling = 0;
+            takeTheLead(o);
+        }
     }
 
     /** Half way through they change places: it flies on round the island, the other falls in beside it. */
@@ -1094,8 +1262,6 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         setMode(SOARING, left + 40);
         o.partner = this;
         o.setMode(WINGING, left);
-        playAction("wingover"); // it peels away over the other
-        if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 4.0F, 1.15F);
     }
 
     // ---- home ----
@@ -1117,9 +1283,8 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         homeAt = whereabouts(server);
         if (homeAt == null) return false;
         held = 0;
+        callAt = 1;
         setMode(HOMING, 2400);
-        playAction("roar_air");
-        if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 6.0F, 0.95F);
         return true;
     }
 
@@ -1128,6 +1293,10 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
      * nobody comes along it turns back at the edge of what ticks, and circles whoever stayed behind.
      */
     private void homeward(ServerLevel server) {
+        if (modeTicks == callAt) {
+            playAction("roar_air");
+            if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 6.0F, 0.95F);
+        }
         if (modeTicks % 20 == 0) homeAt = whereabouts(server); // laid by now, or on another island after all
         Player p = server.getNearestPlayer(this, SkyLifeConfig.despawnDistance());
         double behind = p == null ? 0 : Math.hypot(p.getX() - getX(), p.getZ() - getZ());
@@ -1624,7 +1793,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         roll += ((standing || isDeadOrDying() ? 0 : Mth.clamp(-swing * 6, -18, 18)) - roll) * 0.1F;
         double dy = getY() - yo, flat = Math.sqrt(Mth.square(getX() - xo) + Mth.square(getZ() - zo));
         float level = stance == DragonMotion.Stance.HANG || stance == DragonMotion.Stance.TAKEOFF || stance == DragonMotion.Stance.DEATH ? 0.2F : 1;
-        climb += ((standing || flat + Math.abs(dy) < 0.05 ? 0 : level * Mth.clamp((float) (Mth.atan2(dy, Math.max(flat, 0.2)) * Mth.RAD_TO_DEG) * 0.45F, -30, 22)) - climb) * 0.1F;
+        climb += ((standing || flat + Math.abs(dy) < 0.05 ? 0 : level * Mth.clamp((float) (Mth.atan2(dy, Math.max(flat, 0.2)) * Mth.RAD_TO_DEG) * (falling ? 0.85F : 0.45F), falling ? -60 : -30, 22)) - climb) * 0.1F;
     }
 
     /** Whether a clip held for the tour stands on the ground. */
@@ -1644,7 +1813,16 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         return calls.waiting();
     }
 
+    /** Client: the tick it began to toss up its catch. */
+    private int tossedAt = Integer.MIN_VALUE / 2;
+
+    /** Client: ticks since it began to toss up its catch, or more than it takes. */
+    public float tossed(float partial) {
+        return tickCount - tossedAt + partial;
+    }
+
     private void call(String move) {
+        if (move.equals("toss_gulp")) tossedAt = tickCount;
         calls.add(move, random.nextBoolean());
     }
 
@@ -1702,6 +1880,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(MotionCalls.carrier(this, MODEL, this::call, ACTIONS));
+        controllers.add(MotionCalls.manners(this, clip -> MODEL, this::call));
     }
 
     @Override

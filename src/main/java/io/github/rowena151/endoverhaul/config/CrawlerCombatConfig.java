@@ -12,10 +12,10 @@ public final class CrawlerCombatConfig {
     private CrawlerCombatConfig() {}
 
     private static ModConfigSpec.IntValue GAZE_NERVE, GAZE_BOLD, POUNCE_WINDUP, POUNCE_LOCK, POUNCE_COOLDOWN, POUNCE_MISS, POUNCE_SLOW, POUNCE_SLOW_LEVEL, RETREAT, RETREAT_RANGE,
-            DROP_WARN, BURST_WINDUP, BURST_COOLDOWN, BURST_STAGGER, BURST_ECHO_MAX, BITERS, DEFLECT_EXPOSED, PUFF_SWELL, PUFF_COOLDOWN, PUFF_DELAY,
+            DROP_WARN, BURST_WINDUP, BURST_COOLDOWN, BURST_STAGGER, BURST_ECHO_MAX, BITERS, DART, DART_REST, TURN_GAP, SCATTER, STAGGER, NOTICE_FREEZE, NOTICE_GAP, NOTICE_AGAIN, DEFLECT_EXPOSED, PUFF_SWELL, PUFF_COOLDOWN, PUFF_DELAY,
             PUFF_BLINK, PUFF_BLINK_DROP, COCOON_RANGE, COCOON_CAP, COCOON_STIR, COCOON_REST_MIN, COCOON_REST_MAX;
     private static ModConfigSpec.DoubleValue GAZE_DEGREES, POUNCE_MIN, POUNCE_MAX, POUNCE_LIFT, BURST_TRIGGER, BURST_RADIUS, BURST_DAMAGE, BURST_ECHO, BURST_KNOCKBACK,
-            BURST_BREAK, CIRCLE_RADIUS, DEFLECT_ARC, PUFF_RADIUS, PUFF_COLONY;
+            BURST_BREAK, CIRCLE_RADIUS, RING_ROOM, DART_SPEED, DASH_SPEED, BURST_BERTH, BURST_ECHO_RANGE, SCATTER_WALL, NOTICE_RANGE, DEFLECT_ARC, PUFF_RADIUS, PUFF_COLONY;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -42,16 +42,32 @@ public final class CrawlerCombatConfig {
         b.pop();
         b.comment("Chime Crawler, the pack: a couple bite while the rest circle, and one at a time rings its crystals into a burst. It",
                 "glints and shakes the ground harder and harder first: step back, hit it hard or ring amethyst to stop it.").push("chime");
-        BITERS = b.comment("Most Chime Crawlers that close in on one target; the rest circle (0: they never circle).").defineInRange("biters", 2, 0, 16);
-        CIRCLE_RADIUS = b.comment("Blocks from the target the others circle at.").defineInRange("circleRadius", 5.0, 2.0, 16.0);
+        BITERS = b.comment("Most Chime Crawlers that have their turn at one target; the rest circle, and one that has bitten springs back among them",
+                        "(0: they never circle).").defineInRange("biters", 2, 0, 16);
+        CIRCLE_RADIUS = b.comment("Blocks from the target the others circle at.").defineInRange("circleRadius", 4.2, 2.0, 16.0);
+        RING_ROOM = b.comment("How much of the way round the target there must be ground to stand on, as a share; with less (a narrow cave) each just attacks.").defineInRange("ringRoom", 0.5, 0.0, 1.0);
+        TURN_GAP = b.comment("Ticks at least between the start of one's turn and the next one's, while others wait.").defineInRange("turnGap", 14, 0, 1200);
+        DART = b.comment("They circle in darts of about this many ticks...").defineInRange("dartTicks", 11, 1, 200);
+        DART_REST = b.comment("...and stand still for about this many between.").defineInRange("dartRest", 6, 0, 200);
+        DART_SPEED = b.comment("Blocks a second in a dart.").defineInRange("dartSpeed", 3.6, 0.1, 16.0);
+        DASH_SPEED = b.comment("How much faster than its walk one goes in for its bite.").defineInRange("dashSpeed", 1.35, 1.0, 4.0);
+        NOTICE_RANGE = b.comment("When a player comes this near, blocks, two or more of them stop dead, then turn to the player one after another, crystals up, before they hunt (0: never).").defineInRange("noticeRange", 13.0, 0.0, 64.0);
+        NOTICE_FREEZE = b.comment("Ticks they stand frozen before the first turns...").defineInRange("noticeFreeze", 16, 0, 200);
+        NOTICE_GAP = b.comment("...and ticks between one and the next.").defineInRange("noticeGap", 10, 0, 200);
+        NOTICE_AGAIN = b.comment("Ticks without a player in sight after which the next is new to them.").defineInRange("noticeAgainTicks", 1200, 0, 720000);
         BURST_TRIGGER = b.comment("It starts its burst with its target this close, blocks (0: never).").defineInRange("burstTrigger", 3.5, 0.0, 16.0);
         BURST_RADIUS = b.comment("Blocks the burst reaches (the ground shivers that far while it rings).").defineInRange("burstRadius", 4.0, 0.5, 16.0);
         BURST_WINDUP = b.comment("Ticks its crystals ring, rising, before the burst.").defineInRange("burstWindup", 30, 1, 200);
         BURST_DAMAGE = b.comment("Damage of the burst.").defineInRange("burstDamage", 4.0, 0.0, 256.0);
-        BURST_ECHO = b.comment("Extra damage for each other Chime Crawler within the burst's reach (the pack rings with it)...").defineInRange("burstEcho", 1.0, 0.0, 256.0);
+        BURST_ECHO = b.comment("Extra damage for each other Chime Crawler near it (the pack rings with it)...").defineInRange("burstEcho", 1.0, 0.0, 256.0);
         BURST_ECHO_MAX = b.comment("...counting at most this many.").defineInRange("burstEchoMax", 3, 0, 32);
+        BURST_ECHO_RANGE = b.comment("...within this many blocks: those that brace beside it.").defineInRange("burstEchoRange", 6.5, 0.0, 32.0);
         BURST_KNOCKBACK = b.comment("Knockback of the burst.").defineInRange("burstKnockback", 0.9, 0.0, 8.0);
         BURST_BREAK = b.comment("A single hit of at least this much damage breaks off the ringing (0: any hit).").defineInRange("burstBreakDamage", 4.0, 0.0, 256.0);
+        BURST_BERTH = b.comment("Blocks the others keep off one that rings, braced low.").defineInRange("burstBerth", 2.6, 0.0, 16.0);
+        STAGGER = b.comment("Ticks it staggers when a blow breaks off its ringing.").defineInRange("noteStagger", 32, 0, 200);
+        SCATTER = b.comment("Ticks the pack stays away then, up a wall where there is one (0: it stays).").defineInRange("scatterTicks", 80, 0, 1200);
+        SCATTER_WALL = b.comment("Blocks within which they look for a wall to climb.").defineInRange("scatterWall", 9.0, 1.0, 24.0);
         BURST_COOLDOWN = b.comment("Ticks between one crawler's bursts.").defineInRange("burstCooldown", 160, 0, 6000);
         BURST_STAGGER = b.comment("When one starts ringing, the rest of its pack near it wait at least this many ticks, so bursts never overlap.")
                 .defineInRange("burstStagger", 60, 0, 6000);
@@ -110,12 +126,27 @@ public final class CrawlerCombatConfig {
     public static int retreatRange() { return i(RETREAT_RANGE, 10); }
     public static int dropWarning() { return i(DROP_WARN, 12); }
     public static int biters() { return i(BITERS, 2); }
-    public static double circleRadius() { return d(CIRCLE_RADIUS, 5.0); }
+    public static double circleRadius() { return d(CIRCLE_RADIUS, 4.2); }
+    public static double ringRoom() { return d(RING_ROOM, 0.5); }
+    public static int turnGap() { return i(TURN_GAP, 14); }
+    public static int dartTicks() { return i(DART, 11); }
+    public static int dartRest() { return i(DART_REST, 6); }
+    public static double dartSpeed() { return d(DART_SPEED, 3.6); }
+    public static double dashSpeed() { return d(DASH_SPEED, 1.35); }
+    public static double noticeRange() { return d(NOTICE_RANGE, 13.0); }
+    public static int noticeFreeze() { return i(NOTICE_FREEZE, 16); }
+    public static int noticeGap() { return i(NOTICE_GAP, 10); }
+    public static int noticeAgain() { return i(NOTICE_AGAIN, 1200); }
+    public static double burstBerth() { return d(BURST_BERTH, 2.6); }
+    public static int noteStagger() { return i(STAGGER, 32); }
+    public static int scatterTicks() { return i(SCATTER, 80); }
+    public static double scatterWall() { return d(SCATTER_WALL, 9.0); }
     public static double burstTrigger() { return d(BURST_TRIGGER, 3.5); }
     public static double burstRadius() { return d(BURST_RADIUS, 4.0); }
     public static int burstWindup() { return i(BURST_WINDUP, 30); }
     public static double burstDamage() { return d(BURST_DAMAGE, 4.0); }
     public static double burstEcho() { return d(BURST_ECHO, 1.0); }
+    public static double burstEchoRange() { return d(BURST_ECHO_RANGE, 6.5); }
     public static int burstEchoMax() { return i(BURST_ECHO_MAX, 3); }
     public static double burstKnockback() { return d(BURST_KNOCKBACK, 0.9); }
     public static double burstBreakDamage() { return d(BURST_BREAK, 4.0); }

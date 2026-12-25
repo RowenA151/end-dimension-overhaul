@@ -147,6 +147,16 @@ public class Hollow extends PathfinderMob implements io.github.rowena151.endover
         return heading;
     }
 
+    /** Whom it has stopped for a moment to look at (alive/antic), and until what tick. */
+    @Nullable private Player minds;
+    private int mindsUntil;
+
+    /** It hangs where it is and turns to {@code p} for {@code ticks}; then it drifts on the way it was going. It fades all the same. */
+    public void mind(Player p, int ticks) {
+        minds = p;
+        mindsUntil = tickCount + ticks;
+    }
+
     /** A mote was set free near it: steadied for a while, and it follows {@code by}. */
     public void steady(Player by, long now) {
         steadyUntil = now + EndOverhaulConfig.hollowWindow();
@@ -192,6 +202,12 @@ public class Hollow extends PathfinderMob implements io.github.rowena151.endover
             fadeAway(level);
             return;
         }
+        if (minds != null && tickCount < mindsUntil && minds.isAlive() && minds.level() == level) {
+            setDeltaMovement(getDeltaMovement().scale(0.8));
+            turn((float) (Mth.atan2(minds.getZ() - getZ(), minds.getX() - getX()) * Mth.RAD_TO_DEG) - 90F, 10);
+            return;
+        }
+        minds = null;
         double s = EndOverhaulConfig.hollowDriftSpeed();
         Vec3 dir = new Vec3(-Mth.sin(heading * Mth.DEG_TO_RAD), Mth.sin(tickCount * 0.03F) * 0.1, Mth.cos(heading * Mth.DEG_TO_RAD));
         drift(dir.scale(s));
@@ -201,11 +217,15 @@ public class Hollow extends PathfinderMob implements io.github.rowena151.endover
     private void drift(Vec3 v) {
         setDeltaMovement(v);
         if (v.horizontalDistanceSqr() > 1.0E-6) {
-            float yaw = (float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90F;
-            setYRot(yaw);
-            yBodyRot = yaw;
-            yHeadRot = yaw;
+            turn((float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90F, 8);
         }
+    }
+
+    private void turn(float to, float most) {
+        float yaw = Mth.approachDegrees(getYRot(), to, most);
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
     }
 
     /** Fully faded. Whoever saw it go is left an Echo Shard. */

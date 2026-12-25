@@ -18,6 +18,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -227,6 +228,24 @@ public class BoneShoalsGameTests {
                 .thenSucceed();
     }
 
+    /** Shut in, it still looks out at somebody who stands by it for long, without being asked to; and it knows its other two. */
+    @GameTest(template = "empty5", timeoutTicks = 700, batch = "knucklebone_tricks")
+    public static void aBoneHasTricksOfItsOwn(GameTestHelper h) {
+        Knucklebone k = knucklebone(h, AT);
+        player(h, new Vec3(2.5, 1, 4.5));
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue("shut_peek".equals(k.tricks().at()), "nobody looks out of the bone; it is at " + k.tricks().at() + ", shut " + k.shut()))
+                .thenExecuteAfter(75, () -> {
+                    h.assertTrue(k.shut() && k.tricks().at() == null, "it never gets done with looking out");
+                    k.tricks().ask("shut_knock");
+                })
+                .thenWaitUntil(() -> h.assertTrue("shut_knock".equals(k.tricks().at()), "it does not knock"))
+                .thenExecuteAfter(55, () -> k.tricks().ask("shut_sidle"))
+                .thenWaitUntil(() -> h.assertTrue("shut_sidle".equals(k.tricks().at()), "it does not walk off"))
+                .thenExecuteAfter(50, k::discard)
+                .thenSucceed();
+    }
+
     /** Given a Bone Block it moves in, leaves its hoard once, and takes no other house until it has hoarded again; a saved one remembers. */
     @GameTest(template = "empty5", timeoutTicks = 300, batch = "knucklebone_moves")
     public static void aKnuckleboneMovesHouseAndLeavesItsHoard(GameTestHelper h) {
@@ -335,6 +354,12 @@ public class BoneShoalsGameTests {
     }
 
     // ---------------------------------------------------------------- Knucklebones among themselves
+    /** What earlier tests left standing about would draw them away: a player who sneaks, another of their kind. Their batches are their own. */
+    private static void alone(GameTestHelper h) {
+        TestChunks.force(h, 8);
+        for (Entity e : h.getLevel().getEntities((Entity) null, new net.minecraft.world.phys.AABB(h.absolutePos(AT)).inflate(40), e -> e instanceof net.minecraft.world.entity.LivingEntity)) e.discard();
+    }
+
     /** One on a wide floor, that goes nowhere unasked. */
     private static Knucklebone out(GameTestHelper h, double x, double z, Knucklebone.House house) {
         for (int i = -3; i < 8; i++) for (int j = -3; j < 8; j++) {
@@ -351,7 +376,7 @@ public class BoneShoalsGameTests {
     /** Two in houses of different kinds come together, greet and trade: both draw in, both look out again, and each has kept house and hoard. */
     @GameTest(template = "empty5", timeoutTicks = 700, batch = "knucklebone_trades")
     public static void twoKnucklebonesTradeHouses(GameTestHelper h) {
-        TestChunks.force(h, 8);
+        alone(h);
         Knucklebone a = out(h, 0.5, 2.5, Knucklebone.House.KNUCKLE), b = out(h, 5.5, 2.5, Knucklebone.House.SKULL);
         boolean[] traded = {false};
         double[] gap = {0};
@@ -362,7 +387,7 @@ public class BoneShoalsGameTests {
             gap[0] = Math.max(gap[0], Math.abs(a.distanceTo(b) - io.github.rowena151.endoverhaul.boneshoals.CrabCompany.GAP));
         });
         h.succeedWhen(() -> {
-            h.assertTrue(traded[0], "they never traded; apart " + a.distanceTo(b));
+            h.assertTrue(traded[0], "they never traded: " + h.relativeVec(a.position()) + a.company().about() + "; " + h.relativeVec(b.position()) + b.company().about());
             h.assertTrue(!a.company().busy() && !b.company().busy() && a.free() && b.free(), "they are still at it");
             h.assertTrue(gap[0] < 0.06, "they stood " + gap[0] + " off the distance the clip is drawn for");
             h.assertTrue(a.house() == Knucklebone.House.KNUCKLE && b.house() == Knucklebone.House.SKULL && a.ready() && b.ready(), "a house or a hoard is gone");
@@ -374,7 +399,7 @@ public class BoneShoalsGameTests {
     /** One of two is lost in the middle of a trade: the other shuts itself in, and looks out as ever. */
     @GameTest(template = "empty5", timeoutTicks = 700, batch = "knucklebone_trade_cut")
     public static void aTradeCutShortLeavesAWholeCrab(GameTestHelper h) {
-        TestChunks.force(h, 8);
+        alone(h);
         Knucklebone a = out(h, 1.5, 2.5, Knucklebone.House.KNUCKLE), b = out(h, 3.8, 2.5, Knucklebone.House.SKULL);
         boolean[] gone = {false};
         h.onEachTick(() -> {
@@ -386,7 +411,7 @@ public class BoneShoalsGameTests {
             });
         });
         h.succeedWhen(() -> {
-            h.assertTrue(gone[0] && b.isRemoved() && a.free(), "it never looks out again");
+            h.assertTrue(gone[0] && b.isRemoved() && a.free(), "it never looks out again: traded " + gone[0] + ", shut " + a.shut() + ", moving " + a.moving() + ", busy " + a.company().busy() + ", by it " + h.getLevel().getEntities(a, a.getBoundingBox().inflate(16)));
             a.discard();
         });
     }
@@ -394,7 +419,7 @@ public class BoneShoalsGameTests {
     /** Somebody who sneaks and keeps still is looked at from close by. */
     @GameTest(template = "empty5", timeoutTicks = 500, batch = "knucklebone_visits")
     public static void aKnuckleboneComesToLookAtSomebodyStill(GameTestHelper h) {
-        TestChunks.force(h, 8);
+        alone(h);
         ServerPlayer p = player(h, new Vec3(6.5, 1, 2.5));
         p.setShiftKeyDown(true);
         Knucklebone k = out(h, -0.5, 2.5, Knucklebone.House.KNUCKLE);
@@ -402,6 +427,74 @@ public class BoneShoalsGameTests {
             h.assertTrue(k.company().visiting() && Math.hypot(k.getX() - p.getX(), k.getZ() - p.getZ()) < 2.2, "it keeps away: " + k.distanceTo(p) + ", shut " + k.shut());
             p.discard();
             k.discard();
+        });
+    }
+
+    /** It comes in short scuttles, ducks when they stir, comes on to their feet; they stand up, and it leaps and is a bone again. */
+    @GameTest(template = "empty5", timeoutTicks = 700, batch = "knucklebone_visit_startled")
+    public static void aVisitingKnuckleboneDucksAndIsStartled(GameTestHelper h) {
+        alone(h);
+        ServerPlayer p = player(h, new Vec3(5.5, 1, 2.5));
+        p.setShiftKeyDown(true);
+        Knucklebone k = out(h, 1, 2.5, Knucklebone.House.KNUCKLE);
+        int[] stops = {0}, ducked = {0};
+        boolean[] ran = {false}, stood = {false}, leapt = {false};
+        double[] nearest = {9};
+        float health = p.getHealth();
+        h.onEachTick(() -> {
+            var c = k.company();
+            if (!c.visiting() && !stood[0] && h.getTick() > 5) c.visit(p);
+            boolean runs = c.visiting() && k.getNavigation().isInProgress();
+            if (ran[0] && !runs) stops[0]++;
+            ran[0] = runs;
+            if (stops[0] > 0 && ducked[0] == 0 && c.visiting() && !runs) {
+                p.moveTo(p.getX() + 0.1, p.getY(), p.getZ(), 0, 0);
+            }
+            if (c.ducking()) ducked[0]++;
+            if (c.beside() && !stood[0]) {
+                stood[0] = true;
+                nearest[0] = Math.hypot(k.getX() - p.getX(), k.getZ() - p.getZ());
+                p.setShiftKeyDown(false);
+            }
+            leapt[0] |= c.startled() && !k.onGround();
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(stops[0] >= 2 && ducked[0] > 10, "it stopped " + stops[0] + " times and ducked for " + ducked[0] + " ticks; by it " + h.getLevel().getEntities(k, k.getBoundingBox().inflate(16)));
+            h.assertTrue(stood[0] && nearest[0] < 2, "it never came to their feet: " + k.distanceTo(p));
+            h.assertTrue(leapt[0] && k.shut() && !k.company().busy() && k.distanceTo(p) > nearest[0], "startled it leapt " + leapt[0] + ", shut " + k.shut() + ", " + k.distanceTo(p) + " off");
+            h.assertTrue(p.getHealth() == health && k.house() == Knucklebone.House.KNUCKLE && k.ready(), "it cost somebody something");
+            p.discard();
+            k.discard();
+        });
+    }
+
+    /** Two that a dragon goes over look up and shut themselves in one after the other; one eye comes out, and when it is gone so do they. */
+    @GameTest(template = "empty5", timeoutTicks = 900, batch = "knucklebone_dread")
+    public static void knucklebonesHideFromADragonAndLookWhetherItIsGone(GameTestHelper h) {
+        alone(h);
+        Knucklebone a = out(h, 1, 2.5, Knucklebone.House.KNUCKLE), b = out(h, 4, 2.5, Knucklebone.House.SKULL);
+        for (BlockPos p : BlockPos.betweenClosed(-3, 4, -3, 7, 26, 7)) h.setBlock(p.immutable(), Blocks.AIR);
+        Entity d = EntityType.ENDER_DRAGON.create(h.getLevel());
+        d.setPos(h.absoluteVec(new Vec3(2.5, 14, 2.5)));
+        ((net.minecraft.world.entity.Mob) d).setNoAi(true);
+        h.getLevel().addFreshEntity(d);
+        long[] shut = new long[2];
+        boolean[] up = new boolean[2], spied = {false};
+        h.onEachTick(() -> {
+            Knucklebone[] k = {a, b};
+            for (int i = 0; i < 2; i++) {
+                up[i] |= k[i].company().dreading();
+                if (shut[i] == 0 && k[i].shut()) shut[i] = h.getTick();
+                spied[0] |= k[i].company().spying();
+            }
+            if (spied[0] && !d.isRemoved()) d.discard();
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(up[0] && up[1] && shut[0] > 0 && shut[1] > 0, "they take no notice: looked up " + up[0] + " " + up[1] + ", shut at " + shut[0] + " " + shut[1]);
+            h.assertTrue(Math.abs(shut[0] - shut[1]) >= 5, "they shut in the same moment");
+            h.assertTrue(spied[0] && a.free() && b.free(), "they stay in, looked " + spied[0]);
+            a.discard();
+            b.discard();
         });
     }
 

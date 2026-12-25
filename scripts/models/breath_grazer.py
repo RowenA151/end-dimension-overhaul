@@ -234,7 +234,6 @@ def exhale():
                   "rotation": lambda t: [-5 * inhale(t) + 6 * out(t), 0, 0]},
          "head": {"rotation": lambda t: [-10 * inhale(t) + 8 * out(t), 0, 0], "position": lambda t: [0, 0, -1.0 * out(t)]},
          "mouth": {"scale": lambda t: [1 - 0.15 * inhale(t) + 0.3 * out(t), 1 - 0.2 * inhale(t) + 0.5 * out(t), 1 + 0.6 * out(t)]},
-         "breath_wisps": {"scale": lambda t: [1 + 1.2 * out(t)] * 3, "position": lambda t: [0, 0, -3 * out(t)]},
          "lid": {"rotation": lambda t: [-6 * inhale(t) + 7 * out(t), 0, 0]}}
     for i, sac in enumerate(("sac_left", "sac_right", "sac_top")):
         b[sac] = {"scale": lambda t, i=i: [1 + 0.1 * inhale(t - 0.08 * i) - 0.05 * sag(t)] * 3}
@@ -322,7 +321,6 @@ def asleep(idle, t, L=DL):
     rot(p, "tail_end", -13 + 3.5 * later, 11 + 5 * sn(L, t, -2.4), 0)
     puff = max(0.0, sn(L, t, -2.4)) ** 2
     scl(p, "mouth", 0.92 + 0.08 * puff, 0.80 + 0.20 * puff, 1.0)
-    scl(p, "breath_wisps", 0.7 + 0.5 * puff, 0.7 + 0.5 * puff, 0.7 + 0.5 * puff)
     return p
 
 
@@ -590,7 +588,6 @@ def gaping(idle, t, k, L=0.5):
     lid(p, -0.8 * k)
     m = 0.10 * k * sh(0.5)
     scl(p, "mouth", 1 + 0.75 * k + m, 1 + 1.15 * k - m, 1 + 0.35 * k)
-    scl(p, "breath_wisps", 1 + 0.9 * k, 1 + 0.9 * k, 1 + 1.2 * k + 0.4 * k * slow())
     fins(p, 16 * k + 2.5 * k * sh(0.3), -30 * k, 14 * k + 4 * k * sh(1.1), 14 * k + 2.5 * k * sh(2.0), -28 * k, 13 * k + 4 * k * sh(2.7))
     bud(p, "left", 52 * k + 4 * k * sh(0.9), 6 * k, 0, 0.8)
     bud(p, "right", 47 * k + 4 * k * sh(2.2), 6 * k, 0, 0.8)

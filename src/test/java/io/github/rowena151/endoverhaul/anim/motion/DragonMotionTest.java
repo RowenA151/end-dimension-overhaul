@@ -32,7 +32,8 @@ abstract class DragonMotionTest {
     @TestInstance(TestInstance.Lifecycle.PER_CLASS)
     static class VeilwingTest extends DragonMotionTest {
         VeilwingTest() {
-            super("sky_dragon", new DragonMotion.Nature(2.7F, 1.8F, 12, 2.0F, List.of("nod", "set_sail", "comb", "ruffle", "preen", "wingover"), 9), 0.13F);
+            super("sky_dragon", new DragonMotion.Nature(2.7F, 1.8F, 12, 2.0F, List.of("nod", "set_sail", "comb", "ruffle", "preen", "wingover"), 9, List.of(),
+                    List.of("mark_left", "mark_right", "tip_left", "snatch", "toss_gulp", "over_left")), 0.13F);
         }
     }
 
@@ -212,7 +213,9 @@ abstract class DragonMotionTest {
     @Test
     void aBlowTakesItsWholeBody() {
         int arm = bones.indexOf("wing_arm_left") * 9 + 2;
-        for (String blow : DragonMotion.BLOWS) {
+        List<String> all = new ArrayList<>(DragonMotion.BLOWS);
+        all.addAll(nature.whole());
+        for (String blow : all) {
             DragonMotion d = dragon();
             float t = 0, dt = 1 / 60F;
             for (; t < 2; t += dt) d.update(now(t, Stance.HANG));

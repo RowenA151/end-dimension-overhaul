@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.alive;
 
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
+import io.github.rowena151.endoverhaul.alive.antic.Antics;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.brewer.EndBrewer;
@@ -108,6 +109,9 @@ public final class Encounters {
                 new Row("brew", ModPrey.CHORUS_MOTH.get(), ModBrewer.END_BREWER.get(), 12, 200, (a, b) -> !((ChorusMoth) a).resting() && ((EndBrewer) b).state() == EndBrewer.BREWING, Encounters::circle),
                 new Row("lift", EntityType.ENDERMAN, ModPrey.SCUTTER.get(), 12, 2400, (a, b) -> !b.isBaby() && awake(b) && !((Scutter) b).curled() && FarMeetings.gentle(a) && FarMeetings.inReach(a, b), FarMeetings::lift),
                 new Row("stroke", EntityType.ENDERMAN, ModGrazers.BREATH_GRAZER.get(), 12, 2400, (a, b) -> !b.isBaby() && awake(b) && FarMeetings.gentle(a) && FarMeetings.inReach(a, b), FarMeetings::stroke),
+                new Row("comb", ModCrawlers.CHORUS_CRAWLER.get(), ModCrawlers.CHORUS_CRAWLER.get(), 8, 700, (a, b) -> a != b && !a.isBaby() && b.isBaby() && awake(b) && a.onGround() && b.onGround() && Math.abs(b.getY() - a.getY()) < 1.5, Encounters::comb),
+                new Row("teach", ModCaves.SEAM_CRAWLER.get(), ModCaves.SEAM_CRAWLER.get(), 9, 500, (a, b) -> a != b && !((SeamCrawler) a).isHatchling() && ((SeamCrawler) b).isHatchling() && awake(b) && ((SeamCrawler) b).getTarget() == null
+                        && Math.abs(b.getY() - a.getY()) < 1.5, Encounters::teach),
                 new Row("creep", ModCrawlers.CHORUS_CRAWLER.get(), ModPrey.CHORUS_MOTH.get(), 9, 300, (a, b) -> ((ChorusMoth) b).resting() && Math.abs(b.getY() - a.getY()) < 3, Encounters::creep),
                 // in the Overworld, where somebody has brought one
                 new Row("nose", EntityType.FOX, ModPrey.SCUTTER.get(), 12, 200, (a, b) -> !b.isBaby() && !a.isSleeping(), Encounters::nose),
@@ -120,7 +124,7 @@ public final class Encounters {
                 new Row("hearth", EntityType.CAT, ModCityFolk.WICK.get(), 10, 160, (a, b) -> ((Wick) b).isOpen() && ((Wick) b).calm(), FarMeetings::hearth),
                 new Row("flower", EntityType.IRON_GOLEM, ModCityFolk.STILLED.get(), 12, 100, (a, b) -> ((Stilled) b).isFree() && ((Stilled) b).calm(), FarMeetings::flower),
                 new Row("duet", ModTearPond.TEAR_FROG.get(), EntityType.FROG, 12, 100, (a, b) -> !a.isBaby() && !b.isBaby() && !a.isInWater() && !b.isInWater() && !((TearFrog) a).chorus().hushed(), FarMeetings::duet),
-                new Row("race", EntityType.DOLPHIN, io.github.rowena151.endoverhaul.registry.ModWaterKin.TIDERAY.get(), 14, 200, (a, b) -> a.isInWater() && b.isInWater(), Encounters::race),
+                new Row("race", EntityType.DOLPHIN, io.github.rowena151.endoverhaul.registry.ModWaterKin.TIDERAY.get(), 14, 200, (a, b) -> a.isInWater() && b.isInWater() && !((io.github.rowena151.endoverhaul.waterkin.Tideray) b).resting(), Encounters::race),
                 // seldom met
                 new Row("vault", ModVaulters.VAULTER.get(), ModGrazers.BREATH_GRAZER.get(), 14, 160, (a, b) -> !a.isBaby() && !((Vaulter) a).isTame() && b.getY() - a.getY() < 3, Encounters::vault),
                 new Row("pounce", ModVaulters.VAULTER.get(), ModTearPond.TEAR_CUBE.get(), 10, 80, (a, b) -> a.isBaby() && ((TearCube) b).getSize() == 1, Encounters::pounce),
@@ -139,8 +143,8 @@ public final class Encounters {
                 new Row("lean", ModPrey.SCUTTER.get(), ModCityFolk.YOKED.get(), 12, 100, (a, b) -> ((Yoked) b).isKneeling(), FarMeetings::lean),
                 new Row("kin", ModFirst.THE_FIRST.get(), ModCityFolk.STILLED.get(), 14, 60, (a, b) -> ((TheFirst) a).idle() && ((Stilled) b).isFree() && ((Stilled) b).calm(), FarMeetings::kin),
                 new Row("kin_lamp", ModFirst.THE_FIRST.get(), ModCityFolk.WICK.get(), 14, 60, (a, b) -> ((TheFirst) a).idle() && ((Wick) b).isOpen() && ((Wick) b).calm(), FarMeetings::kin),
-                new Row("regard", ModPeeled.PEELED.get(), EntityType.ENDERMAN, 16, 60, (a, b) -> ((EnderMan) b).getTarget() == null, Encounters::regard),
-                new Row("remember", ModCustodian.CUSTODIAN.get(), ModPeeled.PEELED.get(), 16, 40, (a, b) -> ((EnderMan) b).getTarget() == null, Encounters::regard),
+                new Row("regard", ModPeeled.PEELED.get(), EntityType.ENDERMAN, 16, 60, (a, b) -> ((EnderMan) b).getTarget() == null, Encounters::miss),
+                new Row("remember", ModCustodian.CUSTODIAN.get(), ModPeeled.PEELED.get(), 16, 40, (a, b) -> ((EnderMan) b).getTarget() == null, Encounters::remember),
                 new Row("shell", ModShellless.SHELLLESS.get(), EntityType.SHULKER, 14, 60, (a, b) -> !a.isPassenger(), Encounters::shell),
                 new Row("house", ModShellless.SHELLLESS.get(), ModBoneShoals.KNUCKLEBONE.get(), 14, 60, (a, b) -> !a.isPassenger() && !((Knucklebone) b).moving(), Encounters::shell),
                 new Row("prod", ModCaves.SEAM_CRAWLER.get(), ModBoneShoals.KNUCKLEBONE.get(), 12, 120, (a, b) -> Math.abs(b.getY() - a.getY()) < 3 && !((Knucklebone) b).moving() && ((Knucklebone) b).getTarget() == null, Encounters::prod));
@@ -153,7 +157,7 @@ public final class Encounters {
             if (r.who == mob.getType()) mob.goalSelector.addGoal(4, new Meet(mob, r));
             met |= r.whom == mob.getType();
         }
-        if (met) mob.goalSelector.addGoal(4, new Held(mob));
+        if (met) mob.goalSelector.addGoal(3, new Held(mob)); // before the strolls, which it breaks off
     }
 
     /**
@@ -396,18 +400,34 @@ public final class Encounters {
         // what it shakes off itself is food
         if (t % 110 == 60 && dx * dx + dz * dz < 9 && me.onGround() && me instanceof Scutter s && me.level() instanceof ServerLevel level) {
             me.getNavigation().stop();
-            s.triggerAnim(Anims.ACTION, "forage");
+            if (t % 220 == 60) Antics.play(me, "crumb_pick", 48); // out of the air
+            else s.triggerAnim(Anims.ACTION, "forage");
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, me.getBlockStateOn()), me.getX(), me.getY() + 0.1, me.getZ(), 6, 0.2, 0.05, 0.2, 0.05);
         }
-        if (t == 470) answer(o, "greet", me);
+        if (t % 220 == 32 && dx * dx + dz * dz < 25) Antics.play(o, "crumb_shake", 60);
+        if (t % 220 > 48 && t % 220 < 68 && t % 2 == 0 && dx * dx + dz * dz < 25 && me.level() instanceof ServerLevel level)
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.CHORUS_FLOWER.defaultBlockState()), o.getX(), o.getY() + 0.2, o.getZ(), 5, 0.6, 0.1, 0.8, 0.02);
         return t < 500;
     }
 
     /** A moth goes round and round it; over a brew it breathes too much of it, and goes off anything but straight. */
     private static boolean circle(Meet g, PathfinderMob me, LivingEntity o, int t) {
         double a = me.getId() * 1.7 + t * 0.08, r = o.getBbWidth() / 2 + 0.9 + 0.4 * Mth.sin(t * 0.05F);
-        if (t == 120) answer(o, "look_up", me);
+        boolean lamp = o instanceof Wick;
+        if (t < 340) {
+            if (lamp && t % 80 == 30) Antics.play(me, "air_shiver", 44); // against the glass
+            if (!lamp && (t == 20 || t == 190)) Antics.play(me, "air_sip", 56);
+            if (!lamp && (t == 110 || t == 270)) Antics.play(me, "air_waltz", 64);
+        }
+        // the other's head goes after it: from where it comes round on the left
+        float left = Mth.wrapDegrees((float) (Mth.atan2(me.getZ() - o.getZ(), me.getX() - o.getX()) * Mth.RAD_TO_DEG) - 90 - o.yBodyRot);
+        if (t > 60 && t < 330 && g.times < 2 && t > g.there && left > -115 && left < -85) {
+            g.times++;
+            g.there = t + 130;
+            Antics.play(o, !lamp ? "moth_wonder" : ((Wick) o).isOpen() ? "free_moth_tend" : "moth_tend", 68);
+        }
         if (t > 360) {
+            if (t % 42 == 1) Antics.play(me, "air_stagger", 40);
             if (t % 12 == 1) g.at = me.position().add(me.getRandom().nextGaussian() * 1.6, me.getRandom().nextGaussian() * 0.7, me.getRandom().nextGaussian() * 1.6);
             me.getMoveControl().setWantedPosition(g.at.x, Math.max(g.at.y, o.getY() + 0.8), g.at.z, 1.3);
             if (t % 4 == 0 && me.level() instanceof ServerLevel level)
@@ -418,31 +438,107 @@ public final class Encounters {
         return t < 360 || o instanceof EndBrewer;
     }
 
-    /** A Crawler steals up on a moth at rest, a step at a time; the moth is always gone in time. */
+    /**
+     * A Crawler steals up on a moth at rest, a step at a time, feeling ahead of it with its antennae whenever it stops; near enough, it
+     * rears and drops on the place, and the moth is always gone in time. (A Cat does it its own way.)
+     */
     private static boolean creep(Meet g, PathfinderMob me, LivingEntity o, int t) {
         ChorusMoth moth = (ChorusMoth) o;
+        boolean cat = me instanceof Cat;
+        me.getLookControl().setLookAt(o, 30, 60);
+        if (g.times == 2) { // it is over it
+            me.getNavigation().stop();
+            int n = g.there++;
+            if (n == 5) {
+                Vec3 to = o.position().subtract(me.position()).multiply(1, 0, 1).normalize().scale(0.22);
+                me.setDeltaMovement(to.x, me.getDeltaMovement().y, to.z);
+            }
+            if (n == 7 && moth.resting()) moth.takeFright(me.position());
+            if (n == 10) me.playSound(ModSounds.CHORUS_CRAWLER_STEP.get(), 0.8F, 0.7F);
+            return n < 62;
+        }
         if (!moth.resting()) {
-            me.getLookControl().setLookAt(o, 30, 60);
             if (++g.there == 14) {
-                if (me instanceof Cat) me.playSound(net.minecraft.sounds.SoundEvents.CAT_PURREOW, 0.8F, 1.3F); // chatters at it
+                if (cat) me.playSound(net.minecraft.sounds.SoundEvents.CAT_PURREOW, 0.8F, 1.3F); // chatters at it
                 else answer(me, "look_up", o);
             }
             return g.there < 70; // stares after it
         }
-        me.getLookControl().setLookAt(o, 30, 60);
-        double want = 1.3 + me.getBbWidth() / 2, dx = o.getX() - me.getX(), dz = o.getZ() - me.getZ();
-        if (dx * dx + dz * dz < want * want) {
+        double want = (cat ? 1.3 : 0.85) + me.getBbWidth() / 2, dx = o.getX() - me.getX(), dz = o.getZ() - me.getZ(), far = dx * dx + dz * dz;
+        if (!cat && g.times == 0 && far < 2.6 * 2.6) {
+            g.times = 1;
+            Antics.play(o, "creep_wary", 28); // it has felt something, and stays
+        }
+        if (far < want * want) {
             me.getNavigation().stop();
-            moth.takeFright(me.position());
-        } else if (t % 40 == 0) me.getNavigation().moveTo(o, 0.5);
-        else if (t % 40 == 22) me.getNavigation().stop();
-        return t < 400;
+            if (cat) moth.takeFright(me.position());
+            else {
+                g.times = 2;
+                g.there = 0;
+                Antics.play(me, "creep_grab", 58);
+            }
+        } else if (cat) {
+            if (t % 40 == 0) me.getNavigation().moveTo(o, 0.5);
+            else if (t % 40 == 22) me.getNavigation().stop();
+        } else if (t % 46 < 18) {
+            if (t % 46 == 0) me.getNavigation().moveTo(o, 0.6);
+            else if (me.getNavigation().isDone() && far < 9 && me.onGround()) me.getMoveControl().setWantedPosition(o.getX(), me.getY(), o.getZ(), 0.6); // a path ends a block short
+        } else {
+            me.getNavigation().stop();
+            if (t % 46 == 22) Antics.play(me, "creep_feel", 22);
+        }
+        return t < 460;
     }
 
-    /** A Vaulter squares up to a Grazer and goes clean over it. */
+    /** A grown Crawler bends over a nymph and draws its antennae along its back, twice, and the small one's back goes up under them. */
+    private static boolean comb(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        g.hold(o, 10);
+        if (g.there == 0 && !reach(me, o, 0.32, 0.7, t)) return t < 300;
+        me.getNavigation().stop();
+        me.getLookControl().setLookAt(o, 30, 40);
+        int n = g.there++;
+        if (n == 12) {
+            Antics.play(me, "comb", 64);
+            Antics.play(o, "combed", 70);
+        }
+        if (n == 24 || n == 47) me.playSound(ModSounds.CHORUS_CRAWLER_NIBBLE.get(), 0.5F, 0.9F);
+        if (n == 70) o.playSound(ModSounds.CHORUS_CRAWLER_AMBIENT.get(), 0.4F, 1.6F);
+        return n < 86;
+    }
+
+    /**
+     * A Seam Crawler shows a hatchling the crouch before the pounce; the hatchling tries it and comes down on its face; it is
+     * pushed back into shape, one side and the other, and tries again.
+     */
+    private static boolean teach(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        g.hold(o, 10);
+        if (g.there == 0 && !reach(me, o, 0.75, 0.7, t)) return t < 300;
+        me.getNavigation().stop();
+        me.getLookControl().setLookAt(o, 30, 40);
+        int n = g.there++;
+        if (n == 8) Antics.play(me, "teach_show", 55);
+        if (n == 38) me.playSound(ModSounds.SEAM_CRAWLER_BITE.get(), 0.4F, 1.2F);
+        if (n == 66 || n == 182) Antics.play(o, "teach_try", 60);
+        if ((n == 94 || n == 210) && o.onGround()) { // it springs
+            Vec3 to = me.position().subtract(o.position()).multiply(1, 0, 1).normalize().scale(0.16);
+            o.setDeltaMovement(to.x, o.getDeltaMovement().y, to.z);
+            o.playSound(ModSounds.SEAM_CRAWLER_POUNCE.get(), 0.4F, 1.7F);
+        }
+        if ((n == 102 || n == 218) && me.level() instanceof ServerLevel level) {
+            o.playSound(ModSounds.SEAM_CRAWLER_STEP.get(), 0.7F, 1.5F);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, o.getBlockStateOn()), o.getX(), o.getY() + 0.1, o.getZ(), 6, 0.2, 0.05, 0.2, 0.05);
+        }
+        if (n == 132) Antics.play(me, "teach_nudge", 44);
+        return n < 246;
+    }
+
+    /** A Vaulter takes the measure of a Grazer, draws itself up and goes clean over it; the Grazer has something to say about that. */
     private static boolean vault(Meet g, PathfinderMob me, LivingEntity o, int t) {
         Vaulter v = (Vaulter) me;
         double gap = Math.sqrt(Mth.square(o.getX() - me.getX()) + Mth.square(o.getZ() - me.getZ())), want = 2.2 + o.getBbWidth() / 2;
+        if (g.times > 0) return vaulted(g, v, o, t);
+        if (o.getY() - me.getY() > 3.5) return false; // gone up, out of reach
+        if (gap < 7) g.hold(o, 20);
         me.getLookControl().setLookAt(o, 30, 40);
         if (gap < want - 0.5) g.there = 0; // the Grazer has drifted up to it
         if (g.there == 0) {
@@ -456,50 +552,81 @@ public final class Encounters {
             return t < 200;
         }
         me.getNavigation().stop();
+        g.hold(o, 20);
+        turnTo(me, o);
+        int n = t - g.there;
+        if (n == 12) Antics.play(me, "gauge_up", 60); // once it stands
+        if (n >= 44) v.showNubs((n - 42) / 2);
+        if (n >= 58 && v.vaultOver(o) && v.spring()) { // the hoop is at its highest
+            g.times = t;
+            g.at = Vec3.ZERO;
+            Antics.play(o, "duck_notice", 60);
+        }
+        return n < 88;
+    }
+
+    /** It is on its way over, and then down: proud of itself, while the Grazer blows and shakes itself out. */
+    private static boolean vaulted(Meet g, Vaulter v, LivingEntity o, int t) {
+        g.hold(o, 20);
+        if (g.at == Vec3.ZERO) {
+            if (!v.isLeaping() && v.onGround()) g.at = new Vec3(t, 0, 0);
+            return t - g.times < 200;
+        }
+        int n = t - (int) g.at.x, huff = Math.max(30, g.times + 58 - (int) g.at.x);
+        if (n > 8) {
+            v.getLookControl().setLookAt(o, 30, 40);
+            turnTo(v, o);
+        }
+        if (n == 22) Antics.play(v, "proud_shake", 50);
+        if (n == huff) Antics.play(o, "huff_ruffle", 50);
+        if (n == huff + 13 && o instanceof io.github.rowena151.endoverhaul.entity.BreathGrazer b) b.breathe(8);
+        return n < huff + 50;
+    }
+
+    private static void turnTo(PathfinderMob me, LivingEntity o) {
         float yaw = (float) (Mth.atan2(o.getZ() - me.getZ(), o.getX() - me.getX()) * Mth.RAD_TO_DEG) - 90;
         me.setYRot(Mth.approachDegrees(me.getYRot(), yaw, 12));
         me.yBodyRot = me.getYRot();
-        if (t - g.there == 12) answer(o, "perk", me); // what is it up to?
-        if (g.times == 0) {
-            if (t - g.there >= 25 && v.vaultOver(o)) g.times = t;
-            return t - g.there < 60;
-        }
-        if (!v.isLeaping() && me.onGround() && t - g.times == 50) answer(o, "greet", me); // over, and nobody hurt
-        return t - g.times < 60;
     }
 
     /** A young Vaulter and a small Tear Cube: it crouches, springs, and the cube hops out from under it. */
     private static boolean pounce(Meet g, PathfinderMob me, LivingEntity o, int t) {
-        if (!reach(me, o, 1.6, 1.2, t)) {
-            g.there = 0;
-            return t < 300;
-        }
         if (g.times == 3) return turned(g, me, o);
-        if (g.there++ == 0 && Minds.of(me) instanceof Mind m) m.show("play"); // down on its front, tail up
+        if (g.there == 0) {
+            if (!reach(me, o, 1.6, 1.2, t)) return t < 300;
+            g.there = -10; // it comes to a stand first
+        }
+        if (++g.there == 0) g.there = 1;
+        if (g.there < 22) turnTo(me, o);
+        if (g.there < 0) return true;
+        if (g.there == 1) Antics.play(me, "pounce_play", 54);
         Vec3 to = o.position().subtract(me.position()).multiply(1, 0, 1).normalize();
         if (g.there == 22 && me.onGround()) me.setDeltaMovement(to.x * 0.32, 0.36, to.z * 0.32);
+        if (g.there == 21) Antics.play(o, "dodge_perk", 34); // flat first, then gone
         if (g.there == 26 && o.onGround() && ground(o, to)) {
-            o.setDeltaMovement(to.x * 0.35 - to.z * 0.12, 0.42, to.z * 0.35 + to.x * 0.12);
+            o.setDeltaMovement(to.x * 0.26 + to.z * 0.24, 0.42, to.z * 0.26 - to.x * 0.24); // off to one side: they go round each other
             o.hasImpulse = true;
         }
-        if (g.there == 45) {
+        if (g.there == 54) {
             g.there = 0;
             g.times++;
         }
-        return g.times < 4 && t < 400;
+        return t < 500;
     }
 
-    /** The last time it is the cube that springs, and the Vaulter that hops back. */
+    /** The last time it is the cube that has had enough: it swells up and springs, and the Vaulter hops back and stands up. */
     private static boolean turned(Meet g, PathfinderMob me, LivingEntity o) {
         int n = g.there++;
         Vec3 to = me.position().subtract(o.position()).multiply(1, 0, 1).normalize();
-        if (n == 14 && o.onGround() && ground(o, to)) {
-            o.setDeltaMovement(to.x * 0.24, 0.4, to.z * 0.24);
+        turnTo(me, o);
+        if (n == 0) Antics.play(o, "loom_display", 42);
+        if (n == 24 && o.onGround() && ground(o, to)) {
+            o.setDeltaMovement(to.x * 0.2, 0.4, to.z * 0.2);
             o.hasImpulse = true;
         }
-        if (n == 18 && me.onGround() && ground(me, to)) me.setDeltaMovement(to.x * 0.34, 0.34, to.z * 0.34);
-        if (n == 30) answer(me, "perk", o);
-        return n < 60;
+        if (n == 26) Antics.play(me, "startle_up", 40);
+        if (n == 29 && me.onGround() && ground(me, to)) me.setDeltaMovement(to.x * 0.34, 0.3, to.z * 0.34);
+        return n < 70;
     }
 
     /** Whether there is a floor for {@code o} to come down on, two blocks off along {@code to}, and on the way. */
@@ -541,6 +668,20 @@ public final class Encounters {
         return false;
     }
 
+    /** {@link #regard}, for a Peeled: it leans in to see what it was; and when that is gone, it feels after it where it stood. */
+    private static boolean miss(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        if (g.times == 0) {
+            boolean on = regard(g, me, o, t);
+            if (g.there == 1) g.at = o.position();
+            if (g.there == 40) Antics.play(me, "regard_lean", 84);
+            if (on || g.there < 160 || o.position().distanceToSqr(g.at) < 4) return on;
+        }
+        me.getNavigation().stop();
+        me.getLookControl().setLookAt(g.at.x, g.at.y + o.getEyeHeight(), g.at.z, 20, 40);
+        if (++g.times == 12) Antics.play(me, "regard_gone", 62);
+        return g.times < 80;
+    }
+
     /** Off to somewhere near, on ground of the same height. */
     private static void blink(EnderMan man) {
         if (man.isLeashed() || man.isPassenger() || man.isNoAi() || !Dodge.can(man, null)) return;
@@ -556,22 +697,71 @@ public final class Encounters {
 
     /** One without a shell comes to one that has one, and stays pressed up against it for a while. */
     private static boolean shell(Meet g, PathfinderMob me, LivingEntity o, int t) {
-        if (g.there == 0 && !reach(me, o, 0.7, 0.7, t)) return t < 300;
+        if (o instanceof Knucklebone k && o.distanceToSqr(me) < 7 * 7) {
+            g.hold(o, 10);
+            if (!busy(k) && k.getTarget() == null) k.getNavigation().stop(); // a stroll it is on already would go on to its end
+        }
+        if (g.there == 0 && !reach(me, o, o instanceof Knucklebone ? 1.1 : 0.7, 0.7, t)) return t < 300; // that one's face is out in front of it
+        int n = g.there++;
+        if (o instanceof PathfinderMob) g.hold(o, 10);
         // the last of the way it feels along, past where a path would end
-        if (g.there < 60) me.getMoveControl().setWantedPosition(o.getX(), o.getY(), o.getZ(), 0.45);
-        if (g.there++ == 40) me.playAmbientSound();
-        me.getLookControl().setLookAt(o, 10, 40);
-        if (o instanceof Shulker s && s.getTarget() == null) { // the lid goes up a little: who is it? And stays down over the two of them
-            if (g.there == 80 || g.there == 200) {
+        if (n < 36 && o instanceof Shulker) me.getMoveControl().setWantedPosition(o.getX(), o.getY(), o.getZ(), 0.45);
+        else me.getNavigation().stop();
+        if (n < 150 || o instanceof Shulker) me.getLookControl().setLookAt(o, 10, 40);
+        if (n == 44) Antics.play(me, "knock", 60);
+        if (n == 55 || n == 60 || n == 66) o.playSound(o instanceof Knucklebone ? io.github.rowena151.endoverhaul.registry.ModSounds.KNUCKLEBONE_CLACK.get() : net.minecraft.sounds.SoundEvents.SHULKER_HURT_CLOSED, 0.35F, 1.3F);
+        return o instanceof Knucklebone k ? shooed(g, me, k, n) : letIn(me, o, g, n);
+    }
+
+    /** The lid goes up a little: who is it? And stays down over the two of them. */
+    private static boolean letIn(PathfinderMob me, LivingEntity o, Meet g, int n) {
+        if (o instanceof Shulker s && s.getTarget() == null) {
+            if (n == 92 || n == 232) {
                 ((ShulkerPeekInvoker) s).endoverhaul$peek(30);
                 g.times = 1;
             }
-            if (g.there == 130 || g.there == 270) ((ShulkerPeekInvoker) s).endoverhaul$peek(0);
-        } else if (o instanceof Knucklebone k && g.there == 90 && !k.shut()) { // full, thank you
-            k.triggerAnim(Anims.ACTION, "drum");
-            k.playSound(ModSounds.KNUCKLEBONE_CLACK.get(), 0.5F, 1.0F);
+            if (n == 134 || n == 262) ((ShulkerPeekInvoker) s).endoverhaul$peek(0);
         }
-        return g.there < 320;
+        if (n == 104) me.playAmbientSound();
+        if (n == 112 || n == 216) Antics.play(me, "press_close", 100);
+        return n < 320;
+    }
+
+    /** It is full, thank you: a clack, and the other is off its feet, looks at it a while from there, and goes off slowly. */
+    private static boolean shooed(Meet g, PathfinderMob me, Knucklebone k, int n) {
+        if (n == 86 && !k.shut()) k.triggerAnim(Anims.ACTION, "drum");
+        if (n == 90) {
+            k.playSound(ModSounds.KNUCKLEBONE_CLACK.get(), 0.8F, 0.9F);
+            Antics.play(me, "shooed", 62);
+            me.playSound(ModSounds.SHELLLESS_SHULKER_WINDUP.get(), 0.7F, 1.4F);
+        }
+        if (n == 95) {
+            Vec3 off = me.position().subtract(k.position()).multiply(1, 0, 1).normalize().scale(0.42);
+            me.setDeltaMovement(off.x, me.getDeltaMovement().y, off.z);
+        }
+        if (n == 104) me.playSound(ModSounds.SHELLLESS_SHULKER_SPLAT.get(), 0.5F, 1.1F);
+        if (n == 158) {
+            Vec3 to = me.position().add(me.position().subtract(k.position()).multiply(1, 0, 1).normalize().scale(5));
+            me.getNavigation().moveTo(to.x, to.y, to.z, 0.6);
+        }
+        return n < 158 || n < 240 && !me.getNavigation().isDone();
+    }
+
+    /** The Custodian still has its salute for what was one of its own. The Peeled's arm knows the answer, and it does not; and a hand held out to it is a hand. */
+    private static boolean remember(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        if (o instanceof Mob m && m.getTarget() != null) return false;
+        if (o.distanceToSqr(me) < 7 * 7) g.hold(o, 10); // it has seen who comes, and waits
+        if (g.there == 0 && !reach(me, o, 2.2, 0.7, t)) return t < 240;
+        int n = g.there++;
+        g.hold(o, 20);
+        me.getNavigation().stop();
+        me.getLookControl().setLookAt(o, 20, 40);
+        if (n == 14) Antics.play(me, "reach_kin", 106);
+        if (n == 40) Antics.play(o, "half_salute", 92);
+        if (n == 18 || n == 27 || n == 62 || n == 71 || n == 78 || n == 98) me.playSound(ModSounds.CUSTODIAN_CRACK.get(), 0.5F, 1);
+        if (n == 49 || n == 63) o.playSound(ModSounds.PEELED_STRETCH.get(), 0.6F, 0.9F);
+        if (n == 92) o.playSound(ModSounds.PEELED_AMBIENT.get(), 0.8F, 1.25F);
+        return n < 160;
     }
 
     /** A Fox steals up on a Scutter, which rolls up; it noses the ball, listens to it with its head on one side, and trots off. */
@@ -599,17 +789,26 @@ public final class Encounters {
                 me.playSound(net.minecraft.sounds.SoundEvents.FOX_SNIFF, 1.0F, 1.2F);
             } else g.there = 0; // and after it
         }
+        if (n == 108) ball.curl(0);
+        if (n == 132 && !ball.curled()) Antics.play(o, "tail_rattle", 44); // and don't come back
         if (n < 90) return true;
         if (n == 90) {
             Vec3 off = me.position().subtract(o.position()).multiply(1, 0, 1).normalize().scale(9).add(me.position());
             me.getNavigation().moveTo(off.x, off.y, off.z, 1.0);
         }
-        return n < 170 && !me.getNavigation().isDone();
+        return n < 175 && (n < 130 || !me.getNavigation().isDone());
     }
 
     /** A Dolphin finds something that tows it: it runs ahead of a Tideray and back round behind it, chattering, and leaps when it has had enough. */
     private static boolean race(Meet g, PathfinderMob me, LivingEntity o, int t) {
         if (!me.isInWater() || !o.isInWater()) return false;
+        if (g.there++ == 0) g.at = o.position();
+        if (t % 5 == 0 && t < 285 && o instanceof io.github.rowena151.endoverhaul.waterkin.WaterKin ray) { // it takes it on, and swims rounds
+            Vec3 on = o.position().subtract(g.at).multiply(1, 0, 1);
+            double a = on.lengthSqr() < 1 ? Math.toRadians(o.getYRot() + 90) : Math.atan2(on.z, on.x) + 0.55;
+            Vec3 at = g.at.add(Math.cos(a) * 4, 0.3, Math.sin(a) * 4);
+            if (me.level().getFluidState(net.minecraft.core.BlockPos.containing(at)).is(net.minecraft.tags.FluidTags.WATER)) ray.call(at, at, 12, 0.17);
+        }
         if (t % 8 == 0) {
             Vec3 way = Vec3.directionFromRotation(0, o.getYRot()), side = new Vec3(-way.z, 0, way.x);
             double ahead = 3.5 * Mth.sin(t * 0.05F), out = 2.2 * Mth.cos(t * 0.05F);
@@ -617,6 +816,8 @@ public final class Encounters {
             me.getNavigation().moveTo(at.x, at.y + 0.3, at.z, 1.5);
         }
         if (t % 90 == 30) me.playSound(net.minecraft.sounds.SoundEvents.DOLPHIN_PLAY, 1.0F, 1.0F);
+        if (t % 68 == 8 && t < 240) Antics.play(o, "race_beat", 66);
+        if (t == 290) Antics.play(o, "jump_roll", 40); // its own finish
         if (t < 300) return true;
         // under the open surface, one leap to finish on
         if (me.level().getFluidState(me.blockPosition().above(2)).isEmpty() && me.level().getBlockState(me.blockPosition().above(2)).isAir()) {
@@ -627,27 +828,44 @@ public final class Encounters {
         return false;
     }
 
-    /** It has seen that bone walk. It taps it, listens, taps it again; nothing stirs in there, and it gives up. */
+    /**
+     * It has seen that bone walk. It raps on it and listens; nothing stirs in there. It gets up and drums on it with both forelegs, and
+     * something knocks back: it is off the ground and a length away before it knows it. It lies flat, thinks about that, and leaves.
+     */
     private static boolean prod(Meet g, PathfinderMob me, LivingEntity o, int t) {
-        if (((Knucklebone) o).getTarget() != null) return false; // it is out, and angry
+        Knucklebone k = (Knucklebone) o;
+        if (k.getTarget() != null) return false; // it is out, and angry
         if (g.there == 0 && !reach(me, o, 0.2, 0.8, t)) return t < 300;
         me.getLookControl().setLookAt(o, 30, 40);
         int n = g.there++;
-        if (n < 105) me.getNavigation().stop();
-        if (n == 12 || n == 58) ((SeamCrawler) me).triggerAnim(Anims.MOOD, "greet"); // up on its hind legs, and its forelegs drum on the bone
-        if (n == 23 || n == 28 || n == 69 || n == 74) {
-            o.playSound(ModSounds.KNUCKLEBONE_CLACK.get(), 0.35F, 0.8F);
-            ((Knucklebone) o).hide(60);
+        if (n < 158) me.getNavigation().stop();
+        if (n == 8) Antics.play(me, "prod_tap", 40);
+        if (n == 56) Antics.play(me, "prod_drum", 48);
+        if (n == 20 || n == 26 || n >= 66 && n <= 82 && n % 3 == 0) {
+            k.playSound(ModSounds.KNUCKLEBONE_CLACK.get(), 0.35F, 0.8F);
+            k.hide(60);
         }
-        if (n == 105) {
+        if (n == 100 || n == 105) { // from inside
+            k.triggerAnim(Anims.ACTION, "hurt");
+            k.playSound(ModSounds.KNUCKLEBONE_CLACK.get(), 0.9F, 0.65F);
+        }
+        if (n == 107) Antics.play(me, "prod_start", 35);
+        if (n == 108 && me.onGround()) {
+            Vec3 off = me.position().subtract(o.position()).multiply(1, 0, 1).normalize().scale(0.5);
+            me.setDeltaMovement(off.x, me.getDeltaMovement().y, off.z);
+            me.playSound(ModSounds.SEAM_CRAWLER_HURT.get(), 0.5F, 1.4F);
+        }
+        if (n == 116 && me.level() instanceof ServerLevel level)
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, me.getBlockStateOn()), me.getX(), me.getY() + 0.1, me.getZ(), 14, 0.5, 0.05, 0.5, 0.08);
+        if (n == 158) {
             Vec3 off = me.position().subtract(o.position()).multiply(1, 0, 1).normalize().scale(8).add(me.position());
             me.getNavigation().moveTo(off.x, off.y, off.z, 0.9);
         }
-        if (n > 110 && g.times == 0 && !((Knucklebone) o).shut()) { // and don't come back
+        if (n > 163 && g.times == 0 && !k.shut()) { // and don't come back
             g.times = 1;
-            ((Knucklebone) o).triggerAnim(Anims.ACTION, "clack");
-            o.playSound(ModSounds.KNUCKLEBONE_CLACK.get(), 0.8F, 1.0F);
+            k.triggerAnim(Anims.ACTION, "clack");
+            k.playSound(ModSounds.KNUCKLEBONE_CLACK.get(), 0.8F, 1.0F);
         }
-        return n < 105 || n < 220 && (g.times == 0 || !me.getNavigation().isDone());
+        return n < 158 || n < 280 && (g.times == 0 || !me.getNavigation().isDone());
     }
 }

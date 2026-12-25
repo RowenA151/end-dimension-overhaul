@@ -114,7 +114,9 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   A new biome needs a mood in `scripts/music/tracks.py`. Recorded CC0 instruments, never bare synths.
 - **Every creature is alive to what is round it** (Rowen 2026-12-22: "ALIVE ALIVE ALIVE"): its own kind, its hunters, noise,
   the player and a dragon overhead. A new creature gets a line in `alive/Nature` (or its own equal). Animal behaviour
-  only: no cartoon gestures.
+  only: no cartoon gestures. They also show themselves to a player for its own sake (Rowen, 2026-12-24: "custom things they do when they see
+  players. Just for flair"): every creature has two or more acts of its own (`alive/antic`), big enough to read at six
+  blocks, from what it is, never the same as another's. An act gives nothing and hinders nobody.
 - **Creatures of different kinds deal with each other** (Rowen 2026-12-22): a row a pair in `alive/Encounters`. The less
   likely two are to meet, the more unusual what they do.
 - **No more new mobs; make the ones there are worth having** (Rowen 2026-12-22: "stop trying to add more mobs"). Each should be of some use in

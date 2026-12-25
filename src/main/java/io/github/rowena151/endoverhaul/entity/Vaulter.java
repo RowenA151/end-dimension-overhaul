@@ -81,6 +81,8 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     private boolean galloping;
 
     private static final EntityDataAccessor<Integer> DATA_CHARGE = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.INT);
+    /** Spine nubs lit for show ({@link #showNubs}). */
+    private static final EntityDataAccessor<Byte> DATA_SHOWN = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_PHASE = SynchedEntityData.defineId(Vaulter.class, EntityDataSerializers.BYTE);
     /**
      * The server's leap tuning, synced: a ridden leap is launched and flown on the rider's client, and config is not
@@ -191,6 +193,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(DATA_CHARGE, 0);
+        b.define(DATA_SHOWN, (byte) 0);
         b.define(DATA_PHASE, GROUND);
         b.define(DATA_TUNE_A, new org.joml.Vector3f(30.0F, 5.0F, 0.5F));
         b.define(DATA_TUNE_B, new org.joml.Vector3f(0.98F, 0.16F, 0.5F));
@@ -344,7 +347,16 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
 
     /** How many spine nubs are lit (the charge meter, drawn by the renderer). */
     public int litNubs() {
-        return VaulterLeap.litNubs(chargeFraction(), NUBS);
+        return Math.max(entityData.get(DATA_SHOWN), VaulterLeap.litNubs(chargeFraction(), NUBS));
+    }
+
+    private int shownUntil;
+
+    /** Server: {@code n} of its spine nubs light for the next few ticks, with no leap behind them. Call it every tick while they should. */
+    public void showNubs(int n) {
+        if (n > entityData.get(DATA_SHOWN)) playSound(ModSounds.VAULTER_CHARGE.get(), 0.5F, 0.7F + 0.12F * n);
+        entityData.set(DATA_SHOWN, (byte) Mth.clamp(n, 0, NUBS));
+        shownUntil = tickCount + 3;
     }
 
     /** Client: how far into its arch it is drawn at {@code partialTick} (0 straight, 1 the full arch). */
@@ -716,6 +728,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             else if (leapTicks > 1200) leaping = false;
         }
         if (level() instanceof ServerLevel sl) {
+            if (entityData.get(DATA_SHOWN) > 0 && tickCount > shownUntil) entityData.set(DATA_SHOWN, (byte) 0);
             if (returning > 0) {
                 if (--returning == 0) comeBack(sl);
                 return;
@@ -1127,6 +1140,15 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             return true;
         }
         return false;
+    }
+
+    /** Goes over what {@link #vaultOver} found it can clear, at once: it has drawn itself up already. Whether it left the ground. */
+    public boolean spring() {
+        if (planned <= 0 || leaping || !onGround() || !landingAhead(planned)) return false;
+        double c = planned;
+        planned = 0;
+        leap(c);
+        return true;
     }
 
     private class WildLeapGoal extends Goal {

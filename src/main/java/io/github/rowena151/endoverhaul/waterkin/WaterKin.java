@@ -162,13 +162,34 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
         family.tick();
         Vec3 want = drive(sl), pulled = courts() ? family.pull(WaterKinConfig.tideraySpeed() * 1.5) : null;
         company.tick(sl);
+        boolean called = pulled == null && tickCount < calledUntil && calm() && !windingUp();
+        if (called) want = toward(calledTo, calledFast);
         if (pulled != null) want = pulled; // to its mate, to food in a hand, or after a grown one
         if (pulled != null || !touching()) want = keepIn(want);
         Vec3 now = getDeltaMovement();
         if (now.distanceToSqr(course) > 0.0004) course = now; // knocked, thrown or stopped by a wall
         course = course.lerp(want, grip());
         setDeltaMovement(course);
-        face(course);
+        if (called) turnTo(regards);
+        else face(course);
+    }
+
+    private static final double CALLED_SPEED = 0.09;
+    private int calledUntil;
+    private double calledFast = CALLED_SPEED;
+    private Vec3 calledTo = Vec3.ZERO, regards = Vec3.ZERO;
+
+    /** For {@code ticks} it goes to {@code at}, or keeps there, with its nose to {@code look} (alive/antic). */
+    public void call(Vec3 at, Vec3 look, int ticks) {
+        call(at, look, ticks, CALLED_SPEED);
+    }
+
+    /** The same, at {@code fast} blocks a tick. */
+    public void call(Vec3 at, Vec3 look, int ticks, double fast) {
+        calledFast = fast;
+        calledTo = at;
+        regards = look;
+        calledUntil = tickCount + ticks;
     }
 
     /** On dry land: it flops, as vanilla's fish do, but back toward water if there is any near. */

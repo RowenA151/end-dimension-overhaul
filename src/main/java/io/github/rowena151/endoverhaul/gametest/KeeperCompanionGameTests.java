@@ -87,6 +87,27 @@ public final class KeeperCompanionGameTests {
         h.succeed();
     }
 
+    /** Whoever bows to one shut at its post and is gone the next moment, still crouched, leaves it none the worse. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aShellwardOutlastsWhoeverBowsAndGoes(GameTestHelper h) {
+        floor(h);
+        Shellward w = h.spawn(ModKeeperCompanions.SHELLWARD.get(), new BlockPos(2, 1, 2));
+        var p = TestPlayers.survivor(h, new net.minecraft.world.phys.Vec3(2.5, 1, 11.5));
+        p.setNoGravity(true);
+        for (int i = 0; i < 4; i++) {
+            boolean down = i % 2 == 0;
+            h.runAfterDelay(10 + 6 * i, () -> {
+                p.setShiftKeyDown(down);
+                p.setPose(down ? net.minecraft.world.entity.Pose.CROUCHING : net.minecraft.world.entity.Pose.STANDING);
+            });
+        }
+        h.runAfterDelay(29, () -> p.moveTo(p.position().add(0, 0, 40)));
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(w.isAlive() && !w.isAwake(), "it is gone, or up");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty5", timeoutTicks = 200)
     public static void shellwardGlareHitsATargetInSight(GameTestHelper h) {
         floor(h);

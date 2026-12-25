@@ -655,12 +655,19 @@ def dormant_knock(t):
 
 
 def dormant_peek(t):
-    """Asleep but not quite: the lid creeps up by a hair, and in the dark under it the Eye opens, looks one way, then the
-    other, and shuts; the lid lets itself down without a sound."""
-    a = 0.62 * sst(0.8, 2.2, t) * (1 - sst(5.8, 7.2, t))
-    look = 20 * sst(2.9, 3.3, t) - 42 * sst(4.0, 4.5, t) + 22 * sst(5.2, 5.6, t)
-    p = crack_open(dormant_pose({}), a, look, sst(1.9, 2.4, t) * (1 - sst(5.5, 5.9, t)))
-    pos(p, "body", 0, 0.12 * a, 0)
+    """Asleep but not quite, and nobody is looking: the lid creeps up and the Eye comes out into the open under it; the box gets up, without
+    a sound, on four long legs, and stretches after you, one way, a foot lifted, then the other way; then it all goes back down."""
+    a = 2.7 * sst(0.7, 1.7, t) * (1 - sst(5.9, 7.2, t))
+    up = sst(1.6, 2.6, t) * (1 - sst(5.7, 6.9, t))
+    way = -sst(2.6, 3.1, t) + 2 * sst(3.9, 4.5, t) - sst(5.3, 5.8, t)
+    p = crack_open(dormant_pose({}), a, 34 * way, sst(1.0, 1.2, t) * (1 - sst(6.0, 6.4, t)))
+    pos(p, "head", 0, 1.2 * up, -2.2 * up)
+    rot(p, "head", 0, 0, -9 * way)
+    pos(p, "body", -1.1 * way, 4.8 * up, -0.8 * up)
+    rot(p, "body", 5 * up, 9 * way, 5 * way)
+    chains(p, -4 * up, -7 * way)
+    for n, w in (("fl", way), ("fr", -way), ("bl", 0.0), ("br", 0.0)):
+        p["_feet"][n] = dict(retract=1.0 - up, lat=SPLAY, up=1.9 * max(0.0, w), fwd=1.8 * max(0.0, w), pitch=-14 * max(0.0, w))
     return p
 
 
@@ -680,24 +687,26 @@ def dormant_turn(t):
 def stir(t):
     """A noise while it sleeps: the lid starts up a crack, the Eye is there at once, wide, and holds; then the lid drops
     and it is a box again."""
-    a = 0.75 * (arrive(t, 0.12, 0.24, 0.2, 5.0, 9.0) if t > 0.12 else 0.0) * (1 - sst(2.0, 2.14, t))
-    p = crack_open(dormant_pose({}), a, -9 * sst(0.9, 1.0, t) + 15 * sst(1.4, 1.5, t) - 6 * sst(1.85, 1.98, t), sst(0.2, 0.3, t))
+    a = 2.5 * (arrive(t, 0.12, 0.24, 0.2, 5.0, 9.0) if t > 0.12 else 0.0) * (1 - sst(2.0, 2.14, t))
+    p = crack_open(dormant_pose({}), a, -28 * sst(0.9, 1.0, t) + 54 * sst(1.4, 1.5, t) - 26 * sst(1.85, 1.98, t), sst(0.2, 0.3, t))
     clunk = settle(t, 2.14, 1.0, 3.2, 6.0)
-    pos(p, "body", 0, 0.3 * window(t, 0.1, 0.16, 0.2, 0.34) - 0.12 * max(0.0, clunk), 0)
-    rot(p, "body", -0.8 * window(t, 0.1, 0.16, 0.24, 0.5), 0, 0.5 * clunk)
-    chains(p, 7 * settle(t, 0.18, 1.0, 1.7, 2.6) + 6 * settle(t, 2.16, 1.0, 1.7, 3.0), 0)
+    pos(p, "body", 0, 1.8 * window(t, 0.1, 0.17, 0.19, 0.3) + 0.6 * max(0.0, clunk), 0)
+    rot(p, "body", -5 * window(t, 0.1, 0.16, 0.24, 0.5), 0, 3 * clunk)
+    chains(p, 26 * settle(t, 0.18, 1.0, 1.7, 2.6) + 24 * settle(t, 2.16, 1.0, 1.7, 3.0), 0)
     return p
 
 
 def perk(t):
     """A noise: the box hops a hair off its knees and lands turned toward it, the lid clapped up a crack on the Eye,
     chains flung out; a held look, and the lid claps to."""
-    p = crack_open(shut(stand({})), 0.8 * (arrive(t, 0.1, 0.2, 0.25, 5.0, 9.0) if t > 0.1 else 0.0) * (1 - sst(0.95, 1.06, t)), 0, sst(0.12, 0.2, t))
+    p = crack_open(shut(stand({})), 2.7 * (arrive(t, 0.1, 0.2, 0.25, 5.0, 9.0) if t > 0.1 else 0.0) * (1 - sst(0.95, 1.06, t)), 0, sst(0.12, 0.2, t))
     hop, land = window(t, 0.04, 0.12, 0.14, 0.24), settle(t, 0.24, 1.0, 3.2, 7.0)
     turned = sst(0.06, 0.2, t) * (1 - sst(1.0, 1.25, t))
-    pos(p, "body", 0, 0.3 * hop - 0.5 * max(0.0, land), 0)
-    rot(p, "body", -3.5 * turned - 1.5 * land, -7 * turned, 1.5 * land)
-    chains(p, 16 * settle(t, 0.1, 1.0, 1.6, 3.0) + 8 * settle(t, 1.06, 1.0, 1.8, 4.0), 6 * land)
+    pos(p, "body", 0, 2.6 * hop - 1.4 * max(0.0, land), 0)
+    for f in p["_feet"].values():
+        f["up"] = 2.4 * hop
+    rot(p, "body", -11 * turned - 4 * land, -14 * turned, 4 * land)
+    chains(p, 40 * settle(t, 0.1, 1.0, 1.6, 3.0) + 26 * settle(t, 1.06, 1.0, 1.8, 4.0), 6 * land)
     return p
 
 
@@ -705,15 +714,15 @@ def look_up(t):
     """Something goes over: it leans its box back on bent hind legs, front legs long, and lifts the lid on the Eye, which
     follows what passes from one side to the other; then it sits level and shuts."""
     back = arrive(t, 0.1, 0.6, 0.1, 1.8, 5.0) * (1 - sst(2.35, 2.8, t)) if t > 0.1 else 0.0
-    a = 1.5 * sst(0.35, 0.75, t) * (1 - sst(2.25, 2.45, t))
+    a = 3.2 * sst(0.35, 0.75, t) * (1 - sst(2.25, 2.45, t))
     look = 26 * sst(0.6, 0.9, t) - 52 * sst(1.0, 2.0, t) + 26 * sst(2.1, 2.4, t)
     p = crack_open(shut(stand({})), a, look, sst(0.45, 0.65, t))
     rot(p, "head", -9 * a, 0, 0)
-    rot(p, "body", -9 * back, 0.12 * look * back, 0)
-    pos(p, "body", 0, -0.9 * back, 0.5 * back)
+    rot(p, "body", -20 * back, 0.3 * look * back, 0)
+    pos(p, "body", 0, -0.9 * back, 1.2 * back)
     clunk = settle(t, 2.45, 1.0, 3.0, 6.0)
     rot(p, "lid", 1.2 * max(0.0, clunk), 0, 0)
-    chains(p, 9 * back + 7 * settle(t, 2.5, 1.0, 1.6, 3.0), 0)
+    chains(p, 20 * back + 24 * settle(t, 2.5, 1.0, 1.6, 3.0), 0)
     return p
 
 
@@ -722,12 +731,12 @@ def greet(t):
     inside comes the Eye, for a moment, before it stands."""
     dip = sst(0.1, 0.4, t) * (1 - sst(1.7, 2.1, t))
     claps = sum(window(t, t0, t0 + 0.09, t0 + 0.12, t0 + 0.2) for t0 in (0.5, 0.82))
-    a = 0.9 * sst(1.1, 1.3, t) * (1 - sst(1.62, 1.76, t))
+    a = 2.8 * sst(1.1, 1.3, t) * (1 - sst(1.62, 1.76, t))
     p = crack_open(shut(stand({})), a, 0, sst(1.18, 1.3, t))
-    rot(p, "lid", -13 * claps, 0, 0)
-    rot(p, "body", 5.5 * dip - 1.2 * claps, 0, 0)
-    pos(p, "body", 0, -0.7 * dip + 0.15 * claps, -0.5 * dip)
-    chains(p, -5.5 * dip + sum(5 * settle(t, t0, 1.0, 2.0, 4.0) for t0 in (0.7, 1.02, 1.76)), 0)
+    rot(p, "lid", -40 * claps, 0, 0)
+    rot(p, "body", 17 * dip - 5 * claps, 0, 0)
+    pos(p, "body", 0, -2.2 * dip + 0.6 * claps, -1.4 * dip)
+    chains(p, -17 * dip + sum(20 * settle(t, t0, 1.0, 2.0, 4.0) for t0 in (0.7, 1.02, 1.76)), 0)
     return p
 
 

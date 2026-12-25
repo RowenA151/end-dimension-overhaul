@@ -122,6 +122,8 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
     @Override
     public void setTarget(@Nullable LivingEntity target) {
         if (target != null && company != null && company.asleep() && hurtTime == 0) return;
+        // a tiny one does no harm and means none: it minds a player only after a blow
+        if (target instanceof Player && isTiny() && !ofDungeon() && getLastHurtByMob() != target) return;
         super.setTarget(target);
     }
 
