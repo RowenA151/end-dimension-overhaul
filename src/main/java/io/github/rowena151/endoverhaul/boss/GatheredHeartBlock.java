@@ -18,6 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -81,16 +82,18 @@ public class GatheredHeartBlock extends BossBlock {
     protected @NotNull InteractionResult useWithoutItem(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos, @NotNull Player player, @NotNull BlockHitResult hit) {
         if (!(level instanceof ServerLevel sl)) return InteractionResult.SUCCESS;
         if (!(sl.getBlockEntity(pos) instanceof Entity e)) return InteractionResult.PASS;
-        if (e.owner == null || !e.owner.equals(player.getUUID()) && e.empty() && player.isShiftKeyDown()) {
-            e.bind(sl, player); // one nobody set down, or one handed on
-        } else if (!e.owner.equals(player.getUUID())) {
+        boolean own = player.getUUID().equals(e.owner);
+        if (e.owner != null && !own) {
             player.displayClientMessage(Component.translatable("message.endoverhaul.gathered_heart.others", e.ownerName), true);
-        } else if (!HeartKeep.get(sl.getServer()).isAt(player.getUUID(), sl, pos)) {
-            e.bind(sl, player); // they have set down another since: this one again
-        }
-        if (e.owner.equals(player.getUUID())) {
-            if (e.empty()) player.displayClientMessage(Component.translatable("message.endoverhaul.gathered_heart.waits"), true);
-            else e.giveBack(sl, player);
+        } else if (!e.empty()) {
+            e.bind(sl, player);
+            e.giveBack(sl, player);
+        } else if (own && player.isShiftKeyDown()) { // handed on
+            e.release(sl);
+            player.displayClientMessage(Component.translatable("message.endoverhaul.gathered_heart.free"), true);
+        } else {
+            e.bind(sl, player);
+            player.displayClientMessage(Component.translatable("message.endoverhaul.gathered_heart.waits"), true);
         }
         return InteractionResult.CONSUME;
     }
@@ -113,10 +116,13 @@ public class GatheredHeartBlock extends BossBlock {
 
     /** Whose it is, and what of theirs it holds. */
     public static class Entity extends BlockEntity {
+        /** One thing it holds, and where they had it on. */
+        record Kept(ItemStack stack, @Nullable EquipmentSlot worn) {}
+
         @Nullable
         private UUID owner;
         private String ownerName = "";
-        private final List<ItemStack> kept = new ArrayList<>();
+        private final List<Kept> kept = new ArrayList<>();
         private int xp;
 
         public Entity(BlockPos pos, BlockState state) {
@@ -133,7 +139,7 @@ public class GatheredHeartBlock extends BossBlock {
         }
 
         public List<ItemStack> kept() {
-            return List.copyOf(kept);
+            return kept.stream().map(Kept::stack).toList();
         }
 
         public int xp() {
@@ -154,25 +160,30 @@ public class GatheredHeartBlock extends BossBlock {
             changed();
         }
 
+        /** Whoever uses it next has it. */
+        private void release(ServerLevel level) {
+            if (owner != null) HeartKeep.get(level.getServer()).forget(owner, level, worldPosition);
+            owner = null;
+            ownerName = "";
+            changed();
+        }
+
         /** Takes in what somebody dropped as they died. */
-        void take(List<ItemStack> items, int points) {
-            for (ItemStack s : items) if (!s.isEmpty()) kept.add(s.copy());
+        void take(List<Kept> items, int points) {
+            for (Kept k : items) if (!k.stack.isEmpty()) kept.add(new Kept(k.stack.copy(), k.worn));
             xp += points;
             changed();
         }
 
-        /** Everything back: what can be worn is put on where nothing is, the rest into the pockets, and what has no room there at their feet. */
+        /** Everything back: what they had on is put on again where nothing is now, the rest into the pockets, and what has no room there at their feet. */
         void giveBack(ServerLevel level, Player player) {
-            List<ItemStack> all = List.copyOf(kept);
+            List<Kept> all = List.copyOf(kept);
             int points = xp;
             kept.clear();
             xp = 0;
             changed();
-            for (ItemStack s : all) {
-                EquipmentSlot slot = player.getEquipmentSlotForItem(s);
-                if (slot.isArmor() && player.getItemBySlot(slot).isEmpty()) player.setItemSlot(slot, s);
-                else player.getInventory().placeItemBackInInventory(s);
-            }
+            for (Kept k : all) if (k.worn != null && player.getItemBySlot(k.worn).isEmpty()) player.setItemSlot(k.worn, k.stack.split(k.stack.getCount())); // first of all: the pockets might fill a hand
+            for (Kept k : all) if (!k.stack.isEmpty()) player.getInventory().placeItemBackInInventory(k.stack);
             if (points > 0) player.giveExperiencePoints(points);
             Vec3 at = worldPosition.getCenter();
             level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.5, at.z, 7, 0.25, 0.2, 0.25, 0.03);
@@ -181,7 +192,7 @@ public class GatheredHeartBlock extends BossBlock {
         }
 
         private void spill(ServerLevel level) {
-            for (ItemStack s : kept) popResource(level, worldPosition, s);
+            for (Kept k : kept) Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), k.stack); // whatever doTileDrops says, as a chest does
             if (xp > 0) ExperienceOrb.award(level, worldPosition.getCenter(), xp);
             kept.clear();
             xp = 0;
@@ -200,7 +211,12 @@ public class GatheredHeartBlock extends BossBlock {
             if (owner != null) tag.putUUID("Owner", owner);
             tag.putString("OwnerName", ownerName);
             ListTag list = new ListTag();
-            for (ItemStack s : kept) list.add(s.save(r));
+            for (Kept k : kept) {
+                CompoundTag one = new CompoundTag();
+                one.put("Item", k.stack.save(r));
+                if (k.worn != null) one.putString("Worn", k.worn.getName());
+                list.add(one);
+            }
             tag.put("Kept", list);
             tag.putInt("Xp", xp);
         }
@@ -211,7 +227,10 @@ public class GatheredHeartBlock extends BossBlock {
             owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
             ownerName = tag.getString("OwnerName");
             kept.clear();
-            for (Tag t : tag.getList("Kept", Tag.TAG_COMPOUND)) ItemStack.parse(r, t).ifPresent(kept::add);
+            for (Tag t : tag.getList("Kept", Tag.TAG_COMPOUND)) {
+                CompoundTag one = (CompoundTag) t;
+                ItemStack.parse(r, one.getCompound("Item")).ifPresent(s -> kept.add(new Kept(s, one.contains("Worn") ? EquipmentSlot.byName(one.getString("Worn")) : null)));
+            }
             xp = tag.getInt("Xp");
         }
     }

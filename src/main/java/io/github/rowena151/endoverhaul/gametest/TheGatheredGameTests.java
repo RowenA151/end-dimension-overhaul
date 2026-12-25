@@ -30,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** The Gathered and its Gathered Heart (Rowen 2026-12-25): called at a ring filled again, led by noise, and what it leaves keeps what the dead drop. */
+/** The Gathered and its Gathered Heart (Rowen 2026-12-25): called at a ring filled again, led by noise, and what it leaves keeps what the dead drop. It hears 40 blocks far, so those that count on silence are batches of their own. */
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
 public class TheGatheredGameTests {
@@ -73,7 +73,12 @@ public class TheGatheredGameTests {
         h.assertTrue(BossCalls.take(h.getLevel(), heart, p) && p.getInventory().countItem(Items.ECHO_SHARD) == 1, "it can't be taken back");
         BossCalls.pour(h.getLevel(), heart, p, liquid);
         h.assertTrue(find(h).isEmpty(), "it came with one taken away");
-        BossCalls.stand(h.getLevel(), heart, places, p, echo);
+        BossCalls.fall(h.getLevel(), heart);
+        List<ItemEntity> fallen = h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds(), i -> i.getItem().is(Items.ECHO_SHARD));
+        h.assertTrue(fallen.size() == 6, "of six shards " + fallen.size() + " fell with the catalyst gone");
+        fallen.forEach(ItemEntity::discard);
+        echo.setCount(8);
+        for (int i = 0; i < 7; i++) BossCalls.stand(h.getLevel(), heart, places, p, echo);
         BossCalls.pour(h.getLevel(), heart, p, liquid);
         h.assertTrue(find(h).size() == 1, "nobody got up");
         h.assertTrue(liquid.getCount() == 1 && p.getInventory().countItem(Items.GLASS_BOTTLE) == 1, "the bottle was not poured");
@@ -92,7 +97,7 @@ public class TheGatheredGameTests {
     }
 
     /** Somebody who keeps quiet is left alone, even a few blocks off, while it strikes at a noise on its other side. */
-    @GameTest(template = "empty27", batch = "the_gathered", timeoutTicks = 500)
+    @GameTest(template = "empty27", batch = "the_gathered_noise", timeoutTicks = 500)
     public static void itGoesForTheNoise(GameTestHelper h) {
         TheGathered g = gathered(h);
         ServerPlayer p = tough(h, new Vec3(13.5, 1, 22.5));
@@ -115,7 +120,7 @@ public class TheGatheredGameTests {
     }
 
     /** It listens. Nobody moves: it hangs open, and a blow counts double. */
-    @GameTest(template = "empty27", batch = "the_gathered", timeoutTicks = 260)
+    @GameTest(template = "empty27", batch = "the_gathered_silence", timeoutTicks = 260)
     public static void silenceOpensIt(GameTestHelper h) {
         TheGathered g = gathered(h);
         g.getAttribute(Attributes.ARMOR).setBaseValue(0);
@@ -135,7 +140,7 @@ public class TheGatheredGameTests {
     }
 
     /** It listens, and somebody makes a noise: it screams, and hands come up under them that hurt whoever stays. */
-    @GameTest(template = "empty27", batch = "the_gathered", timeoutTicks = 260)
+    @GameTest(template = "empty27", batch = "the_gathered_hands", timeoutTicks = 260)
     public static void aNoiseInTheHushCallsHands(GameTestHelper h) {
         TheGathered g = gathered(h);
         ServerPlayer p = tough(h, new Vec3(13.5, 1, 23.5));
@@ -153,7 +158,7 @@ public class TheGatheredGameTests {
     }
 
     /** A horn right beside it does what silence does, but not twice in a row. */
-    @GameTest(template = "empty27", batch = "the_gathered", timeoutTicks = 260)
+    @GameTest(template = "empty27", batch = "the_gathered_horn", timeoutTicks = 260)
     public static void aHornStunsIt(GameTestHelper h) {
         TheGathered g = gathered(h);
         ServerPlayer p = tough(h, new Vec3(13.5, 1, 20.5));
@@ -249,18 +254,19 @@ public class TheGatheredGameTests {
         sword.setDamageValue(7);
         p.getInventory().setItem(3, sword);
         p.getInventory().setItem(12, new ItemStack(Items.COBBLESTONE, 40));
+        p.getInventory().setItem(5, new ItemStack(Items.ELYTRA)); // carried, not worn
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
         p.setExperienceLevels(30);
         int points = GatheredRules.points(30, 0);
         p.hurt(h.getLevel().damageSources().genericKill(), Float.MAX_VALUE);
         h.assertTrue(p.isDeadOrDying(), "they live");
-        h.assertTrue(e.kept().size() == 3 && lying(h) == 0, "it keeps " + e.kept() + ", and " + lying(h) + " lie about");
+        h.assertTrue(e.kept().size() == 4 && lying(h) == 0, "it keeps " + e.kept() + ", and " + lying(h) + " lie about");
         h.assertBlockProperty(at, GatheredHeartBlock.FULL, true);
         h.runAfterDelay(25, () -> {
             h.assertTrue(e.xp() == GatheredRules.kept(points, 0.5), "of " + points + " points it keeps " + e.xp());
             ServerPlayer other = TestPlayers.survivor(h, new Vec3(5.5, 1, 6.5));
             use(h, at, other);
-            h.assertTrue(e.kept().size() == 3, "it gave them to somebody else");
+            h.assertTrue(e.kept().size() == 4, "it gave them to somebody else");
             p.setHealth(20); // the same one back, as a respawn makes them
             p.getInventory().clearContent();
             p.setExperienceLevels(0);
@@ -287,13 +293,60 @@ public class TheGatheredGameTests {
         h.assertTrue(first.empty() && second.kept().size() == 1, "not the last one");
         h.setBlock(b, Blocks.AIR);
         h.assertTrue(lying(h) == 1, "broken, it swallowed what it held");
+        p.getInventory().setItem(0, new ItemStack(Items.EMERALD));
+        p.die(h.getLevel().damageSources().generic());
+        h.assertTrue(first.kept().size() == 1, "the one before it does not count again");
         for (ItemEntity i : h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds())) i.discard();
         ServerPlayer q = TestPlayers.survivor(h, new Vec3(18.5, 1, 20.5));
         heartOf(h, b, q);
         h.setBlock(b, Blocks.AIR);
         q.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 5));
         q.die(h.getLevel().damageSources().generic());
-        h.assertTrue(first.empty() && lying(h) == 1, "a heart that is gone still took something");
+        h.assertTrue(first.kept().size() == 1 && lying(h) == 1, "a heart that is gone still took something");
+        h.succeed();
+    }
+
+    /** A beacon that was loaded a moment ago, as when somebody dies far away, has not counted its layers yet. */
+    @GameTest(template = "empty27", batch = "gathered_heart")
+    public static void aBeaconJustLoadedCounts(GameTestHelper h) {
+        BlockPos at = new BlockPos(13, 6, 13);
+        for (int layer = 1; layer <= 4; layer++) for (int x = -layer; x <= layer; x++) for (int z = -layer; z <= layer; z++) h.setBlock(at.offset(x, -1 - layer, z), Blocks.IRON_BLOCK);
+        h.setBlock(at.below(), Blocks.BEACON);
+        h.setBlock(at, ModBosses.GATHERED_HEART.get());
+        h.assertTrue(BossBlock.crowned(h.getLevel(), h.absolutePos(at)), "the beacon under it does not count yet");
+        h.setBlock(at.offset(4, -5, 4), Blocks.STONE);
+        h.assertFalse(BossBlock.crowned(h.getLevel(), h.absolutePos(at)), "a layer with a hole counts");
+        h.succeed();
+    }
+
+    /** Only its owner can hand it on. */
+    @GameTest(template = "empty27", batch = "gathered_heart")
+    public static void onlyItsOwnerHandsItOn(GameTestHelper h) {
+        floor(h);
+        BlockPos at = new BlockPos(4, 1, 4);
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(5.5, 1, 6.5)), q = TestPlayers.survivor(h, new Vec3(3.5, 1, 6.5));
+        GatheredHeartBlock.Entity e = heartOf(h, at, p);
+        q.setShiftKeyDown(true);
+        use(h, at, q);
+        h.assertTrue(p.getUUID().equals(e.owner()), "somebody else took it");
+        p.setShiftKeyDown(true);
+        use(h, at, p);
+        h.assertTrue(e.owner() == null, "its owner can't let go of it");
+        use(h, at, q);
+        h.assertTrue(q.getUUID().equals(e.owner()), "nobody can take it up");
+        h.succeed();
+    }
+
+    /** A catalyst right by does not eat the experience first. */
+    @GameTest(template = "empty27", batch = "gathered_heart")
+    public static void aCatalystDoesNotTakeIt(GameTestHelper h) {
+        floor(h);
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(20.5, 1, 20.5));
+        GatheredHeartBlock.Entity e = heartOf(h, new BlockPos(4, 1, 4), p);
+        h.setBlock(new BlockPos(21, 0, 21), Blocks.SCULK_CATALYST);
+        p.setExperienceLevels(3); // so little that half of it is less than would lie there
+        p.hurt(h.getLevel().damageSources().genericKill(), Float.MAX_VALUE);
+        h.assertTrue(e.xp() == 21, "of three levels it keeps " + e.xp());
         h.succeed();
     }
 

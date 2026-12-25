@@ -136,7 +136,7 @@ public class TheGathered extends SummonedBoss {
     @Override
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
-        AWAKE.remove(this);
+        if (!level().isClientSide) AWAKE.remove(this); // a client's copy has the same id, and so is equal
     }
 
     /** A noise somewhere: whatever a Sculk Sensor would hear. Creatures other than players make none that matter to it. */
@@ -150,7 +150,7 @@ public class TheGathered extends SummonedBoss {
         boolean blast = e.getVanillaEvent().is(GameEvent.EXPLODE) || e.getVanillaEvent().is(GameEvent.INSTRUMENT_PLAY);
         LivingEntity who = by instanceof LivingEntity l ? l : by instanceof Projectile p && p.getOwner() instanceof LivingEntity l ? l : null;
         if (who instanceof Mob) return;
-        for (TheGathered g : List.copyOf(AWAKE)) if (g.level() == level) g.hear(e.getEventPosition(), who, blast);
+        for (TheGathered g : List.copyOf(AWAKE)) if (g.level() == level && !(by instanceof Projectile && g.getBoundingBox().inflate(1).contains(e.getEventPosition()))) g.hear(e.getEventPosition(), who, blast);
     }
 
     /** It hears something at {@code at}, made by {@code who} if anybody; {@code blast}: a horn or an explosion. */
@@ -237,7 +237,7 @@ public class TheGathered extends SummonedBoss {
     /** What comes next. Nothing of this looks at where anybody is, only at where they were heard. */
     private void choose(ServerLevel sl) {
         if (rest > 0) rest--;
-        if (getTarget() != null && tickCount - heardAt > BossConfig.losesAfter()) {
+        if (tickCount - heardAt > (getTarget() == null ? BossConfig.losesAfter() / 3 : BossConfig.losesAfter())) { // sooner if whoever it was is dead or gone
             setTarget(null);
             noise = null;
         }

@@ -23,6 +23,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -62,12 +64,22 @@ public final class BossCalls {
             if (!(e.getLevel().getBlockState(e.getPos()).is(Blocks.SCULK_CATALYST)) || e.getEntity().isSpectator()) return;
             boolean echo = e.getItemStack().is(Items.ECHO_SHARD), liquid = e.getItemStack().is(ModFirst.FIRST_LIQUID.get());
             boolean back = e.getItemStack().isEmpty() && e.getHand() == InteractionHand.MAIN_HAND && e.getEntity().isShiftKeyDown();
-            if (!echo && !liquid && !back || !(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
+            if (!echo && !liquid && !back || e.getLevel().dimension() != Level.END) return;
+            if (!(e.getLevel() instanceof ServerLevel level)) { // the server knows whether this is a ring; here only the other hand is kept from acting too
+                if (!back || !e.getLevel().getEntitiesOfClass(Display.ItemDisplay.class, new AABB(e.getPos()).inflate(7, 6, 7)).isEmpty()) {
+                    e.setCanceled(true);
+                    e.setCancellationResult(InteractionResult.SUCCESS);
+                }
+                return;
+            }
             SunkRing.Site ring = SunkRing.nearest(EndLattice.get(level.getServer()), e.getPos().getX(), e.getPos().getZ(), 4);
             if (ring == null || !ring.heart().equals(e.getPos())) return;
             if (!(echo ? stand(level, ring.heart(), ring.places(), e.getEntity(), e.getItemStack()) : liquid ? pour(level, ring.heart(), e.getEntity(), e.getItemStack()) : take(level, ring.heart(), e.getEntity()))) return;
             e.setCanceled(true);
             e.setCancellationResult(InteractionResult.SUCCESS);
+        });
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent e) -> {
+            if (e.getState().is(Blocks.SCULK_CATALYST) && e.getLevel() instanceof ServerLevel level) fall(level, e.getPos());
         });
         NeoForge.EVENT_BUS.addListener(TheGathered::onGameEvent);
         HeartKeep.register();
@@ -170,6 +182,14 @@ public final class BossCalls {
         there.getLast().discard();
         by.getInventory().placeItemBackInInventory(new ItemStack(Items.ECHO_SHARD));
         return true;
+    }
+
+    /** The catalyst is gone: what stood there falls. Public for tests. */
+    public static void fall(ServerLevel level, BlockPos heart) {
+        for (Display.ItemDisplay d : standing(level, heart)) {
+            level.addFreshEntity(new ItemEntity(level, d.getX(), d.getY(), d.getZ(), new ItemStack(Items.ECHO_SHARD)));
+            d.discard();
+        }
     }
 
     /** First Liquid into the dry well: with all seven there, they get up. Public for tests. */
