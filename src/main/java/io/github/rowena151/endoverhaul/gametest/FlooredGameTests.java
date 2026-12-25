@@ -148,7 +148,8 @@ public class FlooredGameTests {
                     lost[0] += Floored.helpless(hit) ? 1 : 0;
                 })
                 .thenExecute(() -> {
-                    h.assertTrue(Floored.helpless(dies), "it never tumbled");
+                    h.assertTrue(Floored.helpless(dies), "it never tumbled: removed " + dies.getRemovalReason() + ", health " + dies.getHealth() + ", ticks " + dies.tickCount
+                            + " (the other " + hit.tickCount + "), riding " + dies.getVehicle() + ", ridden by " + dies.getPassengers() + ", motion " + dies.getDeltaMovement() + ", at " + dies.position());
                     knock(hit, false);
                     dies.kill();
                 })
