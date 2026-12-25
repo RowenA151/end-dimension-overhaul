@@ -491,6 +491,8 @@ A Sealed First Liquid drunk in the End opens the Lattice where you stand (`Latti
 
 **The Lattice shows the road** (w5 audit ticket B, 2026-12-20; pure `lattice.LatticeGlimpse` and `LatticeSky.wells`, server `travel.LatticeRoad`, config `latticeSky`, JUnit `LatticeGlimpseTest`, `LatticeSkyTest`, game test `LatticeDivertGameTests`, tour stops `lattice-ride*`). The ride is a view of the network, with one choice in it, and still no menu, GUI or mob. *Passing wells*: every `wellRefreshTicks` (10) the server takes the standing wells (seeded sites, `FirstSites.standing`) within `wellRange` (1,200) of the virtual position, nearest first, at most `maxWells` (24; a view carries at most 64), leaving out any within `divertClear` (48) of where the trip began or where it is bound, and sends them in `LatticeView`. Each is a small dim teal figure of `wellStarsMin..Max` (2..3) stars, `wellScale` (0.25) the size the bound figure would have at its distance, standing higher the nearer it is (up to `wellBand`, 20 degrees), so wells rise from the horizon, sweep past and sink behind. *Glimpse*: once per far end the server looks at what lies within `glimpseRange` (384) of it: its biome, whether a standing well is there, a living domain, and the nearest End City, Keeper's hold and obsidian quarry starts from seeded placement candidates, at most `glimpseChecks` (4) confirmed with `checkStructurePresence` (a miss is left out, never guessed). Each sign adds one bright star of its own colour to the bound figure (city violet, Keeper amber, quarry deep red, living domain gold), and the label reads "%s well, by %s" (the biome and the nearest sign; `sky.endoverhaul.lattice.glimpse.*`). *Turning aside*: holding the gaze within `divertCone` (6 degrees) of a passing well's figure for `divertLookTicks` (10) lights it (a glow and a broken ring) and puts "Jump to come out at this well" on the action bar; a jump (the server sees a fresh rise of `divertRise`, 0.4, over the cell's floor) then turns the trip aside from where it is: a new leg, timed afresh by the flight rule from the virtual position, with no new hold (`LatticeTrip.leg`, saved). The well stays picked for `divertGraceTicks` (10) after the gaze slips, since passing wells sweep fast mid-flight. It never happens by accident or to skip a rule: a well whose figure lies within the bound figure (plus the cone) can never be picked, so watching where you are bound and jumping does nothing; only a well nearer than where the trip is bound can be picked (a divert only shortens a trip); never the well it began at; at most `divertsPerTrip` (2) a trip (0 turns it off). It drains no well, the arrival rests the traveller as any arrival does (`entryCooldownTicks`), and the landing is on that well's rim on the side the last leg came from. Crouch-to-leave is unchanged and still goes back where the trip began. *Fixed Stars* (2026-12-22, [The sky layer](#22-the-sky-layer)): the same gaze and jump comes out at a Halo. The Fixed Stars nearest the way, and any the traveller has used, show the whole trip as white four-rayed stars above the wells (`starHeight` 24 degrees up, `starSpread` 8; `LatticeSky.fixedStars`), rising over the bound figure where they would meet it, so all of them always show. They may lie farther than where the trip is bound (not on a First-sight trip, which is priced by its way), count toward `divertsPerTrip`, and until picked change nothing about the trip. The sky is drawn in the same pass and blending as the rest of the Lattice sky (position-colour after the sky stage), so it shows the same with or without Iris.
 
+**What stands over 0, 0** (Rowen, 2026-12-25: "it needs to look like it's watching you but also not there at the same time"; picked from four rounds of mock-ups). The marker (a codename, docs/13) is the End portal's own drifting stars, seen in a shape sixty pixels across that has no edge: whole pixels thin out into the dark (`client.LatticeMarker`, shader `lattice_marker`). It stands at one place, `latticeSky.markerHeight` (6,000) over the origin, so its size tells how near 0, 0 a ride is: about 14 degrees wide and low from 40,000 blocks out, 75 and high overhead from 2,500. Its gaze strays now and then, then snaps to the traveller. Looked straight at for `markerSeenSeconds` (1.5) its pixels drop out until nothing is there; looked away from, it is back (`lattice.MarkerMind`, config `latticeSky.marker*`). It covers the far stars, never the figure a ride is bound for. It has no name, no sound and no lore. Tour: `lattice-eye`.
+
 **Only the sky** (Rowen, 2026-12-25: "you can't place blocks, you can't go in third person. None of your HUD elements appear", nor open "the inventory menu in the lattice or anything like that"). During a ride a traveller looks, jumps and crouches, and nothing else, in any game mode. `travel.LatticeStill` refuses placing, breaking, using, striking and dropping (a dropped stack goes back to the inventory, since it would be lost in the void) and puts down what was in use on the way in. `client.LatticeClient` holds first person and gives the player's own view back on arrival. Only the kept HUD layers are drawn, with none of the events other mods draw in (`GuiInLatticeMixin`, `HudInLatticeMixin`); no hand is drawn, not even by a mod with arms of its own (`HandInLatticeMixin`); and Quark's camera mode is put away. Keys, clicks and the scroll wheel are kept from the game and every mod in it (`KeysInLatticeMixin`), but for chat, moving, the player list, pictures, F3, Esc and voice chat's own talking keys. Screens opened another way are refused too: containers, advancements, social, the guide, and any mod's that did not come from Esc. Pop-ups wait and show on arrival (`ToastsInLatticeMixin`). What stays: the one line that says a jump will turn the trip (no crosshair is needed, what the gaze rests on lights up), the Esc menu and its advancements, chat on its key, and what a player holds or switches on by hand (F3, the player list, subtitles). A shader pack draws nothing there either: packs take the Lattice for the Overworld and lay haze and clouds over it, so Iris draws it as with no pack and the pack is back on arrival (`IrisLatticeMixin`, `compat.IrisPlain`; `SHADER_STOPS=lattice scripts/shader-check.sh PACK.zip`). A traveller comes in looking the way they are carried, wherever they faced as they drank, so the sky before them is never the empty side. Checks: `-PsmokeOnly="traveller's hands"`, tour stops `lattice-ride-locked` and `lattice-keys` (every key there is, also with other mods' jars in `run-tour/mods`).
 
 Implementation: the player does not move. They are parked at a fixed point in a tiny void dimension; a virtual position in a data attachment drives a skybox of constellations (`lattice/LatticeNav`, pure: speed, easing, arrival), and the player is teleported once on arrival. The 8× scale is a constant in the sky's maths (`latticeTravel.skyApparent`), other travelers are not rendered, and the view can be reworked without touching travel.
@@ -1465,6 +1467,20 @@ player interactions and custom things they do when they see players. Just for fl
   one that hums, and a broken hum scatters them; bites a minute are about what they were. A **Veilwing** marks its fish, rolls into the stoop, tosses the catch and swallows it, and two flying together change places by rolling over (`skylife/SkyDragon`).
 - **The Breath Grazer** has no breath built into its model any more: only particles.
 - Clips: `scripts/models/*_antics.py`. Films: `scripts/film.sh antic-<entity id>`, `meet-<row>`, `show-<name>`, `crabvisit crabmeet crabdread chimes-notice chimes-ring chimes-note veil-hunt veil-meal veil-pair veil-glide`. Tests: `antic_<entity id>`, `GreatAnticGameTests`, `ChimePackGameTests`, `everyAnticLastsAsLongAsItsClip`.
+
+### They keep themselves busy (2026-12-25)
+
+Rowen: "I want it to look like they're kind of just doing their own things a lot of the time. Although, don't take it too far ... interacting with each other and the environment in cool ways where they're just messing around."
+
+- **Pastimes** (`alive/antic/Pastimes`, rows in `<Family>Pastimes`): with a player within `pastimeSight` 40 blocks and nothing better to do, a creature picks something of its own, walks to where that is done (`Spot`: an edge, a wall, a block of its biome, something high, somebody)
+  and does it. A Scutter feels its way down a brink and backs off; a Shellless tries a pot for size; a freed Yoked browses a chorus plant while a chained one only eases its muzzle; a Tear Frog misses a mote twice. About every `pastimeGap` 160 ticks, the same one not again for
+  about `pastimeCooldown` 1500, never the same as a neighbour of its kind within 10 blocks. It never moves a block or an item, and never runs in a fight, a trial, asleep, led or ridden; tame ones stay within 4 blocks. `pastimeRate` 0 turns it off. Dragons and Wyrms have theirs in `GreatPastimes`.
+- **Idles**: two to four more for nearly every kind, and livelier main ones for the crawlers, prey, dragons and Wyrms.
+- **Two of a kind** mess about too (`alive/*Meetings`): Scutters cross feelers and climb on each other, moles and frogs wrestle, Vaulters play-fight, Drifters nod off side by side, First straighten a robe or hand something over, Knuckleboness tug, fish swim nose to tail and swap.
+- **End Brewer and Ingestor** (`brewer/BrewShow`, `HeldWatch`): it takes sweet, bitter, fizzy, chewy things each in its own way; the brew goes through simmer, boil and nearly done with its pot tended between; it tips back to show the clumps and looks into its bowl after the last;
+  it follows what you hold: begs for what it wants, sniffs off what it can't use, shrinks from a blade, gets bored. What it takes, how long it brews and what it gives are as before.
+- **Bodies follow the ground** (`client/GroundFollow`, `GroundRig`, pure maths in `anim/grip`; client config `groundFollowRange` 40): over an edge a walker's front, head and tail bend down one after another, feet in the air grope or find the lower block, and it tips on steps and slabs.
+- Clips: `scripts/models/*_pastimes.py`. Films: `scripts/film.sh past-<entity id>` (each once), `yard-<entity id>` (three left alone), `edge-<entity id>`, `brew-*`, `great-*`. Tests: `past_<entity id>` on `gametest/PastimeYard`.
 
 ## Lore
 
@@ -3451,27 +3467,27 @@ A creature at work stops what it was doing, looks at whoever gave the thing, and
 
 ### How it looks
 
-Rowen, 2026-12-24, on the first try (one small lump per slot): "extremely lazy". Every kind of gear needs its own picture, made for flat items.
+Rowen, 2026-12-24, on the first try (one small lump per slot): "extremely lazy". Every kind of gear needs its own picture, made for flat items. Rowen again, 2026-12-25: finer, "maybe one visual per like type", and a generic one for tools and weapons that aren't like any of vanilla's.
 
-**On items.** There is a picture for each enhancement on each kind of gear: sword, pickaxe, axe, shovel, hoe, bow (also drawn), crossbow, trident, mace, slingshots, shield, helmet, chestplate, leggings, boots and Elytra. They read in the bag at 16 pixels, and in the hand their pixels stand off the item by a depth of their own. The first slot changes the blade or head, the second the guard or binding, the third the grip: level III covers the whole thing, and three different ones each have their place. Part of the head always stays bare, so diamond still looks like diamond.
+**On items.** Every kind of gear has one fine design of its own: sword, pickaxe, axe, shovel, hoe, mace, trident, bow (also drawn), crossbow, slingshots and shield. It is an inlay, a line one pixel wide with a bright key in it: down the blade of a sword, along both arms of a pickaxe, round the boss of a shield. The enhancement fills it with its material. The first slot is on the blade or head, the second on the guard or binding, the third on the grip, so level III runs the length of the gear and three different ones each have their place. The gear stays what is seen first (Rowen, 2026-12-25, on pictures that lay all over the item and stood far off it: "significantly too thick"): at level III a design covers no more than 30 of an item's 16 by 16 pixels (54 on a shield), stands off it by a quarter of a pixel at most, and has six small pixels beside it at most, thinner than the item. `EnhanceArtTest` holds it to that.
 
 | | |
 |---|---|
-| Anchored | black dragon scales with violet rims, bone claws, a lit eye |
-| Drift | gold crystal set in teal, chips hovering beside it |
-| Upfall | pearl shards that all grow up, whichever way the item lies |
-| Chained | chain wound round it, loose ends hanging |
-| Pinned | bands of Pinstone with white nails driven through |
-| Rebound | shulker shell with the pale seam showing |
-| Hushed | moth fluff with the eyes of a moth's wing |
+| Anchored | violet dragon scale, darker away from the key, tipped with bone claws |
+| Drift | gold crystal, a few teal chips hovering by the head |
+| Upfall | pearl to violet, two or three shards growing up off the head |
+| Chained | steel links, a loose one hanging |
+| Pinned | dark Pinstone with white nails |
+| Rebound | shulker shell with its pale seam, nothing beside it |
+| Hushed | pale moth fluff, small tufts at the tips |
 
-**On other mods' gear.** The picture goes by what the item is and only if its outline is close enough to the one the picture was drawn for. Any other shape gets its edge lined in the enhancement's colours, in the same three places. A solid model of unknown shape gets the binding and the grip.
+**On other mods' gear.** An item gets the design of what it is, if its outline is close enough to the one the design was drawn for; what would lie or hang in the air, touching nothing, is left out. A tool or weapon of any other shape, or of a kind nobody drew, gets the generic look: thin bands of the material across it, two at the far end for the first slot, one in the middle and one at the grip, wherever those are on its shape. A solid model of unknown shape gets the binding and the grip.
 
 **On worn armor.** The metal stays most of what is seen (Rowen, 2026-12-24, on armor painted all over with crowns, horns and wings: "a bit overdone"). Every piece has one band of the material itself, in the colours the material has in the hand and with its grain: lapped scales, gold crystals set in teal, shards that grow up, links, Pinstone's stripes and studs, shell plates, fluff with a moth's eyes. A helmet and a chestplate also have a crest and something on the breast and back, and a small part or two that stand off them: a horn, a chip of crystal, a tuft of shards, a loose end of chain, a nail, a lip of shell, two feelers. Babies wear only the paint, and so does anyone more than 40 blocks away; armor that another mod draws with a model of its own gets only the parts. `EnhanceArtTest` fails if more than two fifths of a sheet are painted.
 
 **With a trim.** The trim takes the place of the crest and the breast; the band stays, on the body and in the bag, and so do the small parts on the body, so that the enhancement can always be told (Rowen, 2026-12-24: with the whole look hidden it was "very unclear what the type is"). Weapons always show theirs.
 
-`client/EnhanceLook` draws it (`mixin/ItemRendererEnhanceMixin`, `HumanoidArmorEnhanceMixin`, `ElytraLayerEnhanceMixin`), `client/EnhanceArt` reads the pictures. They are written as text in `scripts/enhancement/`; `scripts/enhancements.py` makes the textures and `enhancement/gear.json` from them.
+`client/EnhanceLook` draws it (`mixin/ItemRendererEnhanceMixin`, `HumanoidArmorEnhanceMixin`, `ElytraLayerEnhanceMixin`), `client/EnhanceArt` reads the pictures. They are written as text in `scripts/enhancement/` (`held.py`: weapons, tools and shields; `armor.py`); `scripts/enhancements.py` makes the textures and `enhancement/gear.json` from them.
 
 ### The Breath Horn
 
@@ -3480,3 +3496,97 @@ The one new item: a Goat Horn, a Breath Gel and a Breath Bone at a smithing tabl
 ### To check it
 
 `runGameTestServer -PgameTestOnly=enhance_,charge_` (every effect, every creature), `scripts/tour.sh enh` (each look, each creature at work, the smithing table).
+
+## 25. Bosses you call
+
+Rowen, 2026-12-25: bosses that have to be summoned on purpose, like the Wither, one for each layer of the End. They "CANNOT be the same vibe between ecosphere layers and their drops need to genuinely be useful and not some specific niche thing". They are the Great Crab on the surface, The Gathered in the deep and the True Wyrm in the sky.
+
+### What they share (`boss/SummonedBoss`)
+
+- **Optional.** Nothing waits behind them, nothing tells you to call one, and none spawns by itself. Calling one again gives another reward.
+- **Its bar and music** are for those who have fought it. Its health grows by half for each player after the first (`healthPerFighter`). With nobody fighting it for 20 seconds its wounds close.
+- **Nothing is lost to the void.** Pushed off its island, it digs itself out where it last stood. What it drops never despawns and can't be destroyed.
+- **Warnings are the creature itself:** its pose, its sound, the ground shaking under the blow to come. Nothing is drawn on the ground.
+- **What it leaves is one block, useful to anybody.** It works wherever it is set down, in any dimension, for every player near, and does more on top of a beacon with all four layers (`boss/BossBlock.crowned`). The beam passes through it.
+- Every number is in the config under `summonedBosses` (`config/BossConfig`).
+
+### The Great Crab (surface)
+
+A Knucklebone grown past all sense, proud of its house and none too bright: a heavy, funny brawl.
+
+**Calling it.** A doorway of seven Bone Blocks, two at each side and three across the top, and a Dragon Head on the middle one, placed last. It needs about five blocks of room each way and ground to stand on, and does not come on Peaceful. Both refusals are said above the hotbar, and nothing is used up.
+
+**Fighting it.** 400 health. Its house takes three quarters of a blow from behind, so it is fought before its claws.
+
+| It does | Damage | What to do |
+| --- | --- | --- |
+| The great claw comes down | 18 | Get aside. The claw sticks for two and a half seconds, and every blow then counts half as much again |
+| The small claw sweeps | 10 | Stand back |
+| It snaps somebody up, looks at them and throws them over its house | 6, and the fall | Keep off its right side as it reaches out |
+| It throws a lump of the ground | 12 | Only at whoever it can't get at for two seconds |
+| From two thirds of its health: shut in, it spins from wall to wall | 14 | Blows do next to nothing. After three to five rushes it is dizzy for five seconds: hit it |
+| From two thirds: it knocks on its house | | Up to three Knucklebones come up |
+
+A piece of the house breaks off at each sixth of its health. In the end the house falls apart, and it is off into the ground with nothing on.
+
+**What it leaves: the Great Shell.** Every damaged thing a player within 32 blocks carries or wears mends by itself, two durability every two seconds, with no experience and no Mending. On a full beacon: 96 blocks, eight at a time.
+
+- Code: `boss/GreatCrab` (acts), `boss/CrabRules` (pure maths), `boss/BossCalls` (the house), `boss/GreatShellBlock`.
+- Model, clips: `scripts/models/great_crab.py`, `great_crab_anims.py` (parts in `bosskit.py`). The block: `scripts/boss-blocks.py`. Music: `boss_great_crab` in `scripts/music/tracks.py`; a boss's own piece plays when `music.json` has a mood of its entity's name.
+- Tests: `CrabRulesTest`, `GreatCrabGameTests`. A bot fights it with real keys: `scripts/play.sh combat_crab`. On film: `film/ingame/films/great_crab.py`.
+
+### The Gathered (deep)
+
+Seven of the First who faded in one ring and set into one another: horror, in the dark, and it hunts by sound.
+
+**Calling it.** At a sunk ring of the Hushed Shoals (`under/SunkRing`), on the Sculk Catalyst in its dry well: an Echo Shard for each of the seven places (they hang over the heads and one over the empty place; sneaking with an empty hand takes one back), then a bottle of First Liquid. Not on Peaceful.
+
+**What it knows.** Nothing it does looks at where anybody is. It goes for the last thing a Sculk Sensor would have heard (`TheGathered.hear`): steps, blows, a landing arrow, a broken block. Sneaking and standing still are silent. A thrown thing sends it elsewhere. Creatures make no noise it cares for.
+
+**Fighting it.** 420 health. A face goes out at each seventh, and it rests less after each.
+
+| It does | Damage | What to do |
+| --- | --- | --- |
+| One arm goes out 9.5 blocks and closes | 14 | Be off the line to your last noise |
+| It gropes: a flat hand, the other, then both together | 11, 11, 16 | Sneak away while it slaps at where you were |
+| Somebody right under it: it heaves up and drops its ribs on them | 15 | Get out from under as it rises |
+| The hush: it draws in its breath and listens for two and a half seconds | | Do not move or strike. If all is still, its ribs hang open and blows count double |
+| Heard in the hush, or with somebody right under it: it screams | 8, and thrown back | Hands come up under whoever made the noise, three times (10 each): keep moving |
+| From its second lost face: down into the ground and up under a noise | 17 | The ground shakes there for a second first |
+
+A Goat Horn or an explosion within 14 blocks opens it as well, at most once every 30 seconds. If it can't get at a noise it sends hands there, or goes under.
+
+**What it leaves: the Gathered Heart.** Whoever sets it down leaves nothing behind when they die, in any dimension: all their drops go into the heart, with half their experience, all of it on a full beacon. Using it gives everything back and puts on again what was worn. Of several, the last set down or used counts; when it goes, the one before it does again. Its owner hands it on by sneaking and using it empty. It comes before a charged End Respawn Anchor, which is then not charged for it; a grave mod that takes the drops first wins.
+
+- Code: `boss/TheGathered` (acts), `boss/GatheredHand`, `boss/GatheredRules` (pure maths), `boss/BossCalls` (the ring), `boss/GatheredHeartBlock`, `boss/HeartKeep` (who dies with one).
+- Model, clips: `scripts/models/the_gathered.py`, `the_gathered_anims.py`. Music: `boss_the_gathered`.
+- Tests: `GatheredRulesTest`, `TheGatheredGameTests`. A bot fights it: `scripts/play.sh combat_gathered`.
+
+### The True Wyrm (sky)
+
+Eighty blocks of the sky's oldest creature, with ground and chorus grown on its back and three stars burning in it. It never lands, so the fight is had in the air: from an island as it goes by, on wings beside it, or on its back.
+
+**Calling it.** In the jaws of a Great Skin at a Moult (`terrain/SkyMoult`): put an End Crystal on a block of Obsidian there and blow a Breath Horn for two and a half seconds. It comes up out of the dark round the island and swallows the crystal. Not on Peaceful, and not while another is there.
+
+**It swims where its head goes** (`boss/WyrmTrail`): its body follows the very way its head took, so whoever sees the head sees what is coming. Its links bank as it turns.
+
+**Its back can be stood on** (`boss/WyrmBack`). It carries along and turns whoever stands there, walks there or jumps there; whoever walks at its side goes up it. Nobody sneaking steps off its edge.
+
+**Fighting it.** 600 health. Its scales take most of a blow. Its three stars take 110 damage each: a blade does half as much again to them, an arrow about its own damage, and it writhes when one goes out. With all three out its scales no longer help it, and it is faster.
+
+| It does | Damage | What to do |
+| --- | --- | --- |
+| It gets into line, roars and comes straight at somebody | 14 | Go sideways. Its back goes by right after |
+| It goes slowly by, its back level with your feet | | Get on |
+| It draws in its breath, then breathes as it goes over | 4 every ten ticks | Get off the line, or under something |
+| It winds round and round the island | | Get on, or shoot at a star |
+| It climbs out of sight above and comes down | 17 | Be away from where you stood |
+| Somebody is on it for some seconds: its scales stand up, then it rolls all the way over, link after link | 4 | Sneak to hold on. Whoever does not is thrown off |
+
+Whoever falls off the place is borne up again by the wind of it and set down where they last stood, also from its back as it dies. Whoever sneaks as they fall is left alone.
+
+**What it leaves: the Wyrm Star.** Every player within 48 blocks of it can fly as in Creative; on a full beacon within 128. Whoever flies out of its reach comes down slowly. The dragons' chains hold a flier by a star as they hold wings: near a Chain Post of a living domain, and in a sky still shut to them. It lies where whoever fought it last stood on the ground, never in the void.
+
+- Code: `boss/TrueWyrm` (acts), `boss/WyrmRules` (measures, pure maths), `boss/WyrmTrail` (the way its body goes, pure), `boss/WyrmBack` (standing on it: each client carries its own player), `boss/WyrmStarBlock`, `client/TrueWyrmRenderer` (lays its links along the trail).
+- Model, clips: `scripts/models/true_wyrm.py`, `true_wyrm_anims.py`: the clips move only its head. Music: `boss_true_wyrm`.
+- Tests: `WyrmTrailTest`, `TrueWyrmGameTests`; the Moult's smoke check looks for room in the jaws. A bot fights it: `scripts/play.sh combat_wyrm`.
