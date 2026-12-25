@@ -72,9 +72,12 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
 - Other places: `dim='endfilm:old_end'` is the End as the plain game makes it, with its towers, for as long as the stage is open (`films/trailer_old.py`); `dim='minecraft:overworld'` works too, and `stage.py ask "in DIM COMMAND"` runs a command there.
   `dim='endoverhaul:lattice', trip=[x, z, to x, to z, ticks flown]` puts the camera on a real Lattice flight (it ends by itself after about 300 ticks), and `scope=1` looks through a spyglass with First-sight, which names the stars (`films/trailer_stars.py`).
   Film the plain End and the stars with `pack=none`: a light pack paints a sky of its own over them.
+- Flights are shot like everything else: `F.glider('flyer', bank=1.2)` on a way of keys leans into every bend by itself, and a camera of the film's own goes along beside it (`eyeOf`, `atOf`) or stands where it passes
+  (`flight` in `films/trailer_dive.py`). Rowen does not want the game's own third person in a trailer (2026-12-25), so `F.pilot` below is only for showing how a flight mod plays.
+- Several takes in one picture (only in a film that reel.py cuts): `split=[panel, ...]`, each with its box, its take and the moment it slides in (`split()` in `cutting.py`, act `hype` in `films/trailer.py`).
 - Flying with Aileron itself: open the stage with `AILERON=1` and use `F.pilot('name', seconds, (x, y, z), ...)`. The game's own player flies past those places (the world's own) by the game's physics and keys, seen by its own
   camera, so Aileron's lean, dash (`dash=[1.2], charges=3`) and campfire launch (`crouch=[-1, 2]`, starting on the fire) are its own; `front=1` looks back at its face. The way only steers it: a flight takes its own time, slows as it climbs, and
-  lands on what is in its way. The log says where it is every half second (`FILM pilot`), and `TOUCHES THE LAND`. Examples: `films/trailer_dive.py`. For a glider on fixed keys `soar=1` leans the picture by Aileron's formula,
+  lands on what is in its way. The log says where it is every half second (`FILM pilot`), and `TOUCHES THE LAND`. For a glider on fixed keys `soar=1` leans the picture by Aileron's formula,
   `blast=dict(flyer=[(a, b)])` is the start off a campfire and `trail=` its smoke.
 - In the cut only: `gamma=1.4` brightens a night sky, `glass=1` sets the frame of a spyglass round a shot, `count=[(seconds, height), ...]` runs a height along in the corner.
 - Several creatures that act together on time: `films/hard_crabs.py` (two trade houses, answer the breath, hide), `hard_chimes.py` (a pack round a player), `hard_veil.py` (a stoop, a catch, two that change places). All they do is the game's own;
