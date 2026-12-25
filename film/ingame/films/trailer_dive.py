@@ -17,7 +17,7 @@ F.room('through', 13, eye=[(0, -4.4, 1.6, 2.8), (2, -4.2, 2.6, -2), (3.8, -2.2, 
 # the same way down at an Elytra's own pace, with an S in the open air: nothing left out, 455 blocks. Aileron (soar) leans the picture into its turns
 FALL = way((-2, 4080, 427, 3432), (0, 4104, 421, 3456), (2.6, 4136, 402, 3490), (5.2, 4170, 352, 3516), (7, 4196, 306, 3524), (8.8, 4204, 258, 3548), (10.6, 4188, 208, 3576), (12.4, 4180, 160, 3560), (14.2, 4204, 112, 3552), (16.2, 4225, 52, 3574), (18, 4238, 6, 3589), (19.6, 4256, -22, 3606), (21.4, 4290, -34, 3632), (23.4, 4332, -33, 3672), (25.4, 4370, -28, 3702), (27, 4396, -26, 3722))
 F.room('fall', 24.5, eye=[(0, 1.4, 1, -5), (4, 0, 1.6, -4.6), (7, -1.6, 1.8, -4.2), (11, 1.4, 2.2, -4.4), (15, 0, 2.6, -4.2), (19, -1.2, 1.6, -4.6), (24.5, 1.8, .9, -4.4)], look=[0, .3, 1.5], eyeOf='flyer', atOf='flyer', eyeLocal=1, atLocal=1, fov=80, soar=3, preroll=2, light=dict(LOOKS['low'], fill=.5, exposure=1.2, haze=.003),
-       fly=dict(flyer=FALL), trail=dict(flyer=[(-2, 1.2), (6.4, 8)]), far=24)
+       fly=dict(flyer=FALL), far=24)
 OFF = way((-1, 4036, 78, 3938), (0, 4042, 74, 3950), (1.4, 4052, 70, 3970), (2.2, 4059, 60, 3983), (3.2, 4072, 26, 3999), (4.2, 4088, -10, 4018), (5, 4102, -28, 4036), (6, 4118, -35, 4058), (7, 4132, -34, 4080))
 F.room('edge', 6, eye=[(0, 3.4, .4, 5), (1.6, 4, -2, 4.6), (3, 4, -3.4, 3), (4.4, 3, .6, -3), (6, -1.6, 1.8, -4.4)], look=[0, .2, 0], eyeOf='flyer', atOf='flyer', fov=76, preroll=2, light=dict(LOOKS['low'], fill=.5, exposure=1.25, haze=.003), fly=dict(flyer=OFF),
        far=12, title='Over the edge', text='The deep is right under you.')
