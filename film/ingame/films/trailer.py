@@ -88,7 +88,7 @@ act('sky',
 # 10. every star over home
 act('stars',
     ('pl_weather', 'star', 4.6, dict(extra=BARE, keep=4)), ('trailer_night', 'raise', 4, dict(gamma=1.4, card=[(.5, 3.7, 'Every star in your sky is a place.', 'L')])), ('trailer_stars', 'scope', 5, dict(gamma=1.5, glass=1, keep=4.6)),
-    ('trailer_stars', 'lattice', 6, dict(gamma=1.35, keep=5.6)),
+    ('trailer_stars', 'lattice', 6, dict(gamma=1.35, keep=4.6)), ('trailer_stars', 'eye', 6.4, dict(gamma=1.35, keep=5.2)),
     ('ho_home', 'home', 4, dict(exposure=0.85, fade=(0, 1.2), card=[(.6, 3.4, 'Stay a while.', 'L')])))
 # 11. everything at once, on the beat: the picture falls apart into who wears what, where it all is and who lives there, and comes together again before the dragon
 BAR = 1.332  # of the_chain_breaks; its last blow falls on the last picture
