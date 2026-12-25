@@ -2785,6 +2785,137 @@ def _(R, v):  # 4 s, with the clip: the house down at 0.2, the crab out of it, t
                          (hit("wood_knock", v + 1, 0.25, 0.7 * p), 3.1, 0.5), (hit("bones_rattle", v + 1, 0.3, 0.8 * p), 3.6, 0.7), (hit("bones_rattle", v + 2, 0.2, 0.9 * p), 3.8, 0.4)), 0.8, 0.22, 4600)
 
 
+# ---------------------------------------------------------------- The Great Crab: the Knucklebone's bones and taps, the size of a house
+
+def big_knock(R, k, v):  # something heavy against a hollow house of bone
+    p = [1, 0.93, 1.06, 0.97][v % 4] * k
+    return mix((hit("wood_knock", v, 0.4, 0.42 * p), 0, 1), (rec("pipe_thump", 0.05, 0.5, 0.6 * p), 0, 0.6), (hit("bones_rattle", v, 0.35, 0.5 * p), 0.01, 0.5), (unit(thump(R, 58 * p, 0.35, 1.1, 0.4)), 0, 0.5))
+
+
+@sound("great_crab.ambient", -20, 4, "Great Crab grumbles")
+def _(R, v):  # a big wet mouth at work, a grumble in it, the house shifting over its back
+    p = [1, 0.92, 1.07, 0.96][v]
+    grumble = rec(["cow_b", "low_growl", "cat_growl", "low_growl"][v], [0.3, 0.4, 0.1, 2.2][v], 0.9, [0.55, 0.6, 0.45, 0.55][v] * p, fade=(0.12, 0.4))
+    return space(R, mix((hits(R, "nutshell", 6 + v, 0.09, 0.08, 0.7 * p, slow=1), 0, 0.7), (grumble, 0.2, 0.7), (hit("bones_rattle", v, 0.4, 0.5 * p), 0.75, 0.5), (rec("creak_a", 0.1 + 0.3 * v, 0.5, 0.6 * p, fade=(0.1, 0.2)), 0.6, 0.3)), 0.9, 0.24, 3000)
+
+
+@sound("great_crab.hurt", -16, 4, "Great Crab hurts")
+def _(R, v):  # a crack on its shell, and a short outraged squawk
+    p = [1, 0.92, 1.07, 0.96][v]
+    return space(R, mix((hit("bones_crunch", v, 0.35, 0.6 * p), 0, 1), (rec(["goose", "pig_grunt", "goose", "pig_grunt"][v], [0.1, 0.05, 0.3, 0.3][v], 0.35, [(0, 0.55 * p), (1, 0.4 * p)], fade=(0.01, 0.15)), 0.02, 0.55)), 0.5, 0.2, 2800)
+
+
+@sound("great_crab.death", -12, 1, "Great Crab loses its house")
+def _(R, v):  # 6.5 s with the clip: a silence, a small squeal at 1.6 s when it sees, a covering up, and off at a run at 4.4 s
+    squeal = rec("rat_c", 0.05, 0.5, [(0, 0.75), (0.4, 1.0), (1, 0.7)], fade=(0.03, 0.2))
+    run = hits(R, "nutshell", 20, 0.055, 0.03, 0.95, slow=0.99)
+    return space(R, mix((rec("cow_b", 0.2, 1.0, [(0, 0.6), (1, 0.35)], fade=(0.02, 0.6)), 0, 0.8), (hits(R, "pebbles", 9, 0.12, 0.2, 0.6, slow=1.1), 0.9, 0.5), (squeal, 1.7, 0.8), (squeal, 2.4, 0.5),
+                         (rec("wet_cloth", 0.1, 0.6, 0.7, fade=(0.05, 0.3)), 2.7, 0.4), (run, 4.4, 0.8), (rec("ground", 0.1, 1.2, 0.8, fade=(0.1, 0.6)), 5.5, 0.6)), 0.9, 0.22, 3400)
+
+
+@sound("great_crab.step", -27, 5, STEP)
+def _(R, v):  # the point of a leg like a post, driven into the ground
+    p = [1, 0.92, 1.07, 0.96, 1.03][v]
+    return mix((hit("stump_hit", 0, 0.3, 0.62 * p), 0, 1), (hit("step_gravel", v, 0.2, 0.7 * p), 0.01, 0.5), (hit("nutshell", v, 0.1, 0.6 * p), 0, 0.4), (hit("bones_rattle", v, 0.2, 0.55 * p), 0.06, 0.25))
+
+
+@sound("great_crab.windup", -17, 3, "Great Crab lifts its great claw")
+def _(R, v):  # 0.95 s of strain: a creak that rises, joints ticking, breath held; the blow comes at 1.05 s
+    p = [1, 0.94, 1.06][v]
+    return space(R, mix((rec("creak_a", 0.3 + 0.5 * v, 0.95, [(0, 0.45 * p), (1, 0.85 * p)], fade=(0.08, 0.05)), 0, 1), (hits(R, "knuckles", 6, 0.13, 0.03, 0.6 * p, slow=0.85), 0.05, 0.7),
+                         (rec("low_growl", 0.5, 0.9, [(0, 0.5 * p), (1, 0.8 * p)], fade=(0.2, 0.05)), 0, 0.55)), 0.7, 0.18, 2800)
+
+
+@sound("great_crab.slam", -10, 3, "Great Crab's claw comes down")
+def _(R, v):
+    return mix((dragon_slam(R, 0.95, v), 0, 1), (big_knock(R, 0.8, v), 0, 0.35))
+
+
+@sound("great_crab.tug", -20, 3, "Great Crab tugs at its claw")
+def _(R, v):  # it heaves; nothing; it grunts
+    p = [1, 0.93, 1.06][v]
+    return mix((rec("rock_scrape", 0.1 + 0.3 * v, 0.35, 0.6 * p, fade=(0.02, 0.1)), 0, 1), (rec("pig_grunt", [0.05, 0.3, 0.05][v], 0.35, 0.55 * p, fade=(0.03, 0.15)), 0.08, 0.6), (hits(R, "pebbles", 4, 0.05, 0.05, 0.8), 0.1, 0.4))
+
+
+@sound("great_crab.sweep", -15, 3, "Great Crab sweeps")
+def _(R, v):  # played five ticks before it lands: a rush of air that ends in a scrape
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("whoosh_long", 0.2, 0.5, 0.8 * p, fade=(0.12, 0.15)), 0, 1), (rec("rock_scrape", 0.05 + 0.3 * v, 0.35, 0.85 * p, fade=(0.03, 0.15)), 0.2, 0.6), (hit("rocks", 3 * v, 0.3, 0.6 * p), 0.25, 0.4))
+
+
+@sound("great_crab.snap", -13, 3, "Great Crab's claw snaps shut")
+def _(R, v):
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((hit("walnut", v, 0.35, 0.36 * p), 0, 1), (hit("wood_knock", v, 0.3, 0.5 * p), 0, 0.8), (hit("bones_crunch", v, 0.2, 0.7 * p), 0, 0.5), (unit(thump(R, 70 * p, 0.2, 1.1, 0.4)), 0, 0.5)), 0.6, 0.18, 3200)
+
+
+@sound("great_crab.throw", -15, 3, "Great Crab throws")
+def _(R, v):  # a grunt behind a big swing
+    p = [1, 0.93, 1.06][v]
+    return mix((rec("whoosh_long", 0.25, 0.6, 0.95 * p, fade=(0.02, 0.35)), 0, 1), (rec("pig_grunt", [0.05, 0.3, 0.05][v], 0.35, 0.5 * p, fade=(0.01, 0.15)), 0, 0.6), (hit("knuckles", v, 0.15, 0.6 * p), 0, 0.5))
+
+
+@sound("great_crab.dig", -17, 3, "Great Crab digs")
+def _(R, v):
+    p = [1, 0.93, 1.06][v]
+    return mix((rec("ground", 0.1 + 0.2 * v, 0.6, 0.7 * p, fade=(0.02, 0.25)), 0, 1), (hits(R, "rocks", 6, 0.08, 0.08, 0.7 * p), 0, 0.7), (rec("debris", 0.4 + 0.4 * v, 0.7, 0.85 * p, fade=(0.02, 0.4)), 0.1, 0.5))
+
+
+@sound("great_crab.smash", -11, 3, "A boulder breaks")
+def _(R, v):
+    p = [1, 0.92, 1.07][v]
+    return space(R, mix((hit("rocks", 3 * v, 0.5, 0.42 * p), 0, 1), (unit(thump(R, 48 * p, 0.4, 1.2, 0.5)), 0, 0.8), (rec("debris", 0.3 + 0.5 * v, 1.0, 0.8 * p, fade=(0.005, 0.6)), 0.03, 0.8), (hits(R, "rocks", 8, 0.06, 0.2, 0.8 * p, slow=1.12), 0.06, 0.6)), 0.8, 0.2, 2600)
+
+
+@sound("great_crab.tuck", -15, 2, "Great Crab shuts itself in")
+def _(R, v):  # 0.8 s: legs snapped in, and the house dropped on the ground at 0.4 s
+    p = [1, 0.93][v]
+    return space(R, mix((hits(R, "nutshell", 7, 0.045, 0.02, 0.75 * p, slow=0.92), 0, 0.8), (big_knock(R, 0.85 * p, v), 0.4, 1), (hit("rocks", 2 * v, 0.4, 0.55 * p), 0.4, 0.5)), 0.7, 0.2, 2800)
+
+
+@sound("great_crab.roll", -19, 4, "Great Crab spins")
+def _(R, v):  # a third of a second of a stone house ground round on stone; they follow each other
+    p = [1, 0.95, 1.05, 0.98][v]
+    return mix((rec("rock_scrape", 0.05 + 0.2 * v, 0.5, 0.62 * p, fade=(0.08, 0.18)), 0, 1), (rec("low_woosh", 0.1, 0.45, 1.1 * p, fade=(0.1, 0.15)), 0, 0.7), (hits(R, "pebbles", 4, 0.09, 0.06, 0.8 * p), 0, 0.4))
+
+
+@sound("great_crab.bounce", -12, 3, "Great Crab's house hits something")
+def _(R, v):
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((big_knock(R, 0.95 * p, v), 0, 1), (hit("rocks", 3 * v, 0.4, 0.5 * p), 0, 0.7), (hits(R, "pebbles", 5, 0.06, 0.1, 0.8), 0.06, 0.4)), 0.8, 0.22, 3000)
+
+
+@sound("great_crab.dizzy", -20, 2, "Great Crab is dizzy")
+def _(R, v):  # 4 s: it sways, and what goes round in its head hums
+    p = [1, 0.92][v]
+    sway = [(rec("creak_a", 0.1 + 0.4 * i, 0.5, (0.5 + 0.06 * (i % 2)) * p, fade=(0.12, 0.2)), 0.2 + 0.85 * i, 0.5) for i in range(4)]
+    moan = rec("cow_a", 0.3, 0.9, [(0, 0.5 * p), (0.3, 0.62 * p), (0.6, 0.46 * p), (1, 0.55 * p)], fade=(0.2, 0.4))
+    return space(R, mix(*sway, (moan, 0.4, 0.7), (moan, 2.1, 0.55), (hits(R, "nutshell", 14, 0.2, 0.12, 0.8 * p), 0.3, 0.4)), 1.0, 0.28, 2600)
+
+
+@sound("great_crab.knock", -10, 2, "Great Crab knocks on its house")
+def _(R, v):
+    return space(R, big_knock(R, [1, 0.94][v], v), 1.6, 0.34, 3000)
+
+
+@sound("great_crab.crack", -12, 3, "Great Crab's house breaks")
+def _(R, v):  # a piece off: the crack, and the bones of it coming down
+    p = [1, 0.92, 1.07][v]
+    return space(R, mix((hit("bones_crunch", v, 0.6, 0.5 * p), 0, 1), (hit("branch_break", 0, 0.3, 0.6 * p), 0, 0.6), (hits(R, "bones_rattle", 6, 0.13, 0.15, 0.6 * p, slow=0.95), 0.25, 0.8), (hit("wood_knock", v, 0.4, 0.4 * p), 0.55, 0.6)), 0.9, 0.22, 3200)
+
+
+@sound("great_crab.clang", -20, 3, "A blow glances off the Great Crab's house")
+def _(R, v):
+    p = [1, 0.93, 1.07][v]
+    return mix((hit("wood_knock", v, 0.25, 0.62 * p), 0, 1), (hit("ceramic_a", 0, 0.25, 0.6 * p), 0, 0.5), (hit("bones_rattle", v, 0.2, 0.75 * p), 0.02, 0.4))
+
+
+@sound("great_crab.arrive", -8, 1, "Great Crab moves in")
+def _(R, v):  # it bursts out of the ground, house and all, with a roar like a foghorn
+    horn = mix((rec("cow_b", 0, 1.55, [(0, 0.34), (0.3, 0.42), (1, 0.3)], fade=(0.06, 0.7)), 0, 1), (rec("low_growl", 0.4, 1.6, 0.42, fade=(0.1, 0.8)), 0, 0.6))
+    return space(R, mix((dragon_slam(R, 0.8, 0), 0, 1), (rec("debris", 0.3, 2.0, 0.7, fade=(0.01, 1.0)), 0.05, 0.8), (horn, 0.35, 0.8), (big_knock(R, 0.8, 1), 0.85, 0.5)), 1.4, 0.28, 2600)
+
+
 # ---------------------------------------------------------------- the small sounds between calls (small_sounds.py)
 
 SOUNDS.update(SMALL)

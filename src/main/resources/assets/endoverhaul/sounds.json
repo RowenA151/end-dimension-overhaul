@@ -1122,6 +1122,14 @@
       }
     ]
   },
+  "music.end.boss_great_crab": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/boss_great_crab",
+        "stream": true
+      }
+    ]
+  },
   "music.end.after_the_fall": {
     "sounds": [
       {
@@ -14441,6 +14449,276 @@
     "sounds": [
       "endoverhaul:item/breath_horn/empty1",
       "endoverhaul:item/breath_horn/empty2"
+    ]
+  },
+  "block.great_shell.mend": {
+    "subtitle": "subtitles.endoverhaul.block.great_shell.mend",
+    "sounds": [
+      "endoverhaul:block/great_shell/mend1",
+      "endoverhaul:block/great_shell/mend2",
+      "endoverhaul:block/great_shell/mend3"
+    ]
+  },
+  "entity.great_crab.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.ambient",
+    "sounds": [
+      "endoverhaul:entity/great_crab/ambient1",
+      "endoverhaul:entity/great_crab/ambient2",
+      "endoverhaul:entity/great_crab/ambient3",
+      "endoverhaul:entity/great_crab/ambient4"
+    ]
+  },
+  "entity.great_crab.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.hurt",
+    "sounds": [
+      "endoverhaul:entity/great_crab/hurt1",
+      "endoverhaul:entity/great_crab/hurt2",
+      "endoverhaul:entity/great_crab/hurt3",
+      "endoverhaul:entity/great_crab/hurt4"
+    ]
+  },
+  "entity.great_crab.death": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.death",
+    "sounds": [
+      "endoverhaul:entity/great_crab/death1"
+    ]
+  },
+  "entity.great_crab.step": {
+    "subtitle": "subtitles.block.generic.footsteps",
+    "sounds": [
+      "endoverhaul:entity/great_crab/step1",
+      "endoverhaul:entity/great_crab/step2",
+      "endoverhaul:entity/great_crab/step3",
+      "endoverhaul:entity/great_crab/step4",
+      "endoverhaul:entity/great_crab/step5"
+    ]
+  },
+  "entity.great_crab.windup": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.windup",
+    "sounds": [
+      "endoverhaul:entity/great_crab/windup1",
+      "endoverhaul:entity/great_crab/windup2",
+      "endoverhaul:entity/great_crab/windup3"
+    ]
+  },
+  "entity.great_crab.slam": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.slam",
+    "sounds": [
+      "endoverhaul:entity/great_crab/slam1",
+      "endoverhaul:entity/great_crab/slam2",
+      "endoverhaul:entity/great_crab/slam3"
+    ]
+  },
+  "entity.great_crab.tug": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.tug",
+    "sounds": [
+      "endoverhaul:entity/great_crab/tug1",
+      "endoverhaul:entity/great_crab/tug2",
+      "endoverhaul:entity/great_crab/tug3"
+    ]
+  },
+  "entity.great_crab.sweep": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.sweep",
+    "sounds": [
+      "endoverhaul:entity/great_crab/sweep1",
+      "endoverhaul:entity/great_crab/sweep2",
+      "endoverhaul:entity/great_crab/sweep3"
+    ]
+  },
+  "entity.great_crab.snap": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.snap",
+    "sounds": [
+      "endoverhaul:entity/great_crab/snap1",
+      "endoverhaul:entity/great_crab/snap2",
+      "endoverhaul:entity/great_crab/snap3"
+    ]
+  },
+  "entity.great_crab.throw": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.throw",
+    "sounds": [
+      "endoverhaul:entity/great_crab/throw1",
+      "endoverhaul:entity/great_crab/throw2",
+      "endoverhaul:entity/great_crab/throw3"
+    ]
+  },
+  "entity.great_crab.dig": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.dig",
+    "sounds": [
+      "endoverhaul:entity/great_crab/dig1",
+      "endoverhaul:entity/great_crab/dig2",
+      "endoverhaul:entity/great_crab/dig3"
+    ]
+  },
+  "entity.great_crab.smash": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.smash",
+    "sounds": [
+      "endoverhaul:entity/great_crab/smash1",
+      "endoverhaul:entity/great_crab/smash2",
+      "endoverhaul:entity/great_crab/smash3"
+    ]
+  },
+  "entity.great_crab.tuck": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.tuck",
+    "sounds": [
+      "endoverhaul:entity/great_crab/tuck1",
+      "endoverhaul:entity/great_crab/tuck2"
+    ]
+  },
+  "entity.great_crab.roll": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.roll",
+    "sounds": [
+      "endoverhaul:entity/great_crab/roll1",
+      "endoverhaul:entity/great_crab/roll2",
+      "endoverhaul:entity/great_crab/roll3",
+      "endoverhaul:entity/great_crab/roll4"
+    ]
+  },
+  "entity.great_crab.bounce": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.bounce",
+    "sounds": [
+      "endoverhaul:entity/great_crab/bounce1",
+      "endoverhaul:entity/great_crab/bounce2",
+      "endoverhaul:entity/great_crab/bounce3"
+    ]
+  },
+  "entity.great_crab.dizzy": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.dizzy",
+    "sounds": [
+      "endoverhaul:entity/great_crab/dizzy1",
+      "endoverhaul:entity/great_crab/dizzy2"
+    ]
+  },
+  "entity.great_crab.knock": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.knock",
+    "sounds": [
+      "endoverhaul:entity/great_crab/knock1",
+      "endoverhaul:entity/great_crab/knock2"
+    ]
+  },
+  "entity.great_crab.crack": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.crack",
+    "sounds": [
+      "endoverhaul:entity/great_crab/crack1",
+      "endoverhaul:entity/great_crab/crack2",
+      "endoverhaul:entity/great_crab/crack3"
+    ]
+  },
+  "entity.great_crab.clang": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.clang",
+    "sounds": [
+      "endoverhaul:entity/great_crab/clang1",
+      "endoverhaul:entity/great_crab/clang2",
+      "endoverhaul:entity/great_crab/clang3"
+    ]
+  },
+  "entity.great_crab.arrive": {
+    "subtitle": "subtitles.endoverhaul.entity.great_crab.arrive",
+    "sounds": [
+      "endoverhaul:entity/great_crab/arrive1"
+    ]
+  },
+  "entity.great_crab.breath": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/great_crab/breath1",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/breath2",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/breath3",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/breath4",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/breath5",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/breath6",
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "entity.great_crab.fidget": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/great_crab/fidget1",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/fidget2",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/fidget3",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/fidget4",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/fidget5",
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "entity.great_crab.shift": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/great_crab/shift1",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/shift2",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/shift3",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/shift4",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/shift5",
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "entity.great_crab.murmur": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/great_crab/murmur1",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/murmur2",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/murmur3",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/murmur4",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/murmur5",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "endoverhaul:entity/great_crab/murmur6",
+        "attenuation_distance": 30
+      }
     ]
   }
 }

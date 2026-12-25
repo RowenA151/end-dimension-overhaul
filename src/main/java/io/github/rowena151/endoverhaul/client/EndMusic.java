@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.boss.SummonedBoss;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MusicConfig;
 import io.github.rowena151.endoverhaul.domain.DomainSync;
@@ -93,7 +94,7 @@ public final class EndMusic {
         boolean end = mc.level.dimension() == Level.END;
         String foe = foe(mc);
         if (!EndOverhaulConfig.endMusic()) { // vanilla's music; but its dragon theme is not the Keeper's
-            if (original == Musics.END_BOSS && KEEPER.equals(foe)) e.setMusic(Musics.END);
+            if (original == Musics.END_BOSS && foe != null && !FIGHT.equals(foe)) e.setMusic(Musics.END);
             return;
         }
         boolean fight = foe != null;
@@ -124,7 +125,7 @@ public final class EndMusic {
             if (pieces.containsKey(playing.id)) {
                 away = 0;
                 playing.stay();
-            } else if (++away > MusicConfig.leaveTicks() || pieces.isEmpty() || book.mood(FIGHT).containsKey(playing.id) || book.mood(KEEPER).containsKey(playing.id)) {
+            } else if (++away > MusicConfig.leaveTicks() || pieces.isEmpty() || !biomePiece(playing.id)) {
                 if (!playing.leaving()) EndOverhaul.LOGGER.debug("End music: {} fades ({})", playing.id, mood);
                 playing.leave();
             }
@@ -148,13 +149,23 @@ public final class EndMusic {
                 : new Music(event(next), MusicConfig.minDelay(quiet), MusicConfig.maxDelay(quiet), !ours));
     }
 
-    /** Whose fight the boss bar is asking music for: the Keeper's, the dragon's, or nobody's (null). */
+    /** Whose fight the boss bar is asking music for: the Keeper's, that of a boss somebody called, the dragon's, or nobody's (null). */
     @Nullable
     private static String foe(Minecraft mc) {
         if (!mc.gui.getBossOverlay().shouldPlayMusic()) return null;
         double r = EndOverhaulConfig.keeperBossBarRange() * 2.0; // the bar itself says the fight is on; this only finds whose
         if (!mc.level.getEntitiesOfClass(ThresholdKeeper.class, mc.player.getBoundingBox().inflate(r), k -> k.syncedPhase() != ThresholdKeeper.DORMANT).isEmpty()) return KEEPER;
+        SummonedBoss called = null;
+        for (SummonedBoss b : mc.level.getEntitiesOfClass(SummonedBoss.class, mc.player.getBoundingBox().inflate(EndOverhaulConfig.dragonBarRange())))
+            if (called == null || b.distanceToSqr(mc.player) < called.distanceToSqr(mc.player)) called = b;
+        String own = called == null ? null : BuiltInRegistries.ENTITY_TYPE.getKey(called.getType()).getPath();
+        if (own != null && !book.mood(own).isEmpty()) return own;
         return mc.level.dimension() == Level.END ? FIGHT : null;
+    }
+
+    /** Not a fight's own piece, which ends with the fight. */
+    private static boolean biomePiece(String id) {
+        return !id.startsWith("fight_") && !id.startsWith("boss_");
     }
 
     private static boolean dragonDying(Minecraft mc) {

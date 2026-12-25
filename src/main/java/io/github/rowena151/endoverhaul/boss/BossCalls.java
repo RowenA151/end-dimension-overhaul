@@ -1,0 +1,102 @@
+package io.github.rowena151.endoverhaul.boss;
+
+import io.github.rowena151.endoverhaul.registry.ModBosses;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityMountEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+
+/** How the bosses are called (Rowen 2026-12-25): on purpose, by something you build or do, never by accident. */
+public final class BossCalls {
+    private BossCalls() {}
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((BlockEvent.EntityPlaceEvent e) -> {
+            if (!e.getPlacedBlock().is(Blocks.DRAGON_HEAD) || !(e.getLevel() instanceof ServerLevel level)) return;
+            BlockPos head = e.getPos().immutable();
+            Entity by = e.getEntity();
+            // once the block is truly down: the event comes in the middle of it, and may yet be cancelled
+            level.getServer().tell(new TickTask(level.getServer().getTickCount(), () -> crab(level, head, by instanceof Player p ? p : null)));
+        });
+        NeoForge.EVENT_BUS.addListener((EntityMountEvent e) -> {
+            // on the server alone: a client that refused would hold on to somebody long let go. Only sneaking off is refused, never a teleport
+            if (e.isDismounting() && !e.getLevel().isClientSide() && e.getEntityMounting().isShiftKeyDown() && e.getEntityBeingMounted() instanceof GreatCrab c && c.grips(e.getEntityMounting())) e.setCanceled(true);
+        });
+        // whoever leaves the game in its claw would take it with them into their own save
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            if (e.getEntity().getVehicle() instanceof SummonedBoss b) b.letGo();
+        });
+    }
+
+    /**
+     * The Great Crab's house, seen from its Dragon Head: a doorway of seven Bone Blocks, three across the top and two under
+     * each end, along either axis. Null if it is not one.
+     */
+    @Nullable
+    private static List<BlockPos> house(ServerLevel level, BlockPos head) {
+        for (Direction d : new Direction[] {Direction.EAST, Direction.SOUTH}) {
+            List<BlockPos> bones = new ArrayList<>(List.of(head.below(), head.below().relative(d), head.below().relative(d, -1)));
+            for (int side = -1; side <= 1; side += 2) for (int down = 2; down <= 3; down++) bones.add(head.below(down).relative(d, side));
+            if (bones.stream().allMatch(p -> level.getBlockState(p).is(Blocks.BONE_BLOCK)) && !level.getBlockState(head.below(2)).is(Blocks.BONE_BLOCK)
+                    && !level.getBlockState(head.below(3)).is(Blocks.BONE_BLOCK)) return bones;
+        }
+        return null;
+    }
+
+    /** Something moves in, if {@code head} was the last block of such a house and there is room. Public for tests. */
+    @Nullable
+    public static GreatCrab crab(ServerLevel level, BlockPos head, @Nullable Player by) {
+        if (!level.getBlockState(head).is(Blocks.DRAGON_HEAD)) return null;
+        List<BlockPos> bones = house(level, head);
+        if (bones == null) return null;
+        if (level.getDifficulty() == Difficulty.PEACEFUL) return refuse(by, "peaceful");
+        GreatCrab c = ModBosses.GREAT_CRAB.get().create(level);
+        if (c == null) return null;
+        BlockPos door = head.below(3);
+        c.moveTo(door.getX() + 0.5, door.getY(), door.getZ() + 0.5, 0, 0);
+        AABB room = c.getBoundingBox().deflate(0.05);
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(room.minX, room.minY, room.minZ), BlockPos.containing(room.maxX, room.maxY, room.maxZ)))
+            if (!p.equals(head) && !bones.contains(p) && !level.getBlockState(p).getCollisionShape(level, p).isEmpty()) return refuse(by, "cramped");
+        if (level.getBlockState(door.below()).getCollisionShape(level, door.below()).isEmpty()) return refuse(by, "cramped");
+        if (by != null) c.setYRot((float) Math.toDegrees(Math.atan2(by.getZ() - c.getZ(), by.getX() - c.getX())) - 90);
+        c.setYBodyRot(c.getYRot());
+        c.setYHeadRot(c.getYRot());
+        if (!level.addFreshEntity(c)) return null; // another mod would not have it: the house stands
+        c.arrive(); // only now: a clip goes to those who see it already
+        bones.add(head);
+        for (BlockPos p : bones) {
+            BlockState s = level.getBlockState(p);
+            level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, p, Block.getId(s));
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        level.playSound(null, door, ModSounds.GREAT_CRAB_CRACK.get(), SoundSource.HOSTILE, 1.4F, 1.2F);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState()), door.getX() + 0.5, door.getY() + 1.5, door.getZ() + 0.5, 40, 1, 1, 1, 0.1);
+        return c;
+    }
+
+    @Nullable
+    private static GreatCrab refuse(@Nullable Player by, String why) {
+        if (by != null) by.displayClientMessage(Component.translatable("message.endoverhaul.great_crab." + why), true);
+        return null;
+    }
+}

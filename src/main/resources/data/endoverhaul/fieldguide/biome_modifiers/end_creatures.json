@@ -106,7 +106,7 @@
       "values": ["endoverhaul:crystal_shelf"]
     },
     {
-      "entries": ["endoverhaul:custodian"],
+      "entries": ["endoverhaul:custodian", "endoverhaul:great_crab"],
       "values": ["endoverhaul:end_wastes", "endoverhaul:first_margin"]
     },
     {

@@ -648,6 +648,41 @@ def what_it_keeps():
     drum(s, T(60), 1, 'c#3'); low([('c#3', 3.5)], 60, .9); s.play('be', tubular(), 'c#4', T(60), None, 100, .6, .3); s.play('st', cellos(), 'c#2', T(60), 3.5, 90, .7, 0, a=.03, r=2.5)
     return s.mix({'st': dict(dry=.7, wet=.28, rt=3.4), 'bo': dict(dry=.5, wet=.35, rt=3.5, lp=3000), 'dr': dict(dry=.55, wet=.35, rt=3.8, lp=3200), 'ro': dict(dry=.4, wet=.3, rt=3, lp=2500), 'be': dict(dry=.2, wet=.5, rt=6, lp=3500), 'br': dict(dry=.38, wet=.42, rt=4), 'hi': dict(dry=.3, wet=.45, rt=4.5, lp=5000)}, -18.5, .3, 4)
 
+@track('boss_great_crab', 0, 'Too Big for the House', great_crab=1)
+def too_big_for_the_house():
+    # The Great Crab: a strut in five, tuba and low bones, claws that clack on the offbeat, a bassoon rather pleased with itself. D dorian.
+    s = Song(144, 131); e = .235; bar = 10 * e; T = lambda b: 1 + b * bar; roots = ['d2', 'd2', 'f2', 'g2', 'd2', 'c2', 'a1', 'a1']
+    beats = (0, 3, 6, 8)  # three, three, two and two: it goes sideways
+    for b in range(58):
+        r = n(roots[b % 8]); hush = 24 <= b < 30; g = .6 if b < 4 or hush else .95
+        for k, i in enumerate(beats):
+            if hush and k in (1, 3): continue
+            s.play('lo', pizz_b(), r if r >= 28 else r + 12, T(b) + i * e, None, 100, g * (1, .7, .8, .6)[k], 0, loose=.007)
+            s.play('bo', marimba(), r + 24 + (0, 7, 12, 7)[k], T(b) + i * e, None, 100, g * .8, -.35, loose=.008)
+            if b >= 4 and not hush: line(s, 'tu', tuba, [(r + 12 if r < 33 else r, (2.2, 2.2, 1.6, 1.6)[k] * e)], T(b) + i * e, g * (.75, .5, .6, .5)[k], .15, .03, .12, .02, 110)
+        if b >= 8 and not hush:
+            for i in (2, 5, 7, 9): s.play('cl', pizz_v(), n('d5') if i != 9 else n('a5'), T(b) + i * e, None, 110, .42, .45, loose=.01)  # claws
+        if b >= 8 and not hush: drum(s, T(b), .95, 'd3'); drum(s, T(b) + 6 * e, .6, 'a2')
+        if b >= 30:
+            for i in range(10): s.play('st', spic_c(), r + 12, T(b) + i * e, None, 100 if i in beats else 45, .7 if i in beats else .28, .3, loose=.009)
+        if b % 8 == 7 and not hush and b > 4: s.play('ro', timp_roll(), 'a2', T(b) + 4 * e, 6 * e, 70, .55, 0, a=1.0, r=.15, free=True)
+    B = lambda *q: [(a, d * e) for a, d in q]
+    strut = B(('d3', 3), ('a3', 3), ('g3', 2), ('e3', 2), ('f3', 3), ('e3', 1), ('d3', 2), ('c3', 2), ('d3', 2), ('d3', 3), ('a3', 3), ('b3', 2), ('c4', 2), ('b3', 3), ('g3', 3), ('a3', 4))
+    brag = B(('a3', 3), ('d4', 3), ('c4', 2), ('b3', 2), ('c4', 3), ('a3', 3), ('g3', 4), ('f3', 3), ('g3', 3), ('a3', 2), ('f3', 2), ('e3', 6), ('d3', 4))
+    def low(m, b, g=.85): line(s, 'br', trombone, m, T(b), g, .25, .04, .2, .03, 115)
+    def reed(m, b, g=.8): line(s, 'wo', bassoon, m, T(b), g, -.25, .03, .15, .02, 90)
+    reed(strut, 4); reed(strut, 8); low(strut, 12); reed(brag, 16); low(brag, 20)
+    # it stops, and looks at you: one eye, then the other
+    for b, q in ((24, 'd4'), (25, 'f4'), (26, 'e4'), (27, 'g4')): line(s, 'wo', oboe if b % 2 else clarinet, [(q, 4 * e)], T(b) + 2 * e, .5, .4 if b % 2 else -.4, .04, .3, .02, 60)
+    line(s, 'hi', trem_c, [('a3', 20 * e)], T(28), .7, 0, .8, .2, .05)
+    low(strut, 30, 1); line(s, 'br', horn, strut, T(30), .7, -.35, .04, .25, .04, 110); low(brag, 34, 1); reed([(n(q) + 12, d) for q, d in brag], 34, .6)
+    low(strut, 38, 1); line(s, 'br', horn, [(n(q) + (5 if n(q) % 12 == 11 else 7), d) for q, d in strut], T(38), .55, -.35, .04, .25, .04, 110)
+    for b in range(42, 58, 4): low(brag if b % 8 == 2 else strut, b, 1); line(s, 'br', horn, brag if b % 8 == 2 else strut, T(b), .75, -.35, .04, .25, .04, 115)
+    for b in range(42, 58, 2): line(s, 'hi', trem_v, B(('d5' if b % 4 else 'a5', 10), ('c5' if b % 4 else 'g5', 10)), T(b), .32, -.35, .4, .5, .1)
+    drum(s, T(58), 1, 'd3'); low([('d3', 1.2)], 58, 1); s.play('tu', tuba(), 'd2', T(58), 1.2, 115, .9, 0, a=.03, r=.6); s.play('bo', marimba(), 'd4', T(58) + 1.7, None, 60, .7, -.3); s.play('bo', marimba(), 'd3', T(58) + 2.1, None, 60, .7, .3)
+    return s.mix({'lo': dict(dry=.8, wet=.15, rt=2, lp=2600), 'bo': dict(dry=.7, wet=.22, rt=2.4), 'tu': dict(dry=.55, wet=.25, rt=2.6), 'cl': dict(dry=.7, wet=.2, rt=2), 'st': dict(dry=.7, wet=.2, rt=2.4), 'dr': dict(dry=.55, wet=.3, rt=3, lp=3200), 'ro': dict(dry=.4, wet=.3, rt=3, lp=2500),
+                  'br': dict(dry=.45, wet=.35, rt=3.2), 'wo': dict(dry=.6, wet=.28, rt=2.8), 'hi': dict(dry=.3, wet=.4, rt=4, lp=5000)}, -18.5, .3, 3)
+
 @track('after_the_fall', 0, 'After the Fall', after=1)
 def after_the_fall():
     # The dragon is dead and the sky is very large. One cello finishes the call; the horns take it up; nobody cheers. D dorian.
