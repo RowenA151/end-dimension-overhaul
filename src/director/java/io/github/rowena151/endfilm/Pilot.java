@@ -112,6 +112,7 @@ public final class Pilot {
         ticks = 0;
         flies = true;
         p.getAbilities().flying = false;
+        p.getAbilities().mayfly = false; // or two taps of the jump key are a creative player's flight, not the wings
         p.onUpdateAbilities();
         var server = MC.getSingleplayerServer();
         int charges = (int) num("charges", 0);
@@ -140,8 +141,8 @@ public final class Pilot {
         Vec3 aim = ahead(at, 9 + 7 * speed);
         double up = how.has("crouch") ? how.getAsJsonArray("crouch").get(1).getAsDouble() : -1.0E9;
         turn(p, t < up - 0.35 ? level() : aim.subtract(at), num("turn", 5));
-        // it hops as it stops sneaking: with its feet on the ground its wings would close again at once
-        boolean down = t < up && t >= how.getAsJsonArray("crouch").get(0).getAsDouble(), tap = t >= up - 0.1 && t < up + 0.05;
+        // as a player does it: a hop off the fire, and the jump key again opens the wings; only on open wings does the launch carry it
+        boolean down = t < up - 0.12 && t >= how.getAsJsonArray("crouch").get(0).getAsDouble(), tap = t >= up - 0.32 && t < up - 0.22 || t >= up - 0.12 && t < up;
         if (how.has("dash")) for (var d : how.getAsJsonArray("dash")) tap |= t >= d.getAsDouble() && t < d.getAsDouble() + 0.1;
         keys(down, tap);
         boolean touches = p.isFallFlying() && (p.horizontalCollision || p.verticalCollision);
