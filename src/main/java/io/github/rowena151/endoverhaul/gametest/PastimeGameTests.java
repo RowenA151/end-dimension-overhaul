@@ -65,6 +65,6 @@ public class PastimeGameTests {
             } else if (Pastimes.at(it[0]) == null && it[0].tickCount % 10 == 5) Pastimes.ask(it[0], clip);
         });
         h.succeedWhen(() -> h.assertTrue(left.isEmpty(), EntityType.getKey(type).getPath() + " never did " + (left.isEmpty() ? "" : left.getFirst().clip()) + "; last seen at " + seen[0]
-                + (it[0] == null ? "" : ", at " + h.relativeVec(it[0].position()) + ", on ground " + it[0].onGround())));
+                + (it[0] == null ? "" : (it[0].isRemoved() ? ", gone " + it[0].getRemovalReason() : "") + ", now " + Pastimes.at(it[0]) + ", " + it[0].tickCount + " ticks old, at " + h.relativeVec(it[0].position()) + ", on ground " + it[0].onGround())));
     }
 }

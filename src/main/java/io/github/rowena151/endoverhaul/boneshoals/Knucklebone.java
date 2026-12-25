@@ -195,17 +195,6 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity, Member 
         goalSelector.addGoal(5, new RandomLookAroundGoal(this));
     }
 
-    /** Right up to a place: the usual way ends a block short of it, and for one this small that is too far off to begin anything there. */
-    @Override
-    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(net.minecraft.world.level.Level level) {
-        return new net.minecraft.world.entity.ai.navigation.GroundPathNavigation(this, level) {
-            @Override
-            public boolean moveTo(double x, double y, double z, double speed) {
-                return moveTo(createPath(x, y, z, 0), speed);
-            }
-        };
-    }
-
     // ---- young ones ----
 
     private static final EntityDataAccessor<Boolean> BABY = SynchedEntityData.defineId(Knucklebone.class, EntityDataSerializers.BOOLEAN);

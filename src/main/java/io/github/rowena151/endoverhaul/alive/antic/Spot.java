@@ -23,6 +23,16 @@ public interface Spot {
     /** Cells looked at in one search. */
     int TRIES = 40;
 
+    /** For one that floats: {@code off} blocks over the place. It drifts there first; any other that is afloat begins where it is, and its row steers it. */
+    record Flown(Spot over, double off) implements Spot {
+        @Override
+        @Nullable
+        public Place find(Mob me) {
+            Place p = over.find(me);
+            return p == null ? null : new Place(p.stand().add(0, off, 0), p.look(), p.block(), p.other());
+        }
+    }
+
     /** Right where it is, facing as it does. */
     static Spot here() {
         return me -> new Place(me.position(), me.getEyePosition().add(Vec3.directionFromRotation(0, me.yBodyRot).scale(3)), null, null);

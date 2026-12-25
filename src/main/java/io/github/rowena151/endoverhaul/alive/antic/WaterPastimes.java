@@ -343,7 +343,7 @@ final class WaterPastimes {
                     if (n == 13) call(me, ModSounds.PUFFWISP_PULSE.get(), 0.5F, 1.6F);
                     if (n == 40) call(me, ModSounds.PUFFWISP_AMBIENT.get(), 0.7F, 1.2F);
                 }),
-                new Pastime("brink_peek", 92, float_(Spot.edge(5, 2, 0.85), 0.55)).weight(1.6).when(small).moving((me, at, n) -> {
+                new Pastime("brink_peek", 92, new Spot.Flown(Spot.edge(5, 2, 0.85), 0.55)).weight(1.6).when(small).moving((me, at, n) -> {
                     drift(me, at.stand().add(0, n < 42 ? -n * 0.006 : 0.05, 0), 0.05);
                     if (n == 42) call(me, ModSounds.PUFFWISP_PULSE.get(), 0.7F, 1.5F);
                 }),
@@ -490,7 +490,7 @@ final class WaterPastimes {
 
     /** For a Puffwisp: {@code off} blocks over what lies under it. */
     private static Spot down(double off) {
-        return float_(me -> {
+        return new Spot.Flown(me -> {
             BlockPos p = me.blockPosition();
             Vec3 rest = rest(me);
             for (int i = 0; i < 5; i++, p = p.below()) if (Spot.solid(me.level(), p.below())) {
@@ -499,19 +499,6 @@ final class WaterPastimes {
             }
             return null;
         }, off);
-    }
-
-    /** For a Puffwisp: {@code off} blocks over the place. It floats there first, and does its thing once it has come. */
-    private static Spot float_(Spot spot, double off) {
-        return me -> {
-            if (!(spot.find(me) instanceof Spot.Place p)) return null;
-            Vec3 stand = p.stand().add(0, off, 0);
-            if (stand.distanceToSqr(me.position()) < 0.5) {
-                return new Spot.Place(new Vec3(rest(me).x, stand.y, rest(me).z), p.look(), p.block(), null);
-            }
-            me.getMoveControl().setWantedPosition(stand.x, stand.y, stand.z, 1);
-            return null;
-        };
     }
 
     /** For a mote: near something that gives light. */

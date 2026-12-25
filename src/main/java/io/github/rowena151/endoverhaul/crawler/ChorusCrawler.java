@@ -128,12 +128,6 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     @Override
     protected PathNavigation createNavigation(Level level) {
         return new WallClimberNavigation(this, level) {
-            /** Right up to a place, not a block short of it: what it does there needs it at the brink or the wall itself. */
-            @Override
-            public boolean moveTo(double x, double y, double z, double speed) {
-                return moveTo(createPath(x, y, z, 0), speed);
-            }
-
             @Override
             public void tick() {
                 // stop() alone leaves the climber heading (and jumping) for its last target.

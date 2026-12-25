@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -154,7 +155,15 @@ public final class Pastimes {
         @Override
         public void tick() {
             if (now == null) return;
-            if (t < 0 && !afloat) {
+            boolean flown = now.spot() instanceof Spot.Flown;
+            if (t < 0 && flown && at.stand().distanceToSqr(mob.position()) > 0.5) {
+                walked++;
+                Vec3 to = at.stand().subtract(mob.position()).scale(0.12); // no path leads through the air to a brink
+                mob.setDeltaMovement(mob.getDeltaMovement().lerp(to.length() > 0.11 ? to.normalize().scale(0.11) : to, 0.3));
+                face(at);
+                return;
+            }
+            if (t < 0 && !afloat && !flown) {
                 if (!there()) {
                     walked++;
                     return;
@@ -178,17 +187,24 @@ public final class Pastimes {
                 mob.getNavigation().stop();
                 return true;
             }
-            if (far > 1.3 || Math.abs(way.y) > 0.6) {
-                if (walked % 20 == 0) mob.getNavigation().moveTo(at.stand().x, at.stand().y, at.stand().z, 0.8);
+            if (far > (mob.getNavigation().isDone() && walked > 10 ? 1.8 : 1.3) || Math.abs(way.y) > 0.6) {
+                if (walked % 20 == 0) go(at.stand());
                 // no way there
                 if (walked > 10 && mob.getNavigation().isDone()) walked = WALK;
                 return false;
             }
-            // the last step: a path ends in the middle of a block, or one short of it
+            // the last step: a path ends in the middle of a block, now and then one short of it
             mob.getNavigation().stop();
             mob.getLookControl().setLookAt(at.look().x, at.look().y, at.look().z, 20, 40);
             if (mob.onGround()) mob.setDeltaMovement(way.x / far * Math.min(0.09, far * 0.5), mob.getDeltaMovement().y, way.z / far * Math.min(0.09, far * 0.5));
             return false;
+        }
+
+        /** The game's own {@code moveTo} is content a block short, and leads a wide body by the corner of the cells it fills. */
+        private void go(Vec3 to) {
+            double corner = (int) (mob.getBbWidth() + 1) * 0.5 - 0.5;
+            var path = mob.getNavigation().createPath(BlockPos.containing(to.x - corner, to.y, to.z - corner), 0);
+            if (path == null || !path.canReach() || !mob.getNavigation().moveTo(path, 0.8)) mob.getNavigation().moveTo(to.x, to.y, to.z, 0.8);
         }
 
         private void face(Spot.Place at) {

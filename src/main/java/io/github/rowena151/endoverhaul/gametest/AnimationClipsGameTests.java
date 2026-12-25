@@ -54,7 +54,7 @@ public class AnimationClipsGameTests {
             for (String clip : new String[] {"idle", "fall", "reel", "land", "paddle", "stagger", "regain", "recover", "pitch", "rock"})
                 if (GaitController.HEAVY.contains(model) ? !Set.of("stagger", "regain", "recover", "pitch").contains(clip) : !clip.equals("rock") && (!clip.equals("paddle") || !GaitController.SWIMMERS.contains(model))) names.add(Anims.name(model, clip));
         h.assertTrue(creatures >= 15, "only " + creatures + " GeckoLib creatures found");
-        Map<String, JsonObject> files = new HashMap<>();
+        Map<String, Set<String>> files = new HashMap<>(); // only the names: all the files at once don't fit in memory
         StringBuilder missing = new StringBuilder();
         for (String n : names) {
             String[] parts = n.split("\\.");
@@ -62,8 +62,8 @@ public class AnimationClipsGameTests {
                 missing.append(' ').append(n).append(" (not animation.<model>.<clip>)");
                 continue;
             }
-            JsonObject anims = files.computeIfAbsent(parts[1], AnimationClipsGameTests::load);
-            if (anims == null || !anims.has(n)) missing.append(' ').append(n);
+            Set<String> anims = files.computeIfAbsent(parts[1], model -> load(model) instanceof JsonObject all ? new TreeSet<>(all.keySet()) : Set.of());
+            if (!anims.contains(n)) missing.append(' ').append(n);
         }
         h.assertTrue(missing.isEmpty(), "clips the code plays but no animation file has:" + missing);
         h.assertTrue(names.size() > 150, "only " + names.size() + " clip names gathered");

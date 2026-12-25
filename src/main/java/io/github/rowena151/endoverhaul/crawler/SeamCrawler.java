@@ -204,12 +204,6 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             super(mob, level);
         }
 
-        /** Right up to a place, not a block short of it: what it does there needs it at the brink or the wall itself. */
-        @Override
-        public boolean moveTo(double x, double y, double z, double speed) {
-            return moveTo(createPath(x, y, z, 0), speed);
-        }
-
         @Override
         protected PathFinder createPathFinder(int maxVisitedNodes) {
             this.nodeEvaluator = new DarkNodeEvaluator();
