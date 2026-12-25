@@ -110,7 +110,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Ender Dragon (per cluster) | 3 | Patrols, perches, trails XP, sheds scales, replants posts; see The dragon | Core |
 | Threshold Keeper | Overworld | Satellite miniboss construct; drops the Threshold Key | Core |
 | Chain Post | Feature | The grounding object; breakable; replanted by the dragon | Core |
-| Dimensional Tear | Feature | Vertical slash; a First well within \~2,000 blocks; framing it does nothing (tear pockets cut 2026-12-19) | Core |
+| Dimensional Tear | Block | Vertical slash. Its spawns were cut by Rowen 2026-12-25: nothing in the world makes one, only a command does | Cut |
 | Well Heart | Feature | Refills the well over a day; drops nothing if mined; retaliates | Committed |
 | Domain Coral | Flora | Bioluminescent domain health indicator; bleaches on clearance | Committed |
 | Stabilised Chorus | Flora | Directed teleport fruit; Anchoring ingredient; not heritable | Committed |
