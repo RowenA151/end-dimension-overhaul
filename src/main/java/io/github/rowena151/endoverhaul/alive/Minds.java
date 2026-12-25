@@ -238,6 +238,9 @@ public final class Minds {
             if (!FamilyConfig.enabled()) return;
         } else if (!(a instanceof AgeableMob) || !(Nature.of(a.getType()) instanceof Nature n) || !n.has(Nature.Trait.PLAYS)) return;
         if (a.getRandom().nextDouble() >= MobLifeConfig.youngChance()) return;
-        if (!a.level().getEntitiesOfClass(Mob.class, a.getBoundingBox().inflate(10), o -> o != a && o.getType() == a.getType() && !o.isBaby()).isEmpty()) a.setBaby(true);
+        if (!a.level().getEntitiesOfClass(Mob.class, a.getBoundingBox().inflate(10), o -> o != a && o.getType() == a.getType() && !o.isBaby()).isEmpty()) {
+            a.setBaby(true);
+            if (a instanceof Member m) m.family().wildBorn();
+        }
     }
 }

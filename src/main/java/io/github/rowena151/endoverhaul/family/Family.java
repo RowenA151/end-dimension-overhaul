@@ -37,6 +37,8 @@ public final class Family {
     private final TagKey<Item> food;
     /** Below 0: ticks until it is grown. Above: ticks until it can have another. */
     private int age;
+    /** Made young by somebody (a spawn egg used on a grown one): kept, from its first tick. */
+    private boolean byHand;
     /** Ticks it still looks for a mate, and those it has one in reach. */
     private int love, waited;
     @Nullable
@@ -72,6 +74,12 @@ public final class Family {
     /** Young, with all its growing before it, or grown at once. */
     public void setBaby(boolean young) {
         if (young != self.isBaby()) setAge(young ? -FamilyConfig.growTicks() : 0);
+        byHand = young;
+    }
+
+    /** It came with a wild group: nobody's, and not kept. */
+    public void wildBorn() {
+        byHand = false;
     }
 
     public boolean inLove() {
@@ -139,7 +147,7 @@ public final class Family {
     }
 
     private boolean crowded(ServerLevel level) {
-        return level.getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(16), m -> m.getType() == self.getType() && m.isAlive()).size() >= FamilyConfig.crowd();
+        return level.getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(FamilyConfig.crowdRange()), m -> m.getType() == self.getType() && m.isAlive()).size() >= FamilyConfig.crowd();
     }
 
     private void hearts(int n) {
@@ -150,6 +158,10 @@ public final class Family {
 
     public void tick() {
         if (!(self.level() instanceof ServerLevel level) || !self.isAlive()) return;
+        if (byHand) {
+            byHand = false;
+            self.setPersistenceRequired();
+        }
         if (age < 0) {
             if (age + 1 == 0) hearts(1);
             setAge(age + 1);
@@ -160,7 +172,7 @@ public final class Family {
         }
         if ((self.tickCount + self.getId()) % LOOK == 0) toward = look(level);
         if (love == 0 || toward == null || !(of(toward) instanceof Family other) || other.love == 0) return;
-        waited++;
+        if (waited++ == 0) love = other.love = Math.max(love, other.love); // fed one long after the other, neither gives up now
         if (self.distanceToSqr(toward) < TOGETHER * TOGETHER && waited > 2 * LOOK || waited >= FamilyConfig.waitTicks()) breed(level, (Mob) toward);
     }
 

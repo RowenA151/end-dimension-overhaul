@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.combat;
 
 import io.github.rowena151.endoverhaul.config.FightBackConfig;
+import io.github.rowena151.endoverhaul.family.Member;
 import io.github.rowena151.endoverhaul.fray.Frays;
 import io.github.rowena151.endoverhaul.fray.Strays;
 import javax.annotation.Nullable;
@@ -19,15 +20,19 @@ import net.minecraft.world.phys.Vec3;
 public final class FightBack {
     private FightBack() {}
 
-    /** Whoever struck {@code m} with {@code source}, if it may answer them; else null. {@code m} may be dead of it: its company answers too. */
+    /** Whoever struck {@code m} with {@code source}, if it or its company may answer them; else null. {@code m} may be dead of it, or too young to answer itself. */
     @Nullable
     public static LivingEntity culprit(Mob m, DamageSource source) {
-        return source.getEntity() instanceof LivingEntity by && may(m, by) ? by : null;
+        return source.getEntity() instanceof LivingEntity by && angers(m, by) ? by : null;
     }
 
-    /** May {@code m} strike at {@code by}? Never one that somebody keeps, nor at its own side, a dragon or whom nothing can hurt. */
+    /** May {@code m} strike at {@code by}? Never a young one of the {@code family/} creatures, one that somebody keeps, nor at its own side, a dragon or whom nothing can hurt. */
     public static boolean may(Mob m, LivingEntity by) {
-        return FightBackConfig.enabled() && !m.isBaby() && by != m && by.isAlive() && !by.isRemoved() && by.level() == m.level() && m.level().getDifficulty() != Difficulty.PEACEFUL
+        return !(m instanceof Member && m.isBaby()) && angers(m, by);
+    }
+
+    private static boolean angers(Mob m, LivingEntity by) {
+        return FightBackConfig.enabled() && by != m && by.isAlive() && !by.isRemoved() && by.level() == m.level() && m.level().getDifficulty() != Difficulty.PEACEFUL
                 && !(by instanceof Player p && (p.isCreative() || p.isSpectator())) && !Frays.apart(by) && !Frays.kin(m, by) && !m.isAlliedTo(by) && m.canAttack(by)
                 && !m.isNoAi() && !Strays.kept(m);
     }

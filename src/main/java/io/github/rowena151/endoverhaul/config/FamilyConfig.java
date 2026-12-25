@@ -10,7 +10,7 @@ public final class FamilyConfig {
     private FamilyConfig() {}
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue GROW_TICKS, REST_TICKS, LOVE_TICKS, RANGE, CROWD, WAIT_TICKS, XP_MIN, XP_MAX, TEMPT_RANGE, FOLLOW_RANGE, HEART_FOOD, HEART_TICKS, HEART_REST, WYRM_CROWD;
+    private static ModConfigSpec.IntValue GROW_TICKS, REST_TICKS, LOVE_TICKS, RANGE, CROWD, WAIT_TICKS, XP_MIN, XP_MAX, TEMPT_RANGE, FOLLOW_RANGE, HEART_FOOD, HEART_TICKS, HEART_REST, WYRM_CROWD, CROWD_RANGE, WYRM_CROWD_RANGE, WYRM_MATE_RANGE, WYRM_LAY_REACH;
     private static ModConfigSpec.DoubleValue FEED_SHARE, HEAD;
 
     static void define(ModConfigSpec.Builder b) {
@@ -22,7 +22,8 @@ public final class FamilyConfig {
         LOVE_TICKS = b.comment("Ticks a fed one looks for a mate.").defineInRange("loveTicks", 600, 20, 72000);
         RANGE = b.comment("Blocks from which two that were fed find each other.").defineInRange("mateRange", 12, 1, 32);
         WAIT_TICKS = b.comment("Ticks after which two that can't get to each other have their young one all the same.").defineInRange("mateWaitTicks", 160, 1, 72000);
-        CROWD = b.comment("With this many of its kind within 16 blocks, one takes no food for breeding.").defineInRange("crowd", 24, 2, 1000);
+        CROWD = b.comment("With this many of its kind within crowdRange blocks, one takes no food for breeding.").defineInRange("crowd", 24, 2, 1000);
+        CROWD_RANGE = b.comment("Blocks round one in which its kind is counted for crowd.").defineInRange("crowdRange", 16, 1, 64);
         XP_MIN = b.comment("Least experience a young one brings.").defineInRange("xpMin", 1, 0, 100);
         XP_MAX = b.comment("Most experience a young one brings.").defineInRange("xpMax", 7, 0, 100);
         TEMPT_RANGE = b.comment("Blocks from which one comes to its food in a hand.").defineInRange("temptRange", 10, 0, 32);
@@ -31,7 +32,10 @@ public final class FamilyConfig {
         HEART_FOOD = b.comment("Pieces of raw meat or fish (item tag endoverhaul:young_dragon_food) laid on the Brood Heart of a living Ragwing, Veilwing or Elder Wyrm before a young one comes (0: never).").defineInRange("heartFood", 6, 0, 64);
         HEART_TICKS = b.comment("Ticks from the last piece until the young one is there (24000: one in-game day).").defineInRange("heartTicks", 24000, 1, 10000000);
         HEART_REST = b.comment("Ticks after a young one before its nest's heart takes food again (72000: three in-game days).").defineInRange("heartRestTicks", 72000, 0, 100000000);
-        WYRM_CROWD = b.comment("With this many tended Wyrms within 32 blocks, a tended pair that is fed lays no more eggs (0: tended Wyrms never lay).").defineInRange("tendedWyrmCrowd", 8, 0, 256);
+        WYRM_CROWD = b.comment("With this many tended Wyrms within tendedWyrmCrowdRange blocks, a tended pair that is fed lays no more eggs (0: tended Wyrms never lay).").defineInRange("tendedWyrmCrowd", 8, 0, 256);
+        WYRM_CROWD_RANGE = b.comment("Blocks round one in which tended Wyrms are counted for tendedWyrmCrowd.").defineInRange("tendedWyrmCrowdRange", 32, 1, 128);
+        WYRM_MATE_RANGE = b.comment("Blocks from which two tended Wyrms that were fed find each other.").defineInRange("tendedWyrmMateRange", 24, 1, 64);
+        WYRM_LAY_REACH = b.comment("Blocks round their home, or else round themselves, in which such a pair looks for a place for its egg.").defineInRange("tendedWyrmLayReach", 4, 1, 16);
         b.pop();
     }
 
@@ -59,8 +63,25 @@ public final class FamilyConfig {
         return RANGE.get();
     }
 
+    /** Always over before a fed one gives up. */
     public static int waitTicks() {
-        return WAIT_TICKS.get();
+        return Math.min(WAIT_TICKS.get(), Math.max(1, LOVE_TICKS.get() - 40));
+    }
+
+    public static int crowdRange() {
+        return CROWD_RANGE.get();
+    }
+
+    public static int wyrmCrowdRange() {
+        return WYRM_CROWD_RANGE.get();
+    }
+
+    public static int wyrmMateRange() {
+        return WYRM_MATE_RANGE.get();
+    }
+
+    public static int wyrmLayReach() {
+        return WYRM_LAY_REACH.get();
     }
 
     public static int crowd() {

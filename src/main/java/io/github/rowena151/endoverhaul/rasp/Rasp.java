@@ -229,7 +229,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     /** Nothing has scared it, and nobody holds out food. */
     boolean calm() {
-        return scareIn < 0 && scared == 0 && hurtTime == 0 && !(level() instanceof ServerLevel server && (modeTicks % 10 == 0 || !company.busy()) && tempter(server) != null);
+        return scareIn < 0 && scared == 0 && hurtTime == 0 && !(level() instanceof ServerLevel server && (modeTicks % 10 == 0 || !company.busy()) && waits(server));
     }
 
     /** Whoever it lies on; null when it lies on none, or they are not here. */
@@ -368,7 +368,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         if (modeTicks < stay) return;
         stay = Mth.nextInt(random, RaspConfig.stayMin(), RaspConfig.stayMax());
         modeTicks = 0;
-        if (tempter(server) != null) return; // it waits for what they hold
+        if (waits(server)) return; // it waits for what they hold
         if (!isBaby() && random.nextDouble() < RaspConfig.dragonChance() && toDragon(server)) return;
         if (!isBaby() && friend() == null && !hasCustomName() && random.nextDouble() < RaspConfig.rideChance() && toRay(server)) return; // one of yours stays about
         if (strayed() && leap(server, false)) return;
@@ -493,7 +493,12 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
                 && !p.getUUID().equals(friend()) && !holdsFood(p) && !family.offered(p));
     }
 
-    /** Who holds what it eats, near enough to wait for. Somebody's friend waits for nobody, or it would lie still from its first meal for as long as they keep the rest in hand. */
+    /** Whether it lies still for food in a hand. Somebody's friend waits for nobody, or it would lie there for as long as they keep the rest in hand. */
+    private boolean waits(ServerLevel server) {
+        return friend() == null && tempter(server) != null;
+    }
+
+    /** Who holds what it eats, near enough to come to: Dragon Slough for one that has no friend yet, what it breeds on for any that is hungry for it. */
     @Nullable
     private Player tempter(ServerLevel server) {
         boolean slough = friend() == null && !isBaby(), husk = family.hungry();

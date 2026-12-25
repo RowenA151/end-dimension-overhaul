@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.home;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.FamilyConfig;
+import io.github.rowena151.endoverhaul.config.HomesConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.dragon.ClusterFights;
 import io.github.rowena151.endoverhaul.entity.WyrmEggBlock;
@@ -39,7 +40,7 @@ public final class BroodGifts {
     }
 
     /** One piece of {@code food} is laid on the heart at {@code pos}. Returns whether it was taken. */
-    public static boolean offer(ServerLevel level, BlockPos pos, ItemStack food, Player by) {
+    public static boolean offer(ServerLevel level, BlockPos pos, ItemStack food, @Nullable Player by) {
         Homes homes = Homes.get(level);
         Homes.Home h = homes.byHeart(pos);
         if (h == null || !takes(level, h, pos)) {
@@ -71,7 +72,13 @@ public final class BroodGifts {
     /** At each beat of a living heart: its young one comes once it is due. */
     static void beat(ServerLevel level, BlockPos pos) {
         Homes.Home h = Homes.get(level).byHeart(pos);
-        if (h == null || h.due == 0 || level.getGameTime() < h.due) return;
+        if (h == null) return;
+        if (h.young != null) {
+            // taken away or lost some other way than by dying: after as long as one takes to come, its nest may raise another
+            h.missed = level.getEntity(h.young) == null ? h.missed + 1 : 0;
+            if (h.missed > Math.max(20, FamilyConfig.heartTicks() / HomesConfig.beatLiving())) free(level, h);
+        }
+        if (h.due == 0 || h.due > 1 && level.getGameTime() < h.due) return;
         if (!bring(level, h, pos)) return; // no room just now: at a later beat
         h.due = 0;
         h.restUntil = level.getGameTime() + FamilyConfig.heartRest();
@@ -144,11 +151,15 @@ public final class BroodGifts {
 
     /** It was killed or has left: its nest may raise another. */
     public static void gone(ServerLevel level, YoungDragon d) {
-        for (Homes.Home h : Homes.get(level).all())
-            if (d.getUUID().equals(h.young)) {
-                h.young = null;
-                Homes.get(level).setDirty();
-            }
+        for (ServerLevel l : level.getServer().getAllLevels())
+            for (Homes.Home h : Homes.get(l).all())
+                if (d.getUUID().equals(h.young)) free(l, h);
+    }
+
+    private static void free(ServerLevel level, Homes.Home h) {
+        h.young = null;
+        h.missed = 0;
+        Homes.get(level).setDirty();
     }
 
     // ---- what Jade shows ----

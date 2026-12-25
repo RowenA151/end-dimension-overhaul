@@ -36,7 +36,7 @@ egg broken open over a cluster of cyan crystal. The Eyrie Sovereign has none; it
   of a living owner bring it a young one after `heartTicks` (24000), and it beats twice as fast until then. A Ragwing and a Veilwing get an Eyas, an Elder Wyrm a
   tended Wyrm Egg beside the heart. One Eyas a nest at a time, and `heartRestTicks` (72000) between two. The Eyas lives round the heart, its parent comes for
   whoever hurts it, and it leaves when the parent dies or the heart is gone. It never grows into a dragon: one of each to a nest is the rule. The Veilwing's is the
-  same body in storm blue down (`eyas.py veil`, tag `Veil`). The Eyrie Sovereign's young stays the dragon egg. Checks: `FamilyGameTests`, `scripts/tour.sh family`.
+  same body in storm blue down (`eyas.py veil`, tag `Veil`). The Eyrie Sovereign's young stays the dragon egg. Checks: `FamilyGameTests`, `-PsmokeOnly="Brood Hearts"`, `scripts/tour.sh family`.
 - Checks: `BroodHeartGameTests`, `HomeStateTest`, `-PsmokeOnly="Brood Hearts"`, `scripts/tour.sh st-brood`.
 
 ## What a living dragon gives

@@ -215,7 +215,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     @Override
     public boolean courts() {
-        return !darting() && lance() == Lances.NONE && !isPassenger() && (school == null || !school.migrates());
+        return !darting() && lance() == Lances.NONE && !isPassenger();
     }
 
     /** Somebody's from now on, it keeps to the air it was fed in: its wild school would be off without it. */

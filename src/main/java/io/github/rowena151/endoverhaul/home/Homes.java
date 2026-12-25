@@ -41,6 +41,8 @@ public final class Homes extends SavedData {
         int fed;
         long due, restUntil;
         @Nullable UUID young;
+        /** Beats in a row at which that Eyas was nowhere about; not saved. */
+        int missed;
         /** The owners now about; not saved. */
         final UUID[] out;
 
@@ -103,6 +105,7 @@ public final class Homes extends SavedData {
         setHeart(h, null);
         h.fed = 0;
         h.due = 0;
+        h.young = null;
         h.state.end();
     }
 

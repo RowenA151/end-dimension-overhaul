@@ -839,7 +839,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> BREEDS_ON =
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, io.github.rowena151.endoverhaul.EndOverhaul.id("wyrm_breeding_food"));
     /** Ticks a tended one still courts, and the game time from which it takes that food again. */
-    int courting;
+    int courting, courted;
     long courtsAgain;
 
     public boolean isTended() {

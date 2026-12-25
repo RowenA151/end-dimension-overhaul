@@ -178,6 +178,12 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         return heart;
     }
 
+    /** One raised at a nest stays in its world. */
+    @Override
+    public boolean canUsePortal(boolean allowPassengers) {
+        return heart == null && super.canUsePortal(allowPassengers);
+    }
+
     /** It is raised at the Brood Heart at {@code at}, and lives round it. */
     public void raise(BlockPos at) {
         heart = at.immutable();
@@ -521,7 +527,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         for (int i = 0; i < 24; i++) {
             int x = about.getX() + random.nextInt(17) - 8, z = about.getZ() + random.nextInt(17) - 8;
             if (!level().hasChunk(x >> 4, z >> 4)) continue;
-            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int y = ground(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             if (y <= level().getMinBuildHeight() + 5) continue;
             if (by != null && (Math.abs(y - by.getY()) > 6 || Math.hypot(x + 0.5 - by.getX(), z + 0.5 - by.getZ()) < getBbWidth())) continue;
             Vec3 at = new Vec3(x + 0.5, y, z + 0.5);
@@ -575,7 +581,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     private double surface(Vec3 at) {
         BlockPos b = BlockPos.containing(at);
         return level().hasChunk(b.getX() >> 4, b.getZ() >> 4)
-                ? io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.MOTION_BLOCKING, b.getX(), b.getZ()) : level().getMinBuildHeight();
+                ? ground(Heightmap.Types.MOTION_BLOCKING, b.getX(), b.getZ()) : level().getMinBuildHeight();
     }
 
     /**
@@ -753,9 +759,15 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         yHeadRot = getYRot();
     }
 
+    /** The top of the ground it lives on: a Ragwing's is the End's surface, never a sky island over it; a Veilwing's nest lies on such an island. */
+    private int ground(Heightmap.Types type, int x, int z) {
+        boolean sky = isVeil() || home != null && home.getY() > io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling();
+        return sky ? level().getHeight(type, x, z) : io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), type, x, z);
+    }
+
     private double groundY(BlockPos at) {
         if (!level().hasChunk(at.getX() >> 4, at.getZ() >> 4)) return getY() - glideHeight;
-        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
+        int y = ground(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
         return y <= level().getMinBuildHeight() + 5 ? at.getY() : y;
     }
 

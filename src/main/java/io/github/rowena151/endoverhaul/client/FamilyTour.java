@@ -20,19 +20,19 @@ final class FamilyTour {
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
             for (BlockPos p : BlockPos.betweenClosed(X - 12, Y - 2, Z - 6, X + 12, Y - 1, Z + 10)) end.setBlock(p, Blocks.END_STONE.defaultBlockState(), 2);
         });
-        row(end, sink, "small", 4.5, 1.6, 0, "shardmole", "storm_shardmole", "knucklebone");
-        row(end, sink, "small2", 4.5, 1.6, 0, "eggshell_knucklebone", "rasp", "chorus_moth");
-        row(end, sink, "sky", 5, 1.6, 1, "skyray", "moonfish", "skylance", "gloamfish");
-        row(end, sink, "water", 5, 1.6, 1, "tideray", "bellfish", "deepwisp", "reedlance");
-        sink.add("family-eyas", List.of(at(0, 9)), 60, () -> {
+        row(end, sink, "small", 2.9, 2.0, 0, "shardmole", "storm_shardmole", "knucklebone");
+        row(end, sink, "small2", 2.9, 2.0, 0, "eggshell_knucklebone", "rasp", "chorus_moth");
+        row(end, sink, "sky", 3.4, 1.9, 0.3, "skyray", "moonfish", "skylance", "gloamfish");
+        row(end, sink, "water", 4.6, 2.6, 0.3, "tideray", "bellfish", "deepwisp", "reedlance");
+        sink.add("family-eyas", List.of(at(0, 4.5)), 60, () -> {
             clear(end);
-            put(end, "young_dragon", "", -2.6, 0);
-            put(end, "young_dragon", ",Veil:1b", 2.6, 0);
+            put(end, "young_dragon", "", -1.6, 0);
+            put(end, "young_dragon", ",Veil:1b", 1.6, 0);
         });
     }
 
     private static String at(double dx, double dist) {
-        return END + "tp @s " + (X + 0.5 + dx) + " " + (Y + 0.4) + " " + (Z + 0.5 - dist) + " 0 12";
+        return END + "tp @s " + (X + 0.5 + dx) + " " + (Y - 0.2) + " " + (Z + 0.5 - dist) + " 0 16";
     }
 
     /** The kinds side by side, a grown one of each and a young one to its left, {@code up} blocks over the ground. */
@@ -41,8 +41,8 @@ final class FamilyTour {
             clear(end);
             for (int i = 0; i < kinds.length; i++) {
                 double x = (i - (kinds.length - 1) / 2.0) * gap;
-                put(end, kinds[i], "", x + 0.35, up);
-                put(end, kinds[i], ",FamilyAge:-24000", x - 0.45, up);
+                put(end, kinds[i], "", x + 0.45, up);
+                put(end, kinds[i], ",FamilyAge:-24000", x - 0.6, up);
             }
         });
     }

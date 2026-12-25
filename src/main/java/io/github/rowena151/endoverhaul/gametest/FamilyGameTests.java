@@ -220,7 +220,7 @@ public final class FamilyGameTests {
     }
 
     /** Two tended Wyrms, each fed, dance and lay one egg, tended as they are; a wild one takes no food. */
-    @GameTest(template = "empty27", timeoutTicks = 400, batch = "family_wyrms")
+    @GameTest(template = "empty27", timeoutTicks = 1200, batch = "family_wyrms")
     public static void tendedWyrmsLayWhenFed(GameTestHelper h) {
         pen(h, Blocks.AIR);
         ServerLevel level = h.getLevel();
@@ -235,10 +235,12 @@ public final class FamilyGameTests {
         ItemStack food = food("wyrm_breeding_food");
         p.setItemInHand(InteractionHand.MAIN_HAND, food);
         a.interact(p, InteractionHand.MAIN_HAND);
-        b.interact(p, InteractionHand.MAIN_HAND);
-        h.assertTrue(food.getCount() == 6, food.getCount() + " of 8 left after two were fed");
+        h.runAfterDelay(FamilyConfig.loveTicks() - 60, () -> { // long after the first, and it still works
+            b.interact(p, InteractionHand.MAIN_HAND);
+            h.assertTrue(food.getCount() == 6, food.getCount() + " of 8 left after two were fed");
+        });
         a.interact(p, InteractionHand.MAIN_HAND);
-        h.assertTrue(food.getCount() == 6, "one that courts ate again");
+        h.assertTrue(food.getCount() == 7, "one that courts ate again");
         h.succeedWhen(() -> {
             List<BlockPos> eggs = new ArrayList<>();
             for (BlockPos q : BlockPos.betweenClosed(home.offset(-6, -1, -6), home.offset(6, 8, 6)))

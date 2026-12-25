@@ -118,7 +118,7 @@ public class StormShardmole extends Shardmole {
     public void thunderHit(ServerLevel level, LightningBolt bolt) {
         for (BlockPos p : BlockPos.betweenClosed(bolt.blockPosition().offset(-1, -1, -1), bolt.blockPosition().offset(1, 1, 1)))
             if (level.getBlockState(p).is(BlockTags.FIRE)) level.removeBlock(p, false);
-        if (!charged()) struck(level); // a bolt strikes more than once
+        if (!charged() && !isBaby()) struck(level); // a bolt strikes more than once
     }
 
     @Override
