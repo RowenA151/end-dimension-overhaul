@@ -90,7 +90,7 @@ public final class HeldWatch extends Goal {
     }
 
     private boolean free() {
-        return MobLifeConfig.anticRate() > 0 && me.isAlive() && !me.isNoAi() && !me.overfull() && me.change() == EndBrewer.STEADY && me.hurtTime == 0 && me.getPose() != io.github.rowena151.endoverhaul.alive.Mind.DOZING && me.getTarget() == null && !me.isVehicle() && me.onGround()
+        return MobLifeConfig.anticRate() > 0 && me.isAlive() && !me.isNoAi() && !me.overfull() && me.change() == EndBrewer.STEADY && !me.isCalled() && me.hurtTime == 0 && me.getPose() != io.github.rowena151.endoverhaul.alive.Mind.DOZING && me.getTarget() == null && !me.isVehicle() && me.onGround()
                 && !me.show().busy() && !me.catching() && !(me instanceof Ingestor i && !i.idleHands()) && Antics.at(me) == null && !io.github.rowena151.endoverhaul.alive.Encounters.busy(me);
     }
 

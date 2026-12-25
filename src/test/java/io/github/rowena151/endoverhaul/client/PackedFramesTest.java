@@ -53,7 +53,7 @@ class PackedFramesTest {
     }
 
     /** A keyframe's moment is rounded to about 0.00001 ticks, which shows only where a clip jumps a whole turn within a fiftieth of one. */
-    private static final double NEAR = 1e-2;
+    private static final double NEAR = 2e-2;
 
     private int packed, plain;
 

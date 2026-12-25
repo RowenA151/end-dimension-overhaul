@@ -474,13 +474,31 @@ def vaulter():
 
     def idle():
         w.guess = (0.0, 0.0)
-        return w.once(8.0, lambda t: w.lie(stood(t)), fps=20, loop=True)
+        c = closed(w.once(8.0, lambda t: w.lie(stood(t)), fps=20, loop=True))
+        for leg in LEG_OF:  # from nothing, as every other clip has them
+            ks = [k["post"]["vector"] for k in c["bones"].get(leg, {}).get("rotation", {}).values()]
+            for v, was in zip(ks, [list(ks[0])] * len(ks) if ks else []):
+                v[:] = [round(x - y, 3) for x, y in zip(v, was)]
+        return c
     return {
         "edge_peek": lambda: edge_peek(w), "hop_play": lay(5.2, hop_play), "dust_shake": lambda: dust_shake(w), "trunk_rub": lay(6.8, trunk_rub),
         "tail_chase_play": lambda: tail_chase_play(w), "moss_sneeze": lay(5.8, moss_sneeze), "idle": idle,
         "idle_itch": lay(7.0, idle_itch), "idle_nod": lay(8.4, idle_nod), "idle_listen": lay(6.8, idle_listen),
         "wrestle_play": lay(5.9, lambda t: wrestle(t, True)), "wrestled_play": lay(5.9, lambda t: wrestle(t, False)), "hoop_play": lambda: hoop_play(w),
     }
+
+
+def closed(c):
+    """A loop that ends a little off where it began is brought round over its whole length."""
+    for tracks in c["bones"].values():
+        for keys in tracks.values():
+            if isinstance(keys, dict) and "vector" not in keys and len(keys) > 1:
+                ks = [(float(t), k.get("vector") or k["post"]["vector"]) for t, k in keys.items()]
+                (a, first), (b, last) = ks[0], ks[-1]
+                off = [y - x for x, y in zip(first, last)]
+                for t, v in ks:
+                    v[:] = [round(x - d * (t - a) / (b - a), 3) for x, d in zip(v, off)]
+    return c
 
 
 # ================================================================ the Breath Grazer
@@ -803,7 +821,7 @@ def grazer_sneeze(t):
 def grazer():
     m = Hung(bg.M, "idle")
     lay = lambda length, fn: lambda: m.moment(length, fn)
-    return {"idle": lambda: m.once(8.0, hung, fps=20, loop=True), "trunk_scratch": lay(7.1, trunk_scratch), "nod_bump": lay(7.5, nod_bump), "orb_play": lambda: orb_play(m),
+    return {"idle": lambda: closed(m.once(8.0, hung, fps=20, loop=True)), "trunk_scratch": lay(7.1, trunk_scratch), "nod_bump": lay(7.5, nod_bump), "orb_play": lambda: orb_play(m),
             "wheel_sail": lay(7.2, wheel_sail), "blow_taste": lay(6.4, blow_taste), "draft_sail": lay(8.0, draft_sail), "brow_rub": lay(6.2, brow_rub),
             "idle_nod": lay(8.6, grazer_nod), "idle_itch": lay(7.0, grazer_itch), "idle_sneeze": lay(6.4, grazer_sneeze)}
 

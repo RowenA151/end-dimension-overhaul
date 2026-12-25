@@ -677,6 +677,12 @@ public final class Encounters {
         return true;
     }
 
+    /** Whether there is a floor under {@code at}, where somebody is about to step. */
+    static boolean floor(LivingEntity o, Vec3 at) {
+        var p = net.minecraft.core.BlockPos.containing(at.x, at.y - 0.5, at.z);
+        return !o.level().getBlockState(p).getCollisionShape(o.level(), p).isEmpty();
+    }
+
     /** One that has come apart stands before one that has not, and neither says anything. */
     private static boolean regard(Meet g, PathfinderMob me, LivingEntity o, int t) {
         if (o instanceof Mob m && m.getTarget() != null) return false;

@@ -1481,14 +1481,16 @@ def rap(p, t, at, a=1.0):
     return k
 
 
+KNOCKS = (0.8, 1.08, 2.25, 2.5, 2.75, 4.25)  # when its forefoot hits
+
+
 def shell_knock(t):
     """Awake. It has put a forefoot up and knocks on its own front: one, two. It listens to it, all the way through. That corner; and it knocks there, and
     listens, and the lid goes up a crack, and it looks at the place. It will do. It knocks once more, to have it end well."""
     p = sw.shut(sw.stand({}))
     k = held(t, 0.15, 0.55, 4.5, 4.9)
-    hits = (0.8, 1.08, 2.25, 2.5, 2.75, 4.25)
-    h = sum(math.exp(-((t - a) / 0.04) ** 2) for a in hits)
-    draw = sum(window(t, a - 0.2, a - 0.08, a - 0.07, a) for a in hits)
+    h = sum(math.exp(-((t - a) / 0.04) ** 2) for a in KNOCKS)
+    draw = sum(window(t, a - 0.2, a - 0.08, a - 0.07, a) for a in KNOCKS)
     corner = held(t, 1.95, 2.15, 2.9, 3.1)
     ear = held(t, 1.2, 1.45, 1.8, 2.05) + held(t, 2.85, 3.05, 3.2, 3.4)
     peep = held(t, 3.2, 3.35, 3.9, 4.02)
@@ -1499,8 +1501,28 @@ def shell_knock(t):
     rot(p, "head", 24 * peep, 0, 0)
     rot(p, "lid", -3.5 * h - 5 * max(0.0, settle(t, 4.02, 1.0, 4.0, 5.0)), 0, 0)
     sw.chains(p, 11 * settle(t, 0.84, 1.0, 1.8, 2.0) + 11 * settle(t, 2.3, 1.0, 1.8, 2.0), 7 * ear)
-    p["_feet"]["fr"] = dict(up=5.4 * k + 0.6 * corner, fwd=2.8 * k + 1.7 * draw - 1.6 * h, lat=-1.6 * k + 2.2 * corner, pitch=-58 * k)
+    p["_feet"]["fr"] = {}  # its forefoot: knocking()
     return p
+
+
+def knocking(c, fps=40):
+    """shell_knock's forefoot, turned joint by joint: so near the box the solver finds no way that it could keep from one moment to the next."""
+    n = int(round(c["animation_length"] * fps))
+    first = lambda k: k.get("vector") or k["post"]["vector"]
+    rest = {b: list(first(list(c["bones"][b]["rotation"].values())[0])) for b in ("leg_fr", "shin_fr", "foot_fr")}
+    out = {b: {} for b in rest}
+    for i in range(n + 1):
+        t = c["animation_length"] * i / n
+        k = held(t, 0.15, 0.55, 4.5, 4.9)
+        h = sum(math.exp(-((t - a) / 0.04) ** 2) for a in KNOCKS)
+        draw = sum(window(t, a - 0.2, a - 0.08, a - 0.07, a) for a in KNOCKS)
+        corner = held(t, 1.95, 2.15, 2.9, 3.1)
+        for b, want in (("leg_fr", (-88 - 6 * draw, 0, -16 + 26 * corner)), ("shin_fr", (118 - 34 * draw + 14 * h, 0, 0)), ("foot_fr", (-46 + 10 * draw, 0, 0))):
+            out[b]["%.4f" % t if i else "0.0"] = {"vector": [round(a + (w - a) * k, 3) for a, w in zip(rest[b], want)]}
+    for b, keys in out.items():
+        c["bones"][b]["rotation"] = keys
+        c["bones"][b].pop("position", None)
+    return c
 
 
 def air_out(t):
@@ -1522,7 +1544,7 @@ def air_out(t):
     pos(p, "body", 0, 0.28 * b - 1.1 * late - 2.4 * end * (1 - sst(5.35, 5.8, t)) - 0.5 * max(0.0, thud), 0.6 * a)
     rot(p, "body", -5 * a + 5 * late + 2 * thud, 0, 1.5 * way)
     rot(p, "lid", -6 * max(0.0, settle(t, 5.05, 1.0, 4.0, 5.0)), 0, 0)
-    sw.chains(p, 15 * settle(t, 1.2, 1.0, 1.5, 1.6) - 22 * late + 34 * settle(t, 5.04, 1.0, 1.7, 2.2))
+    sw.chains(p, 15 * settle(t, 1.2, 1.0, 1.5, 1.6) - 22 * late + 34 * settle(t, 5.04, 1.0, 1.7, 2.2) * (1 - sst(5.4, 5.95, t)))
     for n in sw.LEGS:
         p["_feet"][n] = dict(retract=0.3 * late + 0.5 * end * (1 - sst(5.35, 5.8, t)))
     return p
@@ -1727,6 +1749,7 @@ def ward():
     for n, c in clips.items():
         print("%s: feet off by %.2f" % (n, c.pop("_ik_err")))
     whirl(clips["spin_box"], "root", box_yaw)
+    knocking(clips["shell_knock"])
     write("shellward", clips)
 
 

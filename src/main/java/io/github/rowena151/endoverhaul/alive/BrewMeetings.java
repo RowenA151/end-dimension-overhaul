@@ -16,7 +16,7 @@ final class BrewMeetings {
     private BrewMeetings() {}
 
     private static boolean loose(LivingEntity e) {
-        return e instanceof EndBrewer b && b.state() == EndBrewer.IDLE && !b.overfull() && b.change() == EndBrewer.STEADY && !b.isLeashed() && !b.isPassenger();
+        return e instanceof EndBrewer b && b.state() == EndBrewer.IDLE && !b.overfull() && !b.isCalled() && b.change() == EndBrewer.STEADY && !b.isLeashed() && !b.isPassenger();
     }
 
     static boolean pair(PathfinderMob a, LivingEntity b) {

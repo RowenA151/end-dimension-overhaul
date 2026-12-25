@@ -72,7 +72,10 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
     }
 
     private static void turn(NamedGeoModel<?> model, String bone, float degrees) {
-        model.getBone(bone).ifPresent(b -> b.setRotX(b.getRotX() - degrees * Mth.DEG_TO_RAD));
+        model.getBone(bone).ifPresent(b -> {
+            b.setRotX(b.getRotX() - degrees * Mth.DEG_TO_RAD);
+            b.resetStateChanges(); // or the next one drawn starts from it
+        });
     }
 
     private static float size(EndBrewer b) {

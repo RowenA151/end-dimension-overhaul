@@ -193,6 +193,11 @@ public final class Pastimes {
                 if (walked > 10 && mob.getNavigation().isDone()) walked = WALK;
                 return false;
             }
+            Vec3 next = mob.position().add(way.x / far * Math.min(far, 0.6), 0, way.z / far * Math.min(far, 0.6));
+            if (mob.level().noCollision(new net.minecraft.world.phys.AABB(next, next).inflate(0.05, 0, 0.05).expandTowards(0, -1.1, 0))) {
+                walked = WALK; // a gap lies between
+                return false;
+            }
             // the last step: a path ends in the middle of a block, now and then one short of it
             mob.getNavigation().stop();
             mob.getLookControl().setLookAt(at.look().x, at.look().y, at.look().z, 20, 40);

@@ -21,6 +21,7 @@ import animcheck
 from animcheck import Rig, _r
 
 FPS = 24
+UNWIND = 0.2  # seconds before its end by which a clip has counted its whole turns out: the game takes the last 0.12 to fade it (anim/motion/Overlays)
 TAU = 2 * math.pi
 
 
@@ -296,10 +297,15 @@ class Stage:
             self.warm = {}
             ref = Pose(over)
             self.settle(ref)
+            was = {}
             for p in frames:
+                p.home = {}
                 for b in set(p.r) | set(ref.r):
                     a = p.r.get(b, [0, 0, 0])
-                    p.r[b] = [(i - j + 180) % 360 - 180 for i, j in zip(a, ref.r.get(b, [0, 0, 0]))]
+                    j = ref.r.get(b, [0, 0, 0])
+                    p.home[b] = [v - w for v, w in zip(_near(a, j), j)]
+                    was[b] = a = _near(a, was.get(b, j))
+                    p.r[b] = [i - j for i, j in zip(a, j)]
                 for b in set(p.p) | set(ref.p):
                     p.p[b] = [i - j for i, j in zip(p.p.get(b, [0, 0, 0]), ref.p.get(b, [0, 0, 0]))]
                 for b in set(p.s) | set(ref.s):
@@ -317,7 +323,15 @@ class Stage:
                 if np.abs(v - d).max() < tol:
                     continue
                 keep = _thin(v, tol)
-                bones.setdefault(b, {})[ch] = {"%.4f" % (length * i / (n - 1)): {"vector": [_num(x) for x in v[i]]} for i in keep}
+                key = lambda i, x: ("%.4f" % (length * i / (n - 1)), {"vector": [_num(y) for y in x[i]]})
+                home = np.array([p.home[b] for p in frames], float) if ch == "rotation" and over is not None and not loop and not hold else v
+                if np.abs(home[-1] - v[-1]).max() < 90:
+                    bones.setdefault(b, {})[ch] = dict(key(i, v) for i in keep)
+                    continue
+                # Gone all the way round: it counts from nothing again before the game fades the clip out, in a jump nobody sees.
+                k = n - 1 - math.ceil(UNWIND * (n - 1) / length)
+                bones.setdefault(b, {})[ch] = dict([key(i, v) for i in sorted(set(keep) | {k}) if i <= k]
+                                                   + [("%.4f" % (length * k / (n - 1) + 0.0004), key(k, home)[1])] + [key(i, home) for i in keep if i > k])
         c = {"animation_length": round(length, 4), "bones": bones}
         if loop:
             c["loop"] = True
@@ -339,6 +353,12 @@ class Stage:
 def _num(x):
     x = round(float(x), 2)
     return int(x) if x == int(x) else x
+
+
+def _near(a, b):
+    """The same turn as the angles `a`, written the way nearest to `b`: (x, y, z) and (x + 180, 180 - y, z + 180) are one turn."""
+    ways = [[v + 360 * round((w - v) / 360) for v, w in zip(c, b)] for c in (a, (a[0] + 180, 180 - a[1], a[2] + 180))]
+    return min(ways, key=lambda c: sum(abs(v - w) for v, w in zip(c, b)))
 
 
 def _thin(v, tol):

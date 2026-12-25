@@ -100,6 +100,7 @@ final class CityMeetings {
         g.hold(o, 10);
         Vec3 ahead = Vec3.directionFromRotation(0, o.yBodyRot), left = new Vec3(ahead.z, 0, -ahead.x);
         Vec3 by = o.position().add(left.scale(o.getBbWidth() / 2 + 0.55)).add(ahead.scale(0.7)), way = by.subtract(me.position()).multiply(1, 0, 1);
+        if (g.there == 0 && !Encounters.floor(o, by)) return false;
         if (g.there == 0 && way.lengthSqr() > 0.12) {
             me.getLookControl().setLookAt(o, 30, 40);
             if (way.lengthSqr() < 2) me.getMoveControl().setWantedPosition(by.x, by.y, by.z, 0.7);

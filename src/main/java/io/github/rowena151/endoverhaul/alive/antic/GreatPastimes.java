@@ -352,7 +352,7 @@ public final class GreatPastimes {
             }
             if (e == null) {
                 Spot.Place to = spot.find(me);
-                if (to == null) return null;
+                if (to == null || me instanceof net.minecraft.world.entity.TamableAnimal a && a.isTame() && to.stand().distanceToSqr(me.position()) > 16) return null;
                 e = new Errand(to, clip, me.tickCount + 200);
             }
             if (e.to.stand().distanceTo(me.position()) < (near > 0 ? near : 0.5 + 0.65 * me.getBbWidth())) {

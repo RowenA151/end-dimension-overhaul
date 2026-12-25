@@ -460,6 +460,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         entityData.set(DATA_FUSE, 0);
         entityData.set(DATA_GUNPOWDER, 1);
         if (clumps <= 0) entityData.set(DATA_STATE, BREWING);
+        else show.allThere();
         overfull.settled();
         setTarget(null);
         refreshDimensions();
@@ -1007,12 +1008,23 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         return feedIngredient(player, hand, held);
     }
 
+    private int calledUntil;
+
+    /** An Ingestor has called it over: it comes, and starts nothing else meanwhile. */
+    void called(int ticks) {
+        calledUntil = tickCount + ticks;
+    }
+
+    public boolean isCalled() {
+        return tickCount < calledUntil;
+    }
+
     /** Starts the brew that {@code held} makes; passes the click on if it makes none. */
     private InteractionResult feedIngredient(Player player, InteractionHand hand, ItemStack held) {
         ItemStack real = Cultures.real(held); // a bottled culture brews as the ingredient in it
         if (brew(level(), real).isEmpty()) {
             // nothing for it: the click goes on to whatever else it does, and it lets them know
-            if (!level().isClientSide && hand == InteractionHand.MAIN_HAND && !show.busy() && !(held.getItem() instanceof net.minecraft.world.item.SpawnEggItem)) {
+            if (!level().isClientSide && hand == InteractionHand.MAIN_HAND && !show.busy() && brew(level(), Cultures.real(player.getOffhandItem())).isEmpty() && !(held.getItem() instanceof net.minecraft.world.item.SpawnEggItem)) {
                 refuse();
                 level().playSound(null, blockPosition(), ModSounds.END_BREWER_REFUSE.get(), SoundSource.NEUTRAL, 0.7F, 1.1F);
             }

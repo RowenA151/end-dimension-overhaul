@@ -1215,6 +1215,25 @@ def chorus_moth():
 MODELS = {"scutter": scutter, "shardmole": shardmole, "chorus_moth": chorus_moth}
 
 
+def whole(c):
+    """A bone that has gone right round counts from nothing again within a thousandth of a second, or the game would turn it all the way back."""
+    for tracks in c["bones"].values():
+        keys = tracks.get("rotation")
+        if not isinstance(keys, dict) or "vector" in keys:
+            continue
+        ks = [(float(t), k.get("vector") or k["post"]["vector"]) for t, k in keys.items()]
+        if any(isinstance(x, str) for _, v in ks for x in v) or not any(abs(a - b) > 300 for (_, v), (_, w) in zip(ks, ks[1:]) for a, b in zip(v, w)):
+            continue
+        out, was = {}, None
+        for t, v in ks:
+            if was and any(abs(a - b) > 300 for a, b in zip(v, was)):
+                out["%.4f" % (t - 0.0005)] = {"vector": [round(a - 360 * round((a - b) / 360), 3) for a, b in zip(v, was)]}
+            out["%.4f" % t if t else "0.0"] = {"vector": v}
+            was = v
+        tracks["rotation"] = out
+    return c
+
+
 def main(args):
     for a in args or MODELS:
         name, _, only = a.partition(":")
@@ -1223,7 +1242,7 @@ def main(args):
         for n, (length, fn, *kw) in clips.items():
             if only and n not in only.split(","):
                 continue
-            out[n] = stage.make(length, fn, **(kw[0] if kw else {}))
+            out[n] = whole(stage.make(length, fn, **(kw[0] if kw else {})))
             print("%-14s %-16s feet off their spots by at most %.2f px" % (name, n, stage.missed))
         write(name, out)
 

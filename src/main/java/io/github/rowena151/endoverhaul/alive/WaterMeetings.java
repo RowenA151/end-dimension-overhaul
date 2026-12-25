@@ -100,7 +100,11 @@ final class WaterMeetings {
         if (t == 0) g.at = Vec3.directionFromRotation(0, o.yBodyRot); // it stays as it sits, or they would go round each other
         Vec3 fore = g.at, right = new Vec3(-fore.z, 0, fore.x);
         if (g.there == 0) {
-            if (g.times == 0) g.times = me.position().subtract(o.position()).dot(right) > 0 ? 1 : -1; // the side it is on
+            if (g.times == 0) {
+                g.times = me.position().subtract(o.position()).dot(right) > 0 ? 1 : -1; // the side it is on
+                if (!Encounters.floor(o, o.position().add(right.scale(g.times * SEAT)))) g.times = -g.times;
+                if (!Encounters.floor(o, o.position().add(right.scale(g.times * SEAT)))) return false; // a brink on both
+            }
             if (!comes(a, o.position().add(right.scale(g.times * SEAT)), t)) return t < 260;
         }
         int n = g.there++;

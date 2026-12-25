@@ -468,6 +468,7 @@ public class Ingestor extends EndBrewer {
         }
         if (hailed != near.getId()) { // it calls, and is answered, before the Brewer sets out
             hailed = near.getId();
+            near.called(HAIL + 100);
             near.getNavigation().stop();
             pourWait = HAIL;
             hailing = true;
@@ -507,7 +508,7 @@ public class Ingestor extends EndBrewer {
     /** A Brewer it could fill where it stands or call over: free, not above its lip, and not one that didn't come when called. */
     private boolean callable(EndBrewer b) {
         double up = b.getY() - getY();
-        return b.takesPour() && !b.catching() && (b.onGround() || b.isNoAi()) && up > -1.5 && up <= SPOUT_UP - FUNNEL_UP && !silent.contains(b.getId());
+        return b.takesPour() && !b.catching() && !io.github.rowena151.endoverhaul.alive.Encounters.busy(b) && io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(b) == null && (b.onGround() || b.isNoAi()) && up > -1.5 && up <= SPOUT_UP - FUNNEL_UP && !silent.contains(b.getId());
     }
 
     private boolean inReach(EndBrewer b) {

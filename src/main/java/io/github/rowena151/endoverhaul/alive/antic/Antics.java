@@ -196,6 +196,7 @@ public final class Antics {
         if (mob instanceof net.minecraft.world.entity.animal.Animal a && a.isInLove()) return false;
         if (mob instanceof net.minecraft.world.entity.TamableAnimal t && t.isOrderedToSit()) return false;
         if (mob instanceof PathfinderMob p && Encounters.busy(p)) return false;
+        if (mob instanceof net.minecraft.world.entity.animal.Animal p && Mind.tempted(p)) return false; // food comes first
         if (Minds.of(mob) instanceof Mind m && !m.idle()) return false;
         if (mob instanceof Manners.Mannered m && (!m.calm() || m.dormant())) return false;
         if (mob instanceof FolkCompany.Folk f && (!f.calm() || f.waiting() != null)) return false;

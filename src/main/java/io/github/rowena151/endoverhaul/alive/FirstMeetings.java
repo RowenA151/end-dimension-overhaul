@@ -50,7 +50,8 @@ final class FirstMeetings {
         if (g.there < STOOD && me.onGround()) {
             // a First's stride carries it on: it stops short, or takes the step back
             Vec3 way = o.position().subtract(me.position()).multiply(1, 0, 1);
-            double off = way.length() - near - (me.getBbWidth() + o.getBbWidth()) / 2;
+            if (way.length() < near + (me.getBbWidth() + o.getBbWidth()) / 2 && !Encounters.ground(me, way.normalize().scale(-0.6))) way = Vec3.ZERO; // a brink at its back
+            double off = way == Vec3.ZERO ? 0 : way.length() - near - (me.getBbWidth() + o.getBbWidth()) / 2;
             me.setDeltaMovement(way.normalize().scale(Math.abs(off) < 0.05 ? 0 : Mth.clamp(off * 0.4, -0.1, 0.1)).add(0, me.getDeltaMovement().y, 0));
         }
         face(me, o);

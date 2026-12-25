@@ -345,7 +345,7 @@ def eyas():
         shift(p, -4 * lie * (1 - o), -35 * lie + 1.4 * w * abs(s), 0, 6 * n, 9 * w * s, 172 * o + 8 * w * s)
         p.rot("chest", 0, -9 * w * s, 0).rot("hips", 0, 11 * w * s, 0)
         still = bump(3.1, 3.4, 3.9, 4.2, t)
-        paws(p, ease(0.75, 1.15, t) * (1 - ease(4.75, 5.35, t)), 0.62 + 0.2 * still - 0.2 * w, lambda i: w * math.sin(TAU * 1.75 * t + (0.3, 2.6, 1.7, 4.3)[i]))
+        paws(p, ease(0.5, 0.9, t) * (1 - ease(4.75, 5.35, t)), 0.62 + 0.2 * still - 0.2 * w, lambda i: w * math.sin(TAU * 1.75 * t + (0.3, 2.6, 1.7, 4.3)[i]))
         neck(p, *(v * o for v in (30, 26, 14, 4, -14)), y=[(8 + i) * w * math.sin(TAU * 1.75 * t - 0.4 * i) for i in range(5)])
         neck(p, y=[0, 0, 4 * still, 6 * still, 12 * still])
         spread(p, 0.42 * bump(0.8, 1.5, 3.9, 4.5, t), -18 * o)
@@ -475,7 +475,7 @@ def eyas():
         shift(p, 3.4 * k, -4 * k, 2 * k, -5 * k, 0, 4 * k)
         for f in HIND:
             p.step(f, 1 * k, 0, -2 * k)
-        p.step("fore_right", -5 * k + 1 * rub, (27 + 13 * w + 4 * rub) * k, (-14 + 2 * w) * k, (72 - 60 * w) * k)
+        p.step("fore_right", -2 * k + 1 * rub, (27 + 3 * w + 2.5 * rub) * k, (-14 + 2 * w) * k, (72 - 60 * w) * k)
         grip(p, "fore_right", 0.5 * k - 1.0 * lick)
         neck(p, *(v * k for v in (16, 14, 6, 2, 12)), y=[1 * k, 2 * k, 3 * k, 3 * k, 5 * k])
         neck(p, 0, 0, -2 * s, -3 * s, -7 * s)
@@ -672,7 +672,7 @@ def sovereign():
         face(p, 4 * press, 0.3 * press, 0, 0.92 * bump(1.5, 2.0, 5.2, 5.9, t))
         frills(p, -0.5 * k + 0.9 * bump(4.4, 4.8, 5.2, 5.8, t))
         breathe(p, bump(4.3, 4.9, 5.0, 5.9, t), 3)
-        spines(p, lambda i: -0.4 * k + 1.0 * bump(5.6 + 0.04 * i, 5.9 + 0.04 * i, 6.2 + 0.04 * i, 6.8, t))
+        spines(p, lambda i: -0.4 * k + 1.0 * bump(5.5 + 0.03 * i, 5.75 + 0.03 * i, 5.95 + 0.03 * i, 6.5 + 0.03 * i, t))
         tail(p, lambda i: (0.6 * k, (2 + 0.9 * i) * keys(t - 0.08 * i, (1.2, 0), (2.8, -1), (4.3, 1), (6.2, 0))))
         p.both("wing_arm", 0, 0, -9 * k)
 
@@ -881,7 +881,7 @@ def ragwing():
         c = [math.sin(TAU * (fr * t + 0.5 * i)) for i in range(2)]
         shift(p, 1.5 * d * c[0], -13 * k, 5 * k + 1.5 * d * c[1], 15 * k, 0, 2.5 * d * c[0])
         for i, f in enumerate(E.FORE):
-            p.step(f, (-4 - 1) * d, (7 + 7 * c[i]) * d, (-9 + 13 * math.cos(TAU * (fr * t + 0.5 * i))) * d, (20 + 26 * c[i]) * d)
+            p.step(f, (-4 - 1) * d, (5 + 5 * c[i]) * d, (-9 + 13 * math.cos(TAU * (fr * t + 0.5 * i))) * d, (20 + 26 * c[i]) * d)
             p.step(f, 0, 0, -5 * k * (1 - d))
             grip(p, f, d * (0.6 + 0.5 * c[i]) + 0.4 * k)
         for f in E.HIND:

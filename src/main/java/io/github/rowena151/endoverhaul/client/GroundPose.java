@@ -267,6 +267,7 @@ final class GroundPose {
         stance.settle();
         if (!stance.uneven()) return;
         share *= stance.contact();
+        if (share < 0.01) return;
         root(stance.tilt(), stance.origin(), share);
 
         for (int j = 0; j < joints; j++) {
