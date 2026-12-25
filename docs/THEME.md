@@ -119,6 +119,9 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   only: no cartoon gestures. They also show themselves to a player for its own sake (Rowen, 2026-12-24: "custom things they do when they see
   players. Just for flair"): every creature has two or more acts of its own (`alive/antic`), big enough to read at six
   blocks, from what it is, never the same as another's. An act gives nothing and hinders nobody.
+- **Left alone they do their own thing** (Rowen, 2026-12-25: "just messing around ... although, don't take it too far"): each has pastimes
+  of its own with what its biome holds (`alive/antic/Pastimes`), one at an edge if it walks, and something it does with its own kind. Animals, not actors.
+- **Bodies follow the ground** (Rowen, 2026-12-25: over an edge it should "bend its body down like it was going to crawl down"): a new walker gets a row in `client/GroundRig`.
 - **Creatures of different kinds deal with each other** (Rowen 2026-12-22): a row a pair in `alive/Encounters`. The less
   likely two are to meet, the more unusual what they do.
 - **No more new mobs; make the ones there are worth having** (Rowen 2026-12-22: "stop trying to add more mobs"). Each should be of some use in
