@@ -6,6 +6,8 @@
 
 trailer_own's shot death kills the dragon, and the storm over its land breaks up for good: film what has that sky before it, the sky's own films after it, and any shot of the fight again only in a new copy of the world.
 
+The opening is the End of the plain game (trailer_old), and the plain game draws the Lattice too (trailer_stars): film both with pack=none.
+
 PLAN is the order: (source film, shot, seconds, {changes}). A source of None is a black card. {changes}: what cutting.py knows (keep, skip, fade, card, voice, sound ...), exposure (the shot's light, brighter or darker: Rethinking Voxels burns out pale ground), extra (commands before it), or anything of the shot itself (light, eye ...)."""
 import copy, importlib, os
 from studio import Film
@@ -25,54 +27,74 @@ BOOM = lambda t, g=.8: (t, 'endoverhaul:sounds/entity/cluster_dragon/slam1.ogg',
 # the tree of the house in ho_home, which an older piece of land already has, stands before the falling stars
 BARE = ['execute in minecraft:the_end run fill -5898 58 -1052 -5876 72 -1028 air replace minecraft:%s' % b for b in ('oak_log', 'oak_leaves')]
 
-# 1. what everybody came for, and that it is no longer all there is
+# Dimensional Tears are no longer part of the land (2026-12-25): those that still stand in the film world near a shot go before it
+TEARS = ['execute in minecraft:the_end run fill %d %d %d %d %d %d minecraft:air' % (x, y, z, x, y + 2, z) for x, y, z in ((4062, 61, 3943), (4072, -55, -1227), (4047, -20, -1381))]
+DEPTH = [(0, 421), (2.6, 402), (5.2, 352), (7, 306), (8.8, 258), (10.6, 208), (12.4, 160), (14.2, 112), (16.2, 52), (18, 6), (19.6, -22), (21.4, -34), (23.4, -33), (24.5, -30)]
+
+# 1. what everybody came for, in the End as the game has it by itself, and whether that was all
 act('home',
     (None, 'came', 3.4, dict(card=[(.6, 3.2, 'Everyone came to the End for one thing.', 'C')])),
-    ('pl_weather', 'storm', 4.2, dict(fade=(.6, 0), card=[(1, 3.8, 'Kill the dragon.', 'L')])),
-    ('trailer_own', 'egg', 4, dict(exposure=0.9, keep=3.4, card=[(.6, 3.1, 'Take the egg.', 'L')])),
-    ('pl_arrival', 'home', 3.4, dict(exposure=0.95, card=[(.5, 2.9, 'Go home.', 'L')])),
-    (None, 'now', 3.6, dict(card=[(.5, 3.4, 'Now there is so much more.', 'C')])),
-    ('pl_shelf', 'land', 4.5, dict(fade=(1, 0), hush=.5, card=[(.8, 4.5, 'THE END', 'T')])))
+    ('trailer_old', 'land', 5, dict(fade=(.6, 0), keep=4.4)),
+    ('trailer_old', 'fight', 4.5, dict(keep=3.8, card=[(.5, 3.3, 'Kill the dragon.', 'L')])), ('trailer_old', 'death', 5, dict(keep=4)),
+    ('trailer_old', 'egg', 4, dict(keep=3.2, card=[(.5, 2.9, 'Take the egg.', 'L')])), ('trailer_old', 'home', 3, dict(card=[(.4, 2.6, 'Go home.', 'L')])),
+    ('trailer_old', 'empty', 4, dict(fade=(0, .8))),
+    (None, 'really', 4, dict(card=[(.6, 3.7, 'But was that really the End?', 'C')])))
 # 2. the land
 act('land',
-    ('pl_wastes', 'land', 5, dict(keep=3.6)), ('trailer_own', 'grove', 4), ('trailer_own', 'crowns', 4), ('trailer_dive', 'kelp', 5, dict(exposure=0.8, keep=4.4)), ('pl_duskcap', 'forest', 3), ('pl_duskcap', 'bounce', 4.2), ('pl_duskcap', 'glide', 3.4), ('trailer_dive', 'ribbon', 5, dict(keep=4.2)), ('trailer_dive', 'fen', 4.5, dict(exposure=0.95, keep=3.6)), ('pl_obsidian', 'wave', 5, dict(exposure=0.8, keep=3)), ('pl_obsidian', 'islet', 4.5, dict(skip=1, keep=3)), ('pl_wastes', 'stacks', 3, dict(exposure=0.85)),
-    ('pl_inverted', 'step', 3.3), ('pl_inverted', 'caught', 4.5), ('pl_inverted', 'walk', 3.5), ('pl_inverted', 'rolled', 4, dict(keep=3.4)), ('pl_inverted', 'wings', 5, dict(keep=4)))
+    ('pl_shelf', 'land', 5, dict(fade=(1, 0), hush=.5, card=[(.8, 4.8, '{\\fs92}THE TRUE{\\fs270}\\NEND', 'T')])),
+    ('pl_wastes', 'land', 5, dict(keep=3.2)), ('trailer_own', 'grove', 4, dict(keep=3.4)), ('trailer_dive', 'crownfly', 5.5, dict(exposure=0.85, skip=.4, keep=4.4)), ('trailer_dive', 'kelpfly', 5.5, dict(exposure=0.8, skip=.4, keep=4.4)),
+    ('pl_duskcap', 'bounce', 4.2), ('trailer_dive', 'ribbonfly', 5.5, dict(exposure=0.9, skip=.4, keep=4.4)), ('trailer_dive', 'fen', 4.5, dict(exposure=0.95, keep=3.2)), ('pl_obsidian', 'wave', 5, dict(exposure=0.8, keep=2.8)),
+    ('pl_inverted', 'step', 3.3), ('pl_inverted', 'caught', 4.5), ('pl_inverted', 'walk', 3.5, dict(keep=3)), ('pl_inverted', 'wings', 5, dict(keep=4)))
 # 3. who lives there
 act('life',
-    ('deepfolk', 'ferry', 6, dict(exposure=0.8, skip=.6, keep=4.4)), ('eco_tears', 'join', 4, dict(exposure=0.7, keep=3.4)), ('eco_stone', 'feed', 4, dict(keep=3.4)), ('eco_grove', 'calf', 4, dict(exposure=0.8, keep=3.2)), ('hard_crabs', 'trade', 12, dict(skip=1, keep=5.4)),
-    ('meetings', 'picks', 6.5, dict(skip=1, keep=3.6)), ('pl_grove', 'brewer', 5.5, dict(exposure=0.85, skip=.6, keep=4.7)), ('trailer_dive', 'drink', 5, dict(exposure=0.85)),
-    ('ho_riding', 'charge', 3, dict(skip=.6, keep=1.9)), ('ho_riding', 'vault', 3.5, dict(keep=3.3)), ('ho_riding', 'skim', 3, dict(keep=2.4)), ('ho_riding', 'leap', 4.6), ('ho_riding', 'lith', 4, dict(keep=3)))
+    ('deepfolk', 'ferry', 6, dict(exposure=0.8, skip=.6, keep=4.2)), ('eco_tears', 'join', 4, dict(exposure=0.7, keep=3.2)), ('eco_grove', 'calf', 4, dict(exposure=0.8, keep=3)), ('hard_crabs', 'trade', 12, dict(skip=1, keep=5.4)),
+    ('ho_riding', 'charge', 3, dict(skip=.6, keep=1.9, extra=TEARS)), ('ho_riding', 'vault', 3.5, dict(keep=3.3, extra=TEARS)), ('ho_riding', 'leap', 4.6, dict(extra=TEARS)), ('ho_riding', 'lith', 4, dict(keep=3, extra=TEARS)))
+act('brew',
+    ('meetings', 'picks', 6.5, dict(skip=1, keep=3.6)), ('trailer_brew', 'hand', 6, dict(exposure=0.8, skip=.4, keep=5)), ('trailer_brew', 'gulp', 5, dict(exposure=0.8, keep=4.6)),
+    ('trailer_brew', 'swell', 8, dict(exposure=0.8, skip=.2, keep=7.4)), ('trailer_brew', 'pour', 7, dict(exposure=0.8, keep=4.6)))
 # 4. those who were there before
 act('first',
-    ('pl_margin', 'cairn', 4, dict(fade=(.8, 0), keep=3.4)), ('pl_well', 'well', 4.5, dict(exposure=0.8, keep=4)),
+    ('pl_margin', 'cairn', 4, dict(fade=(.8, 0), keep=3.2)), ('pl_well', 'well', 4.5, dict(exposure=0.8, keep=3.6)),
     ('trailer_own', 'talk', 9, dict(exposure=0.95, voice=[(.4, 'gatherer', 'They come for the egg.', SAID(1)), (3.3, 'wellkeeper', 'They go home.', SAID(2)), (5.9, 'mourner', 'They always go home.', SAID(3))])),
     ('trailer_own', 'still', 6.4, dict(exposure=0.9, voice=[(.3, 'gatherer', 'This one is still here.', SAID(4)), (3.2, 'wellkeeper', 'Then show it the well.', SAID(5))])),
     ('pl_well', 'sink', 4.5, dict(exposure=0.75, skip=.9, keep=3.4, fade=(0, .5))))
 # 5. under it all
 act('deep',
     (None, 'below', .375), ('trailer_dive', 'edge', 6, dict(skip=.58, keep=4.71)),  # after that the camera goes through a pillar
-    ('pl_caves', 'grotto', 3, dict(exposure=1.7)), ('pl_caves', 'choir', 3.5, dict(exposure=2.2, look=[(0, 0, 2.2, 0)], keep=2.8)), ('pl_caves', 'lantern', 3, dict(keep=2.7)), ('pl_deep', 'spout', 3.5), ('pl_deep', 'waters', 3.5, dict(keep=3)), ('pl_deep', 'tow', 3.5, dict(exposure=1.7, keep=3)),
-    ('trailer_dive', 'bell', 5, dict(skip=1.2, keep=3.6)), ('pl_deep', 'hushed', 4.5, dict(keep=2.8)), ('pl_deep', 'ribs', 3.5, dict(keep=3)), ('pl_deep', 'breath', 4))
-# 6. what was built there, and by whom
+    ('pl_caves', 'choir', 3.5, dict(exposure=2.2, look=[(0, 0, 2.2, 0)], keep=2.8)), ('pl_caves', 'lantern', 3, dict(keep=2.7)), ('pl_deep', 'spout', 3.5, dict(keep=3)), ('pl_deep', 'waters', 3.5, dict(keep=3)),
+    ('trailer_dive', 'bell', 5, dict(skip=1.2, keep=3.6)), ('pl_deep', 'hushed', 4.5, dict(keep=2.8)), ('pl_deep', 'breath', 4))
+# 6. what was built there, and what it does to visitors
 act('halls',
-    ('dg_strayed_halls', 'far', 4, dict(fade=(.5, 0), card=[(.6, 3.6, 'Somebody built all this.', 'L')])), ('trailer_dive', 'city', 4, dict(keep=3)), ('trailer_dive', 'across', 4.5, dict(keep=3.1)), ('dg_upturned', 'over', 4, dict(keep=3)), ('dg_drowned_reliquary', 'hall', 3, dict(keep=2.6)), ('dg_wayfarer', 'touch', 4, dict(keep=3)),
-    ('dg_wayfarer', 'crawler', 5, dict(skip=1, keep=3)), ('dg_chain_forge', 'lash', 5, dict(skip=1, keep=3)), ('dg_keeper', 'wake', 4.5), ('dg_keeper', 'sweep', 5, dict(skip=1.6, keep=3)), ('hard_chimes', 'ring', 5, dict(keep=2.6)), ('dg_hive_spire', 'fall', 4.5, dict(skip=1, keep=3)),
-    ('dg_keeper', 'slam', 5.2, dict(skip=1.8, keep=3)), ('dg_keeper', 'fall', 5.5, dict(skip=.3, keep=4.4, fade=(0, .7))))
-# 7. the dragon, and what it costs
+    ('dg_strayed_halls', 'far', 4, dict(fade=(.5, 0), card=[(.6, 3.6, 'Somebody built all this.', 'L')])), ('trailer_dive', 'city', 4, dict(keep=2.8)), ('trailer_dive', 'across', 4.5, dict(keep=3.1)),
+    ('trailer_city', 'roof', 6.5, dict(exposure=0.95, skip=.6, keep=5.2)), ('trailer_city', 'off', 4.5, dict(keep=3.8)),
+    ('dg_wayfarer', 'touch', 4, dict(keep=3)), ('dg_wayfarer', 'crawler', 5, dict(skip=1, keep=3)), ('dg_hive_spire', 'wave', 6, dict(keep=3.8)), ('dg_upturned', 'lift', 5, dict(skip=1, keep=3)), ('dg_observatory', 'glare', 5, dict(keep=4)),
+    ('dg_chain_forge', 'lash', 5, dict(skip=1, keep=3)), ('hard_chimes', 'ring', 5, dict(keep=2.6)), ('dg_elder_aerie', 'dive', 5.5, dict(keep=4.4)))
+# 7. what one makes of it all
+act('gear',
+    ('enhancements', 'drift-give', 4.2, dict(keep=3.2, card=[(.4, 3, 'What lives here changes what you carry.', 'L')])), ('enhancements', 'table', 5.2, dict(keep=4.6)), ('enhancements', 'row', 6, dict(keep=3)),
+    ('enhancements', 'upfall-sword', 4.4, dict(keep=3.4)), ('enhancements', 'chained-crossbow', 4.2, dict(keep=3.2)), ('enhancements', 'rebound-shield', 4.2, dict(keep=3.2)))
+act('keeper',
+    ('dg_keeper', 'wake', 4.5), ('dg_keeper', 'sweep', 5, dict(skip=1.6, keep=3)), ('dg_keeper', 'slam', 5.2, dict(skip=1.8, keep=3)), ('dg_keeper', 'fall', 5.5, dict(skip=.3, keep=4.4, fade=(0, .7))))
+# 8. the dragon, and what it costs
 act('dragon',
-    ('pl_eyrie', 'eyrie', 4.5, dict(exposure=1.6, fade=(.6, 0))), ('pl_eyrie', 'nest', 4, dict(exposure=1.25, keep=3.6)), ('pl_eyrie', 'warn', 4.5, dict(exposure=1.15, keep=3.6)), ('trailer_own', 'dive', 6.5, dict(exposure=1.0)), ('pl_eyrie', 'beam', 4, dict(skip=.4, keep=3.4)), ('trailer_own', 'sweep', 6, dict(exposure=1.0, keep=3.4)), ('trailer_own', 'rake', 5, dict(exposure=1.0, keep=2.8)), ('trailer_own', 'death', 8, dict(skip=2, keep=5.6)),
+    ('pl_eyrie', 'eyrie', 4.5, dict(exposure=1.6, fade=(.6, 0))), ('pl_eyrie', 'nest', 4, dict(exposure=1.25, keep=3)), ('pl_eyrie', 'warn', 4.5, dict(exposure=1.15, keep=3.4)), ('trailer_own', 'dive', 6.5, dict(exposure=1.0)), ('pl_eyrie', 'beam', 4, dict(skip=.4, keep=3.2)), ('trailer_own', 'sweep', 6, dict(exposure=1.0, keep=3.4)), ('trailer_own', 'death', 8, dict(skip=2, keep=5.6)),
     ('pl_duskcap', 'dim', 4.6, dict(fade=(0, .9), card=[(.4, 3.6, 'Kill it, and its land dies with it.', 'L')])))
-# 8. and then
+# 9. and then: up, and from there all the way down
 act('sky',
     (None, 'opens', 3, dict(card=[(.5, 2.8, 'Then the sky opens.', 'C')])),
-    ('pl_sky', 'vent', 3.5, dict(exposure=0.8)), ('pl_sky', 'shoal', 3.5, dict(keep=3)), ('eco_sky', 'rays', 4), ('eco_sky', 'glide', 5, dict(keep=4)), ('pl_sky', 'halo', 3), ('pl_sky', 'eggs', 4, dict(keep=3.6)), ('pl_sky', 'moult', 3), ('hard_veil', 'stoop', 3.6), ('eco_sky', 'moons', 3), ('hard_veil', 'pair', 6, dict(keep=4.4)), ('ho_riding', 'soar', 5.5),
-    ('trailer_dive', 'through', 13, dict(card=[(.5, 2.7, 'One sky.', 'L'), (5.8, 7.8, 'One land.', 'L'), (9.6, 12, 'And all that lies below.', 'L')])),
-    ('pl_weather', 'sky', 3.2, dict(extra=BARE)), ('pl_weather', 'star', 4.6, dict(extra=BARE, keep=4)), ('ho_home', 'home', 4, dict(exposure=0.85, fade=(0, 1.2), card=[(.6, 3.4, 'Stay a while.', 'L')])),
-    (None, 'end', 9, dict(card=[(.5, 4.4, 'This is the End.', 'C'), (5, 8.8, CREDITS, 'E')])))
+    ('trailer_dive', 'charge', 3, dict(exposure=0.85, keep=2.3, extra=TEARS)), ('trailer_dive', 'launch', 3.4, dict(exposure=0.85, keep=3.1, extra=TEARS)),
+    ('pl_sky', 'shoal', 3.5, dict(keep=3)), ('eco_sky', 'glide', 5, dict(keep=3.8)), ('pl_sky', 'halo', 3), ('pl_sky', 'eggs', 4, dict(keep=3.2)), ('pl_nests', 'fight', 4.5, dict(keep=4)), ('hard_veil', 'stoop', 3.6), ('hard_veil', 'pair', 6, dict(keep=4.4)), ('ho_riding', 'soar', 5.5, dict(keep=4.8)),
+    ('trailer_dive', 'fall', 24.5, dict(count=DEPTH, card=[(.6, 3.6, 'One sky.', 'L'), (12.6, 15.2, 'One land.', 'L'), (18.4, 21.8, 'And all that lies below.', 'L')])))
+# 10. every star over home
+act('stars',
+    ('pl_weather', 'star', 4.6, dict(extra=BARE, keep=4)), ('trailer_night', 'raise', 4, dict(gamma=1.4, card=[(.5, 3.7, 'Every star in your sky is a place.', 'L')])), ('trailer_stars', 'scope', 5, dict(gamma=1.5, glass=1, keep=4.6)),
+    ('trailer_stars', 'lattice', 6, dict(gamma=1.35, keep=5.6)), ('trailer_stars', 'eye', 5, dict(gamma=1.35, keep=4.2)),
+    ('ho_home', 'home', 4, dict(exposure=0.85, fade=(0, 1.2), card=[(.6, 3.4, 'Stay a while.', 'L')])),
+    (None, 'end', 9.5, dict(card=[(.5, 4.6, 'This is the true End.', 'C'), (5.2, 9.3, CREDITS, 'E')])))
 
 # which piece plays from the start of which act: (piece, from its second, loudness, seconds of coming in, seconds early)
-MUSIC = dict(home=('alone_no_one_here', 3, 1.5, 0, 0), land=('inverted_upfall', 5, 1.1, 1, .5), life=('grove_grown_thick', 26, 1.05, 2, 1), first=('margin_they_remember', 6, .9, 2, 1), deep=('deep_no_floor', 7, 1, 1.5, .5),
-             halls=('fight_the_keeper', 56, .75, 3, 0), dragon=('fight_the_chain_breaks', 55, .8, 1.5, 0), sky=('sky_unchained', 60, 1.15, 2.5, 0))
+MUSIC = dict(home=('alone_no_one_here', 3, 1.5, 0, 0), land=('inverted_upfall', 5, 1.1, .6, .3), life=('grove_grown_thick', 26, 1.05, 2, 1), brew=('duskcap_under_the_caps', 20, 1.05, 2, .5), first=('margin_they_remember', 6, .9, 2, 1), deep=('deep_no_floor', 7, 1, 1.5, .5),
+             halls=('fight_stormfall', 30, .75, 2, 0), gear=('shelf_refraction', 20, 1, 1.5, .5), keeper=('fight_the_keeper', 56, .75, 1.5, 0), dragon=('fight_the_chain_breaks', 55, .8, 1.5, 0), sky=('sky_unchained', 60, 1.15, 2.5, 0), stars=('sky_loose_stars', 8, 1.15, 3, 1.5))
 
 
 def score(begins, length, acts=None):
