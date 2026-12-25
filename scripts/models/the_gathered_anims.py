@@ -389,6 +389,29 @@ def scream(t):
 clips["scream"] = stage.shoot(2.6, scream, loop=False, fps=26)
 
 
+# Somebody is right under it (1.7 s): it heaves up on its four long arms, ribs spread, and drops on them; the ribs shut at 0.7 s.
+def snap_shut(t):
+    p = pose()
+    up = window(t, 0.05, 0.5, 0.58, 0.68)
+    down = snap((0.6, 0.0), (0.7, 1.0))(t) * (1 - ss(1.1, 1.6, t))
+    q = math.sin(TAU * t / 0.08) * window(t, 0.7, 0.73, 0.9, 1.1)
+    pos(p, "body", 0.7 * q, 15 * up - 27 * down, 0)
+    rot(p, "body", -10 * up + 9 * down, 0, 1.5 * q)
+    rot(p, "chest", -8 * up + 12 * down, 0, 0)
+    rot(p, "neck", 20 * up + 34 * down, 0, 0)
+    for i in FACES:
+        rot(p, f"face_{i}", 14 * up + 8 * down, 0, 0)
+    jaws(p, 0.7 * up + 0.2 * down)
+    ribs(p, 0.6 * up, 1.6 * up)
+    for s, sx in SIDES:
+        arm(p, s, -20 * up + 46 * down, 30 * up - 8 * down, -34 * up - 30 * down, 10 * up + 30 * down)
+        fist(p, s, -0.9 * up + 0.9 * down)
+    return p
+
+
+clips["snap"] = stage.shoot(1.7, snap_shut, loop=False, fps=26)
+
+
 # It heard nothing, or far too much (5.0 s): all seven hands of whatever holds it up let go. It folds, its ribs fall open and the light
 # lies bare between them; from 4.0 s it gathers itself up again.
 def slump(t):

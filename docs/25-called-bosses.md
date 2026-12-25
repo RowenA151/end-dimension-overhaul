@@ -50,6 +50,7 @@ Seven of the First who faded in one ring and set into one another: horror, in th
 | --- | --- | --- |
 | One arm goes out 9.5 blocks and closes | 14 | Be off the line to your last noise |
 | It gropes: a flat hand, the other, then both together | 11, 11, 16 | Sneak away while it slaps at where you were |
+| Somebody right under it: it heaves up and drops its ribs on them | 15 | Get out from under as it rises |
 | The hush: it draws in its breath and listens for two and a half seconds | | Do not move or strike. If all is still, its ribs hang open and blows count double |
 | Heard in the hush, or with somebody right under it: it screams | 8, and thrown back | Hands come up under whoever made the noise, three times (10 each): keep moving |
 | From its second lost face: down into the ground and up under a noise | 17 | The ground shakes there for a second first |

@@ -73,6 +73,11 @@ public final class HushedShoalsSmoke {
             require(end.getBlockState(p).isSolidRender(end, p), "a hole at " + p.toShortString() + where);
         for (BlockPos p : BlockPos.betweenClosed(s.heart().offset(-r, 3, -r), s.heart().offset(r, 14, r))) if (end.getBlockState(p).is(ModGround.VOID_SLATE_BRICKS.get())) bricks++;
         require(bricks > 60, "only " + bricks + " bricks" + where);
+        // The Gathered is called here (boss/BossCalls): a shard hangs free at each of the seven places, and there is room for it to get up
+        require(new java.util.HashSet<>(s.places()).size() == 7, "two of the seven share a place" + where);
+        for (BlockPos p : s.places()) require(end.getBlockState(p).getCollisionShape(end, p).isEmpty(), "the place at " + p.toShortString() + " is inside " + end.getBlockState(p) + where);
+        var room = io.github.rowena151.endoverhaul.registry.ModBosses.THE_GATHERED.get().getDimensions().makeBoundingBox(s.heart().above().getBottomCenter());
+        require(end.noBlockCollision(null, room.deflate(0.05)), "no room for The Gathered" + where);
         int slabs = 0;
         StringBuilder gone = new StringBuilder();
         for (BlockPos p : s.trail()) {

@@ -187,14 +187,15 @@ public class TheGatheredGameTests {
             boolean quiet = t % 1000 > 520; // now noisy, now not a sound
             if (!quiet && t % 9 == 0) h.getLevel().gameEvent(p, GameEvent.STEP, p.position());
             if (t % 90 == 0) {
-                Vec3 to = h.absoluteVec(new Vec3(5 + t / 90 * 5 % 17, 1, 5 + t / 90 * 7 % 17));
+                Vec3 to = t % 270 == 180 ? g.position().add(1.8, 0, 0) : h.absoluteVec(new Vec3(5 + t / 90 * 5 % 17, 1, 5 + t / 90 * 7 % 17)); // at times right under it
                 p.moveTo(to.x, to.y, to.z);
                 p.connection.resetPosition();
             }
             h.assertTrue(g.actTicks() < 200 || g.act() == TheGathered.NONE, "stuck in act " + g.act());
         });
         h.succeedWhen(() -> {
-            Set<Integer> left = new HashSet<>(Set.of(TheGathered.GRASP, TheGathered.GROPE, TheGathered.HUSH, TheGathered.SCREAM, TheGathered.SLUMP, TheGathered.SINK, TheGathered.UNDER, TheGathered.RISE, TheGathered.SEEK));
+            Set<Integer> left = new HashSet<>(Set.of(TheGathered.SNAP, TheGathered.GRASP, TheGathered.GROPE, TheGathered.HUSH, TheGathered.SCREAM, TheGathered.SLUMP, TheGathered.SINK, TheGathered.UNDER,
+                    TheGathered.RISE, TheGathered.SEEK));
             left.removeAll(seen);
             h.assertTrue(left.isEmpty(), "in " + ticks[0] + " ticks it never did " + left);
             h.assertTrue(h.getBounds().inflate(3).contains(g.position()), "it left the place");

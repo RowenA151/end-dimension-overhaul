@@ -62,7 +62,7 @@ public final class ModBosses {
     public static final DeferredItem<DeferredSpawnEggItem> THE_GATHERED_SPAWN_EGG = egg("the_gathered", THE_GATHERED, 0x0D1D25, 0x3FE6D2);
 
     public static final DeferredBlock<GatheredHeartBlock> GATHERED_HEART = BLOCKS.register("gathered_heart",
-            () -> new GatheredHeartBlock(prize().mapColor(MapColor.COLOR_BLACK).sound(net.minecraft.world.level.block.SoundType.SCULK_CATALYST).lightLevel(s -> s.getValue(GatheredHeartBlock.FULL) ? 12 : 6)));
+            () -> new GatheredHeartBlock(prize().mapColor(MapColor.COLOR_BLACK).sound(ModSounds.WELL_SCULK).lightLevel(s -> s.getValue(GatheredHeartBlock.FULL) ? 12 : 6)));
     public static final DeferredItem<BlockItem> GATHERED_HEART_ITEM = item(GATHERED_HEART);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GatheredHeartBlock.Entity>> GATHERED_HEART_BE =
             BLOCK_ENTITIES.register("gathered_heart", () -> BlockEntityType.Builder.of(GatheredHeartBlock.Entity::new, GATHERED_HEART.get()).build(null));

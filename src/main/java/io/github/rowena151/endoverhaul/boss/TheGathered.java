@@ -66,12 +66,12 @@ public class TheGathered extends SummonedBoss {
     /** Its faces as model bones, in the order they go out; the great one last (scripts/models/the_gathered.py). */
     public static final String[] FACES = {"face_4", "face_3", "face_6", "face_5", "face_2", "face_1", "face_0"};
 
-    public static final int GRASP = 2, GROPE = 3, HUSH = 4, SCREAM = 5, SLUMP = 6, SINK = 7, UNDER = 8, RISE = 9, LOSE = 10, SEEK = 11;
+    public static final int GRASP = 2, GROPE = 3, HUSH = 4, SCREAM = 5, SLUMP = 6, SINK = 7, UNDER = 8, RISE = 9, LOSE = 10, SEEK = 11, SNAP = 12;
 
     /** Ticks into each act at which it lands, from its clip: a triggered clip is seen three ticks late (Anims.SEEN_AFTER). */
-    public static final int GRASP_LANDS = 22, SCREAM_LANDS = 12, RISE_LANDS = 15, HUSH_LISTENS = 20;
+    public static final int GRASP_LANDS = 22, SCREAM_LANDS = 12, RISE_LANDS = 15, SNAP_LANDS = 18, HUSH_LISTENS = 20;
     private static final int[] SLAPS = {19, 33, 51};
-    private static final int GRASP_ENDS = 42, GROPE_ENDS = 70, HUSH_ENDS = 70, SCREAM_ENDS = 54, SINK_ENDS = 32, RISE_ENDS = 37, LOSE_ENDS = 24, ARRIVE_ENDS = 114, DEATH_TICKS = 123, SEEKS = 80;
+    private static final int GRASP_ENDS = 42, GROPE_ENDS = 70, HUSH_ENDS = 70, SCREAM_ENDS = 54, SINK_ENDS = 32, RISE_ENDS = 37, LOSE_ENDS = 24, SNAP_ENDS = 36, ARRIVE_ENDS = 114, DEATH_TICKS = 123, SEEKS = 80;
     /** Ticks it stays under, and how long before it comes up the ground there is the ground it will come up through. */
     private static final int BELOW = 46, SET = 24;
     /** How far ahead the hand of its long arm closes, and its flat hands come down. */
@@ -158,7 +158,7 @@ public class TheGathered extends SummonedBoss {
         double far = at.distanceTo(getBoundingBox().getCenter());
         if (!isAlive() || isNoAi() || peaceful() || act() == ARRIVE || far > BossConfig.hears() || who != null && !canAttack(who)) return;
         if (who instanceof Player p && (p.isSpectator() || p.getAbilities().instabuild)) return;
-        if (blast && far < 14 && tickCount >= deafUntil && (act() == NONE || act() == SEEK || act() == HUSH || act() == GRASP || act() == GROPE)) {
+        if (blast && far < 14 && tickCount >= deafUntil && (act() == NONE || act() == SEEK || act() == HUSH || act() == GRASP || act() == GROPE || act() == SNAP)) {
             deafUntil = tickCount + BossConfig.deafenEvery();
             slump();
             return;
@@ -199,6 +199,7 @@ public class TheGathered extends SummonedBoss {
             case ARRIVE -> arriving(sl, t);
             case GRASP -> grasp(sl, t);
             case GROPE -> grope(sl, t);
+            case SNAP -> snap(sl, t);
             case HUSH -> hush(sl, t);
             case SCREAM -> scream(sl, t);
             case SLUMP -> {
@@ -285,9 +286,13 @@ public class TheGathered extends SummonedBoss {
         float off = Mth.abs(Mth.wrapDegrees(yawTo(noise) - getYRot()));
         if (level && far < 4.2 && tickCount >= screamAt) { // right under it
             calls.clear();
+            calls.add(noise);
             farCall = false;
-            screamAt = tickCount + 150;
+            screamAt = tickCount + 260;
             cry();
+        } else if (level && far < 3) {
+            begin(SNAP, "snap");
+            say(ModSounds.THE_GATHERED_DRAW, 1.6F, 0.8F);
         } else if (level && off < 40 && far >= 3 && far < 9.4 && random.nextInt(5) < 3) {
             begin(GROPE, "grope");
         } else if (level && off < 30 && far >= 3 && far < 11) {
@@ -338,6 +343,20 @@ public class TheGathered extends SummonedBoss {
             }
         }
         over(t, GRASP_ENDS);
+    }
+
+    // ---- its ribs, on whoever is under it
+
+    private void snap(ServerLevel sl, int t) {
+        if (t == SNAP_LANDS) {
+            say(ModSounds.THE_GATHERED_BITE, 2, 1);
+            Stir.burst(sl, position(), 0, 2.6, 1);
+            for (LivingEntity e : within(position(), BossConfig.snapRadius(), 4)) {
+                Vec3 away = e.position().subtract(position()).multiply(1, 0, 1).normalize();
+                strike(e, BossConfig.snapDamage(), new Vec3(away.x * 0.6, 0.35, away.z * 0.6));
+            }
+        }
+        over(t, SNAP_ENDS);
     }
 
     // ---- flat hands on wherever the noise was
@@ -627,7 +646,7 @@ public class TheGathered extends SummonedBoss {
             return state.setAndContinue(isAggressive() ? STANCE : IDLES.pick(this));
         }));
         controllers.add(Anims.manners(this, MODEL, false, (g, clip) -> !g.isAggressive() && g.act() == NONE, List.of()));
-        controllers.add(Anims.fightActions(this, MODEL, "arrive", "grasp_l", "grasp_r", "grope", "hush", "scream", "slump", "sink", "rise", "lose"));
+        controllers.add(Anims.fightActions(this, MODEL, "arrive", "snap", "grasp_l", "grasp_r", "grope", "hush", "scream", "slump", "sink", "rise", "lose"));
     }
 
     @Override

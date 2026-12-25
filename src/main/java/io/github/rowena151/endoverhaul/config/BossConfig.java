@@ -11,7 +11,7 @@ public final class BossConfig {
             GATHERED_XP, GATHERED_REST, GATHERED_HEARS, GATHERED_LISTENS, GATHERED_LOSES, GATHERED_HUSH, GATHERED_SINK, GATHERED_BARE, GATHERED_DARK, GATHERED_DEAF, HAND_WARNS, HAND_HOLDS;
     private static ModConfigSpec.DoubleValue PER_FIGHTER, MEND, CRAB_HEALTH, CRAB_ARMOR, CRAB_SPEED, CRAB_SLAM, CRAB_SLAM_RADIUS, CRAB_SWEEP, CRAB_SWEEP_REACH, CRAB_GRAB, CRAB_TOSS_UP,
             CRAB_TOSS_BACK, CRAB_SPIN, CRAB_SPIN_SPEED, CRAB_HURL, CRAB_HURL_RADIUS, CRAB_SHELL, CRAB_SHUT, CRAB_OPEN,
-            GATHERED_HEALTH, GATHERED_ARMOR, GATHERED_SPEED, GATHERED_GRASP, GATHERED_GROPE, GATHERED_BOTH, GATHERED_SCREAM, GATHERED_SCREAM_RADIUS, GATHERED_RISE, GATHERED_RISE_RADIUS,
+            GATHERED_HEALTH, GATHERED_ARMOR, GATHERED_SPEED, GATHERED_GRASP, GATHERED_GROPE, GATHERED_BOTH, GATHERED_SCREAM, GATHERED_SNAP, GATHERED_SNAP_RADIUS, GATHERED_SCREAM_RADIUS, GATHERED_RISE, GATHERED_RISE_RADIUS,
             GATHERED_HAND, GATHERED_OPEN, HEART_XP, HEART_BEACON_XP;
     private static ModConfigSpec.BooleanValue HEART_KEEPS;
 
@@ -63,6 +63,8 @@ public final class BossConfig {
         GATHERED_GRASP = b.comment("Damage of its long arm closing on somebody.").defineInRange("graspDamage", 14.0, 0.0, 1000.0);
         GATHERED_GROPE = b.comment("Damage of one hand coming down on a noise, and of both at once.").defineInRange("gropeDamage", 11.0, 0.0, 1000.0);
         GATHERED_BOTH = b.defineInRange("bothHandsDamage", 16.0, 0.0, 1000.0);
+        GATHERED_SNAP = b.comment("Damage of its ribs shutting on whoever is right under it.").defineInRange("snapDamage", 15.0, 0.0, 1000.0);
+        GATHERED_SNAP_RADIUS = b.defineInRange("snapRadius", 3.4, 0.0, 16.0);
         GATHERED_HUSH = b.comment("Ticks between two hushes, in which it stands still and listens for whoever moves (0: never).").defineInRange("hushEvery", 460, 0, 12000);
         GATHERED_SCREAM = b.comment("Damage of its scream to whoever stands next to it.").defineInRange("screamDamage", 8.0, 0.0, 1000.0);
         GATHERED_SCREAM_RADIUS = b.defineInRange("screamRadius", 5.5, 0.0, 32.0);
@@ -150,6 +152,14 @@ public final class BossConfig {
     public static double gropeDamage() { return get(GATHERED_GROPE, 11.0); }
     public static double bothHandsDamage() { return get(GATHERED_BOTH, 16.0); }
     public static int hushEvery() { return get(GATHERED_HUSH, 460); }
+    public static double snapDamage() {
+        return get(GATHERED_SNAP, 15.0);
+    }
+
+    public static double snapRadius() {
+        return get(GATHERED_SNAP_RADIUS, 3.4);
+    }
+
     public static double screamDamage() { return get(GATHERED_SCREAM, 8.0); }
     public static double screamRadius() { return get(GATHERED_SCREAM_RADIUS, 5.5); }
     public static double handDamage() { return get(GATHERED_HAND, 10.0); }
