@@ -106,7 +106,7 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
             t, g = s['more']['wind']; air = load(where('minecraft:sounds/item/elytra/elytra_loop.ogg')); k = int(.5 * RATE); n = int((e - b - t + .4) * RATE); long = np.zeros((n + len(air), *air.shape[1:]), np.float32)
             up = np.linspace(0, 1, k, dtype=np.float32).reshape(-1, *[1] * (air.ndim - 1)); one = air.copy(); one[:k] *= np.sqrt(up); one[-k:] *= np.sqrt(up[::-1])
             for i in range(0, n, len(one) - k): long[i:i + len(one)] += one[:len(long) - i]
-            lay(b + t, long[:n], g, g, e)
+            lay(b + t, long, g, g, e - .3)
         if s['more'].get('black'): continue
         d = folder(s); hush = s['more'].get('hush', 1); t0 = s['more'].get('skip', 0) + json.load(open(f'{d}/shot.json'))['t'][0]; slow = float(s['more'].get('slow', 1))
         rows = [] if s['more'].get('quiet') else list(csv.reader(open(f'{d}/sounds.tsv'), delimiter='\t'))
