@@ -99,8 +99,8 @@ public final class BroodGifts {
     }
 
     private static boolean bring(ServerLevel level, Homes.Home h, BlockPos pos) {
-        BlockPos spot = beside(level, pos);
         if (h.kind == HomeKind.ELDER_WYRM) {
+            BlockPos spot = beside(level, pos);
             if (spot == null) return false;
             // tended: its parent gives it away, and nobody comes for whoever takes it
             level.setBlock(spot, ModWyrms.WYRM_EGG.get().defaultBlockState().setValue(WyrmEggBlock.TENDED, true), Block.UPDATE_ALL);
@@ -109,10 +109,10 @@ public final class BroodGifts {
         }
         YoungDragon d = ModYoungDragons.YOUNG_DRAGON.get().create(level);
         if (d == null) return false;
-        Vec3 at = Vec3.atBottomCenterOf(spot == null ? pos.above() : spot);
         d.setBreed(h.kind);
-        d.moveTo(at.x, at.y, at.z, level.random.nextFloat() * 360, 0);
         d.raise(pos);
+        Vec3 at = d.roomBy(pos);
+        d.moveTo(at.x, at.y, at.z, level.random.nextFloat() * 360, 0);
         if (!level.addFreshEntity(d)) return false;
         h.young = d.getUUID();
         EndOverhaul.LOGGER.debug("The nest {} has an Eyas", h.key);
