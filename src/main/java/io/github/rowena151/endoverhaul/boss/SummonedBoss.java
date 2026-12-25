@@ -26,12 +26,14 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -298,6 +300,47 @@ public abstract class SummonedBoss extends Monster implements SafeGeoEntity, Man
     @Override
     public boolean isPushable() {
         return false;
+    }
+
+    /** Too big to walk into: whoever stands in it is moved out, on their own client, where a player's movement is worked out. */
+    private void shoveOut() {
+        for (Player p : level().players()) {
+            if (!p.isLocalPlayer() || p.isSpectator() || p.isPassenger() || p.noPhysics || p.getY() > getBoundingBox().maxY || p.getBoundingBox().maxY < getY()) continue;
+            double r = yBodyRot * Mth.DEG_TO_RAD, dx = p.getX() - getX() + Math.sin(r) * bulkAhead(), dz = p.getZ() - getZ() - Math.cos(r) * bulkAhead(), far = Math.hypot(dx, dz);
+            double in = bulk() + p.getBbWidth() / 2 - far;
+            if (in <= 0) continue;
+            double by = Math.min(0.35, in) / Math.max(1e-3, far);
+            p.move(MoverType.SELF, new Vec3(dx * by, 0, dz * by));
+        }
+    }
+
+    /** Its body as a round one, seen from above: how far from its middle nobody can come, and how far ahead of its feet that middle is. */
+    protected double bulk() {
+        return getBbWidth() / 2;
+    }
+
+    protected double bulkAhead() {
+        return 0;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide || !isAlive()) return;
+        if (solid()) shoveOut();
+        // the game tells whoever it picks up how to dismount; they can't
+        if (actTicks() < 5 && getFirstPassenger() instanceof Player p && p.isLocalPlayer()) p.displayClientMessage(Component.empty(), true);
+    }
+
+    /** Whoever it holds is no rider: no hearts of its own on their screen. */
+    @Override
+    public boolean showVehicleHealth() {
+        return false;
+    }
+
+    /** Whether nobody can stand in it now. */
+    protected boolean solid() {
+        return act() != ARRIVE || actTicks() > 55;
     }
 
     @Override

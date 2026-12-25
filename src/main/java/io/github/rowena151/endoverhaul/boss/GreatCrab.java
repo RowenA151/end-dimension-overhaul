@@ -94,7 +94,7 @@ public class GreatCrab extends SummonedBoss {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 320).add(Attributes.MOVEMENT_SPEED, 0.33).add(Attributes.ATTACK_DAMAGE, 18).add(Attributes.ARMOR, 6)
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 400).add(Attributes.MOVEMENT_SPEED, 0.33).add(Attributes.ATTACK_DAMAGE, 18).add(Attributes.ARMOR, 6)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.FOLLOW_RANGE, 48).add(Attributes.STEP_HEIGHT, 2.1);
     }
 
@@ -221,7 +221,7 @@ public class GreatCrab extends SummonedBoss {
     /** At its foe: straight at them where it can walk, round about where it can't. It turns on the spot when they are at its feet. */
     private void approach(ServerLevel sl, LivingEntity foe, double far) {
         getLookControl().setLookAt(foe, 12, 20);
-        if (far < 4.2) {
+        if (far < 5) {
             getNavigation().stop();
             face(foe.position(), 0, 5);
             return;
@@ -611,6 +611,11 @@ public class GreatCrab extends SummonedBoss {
             rest = 10;
             done();
         }
+    }
+
+    @Override
+    protected double bulk() {
+        return 3.1;
     }
 
     @Override

@@ -21,7 +21,7 @@ public final class BossConfig {
         MEND = b.comment("Share of its health it then heals each second.").defineInRange("mendShare", 0.02, 0.0, 1.0);
 
         b.comment("The Great Crab: a house of Bone Blocks with a Dragon Head on top calls it.").push("greatCrab");
-        CRAB_HEALTH = b.defineInRange("health", 320.0, 1.0, 10000.0);
+        CRAB_HEALTH = b.defineInRange("health", 400.0, 1.0, 10000.0);
         CRAB_ARMOR = b.defineInRange("armor", 6.0, 0.0, 30.0);
         CRAB_SPEED = b.defineInRange("movementSpeed", 0.33, 0.0, 1.0);
         CRAB_XP = b.defineInRange("xp", 500, 0, 10000);
@@ -71,7 +71,7 @@ public final class BossConfig {
     public static int mendAfter() { return get(MEND_AFTER, 400); }
     public static double mendShare() { return get(MEND, 0.02); }
 
-    public static double crabHealth() { return get(CRAB_HEALTH, 320.0); }
+    public static double crabHealth() { return get(CRAB_HEALTH, 400.0); }
     public static double crabArmor() { return get(CRAB_ARMOR, 6.0); }
     public static double crabSpeed() { return get(CRAB_SPEED, 0.33); }
     public static int crabXp() { return get(CRAB_XP, 500); }

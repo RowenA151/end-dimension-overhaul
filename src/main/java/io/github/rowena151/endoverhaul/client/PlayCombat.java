@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
  * Dev-only: the {@link PlayTour} scenes that try the combat gear on a platform over the End's void, case after case with the real
  * keys: {@code combat_bench} (damage against a target that stands still), {@code combat_sling}, {@code combat_gear},
  * {@code combat_brew}, {@code combat_fray}, {@code combat_struck} and {@code combat_swim} (peaceful creatures hit once, or fought to the end) and
- * {@code combat_duels} (everything that attacks, one on one). Each case logs one CASE line: how long, what each creature lost, how far it was moved, what it had on it,
+ * {@code combat_duels} (everything that attacks, one on one) and {@code combat_crab} (the Great Crab). Each case logs one CASE line: how long, what each creature lost, how far it was moved, what it had on it,
  * what the player lost and what lay about after.
  */
 final class PlayCombat {
@@ -99,6 +99,7 @@ final class PlayCombat {
             case "combat_struck" -> PlayCombat::struck;
             case "combat_swim" -> PlayCombat::swim;
             case "combat_duels" -> PlayCombat::duels;
+            case "combat_crab" -> PlayCombat::crab;
             default -> PlayCombat::fray;
         };
         list.run();
@@ -253,6 +254,20 @@ final class PlayCombat {
         }
         for (String who : all) for (int i = often.isEmpty() ? 1 : often.getOrDefault(who.replaceAll(".*:", ""), 0); i > 0; i--)
                 add("duel: " + who.replaceAll(".*:", ""), "minecraft:diamond_sword", "", 900, () -> foe(who), PlayCombat::strike);
+    }
+
+    /** The Great Crab, called by its house: fought with a sword from wherever one happens to stand, then only shot at. */
+    private static void crab() {
+        Runnable called = () -> {
+            BlockPos door = MID.offset(9, 0, 0);
+            for (int side = -1; side <= 1; side++) for (int up = 0; up < 3; up++) if (side != 0 || up == 2) level().setBlockAndUpdate(door.offset(0, up, side), Blocks.BONE_BLOCK.defaultBlockState());
+            level().setBlockAndUpdate(door.above(3), Blocks.DRAGON_HEAD.defaultBlockState());
+            Mob c = io.github.rowena151.endoverhaul.boss.BossCalls.crab(level(), door.above(3), player());
+            tallies.put(c, new Tally(c));
+            mark = c.getId();
+        };
+        add("the Great Crab, sword", "minecraft:diamond_sword", "", 3600, called, PlayCombat::strike);
+        add("the Great Crab, bow", "minecraft:bow", "minecraft:arrow 64", 1200, called, draw(20, 3.0, 0.05));
     }
 
     /** The Overfull Brewer: a wild one let come, shot, held, settled; one's own among monsters. */
