@@ -13,7 +13,7 @@ final class OnBack {
 
     static void set(JsonObject shot, double t, double start, float partial) {
         if (!shot.has("back")) return;
-        TrueWyrm w = TrueWyrm.all(true).stream().filter(o -> !o.isRemoved()).findFirst().orElse(null);
+        TrueWyrm w = TrueWyrm.all(true).stream().filter(o -> !o.isRemoved()).max(java.util.Comparator.comparingInt(net.minecraft.world.entity.Entity::getId)).orElse(null) /* the last to come */;
         if (w == null) return;
         for (var k : shot.getAsJsonObject("back").entrySet()) {
             Actor a = Director.cast.get(k.getKey());

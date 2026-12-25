@@ -59,10 +59,11 @@ public class AnticGameTests {
             tag.putInt("Phase", 1);
             mob.load(tag);
         }
-        if (mob instanceof ClusterDragon || mob instanceof SkyDragon || mob instanceof YoungDragon) { // or it flies off
+        if (mob instanceof ClusterDragon || mob instanceof SkyDragon || mob instanceof YoungDragon || mob instanceof io.github.rowena151.endoverhaul.boss.TrueWyrm) { // or it flies off
             Vec3 at = mob.position();
             h.onEachTick(() -> mob.setPos(at));
         }
+        if (mob instanceof io.github.rowena151.endoverhaul.boss.TrueWyrm) p.setGameMode(net.minecraft.world.level.GameType.CREATIVE); // it fights whoever can be fought
         List<Antic> left = new ArrayList<>(Antics.of(type));
         String[] seen = {"nothing"};
         h.onEachTick(() -> {

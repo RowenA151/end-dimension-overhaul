@@ -260,15 +260,21 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
         }
         // so far along its body, and so far aside, that only a way straight up or down is left between them and that place: one who
         // jumps stays over it, and one who stands where it climbs or leans does not slide
-        double side = 0, high = 0;
-        for (int i = 0; i < 6; i++) {
+        double side = 0, high = 0, go = 0.9, last = 0;
+        for (int i = 0; i < 24; i++) {
             spot(behind, 1, s);
             double h = WyrmRules.back(behind), dx = at.x - s.x - s.ux * h, dz = at.z - s.z - s.uz * h, rx = s.rx(), rz = s.rz();
             double by = s.fx * rz - s.fz * rx; // how upright it is there
             if (Math.abs(by) < 0.35) by = by < 0 ? -0.35 : 0.35;
             side = (s.fx * dz - s.fz * dx) / by;
             high = at.y - s.y - s.uy * h - side * s.ry() + h;
-            if (i < 5) behind = Mth.clamp(behind - (dx * rz - dz * rx) / by * 0.9, 0, WyrmRules.LENGTH);
+            double step = (dx * rz - dz * rx) / by;
+            if (Math.abs(step) < 0.005) break;
+            if (step * last < 0) go = Math.max(0.1, go * 0.6); // it went past: where its body twists, its back turns away under each step
+            last = step;
+            double next = Mth.clamp(behind - step * go, 0, WyrmRules.LENGTH);
+            if (next == behind) break; // off its nose or its tail
+            behind = next;
         }
         return new double[] {behind, side, high};
     }

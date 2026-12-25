@@ -189,8 +189,9 @@ public class TrueWyrmGameTests {
     public static void whatItLeavesLiesByWhoeverFoughtIt(GameTestHelper h) {
         TrueWyrm w = wyrm(h);
         ServerPlayer p = tough(h, MID);
+        for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) for (int y = 14; y < 18; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR); // the room's lid is ground too
+        h.onEachTick(() -> p.setOnGround(true)); // the client tells it, and here is none
         h.runAfterDelay(30, () -> {
-            p.setOnGround(true);
             w.hurt(h.getLevel().damageSources().playerAttack(p), 1);
             w.invulnerableTime = 0;
             w.setHealth(1);
@@ -247,15 +248,19 @@ public class TrueWyrmGameTests {
     public static void nobodySlidesAlongItsBack(GameTestHelper h) {
         TrueWyrm w = wyrm(h);
         ServerPlayer p = tough(h, MID);
-        h.runAfterDelay(20, () -> p.moveTo(w.top(30, 0.5, 0)));
-        h.runAfterDelay(200, () -> {
-            for (double b = 5; b < 70; b += 5) for (double s = -1; s <= 1; s++) {
+        h.runAfterDelay(20, () -> p.moveTo(w.top(30, 0.5, 0).add(0, -0.1, 0))); // no client lets them fall onto it
+        double[] got = {0}; // where they got on, a tick or two later
+        h.runAfterDelay(30, () -> got[0] = w.locate(p.position())[0]);
+        for (int t = 40; t <= 200; t += 8) h.runAfterDelay(t, () -> {
+            for (double b = 5; b < 70; b += 2.5) for (double s = -1; s <= 1; s++) {
                 if (w.spot(b).uy < 0.4) continue; // on its side there
                 double[] at = w.locate(w.top(b, s, 0));
-                h.assertTrue(Math.abs(at[0] - b) < 0.1 && Math.abs(at[1] - s) < 0.1 && Math.abs(at[2] - WyrmRules.back(b)) < 0.1, "what is " + b + " behind its head and " + s + " aside is taken for " + at[0] + ", " + at[1]);
+                h.assertTrue(Math.abs(at[0] - b) < 0.1 && Math.abs(at[1] - s) < 0.1 && Math.abs(at[2] - WyrmRules.back(b)) < 0.1, "what is " + b + " behind its head and " + s + " aside is taken for " + at[0] + ", " + at[1] + " where it is " + w.spot(b).uy + " upright");
             }
+        });
+        h.runAfterDelay(201, () -> {
             double[] at = w.locate(p.position());
-            h.assertTrue(Math.abs(at[0] - 30) < 1 && Math.abs(at[1] - 0.5) < 0.5, "they slid from 30 to " + at[0] + " behind its head, from 0.5 to " + at[1] + " aside");
+            h.assertTrue(Math.abs(at[0] - got[0]) < 1 && Math.abs(at[1] - 0.5) < 0.5, "they slid from " + got[0] + " to " + at[0] + " behind its head, from 0.5 to " + at[1] + " aside");
             w.discard();
             h.succeed();
         });

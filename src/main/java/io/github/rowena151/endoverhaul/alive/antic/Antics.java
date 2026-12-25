@@ -234,7 +234,7 @@ public final class Antics {
         public boolean canUse() {
             if (mob.tickCount > askedUntil) asked = null;
             if (asked != null) {
-                Player p = mob.level().getNearestPlayer(mob, 48);
+                Player p = mob.level().getNearestPlayer(mob, Math.max(48, sight + 4));
                 if (p == null || !free(mob)) return false;
                 who = p;
                 next = asked;
