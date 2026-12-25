@@ -1753,6 +1753,25 @@ public final class ClientTour {
             if (in) p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), face, -6);
         }));
         STOPS.add(new Stop("lattice-ride-2", List.of(), 30));
+        // Third person, the inventory, a pop-up and a chat line are all asked for: the shot must show the sky alone.
+        STOPS.add(new Stop("lattice-ride-locked", List.of("say A line of chat"), 16, () -> {
+            int[] ticks = {0};
+            perTick = () -> {
+                if (++ticks[0] > 6 && (mc.screen != null || mc.options.getCameraType() != net.minecraft.client.CameraType.FIRST_PERSON))
+                    EndOverhaul.LOGGER.warn("TOUR LATTICE LOCK broken: screen {}, view {}", mc.screen, mc.options.getCameraType());
+            };
+            mc.execute(() -> {
+                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+                mc.getToasts().addToast(new net.minecraft.client.gui.components.toasts.SystemToast(
+                        net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.PERIODIC_NOTIFICATION, net.minecraft.network.chat.Component.literal("A pop-up"), null));
+                if (mc.player != null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                boolean byHand = mc.screen != null;
+                // And by the real keys, which the next tick acts on.
+                for (var key : List.of(mc.options.keyInventory, mc.options.keyAdvancements, mc.options.keyTogglePerspective))
+                    net.minecraft.client.KeyMapping.click(key.getKey());
+                EndOverhaul.LOGGER.info("TOUR LATTICE LOCK in the Lattice {}, inventory open {}", LatticeClient.inLattice(), byHand);
+            });
+        }));
         STOPS.add(new Stop("lattice-ride-look", List.of(), 16, () -> perTick = ClientTour::lookAtPassingWell));
         STOPS.add(new Stop("lattice-ride-star", List.of(), 16, () -> perTick = () -> lookAtFixedStar(false)));
         STOPS.add(new Stop("lattice-ride-star-open", List.of(), 16, () -> perTick = () -> lookAtFixedStar(true)));
