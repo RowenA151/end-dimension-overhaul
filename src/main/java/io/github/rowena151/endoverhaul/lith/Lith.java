@@ -154,6 +154,11 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
         return entityData.get(DATA_MODE);
     }
 
+    /** Under way, and well. */
+    public boolean adrift() {
+        return mode() == DRIFTING && !entityData.get(DATA_LIMPING);
+    }
+
     private void setMode(int mode) {
         if (mode() == mode) return;
         // leaving a shore it heaves itself up off it (an action over the drift it blends into)
@@ -207,6 +212,7 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
             if (entityData.get(DATA_LIMPING)) return state.setAndContinue(LIMP);
             return state.setAndContinue((laden() ? DRIFTS : SWIMS).pick(this));
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, true, (l, clip) -> l.adrift() && !l.laden(), java.util.List.of()));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "undock", "settle", "greet"));
     }
 
@@ -399,6 +405,7 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
         lessons.tick();
         if (!(level() instanceof ServerLevel sl) || isDeadOrDying()) return; // crumbling on the shore it was put on
         if (io.github.rowena151.endoverhaul.anim.Anims.tourPose(this) != null) return; // a dev tour's laneless model
+        if (laneId == 0 && isAddedToLevel()) ownLane(sl); // put here without being spawned
         LithLanes lanes = LithLanes.get(sl);
         LithLanes.Lane lane = lanes.lane(laneId);
         if (lane == null || !lane.alive()) {
@@ -692,22 +699,24 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
             net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.MobSpawnType type,
             @Nullable net.minecraft.world.entity.SpawnGroupData data) {
         net.minecraft.world.entity.SpawnGroupData out = super.finalizeSpawn(level, difficulty, type, data);
-        if (laneId == 0 && level.getLevel() instanceof ServerLevel sl) {
-            Player near = sl.getNearestPlayer(this, 8.0);
-            float facing = near != null ? near.getYRot() : getYRot();
-            Vec3 dir = Vec3.directionFromRotation(0.0F, facing);
-            Vec3 a = position(), b = a.add(dir.scale(EndOverhaulConfig.lithEggLaneLength()));
-            long now = sl.getGameTime();
-            LithLanes lanes = LithLanes.get(sl);
-            LithVariant[] all = LithVariant.values();
-            LithLanes.Lane lane = lanes.add(a, b, all[random.nextInt(all.length)], (float) EndOverhaulConfig.lithHealth(), now - GROW_TICKS);
-            lane.placed = true;
-            lane.held = now - LithPath.clockFor(lane.length(), EndOverhaulConfig.lithSpeed(), EndOverhaulConfig.lithPause(), 0.0, true);
-            lanes.changed();
-            bind(lane, now);
-            lane.entity = getUUID();
-        }
+        if (laneId == 0 && level.getLevel() instanceof ServerLevel sl) ownLane(sl);
         return out;
+    }
+
+    private void ownLane(ServerLevel sl) {
+        Player near = sl.getNearestPlayer(this, 8.0);
+        float facing = near != null ? near.getYRot() : getYRot();
+        Vec3 dir = Vec3.directionFromRotation(0.0F, facing);
+        Vec3 a = position(), b = a.add(dir.scale(EndOverhaulConfig.lithEggLaneLength()));
+        long now = sl.getGameTime();
+        LithLanes lanes = LithLanes.get(sl);
+        LithVariant[] all = LithVariant.values();
+        LithLanes.Lane lane = lanes.add(a, b, all[random.nextInt(all.length)], (float) EndOverhaulConfig.lithHealth(), now - GROW_TICKS);
+        lane.placed = true;
+        lane.held = now - LithPath.clockFor(lane.length(), EndOverhaulConfig.lithSpeed(), EndOverhaulConfig.lithPause(), 0.0, true);
+        lanes.changed();
+        bind(lane, now);
+        lane.entity = getUUID();
     }
 
     @Override

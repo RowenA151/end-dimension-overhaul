@@ -157,6 +157,7 @@ public final class CrystalHollowGameTests {
             } finally {
                 rule.set(was, h.getLevel().getServer());
             }
+            h.setBlock(nest, Blocks.AIR); // a later test beside this one would find a nest to sleep at
         });
     }
 }

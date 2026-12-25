@@ -54,6 +54,8 @@ public class ChimeCrawler extends SeamCrawler {
     /** The Choir Tree sang it to sleep: a blow wakes it, as it does not from a mere ring of amethyst. */
     private boolean sungAsleep;
     private int burstCooldown = 40;
+    /** Its part in the pack's hunt. Made as its goals are, so there is none on the client. */
+    ChimePack hunt;
     /** Ticks left of the ringing before its burst (0: not ringing). */
     private int humming;
 
@@ -77,11 +79,14 @@ public class ChimeCrawler extends SeamCrawler {
 
     @Override
     protected boolean mayBite() {
-        return hushed <= 0 && humming <= 0 && super.mayBite();
+        return hushed <= 0 && humming <= 0 && !hunt.out() && super.mayBite();
     }
 
     @Override
     protected void addAttackGoals() {
+        hunt = new ChimePack(this);
+        hunt.addGoals();
+        moveControl = new ChimePack.Sidle(this);
         goalSelector.addGoal(3, new BurstGoal(this));
         goalSelector.addGoal(3, new net.minecraft.world.entity.ai.goal.TemptGoal(this, 1.1, s -> s.is(Items.AMETHYST_SHARD), false) {
             @Override
@@ -91,7 +96,6 @@ public class ChimeCrawler extends SeamCrawler {
         });
         goalSelector.addGoal(3, new CalledGoal(this));
         goalSelector.addGoal(4, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0));
-        goalSelector.addGoal(4, new CircleGoal(this));
     }
 
     // ---- tuned: somebody's ----
@@ -231,7 +235,7 @@ public class ChimeCrawler extends SeamCrawler {
     }
 
     /** The others of its pack within {@code range} blocks of it. */
-    private java.util.List<ChimeCrawler> pack(double range) {
+    java.util.List<ChimeCrawler> pack(double range) {
         return level().getEntitiesOfClass(ChimeCrawler.class, getBoundingBox().inflate(range), e -> e != this && e.isAlive() && e.distanceToSqr(this) <= range * range);
     }
 
@@ -239,11 +243,12 @@ public class ChimeCrawler extends SeamCrawler {
     public int burst() {
         if (!(level() instanceof ServerLevel sl)) return 0;
         double r = CrawlerCombatConfig.burstRadius();
+        hunt.burst();
         playAction("burst");
         playSound(ModSounds.CHIME_CRAWLER_BURST.get(), 1.5F, 1.0F);
         shed(sl, r, 40);
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.defaultBlockState()), getX(), getY() + 0.8, getZ(), 40, 0.4, 0.3, 0.4, 0.2);
-        int echo = Math.min(CrawlerCombatConfig.burstEchoMax(), pack(r).size());
+        int echo = Math.min(CrawlerCombatConfig.burstEchoMax(), pack(CrawlerCombatConfig.burstEchoRange()).size());
         float damage = (float) (CrawlerCombatConfig.burstDamage() + CrawlerCombatConfig.burstEcho() * echo);
         int n = 0;
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r),
@@ -261,6 +266,10 @@ public class ChimeCrawler extends SeamCrawler {
             double a = random.nextDouble() * Math.PI * 2, up = random.nextDouble() * 0.5, v = r * (0.05 + 0.05 * random.nextDouble());
             level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.8, getZ(), 0, Math.cos(a) * v, up * v, Math.sin(a) * v, 1);
         }
+    }
+
+    void shed(int n) {
+        if (level() instanceof ServerLevel sl) shed(sl, 3, n);
     }
 
     /** Its ringing seen on its body: glints on its crystals, more and more of them, and the ground round it shivering harder ({@code done} 0 to 1). */
@@ -286,7 +295,7 @@ public class ChimeCrawler extends SeamCrawler {
         public boolean canUse() {
             LivingEntity t = crawler.getTarget();
             double reach = CrawlerCombatConfig.burstTrigger();
-            return reach > 0 && crawler.burstCooldown <= 0 && crawler.hushed <= 0 && !crawler.isHatchling() && crawler.onGround() && fair(t)
+            return reach > 0 && crawler.burstCooldown <= 0 && crawler.hushed <= 0 && !crawler.hunt.out() && !crawler.isHatchling() && crawler.onGround() && fair(t)
                     && crawler.distanceToSqr(t) <= reach * reach && crawler.hasLineOfSight(t)
                     && AttackTurns.claim(crawler, t, CrawlerCombatConfig.burstWindup());
         }
@@ -345,63 +354,80 @@ public class ChimeCrawler extends SeamCrawler {
         level().playSound(null, blockPosition(), ModSounds.CHIME_CRAWLER_BREAK.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
     }
 
-    // ---- the circling ----
+    // ---- the pack ----
 
-    /** Are there already {@code biters} of the pack nearer the target than it? Then it keeps its distance. */
+    /** Is it not its turn: are {@code biters} of the pack at the target or before it in line? Then it keeps its distance. */
     public boolean shouldCircle() {
-        LivingEntity t = getTarget();
-        int biters = CrawlerCombatConfig.biters();
-        if (biters <= 0 || !fair(t)) return false;
-        double mine = distanceToSqr(t), near = CrawlerCombatConfig.circleRadius() + 3;
-        if (mine > near * near) return false;
-        int ahead = 0;
-        for (ChimeCrawler c : pack(near * 2)) {
-            if (c.getTarget() != t || c.hushed()) continue;
-            double d = c.distanceToSqr(t);
-            if (d < mine || d == mine && c.getId() < getId()) ahead++;
-        }
-        return ahead >= biters;
+        return hunt.waits();
     }
 
-    /** Round its target at {@code circleRadius}, one way or the other, while others bite. */
-    static final class CircleGoal extends Goal {
-        private final ChimeCrawler crawler;
-        private int look;
+    /** It has its turn: it goes in for a bite. */
+    public boolean hasTurn() {
+        return hunt.hasTurn();
+    }
 
-        CircleGoal(ChimeCrawler crawler) {
-            this.crawler = crawler;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
-        }
+    /** A blow broke its note, and it staggers. */
+    public boolean isStaggering() {
+        return hunt.staggering();
+    }
 
-        @Override
-        public boolean canUse() {
-            if (--look > 0) return false;
-            look = reducedTickDelay(10);
-            return crawler.shouldCircle();
-        }
+    /** It runs from the broken note, or clings to a wall away from it. */
+    public boolean isScattering() {
+        return hunt.scattering();
+    }
 
-        @Override
-        public boolean canContinueToUse() {
-            if (--look > 0) return crawler.getTarget() != null;
-            look = reducedTickDelay(10);
-            return crawler.shouldCircle();
-        }
+    /** It has stopped dead or shows its crystals to somebody who came on the pack. */
+    public boolean isNoticing() {
+        return hunt.noticing();
+    }
 
-        @Override
-        public void tick() {
-            LivingEntity t = crawler.getTarget();
-            if (t == null) return;
-            crawler.getLookControl().setLookAt(t, 30.0F, 30.0F);
-            if (!crawler.getNavigation().isDone()) return;
-            double r = CrawlerCombatConfig.circleRadius();
-            double a = Math.atan2(crawler.getZ() - t.getZ(), crawler.getX() - t.getX()) + ((crawler.getId() & 1) == 0 ? 0.7 : -0.7);
-            crawler.getNavigation().moveTo(t.getX() + Math.cos(a) * r, t.getY(), t.getZ() + Math.sin(a) * r, 1.0);
-        }
+    /** One of several, so {@link #notice} is how it meets a player. */
+    public boolean inPack() {
+        return hunt.packed();
+    }
 
-        @Override
-        public void stop() {
-            crawler.getNavigation().stop();
-        }
+    /**
+     * It and those near it stop dead, then turn to {@code who} one after another with their crystals up, as they do by
+     * themselves when a player comes on them. False if it is alone or busy. For films and tests.
+     */
+    public boolean notice(LivingEntity who) {
+        return hunt.notice(who);
+    }
+
+    @Override
+    protected void bitten(boolean hit) {
+        hunt.bitten(hit);
+    }
+
+    @Override
+    protected boolean sizingUp() {
+        return hunt.noticing() || super.sizingUp();
+    }
+
+    @Override
+    protected String sideways(boolean left) {
+        return left ? "sidle_left" : "sidle_right";
+    }
+
+    void act(String clip) {
+        playAction(clip);
+    }
+
+    void unact(String clip) {
+        stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, clip);
+    }
+
+    void unmood(String clip) {
+        stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.MOOD, clip);
+    }
+
+    /** Sideways, its face to its target ({@link ChimePack.Sidle}); null: no more of that. */
+    void step(@org.jetbrains.annotations.Nullable net.minecraft.world.phys.Vec3 way, double speed) {
+        ((ChimePack.Sidle) moveControl).go(way, speed);
+    }
+
+    void cling(boolean on) {
+        clingHere(on);
     }
 
     /** Called: it walks right up to the amethyst that rang (going back to its place would stop at the edge of it), or gives up after a while. */
@@ -463,7 +489,7 @@ public class ChimeCrawler extends SeamCrawler {
 
     @Override
     public boolean isFrozen() {
-        return hushed > 0 || super.isFrozen();
+        return hushed > 0 || hunt != null && (hunt.staggering() || !hunt.led() && super.isFrozen());
     }
 
     @Override
@@ -475,7 +501,10 @@ public class ChimeCrawler extends SeamCrawler {
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && sungAsleep) hushed = 0;
-        if (hit && amount >= CrawlerCombatConfig.burstBreakDamage()) breakNote();
+        if (hit && humming > 0 && amount >= CrawlerCombatConfig.burstBreakDamage()) {
+            breakNote();
+            hunt.broken(source.getEntity() instanceof LivingEntity e ? e : null);
+        }
         if (hit && !isTuned() && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof ChimeCrawler)) chime(attacker);
         return hit;
     }
@@ -496,6 +525,7 @@ public class ChimeCrawler extends SeamCrawler {
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) return;
+        hunt.tick();
         if (hushed > 0) hushed--;
         else sungAsleep = false;
         if (burstCooldown > 0) burstCooldown--;
@@ -567,7 +597,9 @@ public class ChimeCrawler extends SeamCrawler {
 
     @Override
     protected io.github.rowena151.endoverhaul.anim.BlowController<SeamCrawler> actions() {
-        return actions("hum", "burst");
+        var c = actions(ChimePack.ACTIONS);
+        c.triggerableAnim("brace", ChimePack.braced(MODEL));
+        return c;
     }
 
     @Override

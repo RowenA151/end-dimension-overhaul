@@ -38,13 +38,15 @@ final class Overlays {
     }
 
     private final Function<String, MotionClip> clips;
-    private final List<String> habits;
+    /** What it does for no reason, and what it does about somebody near ({@code alive/antic}): both give way, but only the second is worth leaving off the first for. */
+    private final List<String> habits, manners;
     private final List<Overlay> all = new ArrayList<>();
     private List<BodyMotion.Begun> begun = new ArrayList<>();
 
-    Overlays(Function<String, MotionClip> clips, List<String> habits) {
+    Overlays(Function<String, MotionClip> clips, List<String> habits, List<String> manners) {
         this.clips = clips;
         this.habits = habits;
+        this.manners = manners;
     }
 
     /** Lays a one-shot over whatever it is doing. A second blow of the same kind close on the first is weaker. */
@@ -75,9 +77,21 @@ final class Overlays {
         return now;
     }
 
-    /** What it was about to do of its own accord, it leaves. */
+    /** What it was about to do of its own accord, or to be seen, it leaves. */
     void dropHabits() {
+        dropIdling();
+        for (Overlay o : all) if (!o.held && manners.contains(o.clip.name())) o.wanted = false;
+    }
+
+    /** Only what it did for no reason. */
+    void dropIdling() {
         for (Overlay o : all) if (!o.held && habits.contains(o.clip.name())) o.wanted = false;
+    }
+
+    /** Whether it is in the middle of something it does about somebody. */
+    boolean minding() {
+        for (Overlay o : all) if (!o.held && o.wanted && manners.contains(o.clip.name())) return true;
+        return false;
     }
 
     /** One blow ends in another: {@code name} makes way at once, in the time the next takes to come in. */

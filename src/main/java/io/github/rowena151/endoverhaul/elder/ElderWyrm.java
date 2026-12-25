@@ -81,7 +81,8 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
     public static final String MODEL = "elder_wyrm";
     /** Its links and how it swims, and what it does of its own accord while it hangs about ({@link SerpentMotion}): all of it slower than a young one's. */
     public static final SerpentMotion.Nature NATURE = new SerpentMotion.Nature(20, 0.3125F, 5.6F, 24, 0.9F, 4.5F, 1,
-            List.of("look_around", "look_around", "stretch", "preen", "rub", "nod", "nod", "shake", "tail_flick", "yawn"), 8);
+            List.of("look_around", "look_around", "stretch", "preen", "rub", "nod", "nod", "shake", "tail_flick", "yawn"), 8,
+            List.of("sail_heed", "antler_greet", "whisker_scent", "eyes_wonder", "spread_sail"));
     /** The one-shots the server can trigger, and those its client adds. */
     private static final String[] ACTIONS = {"eat", "refuse", "tame", "hurt", "hum", "peer", "rebuke"};
     private static final List<String> CALLS = List.of("eat", "refuse", "tame", "hurt", "flinch_left", "flinch_right", "hum", "peer", "rebuke", "carry");
@@ -710,6 +711,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
         if (tickCount % 20 == 0 && !HomeTie.keep(this)) return;
         if (grudge != null) nurse();
         rebuke.tick(sl);
+        io.github.rowena151.endoverhaul.alive.antic.GreatAntics.meet(this);
         if (!flyMode && isOrderedToSit()) navigation.stop();
         if (entityData.get(DATA_BOOST) != boostLeft && boostLeft == 0) entityData.set(DATA_BOOST, 0);
         if (stirLeft > 0) stirLeft--;
@@ -839,6 +841,9 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
         controllers.add(MotionCalls.carrier(this, MODEL, move -> {
             if (curled || !move.equals("peer")) calls.add(move, random.nextBoolean());
         }, ACTIONS));
+        controllers.add(MotionCalls.manners(this, clip -> MODEL, move -> {
+            if (!curled) calls.add(move, false); // coiled, it only lifts its head
+        }));
     }
 
     /** Client: the one-shots its next frame lays over what it is doing. */

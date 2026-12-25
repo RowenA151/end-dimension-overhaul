@@ -116,6 +116,15 @@ public class Tideray extends WaterKin {
         return goal == null ? Vec3.ZERO : toward(goal, speed());
     }
 
+    /** Whoever has it come along keeps it off the reef for that long. */
+    @Override
+    public void call(Vec3 at, Vec3 look, int ticks, double fast) {
+        if (resting()) return;
+        settling = false;
+        turnAt = Math.max(turnAt, tickCount + ticks + 60);
+        super.call(at, look, ticks, fast);
+    }
+
     @Override
     protected boolean touching() {
         return settling || resting();

@@ -36,10 +36,12 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
 
     /** The Eyrie Sovereign's ways (client/DragonPoser plays it): beats, cruising speed, and what it does for no reason. */
     public static final DragonMotion.Nature SOVEREIGN = new DragonMotion.Nature(
-            2.0F, 1.45F, 16, 2.0F, java.util.List.of("look_about", "shift_feet", "tail_sweep", "yawn", "wing_stretch", "sniff", "preen", "shake", "scratch"), 7);
+            2.0F, 1.45F, 16, 2.0F, java.util.List.of("look_about", "shift_feet", "tail_sweep", "yawn", "wing_stretch", "sniff", "preen", "shake", "scratch"), 7,
+            java.util.List.of("loom_heed", "eye_peek", "old_greet", "outstare_snort", "left_peek", "right_peek"));
     /** The Ragwing's: a quicker beat, and it is never still for long. */
     public static final DragonMotion.Nature RAGWING = new DragonMotion.Nature(
-            1.4F, 1.05F, 15, 2.2F, java.util.List.of("look_about", "listen", "listen", "sniff", "gnaw", "bristle", "scratch", "shake", "shift_feet", "yawn", "tail_sweep", "wing_stretch"), 4.5F);
+            1.4F, 1.05F, 15, 2.2F, java.util.List.of("look_about", "listen", "listen", "sniff", "gnaw", "bristle", "scratch", "shake", "shift_feet", "yawn", "tail_sweep", "wing_stretch"), 4.5F,
+            java.util.List.of("slink_heed", "snatch_scent", "scrape_greet", "broadside_rattle", "nestle_groom", "left_perk", "right_perk"));
     /** What either is told to do over whatever it is doing. */
     private static final java.util.List<String> CALLS = java.util.List.of("hurt", "flinch_left", "flinch_right", "shed_scale", "spit", "perch_roar", "replant",
             "roar_air", "breath_air", "stagger", "stagger_air", "hesitate", "recoil", "talons");
@@ -219,9 +221,33 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (entityData.get(PLAYING) != playing) entityData.set(PLAYING, playing);
         byte beat = (byte) attacks.beat().ordinal();
         if (entityData.get(BEAT) != beat) entityData.set(BEAT, beat);
+        upFor = entityData.get(RESTING) || flyingPose() ? 0 : upFor + 1;
+        // an End dragon's goals are never asked: the only one it has is what it does about people (alive/antic)
+        if (calm() && !isDeadOrDying() && !attacking() && !isStaggered()) {
+            if ((tickCount + getId()) % 2 == 0) goalSelector.tick(); // as vanilla does: asked every other tick
+            else goalSelector.tickRunningGoals(false);
+            io.github.rowena151.endoverhaul.alive.antic.GreatAntics.meet(this);
+        } else if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null) goalSelector.getAvailableGoals().forEach(g -> {
+            if (g.isRunning()) g.stop();
+        });
         if (tickCount % LOOK_EVERY == 0) lookAround(server);
         // vanilla's scan breathes on anyone within 20 blocks once it has run a second: a calm dragon only looks at them
         if (calm() && getPhaseManager().getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
+    }
+
+    /** Server: ticks it has been up on its feet. */
+    private int upFor;
+    /** Ticks its clips take to get it on its feet, and to growl at someone. */
+    private static final int GOT_UP = 70, GROWLED = 62;
+
+    /** Server: standing on its perch at peace, with nothing under way that a small show for somebody would cut into. */
+    public boolean atEase() {
+        return calm() && upFor > GOT_UP && level().getGameTime() - warnedAt > GROWLED;
+    }
+
+    /** Server: on the wing at peace, on its rounds. */
+    public boolean cruising() {
+        return calm() && flyingPose() && getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN;
     }
 
     /** Server: takes in who is near. Public for tests, which hold its other ticks. */
@@ -258,6 +284,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     private net.minecraft.world.entity.Entity eyesOn(ServerLevel server, DragonMood mood, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.player.Player near) {
         if (isDeadOrDying() || isStaggered() || mood == DragonMood.ASLEEP || attacks.diving()) return gaze.fix(null);
         if (mood == DragonMood.WARN || mood == DragonMood.REST_WATCH) return gaze.fix(near);
+        var minds = io.github.rowena151.endoverhaul.alive.antic.GreatAntics.minds(this);
+        if (minds != null && mood != DragonMood.FIGHTING) return gaze.fix(minds);
         if (mood != DragonMood.FIGHTING) return gaze.glance(this, io.github.rowena151.endoverhaul.config.DragonMoodConfig.WATCH.get(), LOOK_EVERY);
         var victim = attacks.victim();
         if (victim != null && victim.isAlive() && victim.level() == server) return gaze.fix(victim);
@@ -320,6 +348,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         // DragonPoser poses it: this only carries the server's one-shots to the client
         controllers.add(io.github.rowena151.endoverhaul.anim.MotionCalls.carrier(this, "cluster_dragon", this::call, ACTIONS));
+        controllers.add(io.github.rowena151.endoverhaul.anim.MotionCalls.manners(this, clip -> RAGWING.manners().contains(clip) ? "wild_dragon" : "cluster_dragon", this::call));
     }
 
     @Override

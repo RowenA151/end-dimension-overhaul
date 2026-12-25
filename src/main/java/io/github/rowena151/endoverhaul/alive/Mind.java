@@ -67,9 +67,19 @@ public final class Mind {
 
     /** Free for company: nothing to flee, fight, court or carry, and its own business done. */
     public boolean free() {
+        return free0() && !tempted(mob);
+    }
+
+    /** The same, whatever a player holds out to it. */
+    private boolean free0() {
         return mob.isAlive() && burst == null && danger == null && dread == null && mob.getTarget() == null && !mob.isLeashed() && !mob.isPassenger() && !mob.isVehicle()
                 && !mob.isInFluidType() && !(mob instanceof net.minecraft.world.entity.animal.Animal a && a.isInLove()) && mob.hurtTime == 0
-                && nature.free().test(mob) && !tempted(mob);
+                && nature.free().test(mob);
+    }
+
+    /** {@link #free}, awake, and with nobody: neither greeting, playing, listening nor lying down. */
+    public boolean idle() {
+        return friend == null && chase == null && sound == null && !bedward && !dozing() && free0();
     }
 
     /** Whether a player near enough to tempt it holds something it eats: food comes before company. */

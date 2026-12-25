@@ -37,7 +37,11 @@ final class FilmHerds {
 
     static void stops(ServerLevel end, List<String> onlys, VisualPassTour.Sink sink) {
         for (Herd h : HERDS) if (wanted(onlys, "film-herd-" + h.name() + "-")) herd(end, h, sink);
+        FilmChimes.add(end, onlys, sink);
         if (wanted(onlys, "film-pod-")) pod(end, sink);
+        if (wanted(onlys, "film-anticdrifter-")) anticDrifter(end, sink);
+        if (wanted(onlys, "film-anticvaulters-")) anticFresh(end, "anticvaulters", "endoverhaul:vaulter", 3.4, sink, "dash_play", "topple_play", "after_wonder", "arch_glad");
+        if (wanted(onlys, "film-anticgrazer-")) anticFresh(end, "anticgrazer", "endoverhaul:breath_grazer", 5, sink, "sail_display", "loop_play", "guard_ruffle", "bow_gust", "gape_taste", "roll_wonder", "bank_sail");
         if (wanted(onlys, "film-podmeet-")) podMeet(end, sink);
         if (wanted(onlys, "film-burst-")) burst(end, sink);
         if (wanted(onlys, "film-moths-")) moths(end, sink);
@@ -47,16 +51,20 @@ final class FilmHerds {
         if (wanted(onlys, "film-lithlife-")) lithLife(end, sink);
         meet(end, onlys, "lift", "minecraft:enderman", "", "endoverhaul:scutter", "", 5, 290, sink);
         meet(end, onlys, "stroke", "minecraft:enderman", "", "endoverhaul:breath_grazer", "", 6, 240, sink);
-        meet(end, onlys, "vault", "endoverhaul:vaulter", "", "endoverhaul:breath_grazer", "", 9, 220, sink);
-        meet(end, onlys, "pounce", "endoverhaul:vaulter", ",Age:-24000", "endoverhaul:tear_cube", ",Size:0", 5, 300, sink);
-        meet(end, onlys, "regard", "endoverhaul:peeled", "", "minecraft:enderman", "", 6, 300, sink);
+        meet(end, onlys, "vault", "endoverhaul:vaulter", "", "endoverhaul:breath_grazer", "", 8, 300, sink);
+        meet(end, onlys, "pounce", "endoverhaul:vaulter", ",Age:-24000", "endoverhaul:tear_cube", ",Size:0", 5, 330, sink);
+        meet(end, onlys, "regard", "endoverhaul:peeled", "", "minecraft:enderman", "", 6, 340, sink);
         meet(end, onlys, "remember", "endoverhaul:custodian", "", "endoverhaul:peeled", "", 6, 300, sink);
         meet(end, onlys, "shell", "endoverhaul:shellless_shulker", "", "minecraft:shulker", "", 5, 300, sink);
+        meet(end, onlys, "wake", "endoverhaul:scutter", "", "endoverhaul:breath_grazer", "", 6, 330, sink);
         meet(end, onlys, "orbs", "endoverhaul:chorus_moth", "", "endoverhaul:breath_grazer", "", 7, 260, sink);
-        meet(end, onlys, "prod", "endoverhaul:seam_crawler", "", "endoverhaul:knucklebone", "", 5, 260, sink);
+        meet(end, onlys, "prod", "endoverhaul:seam_crawler", "", "endoverhaul:knucklebone", "", 5, 330, sink);
+        meet(end, onlys, "teach", "endoverhaul:seam_crawler", "", "endoverhaul:seam_crawler", "", 4, 350, sink);
+        meet(end, onlys, "comb", "endoverhaul:chorus_crawler", "", "endoverhaul:chorus_crawler", ",Age:-24000", 3.6, 260, sink);
+        meet(end, onlys, "creep", "endoverhaul:chorus_crawler", "", "endoverhaul:chorus_moth", "", 4.2, 460, sink);
         meet(end, onlys, "ferry", "endoverhaul:tear_frog", "", "endoverhaul:knucklebone", "", 5, 400, sink);
-        meet(end, onlys, "lead", "endoverhaul:hushed_peeled", "", "endoverhaul:peeled", "", 8, 560, sink);
-        meet(end, onlys, "reach", "endoverhaul:peeled", "", "endoverhaul:void_mote", "", 6, 420, sink);
+        meet(end, onlys, "lead", "endoverhaul:hushed_peeled", "", "endoverhaul:peeled", "", 8, 800, sink);
+        meet(end, onlys, "reach", "endoverhaul:peeled", "", "endoverhaul:void_mote", "", 6, 660, sink);
         meet(end, onlys, "snap", "endoverhaul:chorus_moth", "", "endoverhaul:tear_frog", "", 4, 420, sink);
         meet(end, onlys, "settle", "endoverhaul:chorus_moth", "", "endoverhaul:stilled", ",Free:1b,Worn:0b", 6, 480, sink);
         meet(end, onlys, "lamp", "endoverhaul:chorus_moth", "", "endoverhaul:wick", ",Open:1b", 5, 300, sink);
@@ -66,21 +74,49 @@ final class FilmHerds {
         meet(end, onlys, "mirror", "minecraft:armadillo", "", "endoverhaul:scutter", "", 4, 480, sink);
         meet(end, onlys, "hearth", "minecraft:cat", "", "endoverhaul:wick", ",Open:1b", 5, 300, sink);
         meet(end, onlys, "flower", "minecraft:iron_golem", "", "endoverhaul:stilled", ",Free:1b,Worn:0b", 7, 320, sink);
-        meet(end, onlys, "kin", "endoverhaul:the_first", "", "endoverhaul:stilled", ",Free:1b,Worn:0b", 7, 360, sink);
+        meet(end, onlys, "kin", "endoverhaul:the_first", "", "endoverhaul:stilled", ",Free:1b,Worn:0b", 8, 330, sink);
+        meet(end, onlys, "kin_lamp", "endoverhaul:the_first", "", "endoverhaul:wick", ",Open:1b", 8, 330, sink);
         meet(end, onlys, "bob", "endoverhaul:scutter", "", "endoverhaul:puffwisp", "", 6, 360, sink);
         meet(end, onlys, "lean", "endoverhaul:scutter", "", "endoverhaul:yoked", ",Open:1b,Loaded:0b,Kneeling:1b", 7, 360, sink);
-        meet(end, onlys, "whack", "endoverhaul:vaulter", ",Age:-24000", "endoverhaul:shardmole", "", 8, 420, sink);
+        meet(end, onlys, "whack", "endoverhaul:vaulter", ",Age:-24000", "endoverhaul:shardmole", "", 6, 480, sink);
         meet(end, onlys, "duet", "endoverhaul:tear_frog", "", "minecraft:frog", "", 4, 420, sink);
         meet(end, onlys, "house", "endoverhaul:shellless_shulker", "", "endoverhaul:knucklebone", "", 5, 300, sink);
         meet(end, onlys, "brew", "endoverhaul:chorus_moth", "", "endoverhaul:end_brewer", ",BrewState:1,BrewTicks:2000,Potion:\"minecraft:swiftness\"", 5, 560, sink);
         meet(end, onlys, "nose", "minecraft:fox", "", "endoverhaul:scutter", "", 5, 330, sink);
         if (wanted(onlys, "film-uses-")) uses(end, sink);
+        // by role, and awake: an "antic-" film brings a creature as it is made
+        antics(end, onlys, "wellkeeper", "endoverhaul:the_first", ",Role:\"wellkeeper\"", sink, "vessel_heed", "stoop");
+        antics(end, onlys, "mender", "endoverhaul:the_first", ",Role:\"mender\"", sink, "mend_look", "shard_shy");
+        antics(end, onlys, "gatherer", "endoverhaul:the_first", ",Role:\"gatherer\"", sink, "glean", "reach_near");
+        antics(end, onlys, "wayfinder", "endoverhaul:the_first", ",Role:\"wayfinder\"", sink, "lantern_lift");
+        antics(end, onlys, "mourner", "endoverhaul:the_first", ",Role:\"mourner\"", sink, "veil_lift");
+        antics(end, onlys, "elder", "endoverhaul:the_first", ",Role:\"elder\"", sink, "elder_halo");
+        antics(end, onlys, "keeper", "endoverhaul:threshold_keeper", ",Phase:1", sink, "bar_way", "visor_open", "slack_arm");
+        antics(end, onlys, "peeled", "endoverhaul:peeled", "", sink, "want_block", "shy_back");
+        // of no domain: the film's ground may lie in a dead one, and there it falls apart
+        antics(end, onlys, "custodian", "endoverhaul:custodian", ",Domain:" + io.github.rowena151.endoverhaul.city.EndCities.NO_DOMAIN + "L", sink, "bar_way", "knee_salute", "stoop_look");
+        antics(end, onlys, "yoked-free", "endoverhaul:yoked", ",Open:1b,Loaded:0b", sink, "heave_up", "deep_bow", "basket_dip");
+        antics(end, onlys, "wick-free", "endoverhaul:wick", ",Open:1b", sink, "lead_on", "flame_dip", "cap_hop");
+        antics(end, onlys, "stilled-free", "endoverhaul:stilled", ",Free:1b,Worn:0b", sink, "arms_wide", "knee_down", "free_stare_shield");
+        if (wanted(onlys, "film-ward-")) ward(end, sink);
         if (wanted(onlys, "film-led-")) led(end, sink);
+        for (String id : List.of("tideray", "bellfish", "deepwisp", "reedlance")) if (wanted(onlys, "film-school-" + id + "-")) shoal(end, id, true, sink);
+        for (String id : List.of("moonfish", "skylance", "skyray", "gloamfish")) if (wanted(onlys, "film-school-" + id + "-")) shoal(end, id, false, sink);
+        if (wanted(onlys, "film-meet-race-")) race(end, sink);
+        if (wanted(onlys, "film-crabantics-")) crab(end, sink);
+        if (wanted(onlys, "film-crabvisit-")) crabVisit(end, sink);
+        if (wanted(onlys, "film-crabmeet-")) crabMeet(end, sink);
+        if (wanted(onlys, "film-crabdread-")) crabDread(end, sink);
+        if (wanted(onlys, "film-raspantics-")) rasp(end, sink);
         if (wanted(onlys, "film-own-")) own(end, sink);
         if (wanted(onlys, "film-work-")) work(end, sink);
         if (wanted(onlys, "film-gather-")) gather(end, sink);
         if (wanted(onlys, "film-wildbrewers-")) wildBrewers(end, sink);
         if (wanted(onlys, "film-brewerday-")) brewerDay(end, sink);
+        side(end, onlys, "overfull", "end_brewer", ",BrewState:2,Clumps:1,Potion:\"minecraft:swiftness\",Overfull:1b", 0, 4.2, io.github.rowena151.endoverhaul.alive.antic.BrewAntics.OVERFULL, sink);
+        side(end, onlys, "ready", "end_brewer", ",BrewState:2,Clumps:3,Potion:\"minecraft:night_vision\"", 0, 3.6, io.github.rowena151.endoverhaul.alive.antic.BrewAntics.READY, sink);
+        side(end, onlys, "giant", "puffwisp", "", 5, 15, io.github.rowena151.endoverhaul.alive.antic.BrewAntics.GIANT, sink);
+        if (wanted(onlys, "film-callover-")) callOver(end, sink);
         if (wanted(onlys, "film-crabs-")) crabs(end, sink);
         if (wanted(onlys, "film-rasps-")) rasps(end, sink);
         if (wanted(onlys, "film-raspride-")) raspRide(end, sink);
@@ -178,6 +214,57 @@ final class FilmHerds {
             say("breach", up);
         });
         sink.add(n + "bolt", List.of(), 120, () -> pod.get(1).pod().bolt(pod.get(1).position().add(0, 0, -3)));
+        end(n, sink);
+    }
+
+    /** What a Void Drifter does about a player, on the tears ({@code antic-void_drifter} films it on dry land, where it does none of it). */
+    private static void anticDrifter(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-anticdrifter-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        var it = new io.github.rowena151.endoverhaul.entity.VoidDrifter[1];
+        // it takes no notice of a spectator: the player stands on a block nobody sees
+        water(end, n, 3.6, -8, sink, () -> {
+            for (BlockPos p : BlockPos.betweenClosed(x - 26, y - 3, z - 7, x + 26, y + 12, z + 30)) {
+                boolean rim = Math.abs(p.getX() - x) == 26 || p.getZ() == z - 7 || p.getZ() == z + 30;
+                end.setBlock(p, p.getY() >= y ? Blocks.AIR.defaultBlockState() : rim || p.getY() < y - 2 ? Blocks.END_STONE.defaultBlockState()
+                        : io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), 2);
+            }
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) end.setBlock(new BlockPos(x + dx, y + 1, z - 8 + dz), Blocks.BARRIER.defaultBlockState(), 2);
+            it[0] = (io.github.rowena151.endoverhaul.entity.VoidDrifter) FilmTour.bring(end, "endoverhaul:void_drifter", ",Large:1b", x + 3, z + 3, 100);
+        });
+        sink.add(n + "set2", List.of("gamemode creative @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 2) + " " + (z - 7.5) + " 0 12"), 30, () -> {
+            FilmTour.follow(it[0]);
+            FilmTour.roll("anticdrifter");
+        });
+        for (var a : io.github.rowena151.endoverhaul.alive.antic.Antics.of(io.github.rowena151.endoverhaul.registry.ModDrifters.VOID_DRIFTER.get())) sink.add(n + a.clip(), List.of(), a.ticks() + (a.clip().startsWith("gather") ? 90 : 40), () -> {
+            it[0].setDeltaMovement(Vec3.ZERO);
+            it[0].moveTo(x + 3, it[0].getY(), z + 3, 110, 0);
+            it[0].swimTo(110, 60);
+            say("drifter " + a.clip() + " (" + a.cue() + ")", io.github.rowena151.endoverhaul.alive.antic.Antics.ask(it[0], a.clip()));
+        });
+        sink.add(n + "back", List.of("gamemode spectator @s"), 2, () -> {});
+        end(n, sink);
+    }
+
+    /** What young and tamed Vaulters, and Grazers, do about a player; a new one for each, so none has wandered off ({@code antic-vaulter} has a wild grown one). */
+    private static void anticFresh(ServerLevel end, String name, String type, double back, VisualPassTour.Sink sink, String... clips) {
+        String n = "film-" + name + "-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        sink.add(n + "set", List.of("tick rate 20", "gamemode creative @s", "clear @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + y + " " + (z + 1.5 - back) + " 0 8"), 30, () -> stage(end, 14));
+        for (String clip : clips) {
+            boolean own = clip.equals("arch_glad"), grown = own || type.endsWith("grazer");
+            sink.add(n + clip, List.of("tick rate 10"), 105, () -> {
+                cast.forEach(Entity::discard);
+                cast.clear();
+                var m = (PathfinderMob) FilmTour.bring(end, type, grown ? "" : ",Age:-24000", x + 0.5, z + 1.5, 200);
+                cast.add(m);
+                if (own) ((io.github.rowena151.endoverhaul.entity.Vaulter) m).tame(end.players().getFirst());
+                FilmTour.follow(m);
+                if (clip.equals(clips[0])) FilmTour.roll(name);
+                say(name + " " + clip, io.github.rowena151.endoverhaul.alive.antic.Antics.ask(m, clip));
+            });
+        }
+        sink.add(n + "back", List.of("gamemode spectator @s"), 2, () -> {});
         end(n, sink);
     }
 
@@ -386,18 +473,69 @@ final class FilmHerds {
         String n = "film-meet-" + name + "-";
         if (!wanted(onlys, n)) return;
         int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
-        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 0.4) + " " + (z + 0.5 - dist) + " 0 8"), 30, () -> stage(end, 10));
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 0.4) + " " + (z + 0.5 - dist) + " 0 8"), 30, () -> {
+            stage(end, 10);
+            if (who.endsWith("the_first")) still(end);
+        });
         sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
             FilmTour.fixed = new Vec3(x + 0.5, y + 1.3, z + 1.0);
             cast.clear();
             cast.add((PathfinderMob) FilmTour.bring(end, who, whoNbt, x - 3.5, z + 1, -90));
             other = FilmTour.bring(end, whom, whomNbt, x + 2.5, z + 1, 90);
+            if (List.of("vault", "pounce", "whack", "regard", "lead", "reach", "kin", "kin_lamp").contains(name)) FilmTour.follow(name.equals("vault") ? other : cast.get(0)); // these go about
+            if (name.equals("teach")) ((io.github.rowena151.endoverhaul.crawler.SeamCrawler) other).setHatchling(true);
+            if (name.equals("creep")) ((io.github.rowena151.endoverhaul.prey.ChorusMoth) other).setResting(true);
         });
         sink.add(n + "meet", List.of(), ticks, () -> {
             FilmTour.roll("meet-" + name);
             say(name, io.github.rowena151.endoverhaul.alive.Encounters.ask(cast.get(0), name, other));
         });
         end(n, sink);
+    }
+
+    /** The domain over the set is given up: from a living one a First phases out, or is caught and turns. */
+    private static void still(ServerLevel end) {
+        var d = io.github.rowena151.endoverhaul.domain.Domains.livingAt(end, FilmTour.X, FilmTour.Z);
+        if (d != null) io.github.rowena151.endoverhaul.domain.DomainRegistry.get(end.getServer()).setState(d, io.github.rowena151.endoverhaul.domain.DomainState.ABANDONED, end.getGameTime());
+    }
+
+    /** What {@code who} does about a player, one after the other, done to the camera: {@code show-<name>}. */
+    private static void antics(ServerLevel end, List<String> onlys, String name, String who, String nbt, VisualPassTour.Sink sink, String... clips) {
+        String n = "film-show-" + name + "-";
+        if (!wanted(onlys, n)) return;
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        double back = who.endsWith("keeper") ? 8 : 7.5;
+        sink.add(n + "set", List.of("tick rate 20", "gamemode creative @s", "clear @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + y + " " + (z + 1.0 - back) + " 0 8"), 30, () -> {
+            stage(end, 14);
+            still(end);
+        });
+        sink.add(n + "roll", List.of("tick rate 10"), 30, () -> {
+            other = FilmTour.bring(end, who, nbt, x + 0.5, z + 1.5, 160);
+            FilmTour.fixed = null;
+            FilmTour.follow(other);
+            FilmTour.roll("show-" + name);
+        });
+        for (String clip : clips) sink.add(n + clip, List.of(), 130, () -> say(name + " " + clip, io.github.rowena151.endoverhaul.alive.antic.Antics.ask(other, clip)));
+        sink.add(n + "cut", List.of("tick rate 20", "gamemode spectator @s"), 5, FilmTour::cut);
+    }
+
+    /** A Shellward awake, then shut at its post: peeking, caught at it, bowed to. */
+    private static void ward(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-ward-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        sink.add(n + "set", List.of("tick rate 20", "gamemode creative @s", "clear @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + y + " " + (z - 3.0) + " 0 8"), 30, () -> stage(end, 14));
+        sink.add(n + "roll", List.of("tick rate 10"), 45, () -> {
+            other = FilmTour.bring(end, "endoverhaul:shellward", "", x + 0.5, z + 1.5, 160);
+            FilmTour.fixed = null;
+            FilmTour.follow(other);
+            FilmTour.roll("ward");
+        });
+        for (String clip : List.of("dormant_bow", "dormant_peek")) sink.add(n + clip, List.of(), clip.endsWith("peek") ? 175 : 85, () -> say(clip, ((io.github.rowena151.endoverhaul.entity.Shellward) other).showAtPost(clip)));
+        sink.add(n + "peek2", List.of(), 70, () -> say("peek, to be caught", ((io.github.rowena151.endoverhaul.entity.Shellward) other).showAtPost("dormant_peek")));
+        sink.add(n + "caught", List.of(), 50, () -> io.github.rowena151.endoverhaul.alive.antic.Antics.play(other, "dormant_caught", 34));
+        sink.add(n + "wake", List.of(), 70, () -> ((io.github.rowena151.endoverhaul.entity.Shellward) other).wake(null));
+        for (String clip : List.of("rear_up", "lid_bow", "stare_back")) sink.add(n + clip, List.of(), 100, () -> say(clip, io.github.rowena151.endoverhaul.alive.antic.Antics.ask(other, clip)));
+        sink.add(n + "cut", List.of("tick rate 20", "gamemode spectator @s"), 5, FilmTour::cut);
     }
 
     private static net.minecraft.world.entity.Mob other;
@@ -492,6 +630,192 @@ final class FilmHerds {
             FilmTour.follow(ray);
         });
         sink.add(n + "race", List.of(), 340, () -> io.github.rowena151.endoverhaul.alive.Encounters.ask((net.minecraft.world.entity.PathfinderMob) who[0], "race", fish.get(0)));
+        end(n, sink);
+    }
+
+    /** Water {@code deep} blocks deep behind glass, or none of it. */
+    private static void tank(ServerLevel end, int deep) {
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        for (BlockPos p : BlockPos.betweenClosed(x - 9, y, z - 7, x + 9, y + 9, z + 11)) {
+            boolean wall = p.getX() == x - 9 || p.getX() == x + 9 || p.getZ() == z - 7 || p.getZ() == z + 11;
+            end.setBlock(p, (deep == 0 || !wall && p.getY() >= y + deep ? Blocks.AIR : wall ? Blocks.GLASS : Blocks.WATER).defaultBlockState(), 2);
+        }
+    }
+
+    /** What swims, five of them, and all that one of them does about a player, done to the camera; what a shoal does as one runs through the rest. */
+    private static void shoal(ServerLevel end, String id, boolean wet, VisualPassTour.Sink sink) {
+        String n = "film-school-" + id + "-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        List<Mob> fish = new ArrayList<>();
+        sink.add(n + "set", List.of("tick rate 20", "gamemode creative @s", "clear @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + y + " " + (z - 3.5) + " 0 8", "effect give @s minecraft:water_breathing infinite 0 true", "effect give @s minecraft:night_vision infinite 0 true"), 40, () -> {
+            stage(end, 14);
+            if (wet) tank(end, 7);
+        });
+        sink.add(n + "roll", List.of("tick rate 10"), 30, () -> {
+            fish.clear();
+            for (int i = 0; i < 5; i++) {
+                Mob m = FilmTour.bring(end, "endoverhaul:" + id, "", x + 0.5 + (i + 1) / 2 * (i % 2 == 0 ? 1.7 : -1.7), z + 1 + i * 0.8, 180);
+                m.moveTo(m.getX(), y + 2.2 + i % 3 * 0.6, m.getZ(), 180, 0);
+                fish.add(m);
+            }
+            FilmTour.fixed = null;
+            FilmTour.follow(fish.get(0));
+            FilmTour.roll("school-" + id);
+        });
+        var type = EntityType.byString("endoverhaul:" + id).orElseThrow();
+        for (var a : io.github.rowena151.endoverhaul.alive.antic.Antics.of(type)) sink.add(n + a.clip(), List.of(), a.ticks() + 50, () -> {
+            Mob m = fish.get(0);
+            m.moveTo(x + 0.5, y + 2.2, z + 1, 180, 0);
+            m.setDeltaMovement(Vec3.ZERO);
+            say(id + " " + a.clip(), io.github.rowena151.endoverhaul.alive.antic.Antics.ask(m, a.clip()));
+        });
+        sink.add(n + "clear", List.of("effect clear @s", "gamemode spectator @s"), 5, () -> {
+            fish.forEach(Entity::discard);
+            if (wet) tank(end, 0);
+        });
+        end(n, sink);
+    }
+
+    /** What a Knucklebone does about a player who sneaks, and then, shut in, about one who does not. */
+    private static void crab(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-crabantics-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        io.github.rowena151.endoverhaul.boneshoals.Knucklebone[] k = new io.github.rowena151.endoverhaul.boneshoals.Knucklebone[1];
+        java.util.function.Consumer<Boolean> low = b -> end.players().forEach(p -> p.setShiftKeyDown(b));
+        sink.add(n + "set", List.of("tick rate 20", "gamemode creative @s", "clear @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + y + " " + (z - 2.2) + " 0 8"), 30, () -> stage(end, 14));
+        sink.add(n + "roll", List.of("tick rate 10"), 20, () -> {
+            low.accept(true);
+            k[0] = (io.github.rowena151.endoverhaul.boneshoals.Knucklebone) FilmTour.bring(end, "endoverhaul:knucklebone", "", x + 0.5, z + 1.5, 160);
+            FilmTour.fixed = null;
+            FilmTour.follow(k[0]);
+            FilmTour.roll("crabantics");
+        });
+        for (String clip : List.of("seen_rear", "bow_claws", "treat_measure")) sink.add(n + clip, List.of(), 95, () -> {
+            low.accept(true);
+            k[0].moveTo(x + 0.5, y, z + 1.5, 160, 0);
+            say("knucklebone " + clip, io.github.rowena151.endoverhaul.alive.antic.Antics.ask(k[0], clip));
+        });
+        for (String clip : io.github.rowena151.endoverhaul.boneshoals.BoneTricks.CLIPS) sink.add(n + clip, List.of(), 95, () -> {
+            low.accept(false);
+            say("knucklebone " + clip, k[0].tricks().ask(clip));
+        });
+        end(n, sink);
+    }
+
+    /** A Knucklebone comes to look at the camera, which keeps low, stirs once, and stands up in the end. */
+    private static void crabVisit(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-crabvisit-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        var k = new io.github.rowena151.endoverhaul.boneshoals.Knucklebone[1];
+        java.util.function.Consumer<Boolean> low = b -> end.players().forEach(p -> p.setShiftKeyDown(b));
+        sink.add(n + "set", List.of("tick rate 20", "gamemode creative @s", "clear @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + y + " " + (z - 2) + " 0 12"), 30, () -> stage(end, 14));
+        sink.add(n + "roll", List.of("tick rate 10"), 90, () -> {
+            low.accept(true);
+            k[0] = (io.github.rowena151.endoverhaul.boneshoals.Knucklebone) FilmTour.bring(end, "endoverhaul:knucklebone", "", x + 0.8, z + 2.2, 180);
+            FilmTour.follow(k[0]);
+            FilmTour.roll("crabvisit");
+        });
+        sink.add(n + "come", List.of(), 45, () -> say("crabvisit", k[0].company().visit(end.players().getFirst())));
+        sink.add(n + "stir", List.of(), 330, () -> end.players().getFirst().swing(net.minecraft.world.InteractionHand.MAIN_HAND, true));
+        sink.add(n + "again", List.of(), 170, () -> {
+            k[0].moveTo(x + 0.6, y, z + 0.6, 180, 0);
+            say("crabvisit again", k[0].company().visit(end.players().getFirst()));
+        });
+        sink.add(n + "stand", List.of(), 80, () -> low.accept(false));
+        end(n, sink);
+    }
+
+    /** Two Knucklebones size each other up and trade houses. */
+    private static void crabMeet(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-crabmeet-";
+        var two = crabPair(end, n, 2.2, sink);
+        sink.add(n + "trade", List.of(), 330, () -> {
+            FilmTour.roll("crabmeet");
+            say("crabmeet", two.get(0).company().meetToTrade(two.get(1)));
+        });
+        end(n, sink);
+    }
+
+    /** They knock as the breath goes by; a dragon goes over, and they are bones; one eye, and it is gone. */
+    private static void crabDread(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-crabdread-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        var two = crabPair(end, n, 1.3, sink);
+        sink.add(n + "knock", List.of(), 90, () -> {
+            FilmTour.roll("crabdread");
+            two.get(0).company().breathPasses(5);
+            two.get(1).company().breathPasses(14);
+        });
+        sink.add(n + "over", List.of(), 150, () -> {
+            Mob d = EntityType.ENDER_DRAGON.create(end);
+            d.moveTo(x + 0.5, y + 16, z + 5, 90, 0);
+            d.setNoAi(true);
+            end.addFreshEntity(d);
+        });
+        sink.add(n + "gone", List.of(), 170, () -> FilmTour.strikeDragons(end));
+        end(n, sink);
+    }
+
+    /** Two in houses of different kinds, {@code apart} to each side of the middle, and the camera low before them. */
+    private static List<io.github.rowena151.endoverhaul.boneshoals.Knucklebone> crabPair(ServerLevel end, String n, double apart, VisualPassTour.Sink sink) {
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        List<io.github.rowena151.endoverhaul.boneshoals.Knucklebone> two = new ArrayList<>();
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y - 0.4) + " " + (z - 2.4) + " 0 12"), 30, () -> stage(end, 10));
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 0.45, z + 1);
+            two.clear();
+            for (int i = 0; i < 2; i++) {
+                var k = (io.github.rowena151.endoverhaul.boneshoals.Knucklebone) FilmTour.bring(end, "endoverhaul:knucklebone", ",House:" + i * 2 + "b", x + 0.5 + (2 * i - 1) * apart, z + 1, i == 0 ? -90 : 90);
+                k.goalSelector.removeAllGoals(g -> g instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal);
+                two.add(k);
+            }
+        });
+        return two;
+    }
+
+    /** A Rasp and somebody it knows. It is put back between the two, for it soon glides off. */
+    private static void rasp(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-raspantics-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        Mob[] r = new Mob[1];
+        sink.add(n + "set", List.of("tick rate 20", "gamemode creative @s", "clear @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + y + " " + (z - 2.2) + " 0 8"), 30, () -> stage(end, 14));
+        for (String clip : List.of("treat_taste", "friend_rub")) {
+            sink.add(n + clip + "-set", List.of("tick rate 10"), 80, () -> { // it has seen them first
+                if (r[0] != null) r[0].discard();
+                int[] who = net.minecraft.core.UUIDUtil.uuidToIntArray(end.players().getFirst().getUUID());
+                r[0] = FilmTour.bring(end, "endoverhaul:rasp", clip.equals("friend_rub") ? ",Friend:[I;" + who[0] + "," + who[1] + "," + who[2] + "," + who[3] + "]" : "", x + 0.5, z + 1.5, 130);
+                ((io.github.rowena151.endoverhaul.rasp.Rasp) r[0]).hold(170);
+                FilmTour.fixed = null;
+                FilmTour.follow(r[0]);
+                if (clip.equals("treat_taste")) FilmTour.roll("raspantics");
+            });
+            sink.add(n + clip, List.of(), 85, () -> say("rasp " + clip, io.github.rowena151.endoverhaul.alive.antic.Antics.ask(r[0], clip)));
+        }
+        end(n, sink);
+    }
+
+    /** A Dolphin races a Tideray, seen from the water beside them. */
+    private static void race(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-meet-race-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        Mob[] two = new Mob[2];
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 2) + " " + (z - 5) + " 0 0"), 30, () -> {
+            stage(end, 14);
+            tank(end, 6);
+        });
+        sink.add(n + "roll", List.of("tick rate 10"), 20, () -> {
+            two[0] = FilmTour.bring(end, "minecraft:dolphin", "", x - 2.5, z + 3, 90);
+            two[1] = FilmTour.bring(end, "endoverhaul:tideray", "", x + 1.5, z + 3, 90);
+            for (Mob m : two) m.moveTo(m.getX(), y + 3, m.getZ());
+            FilmTour.fixed = null;
+            FilmTour.follow(two[1]);
+            FilmTour.roll("meet-race");
+        });
+        sink.add(n + "race", List.of(), 350, () -> say("race", io.github.rowena151.endoverhaul.alive.Encounters.ask((PathfinderMob) two[0], "race", two[1])));
+        sink.add(n + "clear", List.of("effect clear @s"), 5, () -> {
+            for (Mob m : two) m.discard();
+            tank(end, 0);
+        });
         end(n, sink);
     }
 
@@ -639,6 +963,44 @@ final class FilmHerds {
             for (int i : new int[] {1, 3}) m[i].hurt(end.damageSources().genericKill(), 100);
         });
         sink.add(n + "rule", List.of("gamerule doMobLoot false"), 5, () -> {});
+        end(n, sink);
+    }
+
+    /** What a creature does about a player in a state of its own ({@code alive/antic/SideWatch}), to the camera; {@code giant}: its size, or 0. */
+    private static void side(ServerLevel end, List<String> onlys, String name, String who, String nbt, double giant, double back, List<io.github.rowena151.endoverhaul.alive.antic.Antic> rows, VisualPassTour.Sink sink) {
+        String n = "film-side-" + name + "-";
+        if (!wanted(onlys, n)) return;
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        net.minecraft.world.entity.Mob[] m = {null};
+        sink.add(n + "set", List.of("tick rate 20", "gamemode creative @s", "clear @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + y + " " + (z + 1.0 - back) + " 0 8"), 30, () -> stage(end, 20));
+        sink.add(n + "roll", List.of("tick rate 10"), 30, () -> {
+            m[0] = FilmTour.bring(end, "endoverhaul:" + who, nbt, x + 0.5, z + 1.5, 160);
+            if (giant > 0 && m[0] instanceof io.github.rowena151.endoverhaul.puffwisp.Puffwisp p) {
+                p.makeGiant(giant);
+                p.moveTo(p.getX(), y + 3.5, p.getZ(), 180, 0);
+            }
+            FilmTour.follow(m[0]);
+            FilmTour.roll("side-" + name);
+        });
+        for (var a : rows) sink.add(n + a.clip(), List.of(), a.ticks() + 45, () -> {
+            m[0].getNavigation().stop();
+            m[0].moveTo(x + 0.5, giant > 0 ? y + 3.5 : y, z + 1.5, 180, 0);
+            say(name + " " + a.clip(), io.github.rowena151.endoverhaul.alive.antic.SideWatch.ask(m[0], a.clip()));
+        });
+        end(n, sink);
+    }
+
+    /** An Ingestor with something to pour calls an empty Brewer over. */
+    private static void callOver(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-callover-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 1.4) + " " + (z - 7.0) + " 0 10"), 30, () -> stage(end, 10));
+        sink.add(n + "roll", List.of("tick rate 10"), 330, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 0.9, z + 1.5);
+            FilmTour.bring(end, "endoverhaul:ingestor", ",Stock:3,Seed:{id:\"minecraft:phantom_membrane\",count:1}", x - 3, z + 2, -120);
+            FilmTour.bring(end, "endoverhaul:end_brewer", "", x + 4, z + 1, 150);
+            FilmTour.roll("callover");
+        });
         end(n, sink);
     }
 

@@ -13,7 +13,7 @@ import java.util.Set;
 public final class ClipHold {
     /** Ticks a new gait has to be wanted; the same for going back to the one it left within {@link #RECENT} ticks. */
     static final int NEW = 2, BACK = 8, RECENT = 30;
-    private static final Set<String> MOVING = Set.of("walk", "run", "stalk", "scurry", "scuttle", "flee", "stride", "trot", "gallop", "slither",
+    private static final Set<String> MOVING = Set.of("walk", "sidle_left", "sidle_right", "run", "stalk", "scurry", "scuttle", "flee", "stride", "trot", "gallop", "slither",
             "drift", "fly", "swim", "cruise", "turn_left", "turn_right", "free_walk", "walk_load", "stretch_walk", "stretch_walk_elder", "led", "giant_drift");
     private static final Set<String> STILL = Set.of("hover", "combat_stance", "giant_idle", "consider", "listen");
     /** Entered as a gait is, but left at once: it stays in them no longer than they are true. */

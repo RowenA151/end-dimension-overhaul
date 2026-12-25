@@ -237,6 +237,20 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         return CustodianRules.watched(t != null, targetWatching, targetWatching || anyone, anyWatcher);
     }
 
+    /** Ticks somebody who is not its foe has been looking at it. */
+    private int looked;
+
+    /** {@link #heldByGaze}; but one that has nothing against whoever looks is not held at once, nor for ever, nor in the middle of something it does for them. */
+    private boolean held() {
+        if (!heldByGaze()) {
+            looked = 0;
+            return false;
+        }
+        if (getTarget() != null) return true;
+        if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null || io.github.rowena151.endoverhaul.alive.Encounters.busy(this)) return false;
+        return ++looked > io.github.rowena151.endoverhaul.config.MobLifeConfig.custodianLookHolds() && looked < io.github.rowena151.endoverhaul.config.MobLifeConfig.custodianLookTires();
+    }
+
     private boolean anyoneWatching() {
         for (Player p : level().players()) if (watchedBy(p)) return true;
         return false;
@@ -256,7 +270,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         if (home == null) setHome(blockPosition());
         else if (!hasRestriction()) restrictTo(home, EndOverhaulConfig.custodianHomeRadius());
         keepTarget(sl); // first, so a target who died or logged out this tick is let go before its gaze is read
-        boolean watched = heldByGaze(), pinned = isPinned();
+        boolean watched = held(), pinned = isPinned();
         entityData.set(WATCHED, watched);
         manners.tick(sl);
         pressing(sl);

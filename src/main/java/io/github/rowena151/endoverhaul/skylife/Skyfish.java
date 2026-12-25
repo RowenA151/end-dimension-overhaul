@@ -402,6 +402,12 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         if (darting() != scared) entityData.set(DARTING, scared);
         company.tick(sl);
         Vec3 v = getDeltaMovement(), want;
+        if (!scared && tickCount < calledUntil) {
+            Vec3 to = calledTo.subtract(position()).scale(0.12);
+            setDeltaMovement(v.lerp(to.length() > CALLED_SPEED ? to.normalize().scale(CALLED_SPEED) : to, 0.2));
+            face(regards.subtract(position()));
+            return;
+        }
         if (scared && school.threat() != null) {
             // Every fish its own way out, all of them away from what came.
             Vec3 off = position().subtract(school.threat());
@@ -429,6 +435,17 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         else if (verticalCollision) want = want.add(random.nextGaussian() * 0.1, onGround() ? 0.15 : -0.15, random.nextGaussian() * 0.1);
         setDeltaMovement(v.lerp(want, scared ? 0.3 : 0.16));
         face(getDeltaMovement());
+    }
+
+    private static final double CALLED_SPEED = 0.14;
+    private int calledUntil;
+    private Vec3 calledTo = Vec3.ZERO, regards = Vec3.ZERO;
+
+    /** For {@code ticks} it leaves its school for {@code at}, or keeps there, with its nose to {@code look} (alive/antic). */
+    public void call(Vec3 at, Vec3 look, int ticks) {
+        calledTo = at;
+        regards = look;
+        calledUntil = tickCount + ticks;
     }
 
     /** The giant Puffwisp among whose tendrils its school hides; null if it does not. */
