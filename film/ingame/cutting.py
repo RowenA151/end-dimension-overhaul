@@ -29,6 +29,11 @@ def dry(x, tail=.5):
     return (out / 1.5)[n:n + len(x), None].astype(np.float32)
 
 
+def spoken_for(x):
+    """Where the words of a line end and only its hall goes on, in samples: a little after the last tenth of a second that is half as loud as the loudest."""
+    n = RATE // 10; loud = np.sqrt((x[:len(x) // n * n, 0].reshape(-1, n) ** 2).mean(1)); return min(len(x), int((np.flatnonzero(loud > .4 * loud.max())[-1] + 1) * n + .5 * RATE))
+
+
 def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0):
     folder = lambda s: s['more'].get('dir') or f'{take}/{s["name"]}'
     idx = index(); work = tempfile.mkdtemp(); shots = [s for s in F.list if (not only or s['name'] in only.split(',')) and (s['more'].get('black') or glob.glob(f'{folder(s)}/s*.jpg'))]
@@ -99,8 +104,10 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
             for m in csv.reader(open(f'{d}/marks.tsv'), delimiter='\t'):
                 if m[0] != 'camera' and m[3] != 'gone': seen.setdefault(m[2], []).append(((float(m[1]) - t0) * slow, *map(float, m[3:7])))
         said = [(t, who, f'{acting.VOICES}/{what}.mp3', 1) for who, all in s['more'].get('says', {}).items() for t, what, *_ in all if what in acting.lines()]
-        for t, who, file, ring in said + [(t, who, f'{ROOT}/{file}', 0) for t, who, _, file in s['more'].get('voice', [])]:
-            x = load(file); x = dry(x) if ring else x; x = x * (.17 / max(.01, float(np.sqrt((x[np.abs(x) > .02] ** 2).mean())))); pan, far = 0, 0
+        for t, who, file, ring in said + [(t, who, f'{ROOT}/{file}', 2) for t, who, _, file in s['more'].get('voice', [])]:
+            x = load(file); x = dry(x, 1.2 if ring > 1 else .5)
+            if ring > 1: x = x[:spoken_for(x)]; k = min(len(x), int(.6 * RATE)); x[len(x) - k:] *= np.linspace(1, 0, k, dtype=np.float32)[:, None]  # one of the First: the words, without the hall after them
+            x = x * (.17 / max(.01, float(np.sqrt((x[np.abs(x) > .02] ** 2).mean())))); pan, far = 0, 0
             if who in seen:
                 _, x0, y0, x1, y1 = min(seen[who], key=lambda m: abs(m[0] - t)); pan = max(-.5, min(.5, (x0 + x1 - 1) * .55)); far = max(0, min(1, (.75 - (y1 - y0)) / .6))
             if far: k = 1 + int(far * 6); x = (1 - .4 * far) * np.convolve(x[:, 0], np.ones(k, np.float32) / k, 'same')[:, None]
@@ -159,7 +166,10 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     black = []; SOFT = r'\blur3\bord4\3a&H50&'
     for s, b, e in zip(shots, begin, ends):
         for f, z, words, st in s['more'].get('card', []): ass += f'Dialogue: 1,{T(b + f)},{T(b + z)},{st},,0,0,0,,{{\\fad(500,400){SOFT if st == 'L' else ''}}}{words}\n'
-        for t, _, words, file in s['more'].get('voice', []): ass += f'Dialogue: 0,{T(b + t)},{T(b + t + max(1.3, len(load(f"{ROOT}/{file}")) / RATE + .5))},W,,0,0,0,,{{\\fad(200,250)}}{words}\n'
+        talk = s['more'].get('voice', [])
+        for i, (t, _, words, file) in enumerate(talk):
+            till = min(t + max(1.3, spoken_for(dry(load(f'{ROOT}/{file}'), 1.2)) / RATE), talk[i + 1][0] - .1 if i + 1 < len(talk) else s['dur'])  # one line at a time
+            ass += f'Dialogue: 0,{T(b + t)},{T(b + till)},W,,0,0,0,,{{\\fad(200,250)}}{words}\n'
         # one block: a long line may take two rows, and then the title moves up. Large, for a phone held upright shows a film 6 cm wide
         said = ([r'{\fs118}' + s['title'] + r'{\fs84}'] if s['title'] else []) + ([s['text']] if s['text'] else [])
         if said: ass += say(b + .25, e - .1, 'S', r'\N'.join(said))

@@ -39,8 +39,8 @@ act('life',
 # 4. those who were there before
 act('first',
     ('pl_margin', 'cairn', 4, dict(fade=(.8, 0), keep=3.4)), ('pl_well', 'well', 4.5, dict(keep=4)),
-    ('trailer_own', 'talk', 7, dict(voice=[(.4, 'gatherer', 'They come for the egg.', SAID(1)), (3.1, 'wellkeeper', 'They go home.', SAID(2)), (4.7, 'mourner', 'They always go home.', SAID(3))])),
-    ('trailer_own', 'still', 5, dict(voice=[(.3, 'gatherer', 'This one is still here.', SAID(4)), (2.7, 'wellkeeper', 'Then show it the well.', SAID(5))])),
+    ('trailer_own', 'talk', 9, dict(voice=[(.4, 'gatherer', 'They come for the egg.', SAID(1)), (3.3, 'wellkeeper', 'They go home.', SAID(2)), (5.9, 'mourner', 'They always go home.', SAID(3))])),
+    ('trailer_own', 'still', 6.4, dict(voice=[(.3, 'gatherer', 'This one is still here.', SAID(4)), (3.2, 'wellkeeper', 'Then show it the well.', SAID(5))])),
     ('pl_well', 'sink', 4.5, dict(skip=.9, keep=3.4, fade=(0, .5))))
 # 5. under it all
 act('deep',
@@ -53,7 +53,7 @@ act('halls',
     ('dg_keeper', 'slam', 5.2, dict(skip=1.8, keep=3)), ('dg_keeper', 'fall', 5.5, dict(skip=.3, keep=4.4, fade=(0, .7))))
 # 7. the dragon, and what it costs
 act('dragon',
-    ('pl_eyrie', 'eyrie', 4.5, dict(fade=(.6, 0))), ('pl_eyrie', 'nest', 4, dict(keep=3.6)), ('pl_eyrie', 'warn', 4.5, dict(keep=3.6)), ('trailer_own', 'dive', 6.5), ('pl_eyrie', 'beam', 4, dict(skip=.4, keep=3.4)), ('trailer_own', 'sweep', 6, dict(keep=3.4)), ('trailer_own', 'rake', 5, dict(keep=2.8)), ('trailer_own', 'death', 8),
+    ('pl_eyrie', 'eyrie', 4.5, dict(fade=(.6, 0))), ('pl_eyrie', 'nest', 4, dict(keep=3.6)), ('pl_eyrie', 'warn', 4.5, dict(keep=3.6)), ('trailer_own', 'dive', 6.5), ('pl_eyrie', 'beam', 4, dict(skip=.4, keep=3.4)), ('trailer_own', 'sweep', 6, dict(keep=3.4)), ('trailer_own', 'rake', 5, dict(keep=2.8)), ('trailer_own', 'death', 8, dict(skip=2, keep=5.6)),
     ('pl_duskcap', 'dim', 3.8, dict(card=[(.4, 3.6, 'Kill it, and its land dies with it.', 'L')])), ('pl_fen', 'dead', 5, dict(keep=3.4, fade=(0, .9))))
 # 8. and then
 act('sky',
@@ -92,12 +92,15 @@ def whole(acts=None):
 def part(source):
     """The trailer's shots out of one film, as a film of their own."""
     F = copy.deepcopy(importlib.import_module(source).F); F.name = 'trailer-' + source; mine = {p['shot']: p for p in PLAN if p['film'] == source}; F.list = [s for s in F.list if s['name'] in mine]
+    if source in ('pl_eyrie', 'pl_weather', 'trailer_own'): F.more.update(setup=['time set 6000', 'gamerule doFireTick false', 'weather thunder 1000000'], firstWait=600)  # one low storm sky over the whole fight: Better Clouds follows the rain
     for s in F.list:
         p = mine[s['name']]; s.update(title=None, text=None, dur=p['dur'])
         s['more'].pop('keep', None)
         for k, v in p['more'].items():
             if k in s: s[k] = v
             else: s['more'][k] = v
+    if source == 'pl_weather':
+        after = F.list[1]; after['more']['preroll'] = 9; after['does'] = [(-8.9, 'weather clear'), *after['does']]  # and the stars again after it
     if len(F.list) < len(mine): raise ValueError(f'{source} has no ' + ', '.join(set(mine) - {s['name'] for s in F.list}))
     return F
 
