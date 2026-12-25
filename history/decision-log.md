@@ -1806,3 +1806,8 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
 - Claude's calls worth a second look: Shulkers came down with the dragons' country and moved into the cities by themselves; dragons fought each other and most of today's Wastes were held once; the Overworld's builders set the Trial Cores in the First's halls; the held First forged the irons and stood the Eyries' crystal towers.
 - Rowen, 06:30Z the same day, on those calls: Shulkers "maybe ... just came from Endstone and evolved ... or like the first"; "I kind of don't think the dragons had a war. The waste is maybe just something naturally occurring"; the ideas for the game "are pretty good"; the other minor questions are Claude's to answer.
 - Claude's answers: the Overworld's builders set the Trial Cores; the held First forged the irons and stood the crystal towers; the Overworld's builders chained the one dragon in the Friends film; the End Poem stays out; the guide's ender chest page no longer tells its history.
+
+## Rowen, 2026-12-25: no Dimensional Tears in the world
+- "can we cut ... the spawn of those like portals just in general?": the one block wide, three blocks tall tears that shifted whoever walked through sideways.
+- Gone: the world gen feature in all seven biomes that had it, the one or two beside every border well, and their config (`tears.chunkChance`, `wellAges.borderTears*`). Nothing depended on them: no item, recipe, advancement or guide page.
+- Kept: the block itself, for commands, with what it does when one is set; the wells, the First, Rift Gates and void tears (the liquid). Motes still gather at every well.

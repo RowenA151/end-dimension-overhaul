@@ -42,8 +42,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * a small ragged islet of End Stone is raised for it. No houses, streets, crops or furniture (docs/THEME.md).
  * <p>
  * Its age (w5 ticket C, {@link FirstWellSites.Age}) changes the court, never the basin: a BORDER well near a domain has
- * half its rim gone, thin paving and sculk, Dimensional Tears standing near and Fragment Rubble in the broken rim; an
- * OLD well deep in the Wastes sits in a stepped plinth with a ring of standing First columns and a reliquary niche
+ * half its rim gone, thin paving and sculk and Fragment Rubble in the broken rim; an OLD well deep in the Wastes
+ * sits in a stepped plinth with a ring of standing First columns and a reliquary niche
  * holding one Cracked Vault. Every age keeps the full 3x3 basin and Heart, so every well can be entered.
  */
 public class FirstWellPiece extends BuildPiece {
@@ -134,16 +134,15 @@ public class FirstWellPiece extends BuildPiece {
             taken.add(m);
             markers.add(new int[] {m[0], m[1], i});
         }
-        List<int[]> tears = age == FirstWellSites.Age.BORDER ? tearSpots(taken, built(cairns, fragments, mast)) : List.of();
-        return new Layout(cairns, fragments, markers, columns, vault, tears, mast);
+        return new Layout(cairns, fragments, markers, columns, vault, mast);
     }
 
     /**
      * See {@link #layout()}. An old well's {@code columns} ({x, z}) and {@code vault} ({x, z, dx, dz}: the vault's
-     * column and the way it faces, toward the Heart; null with none), a border well's {@code tears} ({x, z, alongX 0/1}),
+     * column and the way it faces, toward the Heart; null with none),
      * and the Waymast's middle {@code mast} ({x, z}; null with none).
      */
-    public record Layout(List<int[]> cairns, List<int[]> fragments, List<int[]> markers, List<int[]> columns, int[] vault, List<int[]> tears, int[] mast) {}
+    public record Layout(List<int[]> cairns, List<int[]> fragments, List<int[]> markers, List<int[]> columns, int[] vault, int[] mast) {}
 
     /** The world position of an old well's Cracked Vault, or null (not old, no loot table, or no room for the niche). */
     public BlockPos vaultPos() {
@@ -179,7 +178,6 @@ public class FirstWellPiece extends BuildPiece {
         for (int[] m : plan.markers()) marker(m[0], m[1], m[2]);
         for (int[] c : plan.columns()) column(c[0], c[1]);
         if (plan.vault() != null) niche(plan.vault());
-        for (int[] t : plan.tears()) tear(t[0], t[1], t[2] == 1);
         if (age == FirstWellSites.Age.BORDER) rubble();
         if (plan.mast() != null) mast(plan.mast()[0], plan.mast()[1]);
     }
@@ -499,7 +497,7 @@ public class FirstWellPiece extends BuildPiece {
     /**
      * Every column {x, z} (offsets from the Heart) the site may build into or pave besides its starter cairns, from
      * {@link #layout()} alone: the fragments' footprints, the markers, an old well's columns and
-     * niche, a border well's tears and the footpaths. None of them is ever a starter cairn's column.
+     * niche and the footpaths. None of them is ever a starter cairn's column.
      */
     public List<int[]> footprint() {
         Layout plan = layout();
@@ -507,7 +505,6 @@ public class FirstWellPiece extends BuildPiece {
         for (int[] f : plan.fragments()) out.addAll(fragmentCells(f, plan.cairns()));
         for (int[] m : plan.markers()) out.add(new int[] {m[0], m[1]});
         for (int[] c : plan.columns()) out.add(new int[] {c[0], c[1]});
-        for (int[] t : plan.tears()) out.add(new int[] {t[0], t[1]});
         if (plan.vault() != null)
             for (int px = -1; px <= 1; px++) for (int pz = -1; pz <= 1; pz++) out.add(new int[] {plan.vault()[0] + px, plan.vault()[1] + pz});
         return out;
@@ -679,21 +676,6 @@ public class FirstWellPiece extends BuildPiece {
         return out;
     }
 
-    /**
-     * The columns the planned things build on beyond their one spot in {@code taken}: the fragments' whole footprints
-     * (a fallen pillar lies up to three blocks out) and a border Waymast's fallen top. A tear on one
-     * of them found no ground or was built over (2026-12-21: about one border well in twenty stood a tear short).
-     */
-    private List<int[]> built(List<int[]> cairns, List<int[]> fragments, int[] mast) {
-        List<int[]> out = new ArrayList<>();
-        for (int[] f : fragments) out.addAll(fragmentCells(f, cairns));
-        if (mast != null && age == FirstWellSites.Age.BORDER) {
-            int fx = mastFallX(), len = mastFallLength();
-            for (int i = 0; i < len; i++) out.add(new int[] {mast[0] + fx + (fx > 0 ? i : -i), mast[1]});
-        }
-        return out;
-    }
-
     /** Which way a border Waymast's top fell along x (2 or -2: where its first block lies) and how many blocks it lies. */
     private int mastFallX() {
         return rand(1710) < 0.5 ? 2 : -2;
@@ -721,45 +703,6 @@ public class FirstWellPiece extends BuildPiece {
                 out.add(new int[] {x + dx * w, z + dz * w});
             }
             default -> { for (int px = -1; px <= 1; px++) for (int pz = -1; pz <= 1; pz++) out.add(new int[] {x + px, z + pz}); }
-        }
-        return out;
-    }
-
-    /**
-     * A border well's Dimensional Tears: {@code borderTears} spots {@code borderTearRadius} out, clear of everything
-     * planned ({@code taken}) and of the columns it builds on ({@code built}): {x, z, alongX}.
-     */
-    private List<int[]> tearSpots(List<int[]> taken, List<int[]> built) {
-        List<int[]> out = new ArrayList<>();
-        int lo = WellAgeConfig.borderTearsMin(), hi = WellAgeConfig.borderTearsMax();
-        int n = lo + (int) (rand(1700) * (hi - lo + 1));
-        double a0 = rand(1701) * Math.PI * 2;
-        int rMin = WellAgeConfig.borderTearMinRadius(), rMax = WellAgeConfig.borderTearMaxRadius();
-        for (int i = 0; i < n; i++)
-            for (int t = 0; t < 8; t++) {
-                double a = a0 + i * Math.PI * 2 / Math.max(1, n) + t * 0.45 + (rand(1710 + i) - 0.5) * 0.6;
-                double r = rMin + rand(1720 + i * 7 + t) * (rMax - rMin);
-                int x = (int) Math.round(Math.cos(a) * r), z = (int) Math.round(Math.sin(a) * r);
-                if (!clearOf(taken, x, z) || !clearOf(built, x, z) || !onIslet(x, z)) continue;
-                taken.add(new int[] {x, z});
-                // Across the line to the Heart, so the tear's face turns toward the well.
-                out.add(new int[] {x, z, Math.abs(x) < Math.abs(z) ? 1 : 0});
-                break;
-            }
-        // Too crowded for the seeded tries (2026-12-21: about one border well in 3000 planned none): walk the ring from
-        // the seeded angle so the well keeps at least borderTearsMin tears where there is any room.
-        walk:
-        while (out.size() < lo) {
-            for (int k = 0; k < 36; k++)
-                for (int r = rMin; r <= rMax; r++) {
-                    double a = a0 + k * Math.PI * 2 / 36;
-                    int x = (int) Math.round(Math.cos(a) * r), z = (int) Math.round(Math.sin(a) * r);
-                    if (!clearOf(taken, x, z) || !clearOf(built, x, z) || !onIslet(x, z)) continue;
-                    taken.add(new int[] {x, z});
-                    out.add(new int[] {x, z, Math.abs(x) < Math.abs(z) ? 1 : 0});
-                    continue walk;
-                }
-            break;
         }
         return out;
     }
@@ -830,17 +773,6 @@ public class FirstWellPiece extends BuildPiece {
                     .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, facing == null ? Direction.NORTH : facing));
             if (level().getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity c) c.setLoot(loot);
         }
-    }
-
-    /** A Dimensional Tear standing a block over the ground at (x, z), three high, as the Wastes' own stand. */
-    private void tear(int x, int z, boolean alongX) {
-        int top = surface(x, z);
-        if (top < -100) return;
-        clearAbove(x, top, z, 4);
-        if (!level().getBlockState(at(x, top + 1, z)).isAir()) return;
-        BlockState t = io.github.rowena151.endoverhaul.registry.ModTear.DIMENSIONAL_TEAR.get().defaultBlockState()
-                .setValue(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z);
-        for (int y = 2; y <= 4; y++) set(x, top + y, z, t);
     }
 
     /**

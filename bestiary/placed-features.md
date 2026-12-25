@@ -28,9 +28,9 @@ _Placed feature · Inert · **Core**_ — The thing that grounds you. Breakable,
 - Range and density are the two balance numbers; both in config.
 
 ## Dimensional Tear
-_Placed feature · Inert · **Committed**_ — A vertical slash in reality that points toward the First.
+_Block · Inert · **Spawns cut 2026-12-25 (Rowen)**: nothing in the world makes one any more, only a command does_ — A vertical slash in reality that points toward the First.
 
-**Habitat.** Near void-tear pools. One within ~2,000 End blocks reliably means a First well.
+**Habitat.** None. (Until 2026-12-25: the open biomes, over void-tear pools and beside border wells.)
 
 **Field notes.** Faintly shows something on the other side. Does not move or react. Walking through shifts the player's coordinates slightly before correcting. The First are drawn to them.
 

@@ -12,7 +12,6 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 **Behaviours**
 - Stretch-phase movement: limbs first, body follows, brief out-of-phase flicker at rest.
 - Long standing periods, as if considering something.
-- Congregate near Dimensional Tears.
 - Passively mend a worn Rift Gate placed near their well: one move of wear every `firstTable.gateMendTicks` (6000; half with a Mender), within `gateMendRadius` (12), while the well is heard (built 2026-12-19, `WellHeartBlockEntity.mendGates`).
 - Leave a trail of End Sculk and Sculk Vein while walking (high XP on harvest).
 - Retreat from active domains; slowly colonise a former domain over days once it clears (built: first/Colonies).
@@ -42,7 +41,7 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 ## Void Mote
 _Creature · Passive · **Core**_ — Tiny drifting lights that mark First territory.
 
-**Habitat.** Clusters by Void Wells (so near the First) and Dimensional Tears, near players in the End (`mote/MoteSpawner`).
+**Habitat.** Clusters by Void Wells (so near the First), near players in the End (`mote/MoteSpawner`).
 
 **Field notes.** Too simple to have been warped by the End's corruption. Their presence reliably indicates First territory; a player who learns to read motes never needs a compass to find a well.
 
