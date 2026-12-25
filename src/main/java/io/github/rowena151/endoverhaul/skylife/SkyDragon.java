@@ -1244,7 +1244,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         double most = SkyLifeConfig.stoopSpeed() * 1.4;
         setDeltaMovement(getDeltaMovement().lerp(v.length() > most ? v.normalize().scale(most) : v, 0.35));
         face(h.scale(1.5).add(side.scale(go.x)), 3.0F); // its nose stays by the way they fly
-        if (++rolling > OVER || horizontalCollision) {
+        if (++rolling > OVER || horizontalCollision || verticalCollision) {
             rolling = 0;
             takeTheLead(o);
         }

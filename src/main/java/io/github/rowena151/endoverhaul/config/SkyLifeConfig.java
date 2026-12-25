@@ -124,7 +124,7 @@ public final class SkyLifeConfig {
         FEED = b.comment("Chance that a sky dragon done with a circle goes after a skyfish, if a school is in reach.").defineInRange("dragonFeedChance", 0.35, 0.0, 1.0);
         FEED_RANGE = b.comment("How far off it sees one, blocks.").defineInRange("dragonFeedRange", 80, 0, 256);
         FEED_TICKS = b.comment("Ticks before it gives a skyfish up.").defineInRange("dragonFeedTicks", 260, 20, 72000);
-        CARRY = b.comment("Ticks it carries a catch in its jaws before it eats it.").defineInRange("dragonCarryTicks", 140, 0, 72000);
+        CARRY = b.comment("Ticks it carries a catch in its jaws before it eats it.").defineInRange("dragonCarryTicks", 140, 60, 72000);
         MARK_TICKS = b.comment("Ticks it slows and holds its wings up, its eyes on one skyfish, before it rolls over into its stoop; fewer when the fish is near (0: it drops at once).").defineInRange("dragonMarkTicks", 40, 0, 200);
         TOSS = b.comment("How high it throws its catch before it swallows it, blocks.").defineInRange("dragonTossHeight", 5.0, 0.0, 16.0);
         PAIR = b.comment("Chance that a sky dragon done with a circle falls in beside another that is near.").defineInRange("dragonPairChance", 0.35, 0.0, 1.0);

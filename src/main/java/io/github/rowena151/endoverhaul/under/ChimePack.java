@@ -182,6 +182,7 @@ final class ChimePack {
         if (stagger > 0) stagger--;
         if (scatter > 0) scatter--;
         LivingEntity t = me.getTarget();
+        if (t != null || me.isInWater()) noticed = null; // its goal may not have run (one that floats)
         if (t instanceof Player) sawPlayer = me.tickCount;
         if (springIn >= 0 && --springIn < 0) spring();
         if ((me.tickCount + me.getId()) % 4 == 0 && t == null) look();
@@ -576,7 +577,7 @@ final class ChimePack {
     }
 
     private boolean free() {
-        return me.isAlive() && !me.isTuned() && !me.hushed() && !me.isHatchling() && me.getTarget() == null && noticed == null && me.onGround() && !me.isPassenger()
+        return me.isAlive() && !me.isTuned() && !me.hushed() && !me.isHatchling() && me.getTarget() == null && noticed == null && me.onGround() && !me.isInWater() && !me.isPassenger()
                 && !me.getTags().contains(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG) && me.getPose() != io.github.rowena151.endoverhaul.alive.Mind.DOZING;
     }
 

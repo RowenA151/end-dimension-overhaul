@@ -30,6 +30,7 @@ public final class SideWatch extends Goal {
     private final Map<String, Integer> ready = new HashMap<>();
     @Nullable private Antic now;
     @Nullable private String asked;
+    private int askedUntil;
     @Nullable private Player who;
     private int t, quietUntil, lastSeen = -1_000_000, beside, bows, bowUntil;
     private boolean near, down;
@@ -45,6 +46,7 @@ public final class SideWatch extends Goal {
     public static boolean ask(Mob mob, String clip) {
         for (var g : mob.goalSelector.getAvailableGoals()) if (g.getGoal() instanceof SideWatch w && w.rows.get().stream().anyMatch(a -> a.clip().equals(clip))) {
             w.asked = clip;
+            w.askedUntil = mob.tickCount + 40;
             return true;
         }
         return false;
@@ -62,6 +64,7 @@ public final class SideWatch extends Goal {
 
     @Override
     public boolean canUse() {
+        if (mob.tickCount > askedUntil) asked = null;
         if (asked == null && (MobLifeConfig.anticRate() <= 0 || mob.tickCount / 2 % (LOOK / 2) != mob.getId() % (LOOK / 2))) return false;
         List<Antic> can = rows.get();
         if (can.isEmpty()) return false;
