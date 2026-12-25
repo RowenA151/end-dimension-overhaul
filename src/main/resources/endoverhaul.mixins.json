@@ -158,6 +158,9 @@
     "PackedFramesMixin",
     "PackedFramesLookupMixin",
     "ToastsInLatticeMixin",
-    "GuiInLatticeMixin"
+    "GuiInLatticeMixin",
+    "HudInLatticeMixin",
+    "HandInLatticeMixin",
+    "KeysInLatticeMixin"
   ]
 }
