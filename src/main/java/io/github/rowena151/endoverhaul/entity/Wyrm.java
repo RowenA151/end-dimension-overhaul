@@ -870,9 +870,16 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     @Override
     protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        if (held.is(BREEDS_ON) && tended && !hatchling && !isFalling()) {
-            if (level() instanceof ServerLevel sl && WyrmNests.court(sl, this)) held.consume(1, player);
-            return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        if (held.is(BREEDS_ON) && isAlive() && !isFalling() && io.github.rowena151.endoverhaul.config.FamilyConfig.wyrmCrowd() > 0) {
+            if (!(level() instanceof ServerLevel sl)) return net.minecraft.world.InteractionResult.CONSUME;
+            String no = WyrmNests.refusal(sl, this);
+            if (no != null) {
+                long rests = Math.max(0, courtsAgain - sl.getGameTime());
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.family." + no, getName(), (rests + 1199) / 1200), true);
+                return net.minecraft.world.InteractionResult.CONSUME;
+            }
+            if (WyrmNests.court(sl, this)) held.consume(1, player);
+            return net.minecraft.world.InteractionResult.SUCCESS;
         }
         if (!held.is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get()) || !tended || hatchling || isFalling())
             return super.mobInteract(player, hand);

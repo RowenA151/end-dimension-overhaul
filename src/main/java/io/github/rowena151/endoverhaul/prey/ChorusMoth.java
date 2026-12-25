@@ -190,6 +190,11 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         return !full();
     }
 
+    @Override
+    public String unwilling() {
+        return "full";
+    }
+
     // ---- resting on flowers ----
 
     public boolean resting() {

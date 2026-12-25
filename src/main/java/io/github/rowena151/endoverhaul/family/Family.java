@@ -6,6 +6,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -30,7 +31,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Family {
     /** How near two come before their young one is there, and how near one follows whoever it follows, blocks. */
     private static final double TOGETHER = 2.2, BESIDE = 2.5;
-    private static final int LOOK = 10;
+    /** Ticks between two looks about, and at least between two signs that it takes no food. */
+    private static final int LOOK = 10, DECLINES = 20;
 
     private final Mob self;
     private final EntityDataAccessor<Boolean> baby;
@@ -41,6 +43,7 @@ public final class Family {
     private boolean byHand;
     /** Ticks it still looks for a mate, and those it has one in reach. */
     private int love, waited;
+    private int declinesAgain;
     @Nullable
     private UUID feeder;
     /** Whom it goes to now: its mate, somebody with food, or a grown one. */
@@ -121,13 +124,32 @@ public final class Family {
         ItemStack held = player.getItemInHand(hand);
         if (!isFood(held) || !self.isAlive()) return null;
         if (!(self.level() instanceof ServerLevel level)) return InteractionResult.CONSUME;
-        if (!courts() || !hungry() || age == 0 && crowded(level)) return InteractionResult.CONSUME;
+        String no = refusal(level);
+        if (no != null) {
+            Component line = Component.translatable("message.endoverhaul.family." + no, self.getName(), (age + 1199) / 1200);
+            player.displayClientMessage(line, true);
+            if (self.tickCount >= declinesAgain) {
+                declinesAgain = self.tickCount + DECLINES;
+                self.playSound(eats, 0.6F, self.getVoicePitch() * 0.75F);
+                ((Member) self).declines();
+            }
+            return InteractionResult.CONSUME;
+        }
         level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, held.copyWithCount(1)), self.getX(), self.getY(0.6), self.getZ(), 6, 0.12, 0.1, 0.12, 0.03);
         held.consume(1, player);
         eat(player.getUUID());
         self.playSound(eats, 0.8F, self.getVoicePitch());
         self.gameEvent(GameEvent.EAT, player);
         return InteractionResult.SUCCESS;
+    }
+
+    /** Why it takes no food now, a line of {@code message.endoverhaul.family.*}; null if it does. Public for tests. */
+    @Nullable
+    public String refusal(ServerLevel level) {
+        if (love > 0) return "love";
+        if (age > 0) return "rests";
+        if (!courts()) return ((Member) self).unwilling();
+        return age == 0 && crowded(level) ? "crowd" : null;
     }
 
     /** One meal, from {@code by}: a young one grows by it, a grown one looks for a mate. Public for tests. */

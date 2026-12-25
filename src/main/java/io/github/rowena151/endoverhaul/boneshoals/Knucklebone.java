@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.anim.SafeGeoEntity;
 import io.github.rowena151.endoverhaul.combat.Swing;
 import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.combat.WindUp;
+import io.github.rowena151.endoverhaul.config.FamilyConfig;
 import io.github.rowena151.endoverhaul.config.KnuckleboneConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
@@ -220,6 +221,23 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity, Member 
         return free() && getTarget() == null && !company.trading();
     }
 
+    @Override
+    public String unwilling() {
+        return shut() && !company.trading() ? "shut" : "busy";
+    }
+
+    @Override
+    public void declines() {
+        if (courts()) triggerAnim(Anims.ACTION, "clack");
+    }
+
+    /** Shut in, it smells food held out to it and looks out, unless something else frightens it. */
+    private boolean smellsFood() {
+        if (!shut() || shutLeft <= 1 || shutFor() < HIDE_TICKS || !family.hungry() || tricks.at() != null || company.spying()) return false;
+        int r = FamilyConfig.temptRange();
+        return r > 0 && level().getNearestPlayer(getX(), getY(), getZ(), r, e -> e instanceof Player p && p.isAlive() && !p.isSpectator() && family.offered(p)) != null;
+    }
+
     // ---------------------------------------------------------------- state
     public House house() {
         return House.of(entityData.get(HOUSE));
@@ -354,7 +372,10 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity, Member 
             return;
         }
         if (tickCount % 5 == 0 && !company.startled() && frightened()) hide(KnuckleboneConfig.shutTicks());
-        else if (shutLeft > 0 && --shutLeft == 0) comeOut();
+        else {
+            if (tickCount % 5 == 0 && smellsFood()) lookOut();
+            if (shutLeft > 0 && --shutLeft == 0) comeOut();
+        }
     }
 
     /** A player near who neither sneaks nor holds out a house, or a Seam Crawler, that would have it out of there. */
