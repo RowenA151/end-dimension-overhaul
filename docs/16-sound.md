@@ -124,6 +124,15 @@ variants come round by themselves.
 - Recipes are in `scripts/small_sounds.py` (`mob-sounds.py` renders them with the rest). `SoundAssetsTest` fails for a creature without them. They show no subtitle: they would fill the list and hide the calls that matter.
 - To hear one in the game: `PLAY_AUDIO=1 scripts/play.sh mob_wyrm herd_scutter` stands beside it for half a minute and logs each sound.
 
+## Built (2026-12-25): a pack of Chime Crawlers is a chord
+
+Rowen: in a large group the Chime Crawlers sound "like clanging"; "maybe they should like harmonize a bit more". Their glass rang at any pitch, half of it above 4 kHz, and every blow set off another alarm.
+
+- Whatever rings on them now rings a note of one scale of five notes (A, B, C sharp, E, F sharp), in which any two sound well together: `bell()` and `key()` in `scripts/sound_samples.py`. What only ticks (feet, legs) is short and dull.
+- The game never plays them at a random pitch, only as recorded or moved by a step of that scale (`sound/Tuned`); young ones a fifth up. A new sound of theirs must keep to both.
+- Struck, one rings and up to three of its pack answer with the other notes of a chord; then the pack doesn't ring again for `crawlerCombat.chime.callRest` (80) ticks. All of them still turn on the attacker at every blow. Coming on a player, they ring up the scale one after another. The burst is a chord too.
+- The note that breaks is the one thing left out of tune, on purpose: you broke it.
+
 ## Built (2026-12-23): a long sound under the short ones
 
 Rowen: "longer ambient sounds that get layered over others for some of these creatures". Until now only biomes, storms and the wind had sounds that go on; a creature was a string of short ones with silence between. 34 creatures now have a long one of their own (`entity.<creature>.bed`, 12 to 20 seconds, looped without a seam, two takes, stored at 22 kHz because the game keeps them whole in memory; a creature keeps its take and its pitch for life):

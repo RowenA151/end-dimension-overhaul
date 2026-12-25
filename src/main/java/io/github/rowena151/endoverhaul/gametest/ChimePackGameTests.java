@@ -1,7 +1,9 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
+import io.github.rowena151.endoverhaul.sound.Tuned;
 import io.github.rowena151.endoverhaul.under.ChimeCrawler;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +16,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -250,6 +254,34 @@ public final class ChimePackGameTests {
             h.assertTrue(all.stream().noneMatch(ChimeCrawler::isNoticing), "still at it");
             h.assertTrue(all.stream().anyMatch(c -> c.getTarget() != null), "none hunts afterwards");
             clear(h, all);
+        });
+    }
+
+    /** Struck again and again, the pack rings once, answers in a chord and is still then; all of it turns on whoever struck. */
+    @GameTest(template = "empty5", batch = "chimeChord")
+    public static void aStruckChimePackRingsOneChordAndNoMore(GameTestHelper h) {
+        List<ChimeCrawler> pack = new ArrayList<>();
+        for (double[] at : new double[][] {{1.5, 1.5}, {3.5, 1.5}, {1.5, 3.5}, {3.5, 3.5}, {2.5, 2.5}}) pack.add(crawler(h, at[0], at[1]));
+        Pig pig = prey(h, new Vec3(2.5, 1, 0.5));
+        pack.forEach(c -> c.setNoAi(true));
+        List<Float> rung = new ArrayList<>();
+        Vec3 middle = h.absoluteVec(new Vec3(2.5, 1, 2.5));
+        java.util.function.Consumer<PlayLevelSoundEvent.AtPosition> ear = e -> {
+            if (e.getSound() != null && e.getSound().value() == ModSounds.CHIME_CRAWLER_CHIME.get() && e.getPosition().distanceTo(middle) < 6) rung.add(e.getNewPitch());
+        };
+        NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.AtPosition.class, ear);
+        for (int t = 1; t <= 31; t += 10) h.runAfterDelay(t, () -> {
+            pack.get(0).invulnerableTime = 0;
+            pack.get(0).hurt(h.getLevel().damageSources().mobAttack(pig), 1);
+        });
+        h.runAfterDelay(45, () -> {
+            NeoForge.EVENT_BUS.unregister(ear);
+            long after = pack.stream().filter(c -> c.getTarget() == pig).count();
+            pack.forEach(ChimeCrawler::discard);
+            pig.discard();
+            h.assertTrue(rung.equals(List.of(1F, Tuned.step(-2), Tuned.step(2), Tuned.step(3))), "it rang at " + rung);
+            h.assertTrue(after >= 4, "only " + after + " turned on it");
+            h.succeed();
         });
     }
 }

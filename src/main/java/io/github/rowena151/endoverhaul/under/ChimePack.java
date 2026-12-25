@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.sound.Tuned;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -691,7 +692,7 @@ final class ChimePack {
                 Antics.play(me, "crystals_lift", 50);
             }
             if (lifted >= 0 && t == lifted + 8) {
-                me.playSound(ModSounds.CHIME_CRAWLER_CHIME.get(), 0.8F, 0.85F + place * 0.09F);
+                me.playSound(ModSounds.CHIME_CRAWLER_CHIME.get(), 0.8F, Tuned.step(Math.min(place - 2, 5)));
                 me.shed(8);
             }
         }

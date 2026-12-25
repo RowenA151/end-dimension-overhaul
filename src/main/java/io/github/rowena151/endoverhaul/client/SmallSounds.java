@@ -12,6 +12,7 @@ import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.sound.SmallTable.Kind;
 import io.github.rowena151.endoverhaul.sound.ClipTable;
 import io.github.rowena151.endoverhaul.sound.SmallTable;
+import io.github.rowena151.endoverhaul.sound.Tuned;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -310,9 +311,10 @@ public final class SmallSounds {
         if (kind == Kind.MURMUR) s.murmured = e.tickCount;
         Vec3 at = place(e, bone);
         RandomSource r = e.level().random;
-        float young = e instanceof LivingEntity l && l.isBaby() ? 1.3F : 1;
+        boolean baby = e instanceof LivingEntity l && l.isBaby();
+        float high = Tuned.is(name) ? baby ? Tuned.YOUNG : 1 : pitch * (baby ? 1.3F : 1) * (0.93F + 0.14F * r.nextFloat());
         Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(EndOverhaul.id("entity." + name + "." + kind.id), e.getSoundSource(),
-                volume * s.share * LookConfig.SMALL_VOLUME.f() * (0.85F + 0.15F * r.nextFloat()), pitch * young * (0.93F + 0.14F * r.nextFloat()),
+                volume * s.share * LookConfig.SMALL_VOLUME.f() * (0.85F + 0.15F * r.nextFloat()), high,
                 SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, false));
     }
 

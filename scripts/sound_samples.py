@@ -118,6 +118,24 @@ def hits(R, name, count, gap, dur=0.12, pitch=1.0, slow=1.0, spread=0.08):
     return unit(sum_(parts))
 
 
+# Glass that rings one clean note: where a stroke starts in the recording (s), how long it lasts, its note (Hz). The bowl rings
+# two, and its note is an octave under the upper one: so the lower one falls on the scale as well.
+BELLS = {"tiny_chimes_a": (0.42, 1.6, 3871), "water_glass": (1.4, 2.9, 1035), "bowl_high": (0.025, 5.5, 1879 / 2)}
+FIVE = (0, 2, 4, 7, 9)
+
+
+def key(i):
+    """The i-th note (Hz) of the Chime Crawlers' scale, five notes an octave from A4: whichever of them sound at once, they are a chord."""
+    return 440 * 2 ** ((12 * (i // 5) + FIVE[i % 5]) / 12)
+
+
+def bell(name, i, dur=0.6, back=False, fade=None):
+    """A stroke of real glass, re-pitched to the i-th note of key(). dur: seconds as heard."""
+    at, most, hz = BELLS[name]
+    pitch = key(i) / hz
+    return rec(name, at, min(most, dur * pitch), pitch, back, fade or ((dur * 0.8, 0.02) if back else (0.004, dur * 0.8)))
+
+
 def sum_(parts):
     out = np.zeros(max(len(s) + int(t * SR) for s, t, _ in parts))
     for s, t, g in parts:

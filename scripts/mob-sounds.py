@@ -30,7 +30,7 @@ from pathlib import Path
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sound_synth import *  # noqa: E402,F403
-from sound_samples import cry, hit, hits, prompt, rec, shape  # noqa: E402
+from sound_samples import bell, cry, hit, hits, key, prompt, rec, shape  # noqa: E402
 from small_sounds import KINDS, MORE, SMALL, part, reach  # noqa: E402
 from long_sounds import HEADROOM, LONG, halved, heard, loop  # noqa: E402
 from long_sounds import reach as far_beds  # noqa: E402
@@ -38,6 +38,11 @@ from long_sounds import reach as far_beds  # noqa: E402
 ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/endoverhaul"
 STEP = "footsteps"
 SOUNDS = {}
+
+
+def glass_feet(R, count, gap):
+    """Crystal on stone, damped: a tick with no ring to it, however many walk at once."""
+    return unit(lowpass(hits(R, "flasks", count, gap, 0.06, key(10) / 1366, spread=0.02), 3200))
 
 
 def sound(name, db, takes, subtitle):
@@ -133,36 +138,42 @@ def _(R, v):
     return hits(R, "gnaw", int(R.integers(3, 6)), 0.08, 0.07, 1.0)
 
 
+# Chime Crawlers live and fight in packs, and glass of any pitch made a crowd of them clang (Rowen 2026-12-25). Whatever rings
+# on them rings a note of one scale (bell(), key()), and the game plays it at its own pitch or a step of that scale
+# (sound/Tuned), so that a pack is a chord. What only ticks is short and dull. The broken note alone is out of tune.
+
+
 @sound("chime_crawler.ambient", -25, 5, "Chime Crawler shivers")
 def _(R, v):
-    p = R.uniform(0.92, 1.1)
-    return mix((rec("tiny_chimes_a", 0.1 + 0.3 * v, 0.6, 1.1 * p, fade=(0.02, 0.4)), 0, 0.9), (hits(R, "flasks", 3, 0.09, 0.15, 1.5 * p), 0.05, 0.4))
+    notes = [(5, 7), (8, 6, 5), (3, 5), (7, 8), (6, 3, 5)][v]
+    return mix(*[(bell("tiny_chimes_a" if n > 5 else "water_glass", n, 0.7), 0.13 * i + R.uniform(0, 0.03), 0.9 - 0.2 * i) for i, n in enumerate(notes)], (glass_feet(R, 3, 0.09), 0.02, 0.3), (bell("tiny_chimes_a", 15, 0.5), 0.04, 0.14))
 
 
 @sound("chime_crawler.hurt", -19, 4, "Chime Crawler hurts")
 def _(R, v):
-    p = R.uniform(0.94, 1.08)
-    return mix((rec("glass_b", 0.02, 0.35, 1.2 * p), 0, 0.7), (rec("wine_glass", 0.12, 0.4, 1.3 * p), 0, 0.6), (cry("rat_c", 0.12, 0.4, 0.95 * p), 0.01, 1))
+    p = [1, 0.95, 1.05, 0.9][v]
+    ring = mix((bell("water_glass", [5, 8, 6, 7][v], 0.5), 0, 1), (bell("tiny_chimes_a", [10, 10, 8, 10][v], 0.4), 0, 0.4))
+    return mix((glass_feet(R, 2, 0.02), 0, 0.6), (ring, 0, 0.55), (cry("rat_c", 0.12, 0.4, 0.95 * p), 0.01, 1))
 
 
 @sound("chime_crawler.death", -18, 2, "Chime Crawler dies")
 def _(R, v):
     p = [1, 0.9][v]
     wail = rec("rat_a", 0.75, 0.5, [(0, 0.95 * p), (0.2, 1.05 * p), (1, 0.45 * p)])
-    return mix((wail, 0, 0.85), (rec(["wine_glass", "beaker"][v], [0.12, 0][v], 1.1, 0.95 * p), 0.3, 1), (rec("tiny_chimes_a", 0.2, 1.2, 0.85, fade=(0.05, 0.8)), 0.4, 0.5))
+    fall = [(bell("water_glass", n, 1.1), 0.3 + 0.16 * i, 0.9 - 0.12 * i) for i, n in enumerate([(8, 7, 5, 3), (10, 8, 6, 5)][v])]  # its crystals ring out, down the scale
+    return mix((wail, 0, 0.85), *fall, (glass_feet(R, 5, 0.07), 0.3, 0.35))
 
 
 @sound("chime_crawler.step", -28, 5, STEP)
 def _(R, v):
-    return hits(R, "flasks", 3, 0.035, 0.08, 1.9)
+    return glass_feet(R, 3, 0.035)
 
 
 @sound("chime_crawler.chime", -17, 2, "Chime Crawler rings for its pack")
 def _(R, v):
-    p = [1, 0.89][v]
-    run = rec("chime_run", [3.0, 4.2][v], 1.5, 0.85 * p, fade=(0.01, 0.8))
-    calls = mix(*[(rec(n, 0, 1.4, k * p, fade=(0.002, 1.1)), t, 0.5) for n, k, t in [("glass_a", 1.0, 0), ("glass_b", 1.26, 0.18)]])
-    return space(R, mix((run, 0, 1), (calls, 0, 0.7), (rec("tiny_chimes_a", 0.2, 1.0, 1.0 * p, fade=(0.05, 0.6)), 0.3, 0.4)), 0.7, 0.18, 7000)
+    # octaves of one note and no other, so that several called on different steps of the scale make a chord
+    roll = [(bell("water_glass", 5, 1.6), 0, 1), (bell("tiny_chimes_a", 10, 1.3), [0.09, 0.2][v], 0.6), (bell("water_glass", 5, 1.4), [0.3, 0.42][v], 0.5), (bell("tiny_chimes_a", 10, 1.1), [0.42, 0.55][v], 0.35)]
+    return space(R, mix(*roll, (bell("bowl_high", 5, 1.6), 0, 0.35), (bell("tiny_chimes_a", 15, 0.9), 0.02, 0.18), (glass_feet(R, 2, 0.03), 0, 0.3)), 0.9, 0.2, 4000)
 
 
 @sound("chainbound_crawler.ambient", -21, 4, "Chainbound Crawler rattles")
@@ -230,19 +241,16 @@ def _(R, v):
 
 @sound("chime_crawler.hum", -18, 2, "Chime Crawler hums higher")
 def _(R, v):
-    # rises to 1.5 s, when it bursts
-    ring = rec("chime_run", 2.0 + v, 1.45, [(0, 0.85), (1, 1.12)], back=True, fade=(0.4, 0.02))
-    shiver = rec("tiny_chimes_a", 0.2 + 0.3 * v, 1.2, [(0, 0.65), (1, 0.95)], back=True, fade=(0.5, 0.02))
-    rub = rec("bowed_glass", [0.05, 1.8][v], 1.65, [(0, 0.95), (1, 1.2)], fade=(0.4, 0.04))
-    x = mix((ring, 0, 1), (shiver, 0, 0.8), (rub, 0, 0.35))[: n_of(1.52)]
+    # note upon note swells up, each higher than the last, to 1.5 s, when it bursts
+    x = mix(*[(bell("water_glass" if n < 9 else "tiny_chimes_a", n, 1.5 - at, back=True), at, g) for n, at, g in [((3, 5)[v], 0, 0.8), ((5, 7)[v], 0.35, 0.8), (8, 0.7, 0.8), (10, 1.0, 0.7)]],
+            (rec("sing_glass", [3.2, 5.0][v], 1.5 * key(5) / 1112, key(5) / 1112, fade=(0.03, 0.04)), 0, 0.5))[: n_of(1.52)]
     return shape(x, [(0, 0.2), (0.97, 1), (1, 0)])
 
 
 @sound("chime_crawler.burst", -14, 2, "Chime Crawler rings out")
 def _(R, v):
-    p = [1, 0.93][v]
-    ring = mix(*[(rec(n, 0, 2.0, k * p, fade=(0.002, 1.2)), 0.012 * i, g) for i, (n, k, g) in enumerate([("glass_a", 1.0, 1), ("glass_b", 1.5, 0.7), ("glass_c", 0.75, 0.8)])])
-    return space(R, mix((ring, 0, 1), (rec("wine_glass", 0.12, 0.9, 1.15 * p), 0, 0.7), (rec("tiny_chimes_a", 0.2, 1.6, 1.0 * p, fade=(0.01, 1)), 0.05, 0.4), (unit(thump(R, 85, 0.2)), 0, 0.3)), 0.9, 0.2, 7000)
+    chord = [(bell("water_glass", n, 1.9), 0.008 * i, g) for i, (n, g) in enumerate([(5, 1), (8, 0.8), ([7, 6][v], 0.5)])]
+    return space(R, mix(*chord, (bell("bowl_high", [0, 3][v], 2.2), 0, 0.9), (bell("tiny_chimes_a", 10, 1.4), 0.03, 0.45), (bell("tiny_chimes_a", 15, 1.0), 0.01, 0.2), (glass_feet(R, 4, 0.02), 0, 0.7), (unit(thump(R, 85, 0.25)), 0, 0.5)), 1.1, 0.22, 5000)
 
 
 @sound("chainbound_crawler.windup", -19, 3, "Chainbound Crawler swings its chain")
@@ -2317,15 +2325,14 @@ def _(R, v):
 @sound("chime_crawler.rear", -25, 3, "Chime Crawler rears")
 def _(R, v):
     p = [1, 1.1, 0.92][v]
-    glass = shape(rec("bottles", 0.1 + 0.4 * v, 0.42, [(0, 1.1 * p), (1, 1.6 * p)]), [(0, 0.2), (0.9, 1), (1, 0.1)])
-    return mix((glass, 0, 0.8), (rec("cat_growl", 0.4 + 0.7 * v, 0.4, 1.8 * p, fade=(0.1, 0.08)), 0, 0.35),
-               (rec("tiny_chimes_a", 0.3 + 0.3 * v, 0.5, 1.4, fade=(0.1, 0.2)), 0, 0.4))
+    up = mix((bell("water_glass", [3, 5, 2][v], 0.3, back=True), 0, 0.6), (bell("water_glass", [5, 7, 5][v], 0.28, back=True), 0.14, 0.8))
+    return mix((up, 0, 0.8), (glass_feet(R, 4, 0.08), 0, 0.5), (rec("cat_growl", 0.4 + 0.7 * v, 0.4, 1.8 * p, fade=(0.1, 0.08)), 0, 0.55))
 
 
 @sound("chime_crawler.bite", -19, 3, "Chime Crawler bites")
 def _(R, v):
     p = [1, 0.92, 1.1][v]
-    return mix((rec("swish_a", 0.2, 0.22, 1.35 * p, fade=(0.1, 0.03)), 0, 0.3), (hit("celery", 0, 0.2, 0.95 * p), 0.15, 0.8), (hit("bottle_clink", v, 0.35, 1.3 * p, fade=(0.002, 0.2)), 0.15, 0.7))
+    return mix((rec("swish_a", 0.2, 0.22, 1.35 * p, fade=(0.1, 0.03)), 0, 0.3), (hit("celery", 0, 0.2, 0.95 * p), 0.15, 1), (glass_feet(R, 2, 0.02), 0.15, 0.5), (bell("water_glass", [8, 7, 5][v], 0.3), 0.15, 0.35))
 
 
 @sound("chainbound_crawler.rear", -21, 3, "Chainbound Crawler rears")
