@@ -4,6 +4,8 @@
     python film/ingame/station.py trailer:pl_sky trailer:pl_grove pack=voxels-high        # on the desktop
     python3 film/ingame/reel.py trailer OUT.mp4 [draft=1]         # the whole of it
 
+trailer_own kills the dragon in its last shot, and the storm over its land breaks up: film what has that sky before it, and the sky's own films after it.
+
 PLAN is the order: (source film, shot, seconds, {changes}). A source of None is a black card. {changes}: what cutting.py knows (keep, skip, fade, card, voice, sound ...), or anything of the shot itself (light, eye ...)."""
 import copy, importlib, os
 from studio import Film
@@ -92,15 +94,12 @@ def whole(acts=None):
 def part(source):
     """The trailer's shots out of one film, as a film of their own."""
     F = copy.deepcopy(importlib.import_module(source).F); F.name = 'trailer-' + source; mine = {p['shot']: p for p in PLAN if p['film'] == source}; F.list = [s for s in F.list if s['name'] in mine]
-    if source in ('pl_eyrie', 'pl_weather', 'trailer_own'): F.more.update(setup=['time set 6000', 'gamerule doFireTick false', 'weather thunder 1000000'], firstWait=600)  # one low storm sky over the whole fight: Better Clouds follows the rain
     for s in F.list:
         p = mine[s['name']]; s.update(title=None, text=None, dur=p['dur'])
         s['more'].pop('keep', None)
         for k, v in p['more'].items():
             if k in s: s[k] = v
             else: s['more'][k] = v
-    if source == 'pl_weather':
-        after = F.list[1]; after['more']['preroll'] = 9; after['does'] = [(-8.9, 'weather clear'), *after['does']]  # and the stars again after it
     if len(F.list) < len(mine): raise ValueError(f'{source} has no ' + ', '.join(set(mine) - {s['name'] for s in F.list}))
     return F
 
