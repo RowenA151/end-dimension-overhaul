@@ -237,8 +237,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         return CustodianRules.watched(t != null, targetWatching, targetWatching || anyone, anyWatcher);
     }
 
-    /** Ticks a look that is not its foe's takes to hold it, and after how many of doing nothing else it has got used to it. */
-    private static final int LOOK_HOLDS = 40, LOOK_TIRES = 140;
+    /** Ticks somebody who is not its foe has been looking at it. */
     private int looked;
 
     /** {@link #heldByGaze}; but one that has nothing against whoever looks is not held at once, nor for ever, nor in the middle of something it does for them. */
@@ -249,7 +248,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         }
         if (getTarget() != null) return true;
         if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null || io.github.rowena151.endoverhaul.alive.Encounters.busy(this)) return false;
-        return ++looked > LOOK_HOLDS && looked < LOOK_TIRES;
+        return ++looked > io.github.rowena151.endoverhaul.config.MobLifeConfig.custodianLookHolds() && looked < io.github.rowena151.endoverhaul.config.MobLifeConfig.custodianLookTires();
     }
 
     private boolean anyoneWatching() {

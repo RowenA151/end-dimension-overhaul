@@ -3,9 +3,17 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.antic.Antic;
 import io.github.rowena151.endoverhaul.alive.antic.Antics;
+import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
+import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.entity.Shellward;
+import io.github.rowena151.endoverhaul.entity.ThresholdKeeper;
+import io.github.rowena151.endoverhaul.skylife.SkyDragon;
+import io.github.rowena151.endoverhaul.waterkin.WaterKin;
+import io.github.rowena151.endoverhaul.young.YoungDragon;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestGenerator;
@@ -14,6 +22,7 @@ import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -39,7 +48,21 @@ public class AnticGameTests {
         MobLifeWaterGameTests.field(h, 14);
         Mob mob = (Mob) MobLifeWaterGameTests.put(h, cast(type), 2.5, 1, 4.5, 180);
         mob.setPersistenceRequired();
-        TestPlayers.survivor(h, new Vec3(2.5, 1, 0.5));
+        mob.targetSelector.removeAllGoals(g -> true); // a hunter has better things to do about a player
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(2.5, 1, 0.5));
+        if (mob instanceof Knucklebone) p.setShiftKeyDown(true); // or it shuts itself in
+        if (mob instanceof WaterKin) pool(h);
+        if (mob instanceof Shellward w) w.wake(null);
+        if (mob instanceof ThresholdKeeper) { // awake, with nobody to fight
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            var tag = mob.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            tag.putInt("Phase", 1);
+            mob.load(tag);
+        }
+        if (mob instanceof ClusterDragon || mob instanceof SkyDragon || mob instanceof YoungDragon) { // or it flies off
+            Vec3 at = mob.position();
+            h.onEachTick(() -> mob.setPos(at));
+        }
         List<Antic> left = new ArrayList<>(Antics.of(type));
         String[] seen = {"nothing"};
         h.onEachTick(() -> {
@@ -51,6 +74,14 @@ public class AnticGameTests {
         });
         h.succeedWhen(() -> h.assertTrue(left.isEmpty(), EntityType.getKey(type).getPath() + " never did " + (left.isEmpty() ? "" : left.getFirst().clip()) + "; last seen at " + seen[0]
                 + ", alive " + mob.isAlive() + ", target " + mob.getTarget() + ", on ground " + mob.onGround()));
+    }
+
+    /** Water between walls round the spot. */
+    private static void pool(GameTestHelper h) {
+        for (BlockPos p : BlockPos.betweenClosed(-2, 1, 1, 7, 5, 9)) {
+            boolean wall = p.getX() == -2 || p.getX() == 7 || p.getZ() == 1 || p.getZ() == 9;
+            h.setBlock(p.immutable(), wall ? Blocks.GLASS : Blocks.WATER);
+        }
     }
 
     @SuppressWarnings("unchecked")

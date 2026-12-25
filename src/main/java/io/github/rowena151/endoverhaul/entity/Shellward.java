@@ -215,7 +215,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         wake(show ? null : p);
         if (!show) return;
         rearing = tickCount + 80;
-        rearAgain = tickCount + 1200;
+        rearAgain = tickCount + io.github.rowena151.endoverhaul.config.MobLifeConfig.anticWarnCooldown();
     }
 
     /** Who last crouched to it, how often, and until when that counts. */

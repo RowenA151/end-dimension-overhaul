@@ -150,7 +150,8 @@ public final class Anims {
     private static <T extends net.minecraft.world.entity.LivingEntity & GeoAnimatable> boolean walksOff(T owner, AnimationController<T> c, String model) {
         if (owner.walkAnimation.speed() <= 0.3F) return false;
         var now = c.getCurrentAnimation();
-        return now == null || !io.github.rowena151.endoverhaul.alive.antic.Antics.moves(owner.getType(), now.animation().name().substring(("animation." + model + ".").length()));
+        // on its first frame a triggered clip isn't known yet
+        return now != null && !io.github.rowena151.endoverhaul.alive.antic.Antics.moves(owner.getType(), now.animation().name().substring(("animation." + model + ".").length()));
     }
 
     /** The controller of a creature's moods (alive/): asleep by its pose, the rest triggered. */

@@ -137,13 +137,13 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         });
     }
 
-    /** Ticks it leaves somebody to back off in after a display, and ticks after it appears in which it only looks. */
-    private static final int WARNED = 30, FRESH = 20;
+    /** Ticks after it appears in which it only looks. */
+    private static final int FRESH = 20;
     private int warnedUntil = FRESH;
 
     /** Whether it is showing somebody something ({@code alive/antic}) or has just done so: a warning is worth nothing with the bite right behind it. */
     private boolean sizingUp() {
-        if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null) warnedUntil = tickCount + WARNED;
+        if (io.github.rowena151.endoverhaul.alive.antic.Antics.at(this) != null) warnedUntil = tickCount + io.github.rowena151.endoverhaul.config.MobLifeConfig.anticGrace();
         return tickCount < warnedUntil;
     }
 

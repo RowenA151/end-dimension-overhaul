@@ -468,7 +468,7 @@ final class FarMeetings {
         int n = g.there++, beat = n % 90;
         me.getLookControl().setLookAt(o, 30, 40);
         // a frog's brain croaks as it likes, over the other, and stops when it likes: here each keeps to its turn
-        quiet(me);
+        if (beat < 6 || beat >= 45) quiet(me);
         if (beat < 45) quiet(other);
         if (beat == 0) Antics.play(me, "duet_call", 45);
         if (beat == 6) ((TearFrog) me).croak();

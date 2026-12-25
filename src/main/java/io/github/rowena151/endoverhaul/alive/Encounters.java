@@ -157,7 +157,7 @@ public final class Encounters {
             if (r.who == mob.getType()) mob.goalSelector.addGoal(4, new Meet(mob, r));
             met |= r.whom == mob.getType();
         }
-        if (met) mob.goalSelector.addGoal(4, new Held(mob));
+        if (met) mob.goalSelector.addGoal(3, new Held(mob)); // before the strolls, which it breaks off
     }
 
     /**

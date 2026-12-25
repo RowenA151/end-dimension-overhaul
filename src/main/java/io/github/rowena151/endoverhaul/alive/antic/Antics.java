@@ -108,7 +108,7 @@ public final class Antics {
 
     /** Whether {@code clip} (its bare name) goes on while {@code type} is on the move. */
     public static boolean moves(EntityType<?> type, String clip) {
-        return table().moving.getOrDefault(type, Set.of()).contains(clip);
+        return table().afloat.contains(type) || table().moving.getOrDefault(type, Set.of()).contains(clip);
     }
 
     public static void register() {

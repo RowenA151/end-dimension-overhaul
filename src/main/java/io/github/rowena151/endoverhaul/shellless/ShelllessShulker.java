@@ -379,7 +379,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         String how = p.isHolding(net.minecraft.world.item.Items.SHULKER_SHELL) ? "reach_shell" : p.isCrouching() ? "shut_tight" : "puff_up";
         if (!io.github.rowena151.endoverhaul.alive.antic.Antics.ask(this, how)) return false;
         sizingUp = tickCount + 72;
-        sizeAgain = tickCount + 1200;
+        sizeAgain = tickCount + io.github.rowena151.endoverhaul.config.MobLifeConfig.anticWarnCooldown();
         return true;
     }
 
