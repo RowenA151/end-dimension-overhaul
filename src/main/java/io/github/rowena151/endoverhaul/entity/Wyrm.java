@@ -842,6 +842,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, io.github.rowena151.endoverhaul.EndOverhaul.id("wyrm_breeding_food"));
     /** Ticks a tended one still courts, and the game time from which it takes that food again. */
     int courting, courted;
+    private int declinesAgain;
     long courtsAgain;
 
     public boolean isTended() {
@@ -876,6 +877,10 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             if (no != null) {
                 long rests = Math.max(0, courtsAgain - sl.getGameTime());
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.family." + no, getName(), (rests + 1199) / 1200), true);
+                if (tickCount >= declinesAgain) {
+                    declinesAgain = tickCount + 20;
+                    playAmbientSound();
+                }
                 return net.minecraft.world.InteractionResult.CONSUME;
             }
             if (WyrmNests.court(sl, this)) held.consume(1, player);

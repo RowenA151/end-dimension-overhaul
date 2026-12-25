@@ -450,7 +450,7 @@ if fed. Its parents rest `restTicks` (6000). They follow the food in a hand and 
 | Wyrm, tended | any raw fish | an egg by their home, at most `tendedWyrmCrowd` (8) about |
 | Ragwing, Veilwing, Elder Wyrm | raw meat or fish on the Brood Heart | an Eyas, or a Wyrm Egg (docs/05) |
 
-- Food is never refused in silence: a line over the hotbar says why (shut in, dug in, full, resting, too many about), with a low call. A Knucklebone
+- Food is never refused in silence: a line over the hotbar says why (shut in, dug in, full, resting, too many about), with a call. A Knucklebone
   shut in its house looks out for food held out to it. "Any raw fish" is the End's own, cod, salmon and whatever is in `#c:foods/raw_fish`.
 - They had young before: Breath Grazer, Puffwisp, Scutter and its variants, Chorus, Seam and Chime Crawler, Vaulter, Void Drifter, Tear Frog, End Brewer, Lith, Tear Cube.
 - None on purpose: what was made (Wick, Yoked, Custodian, Threshold Keeper, Shellward, Chainbound Crawler), what is dead, possessed or a trace of something (Stilled, Hollow,

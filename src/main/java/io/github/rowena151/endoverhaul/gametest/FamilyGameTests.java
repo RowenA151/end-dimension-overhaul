@@ -232,7 +232,7 @@ public final class FamilyGameTests {
     /** Whatever a creature may answer has its line. */
     @GameTest(template = "empty5")
     public static void everyRefusalHasItsLine(GameTestHelper h) {
-        for (String why : List.of("shut", "dug_in", "full", "dry", "busy", "love", "rests", "crowd", "wild", "young"))
+        for (String why : List.of("shut", "coming", "dug_in", "full", "dry", "busy", "love", "rests", "crowd", "wild", "young"))
             h.assertTrue(net.minecraft.locale.Language.getInstance().has("message.endoverhaul.family." + why), "no line for " + why);
         h.succeed();
     }

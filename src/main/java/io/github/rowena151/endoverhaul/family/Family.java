@@ -130,7 +130,7 @@ public final class Family {
             player.displayClientMessage(line, true);
             if (self.tickCount >= declinesAgain) {
                 declinesAgain = self.tickCount + DECLINES;
-                self.playSound(eats, 0.6F, self.getVoicePitch() * 0.75F);
+                self.playAmbientSound();
                 ((Member) self).declines();
             }
             return InteractionResult.CONSUME;
