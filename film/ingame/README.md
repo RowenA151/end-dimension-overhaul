@@ -24,6 +24,7 @@ A first time in a new container: `./gradlew runSmokeTest -PsmokeOnly=benchmark` 
   (`station.py` does so by itself); without one it takes 10 to 20 s a small picture, so draft with our own pack, which has the same lights in the same places. The edited pack is never passed on.
 - How a player moves: Fresh Animations with its Player Extension and Just Expressions (`PLAYER=fm` before `open` for Fresh Moves instead), Better Combat's stances and blows
   (`(1.2, 'traveler', 'attack', 'foe', 'slam')`: right, left, stab, slam, uppercut, wide, back, down, heavy, spin; `BLOWS` in `studio.py`; the blow lands at the time you give).
+  An actor keeps the last pose of its last blow until it strikes again: end a fight with `right`, which ends on both feet; after `slam` it stands there with a knee up.
   `(2, 'traveler', 'jump')` is a jump (0.6 s, 1.25 blocks), `(2, 'traveler', 'jump', dict(gravity=.25))` one near a Drift Crystal (2 s, 4 blocks; off a high place it drifts down to whatever `walk` leads to); `(2, 'traveler', 'fall', dict(high=9, back=.35))` a fall that ends there, `back` the share of its speed that soft ground gives back; a height in `walk` is no jump, since a player's feet are always set on the ground.
   Thrown or lifted higher than that: `keys, landing = F.hop(t, from, to, high)` for `walk`, with `off=dict(traveler=[(t, landing)])`, where the heights in `walk` count (`films/pl_duskcap.py`).
   `films/moves.py` shows them: draft it with `fps=12` after a change.
@@ -141,3 +142,4 @@ What the game itself is to do (since the enhancements film, `film/ingame/enhance
 
 Credits, wherever a film made with them is shown: Fresh Animations and its Player Extension by FreshLX, Just Expressions by saphire.vt (CC BY-NC-SA 4.0), Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), Better Combat by ZsoltMolnarrr, MB-3D Items Pack by mbanders (MIT),
 Rethinking Voxels by gri573 on Complementary Shaders by EminGT, Better Clouds by Qendolin. No pack files here.
+- The game dies a few seconds after it opened, without a crash report (`exit value 132`): the graphics driver's cache was made on another machine. Delete `~/.cache/mesa_shader_cache` and open again with `MESA_SHADER_CACHE_DISABLE=true`.
