@@ -1,6 +1,6 @@
 """Armor and Elytra as pictures in the bag: one look a piece."""
 
-from weapons import *
+from held import *
 from worn import BAND
 
 # ---------------- armor as pictures in the bag: the band alone (slot 1's place, for a piece with a trim), and with more (slot 0's)

@@ -27,7 +27,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 
 /**
  * The pictures of the enhancements ({@code scripts/enhancements.py}, {@code textures/enhancement/gear.png}) as small solid
- * shapes: each pixel stands off the gear by the depth written in its alpha, so what is flat in the bag has relief in the hand.
+ * shapes: what lies on the gear stands off it by the depth written in its alpha, a hair for most, and what is beside it is thinner
+ * than the gear itself (Rowen, 2026-12-25, on thick ones: "significantly too thick").
  */
 final class EnhanceArt {
     private static final ResourceLocation TEXTURE = EndOverhaul.id("textures/enhancement/gear.png");
@@ -47,7 +48,15 @@ final class EnhanceArt {
 
     private record Fit(ResourceLocation icon, List<String> from) {}
 
-    private record Lined(ResourceLocation icon, Enhancement e, int zone) {}
+    /** Half the thickness of what is beside the gear, in pixels: half of a flat item's own. */
+    private static final float THIN = 0.25F;
+
+    /** How many pixels wide a band is at most: across a whole big head it would be a stripe. */
+    private static final int WIDEST = 5;
+
+    private record Banded(ResourceLocation icon, Enhancement e, int zone) {}
+
+    private record Laid(ResourceLocation icon, String kind, Enhancement e, int zone) {}
 
     private record Kind(int y, int height) {}
 
@@ -58,7 +67,8 @@ final class EnhanceArt {
     private final int[][] pixels;
     /** Each kind's drawings: enhancement by zone. */
     private final Map<String, Drawing[][]> drawings = new HashMap<>();
-    private final Map<Lined, Shape> lined = new HashMap<>();
+    private final Map<Banded, Shape> banded = new HashMap<>();
+    private final Map<Laid, Drawing> laid = new HashMap<>();
     private final Map<Fit, String> fits = new HashMap<>();
 
     EnhanceArt(ResourceManager from) throws IOException {
@@ -140,6 +150,25 @@ final class EnhanceArt {
         return drawings.get(kind)[e.ordinal()][zone];
     }
 
+    /** The same on an item whose own outline may differ a little: what would lie in the empty air beside it is left out. */
+    Drawing drawing(TextureAtlasSprite icon, String kind, Enhancement e, int zone) {
+        return laid.computeIfAbsent(new Laid(icon.contents().name(), kind, e, zone), key -> {
+            int[][] p = cut((e.ordinal() * 3 + zone) * CELL, kinds.get(kind).y, CELL, CELL);
+            boolean changed = false;
+            for (int y = 0; y < CELL; y++) for (int x = 0; x < CELL; x++) if (p[y][x] >>> 24 != 0 && !beside(p[y][x]) && !solid(icon, x, y)) {
+                p[y][x] = 0;
+                changed = true;
+            }
+            Drawing drawn = drawing(kind, e, zone);
+            return changed ? new Drawing(new Shape(p, 0, CELL, 1 / 64F), drawn.loose()) : drawn;
+        });
+    }
+
+    /** Whether a pixel is one outside the gear. */
+    private static boolean beside(int c) {
+        return (255 - (c >>> 24) & 32) != 0;
+    }
+
     /** Whether the icon has something at this one of 16 by 16 places. */
     private static boolean solid(TextureAtlasSprite icon, int x, int y) {
         var c = icon.contents();
@@ -176,17 +205,24 @@ final class EnhanceArt {
         return found.isEmpty() ? null : found;
     }
 
-    /** For gear of a shape nothing was drawn for: its edge lined in the enhancement's colours, the far third for the first slot, then the middle, then the grip. */
-    Shape lined(TextureAtlasSprite icon, Enhancement e, int zone) {
-        return lined.computeIfAbsent(new Lined(icon.contents().name(), e, zone), key -> {
+    /**
+     * For gear of a shape nothing was drawn for: thin bands across it, two at the far end for the first slot, one in the middle and
+     * one at the grip, brightest where they cross its middle.
+     */
+    Shape banded(TextureAtlasSprite icon, Enhancement e, int zone) {
+        return banded.computeIfAbsent(new Banded(icon.contents().name(), e, zone), key -> {
             int[][] out = new int[CELL][CELL]; // in vanilla's grain, whatever the resource pack's
+            int least = 30, most = 0;
+            for (int y = 0; y < CELL; y++) for (int x = 0; x < CELL; x++) if (solid(icon, x, y)) {
+                least = Math.min(least, x + CELL - 1 - y);
+                most = Math.max(most, x + CELL - 1 - y);
+            }
             int[] ramp = shades.get(e);
-            for (int y = 0; y < CELL; y++) for (int x = 0; x < CELL; x++) {
-                if (!solid(icon, x, y) || solid(icon, x - 1, y) && solid(icon, x + 1, y) && solid(icon, x, y - 1) && solid(icon, x, y + 1)) continue;
-                int along = x + CELL - 1 - y;
-                if ((along > 18 ? 0 : along > 11 ? 1 : 2) != zone) continue;
-                int shade = 1 + Math.floorMod(x - y, 4);
-                out[y][x] = ramp[shade] & 0xFFFFFF | 255 - shade << 24;
+            for (float at : zone == 0 ? new float[] {0.82F, 0.7F} : new float[] {zone == 1 ? 0.45F : 0.15F}) {
+                int along = Math.round(least + (most - least) * at);
+                List<int[]> band = new ArrayList<>();
+                for (int x = 0; x < CELL; x++) if (solid(icon, x, x + CELL - 1 - along)) band.add(new int[] {x, x + CELL - 1 - along});
+                for (int i = Math.max(0, (band.size() - WIDEST) / 2); i < Math.min(band.size(), (band.size() + WIDEST) / 2); i++) out[band.get(i)[1]][band.get(i)[0]] = ramp[Math.max(1, 4 - Math.abs(2 * i + 1 - band.size()) / 2)] & 0xFFFFFF | 254 << 24;
             }
             return new Shape(out, 0, CELL, 1 / 64F);
         });
@@ -194,7 +230,7 @@ final class EnhanceArt {
 
     /** Pixels made solid. The origin is {@code left}, {@code foot} pixels from the upper left corner; a unit is a sixteenth of a block; up is +y. */
     static final class Shape {
-        /** For each face: four corners of x, y, which side of z and how much the pixel stands out; then red, green, blue, whether it shines, and the way it faces. */
+        /** For each face: four corners of x, y, which side of z and how much the pixel stands out; then red, green, blue, whether it shines, the way it faces, and whether it is beside the gear. */
         private final List<float[]> faces = new ArrayList<>();
 
         /** How much of the glint's texture a sixteenth of a block covers. */
@@ -208,7 +244,7 @@ final class EnhanceArt {
                 int code = 255 - a;
                 float deep = (code & 15) / 8F, in = 0.03F;
                 float x0 = x - left, x1 = x0 + 1, y1 = foot - y, y0 = y1 - 1;
-                float l = depth(p, x - 1, y), r = depth(p, x + 1, y), u = depth(p, x, y - 1), d = depth(p, x, y + 1);
+                float l = depth(p, x - 1, y, c), r = depth(p, x + 1, y, c), u = depth(p, x, y - 1, c), d = depth(p, x, y + 1, c);
                 float fx0 = l < 0 ? x0 - in : x0, fx1 = r < 0 ? x1 + in : x1, fy1 = u < 0 ? y1 + in : y1, fy0 = d < 0 ? y0 - in : y0;
                 for (int s = 1; s >= -1; s -= 2) face(c, code, Direction.fromAxisAndDirection(Direction.Axis.Z, s > 0 ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE),
                         s > 0 ? fx0 : fx1, fy0, s, deep, s > 0 ? fx1 : fx0, fy0, s, deep, s > 0 ? fx1 : fx0, fy1, s, deep, s > 0 ? fx0 : fx1, fy1, s, deep);
@@ -219,8 +255,9 @@ final class EnhanceArt {
             }
         }
 
-        private static float depth(int[][] p, int x, int y) {
-            if (y < 0 || y >= p.length || x < 0 || x >= p[y].length || p[y][x] >>> 24 == 0) return -1;
+        /** How far the pixel at x, y stands out; -1 where there is none next to {@code c} that is as thick at its foot. */
+        private static float depth(int[][] p, int x, int y, int c) {
+            if (y < 0 || y >= p.length || x < 0 || x >= p[y].length || p[y][x] >>> 24 == 0 || beside(p[y][x]) != beside(c)) return -1;
             return (255 - (p[y][x] >>> 24) & 15) / 8F;
         }
 
@@ -235,15 +272,16 @@ final class EnhanceArt {
         }
 
         private void face(int c, int code, Direction to, float... corners) {
-            float[] f = new float[23];
+            float[] f = new float[24];
             System.arraycopy(corners, 0, f, 0, 16);
             f[16] = (c & 255) / 255F;
             f[17] = (c >> 8 & 255) / 255F;
             f[18] = (c >> 16 & 255) / 255F;
-            f[19] = code >= 16 ? 1 : 0;
+            f[19] = code & 16;
             f[20] = to.getStepX();
             f[21] = to.getStepY();
             f[22] = to.getStepZ();
+            f[23] = code & 32;
             faces.add(f);
         }
 
@@ -256,8 +294,9 @@ final class EnhanceArt {
             int lit = LightTexture.pack(Math.max(LightTexture.block(light), 13), LightTexture.sky(light));
             for (float[] f : faces) {
                 if (front && f[2] < 0 && f[6] < 0 && f[10] < 0 && f[14] < 0) continue;
+                float foot = f[23] > 0 ? Math.min(THIN, half) : half;
                 for (int i = 0; i < 16; i += 4)
-                    to.addVertex(pose, f[i] / 16, f[i + 1] / 16, (front && f[i + 2] < 0 ? half : f[i + 2] * (half + f[i + 3])) / 16).setColor(f[16], f[17], f[18], 1).setUv(f[i] * sheen, -f[i + 1] * sheen)
+                    to.addVertex(pose, f[i] / 16, f[i + 1] / 16, (front && f[i + 2] < 0 ? half : f[i + 2] * (foot + f[i + 3])) / 16).setColor(f[16], f[17], f[18], 1).setUv(f[i] * sheen, -f[i + 1] * sheen)
                             .setOverlay(overlay).setLight(f[19] > 0 ? lit : light).setNormal(pose, f[20], f[21], f[22]);
             }
         }

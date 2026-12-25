@@ -60,6 +60,21 @@ final class EnhanceTour {
             sink.add("enh-hand-" + i, List.of("item replace entity @s weapon.mainhand with " + it), 25, () -> view(CameraType.FIRST_PERSON));
             sink.add("enh-hand-" + i + "-3rd", List.of(), 15, () -> view(CameraType.THIRD_PERSON_FRONT));
         }
+        // every kind of gear at level III in the round, turned so that its thickness shows; and the tools nobody drew a design for (other mods' too, if they are there)
+        String[][] racks = {{"diamond_sword", "diamond_pickaxe", "iron_axe", "netherite_shovel", "golden_hoe", "bow"}, {"crossbow", "trident", "mace", "shield", "endoverhaul:slingshot", "endoverhaul:pith_slingshot"},
+                {"shears", "flint_and_steel", "fishing_rod", "brush", net.neoforged.fml.ModList.get().isLoaded("farmersdelight") ? "farmersdelight:diamond_knife" : "warped_fungus_on_a_stick", "carrot_on_a_stick"}};
+        for (int half = 0; half < racks.length; half++) for (int from = 0; from < all.length; from += 4) {
+            List<String> rack = new ArrayList<>(List.of("kill @e[tag=enh]", "kill @e[type=minecraft:armor_stand]", "kill @e[type=minecraft:item]", END + "fill " + (x - 9) + " " + (y + 1) + " " + (z + 7) + " " + (x + 9) + " " + (y + 8) + " " + (z + 7) + " minecraft:light_blue_terracotta",
+                    "item replace entity @s weapon.mainhand with minecraft:air", END + "tp @s " + (x + 0.5) + " " + (y + 1) + " " + (z + 2.5) + " 0 0"));
+            for (int r = 0; r < Math.min(4, all.length - from); r++) for (int c = 0; c < racks[half].length; c++) {
+                boolean small = racks[half][c].equals("trident") || racks[half][c].equals("shield");
+                String on = '"' + all[from + r].getSerializedName() + '"';
+                rack.add(END + "summon minecraft:item_display " + (x + 3.5 - c * 1.2) + " " + (y + 4.15 - r) + " " + (z + 5.6) + " {Tags:[\"enh\"],Rotation:[-35f,0f],brightness:{sky:15,block:15},transformation:{translation:[0f," + (small ? -0.35 : 0) + "f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[" + (small ? "0.5f,0.5f,0.5f" : "1f,1f,1f") + "]},item:{id:\"" + (racks[half][c].contains(":") ? "" : "minecraft:") + racks[half][c]
+                        + "\",count:1,components:{\"endoverhaul:enhancements\":[" + on + "," + on + "," + on + "]}}}");
+            }
+            sink.add("enh-rack-" + (half * 2 + from / 4), rack, 25, () -> { view(CameraType.FIRST_PERSON); Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true); });
+        }
+        sink.add("enh-rack-off", List.of("kill @e[tag=enh]", END + "fill " + (x - 9) + " " + (y + 1) + " " + (z + 7) + " " + (x + 9) + " " + (y + 8) + " " + (z + 7) + " minecraft:air"), 5, null);
         sink.add("enh-horn", List.of("item replace entity @s weapon.mainhand with endoverhaul:breath_horn[endoverhaul:breaths=8]"), 25, () -> use(true));
         sink.add("enh-horn-1st", List.of(), 12, () -> view(CameraType.FIRST_PERSON));
         // each set from the front and from behind, then with a trim, which leaves the band of its material
