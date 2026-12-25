@@ -18,11 +18,13 @@ def main(out, **k):
         m = s['more']
         if not m.get('black'):
             take = f'{FILM}/takes/trailer-{m["source"]}-{kind}'; m['dir'] = f'{take}/{m["shot"]}'
-            if not os.path.isdir(m['dir']): lost.append(s['name'])
+            if not os.path.isdir(m['dir']):
+                lost.append(s['name'])
+                if not k.get('list'): continue
             elif os.path.exists(f'{take}/pack.txt'): used.add(open(f'{take}/pack.txt').read())
         s['begins'] = at; at += m.get('keep', s['dur']) * m.get('slow', 1)
         if k.get('list'): print(f"{s['begins']:7.2f}  {at - s['begins']:5.2f}  {s['name']}")
-    print(f'{at:.1f} s, {len(F.list)} shots' + (', not filmed: ' + ' '.join(lost) if lost else ''))
+    print(f'{at:.1f} s, {len(F.list) - (0 if k.get("list") else len(lost))} shots' + (', not filmed: ' + ' '.join(lost) if lost else ''))
     if k.get('list'): return
     if lost and not k.get('draft'): sys.exit('film those first')
     F.list = [s for s in F.list if s['name'] not in lost]

@@ -2,9 +2,9 @@
 
     LOOK=pl_sky python3 film/ingame/stage.py draft trailer        # the trailer's shots out of films/pl_sky.py
     python film/ingame/station.py trailer:pl_sky trailer:pl_grove pack=voxels-high        # on the desktop
-    python3 film/ingame/reel.py trailer OUT.mp4 [draft=1]         # the whole of it
+    python3 film/ingame/reel.py OUT.mp4 [draft=1]                 # the whole of it
 
-trailer_own kills the dragon in its last shot, and the storm over its land breaks up: film what has that sky before it, and the sky's own films after it.
+trailer_own's shot death kills the dragon, and the storm over its land breaks up for good: film what has that sky before it, the sky's own films after it, and any shot of the fight again only in a new copy of the world.
 
 PLAN is the order: (source film, shot, seconds, {changes}). A source of None is a black card. {changes}: what cutting.py knows (keep, skip, fade, card, voice, sound ...), or anything of the shot itself (light, eye ...)."""
 import copy, importlib, os

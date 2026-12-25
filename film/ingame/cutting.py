@@ -3,7 +3,7 @@ In a film: music='grove_grown_thick' (a file of assets/endoverhaul/sounds/music)
 keep=2.6 (only the take's first seconds), fade=(in, out) seconds, slow=2 (half speed), sound=[(time, 'endoverhaul:sounds/...ogg', loudness)], quiet=1 (without the game's sounds), hush=.5 (them, but softer).
 For a film joined out of others' takes (reel.py), also: skip=1.5 (without the take's first seconds; every other time in the shot counts from there), dir='...' (where its take lies), card=[(from, to, words, style)] (lettering in the
 middle of the picture; Style lines below), voice=[(time, who, words, file)] (somebody of the picture speaks, with the words under it), a shot without a see and an eye, black=1 (nothing), and of the film
-score=[(piece, at, skip, length, loudness, in, out)] (several pieces of music, each with its own way in and out) and credits='...'."""
+score=[(piece, at, skip, length, loudness, in, out)] (several pieces of music, each with its own way in and out) and credits=1 (it writes its credits itself, on a card)."""
 import csv, glob, json, math, os, shutil, subprocess, tempfile, zipfile
 import numpy as np
 import acting
@@ -106,7 +106,7 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
         said = [(t, who, f'{acting.VOICES}/{what}.mp3', 1) for who, all in s['more'].get('says', {}).items() for t, what, *_ in all if what in acting.lines()]
         for t, who, file, ring in said + [(t, who, f'{ROOT}/{file}', 2) for t, who, _, file in s['more'].get('voice', [])]:
             x = load(file); x = dry(x, 1.2 if ring > 1 else .5)
-            if ring > 1: x = x[:spoken_for(x)]; k = min(len(x), int(.6 * RATE)); x[len(x) - k:] *= np.linspace(1, 0, k, dtype=np.float32)[:, None]  # one of the First: the words, without the hall after them
+            if ring > 1: x = x[:min(spoken_for(x), int((min([v[0] for v in s['more']['voice'] if v[0] > t], default=99) + .2 - t) * RATE))]; k = min(len(x), int(.6 * RATE)); x[len(x) - k:] *= np.linspace(1, 0, k, dtype=np.float32)[:, None]  # one of the First: the words, without the hall after them
             x = x * (.17 / max(.01, float(np.sqrt((x[np.abs(x) > .02] ** 2).mean())))); pan, far = 0, 0
             if who in seen:
                 _, x0, y0, x1, y1 = min(seen[who], key=lambda m: abs(m[0] - t)); pan = max(-.5, min(.5, (x0 + x1 - 1) * .55)); far = max(0, min(1, (.75 - (y1 - y0)) / .6))
@@ -136,7 +136,7 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     if F.more.get('score'):
         m = np.zeros_like(mix)
         for piece, at, skip, lasts, gain, a, z in F.more['score']:
-            x = load(where(f'endoverhaul:sounds/music/{piece}.ogg'), ch=2)[int(skip * RATE):int((skip + lasts) * RATE)]; i = int(at * RATE); x = x[:len(m) - i] * gain * .7
+            x = load(where(f'endoverhaul:sounds/music/{piece}.ogg'), ch=2)[int(skip * RATE):int((skip + lasts) * RATE)]; i = min(len(m), int(at * RATE)); x = x[:len(m) - i] * gain * .7
             if a: k = min(len(x), int(a * RATE)); x[:k] *= np.linspace(0, 1, k, dtype=np.float32)[:, None]
             if z: k = min(len(x), int(z * RATE)); x[-k:] *= np.linspace(1, 0, k, dtype=np.float32)[:, None]
             m[i:i + len(x)] += x
@@ -165,10 +165,11 @@ def cut(F, take, out, crf=18, height=None, music=1.0, only=None, wide=0, loop=0)
     say = lambda a, b, st, text: f'Dialogue: 0,{T(a)},{T(b)},{st},,0,0,0,,{{\\fad(350,300)}}{text}\n'
     black = []; SOFT = r'\blur3\bord4\3a&H50&'
     for s, b, e in zip(shots, begin, ends):
-        for f, z, words, st in s['more'].get('card', []): ass += f'Dialogue: 1,{T(b + f)},{T(b + z)},{st},,0,0,0,,{{\\fad(500,400){SOFT if st == 'L' else ''}}}{words}\n'
+        for f, z, words, st in s['more'].get('card', []):
+            soft = SOFT if st == 'L' else ''; ass += f'Dialogue: 1,{T(b + f)},{T(b + z)},{st},,0,0,0,,{{\\fad(500,400){soft}}}{words}\n'
         talk = s['more'].get('voice', [])
         for i, (t, _, words, file) in enumerate(talk):
-            till = min(t + max(1.3, spoken_for(dry(load(f'{ROOT}/{file}'), 1.2)) / RATE), talk[i + 1][0] - .1 if i + 1 < len(talk) else s['dur'])  # one line at a time
+            till = min(t + max(1.3, spoken_for(dry(load(f'{ROOT}/{file}'), 1.2)) / RATE), talk[i + 1][0] - .1 if i + 1 < len(talk) else e - b)  # one line at a time
             ass += f'Dialogue: 0,{T(b + t)},{T(b + till)},W,,0,0,0,,{{\\fad(200,250)}}{words}\n'
         # one block: a long line may take two rows, and then the title moves up. Large, for a phone held upright shows a film 6 cm wide
         said = ([r'{\fs118}' + s['title'] + r'{\fs84}'] if s['title'] else []) + ([s['text']] if s['text'] else [])
