@@ -464,7 +464,7 @@ public final class Director {
                     o.get("type").getAsString(), p.x, p.y, p.z, o.has("tag") ? o.get("tag").getAsString() : "extra", num(o, "yaw", 0), more));
             return;
         }
-        if (does.equals("call") || does.equals("go") || does.equals("swim") || does.equals("blink") || does.equals("arrow")) {
+        if (does.equals("call") || does.equals("go") || does.equals("swim") || does.equals("blink") || does.equals("arrow") || does.equals("assault")) {
             s.execute(() -> {
                 try {
                     creature(s.getLevel(stage), o);
@@ -488,6 +488,7 @@ public final class Director {
      * takes the level, another creature (the one tagged {@code with}), or nothing; "company.visit" is one of what its {@code company()} gives. {"do": "go", "tag", "with", "speed"}: it swims or walks to where that one is.
      * {"do": "swim", "tag", "pos"}: one of the water kin sets out for that place. {"do": "blink", "tag", "pos"}: it is there at once, as an Enderman goes, which others may notice.
      * {"do": "arrow", "tag", "with"}: an arrow flies at it from that one's eyes, led as an archer leads it.
+     * {"do": "assault", "tag", "what": "STARFALL_DIVE", "with"}: a Sovereign begins that attack of its fight (DragonFightPlan.Attack) on that player, as it would by itself.
      * A call with "args" is of a method that takes just those: words, whole numbers, and places as [x, y, z] in the world.
      */
     private static void creature(net.minecraft.server.level.ServerLevel level, JsonObject o) throws ReflectiveOperationException {
@@ -520,6 +521,14 @@ public final class Director {
             arrow.addTag("film");
             level.addFreshEntity(arrow);
             level.playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.ARROW_SHOOT, net.minecraft.sounds.SoundSource.PLAYERS, 2, 1);
+            return;
+        }
+        if (o.get("do").getAsString().equals("assault")) {
+            var attack = io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Attack.valueOf(o.get("what").getAsString());
+            var dragon = (io.github.rowena151.endoverhaul.dragon.ClusterDragon) who;
+            // its domain's own from now on: one that is not leaves after five seconds
+            io.github.rowena151.endoverhaul.dragon.DragonData.get(level.getServer()).setDragon(dragon.domainKey(), dragon.getUUID());
+            if (!dragon.attacks().startForTests(level, attack, (net.minecraft.server.level.ServerPlayer) with)) LOG.warn("FILM {} would not {}", o.get("tag"), attack);
             return;
         }
         String[] path = o.get("what").getAsString().split("\\.");

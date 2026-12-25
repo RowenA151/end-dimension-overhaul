@@ -1,0 +1,106 @@
+"""The trailer of the whole mod: shots out of the other films, put in a new order (reel.py cuts it). One source film is filmed at a time, named by LOOK:
+
+    LOOK=pl_sky python3 film/ingame/stage.py draft trailer        # the trailer's shots out of films/pl_sky.py
+    python film/ingame/station.py trailer:pl_sky trailer:pl_grove pack=voxels-high        # on the desktop
+    python3 film/ingame/reel.py trailer OUT.mp4 [draft=1]         # the whole of it
+
+PLAN is the order: (source film, shot, seconds, {changes}). A source of None is a black card. {changes}: what cutting.py knows (keep, skip, fade, card, voice, sound ...), or anything of the shot itself (light, eye ...)."""
+import copy, importlib, os
+from studio import Film
+
+PLAN = []
+CREDITS = r'\N'.join(('{\\fs44}End Dimension Overhaul  ·  NeoForge 1.21.1{\\fs34}', '', 'Filmed in the game. Player: Fresh Animations Player Extension by FreshLX,', 'Just Expressions by saphire.vt (CC BY-NC-SA 4.0), Better Combat by ZsoltMolnarrr', 'Vanilla creatures: Fresh Animations by FreshLX. Items: MB-3D by mbanders',
+                          'Light: Rethinking Voxels by gri573, edited, on Complementary by EminGT'))
+
+
+def act(name, *shots):
+    for s in shots: PLAN.append(dict(name=f'{s[0]}.{s[1]}', act=name, film=s[0], shot=s[1], dur=s[2], more=s[3] if len(s) > 3 else {}))
+
+
+SAID = lambda n: f'film/audio/trailer/first{n}.mp3'
+BOOM = lambda t, g=.8: (t, 'endoverhaul:sounds/entity/cluster_dragon/slam1.ogg', g)
+
+# 1. what everybody knows, and what nobody stayed for
+act('home',
+    (None, 'know', 3.4, dict(card=[(.6, 3.2, 'Everyone knows how the End ends.', 'C')])),
+    ('pl_weather', 'storm', 4.2, dict(fade=(.6, 0), card=[(1, 3.8, 'You kill the dragon.', 'L')])),
+    ('trailer_own', 'egg', 4, dict(keep=3.4, card=[(.6, 3.1, 'You take the egg.', 'L')])),
+    ('pl_arrival', 'home', 3.4, dict(card=[(.5, 2.9, 'You go home.', 'L')])),
+    (None, 'stays', 3.6, dict(card=[(.5, 3.4, 'Nobody stays to see the rest.', 'C')])),
+    ('pl_shelf', 'land', 4.5, dict(fade=(1, 0), hush=.5, card=[(.8, 4.5, 'THE END', 'T')])))
+# 2. the land
+act('land',
+    ('pl_wastes', 'land', 5, dict(keep=3.6)), ('trailer_own', 'grove', 4), ('trailer_own', 'crowns', 4), ('pl_duskcap', 'forest', 3), ('pl_duskcap', 'bounce', 4.2), ('pl_duskcap', 'glide', 3.4), ('pl_wastes', 'stacks', 3),
+    ('pl_shelf', 'drop', 4, dict(keep=3)), ('pl_inverted', 'step', 3.3), ('pl_inverted', 'caught', 4.5), ('pl_inverted', 'walk', 3.5), ('pl_inverted', 'rolled', 4, dict(keep=3.4)))
+# 3. who lives there
+act('life',
+    ('deepfolk', 'ferry', 6, dict(skip=.6, keep=4.4)), ('eco_tears', 'join', 4, dict(keep=3.4)), ('eco_stone', 'feed', 4, dict(keep=3.4)), ('eco_grove', 'calf', 4, dict(keep=3.2)), ('hard_crabs', 'trade', 12, dict(skip=1, keep=5.4)),
+    ('ho_riding', 'charge', 3, dict(skip=.6, keep=1.9)), ('ho_riding', 'vault', 3.5, dict(keep=3.3)), ('ho_riding', 'skim', 3, dict(keep=2.4)), ('ho_riding', 'leap', 4.6), ('ho_riding', 'lith', 4, dict(keep=3)))
+# 4. those who were there before
+act('first',
+    ('pl_margin', 'cairn', 4, dict(fade=(.8, 0), keep=3.4)), ('pl_well', 'well', 4.5, dict(keep=4)),
+    ('trailer_own', 'talk', 7, dict(voice=[(.4, 'gatherer', 'They come for the egg.', SAID(1)), (3.1, 'wellkeeper', 'They go home.', SAID(2)), (4.7, 'mourner', 'They always go home.', SAID(3))])),
+    ('trailer_own', 'still', 5, dict(voice=[(.3, 'gatherer', 'This one is still here.', SAID(4)), (2.7, 'wellkeeper', 'Then show it the well.', SAID(5))])),
+    ('pl_well', 'sink', 4.5, dict(skip=.9, keep=3.4, fade=(0, .5))))
+# 5. under it all
+act('deep',
+    ('pl_caves', 'breach', 2.5, dict(fade=(.5, 0))), ('pl_caves', 'grotto', 3, dict(keep=2.6)), ('pl_caves', 'choir', 3.5, dict(keep=2.8)), ('pl_caves', 'lantern', 3, dict(keep=2.7)), ('pl_deep', 'spout', 3.5), ('pl_deep', 'waters', 3.5, dict(keep=3)), ('pl_deep', 'tow', 3.5, dict(keep=3)),
+    ('pl_deep', 'ribs', 3.5, dict(keep=3)), ('pl_deep', 'breath', 4))
+# 6. what was built there, and by whom
+act('halls',
+    ('dg_strayed_halls', 'far', 4, dict(fade=(.5, 0), card=[(.6, 3.6, 'Somebody built all this.', 'L')])), ('dg_upturned', 'over', 4, dict(keep=3)), ('dg_drowned_reliquary', 'hall', 3, dict(keep=2.6)), ('dg_wayfarer', 'touch', 4, dict(keep=3)),
+    ('dg_wayfarer', 'crawler', 5, dict(skip=1, keep=3)), ('dg_chain_forge', 'lash', 5, dict(skip=1, keep=3)), ('dg_keeper', 'wake', 4.5), ('dg_keeper', 'sweep', 5, dict(skip=1.6, keep=3)), ('hard_chimes', 'ring', 5, dict(keep=2.6)), ('dg_hive_spire', 'fall', 4.5, dict(skip=1, keep=3)),
+    ('dg_keeper', 'slam', 5.2, dict(skip=1.8, keep=3)), ('dg_keeper', 'fall', 5.5, dict(skip=.3, keep=4.4, fade=(0, .7))))
+# 7. the dragon, and what it costs
+act('dragon',
+    ('pl_eyrie', 'eyrie', 4.5, dict(fade=(.6, 0))), ('pl_eyrie', 'nest', 4, dict(keep=3.6)), ('pl_eyrie', 'warn', 4.5, dict(keep=3.6)), ('trailer_own', 'dive', 6.5), ('pl_eyrie', 'beam', 4, dict(skip=.4, keep=3.4)), ('trailer_own', 'sweep', 6, dict(keep=3.4)), ('trailer_own', 'rake', 5, dict(keep=2.8)), ('trailer_own', 'death', 8),
+    ('pl_duskcap', 'dim', 3.8, dict(card=[(.4, 3.6, 'Kill it, and its land dies with it.', 'L')])), ('pl_fen', 'dead', 5, dict(keep=3.4, fade=(0, .9))))
+# 8. and then
+act('sky',
+    (None, 'opens', 3, dict(card=[(.5, 2.8, 'Then the sky opens.', 'C')])),
+    ('pl_sky', 'vent', 3.5), ('eco_sky', 'rays', 4), ('eco_sky', 'glide', 5, dict(keep=4)), ('pl_sky', 'halo', 3), ('pl_sky', 'moult', 3), ('hard_veil', 'stoop', 3.6), ('eco_sky', 'moons', 3), ('hard_veil', 'pair', 6, dict(keep=4.4)), ('ho_riding', 'soar', 5.5),
+    ('pl_weather', 'sky', 3.2), ('pl_weather', 'star', 4.6, dict(keep=4)), ('ho_home', 'home', 4, dict(fade=(0, 1.2), card=[(.6, 3.4, 'Stay a while.', 'L')])),
+    (None, 'end', 9, dict(card=[(.5, 4.4, 'This is the End.', 'C'), (5, 8.8, CREDITS, 'E')])))
+
+# which piece plays from the start of which act: (piece, from its second, loudness, seconds of coming in, seconds early)
+MUSIC = dict(home=('alone_no_one_here', 3, 1.5, 0, 0), land=('inverted_upfall', 5, 1.1, 1, .5), life=('grove_grown_thick', 26, 1.05, 2, 1), first=('margin_they_remember', 6, .9, 2, 1), deep=('deep_no_floor', 7, 1, 1.5, .5),
+             halls=('fight_the_keeper', 56, .75, 3, 0), dragon=('fight_the_chain_breaks', 55, .8, 1.5, 0), sky=('sky_unchained', 60, 1.15, 2.5, 0))
+
+
+def score(begins, length, acts=None):
+    """The music, laid under the acts: each piece goes out while the next comes in."""
+    starts = []
+    for p in PLAN:
+        n = p['name']
+        if p['act'] not in [a for a, _ in starts] and n in begins: starts.append((p['act'], begins[n]))
+    out = []
+    for i, (a, t) in enumerate(starts):
+        piece, skip, gain, a_in, early = MUSIC[a]; t = max(0, t - early); till = starts[i + 1][1] + 1.2 if i + 1 < len(starts) else length
+        out.append((piece, t, skip, till - t, gain, a_in, 2.2 if i + 1 < len(starts) else 5))
+    return out
+
+
+def whole(acts=None):
+    """The trailer as one film, for reel.py; its takes are still to be told."""
+    F = Film('trailer', at=[0, 0, 0], credits=1)
+    for p in PLAN:
+        if acts and p['act'] not in acts: continue
+        F.shot(p['name'], p['dur'], [], **dict(p['more'], source=p['film'], shot=p['shot'], **({} if p['film'] else {'black': 1})))
+    return F
+
+
+def part(source):
+    """The trailer's shots out of one film, as a film of their own."""
+    F = copy.deepcopy(importlib.import_module(source).F); F.name = 'trailer-' + source; mine = {p['shot']: p for p in PLAN if p['film'] == source}; F.list = [s for s in F.list if s['name'] in mine]
+    for s in F.list:
+        p = mine[s['name']]; s.update(title=None, text=None, dur=p['dur'])
+        s['more'].pop('keep', None)
+        for k, v in p['more'].items():
+            if k in s: s[k] = v
+            else: s['more'][k] = v
+    if len(F.list) < len(mine): raise ValueError(f'{source} has no ' + ', '.join(set(mine) - {s['name'] for s in F.list}))
+    return F
+
+
+if os.environ.get('LOOK') and os.environ['LOOK'] in {p['film'] for p in PLAN}: F = part(os.environ['LOOK'])
+else: F = Film('trailer', at=[4000, 60, 3634])
