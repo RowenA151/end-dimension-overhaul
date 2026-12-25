@@ -52,7 +52,7 @@ final class CathedralSmoke {
             FootPath feet = new FootPath(end);
             List<FootPath.Spot> starts = new ArrayList<>();
             List<Integer> heights = new ArrayList<>();
-            for (int out = 17; out >= CrystalCathedralFeature.REACH + 1; out--)
+            for (int out = 18; out >= CrystalCathedralFeature.REACH + 2; out--) // standing() looks one block round, so not its own last step
                 for (int side = -4; side <= 4; side += 2) {
                     int x = s[0] + ox * out - oz * side, z = s[1] + oz * out + ox * side;
                     // off the chunk itself: the level calls the ground of a chunk it has let go the bottom of the world (Dec 25)
