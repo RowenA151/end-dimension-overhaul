@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.gametest;
 
+import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.combat.FightBack;
 import io.github.rowena151.endoverhaul.config.FamilyConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
@@ -201,6 +202,38 @@ public final class FamilyGameTests {
         f.saveToBucketTag(bucket);
         out.loadFromBucketTag(bucket.get(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA).copyTag());
         h.assertTrue(out.isBaby() && out.family().age() == -777, "out of the bucket its age is " + out.family().age());
+        h.succeed();
+    }
+
+    /** Shut in, a Knucklebone takes nothing and says why; it looks out for the fish held out to it, a plain cod too, and eats then. */
+    @GameTest(template = "empty27", timeoutTicks = 200)
+    public static void aShutKnuckleboneLooksOutForFood(GameTestHelper h) {
+        pen(h, Blocks.AIR);
+        ServerLevel level = h.getLevel();
+        Knucklebone crab = h.spawn(ModBoneShoals.KNUCKLEBONE.get(), MIDDLE);
+        crab.setPersistenceRequired();
+        crab.hide(100_000);
+        ServerPlayer p = TestPlayers.survivor(h, MIDDLE.add(0, 0, 2));
+        ItemStack cod = new ItemStack(net.minecraft.world.item.Items.COD, 8);
+        p.setItemInHand(InteractionHand.MAIN_HAND, cod);
+        crab.interact(p, InteractionHand.MAIN_HAND);
+        h.assertTrue("shut".equals(crab.family().refusal(level)) && cod.getCount() == 8, "shut in it says " + crab.family().refusal(level) + ", " + cod.getCount() + " cod left");
+        h.succeedWhen(() -> {
+            h.assertTrue(crab.family().refusal(level) == null, "it still says " + crab.family().refusal(level));
+            crab.interact(p, InteractionHand.MAIN_HAND);
+            h.assertTrue(cod.getCount() == 7 && crab.family().inLove(), "out of its house it takes no cod");
+            h.assertTrue("love".equals(crab.family().refusal(level)), "fed, it says " + crab.family().refusal(level));
+            crab.family().setAge(500);
+            crab.family().load(crab.saveWithoutId(new CompoundTag()));
+            h.assertTrue("rests".equals(crab.family().refusal(level)), "at rest it says " + crab.family().refusal(level));
+        });
+    }
+
+    /** Whatever a creature may answer has its line. */
+    @GameTest(template = "empty5")
+    public static void everyRefusalHasItsLine(GameTestHelper h) {
+        for (String why : List.of("shut", "coming", "dug_in", "full", "dry", "busy", "love", "rests", "crowd", "wild", "young"))
+            h.assertTrue(net.minecraft.locale.Language.getInstance().has("message.endoverhaul.family." + why), "no line for " + why);
         h.succeed();
     }
 

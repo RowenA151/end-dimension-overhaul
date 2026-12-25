@@ -247,7 +247,7 @@ public final class SkyLifeGameTests {
             d.shed(h.getLevel());
             h.assertTrue(scales(h, d).size() == 1, scales(h, d).size() + " scales left on the perch");
             d.rise(h.getLevel());
-            h.assertFalse(fly(d, 8, () -> d.getY() > nest.y + 0.1), "it leaves its perch without a crouch");
+            h.assertFalse(fly(d, 8, () -> d.getY() > nest.y + 0.1), "it leaves its perch without a crouch (" + d.position().subtract(nest) + " off, mode " + d.mode() + ", moving " + d.getDeltaMovement() + ")");
             h.assertTrue(!d.isPerched() && fly(d, 60, () -> d.getY() > nest.y + 6), "it does not rise");
         } finally {
             d.setPos(nest);
