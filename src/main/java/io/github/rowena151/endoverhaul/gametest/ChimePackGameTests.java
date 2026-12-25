@@ -150,11 +150,11 @@ public final class ChimePackGameTests {
         });
     }
 
-    /** No more than two have their turn, the others keep off and go round, each comes in and goes out again, and none stays where it is. */
+    /** No more than two have their turn, the others keep off and go round, each comes in and goes out again, none stays where it is, and they are all round it, not on one side. */
     @GameTest(template = "empty27", batch = "chimering", timeoutTicks = 900)
     public static void aChimePackGoesRoundItsPreyAndTakesTurns(GameTestHelper h) {
         double[] round = new double[4], last = new double[4];
-        int[] near = new int[4], out = new int[4], stood = new int[4], most = {0, 0};
+        int[] near = new int[4], out = new int[4], stood = new int[4], most = {0, 0}, bunched = {0};
         Vec3[] was = new Vec3[4];
         hunt(h, 25, 25, MIDDLE, FOUR, (s, t) -> {
             int turns = 0;
@@ -174,13 +174,53 @@ public final class ChimePackGameTests {
                 last[i] = a;
                 if (c.hasTurn() && !io.github.rowena151.endoverhaul.combat.WindUp.of(c)) turns++;
             }
+            if (t > 200) { // the widest gap between one and the next
+                double[] at = java.util.Arrays.stream(last).sorted().toArray();
+                double gap = at[0] + Math.PI * 2 - at[3];
+                for (int i = 1; i < 4; i++) gap = Math.max(gap, at[i] - at[i - 1]);
+                if (gap > Math.toRadians(200)) bunched[0]++;
+            }
             if (t > 60) most[0] = Math.max(most[0], turns);
             h.assertTrue(t > 700, "still watching");
-            String told = "round " + java.util.Arrays.toString(round) + " near " + java.util.Arrays.toString(near) + " out " + java.util.Arrays.toString(out) + " turns " + most[0] + " stood " + most[1];
+            String told = "round " + java.util.Arrays.toString(round) + " near " + java.util.Arrays.toString(near) + " out " + java.util.Arrays.toString(out) + " turns " + most[0] + " stood " + most[1] + " bunched " + bunched[0];
             EndOverhaul.LOGGER.info("CHIMEPACK ring: {}", told);
-            for (int i = 0; i < 4; i++) if (round[i] < 180 || near[i] < 20 || out[i] < 150) throw wrong(h, "one of them doesn't take part: " + told);
+            for (int i = 0; i < 4; i++) if (round[i] < 360 || near[i] < 20 || out[i] < 150) throw wrong(h, "one of them doesn't take part: " + told);
             if (most[0] > io.github.rowena151.endoverhaul.config.CrawlerCombatConfig.biters()) throw wrong(h, "too many go in at once: " + told);
+            if (bunched[0] > 100) throw wrong(h, "they are all on one side of it: " + told);
             if (most[1] > 90) throw wrong(h, "one of them is stuck: " + told);
+        });
+    }
+
+    /** One that dashes in and is caught by a light turns and runs for the dark, whoever's turn it is. */
+    @GameTest(template = "empty27", batch = "chimelight", timeoutTicks = 900)
+    public static void aChimePackLeavesOneThatLightsALamp(GameTestHelper h) {
+        int[] lit = {0, 0};
+        hunt(h, 25, 25, MIDDLE, FOUR, (s, t) -> {
+            for (ChimeCrawler c : s.pack) c.setBurstCooldown(1000);
+            if (lit[0] == 0 && t > 60 && s.pack.stream().anyMatch(c -> c.hasTurn() && c.distanceTo(s.prey) < 3)) {
+                lit[0] = t;
+                h.setBlock(new BlockPos(12, 3, 12), Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 15));
+            }
+            if (lit[0] > 0) for (ChimeCrawler c : s.pack) if (c.isBright(c.blockPosition())) lit[1]++;
+            h.assertTrue(lit[0] > 0 && t > lit[0] + 200, "still watching");
+            EndOverhaul.LOGGER.info("CHIMEPACK light: {} ticks in it", lit[1]);
+            if (lit[1] > 45) throw wrong(h, "they stay in the light: " + lit[1]);
+        });
+    }
+
+    /** Magma Blocks beside its prey: they go round, and one that slides onto them gets off (lava's light alone keeps them off). */
+    @GameTest(template = "empty27", batch = "chimemagma", timeoutTicks = 900)
+    public static void aChimePackKeepsOffMagma(GameTestHelper h) {
+        int[] burnt = {0};
+        hunt(h, 25, 25, MIDDLE, FOUR, (s, t) -> {
+            if (h.getBlockState(new BlockPos(9, 0, 12)).is(Blocks.STONE)) for (int x = 8; x <= 10; x++) for (int z = 10; z <= 14; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.MAGMA_BLOCK);
+            for (ChimeCrawler c : s.pack) {
+                c.setBurstCooldown(1000);
+                if (c.getBlockStateOn().is(Blocks.MAGMA_BLOCK)) burnt[0]++;
+            }
+            h.assertTrue(t > 500, "still watching");
+            EndOverhaul.LOGGER.info("CHIMEPACK magma: {} ticks on it", burnt[0]);
+            if (burnt[0] > 45) throw wrong(h, "they stay on the magma: " + burnt[0]);
         });
     }
 
