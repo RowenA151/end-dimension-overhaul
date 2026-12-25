@@ -129,6 +129,11 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
         return !scared() && !windingUp() && isInWater();
     }
 
+    @Override
+    public String unwilling() {
+        return isInWater() ? "busy" : "dry";
+    }
+
     /** As large as its parents are, between them. */
     @Override
     public void born(net.minecraft.world.entity.Mob one, net.minecraft.world.entity.Mob other) {

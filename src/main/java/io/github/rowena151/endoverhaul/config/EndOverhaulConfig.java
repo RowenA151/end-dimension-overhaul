@@ -240,7 +240,7 @@ public final class EndOverhaulConfig {
             MOTE_CAP_RADIUS, MOTE_RELEASE_RANGE, MOTE_SHAKE_COOLDOWN;
     private static final ModConfigSpec.IntValue HOLLOW_INTERVAL, HOLLOW_DEEP, HOLLOW_FADE, HOLLOW_WINDOW, HOLLOW_WELL_DISTANCE, HOLLOW_RESTORE, HOLLOW_WITNESS, HOLLOW_STEADY_RANGE;
     private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_AFTER_CHANCE, HOLLOW_AFTER_DAYS, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE, PEELED_DOMAIN_CHANCE, PEELED_OVERWORLD;
-    private static final ModConfigSpec.DoubleValue TEAR_CHANCE, TEAR_SKIP;
+    private static final ModConfigSpec.DoubleValue TEAR_SKIP;
     private static final ModConfigSpec.IntValue TEAR_CORRECT;
     private static final ModConfigSpec.BooleanValue VISITS_ON;
     private static final ModConfigSpec.DoubleValue VISITS_CHANCE, VISITS_WALK_SPEED, VISITS_PATCH_SHARE;
@@ -1518,8 +1518,7 @@ public final class EndOverhaulConfig {
         SHELLLESS_LODGED_REACH = b.comment("Extra horizontal reach, blocks, of a lodged Shellless Shulker's bite (it can't step closer).").defineInRange("lodgedReach", 1.0, 0.0, 4.0);
         SHELLLESS_RELODGE = b.comment("Ticks a Shellless Shulker that left a Lith's pit (knocked out, or put ashore) waits before it makes for a Lith again.").defineInRange("relodgeCooldown", 200, 0, 24000);
         b.pop();
-        b.comment("Dimensional Tears (placed features): slashes in reality in the Wastes and over void-tear pools").push("tears");
-        TEAR_CHANCE = b.comment("Chance per Wastes or Void Kelp Forest chunk of a Dimensional Tear (world gen).").defineInRange("chunkChance", 0.004, 0.0, 1.0);
+        b.comment("Dimensional Tears: the world makes none, so this is for tears set by command").push("tears");
         TEAR_SKIP = b.comment("Most blocks a tear shifts a player who walks through it.").defineInRange("skipBlocks", 2.0, 0.0, 8.0);
         TEAR_CORRECT = b.comment("Ticks before a shifted player is put right.").defineInRange("correctTicks", 8, 1, 200);
         b.pop();
@@ -3056,7 +3055,6 @@ public final class EndOverhaulConfig {
     public static int moteCapRadius() { return safe(MOTE_CAP_RADIUS, 32); }
     public static int moteReleaseRange() { return safe(MOTE_RELEASE_RANGE, 16); }
     public static int moteShakeCooldown() { return safe(MOTE_SHAKE_COOLDOWN, 20); }
-    public static double tearChance() { return safeD(TEAR_CHANCE, 0.004); }
     public static double tearSkip() { return safeD(TEAR_SKIP, 2.0); }
     public static int tearCorrectTicks() { return safe(TEAR_CORRECT, 8); }
     public static int peeledInterval() { return safe(PEELED_INTERVAL, 1200); }

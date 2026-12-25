@@ -31,6 +31,7 @@ public final class LatticeTravel {
     private static final int PARK_Y = 100, PARK_SPACING = 1024, PARK_SLOTS = 4096; // beyond player tracking range (512)
 
     public static void register() {
+        LatticeStill.register();
         NeoForge.EVENT_BUS.addListener(LatticeTravel::onTick);
         NeoForge.EVENT_BUS.addListener(LatticeTravel::onDamage);
         NeoForge.EVENT_BUS.addListener(LatticeTravel::onChangedDimension);
@@ -103,7 +104,9 @@ public final class LatticeTravel {
         Vec3 park = parking(slot);
         buildCell(lattice, park);
         LatticeNav.State start = new LatticeNav.State(ex + 0.5, ez + 0.5, 0, 0, 0, false, ex, ez);
-        p.changeDimension(new DimensionTransition(lattice, park, Vec3.ZERO, p.getYRot(), 0, entity -> {
+        // They come in looking the way they are carried: the nearest well can lie behind a drinker, and the sky they would face is all but empty.
+        float yaw = tx == ex && tz == ez ? p.getYRot() : (float) Math.toDegrees(Math.atan2(ex - tx, tz - ez));
+        p.changeDimension(new DimensionTransition(lattice, park, Vec3.ZERO, yaw, 0, entity -> {
             if (entity instanceof ServerPlayer sp) {
                 sp.setData(ModLattice.TRIP, LatticeTrip.guided(start, slot, tx, tz));
                 sp.setPortalCooldown();
@@ -233,6 +236,7 @@ public final class LatticeTravel {
             p.teleportTo(park.x, park.y, park.z);
         }
         p.resetFallDistance();
+        LatticeStill.letGo(p);
         // Holding crouch builds a rising chime, so a traveller learns that crouching is the way home. Only a crouch begun
         // in the Lattice counts: one held from before (sneaking at the well, a sneak key stuck through the loading
         // screen) must be let go first, or the trip would end the moment it began.

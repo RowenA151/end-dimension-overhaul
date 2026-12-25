@@ -42,10 +42,15 @@ public class SealedFirstLiquidItem extends TooltipItem {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         if (player.isSecondaryUseActive()) return unseal(level, player, held);
-        if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp && target(sl, sp).isEmpty()) {
-            sp.displayClientMessage(Component.translatable(level.dimension() == Level.END ? "message.endoverhaul.sealed_liquid.nowhere"
-                    : "message.endoverhaul.sealed_liquid.not_end").withStyle(ChatFormatting.GRAY), true);
-            return InteractionResultHolder.fail(held);
+        if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp) {
+            Optional<int[]> to = target(sl, sp);
+            if (to.isEmpty()) {
+                sp.displayClientMessage(Component.translatable(level.dimension() == Level.END ? "message.endoverhaul.sealed_liquid.nowhere"
+                        : "message.endoverhaul.sealed_liquid.not_end").withStyle(ChatFormatting.GRAY), true);
+                return InteractionResultHolder.fail(held);
+            }
+            // Said as they begin to drink: a line sent on the way in is lost behind the loading screen, and a ride shows no chat.
+            sp.displayClientMessage(boundLine(sp.getX(), sp.getZ(), to.get()).withStyle(ChatFormatting.DARK_AQUA), true);
         }
         if (level.isClientSide && level.dimension() != Level.END) return InteractionResultHolder.fail(held);
         return ItemUtils.startUsingInstantly(level, player, hand);
@@ -86,7 +91,7 @@ public class SealedFirstLiquidItem extends TooltipItem {
         return to.isPresent() ? to : Wells.locateFar(level, x, z, ignore).map(s -> new int[] {s.x(), s.z()});
     }
 
-    /** The drink's chat line: the compass word from End (x, z) to {@code to} and the distance rounded to tens. */
+    /** The drink's action-bar line: the compass word from End (x, z) to {@code to} and the distance rounded to tens. */
     public static net.minecraft.network.chat.MutableComponent boundLine(double x, double z, int[] to) {
         double dx = to[0] - x, dz = to[1] - z;
         return Component.translatable("message.endoverhaul.sealed_liquid.bound",
@@ -102,11 +107,8 @@ public class SealedFirstLiquidItem extends TooltipItem {
         boolean locked = StarLock.of(p).isPresent();
         sl.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.WELL_ANSWER.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
         sl.sendParticles(ParticleTypes.SCULK_SOUL, p.getX(), p.getEyeY() - 0.3, p.getZ(), 12, 0.3, 0.4, 0.3, 0.03);
-        // Measured from where they drink: once in the Lattice they stand at its parking spot, not in the End.
-        double fromX = p.getX(), fromZ = p.getZ();
         if (!LatticeTravel.enterGuided(p, to.get()[0], to.get()[1])) return stack;
         if (locked) StarLock.clear(p);
-        p.displayClientMessage(boundLine(fromX, fromZ, to.get()).withStyle(ChatFormatting.DARK_AQUA), false); // chat: the action bar is lost behind the Lattice's loading
         p.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(this));
         if (p.getAbilities().instabuild) return stack;
         stack.shrink(1);

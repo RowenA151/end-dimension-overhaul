@@ -65,7 +65,7 @@ final class BroodHomesSmoke {
                 for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
                     for (int up = 3; up < 9; up++) SmokeTest.require(end.getBlockState(nest.offset(dx, up, dz)).isAir(), "over the nest at " + nest + " hangs " + end.getBlockState(nest.offset(dx, up, dz)));
                 EndOverhaul.LOGGER.info("SMOKE homes: a Veilwing's nest at {} ({} blocks)", nest, laid);
-                if (seen == 0) eyas(end, SkyHomes.veilwing(end, nest.getX(), nest.getZ()));
+                eyas(end, SkyHomes.veilwing(end, nest.getX(), nest.getZ()));
                 seen++;
             }
         SmokeTest.require(seen > 0, "no Veilwing's nest near the origin");
@@ -106,7 +106,7 @@ final class BroodHomesSmoke {
         for (int i = 0; i < 6000 && sat < 100; i++) {
             d.tickCount++;
             d.tick();
-            SmokeTest.require(!d.isRemoved() && d.getY() > at.getY() - 40, "after " + i + " ticks the Eyas is at " + d.position() + ", its nest at " + at);
+            SmokeTest.require(!d.isRemoved() && d.getY() > at.getY() - 20, "after " + i + " ticks the Eyas is at " + d.position() + ", its nest at " + at);
             if (i > 200 && d.isPerched()) sat++;
         }
         EndOverhaul.LOGGER.info("SMOKE homes: an Eyas raised at {} sits at {}", at, d.position());

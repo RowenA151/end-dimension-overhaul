@@ -11,6 +11,14 @@ public interface Member {
         return true;
     }
 
+    /** Why it can't just now: a line of {@code message.endoverhaul.family.*}. */
+    default String unwilling() {
+        return "busy";
+    }
+
+    /** Offered food it does not take, it shows so in its own way. */
+    default void declines() {}
+
     /** Whether a young one keeps after a grown one by itself; not one that swims in a school anyway. */
     default boolean follows() {
         return true;

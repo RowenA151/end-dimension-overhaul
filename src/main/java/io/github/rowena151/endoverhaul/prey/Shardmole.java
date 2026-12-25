@@ -136,6 +136,16 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         return !burrowed() && ore == null;
     }
 
+    @Override
+    public String unwilling() {
+        return burrowed() && ore == null ? "dug_in" : "busy";
+    }
+
+    @Override
+    public void declines() {
+        if (courts()) triggerAnim(Anims.ACTION, "idle_shake");
+    }
+
     // ---- finding ore ----
 
     /** What it eats to go looking, and what it looks for. */

@@ -1021,11 +1021,6 @@ public final class ClientTour {
                 STOPS.add(new Stop("first-well-site-peeled", List.of(pe + "endoverhaul:peeled ~-8 ~ ~-12 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}",
                         pe + "minecraft:enderman ~-10 ~ ~-12 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}",
                         "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run tp @s ~-9 ~1.6 ~-17 facing ~-9 ~1.5 ~-12"), 80));
-                // A Dimensional Tear standing on the village's edge.
-                String tp = "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run ";
-                STOPS.add(new Stop("first-well-site-tear", List.of(tp + "setblock ~12 ~1 ~-6 endoverhaul:dimensional_tear[axis=x]",
-                        tp + "setblock ~12 ~2 ~-6 endoverhaul:dimensional_tear[axis=x]", tp + "setblock ~12 ~3 ~-6 endoverhaul:dimensional_tear[axis=x]",
-                        tp + "tp @s ~12.5 ~2 ~-10 facing ~12.5 ~2.5 ~-6"), 80));
             }
         }
         if (all || has(onlys, "roles")) {
@@ -1722,40 +1717,90 @@ public final class ClientTour {
      * then with the gaze held on the nearest passing well (the divert hint on the action bar).
      */
     private static void latticeStops(Minecraft mc, net.minecraft.server.MinecraftServer server) {
-        STOPS.add(new Stop("lattice-ride", List.of(), 100, () -> {
-            var p = player0();
-            var end = server.getLevel(net.minecraft.world.level.Level.END);
-            if (p == null || end == null) return;
-            var l = EndLattice.get(server);
-            io.github.rowena151.endoverhaul.lattice.FirstWellSites.Site from = null;
-            for (var s : io.github.rowena151.endoverhaul.worldgen.FirstSites.wells(l).near(0, 0, 14000))
-                if (io.github.rowena151.endoverhaul.worldgen.FirstSites.standing(l, s.ri(), s.rj()).isPresent()) {
-                    from = s;
-                    break;
-                }
-            if (from == null) {
-                EndOverhaul.LOGGER.warn("TOUR no standing well for the Lattice ride");
-                return;
-            }
-            // Facing away from the origin: the road leads on out into the Wastes.
-            float yaw = (float) Math.toDegrees(Math.atan2(-from.x(), from.z()));
-            var to = io.github.rowena151.endoverhaul.first.Wells.road(end, from.x() + 0.5, from.z() + 0.5, yaw, null, 64);
-            if (to.isEmpty()) {
-                EndOverhaul.LOGGER.warn("TOUR no well road from {} {}", from.x(), from.z());
-                return;
-            }
-            p.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
-            p.teleportTo(end, from.x() + 0.5, 200, from.z() + 0.5, yaw, 0);
-            int tx = to.get().x(), tz = to.get().z();
-            boolean in = io.github.rowena151.endoverhaul.travel.LatticeTravel.enterGuided(p, tx, tz);
-            float face = (float) Math.toDegrees(Math.atan2(-(tx - from.x()), tz - from.z()));
-            EndOverhaul.LOGGER.info("TOUR Lattice ride from {} {} to {} {} ({}): facing {}", from.x(), from.z(), tx, tz, in, face);
-            if (in) p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), face, -6);
-        }));
+        // The End before and after the rides: under a shader pack, which the Lattice goes without, both must look the same.
+        List<String> home = List.of("gamemode spectator @s", "execute in minecraft:the_end run tp @s 0.5 110 -140.5 0 10");
+        STOPS.add(new Stop("lattice-before", home, 160));
+        STOPS.add(new Stop("lattice-ride", List.of(), 100, () -> latticeRide(server)));
         STOPS.add(new Stop("lattice-ride-2", List.of(), 30));
+        // Third person, the inventory, a pop-up and a chat line are all asked for: the shot must show the sky alone.
+        STOPS.add(new Stop("lattice-ride-locked", List.of("say A line of chat"), 16, () -> mc.execute(() -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            mc.getToasts().addToast(new net.minecraft.client.gui.components.toasts.SystemToast(
+                    net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.PERIODIC_NOTIFICATION, net.minecraft.network.chat.Component.literal("A pop-up"), null));
+            if (mc.player != null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            EndOverhaul.LOGGER.info("TOUR LATTICE LOCK in the Lattice {}, screen {}", LatticeClient.inLattice(), mc.screen);
+        })));
         STOPS.add(new Stop("lattice-ride-look", List.of(), 16, () -> perTick = ClientTour::lookAtPassingWell));
         STOPS.add(new Stop("lattice-ride-star", List.of(), 16, () -> perTick = () -> lookAtFixedStar(false)));
         STOPS.add(new Stop("lattice-ride-star-open", List.of(), 16, () -> perTick = () -> lookAtFixedStar(true)));
+        // Another ride, on which every key the game and the mods beside us have is pressed, as the keyboard sends it: none may
+        // open a thing or turn the view. F12 beforehand: Quark's camera mode, if it is here, is on as the ride begins.
+        STOPS.add(new Stop("lattice-keys-in", List.of(), 60, () -> {
+            mc.execute(() -> mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), org.lwjgl.glfw.GLFW.GLFW_KEY_F12, 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0));
+            latticeRide(server);
+        }));
+        var keys = latticeKeys(mc);
+        STOPS.add(new Stop("lattice-keys", List.of(), keys.size() + 8, () -> {
+            int[] at = {-1};
+            perTick = () -> mc.execute(() -> {
+                if (at[0] >= 0 && at[0] < keys.size()) {
+                    var key = keys.get(at[0]);
+                    mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key.getKey().getValue(), 0, 0, 0);
+                    if (mc.screen != null || !mc.options.getCameraType().isFirstPerson() || mc.options.hideGui)
+                        EndOverhaul.LOGGER.warn("TOUR LATTICE LOCK broken by {} ({}): screen {}, view {}, HUD off {}", key.getName(),
+                                key.getTranslatedKeyMessage().getString(), mc.screen, mc.options.getCameraType(), mc.options.hideGui);
+                    mc.setScreen(null);
+                    mc.options.hideGui = false;
+                }
+                if (++at[0] < keys.size())
+                    mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), keys.get(at[0]).getKey().getValue(), 0, 1, 0);
+                else if (at[0] == keys.size())
+                    EndOverhaul.LOGGER.info("TOUR LATTICE LOCK {} keys pressed, still in the Lattice {}", keys.size(), LatticeClient.inLattice());
+            });
+        }));
+        STOPS.add(new Stop("lattice-after", home, 160));
+    }
+
+    /** Starts a ride from a standing well near the spawn cluster. */
+    private static void latticeRide(net.minecraft.server.MinecraftServer server) {
+        var p = player0();
+        var end = server.getLevel(net.minecraft.world.level.Level.END);
+        if (p == null || end == null) return;
+        var l = EndLattice.get(server);
+        io.github.rowena151.endoverhaul.lattice.FirstWellSites.Site from = null;
+        for (var s : io.github.rowena151.endoverhaul.worldgen.FirstSites.wells(l).near(0, 0, 14000))
+            if (io.github.rowena151.endoverhaul.worldgen.FirstSites.standing(l, s.ri(), s.rj()).isPresent()) {
+                from = s;
+                break;
+            }
+        if (from == null) {
+            EndOverhaul.LOGGER.warn("TOUR no standing well for the Lattice ride");
+            return;
+        }
+        // Facing away from the origin: the road leads on out into the Wastes.
+        float yaw = (float) Math.toDegrees(Math.atan2(-from.x(), from.z()));
+        var to = io.github.rowena151.endoverhaul.first.Wells.road(end, from.x() + 0.5, from.z() + 0.5, yaw, null, 64);
+        if (to.isEmpty()) {
+            EndOverhaul.LOGGER.warn("TOUR no well road from {} {}", from.x(), from.z());
+            return;
+        }
+        p.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+        p.teleportTo(end, from.x() + 0.5, 200, from.z() + 0.5, yaw + 180, 0); // their back to it: the ride itself turns them
+        int tx = to.get().x(), tz = to.get().z();
+        boolean in = io.github.rowena151.endoverhaul.travel.LatticeTravel.enterGuided(p, tx, tz);
+        EndOverhaul.LOGGER.info("TOUR Lattice ride from {} {} to {} {} ({}): facing {}", from.x(), from.z(), tx, tz, in, p.getYRot());
+    }
+
+    /** One mapping for each keyboard key in use, but those that should still work on a ride (chat, commands) or act on the window. */
+    private static List<net.minecraft.client.KeyMapping> latticeKeys(Minecraft mc) {
+        var o = mc.options;
+        var leave = List.of(o.keyChat, o.keyCommand, o.keyScreenshot, o.keyFullscreen, o.keyJump);
+        var taken = new java.util.HashSet<com.mojang.blaze3d.platform.InputConstants.Key>();
+        for (var key : leave) taken.add(key.getKey());
+        var out = new ArrayList<net.minecraft.client.KeyMapping>();
+        for (var key : o.keyMappings)
+            if (!key.isUnbound() && key.getKey().getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM && taken.add(key.getKey())) out.add(key);
+        return out;
     }
 
     /** The tourist's gaze on the first Fixed Star of their sky; {@code known}: as one who has touched it. */

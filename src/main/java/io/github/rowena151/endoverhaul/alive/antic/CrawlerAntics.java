@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import io.github.rowena151.endoverhaul.registry.ModKeeperCompanions;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.sound.Tuned;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.under.ChimeCrawler;
 import net.minecraft.core.BlockPos;
@@ -73,24 +74,24 @@ final class CrawlerAntics {
 
         t.of(ModUnder.CHIME_CRAWLER.get(),
                 new Antic("crystal_rattle", Cue.SEEN, 18, 60).when((m, p) -> !((ChimeCrawler) m).isTuned() && !((ChimeCrawler) m).inPack()).act((m, p, n) -> {
-                    if (n == 10 || n == 21 || n == 33) chime(m, 0.7F, 0.9F + n * 0.006F, 3 + n / 5);
+                    if (n == 10 || n == 21 || n == 33) chime(m, 0.7F, Tuned.step(n / 10 - 1), 3 + n / 5);
                 }),
                 new Antic("post_stamp", Cue.NEAR, 4.5, 52).when((m, p) -> !((ChimeCrawler) m).isTuned()).act((m, p, n) -> {
-                    if (n == 2) call(m, ModSounds.CHIME_CRAWLER_REAR.get(), 0.7F, 0.9F);
+                    if (n == 2) call(m, ModSounds.CHIME_CRAWLER_REAR.get(), 0.7F, 1);
                     if (n != 11 && n != 23 && n != 37) return;
                     call(m, ModSounds.CHIME_CRAWLER_STEP.get(), 1.0F, 0.6F);
                     dust(m, n == 37 ? 22 : 10);
-                    if (n == 37) chime(m, 0.6F, 0.7F, 5);
+                    if (n == 37) chime(m, 0.6F, Tuned.step(-2), 5);
                 }),
                 new Antic("low_ring", Cue.BOW, 9, 68).act((m, p, n) -> {
-                    if (n == 25) chime(m, 0.9F, ((ChimeCrawler) m).isTuned() ? 1.2F : 0.8F, 12);
+                    if (n == 25) chime(m, 0.9F, ((ChimeCrawler) m).isTuned() ? Tuned.step(1) : Tuned.step(-2), 12);
                 }),
                 new Antic("knock_wait", Cue.STILL, 5, 62).when((m, p) -> ((ChimeCrawler) m).isTuned()).act((m, p, n) -> {
                     if (n == 9 || n == 27 || n == 32) {
                         call(m, ModSounds.CHIME_CRAWLER_STEP.get(), 0.9F, 0.8F);
                         dust(m, 4);
                     }
-                    if (n == 46) chime(m, 0.7F, 1.3F, 8);
+                    if (n == 46) chime(m, 0.7F, Tuned.step(2), 8);
                 }));
 
         t.clips(ModUnder.CHIME_CRAWLER.get(), "pack_freeze", "crystals_lift");

@@ -120,6 +120,7 @@ public final class SmokeTest {
         add.accept(new Check("no vanilla dragon fight", () -> require(end.getDragonFight() == null, "EndDragonFight exists")));
         add.accept(new Check("dead ends: a creature that remembers there is no way is never wrong", () -> DeadEndsSmoke.run(end)));
         add.accept(new Check("Endermen keep to their share, and to a smaller one where a dragon gives life", () -> EndermanCrowdSmoke.check(end, l)));
+        add.accept(new Check("the Lattice: a traveller's hands do nothing", () -> LatticeStillSmoke.run(server)));
         add.accept(new Check("no exit portal or pillars at the End origin", () -> {
             // Debris may sit at the origin (it can lie in the spawn cluster's domain); vanilla's fight setup may not.
             for (int[] p : new int[][] {{0, 0}, {42, 0}, {0, 42}, {-42, 0}, {0, -42}, {30, 30}}) {
@@ -2722,7 +2723,7 @@ public final class SmokeTest {
         add.accept(new Check("Waymark Arches: collars, a lamp hung clear in the opening, an arrow in the paving, a seat and its urn", () -> WaymarkArchSmoke.check(end, l)));
         add.accept(new Check("Crystal Cathedrals on their land: crown, urn, and a way on foot from the ground outside to both", () -> CathedralSmoke.check(end, l)));
         add.accept(new Check("the First's causeways: every span is laid and no block of one hangs alone", () -> CausewaySmoke.check(end, l)));
-        add.accept(new Check("wells of three ages: the nearest old well to the origin has its Cracked Vault and columns, the nearest border well its full basin, tears and rubble", () -> {
+        add.accept(new Check("wells of three ages: the nearest old well to the origin has its Cracked Vault and columns, the nearest border well its full basin and rubble, and no Dimensional Tear stands by either", () -> {
             var sites = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed());
             var ages = io.github.rowena151.endoverhaul.config.WellAgeConfig.ages();
             if (!io.github.rowena151.endoverhaul.config.WellAgeConfig.enabled()) return;
@@ -2763,9 +2764,10 @@ public final class SmokeTest {
                     require(v != null && end.getBlockEntity(v) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity c
                             && c.loot().equals(io.github.rowena151.endoverhaul.config.WellAgeConfig.oldVaultLoot()), "the old well at " + heart + " has no vault at " + v);
                     require(rods >= 2, "the old well at " + heart + " stands " + rods + " of its " + plan.columns().size() + " columns");
-                } else require(rubble >= 1 && (tears > 0 || plan.tears().isEmpty()), "the border well at " + heart + " has " + rubble + " rubble, " + tears / 3 + " tears");
-                EndOverhaul.LOGGER.info("SMOKE {} well at {} ({} blocks from the origin): {} columns, {} tears, {} rubble, vault {}", want, heart,
-                        (int) Math.hypot(heart.getX(), heart.getZ()), rods, tears / 3, rubble, piece.vaultPos());
+                } else require(rubble >= 1, "the border well at " + heart + " has no rubble");
+                require(tears == 0, "the " + want + " well at " + heart + " has " + tears + " Dimensional Tear blocks near it");
+                EndOverhaul.LOGGER.info("SMOKE {} well at {} ({} blocks from the origin): {} columns, {} rubble, vault {}", want, heart,
+                        (int) Math.hypot(heart.getX(), heart.getZ()), rods, rubble, piece.vaultPos());
             }
         }));
         add.accept(new Check("a generated well is a way in: its liquid gives underfoot, a player in it is in its basin, it leads to another well, and the trip lands on that well's rim", () -> {
@@ -3079,49 +3081,6 @@ public final class SmokeTest {
                             + ch.getAllStarts().keySet().stream().map(k -> end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getKey(k)).toList());
                 }
             EndOverhaul.LOGGER.info("SMOKE big spire at {} {} (radius {}, height {}), top of the column at its middle {}", spire.x(), spire.z(), (int) spire.radius(), (int) spire.height(), top);
-        }));
-        add.accept(new Check("Dimensional Tears are in the Wastes and Void Kelp Forest's feature lists, the feature stands one over a Wastes island, and framing it in Crying Obsidian opens nothing", () -> {
-            var biomes = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
-            var tearKey = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PLACED_FEATURE, EndOverhaul.id("dimensional_tear"));
-            for (String b : new String[] {"end_wastes", "void_kelp_forest"}) {
-                var biome = biomes.get(EndOverhaul.id(b));
-                require(biome != null && biome.getGenerationSettings().features().stream().anyMatch(set -> set.stream().anyMatch(f -> f.is(tearKey))),
-                        b + " has no Dimensional Tear feature");
-            }
-            var tl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
-            var tr = new java.util.Random(13);
-            BlockPos placed = null;
-            for (int i = 0; i < 20000 && placed == null; i++) {
-                int x = tr.nextInt(400000) - 200000, z = tr.nextInt(400000) - 200000;
-                if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(tl, x, z)
-                        != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.WASTES) continue;
-                if (io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity.height(tl, x, z) < 40) continue;
-                end.getChunk(x >> 4, z >> 4);
-                if (io.github.rowena151.endoverhaul.tear.DimensionalTearFeature.placeAt(end, x, z, true, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE))
-                    placed = new BlockPos(x, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z), z);
-            }
-            require(placed != null, "no Wastes island would take a tear");
-            // The tear has no body, so look up from the solid ground for it.
-            int base = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, placed.getX(), placed.getZ());
-            java.util.List<BlockPos> tear = new java.util.ArrayList<>();
-            for (int y = base; y < base + 6; y++)
-                if (end.getBlockState(new BlockPos(placed.getX(), y, placed.getZ())).is(io.github.rowena151.endoverhaul.registry.ModTear.DIMENSIONAL_TEAR.get()))
-                    tear.add(new BlockPos(placed.getX(), y, placed.getZ()));
-            require(tear.size() == 3, "the tear at " + placed + " is " + tear.size() + " blocks tall, not 3");
-            // Tear pockets were cut with the Lattice Gates: a tear framed in Crying Obsidian stays a tear.
-            BlockPos low = tear.get(0);
-            var side = end.getBlockState(low).getValue(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.AXIS) == net.minecraft.core.Direction.Axis.X
-                    ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.SOUTH;
-            java.util.List<BlockPos> frame = new java.util.ArrayList<>();
-            for (BlockPos t : tear) {
-                frame.add(t.relative(side));
-                frame.add(t.relative(side.getOpposite()));
-            }
-            for (BlockPos f : frame) end.setBlock(f, net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
-            for (BlockPos t : tear)
-                require(end.getBlockState(t).is(io.github.rowena151.endoverhaul.registry.ModTear.DIMENSIONAL_TEAR.get()), "the framed tear at " + t + " became " + end.getBlockState(t));
-            for (BlockPos t : tear) end.setBlock(t, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-            for (BlockPos f : frame) end.setBlock(f, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         }));
         add.accept(new Check("an Anchored item dropped in the End never despawns, rises through void tears, and comes back from the void", () -> {
             // out over the void-tear sea, far from any island: the first open sea column out from (8000, 8000) (the deep
@@ -3531,7 +3490,7 @@ public final class SmokeTest {
                     if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.zone(l, ccx * 16 + 8.5, ccz * 16 + 8.5)
                             != io.github.rowena151.endoverhaul.lattice.EndZones.Zone.GROVE) continue;
                     if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.breathDepth(end.getSeed(), ccx * 16 + 8.5, ccz * 16 + 8.5) > 0) continue; // the perch's breath zone grows none (T13)
-                    if (looked++ >= 24) break search;
+                    if (looked++ >= 80) break search; // about one in thirteen has one by some Eyries (2026-12-25)
                     var ch = end.getChunk(ccx, ccz);
                     for (var be : ch.getBlockEntities().values())
                         if (be instanceof io.github.rowena151.endoverhaul.crawler.ChorusHiveBlockEntity nest && nest.natural()) {

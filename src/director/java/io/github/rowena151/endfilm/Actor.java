@@ -189,6 +189,25 @@ final class Actor {
         return during("flies", t);
     }
 
+    /** Aileron's smoke, as it comes from a player there: {@code "trail"}, stretches [from, to] of signal smoke behind it after a dash; {@code "blast"}, stretches of flames behind it, thrown up by a campfire, the first with a cloud. */
+    private void smoke(double t) {
+        var level = entity.level();
+        var r = entity instanceof LivingEntity l ? l.getRandom() : level.random;
+        Vec3 p = entity.position();
+        if (during("blast", t)) {
+            if (!blown) for (int i = 0; i < 200; i++) puff(i < 40 ? net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE : i < 80 ? net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE : net.minecraft.core.particles.ParticleTypes.SMOKE, p, 0.5, i < 80 ? 0.1 : 0.4, r);
+            blown = true;
+            if (level.getGameTime() % 3 == 0) for (int i = 0; i < 6; i++) puff(i < 2 ? net.minecraft.core.particles.ParticleTypes.FLAME : i < 5 ? net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE : net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, p, 0.2, i < 5 ? 0.1 : 0, r);
+        } else blown = false;
+        if (during("trail", t) && level.getGameTime() % 3 == 0) for (int i = 0; i < 2; i++) puff(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, p.subtract(entity.getLookAngle()), 0.1, 0.005, r);
+    }
+
+    private boolean blown;
+
+    private void puff(net.minecraft.core.particles.ParticleOptions what, Vec3 p, double wide, double speed, net.minecraft.util.RandomSource r) {
+        entity.level().addParticle(what, true, p.x + r.nextGaussian() * wide, p.y + r.nextGaussian() * wide, p.z + r.nextGaussian() * wide, r.nextGaussian() * speed, r.nextGaussian() * speed, r.nextGaussian() * speed);
+    }
+
     /** Whether {@code t} is in one of the stretches [from, to] called {@code key}. */
     private boolean during(String key, double t) {
         if (def.has(key)) for (var j : def.getAsJsonArray(key))
@@ -350,6 +369,7 @@ final class Actor {
         entity.setSprinting(ground && entity.getDeltaMovement().horizontalDistance() > 0.25); // 5 blocks a second: walking is 4.3, sprinting 5.6
         entity.setInvisible(!shown(t));
         facts(t);
+        smoke(t);
         if (floor && ground && shown(t)) steps(t);
         Actor m = mount == null ? null : Director.cast.get(mount);
         if (m != null && riding(t) && entity.getVehicle() != m.entity) entity.startRiding(m.entity, true);

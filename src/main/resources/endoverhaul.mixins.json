@@ -151,11 +151,17 @@
     "FrustumAccessor",
     "ClientLevelPartsMixin",
     "IrisNightVisionMixin",
+    "IrisLatticeMixin",
     "SodiumSkyCullMixin",
     "SodiumSharedLampsMixin",
     "LevelRendererRiderMixin",
     "ClipReaderMixin",
     "PackedFramesMixin",
-    "PackedFramesLookupMixin"
+    "PackedFramesLookupMixin",
+    "ToastsInLatticeMixin",
+    "GuiInLatticeMixin",
+    "HudInLatticeMixin",
+    "HandInLatticeMixin",
+    "KeysInLatticeMixin"
   ]
 }

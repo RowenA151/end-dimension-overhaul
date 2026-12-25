@@ -446,7 +446,10 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         if (isVehicle() && mode() != FEEDING) setMode(FEEDING, SkyLifeConfig.carryTicks());
         modeTicks++;
         if (crouch > 0) { // gathering itself on the perch: it leaves the ground with its first downstroke
-            if (--crouch > 0) return;
+            if (--crouch > 0) {
+                setDeltaMovement(Vec3.ZERO); // tears or water under so large a body would lift it off its perch before its wings do
+                return;
+            }
             setDeltaMovement(0, 0.4, 0);
             if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_FLAP.get(), 4.0F, 0.9F);
         }

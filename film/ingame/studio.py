@@ -35,7 +35,7 @@ import acting
 
 FILM = os.path.abspath(f'{os.path.dirname(os.path.abspath(__file__))}/../../run-film/film')
 SLOT = 20.0
-CUT = ('fade', 'slow', 'sound', 'quiet', 'keep', 'skip', 'hush', 'card', 'voice', 'black', 'dir')  # of a shot, only for cutting.py
+CUT = ('fade', 'slow', 'sound', 'quiet', 'keep', 'skip', 'hush', 'card', 'voice', 'black', 'dir', 'gamma', 'glass', 'count', 'wind')  # of a shot, only for cutting.py
 
 # The stage's light, for a whole film (light=LOOKS['noon'] or a dict of changes) or one shot (light=dict(key=[-120, 25])). key: where the main light stands, degrees to
 # the right of the camera (0 behind it, 90 side light, 150 almost against it) and degrees up. Colours are red, green, blue; the rest is explained in pack/shaders/lib/stage.glsl.
@@ -158,6 +158,15 @@ class Film:
         keys = lambda p: [list(k) for k in p] if isinstance(p[0], (list, tuple)) else [[0, *p]]
         self.shot(name, dur, [], fov=fov, eye=keys(eye), look=keys(look), **more)
 
+    def pilot(self, name, dur, *way, wear={}, run=2, fov=80, light=None, far=12, preroll=None, setup=(), does=(), title=None, text=None, **how):
+        """A real flight by the game's own player, seen by its own camera, so with Aileron in it (open the stage with AILERON=1): past {way}, the world's own places,
+        which is only what it steers after. {how}: speed (blocks a tick at the start), turn (degrees a tick), front=1, dash=[times] with charges=3, crouch=[from, to] on a
+        campfire, light (Pilot.java). A flight takes its own time: the draft writes where it is every half second to the log (FILM pilot), and whether it touches the land."""
+        first = [k - a for k, a in zip(way[0], self.at)]
+        wings = {'armor.chest': 'minecraft:elytra[minecraft:enchantments={levels:{"aileron:smokestack":3}}]'}
+        self.room(name, dur, eye=first, look=[first[0], first[1], first[2] + 5], fov=fov, light=light or {}, preroll=run if preroll is None else preroll, far=far, setup=list(setup), does=list(does), title=title, text=text,
+                  pilot=dict(way=[list(k) for k in way], wear={**wings, **wear}, **how))
+
     def again(self, name, new, **other):
         s = copy.deepcopy(next(s for s in self.list if s['name'] == name))
         s.update(name=new, title=None, text=None)
@@ -174,14 +183,16 @@ class Film:
         jumps = {a: [] for a in self.actors}; falls = {a: [] for a in self.actors}
         flies = {a: [] for a in self.actors}
         flipped = {a: [] for a in self.actors}
+        smoke = {k: {a: [] for a in self.actors} for k in ('trail', 'blast')}
         facts = {a: [] for a in self.actors}
         rides = {a: dict(facts=[], off=[], look=[]) for a in self.actors if 'saddle' in self.actors[a]}
+        span = max([SLOT] + [s['dur'] + s['more'].get('preroll', 0) + 6 for s in self.list])  # a long shot gives every one of its film more time
         for n, s in enumerate(self.list):
             if only is not None and s['name'] not in only: continue
             nxt = self.list[n + 1] if n + 1 < len(self.list) else None
-            if nxt and s['dur'] + 1 + max(3, nxt['more'].get('preroll', 0) + 1) > SLOT: raise ValueError(f"{s['name']}: too long before {nxt['name']}'s run-up")
+            if nxt and s['dur'] + 1 + max(3, nxt['more'].get('preroll', 0) + 1) > span: raise ValueError(f"{s['name']}: too long before {nxt['name']}'s run-up")
             if alone: n = 0
-            t = SLOT * (n + 1); here = s['more'].get('at', self.at); dx, dy, dz = (a - b for a, b in zip(here, self.at))
+            t = span * (n + 1); here = s['more'].get('at', self.at); dx, dy, dz = (a - b for a, b in zip(here, self.at))
             move = lambda p: [p[0] + dx, p[1] + dy, p[2] + dz]
             spot = {c[0]: c for c in s['cast']}
             def place(who):
@@ -214,12 +225,13 @@ class Film:
                                                                                          creature=self.actors[a]['type'] != 'player', angle=angle)
                 rigs[a].append(dict(t=t + run, fps=acting.FPS, tracks=own))
             js = dict(name=s['name'], n=n, t=[t, t + s['dur']], see=see, size=s['size'], up=s['up'], fov=s['fov'], side=s['side'], lift=s['lift'],
-                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'fly', 'builds', 'facts', 'off', 'flip', 'carried', 'heads', 'act', 'says')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
+                      move=dict(push=s['push'], orbit=s['orbit'], rise=s['rise']), light=s['light'] if any(isinstance(w, str) for w in s['see']) else dict(dict(haze=.004), **s['light']), **{'from': s['start']}, **{k: v for k, v in s['more'].items() if k not in CUT and k not in ('at', 'fly', 'builds', 'facts', 'off', 'flip', 'carried', 'heads', 'act', 'says', 'trail', 'blast')}, **({'near': [dx, dy, dz]} if 'at' in s['more'] else {}))
             if 'eye' in s['more']:  # told by places, not by what it shows; with eyeOf='name', atOf='name' counted from that actor
                 for k in ('see', 'near', 'look', 'from'): js.pop(k, None)
                 js['eye'], js['at'] = ([[k[0], *(k[1:] if of in js else move(k[1:]))] for k in s['more'][q]] for q, of in (('eye', 'eyeOf'), ('look', 'atOf')))
             shots.append(js)
             for a in self.actors:
+                for k in smoke: smoke[k][a] += [[t + b, t + e] for b, e in s['more'].get(k, {}).get(a, [])]
                 if {'glide', 'swim'} & set(self.actors[a]) or a in rides:  # along its way, from a second before to a second after; elsewhere out of sight
                     w = [[k[0], *move(k[1:])] for k in s['more'].get('fly', {}).get(a, [(0, 0, -150, 0), (1, 0, -150, 1)])]
                     if a in rides:
@@ -269,6 +281,7 @@ class Film:
         actors = {a: dict(d, path=path[a], jumps=jumps[a], falls=falls[a], flies=flies[a], **({'flipped': flipped[a]} if flipped[a] else {}), **{k: v for k, v in rides.get(a, {}).items() if v}, **({} if {'glide', 'swim'} & set(d) or a in rides else dict(aim=aim[a], ground=d.get('ground', [-1e9, 1e9])))) for a, d in self.actors.items()}
         for a, d in actors.items():
             if facts[a]: d['facts'] = facts[a]
+            d.update({k: smoke[k][a] for k in smoke if smoke[k][a]})
             # whose way tells its own height stands only where there is ground: elsewhere it falls, and never runs on air
             if d['type'] == 'player' and not {'floor', 'glide', 'swim', 'ride'} & set(d): d.setdefault('feel', 1)
             if not rigs[a]: continue

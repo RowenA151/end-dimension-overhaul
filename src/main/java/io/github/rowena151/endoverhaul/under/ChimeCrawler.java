@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.sound.Tuned;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -56,6 +57,12 @@ public class ChimeCrawler extends SeamCrawler {
     private int burstCooldown = 40;
     /** Its part in the pack's hunt. Made as its goals are, so there is none on the client. */
     ChimePack hunt;
+    /** Ticks till its pack may ring at a blow again. */
+    private int callRest;
+    /** Ticks till it answers one of its pack that rang (0: it has nothing to answer), and with which note. */
+    private int answerIn, answer;
+    /** The steps of the scale the pack answers with: with the first one's note, a chord. */
+    private static final int[] ANSWERS = {-2, 2, 3};
     /** Ticks left of the ringing before its burst (0: not ringing). */
     private int humming;
 
@@ -146,7 +153,7 @@ public class ChimeCrawler extends SeamCrawler {
     public void comeTo(BlockPos at) {
         settle(at);
         called = at.immutable();
-        playSound(ModSounds.CHIME_CRAWLER_AMBIENT.get(), 1.0F, 1.3F);
+        playSound(ModSounds.CHIME_CRAWLER_AMBIENT.get(), 1.0F, 1.0F);
     }
 
     @Override
@@ -158,7 +165,7 @@ public class ChimeCrawler extends SeamCrawler {
         else if (hushed > 0 && !isHatchling() && !getTags().contains(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG) && MobUsesConfig.tunedWatch() > 0) tune();
         else return super.mobInteract(player, hand);
         held.consume(1, player);
-        playSound(ModSounds.CHIME_CRAWLER_CHIME.get(), 1.0F, 1.4F);
+        playSound(ModSounds.CHIME_CRAWLER_CHIME.get(), 1.0F, Tuned.step(3));
         if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.NOTE, getX(), getY() + 1.1, getZ(), 5, 0.4, 0.2, 0.4, 0.5);
         return InteractionResult.SUCCESS;
     }
@@ -511,14 +518,28 @@ public class ChimeCrawler extends SeamCrawler {
 
     /** Wakes the pack: every Chime Crawler within {@code chimeRange} targets {@code attacker}. Returns how many. */
     public int chime(LivingEntity attacker) {
-        int r = UnderConfig.chimeRange(), n = 0;
+        int r = UnderConfig.chimeRange(), n = 0, answers = 0;
         if (r <= 0) return 0;
-        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_CHIME.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        boolean rings = callRest <= 0;
+        if (rings) {
+            level().playSound(null, blockPosition(), ModSounds.CHIME_CRAWLER_CHIME.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+            callRest = CrawlerCombatConfig.callRest();
+        }
         for (ChimeCrawler c : level().getEntitiesOfClass(ChimeCrawler.class, new AABB(blockPosition()).inflate(r), e -> e.isAlive() && e != this)) {
             c.setTarget(attacker);
+            if (rings && c.answer(answers)) answers++;
             n++;
         }
         return n;
+    }
+
+    /** One of its pack has rung: it answers as the {@code i}-th, if it can and there is a note left. */
+    private boolean answer(int i) {
+        callRest = CrawlerCombatConfig.callRest();
+        if (i >= ANSWERS.length || hushed > 0 || isTuned()) return false;
+        answer = ANSWERS[i];
+        answerIn = 5 * (i + 1);
+        return true;
     }
 
     @Override
@@ -526,6 +547,8 @@ public class ChimeCrawler extends SeamCrawler {
         super.aiStep();
         if (level().isClientSide) return;
         hunt.tick();
+        if (callRest > 0) callRest--;
+        if (answerIn > 0 && --answerIn == 0 && hushed <= 0) playSound(ModSounds.CHIME_CRAWLER_CHIME.get(), 0.5F, Tuned.step(answer));
         if (hushed > 0) hushed--;
         else sungAsleep = false;
         if (burstCooldown > 0) burstCooldown--;
@@ -605,6 +628,12 @@ public class ChimeCrawler extends SeamCrawler {
         var c = actions(ChimePack.ACTIONS);
         c.triggerableAnim("brace", ChimePack.braced(MODEL));
         return c;
+    }
+
+    /** Never a random one: they are in tune with each other. */
+    @Override
+    public float getVoicePitch() {
+        return 1;
     }
 
     @Override

@@ -80,6 +80,8 @@ These aren't just boxes to kill creatures. Something at some point in time must 
 - **The End is 8x the Overworld** (1 Nether : 8 Overworld : 64 End). Crossing it on foot is slow on purpose.
 - It is a shortcut only through infrastructure (Rift Gates, the First's wells and the Lattice, First-sight)
   or the Potion of Spatial Anchoring's one-time trip. Never make plain traversal fast.
+- **A Lattice ride shows only the sky** (Rowen 2026-12-25): first person, no HUD but the one jump line, no inventory or other menus (Esc stays), and hands
+  that place, use and drop nothing. Anything new drawn over the game must stay out of it.
 - **Travel is chosen, never taken over** (Rowen 2026-12-22). Using a landmark adds a place you can pick; it never redirects your
   next trip by itself. Only an aim the player takes on purpose (a First-sight scan) sets a target.
 - **Choice over gates.** Nothing is locked behind a mandatory kill. Killing a dragon and leaving it alive

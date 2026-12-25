@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.sound.Tuned;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -51,6 +53,8 @@ final class ChimePack {
     private long turnSince = -1000, lastTurn;
     /** Ticks till it springs back out (-1: not about to). */
     private int springIn = -1;
+    /** It is on its way in for its bite. */
+    private boolean dashing;
     /** Room for a ring round its target, looked at now and then. */
     private boolean room;
     private int roomUntil;
@@ -164,16 +168,23 @@ final class ChimePack {
         return room = free >= 12 * CrawlerCombatConfig.ringRoom();
     }
 
-    /** Could it stand at {@code at}, a block higher or lower, or up to {@code drop} blocks lower? */
+    /** Could it stand at {@code at} without burning, a block higher or lower, or up to {@code drop} blocks lower? */
     private boolean stands(Vec3 at, double drop) {
         double w = me.getBbWidth() / 2 - 0.05;
         for (int up = 0; up <= 1; up++) {
             AABB box = new AABB(at.x - w, at.y + up + 0.05, at.z - w, at.x + w, at.y + up + me.getBbHeight(), at.z + w);
             if (!me.level().noBlockCollision(me, box)) continue;
             if (me.level().noBlockCollision(me, new AABB(at.x - 0.3, at.y + up - drop, at.z - 0.3, at.x + 0.3, at.y + up + 0.05, at.z + 0.3))) return false;
+            boolean step = me.level().noBlockCollision(me, new AABB(box.minX, box.minY - 0.3, box.minZ, box.maxX, box.minY, box.maxZ)); // a floor lower down
+            if (burns(box, step ? drop + 0.3 : 0.9)) return false;
             return !me.isBright(BlockPos.containing(at.x, at.y + up + 0.1, at.z)) || me.isBright(me.blockPosition());
         }
         return false;
+    }
+
+    /** Is there magma, fire, lava or the like where {@code body} would be, or up to {@code under} below its feet? */
+    private boolean burns(AABB body, double under) {
+        return me.level().getBlockStates(new AABB(body.minX, body.minY - under, body.minZ, body.maxX, body.minY + 0.5, body.maxZ)).anyMatch(WalkNodeEvaluator::isBurningBlock);
     }
 
     // ---- each tick ----
@@ -194,10 +205,33 @@ final class ChimePack {
             turnSince = now;
         }
         boolean dash = turn && room && t != null && me.distanceTo(t) < CrawlerCombatConfig.circleRadius() + 0.6 && hunters(t).size() >= CrawlerCombatConfig.biters() && !WindUp.of(me);
+        dashing = dash;
         var speed = me.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null || dash == speed.hasModifier(DASH)) return;
         if (dash) speed.addTransientModifier(new AttributeModifier(DASH, CrawlerCombatConfig.dashSpeed() - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         else speed.removeModifier(DASH);
+    }
+
+    /**
+     * Where to run while it dashes in over open ground, or null: its prey, in a curve the way the pack goes round. Not by the
+     * game's paths: they lead one as wide as this along the corners of blocks, half a block to the south-east of where it means
+     * to go, and so the whole pack ended up on that side of its prey. One caught in the light is on its way out of it.
+     */
+    @Nullable
+    private Vec3 dashTo() {
+        LivingEntity t = me.getTarget();
+        if (!dashing || t == null || me.isBright(me.blockPosition()) || Math.abs(t.getY() - me.getY()) > 0.6) return null;
+        Vec3 in = t.position().subtract(me.position()).multiply(1, 0, 1);
+        double far = in.length();
+        for (double d = 0.7; d < far; d += 0.7) if (!stands(me.position().add(in.scale(d / far)), 1.2)) return null;
+        if (far < 2) return t.position();
+        Vec3 curve = in.add(new Vec3(in.z, 0, -in.x).scale(0.6 * round(t)));
+        return stands(me.position().add(curve.normalize().scale(0.9)), 1.2) ? me.position().add(curve) : t.position();
+    }
+
+    /** The way the whole pack goes round {@code t} now, 1 or -1; it turns about every few seconds. */
+    private int round(LivingEntity t) {
+        return (me.level().getGameTime() / 160 + t.getId() & 1) == 0 ? 1 : -1;
     }
 
     /** In a pack with others to wait: did the last turn begin only just now? However many they are, they come no faster than that. */
@@ -299,6 +333,18 @@ final class ChimePack {
             if (far < 1.0E-3) off = new Vec3(1, 0, 0);
             off = off.normalize();
             if (!me.onGround()) return; // still coming down from its spring
+            if (burns(me.getBoundingBox().deflate(0.05), 0.9)) { // it slid onto what burns: off it, the shortest way
+                Vec3 away = off;
+                search:
+                for (double d = 0.8; d < 3.5; d += 0.8) for (int i = 0; i < 8; i++) {
+                    Vec3 to = new Vec3(1, 0, 0).yRot(i * Mth.PI / 4);
+                    if (!stands(me.position().add(to.scale(d)), 1.2)) continue;
+                    away = to;
+                    break search;
+                }
+                me.step(away, CrawlerCombatConfig.dartSpeed());
+                return;
+            }
             ChimeCrawler ringer = ringer();
             if (ringer != null) {
                 Vec3 from = me.position().subtract(ringer.position()).multiply(1, 0, 1);
@@ -356,7 +402,10 @@ final class ChimePack {
             return push;
         }
 
-        /** The way with more room to the next of its fellows; now and then it doubles back. */
+        /**
+         * The way with more room to the next of its fellows. Once they stand well round their prey, the way all of them go
+         * now, which changes every few seconds; now and then one doubles back.
+         */
         private void choose(LivingEntity t, Vec3 off) {
             double mine = Math.atan2(off.z, off.x), left = 9, right = 9;
             for (ChimeCrawler c : hunters(t)) {
@@ -365,7 +414,10 @@ final class ChimePack {
                 right = Math.min(right, Math.PI * 2 - a);
             }
             if (Math.min(left, right) < 1 || Math.abs(left - right) > 1.2) way = left > right ? 1 : -1;
-            else if (me.getRandom().nextInt(6) == 0) way = -way;
+            else {
+                way = round(t);
+                if (me.getRandom().nextInt(6) == 0) way = -way;
+            }
         }
 
         private boolean go(Vec3 to, double speed) {
@@ -691,7 +743,7 @@ final class ChimePack {
                 Antics.play(me, "crystals_lift", 50);
             }
             if (lifted >= 0 && t == lifted + 8) {
-                me.playSound(ModSounds.CHIME_CRAWLER_CHIME.get(), 0.8F, 0.85F + place * 0.09F);
+                me.playSound(ModSounds.CHIME_CRAWLER_CHIME.get(), 0.8F, Tuned.step(Math.min(place - 2, 5)));
                 me.shed(8);
             }
         }
@@ -724,6 +776,8 @@ final class ChimePack {
         public void tick() {
             LivingEntity t = crawler.getTarget();
             if (way == null || t == null) {
+                Vec3 to = operation == Operation.MOVE_TO ? crawler.hunt.dashTo() : null;
+                if (to != null) setWantedPosition(to.x, to.y, to.z, speedModifier);
                 super.tick();
                 return;
             }

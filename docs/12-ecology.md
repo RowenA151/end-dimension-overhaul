@@ -110,7 +110,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Ender Dragon (per cluster) | 3 | Patrols, perches, trails XP, sheds scales, replants posts; see The dragon | Core |
 | Threshold Keeper | Overworld | Satellite miniboss construct; drops the Threshold Key | Core |
 | Chain Post | Feature | The grounding object; breakable; replanted by the dragon | Core |
-| Dimensional Tear | Feature | Vertical slash; a First well within \~2,000 blocks; framing it does nothing (tear pockets cut 2026-12-19) | Core |
+| Dimensional Tear | Block | Vertical slash. Its spawns were cut by Rowen 2026-12-25: nothing in the world makes one, only a command does | Cut |
 | Well Heart | Feature | Refills the well over a day; drops nothing if mined; retaliates | Committed |
 | Domain Coral | Flora | Bioluminescent domain health indicator; bleaches on clearance | Committed |
 | Stabilised Chorus | Flora | Directed teleport fruit; Anchoring ingredient; not heritable | Committed |
@@ -443,13 +443,15 @@ if fed. Its parents rest `restTicks` (6000). They follow the food in a hand and 
 |---|---|---|
 | Shardmole, Storm Shardmole | Duskcaps | stubs for crystals or rods |
 | Chorus Moth | Driftberries | short wings |
-| Knucklebone, Eggshell Knucklebone | raw fish | small claws, a small house |
+| Knucklebone, Eggshell Knucklebone | any raw fish | small claws, a small house |
 | Rasp | Vaulter Husk | knows who raised it, climbs on them once grown |
 | Skyray, Moonfish, Skylance, Gloamfish | Moth Dust | stays in the air where they were fed |
 | Tideray, Bellfish, Deepwisp, Reedlance | Moth Dust | stays its age in a bucket |
-| Wyrm, tended | raw fish | an egg by their home, at most `tendedWyrmCrowd` (8) about |
+| Wyrm, tended | any raw fish | an egg by their home, at most `tendedWyrmCrowd` (8) about |
 | Ragwing, Veilwing, Elder Wyrm | raw meat or fish on the Brood Heart | an Eyas, or a Wyrm Egg (docs/05) |
 
+- Food is never refused in silence: a line over the hotbar says why (shut in, dug in, full, resting, too many about), with a call. A Knucklebone
+  shut in its house looks out for food held out to it. "Any raw fish" is the End's own, cod, salmon and whatever is in `#c:foods/raw_fish`.
 - They had young before: Breath Grazer, Puffwisp, Scutter and its variants, Chorus, Seam and Chime Crawler, Vaulter, Void Drifter, Tear Frog, End Brewer, Lith, Tear Cube.
 - None on purpose: what was made (Wick, Yoked, Custodian, Threshold Keeper, Shellward, Chainbound Crawler), what is dead, possessed or a trace of something (Stilled, Hollow,
   Peeled, Aberrant, Wyrm Shadow, Void Mote, Onlooker, Shellless Shulker), and the First, who are never young.
@@ -467,7 +469,7 @@ player interactions and custom things they do when they see players. Just for fl
 - **Hunters warn first.** Seam, Chime and Chainbound Crawlers leave a player `anticGrace` 30 ticks to back off after a display (not those out of a Bound Cocoon). A Shellless or a Shellward that sees somebody come makes itself big for about four seconds before its
   first attack, at most every `anticWarnCooldown` 1200 ticks, never in a trial; a blow ends it. A Custodian with nothing against you is held by your look only after `custodianLookHolds` 40 ticks, and gets used to it after `custodianLookTires` 140. Tiny Tear Cubes mind a player only once struck.
 - **Meetings** (`alive/Encounters`, `FarMeetings`) have clips made for the moment, for both of them. New: a grown Seam Crawler teaches a hatchling to pounce (`teach`), a Chorus Crawler combs its nymph (`comb`); dragons, Eyas and Wyrms greet or warn each other (`GreatAntics.meet`).
-- **Knuckleboness** size each other up and trade houses in a hurry, and one comes to look at a player who keeps low and still (`CrabCompany`). **Chime Crawlers** hunt as a pack (`under/ChimePack`): they turn to you one by one, two bite while the rest go round, all give room to
+- **Knuckleboness** size each other up and trade houses in a hurry, and one comes to look at a player who keeps low and still (`CrabCompany`). **Chime Crawlers** hunt as a pack (`under/ChimePack`): they turn to you one by one, two bite, running in on a curve, while the rest go round the same way, all give room to
   one that hums, and a broken hum scatters them; bites a minute are about what they were. A **Veilwing** marks its fish, rolls into the stoop, tosses the catch and swallows it, and two flying together change places by rolling over (`skylife/SkyDragon`).
 - **The Breath Grazer** has no breath built into its model any more: only particles.
 - Clips: `scripts/models/*_antics.py`. Films: `scripts/film.sh antic-<entity id>`, `meet-<row>`, `show-<name>`, `crabvisit crabmeet crabdread chimes-notice chimes-ring chimes-note veil-hunt veil-meal veil-pair veil-glide`. Tests: `antic_<entity id>`, `GreatAnticGameTests`, `ChimePackGameTests`, `everyAnticLastsAsLongAsItsClip`.
