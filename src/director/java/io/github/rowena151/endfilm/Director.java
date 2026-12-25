@@ -80,7 +80,7 @@ public final class Director {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> {
             scope();
-            if (step == Step.PREROLL || step == Step.ROLL) Pilot.tick(sceneTime - shotStart);
+            if (step == Step.PREROLL || step == Step.ROLL) Pilot.tick();
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) -> Understudy.tickAll());
         NeoForge.EVENT_BUS.addListener(Director::heard);
@@ -977,7 +977,7 @@ public final class Director {
                 Packs.check(); // some faults of a pack show only once this dimension is drawn
                 if (shots.get(shot).getAsJsonObject().has("trip")) trip(shots.get(shot).getAsJsonObject());
                 hold();
-                if (Pilot.on()) Pilot.go();
+                if (Pilot.on()) Pilot.go(sceneTime - shotStart);
                 frame = sub = 0;
                 nextEvent = 0;
                 while (nextEvent < events.size() && events.get(nextEvent).getAsJsonArray().get(0).getAsDouble() < sceneTime) nextEvent++;

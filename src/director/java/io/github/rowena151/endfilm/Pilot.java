@@ -30,6 +30,7 @@ public final class Pilot {
     private static Vec3[] way;
     private static double along;
     private static int ticks;
+    private static double begun;
     private static boolean flies;
 
     private Pilot() {}
@@ -55,6 +56,8 @@ public final class Pilot {
             Director.command("clear @a");
             return;
         }
+        // without it the wings below are refused and the player drops like a stone
+        if (!net.neoforged.fml.ModList.get().isLoaded("aileron")) throw new IllegalStateException("a pilot shot needs Aileron: open the stage with AILERON=1");
         how = shot;
         JsonArray w = shot.getAsJsonArray("way");
         way = new Vec3[w.size()];
@@ -103,7 +106,8 @@ public final class Pilot {
     }
 
     /** The shot runs: let go. */
-    static void go() {
+    static void go(double t) {
+        begun = t;
         LocalPlayer p = MC.player;
         ticks = 0;
         flies = true;
@@ -115,7 +119,7 @@ public final class Pilot {
             try { // Aileron's own count; the film stage is not built against it
                 s.getClass().getMethod("setSmokestackCharges", int.class).invoke(s, charges);
             } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("charges need Aileron (AILERON=1 when the stage opens)", e);
+                throw new IllegalStateException("this Aileron has no charges", e);
             }
         }));
         if (how.has("crouch")) return;
@@ -126,8 +130,10 @@ public final class Pilot {
     }
 
     /** Before each tick of the game while the shot runs: hands on the keys and the mouse. */
-    static void tick(double t) {
+    static void tick() {
         if (how == null || !flies) return;
+        // its own count, not the picture's time: a draft makes few pictures, and all the ticks in one would see the same time
+        double t = begun + ticks * 0.05;
         LocalPlayer p = MC.player;
         Vec3 at = p.position();
         double speed = p.getDeltaMovement().length();
@@ -138,7 +144,8 @@ public final class Pilot {
         boolean down = t < up && t >= how.getAsJsonArray("crouch").get(0).getAsDouble(), tap = t >= up - 0.1 && t < up + 0.05;
         if (how.has("dash")) for (var d : how.getAsJsonArray("dash")) tap |= t >= d.getAsDouble() && t < d.getAsDouble() + 0.1;
         keys(down, tap);
-        if (ticks++ % 10 == 0) Director.LOG.info(String.format(Locale.ROOT, "FILM pilot %.2f s at %.1f %.1f %.1f, %.1f blocks a second, pitch %.0f%s%s", t, at.x, at.y, at.z, speed * 20, p.getXRot(), p.isFallFlying() ? "" : ", not flying", p.horizontalCollision || p.verticalCollision ? ", TOUCHES THE LAND" : ""));
+        boolean touches = p.isFallFlying() && (p.horizontalCollision || p.verticalCollision);
+        if (ticks++ % 10 == 0 || touches) Director.LOG.info(String.format(Locale.ROOT, "FILM pilot %.2f s at %.1f %.1f %.1f, %.1f blocks a second, pitch %.0f%s%s", t, at.x, at.y, at.z, speed * 20, p.getXRot(), p.isFallFlying() ? "" : ", not flying", touches ? ", TOUCHES THE LAND" : ""));
     }
 
     /** The way it will go, looked along from the ground. */
