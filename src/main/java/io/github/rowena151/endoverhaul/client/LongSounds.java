@@ -151,7 +151,7 @@ public final class LongSounds {
                 return;
             }
             volume = loud * LookConfig.LONG_VOLUME.f();
-            pitch = tuned ? of instanceof LivingEntity l && l.isBaby() ? Tuned.YOUNG : 1 : own * bed.pitch(speed) * (of instanceof LivingEntity l && l.isBaby() ? 1.25F : 1);
+            pitch = tuned ? 1 : own * bed.pitch(speed) * (of instanceof LivingEntity l && l.isBaby() ? 1.25F : 1);
         }
     }
 }

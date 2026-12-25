@@ -312,7 +312,7 @@ public final class SmallSounds {
         Vec3 at = place(e, bone);
         RandomSource r = e.level().random;
         boolean baby = e instanceof LivingEntity l && l.isBaby();
-        float high = Tuned.is(name) ? baby ? Tuned.YOUNG : 1 : pitch * (baby ? 1.3F : 1) * (0.93F + 0.14F * r.nextFloat());
+        float high = Tuned.is(name) ? 1 : pitch * (baby ? 1.3F : 1) * (0.93F + 0.14F * r.nextFloat());
         Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(EndOverhaul.id("entity." + name + "." + kind.id), e.getSoundSource(),
                 volume * s.share * LookConfig.SMALL_VOLUME.f() * (0.85F + 0.15F * r.nextFloat()), high,
                 SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.LINEAR, at.x, at.y, at.z, false));

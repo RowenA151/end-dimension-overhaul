@@ -12,8 +12,6 @@ public final class Tuned {
 
     private static final Set<String> CREATURES = Set.of("chime_crawler");
     private static final int[] SCALE = {0, 2, 4, 7, 9};
-    /** The pitch of a young one: a fifth up. */
-    public static final float YOUNG = 1.5F;
 
     /** Whether {@code creature} (by its name in {@link SmallTable}) is one of them. */
     public static boolean is(String creature) {

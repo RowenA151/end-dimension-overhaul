@@ -518,7 +518,7 @@ public class ChimeCrawler extends SeamCrawler {
 
     /** Wakes the pack: every Chime Crawler within {@code chimeRange} targets {@code attacker}. Returns how many. */
     public int chime(LivingEntity attacker) {
-        int r = UnderConfig.chimeRange(), n = 0;
+        int r = UnderConfig.chimeRange(), n = 0, answers = 0;
         if (r <= 0) return 0;
         boolean rings = callRest <= 0;
         if (rings) {
@@ -527,18 +527,19 @@ public class ChimeCrawler extends SeamCrawler {
         }
         for (ChimeCrawler c : level().getEntitiesOfClass(ChimeCrawler.class, new AABB(blockPosition()).inflate(r), e -> e.isAlive() && e != this)) {
             c.setTarget(attacker);
-            if (rings) c.answer(n);
+            if (rings && c.answer(answers)) answers++;
             n++;
         }
         return n;
     }
 
-    /** One of its pack has rung: it is the {@code i}-th to hear it. The first few answer, one after another. */
-    private void answer(int i) {
+    /** One of its pack has rung: it answers as the {@code i}-th, if it can and there is a note left. */
+    private boolean answer(int i) {
         callRest = CrawlerCombatConfig.callRest();
-        if (i >= ANSWERS.length || hushed > 0 || isTuned()) return;
+        if (i >= ANSWERS.length || hushed > 0 || isTuned()) return false;
         answer = ANSWERS[i];
         answerIn = 5 * (i + 1);
+        return true;
     }
 
     @Override
@@ -627,7 +628,7 @@ public class ChimeCrawler extends SeamCrawler {
     /** Never a random one: they are in tune with each other. */
     @Override
     public float getVoicePitch() {
-        return isBaby() ? Tuned.YOUNG : 1;
+        return 1;
     }
 
     @Override

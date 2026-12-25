@@ -129,7 +129,7 @@ variants come round by themselves.
 Rowen: in a large group the Chime Crawlers sound "like clanging"; "maybe they should like harmonize a bit more". Their glass rang at any pitch, half of it above 4 kHz, and every blow set off another alarm.
 
 - Whatever rings on them now rings a note of one scale of five notes (A, B, C sharp, E, F sharp), in which any two sound well together: `bell()` and `key()` in `scripts/sound_samples.py`. What only ticks (feet, legs) is short and dull.
-- The game never plays them at a random pitch, only as recorded or moved by a step of that scale (`sound/Tuned`); young ones a fifth up. A new sound of theirs must keep to both.
+- The game never plays them at a random pitch, only as recorded or moved by a step of that scale (`sound/Tuned`); so young ones sound as grown ones do. A new sound of theirs must keep to both.
 - Struck, one rings and up to three of its pack answer with the other notes of a chord; then the pack doesn't ring again for `crawlerCombat.chime.callRest` (80) ticks. All of them still turn on the attacker at every blow. Coming on a player, they ring up the scale one after another. The burst is a chord too.
 - The note that breaks is the one thing left out of tune, on purpose: you broke it.
 
