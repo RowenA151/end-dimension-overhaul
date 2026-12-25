@@ -45,7 +45,7 @@ public final class LatticeSky {
      */
     public record Params(double band, double size, double apparent, double minRadius, double maxRadius, int minStars, int maxStars,
                          double markerHeight, double markerSize, double markerMin, double markerMax, int field) {
-        public static final Params DEFAULT = new Params(30, 1500, 8, 1.2, 18, 4, 7, 60000, 9000, 2.5, 14, 900);
+        public static final Params DEFAULT = new Params(30, 1500, 8, 1.2, 18, 4, 7, 6000, 5000, 4, 40, 900);
     }
 
     public static Dir dir(double azimuthRad, double elevationRad) {
