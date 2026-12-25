@@ -58,7 +58,7 @@ beast('hollow', 'The Hollow', 'Drifting across the Wastes', ['One of the First t
  ['Health','10 hearts'],
  ['Left alone','It still greets the First.'],
  ['Drops','Nothing, if you kill it']]),
-beast('void-mote', 'Void Mote', 'Near wells, tears and Void Froglights', ['A small bright core in a turning lattice. It drifts, and it goes into a glass bottle.', 'A Bottled Void Mote is a gift the First understand. It pays a Wayfinder, steadies a Hollow, points at First Liquid when you shake it, and burns in a Respawn Anchor.'], [
+beast('void-mote', 'Void Mote', 'Near wells and Void Froglights', ['A small bright core in a turning lattice. It drifts, and it goes into a glass bottle.', 'A Bottled Void Mote is a gift the First understand. It pays a Wayfinder, steadies a Hollow, points at First Liquid when you shake it, and burns in a Respawn Anchor.'], [
  ['Light','They gather round a Void Froglight and stay a while.']]),
 beast('onlooker', 'The Onlooker', 'Over a crystal bed by every First\'s well, high over the Wastes, and in flocks up in the sky biomes', ['A great eye that draws the experience out of sculk and, with a First, sets it into Hoard Crystals. The sculk stays, and fills again. One that glows green is full: follow it to a well.', 'Mine a bed in its sight and its pupil shrinks to a point. Then it fires, and pulls your levels out before it hurts you. Go in while they are down at the sculk, or keep rock or a shield between you.'], [
  ['Health','10 hearts'],

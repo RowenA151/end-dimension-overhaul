@@ -568,7 +568,7 @@ function postModel(){
   g.userData.anim(0);
   return g;
 }
-// A Dimensional Tear: three tear blocks standing a block above the ground (DimensionalTearFeature), with portal motes.
+// A Dimensional Tear: three tear blocks standing a block above the ground (none spawn since 2026-12-25), with portal motes.
 function tearModel(){
   const g = new TH.Group(), ms = [1.5,2.5,3.5].map(y => blk(g, 'dimensional_tear', 0, y, 0, {ry:Math.PI/2}));
   const fx = pfx(g, 'portal', {n:18, r:1.1, size:.16, seed:9}); fx.position.y = 2.5; fx.scale.set(.4,1.6,1);

@@ -78,6 +78,7 @@ public final class Director {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> scope());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) -> Understudy.tickAll());
         NeoForge.EVENT_BUS.addListener(Director::heard);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) -> Acting.begin(e));
@@ -238,7 +239,10 @@ public final class Director {
             String[] asked = Files.readString(file.toPath()).strip().split("\n", 2); // the question's number, the command
             file.delete();
             if (asked.length < 2) return;
-            String c = asked[1];
+            // "in endfilm:old_end heights 0 64 0 9 1": asked in another dimension
+            String[] words = asked[1].split(" +", 3);
+            String[] elsewhere = words.length == 3 && words[0].equals("in") ? words : null;
+            String c = elsewhere == null ? asked[1] : elsewhere[2];
             s.execute(() -> {
                 StringBuilder said = new StringBuilder();
                 var listener = new net.minecraft.commands.CommandSource() {
@@ -262,7 +266,8 @@ public final class Director {
                         return false;
                     }
                 };
-                var end = s.getLevel(net.minecraft.world.level.Level.END);
+                var end = elsewhere == null ? s.getLevel(net.minecraft.world.level.Level.END)
+                        : s.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(elsewhere[1])));
                 try {
                     if (c.startsWith("ground ")) {
                         String[] w = c.split(" +");
@@ -426,7 +431,7 @@ public final class Director {
             net.minecraft.core.BlockPos m = net.minecraft.core.BlockPos.containing(origin.add(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()));
             int r = (int) num(o, "wide", 12), down = (int) num(o, "down", 5), high = (int) num(o, "high", 12);
             s.execute(() -> {
-                var end = s.getLevel(net.minecraft.world.level.Level.END);
+                var end = s.getLevel(stage);
                 for (var b : net.minecraft.core.BlockPos.betweenClosed(m.offset(-r, -down, -r), m.offset(r, high, r))) KEPT.putIfAbsent(b.immutable(), end.getBlockState(b));
             });
             return;
@@ -623,7 +628,7 @@ public final class Director {
 
     /** Takes away, without a trace, all that a shot has left behind, also one filmed far from here: the next shot may use the same tags. Server thread. */
     private static void clear(MinecraftServer s) {
-        var land = s.getLevel(net.minecraft.world.level.Level.END);
+        var land = s.getLevel(stage);
         KEPT.forEach((at, was) -> { if (land.getBlockState(at) != was) land.setBlock(at, was, 2 | 16); });
         KEPT.clear();
         java.util.List<Entity> all = new java.util.ArrayList<>();
@@ -672,6 +677,7 @@ public final class Director {
         if (usual == 0) usual = MC.options.renderDistance().get();
         far = (int) num(s, "far", 0);
         MC.options.renderDistance().set(far > 0 ? far : usual);
+        if (s.has("trip")) trip(s); // a place in the Lattice is only for whoever is on a trip there
         command(String.format(java.util.Locale.ROOT, "execute in " + stage.location() + " run tp @a %.3f %.3f %.3f", eye.x, eye.y - 1.62, eye.z));
         if (scene.has("gametime")) { // the sky's clouds drift by the world's age: the same for every take
             MinecraftServer server = MC.getSingleplayerServer();
@@ -685,6 +691,44 @@ public final class Director {
         patience = System.nanoTime() + 120_000_000_000L;
         step = Step.SETTLE;
     }
+
+    /** {"trip": [x, z, to x, to z, ticks flown]}: the camera's player flies through the Lattice from End (x, z) to there; its flight begins (again) with the shot. */
+    private static void trip(JsonObject s) {
+        JsonArray a = s.getAsJsonArray("trip");
+        int x = a.get(0).getAsInt(), z = a.get(1).getAsInt(), tx = a.get(2).getAsInt(), tz = a.get(3).getAsInt(), flown = a.size() > 4 ? a.get(4).getAsInt() : 0;
+        var start = new io.github.rowena151.endoverhaul.lattice.LatticeNav.State(x + 0.5, z + 0.5, 0, 0, 0, false, x, z);
+        var t = io.github.rowena151.endoverhaul.travel.LatticeTrip.guided(start, 0, tx, tz);
+        MinecraftServer server = MC.getSingleplayerServer();
+        server.execute(() -> server.getPlayerList().getPlayers().forEach(p -> p.setData(io.github.rowena151.endoverhaul.registry.ModLattice.TRIP, t.next(start, flown, t.total()))));
+    }
+
+    /** {"scope": 1}: the camera looks through a spyglass with First-sight, so the sky shows what it shows only there. */
+    private static void scope() {
+        var p = MC.player;
+        if (p == null || shots == null || shot >= shots.size() || step == Step.IDLE || step == Step.DONE) return;
+        boolean on = num(shots.get(shot).getAsJsonObject(), "scope", 0) > 0;
+        if (on && !p.isScoping()) {
+            var glass = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SPYGLASS);
+            p.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getHolder(io.github.rowena151.endoverhaul.enchant.SightGlass.KEY).ifPresent(e -> glass.enchant(e, 1));
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, glass);
+            p.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+            scoped = true;
+        } else if (!on && scoped) {
+            MC.options.keyUse.setDown(false);
+            p.stopUsingItem();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            scoped = false;
+        }
+        if (!on) return;
+        MC.options.keyUse.setDown(true); // or the game takes the glass from the eye again
+        Vec3 d = at.subtract(eye);
+        p.setYRot((float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90);
+        p.setXRot((float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG));
+        p.yRotO = p.yHeadRotO = p.yHeadRot = p.getYRot();
+        p.xRotO = p.getXRot();
+    }
+
+    private static boolean scoped;
 
     /** The chunks one sees by default, and those this shot asks for ({@code far}, 0: the default): from up in the sky the land is far below. */
     private static int usual, far;
@@ -778,7 +822,7 @@ public final class Director {
         }
         aperture = num(s, "aperture", num(scene, "aperture", 0));
         sharp = at.distanceTo(eye);
-        roll = s.has("roll") ? new Curve(s.getAsJsonArray("roll")).at(t - shotStart)[0] : 0;
+        roll = num(s, "soar", 0) > 0 ? lean(t, num(s, "soar", 0)) : s.has("roll") ? new Curve(s.getAsJsonArray("roll")).at(t - shotStart)[0] : 0;
         if (s.has("shake")) {
             double k = new Curve(s.getAsJsonArray("shake")).at(t - shotStart)[0];
             at = at.add(k * Math.sin(t * 31) * 0.6 + k * Math.sin(t * 17.3), k * Math.sin(t * 27.1 + 1) * 0.6 + k * Math.sin(t * 13.7 + 2), k * Math.sin(t * 23.9 + 4));
@@ -822,7 +866,7 @@ public final class Director {
         // a held shot (preroll) looks from where it will begin
         if (step == Step.SETTLE && lens == null && shots.get(shot).getAsJsonObject().has("see")) {
             at = eye.add(1, -0.5, 1); // waiting for the land
-        } else camera(Math.max(sceneTime, shotStart));
+        } else camera(shots.get(shot).getAsJsonObject().has("soar") ? sceneTime : Math.max(sceneTime, shotStart)); // one that leans needs its run-up
         if (step == Step.ROLL && subs > 1) {
             if (sub == 0 && (frame % Math.max(1, fps / 4) == 0)) mark();
             // each sample from its own point of the lens, and a fraction of a pixel aside: soft edges, and depth of field if asked for
@@ -842,6 +886,35 @@ public final class Director {
         p.zo = p.zOld = eye.z;
         p.setDeltaMovement(Vec3.ZERO);
         p.getAbilities().flying = true;
+    }
+
+    private static double leanAt, leanYaw, leanMean, leanWas, leanSpeed;
+    private static Vec3 leanEye;
+
+    /**
+     * {"soar": 1}: the picture leans into its turns as Aileron leans that of whoever flies with it: 0.225 degrees for each degree the turn is ahead of its own mean
+     * (a tenth of the way nearer each tick) and each block flown a tick, times {@code soar}. By our own hand, because its own lean sits in the game's hand sway, which a film has switched off.
+     */
+    private static double lean(double t, double much) {
+        Vec3 d = at.subtract(eye);
+        double yaw = Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG;
+        if (leanEye == null || t < leanAt || t - leanAt > 0.5) {
+            leanMean = leanWas = leanYaw = yaw;
+            leanEye = eye;
+            leanAt = t;
+            leanSpeed = 0;
+            return 0;
+        }
+        yaw = leanYaw + Mth.wrapDegrees(yaw - leanYaw); // on from where it was, not from 180 to -180
+        leanYaw = yaw;
+        for (; t - leanAt >= 0.05; leanAt += 0.05) {
+            leanWas = leanMean;
+            leanMean += 0.1 * (yaw - leanMean);
+            double part = 0.05 / Math.max(0.05, t - leanAt);
+            leanSpeed += 0.3 * (eye.distanceTo(leanEye) * part - leanSpeed);
+            leanEye = leanEye.lerp(eye, part);
+        }
+        return Mth.clamp((yaw - Mth.lerp((t - leanAt) / 0.05, leanWas, leanMean)) * 0.225 * leanSpeed * much, -35, 35);
     }
 
     private static double halton(int i, int base) {
@@ -885,6 +958,7 @@ public final class Director {
                 if (cast.values().stream().anyMatch(a -> a.entity.level() != MC.level || MC.level.getEntity(a.entity.getId()) != a.entity)) call();
                 if (cleaned(shots.get(shot).getAsJsonObject())) clear(); // what was saved with this land came only now
                 Packs.check(); // some faults of a pack show only once this dimension is drawn
+                if (shots.get(shot).getAsJsonObject().has("trip")) trip(shots.get(shot).getAsJsonObject());
                 hold();
                 frame = sub = 0;
                 nextEvent = 0;

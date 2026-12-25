@@ -18,7 +18,7 @@ public final class WellAgeConfig {
 
     private static ModConfigSpec.BooleanValue ON, PLINTH;
     private static ModConfigSpec.DoubleValue BORDER_PAST, OLD_PAST, JITTER, RIM_LOSS, PAVING, SCULK, OLD_GENEROSITY, BORDER_REFILL;
-    private static ModConfigSpec.IntValue TEARS_MIN, TEARS_MAX, TEAR_MIN_R, TEAR_MAX_R, RUBBLE_MIN, RUBBLE_MAX, COLUMNS_MIN, COLUMNS_MAX, COLUMN_R_MIN,
+    private static ModConfigSpec.IntValue RUBBLE_MIN, RUBBLE_MAX, COLUMNS_MIN, COLUMNS_MAX, COLUMN_R_MIN,
             COLUMN_R_MAX, VAULT_R;
     private static ModConfigSpec.ConfigValue<String> LOOT;
 
@@ -37,10 +37,6 @@ public final class WellAgeConfig {
         RIM_LOSS = b.comment("Share of a border well's rim stones that are gone (never its basin: it can still be entered).").defineInRange("borderRimLoss", 0.5, 0.0, 1.0);
         PAVING = b.comment("A border well's apron paving, as a share of a common well's.").defineInRange("borderPavingShare", 0.4, 0.0, 1.0);
         SCULK = b.comment("A border well's sculk, as a share of a common well's.").defineInRange("borderSculkShare", 0.5, 0.0, 1.0);
-        TEARS_MIN = b.comment("Fewest Dimensional Tears standing near a border well.").defineInRange("borderTearsMin", 1, 0, 6);
-        TEARS_MAX = b.comment("Most Dimensional Tears standing near a border well.").defineInRange("borderTearsMax", 2, 0, 6);
-        TEAR_MIN_R = b.comment("A border well's tears stand at least this many blocks from its Heart.").defineInRange("borderTearMinRadius", 6, 4, 13);
-        TEAR_MAX_R = b.comment("A border well's tears stand at most this many blocks from its Heart.").defineInRange("borderTearMaxRadius", 10, 4, 13);
         RUBBLE_MIN = b.comment("Fewest heaps of Fragment Rubble (salvage: fragments, a bottle of XP) on a border well's broken rim.").defineInRange("borderRubbleMin", 1, 0, 8);
         RUBBLE_MAX = b.comment("Most heaps of Fragment Rubble on a border well's broken rim.").defineInRange("borderRubbleMax", 3, 0, 8);
         PLINTH = b.comment("Whether an old well's basin sits in a stepped two-course plinth (a whole rim, a curb of stairs and a ring of paving).").define("oldPlinth", true);
@@ -81,10 +77,6 @@ public final class WellAgeConfig {
     public static double borderRimLoss() { return get(RIM_LOSS, 0.5); }
     public static double borderPavingShare() { return get(PAVING, 0.4); }
     public static double borderSculkShare() { return get(SCULK, 0.5); }
-    public static int borderTearsMin() { return Math.min(get(TEARS_MIN, 1), get(TEARS_MAX, 2)); }
-    public static int borderTearsMax() { return Math.max(get(TEARS_MIN, 1), get(TEARS_MAX, 2)); }
-    public static int borderTearMinRadius() { return Math.min(get(TEAR_MIN_R, 6), get(TEAR_MAX_R, 10)); }
-    public static int borderTearMaxRadius() { return Math.max(get(TEAR_MIN_R, 6), get(TEAR_MAX_R, 10)); }
     public static int borderRubbleMin() { return Math.min(get(RUBBLE_MIN, 1), get(RUBBLE_MAX, 3)); }
     public static int borderRubbleMax() { return Math.max(get(RUBBLE_MIN, 1), get(RUBBLE_MAX, 3)); }
     public static boolean oldPlinth() { return get(PLINTH, true); }
