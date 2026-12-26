@@ -29,6 +29,11 @@ public class AnchoringGameTests {
             p = brewing.mix(in, p);
         }
         h.assertTrue(p.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS).is(ModPotions.SPATIAL_ANCHORING), "the brew ended as " + p);
+        // Whatever comes in a bottle leaves it in the stand; grown by an Ingestor, First Liquid never comes back out as the item.
+        for (var in : java.util.List.of(ModItems.VOID_TEARS_BOTTLE.get(), ModFirst.FIRST_LIQUID.get(), ModFirst.SEALED_FIRST_LIQUID.get()))
+            h.assertTrue(new ItemStack(in).getCraftingRemainingItem().is(Items.GLASS_BOTTLE), "a stand keeps the bottle of " + in);
+        for (var in : java.util.List.of(ModFirst.FIRST_LIQUID.get(), ModFirst.SEALED_FIRST_LIQUID.get()))
+            h.assertTrue(io.github.rowena151.endoverhaul.brewer.Cultures.bottled(new ItemStack(in)).is(io.github.rowena151.endoverhaul.registry.ModBrewer.BOTTLED_CULTURE.get()), "an Ingestor multiplies " + in);
         // Plain chorus still makes the ordinary branch.
         ItemStack plain = brewing.mix(new ItemStack(Items.CHORUS_FRUIT), PotionContents.createItemStack(Items.POTION, Potions.AWKWARD));
         h.assertTrue(plain.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS).is(ModPotions.SHIFTING), "plain chorus left the ordinary branch");
