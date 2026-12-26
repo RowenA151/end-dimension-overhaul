@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "endoverhaul:seam_crawler",
+    "endoverhaul:chorus_crawler",
+    "endoverhaul:chime_crawler",
+    "endoverhaul:chainbound_crawler"
+  ]
+}

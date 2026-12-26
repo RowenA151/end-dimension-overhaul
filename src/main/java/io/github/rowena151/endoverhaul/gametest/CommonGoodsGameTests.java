@@ -8,6 +8,13 @@ import io.github.rowena151.endoverhaul.crawler.ChorusHiveBlockEntity;
 import io.github.rowena151.endoverhaul.crawler.Tending;
 import io.github.rowena151.endoverhaul.prey.DustCakeBlock;
 import io.github.rowena151.endoverhaul.prey.Scutter;
+import io.github.rowena151.endoverhaul.enhance.GearKind;
+import io.github.rowena151.endoverhaul.registry.ModWaterKin;
+import io.github.rowena151.endoverhaul.registry.ModUnder;
+import io.github.rowena151.endoverhaul.registry.ModKeeperCompanions;
+import io.github.rowena151.endoverhaul.registry.ModElderWyrms;
+import io.github.rowena151.endoverhaul.registry.ModDrifters;
+import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import io.github.rowena151.endoverhaul.registry.ModFoods;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
@@ -230,6 +237,41 @@ public class CommonGoodsGameTests {
             h.setBlock(front, Blocks.AIR);
         }
         h.killAllEntitiesOfClass(ItemEntity.class);
+        h.succeed();
+    }
+
+    /** As vanilla's fish buckets do; the drop is what an unknown item does. */
+    @GameTest(template = "empty5")
+    public static void dispensersPourOurBuckets(GameTestHelper h) {
+        BlockPos disp = new BlockPos(1, 2, 2), front = disp.east();
+        h.setBlock(disp, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+        DispenserBlockEntity d = h.getBlockEntity(disp);
+        List<net.minecraft.world.item.BucketItem> all = new java.util.ArrayList<>(List.of(ModDrifters.VOID_TEARS_BUCKET.get(), ModDrifters.VOID_DRIFTER_BUCKET.get()));
+        ModWaterKin.BUCKETS.forEach(b -> all.add(b.get()));
+        for (var bucket : all) {
+            d.setItem(0, new ItemStack(bucket));
+            h.getBlockState(disp).tick(h.getLevel(), h.absolutePos(disp), h.getLevel().random);
+            h.assertTrue(d.getItem(0).is(Items.BUCKET), bucket + " left " + d.getItem(0));
+            h.assertTrue(h.getLevel().getFluidState(h.absolutePos(front)).is(bucket.content), bucket + " poured " + h.getBlockState(front));
+            var mobs = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(h.absolutePos(front)).inflate(1));
+            int out = mobs.size();
+            h.assertTrue(out == (bucket == ModDrifters.VOID_TEARS_BUCKET.get() ? 0 : 1), bucket + " let out " + mobs);
+            mobs.forEach(net.minecraft.world.entity.Entity::discard);
+            h.setBlock(front, Blocks.AIR);
+        }
+        h.succeed();
+    }
+
+    /** What vanilla's tags say of their like: Bane of Arthropods bites our spiders, and a bait on a stick takes Unbreaking and Mending. */
+    @GameTest(template = "empty5")
+    public static void enchantmentsKnowOurSpidersAndBaits(GameTestHelper h) {
+        for (var t : List.of(ModCaves.SEAM_CRAWLER, ModCrawlers.CHORUS_CRAWLER, ModUnder.CHIME_CRAWLER, ModKeeperCompanions.CHAINBOUND_CRAWLER))
+            h.assertTrue(t.get().is(net.minecraft.tags.EntityTypeTags.SENSITIVE_TO_BANE_OF_ARTHROPODS), t.getId() + " is no spider to Bane of Arthropods");
+        var mending = h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING);
+        for (var i : List.of(ModDrifters.CHORUS_FRUIT_ON_A_STICK, ModElderWyrms.BREATHBLOOM_ON_A_STICK)) {
+            h.assertTrue(new ItemStack(i.get()).supportsEnchantment(mending), i.getId() + " takes no Mending");
+            h.assertTrue(GearKind.of(new ItemStack(i.get())) == null, i.getId() + " is enhanced like a weapon");
+        }
         h.succeed();
     }
 
