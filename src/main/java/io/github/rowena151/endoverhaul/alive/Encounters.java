@@ -20,6 +20,8 @@ import io.github.rowena151.endoverhaul.puffwisp.Puffwisp;
 import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
 import io.github.rowena151.endoverhaul.endfolk.EndermanArts;
 import io.github.rowena151.endoverhaul.endfolk.Gestures;
+import io.github.rowena151.endoverhaul.endfolk.ShulkerKin;
+import io.github.rowena151.endoverhaul.fray.Feuds;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
 import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModCityFolk;
@@ -128,7 +130,7 @@ public final class Encounters {
                 new Row("tussle", ModPrey.SHARDMOLE.get(), ModPrey.SHARDMOLE.get(), 8, 1000, SmallMeetings::pair, SmallMeetings::tussle),
                 new Row("spiral", ModPrey.CHORUS_MOTH.get(), ModPrey.CHORUS_MOTH.get(), 8, 900, (a, b) -> a != b && !a.isBaby() && !b.isBaby() && !((ChorusMoth) a).resting() && !((ChorusMoth) b).resting(), SmallMeetings::spiral),
                 new Row("under", ModShellless.SHELLLESS.get(), ModShellless.SHELLLESS.get(), 7, 1200, CityMeetings::level, CityMeetings::under),
-                new Row("lodger", ModShellless.SHELLLESS.get(), io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.SHELLWARD.get(), 10, 500, (a, b) -> CityMeetings.level(a, b) && ((io.github.rowena151.endoverhaul.entity.Shellward) b).calm(), CityMeetings::lodger),
+                new Row("lodger", ModShellless.SHELLLESS.get(), io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.SHELLWARD.get(), 10, 500, (a, b) -> CityMeetings.level(a, b) && !ShulkerKin.knocking(a) && ((io.github.rowena151.endoverhaul.entity.Shellward) b).calm(), CityMeetings::lodger),
                 new Row("porter", ModCityFolk.WICK.get(), ModCityFolk.YOKED.get(), 10, 700, CityMeetings::free, CityMeetings::porter),
                 new Row("palms", ModCityFolk.STILLED.get(), ModCityFolk.STILLED.get(), 9, 900, CityMeetings::free, CityMeetings::palms),
                 new Row("inspect", ModCustodian.CUSTODIAN.get(), ModCityFolk.STILLED.get(), 12, 700, CityMeetings::inspects, CityMeetings::inspect),
@@ -262,7 +264,7 @@ public final class Encounters {
         @Override
         public boolean canUse() {
             if (by == null) return false;
-            if (mob.tickCount < until && by.isAlive() && mob.getTarget() == null && mob.hurtTime == 0 && !mob.isPassenger() && !mob.isLeashed() && !Mind.tempted(mob)
+            if (mob.tickCount < until && by.isAlive() && mob.getTarget() == null && mob.hurtTime == 0 && !mob.isPassenger() && !mob.isLeashed() && !Mind.tempted(mob) && !Feuds.squaring(mob) // a stare comes before a visitor
                     && !(mob instanceof FolkCompany.Folk f && !f.calm()) && !(Minds.of(mob) instanceof Mind m && (m.danger != null || m.dread != null))) return true;
             by = null;
             return false;
@@ -350,7 +352,7 @@ public final class Encounters {
         }
 
         private boolean fits(LivingEntity o) {
-            return o.isAlive() && o.level() == mob.level() && !o.isInvisible() && !waved(o) && row.when.test(mob, o);
+            return o.isAlive() && o.level() == mob.level() && !o.isInvisible() && !waved(o) && !(o instanceof PathfinderMob m && Feuds.squaring(m)) && row.when.test(mob, o);
         }
 
         @Override
