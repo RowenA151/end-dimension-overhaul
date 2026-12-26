@@ -9,7 +9,9 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -31,6 +33,20 @@ public class PithLimbBlock extends PipeBlock {
     @Override
     protected MapCodec<? extends PithLimbBlock> codec() {
         return CODEC;
+    }
+
+    @Override
+    protected BlockState rotate(BlockState s, Rotation turn) {
+        BlockState to = s;
+        for (Direction d : Direction.Plane.HORIZONTAL) to = to.setValue(PROPERTY_BY_DIRECTION.get(turn.rotate(d)), s.getValue(PROPERTY_BY_DIRECTION.get(d)));
+        return to;
+    }
+
+    @Override
+    protected BlockState mirror(BlockState s, Mirror mirror) {
+        BlockState to = s;
+        for (Direction d : Direction.Plane.HORIZONTAL) to = to.setValue(PROPERTY_BY_DIRECTION.get(mirror.mirror(d)), s.getValue(PROPERTY_BY_DIRECTION.get(d)));
+        return to;
     }
 
     @Override
