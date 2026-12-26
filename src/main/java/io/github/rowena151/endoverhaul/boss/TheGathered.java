@@ -183,8 +183,8 @@ public class TheGathered extends SummonedBoss {
     @Override
     public void arrive() {
         super.arrive();
-        Player near = level().getNearestPlayer(this, 24);
-        if (near != null && canAttack(near) && !near.getAbilities().instabuild) setTarget(near);
+        Player near = level().getNearestPlayer(getX(), getY(), getZ(), 24, e -> e instanceof Player p && !p.isSpectator() && !p.getAbilities().instabuild && canAttack(p));
+        if (near != null) setTarget(near);
     }
 
     @Override
