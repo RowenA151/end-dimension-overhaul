@@ -288,6 +288,15 @@ public class LithGameTests {
             String said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, p);
             h.assertTrue("alone".equals(said), "one Mooring alone: " + said);
             mooringAt(level, far, true);
+            // A ford two blocks deep all the way across: it says so, and not that the two are too near or too far.
+            ServerPlayer wader = survivor(h);
+            for (int i = 2; i <= 25; i++) for (int y = -2; y <= 0; y++)
+                level.setBlock(m.offset(i, y, 0), (y == -2 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.WATER).defaultBlockState(), 2);
+            said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, wader);
+            level.getServer().getPlayerList().remove(wader);
+            for (int i = 2; i <= 25; i++) for (int y = -2; y <= 0; y++)
+                level.setBlock(m.offset(i, y, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            h.assertTrue("too_shallow".equals(said), "over a ford: " + said);
             level.setBlockAndUpdate(m.offset(14, 0, 0), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
             said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, q);
             level.setBlockAndUpdate(m.offset(14, 0, 0), net.minecraft.world.level.block.Blocks.ICE.defaultBlockState()); // the frost on a lake is no rock
