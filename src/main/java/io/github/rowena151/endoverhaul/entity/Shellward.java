@@ -189,8 +189,9 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         if (!isAwake()) {
             peek();
             if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return; // it stands shut at its post
-            Player p = level().getNearestPlayer(this, EndOverhaulConfig.shellwardWakeRange());
-            if (p != null && validTarget(p)) rouse(p);
+            Player p = level().getNearestPlayer(getX(), getY(), getZ(), EndOverhaulConfig.shellwardWakeRange(),
+                    e -> e instanceof Player q && !q.isSpectator() && validTarget(q));
+            if (p != null) rouse(p);
             else bowedTo();
             return;
         }
