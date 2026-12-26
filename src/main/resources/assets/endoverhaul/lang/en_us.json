@@ -626,6 +626,7 @@
   "message.endoverhaul.lith.not_yours": "Someone else built that Mooring",
   "message.endoverhaul.lith.no_shore": "No open water or drop beside that Mooring for a Lith to dock",
   "message.endoverhaul.lith.too_far": "That Mooring is too far from where this Lith lives",
+  "message.endoverhaul.lith.too_shallow": "The water between them is too shallow for a Lith (it needs 3 blocks)",
   "message.endoverhaul.lith.bad_gap": "That Mooring is too near, too far or too high for this Lith",
   "message.endoverhaul.lith.blocked": "Something stands in the way to that Mooring",
   "message.endoverhaul.lith.blocked_at": "%s stands in the way, %s blocks from here",

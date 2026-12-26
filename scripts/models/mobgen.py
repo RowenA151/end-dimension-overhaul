@@ -8,6 +8,7 @@ Run a creature script (e.g. python3 scripts/models/ingestor.py) from the repo ro
 """
 import json, math, os, random
 from PIL import Image
+import flicker
 
 ASSETS = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'main', 'resources', 'assets', 'endoverhaul')
 
@@ -246,10 +247,12 @@ class Model:
                 j['cubes'] = cubes
             bones.append(j)
         bw, bh, oy = self.bounds
-        return {'format_version': '1.12.0', 'minecraft:geometry': [{
+        geo = {'format_version': '1.12.0', 'minecraft:geometry': [{
             'description': {'identifier': f'geometry.{self.name}', 'texture_width': tw, 'texture_height': th,
                             'visible_bounds_width': bw, 'visible_bounds_height': bh, 'visible_bounds_offset': [0, oy, 0]},
             'bones': bones}]}
+        flicker.settle(geo)
+        return geo
 
     def write(self, out=ASSETS, texture_name=None):
         tw, th = self._pack()

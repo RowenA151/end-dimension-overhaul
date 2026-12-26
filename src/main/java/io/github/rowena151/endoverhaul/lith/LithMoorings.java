@@ -138,9 +138,11 @@ public final class LithMoorings {
         boolean keepA = dock == LithPath.Dock.A;
         Vec3 kept = keepA ? lane.a : lane.b;
         double height = lith.getType().getDimensions().height();
-        Vec3 dockAt = dockBeside(end, m, kept, height);
-        if (dockAt == null) return say(player, "no_shore");
+        boolean[] shallow = new boolean[1];
+        Vec3 dockAt = dockBeside(end, m, kept, height, shallow);
+        if (dockAt == null) return say(player, shallow[0] ? "too_shallow" : "no_shore");
         if (dockAt.distanceTo(lane.home) > range || kept.distanceTo(lane.home) > range) return say(player, "too_far");
+        if (shallow[0] && kept.distanceTo(dockAt) < 8) return say(player, "too_shallow");
         if (kept.distanceTo(dockAt) < 8 || kept.distanceTo(dockAt) > EndOverhaulConfig.lithMaxGap() + 16
                 || Math.abs(kept.y - dockAt.y) > EndOverhaulConfig.lithMaxClimb()) return say(player, "bad_gap");
         for (LithLanes.Lane other : lanes.near(dockAt.x, dockAt.z, 16))
@@ -168,10 +170,10 @@ public final class LithMoorings {
     /**
      * The dock beside the shore nearest a Mooring, facing the lane's kept end: from the Mooring walk toward that end to
      * the first open column; the Lith waits 2.5 blocks past it, its back flush with the last ground, or a little over it
-     * if that is right at the water.
+     * if that is right at the water. {@code shallow} is set if it came through water with its floor too high for a Lith.
      */
     @Nullable
-    static Vec3 dockBeside(ServerLevel end, BlockPos m, Vec3 toward, double height) {
+    static Vec3 dockBeside(ServerLevel end, BlockPos m, Vec3 toward, double height, boolean[] shallow) {
         double dx = toward.x - (m.getX() + 0.5), dz = toward.z - (m.getZ() + 0.5), len = Math.sqrt(dx * dx + dz * dz);
         if (len < 1) return null;
         dx /= len;
@@ -193,6 +195,7 @@ public final class LithMoorings {
                 if (g == OPEN) return new Vec3(m.getX() + 0.5 + dx * (i + 2.5), top - height + (washes(end, x, top - 1, z) ? MobUsesConfig.lithFreeboard() : 0), m.getZ() + 0.5 + dz * (i + 2.5));
                 // Down a slope with it, but not under the water: it keeps to the height of the shore.
                 if (end.getFluidState(new BlockPos(x, g, z)).isEmpty()) top = g;
+                else shallow[0] = true;
                 continue;
             }
             int h = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x, z);
@@ -316,16 +319,18 @@ public final class LithMoorings {
                 why = "not_yours";
                 continue;
             }
-            Vec3 a = dockBeside(level, m, Vec3.atCenterOf(o), height), b = dockBeside(level, o, Vec3.atCenterOf(m), height);
+            boolean[] shallow = new boolean[1];
+            Vec3 a = dockBeside(level, m, Vec3.atCenterOf(o), height, shallow), b = dockBeside(level, o, Vec3.atCenterOf(m), height, shallow);
             if (a == null || b == null) {
-                why = "no_shore";
+                why = shallow[0] ? "too_shallow" : "no_shore";
                 continue;
             }
             double gap = a.distanceTo(b);
             // Docks that passed each other: the open ground between the two is no wider than a Lith.
             Vec3 way = Vec3.atCenterOf(o).subtract(Vec3.atCenterOf(m)).multiply(1, 0, 1);
-            if (gap < 8 || gap > reach || b.subtract(a).multiply(1, 0, 1).dot(way) <= 0 || Math.abs(a.y - b.y) > EndOverhaulConfig.lithMaxClimb()) {
-                why = "bad_gap";
+            boolean passed = gap < 8 || b.subtract(a).multiply(1, 0, 1).dot(way) <= 0;
+            if (passed || gap > reach || Math.abs(a.y - b.y) > EndOverhaulConfig.lithMaxClimb()) {
+                why = passed && shallow[0] ? "too_shallow" : "bad_gap";
                 continue;
             }
             if (lanes.near(a.x, a.z, 16).stream().anyMatch(l -> l.a.distanceTo(a) < 8 || l.b.distanceTo(a) < 8)
