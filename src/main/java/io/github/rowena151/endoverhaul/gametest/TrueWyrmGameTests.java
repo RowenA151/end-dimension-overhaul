@@ -284,4 +284,34 @@ public class TrueWyrmGameTests {
             });
         });
     }
+
+    @GameTest(template = "empty27", batch = "wyrm_star_high", timeoutTicks = 200)
+    public static void whoLeavesAWyrmStarHighUpComesDownSoftlyAllTheWay(GameTestHelper h) {
+        ServerPlayer p = TestPlayers.survivor(h, MID.add(0, 8, 0));
+        BlockPos at = new BlockPos(4, 1, 4);
+        h.setBlock(at, ModBosses.WYRM_STAR.get());
+        h.runAfterDelay(20, () -> {
+            p.getAbilities().flying = true;
+            h.setBlock(at, Blocks.AIR);
+        });
+        h.runAfterDelay(65, () -> {
+            nearlyOver(p);
+        });
+        h.runAfterDelay(80, () -> {
+            var left = p.getEffect(MobEffects.SLOW_FALLING);
+            h.assertTrue(left != null && !left.endsWithin(100), "it runs out on the way down");
+            h.setBlock(BlockPos.containing(MID.add(0, 8, 0)), Blocks.WATER);
+        });
+        h.runAfterDelay(90, () -> nearlyOver(p));
+        h.runAfterDelay(105, () -> {
+            var left = p.getEffect(MobEffects.SLOW_FALLING);
+            h.assertTrue(left == null || left.endsWithin(60), "it starts over for one who is down, in water");
+            h.succeed();
+        });
+    }
+
+    private static void nearlyOver(ServerPlayer p) {
+        p.removeEffect(MobEffects.SLOW_FALLING);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SLOW_FALLING, 60));
+    }
 }
