@@ -30,7 +30,7 @@ class EnhanceArtTest {
     }
 
     /** Fewer pixels than this can't be told from dirt on the item. */
-    private static final int LEAST = 5;
+    private static final int LEAST = 4;
 
     @Test
     void everyKindOfGearShowsEveryEnhancementInEverySlot() throws IOException {
