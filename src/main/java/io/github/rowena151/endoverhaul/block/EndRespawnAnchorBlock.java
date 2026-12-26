@@ -132,7 +132,7 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
                 BlockState full = state.setValue(CHARGE, maxCharge()).setValue(MOTES, 0);
                 level.setBlock(pos, full, Block.UPDATE_ALL);
                 level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
-                stack.consume(1, player);
+                player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
                 chargeSound(level, pos, full);
                 if (level instanceof ServerLevel sl)
                     sl.sendParticles(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.02);

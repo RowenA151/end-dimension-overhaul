@@ -190,6 +190,7 @@ public class AnchorGameTests {
         h.assertTrue(EndRespawnAnchorBlock.charge(s) == EndRespawnAnchorBlock.maxCharge() && s.getValue(EndRespawnAnchorBlock.MOTES) == 0,
                 "a sealed liquid did not charge the anchor fully: " + s);
         h.assertTrue(p.getMainHandItem().getCount() == 2, "the sealed liquid was not used up");
+        h.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.GLASS_BOTTLE) == 1, "its bottle did not come back");
         // A full anchor takes no more: the use sets the spawn instead, and nothing is spent.
         h.useBlock(ANCHOR, p);
         h.assertTrue(p.getMainHandItem().getCount() == 2, "a full anchor took a sealed liquid");
