@@ -45,10 +45,9 @@ public class HushedScutter extends Scutter {
         goalSelector.removeAllGoals(g -> g instanceof LookAtPlayerGoal);
     }
 
-    /** The food in a hand counts for more than its owner. */
     @Override
     protected boolean shies(Player p) {
-        return !p.isHolding(this::isFood) && !Charging.trusts(this, p);
+        return super.shies(p) && !Charging.trusts(this, p);
     }
 
     @Override

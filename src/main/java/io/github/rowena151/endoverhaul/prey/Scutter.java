@@ -107,9 +107,9 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
         b.define(CURLED, false);
     }
 
-    /** Whether {@code p}, who doesn't sneak, scares it. */
+    /** Whether {@code p}, who doesn't sneak, scares it: the food in a hand counts for more than its owner. */
     protected boolean shies(Player p) {
-        return true;
+        return !p.isHolding(s -> isFood(s) || nibbles(s));
     }
 
     @Override
