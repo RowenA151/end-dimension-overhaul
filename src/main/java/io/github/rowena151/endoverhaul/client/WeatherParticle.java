@@ -1,5 +1,8 @@
 package io.github.rowena151.endoverhaul.client;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.rowena151.endoverhaul.fx.Motes;
+import net.minecraft.client.Camera;
 import io.github.rowena151.endoverhaul.weather.MoteRiver;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
@@ -52,6 +55,15 @@ public class WeatherParticle extends TextureSheetParticle {
             zd += Math.cos(age * 0.09 + phase) * 0.0015;
             if (random.nextInt(4) == 0) alpha *= 0.35F;
         }
+    }
+
+    /** Right before the eye it would be a flat blob over half the view: there it fades out. */
+    @Override
+    public void render(VertexConsumer buffer, Camera camera, float partial) {
+        float own = alpha;
+        alpha *= Motes.near(Math.sqrt(camera.getPosition().distanceToSqr(x, y, z)));
+        if (alpha > 0.004F) super.render(buffer, camera, partial);
+        alpha = own;
     }
 
     @Override
