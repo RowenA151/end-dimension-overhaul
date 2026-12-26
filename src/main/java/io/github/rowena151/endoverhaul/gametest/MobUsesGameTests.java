@@ -91,6 +91,9 @@ public class MobUsesGameTests {
                 Vec3 at = Vec3.atBottomCenterOf(h.absolutePos(ore));
                 h.assertTrue(Math.hypot(m.getX() - at.x, m.getZ() - at.z) < 1, "dug in at " + m.position() + ", the ore is at " + at);
                 h.assertTrue(m.smell() == null, "it would show the same ore again");
+                Shardmole again = ModPrey.SHARDMOLE.get().create(h.getLevel());
+                again.load(m.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+                h.assertTrue(again.smell() == null, "saved and loaded, it would show the same ore again");
                 h.setBlock(ore, Blocks.STONE);
                 h.setBlock(ore.north(), Blocks.IRON_ORE);
                 h.assertTrue(m.smell() == null, "the first ore dug up, it would show the rest of its vein");

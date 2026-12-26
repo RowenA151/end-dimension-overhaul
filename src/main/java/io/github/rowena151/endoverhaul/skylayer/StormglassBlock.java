@@ -87,7 +87,12 @@ public class StormglassBlock extends TooltipBlock {
         if (quiet || !state.getValue(NATURAL) || random.nextDouble() >= SkyConfig.stormglassGrowChance()) return;
         BlockPos up = pos.above();
         if (!level.isEmptyBlock(up) || clusterHeight(level, pos) >= MAX_CLUSTER) return;
-        level.setBlock(up, state.setValue(TIP, true), Block.UPDATE_ALL);
+        grow(level, up, state);
+    }
+
+    /** One more block of a cluster of {@code state}, at {@code up}: a point, unless what is over it rests on it. Public for tests. */
+    public static void grow(ServerLevel level, BlockPos up, BlockState state) {
+        level.setBlock(up, state.setValue(TIP, tip(level, up)), Block.UPDATE_ALL);
     }
 
     /** How tall the cluster is from its foot up to {@code top}. */

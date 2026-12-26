@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -38,6 +39,12 @@ public class AbyssMossBlock extends Block {
     /** {@code deepLayer.abyssMossLight} alive, {@code abyssMossLightQuiet} quiet (read once, when block states are cached). */
     public static int light(BlockState s) {
         return s.getValue(TearspoutBlock.QUIET) ? UnderConfig.abyssMossLightQuiet() : UnderConfig.abyssMossLight();
+    }
+
+    /** Laid where it is quiet (or outside the End) it is dull at once, not bright until its first random tick. */
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        return defaultBlockState().setValue(TearspoutBlock.QUIET, ctx.getLevel() instanceof ServerLevel level && DeepLife.quiet(level, ctx.getClickedPos()));
     }
 
     @Override

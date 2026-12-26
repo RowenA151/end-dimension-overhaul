@@ -335,16 +335,21 @@ public final class SlingGameTests {
             m.discard();
         }
         // A named one goes in, stays itself, and comes out again on a block.
-        Mob scutter = beside(h, ModPrey.SCUTTER.get());
+        Mob scutter = ModPrey.SCUTTER.get().create(h.getLevel()); // by hand: the helper's are all marked as kept
+        scutter.moveTo(h.absoluteVec(new Vec3(4.5, FLOOR, 12.2)));
+        h.getLevel().addFreshEntity(scutter);
         scutter.setCustomName(Component.literal("Bowler"));
         scutter.setHealth(2);
         load(h, p, scutter);
+        var lines = p.getMainHandItem().getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(h.getLevel()), p, net.minecraft.world.item.TooltipFlag.NORMAL);
+        h.assertTrue(lines.stream().anyMatch(l -> l.toString().contains("Bowler")), "the pouch doesn't tell its name: " + lines);
         p.setShiftKeyDown(true);
         var top = h.absoluteVec(new Vec3(7.5, FLOOR, 13.5));
         p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND,
                 new net.minecraft.world.phys.BlockHitResult(top, net.minecraft.core.Direction.UP, BlockPos.containing(top).below(), false));
         var out = h.getLevel().getEntitiesOfClass(Scutter.class, arena(h));
         h.assertTrue(out.size() == 1 && "Bowler".equals(out.get(0).getName().getString()) && out.get(0).getHealth() == 2, "it did not come out as it went in: " + out);
+        h.assertTrue(out.get(0).isPersistenceRequired(), "carried off and set down, it may vanish");
         h.assertFalse(PithSlingshotItem.loaded(p.getMainHandItem()), "the pouch still holds it: one creature became two");
         out.forEach(Entity::discard);
         done(h, p);

@@ -257,7 +257,7 @@ public final class LithMoorings {
     /** Dragon's Breath poured on a Mooring (its Lodestone or its frame). */
     public static void onUse(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
         ItemStack held = e.getItemStack();
-        if (!held.is(net.minecraft.world.item.Items.DRAGON_BREATH) || !MobUsesConfig.mooringsGrowLiths()) return;
+        if (e.getEntity().isSpectator() || !held.is(net.minecraft.world.item.Items.DRAGON_BREATH) || !MobUsesConfig.mooringsGrowLiths()) return;
         Level level = e.getLevel();
         BlockPos m = isMooring(level, e.getPos()) ? e.getPos() : level.getBlockState(e.getPos()).is(ModLith.WORN_END_STONE.get())
                 ? lodestonesBeside(level, e.getPos()).stream().findFirst().orElse(null) : null;

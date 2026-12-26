@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.gravity;
 
+import io.github.rowena151.endoverhaul.fx.Motes;
 import io.github.rowena151.endoverhaul.block.TooltipBlock;
 import io.github.rowena151.endoverhaul.config.GravityConfig;
 import io.github.rowena151.endoverhaul.registry.ModGravity;
@@ -169,7 +170,7 @@ public class UpfallClusterBlock extends TooltipBlock {
             double x = pos.getX() + 0.5 + way.getStepX() * along + (ax == Direction.Axis.X ? 0 : u);
             double y = pos.getY() + 0.5 + way.getStepY() * along + (ax == Direction.Axis.X ? u : ax == Direction.Axis.Z ? v : 0);
             double z = pos.getZ() + 0.5 + way.getStepZ() * along + (ax == Direction.Axis.Z ? 0 : v);
-            if (level.getBlockState(BlockPos.containing(x, y, z)).isAir()) {
+            if (Motes.room(level, x, y, z)) {
                 double drift = 0.05 + random.nextDouble() * 0.05;
                 if (pushes) level.addParticle(ParticleTypes.END_ROD, x, y, z, way.getStepX() * drift * 4, 0.0, way.getStepZ() * drift * 4);
                 else level.addParticle(ParticleTypes.END_ROD, x, y, z, 0.0, drift, 0.0);

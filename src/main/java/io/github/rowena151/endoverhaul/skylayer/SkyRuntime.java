@@ -356,7 +356,7 @@ public final class SkyRuntime {
     // ---- the Elder Perch's offering ----
 
     private static void onUseBlock(PlayerInteractEvent.RightClickBlock e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || !SkyConfig.nestOffering()) return;
+        if (!(e.getEntity() instanceof ServerPlayer p) || p.isSpectator() || !SkyConfig.nestOffering()) return;
         ServerLevel level = p.serverLevel();
         if (level.dimension() != Level.END) return;
         ItemStack held = p.getItemInHand(e.getHand());
