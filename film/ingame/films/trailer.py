@@ -94,7 +94,7 @@ act('sky',
     (None, 'opens', 3, dict(card=[(.5, 2.8, 'But the skies open.', 'C')])),
     ('trailer_dive', 'charge', 3, dict(exposure=0.85, skip=1.5, keep=1.4, extra=TEARS)), ('trailer_dive', 'launch', 4, dict(wind=(0, 1.1), exposure=0.85, extra=TEARS)),
     ('eco_sky', 'glide', 5, dict(keep=3.8)), ('pl_sky', 'shoal', 3.5, dict(keep=3)), ('pl_sky', 'halo', 3), ('pl_sky', 'eggs', 4, dict(keep=3.2)), ('pl_nests', 'fight', 4.5, dict(keep=4)), ('hard_veil', 'stoop', 3.6), ('hard_veil', 'pair', 6, dict(keep=4.4)), ('ho_riding', 'soar', 5.5, dict(keep=4.8)),
-    ('true_wyrm', 'arrive', 8, dict(exposure=0.8, skip=2.4, keep=3.2, wear=dict(traveler=ARMED), card=[(.6, 3, 'The True Wyrm', 'L')])), ('true_wyrm', 'ride', 7, dict(exposure=0.8, skip=2.6, keep=3.2, wear=dict(rider=ARMED))),
+    ('true_wyrm', 'arrive', 8, dict(exposure=0.8, skip=2.4, keep=3.2, wear=dict(traveler=ARMED), card=[(.6, 3, 'The True Wyrm', 'L')])), ('true_wyrm', 'ride', 7, dict(exposure=0.8, skip=3.6, keep=3.2, wear=dict(rider=ARMED), walk=dict(traveler=[(0, 0, 400, 0)], rider=[(0, 0, 0, 0)]))),
     ('trailer_dive', 'fall', 15.5, dict(wind=(0, 1.2), count=DEPTH, card=[(.5, 3.2, 'One sky.', 'L'), (8, 10.6, 'One land.', 'L'), (12.3, 15.2, 'And all that lies below.', 'L')])))
 # 11. every star over home
 act('stars',
