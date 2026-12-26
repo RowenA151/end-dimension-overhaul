@@ -402,6 +402,11 @@ public final class ShulkerKin {
         }
     }
 
+    /** Whether {@code m} is at a Shellward's box to knock, or on its way there. */
+    public static boolean knocking(Mob m) {
+        return m.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && g.getGoal() instanceof KnockGoal);
+    }
+
     /** It goes up to a Shellward shut at its post and knocks; the one inside lifts the lid, and they look at each other a while. */
     private static final class KnockGoal extends Goal {
         private static final int LOOK = 60;
@@ -463,7 +468,8 @@ public final class ShulkerKin {
         @Override
         public void stop() {
             box = null;
-            readyAt = self.tickCount + EndFolkConfig.knockRest() + self.getRandom().nextInt(EndFolkConfig.knockRest());
+            // called away before it had knocked, it soon tries again
+            readyAt = self.tickCount + (knocks < 3 && ticks < 200 ? 40 : EndFolkConfig.knockRest() + self.getRandom().nextInt(EndFolkConfig.knockRest()));
         }
     }
 
