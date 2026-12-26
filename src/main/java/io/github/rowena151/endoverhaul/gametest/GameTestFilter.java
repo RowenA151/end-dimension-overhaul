@@ -2,15 +2,26 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestRegistry;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.gametest.framework.GlobalTestReporter;
 import net.minecraft.gametest.framework.LogTestReporter;
 import net.minecraft.gametest.framework.TestReporter;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
@@ -23,8 +34,8 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
  *   contains one of the texts (case ignored), e.g. {@code -PgameTestOnly=aborderwell}.</li>
  * </ul>
  * {@code -Dendoverhaul.gameTestRepeat=N} (Gradle: {@code -PgameTestRepeat=N}) with either: those tests N times over,
- * in the batches they are always in, to catch what fails by chance; at the end each test's failures are counted. A batch's
- * own before and after methods do not run.
+ * in the batches they are always in, to catch what fails by chance; at the end each test's failures are counted. What a
+ * batch leaves standing is cleared before the next one starts.
  * The server copies the registered tests at construction and batches them in {@code initServer} after
  * ServerAboutToStartEvent, so trimming its copy there is enough. Dev runs only (the game-test server never runs in
  * production), so reflection on the Mojang-named field is safe.
@@ -67,13 +78,48 @@ public final class GameTestFilter {
         });
     }
 
-    private static void repeat(List<TestFunction> tests, int times) {
+    private static void repeat(List<TestFunction> tests, int times) throws ReflectiveOperationException {
         List<TestFunction> once = List.copyOf(tests);
+        Map<String, Consumer<ServerLevel>> before = batchFunctions("BEFORE_BATCH_FUNCTIONS"), after = batchFunctions("AFTER_BATCH_FUNCTIONS");
+        List<BlockPos> stood = new ArrayList<>();
         tests.clear();
         for (int i = 1; i <= times; i++)
-            for (TestFunction t : once)
-                tests.add(new TestFunction(t.batchName() + "#" + i, t.testName() + "#" + i, t.structureName(), t.rotation(), t.maxTicks(), t.setupTicks(), t.required(), t.manualOnly(),
-                        t.maxAttempts(), t.requiredSuccesses(), t.skyAccess(), t.function()));
+            for (TestFunction t : once) {
+                String batch = t.batchName() + "#" + i;
+                Consumer<ServerLevel> first = before.get(t.batchName()), last = GameTestRegistry.getAfterBatchFunction(t.batchName());
+                if (first != null) before.put(batch, first);
+                after.put(batch, level -> {
+                    last.accept(level);
+                    stood.forEach(at -> clear(level, at));
+                    stood.clear();
+                });
+                tests.add(new TestFunction(batch, t.testName() + "#" + i, t.structureName(), t.rotation(), t.maxTicks(), t.setupTicks(), t.required(), t.manualOnly(),
+                        t.maxAttempts(), t.requiredSuccesses(), t.skyAccess(), h -> {
+                            stood.add(h.absolutePos(BlockPos.ZERO));
+                            t.function().accept(h);
+                        }));
+            }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Consumer<ServerLevel>> batchFunctions(String field) throws ReflectiveOperationException {
+        Field f = GameTestRegistry.class.getDeclaredField(field);
+        f.setAccessible(true);
+        return (Map<String, Consumer<ServerLevel>>) f.get(null);
+    }
+
+    /** How far about a test, and how far above it, is cleared once its batch is done. */
+    private static final int ABOUT = 32, ABOVE = 64;
+
+    /**
+     * Takes away what a test left standing: the next copy starts ten blocks on, and a wall built outside the template, or
+     * a creature of a failed one, would be in its way, so that one failure brought on a row of them.
+     */
+    private static void clear(ServerLevel level, BlockPos at) {
+        AABB box = new AABB(at).inflate(ABOUT, 0, ABOUT).expandTowards(0, ABOVE, 0);
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-ABOUT, 0, -ABOUT), at.offset(ABOUT, ABOVE, ABOUT)))
+            if (level.isLoaded(p) && !level.isEmptyBlock(p)) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+        for (Entity e : level.getEntities((Entity) null, box, e -> !(e instanceof Player))) e.discard();
     }
 
     /** The vanilla log reporter, and at the end the slowest tests: what to look at when one shard runs long. */
