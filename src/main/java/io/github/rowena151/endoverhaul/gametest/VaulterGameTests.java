@@ -167,6 +167,7 @@ public class VaulterGameTests {
             if (p.isPassenger()) p.doTick(); // a test's player on a mount isn't ticked in full, and doesn't notice the water
             h.assertTrue(p.getVehicle() == null, "it keeps its rider under water");
             h.assertTrue(v.getY() > h.absoluteVec(new Vec3(0, 4, 0)).y, "it stays down at " + (v.getY() - h.absoluteVec(Vec3.ZERO).y));
+            v.discard();
         });
     }
 

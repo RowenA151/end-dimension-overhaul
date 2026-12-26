@@ -190,7 +190,10 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
     }
 
     private PathNavigation walkNav() {
-        if (walkNav == null) walkNav = new GroundPathNavigation(this, level());
+        if (walkNav == null) {
+            walkNav = new GroundPathNavigation(this, level());
+            walkNav.setCanFloat(true); // its ways out of a lake begin at the top, where it lies
+        }
         return walkNav;
     }
 
