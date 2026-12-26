@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.registry;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.item.BucketDispensing;
 import io.github.rowena151.endoverhaul.config.WaterKinConfig;
 import io.github.rowena151.endoverhaul.waterkin.Bellfish;
 import io.github.rowena151.endoverhaul.waterkin.Deepwisp;
@@ -23,6 +24,7 @@ import net.minecraft.world.item.MobBucketItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
@@ -50,6 +52,7 @@ public final class ModWaterKin {
     /** Those that fit in a Water Bucket, to take to other water. Of the Deepwisps only the small ones do. */
     public static final DeferredItem<MobBucketItem> TIDERAY_BUCKET = bucket("tideray", TIDERAY), BELLFISH_BUCKET = bucket("bellfish", BELLFISH),
             REEDLANCE_BUCKET = bucket("reedlance", REEDLANCE), DEEPWISP_BUCKET = bucket("deepwisp", DEEPWISP);
+    public static final List<DeferredItem<MobBucketItem>> BUCKETS = List.of(TIDERAY_BUCKET, BELLFISH_BUCKET, REEDLANCE_BUCKET, DEEPWISP_BUCKET);
 
     private static DeferredItem<MobBucketItem> bucket(String name, Supplier<? extends EntityType<?>> type) {
         return ITEMS.register(name + "_bucket", () -> new MobBucketItem(type.get(), Fluids.WATER, SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1)) {
@@ -90,6 +93,7 @@ public final class ModWaterKin {
             e.put(DEEPWISP.get(), WaterKin.createAttributes(WaterKinConfig.deepwispHealth()).build());
             e.put(REEDLANCE.get(), WaterKin.createAttributes(WaterKinConfig.reedlanceHealth()).build());
         });
+        bus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(BucketDispensing::register));
         NeoForge.EVENT_BUS.addListener(WaterKinSpawner::onLevelTick);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> WaterKin.forget());
     }
