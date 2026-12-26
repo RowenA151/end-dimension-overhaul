@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.registry.ModItems;
 import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
@@ -29,7 +30,9 @@ public class VoidTearsCauldron extends LayeredCauldronBlock {
             if (!level.isClientSide) {
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(ModItems.VOID_TEARS_BOTTLE.get())));
                 LayeredCauldronBlock.lowerFillLevel(state, level, pos);
-                level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
+                level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0F, 0.7F); // as from a pool
+                player.awardStat(Stats.USE_CAULDRON);
+                player.awardStat(Stats.ITEM_USED.get(Items.GLASS_BOTTLE));
                 level.gameEvent(null, GameEvent.FLUID_PICKUP, pos);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
