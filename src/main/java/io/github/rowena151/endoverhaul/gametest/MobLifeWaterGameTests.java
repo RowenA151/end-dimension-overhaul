@@ -207,6 +207,7 @@ public class MobLifeWaterGameTests {
         var m = io.github.rowena151.endoverhaul.alive.Minds.of(a);
         return " [" + (m == null ? "no mind" : m.about()) + ", target " + a.getTarget() + ", doing "
                 + a.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList()
+                + ", since " + a.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> Encounters.told(g.getGoal())).filter(java.util.Objects::nonNull).toList()
                 + ", players near " + h.getLevel().players().stream().filter(p -> p.distanceToSqr(a) < 40 * 40).map(p -> p.getName().getString() + " " + (int) p.distanceTo(a) + " " + p.getMainHandItem()).toList() + "]";
     }
 
