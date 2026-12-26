@@ -222,6 +222,7 @@ public final class DeepLayerGameTests {
         SpoutBottles.onUse(e);
         // (a mock player counts as creative: the bottle stays in hand and the filled one goes to the inventory)
         h.assertTrue(p.getInventory().countItem(ModItems.VOID_TEARS_BOTTLE.get()) == 1, "no tears bottle: " + p.getMainHandItem());
+        h.assertTrue(p.getStats().getValue(net.minecraft.stats.Stats.ITEM_USED.get(Items.GLASS_BOTTLE)) == 1, "the bottle does not count as used");
         h.succeed();
     }
 }
