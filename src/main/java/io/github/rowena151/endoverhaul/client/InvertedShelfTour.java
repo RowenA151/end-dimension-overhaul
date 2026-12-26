@@ -102,8 +102,21 @@ final class InvertedShelfTour {
             double[] rad = {0};
             TallTerrainDensity.quartHeight(l, x, z, rad);
             TallTerrainDensity.hangingColumn(l, x, z, col);
-            return rad[0] > 50 && col.strength > 0.55 && !TallTerrainDensity.liftedIn(l, x >> 4, z >> 4);
+            return rad[0] > 50 && col.strength > 0.55 && !TallTerrainDensity.liftedIn(l, x >> 4, z >> 4) && rimHangs(l, x, z);
         });
+    }
+
+    /** Whether the shelf still hangs where the island ends along +x, which is where {@link #place} puts the player. */
+    private static boolean rimHangs(ClusterLattice l, int x, int z) {
+        InvertedShelf.Column col = new InvertedShelf.Column();
+        double last = 0;
+        for (int rim = x; rim < x + 160; rim += 4) {
+            TallTerrainDensity.hangingColumn(l, rim, z, col);
+            if (!(TallTerrainDensity.quartHeight(l, rim, z, new double[1]) > io.github.rowena151.endoverhaul.config.InvertedShelfConfig.shape().rimF())) return last > 0.55;
+            if (col.any()) last = col.strength;
+            else if (rim > x) last = 0;
+        }
+        return false;
     }
 
     private static volatile boolean watching;

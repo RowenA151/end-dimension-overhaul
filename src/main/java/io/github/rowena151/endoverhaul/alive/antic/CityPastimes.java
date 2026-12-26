@@ -259,7 +259,7 @@ final class CityPastimes {
     private static void shellward(Antics.Table t) {
         t.pastimes(ModKeeperCompanions.SHELLWARD.get(),
                 new Pastime("shell_knock", 104, kept(Spot.here())).act((me, at, n) -> {
-                    if (n == 16 || n == 22 || n == 45 || n == 50 || n == 55 || n == 85) say(me, ModSounds.SHELLWARD_HURT_SHUT, 0.3F, n < 40 || n > 80 ? 1.2F : 1.35F);
+                    if (n == 16 || n == 22 || n == 45 || n == 50 || n == 55 || n == 85) say(me, ModSounds.SHELLWARD_KNOCK, 0.3F, n < 40 || n > 80 ? 1.2F : 1.35F);
                     if (n == 65) say(me, ModSounds.SHELLWARD_OPEN, 0.3F, 1.3F);
                 }),
                 new Pastime("air_out", 124, kept(Spot.here())).act((me, at, n) -> {
@@ -289,7 +289,7 @@ final class CityPastimes {
                         scrape(me, at, 3);
                     }
                     if (n == 81) {
-                        say(me, ModSounds.SHELLWARD_HURT_SHUT, 0.3F, 1);
+                        say(me, ModSounds.SHELLWARD_KNOCK, 0.3F, 1);
                         fall(me, 0, 0.8, 8);
                     }
                 }));

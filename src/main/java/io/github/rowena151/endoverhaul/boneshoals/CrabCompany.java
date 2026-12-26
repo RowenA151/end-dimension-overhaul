@@ -455,7 +455,7 @@ public final class CrabCompany {
         crab.setDeltaMovement(away.x * 0.24, 0.36, away.z * 0.24);
         crab.hasImpulse = true;
         crab.triggerAnim(Anims.ACTION, "visit_start");
-        crab.playSound(ModSounds.KNUCKLEBONE_HURT.get(), 0.5F, 1.35F);
+        crab.playSound(ModSounds.KNUCKLEBONE_STARTLE.get(), 0.5F, 1.35F);
     }
 
     private void startled(ServerLevel level) {

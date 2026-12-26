@@ -82,7 +82,7 @@ class SoundAssetsTest {
             }
             if (!e.getKey().startsWith("entity.")) continue;
             creatures++;
-            String own = "endoverhaul:" + e.getKey().replace('.', '/');
+            String own = "endoverhaul:entity/" + e.getKey().split("\\.")[1] + "/"; // its own folder: two events may share takes and differ in subtitle
             for (JsonElement s : e.getValue().getAsJsonObject().getAsJsonArray("sounds")) {
                 String name = s.isJsonObject() ? s.getAsJsonObject().get("name").getAsString() : s.getAsString();
                 if (!name.startsWith(own)) {

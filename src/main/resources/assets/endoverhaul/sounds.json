@@ -1345,6 +1345,15 @@
       "endoverhaul:entity/chorus_crawler/hurt4"
     ]
   },
+  "entity.chorus_crawler.squeak": {
+    "subtitle": "subtitles.endoverhaul.entity.chorus_crawler.squeak",
+    "sounds": [
+      "endoverhaul:entity/chorus_crawler/hurt1",
+      "endoverhaul:entity/chorus_crawler/hurt2",
+      "endoverhaul:entity/chorus_crawler/hurt3",
+      "endoverhaul:entity/chorus_crawler/hurt4"
+    ]
+  },
   "entity.chorus_crawler.death": {
     "subtitle": "subtitles.endoverhaul.entity.chorus_crawler.death",
     "sounds": [
@@ -1376,6 +1385,15 @@
   },
   "entity.seam_crawler.hurt": {
     "subtitle": "subtitles.endoverhaul.entity.seam_crawler.hurt",
+    "sounds": [
+      "endoverhaul:entity/seam_crawler/hurt1",
+      "endoverhaul:entity/seam_crawler/hurt2",
+      "endoverhaul:entity/seam_crawler/hurt3",
+      "endoverhaul:entity/seam_crawler/hurt4"
+    ]
+  },
+  "entity.seam_crawler.startle": {
+    "subtitle": "subtitles.endoverhaul.entity.seam_crawler.startle",
     "sounds": [
       "endoverhaul:entity/seam_crawler/hurt1",
       "endoverhaul:entity/seam_crawler/hurt2",
@@ -2656,6 +2674,15 @@
       "endoverhaul:entity/shardmole/hurt4"
     ]
   },
+  "entity.shardmole.squeak": {
+    "subtitle": "subtitles.endoverhaul.entity.shardmole.squeak",
+    "sounds": [
+      "endoverhaul:entity/shardmole/hurt1",
+      "endoverhaul:entity/shardmole/hurt2",
+      "endoverhaul:entity/shardmole/hurt3",
+      "endoverhaul:entity/shardmole/hurt4"
+    ]
+  },
   "entity.shardmole.death": {
     "subtitle": "subtitles.endoverhaul.entity.shardmole.death",
     "sounds": [
@@ -2749,6 +2776,15 @@
   },
   "entity.shellward.hurt_shut": {
     "subtitle": "subtitles.endoverhaul.entity.shellward.hurt_shut",
+    "sounds": [
+      "endoverhaul:entity/shellward/hurt_shut1",
+      "endoverhaul:entity/shellward/hurt_shut2",
+      "endoverhaul:entity/shellward/hurt_shut3",
+      "endoverhaul:entity/shellward/hurt_shut4"
+    ]
+  },
+  "entity.shellward.knock": {
+    "subtitle": "subtitles.endoverhaul.entity.shellward.knock",
     "sounds": [
       "endoverhaul:entity/shellward/hurt_shut1",
       "endoverhaul:entity/shellward/hurt_shut2",
@@ -6865,6 +6901,15 @@
   },
   "entity.stilled.hurt": {
     "subtitle": "subtitles.endoverhaul.entity.stilled.hurt",
+    "sounds": [
+      "endoverhaul:entity/stilled/hurt1",
+      "endoverhaul:entity/stilled/hurt2",
+      "endoverhaul:entity/stilled/hurt3",
+      "endoverhaul:entity/stilled/hurt4"
+    ]
+  },
+  "entity.stilled.flinch": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.flinch",
     "sounds": [
       "endoverhaul:entity/stilled/hurt1",
       "endoverhaul:entity/stilled/hurt2",
@@ -12124,6 +12169,15 @@
   },
   "entity.knucklebone.hurt": {
     "subtitle": "subtitles.endoverhaul.entity.knucklebone.hurt",
+    "sounds": [
+      "endoverhaul:entity/knucklebone/hurt1",
+      "endoverhaul:entity/knucklebone/hurt2",
+      "endoverhaul:entity/knucklebone/hurt3",
+      "endoverhaul:entity/knucklebone/hurt4"
+    ]
+  },
+  "entity.knucklebone.startle": {
+    "subtitle": "subtitles.endoverhaul.entity.knucklebone.startle",
     "sounds": [
       "endoverhaul:entity/knucklebone/hurt1",
       "endoverhaul:entity/knucklebone/hurt2",
