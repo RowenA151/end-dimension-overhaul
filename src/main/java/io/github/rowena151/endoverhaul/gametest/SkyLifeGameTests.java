@@ -375,7 +375,8 @@ public final class SkyLifeGameTests {
             h.assertFalse(d.watching() == p, "it saw a player sneaking far off");
             p.setShiftKeyDown(false);
             fly(d, 25, () -> false);
-            h.assertTrue(d.isPerched() && d.watching() == p, "it watches " + d.watching() + " (mode " + d.mode() + ")");
+            io.github.rowena151.endoverhaul.alive.antic.GreatPastimes.drop(d); // it may since have begun something of its own, which has its eyes for a while
+            h.assertTrue(fly(d, 10, () -> d.watching() == p) && d.isPerched(), "it watches " + d.watching() + " (mode " + d.mode() + ")");
             p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.waryDistance() * 0.5, d.getY(), d.getZ());
             h.assertFalse(fly(d, 25, () -> !d.isPerched()), "it goes without a warning");
             h.assertTrue(d.isWarning(), "it does not warn a player who walks up to it");
@@ -388,6 +389,30 @@ public final class SkyLifeGameTests {
             h.assertFalse(fly(d, 25, () -> !d.isPerched()) || d.isWarning(), "backing off at the last moment does not count");
             p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.waryDistance() * 0.5, d.getY(), d.getZ());
             h.assertTrue(fly(d, 25 + SkyLifeConfig.warnTicks(), () -> !d.isPerched()), "it lets a player walk up to it");
+        } finally {
+            p.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    /** Busy with something of its own, it leaves that and looks up when someone comes. */
+    @GameTest(template = "empty5", batch = "sky_dragon_looks_up")
+    public static void aBusySkyDragonLooksUpAtWhoComes(GameTestHelper h) {
+        SkyDragon d = dragon(h, 40);
+        var p = h.makeMockServerPlayerInLevel();
+        try {
+            p.moveTo(d.getX() + 200, d.getY(), d.getZ());
+            d.sitForTests();
+            fly(d, 15, () -> false);
+            h.assertTrue(io.github.rowena151.endoverhaul.alive.antic.Pastimes.ask(d, "sun_bask"), "no such thing to do");
+            h.assertTrue(fly(d, 10, () -> io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(d) != null), "it does not bask");
+            p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.noticeDistance() * 0.8, d.getY(), d.getZ());
+            h.assertTrue(fly(d, 15, () -> d.watching() == p), "it goes on with " + io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(d));
+            fly(d, 5, () -> false);
+            io.github.rowena151.endoverhaul.alive.antic.Pastimes.ask(d, "sun_bask");
+            p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.waryDistance() * 0.5, d.getY(), d.getZ());
+            h.assertTrue(fly(d, 15, () -> d.isWarning() && d.watching() == p), "it warns them and looks elsewhere");
         } finally {
             p.discard();
             d.discard();

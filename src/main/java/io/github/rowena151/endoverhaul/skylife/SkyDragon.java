@@ -805,6 +805,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         }
         if (mode() == PERCHED && near != null && warned < SkyLifeConfig.warnTicks()) {
             if (warned++ == 0) { // wings up over its back, and its beak clapping
+                io.github.rowena151.endoverhaul.alive.antic.GreatPastimes.drop(this);
                 entityData.set(MANNER, WARNS);
                 noticed = near;
                 drowsy = false;
@@ -815,6 +816,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         if (mode() == ASLEEP && modeTicks % 20 == 0) entityData.set(MANNER, within(server, SkyLifeConfig.noticeDistance()) != null ? HALF_WAKES : EASY);
         if (near == null && mode() == PERCHED && modeTicks % 10 == 0) {
             Player p = within(server, SkyLifeConfig.noticeDistance());
+            if (p != null && noticed == null) io.github.rowena151.endoverhaul.alive.antic.GreatPastimes.drop(this); // its eyes are for whoever comes
             if (p != null && noticed == null && !isSilent() && server.getGameTime() >= growlAgain) {
                 playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 3.0F, 0.75F);
                 growlAgain = server.getGameTime() + 400;
