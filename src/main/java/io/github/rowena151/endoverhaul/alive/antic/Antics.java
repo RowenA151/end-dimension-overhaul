@@ -260,7 +260,10 @@ public final class Antics {
             who = p;
             EnumSet<Antic.Cue> cues = read(p);
             if (cues.isEmpty() || mob.tickCount < quietUntil || !afloat && !mob.onGround() && !mob.isNoGravity() || !calm(mob)) return false;
-            if (fed(mob)) cues.retainAll(EnumSet.of(Antic.Cue.TREAT));
+            if (fed(mob)) {
+                if (!afloat && mob.getNavigation().isInProgress()) return false; // it comes to the hand first: vanilla's TemptGoal rests for 5 seconds once cut short
+                cues.retainAll(EnumSet.of(Antic.Cue.TREAT));
+            }
             double far = p.distanceTo(mob);
             List<Antic> can = new ArrayList<>();
             for (Antic a : of(mob.getType()))
