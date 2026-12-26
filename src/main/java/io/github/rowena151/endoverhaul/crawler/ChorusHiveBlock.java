@@ -23,7 +23,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.component.BlockItemStateProperties;
@@ -52,6 +51,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.ItemAbilities;
 
 /**
  * The Chorus Nest (natural, found on chorus) and the Chorus Hive (crafted from Chorus Planks): home to up to three
@@ -220,7 +220,7 @@ public class ChorusHiveBlock extends BaseEntityBlock {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (!stack.is(Items.SHEARS) || !full(state)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        if (!stack.canPerformAction(ItemAbilities.SHEARS_HARVEST) || !full(state)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
         if (level instanceof ServerLevel sl && sl.getBlockEntity(pos) instanceof ChorusHiveBlockEntity hive) {
             shear(sl, pos, hive, player);
             stack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
