@@ -28,7 +28,9 @@ public class VoidTearsBottleItem extends Item {
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
         if (user instanceof ServerPlayer player) {
+            net.minecraft.advancements.CriteriaTriggers.CONSUME_ITEM.trigger(player, stack);
             player.awardStat(Stats.ITEM_USED.get(this));
+            player.gameEvent(net.minecraft.world.level.gameevent.GameEvent.DRINK);
             DimensionTransition t = player.findRespawnPositionAndUseSpawnBlock(true, net.minecraft.world.entity.Entity::resetFallDistance); // true: not a death, keeps anchor charges
             level.playSound(null, player.blockPosition(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 0.8F);
             ItemStack rest = ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE), false);
