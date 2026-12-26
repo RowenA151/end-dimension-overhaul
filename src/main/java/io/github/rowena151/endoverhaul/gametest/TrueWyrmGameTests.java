@@ -254,6 +254,8 @@ public class TrueWyrmGameTests {
         for (int t = 40; t <= 144; t += 8) h.runAfterDelay(t, () -> {
             for (double b = 5; b < 70; b += 2.5) for (double s = -1; s <= 1; s++) {
                 if (w.spot(b).uy < 0.4 || w.rollAt(b, 1) != 0) continue; // on its side there
+                // the edge of the ground grown on it hangs over where it climbs: nobody can stand under there, only above or below
+                if (w.spot(b).uy < 0.65 && Math.abs(WyrmRules.back(b + 0.4) - WyrmRules.back(b - 0.4)) > 0.3) continue;
                 double[] at = w.locate(w.top(b, s, 0));
                 h.assertTrue(Math.abs(at[0] - b) < 0.1 && Math.abs(at[1] - s) < 0.1 && Math.abs(at[2] - WyrmRules.back(b)) < 0.1, "what is " + b + " behind its head and " + s + " aside is taken for " + at[0] + ", " + at[1] + " where it is " + w.spot(b).uy + " upright");
             }
