@@ -328,7 +328,6 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
         return n;
     }
 
-    /** A slow wander through the sky, keeping between cruiseMin and cruiseMax above whatever ground is under it. */
     /** The End Rod it roosts about (2026-12-16): its drifts stay near the rod's light. Not saved: found again on its next drift. */
     @Nullable
     private BlockPos roost;
@@ -347,7 +346,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
      */
     public void checkRoost() {
         int range = EndOverhaulConfig.rodPuffwispLureRange();
-        if (range <= 0) {
+        if (range <= 0 || giant()) { // a giant would lie on whatever the rod stands on
             roost = null;
             return;
         }
@@ -366,6 +365,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
                 rod.getZ() + 0.5 + (random.nextDouble() * 2 - 1) * r);
     }
 
+    /** A slow wander through the sky, keeping between cruiseMin and cruiseMax above whatever ground is under it. */
     private class DriftGoal extends Goal {
         private int ticks;
         private Vec3 target = Vec3.ZERO;
