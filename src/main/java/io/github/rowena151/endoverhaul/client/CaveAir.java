@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.client;
 
+import io.github.rowena151.endoverhaul.fx.Motes;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.domain.DomainSync;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
@@ -48,7 +49,8 @@ public final class CaveAir {
             // up the draft itself: as high as it reaches, and none through a block set on the vent
             int up = 0, foot = m.getY(), reach = BreathingSlateBlock.reach(level.getBlockState(m));
             while (up < reach && level.getBlockState(m.move(Direction.UP)).isAir()) up++;
-            if (up > 0) level.addParticle(ParticleTypes.END_ROD, m.getX() + r.nextDouble(), foot + 1 + r.nextDouble() * up, m.getZ() + r.nextDouble(),
+            double x = m.getX() + r.nextDouble(), y = foot + 1 + r.nextDouble() * up, z = m.getZ() + r.nextDouble();
+            if (up > 0 && Motes.room(level, x, y, z)) level.addParticle(ParticleTypes.END_ROD, x, y, z,
                     (r.nextDouble() - 0.5) * 0.02, 0.12 + 0.1 * r.nextDouble(), (r.nextDouble() - 0.5) * 0.02);
         }
     }

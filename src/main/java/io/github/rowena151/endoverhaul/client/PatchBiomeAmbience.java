@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.client;
 
+import io.github.rowena151.endoverhaul.fx.Motes;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.InvertedShelfConfig;
 import io.github.rowena151.endoverhaul.domain.DomainSync;
@@ -125,9 +126,9 @@ public final class PatchBiomeAmbience {
             if (!BlockAir.Kind.UPFALL.pick(level, r, px, py, pz, range, m)) continue;
             double x = m.getX() + 0.5 + (r.nextDouble() - 0.5) * 7, z = m.getZ() + 0.5 + (r.nextDouble() - 0.5) * 7, y = m.getY() - r.nextDouble() * BlockAir.Kind.UPFALL.under(level, m, 16);
             if (!level.getBlockState(m.set(x, y, z)).isAir()) continue;
-            if (r.nextDouble() * (motes + dust) < motes)
-                level.addParticle(ParticleTypes.END_ROD, x, y, z, (r.nextDouble() - 0.5) * 0.01, 0.03 + r.nextDouble() * 0.04, (r.nextDouble() - 0.5) * 0.01);
-            else level.addParticle(ParticleTypes.MYCELIUM, x, y, z, 0, 0.02 + r.nextDouble() * 0.02, 0);
+            if (r.nextDouble() * (motes + dust) < motes) {
+                if (Motes.room(level, x, y, z)) level.addParticle(ParticleTypes.END_ROD, x, y, z, (r.nextDouble() - 0.5) * 0.01, 0.03 + r.nextDouble() * 0.04, (r.nextDouble() - 0.5) * 0.01);
+            } else level.addParticle(ParticleTypes.MYCELIUM, x, y, z, 0, 0.02 + r.nextDouble() * 0.02, 0);
         }
     }
 
