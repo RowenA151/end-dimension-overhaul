@@ -1,8 +1,10 @@
 package io.github.rowena151.endoverhaul.variant;
 
 import io.github.rowena151.endoverhaul.config.VariantConfig;
+import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.peeled.Peeled;
 import java.util.EnumSet;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -67,7 +69,9 @@ public class HushedPeeled extends Peeled {
         if (who == null || !who.canBeSeenAsEnemy()) return;
         if (who == e.getCause() && who.isSteppingCarefully() && e.getVanillaEvent().is(GameEventTags.IGNORE_VIBRATIONS_SNEAKING)) return;
         Vec3 at = e.getEventPosition();
-        for (HushedPeeled p : level.getEntitiesOfClass(HushedPeeled.class, AABB.ofSize(at, 2 * r, 2 * r, 2 * r), p -> p.isAlive() && p.distanceToSqr(at) <= r * r)) {
+        List<HushedPeeled> near = level.getEntitiesOfClass(HushedPeeled.class, AABB.ofSize(at, 2 * r, 2 * r, 2 * r), p -> p.isAlive() && p.distanceToSqr(at) <= r * r);
+        if (near.isEmpty() || TrialCoreBlockEntity.foughtRound(level, at)) return; // a trial's noise brings no others in from the shoals
+        for (HushedPeeled p : near) {
             if (who == e.getCause()) p.hear(level, who, at);
             else p.lure(level, at);
         }

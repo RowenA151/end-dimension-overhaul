@@ -413,7 +413,7 @@ each (`kin` in `scripts/mob-sounds.py`; `variant/Voice` picks them). Config `var
   4 seconds; a Sculk Sensor hears it, so one led home is an alarm. To a monster that stays about for 10 seconds and hunts nobody it grows used, until that one
   is after somebody or has been away for a minute; else it would lie rolled up all its life.
 - **Hushed Peeled** (Hushed Shoals 2): no eyes to meet, so no stare. It hears what a Sculk Sensor would within 20 blocks: the first noise turns its head and brings it, a
-  second after 30 ticks, or one within 3.5 blocks, sets it on you; 100 ticks without a sound and it has lost you. A thrown thing that lands sends it there and gives nobody away. Wool dampens steps for it as for a sensor.
+  second after 30 ticks, or one within 3.5 blocks, sets it on you; 100 ticks without a sound and it has lost you. A thrown thing that lands sends it there and gives nobody away. Wool dampens steps for it as for a sensor. It pays no heed to the noise of a trial being fought, so a trial brings none in from the shoals, and one that followed you in soon loses you.
 
 ## Endermen and Shulkers (2026-12-23)
 
