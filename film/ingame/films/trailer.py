@@ -13,6 +13,7 @@ import copy, importlib, os
 from studio import Film
 
 PLAN = []
+ARMED = dict(mainhand='minecraft:iron_sword', offhand='minecraft:shield')  # as in the trailer's other fights
 CREDITS = r'\N'.join(('{\\fs44}End Dimension Overhaul  ·  NeoForge 1.21.1{\\fs34}', '', 'Filmed in the game. Player: Fresh Animations Player Extension by FreshLX,', 'Just Expressions by saphire.vt (CC BY-NC-SA 4.0), Better Combat by ZsoltMolnarrr', 'Vanilla creatures: Fresh Animations by FreshLX. Items: MB-3D by mbanders. Clouds: Better Clouds by Qendolin',
                           'Light: Rethinking Voxels by gri573, edited, on Complementary by EminGT'))
 
@@ -48,6 +49,8 @@ act('land',
 # 3. who lives there
 act('life',
     ('deepfolk', 'ferry', 6, dict(exposure=0.8, skip=.6, keep=4.2)), ('eco_tears', 'join', 4, dict(exposure=0.7, keep=3.2)), ('eco_grove', 'calf', 4, dict(exposure=0.8, keep=3)), ('hard_crabs', 'trade', 12, dict(skip=1, keep=5.4)),
+    # each of the three that are called comes once, right after its own part of the End: here the same trick, a good deal bigger
+    ('trailer_bosses', 'crab', 6.4, dict(exposure=0.85, skip=1.6, keep=4.2, card=[(.6, 3.4, 'The Great Crab', 'L')])), ('trailer_bosses', 'claw', 3.4, dict(exposure=0.85, skip=.3, keep=2.6)),
     ('ho_riding', 'charge', 3, dict(skip=.6, keep=1.9, extra=TEARS)), ('ho_riding', 'vault', 3.5, dict(keep=3.3, extra=TEARS)), ('ho_riding', 'leap', 4.6, dict(extra=TEARS)), ('ho_riding', 'lith', 4, dict(keep=3, extra=TEARS)))
 act('brew',
     ('meetings', 'picks', 6.5, dict(skip=1, keep=3.6)), ('trailer_brew', 'hand', 6, dict(exposure=0.8, skip=.3, keep=4.7)), ('trailer_brew', 'offer', 5, dict(exposure=0.8, skip=.7, keep=2.8)), ('trailer_brew', 'gulp', 5, dict(exposure=0.8, keep=4.6)),
@@ -66,7 +69,8 @@ act('city',
 act('deep',
     (None, 'below', .585), ('trailer_dive', 'edge', 6, dict(skip=.3, keep=4.5, wind=(0, 1.0))),
     ('pl_caves', 'choir', 3.5, dict(exposure=2.2, look=[(0, 0, 2.2, 0)], keep=2.8)), ('pl_caves', 'lantern', 3, dict(keep=2.7)), ('pl_deep', 'spout', 3.5, dict(keep=3)), ('pl_deep', 'waters', 3.5, dict(keep=3)),
-    ('pl_deep', 'hushed', 4.5, dict(keep=2.8)), ('pl_deep', 'breath', 4))
+    ('pl_deep', 'hushed', 4.5, dict(keep=2.8)), ('the_gathered', 'arrive', 6.4, dict(skip=2.2, keep=3.4, wear=dict(traveler=ARMED), card=[(.9, 3.2, 'The Gathered', 'L')])),
+    ('the_gathered', 'grasp', 2.8, dict(keep=2.2, wear=dict(traveler=ARMED))), ('pl_deep', 'breath', 4))
 # 7. the dungeons, and what they do to visitors
 act('halls',
     ('dg_strayed_halls', 'far', 4, dict(fade=(.5, 0), keep=3)),
@@ -90,6 +94,7 @@ act('sky',
     (None, 'opens', 3, dict(card=[(.5, 2.8, 'But the skies open.', 'C')])),
     ('trailer_dive', 'charge', 3, dict(exposure=0.85, skip=1.5, keep=1.4, extra=TEARS)), ('trailer_dive', 'launch', 4, dict(wind=(0, 1.1), exposure=0.85, extra=TEARS)),
     ('eco_sky', 'glide', 5, dict(keep=3.8)), ('pl_sky', 'shoal', 3.5, dict(keep=3)), ('pl_sky', 'halo', 3), ('pl_sky', 'eggs', 4, dict(keep=3.2)), ('pl_nests', 'fight', 4.5, dict(keep=4)), ('hard_veil', 'stoop', 3.6), ('hard_veil', 'pair', 6, dict(keep=4.4)), ('ho_riding', 'soar', 5.5, dict(keep=4.8)),
+    ('true_wyrm', 'arrive', 8, dict(exposure=0.8, skip=2.4, keep=3.2, wear=dict(traveler=ARMED), card=[(.6, 3, 'The True Wyrm', 'L')])), ('true_wyrm', 'ride', 7, dict(exposure=0.8, skip=2.6, keep=3.2, wear=dict(rider=ARMED))),
     ('trailer_dive', 'fall', 15.5, dict(wind=(0, 1.2), count=DEPTH, card=[(.5, 3.2, 'One sky.', 'L'), (8, 10.6, 'One land.', 'L'), (12.3, 15.2, 'And all that lies below.', 'L')])))
 # 11. every star over home
 act('stars',
