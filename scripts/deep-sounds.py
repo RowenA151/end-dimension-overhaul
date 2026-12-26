@@ -203,6 +203,11 @@ def _(R, v):  # a thin, clear stream into a still pool under a stone roof, each 
     return space(R, wet, 1.4, 0.35, 3200)
 
 
+@sound("block.void_tears.drip", -27, 3, "Tears drip into a cauldron")
+def _(R, v):  # one drop into an iron pot
+    return mix((unit(rec("plop", 0.0, 0.3, (1.3, 1.5, 1.7)[v])), 0, 1.0), (lowpass(unit(rec("bowl_high", dur=0.7, pitch=(0.8, 0.88, 0.95)[v])), 2600), 0.02, 0.18))
+
+
 # ---------------------------------------------------------------- a Deep Breach breathing (under/BreachBreath)
 
 @sound("block.deep_breach.inhale", -21, 2, "Deep Breach draws breath")

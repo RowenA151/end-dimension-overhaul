@@ -15282,5 +15282,13 @@
       "endoverhaul:entity/true_wyrm/blast1",
       "endoverhaul:entity/true_wyrm/blast2"
     ]
+  },
+  "block.void_tears.drip": {
+    "sounds": [
+      "endoverhaul:ambient/deep/void_tears_drip1",
+      "endoverhaul:ambient/deep/void_tears_drip2",
+      "endoverhaul:ambient/deep/void_tears_drip3"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.void_tears.drip"
   }
 }

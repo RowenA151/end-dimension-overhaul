@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.boss;
 
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModBosses;
@@ -85,6 +86,10 @@ public final class BossCalls {
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent e) -> {
             if (e.getState().is(Blocks.SCULK_CATALYST) && e.getLevel() instanceof ServerLevel level) fall(level, e.getPos());
+        });
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ExplosionEvent.Detonate e) -> {
+            if (e.getLevel() instanceof ServerLevel level && e.getExplosion().interactsWithBlocks() && e.getExplosion().getBlockInteraction() != net.minecraft.world.level.Explosion.BlockInteraction.TRIGGER_BLOCK)
+                for (BlockPos p : e.getAffectedBlocks()) if (level.getBlockState(p).is(Blocks.SCULK_CATALYST)) fall(level, p);
         });
         NeoForge.EVENT_BUS.addListener(TheGathered::onGameEvent);
         HeartKeep.register();

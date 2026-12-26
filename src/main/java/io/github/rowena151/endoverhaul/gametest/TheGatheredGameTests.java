@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.gametest;
 
+import net.minecraft.world.level.Level;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.boss.BossBlock;
 import io.github.rowena151.endoverhaul.boss.BossCalls;
@@ -56,6 +57,25 @@ public class TheGatheredGameTests {
         List<BlockPos> all = new ArrayList<>();
         for (int k = 0; k < 7; k++) all.add(heart.offset((int) Math.round(4 * Math.cos(k * Math.PI * 2 / 7)), 3, (int) Math.round(4 * Math.sin(k * Math.PI * 2 / 7))));
         return all;
+    }
+
+    /** A sunk ring's catalyst blown up gives back the shards that stood there; a Wind Charge, which breaks nothing, does not. */
+    @GameTest(template = "empty27", batch = "the_gathered")
+    public static void aBlastGivesTheShardsBack(GameTestHelper h) {
+        floor(h);
+        BlockPos heart = h.absolutePos(MID.below());
+        h.setBlock(MID.below(), Blocks.SCULK_CATALYST);
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(13.5, 1, 25.5));
+        ItemStack echo = new ItemStack(Items.ECHO_SHARD, 3);
+        for (int i = 0; i < 3; i++) BossCalls.stand(h.getLevel(), heart, places(heart), p, echo);
+        Vec3 at = Vec3.atCenterOf(heart).add(0, 1, 0);
+        h.getLevel().explode(null, at.x, at.y, at.z, 1.2F, Level.ExplosionInteraction.TRIGGER);
+        h.assertTrue(h.getLevel().getEntitiesOfClass(Display.ItemDisplay.class, h.getBounds()).size() == 3, "a Wind Charge brought the shards down");
+        h.getLevel().explode(null, at.x, at.y, at.z, 3, Level.ExplosionInteraction.TNT);
+        h.assertBlockNotPresent(Blocks.SCULK_CATALYST, MID.below());
+        int fallen = h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds(), i -> i.getItem().is(Items.ECHO_SHARD)).stream().mapToInt(i -> i.getItem().getCount()).sum();
+        h.assertTrue(fallen == 3 && h.getLevel().getEntitiesOfClass(Display.ItemDisplay.class, h.getBounds()).isEmpty(), "of three shards " + fallen + " came back");
+        h.succeed();
     }
 
     @GameTest(template = "empty27", batch = "the_gathered", timeoutTicks = 300)

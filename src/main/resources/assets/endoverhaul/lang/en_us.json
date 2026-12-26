@@ -180,6 +180,7 @@
   "item.endoverhaul.drifting_ender_eye": "Drifting Ender Eye",
   "tooltip.endoverhaul.drifting_ender_eye": "Drifts toward the nearest First well; never shatters",
   "message.endoverhaul.drifting_eye.still": "The eye hangs still",
+  "message.endoverhaul.drifting_eye.elsewhere": "The eye hangs still: the First's wells are in the End",
   "message.endoverhaul.drifting_eye.far": "The eye drifts %s: the First are far, about %s blocks",
   "message.endoverhaul.threshold_frame.ender_eye": "The frame has no use for a plain Eye of Ender",
   "message.endoverhaul.threshold_frame.same_eye": "The frame already holds an eye like this one",
@@ -1449,7 +1450,7 @@
   "tooltip.endoverhaul.pinstone": "Nothing teleports near it; redstone turns it off",
   "info.endoverhaul.pinstone": "End Stone that took in a dragon's stillness, in veins in the End caves, thickest under a domain's middle. Mine it with iron or better.\n\nNothing teleports within 6 blocks of it: not Endermen, Shulkers or Aberrants, and not you by chorus fruit or pearl. Rift Gates, portals, tears and dimension potions still work. Redstone switches it off. The First keep away from it.\n\nBrewed into an Awkward Potion it makes a Potion of Pinning: thrown, or on the tip of an arrow, it holds a creature where it is the same way. An Enderman that can't teleport can't dodge either, so arrows hit it.\n\nGive one to a calm Enderman and it comes back charged, for the enhancement Pinned.",
   "block.endoverhaul.void_anchor": "Void Anchor",
-  "tooltip.endoverhaul.void_anchor": "Holds Ender Pearls and pulls you back when you fall",
+  "tooltip.endoverhaul.void_anchor": "In the End, spends an Ender Pearl to catch your fall",
   "info.endoverhaul.void_anchor": "Set one where you live and use Ender Pearls on it; it holds four, one lit pin each. Fall more than 20 blocks past the edge within 48 blocks of it, and it spends a pearl to set you down beside it. It catches anyone, not only its owner.\n\nIt takes every long fall for an accident: sneak, or open your wings before 20 blocks, if you mean to jump. It leaves riders and slow fallers alone. It needs an open spot beside it. A comparator reads how many pearls are left; broken, it gives them back.\n\nIt works only in the End, and Pinstone doesn't stop it.\n\nCrafted from a Drift Crystal, four Ender Pearls and four Polished Void Slate.",
   "block.endoverhaul.great_shell": "Great Shell",
   "tooltip.endoverhaul.great_shell": "Mends all gear carried near it",
@@ -2963,5 +2964,6 @@
   "subtitles.endoverhaul.entity.true_wyrm.writhe": "True Wyrm writhes",
   "subtitles.endoverhaul.entity.true_wyrm.dim": "A star of the True Wyrm goes out",
   "subtitles.endoverhaul.entity.true_wyrm.coil": "True Wyrm winds round you",
-  "subtitles.endoverhaul.entity.true_wyrm.dive": "True Wyrm falls out of the sky"
+  "subtitles.endoverhaul.entity.true_wyrm.dive": "True Wyrm falls out of the sky",
+  "subtitles.endoverhaul.block.void_tears.drip": "Tears drip into a cauldron"
 }

@@ -3556,7 +3556,7 @@ Seven of the First who faded in one ring and set into one another: horror, in th
 
 A Goat Horn or an explosion within 14 blocks opens it as well, at most once every 30 seconds. If it can't get at a noise it sends hands there, or goes under.
 
-**What it leaves: the Gathered Heart.** Whoever sets it down leaves nothing behind when they die, in any dimension: all their drops go into the heart, with half their experience, all of it on a full beacon. Using it gives everything back and puts on again what was worn. Of several, the last set down or used counts; when it goes, the one before it does again. Its owner hands it on by sneaking and using it empty. It comes before a charged End Respawn Anchor, which is then not charged for it; a grave mod that takes the drops first wins.
+**What it leaves: the Gathered Heart.** Whoever sets it down leaves nothing behind when they die, in any dimension: all their drops go into the heart, with half their experience, all of it on a full beacon. Using it gives everything back and puts on again what was worn. Of several, the last set down or used counts; when it goes, the one before it does again. Its owner hands it on by sneaking and using it empty. It comes before a charged End Respawn Anchor, which is then not charged for it; it also comes before a grave mod, Quark's Totem of Holding among them, which then has nothing to keep (so does a charged anchor).
 
 - Code: `boss/TheGathered` (acts), `boss/GatheredHand`, `boss/GatheredRules` (pure maths), `boss/BossCalls` (the ring), `boss/GatheredHeartBlock`, `boss/HeartKeep` (who dies with one).
 - Model, clips: `scripts/models/the_gathered.py`, `the_gathered_anims.py`. Music: `boss_the_gathered`.

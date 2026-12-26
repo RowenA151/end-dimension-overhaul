@@ -106,6 +106,7 @@ public final class WeepingGrottoGameTests {
         for (int i = 0; i < 4; i++) WeepingStoneBlock.drip(h.getLevel(), h.absolutePos(stone), r);
         h.assertBlockPresent(ModUnder.VOID_TEARS_CAULDRON.get(), pot);
         h.assertTrue(h.getBlockState(pot).getValue(LayeredCauldronBlock.LEVEL) == 3, "four drips did not fill the cauldron");
+        h.assertTrue(h.getBlockState(pot).getBlock().getCloneItemStack(h.getLevel(), h.absolutePos(pot), h.getBlockState(pot)).is(Items.CAULDRON), "picking it gives no cauldron");
         h.succeed();
     }
 
