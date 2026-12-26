@@ -266,6 +266,13 @@ public final class YoungDragonGameTests {
     }
 
     /** A young dragon sitting on a stage of End Stone, 20 up (over the plot's barrier lid), with no one else about. */
+    /** It does nothing for itself on its perch: it would set off late, or from outside the test where the world may not tick. */
+    private static void noStroll(GameTestHelper h, YoungDragon d) {
+        h.onEachTick(() -> {
+            if (d.mode() == YoungDragon.PERCH_MODE) io.github.rowena151.endoverhaul.alive.antic.GreatPastimes.drop(d);
+        });
+    }
+
     private static YoungDragon sitting(GameTestHelper h) {
         for (var other : h.getLevel().getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, h.getBounds().inflate(64))) other.discard();
         for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) h.setBlock(x, 20, z, net.minecraft.world.level.block.Blocks.END_STONE);
@@ -379,6 +386,7 @@ public final class YoungDragonGameTests {
         p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(16.5, 21, 16.5))); // 20 off; it lands within 8 blocks and swings 2 wide: past the test's edge the world may not tick, and it would hang there
         d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));
         d.sit(4000);
+        noStroll(h, d);
         h.succeedWhen(() -> {
             h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && d.distanceTo(p) < 12, "mode " + d.mode() + ", " + d.distanceTo(p) + " off");
             d.discard();
@@ -397,6 +405,7 @@ public final class YoungDragonGameTests {
         p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(16.5, 21, 16.5))); // 20 off; it lands within 8 blocks and swings 2 wide: past the test's edge the world may not tick, and it would hang there
         d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));
         d.sit(4000);
+        noStroll(h, d);
         h.succeedWhen(() -> {
             h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && d.distanceTo(p) < 12, "mode " + d.mode() + ", " + d.distanceTo(p) + " off");
             d.discard();
@@ -416,6 +425,7 @@ public final class YoungDragonGameTests {
         p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(16.5, 21, 16.5))); // 20 off; it lands within 8 blocks and swings 2 wide: past the test's edge the world may not tick, and it would hang there
         d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));
         d.sit(4000);
+        noStroll(h, d);
         h.succeedWhen(() -> {
             h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && d.distanceTo(p) < 12, "mode " + d.mode() + ", " + d.distanceTo(p) + " off");
             d.discard();
@@ -435,9 +445,7 @@ public final class YoungDragonGameTests {
         p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(16.5, 21, 16.5))); // 20 off; it lands within 8 blocks and swings 2 wide: past the test's edge the world may not tick, and it would hang there
         d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));
         d.sit(4000);
-        h.onEachTick(() -> {
-            if (d.mode() == YoungDragon.PERCH_MODE) io.github.rowena151.endoverhaul.alive.antic.GreatPastimes.drop(d); // no stroll first: it would set off late, or from outside the test
-        });
+        noStroll(h, d);
         h.succeedWhen(() -> {
             h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && d.distanceTo(p) < 12, "mode " + d.mode() + ", " + d.distanceTo(p) + " off");
             d.discard();
