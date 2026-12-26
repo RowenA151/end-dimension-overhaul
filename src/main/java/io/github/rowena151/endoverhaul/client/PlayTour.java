@@ -978,6 +978,7 @@ final class PlayTour {
         if (doorway == null) return;
         if (p.level() == end) {
             goal = Vec3.atBottomCenterOf(doorway);
+            route = null;
             return;
         }
         if (!io.github.rowena151.endoverhaul.deadlattice.DeadLattice.isDead(p.level())) return; // died on the way: on its way back
@@ -1015,16 +1016,17 @@ final class PlayTour {
         }
         List<Vec3> on = route;
         if (on != null) {
-            stay = leg == stayLeg ? stay + 1 : 0;
-            stayLeg = leg;
-            if (stay <= 80 || leg >= on.size()) return;
-            note("STUCK", String.format("at %.2f %.2f %.2f, can't step to %s", p.getX(), p.getY(), p.getZ(), on.get(leg)));
-            TourRoute.avoid.add(BlockPos.containing(on.get(leg)));
+            int at = leg; // the client moves it on
+            stay = at == stayLeg ? stay + 1 : 0;
+            stayLeg = at;
+            if (stay <= 80 || at >= on.size()) return;
+            note("STUCK", String.format("at %.2f %.2f %.2f, can't step to %s", p.getX(), p.getY(), p.getZ(), on.get(at)));
+            TourRoute.avoid.add(BlockPos.containing(on.get(at)));
             stay = 0;
             route = null;
         } else if (p.onGround() && end.getGameTime() % 20 == 0 && p.position().distanceTo(to) > 3) {
             BlockPos from = TourRoute.footing(p.serverLevel(), BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
-            var way = from == null ? null : io.github.rowena151.endoverhaul.gametest.StrayHallChecks.way(p.serverLevel(), from, door);
+            var way = from == null ? null : io.github.rowena151.endoverhaul.gametest.StrayHallChecks.way(p.serverLevel(), from, door, io.github.rowena151.endoverhaul.gametest.StrayHallChecks.INTO);
             note("ROUTE", "to the door at " + door.toShortString() + (way == null ? ": NO WAY" : ": " + way.size() + " steps"));
             leg = stay = 0;
             route = way;

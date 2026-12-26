@@ -39,22 +39,26 @@ public final class StrayHallChecks {
         require(from != null, "no footing where room " + room + " is entered, " + p.blockPosition().toShortString());
         for (StrayLayout.Door d : plan.doors()) if (d.room() == room) {
             BlockPos to = m.offset(d.x(), d.y(), d.z());
-            require(way(dl, from, to) != null, "room " + room + ": no way on foot from " + from.toShortString() + " to its door " + d.to() + " at " + to.toShortString() + ", nearest " + TourRoute.nearest);
+            require(way(dl, from, to, INTO) != null, "room " + room + ": no way on foot from " + from.toShortString() + " to its door " + d.to() + " at " + to.toShortString() + ", nearest " + TourRoute.nearest);
         }
-        if (plan.rooms().get(room).kind() != StrayLayout.Kind.STORE) return;
+        StrayLayout.Kind kind = plan.rooms().get(room).kind();
+        if (kind != StrayLayout.Kind.STORE && kind != StrayLayout.Kind.ARENA) return;
         int[] v = plan.vault(room);
         BlockPos vault = m.offset(v[0], v[1], v[2]);
-        require(way(dl, from, vault) != null, "side room " + room + ": no way on foot from " + from.toShortString() + " to its vault at " + vault.toShortString() + ", nearest " + TourRoute.nearest);
+        require(way(dl, from, vault, 2.4) != null, "room " + room + ": no way on foot from " + from.toShortString() + " to its vault at " + vault.toShortString() + ", nearest " + TourRoute.nearest);
     }
 
+    /** How near {@link #way} must come to end in the spot itself: the eyes over its middle. */
+    public static final double INTO = 1.2;
+
     /** The way on foot to a spot in a hall that touches no other doorway, or null. */
-    public static java.util.List<net.minecraft.world.phys.Vec3> way(ServerLevel dl, BlockPos from, BlockPos to) {
+    public static java.util.List<net.minecraft.world.phys.Vec3> way(ServerLevel dl, BlockPos from, BlockPos to, double reach) {
         java.util.List<BlockPos> others = new java.util.ArrayList<>();
         for (BlockPos q : BlockPos.betweenClosed(from.offset(-40, -24, -40), from.offset(40, 24, 40)))
             if (dl.getBlockState(q).is(ModStray.STRAY_DOOR.get()) && q.distManhattan(to) > 4) others.add(q.immutable());
         others.removeIf(q -> !TourRoute.avoid.add(q));
         try {
-            return TourRoute.find(dl, from, to, 2.4);
+            return TourRoute.find(dl, from, to, reach);
         } finally {
             others.forEach(TourRoute.avoid::remove);
         }
