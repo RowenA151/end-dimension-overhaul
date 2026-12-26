@@ -52,7 +52,7 @@ public class PreyGameTests {
         });
     }
 
-    /** Food held out counts for more than its owner: it comes, though nobody sneaks. */
+    /** Food held out counts for more than its owner: it comes, though nobody sneaks (it may stop on the way for a taste of the air). */
     private static void comesFor(GameTestHelper h, Item food) {
         floor(h);
         var p = TestPlayers.survivor(h, new Vec3(0.5, 1, 0.5));
@@ -62,12 +62,12 @@ public class PreyGameTests {
         h.succeedWhen(() -> h.assertTrue(s.distanceTo(p) < 2.6, "it keeps " + s.distanceTo(p) + " blocks off its food"));
     }
 
-    @GameTest(template = "empty5", batch = "scutterfruit", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "scutterfruit", timeoutTicks = 600)
     public static void aScutterComesToAChorusFruitHeldOut(GameTestHelper h) {
         comesFor(h, Items.CHORUS_FRUIT);
     }
 
-    @GameTest(template = "empty5", batch = "scutterhusk", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "scutterhusk", timeoutTicks = 600)
     public static void aScutterComesToAHuskHeldOut(GameTestHelper h) {
         comesFor(h, ModVaulters.VAULTER_HUSK.get());
     }

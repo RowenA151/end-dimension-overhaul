@@ -48,8 +48,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * The Scutter (2026-12-17): a small plated forager of the End Wastes, an isopod the colour of End Stone. It wanders in
- * little groups, stops now and then to nose the dust, and scuttles away from a player who is not sneaking and from the
- * First, who hunt it. Hurt, it rolls into a ball for a few seconds and takes less damage. It breeds on Chorus Fruit.
+ * little groups, stops now and then to nose the dust, and scuttles away from the First, who hunt it, and from
+ * a player who neither sneaks nor holds its food. Hurt, it rolls into a ball for a few seconds and takes less damage. It breeds on Chorus Fruit.
  *
  * <p>Fed (ticket D, 2026-12-19): a Scutter that eats Chorus Fruit from a player's hand is fed for {@code smallLife.scutterFedTicks}.
  * It no longer shies from players, noses the ground often, and digs up {@code scutterDigsPerMeal} finds from End Stone ground

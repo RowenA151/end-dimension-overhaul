@@ -1090,7 +1090,7 @@ public final class EndOverhaulConfig {
         SC_BREED_CAP = b.comment("Scutter: no breeding with this many Scutters within 32 blocks.").defineInRange("scutterBreedCap", 12, 2, 64);
         SC_CURL_TICKS = b.comment("Scutter: ticks it stays rolled up after being hurt.").defineInRange("scutterCurlTicks", 80, 0, 1200);
         SC_CURL_DAMAGE = b.comment("Scutter: share of damage it takes while rolled up.").defineInRange("scutterCurlDamage", 0.4, 0.0, 1.0);
-        SC_SCARE = b.comment("Scutter: blocks within which a player who is not sneaking, or a First, sends it scuttling away.").defineInRange("scutterScareRange", 6, 0, 32);
+        SC_SCARE = b.comment("Scutter: blocks within which a player who neither sneaks nor holds its food, or a First, sends it scuttling away.").defineInRange("scutterScareRange", 6, 0, 32);
         SC_FORAGE = b.comment("Scutter: about once in this many ticks a resting Scutter stops to nose the dust.").defineInRange("scutterForageInterval", 160, 1, 72000);
         SC_LOVE_CHANCE = b.comment("Scutter: in love, about once in this many ticks it does its little courting dance (animation only).").defineInRange("scutterLoveDanceInterval", 60, 1, 72000);
         SC_LOVE_COOLDOWN = b.comment("Scutter: fewest ticks between two courting dances (the dance lasts 40, so less would cut it short).").defineInRange("scutterLoveDanceCooldown", 60, 40, 72000);

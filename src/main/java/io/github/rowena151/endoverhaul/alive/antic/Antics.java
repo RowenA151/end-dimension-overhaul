@@ -191,12 +191,21 @@ public final class Antics {
 
     /** Whether {@code mob} has nothing better to do than show off. */
     static boolean free(Mob mob) {
+        return calm(mob) && !fed(mob);
+    }
+
+    /** Somebody near holds out its food: that comes before all but what it does about just that. */
+    private static boolean fed(Mob mob) {
+        return mob instanceof net.minecraft.world.entity.animal.Animal p && Mind.tempted(p);
+    }
+
+    /** The same as {@link #free}, whatever is held out to it. */
+    private static boolean calm(Mob mob) {
         if (!mob.isAlive() || mob.isNoAi() || mob.getTarget() != null || mob.hurtTime > 0 || mob.isLeashed() || mob.isPassenger() || mob.isVehicle()
                 || mob.getTags().contains(TrialCoreBlockEntity.MOB_TAG) || mob.getPose() == Mind.DOZING) return false;
         if (mob instanceof net.minecraft.world.entity.animal.Animal a && a.isInLove()) return false;
         if (mob instanceof net.minecraft.world.entity.TamableAnimal t && t.isOrderedToSit()) return false;
         if (mob instanceof PathfinderMob p && Encounters.busy(p)) return false;
-        if (mob instanceof net.minecraft.world.entity.animal.Animal p && Mind.tempted(p)) return false; // food comes first
         if (Minds.of(mob) instanceof Mind m && !m.idle()) return false;
         if (mob instanceof Manners.Mannered m && (!m.calm() || m.dormant())) return false;
         if (mob instanceof FolkCompany.Folk f && (!f.calm() || f.waiting() != null)) return false;
@@ -235,7 +244,7 @@ public final class Antics {
             if (mob.tickCount > askedUntil) asked = null;
             if (asked != null) {
                 Player p = mob.level().getNearestPlayer(mob, Math.max(48, sight + 4));
-                if (p == null || !free(mob)) return false;
+                if (p == null || !mayDo(asked)) return false;
                 who = p;
                 next = asked;
                 asked = null;
@@ -250,7 +259,8 @@ public final class Antics {
             if (p != who) forget();
             who = p;
             EnumSet<Antic.Cue> cues = read(p);
-            if (cues.isEmpty() || mob.tickCount < quietUntil || !afloat && !mob.onGround() && !mob.isNoGravity() || !free(mob)) return false;
+            if (cues.isEmpty() || mob.tickCount < quietUntil || !afloat && !mob.onGround() && !mob.isNoGravity() || !calm(mob)) return false;
+            if (fed(mob)) cues.retainAll(EnumSet.of(Antic.Cue.TREAT));
             double far = p.distanceTo(mob);
             List<Antic> can = new ArrayList<>();
             for (Antic a : of(mob.getType()))
@@ -320,7 +330,11 @@ public final class Antics {
 
         @Override
         public boolean canContinueToUse() {
-            return now != null && who != null && who.isAlive() && who.level() == mob.level() && t < now.ticks() && free(mob);
+            return now != null && who != null && who.isAlive() && who.level() == mob.level() && t < now.ticks() && mayDo(now);
+        }
+
+        private boolean mayDo(Antic a) {
+            return a.cue() == Antic.Cue.TREAT ? calm(mob) : free(mob);
         }
 
         @Override
