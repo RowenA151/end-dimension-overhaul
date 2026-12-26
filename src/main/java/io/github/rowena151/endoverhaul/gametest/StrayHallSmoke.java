@@ -66,8 +66,8 @@ final class StrayHallSmoke {
         double share = doors / (double) Math.max(1, caves);
         EndOverhaul.LOGGER.info("SMOKE stray doorways: {} in {} caves within {} blocks ({}); the nearest at {}", doors, caves, range, share, all.isEmpty() ? null : all.get(0).pos());
         if (caves > 200 && (share < StrayHallConfig.chance() * 0.5 || share > StrayHallConfig.chance() * 1.3)) bad.add("a share of " + share + " of the caves hold a doorway, planned " + StrayHallConfig.chance());
-        // the nearest as it was rolled, the next with everything a hall can have
-        for (int n = 0; n < Math.min(2, all.size()); n++) {
+        // the nearest as it was rolled, the next with everything a hall can have; -Dendoverhaul.strays=N for more of them, in turn
+        for (int n = 0; n < Math.min(Integer.getInteger("endoverhaul.strays", 2), all.size()); n++) {
             LocateDoorways.Place p = all.get(n);
             for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) end.getChunk((p.pos().getX() >> 4) + cx, (p.pos().getZ() >> 4) + cz, ChunkStatus.FULL, true);
             BlockPos foot = foot(end, p);
@@ -75,7 +75,7 @@ final class StrayHallSmoke {
                 ServerPlayer fp = player(end);
                 try {
                     long t = System.nanoTime();
-                    if (n == 1) io.github.rowena151.endoverhaul.stray.StrayHalls.halls(end.getServer()).indexOf(end, foot,
+                    if (n % 2 == 1) io.github.rowena151.endoverhaul.stray.StrayHalls.halls(end.getServer()).indexOf(end, foot,
                             new StrayLayout.Shape(StrayHallConfig.shape(0).arena(), StrayLayout.Shape.WAYS, StrayLayout.Shape.SIDES, StrayLayout.Shape.ARENAS));
                     int i = StrayHallChecks.walk(end, foot, fp);
                     StrayHallChecks.require(io.github.rowena151.endoverhaul.stray.StrayHalls.halls(end.getServer()).hall(i).skin() == StraySkin.of(p.site().kind().id()), "the hall is not of its cave");

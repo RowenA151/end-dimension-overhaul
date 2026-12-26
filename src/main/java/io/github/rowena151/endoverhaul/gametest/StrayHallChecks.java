@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** A walk through a whole Strayed Hall with a player, shared by the game tests and the smoke test. */
-final class StrayHallChecks {
+public final class StrayHallChecks {
     private StrayHallChecks() {}
 
     static void require(boolean ok, String why) {
@@ -31,6 +31,33 @@ final class StrayHallChecks {
             p.doTick();
         }
         require(p.level() != level || !p.blockPosition().equals(door), "the doorway at " + door + " took nobody");
+    }
+
+    /** From where the player stands now, every door of its room can be walked to without going through another. */
+    private static void onFoot(ServerPlayer p, ServerLevel dl, BlockPos m, StrayLayout.Plan plan, int room) {
+        BlockPos from = TourRoute.footing(dl, p.blockPosition(), 1);
+        require(from != null, "no footing where room " + room + " is entered, " + p.blockPosition().toShortString());
+        for (StrayLayout.Door d : plan.doors()) if (d.room() == room) {
+            BlockPos to = m.offset(d.x(), d.y(), d.z());
+            require(way(dl, from, to) != null, "room " + room + ": no way on foot from " + from.toShortString() + " to its door " + d.to() + " at " + to.toShortString() + ", nearest " + TourRoute.nearest);
+        }
+        if (plan.rooms().get(room).kind() != StrayLayout.Kind.STORE) return;
+        int[] v = plan.vault(room);
+        BlockPos vault = m.offset(v[0], v[1], v[2]);
+        require(way(dl, from, vault) != null, "side room " + room + ": no way on foot from " + from.toShortString() + " to its vault at " + vault.toShortString() + ", nearest " + TourRoute.nearest);
+    }
+
+    /** The way on foot to a spot in a hall that touches no other doorway, or null. */
+    public static java.util.List<net.minecraft.world.phys.Vec3> way(ServerLevel dl, BlockPos from, BlockPos to) {
+        java.util.List<BlockPos> others = new java.util.ArrayList<>();
+        for (BlockPos q : BlockPos.betweenClosed(from.offset(-40, -24, -40), from.offset(40, 24, 40)))
+            if (dl.getBlockState(q).is(ModStray.STRAY_DOOR.get()) && q.distManhattan(to) > 4) others.add(q.immutable());
+        others.removeIf(q -> !TourRoute.avoid.add(q));
+        try {
+            return TourRoute.find(dl, from, to, 2.4);
+        } finally {
+            others.forEach(TourRoute.avoid::remove);
+        }
     }
 
     /** In by {@code door}, astray by a still door, back from a fall, into the side rooms, on to each arena, across it, a run begun there, and out. Returns the hall's index. */
@@ -54,6 +81,7 @@ final class StrayHallChecks {
         stands(p, dl, m, plan, 0);
         for (int room = 0; room < plan.arena(); room++) {
             int r = room;
+            onFoot(p, dl, m, plan, r);
             for (StrayLayout.Door d : plan.doors()) if (d.room() == r && d.to() == StrayLayout.To.BACK) {
                 through(p, dl, m.offset(d.x(), d.y(), d.z()));
                 stands(p, dl, m, plan, 0);
@@ -61,6 +89,7 @@ final class StrayHallChecks {
             for (StrayLayout.Door d : plan.doors()) if (d.room() == r && d.to() == StrayLayout.To.ASIDE) {
                 through(p, dl, m.offset(d.x(), d.y(), d.z()));
                 stands(p, dl, m, plan, d.into());
+                onFoot(p, dl, m, plan, d.into());
                 int[] v = plan.vault(d.into());
                 require(dl.getBlockEntity(m.offset(v[0], v[1], v[2])) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity, "a side room has no vault");
                 StrayLayout.Door back = plan.doors().stream().filter(o -> o.room() == d.into()).findFirst().orElseThrow();
@@ -73,6 +102,7 @@ final class StrayHallChecks {
         }
         for (int room = plan.arena(); room <= plan.lastArena(); room++) {
             int r = room;
+            onFoot(p, dl, m, plan, r);
             StrayLayout.Door side = plan.doors().stream().filter(d -> d.room() == r && d.to() == StrayLayout.To.ACROSS).findFirst().orElseThrow();
             through(p, dl, m.offset(side.x(), side.y(), side.z()));
             before(p, m, plan.across(side), "the arena's side door");

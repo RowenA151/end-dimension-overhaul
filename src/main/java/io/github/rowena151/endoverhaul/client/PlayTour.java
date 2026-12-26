@@ -993,9 +993,10 @@ final class PlayTour {
         for (int i = 1; i < hall.rooms().size(); i++) if (off(p, i) < off(p, room)) room = i;
         if (room < hall.arena()) {
             for (var d : hall.doors())
-                if (d.room() == room && d.to() == io.github.rowena151.endoverhaul.stray.StrayLayout.To.ON) goal = Vec3.atBottomCenterOf(middle.offset(d.x(), d.y(), d.z()));
+                if (d.room() == room && d.to() == io.github.rowena151.endoverhaul.stray.StrayLayout.To.ON) onwards(p, middle.offset(d.x(), d.y(), d.z()));
             return;
         }
+        route = null;
         var a = hall.rooms().get(room);
         BlockPos at = middle.offset(a.x(), a.y() + 1, a.z());
         if (!(where.getBlockEntity(at) instanceof TrialCoreBlockEntity t)) return;
@@ -1003,6 +1004,31 @@ final class PlayTour {
         home = Vec3.atBottomCenterOf(at);
         note("START", "trial " + t.tryStart(p, net.minecraft.world.item.ItemStack.EMPTY));
         bot = Bot.HUNT;
+    }
+
+    /** WALK in a hall: the way on foot to the door that leads on, found anew when it gets no further. */
+    private static void onwards(ServerPlayer p, BlockPos door) {
+        Vec3 to = Vec3.atBottomCenterOf(door);
+        if (!to.equals(goal)) {
+            goal = to;
+            route = null;
+        }
+        List<Vec3> on = route;
+        if (on != null) {
+            stay = leg == stayLeg ? stay + 1 : 0;
+            stayLeg = leg;
+            if (stay <= 80 || leg >= on.size()) return;
+            note("STUCK", String.format("at %.2f %.2f %.2f, can't step to %s", p.getX(), p.getY(), p.getZ(), on.get(leg)));
+            TourRoute.avoid.add(BlockPos.containing(on.get(leg)));
+            stay = 0;
+            route = null;
+        } else if (p.onGround() && end.getGameTime() % 20 == 0 && p.position().distanceTo(to) > 3) {
+            BlockPos from = TourRoute.footing(p.serverLevel(), BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
+            var way = from == null ? null : io.github.rowena151.endoverhaul.gametest.StrayHallChecks.way(p.serverLevel(), from, door);
+            note("ROUTE", "to the door at " + door.toShortString() + (way == null ? ": NO WAY" : ": " + way.size() + " steps"));
+            leg = stay = 0;
+            route = way;
+        }
     }
 
     private static double off(ServerPlayer p, int room) {
@@ -1313,6 +1339,10 @@ final class PlayTour {
             case WALK -> {
                 Vec3 to = goal;
                 if (to == null) break;
+                if (route != null) {
+                    if (along(mc, me)) route = null;
+                    break;
+                }
                 look(me, to.add(0, 1.2, 0), 0.4F);
                 if (doorway != null && mc.level.dimension() == net.minecraft.world.level.Level.END) { // the way in was tried step by step: straight up it
                     forward = true;
