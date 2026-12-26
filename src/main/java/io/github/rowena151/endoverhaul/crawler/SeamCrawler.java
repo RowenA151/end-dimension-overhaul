@@ -693,6 +693,17 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         return ledge != null;
     }
 
+    /**
+     * It lives in cracks and is wider than a block, so in a passage one block wide its sides overlap both walls, and
+     * vanilla's test would choke it there. It chokes only where its middle is in the rock too.
+     */
+    @Override
+    public boolean isInWall() {
+        if (!super.isInWall()) return false;
+        BlockPos eye = BlockPos.containing(getEyePosition());
+        return level().getBlockState(eye).isSuffocating(level(), eye);
+    }
+
     @Override
     public void tick() {
         super.tick();
