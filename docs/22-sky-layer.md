@@ -260,7 +260,9 @@ islands overhead neither thin the ground's spawns nor get any (the sky has its o
   off) the terrain fog turns round under the veil and ends short of `biomeBottom` overhead (never nearer than
   `veilFallbackFogMin` 96), so the islands fade out and Sodium's fog occlusion drops their sections (checked with the
   tour under `-PwithIris`).
-- In the band: the fog closes to `bandFogEnd` 32 in navy #0E2A3A, thickest at the sheet.
+- In the band: the fog closes to `bandFogEnd` 32 in navy #0E2A3A, thickest at the sheet. The sky takes the same colour with it, so
+  nothing stands before it as a flat shape. The cull and the faint sheet last until that fog has closed (two thirds of the way from `veilBottom` to `veilY`), so
+  on the way up the islands come out of the fog over the sheet, never all at once at its foot (tour `skyx-veil-rise`).
 - Over it: a sea of pale cloud (`veilOpacityAbove` 0.7) in low swells (`veilSwell` 5), its patches fixed in the world. It
   runs out to `veilReach` 720 (or the far plane), climbs to the horizon and thins upward into the sky, and the air takes its
   haze colour (`veilAirHaze` 0.8), so it has no rim; the islands below show dimly. Under a shader pack it thins into the pack's own sky instead.
