@@ -47,7 +47,7 @@ public final class SkyStorms {
         boolean any;
         int detail = -1;
         long seen;
-        /** When it was first made: a bank gathers in over {@link #GATHER} from then, so none pops into view. */
+        /** When it was first made, or began to turn to this level of detail: a bank gathers in over {@link #GATHER} from then, so none pops into view. */
         long born = System.nanoTime();
         int count;
         /** The boxes of the last level of detail, which thin away as this one's gather. */
@@ -197,6 +197,7 @@ public final class SkyStorms {
                 if (m.before != null && in >= 1) {
                     m.before.close();
                     m.before = null;
+                    m.born = now - (long) GATHER; // it is all there: it doesn't gather in again
                 }
                 // (Two levels of detail of one bank lie in each other, so the old one goes only once the new one is there.)
                 if (m.before != null) draw(m.before, x, y, z, a * smooth(2 - 2 * in), glow, churn(b), heave, swell, clear, direct, opacity, pass == 1);
@@ -251,16 +252,17 @@ public final class SkyStorms {
     private static boolean bake(SkyBanks.Bank b, double tall, Vec3 cam, int detail, boolean mesh, boolean may, long now) {
         Baked m = BAKED.get(b.shape());
         double x = b.x() - cam.x, y = b.y() - cam.y, z = b.z() - cam.z;
+        // While it gathers in, or turns from one level of detail to another, it doesn't turn: the old boxes would show in full at once.
+        boolean turns = m != null && m.detail != detail && m.before == null && now - m.born >= GATHER;
         if (m != null) {
             m.seen = now;
             boolean usable = (m.buffer != null) == mesh || !m.any;
             double moved = Mth.lengthSquared(x - m.x, y - m.y, z - m.z), far = move(m.x, m.y, m.z);
-            // (While it turns from one level of detail to another it doesn't turn again.)
-            if (usable && (m.detail == detail || m.before != null) && moved < far * far) return false;
+            if (usable && !turns && moved < far * far) return false;
             if (usable && !may) return false;
         } else if (!may) return false;
         long start = System.nanoTime();
-        if (m == null || m.detail != detail && m.before == null) {
+        if (m == null || turns) {
             Baked old = m;
             m = new Baked();
             m.seen = now;

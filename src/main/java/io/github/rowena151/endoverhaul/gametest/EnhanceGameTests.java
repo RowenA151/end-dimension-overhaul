@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import com.mojang.serialization.JsonOps;
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.config.EnhanceConfig;
 import io.github.rowena151.endoverhaul.enhance.BreathHornItem;
 import io.github.rowena151.endoverhaul.enhance.Charged;
@@ -410,6 +411,16 @@ public final class EnhanceGameTests {
     @GameTest(template = "empty5", timeoutTicks = 300, batch = "charge_knucklebone")
     public static void aKnuckleboneChargesAShulkerShell(GameTestHelper h) {
         charges(h, keeper(h, io.github.rowena151.endoverhaul.registry.ModBoneShoals.KNUCKLEBONE.get()), Enhancement.REBOUND);
+    }
+
+    /** Still shut in its house, it throws the shell to whoever gave it, not out at its back. */
+    @GameTest(template = "empty5", timeoutTicks = 300, batch = "charge_knucklebone_throws")
+    public static void aKnuckleboneThrowsTheShellToItsGiver(GameTestHelper h) {
+        floor(h, 5);
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(0.5, 1, 2.5));
+        Knucklebone k = h.spawn(io.github.rowena151.endoverhaul.registry.ModBoneShoals.KNUCKLEBONE.get(), new Vec3(2.8, 1, 2.5));
+        Charging.begin(k, new ItemStack(Items.SHULKER_SHELL), p);
+        h.succeedWhen(() -> h.assertTrue(p.getInventory().hasAnyMatching(Charged::is), "the giver has no charged shell"));
     }
 
     @GameTest(template = "empty5", timeoutTicks = 300, batch = "charge_scutter")
