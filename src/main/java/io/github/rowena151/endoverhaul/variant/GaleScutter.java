@@ -74,12 +74,6 @@ public class GaleScutter extends Scutter {
         }
     }
 
-    /** The food in a hand counts for more than its owner. */
-    @Override
-    protected boolean shies(Player p) {
-        return !p.isHolding(this::isFood);
-    }
-
     /** Who frightens it now: a player near it who doesn't sneak, unless it was fed; null for nobody. */
     @Nullable
     private LivingEntity scarer(ServerLevel sl) {

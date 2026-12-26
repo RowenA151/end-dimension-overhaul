@@ -1,6 +1,9 @@
 package io.github.rowena151.endoverhaul.gametest;
 
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
@@ -10,6 +13,7 @@ import io.github.rowena151.endoverhaul.prey.Scutter;
 import io.github.rowena151.endoverhaul.prey.Shardmole;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
+import io.github.rowena151.endoverhaul.registry.ModVaulters;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -46,6 +50,26 @@ public class PreyGameTests {
             h.assertFalse(s.curled(), "it never unrolled");
             h.succeed();
         });
+    }
+
+    /** Food held out counts for more than its owner: it comes, though nobody sneaks. */
+    private static void comesFor(GameTestHelper h, Item food) {
+        floor(h);
+        var p = TestPlayers.survivor(h, new Vec3(0.5, 1, 0.5));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(food));
+        Scutter s = h.spawn(ModPrey.SCUTTER.get(), new Vec3(4.5, 1, 4.5));
+        s.setPersistenceRequired();
+        h.succeedWhen(() -> h.assertTrue(s.distanceTo(p) < 2.6, "it keeps " + s.distanceTo(p) + " blocks off its food"));
+    }
+
+    @GameTest(template = "empty5", batch = "scutterfruit", timeoutTicks = 200)
+    public static void aScutterComesToAChorusFruitHeldOut(GameTestHelper h) {
+        comesFor(h, Items.CHORUS_FRUIT);
+    }
+
+    @GameTest(template = "empty5", batch = "scutterhusk", timeoutTicks = 200)
+    public static void aScutterComesToAHuskHeldOut(GameTestHelper h) {
+        comesFor(h, ModVaulters.VAULTER_HUSK.get());
     }
 
     @GameTest(template = "empty5", batch = "prey")

@@ -423,8 +423,11 @@ public class BoneShoalsGameTests {
         ServerPlayer p = player(h, new Vec3(6.5, 1, 2.5));
         p.setShiftKeyDown(true);
         Knucklebone k = out(h, -0.5, 2.5, Knucklebone.House.KNUCKLE);
+        // a fence: off after a pastime it could drop over the floor's edge, out of sight of them
+        for (int i = -3; i < 8; i++) for (int y = 1; y < 4; y++) for (BlockPos q : java.util.List.of(new BlockPos(i, y, -3), new BlockPos(i, y, 7), new BlockPos(-3, y, i), new BlockPos(7, y, i))) h.setBlock(q, Blocks.STONE);
         h.succeedWhen(() -> {
-            h.assertTrue(k.company().visiting() && Math.hypot(k.getX() - p.getX(), k.getZ() - p.getZ()) < 2.2, "it keeps away: " + k.distanceTo(p) + ", shut " + k.shut());
+            h.assertTrue(k.company().visiting() && Math.hypot(k.getX() - p.getX(), k.getZ() - p.getZ()) < 2.2, "it keeps away: " + k.distanceTo(p) + ", shut " + k.shut() + ", " + k.company().about() + ", from " + h.relativeVec(k.position()) + ", doing "
+                    + k.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList() + ", pastime " + io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(k));
             p.discard();
             k.discard();
         });
