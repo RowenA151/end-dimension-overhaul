@@ -301,6 +301,8 @@ down, and the deep has been living off it since. The design is Claude's (Rowen l
   - A **Seam Crawler** within `seamRange` 5 makes it hide. The Crawler has seen that bone walk: it drums on it with its forelegs, listens, drums again, and gives up (`Encounters`, "prod").
     Films: `scripts/film.sh crabs meet-prod`.
 - **Its look**: a pale grey haze of bone dust in place of the deep's teal (`fogColor`), white flecks sinking. Sounds and music: docs/16.
+- Few Endermen (2026-12-26): the biome's own `spawn_costs`, as in vanilla's Warped Forest, keep their natural spawns apart, so the Knucklebones stand out:
+  about 4 near a player instead of 16, against one to three Knucklebones (`deepwatch`, four places). A data pack can change it.
 - Tests: `DragonfallTest`, `BoneShoalsGameTests`, smoke `Deep: Bone Shoals`, tour `bones`. Textures: `scripts/bone-shoals-textures.py`.
 
 ## The Hanging Waters (2026-12-22, Rowen: "levitating water that sticks to the bottom of a lot of these islands ... lanes of water are connected to each other. And beneath that is the void")
