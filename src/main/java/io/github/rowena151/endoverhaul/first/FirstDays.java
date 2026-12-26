@@ -556,10 +556,14 @@ public final class FirstDays {
         protected boolean ready(ServerLevel sl) {
             WellHeartBlockEntity heart = f.heart();
             if (heart == null || f.hurriedAway(getClass()) || f.carried() > 0) return false;
-            Player p = sl.getNearestPlayer(f, FirstDaysConfig.greetRange());
-            if (p == null || p.isSpectator() || !f.hasLineOfSight(p)) return false;
-            tier = heart.regard(p.getUUID(), sl.getGameTime());
-            if (tier != Regard.Tier.WRONGED && !heart.greets(p.getUUID(), sl.getGameTime())) return false;
+            double range = FirstDaysConfig.greetRange();
+            long now = sl.getGameTime();
+            // the nearest it has not greeted yet: one it knows already, standing nearer, keeps nobody from a greeting
+            Player p = sl.getNearestPlayer(f.getX(), f.getY(), f.getZ(), range, e -> e.closerThan(f, range) && !e.isSpectator()
+                    && (heart.regard(e.getUUID(), now) == Regard.Tier.WRONGED || heart.wouldGreet(e.getUUID(), now)) && f.hasLineOfSight(e));
+            if (p == null) return false;
+            tier = heart.regard(p.getUUID(), now);
+            if (tier != Regard.Tier.WRONGED && !heart.greets(p.getUUID(), now)) return false;
             player = p;
             return true;
         }

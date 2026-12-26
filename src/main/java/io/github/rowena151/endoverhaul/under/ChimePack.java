@@ -641,8 +641,9 @@ final class ChimePack {
     private void look() {
         double range = CrawlerCombatConfig.noticeRange();
         if (range <= 0 || !free()) return;
-        Player p = me.level().getNearestPlayer(me, range);
-        if (p == null || !SeamCrawler.fair(p) || p.isInvisible() || !me.hasLineOfSight(p)) return;
+        Player p = me.level().getNearestPlayer(me.getX(), me.getY(), me.getZ(), range,
+                e -> e instanceof Player q && q.closerThan(me, range) && SeamCrawler.fair(q) && !q.isInvisible() && me.hasLineOfSight(q));
+        if (p == null) return;
         boolean fresh = me.tickCount - sawPlayer > CrawlerCombatConfig.noticeAgain();
         sawPlayer = me.tickCount;
         if (fresh && !join(p)) notice(p);

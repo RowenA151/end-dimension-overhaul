@@ -1,5 +1,8 @@
 package io.github.rowena151.endoverhaul.under;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LevelReader;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.sounds.SoundEvents;
@@ -35,5 +38,11 @@ public class VoidTearsCauldron extends LayeredCauldronBlock {
 
     public VoidTearsCauldron(BlockBehaviour.Properties props) {
         super(Biome.Precipitation.NONE, INTERACTIONS, props);
+    }
+
+    /** A plain cauldron, as for water in one: it has no item of its own. */
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+        return new ItemStack(Items.CAULDRON);
     }
 }

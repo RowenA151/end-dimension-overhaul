@@ -51,6 +51,21 @@ public class HollowGameTests {
         });
     }
 
+    /** Of two who stand by, the nearer behind a wall: the one who sees it is still the witness. */
+    @GameTest(template = "empty5", batch = "hollow")
+    public static void aFriendBehindAWallHidesNoFadingHollow(GameTestHelper h) {
+        TestPlayers.survivor(h, new Vec3(0.5, 1, 0.5));
+        ServerPlayer near = TestPlayers.survivor(h, new Vec3(4.5, 1, 2.5));
+        for (int y = 1; y <= 4; y++) for (int z = 1; z <= 3; z++) h.setBlock(new BlockPos(3, y, z), net.minecraft.world.level.block.Blocks.END_STONE);
+        Hollow x = hollow(h, AT);
+        h.assertTrue(!near.hasLineOfSight(x), "the wall hides nothing");
+        x.setFade(0.9999F);
+        h.succeedWhen(() -> {
+            h.assertTrue(x.isRemoved(), "the Hollow has not faded");
+            h.assertTrue(h.getEntities(EntityType.ITEM, AT, 4).stream().map(ItemEntity::getItem).anyMatch(s -> s.is(Items.ECHO_SHARD)), "no Echo Shard was left");
+        });
+    }
+
     @GameTest(template = "empty5", batch = "hollow")
     public static void killingAHollowGivesNothing(GameTestHelper h) {
         ServerPlayer p = player(h);

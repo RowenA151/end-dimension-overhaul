@@ -1,5 +1,8 @@
 package io.github.rowena151.endoverhaul.under;
 
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.sounds.SoundSource;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.fluid.VoidTearsBlock;
 import io.github.rowena151.endoverhaul.pond.TearCube;
@@ -46,11 +49,11 @@ public class WeepingStoneBlock extends Block {
             BlockState s = level.getBlockState(m);
             if (s.isAir()) continue;
             if (s.is(Blocks.CAULDRON)) {
-                level.setBlockAndUpdate(m, ModUnder.VOID_TEARS_CAULDRON.get().defaultBlockState());
+                fill(level, m.immutable(), ModUnder.VOID_TEARS_CAULDRON.get().defaultBlockState());
                 return m.immutable();
             }
             if (s.is(ModUnder.VOID_TEARS_CAULDRON.get())) {
-                if (s.getValue(LayeredCauldronBlock.LEVEL) < 3) level.setBlockAndUpdate(m, s.cycle(LayeredCauldronBlock.LEVEL));
+                if (s.getValue(LayeredCauldronBlock.LEVEL) < 3) fill(level, m.immutable(), s.cycle(LayeredCauldronBlock.LEVEL));
                 return m.immutable();
             }
             if (s.getBlock() instanceof VoidTearsBlock && VoidTearsBlock.shallow(level, m)) {
@@ -60,6 +63,13 @@ public class WeepingStoneBlock extends Block {
             return null;
         }
         return null;
+    }
+
+    /** A drop lands in a cauldron: heard, and felt by a Sculk Sensor, as dripstone's is. */
+    private static void fill(ServerLevel level, BlockPos pot, BlockState now) {
+        level.setBlockAndUpdate(pot, now);
+        level.gameEvent(GameEvent.BLOCK_CHANGE, pot, GameEvent.Context.of(now));
+        level.playSound(null, pot, ModSounds.VOID_TEARS_DRIP.get(), SoundSource.BLOCKS, 1.0F, 0.9F + level.random.nextFloat() * 0.2F);
     }
 
     /** A brood pool: a grown cube resting in it buds a tiny one, while few cubes are near. */
@@ -79,7 +89,7 @@ public class WeepingStoneBlock extends Block {
         bud.setMergeCooldown(io.github.rowena151.endoverhaul.config.TearCubeConfig.budJoinTicks()); // or its parent takes it straight back in
         level.addFreshEntity(bud);
         level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_SPRAY.get(), bud.getX(), pool.getY() + 0.95, bud.getZ(), 10, 0.25, 0.05, 0.25, 0.06);
-        bud.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_JUMP.get(), 0.6F, 1.5F);
+        bud.playSound(ModSounds.TEAR_CUBE_JUMP.get(), 0.6F, 1.5F);
         return bud;
     }
 

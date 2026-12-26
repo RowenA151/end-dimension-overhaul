@@ -355,6 +355,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BREACH_STRAIN = reg("block.deep_breach.strain");
     public static final DeferredHolder<SoundEvent, SoundEvent> BREACH_BLOW = reg("block.deep_breach.blow");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_TEARS_POUR = reg("block.void_tears.pour");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOID_TEARS_DRIP = reg("block.void_tears.drip");
 
     // 2026-12-22: a bed and far-off sounds for every biome that had none of its own (scripts/world-sounds.py).
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WASTES_LOOP = reg("ambient.wastes.loop");
