@@ -2336,7 +2336,7 @@
   "message.endoverhaul.sky.veil_catch": "The Starveil catches your fall",
   "message.endoverhaul.sky.opened": "The sky is open: the dragon's chain no longer pulls you down from over the Starveil. Breath Thermals rise by the Roosts of dragons that still live.",
   "message.endoverhaul.sky.chained": "The dragon's chain holds you under the Starveil",
-  "message.endoverhaul.sky.nest_empty": "No Elder Wyrm answers. None lives by this nest now",
+  "message.endoverhaul.sky.nest_empty": "No Elder Wyrm answers. None is free to come now",
   "message.endoverhaul.sky.nest_more": "The nest wants %s Dragon Scales",
   "message.endoverhaul.sky.nest_taken": "An Elder Wyrm answers the nest: it will carry you for a day",
   "biome.endoverhaul.high_roost": "High Roost",
