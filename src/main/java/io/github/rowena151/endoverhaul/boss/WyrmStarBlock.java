@@ -11,7 +11,9 @@ import io.github.rowena151.endoverhaul.registry.ModBosses;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -51,6 +53,10 @@ public class WyrmStarBlock extends BossBlock {
     private static final ResourceLocation FLIES = EndOverhaul.id("wyrm_star");
     /** Who can fly because of one, and since which tick nobody has said so. */
     private static final Map<UUID, Integer> LIFTED = new HashMap<>();
+    /** How long its Slow Falling is, in ticks: about 195 blocks. From higher up it starts over at half its time. */
+    private static final int SLOW = 400;
+    /** Who comes down from a star's reach and hasn't landed yet. */
+    private static final Set<UUID> FALLING = new HashSet<>();
 
     public WyrmStarBlock(Properties properties) {
         super(properties);
@@ -59,7 +65,11 @@ public class WyrmStarBlock extends BossBlock {
     static void register() {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             int now = e.getServer().getTickCount();
-            if (now % 5 != 0 || LIFTED.isEmpty()) return;
+            if (now % 5 != 0) return;
+            FALLING.removeIf(id -> {
+                ServerPlayer p = e.getServer().getPlayerList().getPlayer(id);
+                return p == null || !keepSlow(p);
+            });
             LIFTED.entrySet().removeIf(l -> {
                 if (now - l.getValue() <= LASTS && now >= l.getValue()) return false;
                 ServerPlayer p = e.getServer().getPlayerList().getPlayer(l.getKey());
@@ -67,8 +77,14 @@ public class WyrmStarBlock extends BossBlock {
                 return true;
             });
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> LIFTED.remove(e.getEntity().getUUID()));
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> LIFTED.clear());
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            LIFTED.remove(e.getEntity().getUUID());
+            FALLING.remove(e.getEntity().getUUID());
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
+            LIFTED.clear();
+            FALLING.clear();
+        });
     }
 
     @Override
@@ -131,8 +147,21 @@ public class WyrmStarBlock extends BossBlock {
             p.onUpdateAbilities();
         }
         if (!flew || p.getAbilities().flying) return;
-        p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 400, 0, false, false, true));
+        slow(p);
+        FALLING.add(p.getUUID());
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.WYRM_STAR_LEAVE.get(), SoundSource.BLOCKS, 0.6F, 1);
+    }
+
+    private static void slow(ServerPlayer p) {
+        p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, SLOW, 0, false, false, true));
+    }
+
+    /** Still on the way down: the Slow Falling lasts until they land, however high they were. False once it is over. */
+    private static boolean keepSlow(ServerPlayer p) {
+        var left = p.getEffect(MobEffects.SLOW_FALLING);
+        if (left == null || !p.isAlive() || p.onGround() || p.isInWater() || p.isPassenger() || p.isFallFlying() || p.getAbilities().flying) return false;
+        if (left.endsWithin(SLOW / 2)) slow(p);
+        return true;
     }
 
     /** Whether {@code p} flies by a star's leave. */
