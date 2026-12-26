@@ -621,7 +621,8 @@ public class MobUsesGameTests {
             int n = s.remembered();
             h.assertTrue(n > 0 && h.getEntities(EntityType.ITEM).isEmpty(), "gathered " + n);
             s.hurt(h.getLevel().damageSources().genericKill(), 1000);
-            int dropped = h.getEntities(EntityType.ITEM).stream().mapToInt(i -> i.getItem().getCount()).sum();
+            // the Purpur Blocks are its own, not the yard's
+            int dropped = h.getEntities(EntityType.ITEM).stream().filter(i -> !i.getItem().is(Items.PURPUR_BLOCK)).mapToInt(i -> i.getItem().getCount()).sum();
             h.assertTrue(dropped == n || dropped == n - 1, "it died with " + n + " blocks and " + dropped + " fell"); // glass never drops
             h.succeed();
         });
