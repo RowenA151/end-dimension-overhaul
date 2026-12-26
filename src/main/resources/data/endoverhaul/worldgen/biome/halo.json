@@ -14,7 +14,7 @@
     },
     "particle": {
       "options": {
-        "type": "minecraft:end_rod"
+        "type": "endoverhaul:star_mote"
       },
       "probability": 0.0012
     },

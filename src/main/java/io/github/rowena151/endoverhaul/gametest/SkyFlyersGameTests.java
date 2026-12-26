@@ -166,6 +166,7 @@ public class SkyFlyersGameTests {
         inOpenSky(h, () -> {
             List<Skyfish> school = keep(Skyfish.place(h.getLevel(), Skyfish.type(Skyfish.Species.SKYRAY), Skyfish.Species.SKYRAY, h.absoluteVec(new Vec3(2.5, 40, 2.5)), 8));
             Skyfish a = school.get(1), b = school.get(3);
+            for (Skyfish f : List.of(a, b)) f.setBaby(false); // some of a school are young, and those don't play it
             int[] close = {0};
             double[] far = {0};
             h.runAfterDelay(100, () -> io.github.rowena151.endoverhaul.alive.Encounters.ask(a, "trail", b));
