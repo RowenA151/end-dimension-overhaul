@@ -1392,8 +1392,8 @@
       "endoverhaul:entity/seam_crawler/hurt4"
     ]
   },
-  "entity.seam_crawler.startle": {
-    "subtitle": "subtitles.endoverhaul.entity.seam_crawler.startle",
+  "entity.seam_crawler.yelp": {
+    "subtitle": "subtitles.endoverhaul.entity.seam_crawler.yelp",
     "sounds": [
       "endoverhaul:entity/seam_crawler/hurt1",
       "endoverhaul:entity/seam_crawler/hurt2",
@@ -12176,8 +12176,8 @@
       "endoverhaul:entity/knucklebone/hurt4"
     ]
   },
-  "entity.knucklebone.startle": {
-    "subtitle": "subtitles.endoverhaul.entity.knucklebone.startle",
+  "entity.knucklebone.yelp": {
+    "subtitle": "subtitles.endoverhaul.entity.knucklebone.yelp",
     "sounds": [
       "endoverhaul:entity/knucklebone/hurt1",
       "endoverhaul:entity/knucklebone/hurt2",
@@ -13267,6 +13267,15 @@
       "endoverhaul:entity/storm_shardmole/hurt4"
     ]
   },
+  "entity.storm_shardmole.squeak": {
+    "subtitle": "subtitles.endoverhaul.entity.storm_shardmole.squeak",
+    "sounds": [
+      "endoverhaul:entity/storm_shardmole/hurt1",
+      "endoverhaul:entity/storm_shardmole/hurt2",
+      "endoverhaul:entity/storm_shardmole/hurt3",
+      "endoverhaul:entity/storm_shardmole/hurt4"
+    ]
+  },
   "entity.storm_shardmole.death": {
     "subtitle": "subtitles.endoverhaul.entity.storm_shardmole.death",
     "sounds": [
@@ -13444,6 +13453,15 @@
   },
   "entity.eggshell_knucklebone.hurt": {
     "subtitle": "subtitles.endoverhaul.entity.eggshell_knucklebone.hurt",
+    "sounds": [
+      "endoverhaul:entity/eggshell_knucklebone/hurt1",
+      "endoverhaul:entity/eggshell_knucklebone/hurt2",
+      "endoverhaul:entity/eggshell_knucklebone/hurt3",
+      "endoverhaul:entity/eggshell_knucklebone/hurt4"
+    ]
+  },
+  "entity.eggshell_knucklebone.yelp": {
+    "subtitle": "subtitles.endoverhaul.entity.eggshell_knucklebone.yelp",
     "sounds": [
       "endoverhaul:entity/eggshell_knucklebone/hurt1",
       "endoverhaul:entity/eggshell_knucklebone/hurt2",

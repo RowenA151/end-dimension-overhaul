@@ -3317,11 +3317,13 @@ SOUNDS.update({k: (db, takes, None, fn) for k, (db, takes, fn) in LONG.items()})
 # The same takes under another name, for a creature that is startled or knocked on and not hurt: only the subtitle differs.
 SAME = {
     "chorus_crawler.squeak": ("chorus_crawler.hurt", "Chorus Crawler squeaks"),
-    "seam_crawler.startle": ("seam_crawler.hurt", "Seam Crawler starts back"),
+    "seam_crawler.yelp": ("seam_crawler.hurt", "Seam Crawler starts back"),
     "shardmole.squeak": ("shardmole.hurt", "Shardmole squeaks"),
     "stilled.flinch": ("stilled.hurt", "Stilled flinches"),
     "shellward.knock": ("shellward.hurt_shut", "Shellward's shell knocks"),
-    "knucklebone.startle": ("knucklebone.hurt", "Knucklebone starts back"),
+    "knucklebone.yelp": ("knucklebone.hurt", "Knucklebone starts back"),
+    "storm_shardmole.squeak": ("storm_shardmole.hurt", "Storm Shardmole squeaks"),  # variants: variant/Voice looks for these
+    "eggshell_knucklebone.yelp": ("eggshell_knucklebone.hurt", "Eggshell Knucklebone starts back"),
 }
 
 

@@ -913,7 +913,7 @@ public final class Encounters {
         if (n == 108 && me.onGround()) {
             Vec3 off = me.position().subtract(o.position()).multiply(1, 0, 1).normalize().scale(0.5);
             me.setDeltaMovement(off.x, me.getDeltaMovement().y, off.z);
-            me.playSound(ModSounds.SEAM_CRAWLER_STARTLE.get(), 0.5F, 1.4F);
+            me.playSound(ModSounds.SEAM_CRAWLER_YELP.get(), 0.5F, 1.4F);
         }
         if (n == 116 && me.level() instanceof ServerLevel level)
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, me.getBlockStateOn()), me.getX(), me.getY() + 0.1, me.getZ(), 14, 0.5, 0.05, 0.5, 0.08);
