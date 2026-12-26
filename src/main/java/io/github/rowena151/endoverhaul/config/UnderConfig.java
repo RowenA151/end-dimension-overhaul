@@ -322,6 +322,7 @@ public final class UnderConfig {
     static final Map<EndZones.Zone, Double> GROTTO_CHANCE = Map.of(EndZones.Zone.WASTES, 0.36, EndZones.Zone.FEN, 0.85, EndZones.Zone.DEEP, 0.85, EndZones.Zone.SHELF, 0.45, EndZones.Zone.MARGIN, 0.6);
     private static ModConfigSpec.IntValue G_TERRACES_MIN, G_TERRACES_MAX, G_STALACTITES_MIN, G_STALACTITES_MAX, G_STALACTITE_LEN, G_FROGS_MIN, G_FROGS_MAX,
             G_DRIP_REACH, G_BROOD_CAP, G_BROOD_RANGE, G_SEALED_DEPTH;
+    private static ModConfigSpec.IntValue G_DRIP_GAP;
     private static ModConfigSpec.DoubleValue G_POOL_GLOW, G_POOL_GLOW_QUIET, G_RIM_WEEPING, G_FROGLIGHT_ALIVE, G_FROGLIGHT_QUIET, G_DRIP, G_DRIP_SOUND, G_DRIP_QUIET, G_BROOD, G_ALIVE_POTENTIAL;
 
     private static ModConfigSpec.IntValue G_PILLARS_MIN, G_PILLARS_MAX;
@@ -361,6 +362,7 @@ public final class UnderConfig {
         G_FROGS_MAX = b.comment("Most Tear Frogs set in a grotto at world gen.").defineInRange("frogsMax", 4, 0, 16);
         G_DRIP = b.comment("Chance per random tick a Weeping Stone drips a level of Void Tears into a cauldron below (about one bottle per 7-8 minutes).").defineInRange("dripChance", 0.15, 0.0, 1.0);
         G_DRIP_SOUND = b.comment("Share of the Void Tears falling close by that are heard to land.").defineInRange("dripSoundShare", 0.33, 0.0, 1.0);
+        G_DRIP_GAP = b.comment("Longest wait between one heard drip and the next, ticks: each wait is drawn anew, from a sixth of it up. 0: no wait.").defineInRange("dripSoundGap", 18, 0, 200);
         G_DRIP_QUIET = b.comment("The drip chance where the dragons above are gone, as a share of dripChance.").defineInRange("dripQuietShare", 0.25, 0.0, 1.0);
         G_DRIP_REACH = b.comment("Blocks under a Weeping Stone a cauldron or a brood pool may be.").defineInRange("dripReach", 10, 1, 32);
         G_BROOD = b.comment("Chance per random tick a drip into a one-deep tear pool with a size-2-or-bigger Tear Cube in it buds a tiny cube (brood pool).").defineInRange("broodChance", 0.25, 0.0, 1.0);
@@ -397,6 +399,7 @@ public final class UnderConfig {
     public static int grottoFrogsMax() { return Math.max(grottoFrogsMin(), get(G_FROGS_MAX, 4)); }
     public static double weepingDripChance() { return get(G_DRIP, 0.15); }
     public static double tearDripSoundShare() { return get(G_DRIP_SOUND, 0.33); }
+    public static int tearDripSoundGap() { return get(G_DRIP_GAP, 18); }
     public static double weepingDripQuietShare() { return get(G_DRIP_QUIET, 0.25); }
     public static int weepingDripReach() { return get(G_DRIP_REACH, 10); }
     public static double broodChance() { return get(G_BROOD, 0.25); }
