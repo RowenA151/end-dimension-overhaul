@@ -717,6 +717,12 @@ public class WellHeartBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** Whether the First here would greet {@code player} now; only asks. */
+    public boolean wouldGreet(java.util.UUID player, long now) {
+        Long at = greeted.get(player);
+        return at == null || at > now || now - at >= io.github.rowena151.endoverhaul.config.FirstDaysConfig.greetCooldownTicks();
+    }
+
     /** Whether the First here greet {@code player} now; if so, not again for a while. */
     public boolean greets(java.util.UUID player, long now) {
         long every = io.github.rowena151.endoverhaul.config.FirstDaysConfig.greetCooldownTicks();

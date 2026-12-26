@@ -112,6 +112,19 @@ public class TheGatheredGameTests {
         });
     }
 
+    /** Getting up, it turns on the nearest it may fight: not on nobody because a friend in creative stands nearer. */
+    @GameTest(template = "empty27", batch = "the_gathered_friend")
+    public static void aCreativeFriendHidesNobodyFromIt(GameTestHelper h) {
+        ServerPlayer friend = TestPlayers.survivor(h, new Vec3(13.5, 1, 16.5));
+        friend.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        ServerPlayer p = tough(h, new Vec3(13.5, 1, 22.5));
+        TheGathered g = gathered(h);
+        g.arrive();
+        h.assertTrue(g.getTarget() == p, "it turned on " + g.getTarget());
+        g.discard();
+        h.succeed();
+    }
+
     private static List<TheGathered> find(GameTestHelper h) {
         return h.getLevel().getEntitiesOfClass(TheGathered.class, h.getBounds().inflate(4));
     }

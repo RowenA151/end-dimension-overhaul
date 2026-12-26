@@ -253,8 +253,8 @@ public final class Mind {
     Player intruder() {
         int r = MobLifeConfig.wakeRange();
         if (r <= 0) return null;
-        Player p = mob.level().getNearestPlayer(mob, r);
-        return p == null || p.isSpectator() || p.isDiscrete() && p.distanceToSqr(mob) > 1.5 * 1.5 ? null : p;
+        return mob.level().getNearestPlayer(mob.getX(), mob.getY(), mob.getZ(), r,
+                e -> !e.isSpectator() && (!e.isDiscrete() || e.distanceToSqr(mob) <= 1.5 * 1.5));
     }
 
     /** The owner of a tame one is no stranger to it. */
