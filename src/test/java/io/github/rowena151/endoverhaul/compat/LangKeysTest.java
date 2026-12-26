@@ -47,6 +47,15 @@ class LangKeysTest {
         assertTrue(bad.isEmpty(), "too long for one line: " + bad);
     }
 
+    /** A message or a tooltip of one sentence ends without a period, as Minecraft's do on the action bar. */
+    @Test
+    void oneSentenceEndsWithoutAPeriod() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        List<String> bad = lang.keySet().stream().filter(k -> k.startsWith("message.endoverhaul.") || k.startsWith("tooltip.endoverhaul."))
+                .filter(k -> lang.get(k).getAsString().matches("[^.]*\\.")).toList();
+        assertTrue(bad.isEmpty(), "one sentence, so no period: " + bad);
+    }
+
     /** One word for one thing, and Minecraft's own: Sneak, Use, and American spelling. */
     @Test
     void theWordsAreMinecrafts() throws IOException {
