@@ -435,6 +435,9 @@ public final class YoungDragonGameTests {
         p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(16.5, 21, 16.5))); // 20 off; it lands within 8 blocks and swings 2 wide: past the test's edge the world may not tick, and it would hang there
         d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));
         d.sit(4000);
+        h.onEachTick(() -> {
+            if (d.mode() == YoungDragon.PERCH_MODE) io.github.rowena151.endoverhaul.alive.antic.GreatPastimes.drop(d); // no stroll first: it would set off late, or from outside the test
+        });
         h.succeedWhen(() -> {
             h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && d.distanceTo(p) < 12, "mode " + d.mode() + ", " + d.distanceTo(p) + " off");
             d.discard();

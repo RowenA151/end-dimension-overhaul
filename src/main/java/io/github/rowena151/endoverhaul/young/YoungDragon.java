@@ -615,11 +615,13 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         double speed = YoungDragonConfig.speed() * Math.min(1, 0.3 + to.length() / 16);
         double flat = to.horizontalDistance();
         if (flat > 0.75) {
-            // each block of the way as wide as its body, so not even a thin wall or a trunk at its wing is missed
-            Vec3 on = to.multiply(1, 0, 1).scale(1 / flat), side = new Vec3(-on.z, 0, on.x).scale(getBbWidth() / 2);
+            // each block of the way as wide as its body, so not even a thin wall or a trunk at its wing is missed: slantwise it is its corners that reach farthest
+            Vec3 on = to.multiply(1, 0, 1).scale(1 / flat), side = new Vec3(-on.z, 0, on.x);
+            double half = getBbWidth() / 2 * (Math.abs(on.x) + Math.abs(on.z));
+            int steps = Mth.ceil(half);
             double over = perchSpot.y;
             for (int i = 0; i <= LOOK_AHEAD && i < flat + 1; i++)
-                for (int w = -1; w <= 1; w++) over = Math.max(over, surface(position().add(on.scale(i)).add(side.scale(w))));
+                for (int w = -steps; w <= steps; w++) over = Math.max(over, surface(position().add(on.scale(i)).add(side.scale(half * w / steps))));
             double climb = over + APPROACH - getY();
             if (climb > 1 && verticalCollision && !verticalCollisionBelow) backOut = BACK_OUT;
             // up before on: it must be over what is in its way by the time it gets there
