@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.fx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 
 /** Motes that hang in the air belong round whoever looks at them, not on their eyes, where one is a flat white blob over the view. */
 public final class Motes {
@@ -15,6 +16,13 @@ public final class Motes {
     public static boolean room(Level level, double x, double y, double z) {
         if (!level.getBlockState(BlockPos.containing(x, y, z)).isAir()) return false;
         for (Player p : level.players()) if (p.getEyePosition().distanceToSqr(x, y, z) < CLEAR * CLEAR) return false;
+        return true;
+    }
+
+    /** Whether a mote may begin anywhere in the block at {@code pos} without being right before somebody's eyes. */
+    public static boolean clear(Level level, BlockPos pos) {
+        AABB block = new AABB(pos);
+        for (Player p : level.players()) if (block.distanceToSqr(p.getEyePosition()) < CLEAR * CLEAR) return false;
         return true;
     }
 
