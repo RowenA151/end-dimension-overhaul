@@ -236,7 +236,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
         return new Vec3(t.x, t.y, t.z);
     }
 
-    /** Server: whether nothing solid lies within {@code elderWyrmSafety.edgeDrop} blocks under it (or the world ends first). */
+    /** Server: whether neither ground nor water lies within {@code elderWyrmSafety.edgeDrop} blocks under it (or the world ends first). */
     public boolean overVoid(ServerLevel level) {
         BlockPos at = blockPosition();
         int drop = ElderWyrmSafetyConfig.edgeDrop();
@@ -244,7 +244,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
             BlockPos q = at.below(i);
             if (q.getY() < level.getMinBuildHeight()) return true;
             if (!level.hasChunkAt(q)) return false; // unknown ground: never guess the void
-            if (!level.getBlockState(q).getCollisionShape(level, q).isEmpty()) return false;
+            if (!level.getBlockState(q).getCollisionShape(level, q).isEmpty() || level.getFluidState(q).is(net.minecraft.tags.FluidTags.WATER)) return false; // water bears it up
         }
         return true;
     }
@@ -486,9 +486,17 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
         calculateEntityAnimation(false);
     }
 
-    /** Where it may not fly it sinks no faster than landSpeed, and never carries a fall. */
+    /** How deep it lies in water that bears it up, in blocks: its rider's head stays out. */
+    private static final double FLOATS = 0.5;
+
+    /** Where it may not fly it sinks no faster than landSpeed, and never carries a fall. Water bears it up: it swims with its rider, and neither drowns. */
     private void settle() {
         Vec3 v = getDeltaMovement();
+        if (getFluidHeight(net.minecraft.tags.FluidTags.WATER) > FLOATS) {
+            if (v.y < 0.12) setDeltaMovement(v.x, Math.min(0.12, v.y + 0.05), v.z);
+            resetFallDistance();
+            return;
+        }
         double land = entityData.get(DATA_TUNE_B).x;
         if (v.y < -land) setDeltaMovement(v.x, -land, v.z);
         resetFallDistance();
