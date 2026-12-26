@@ -136,6 +136,7 @@ public final class SkyStorms {
 
     /** Adds the banks of {@code p} in view to {@code out}: about the {@code most} nearest. */
     private static void look(List<Seen> out, RenderLevelStageEvent e, Vec3 cam, float limit, double time, SkyBanks.Params p, int most, double finer, Sight sight, long now) {
+        if (most <= 0) return;
         List<SkyBanks.Bank> banks = SkyBanks.near(cam.x, cam.z, limit, time, p);
         banks.sort(Comparator.comparingDouble(b -> cam.distanceToSqr(b.x(), b.y(), b.z())));
         // Past the most that are drawn, sight ends at the first bank left out, so the cut is a soft fade, never a pop.
