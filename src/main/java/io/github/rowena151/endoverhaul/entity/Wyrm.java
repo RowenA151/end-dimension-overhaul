@@ -1336,6 +1336,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     private final DyingFall dying = new DyingFall();
 
     @Override
+    protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {
+        io.github.rowena151.endoverhaul.skylife.SkyHold.loot(this, () -> super.dropAllDeathLoot(level, source));
+    }
+
+    @Override
     protected void tickDeath() {
         deathTime++;
         if (!level().isClientSide && !isRemoved() && dying.tick(this, DEATH_TICKS)) {
