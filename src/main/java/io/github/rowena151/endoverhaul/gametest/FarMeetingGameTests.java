@@ -153,7 +153,10 @@ public class FarMeetingGameTests {
             opened(wick);
             BooleanSupplier lay = ever(h, cat, "hearth", () -> cat.isLying() && cat.distanceToSqr(wick) < 9);
             h.onEachTick(() -> {
-                if (lay.getAsBoolean()) wick.setPos(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 9.5))); // its light goes on
+                if (!lay.getAsBoolean()) return;
+                // its light goes on, well away from the cat: the two may have strolled anywhere before
+                double z = h.relativeVec(cat.position()).z > 2.5 ? -3.5 : 8.5;
+                wick.setPos(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, z)));
             });
             meet(h, "hearth", cat, wick, () -> lay.getAsBoolean() && !cat.isLying());
         });
