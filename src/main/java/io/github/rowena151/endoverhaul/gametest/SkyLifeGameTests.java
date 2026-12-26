@@ -569,6 +569,46 @@ public final class SkyLifeGameTests {
         h.succeed();
     }
 
+    /** What a Wyrm killed in the sky leaves lands with the player who killed it, not in the void; elsewhere it falls where it is. */
+    @SuppressWarnings("removal")
+    @GameTest(template = "empty5")
+    public static void aWyrmsLootComesDownWithItsKiller(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END), was = h.getLevel();
+        var p = h.makeMockServerPlayerInLevel();
+        Vec3 stood = p.position(), at = new Vec3(63_000, SkyConfig.biomeBottom() + 20, -63_000);
+        var fell = new java.util.ArrayList<Vec3>();
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingDropsEvent> watch = e -> {
+            if (e.getEntity().getKillCredit() != p) return;
+            e.getDrops().forEach(i -> fell.add(i.position()));
+            e.setCanceled(true);
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingDropsEvent.class, watch);
+        try {
+            p.setServerLevel(end);
+            for (double y : new double[] {at.y, SkyConfig.biomeBottom() - 60}) for (var type : java.util.List.of(io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get(), io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get())) {
+                p.setPos(at.x, y, at.z);
+                Vec3 there = p.position().add(30, 5, 0), want = y == at.y ? p.position() : there;
+                net.minecraft.world.entity.LivingEntity w = null;
+                fell.clear();
+                for (int i = 0; i < 60 && fell.isEmpty(); i++) { // a Wyrm's drops come by chance
+                    w = type.create(end);
+                    w.setPos(there);
+                    w.skipDropExperience();
+                    w.setLastHurtByPlayer(p);
+                    w.die(end.damageSources().playerAttack(p));
+                }
+                h.assertTrue(!fell.isEmpty() && fell.stream().allMatch(v -> v.distanceTo(want) < 6), type + " at height " + y + " dropped at " + fell + ", not near " + want);
+                h.assertTrue(w.position().equals(there), type + " itself was moved to " + w.position());
+            }
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(watch);
+            p.setServerLevel(was);
+            p.setPos(stood);
+            was.getServer().getPlayerList().remove(p);
+        }
+        h.succeed();
+    }
+
     /** Dragons and Wyrms in every sky biome; Elder Wyrms over the Roost and the Cradle; Wyrms thickest in the Cradle. */
     @GameTest(template = "empty5")
     public static void everySkyBiomeHasItsDragons(GameTestHelper h) {

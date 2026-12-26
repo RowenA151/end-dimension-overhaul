@@ -1031,6 +1031,11 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
     private final io.github.rowena151.endoverhaul.entity.DyingFall dying = new io.github.rowena151.endoverhaul.entity.DyingFall();
 
     @Override
+    protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {
+        io.github.rowena151.endoverhaul.skylife.SkyHold.loot(this, () -> super.dropAllDeathLoot(level, source));
+    }
+
+    @Override
     protected void tickDeath() {
         // Its rider would go on steering the body from their own game: they come off, floating down (removePassenger).
         if (deathTime == 0 && !level().isClientSide) ejectPassengers();
