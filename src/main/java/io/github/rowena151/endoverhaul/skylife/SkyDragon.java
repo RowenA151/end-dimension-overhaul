@@ -1738,10 +1738,7 @@ public class SkyDragon extends PathfinderMob implements HomeTie.Dweller, FlyingA
         }
         for (Player p : level.players())
             if (p == killer || p.distanceToSqr(this) < Mth.square((double) SkyLifeConfig.despawnDistance())) p.getPersistentData().putLong(SLAIN, level.getGameTime());
-        Vec3 here = position();
-        setPos(killer.position());
-        super.dropAllDeathLoot(level, source);
-        setPos(here);
+        SkyHold.lootTo(killer, this, () -> super.dropAllDeathLoot(level, source));
     }
 
     /** Ticks it lies dying: long enough to see it fall, not vanilla's one second. */
