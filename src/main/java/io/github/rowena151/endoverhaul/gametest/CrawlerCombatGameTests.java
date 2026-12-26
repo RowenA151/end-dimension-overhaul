@@ -413,7 +413,7 @@ public final class CrawlerCombatGameTests {
         try {
             ChainboundCrawler c = BoundCocoonBlock.hatch(h.getLevel(), h.absolutePos(at));
             h.assertTrue(c != null, "nothing came out");
-            h.assertFalse(c.isInWall(), "it hatched into the wall");
+            h.assertTrue(h.getLevel().noCollision(c, c.getBoundingBox().deflate(0.05, 0.01, 0.05)), "it hatched into the wall");
             c.discard();
         } finally {
             rule.set(was, h.getLevel().getServer());
@@ -434,5 +434,31 @@ public final class CrawlerCombatGameTests {
             for (var d : net.minecraft.core.Direction.values()) h.assertTrue(state.isFaceSturdy(h.getLevel(), abs, d), b + " holds nothing on its " + d + " face");
         }
         h.succeed();
+    }
+
+    /** Crawlers live in cracks: a passage one block wide, narrower than they are, doesn't choke them. Rock over their middle does. */
+    @GameTest(template = "empty5", batch = "crawler_crack", timeoutTicks = 100)
+    public static void aCrawlerInACrackDoesNotChoke(GameTestHelper h) {
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++)
+                for (int y = 0; y <= 2; y++) h.setBlock(new BlockPos(x, y, z), Blocks.END_STONE);
+        java.util.List<SeamCrawler> all = new java.util.ArrayList<>();
+        for (EntityType<? extends SeamCrawler> type : java.util.List.of(ModCaves.SEAM_CRAWLER.get(), ModKeeperCompanions.CHAINBOUND_CRAWLER.get(),
+                ModUnder.CHIME_CRAWLER.get())) {
+            int z = all.size() * 2;
+            for (int x = 1; x <= 3; x++) h.setBlock(new BlockPos(x, 1, z), Blocks.AIR);
+            SeamCrawler c = h.spawn(type, new BlockPos(2, 1, z));
+            c.setNoAi(true);
+            all.add(c);
+        }
+        h.runAfterDelay(40, () -> {
+            for (SeamCrawler c : all) {
+                h.assertTrue(c.getHealth() == c.getMaxHealth(), "it choked in a crack: " + c);
+                BlockPos in = c.blockPosition();
+                h.getLevel().setBlockAndUpdate(in, Blocks.END_STONE.defaultBlockState());
+                h.assertTrue(c.isInWall(), "it doesn't mind being walled in: " + c);
+            }
+            h.succeed();
+        });
     }
 }
