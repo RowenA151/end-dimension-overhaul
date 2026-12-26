@@ -961,6 +961,8 @@ public final class FrayGameTests {
             always.accept(m);
             for (Mob x : m) low[0] = Math.min(low[0], x.getHealth() / Math.max(x.getMaxHealth(), 5)); // it mends again
             if (fought[0] && !Feuds.feuding(m[0]) && over[0] == 0) over[0] = t;
+            // the stare can be broken off (one blinks away, a hit), and then nothing would set them on each other again
+            if (!fought[0] && t % 40 == 0 && !Feuds.squaring(m[0]) && !Feuds.feuding(m[0])) Feuds.square((net.minecraft.world.entity.PathfinderMob) m[0], m[1]);
             fought[0] |= Feuds.feuding(m[0]) && m[0].getTarget() == m[1];
             h.assertTrue(m[0].isAlive() && m[1].isAlive(), "one of them died of it");
             h.assertTrue(fought[0], "they haven't come to blows: " + state(m[0]) + "; " + state(m[1]));

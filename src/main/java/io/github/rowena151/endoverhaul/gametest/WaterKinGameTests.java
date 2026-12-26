@@ -255,21 +255,29 @@ public class WaterKinGameTests {
         h.runAfterDelay(45, () -> {
             for (Bellfish f : b) h.assertTrue(noticed.contains(f), "one took no notice of somebody who comes up: " + f.company().shown() + ", calm " + f.calm() + ", age " + f.tickCount + ", at " + h.relativeVec(f.position()));
             p.discard();
-            for (int i = 0; i < b.length; i++) { // new ones: by now some of those would be at a pastime, which goes before a greeting
-                b[i].discard();
-                b[i] = put(h, ModWaterKin.BELLFISH.get(), 5 + i, 6, 7);
-            }
+            greeting(h, b, 5, () -> {
+                h.assertValueEqual(b[0].company().shown(), "greet", "it");
+                h.assertValueEqual(b[1].company().shown(), "greet", "the one beside it");
+                h.assertFalse("greet".equals(b[3].company().shown()), "one farther off greeted too");
+                b[2].scare(b[2].position().add(3, 0, 0));
+                h.assertValueEqual(b[3].company().game(h.getLevel()), 0, "those that joined in, with all the rest busy or frightened");
+                h.assertValueEqual(b[2].company().game(h.getLevel()), 0, "those a frightened one played with");
+                h.assertFalse("play".equals(b[2].company().shown()), "it played while it fled");
+                h.succeed();
+            });
         });
-        h.runAfterDelay(48, () -> {
-            h.assertTrue(b[0].company().greet(h.getLevel()), "nobody to greet");
-            h.assertValueEqual(b[0].company().shown(), "greet", "it");
-            h.assertValueEqual(b[1].company().shown(), "greet", "the one beside it");
-            h.assertFalse("greet".equals(b[3].company().shown()), "one farther off greeted too");
-            b[2].scare(b[2].position().add(3, 0, 0));
-            h.assertValueEqual(b[3].company().game(h.getLevel()), 0, "those that joined in, with all the rest busy or frightened");
-            h.assertValueEqual(b[2].company().game(h.getLevel()), 0, "those a frightened one played with");
-            h.assertFalse("play".equals(b[2].company().shown()), "it played while it fled");
-            h.succeed();
+    }
+
+    /** Puts new ones in the place of {@code b} and has the first greet: some of the old, and now and then a new one, are at a pastime, which goes before a greeting. */
+    private static void greeting(GameTestHelper h, Bellfish[] b, int tries, Runnable then) {
+        for (int i = 0; i < b.length; i++) {
+            b[i].discard();
+            b[i] = put(h, ModWaterKin.BELLFISH.get(), 5 + i, 6, 7);
+        }
+        h.runAfterDelay(3, () -> {
+            if (b[0].company().greet(h.getLevel())) then.run();
+            else if (tries > 0) greeting(h, b, tries - 1, then);
+            else h.fail("nobody to greet");
         });
     }
 

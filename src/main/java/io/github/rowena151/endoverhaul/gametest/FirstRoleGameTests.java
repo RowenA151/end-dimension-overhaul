@@ -149,7 +149,8 @@ public class FirstRoleGameTests {
         h.assertTrue(io.github.rowena151.endoverhaul.first.Gatherer.stray(h.getLevel(), orb), "an old orb with nobody near is not stray");
         long before = be.gatheredTotal();
         h.succeedWhen(() -> {
-            h.assertTrue(orb.isRemoved(), "the Gatherer has not taken the orb yet");
+            h.assertTrue(orb.isRemoved(), "the Gatherer has not taken the orb yet: it is at " + h.relativeVec(g.position()) + ", the orb at " + h.relativeVec(orb.position()) + ", stray "
+                    + io.github.rowena151.endoverhaul.first.Gatherer.stray(h.getLevel(), orb) + ", doing " + g.goalSelector.getAvailableGoals().stream().filter(x -> x.isRunning()).map(x -> x.getGoal().getClass().getSimpleName()).toList());
             h.assertTrue(be.gatheredTotal() - before >= 7 && g.carried() == 0, "it has not poured the orb into the well yet");
             g.discard();
         });
