@@ -57,7 +57,7 @@ public final class TourRoute {
                         if (far == 0 && Math.abs(dy) != 1) continue;
                         BlockPos q = p.offset(dx, dy, dz);
                         if (!l.isLoaded(q) || avoid.contains(q) || !goes(l, p, q, dx, dy, dz, gap)) continue;
-                        double cost = s.cost + far + Math.abs(dy) * 0.5 + (gap ? 6 : 0);
+                        double cost = s.cost + far + Math.abs(dy) * 0.5 + (gap ? 6 : 0) + (dx != 0 && dz != 0 && climbs(l, p) ? 4 : 0); // off a ladder straight, not past its corner
                         if (cost >= best.getOrDefault(q, Double.MAX_VALUE)) continue;
                         best.put(q, cost);
                         before.put(q, p);
