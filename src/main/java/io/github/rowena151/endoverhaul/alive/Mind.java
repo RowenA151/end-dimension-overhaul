@@ -87,7 +87,7 @@ public final class Mind {
     /** Whether a player near enough to tempt it holds something it eats: food comes before company. */
     public static boolean tempted(PathfinderMob mob) {
         return mob instanceof net.minecraft.world.entity.animal.Animal a && mob.level().getNearestPlayer(mob.getX(), mob.getY(), mob.getZ(), 10,
-                e -> e instanceof net.minecraft.world.entity.player.Player p && !p.isSpectator() && (a.isFood(p.getMainHandItem()) || a.isFood(p.getOffhandItem()))) != null;
+                e -> e instanceof net.minecraft.world.entity.player.Player p && !p.isSpectator() && p.isHolding(s -> a.isFood(s) || a instanceof io.github.rowena151.endoverhaul.prey.Scutter && io.github.rowena151.endoverhaul.prey.Scutter.nibbles(s))) != null;
     }
 
     /** What it is about, for the film log. */

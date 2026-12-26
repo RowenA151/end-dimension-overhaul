@@ -334,7 +334,9 @@ public final class Charging {
     private static void letGo(ServerLevel level, Mob m, ItemStack what, @Nullable Player to) {
         if (m instanceof EnderMan man) man.setCarriedBlock(null);
         m.removeData(ModEnhance.CHARGE);
-        Vec3 from = m instanceof EnderMan ? m.position().add(0, 1.2, 0) : at(m, 1);
+        Vec3 from = m instanceof EnderMan ? m.position().add(0, 1.2, 0)
+                : m instanceof Knucklebone ? m.position().add(0, m.getBbHeight(), 0) // shut in it is solid: a thing inside would be pushed out on any side
+                : at(m, 1);
         ItemEntity item = new ItemEntity(level, from.x, from.y, from.z, what);
         Vec3 way = to == null || to.distanceTo(m) > 12 ? new Vec3(0, 0.25, 0) : to.position().add(0, 0.5, 0).subtract(from).scale(0.09).add(0, 0.22, 0);
         item.setDeltaMovement(way);

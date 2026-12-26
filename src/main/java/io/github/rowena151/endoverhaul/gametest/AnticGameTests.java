@@ -7,12 +7,19 @@ import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.entity.Shellward;
 import io.github.rowena151.endoverhaul.entity.ThresholdKeeper;
+import io.github.rowena151.endoverhaul.registry.ModChorus;
+import io.github.rowena151.endoverhaul.registry.ModMaterials;
+import io.github.rowena151.endoverhaul.registry.ModPrey;
+import io.github.rowena151.endoverhaul.registry.ModPuffwisps;
+import io.github.rowena151.endoverhaul.registry.ModTearPond;
+import io.github.rowena151.endoverhaul.registry.ModVaulters;
 import io.github.rowena151.endoverhaul.skylife.SkyDragon;
 import io.github.rowena151.endoverhaul.waterkin.WaterKin;
 import io.github.rowena151.endoverhaul.young.YoungDragon;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -20,8 +27,12 @@ import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.Vec3;
@@ -75,6 +86,28 @@ public class AnticGameTests {
         });
         h.succeedWhen(() -> h.assertTrue(left.isEmpty(), EntityType.getKey(type).getPath() + " never did " + (left.isEmpty() ? "" : left.getFirst().clip()) + "; last seen at " + seen[0]
                 + ", alive " + mob.isAlive() + ", target " + mob.getTarget() + ", on ground " + mob.onGround()));
+    }
+
+    /** Food really held out, and nobody asks: each does what it does about that, though food comes before all its other moods. */
+    @GameTestGenerator
+    public static Collection<TestFunction> foodHeldOutIsAnswered() {
+        List<TestFunction> out = new ArrayList<>();
+        treat(out, ModPrey.SCUTTER.get(), "fruit_taste", () -> Items.CHORUS_FRUIT);
+        treat(out, ModTearPond.TEAR_FROG.get(), "treat_tongue", () -> Items.CHORUS_FRUIT);
+        treat(out, ModPuffwisps.PUFFWISP.get(), "reach_gel", ModMaterials.BREATH_GEL);
+        treat(out, ModVaulters.VAULTER.get(), "reach_taste", ModChorus.DRIFTBERRIES);
+        return out;
+    }
+
+    private static void treat(List<TestFunction> out, EntityType<? extends Mob> type, String clip, Supplier<? extends ItemLike> food) {
+        String id = "treat_" + BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
+        out.add(new TestFunction(id, id, EndOverhaul.MODID + ":empty5", Rotation.NONE, 600, 0, true, h -> {
+            MobLifeWaterGameTests.field(h, 14);
+            Mob mob = (Mob) MobLifeWaterGameTests.put(h, type, 2.5, 1, 4.5, 180);
+            mob.setPersistenceRequired();
+            TestPlayers.survivor(h, new Vec3(2.5, 1, 0.5)).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(food.get()));
+            h.succeedWhen(() -> h.assertTrue(clip.equals(Antics.at(mob)), id + ": it never did " + clip + ", but " + Antics.at(mob)));
+        }));
     }
 
     /** Water between walls round the spot. */
