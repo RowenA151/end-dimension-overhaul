@@ -47,7 +47,7 @@ public final class SkyStorms {
         boolean any;
         int detail = -1;
         long seen;
-        /** When it was first made: a bank gathers in over {@link #GATHER} from then, so none pops into view. */
+        /** When it was first made, or began to turn to this level of detail: a bank gathers in over {@link #GATHER} from then, so none pops into view. */
         long born = System.nanoTime();
         int count;
         /** The boxes of the last level of detail, which thin away as this one's gather. */
@@ -197,6 +197,7 @@ public final class SkyStorms {
                 if (m.before != null && in >= 1) {
                     m.before.close();
                     m.before = null;
+                    m.born = now - (long) GATHER; // it is all there: it doesn't gather in again
                 }
                 // (Two levels of detail of one bank lie in each other, so the old one goes only once the new one is there.)
                 if (m.before != null) draw(m.before, x, y, z, a * smooth(2 - 2 * in), glow, churn(b), heave, swell, clear, direct, opacity, pass == 1);
