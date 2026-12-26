@@ -279,7 +279,7 @@ def main():
     im('driftberries', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{M}:item/driftberries'}})
     vine_loot = {'type': 'minecraft:block', 'pools': [
         {'rolls': 1, 'bonus_rolls': 0.0, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:string'}],
-         'conditions': [{'condition': 'minecraft:match_tool', 'predicate': {'items': 'minecraft:shears'}}]},
+         'conditions': [{'condition': 'minecraft:match_tool', 'predicate': {'items': '#c:tools/shear'}}]},
         {'rolls': 1, 'bonus_rolls': 0.0, 'entries': [{'type': 'minecraft:item', 'name': f'{M}:driftberries'}],
          'conditions': [{'condition': 'minecraft:block_state_property', 'block': None, 'properties': {'berries': 'true'}}]}]}
     for n in ('driftvine', 'driftvine_plant'):

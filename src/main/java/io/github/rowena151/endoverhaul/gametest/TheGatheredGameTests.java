@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.gametest;
 
+import net.minecraft.world.level.Level;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.boss.BossBlock;
 import io.github.rowena151.endoverhaul.boss.BossCalls;
@@ -58,6 +59,25 @@ public class TheGatheredGameTests {
         return all;
     }
 
+    /** A sunk ring's catalyst blown up gives back the shards that stood there; a Wind Charge, which breaks nothing, does not. */
+    @GameTest(template = "empty27", batch = "the_gathered")
+    public static void aBlastGivesTheShardsBack(GameTestHelper h) {
+        floor(h);
+        BlockPos heart = h.absolutePos(MID.below());
+        h.setBlock(MID.below(), Blocks.SCULK_CATALYST);
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(13.5, 1, 25.5));
+        ItemStack echo = new ItemStack(Items.ECHO_SHARD, 3);
+        for (int i = 0; i < 3; i++) BossCalls.stand(h.getLevel(), heart, places(heart), p, echo);
+        Vec3 at = Vec3.atCenterOf(heart).add(0, 1, 0);
+        h.getLevel().explode(null, at.x, at.y, at.z, 1.2F, Level.ExplosionInteraction.TRIGGER);
+        h.assertTrue(h.getLevel().getEntitiesOfClass(Display.ItemDisplay.class, h.getBounds()).size() == 3, "a Wind Charge brought the shards down");
+        h.getLevel().explode(null, at.x, at.y, at.z, 3, Level.ExplosionInteraction.TNT);
+        h.assertBlockNotPresent(Blocks.SCULK_CATALYST, MID.below());
+        int fallen = h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds(), i -> i.getItem().is(Items.ECHO_SHARD)).stream().mapToInt(i -> i.getItem().getCount()).sum();
+        h.assertTrue(fallen == 3 && h.getLevel().getEntitiesOfClass(Display.ItemDisplay.class, h.getBounds()).isEmpty(), "of three shards " + fallen + " came back");
+        h.succeed();
+    }
+
     @GameTest(template = "empty27", batch = "the_gathered", timeoutTicks = 300)
     public static void sevenShardsAndLiquidCallIt(GameTestHelper h) {
         floor(h);
@@ -90,6 +110,19 @@ public class TheGatheredGameTests {
             h.assertTrue(g.hurt(h.getLevel().damageSources().generic(), 10), "it can't be hurt after it came");
             g.discard();
         });
+    }
+
+    /** Getting up, it turns on the nearest it may fight: not on nobody because a friend in creative stands nearer. */
+    @GameTest(template = "empty27", batch = "the_gathered_friend")
+    public static void aCreativeFriendHidesNobodyFromIt(GameTestHelper h) {
+        ServerPlayer friend = TestPlayers.survivor(h, new Vec3(13.5, 1, 16.5));
+        friend.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        ServerPlayer p = tough(h, new Vec3(13.5, 1, 22.5));
+        TheGathered g = gathered(h);
+        g.arrive();
+        h.assertTrue(g.getTarget() == p, "it turned on " + g.getTarget());
+        g.discard();
+        h.succeed();
     }
 
     private static List<TheGathered> find(GameTestHelper h) {

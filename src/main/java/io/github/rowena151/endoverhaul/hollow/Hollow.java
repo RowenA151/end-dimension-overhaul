@@ -252,9 +252,10 @@ public class Hollow extends PathfinderMob implements io.github.rowena151.endover
 
     /** Fully faded. Whoever saw it go is left an Echo Shard. */
     public void fadeAway(ServerLevel level) {
-        Player p = level.getNearestPlayer(this, EndOverhaulConfig.hollowWitnessRange());
-        boolean witnessed = p != null && !p.isSpectator() && p.isAlive() && p.hasLineOfSight(this);
-        if (witnessed) {
+        double range = EndOverhaulConfig.hollowWitnessRange();
+        // the nearest who sees it: a friend nearer by, behind a rock, hides it from nobody
+        if (level.getNearestPlayer(getX(), getY(), getZ(), range,
+                e -> e.closerThan(this, range) && !e.isSpectator() && e.isAlive() && ((Player) e).hasLineOfSight(this)) instanceof Player p) {
             io.github.rowena151.endoverhaul.ModAdvancements.hollow(p, io.github.rowena151.endoverhaul.advancement.HollowFateTrigger.Fate.WITNESSED);
             ItemEntity shard = new ItemEntity(level, getX(), getY() + 1, getZ(), new ItemStack(Items.ECHO_SHARD));
             shard.setDefaultPickUpDelay();

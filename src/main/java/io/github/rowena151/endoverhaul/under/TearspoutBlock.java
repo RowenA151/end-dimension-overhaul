@@ -135,6 +135,8 @@ public class TearspoutBlock extends Block {
                 level.addParticle(ParticleTypes.GLOW, pos.getX() + r.nextDouble(), pos.getY() + 1.1, pos.getZ() + r.nextDouble(), 0, 0.12 + r.nextDouble() * 0.1, 0);
         }
         if (r.nextInt(4) == 0)
-            level.addParticle(ParticleTypes.BUBBLE_COLUMN_UP, pos.getX() + r.nextDouble(), pos.getY() + r.nextDouble(), pos.getZ() + r.nextDouble(), 0, 0.04, 0);
+            // not vanilla's bubbles: those are gone at once anywhere but in water
+            level.addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.SKY_BUBBLE.get(), pos.getX() + r.nextDouble(), pos.getY() + r.nextDouble(), pos.getZ() + r.nextDouble(),
+                    0, (state.getValue(QUIET) ? 0.15 : 0.35) + r.nextDouble() * 0.1, 0);
     }
 }

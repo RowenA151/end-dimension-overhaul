@@ -216,8 +216,10 @@ final class Company {
         @Override
         public boolean canUse() {
             if (!chance(MobLifeConfig.curiousInterval()) || mob.tickCount < mind.curiousReady || !open(mind)) return false;
-            who = mob.level().getNearestPlayer(mob, MobLifeConfig.curiousRange());
-            return who != null && !who.isSpectator() && !who.isPassenger() && who.getKnownMovement().horizontalDistanceSqr() < 1.0E-4 && mob.hasLineOfSight(who);
+            double range = MobLifeConfig.curiousRange();
+            who = mob.level().getNearestPlayer(mob.getX(), mob.getY(), mob.getZ(), range, e -> e.closerThan(mob, range) && !e.isSpectator() && !e.isPassenger()
+                    && e.getKnownMovement().horizontalDistanceSqr() < 1.0E-4 && mob.hasLineOfSight(e));
+            return who != null;
         }
 
         @Override

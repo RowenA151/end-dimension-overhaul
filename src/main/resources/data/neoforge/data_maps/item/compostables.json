@@ -57,6 +57,9 @@
     "endoverhaul:pulse_pod": {
       "chance": 0.65
     },
+    "endoverhaul:spore_puff": {
+      "chance": 0.65
+    },
     "endoverhaul:stabilised_chorus_flower": {
       "chance": 0.65
     },
