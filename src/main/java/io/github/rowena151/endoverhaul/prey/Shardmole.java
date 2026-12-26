@@ -18,11 +18,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
@@ -431,6 +435,14 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
             tag.putInt("OreWalk", walkLeft);
             tag.putInt("OrePoint", pointLeft);
         }
+        ListTag told = new ListTag();
+        for (Shown q : shown) {
+            CompoundTag t = new CompoundTag();
+            t.putLong("At", q.at.asLong());
+            t.putString("Block", BuiltInRegistries.BLOCK.getKey(q.ore).toString());
+            told.add(t);
+        }
+        if (!told.isEmpty()) tag.put("OreShown", told);
     }
 
     @Override
@@ -441,6 +453,12 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         ore = tag.contains("Ore") ? BlockPos.of(tag.getLong("Ore")) : null;
         walkLeft = tag.getInt("OreWalk");
         pointLeft = tag.getInt("OrePoint");
+        shown.clear();
+        for (Tag t : tag.getList("OreShown", Tag.TAG_COMPOUND)) {
+            CompoundTag q = (CompoundTag) t;
+            ResourceLocation id = ResourceLocation.tryParse(q.getString("Block"));
+            if (id != null && shown.size() < REMEMBERS) shown.addLast(new Shown(BlockPos.of(q.getLong("At")), BuiltInRegistries.BLOCK.get(id)));
+        }
     }
 
     @Override

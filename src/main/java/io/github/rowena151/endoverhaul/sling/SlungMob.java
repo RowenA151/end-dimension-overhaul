@@ -13,6 +13,7 @@ import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.variant.GaleScutter;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -85,9 +86,18 @@ public class SlungMob extends ThrowableProjectile {
         return data == null ? null : EntityType.byString(data.copyTag().getString("id")).orElse(null);
     }
 
-    static Component name(@Nullable CustomData data) {
+    /** What the one in the pouch is called: its Name Tag's name, or else its kind. */
+    static Component name(@Nullable CustomData data, @Nullable HolderLookup.Provider registries) {
         EntityType<?> type = typeOf(data);
-        return type == null ? Component.empty() : type.getDescription();
+        if (type == null) return Component.empty();
+        String own = data.copyTag().getString("CustomName");
+        Component named = null;
+        try {
+            if (registries != null && !own.isEmpty()) named = Component.Serializer.fromJson(own, registries);
+        } catch (RuntimeException unreadable) {
+            // written by hand in a command: its kind will do
+        }
+        return named != null ? named : type.getDescription();
     }
 
     @Nullable
