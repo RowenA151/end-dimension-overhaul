@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.sling;
 
+import io.github.rowena151.endoverhaul.alive.Keeping;
 import io.github.rowena151.endoverhaul.config.SlingConfig;
 import io.github.rowena151.endoverhaul.registry.ModSling;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
@@ -64,6 +65,7 @@ public class PithSlingshotItem extends SlingshotItem {
         ItemStack stack = p.getItemInHand(hand); // in creative the one handed over is a copy
         if (!p.isSecondaryUseActive() || loaded(stack) || !(target instanceof Mob m) || !SlungMob.fits(m, p)) return InteractionResult.PASS;
         if (!(p.level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+        Keeping.keep(m); // carried about like one on a lead: it stays where it is let go
         stack.set(ModSling.LOADED.get(), SlungMob.pocket(m));
         level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.SLINGSHOT_LOAD.get(), p.getSoundSource(), 0.8F, 1.0F);
         m.gameEvent(GameEvent.ENTITY_INTERACT, p);
@@ -105,7 +107,7 @@ public class PithSlingshotItem extends SlingshotItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, ctx, lines, flag);
-        if (loaded(stack)) lines.add(Component.translatable("tooltip.endoverhaul.pith_slingshot.loaded", SlungMob.name(stack.get(ModSling.LOADED.get())))
+        if (loaded(stack)) lines.add(Component.translatable("tooltip.endoverhaul.pith_slingshot.loaded", SlungMob.name(stack.get(ModSling.LOADED.get()), ctx.registries()))
                 .withStyle(ChatFormatting.AQUA));
     }
 }

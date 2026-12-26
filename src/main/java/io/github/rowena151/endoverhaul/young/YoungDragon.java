@@ -786,7 +786,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
                 && random.nextDouble() < YoungDragonConfig.napChance() && !wanted()) napNow();
     }
 
-    /** Something is better than sleep: its food held out, or whoever fed it walking off. */
+    /** Something is better than sleep or play: its food held out, or whoever fed it walking off. */
     private boolean wanted() {
         return offeredBy() != null || leftBehind() != null;
     }
@@ -823,7 +823,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     /** Whether it has {@code ticks} left on its perch, and nothing on its mind but {@code clip}. */
     public boolean leisure(String clip, int ticks) {
-        return mode() == PERCH_MODE && !napping && startledBy == null && modeTicks > LANDS && modeLength - modeTicks > ticks && offeredBy() == null && (errand == null || errandFor.equals(clip));
+        return mode() == PERCH_MODE && !napping && startledBy == null && modeTicks > LANDS && modeLength - modeTicks > ticks && !wanted() && (errand == null || errandFor.equals(clip));
     }
 
     /** Sends it on foot to {@code at}, to do {@code clip} there. */

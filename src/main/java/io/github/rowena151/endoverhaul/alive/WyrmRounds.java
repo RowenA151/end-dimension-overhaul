@@ -185,8 +185,9 @@ public final class WyrmRounds {
         public void watch() {
             int again = MobLifeConfig.wyrmWelcomeAfter();
             if (again <= 0 || !MobLifeConfig.enabled() || !self.isTended() || (self.tickCount + self.getId()) % 10 != 0) return;
-            Player p = self.level().getNearestPlayer(self, MobLifeConfig.curiousRange() * 1.5);
-            if (p == null || p.isSpectator() || !self.hasLineOfSight(p)) return;
+            double range = MobLifeConfig.curiousRange() * 1.5;
+            Player p = self.level().getNearestPlayer(self.getX(), self.getY(), self.getZ(), range, e -> e.closerThan(self, range) && !e.isSpectator() && self.hasLineOfSight(e));
+            if (p == null) return;
             if (self.tickCount >= known) {
                 news = p;
                 newsAt = self.tickCount;

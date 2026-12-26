@@ -45,7 +45,7 @@ public final class AmethystHush {
     }
 
     public static void onUse(PlayerInteractEvent.RightClickBlock e) {
-        if (!(e.getLevel() instanceof ServerLevel level) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        if (!(e.getLevel() instanceof ServerLevel level) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || e.getEntity().isSpectator()) return;
         if (rings(level.getBlockState(e.getPos()))) ring(level, e.getPos());
     }
 

@@ -89,6 +89,13 @@ public final class SkyLayerGameTests {
         h.assertTrue(h.getBlockState(at).getValue(StormglassBlock.TIP), "no point once the glass above is gone");
         h.setBlock(at.above(), ModLift.LIFT_PAD.get());
         h.assertFalse(h.getBlockState(at).getValue(StormglassBlock.TIP), "a Lift Pad rests on a point");
+        // grown into the last gap under a block, it carries that block
+        BlockPos foot = at.east(2);
+        h.setBlock(foot.above(2), Blocks.END_STONE);
+        h.setBlock(foot, ModSky.STORMGLASS.get());
+        StormglassBlock.grow(h.getLevel(), h.absolutePos(foot.above()), h.getBlockState(foot));
+        h.assertFalse(h.getBlockState(foot.above()).getValue(StormglassBlock.TIP), "it grew a point under a block");
+        h.assertFalse(h.getBlockState(foot).getValue(StormglassBlock.TIP), "a point under grown glass");
         h.succeed();
     }
 
