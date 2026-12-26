@@ -248,12 +248,19 @@ public class WaterKinGameTests {
         var p = h.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
         p.moveTo(h.absoluteVec(new Vec3(7, 6, 5)));
-        h.runAfterDelay(25, () -> {
-            for (Bellfish f : b) h.assertTrue("perk".equals(f.company().shown()) || f.company().signalled(40) || io.github.rowena151.endoverhaul.alive.antic.Antics.at(f) != null, "one took no notice of somebody who comes up"); // it pricks up, or tolls with all of them
-            p.discard();
+        java.util.Set<Bellfish> noticed = new java.util.HashSet<>(); // kept as it goes: what one does about you can be over before the last looks up
+        h.onEachTick(() -> {
+            for (Bellfish f : b) if ("perk".equals(f.company().shown()) || f.company().signalled(40) || io.github.rowena151.endoverhaul.alive.antic.Antics.at(f) != null) noticed.add(f);
         });
-        h.runAfterDelay(110, () -> {
-            for (int i = 0; i < b.length; i++) b[i].moveTo(h.absoluteVec(new Vec3(5 + i, 6, 7)));
+        h.runAfterDelay(45, () -> {
+            for (Bellfish f : b) h.assertTrue(noticed.contains(f), "one took no notice of somebody who comes up: " + f.company().shown() + ", calm " + f.calm() + ", age " + f.tickCount + ", at " + h.relativeVec(f.position()));
+            p.discard();
+            for (int i = 0; i < b.length; i++) { // new ones: by now some of those would be at a pastime, which goes before a greeting
+                b[i].discard();
+                b[i] = put(h, ModWaterKin.BELLFISH.get(), 5 + i, 6, 7);
+            }
+        });
+        h.runAfterDelay(48, () -> {
             h.assertTrue(b[0].company().greet(h.getLevel()), "nobody to greet");
             h.assertValueEqual(b[0].company().shown(), "greet", "it");
             h.assertValueEqual(b[1].company().shown(), "greet", "the one beside it");

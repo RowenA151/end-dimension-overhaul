@@ -16,6 +16,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -52,6 +53,11 @@ public class DimensionalTearBlock extends Block {
     @Override
     protected MapCodec<? extends Block> codec() {
         return CODEC;
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation turn) {
+        return turn == Rotation.CLOCKWISE_90 || turn == Rotation.COUNTERCLOCKWISE_90 ? state.cycle(AXIS) : state;
     }
 
     @Override
