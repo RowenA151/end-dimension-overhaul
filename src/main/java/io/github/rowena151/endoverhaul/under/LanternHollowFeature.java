@@ -503,9 +503,11 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
 
     /** A moth out and about by its roost: it stays (nothing else lights the garden's life by day). */
     private static void flutter(WorldGenLevel level, BlockPos roost, RandomSource r) {
-        var moth = io.github.rowena151.endoverhaul.registry.ModPrey.CHORUS_MOTH.get().create(level.getLevel());
+        BlockPos at = roost.below(3); // a stem of the garden may stand there
+        while (at.getY() < roost.getY() && !level.getBlockState(at).getCollisionShape(level, at).isEmpty()) at = at.above();
+        var moth = at.equals(roost) ? null : io.github.rowena151.endoverhaul.registry.ModPrey.CHORUS_MOTH.get().create(level.getLevel());
         if (moth == null) return;
-        moth.moveTo(roost.getX() + 0.5, roost.getY() - 2.5, roost.getZ() + 0.5, r.nextFloat() * 360, 0);
+        moth.moveTo(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, r.nextFloat() * 360, 0);
         moth.finalizeSpawn(level, level.getCurrentDifficultyAt(roost), MobSpawnType.STRUCTURE, null);
         MothFlights.setHome(moth, roost);
         moth.setPersistenceRequired();

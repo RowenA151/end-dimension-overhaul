@@ -94,6 +94,27 @@ public final class LanternHollowGameTests {
         h.succeed();
     }
 
+    /** With wood under it they leave by a side; let out into it they would choke. Walled in, they stay. */
+    @GameTest(template = "empty5")
+    public static void noMothIsLetOutIntoABlock(GameTestHelper h) {
+        BlockPos abs = h.absolutePos(ROOST);
+        for (var d : net.minecraft.core.Direction.values()) if (d != net.minecraft.core.Direction.EAST) h.setBlock(ROOST.relative(d), Blocks.END_STONE);
+        for (boolean scatter : new boolean[] {false, true}) {
+            h.setBlock(ROOST, roost(3, 0));
+            int n = scatter ? MothRoostBlock.scatter(h.getLevel(), abs).size() : MothRoostBlock.release(h.getLevel(), abs, false);
+            var out = h.getLevel().getEntitiesOfClass(ChorusMoth.class, new AABB(abs).inflate(3));
+            h.assertTrue(n == 3 && out.size() == 3, "let out " + n + ", there are " + out.size());
+            for (ChorusMoth m : out) h.assertTrue(h.getLevel().noCollision(m), "a moth was let out into a block at " + m.position());
+            out.forEach(ChorusMoth::discard);
+        }
+        h.setBlock(ROOST.east(), Blocks.END_STONE);
+        h.setBlock(ROOST, roost(3, 0));
+        h.assertTrue(MothRoostBlock.release(h.getLevel(), abs, false) == 0 && MothRoostBlock.scatter(h.getLevel(), abs).isEmpty(), "moths left a walled-in roost");
+        h.assertTrue(h.getBlockState(ROOST).getValue(MothRoostBlock.MOTHS) == 3, "a walled-in roost lost its moths");
+        for (var d : net.minecraft.core.Direction.values()) h.setBlock(ROOST.relative(d), Blocks.AIR);
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void anEmptiedRoostFillsAgainUpToItsShare(GameTestHelper h) {
         h.setBlock(ROOST, roost(0, 0));
