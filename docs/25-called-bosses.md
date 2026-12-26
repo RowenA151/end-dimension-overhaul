@@ -86,7 +86,7 @@ Eighty blocks of the sky's oldest creature, with ground and chorus grown on its 
 
 Whoever falls off the place is borne up again by the wind of it and set down where they last stood, also from its back as it dies. Whoever sneaks as they fall is left alone.
 
-**What it leaves: the Wyrm Star.** Every player within 48 blocks of it can fly as in Creative; on a full beacon within 128. Whoever flies out of its reach comes down slowly. The dragons' chains hold a flier by a star as they hold wings: near a Chain Post of a living domain, and in a sky still shut to them. It lies where whoever fought it last stood on the ground, never in the void.
+**What it leaves: the Wyrm Star.** Every player within 48 blocks of it can fly as in Creative; on a full beacon within 128. Whoever flies out of its reach comes down slowly, all the way to the ground, from however high. The dragons' chains hold a flier by a star as they hold wings: near a Chain Post of a living domain, and in a sky still shut to them. It lies where whoever fought it last stood on the ground, never in the void.
 
 - Code: `boss/TrueWyrm` (acts), `boss/WyrmRules` (measures, pure maths), `boss/WyrmTrail` (the way its body goes, pure), `boss/WyrmBack` (standing on it: each client carries its own player), `boss/WyrmStarBlock`, `client/TrueWyrmRenderer` (lays its links along the trail).
 - Model, clips: `scripts/models/true_wyrm.py`, `true_wyrm_anims.py`: the clips move only its head. Music: `boss_true_wyrm`.
