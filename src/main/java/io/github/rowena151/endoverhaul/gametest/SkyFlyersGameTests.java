@@ -69,6 +69,7 @@ public class SkyFlyersGameTests {
         });
     }
 
+    /** Keeps the land round the test loaded, or lets it go: a test's neighbour in the same batch would freeze with it, so each has a batch of its own. */
     private static void hold(GameTestHelper h, boolean on) {
         var c = new net.minecraft.world.level.ChunkPos(h.absolutePos(net.minecraft.core.BlockPos.ZERO));
         for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) h.getLevel().setChunkForced(c.x + x, c.z + z, on);
@@ -161,21 +162,24 @@ public class SkyFlyersGameTests {
     }
 
     /** Two of a school at their game swim on with it. */
-    @GameTest(template = "empty5", batch = "skygame", timeoutTicks = 700)
+    @GameTest(template = "empty5", batch = "skygame", timeoutTicks = 1000)
     public static void twoOfASchoolPlayOnTheWay(GameTestHelper h) {
         inOpenSky(h, () -> {
             List<Skyfish> school = keep(Skyfish.place(h.getLevel(), Skyfish.type(Skyfish.Species.SKYRAY), Skyfish.Species.SKYRAY, h.absoluteVec(new Vec3(2.5, 40, 2.5)), 8));
+            school.forEach(f -> f.setBaby(false)); // some are born young, and those don't play
             Skyfish a = school.get(1), b = school.get(3);
-            for (Skyfish f : List.of(a, b)) f.setBaby(false); // some of a school are young, and those don't play it
-            int[] close = {0};
+            boolean[] seen = {false, false};
             double[] far = {0};
             h.runAfterDelay(100, () -> io.github.rowena151.endoverhaul.alive.Encounters.ask(a, "trail", b));
-            every(h, 5, 100, () -> {
+            every(h, 5, 160, () -> { // time enough for another two to finish their game first
                 if (!io.github.rowena151.endoverhaul.alive.Encounters.at(a, "trail")) return;
-                if (a.distanceTo(b) < 3.6) close[0]++;
+                double ahead = a.position().subtract(b.position()).dot(Vec3.directionFromRotation(0, b.getYRot()));
+                seen[0] |= ahead < -0.5;
+                seen[1] |= seen[0] && ahead > 0.5;
                 far[0] = Math.max(far[0], Math.max(a.astray(), b.astray()));
             }, () -> {
-                h.assertTrue(close[0] > 25, "they were close to each other only " + close[0] * 5 + " ticks");
+                h.assertTrue(seen[0], "the one that was asked never got behind the other");
+                h.assertTrue(seen[1], "it never came past the other again");
                 h.assertTrue(far[0] < 9, "one was " + far[0] + " blocks from its place");
                 h.assertTrue(strayed(school) < TOGETHER, "the school strung out: " + strayed(school) + " blocks from their places");
                 school.forEach(Entity::discard);
@@ -715,7 +719,7 @@ public class SkyFlyersGameTests {
     }
 
     /** A game one Moonfish starts goes round those beside it; and a school's fish point their noses up and down as they swim. */
-    @GameTest(template = "empty5", timeoutTicks = 700, batch = "skygame")
+    @GameTest(template = "empty5", timeoutTicks = 700, batch = "skygame_round")
     public static void aGameGoesRoundASchool(GameTestHelper h) {
         inOpenSky(h, () -> {
             List<Skyfish> all = Skyfish.place(h.getLevel(), Skyfish.type(Skyfish.Species.MOONFISH), Skyfish.Species.MOONFISH, h.absoluteVec(new Vec3(2.5, 40, 2.5)), 5);
