@@ -16,6 +16,8 @@ import os
 
 from PIL import Image
 
+import flicker
+
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "main", "resources", "assets", "endoverhaul")
 RAMPS = {
     "chorus": "24152e 392245 53335f 70497d 9169a0 b48fbf d6b8da",
@@ -304,6 +306,7 @@ def write():
         "description": {"identifier": "geometry.overfull", "texture_width": skin.width, "texture_height": skin.height,
                         "visible_bounds_width": 4, "visible_bounds_height": 4, "visible_bounds_offset": [0, 1.25, 0]},
         "bones": out}]}
+    flicker.settle(geo)
     with open(f"{ASSETS}/geo/overfull.geo.json", "w") as f:
         json.dump(geo, f, separators=(",", ":"))
         f.write("\n")

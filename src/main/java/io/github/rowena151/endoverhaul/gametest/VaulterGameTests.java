@@ -152,6 +152,25 @@ public class VaulterGameTests {
         });
     }
 
+    /** In water over its rider's head it throws them off, as a horse does, and comes up: it used to sink and drown with them. */
+    @GameTest(template = "empty5", timeoutTicks = 200)
+    public static void aRiddenVaulterDoesNotDrownWithItsRider(GameTestHelper h) {
+        floor(h);
+        shaft(h, 8);
+        for (BlockPos b : BlockPos.betweenClosed(1, 1, 1, 3, 5, 3)) h.setBlock(b, net.minecraft.world.level.block.Blocks.WATER);
+        ServerPlayer p = survivor(h, new Vec3(2.5, 1.0, 2.5));
+        Vaulter v = vaulter(h, 1.0, false);
+        v.tame(p);
+        p.startRiding(v, true);
+        h.assertTrue(p.getVehicle() == v, "the player is not riding");
+        h.succeedWhen(() -> {
+            if (p.isPassenger()) p.doTick(); // a test's player on a mount isn't ticked in full, and doesn't notice the water
+            h.assertTrue(p.getVehicle() == null, "it keeps its rider under water");
+            h.assertTrue(v.getY() > h.absoluteVec(new Vec3(0, 4, 0)).y, "it stays down at " + (v.getY() - h.absoluteVec(Vec3.ZERO).y));
+            v.discard();
+        });
+    }
+
     @GameTest(template = "empty5", timeoutTicks = 200)
     public static void aVaulterAndItsRiderFallUnhurt(GameTestHelper h) {
         floor(h);

@@ -88,6 +88,24 @@ public class ElderWyrmGameTests {
         });
     }
 
+    /** Out of the breath, in water: it comes up and lies at the top instead of sinking and drowning with its rider. */
+    @GameTest(template = "empty5", batch = "elder_wyrm_ground", timeoutTicks = 300)
+    public static void anElderWyrmFloatsInWater(GameTestHelper h) {
+        floor(h);
+        for (int y = 1; y <= 5; y++) for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++)
+            h.setBlock(new BlockPos(x, y, z), x == 0 || z == 0 || x == 4 || z == 4 ? net.minecraft.world.level.block.Blocks.GLASS : net.minecraft.world.level.block.Blocks.WATER);
+        for (BlockPos q : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 5, 0)), h.absolutePos(new BlockPos(4, 9, 4))))
+            if (h.getLevel().getBlockState(q).is(net.minecraft.world.level.block.Blocks.BARRIER)) h.getLevel().setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        ElderWyrm w = elder(h, 1.0, true);
+        double top = h.absoluteVec(new Vec3(0, 6, 0)).y;
+        int[] there = {0};
+        h.succeedWhen(() -> {
+            there[0] = Math.abs(w.getY() - (top - 0.6)) < 0.5 ? there[0] + 1 : 0;
+            h.assertTrue(there[0] >= 40, "it does not stay at the top of the water: " + (w.getY() - top));
+            w.discard();
+        });
+    }
+
     @GameTest(template = "empty5", batch = "elder_wyrm_breath", timeoutTicks = 60)
     public static void inAHeartsZoneItFliesAndClimbs(GameTestHelper h) {
         floor(h);
