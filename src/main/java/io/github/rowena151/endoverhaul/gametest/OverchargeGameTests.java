@@ -44,6 +44,27 @@ public class OverchargeGameTests {
         return a;
     }
 
+    /** Whoever only watches keeps what they carry: their clicks reach the block's events all the same. */
+    @GameTest(template = "empty5", batch = "overcharge")
+    public static void aSpectatorChargesNothingAtAnAltar(GameTestHelper h) {
+        BlockPos at = new BlockPos(1, 1, 1);
+        spentAltar(h, at, true);
+        ServerPlayer p = TestPlayers.survivor(h, new net.minecraft.world.phys.Vec3(2.5, 1, 2.5));
+        ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
+        pick.enchant(ench(h, Enchantments.EFFICIENCY), 5);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pick);
+        p.setExperienceLevels(EndOverhaulConfig.overchargeCap());
+        p.setShiftKeyDown(true);
+        var click = new net.minecraft.world.phys.BlockHitResult(h.absolutePos(at).getCenter(), net.minecraft.core.Direction.UP, h.absolutePos(at), false);
+        p.setGameMode(GameType.SPECTATOR);
+        p.gameMode.useItemOn(p, h.getLevel(), pick, net.minecraft.world.InteractionHand.MAIN_HAND, click);
+        h.assertTrue(Overcharge.charge(p.getMainHandItem()) == null, "a spectator charged a pickaxe");
+        p.setGameMode(GameType.SURVIVAL);
+        p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, click);
+        h.assertTrue(Overcharge.charge(p.getMainHandItem()) != null, "the same click in survival charged nothing");
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "overcharge")
     public static void chargeScalesWithLevelsAndHalvesAtADecayingAltar(GameTestHelper h) {
         int cap = EndOverhaulConfig.overchargeCap(), base = EndOverhaulConfig.overchargeUses();

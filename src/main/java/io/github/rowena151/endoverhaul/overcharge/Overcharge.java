@@ -58,7 +58,7 @@ public final class Overcharge {
      */
     private static void altarClick(PlayerInteractEvent.RightClickBlock e) {
         Player p = e.getEntity();
-        if (!p.isSecondaryUseActive() || e.getItemStack().isEmpty()) return;
+        if (p.isSpectator() || !p.isSecondaryUseActive() || e.getItemStack().isEmpty()) return;
         BlockState st = e.getLevel().getBlockState(e.getPos());
         if (!(st.getBlock() instanceof VoidAltarBlock) || !st.getValue(VoidAltarBlock.SPENT)) return;
         e.setCanceled(true);

@@ -237,7 +237,7 @@ Config `mobUses`; tests `MobUsesGameTests`; films `scripts/film.sh uses meet-nos
 | Rasp | mends worn Elytra for Dragon Slough | your own, let off your back, stays within `raspHome` (16), goes to tarnished copper within `raspCopperRange` (8) and scrapes it a stage cleaner in `raspScrapeTicks` (80); waxed copper it leaves. Every `raspScuteTicks` (12000), before the next copper, it climbs on an Armadillo that isn't rolled up and scrapes a scute off |
 | Bellfish, Tideray, Reedlance | the Hanging Waters | a Water Bucket catches them. Air by a monument, a tow anywhere, and a kept Reedlance leaves the small wild fish it strikes (never one out of a bucket, or a named one) |
 
-A creature that was led on a lead, or rode in a boat or minecart, is kept from then on (`mobUses.keepLed`, `alive/Keeping`); before, most were gone once
+A creature that was led on a lead, rode in a boat or minecart, or was loaded into a Pith Slingshot, is kept from then on (`mobUses.keepLed`, `alive/Keeping`); before, most were gone once
 you let go and walked off. Monsters are not, but for a tuned Chime Crawler.
 
 ## Aberrants hunt (combat audit 2, 2026-12-20, ticket E)
