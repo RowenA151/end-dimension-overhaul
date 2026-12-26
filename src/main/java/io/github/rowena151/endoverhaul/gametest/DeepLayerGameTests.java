@@ -201,8 +201,11 @@ public final class DeepLayerGameTests {
         var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         BlockPos floor = h.absolutePos(new BlockPos(2, 0, 2));
         var hit = new net.minecraft.world.phys.BlockHitResult(floor.above().getBottomCenter(), net.minecraft.core.Direction.UP, floor, false);
-        var laid = ModUnder.ABYSS_MOSS.get().getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(p, InteractionHand.MAIN_HAND, new ItemStack(ModUnder.ABYSS_MOSS_ITEM.get()), hit));
-        h.assertTrue(laid.getValue(io.github.rowena151.endoverhaul.under.TearspoutBlock.QUIET), "moss laid outside the End is bright until its first random tick");
+        for (var item : List.of(ModUnder.ABYSS_MOSS_ITEM.get(), ModUnder.BREATHING_SLATE_ITEM.get())) {
+            var laid = item.getBlock().getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(p, InteractionHand.MAIN_HAND, new ItemStack(item), hit));
+            var set = laid.is(ModUnder.ABYSS_MOSS.get()) ? io.github.rowena151.endoverhaul.under.TearspoutBlock.QUIET : io.github.rowena151.endoverhaul.under.BreathingSlateBlock.QUIET;
+            h.assertTrue(laid.getValue(set), item + " laid outside the End is lively until its first random tick");
+        }
         h.succeed();
     }
 

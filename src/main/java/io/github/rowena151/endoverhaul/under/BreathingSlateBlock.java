@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.mixin.LivingEntityJumpingAccessor;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -49,6 +51,12 @@ public class BreathingSlateBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         b.add(NATURAL, QUIET);
+    }
+
+    /** Laid where it is quiet it breathes weakly at once, not strongly until its first random tick. */
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        return defaultBlockState().setValue(QUIET, ctx.getLevel() instanceof ServerLevel level && DeepLife.quiet(level, ctx.getClickedPos()));
     }
 
     @Override
@@ -139,7 +147,8 @@ public class BreathingSlateBlock extends Block {
         int n = quiet ? 1 : 2;
         for (int i = 0; i < n; i++) {
             if (quiet && r.nextInt(2) == 0) continue;
-            var p = quiet ? ParticleTypes.WHITE_ASH : ParticleTypes.END_ROD;
+            // (vanilla's ash takes no speed: it sinks, whatever way the draft goes)
+            var p = quiet ? ModWeather.ABYSS_BREATH.get() : ParticleTypes.END_ROD;
             level.addAlwaysVisibleParticle(p, pos.getX() + 0.2 + r.nextDouble() * 0.6, pos.getY() + 1.05, pos.getZ() + 0.2 + r.nextDouble() * 0.6,
                     0, quiet ? 0.04 : 0.12 + r.nextDouble() * 0.06, 0);
         }
