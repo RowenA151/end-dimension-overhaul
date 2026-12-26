@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.config.SkyStormConfig;
 import io.github.rowena151.endoverhaul.domain.BreathDeck;
 import io.github.rowena151.endoverhaul.domain.SkyBanks;
+import io.github.rowena151.endoverhaul.domain.StormFogCurve;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -115,24 +116,44 @@ public final class SkyStorms {
     /** A bank in view: how far off, where sight of its kind ends, how far a bank of its kind may reach, how tall its kind stands, and its level of detail. */
     private record Seen(SkyBanks.Bank bank, float distance, float sight, float reach, double tall, int detail) {}
 
-    /** Adds the banks of {@code p} in view to {@code out}, at most the {@code most} nearest. */
-    private static void look(List<Seen> out, RenderLevelStageEvent e, Vec3 cam, float limit, double time, SkyBanks.Params p, int most, double finer) {
+    /** Where sight of one kind of bank ends (0: not looked yet), and when that was last worked out. */
+    private static final class Sight {
+        float end;
+        long at;
+
+        /** Goes over to {@code to}: where one bank more or less comes or goes the far ones would all jump with it. */
+        float ease(float to, long now) {
+            double dt = (now - at) / 1.0E9;
+            end = end == 0 || dt > 1 ? to : StormFogCurve.ease(end, to, dt, SIGHT_EASE);
+            at = now;
+            return end;
+        }
+    }
+
+    private static final Sight BANK_SIGHT = new Sight(), SEA_SIGHT = new Sight();
+    /** Seconds in which the end of sight makes most of its way to where it belongs. */
+    private static final double SIGHT_EASE = 0.5;
+
+    /** Adds the banks of {@code p} in view to {@code out}: about the {@code most} nearest. */
+    private static void look(List<Seen> out, RenderLevelStageEvent e, Vec3 cam, float limit, double time, SkyBanks.Params p, int most, double finer, Sight sight, long now) {
+        if (most <= 0) return;
         List<SkyBanks.Bank> banks = SkyBanks.near(cam.x, cam.z, limit, time, p);
         banks.sort(Comparator.comparingDouble(b -> cam.distanceToSqr(b.x(), b.y(), b.z())));
         // Past the most that are drawn, sight ends at the first bank left out, so the cut is a soft fade, never a pop.
-        float sight = limit;
+        float to = limit;
         if (banks.size() > most) {
             SkyBanks.Bank past = banks.get(most);
-            sight = Math.min(limit, (float) Math.sqrt(cam.distanceToSqr(past.x(), past.y(), past.z())));
-            banks = banks.subList(0, most);
+            to = Math.min(limit, (float) Math.sqrt(cam.distanceToSqr(past.x(), past.y(), past.z())));
         }
+        float end = Math.min(limit, sight.ease(to, now));
         double reach = SkyBanks.reach(p);
         // Out of sight: not drawn (they keep their boxes a while).
         for (SkyBanks.Bank b : banks)
             if (e.getFrustum().isVisible(new net.minecraft.world.phys.AABB(b.x() - reach, b.y() - 50, b.z() - reach, b.x() + reach, b.y() + 150, b.z() + reach)))
             {
                 double d = Math.sqrt(cam.distanceToSqr(b.x(), b.y(), b.z()));
-                out.add(new Seen(b, (float) d, sight, (float) reach, p.tall(), StormBoxes.detail(d, finer)));
+                if (d >= end) break; // the rest are farther still
+                out.add(new Seen(b, (float) d, end, (float) reach, p.tall(), StormBoxes.detail(d, finer)));
             }
     }
 
@@ -151,8 +172,8 @@ public final class SkyStorms {
         long start = System.nanoTime();
         boolean fast = BreathSky.clouds(mc) == CloudStatus.FAST;
         List<Seen> banks = new ArrayList<>();
-        if (SkyStormConfig.banks()) look(banks, e, cam, limit, time, SkyStormConfig.params(), SkyStormConfig.drawMax(), fast ? 0.6 : 1);
-        if (SkyStormConfig.sea()) look(banks, e, cam, limit, time, SkyStormConfig.seaParams(), SkyStormConfig.seaDrawMax(), SkyStormConfig.seaDetail() * (fast ? 0.6 : 1));
+        if (SkyStormConfig.banks()) look(banks, e, cam, limit, time, SkyStormConfig.params(), SkyStormConfig.drawMax(), fast ? 0.6 : 1, BANK_SIGHT, now);
+        if (SkyStormConfig.sea()) look(banks, e, cam, limit, time, SkyStormConfig.seaParams(), SkyStormConfig.seaDrawMax(), SkyStormConfig.seaDetail() * (fast ? 0.6 : 1), SEA_SIGHT, now);
         banks.sort(Comparator.comparingDouble(Seen::distance));
         BAKED.values().removeIf(b -> {
             if (now - b.seen <= KEEP) return false;
