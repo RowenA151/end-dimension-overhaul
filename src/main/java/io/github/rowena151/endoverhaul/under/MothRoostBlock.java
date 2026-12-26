@@ -129,25 +129,28 @@ public class MothRoostBlock extends Block implements Nests.Shearable {
         return true;
     }
 
-    /** Lets every moth out under the roost; {@code flight} sends them up the flue (night), else they just scatter. */
+    /** Lets every moth out by an open side; {@code flight} sends them up the flue (night), else they just scatter. Returns how many: none if it is walled in. */
     public static int release(ServerLevel level, BlockPos pos, boolean flight) {
         BlockState s = level.getBlockState(pos);
         if (!(s.getBlock() instanceof MothRoostBlock)) return 0;
-        int n = s.getValue(MOTHS);
-        for (int i = 0; i < n; i++) {
+        int in = s.getValue(MOTHS), n = 0;
+        for (int i = 0; i < in; i++) {
             ChorusMoth m = letOut(level, pos, MobSpawnType.TRIGGERED);
-            if (m != null && flight) MothFlights.startPlume(level, m, pos);
+            if (m == null) continue;
+            n++;
+            if (flight) MothFlights.startPlume(level, m, pos);
         }
-        level.setBlockAndUpdate(pos, s.setValue(MOTHS, 0));
+        if (n > 0) level.setBlockAndUpdate(pos, s.setValue(MOTHS, in - n));
         return n;
     }
 
-    /** A moth of this roost's, new in the air under it (the caller counts it out of the block), or null. */
+    /** A moth of this roost's, new in the air under it, or beside it where something solid is under it (the caller counts it out of the block); null if it is walled in. */
     @Nullable
     static ChorusMoth letOut(ServerLevel level, BlockPos pos, MobSpawnType why) {
-        ChorusMoth m = ModPrey.CHORUS_MOTH.get().create(level);
+        Direction d = Nests.exit(level, pos);
+        ChorusMoth m = d == null ? null : ModPrey.CHORUS_MOTH.get().create(level);
         if (m == null) return null;
-        m.moveTo(pos.getX() + 0.5, pos.getY() - 0.6, pos.getZ() + 0.5, level.random.nextFloat() * 360, 0);
+        m.moveTo(pos.getX() + 0.5 + d.getStepX() * 0.8, pos.getY() + 0.3 + d.getStepY() * 0.9, pos.getZ() + 0.5 + d.getStepZ() * 0.8, level.random.nextFloat() * 360, 0);
         m.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), why, null);
         if (Nests.kept(level.getBlockState(pos))) m.setPersistenceRequired();
         MothFlights.setHome(m, pos);
@@ -168,12 +171,7 @@ public class MothRoostBlock extends Block implements Nests.Shearable {
         } else if (Nests.kept(s)) {
             return false; // full: what it saves would pile up round it
         } else {
-            ChorusMoth m = ModPrey.CHORUS_MOTH.get().create(level);
-            if (m == null) return false;
-            m.moveTo(pos.getX() + 0.5, pos.getY() - 0.6, pos.getZ() + 0.5, level.random.nextFloat() * 360, 0);
-            m.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.BREEDING, null);
-            MothFlights.setHome(m, pos);
-            level.addFreshEntity(m);
+            if (letOut(level, pos, MobSpawnType.BREEDING) == null) return false;
         }
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() - 0.2, pos.getZ() + 0.5, 4, 0.2, 0.2, 0.2, 0.01);
         return true;
@@ -220,19 +218,19 @@ public class MothRoostBlock extends Block implements Nests.Shearable {
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, n / 3, 0.2, 0.2, 0.2, speed);
     }
 
-    /** Every moth bursts out by an open side and stays away for a while. Returns them. Public for tests. */
+    /** Every moth bursts out by an open side and stays away for a while; walled in, they stay. Returns them. Public for tests. */
     public static List<ChorusMoth> scatter(ServerLevel level, BlockPos pos) {
         List<ChorusMoth> out = new ArrayList<>();
         BlockState s = level.getBlockState(pos);
         if (!(s.getBlock() instanceof MothRoostBlock) || s.getValue(MOTHS) == 0) return out;
-        level.setBlockAndUpdate(pos, s.setValue(MOTHS, 0));
         Direction d = Nests.exit(level, pos);
+        if (d == null) return out;
+        level.setBlockAndUpdate(pos, s.setValue(MOTHS, 0));
         for (int i = 0; i < s.getValue(MOTHS); i++) {
             ChorusMoth m = letOut(level, pos, MobSpawnType.TRIGGERED);
             if (m == null) continue;
-            if (d != null) m.setPos(pos.getX() + 0.5 + d.getStepX() * 0.8, pos.getY() + 0.3 + d.getStepY() * 0.9, pos.getZ() + 0.5 + d.getStepZ() * 0.8);
             double a = level.random.nextDouble() * Math.PI * 2;
-            m.setDeltaMovement(Math.cos(a) * 0.3 + (d == null ? 0 : d.getStepX() * 0.2), 0.1, Math.sin(a) * 0.3 + (d == null ? 0 : d.getStepZ() * 0.2));
+            m.setDeltaMovement(Math.cos(a) * 0.3 + d.getStepX() * 0.2, 0.1, Math.sin(a) * 0.3 + d.getStepZ() * 0.2);
             MothFlights.stayOut(m, level.getGameTime() + UnderConfig.roostScatterTicks());
             out.add(m);
         }
