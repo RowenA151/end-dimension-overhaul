@@ -12,6 +12,9 @@ import net.minecraft.core.particles.SimpleParticleType;
  * Given a speed it is spray instead: thrown at once, falling in an arc. */
 public class TearDripParticle extends TextureSheetParticle {
     private final SpriteSet sprites;
+    /** When the next drip may be heard (game time). */
+    private static long quietUntil;
+
     private int hang;
     private boolean landed;
 
@@ -37,6 +40,15 @@ public class TearDripParticle extends TextureSheetParticle {
         setSprite(sprites.get(1, 2));
     }
 
+    /** Whether the last drip has been quiet long enough for another to be heard: a whole roof of them would blur into a rattle. */
+    private boolean rested(long now) {
+        int most = io.github.rowena151.endoverhaul.config.UnderConfig.tearDripSoundGap(), least = most / 6;
+        // a wait longer than one can be is from another world
+        if (now < quietUntil && quietUntil - now <= most) return false;
+        quietUntil = now + least + random.nextInt(most - least + 1);
+        return true;
+    }
+
     @Override
     public void tick() {
         xo = x;
@@ -57,9 +69,9 @@ public class TearDripParticle extends TextureSheetParticle {
         move(xd, yd, zd);
         if (onGround || !level.getFluidState(net.minecraft.core.BlockPos.containing(x, y, z)).isEmpty()) {
             landed = true;
-            // heard where it is seen to land, close by; only some (tearDripSoundShare), so a dripping roof patters and does not rattle
+            // heard where it is seen to land, close by; only some (tearDripSoundShare) and seldom two at once, so a dripping roof patters and does not rattle
             var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            if (random.nextDouble() < io.github.rowena151.endoverhaul.config.UnderConfig.tearDripSoundShare() && eye.distanceToSqr(x, y, z) < 14 * 14)
+            if (random.nextDouble() < io.github.rowena151.endoverhaul.config.UnderConfig.tearDripSoundShare() && eye.distanceToSqr(x, y, z) < 14 * 14 && rested(level.getGameTime()))
                 level.playLocalSound(x, y, z, io.github.rowena151.endoverhaul.registry.ModSounds.VOID_TEARS_LAND.get(), net.minecraft.sounds.SoundSource.AMBIENT, 1.0F, 0.9F + random.nextFloat() * 0.2F, false);
             setSprite(sprites.get(2, 2));
             setColor(0.78F, 1.0F, 0.96F);
