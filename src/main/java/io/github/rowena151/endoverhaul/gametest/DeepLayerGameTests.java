@@ -198,6 +198,11 @@ public final class DeepLayerGameTests {
         h.assertTrue(s.getLightEmission() == io.github.rowena151.endoverhaul.config.UnderConfig.abyssMossLight(), "alive moss light " + s.getLightEmission());
         h.assertTrue(quiet == io.github.rowena151.endoverhaul.config.UnderConfig.abyssMossLightQuiet(), "quiet moss light " + quiet);
         h.assertTrue(quiet > 0 && quiet <= s.getLightEmission(), "quiet moss should glow no brighter, but still glow");
+        var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        BlockPos floor = h.absolutePos(new BlockPos(2, 0, 2));
+        var hit = new net.minecraft.world.phys.BlockHitResult(floor.above().getBottomCenter(), net.minecraft.core.Direction.UP, floor, false);
+        var laid = ModUnder.ABYSS_MOSS.get().getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(p, InteractionHand.MAIN_HAND, new ItemStack(ModUnder.ABYSS_MOSS_ITEM.get()), hit));
+        h.assertTrue(laid.getValue(io.github.rowena151.endoverhaul.under.TearspoutBlock.QUIET), "moss laid outside the End is bright until its first random tick");
         h.succeed();
     }
 
