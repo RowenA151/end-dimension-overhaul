@@ -216,8 +216,8 @@ public final class TripClient {
             float share = Math.min(1F, s.price() / (float) Math.max(1, s.have()));
             int x0 = w / 2 - 91, y = h - 32 + 3, x1 = x0 + 182, gx = x1 - Math.round(182 * share);
             g.fill(gx, y, x1, y + 5, poor ? 0x90B4A6C8 : 0x90C8FFF6);
-            String label = "-" + s.price();
-            g.drawString(mc.font, label, w / 2 + 12, h - 31 - 4, poor ? 0xFFB4A6C8 : 0xFFC8FFF6, true);
+            // Beside the bar's end: hearts, level and food fill the row over it.
+            g.drawString(mc.font, "-" + s.price(), x1 + 4, y - 1, poor ? 0xFFB4A6C8 : 0xFFC8FFF6, true);
         }
         // The ring round the view.
         int cx = w / 2, cy = h / 2;
