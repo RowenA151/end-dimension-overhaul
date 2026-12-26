@@ -2965,5 +2965,7 @@
   "subtitles.endoverhaul.entity.true_wyrm.dim": "A star of the True Wyrm goes out",
   "subtitles.endoverhaul.entity.true_wyrm.coil": "True Wyrm winds round you",
   "subtitles.endoverhaul.entity.true_wyrm.dive": "True Wyrm falls out of the sky",
-  "subtitles.endoverhaul.block.void_tears.drip": "Tears drip into a cauldron"
+  "subtitles.endoverhaul.block.void_tears.drip": "Tears drip into a cauldron",
+  "subtitles.endoverhaul.block.void_tears.land": "Tears drip",
+  "subtitles.endoverhaul.entity.bellfish.pop": "Bubble pops"
 }

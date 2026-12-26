@@ -212,7 +212,7 @@ final class WaterPastimes {
                     if (n == 9) call(me, ModSounds.BELLFISH_GULP.get(), 0.4F, 1.5F);
                     if (n == 52) {
                         burst(me, bubble, ParticleTypes.BUBBLE_POP, 4);
-                        call(me, net.minecraft.sounds.SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 1.0F, 1.2F);
+                        call(me, ModSounds.BELLFISH_POP.get(), 1.0F, 1.0F);
                     }
                 }),
                 new Pastime("stone_rub", 80, beside(0.03)).weight(3).when(LOOSE).moving(keep((me, at, n) -> {

@@ -15290,5 +15290,22 @@
       "endoverhaul:ambient/deep/void_tears_drip3"
     ],
     "subtitle": "subtitles.endoverhaul.block.void_tears.drip"
+  },
+  "block.void_tears.land": {
+    "sounds": [
+      "endoverhaul:ambient/deep/void_tears_land1",
+      "endoverhaul:ambient/deep/void_tears_land2",
+      "endoverhaul:ambient/deep/void_tears_land3",
+      "endoverhaul:ambient/deep/void_tears_land4"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.void_tears.land"
+  },
+  "entity.bellfish.pop": {
+    "subtitle": "subtitles.endoverhaul.entity.bellfish.pop",
+    "sounds": [
+      "endoverhaul:entity/bellfish/pop1",
+      "endoverhaul:entity/bellfish/pop2",
+      "endoverhaul:entity/bellfish/pop3"
+    ]
   }
 }

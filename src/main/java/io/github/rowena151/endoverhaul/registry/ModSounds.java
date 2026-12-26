@@ -216,6 +216,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_DEATH = reg("entity.bellfish.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_GULP = reg("entity.bellfish.gulp");
     public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_GIVE = reg("entity.bellfish.give");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_POP = reg("entity.bellfish.pop");
     public static final DeferredHolder<SoundEvent, SoundEvent> DEEPWISP_AMBIENT = reg("entity.deepwisp.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> DEEPWISP_HURT = reg("entity.deepwisp.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> DEEPWISP_DEATH = reg("entity.deepwisp.death");
@@ -356,6 +357,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BREACH_BLOW = reg("block.deep_breach.blow");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_TEARS_POUR = reg("block.void_tears.pour");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_TEARS_DRIP = reg("block.void_tears.drip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOID_TEARS_LAND = reg("block.void_tears.land");
 
     // 2026-12-22: a bed and far-off sounds for every biome that had none of its own (scripts/world-sounds.py).
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WASTES_LOOP = reg("ambient.wastes.loop");
