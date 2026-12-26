@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.shelf;
 
+import io.github.rowena151.endoverhaul.fx.Motes;
 import io.github.rowena151.endoverhaul.block.TooltipBlock;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
@@ -182,7 +183,7 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
         for (int i = 0; i < 2; i++) {
             double x = pos.getX() + 0.5 + (r.nextDouble() * 2 - 1) * rad, z = pos.getZ() + 0.5 + (r.nextDouble() * 2 - 1) * rad;
             double y = pos.getY() + (r.nextDouble() * 2 - 1) * rad * 0.6;
-            level.addParticle(ParticleTypes.END_ROD, x, y, z, 0, 0.015 + r.nextDouble() * 0.02, 0);
+            if (Motes.room(level, x, y, z)) level.addParticle(ParticleTypes.END_ROD, x, y, z, 0, 0.015 + r.nextDouble() * 0.02, 0);
         }
     }
 }
