@@ -283,6 +283,7 @@ final class PlayTour {
             breaks.clear();
             atRest = false;
             TourRoute.avoid.clear();
+            fellShort.clear();
             opened = false;
             linger = 0;
             lost = 0;
@@ -1045,6 +1046,8 @@ final class PlayTour {
     static volatile List<Vec3> route;
     static volatile int leg;
     private static int lost, stay, stayLeg, fought;
+    /** Steps it has fallen short of once. */
+    private static final java.util.Set<BlockPos> fellShort = new java.util.HashSet<>();
     /** Whether it is fighting something on its way. */
     private static volatile boolean busy;
 
@@ -1093,7 +1096,8 @@ final class PlayTour {
             stayLeg = leg;
             if (stay > 80) { // it can't make this step: another way round it
                 note("STUCK", String.format("at %.2f %.2f %.2f, can't step to %.1f %.1f %.1f", p.getX(), p.getY(), p.getZ(), to.x, to.y, to.z));
-                TourRoute.avoid.add(BlockPos.containing(to));
+                // it fell off its way: the step may well be good, so it gets a second try
+                if (p.getY() > to.y - 1.3 || !fellShort.add(BlockPos.containing(to))) TourRoute.avoid.add(BlockPos.containing(to));
                 stay = 0;
                 route = null;
                 return;
