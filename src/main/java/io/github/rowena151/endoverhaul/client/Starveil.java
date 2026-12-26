@@ -23,10 +23,11 @@ import org.joml.Matrix4f;
  * The Starveil (docs/22): what hides the sky layer from the islands. Keyed only to the camera's height; it reads no
  * world data.
  * <ul>
- *   <li>Under the veil ({@code skyLayer.veilBottom}), the sky's chunk sections are not drawn at all
- *       ({@code mixin/LevelRendererSkyCullMixin}), and a faint sheet at {@code veilY} tints the sky.</li>
+ *   <li>From under the veil the sky's chunk sections are not drawn at all ({@code mixin/LevelRendererSkyCullMixin}), and a
+ *       faint sheet at {@code veilY} tints the sky. Both last until the band's fog has closed ({@link #closed}): they went
+ *       at its foot, and every sky island stood there at once.</li>
  *   <li>Inside the band ({@code veilBottom}..{@code veilTop}), the fog closes to {@code bandFogEnd} in navy #0E2A3A,
- *       thickest at the sheet.</li>
+ *       thickest at the sheet, and the sky with it ({@link AbyssSky}), so nothing stands before it as a flat shape.</li>
  *   <li>Over it, the sheet is a sea of pale cloud ({@code veilOpacityAbove}, in low swells) the islands and the storm
  *       below show dimly through; it runs out to {@code veilReach} and rises to the horizon, where the air takes its haze
  *       colour ({@code veilAirHaze}), so it ends in no rim.</li>
@@ -46,11 +47,9 @@ public final class Starveil {
         PackPass.replay(Starveil::render);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, true, ViewportEvent.RenderFog.class, e -> {
             if (e.getMode() != FogRenderer.FogMode.FOG_TERRAIN) return;
+            fallbackFog(e);
             float k = band(e.getCamera());
-            if (k <= 0) {
-                fallbackFog(e);
-                return;
-            }
+            if (k <= 0) return;
             float far = Mth.lerp(k, e.getFarPlaneDistance(), Math.min(e.getFarPlaneDistance(), SkyConfig.bandFogEnd()));
             e.setFarPlaneDistance(far);
             e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), far * 0.2F));
@@ -98,12 +97,21 @@ public final class Starveil {
         int lo = SkyConfig.veilBottom(), hi = SkyConfig.veilTop(), mid = SkyConfig.veilY();
         if (y <= lo || y >= hi) return 0;
         double t = y < mid ? (y - lo) / Math.max(1, mid - lo) : (hi - y) / Math.max(1, hi - mid);
-        return (float) Mth.clamp(t * 1.5, 0, 1);
+        return (float) Mth.clamp(t * CLOSING, 0, 1);
+    }
+
+    /** How much sooner than at the sheet the band's fog is at its thickest. */
+    private static final double CLOSING = 1.5;
+
+    /** The height at which the band's fog has closed on the way up: from here it hides the sky, below it the cull must. */
+    private static double closed() {
+        int lo = SkyConfig.veilBottom();
+        return lo + Math.max(0, SkyConfig.veilY() - lo) / CLOSING;
     }
 
     /** Sections whose origin y is at or above the returned y are not drawn; MAX_VALUE: draw all. */
     public static int cullFrom(Camera camera) {
-        if (!SkyConfig.veilCull() || !inEnd() || camera.getPosition().y >= SkyConfig.veilBottom()) return Integer.MAX_VALUE;
+        if (!SkyConfig.veilCull() || !inEnd() || camera.getPosition().y >= closed()) return Integer.MAX_VALUE;
         lastCull = System.nanoTime();
         return (SkyConfig.biomeBottom() >> 4) << 4;
     }
@@ -138,7 +146,7 @@ public final class Starveil {
     private static void fallbackFog(ViewportEvent.RenderFog e) {
         if (!inEnd() || culling()) return;
         double y = e.getCamera().getPosition().y;
-        if (y >= SkyConfig.veilBottom()) return;
+        if (y >= closed()) return;
         float gap = (float) (SkyConfig.biomeBottom() - y) - 8;
         float far = Math.min(e.getFarPlaneDistance(), Math.max(SkyConfig.veilFallbackFogMin(), gap));
         e.setFogShape(com.mojang.blaze3d.shaders.FogShape.SPHERE);
@@ -152,9 +160,9 @@ public final class Starveil {
         Minecraft mc = Minecraft.getInstance();
         var cam = e.getCamera().getPosition();
         int veil = SkyConfig.veilY();
-        float alpha = (float) SkyConfig.veilOpacityBelow();
-        // inside the band the fog does the hiding; over it, renderOver draws the cloud sea
-        if (alpha <= 0.001 || cam.y > SkyConfig.veilBottom()) return;
+        // inside the band the fog takes over from it; over it, renderOver draws the cloud sea
+        float alpha = (float) SkyConfig.veilOpacityBelow() * (1 - band(e.getCamera()));
+        if (alpha <= 0.001 || cam.y >= closed()) return;
         FogReach planes = FogReach.now();
         float fogStart = planes.start(), fogEnd = planes.end();
         float[] fog = RenderSystem.getShaderFogColor();
