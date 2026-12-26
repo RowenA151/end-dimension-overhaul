@@ -408,7 +408,8 @@ public final class SkyRuntime {
     /** The nest at {@code nest} takes {@code p}'s offering: the Elder Wyrm that lives there comes and is theirs for a while; null if none does. Public for tests. */
     public static ElderWyrm offer(ServerLevel level, ServerPlayer p, BlockPos nest) {
         ElderWyrm w = level.getEntitiesOfClass(ElderWyrm.class, new net.minecraft.world.phys.AABB(nest).inflate(64),
-                x -> x.isAlive() && !x.isTame()).stream().findFirst().orElse(null);
+                x -> x.isAlive() && !x.isTame() && (!x.isVehicle() || x.hasPassenger(p))) // never from under another rider
+                .stream().min(java.util.Comparator.comparingDouble(x -> x.distanceToSqr(nest.getCenter()))).orElse(null);
         if (w == null) w = SkyHomes.answer(level, net.minecraft.world.phys.Vec3.atBottomCenterOf(nest.above(2)));
         if (w == null) {
             p.displayClientMessage(Component.translatable("message.endoverhaul.sky.nest_empty").withStyle(ChatFormatting.GRAY), true);

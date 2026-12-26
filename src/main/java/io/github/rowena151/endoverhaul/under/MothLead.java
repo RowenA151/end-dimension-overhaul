@@ -47,6 +47,8 @@ public final class MothLead {
     private static final ResourceLocation ROOMS = EndOverhaul.id("every_dark_room");
     /** Ticks after which a moth not heard from no longer counts. */
     private static final int LOST = 10;
+    /** Blocks the flue's last point hangs over the feet of one who has climbed out, and one more. */
+    private static final int OVER = 5;
     /** Blocks round a cave's middle that count as being at it. */
     private static final int AT = 40;
 
@@ -140,7 +142,7 @@ public final class MothLead {
             return;
         }
         // out on the land, by the flue (its last point hangs over the ground round its mouth) or whatever way
-        if (w.cave != null && l.next < w.points.size() - 1 && (at.y > w.points.get(w.points.size() - 2).y - 5 || now % 10 == 0 && in == null)) l.next = w.points.size() - 1;
+        if (w.cave != null && l.next < w.points.size() - 1 && (at.y > w.points.get(w.points.size() - 2).y - OVER || now % 10 == 0 && in == null)) l.next = w.points.size() - 1;
         while (l.next < w.points.size() - 1) {
             Vec3 q = w.points.get(l.next);
             if (at.y < q.y - 1.5 || Math.hypot(at.x - q.x, at.z - q.z) > 4) break;
@@ -173,7 +175,7 @@ public final class MothLead {
         if (in != null) {
             BlockPos niche = at.getY() <= in.top() ? niche(level, in) : null;
             if (niche != null) return new Way(List.of(Vec3.atCenterOf(niche).add(Vec3.atLowerCornerOf(urn(level, niche).getOpposite().getNormal()).scale(1.7))), null, niche); // before it, not in the wall
-            for (Vec3 q : MothFlights.outward(level, in)) if (q.y > at.getY() + 1) points.add(q);
+            for (Vec3 q : MothFlights.outward(in, MothFlights.rim(level, in))) if (q.y > at.getY() + 1) points.add(q);
         }
         CaveSites.Site to = next(sites, at.getX(), at.getZ(), in, kind -> unseen(p, kind));
         if (to == null) return null;

@@ -139,7 +139,10 @@ public final class LanternHollowSmoke {
         for (int i = 0; i < 8; i++) {
             int x = (int) Math.floor(a[0] + Math.cos(i * Math.PI / 4) * r), z = (int) Math.floor(a[1] + Math.sin(i * Math.PI / 4) * r);
             int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
-            if (y > s.top() + 4 && TourRoute.find(end, from, new BlockPos(x, y, z), 4, 4) != null) return null;
+            if (y > s.top() + 4 && TourRoute.find(end, from, new BlockPos(x, y, z), 4, 4) != null) {
+                double rim = io.github.rowena151.endoverhaul.under.MothFlights.rim(end, s).y - 4;
+                return y > rim - 4 ? null : s.sx() + "," + s.sz() + " (out at " + y + ", but the moths wait for one at " + rim + ")";
+            }
         }
         StringBuilder round = new StringBuilder();
         for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)

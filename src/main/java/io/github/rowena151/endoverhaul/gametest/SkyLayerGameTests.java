@@ -211,7 +211,17 @@ public final class SkyLayerGameTests {
         h.assertTrue(SkyRuntime.offer(h.getLevel(), p, nest) == null, "an Elder Wyrm came though none lives there");
         homes.forget(home.key);
         home = io.github.rowena151.endoverhaul.home.SkyHomes.elderAbove(h.getLevel(), nest.getX(), nest.getZ());
+        var ridden = io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get().create(h.getLevel());
+        var rider = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(h.getLevel());
+        ridden.moveTo(nest.getCenter());
+        rider.moveTo(nest.getCenter());
+        h.getLevel().addFreshEntity(ridden);
+        h.getLevel().addFreshEntity(rider);
+        h.assertTrue(rider.startRiding(ridden, true), "nobody rides it");
         var w = SkyRuntime.offer(h.getLevel(), p, nest);
+        h.assertTrue(!ridden.isTame() && w != ridden, "the offering took a wyrm from under its rider");
+        rider.discard();
+        ridden.discard();
         h.assertTrue(w != null && w.isTame() && w.isOwnedBy(p), "the wyrm is not the offerer's");
         h.assertTrue(w.getPersistentData().getLong(SkyRuntime.LENT_TAG) > h.getLevel().getGameTime(), "no lending time");
         w.getPersistentData().putLong(SkyRuntime.LENT_TAG, 0);

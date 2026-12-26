@@ -124,6 +124,10 @@ public final class EndRodGameTests {
         Puffwisp high = h.spawn(ModPuffwisps.PUFFWISP.get(), new BlockPos(0, 3 + Math.min(14, EndOverhaulConfig.rodPuffwispLureDepth()), 0));
         high.checkRoost();
         h.assertTrue(rod.equals(high.roost()), "a Puffwisp cruising over the rod did not roost at it: " + high.roost());
+        // A giant would come down on whatever the rod stands on.
+        high.makeGiant(7);
+        high.checkRoost();
+        h.assertTrue(high.roost() == null, "a giant roosts at a rod");
         high.discard();
         h.succeed();
     }

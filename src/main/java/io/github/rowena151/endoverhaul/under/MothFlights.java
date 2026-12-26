@@ -101,23 +101,43 @@ public final class MothFlights {
         return CaveSites.inChamber(s, pos.getX(), pos.getY(), pos.getZ(), 2) || CaveSites.inShaft(s, pos.getX(), pos.getY(), pos.getZ(), 2) ? s : null;
     }
 
-    /** The flue's mouth: over its axis, a few blocks above the highest ground round the lip. */
+    /** The flue's mouth: over its axis, a few blocks above whatever stands highest round the lip, treetops too. */
     public static Vec3 mouth(Level level, CaveSites.Site s) {
+        return over(s, lip(level, s)[7]);
+    }
+
+    /** Over the flue's axis, a few blocks above where one on foot steps out of it: the low side of the lip, never a treetop. */
+    public static Vec3 rim(Level level, CaveSites.Site s) {
+        return over(s, lip(level, s)[1]); // a lone lower column may be a hole
+    }
+
+    private static Vec3 over(CaveSites.Site s, int lip) {
+        int y = Math.max(s.top() + 6, lip);
+        double[] a = CaveSites.axis(s, y);
+        return new Vec3(a[0], y + 4, a[1]);
+    }
+
+    /** How high the land and what grows on it stand at eight places round the lip, lowest first. */
+    private static int[] lip(Level level, CaveSites.Site s) {
         double r = s.kind().mouthR() + 2;
-        int y = s.top() + 6;
         double[] a = CaveSites.axis(s, s.top() + 20);
+        int[] y = new int[8];
         for (int i = 0; i < 8; i++) {
             double t = i * Math.PI / 4;
-            y = Math.max(y, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, (int) Math.floor(a[0] + Math.cos(t) * r), (int) Math.floor(a[1] + Math.sin(t) * r)));
+            y[i] = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, (int) Math.floor(a[0] + Math.cos(t) * r), (int) Math.floor(a[1] + Math.sin(t) * r));
         }
-        double[] top = CaveSites.axis(s, y);
-        return new Vec3(top[0], y + 4, top[1]);
+        java.util.Arrays.sort(y);
+        return y;
     }
 
     /** The waypoints from inside a hollow out of its mouth: the flue's foot, a point every 2 blocks up it, clear of its ledges, the mouth. */
     static ArrayDeque<Vec3> outward(Level level, CaveSites.Site s) {
+        return outward(s, mouth(level, s));
+    }
+
+    /** The same, to {@code mouth}. */
+    static ArrayDeque<Vec3> outward(CaveSites.Site s, Vec3 mouth) {
         ArrayDeque<Vec3> path = new ArrayDeque<>();
-        Vec3 mouth = mouth(level, s);
         for (int y = s.top() - 2; y < mouth.y - 1; y += 2) {
             double[] a = CaveSites.axis(s, y);
             // a ledge every few blocks, on the side its angle gives: pass on the other
