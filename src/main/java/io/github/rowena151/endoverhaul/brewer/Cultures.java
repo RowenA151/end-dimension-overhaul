@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.brewer;
 
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
+import io.github.rowena151.endoverhaul.registry.ModFirst;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -70,7 +71,9 @@ public final class Cultures {
 
     /** What a glass bottle takes out of a cauldron of {@code culture}: a potion or an already bottled liquid as it is, else its liquid form. */
     public static ItemStack bottled(ItemStack culture) {
-        if (isPotion(culture) || culture.getCraftingRemainingItem().is(Items.GLASS_BOTTLE)) return culture.copyWithCount(1);
+        // First Liquid comes only from the First's wells: grown, it is good for brewing and nothing else.
+        boolean first = culture.is(ModFirst.FIRST_LIQUID.get()) || culture.is(ModFirst.SEALED_FIRST_LIQUID.get());
+        if (isPotion(culture) || !first && culture.getCraftingRemainingItem().is(Items.GLASS_BOTTLE)) return culture.copyWithCount(1);
         ItemStack out = new ItemStack(ModBrewer.BOTTLED_CULTURE.get());
         out.set(ModBrewer.CULTURE.get(), culture.getItemHolder());
         return out;
