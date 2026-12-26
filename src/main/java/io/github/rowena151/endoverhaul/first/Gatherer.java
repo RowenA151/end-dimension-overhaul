@@ -110,12 +110,14 @@ public final class Gatherer {
         public void start() {
             giveUp = 1200;
             repath = 0;
+            f.setFetching(true);
         }
 
         @Override
         public void stop() {
-            if (orb != null) cooldown = 200; // a failed fetch: a while before it looks again
+            if (orb != null && giveUp <= 0) cooldown = 200; // a failed fetch: a while before it looks again
             orb = null;
+            f.setFetching(false);
             f.getNavigation().stop();
         }
 
