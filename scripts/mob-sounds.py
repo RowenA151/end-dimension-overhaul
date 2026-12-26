@@ -1944,6 +1944,11 @@ def _(R, v):
     return mix((rec("lips_a", 0.02, 0.25, 0.8 * p), 0.3, 0.6), (rec("gurgle_pour", 0.4 + 0.5 * v, 0.6, [(0, 0.8 * p), (1, 1.3 * p)], fade=(0.05, 0.1)), 0.45, 0.8), (rec("cork", 0.6, 0.2, 0.7 * p, fade=(0.002, 0.08)), 0.95, 0.9))
 
 
+@sound("bellfish.pop", -29, 3, "Bubble pops")
+def _(R, v):  # the bubble it plays with, gone at a touch
+    return unit(rec("plop", 0.0, 0.3, (2.1, 2.3, 2.5)[v]))
+
+
 @sound("bellfish.give", -20, 3, "Bellfish gives its air")
 def _(R, v):
     p = [1, 0.93, 1.07][v]

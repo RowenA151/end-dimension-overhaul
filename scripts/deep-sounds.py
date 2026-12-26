@@ -208,6 +208,11 @@ def _(R, v):  # one drop into an iron pot
     return mix((unit(rec("plop", 0.0, 0.3, (1.3, 1.5, 1.7)[v])), 0, 1.0), (lowpass(unit(rec("bowl_high", dur=0.7, pitch=(0.8, 0.88, 0.95)[v])), 2600), 0.02, 0.18))
 
 
+@sound("block.void_tears.land", -31, 4, "Tears drip")
+def _(R, v):  # one drop on wet stone, and the hollow it falls in
+    return space(R, lowpass(unit(rec("plop", 0.0, 0.25, (1.5, 1.7, 1.9, 2.1)[v])), 5200), 0.9, 0.3, 2600)
+
+
 # ---------------------------------------------------------------- a Deep Breach breathing (under/BreachBreath)
 
 @sound("block.deep_breach.inhale", -21, 2, "Deep Breach draws breath")

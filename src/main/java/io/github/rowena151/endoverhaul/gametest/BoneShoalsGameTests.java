@@ -491,7 +491,7 @@ public class BoneShoalsGameTests {
         });
         h.succeedWhen(() -> {
             h.assertTrue(up[0] && up[1] && shut[0] > 0 && shut[1] > 0, "they take no notice: looked up " + up[0] + " " + up[1] + ", shut at " + shut[0] + " " + shut[1]);
-            h.assertTrue(Math.abs(shut[0] - shut[1]) >= 5, "they shut in the same moment");
+            h.assertTrue(Math.abs(shut[0] - shut[1]) >= 5, "they shut in the same moment, at " + shut[0] + " and " + shut[1] + "; players " + h.getLevel().players().stream().map(p -> p.position().subtract(a.position())).toList());
             h.assertTrue(spied[0] && a.free() && b.free(), "they stay in, looked " + spied[0]);
             a.discard();
             b.discard();
