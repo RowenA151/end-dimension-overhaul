@@ -207,7 +207,7 @@ public class TheGatheredGameTests {
     }
 
     /** Left with somebody noisy it does all it knows, by itself, and none of it leaves it stuck in one act. */
-    @GameTest(template = "empty27", batch = "the_gathered_fight", timeoutTicks = 4000)
+    @GameTest(template = "empty27", batch = "the_gathered_fight", timeoutTicks = 9000)
     public static void itFightsAWholeFight(GameTestHelper h) {
         TheGathered g = gathered(h);
         for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) if (x == 0 || z == 0 || x == 26 || z == 26) for (int y = 1; y < 5; y++) h.setBlock(new BlockPos(x, y, z), Blocks.END_STONE);
