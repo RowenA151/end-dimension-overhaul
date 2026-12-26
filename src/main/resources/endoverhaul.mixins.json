@@ -136,6 +136,7 @@
     "SpyglassImprovementsHotkeyMixin",
     "SpyglassImprovementsCuriosMixin",
     "ItemRendererOverchargeMixin",
+    "PoseStackAccessor",
     "ItemRendererEnhanceMixin",
     "HumanoidArmorEnhanceMixin",
     "ElytraLayerEnhanceMixin",

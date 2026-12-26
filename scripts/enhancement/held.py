@@ -16,7 +16,7 @@ GRAIN = {  # a line's colours from its key outward, and the key's own; upfall's 
 EDGE = {"anchored": ("claw", "w"), "drift": ("near", "vu"), "upfall": ("up", "45"), "chained": ("hang", "45"), "pinned": ("claw", "6"), "rebound": (None, ""), "hushed": ("claw", "3")}
 
 BINDING = dict(line="7,8 8,9 5,10 6,10 6,11", key="8,8", claw="7,7 9,9", up="7,7 7,6", hang="8,10 8,11")
-GRIP = dict(line="4,12 2,13 3,14 2,14", key="3,13")
+GRIP = dict(line="5,11 4,12 2,14", key="3,13")  # one pixel wide: a turn round the whole handle looks thick in the hand
 BOW = [dict(line="13,2 12,2 2,13 2,12", key="14,2 2,14", claw="15,1 1,15", up="12,0 14,0", hang="15,3 15,4", near="9,0 0,9"),
        dict(line="8,2 9,3 2,8 3,9", key="8,3 3,8", claw="7,2 2,7", up="7,2 7,1", hang="9,5 9,6")]
 KINDS = {
@@ -29,7 +29,7 @@ KINDS = {
     # a line behind the edge, a stone in the cheek
     "axe": [dict(line="10,2 9,2 8,3 7,4 7,5 11,6", key="10,5", claw="8,1 5,5", up="8,1 10,0", hang="6,6 6,7", near="5,2 13,3"), BINDING, GRIP],
     # the leaf's rib and one pair of veins
-    "shovel": [dict(line="13,3 12,4 10,6 10,4 12,6", key="11,5", claw="7,5 11,9", up="10,2 12,1", hang="13,7 13,8", near="8,2 15,7"), BINDING, dict(GRIP, line="4,12 2,13 3,14 4,14")],
+    "shovel": [dict(line="13,3 12,4 10,6 10,4 12,6", key="11,5", claw="7,5 11,9", up="10,2 12,1", hang="13,7 13,8", near="8,2 15,7"), BINDING, dict(GRIP, line="5,11 4,12 3,14")],
     # along the blade's back
     "hoe": [dict(line="6,2 7,2 8,2 9,2 10,3 11,4", key="11,5", claw="5,2 14,5", up="7,0 9,0", hang="7,4 7,5", near="4,0 13,2"), BINDING, GRIP],
     # a belt round the head, studs on two corners
