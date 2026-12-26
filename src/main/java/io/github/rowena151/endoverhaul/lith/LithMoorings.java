@@ -170,7 +170,8 @@ public final class LithMoorings {
     /**
      * The dock beside the shore nearest a Mooring, facing the lane's kept end: from the Mooring walk toward that end to
      * the first open column; the Lith waits 2.5 blocks past it, its back flush with the last ground, or a little over it
-     * if that is right at the water. {@code shallow} is set if it came through water with its floor too high for a Lith.
+     * if that is right at the water. {@code shallow} is set if it came through 8 blocks or more, on this side
+     * of {@code toward}, of water with its floor too high for a Lith: no puddle, but a crossing were it deeper.
      */
     @Nullable
     static Vec3 dockBeside(ServerLevel end, BlockPos m, Vec3 toward, double height, boolean[] shallow) {
@@ -178,7 +179,7 @@ public final class LithMoorings {
         if (len < 1) return null;
         dx /= len;
         dz /= len;
-        int top = m.getY() + 1;
+        int top = m.getY() + 1, ford = 0;
         boolean void_ = end.dimension() == Level.END;
         for (int i = 1; i <= 48; i++) {
             int x = Mth.floor(m.getX() + 0.5 + dx * i), z = Mth.floor(m.getZ() + 0.5 + dz * i);
@@ -195,7 +196,7 @@ public final class LithMoorings {
                 if (g == OPEN) return new Vec3(m.getX() + 0.5 + dx * (i + 2.5), top - height + (washes(end, x, top - 1, z) ? MobUsesConfig.lithFreeboard() : 0), m.getZ() + 0.5 + dz * (i + 2.5));
                 // Down a slope with it, but not under the water: it keeps to the height of the shore.
                 if (end.getFluidState(new BlockPos(x, g, z)).isEmpty()) top = g;
-                else shallow[0] = true;
+                else if (i < len && ++ford >= 8) shallow[0] = true;
                 continue;
             }
             int h = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x, z);
