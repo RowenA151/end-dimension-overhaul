@@ -299,13 +299,24 @@ public final class Encounters {
         }
     }
 
-    /** The meeting {@code name} between {@code a} and {@code b} begins at the next chance {@code a} gets. For tests and films. */
+    /** The meeting {@code name} between {@code a} and {@code b} begins at the next chance {@code a} gets; any other it is at, or is visited for, is over. For tests and films. */
     public static boolean ask(PathfinderMob a, String name, LivingEntity b) {
-        for (var g : a.goalSelector.getAvailableGoals()) if (g.getGoal() instanceof Meet m && m.row.name.equals(name)) {
-            m.asked = b;
-            return true;
+        boolean has = false;
+        for (var g : a.goalSelector.getAvailableGoals()) if (g.getGoal() instanceof Meet m) {
+            if (m.row.name.equals(name)) {
+                m.asked = b;
+                has = true;
+            } else if (g.isRunning()) m.t = -1;
+        } else if (g.isRunning() && g.getGoal() instanceof Held h && h.by instanceof PathfinderMob v) {
+            for (var w : v.goalSelector.getAvailableGoals()) if (w.isRunning() && w.getGoal() instanceof Meet m && m.other == a) m.t = -1;
         }
-        return false;
+        return has;
+    }
+
+    /** What a running meeting is and how far it has come, null for any other goal. For a failed test's message. */
+    @Nullable
+    public static String told(Goal g) {
+        return g instanceof Meet m ? m.row.name + " with " + m.other + " t " + m.t + " there " + m.there : null;
     }
 
     /** Whether {@code a} is at the meeting {@code name}. */
@@ -352,7 +363,7 @@ public final class Encounters {
         }
 
         private boolean fits(LivingEntity o) {
-            return o.isAlive() && o.level() == mob.level() && !o.isInvisible() && !waved(o) && !(o instanceof PathfinderMob m && Feuds.squaring(m)) && row.when.test(mob, o);
+            return o.isAlive() && o.hurtTime == 0 && o.level() == mob.level() && !o.isInvisible() && !waved(o) && !(o instanceof PathfinderMob m && Feuds.squaring(m)) && row.when.test(mob, o);
         }
 
         @Override
@@ -379,7 +390,8 @@ public final class Encounters {
 
         @Override
         public boolean canContinueToUse() {
-            return other != null && other.isAlive() && idle() && t >= 0 && other.distanceToSqr(mob) < 32 * 32;
+            // nobody goes on with it while the other is being hurt
+            return other != null && other.isAlive() && other.hurtTime == 0 && idle() && t >= 0 && other.distanceToSqr(mob) < 32 * 32;
         }
 
         @Override
@@ -420,8 +432,9 @@ public final class Encounters {
     /** Walks to within {@code near} blocks (from edge to edge) of {@code o}, looking at it; true once there. */
     static boolean reach(PathfinderMob me, Entity o, double near, double speed, int t) {
         me.getLookControl().setLookAt(o, 30, 40);
-        double want = near + (me.getBbWidth() + o.getBbWidth()) / 2, dx = o.getX() - me.getX(), dz = o.getZ() - me.getZ();
-        if (dx * dx + dz * dz <= want * want) {
+        double wide = (me.getBbWidth() + o.getBbWidth()) / 2, want = near + wide, dx = o.getX() - me.getX(), dz = o.getZ() - me.getZ();
+        // from a corner the big ones push it off before it is that near: touching is near enough
+        if (dx * dx + dz * dz <= want * want || near >= 0 && Math.max(Math.abs(dx), Math.abs(dz)) < wide + 0.05) {
             me.getNavigation().stop();
             return true;
         }
@@ -900,7 +913,7 @@ public final class Encounters {
         if (n == 108 && me.onGround()) {
             Vec3 off = me.position().subtract(o.position()).multiply(1, 0, 1).normalize().scale(0.5);
             me.setDeltaMovement(off.x, me.getDeltaMovement().y, off.z);
-            me.playSound(ModSounds.SEAM_CRAWLER_HURT.get(), 0.5F, 1.4F);
+            me.playSound(ModSounds.SEAM_CRAWLER_YELP.get(), 0.5F, 1.4F);
         }
         if (n == 116 && me.level() instanceof ServerLevel level)
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, me.getBlockStateOn()), me.getX(), me.getY() + 0.1, me.getZ(), 14, 0.5, 0.05, 0.5, 0.08);

@@ -3314,6 +3314,19 @@ def _(R, v):  # its plates snap shut, and out of the ball a shrill dry rattle, t
 SOUNDS.update({k: (db, takes, None, fn) for k, (db, takes, fn) in LONG.items()})
 
 
+# The same takes under another name, for a creature that is startled or knocked on and not hurt: only the subtitle differs.
+SAME = {
+    "chorus_crawler.squeak": ("chorus_crawler.hurt", "Chorus Crawler squeaks"),
+    "seam_crawler.yelp": ("seam_crawler.hurt", "Seam Crawler starts back"),
+    "shardmole.squeak": ("shardmole.hurt", "Shardmole squeaks"),
+    "stilled.flinch": ("stilled.hurt", "Stilled flinches"),
+    "shellward.knock": ("shellward.hurt_shut", "Shellward's shell knocks"),
+    "knucklebone.yelp": ("knucklebone.hurt", "Knucklebone starts back"),
+    "storm_shardmole.squeak": ("storm_shardmole.hurt", "Storm Shardmole squeaks"),  # variants: variant/Voice looks for these
+    "eggshell_knucklebone.yelp": ("eggshell_knucklebone.hurt", "Eggshell Knucklebone starts back"),
+}
+
+
 # ----------------------------------------------------------------
 
 def render(job):
@@ -3361,6 +3374,9 @@ def main():
                        "sounds": [f"endoverhaul:entity/{name.replace('.', '/')}{t + 1}" for t in range(takes)]}
         if not foot:
             lang[f"subtitles.endoverhaul.{key}"] = sub
+    for name, (of, sub) in SAME.items():
+        sounds[f"entity.{name}"] = {"subtitle": f"subtitles.endoverhaul.entity.{name}", "sounds": sounds[f"entity.{of}"]["sounds"]}
+        lang[f"subtitles.endoverhaul.entity.{name}"] = sub
     if dry:  # the files alone: no JSON, no clean-up
         return
     book.write_text(json.dumps(sounds, indent=2, ensure_ascii=False) + "\n")

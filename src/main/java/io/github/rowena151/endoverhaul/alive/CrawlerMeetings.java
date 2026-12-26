@@ -84,7 +84,7 @@ final class CrawlerMeetings {
         }
         int k = n - 14;
         if (k > 14 && k < 42 && k % 6 == 0) say(k % 4 == 0 ? me : o, ModSounds.CHORUS_CRAWLER_STEP.get(), 0.4F, 1.5F);
-        if (k == 61) say(o, ModSounds.CHORUS_CRAWLER_HURT.get(), 0.15F, 1.5F);
+        if (k == 61) say(o, ModSounds.CHORUS_CRAWLER_SQUEAK.get(), 0.15F, 1.5F);
         return k < 116;
     }
 

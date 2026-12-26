@@ -75,7 +75,7 @@ final class CityMeetings {
             if (!box.isAwake()) Antics.play(o, "dormant_lodger", 96);
             Antics.play(me, "knock", 60);
         }
-        if (n == 18 || n == 24 || n == 29) say(o, ModSounds.SHELLWARD_HURT_SHUT, 0.3F, 1.4F);
+        if (n == 18 || n == 24 || n == 29) say(o, ModSounds.SHELLWARD_KNOCK, 0.3F, 1.4F);
         if (n == 34 && box.isAwake()) Antics.play(o, "lid_snap", 70);
         int out = 61;
         if (n == out - 1) say(o, ModSounds.SHELLWARD_OPEN, 0.6F, 1);

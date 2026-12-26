@@ -84,6 +84,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_AMBIENT = reg("entity.stilled.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_FREE = reg("entity.stilled.free");
     public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_HURT = reg("entity.stilled.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_FLINCH = reg("entity.stilled.flinch");
     public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_DEATH = reg("entity.stilled.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_STEP = reg("entity.stilled.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_CHAIN = reg("entity.stilled.chain");
@@ -163,6 +164,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_HURT = reg("entity.shellward.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_KEEPER_KNOCK = reg("entity.threshold_keeper.knock");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_HURT_SHUT = reg("entity.shellward.hurt_shut");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_KNOCK = reg("entity.shellward.knock");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_DEATH = reg("entity.shellward.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_STEP = reg("entity.shellward.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_OPEN = reg("entity.shellward.open");
@@ -235,6 +237,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_DEATH = reg("entity.chorus_moth.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_AMBIENT = reg("entity.shardmole.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_HURT = reg("entity.shardmole.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_SQUEAK = reg("entity.shardmole.squeak");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_DEATH = reg("entity.shardmole.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_BURROW = reg("entity.shardmole.burrow");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_EMERGE = reg("entity.shardmole.emerge");
@@ -278,10 +281,12 @@ public final class ModSounds {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_AMBIENT = reg("entity.chorus_crawler.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_HURT = reg("entity.chorus_crawler.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_SQUEAK = reg("entity.chorus_crawler.squeak");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_DEATH = reg("entity.chorus_crawler.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_HOP = reg("entity.chorus_crawler.hop");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_AMBIENT = reg("entity.seam_crawler.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_HURT = reg("entity.seam_crawler.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_YELP = reg("entity.seam_crawler.yelp");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_DEATH = reg("entity.seam_crawler.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_STEP = reg("entity.seam_crawler.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_DROP = reg("entity.seam_crawler.drop");
@@ -336,6 +341,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_BREATH = reg("ambient.bones.breath");
     public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_AMBIENT = reg("entity.knucklebone.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_HURT = reg("entity.knucklebone.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_YELP = reg("entity.knucklebone.yelp");
     public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_DEATH = reg("entity.knucklebone.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_STEP = reg("entity.knucklebone.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> KNUCKLEBONE_HIDE = reg("entity.knucklebone.hide");
@@ -637,6 +643,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_SCUTTER_ALARM = reg("entity.hushed_scutter.alarm");
     public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_AMBIENT = reg("entity.storm_shardmole.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_HURT = reg("entity.storm_shardmole.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_SQUEAK = reg("entity.storm_shardmole.squeak");
     public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_DEATH = reg("entity.storm_shardmole.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_BURROW = reg("entity.storm_shardmole.burrow");
     public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_EMERGE = reg("entity.storm_shardmole.emerge");
@@ -646,6 +653,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_SHED = reg("entity.storm_shardmole.shed");
     public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_AMBIENT = reg("entity.eggshell_knucklebone.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_HURT = reg("entity.eggshell_knucklebone.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_YELP = reg("entity.eggshell_knucklebone.yelp");
     public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_DEATH = reg("entity.eggshell_knucklebone.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_STEP = reg("entity.eggshell_knucklebone.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_HIDE = reg("entity.eggshell_knucklebone.hide");

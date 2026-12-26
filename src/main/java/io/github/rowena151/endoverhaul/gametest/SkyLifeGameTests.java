@@ -376,7 +376,7 @@ public final class SkyLifeGameTests {
             p.setShiftKeyDown(false);
             fly(d, 25, () -> false);
             io.github.rowena151.endoverhaul.alive.antic.GreatPastimes.drop(d); // it may since have begun something of its own, which has its eyes for a while
-            h.assertTrue(fly(d, 10, () -> d.watching() == p) && d.isPerched(), "it watches " + d.watching() + " (mode " + d.mode() + ")");
+            h.assertTrue(fly(d, 10, () -> d.watching() == p) && d.isPerched(), "it watches " + d.watching() + " (mode " + d.mode() + ", at " + io.github.rowena151.endoverhaul.alive.antic.Pastimes.at(d) + ")");
             p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.waryDistance() * 0.5, d.getY(), d.getZ());
             h.assertFalse(fly(d, 25, () -> !d.isPerched()), "it goes without a warning");
             h.assertTrue(d.isWarning(), "it does not warn a player who walks up to it");

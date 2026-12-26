@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.alive.Encounters;
 import io.github.rowena151.endoverhaul.alive.Mind;
 import io.github.rowena151.endoverhaul.alive.Minds;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
@@ -413,6 +414,29 @@ public class MobLifeGameTests {
         h.onEachTick(() -> turned[0] |= h.getTick() > 20 && doing(b, "Listen"));
         h.succeedWhen(() -> {
             h.assertTrue(turned[0], "it took no notice");
+            clear(h);
+        });
+    }
+
+    /** Also one that has just come to show it something. */
+    @GameTest(template = "empty5", batch = "moblife_brewerhurt2", timeoutTicks = 500)
+    public static void aBrewerLeavesOffItsVisitWhenTheOtherIsHurt(GameTestHelper h) {
+        pen(h, 5);
+        var a = put(h, ModBrewer.END_BREWER.get(), 1.5, 1.5);
+        var b = put(h, ModBrewer.END_BREWER.get(), 5.5, 5.5);
+        h.runAfterDelay(15, () -> h.assertTrue(Encounters.ask(b, "bowls", a), "it has no such meeting"));
+        long[] hurt = {-1};
+        boolean[] left = {false};
+        h.onEachTick(() -> {
+            if (hurt[0] < 0 && Encounters.at(b, "bowls")) {
+                hurt[0] = h.getTick();
+                a.hurt(h.getLevel().damageSources().generic(), 1);
+            }
+            left[0] |= hurt[0] >= 0 && h.getTick() <= hurt[0] + 5 && !Encounters.at(b, "bowls");
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(hurt[0] >= 0, "it never came to visit");
+            h.assertTrue(left[0], "it went on with its visit");
             clear(h);
         });
     }
