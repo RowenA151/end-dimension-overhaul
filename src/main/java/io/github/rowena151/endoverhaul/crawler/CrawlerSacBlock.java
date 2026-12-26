@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -117,7 +118,7 @@ public class CrawlerSacBlock extends Block implements Nests.Shearable {
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (!stack.is(Items.SHEARS) || state.getValue(EGGS) < FULL) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        if (!stack.canPerformAction(ItemAbilities.SHEARS_HARVEST) || state.getValue(EGGS) < FULL) return super.useItemOn(stack, state, level, pos, player, hand, hit);
         if (level instanceof ServerLevel sl && harvest(sl, pos, player)) stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }

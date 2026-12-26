@@ -24,7 +24,6 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
@@ -37,6 +36,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.ItemAbilities;
 import org.joml.Vector3f;
 
 /**
@@ -189,7 +189,7 @@ public class MothRoostBlock extends Block implements Nests.Shearable {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!stack.is(Items.SHEARS) || state.getValue(DUST) < FULL_DUST) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        if (!stack.canPerformAction(ItemAbilities.SHEARS_HARVEST) || state.getValue(DUST) < FULL_DUST) return super.useItemOn(stack, state, level, pos, player, hand, hit);
         if (level instanceof ServerLevel sl && harvest(sl, pos, player))
             stack.hurtAndBreak(1, player, net.minecraft.world.entity.LivingEntity.getSlotForHand(hand));
         return ItemInteractionResult.sidedSuccess(level.isClientSide);

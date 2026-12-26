@@ -82,6 +82,7 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
             io.github.rowena151.endoverhaul.mite.Endermites.residue(from, entity.blockPosition(), EndOverhaulConfig.mitePotionChance());
         // Change dimension after the current tick so the potion/bottle bookkeeping finishes in the old level first.
         server.tell(new TickTask(server.getTickCount(), () -> {
+            PositionalTravel.dismount(entity); // the mount stays behind
             Entity moved = entity.changeDimension(transition.get());
             if (moved != null && moved.level() instanceof ServerLevel l) {
                 l.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), moved.getX(), moved.getY() + 1, moved.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
@@ -108,6 +109,7 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
         from.playSound(null, p.blockPosition(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 0.7F);
         io.github.rowena151.endoverhaul.mite.Endermites.residue(from, p.blockPosition(), EndOverhaulConfig.mitePotionChance());
         server.tell(new TickTask(server.getTickCount(), () -> {
+            PositionalTravel.dismount(p);
             Entity moved = p.changeDimension(transition);
             if (moved != null && moved.level() instanceof ServerLevel l) {
                 l.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), moved.getX(), moved.getY() + 1, moved.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
