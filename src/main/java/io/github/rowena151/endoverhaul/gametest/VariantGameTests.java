@@ -159,6 +159,7 @@ public class VariantGameTests {
     /** It grows used to a monster that stays and hunts nobody, until that is after somebody. */
     @GameTest(template = "empty5", batch = "variants_used", timeoutTicks = 500)
     public static void aHushedScutterGrowsUsedToAQuietMonster(GameTestHelper h) {
+        TestChunks.force(h, 24); // it strolls, and beyond the test's own land nothing ticks
         HushedScutter s = h.spawn(ModVariants.HUSHED_SCUTTER.get(), new BlockPos(1, 1, 1));
         Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 3));
         z.goalSelector.removeAllGoals(g -> true);
@@ -167,10 +168,11 @@ public class VariantGameTests {
         h.runAfterDelay(60, () -> h.assertTrue(s.curled(), "it did not roll up for one that had just come"));
         h.runAfterDelay(300, () -> {
             h.assertFalse(s.curled(), "it is still rolled up for one that hunts nobody");
+            z.setPos(s.position().add(2, 0, 0)); // it may have strolled out of the other's reach by now
             z.setTarget(s);
         });
         h.runAfterDelay(330, () -> {
-            h.assertTrue(s.curled(), "it did not roll up for one on the hunt");
+            h.assertTrue(s.curled(), "it did not roll up for one on the hunt, " + z.distanceTo(s) + " off");
             h.succeed();
         });
     }
