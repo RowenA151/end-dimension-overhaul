@@ -32,7 +32,10 @@ public class VoidTearsBottleItem extends Item {
             DimensionTransition t = player.findRespawnPositionAndUseSpawnBlock(true, net.minecraft.world.entity.Entity::resetFallDistance); // true: not a death, keeps anchor charges
             level.playSound(null, player.blockPosition(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 0.8F);
             ItemStack rest = ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE), false);
-            player.server.tell(new net.minecraft.server.TickTask(player.server.getTickCount(), () -> player.changeDimension(t)));
+            player.server.tell(new net.minecraft.server.TickTask(player.server.getTickCount(), () -> {
+                if (player.isPassenger()) player.stopRiding(); // within one dimension the saddle would pull them straight back
+                player.changeDimension(t);
+            }));
             return rest;
         }
         if (user instanceof Player p && !p.getAbilities().instabuild) stack.shrink(1);

@@ -99,7 +99,7 @@ public class DriftingEyeItem extends TooltipItem {
             return level.dimension() == Level.END ? InteractionResultHolder.consume(stack) : InteractionResultHolder.fail(stack);
         FirstWellSites.Site g = level.dimension() == Level.END ? target(server, player.getX(), player.getZ()) : null;
         if (g == null) {
-            player.displayClientMessage(Component.translatable("message.endoverhaul.drifting_eye.still"), true);
+            player.displayClientMessage(Component.translatable(level.dimension() == Level.END ? "message.endoverhaul.drifting_eye.still" : "message.endoverhaul.drifting_eye.elsewhere"), true);
             level.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.CRYSTAL_RING.get(), SoundSource.NEUTRAL, 0.6F, 0.6F);
             player.getCooldowns().addCooldown(this, 20);
             return InteractionResultHolder.fail(stack);

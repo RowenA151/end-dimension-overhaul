@@ -240,9 +240,32 @@ public final class PositionalTravel {
     public static BlockPos landing(ServerLevel level, int x, int z) {
         if (level.dimension() == Level.END) return endLanding(level, x, z);
         if (level.dimensionType().hasCeiling()) return ceilingLanding(level, x, z);
-        ChunkAccess c = level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
-        int y = c.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15) + 1; // on the canopy, never inside a tree
+        BlockPos here = surface(level, x, z);
+        if (!burns(level, here)) return here;
+        // A lava lake or a cactus right there: the nearest column that doesn't hurt.
+        for (int r = 1; r <= AWAY_FROM_LAVA; r++)
+            for (int t = -r; t < r; t++)
+                for (int[] d : new int[][] {{t, -r}, {r, t}, {-t, r}, {-r, -t}}) {
+                    BlockPos p = surface(level, x + d[0], z + d[1]);
+                    if (!burns(level, p)) return p;
+                }
+        return here;
+    }
+
+    /** How far an arrival is moved, at most, to come down beside lava instead of in it. */
+    private static final int AWAY_FROM_LAVA = 16;
+
+    /** The top of column (x, z): on the canopy, never inside a tree. */
+    private static BlockPos surface(ServerLevel level, int x, int z) {
+        int y = level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true).getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15) + 1;
         return new BlockPos(x, Math.max(y, level.getMinBuildHeight() + 1), z);
+    }
+
+    /** Whether standing at {@code p} hurts: on lava, cactus, magma, a campfire or powder snow, or in fire. */
+    private static boolean burns(ServerLevel level, BlockPos p) {
+        BlockState under = level.getBlockState(p.below());
+        return under.getFluidState().is(net.minecraft.tags.FluidTags.LAVA) || under.is(Blocks.CACTUS) || under.is(Blocks.MAGMA_BLOCK)
+                || under.is(net.minecraft.tags.BlockTags.CAMPFIRES) || under.is(Blocks.POWDER_SNOW) || level.getBlockState(p).is(net.minecraft.tags.BlockTags.FIRE);
     }
 
     /** Nearest island surface within endLandingSearchRadius (config), else an obsidian platform at endPlatformY. */
