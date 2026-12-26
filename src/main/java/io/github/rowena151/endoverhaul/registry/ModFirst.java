@@ -76,10 +76,10 @@ public final class ModFirst {
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> VILLAGE_PIECE =
             PIECES.register("first_well", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.FirstWellPiece::new);
     public static final DeferredItem<io.github.rowena151.endoverhaul.first.FirstLiquidItem> FIRST_LIQUID = ITEMS.register("first_liquid",
-            () -> new io.github.rowena151.endoverhaul.first.FirstLiquidItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+            () -> new io.github.rowena151.endoverhaul.first.FirstLiquidItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON).craftRemainder(net.minecraft.world.item.Items.GLASS_BOTTLE)));
     /** Unseals into First Liquid, or charges an End Respawn Anchor fully (audit 2026-12-17). */
     public static final DeferredItem<io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem> SEALED_FIRST_LIQUID = ITEMS.register("sealed_first_liquid",
-            () -> new io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+            () -> new io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE).craftRemainder(net.minecraft.world.item.Items.GLASS_BOTTLE)));
     public static final DeferredItem<TooltipItem> ARCHITECTURAL_FRAGMENT = ITEMS.register("architectural_fragment",
             () -> new TooltipItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
     /** What a rite at a First totem sometimes brings (1.0.0): a keepsake; carried, the First are kinder to its bearer's offerings. */
