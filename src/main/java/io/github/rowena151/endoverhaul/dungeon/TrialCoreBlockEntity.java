@@ -958,11 +958,28 @@ public class TrialCoreBlockEntity extends BlockEntity {
         return core.run.phase() != TrialRun.Phase.ACTIVE || !core.mobs.contains(e.getUUID());
     }
 
+    /** Whether a trial is being fought round {@code at}: what lives outside keeps out of it. Looks only at loaded chunks. */
+    public static boolean foughtRound(ServerLevel sl, net.minecraft.world.phys.Vec3 at) {
+        int r = DungeonConfig.arenaRadius();
+        BlockPos p = BlockPos.containing(at);
+        for (int cx = p.getX() - r >> 4; cx <= p.getX() + r >> 4; cx++)
+            for (int cz = p.getZ() - r >> 4; cz <= p.getZ() + r >> 4; cz++) {
+                net.minecraft.world.level.chunk.LevelChunk chunk = sl.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                for (net.minecraft.world.level.block.entity.BlockEntity be : chunk.getBlockEntities().values())
+                    if (be instanceof TrialCoreBlockEntity core && core.run.phase() == TrialRun.Phase.ACTIVE && core.arena().contains(at)) return true;
+            }
+        return false;
+    }
+
+    private AABB arena() {
+        int r = DungeonConfig.arenaRadius();
+        return new AABB(worldPosition).inflate(r, r / 2.0 + 2, r);
+    }
+
     /** Living players (not spectators) in the core's arena. */
     public List<ServerPlayer> arenaPlayers(ServerLevel sl) {
-        int r = DungeonConfig.arenaRadius();
-        AABB box = new AABB(worldPosition).inflate(r, r / 2.0 + 2, r);
-        return sl.getEntitiesOfClass(ServerPlayer.class, box, p -> p.isAlive() && !p.isSpectator());
+        return sl.getEntitiesOfClass(ServerPlayer.class, arena(), p -> p.isAlive() && !p.isSpectator());
     }
 
     private void setState(ServerLevel sl, TrialCoreBlock.CoreState s) {

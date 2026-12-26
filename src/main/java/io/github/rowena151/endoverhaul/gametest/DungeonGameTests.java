@@ -98,6 +98,25 @@ public class DungeonGameTests {
         for (Entity e : core.liveMobs()) e.kill();
     }
 
+    /** The blind Peeled of the shoals hear a player by a sleeping core, but not one who is fighting its trial. */
+    @GameTest(template = "empty27", batch = "dungeon_hushed", timeoutTicks = 100)
+    public static void aTrialsNoiseBringsNoHushedPeeledIn(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        java.util.function.BooleanSupplier hears = () -> {
+            var peeled = h.spawn(io.github.rowena151.endoverhaul.registry.ModVariants.HUSHED_PEELED.get(), new BlockPos(2, 1, 2));
+            peeled.setNoAi(true);
+            h.getLevel().gameEvent(p, net.minecraft.world.level.gameevent.GameEvent.BLOCK_PLACE, p.position());
+            boolean heard = peeled.heard() != null || peeled.getTarget() != null;
+            peeled.discard();
+            return heard;
+        };
+        h.assertTrue(hears.getAsBoolean(), "it hears nothing by a sleeping core");
+        h.assertTrue(core(h).tryStart(p, ItemStack.EMPTY), "the trial did not start");
+        h.assertFalse(hears.getAsBoolean(), "it heard the trial");
+        h.succeed();
+    }
+
     /** A vault shows the prizes its core's place pays now, the Threshold Key first; a free-standing one's never the key; a vault set in a broken one's place too. */
     @GameTest(template = "empty27", batch = "dungeon_prizes", timeoutTicks = 300)
     public static void aVaultShowsWhatItMayHold(GameTestHelper h) {
