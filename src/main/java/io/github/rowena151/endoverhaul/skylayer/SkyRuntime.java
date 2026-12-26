@@ -24,6 +24,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -66,6 +67,8 @@ public final class SkyRuntime {
         /** In a thermal that lifts them (we gave Levitation); coming down from one; and until when our Slow Falling lasts (0: none given). */
         boolean lifted, falling;
         long slowUntil, gustAt;
+        /** When the nest last took, or refused, what they held out. */
+        long offeredAt = Long.MIN_VALUE / 2;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -99,6 +102,7 @@ public final class SkyRuntime {
             HURT.clear();
         });
         NeoForge.EVENT_BUS.addListener(SkyRuntime::onUseBlock);
+        NeoForge.EVENT_BUS.addListener(SkyRuntime::onUseItem);
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (e.getLevel() instanceof ServerLevel l && l.dimension() == Level.END && l.getGameTime() % 100 == 0) returnLent(l);
         });
@@ -355,10 +359,30 @@ public final class SkyRuntime {
 
     // ---- the Elder Perch's offering ----
 
+    /** Whether the nest had their offering this very moment: their client doesn't know of it and tries the other hand too. That one stays out of it, and the client is told what it still holds. */
+    private static boolean justOffered(ServerPlayer p, State s) {
+        if (s == null || p.level().getGameTime() - s.offeredAt > 1) return false;
+        p.containerMenu.sendAllDataToRemote();
+        return true;
+    }
+
+    /** An offering doesn't throw the other hand's pearl, nor eat its food. */
+    private static void onUseItem(PlayerInteractEvent.RightClickItem e) {
+        if (e.getHand() != InteractionHand.OFF_HAND || !(e.getEntity() instanceof ServerPlayer p) || !justOffered(p, STATES.get(p.getUUID()))) return;
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.CONSUME);
+    }
+
     private static void onUseBlock(PlayerInteractEvent.RightClickBlock e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || p.isSpectator() || !SkyConfig.nestOffering()) return;
         ServerLevel level = p.serverLevel();
         if (level.dimension() != Level.END) return;
+        State s = STATES.get(p.getUUID());
+        if (e.getHand() == InteractionHand.OFF_HAND && justOffered(p, s)) {
+            e.setCanceled(true);
+            e.setCancellationResult(net.minecraft.world.InteractionResult.CONSUME);
+            return;
+        }
         ItemStack held = p.getItemInHand(e.getHand());
         if (!held.is(ModItems.DRAGON_SCALE.get())) return;
         BlockPos pos = e.getPos();
@@ -370,6 +394,7 @@ public final class SkyRuntime {
         if (dx * dx + dz * dz > reach * reach || Math.abs(pos.getY() - n[1]) > 3) return;
         e.setCanceled(true);
         e.setCancellationResult(net.minecraft.world.InteractionResult.CONSUME);
+        if (s != null) s.offeredAt = level.getGameTime();
         int need = SkyConfig.nestScales();
         if (!p.getAbilities().instabuild && held.getCount() < need) {
             p.displayClientMessage(Component.translatable("message.endoverhaul.sky.nest_more", need).withStyle(ChatFormatting.GRAY), true);
