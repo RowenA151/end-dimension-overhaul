@@ -259,16 +259,17 @@ public class TrueWyrm extends SummonedBoss implements IEntityWithComplexSpawn {
             }
         }
         double[] on = under(at, behind);
-        // where it twists as it climbs, two places of its back can lie on one line straight up and down: the one nearest their feet
-        for (int way = -1; way <= 1 && Math.abs(on[2] - WyrmRules.back(on[0])) > 0.03; way += 2) {
+        // where it twists as it climbs, two places of its back can lie on one line straight up and down: whoever stands on the
+        // other one is there (one in the middle of a jump is over the first, however far)
+        for (int way = -1; way <= 1 && Math.abs(on[2] - WyrmRules.back(on[0])) > STANDS; way += 2) {
             double[] other = under(at, Mth.clamp(behind + way * TWISTS, 0, WyrmRules.LENGTH));
-            if (Math.abs(other[1]) < WyrmRules.LINK && Math.abs(other[2] - WyrmRules.back(other[0])) < Math.abs(on[2] - WyrmRules.back(on[0]))) on = other;
+            if (Math.abs(other[1]) < WyrmRules.LINK && Math.abs(other[2] - WyrmRules.back(other[0])) < STANDS) on = other;
         }
         return on;
     }
 
-    /** How far on from the nearest place {@link #locate} looks for another one. */
-    private static final double TWISTS = 1.2;
+    /** How far on from the nearest place {@link #locate} looks for another one, and how near its back somebody's feet are who stands on it. */
+    private static final double TWISTS = 1.2, STANDS = 0.05;
 
     /**
      * So far along its body from {@code behind}, and so far aside, that only a way straight up or down is left between
