@@ -145,7 +145,7 @@ final class CrawlerPastimes {
                 new Pastime("edge_dangle", 150, straight(Spot.edge(6, 2, 0.36))).weight(2).when(down).act((m, at, n) -> {
                     if (n == 67) { // it begins to go
                         dust(m, 0.1, 6);
-                        call(m, ModSounds.CHORUS_CRAWLER_HURT.get(), 0.15F, 1.5F * voice(m));
+                        call(m, ModSounds.CHORUS_CRAWLER_SQUEAK.get(), 0.15F, 1.5F * voice(m));
                     }
                     if (n > 68 && n < 82 && n % 3 == 0 || n == 121 || n == 124) call(m, ModSounds.CHORUS_CRAWLER_STEP.get(), 0.5F, 1.2F * voice(m));
                 }),

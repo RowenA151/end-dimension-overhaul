@@ -459,7 +459,7 @@ public final class ShulkerKin {
             int k = knocks++;
             if (k == 2 || k == 9) {
                 self.bump();
-                box.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SHELLWARD_HURT_SHUT.get(), 0.4F, 1.5F);
+                box.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SHELLWARD_KNOCK.get(), 0.4F, 1.5F);
             }
             if (k == 20) box.holdOpen(LOOK);
             if (k == 36) self.bump();

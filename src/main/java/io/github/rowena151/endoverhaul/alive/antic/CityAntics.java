@@ -134,7 +134,7 @@ final class CityAntics {
     }
 
     private static void flinch(Mob me, int n) {
-        if (n == 2) say(me, ModSounds.STILLED_HURT, 0.35F, 1.2F);
+        if (n == 2) say(me, ModSounds.STILLED_FLINCH, 0.35F, 1.2F);
         if (n == 38) say(me, ModSounds.STILLED_AMBIENT, 0.5F, 1.15F);
     }
 

@@ -130,7 +130,7 @@ final class CrawlerAntics {
                     if (n == 18) call(m, ModSounds.CHORUS_CRAWLER_AMBIENT.get(), 0.7F, voice(m));
                 }),
                 new Antic("coil_up", Cue.NEAR, 3.7, 58).act((m, p, n) -> {
-                    if (n == 1) call(m, ModSounds.CHORUS_CRAWLER_HURT.get(), 0.25F, 1.4F * voice(m));
+                    if (n == 1) call(m, ModSounds.CHORUS_CRAWLER_SQUEAK.get(), 0.25F, 1.4F * voice(m));
                 }),
                 new Antic("wave_back", Cue.BOW, 8, 68).act((m, p, n) -> {
                     if (n >= 23 && n <= 41 && n % 3 == 2) call(m, ModSounds.CHORUS_CRAWLER_STEP.get(), 0.5F, voice(m) * (0.8F + (n - 23) * 0.03F));

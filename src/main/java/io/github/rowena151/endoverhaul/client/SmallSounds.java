@@ -62,7 +62,7 @@ public final class SmallSounds {
     private SmallSounds() {}
 
     /** Calls that come from the mouth. */
-    private static final Set<String> VOICE = Set.of("ambient", "hurt", "death", "growl", "roar", "call", "called", "shriek", "scream", "wail", "answer",
+    private static final Set<String> VOICE = Set.of("ambient", "hurt", "squeak", "yelp", "flinch", "death", "growl", "roar", "call", "called", "shriek", "scream", "wail", "answer",
             "eat", "drink", "gulp", "nibble", "choke", "inhale", "exhale", "spit", "shoot", "bite", "free", "warn", "refuse", "tongue", "phase", "last_breath");
 
     /** Seconds under which a breath is too quick to hear each one at rest, or any but the nearest animal's. */

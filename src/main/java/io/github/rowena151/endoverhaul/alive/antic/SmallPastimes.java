@@ -290,7 +290,7 @@ final class SmallPastimes {
         }
         if (n == 121) thump(me, -0.3, 9);
         if (n == 145) {
-            play(me, ModSounds.SHARDMOLE_HURT.get(), 0.25F, 1.9F);
+            play(me, ModSounds.SHARDMOLE_SQUEAK.get(), 0.25F, 1.9F);
             fling(me, 0.6, 0.12, 0.02, 7);
         }
         if (n == 161 || n == 170) {
