@@ -59,16 +59,23 @@ SAND = [X - 2, 64, Z - 62]
 CLEAR = [(-1 + i * .2, 'execute as @e[type=endoverhaul:void_mote] run tp @s ~ ~150 ~') for i in range(26)]  # they drift past the lens
 STORM = dict(LOOKS['low'], fill=.55, exposure=1.05)
 FOUR = dict(kai=-3.6, traveler=-1.2, noor=1.2, efe=3.6)
-GEAR = dict(traveler=armed('anchored', 'diamond', 'diamond_sword', 'shield'), kai=armed('pinned', 'netherite', 'netherite_axe'), noor=armed('upfall', 'diamond', 'mace', 'shield'), efe=armed('drift', 'netherite', 'netherite_sword'))
+GEAR = dict(traveler=armed('anchored', 'diamond', 'diamond_sword', 'shield'), kai=armed('pinned', 'netherite', 'netherite_axe'), noor=armed('upfall', 'diamond', 'mace'), efe=armed('drift', 'netherite', 'netherite_sword'))
 OLD = dict(dragon=[(0, 0, 2.6, 1)])
 
 
-def face(name, dur, eye, look, z, clips, does=(), **how):
+def face(name, dur, eye, look, z, clips, does=(), eyes={}, **how):
     F.room(name, dur, at=SAND, eye=eye, look=look, light=STORM, cast=[(c[0], c[1], [c[2][0] + 2, c[2][1] - 4, c[2][2] + 62], *c[3:]) for c in CRYSTALS], walk=dict({w: [(t, x, zz - abs(x) * .25) for t, zz in z] for w, x in FOUR.items()}, **OLD), off=dict(dragon=[(-3, dur + 2)]),
-           aim=dict({w: [(0, [x * .3, 4, 3])] for w, x in FOUR.items()}, dragon=[(0, [0, 1.6, -14])]), wear=GEAR, facts=dict(dragon=clips), does=[*LIVES, *CLEAR, *does], far=14, **how)
+           aim=dict({w: [(0, [x * .3, 4, 3])] for w, x in FOUR.items()}, dragon=[(0, [0, 1.6, -14])]) | eyes, wear=GEAR, facts=dict(dragon=clips), does=[*LIVES, *CLEAR, *does], far=14, **how)
 
 
 face('march', 3.4, [(0, -2.4, 1.5, -31), (3.4, -1.6, 1.3, -28)], [(0, 0, 3, 0), (3.4, 0, 3.3, 0)], [(0, -17.4), (3.4, -12.6)], [(-1, 'hold', 'warn')], fov=36)
-face('stand', 3.4, [(0, 2.4, .7, -7.2), (3.4, 1, .6, -7.7)], [(0, .3, 1.6, -13), (3.4, .1, 1.6, -13)], [(0, -12.6), (.4, -12.2)], [(-1, 'hold', 'warn')], fov=64, does=[blow(1.5 + .16 * i, w, m) for i, (w, m) in enumerate((('traveler', 'one_handed_slash_horizontal_right'), ('noor', 'one_handed_slash_horizontal_left'), ('kai', 'one_handed_slash_horizontal_right'), ('efe', 'one_handed_slash_horizontal_left')))])
+# nobody swings at it: each does what they would do just then (Rowen: the same swing from all four looked cheesy)
+# In armor an arm has no elbow, so these are made of whole arms (over the shoulder, out is negative).
+DANCE = dict(armR=[82, 10, -14, 0, 0], armL=[82, 10, -14, 0, 0], shake=dict(armR=[(0, 48, 1.5)], armL=[(0, -48, 1.5)], torso=[(2, 9, 1.5)], hips=[(0, 1.8, 1.5)], head=[(2, 6, 1.5)]))
+WAVE = dict(armL=[172, -26, 0, 0, 0], torso=[0, 0, 6], shake=dict(armL=[(1, 22, 2.2)]))
+COME = dict(armL=[112, -8, -34, 0, 0], torso=[-6, 10, 0], head=[-10, 0, 0], shake=dict(armL=[(0, 34, 1.9)]))
+NO = dict(head=[13, 0, 0], shake=dict(head=[(1, 20, 1.5)]))
+THEIRS = dict(kai=[(.7, DANCE), (3.3, 'rest')], efe=[(1, WAVE), (2.7, 'rest')], noor=[(1.4, COME), (3.2, 'rest')], traveler=[(2, NO), (3.2, 'rest')])
+face('stand', 3.4, [(0, 1.6, 1.1, -6.6), (3.4, .7, 1, -7)], [(0, .2, 1.5, -13), (3.4, 0, 1.5, -13)], [(0, -12.6), (.4, -12.2)], [(-1, 'hold', 'warn')], fov=54, act=THEIRS, eyes=dict(traveler=[(0, [-.4, 4, 3]), (.9, [-3.6, 1.5, -13]), (1.6, [-.4, 2, 3])]))
 face('roar', 4, [(0, -5.4, .9, -21.5), (4, -4.6, .7, -19.6)], [(0, .6, 3.8, 0), (4, .8, 4.6, 0)], [(0, -12.2), (4, -11.8)], [(-1, 'hold', 'warn'), (.5, 'hold', 'perch_roar')], fov=48)
 face('sovereign', 3.4, [(0, -6.4, 2.2, -12.4), (3.4, -3.2, 1.2, -14)], [(0, 0, 4.4, -2), (3.4, .4, 4.8, -2)], [(0, -34)], [(-1, 'hold', 'warn')], fov=56)
