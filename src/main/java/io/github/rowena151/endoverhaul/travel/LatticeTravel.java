@@ -106,7 +106,7 @@ public final class LatticeTravel {
         LatticeNav.State start = new LatticeNav.State(ex + 0.5, ez + 0.5, 0, 0, 0, false, ex, ez);
         // They come in looking the way they are carried: the nearest well can lie behind a drinker, and the sky they would face is all but empty.
         float yaw = tx == ex && tz == ez ? p.getYRot() : (float) Math.toDegrees(Math.atan2(ex - tx, tz - ez));
-        if (p.isPassenger()) p.stopRiding();
+        PositionalTravel.dismount(p);
         p.changeDimension(new DimensionTransition(lattice, park, Vec3.ZERO, yaw, 0, entity -> {
             if (entity instanceof ServerPlayer sp) {
                 sp.setData(ModLattice.TRIP, LatticeTrip.guided(start, slot, tx, tz));

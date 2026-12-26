@@ -33,7 +33,7 @@ public class VoidTearsBottleItem extends Item {
             level.playSound(null, player.blockPosition(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 0.8F);
             ItemStack rest = ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE), false);
             player.server.tell(new net.minecraft.server.TickTask(player.server.getTickCount(), () -> {
-                if (player.isPassenger()) player.stopRiding(); // within one dimension the saddle would pull them straight back
+                io.github.rowena151.endoverhaul.travel.PositionalTravel.dismount(player); // within one dimension the saddle would pull them straight back
                 player.changeDimension(t);
             }));
             return rest;

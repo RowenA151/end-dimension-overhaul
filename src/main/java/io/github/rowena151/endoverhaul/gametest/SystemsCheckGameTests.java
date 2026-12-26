@@ -311,6 +311,9 @@ public final class SystemsCheckGameTests {
         for (BlockPos q : BlockPos.betweenClosed(ground.offset(-3, 0, -3), ground.offset(3, 0, 3))) level.setBlock(q, Blocks.LAVA.defaultBlockState(), 2);
         BlockPos land = io.github.rowena151.endoverhaul.travel.PositionalTravel.landing(level, at.getX(), at.getZ());
         h.assertTrue(land.getY() == ground.getY() + 1 && Math.max(Math.abs(land.getX() - at.getX()), Math.abs(land.getZ() - at.getZ())) == 4, "came down at " + land + ", the lava's middle is " + ground);
+        for (BlockPos q : BlockPos.betweenClosed(ground.offset(-3, 0, -3), ground.offset(3, 0, 3))) level.setBlock(q, Blocks.POWDER_SNOW.defaultBlockState(), 2);
+        land = io.github.rowena151.endoverhaul.travel.PositionalTravel.landing(level, at.getX(), at.getZ());
+        h.assertTrue(Math.max(Math.abs(land.getX() - at.getX()), Math.abs(land.getZ() - at.getZ())) == 4, "came down in powder snow at " + land);
         h.succeed();
     }
 }

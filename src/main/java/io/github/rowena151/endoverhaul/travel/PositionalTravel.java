@@ -38,6 +38,13 @@ public final class PositionalTravel {
     public static final DimensionTransition.PostDimensionTransition ARRIVE =
             DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET).then(Entity::resetFallDistance);
 
+    /** Out of the saddle before a trip, whatever holds them: a Great Crab's claw refuses only who sneaks off. */
+    public static void dismount(Entity e) {
+        if (!e.isPassenger()) return;
+        e.setShiftKeyDown(false);
+        e.stopRiding();
+    }
+
     private static long sq(long v) {
         return v * v;
     }
@@ -261,11 +268,12 @@ public final class PositionalTravel {
         return new BlockPos(x, Math.max(y, level.getMinBuildHeight() + 1), z);
     }
 
-    /** Whether standing at {@code p} hurts: on lava, cactus, magma, a campfire or powder snow, or in fire. */
+    /** Whether standing at {@code p} hurts: on lava, cactus, magma or a campfire, in fire or in powder snow. */
     private static boolean burns(ServerLevel level, BlockPos p) {
         BlockState under = level.getBlockState(p.below());
         return under.getFluidState().is(net.minecraft.tags.FluidTags.LAVA) || under.is(Blocks.CACTUS) || under.is(Blocks.MAGMA_BLOCK)
-                || under.is(net.minecraft.tags.BlockTags.CAMPFIRES) || under.is(Blocks.POWDER_SNOW) || level.getBlockState(p).is(net.minecraft.tags.BlockTags.FIRE);
+                || under.is(net.minecraft.tags.BlockTags.CAMPFIRES) || level.getBlockState(p).is(net.minecraft.tags.BlockTags.FIRE)
+                || level.getBlockState(p).is(Blocks.POWDER_SNOW); // the heightmap looks through it: the lowest of it is where one would stand
     }
 
     /** Nearest island surface within endLandingSearchRadius (config), else an obsidian platform at endPlatformY. */
