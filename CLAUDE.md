@@ -11,7 +11,7 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - `./gradlew runGameTestServer`: headless server that runs every `@GameTestHolder("endoverhaul")` test in
   `gametest/` and exits non-zero on failure. Templates live in `src/main/resources/data/endoverhaul/structure/`.
 - `./gradlew runGameTestServer -PgameTestOnly=text`: only the tests whose name holds the text (several: `text,text`), for a quick local check; CI runs them all.
-- `-PgameTestRepeat=400` beside `-PgameTestOnly` runs each of those tests that many times in one go and logs `Failed game test: NAME N times`: the way to find, and to prove fixed, a failure that comes by chance. A batch's `@BeforeBatch` and `@AfterBatch` methods don't run then.
+- `-PgameTestRepeat=400` beside `-PgameTestOnly` runs each of those tests that many times in one go and logs `Failed game test: NAME N times`: the way to find, and to prove fixed, a failure that comes by chance. What a batch leaves standing is cleared before the next one.
 - `./gradlew bugCheck`: Error Prone over the main code (about a minute; CI doesn't run it). It fails on what is nearly always a mistake and names private methods nothing calls. Run it after a large change; `-PbugChecks=NarrowCalculation` adds a check for one run.
 - A new game test that needs a player takes `TestPlayers.survivor(h, at)`: it ticks, is truly in survival, can be sent our payloads (`TestPlayers.sent`) and leaves by itself. `makeMockServerPlayerInLevel`'s does none of that. Without a client neither falls or walks: `moveTo`.
 - `./gradlew runSmokeTest`: dedicated server on a fresh normal world (seed 20261214) that runs `gametest/SmokeTest`
