@@ -118,7 +118,7 @@ public class VoidTearsBlock extends LiquidBlock {
         if (player.level() != end || !player.isAlive() || player.isRemoved() || player.isSpectator() || player.isChangingDimension()) return;
         ServerLevel ow = player.server.overworld();
         PositionalTravel.to(end, ow, player, player.position(), 1.0).ifPresent(t -> {
-            if (player.isPassenger()) player.stopRiding();
+            PositionalTravel.dismount(player);
             player.changeDimension(t);
         });
     }

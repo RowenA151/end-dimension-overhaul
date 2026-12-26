@@ -268,4 +268,52 @@ public final class SystemsCheckGameTests {
             done(h, p);
         });
     }
+
+    /** Drunk in the saddle it works too: within one dimension the mount used to pull its rider straight back. */
+    @GameTest(template = "empty5", batch = "systems_tears_bottle", timeoutTicks = 40)
+    public static void aBottleOfVoidTearsTakesARiderOutOfTheSaddle(GameTestHelper h) {
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        ServerPlayer p = survivor(h);
+        BlockPos home = h.absolutePos(new BlockPos(0, 1, 0));
+        p.setRespawnPosition(h.getLevel().dimension(), home, 0.0F, true, false);
+        var pig = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(4, 1, 4));
+        h.assertTrue(p.startRiding(pig, true), "could not mount");
+        ModItems.VOID_TEARS_BOTTLE.get().getDefaultInstance().finishUsingItem(h.getLevel(), p);
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(!p.isPassenger() && p.blockPosition().closerThan(home, 2.0), "the rider is at " + p.blockPosition() + ", not at their spawn point " + home);
+            done(h, p);
+            h.succeed();
+        });
+    }
+
+    /** The Phase potion leaves the mount behind, without its rider on it. */
+    @GameTest(template = "empty5", batch = "systems_tears_bottle", timeoutTicks = 200)
+    public static void aPhasePotionLeavesTheMountBehind(GameTestHelper h) {
+        ServerPlayer p = survivor(h);
+        h.setBlock(new BlockPos(2, 0, 2), Blocks.STONE);
+        var pig = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(2, 1, 2));
+        h.assertTrue(p.startRiding(pig, true), "could not mount");
+        h.assertTrue(io.github.rowena151.endoverhaul.effect.DimensionalPhaseEffect.shift(h.getLevel(), p, 1, 1.0), "the potion fizzled");
+        h.succeedWhen(() -> {
+            h.assertTrue(p.level().dimension() == net.minecraft.world.level.Level.END, "still in " + p.level().dimension().location());
+            h.assertTrue(!p.isPassenger() && pig.getPassengers().isEmpty(), "still in the saddle");
+            done(h, p);
+        });
+    }
+
+    /** Nobody comes home into a lava lake: they come down beside it. */
+    @GameTest(template = "empty5", batch = "systems_tears_bottle")
+    public static void anArrivalComesDownBesideLava(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO).offset(3000, 0, 3000);
+        BlockPos ground = io.github.rowena151.endoverhaul.travel.PositionalTravel.landing(level, at.getX(), at.getZ()).below();
+        for (BlockPos q : BlockPos.betweenClosed(ground.offset(-3, 0, -3), ground.offset(3, 0, 3))) level.setBlock(q, Blocks.LAVA.defaultBlockState(), 2);
+        BlockPos land = io.github.rowena151.endoverhaul.travel.PositionalTravel.landing(level, at.getX(), at.getZ());
+        h.assertTrue(land.getY() == ground.getY() + 1 && Math.max(Math.abs(land.getX() - at.getX()), Math.abs(land.getZ() - at.getZ())) == 4, "came down at " + land + ", the lava's middle is " + ground);
+        for (BlockPos q : BlockPos.betweenClosed(ground.offset(-3, 0, -3), ground.offset(3, 0, 3))) level.setBlock(q, Blocks.POWDER_SNOW.defaultBlockState(), 2);
+        land = io.github.rowena151.endoverhaul.travel.PositionalTravel.landing(level, at.getX(), at.getZ());
+        h.assertTrue(Math.max(Math.abs(land.getX() - at.getX()), Math.abs(land.getZ() - at.getZ())) == 4, "came down in powder snow at " + land);
+        h.succeed();
+    }
 }
