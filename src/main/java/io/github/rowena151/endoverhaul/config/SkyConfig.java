@@ -178,7 +178,8 @@ public final class SkyConfig {
     public static boolean veil() { return b(VEIL, true); }
     public static boolean veilCull() { return b(CULL, true); }
     public static int veilBottom() { return i(VEIL_BOTTOM, 256); }
-    public static int veilY() { return i(VEIL_Y, 288); }
+    /** Within the band whatever is set: outside it no fog would stand at the sheet. */
+    public static int veilY() { return Math.clamp(i(VEIL_Y, 288), veilBottom() + 1, veilTop()); }
     public static int veilTop() { return Math.max(veilBottom() + 1, i(VEIL_TOP, 304)); }
     public static int bandFogEnd() { return i(BAND_FOG, 32); }
     public static int veilFallbackFogMin() { return i(VEIL_FALLBACK_FOG, 96); }
