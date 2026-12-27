@@ -52,7 +52,7 @@ public final class Starveil {
             if (k <= 0) return;
             float far = Mth.lerp(k, e.getFarPlaneDistance(), Math.min(e.getFarPlaneDistance(), SkyConfig.bandFogEnd()));
             e.setFarPlaneDistance(far);
-            e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), far * 0.2F));
+            e.setNearPlaneDistance(Mth.lerp(k, e.getNearPlaneDistance(), Math.min(e.getNearPlaneDistance(), far * 0.2F)));
             e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (ViewportEvent.ComputeFogColor e) -> {
@@ -103,10 +103,10 @@ public final class Starveil {
     /** How much sooner than at the sheet the band's fog is at its thickest. */
     private static final double CLOSING = 1.5;
 
-    /** The height at which the band's fog has closed on the way up: from here it hides the sky, below it the cull must. */
+    /** The height at which the band's fog has closed on the way up: from here it hides the sky, below it the cull must (but never from an eye in the sky itself). */
     private static double closed() {
         int lo = SkyConfig.veilBottom();
-        return lo + Math.max(0, SkyConfig.veilY() - lo) / CLOSING;
+        return Math.min(SkyConfig.biomeBottom(), lo + (SkyConfig.veilY() - lo) / CLOSING);
     }
 
     /** Sections whose origin y is at or above the returned y are not drawn; MAX_VALUE: draw all. */
