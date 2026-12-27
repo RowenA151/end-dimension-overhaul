@@ -374,14 +374,23 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
         if (holder != null) p.getAdvancements().award(holder, "minecraft:phantom");
     }
 
+    private boolean snapped;
+
+    /** Whether its last swoop ended in a bite, landed or blocked, and not in a bottle or a brush with a hanging one: only then is one heard. */
+    public boolean snapped() {
+        return snapped;
+    }
+
     @Override
     public boolean doHurtTarget(Entity target) {
+        snapped = false;
         if (flare > 0) { // brushed against as it hangs there: no bite out of a warning; vanilla breaks the swoop off
             flare = 0;
             stopTriggeredAnim(Anims.ACTION, "flare");
             return false;
         }
         if (target instanceof Player p && bottle(p, InteractionHand.MAIN_HAND)) return false;
+        snapped = true;
         boolean hit = super.doHurtTarget(target);
         if (hit && !level().isClientSide) {
             shut();
