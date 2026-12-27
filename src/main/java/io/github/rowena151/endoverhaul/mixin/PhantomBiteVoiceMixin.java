@@ -22,6 +22,7 @@ public abstract class PhantomBiteVoiceMixin {
     @WrapOperation(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;levelEvent(ILnet/minecraft/core/BlockPos;I)V"))
     private void endoverhaul$bite(Level level, int event, BlockPos pos, int data, Operation<Void> original) {
+        if (this$0 instanceof WyrmShadow s && !s.snapped()) return;
         if (this$0 instanceof WyrmShadow s) s.playSound(ModSounds.WYRM_SHADOW_BITE.get(), 0.8F, 0.9F + s.getRandom().nextFloat() * 0.2F);
         else original.call(level, event, pos, data);
     }

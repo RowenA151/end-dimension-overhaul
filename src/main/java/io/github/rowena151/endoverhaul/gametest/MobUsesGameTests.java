@@ -489,7 +489,7 @@ public class MobUsesGameTests {
         s.addTag(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG);
         h.assertFalse(s.bottle(p, InteractionHand.MAIN_HAND), "a Trial's shadow went into a bottle");
         s.removeTag(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG);
-        h.assertFalse(s.doHurtTarget(p), "it bit through the bottle");
+        h.assertFalse(s.doHurtTarget(p) || s.snapped(), "it bit through the bottle");
         var potion = p.getMainHandItem().get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
         h.assertTrue(potion != null && potion.is(net.minecraft.world.item.alchemy.Potions.INVISIBILITY) && s.isRemoved(), "the bottle holds " + p.getMainHandItem());
         h.succeed();
