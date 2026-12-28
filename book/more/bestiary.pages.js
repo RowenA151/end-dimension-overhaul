@@ -38,7 +38,7 @@ window.BOOK.add('bestiary', [
 {ch:'bestiary', ...window.FILMPAGE(window.CHAINS, '', window.CHAINS.scenes.filter(s => s.who).map(s => `<h4 class="wh">${s.n}</h4><div class="wall">${s.who.map(window.BEASTTILE).join('')}</div>`).join('') + `<h4 class="wh">And besides</h4>${tb(['',''],[['Tear Frog','Eats a small Tear Cube'],['Tear Frog','Eats a Seam Crawler hatchling'],['Void Drifter','Follows a Lith’s shadow'],['Shellless Shulker','Lodges in a Lith’s pit'],['Mourner and the First','Hunt an Aberrant'],['A crafted hive’s Crawlers','Turn chorus stable or unstable, then charge its buds'],['The First nearby','Empty a Chorus Hive'],['Tear Frog','Eats an Endermite, sometimes for a pearl'],['The First','Hunt Scutters and Shardmoles'],['Reedlance','Eats small fish'],['The Rasp','Rides a Skyray’s back'],['Seam Crawler','Drums on a Knucklebone’s house'],['Bellfish','Hides in a Deepwisp’s threads']], 'facts')}`)},
 
 // ---- Of the Origin ----
-beast('the-first', 'The First', 'A Void Well in the Wastes, far from any living domain', ['Tall, quiet, and here before the dragons. Two to five of them keep a well. They leave you alone unless you hurt one, and they answer offerings dropped at the well.', 'Each has a role. It shows in what they carry, and it changes what they will do for you.'], [
+beast('the-first', 'The First', 'A Void Well in the Wastes, far from any living domain', ['Tall, quiet, and here before the dragons. Two to five of them keep a well. They leave you alone unless you hurt one, and something comes back for what you throw into the well.', 'Each has a role. It shows in what they carry and how they spend the day. Any of them does the same for you.'], [
  ['Health','20 hearts'],
  ['Left alone','They look up when a dragon goes over, and greet one another. They still know a Hollow, and greet it too.'],
  ['Prey','They hunt Scutters, Chorus Moths and Shardmoles.'],
@@ -46,19 +46,19 @@ beast('the-first', 'The First', 'A Void Well in the Wastes, far from any living 
  ['Drops','A Sculk Catalyst one time in ten. The well becomes less for it.']]),
 {ch:'bestiary', title:'Six roles at a well', html:`
 <h2>Six roles at a well</h2>
-${tb(['Role','You know it by','What it does for you'],[
-['<b>Wellkeeper</b>','The tallest, with a bowl of First Liquid','Offerings count only while it stands at the well.'],
-['<b>Mender</b>','Hands stained crying-obsidian purple','Mends a Broken Rift Gate for one bottle of First Liquid.'],
-['<b>Gatherer</b>','Stooped, with a green shimmer at its hands','Carries stray XP to the well, and halves the wait between Bottles o’ Enchanting.'],
-['<b>Wayfinder</b>','Thin, restless, facing outward','For a Bottled Void Mote, walks you to the next well, never through a living domain.'],
+${tb(['Role','You know it by','What you see it do'],[
+['<b>Wellkeeper</b>','The tallest, with a bowl of First Liquid','Stands at the well and holds up what it asks for today.'],
+['<b>Mender</b>','Hands stained crying-obsidian purple','Repairs things round the well. Any of them mends a Rift Gate for a bottle of First Liquid.'],
+['<b>Gatherer</b>','Stooped, with a green shimmer at its hands','Carries stray XP to the well.'],
+['<b>Wayfinder</b>','Thin, restless, facing outward','Usually the one that leads you to the next well for a Bottled Void Mote, never through a living domain.'],
 ['<b>Mourner</b>','Dark-marked, standing apart','Leads the hunt for an Aberrant and raises its cairn.'],
-['<b>Elder</b>','The longest limbs, a halo of motes, only at big wells','Offerings at its well roll one step kinder.']])}
+['<b>Elder</b>','The longest limbs, a halo of motes, only at big wells','Keeps to the totem by its well. The others bow to it.']])}
 <p>If the Wellkeeper dies or turns, the well is quiet for a day. Another of them takes up the role a well needs most.</p>`},
 beast('hollow', 'The Hollow', 'Drifting across the Wastes', ['One of the First that lost its well, coming apart as it goes. For a few days after a dragon dies more of them drift over its land, and in the deep below it. Left alone it fades, and if you are there to see it, it leaves an Echo Shard.', 'Give it a Bottled Void Mote and it steadies. Lead it to a well and it is one of the First again.'], [
  ['Health','10 hearts'],
  ['Left alone','It still greets the First.'],
  ['Drops','Nothing, if you kill it']]),
-beast('void-mote', 'Void Mote', 'Near wells and Void Froglights', ['A small bright core in a turning lattice. It drifts, and it goes into a glass bottle.', 'A Bottled Void Mote is a gift the First understand. It pays a Wayfinder, steadies a Hollow, points at First Liquid when you shake it, and burns in a Respawn Anchor.'], [
+beast('void-mote', 'Void Mote', 'Near wells and Void Froglights', ['A small bright core in a turning lattice. It drifts, and it goes into a glass bottle.', 'A Bottled Void Mote is a gift the First understand. For one, they lead you to the next well. It also steadies a Hollow, points at First Liquid when you shake it, and burns in a Respawn Anchor.'], [
  ['Light','They gather round a Void Froglight and stay a while.']]),
 beast('onlooker', 'The Onlooker', 'Over a crystal bed by every First\'s well, high over the Wastes, and in flocks up in the sky biomes', ['A great eye that draws the experience out of sculk and, with a First, sets it into Hoard Crystals. The sculk stays, and fills again. One that glows green is full: follow it to a well.', 'Mine a bed in its sight and its pupil shrinks to a point. Then it fires, and pulls your levels out before it hurts you. Go in while they are down at the sculk, or keep rock or a shield between you.'], [
  ['Health','10 hearts'],
@@ -72,7 +72,7 @@ beast('peeled', 'The Peeled', 'Deep in the Wastes, rarely in a domain, and now a
  ['A supercharged well','Fills up to six bottles without emptying.'],
  ['Drops','A Sculk Sensor half the time, rarely an Echo Shard']]),
 beast('enderman@aberrant', 'Aberrant Enderman', 'Where a dragon was brought back over settled First', ['One of the First, twisted when a dead domain came alive again. It hunts any player it sees.', 'It marks the ground behind you before it blinks there. Step aside and it lands dazed. An Echo Shard in your hand wards off its shriek of Darkness.'], [
- ['Lay it to rest','Where the First can see, and their well is kinder to you for a day.'],
+ ['Lay it to rest','Where the First can see, and they remember it well of you.'],
  ['Drops','Up to 1 Ender Pearl']], 'enderman-aberrant'),
 
 // ---- Of the Wastes and the Shelf ----
