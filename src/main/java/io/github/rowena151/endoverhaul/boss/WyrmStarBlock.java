@@ -38,6 +38,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.NotNull;
 
@@ -55,6 +56,8 @@ public class WyrmStarBlock extends BossBlock {
     private static final Map<UUID, Integer> LIFTED = new HashMap<>();
     /** How long its Slow Falling is, in ticks: about 195 blocks. From higher up it starts over at half its time. */
     private static final int SLOW = 400;
+    /** Kept with a player who left the game up there. */
+    private static final String FELL = "endoverhaul:wyrm_star_fall";
     /** Who comes down from a star's reach and hasn't landed yet. */
     private static final Set<UUID> FALLING = new HashSet<>();
 
@@ -78,9 +81,15 @@ public class WyrmStarBlock extends BossBlock {
             });
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) leaves(p);
             LIFTED.remove(e.getEntity().getUUID());
             FALLING.remove(e.getEntity().getUUID());
         });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) returns(p);
+        });
+        // a server that stops saves everybody before it sends them away
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> e.getServer().getPlayerList().getPlayers().forEach(WyrmStarBlock::leaves));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             LIFTED.clear();
             FALLING.clear();
@@ -150,6 +159,23 @@ public class WyrmStarBlock extends BossBlock {
         slow(p);
         FALLING.add(p.getUUID());
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.WYRM_STAR_LEAVE.get(), SoundSource.BLOCKS, 0.6F, 1);
+    }
+
+    /**
+     * Leaves the game while it lifts them, or on the way down: they come back in mid-air and not flying. The Slow Falling
+     * is saved with them, and that it is to last until they land. Public for tests.
+     */
+    public static void leaves(ServerPlayer p) {
+        if (p.isCreative() || p.isSpectator() || !(lifts(p) && p.getAbilities().flying) && (p.onGround() || !FALLING.contains(p.getUUID()))) return;
+        slow(p);
+        p.getPersistentData().putBoolean(FELL, true);
+    }
+
+    /** Back in the game. Public for tests. */
+    public static void returns(ServerPlayer p) {
+        if (!p.getPersistentData().getBoolean(FELL)) return;
+        p.getPersistentData().remove(FELL);
+        FALLING.add(p.getUUID());
     }
 
     private static void slow(ServerPlayer p) {

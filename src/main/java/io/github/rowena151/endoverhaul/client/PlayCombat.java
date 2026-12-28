@@ -676,7 +676,7 @@ final class PlayCombat {
             } else {
                 if (was) fired = true;
                 was = false;
-                use.setDown(!(me.isUsingItem() && me.getTicksUsingItem() > CrossbowItem.getChargeDuration(held, me)));
+                use.setDown(!(me.isUsingItem() && me.getTicksUsingItem() > CrossbowItem.getChargeDuration(held, me) + 4)); // a server a tick behind would not call it loaded
             }
         };
     }

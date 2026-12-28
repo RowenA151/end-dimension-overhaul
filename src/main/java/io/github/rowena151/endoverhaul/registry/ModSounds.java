@@ -474,8 +474,10 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_DIVE = reg("entity.cluster_dragon.dive");
     /** Its tail, its feet or all of it comes down on the ground, and its claws go through it. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_SLAM = reg("entity.cluster_dragon.slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_CRASH = reg("entity.cluster_dragon.crash");
     public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_GOUGE = reg("entity.cluster_dragon.gouge");
     public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_SLAM = reg("entity.wild_dragon.slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_CRASH = reg("entity.wild_dragon.crash");
     public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_GOUGE = reg("entity.wild_dragon.gouge");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKY_DRAGON_SLAM = reg("entity.sky_dragon.slam");
     public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_RAKE = reg("entity.cluster_dragon.rake");
@@ -763,6 +765,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CORAL_WAKE = reg("block.domain_coral.wake");
     public static final DeferredHolder<SoundEvent, SoundEvent> CORAL_REFUSE = reg("block.domain_coral.refuse");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_FIZZLE = reg("void.fizzle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELF_CRYSTAL_RING = reg("block.shelf_crystal.ring");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELL_KNOCK = reg("block.shell.knock");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHELL_SHED = reg("block.shell.shed");
     public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_FRAME_EYE = reg("block.threshold_frame.eye");
 

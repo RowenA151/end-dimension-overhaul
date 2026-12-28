@@ -28,6 +28,11 @@ world = importlib.import_module("world-sounds")
 BREAKS, STEPS = 4, 5
 SUBTITLES = {"break": "break", "step": "footsteps", "place": "place", "hit": "hit", "fall": None}  # vanilla's block falls have none
 SETS = {}
+# The same takes heard for another reason, with words of their own: event -> (takes from, subtitle).
+SAME = {
+    "block.shelf_crystal.ring": ("block.shelf_crystal.place", "Crystals ring in the wind"),
+    "block.shell.knock": ("entity.shellward.hurt_shut", "A shell knocks"),
+}
 
 
 def blocks(name, dig, step, db=(-22, -26), dull=(9000, 6000), thin=60):
@@ -201,6 +206,12 @@ def main():
             if SUBTITLES[event]:
                 e["subtitle"] = f"subtitles.block.generic.{SUBTITLES[event]}"
             sounds[f"block.{n}.{event}"] = e
+    words = world.ASSETS / "lang/en_us.json"
+    lang = json.loads(words.read_text())
+    for name, (of, sub) in SAME.items():
+        sounds[name] = {"subtitle": f"subtitles.endoverhaul.{name}", "sounds": sounds[of]["sounds"]}
+        lang[f"subtitles.endoverhaul.{name}"] = sub
+    words.write_text(json.dumps(lang, indent=2, ensure_ascii=False) + "\n")
     book.write_text(json.dumps(sounds, indent=2, ensure_ascii=False) + "\n")
 
 

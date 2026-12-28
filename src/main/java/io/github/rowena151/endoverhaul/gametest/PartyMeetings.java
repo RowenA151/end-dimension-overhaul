@@ -61,7 +61,7 @@ final class PartyMeetings {
         });
     }
 
-    private static <T extends Mob> T put(EntityType<T> type, Vec3 at) {
+    static <T extends Mob> T put(EntityType<T> type, Vec3 at) {
         return on(() -> {
             T m = type.create(over());
             m.setPersistenceRequired();
@@ -76,7 +76,7 @@ final class PartyMeetings {
     }
 
     /** Whether everybody's game has {@code e} within {@code by} blocks of where the server has it. */
-    private static boolean agree(Entity e, double by) {
+    static boolean agree(Entity e, double by) {
         for (String n : NAMES) {
             if (p(n) == null) continue;
             Vec3 s = seen(n, e);
@@ -85,7 +85,7 @@ final class PartyMeetings {
         return true;
     }
 
-    private static Object apart(Entity e) {
+    static Object apart(Entity e) {
         StringBuilder b = new StringBuilder();
         for (String n : NAMES) if (p(n) != null) b.append(n).append(' ').append(seen(n, e) == null ? "sees nothing" : f(seen(n, e).distanceTo(e.position()))).append(", ");
         return b;
@@ -98,7 +98,7 @@ final class PartyMeetings {
     // ---------------------------------------------------------------- mounts
 
     /** Beside the Drifter and up on it at once: tears on a bed lift whoever stands in them. */
-    private static void mount(String n, VoidDrifter d) {
+    static void mount(String n, VoidDrifter d) {
         at(n, over(), on(() -> d.position().add(1.8, 0.6, 0)));
         pause(0.25);
         tell(n, "use " + on(d::getId));

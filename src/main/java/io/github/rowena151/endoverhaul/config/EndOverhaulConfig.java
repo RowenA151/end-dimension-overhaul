@@ -20,7 +20,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue POST_ANIMATE, POST_STIR, POST_STRAIN, POST_MOTES;
     private static final ModConfigSpec.DoubleValue POST_SWAY, POST_CLINK;
     private static final ModConfigSpec.IntValue POST_STIR_RANGE, POST_RENDER_DISTANCE;
-    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_CHURN, DECK_TOWERS, DECK_BOX_STEP, DECK_BOX_THICK, DECK_BOX_THIN, DECK_GREEN_TINT, DECK_LAYER_OPACITY, PACK_WATER_TINT, PACK_DEEP_HUSH, PACK_DEEP_LIGHT;
+    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_CHURN, DECK_TOWERS, DECK_BOX_STEP, DECK_BOX_THICK, DECK_BOX_THIN, DECK_GREEN_TINT, DECK_LAYER_OPACITY, PACK_WATER_TINT, PACK_DEEP_HUSH, PACK_DEEP_LIGHT, PACK_SKY_LIGHT;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
     private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM, VOID_STAR_SIZE, VOID_STAR_BRIGHT, VOID_STAR_TWINKLE, VOID_STAR_TWINKLE_SPEED;
@@ -840,6 +840,7 @@ public final class EndOverhaulConfig {
         PACK_WATER_TINT = b.comment("Under a shader pack: how far the deep layer's water, seen from in it, turns from the pack's colour to the End's teal (0: not at all; client).").defineInRange("shaderPackWaterTint", 0.8, 0.0, 1.0);
         PACK_DEEP_HUSH = b.comment("Under the Bliss shader pack: how far the hot pink of its lightning on the deep layer's land and water turns to the End's own colour there (0: not at all; client).").defineInRange("shaderPackDeepHush", 0.9, 0.0, 1.0);
         PACK_DEEP_LIGHT = b.comment("Under a shader pack: how much night vision it is told of in the deep layer, so that land without light is dim there, as without a pack, and not wholly black (0: none; client).").defineInRange("shaderPackDeepLight", 0.6, 0.0, 1.0);
+        PACK_SKY_LIGHT = b.comment("Under a shader pack: how much night vision it is told of up in the sky biomes, so that their islands are not nearly black before the bright storm (0: none; none either with the Starveil turned off; client).").defineInRange("shaderPackSkyLight", 0.25, 0.0, 1.0);
         DECK_GREEN_TINT = b.comment("How green the crowns are that stand in the light: whole ones here and there lean from pale violet to the End's pale green (0: all violet; client).").defineInRange("deckCrownGreen", 0.8, 0.0, 1.0);
         DECK_WALL_OPACITY = b.comment("Opacity of the storm's far wall: the storm past where its cells are drawn, seen from a domain's edge or from outside it (0: none; client).").defineInRange("deckWallOpacity", 0.9, 0.0, 1.0);
         DECK_WALL_INNER = b.comment("The far wall shows within this many blocks of a domain's rim and outside it (deep inside, the cells fill the sky; client).").defineInRange("deckWallInner", 700, 0, 8192);
@@ -2886,6 +2887,7 @@ public final class EndOverhaulConfig {
     public static double packDeepHush() { return safeD(PACK_DEEP_HUSH, 0.9); }
     public static double packWaterTint() { return safeD(PACK_WATER_TINT, 0.8); }
     public static double packDeepLight() { return safeD(PACK_DEEP_LIGHT, 0.6); }
+    public static double packSkyLight() { return safeD(PACK_SKY_LIGHT, 0.25); }
     public static boolean packPostEffects() { return safeB(PACK_POST_EFFECTS, true); }
     public static io.github.rowena151.endoverhaul.domain.BreathDeck.Params deckParams() {
         var d = io.github.rowena151.endoverhaul.domain.BreathDeck.Params.DEFAULT;

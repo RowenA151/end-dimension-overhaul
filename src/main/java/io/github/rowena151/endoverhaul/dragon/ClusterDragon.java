@@ -2112,7 +2112,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         playAction("stagger_air");
         if (!isSilent()) {
             playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_HURT.get(), 6.0F, 0.85F);
-            playSound(net.minecraft.sounds.SoundEvents.ANVIL_LAND, 3.0F, 0.5F);
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_CRASH.get(), 6.0F, 0.75F);
         }
         if (level() instanceof ServerLevel server) {
             server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(CYAN, 2.0F), head.getX(), head.getY(0.5), head.getZ(), 30, 1.0, 0.6, 1.0, 0.0);
