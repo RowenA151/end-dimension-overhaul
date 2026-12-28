@@ -137,15 +137,19 @@ public final class BreathSky {
     }
 
     /**
-     * The player's own Clouds setting (off below 4 chunks, as vanilla's). Not {@code Options.getCloudsType()}: an Iris
-     * shader pack that draws its own clouds turns that to Off (Complementary, BSL and most real packs do), which hid the
-     * deck under every such pack. Distant Horizons turns the setting itself Off when it starts ("vanilla clouds render on top
-     * of its land"; ours don't, client/FarLand), and hid every storm: with it Off counts as Fancy, and the config's {@code deck} turns ours off.
+     * How the End's clouds are drawn: a storm is part of the End, so in there they show whatever the Clouds setting says (Off
+     * draws them as Fancy does), unless {@code domain.followCloudsSetting} is on. Never below 4 chunks of view, as vanilla's.
+     * Not {@code Options.getCloudsType()}: an Iris shader pack that draws its own clouds turns that to Off (Complementary, BSL
+     * and most real packs do). Distant Horizons turns the setting itself Off when it starts, so with it Off never counts.
      */
     static CloudStatus clouds(Minecraft mc) {
-        if (mc.options.getEffectiveRenderDistance() < 4) return CloudStatus.OFF;
-        CloudStatus set = mc.options.cloudStatus().get();
-        return set == CloudStatus.OFF && FarLand.present() ? CloudStatus.FANCY : set;
+        return clouds(mc.options.cloudStatus().get(), mc.options.getEffectiveRenderDistance(), mc.level != null && mc.level.dimension() == Level.END,
+                EndOverhaulConfig.followCloudsSetting(), FarLand.present());
+    }
+
+    static CloudStatus clouds(CloudStatus set, int renderDistance, boolean end, boolean follow, boolean farLand) {
+        if (renderDistance < 4) return CloudStatus.OFF;
+        return set == CloudStatus.OFF && (end && !follow || farLand) ? CloudStatus.FANCY : set;
     }
 
     private static boolean shown(Minecraft mc) {
@@ -628,7 +632,7 @@ public final class BreathSky {
         return io.github.rowena151.endoverhaul.skylayer.SkyGround.height(mc.level, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, h.getX(), h.getZ());
     }
 
-    /** The placed Hearts breathing within {@code reach} of the camera (V1-F, from {@link HeartSync}); none with Clouds off. */
+    /** The placed Hearts breathing within {@code reach} of the camera (V1-F, from {@link HeartSync}); none where clouds are off ({@link #clouds}). */
     private static java.util.List<net.minecraft.core.BlockPos> heartsNear(Minecraft mc, Vec3 cam, double reach) {
         HeartSync.Hearts h = HeartSync.clientHearts;
         if (mc.level == null || h.positions().length == 0 || !EndOverhaulConfig.heartClouds() || clouds(mc) == CloudStatus.OFF

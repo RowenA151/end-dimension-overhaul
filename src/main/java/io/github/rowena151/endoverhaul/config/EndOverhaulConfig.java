@@ -27,7 +27,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue VOID_STARS, VOID_STAR_RANGE, VOID_SURFACE_REACH, DECK_MAX_PUFFS;
     private static final ModConfigSpec.DoubleValue DECK_BUILD_HEADROOM;
     private static final ModConfigSpec.DoubleValue GROVE_EASE, GROVE_SPREAD, STORM_FOG_EASE;
-    private static final ModConfigSpec.BooleanValue DECK, DECK_CACHED_MESH, DECK_OFF_THREAD, DECK_TIMING_LOG, PACK_POST_EFFECTS;
+    private static final ModConfigSpec.BooleanValue DECK, FOLLOW_CLOUDS, DECK_CACHED_MESH, DECK_OFF_THREAD, DECK_TIMING_LOG, PACK_POST_EFFECTS;
     private static final ModConfigSpec.IntValue DECK_FOG_NEAR, DECK_SWIRL_CORE;
     private static final ModConfigSpec.IntValue DECK_MAX_CELLS, DECK_CYCLE, DECK_EYE, DECK_EYE_FADE, DECK_RIM_FADE, DECK_VIEW, DECK_REBUILD, DECK_FOG;
     private static final ModConfigSpec.IntValue DECK_WALL_INNER, DECK_WALL_REACH, DECK_WALL_SPACING, DECK_WALL_HEIGHT, DECK_WALL_HEAP_IN;
@@ -90,10 +90,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue HEAL_SPILL_XP, HEAL_SPILL_INTERVAL, WILD_RETURN_CHECK;
     private static final ModConfigSpec.DoubleValue HEAL_SPILL_RADIUS, WILD_RETURN_DAYS;
     private static final ModConfigSpec.BooleanValue WILD_RETURNS;
-    private static final ModConfigSpec.BooleanValue DRAGON_PATROL, STORM_FOG;
+    private static final ModConfigSpec.BooleanValue DRAGON_PATROL, STORM_MIST;
     private static final ModConfigSpec.IntValue PATROL_MIN, PATROL_MAX, PATROL_RADIUS_MIN, PATROL_RADIUS_MAX, PATROL_WAYPOINTS, PATROL_HEIGHT,
-            PATROL_MARGIN, PATROL_MAX_TICKS, DRAGON_REPLANT_REACH, DRAGON_REPLANT_INTERVAL, DRAGON_REPLANT_RETRY, STORM_FOG_DISTANCE, STORM_FOG_MIN, STORM_FOG_BAND, STORM_FOG_FADE;
-    private static final ModConfigSpec.DoubleValue STORM_FOG_PER_DAY;
+            PATROL_MARGIN, PATROL_MAX_TICKS, DRAGON_REPLANT_REACH, DRAGON_REPLANT_INTERVAL, DRAGON_REPLANT_RETRY, STORM_MIST_TICKS, STORM_MIST_GATHER, STORM_MIST_BAND;
+    private static final ModConfigSpec.DoubleValue STORM_MIST_DEPTH, STORM_MIST_PER_DAY, STORM_MIST_MAX;
     private static final ModConfigSpec.IntValue CITY_EYRIE_CLEAR, CITY_MIN_SURFACE, CITY_SAT_CLEAR;
     private static final ModConfigSpec.IntValue ARRIVAL_HEIGHT, ARRIVAL_WATCH, ARRIVAL_CLOUD, GLIDE_CLEARANCE, OVERHANG_REACH, LIFT_OFF, DEATH_FLIGHT;
     private static final ModConfigSpec.DoubleValue ARRIVAL_RADIUS, ARRIVAL_SPEED, SETTLE_SPEED;
@@ -803,8 +803,10 @@ public final class EndOverhaulConfig {
                 .defineInRange("postClink", 0.04, 0.0, 1.0);
         POST_RENDER_DISTANCE = b.comment("Chain Posts' jaws and heart crystal are drawn within this many blocks (client side).")
                 .defineInRange("postRenderDistance", 96, 16, 256);
-        DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them (not with Distant Horizons, which turns it Off by itself: use this), Fast draws fewer.")
+        DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). With the vanilla Clouds setting on Fast fewer are drawn.")
                 .define("deck", true);
+        FOLLOW_CLOUDS = b.comment("Every cloud of the End (the storm, storm banks in the sky, a Dragon Heart's breath) hides when the vanilla Clouds setting is Off, as the Overworld's do. False: the End's stay (client side; no effect with Distant Horizons, which turns that setting Off by itself).")
+                .define("followCloudsSetting", false);
         DECK_SPACING = b.comment("Blocks between the storm's cells in a full storm (their number is the domain's area over this squared).").defineInRange("deckSpacing", 56.0, 24.0, 512.0);
         DECK_MAX_CELLS = b.comment("Most storm cells over one domain (only those near you are worked out each time).").defineInRange("deckMaxCells", 80000, 0, 400000);
         DECK_CYCLE = b.comment("Ticks a storm cell takes to drift from the domain's rim to its centre (renamed from deckCycle when it slowed down).").defineInRange("deckDriftTicks", 72000, 200, 480000);
@@ -851,7 +853,7 @@ public final class EndOverhaulConfig {
         DECK_WALL_RISE = b.comment("How much taller than its true height the far wall stands where it is pulled in from past the drawing distance: 0 true height, 1 as tall on screen as at the deck's edge (client).").defineInRange("deckWallTowering", 0.45, 0.0, 1.0);
         DECK_WALL_FLASH = b.comment("Chance every two seconds that a patch of the far wall lights from inside, in the strongest storm (0: never; client).").defineInRange("deckWallFlashChance", 0.12, 0.0, 1.0);
         DECK_WALL_HAZE = b.comment("How far the farthest part of the wall fades toward the sky's colour (0: not at all; client).").defineInRange("deckWallHaze", 0.35, 0.0, 1.0);
-        STORM_FOG_EASE = b.comment("Seconds the storm's fog takes to settle as you move in or out of it (eased every frame).").defineInRange("stormFogEaseSeconds", 1.5, 0.0, 30.0);
+        STORM_FOG_EASE = b.comment("Seconds the fog inside a storm's clouds takes to settle as you move in or out of it (eased every frame).").defineInRange("stormFogEaseSeconds", 1.5, 0.0, 30.0);
         DECK_FOG = b.comment("How far you can see inside the storm's deck in the strongest storm, blocks (0: no haze inside it).").defineInRange("deckFogDistance", 96, 0, 1024);
         b.pop();
 
@@ -893,14 +895,14 @@ public final class EndOverhaulConfig {
         STORM_CLOUDS_MAX = b.comment("Most breath-storm clouds.").defineInRange("breathStormCloudsMax", 40, 0, 256);
         STORM_DURATION = b.comment("Ticks the breath storm's clouds hang.").defineInRange("breathStormDuration", 6000, 200, 72000);
         STORM_SPREAD = b.comment("The breath storm's clouds settle this far around the perch.").defineInRange("breathStormSpread", 32, 4, 96);
-        STORM_FOG = b.comment("While the breath storm hangs, players inside it see a thick violet fog (only there, only then). On a client, false",
-                "hides the fog for that player even where the server sends it.").define("breathStormFog", true);
-        STORM_FOG_DISTANCE = b.comment("How far you can see in a young domain's breath storm (blocks).").defineInRange("breathStormFogDistance", 48, 8, 512);
-        STORM_FOG_PER_DAY = b.comment("Blocks less visibility per in-game day the domain lived: older domains collapse harder.")
-                .defineInRange("breathStormFogPerDay", 2.0, 0.0, 64.0);
-        STORM_FOG_MIN = b.comment("The thickest the storm's fog gets (blocks of visibility).").defineInRange("breathStormFogMin", 16, 4, 512);
-        STORM_FOG_BAND = b.comment("The fog thins to nothing over this many blocks beyond the storm's spread.").defineInRange("breathStormFogBand", 24, 1, 256);
-        STORM_FOG_FADE = b.comment("Ticks the fog takes to gather at the storm's start and to clear at its end.").defineInRange("breathStormFogFade", 200, 1, 6000);
+        STORM_MIST = b.comment("When the breath storm falls, a low violet mist lies round the perch for a while. On a client, false hides it for that player",
+                "(its look: look.stormMist).").define("breathStormMist", true);
+        STORM_MIST_TICKS = b.comment("Ticks until the mist is gone (the breath clouds stay for breathStormDuration).").defineInRange("breathStormMistTicks", 1300, 20, 72000);
+        STORM_MIST_GATHER = b.comment("Ticks it takes to gather; from then on it only thins.").defineInRange("breathStormMistGather", 60, 1, 6000);
+        STORM_MIST_DEPTH = b.comment("How deep it lies when a young domain dies, blocks.").defineInRange("breathStormMistDepth", 2.5, 0.0, 32.0);
+        STORM_MIST_PER_DAY = b.comment("Blocks deeper for each in-game day the domain lived: older domains collapse harder.").defineInRange("breathStormMistDepthPerDay", 0.05, 0.0, 8.0);
+        STORM_MIST_MAX = b.comment("The deepest it lies, blocks.").defineInRange("breathStormMistDepthMax", 5.0, 0.0, 32.0);
+        STORM_MIST_BAND = b.comment("It thins to nothing over this many blocks beyond the storm's spread.").defineInRange("breathStormMistBand", 12, 1, 256);
         KILL_MEMBRANES = b.comment("Wing Membranes dropped by a kill.").defineInRange("wingMembranes", 2, 0, 16);
         VAULT_REACH = b.comment("A vault this close to a perch is that cluster's Eyrie Vault, sealed while its dragon lives.")
                 .defineInRange("vaultReach", 16, 4, 64);
@@ -963,7 +965,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("nakedEyeBrightness", 0.22, 0.0, 1.0);
         SKY_STAR_MERGE = b.comment("Every Rift Gate is one star. Gates within this many End blocks of each other (Overworld gates at x8) are one star, larger and brighter the more it holds (0: every gate its own star).")
                 .defineInRange("starMergeBlocks", 256.0, 0.0, 100000.0);
-        SKY_CONSTELLATION = b.comment("Constellation lines: one faint line per real pair of gates (each satellite to its own Eyrie), drawn when its two stars stand within this many End blocks of each other (0: no lines).")
+        SKY_CONSTELLATION = b.comment("Constellation lines: one faint line per real pair of gates, drawn when its two stars stand within this many End blocks of each other (0: no lines). A gate that leads to a Threshold Keeper's hall or a First's well has its line however far off that is.")
                 .defineInRange("constellationBlocks", 6000.0, 0.0, 1000000.0);
         SKY_STAR_GROWTH = b.comment("How much larger and brighter a star grows each time the number of gates it holds doubles.").defineInRange("starGrowth", 0.3, 0.0, 2.0);
         SKY_STAR_GROWTH_MAX = b.comment("A star stops growing past this many gates.").defineInRange("starGrowthMaxGates", 32, 1, 4096);
@@ -2882,6 +2884,7 @@ public final class EndOverhaulConfig {
     public static int domeBottom() { return safe(DOME_BOTTOM, 0); }
     public static int domeCurve() { return safe(DOME_CURVE, 48); }
     public static boolean deck() { return safeB(DECK, true); }
+    public static boolean followCloudsSetting() { return safeB(FOLLOW_CLOUDS, false); }
     public static boolean deckCachedMesh() { return safeB(DECK_CACHED_MESH, true); }
     public static boolean deckTimingLog() { return safeB(DECK_TIMING_LOG, false); }
     public static double packDeepHush() { return safeD(PACK_DEEP_HUSH, 0.9); }
@@ -2919,12 +2922,13 @@ public final class EndOverhaulConfig {
     public static int dragonReplantReach() { return safe(DRAGON_REPLANT_REACH, 32); }
     public static int dragonReplantInterval() { return safe(DRAGON_REPLANT_INTERVAL, 2400); }
     public static int dragonReplantRetry() { return safe(DRAGON_REPLANT_RETRY, 200); }
-    public static boolean breathStormFog() { return safeB(STORM_FOG, true); }
-    public static int breathStormFogDistance() { return safe(STORM_FOG_DISTANCE, 48); }
-    public static double breathStormFogPerDay() { return safeD(STORM_FOG_PER_DAY, 2.0); }
-    public static int breathStormFogMin() { return safe(STORM_FOG_MIN, 16); }
-    public static int breathStormFogBand() { return safe(STORM_FOG_BAND, 24); }
-    public static int breathStormFogFade() { return safe(STORM_FOG_FADE, 200); }
+    public static boolean breathStormMist() { return safeB(STORM_MIST, true); }
+    public static int breathStormMistTicks() { return safe(STORM_MIST_TICKS, 1300); }
+    public static int breathStormMistGather() { return safe(STORM_MIST_GATHER, 60); }
+    public static double breathStormMistDepth() { return safeD(STORM_MIST_DEPTH, 2.5); }
+    public static double breathStormMistPerDay() { return safeD(STORM_MIST_PER_DAY, 0.05); }
+    public static double breathStormMistMax() { return safeD(STORM_MIST_MAX, 5.0); }
+    public static int breathStormMistBand() { return safe(STORM_MIST_BAND, 12); }
     public static int cloudMean() { return safe(CLOUD_MEAN, 160); }
     public static int tideAmplitude() { return safe(TIDE_AMPLITUDE, 16); }
     public static int layerViewDistance() { return safe(LAYER_VIEW, 2048); }

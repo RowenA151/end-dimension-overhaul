@@ -773,16 +773,25 @@ public final class ClientTour {
         String spireSetup = "gamemode spectator @s";
         STOPS.add(new Stop("spire-far", List.of(spireSetup, "effect give @s minecraft:night_vision infinite 0 true", "time set noon",
                 end + "tp @s " + (sp[0] - 44.5) + " " + (spy + 22) + " " + (sp[1] - 30.5) + " facing " + sp[0] + " " + (spy + 20) + " " + sp[1]), 300));
-        // The storm a killed dragon leaves over its Eyrie: the Spire must sink into it, not stand as a flat shape on a clear sky.
+        // The storm a killed dragon leaves over its Eyrie: a low mist, with the Spire and the sky clear over it.
         BlockPos stormAt = new BlockPos(perch[0], io.github.rowena151.endoverhaul.skylayer.SkyGround.height(endLevel, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, perch[0] + 6, perch[1]), perch[1]);
         STOPS.add(new Stop("spire-storm", List.of("effect clear @s", end + "tp @s " + (perch[0] + 8.5) + " " + (stormAt.getY() + 16) + " " + (perch[1] + 0.5) + " facing " + sp[0] + " " + (spy + 24) + " " + sp[1]), 340,
                 () -> {
-                    // its clouds first: the fog clears without them
+                    // its clouds first: the mist goes with them
                     io.github.rowena151.endoverhaul.domain.Breath.storm(endLevel, stormAt, 12, 2400);
-                    io.github.rowena151.endoverhaul.domain.BreathStormFog.begin(endLevel, stormAt, 0);
+                    io.github.rowena151.endoverhaul.domain.BreathStormMist.begin(endLevel, stormAt, 0);
                 }));
+        // Then as a player who won stands in it, over the ground and up at the storm it breaks open, and near its end.
+        int[] stood = {perch[0] + 16, perch[1] - 12};
+        int stands = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(endLevel, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, stood[0], stood[1]);
+        String eye = end + "tp @s " + (stood[0] + 0.5) + " " + stands + " " + (stood[1] + 0.5) + " ";
+        STOPS.add(new Stop("spire-storm-eye", List.of("gamemode creative @s", eye + "facing " + perch[0] + " " + (stormAt.getY() + 4) + " " + perch[1]), 60));
+        STOPS.add(new Stop("spire-storm-up", List.of(eye + "facing " + perch[0] + " " + (stormAt.getY() + 40) + " " + perch[1]), 20));
+        STOPS.add(new Stop("spire-storm-late", List.of(eye + "facing " + perch[0] + " " + (stormAt.getY() + 4) + " " + perch[1]), 640));
+        // End Rod sparkles that drift past the eyes.
+        STOPS.add(new Stop("spire-storm-sparkle", List.of(eye + "0 0", "particle minecraft:end_rod ^ ^1.62 ^0.8 0.35 0.3 0.35 0.002 30 force @s", "particle minecraft:end_rod ^ ^1.62 ^5 1.5 1 1.5 0.002 30 force @s"), 6));
         STOPS.add(new Stop("spire-storm-end", List.of("effect give @s minecraft:night_vision infinite 0 true"), 5,
-                () -> io.github.rowena151.endoverhaul.domain.BreathStormFog.end(endLevel, stormAt)));
+                () -> io.github.rowena151.endoverhaul.domain.BreathStormMist.end(endLevel, stormAt)));
         STOPS.add(new Stop("spire-court", List.of(spireSetup,
                 end + "tp @s " + (sp[0] + 6.5) + " " + (spy + 3) + " " + (sp[1] - 24.5) + " facing " + sp[0] + " " + (spy + 8) + " " + (sp[1] - 4)), 160));
         STOPS.add(new Stop("spire-break", List.of(spireSetup,

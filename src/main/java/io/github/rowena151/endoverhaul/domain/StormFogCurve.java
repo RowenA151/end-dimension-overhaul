@@ -1,23 +1,22 @@
 package io.github.rowena151.endoverhaul.domain;
 
 /**
- * Pure maths of the breath storm's fog (no Minecraft types): how thick it is for a domain of a given age, how it
- * gathers and clears over the storm's life, and how it thins at the storm's edge.
+ * Pure maths of the violet haze inside a storm's clouds and of the mist a storm leaves when its dragon dies (no Minecraft
+ * types): how deep that lies for a domain of a given age, how it gathers and thins, and how a fog eases in.
  */
 public final class StormFogCurve {
     private StormFogCurve() {}
 
-    /** Blocks of visibility in the storm of a domain that lived {@code days}: thinner for older domains, never below {@code min}. */
-    public static int farPlane(int base, double perDay, int min, int days) {
-        return (int) Math.max(Math.min(min, base), Math.round(base - Math.max(0, days) * perDay));
+    /** How deep the mist of a domain that lived {@code days} lies, blocks: deeper for older domains, never past {@code max}. */
+    public static float depth(double base, double perDay, double max, int days) {
+        return (float) Math.min(Math.max(max, base), base + Math.max(0, days) * perDay);
     }
 
-    /** 0..1 over the storm's life: eases in over the first {@code fade} ticks and out over the last, 0 outside it. */
-    public static float life(long elapsed, int duration, int fade) {
+    /** 0..1 over the mist's life: it gathers over the first {@code gather} ticks and from then on only thins, to 0 at {@code duration}. */
+    public static float settle(long elapsed, int duration, int gather) {
         if (elapsed < 0 || elapsed >= duration) return 0.0F;
-        int f = Math.max(1, Math.min(fade, duration / 2));
-        double t = Math.min(1.0, Math.min(elapsed, duration - elapsed) / (double) f);
-        return (float) (t * t * (3.0 - 2.0 * t));
+        int g = Math.max(1, Math.min(gather, duration / 2));
+        return elapsed < g ? smooth(elapsed / (float) g) : 1.0F - smooth((elapsed - g) / (float) (duration - g));
     }
 
     /** 0..1 by distance from the storm's centre: full within {@code radius}, thinning to nothing at {@code radius + band}. */

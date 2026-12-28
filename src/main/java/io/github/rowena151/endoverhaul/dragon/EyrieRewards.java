@@ -106,9 +106,9 @@ public final class EyrieRewards {
             int days = (int) Math.min(Integer.MAX_VALUE, Math.max(0, domainAge) / 24000L);
             int clouds = Math.min(EndOverhaulConfig.breathStormCloudsMax(),
                     EndOverhaulConfig.breathStormClouds() + days * EndOverhaulConfig.breathStormCloudsPerDay());
-            // no clouds settled (the Eyrie's ground unloaded or gone), no fog: the fog is the clouds'
+            // no clouds settled (the Eyrie's ground unloaded or gone), no mist: it is the clouds'
             if (Breath.storm(end, floor, clouds, EndOverhaulConfig.breathStormDuration()) > 0)
-                io.github.rowena151.endoverhaul.domain.BreathStormFog.begin(end, floor, days);
+                io.github.rowena151.endoverhaul.domain.BreathStormMist.begin(end, floor, days);
         }
         return loot;
     }
