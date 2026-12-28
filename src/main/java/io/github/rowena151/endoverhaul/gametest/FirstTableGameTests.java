@@ -268,4 +268,19 @@ public final class FirstTableGameTests {
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
+
+    /** An Eye of Ender leaves its pearl and a Bottle o' Enchanting its glass, whatever else rises (Rowen, 2026-12-28): never nothing back. */
+    @GameTest(template = "empty5", batch = "first_table")
+    public static void anEyeLeavesItsPearlAndABottleItsGlass(GameTestHelper h) {
+        well(h);
+        @SuppressWarnings("removal")
+        var p = h.makeMockServerPlayerInLevel();
+        int eyes = offer(h, Items.ENDER_EYE, 30, p);
+        h.assertTrue(eyes == 30, "the well took " + eyes + " of 30 eyes");
+        h.assertTrue(count(h, Items.ENDER_PEARL) == 30, "30 eyes left " + count(h, Items.ENDER_PEARL) + " pearls");
+        int bottles = offer(h, Items.EXPERIENCE_BOTTLE, 10, p); // it rests after one brought First Liquid, so not all may be taken
+        h.assertTrue(bottles >= 1 && count(h, Items.GLASS_BOTTLE) == bottles, bottles + " bottles left " + count(h, Items.GLASS_BOTTLE) + " glass ones");
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
 }

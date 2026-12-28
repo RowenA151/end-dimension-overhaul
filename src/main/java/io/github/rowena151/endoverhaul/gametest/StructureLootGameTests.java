@@ -160,4 +160,29 @@ public final class StructureLootGameTests {
         h.assertTrue(h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, cheap, h.getLevel()).isEmpty(), "four fragments alone still craft an eye");
         h.succeed();
     }
+
+    /**
+     * Vanilla prizes (docs/10, Rowen 2026-12-28): the best places give Diamonds and Gold or Iron, now and then a pile of Diamonds in one go,
+     * and Ancient Debris hardly ever. 4,000 openings each: the rarest lucky roll (2%) would then have to miss 4,000 times to fail this.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theBestPlacesGiveDiamondsAndNowAndThenAPile(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        int times = 4000;
+        // A pile is more Diamonds than the table's everyday roll can give.
+        record Best(String table, int least, boolean vault) {}
+        for (Best b : List.of(new Best("vault/end_city_top", 8, true), new Best("vault/eyrie", 9, true), new Best("vault/keeper_dungeon", 8, true),
+                new Best("vault/end_city", 6, true), new Best("dungeon/keyed", 6, true), new Best("gameplay/fallen_star_deep", 5, false))) {
+            int piles = 0, debris = 0, metal = 0;
+            for (ItemStack s : roll(level, b.table(), times, b.vault())) {
+                if (s.is(Items.DIAMOND) && s.getCount() >= b.least()) piles++;
+                if (s.is(Items.ANCIENT_DEBRIS)) debris += s.getCount();
+                if (s.is(Items.GOLD_INGOT) || s.is(Items.IRON_INGOT)) metal++;
+            }
+            h.assertTrue(piles > 0 && piles < times / 5, b.table() + " gave " + piles + " piles of Diamonds in " + times);
+            h.assertTrue(debris < times / 50, b.table() + " gave " + debris + " Ancient Debris in " + times);
+            h.assertTrue(metal > 0, b.table() + " gave no gold or iron in " + times);
+        }
+        h.succeed();
+    }
 }
