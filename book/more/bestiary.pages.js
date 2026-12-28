@@ -48,7 +48,7 @@ beast('the-first', 'The First', 'A Void Well in the Wastes, far from any living 
 <h2>Six roles at a well</h2>
 ${tb(['Role','You know it by','What you see it do'],[
 ['<b>Wellkeeper</b>','The tallest, with a bowl of First Liquid','Stands at the well and holds up what it asks for today.'],
-['<b>Mender</b>','Hands stained crying-obsidian purple','Repairs things round the well. Any of them mends a Rift Gate for a bottle of First Liquid.'],
+['<b>Mender</b>','Hands stained crying-obsidian purple','Heals others that are hurt. Any of them mends a Rift Gate for a bottle of First Liquid.'],
 ['<b>Gatherer</b>','Stooped, with a green shimmer at its hands','Carries stray XP to the well.'],
 ['<b>Wayfinder</b>','Thin, restless, facing outward','Usually the one that leads you to the next well for a Bottled Void Mote, never through a living domain.'],
 ['<b>Mourner</b>','Dark-marked, standing apart','Leads the hunt for an Aberrant and raises its cairn.'],
