@@ -23,13 +23,13 @@ import net.minecraft.world.phys.Vec3;
 final class StormBoxes {
     /**
      * What one build needs to know, taken on the render thread: the eye, the deck's clock, the domain ({@code cx}, {@code cz},
-     * {@code radius}; {@code deck} false: only Hearts), how far to draw, the Hearts near by with the ground over each, how
+     * {@code radius}; {@code deck} false: only Hearts), how far to draw ({@code view}, and {@code reach}, what the fogs leave of it), the Hearts near by with the ground over each, how
      * strong the storm is and its height, the fog, how far the eye is over the Starveil, the storm's hole and the strikes
      * coming. {@code key} tells one setting from another. {@code margin}: how far (blocks) the boxes may move against the
      * eye while the build is shown, or 0 for no mesh.
      */
     record Scene(Vec3 cam, double time, double cx, double cz, int radius, float view, boolean fast, BreathDeck.Params deckParams, boolean deck,
-            java.util.List<net.minecraft.core.BlockPos> hearts, int[] heartGround, double strength, double base, long seed, float fogEnd, float[] fog,
+            java.util.List<net.minecraft.core.BlockPos> hearts, int[] heartGround, double strength, double base, long seed, float reach, float fogEnd, float[] fog,
             float depthFar, float overVeil, StormBreak.Sky sky, java.util.List<StormGround.Strike> strikes, long gameTime, long key, float margin) {}
 
     /**
@@ -91,7 +91,7 @@ final class StormBoxes {
         double camX = cam.x - cx, camZ = cam.z - cz;
         float presence = (float) StormWall.presence(Math.hypot(camX, camZ), radius, wp);
         // A close fog (in a grove's haze or the storm's own) hides the far storm: the boxes are drawn without fog.
-        float clear = clear(fogEnd, EndOverhaulConfig.deckFogNear());
+        float clear = Math.min(clear(fogEnd, EndOverhaulConfig.deckFogNear()), limit / in.view()); // it too comes back by degrees
         float show = presence * clear * wallOpacity * look.opacity();
         if (show < 0.01F) return n;
         float shell = Math.min(limit, in.depthFar() * 0.8F), haze = (float) EndOverhaulConfig.deckWallHaze(), rise = (float) EndOverhaulConfig.deckWallRise();
@@ -417,12 +417,27 @@ final class StormBoxes {
 
     /**
      * How far off the storm is drawn: to {@code view}, but only a little past a fog that ends nearer than {@code near}, and as far as ever
-     * from over the veil ({@code overVeil} 1). It draws in and opens again by degrees: it did so in one frame, and the whole sky came and went.
+     * from over the veil ({@code overVeil}, {@link Starveil#over}, 1). It draws in and opens again by degrees: it did so in one frame, and the
+     * whole sky came and went.
      */
     static float reach(float view, float fogEnd, float near, float overVeil) {
         float close = Math.min(view, Math.max(48.0F, fogEnd * 1.5F)), open = clear(fogEnd, near);
-        return close * (float) Math.pow(view / close, Math.max(open * open, overVeil));
+        return close * (float) Math.pow(view / close, Math.max(open * open, seen(overVeil)));
     }
+
+    /** How far the storm shows through the veil's sheet from over it: not yet from half way up. */
+    private static float seen(float overVeil) {
+        return Mth.clamp(overVeil * 2 - 1, 0, 1);
+    }
+
+    /** A reach on its way from {@code was} to {@code want}, {@code seconds} on: a fall goes through the whole of the veil's fog in two seconds. */
+    static float ease(float was, float want, double seconds) {
+        float most = (float) Math.exp(REACH_SPEED * seconds);
+        return Mth.clamp(want, was / most, was * most);
+    }
+
+    /** From just past a close fog to the whole sky in about a second. */
+    private static final double REACH_SPEED = 2.5;
 
     /** How little a fog that ends {@code fogEnd} off hides of the far storm: 1 from {@code near} on (0: any), 0 at 0.6 of it. */
     private static float clear(float fogEnd, float near) {
@@ -450,7 +465,7 @@ final class StormBoxes {
         // reads across the sky like vanilla's clouds and fades softly with distance instead.
         float fogEnd = in.fogEnd();
         // (Over the veil a close fog is a sky bank's, round the eye only: the deck far below keeps its glow.)
-        float overVeil = Mth.clamp(in.overVeil() * 2 - 1, 0, 1), limit = reach(view, fogEnd, EndOverhaulConfig.deckFogNear(), overVeil);
+        float overVeil = seen(in.overVeil()), limit = in.reach();
         double flashChance = EndOverhaulConfig.deckFlashChance();
         boolean camAbove = cam.y > base + BreathDeck.SHEET_Y;
         int n = 0;

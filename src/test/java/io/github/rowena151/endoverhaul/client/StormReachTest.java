@@ -27,4 +27,18 @@ class StormReachTest {
         assertEquals(691, StormBoxes.reach(691, 60, 0, 0), 1.0E-2);
         assertEquals(40, StormBoxes.reach(40, 30, 120, 0), 1.0E-3);
     }
+
+    @Test
+    void itTakesAboutASecondHoweverFastTheFogOpens() {
+        float at = 108;
+        int builds = 0;
+        while (at < 1536 && builds < 100) {
+            float next = StormBoxes.ease(at, 1536, 0.15);
+            assertTrue(next < at * 1.5F);
+            at = next;
+            builds++;
+        }
+        assertEquals(1.05, builds * 0.15, 0.2);
+        assertEquals(200, StormBoxes.ease(210, 200, 0.15), 1.0E-3);
+    }
 }
