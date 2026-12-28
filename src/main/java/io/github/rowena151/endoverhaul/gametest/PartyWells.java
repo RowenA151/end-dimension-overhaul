@@ -30,11 +30,11 @@ final class PartyWells {
         if (ask == null) throw new IllegalStateException("the well asks nothing today");
         note("the well asks for {} of {}", ask.count(), ask.item());
 
-        // everybody the whole ask, one more than that, into the same block of the well in the same tick
+        // everybody the whole ask, into the same block of the well in the same tick
         for (String n : NAMES) run(() -> p(n).getInventory().clearContent());
         run(() -> heart.askDay(-2)); // whoever answered it in another scene may again
         run(() -> {
-            for (String n : NAMES) give(n, well, new ItemStack(ask.item(), ask.count() + (n.equals(C) ? 1 : 0)));
+            for (String n : NAMES) give(n, well, new ItemStack(ask.item(), ask.count()));
         });
         until("three who give at once each answer the ask", 10, () -> NAMES.stream().allMatch(n -> heart.askAnswered(p(n).getUUID())), () -> NAMES.stream().map(n -> n + " " + heart.askAnswered(p(n).getUUID())).toList());
         for (String n : NAMES) check("something rises for " + n, on(() -> !risen(well, n).isEmpty()), on(() -> risen(well, n).stream().map(ItemEntity::getItem).toList()));

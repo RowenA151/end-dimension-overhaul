@@ -178,7 +178,8 @@ public final class HeldEffects {
     private static void draw(ServerLevel level, Player p) {
         double r = EnhanceConfig.DRAW_RANGE.get();
         Vec3 to = p.getEyePosition().add(0, -0.6, 0);
-        for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(r), i -> i.isAlive() && !i.hasPickUpDelay())) {
+        for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(r), i -> i.isAlive() && !i.hasPickUpDelay()
+                && (i.getTarget() == null || i.getTarget().equals(p.getUUID())) /* no one else's share */)) {
             Vec3 way = to.subtract(i.position());
             if (way.lengthSqr() < r * r) i.setDeltaMovement(i.getDeltaMovement().scale(0.8).add(way.normalize().scale(0.09)));
         }
