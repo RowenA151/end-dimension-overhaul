@@ -93,10 +93,16 @@ public class LootGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5", batch = "guarded_vault")
+    @GameTest(template = "empty5", batch = "guarded_vault", timeoutTicks = 400)
     public static void aGuardedVaultOpensWhenItsGuardsAreDead(GameTestHelper h) {
+        TestChunks.force(h, (int) io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardRadius() + 1);
+        // it tells nothing until the creatures of all its watch are loaded, some ticks after the chunks
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity.guards(h.getLevel(), h.absolutePos(new BlockPos(2, 1, 2))) >= 0,
+                "the creatures round the vault are not loaded")).thenExecute(() -> guardsThenOpens(h));
+    }
+
+    private static void guardsThenOpens(GameTestHelper h) {
         var l = h.getLevel();
-        TestChunks.force(h, (int) io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardRadius() + 1); // it tells nothing while part of its watch isn't loaded
         BlockPos at = new BlockPos(2, 1, 2);
         h.setBlock(at, ModEnchanting.GUARDED_VAULT.get());
         var abs = h.absolutePos(at);
