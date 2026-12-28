@@ -320,7 +320,7 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
     /**
      * The Weep: tears well out of the horn's tip ({@link CaveLandmarks#hornTip}), fall down the way in and into the pools. The
      * one source sits in the stone, closed in on its sides, so the fall is a single running column that heals itself; it
-     * lifts like any sealed tear-fall. The three by three round it are cleared so nobody catches on a ledge.
+     * lifts players like any sealed tear-fall and carries everything else down. The three by three round it are cleared so nobody catches on a ledge.
      */
     private static boolean weepFall(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
         int[] w = weep(s);

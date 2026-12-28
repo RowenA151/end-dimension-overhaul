@@ -36,10 +36,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.material.FlowingFluid;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.fluids.FluidType;
 
 /**
  * The Tear Frog (bestiary sphere 2): a frog that came through a portal long ago and took to the void-tear pools. It is
@@ -256,26 +253,14 @@ public class TearFrog extends Frog implements io.github.rowena151.endoverhaul.an
         return isInFluidType(ModFluids.VOID_TEARS_TYPE.get());
     }
 
-    /** Whether it is in tears that fall: it doesn't swim up those, or it would end in the spring in the roof they fall from. */
-    private boolean inFall() {
-        FluidState tears = level().getFluidState(blockPosition());
-        return tears.getFluidType() == ModFluids.VOID_TEARS_TYPE.get() && tears.hasProperty(FlowingFluid.FALLING) && tears.getValue(FlowingFluid.FALLING);
-    }
-
-    @Override
-    public void jumpInFluid(FluidType type) {
-        if (!inFall()) super.jumpInFluid(type);
-    }
-
-    /** Swims in void tears as a frog does in water, and rises to the surface rather than sinking, but not up falling ones. */
+    /** Swims in void tears as a frog does in water, and rises to the surface rather than sinking. */
     @Override
     public void travel(Vec3 input) {
         if (isControlledByLocalInstance() && inTears()) {
             moveRelative(getSpeed(), input);
             move(MoverType.SELF, getDeltaMovement());
             Vec3 v = getDeltaMovement().scale(0.9);
-            if (inFall()) v = v.add(0, -0.03, 0);
-            else if (getFluidTypeHeight(ModFluids.VOID_TEARS_TYPE.get()) > 0.3) v = v.add(0, 0.03, 0);
+            if (getFluidTypeHeight(ModFluids.VOID_TEARS_TYPE.get()) > 0.3) v = v.add(0, 0.03, 0);
             setDeltaMovement(v);
         } else {
             super.travel(input);

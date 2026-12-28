@@ -57,7 +57,7 @@ public final class WeepingGrottoSmoke {
                 while (end.getBlockState(p.atY(down - 1)).is(tears)) down--;
                 require(end.getFluidState(p.atY(up)).isSource() && end.getFluidState(p.atY(down)).isSource(), "the fall at " + p + " runs from " + up + " to " + down + " with no source at an end");
                 require(io.github.rowena151.endoverhaul.fen.VoidTearsLift.sealed(end, p.atY(up)) && io.github.rowena151.endoverhaul.fen.VoidTearsLift.fall(end, p, 3), "the fall at " + p + " does not lift");
-                for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) require(!end.getBlockState(p.atY(up).relative(d)).isAir(), "the source at " + p.atY(up) + " is open to the " + d);
+                require(io.github.rowena151.endoverhaul.fen.VoidTearsLift.shutAbove(end, p), "the source at " + p.atY(up) + " is not shut in");
                 EndOverhaul.LOGGER.info("SMOKE weeping grotto at {} {} {}: tears fall {} blocks", s.x(), s.floor(), s.z(), up - down);
                 return true;
             }

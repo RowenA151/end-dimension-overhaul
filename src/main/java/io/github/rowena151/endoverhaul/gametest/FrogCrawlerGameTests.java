@@ -59,33 +59,48 @@ public final class FrogCrawlerGameTests {
         });
     }
 
-    /** Tears fall from a spring shut in by a roof into a pool: a frog and a dropped item put into the fall come down it and don't end in the spring. */
-    @GameTest(template = "empty27", batch = "frog_fall", timeoutTicks = 700)
-    public static void aFallFromAShutSpringLiftsNoFrogOrItem(GameTestHelper h) {
-        BlockPos pool = new BlockPos(8, 2, 8), spring = pool.above(10);
-        for (int x = -1; x <= 1; x++)
-            for (int z = -1; z <= 1; z++) {
-                h.setBlock(pool.offset(x, -1, z), Blocks.STONE);
-                h.setBlock(pool.offset(x, 0, z), x == 0 && z == 0 ? ModFluids.VOID_TEARS_BLOCK.get() : Blocks.STONE);
-                h.setBlock(spring.offset(x, 0, z), x == 0 && z == 0 ? ModFluids.VOID_TEARS_BLOCK.get() : Blocks.STONE);
-                h.setBlock(spring.offset(x, 1, z), Blocks.STONE);
-                if (x != 0 || z != 0) for (int y = 1; y < 10; y++) h.setBlock(pool.offset(x, y, z), Blocks.GLASS); // it can't step out of the fall
+    /** Tears fall from a spring shut in by a roof into a pool, with air round them: what is not a player comes down them and never ends in the spring. */
+    @GameTest(template = "empty27", batch = "shut_spring", timeoutTicks = 400)
+    public static void aFallFromAShutSpringCarriesCreaturesAndItemsDown(GameTestHelper h) {
+        BlockPos pool = new BlockPos(6, 2, 8), other = new BlockPos(18, 2, 8); // the cube gets its own: it takes in items, and frogs eat it
+        shutSpring(h, pool);
+        shutSpring(h, other);
+        TearFrog frog = h.spawn(ModTearPond.TEAR_FROG.get(), pool.above(6));
+        var cube = h.spawn(ModTearPond.TEAR_CUBE.get(), other.above(4));
+        cube.setSize(1, true);
+        ItemEntity item = h.spawnItem(net.minecraft.world.item.Items.ENDER_PEARL, pool.above(5).getBottomCenter());
+        item.setDeltaMovement(0, 0, 0);
+        ItemEntity in = h.spawnItem(net.minecraft.world.item.Items.CHORUS_FRUIT, pool.above(10).getBottomCenter());
+        in.setDeltaMovement(0, 0, 0);
+        var all = java.util.List.of(frog, cube, item, in);
+        h.onEachTick(() -> {
+            if (h.getTick() >= 300) return; // done: they are cleared away
+            for (var e : all) {
+                double up = e.getY() - h.absolutePos(pool).getY();
+                h.assertFalse(e.isRemoved(), e.getType() + " is gone after " + e.tickCount + " ticks: " + e.getRemovalReason());
+                h.assertTrue(h.getTick() < 60 || up < 4, e.getType() + " is " + up + " above the bottom of the pool");
             }
-        h.runAfterDelay(300, () -> { // tears run slowly
-            BlockPos mid = h.absolutePos(pool.above(6));
-            h.assertTrue(h.getLevel().getFluidState(mid).getFluidType() == ModFluids.VOID_TEARS_TYPE.get(), "the tears did not fall");
-            TearFrog frog = h.spawn(ModTearPond.TEAR_FROG.get(), pool.above(6));
-            ItemEntity item = h.spawnItem(net.minecraft.world.item.Items.ENDER_PEARL, pool.above(4).getCenter());
-            h.runAfterDelay(300, () -> {
-                for (var e : java.util.List.of(frog, item)) {
-                    double up = e.getY() - h.absolutePos(pool).getY();
-                    h.assertTrue(up < 2, e.getType() + " is " + up + " above the bottom of the pool");
-                }
-                var player = TestPlayers.survivor(h, net.minecraft.world.phys.Vec3.atBottomCenterOf(pool.above(4)));
-                h.assertTrue(VoidTearsLift.lift(h.getLevel(), h.absolutePos(pool.above(4)), player), "the fall no longer lifts a player");
-                h.succeed();
-            });
         });
+        h.runAtTickTime(300, () -> {
+            var player = TestPlayers.survivor(h, net.minecraft.world.phys.Vec3.atBottomCenterOf(pool.above(4)));
+            h.assertTrue(VoidTearsLift.lift(h.getLevel(), h.absolutePos(pool.above(4)), player) && player.getDeltaMovement().y > 0, "the fall no longer lifts a player");
+            h.succeed();
+        });
+    }
+
+    /** A pool three wide with a spring ten blocks over it, shut in by stone; low glass round the pool. */
+    private static void shutSpring(GameTestHelper h, BlockPos pool) {
+        BlockPos spring = pool.above(10);
+        for (int x = -3; x <= 3; x++)
+            for (int z = -3; z <= 3; z++) {
+                int out = Math.max(Math.abs(x), Math.abs(z));
+                h.setBlock(pool.offset(x, -1, z), Blocks.STONE);
+                h.setBlock(pool.offset(x, 0, z), out <= 1 ? ModFluids.VOID_TEARS_BLOCK.get() : Blocks.STONE);
+                if (out <= 1) h.setBlock(spring.offset(x, 0, z), out == 0 ? ModFluids.VOID_TEARS_BLOCK.get() : Blocks.STONE);
+                if (out <= 1) h.setBlock(spring.offset(x, 1, z), Blocks.STONE);
+                if (out == 0) for (int y = 1; y < 10; y++) h.setBlock(pool.offset(x, y, z), ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 8));
+                if (out == 3) for (int y = 1; y < 4; y++) h.setBlock(pool.offset(x, y, z), Blocks.GLASS); // nobody hops off
+            }
     }
 
     @GameTest(template = "empty5", batch = "trunk_nest")
