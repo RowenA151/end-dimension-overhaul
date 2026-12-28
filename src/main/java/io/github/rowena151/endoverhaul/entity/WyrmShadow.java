@@ -132,7 +132,7 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
         return bottle(player, hand) ? InteractionResult.SUCCESS : super.mobInteract(player, hand);
     }
 
-    /** Never out of clear air before a player's eyes. Nobody looking, it may go: {@link WyrmShadows} counts those near by only. */
+    /** Never out of clear air before a player's eyes. Nobody looking, it may go, or they would pile up. */
     @Override
     public boolean removeWhenFarAway(double distance) {
         return super.removeWhenFarAway(distance) && !InSight.lately(this);
