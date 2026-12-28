@@ -145,14 +145,22 @@ public class CityLiftPiece extends StructurePiece implements CityPiece {
         long seed = ctx.seed();
         List<BoundingBox> taken = new java.util.ArrayList<>(); // by the lifts so far
         for (StructurePiece p : pieces) {
+            if (p instanceof CityPiece cp && cp.endoverhaul$holdsAltar()) {
+                CityTops.Spot top = CityTops.find(pieces);
+                BlockPos a = top.altar();
+                CityLiftPiece lift = CityState.roll(seed, a.getX(), a.getY(), a.getZ(), 86) < EndOverhaulConfig.cityTowerLifts() ? upTower(pieces, taken, top, state, ctx) : null;
+                if (lift == null) continue;
+                add.accept(lift);
+                taken.add(lift.getBoundingBox());
+                taken.add(lift.beam());
+                continue;
+            }
             if (!(p instanceof TemplateStructurePiece t)) continue;
             BlockPos q = t.templatePosition();
             CityLiftPiece lift = null;
             // a Decaying City's ship has crashed or is gone
             if (name(t).equals("ship") && state == CityState.DOMAIN && CityState.roll(seed, q.getX(), q.getY(), q.getZ(), 85) < EndOverhaulConfig.cityShipLifts())
                 lift = toShip(pieces, taken, t, state);
-            else if (p instanceof CityPiece cp && cp.endoverhaul$holdsAltar() && CityState.roll(seed, q.getX(), q.getY(), q.getZ(), 86) < EndOverhaulConfig.cityTowerLifts())
-                lift = upTower(pieces, taken, t, state, ctx);
             if (lift == null) continue;
             add.accept(lift);
             taken.add(lift.getBoundingBox());
@@ -165,7 +173,7 @@ public class CityLiftPiece extends StructurePiece implements CityPiece {
     }
 
     /** A piece's box, a roof's with what may stand on it. */
-    private static BoundingBox filled(StructurePiece p) {
+    static BoundingBox filled(StructurePiece p) {
         BoundingBox b = p.getBoundingBox();
         return p instanceof TemplateStructurePiece t && CityTerraces.roof(name(t)) ? new BoundingBox(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY() + CityTerraces.HEIGHT, b.maxZ()) : b;
     }
@@ -204,10 +212,10 @@ public class CityLiftPiece extends StructurePiece implements CityPiece {
 
     /** The lift beside the altar's tower, on the first side of it with ground below and nothing between; null: none. */
     @Nullable
-    private static CityLiftPiece upTower(List<StructurePiece> pieces, List<BoundingBox> taken, TemplateStructurePiece top, CityState state, Structure.GenerationContext ctx) {
-        BoundingBox roof = top.getBoundingBox();
-        BlockPos q = top.templatePosition(), mid = roof.getCenter();
-        int feet = q.getY() + CityTops.ROOF + 1, r = (int) Math.ceil(GravityConfig.beamFieldWidth());
+    private static CityLiftPiece upTower(List<StructurePiece> pieces, List<BoundingBox> taken, CityTops.Spot top, CityState state, Structure.GenerationContext ctx) {
+        BoundingBox roof = top.top();
+        BlockPos q = top.altar(), mid = roof.getCenter();
+        int feet = q.getY(), r = (int) Math.ceil(GravityConfig.beamFieldWidth());
         int from = (int) (CityState.roll(ctx.seed(), q.getX(), q.getY(), q.getZ(), 87) * 4);
         ChunkGenerator gen = ctx.chunkGenerator();
         for (int i = 0; i < 12; i++) {

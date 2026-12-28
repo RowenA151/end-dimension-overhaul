@@ -1,3 +1,1 @@
-{
-  "parent": "endoverhaul:block/upfall_crystal"
-}
+{"parent":"endoverhaul:block/upfall_crystal_stub","gui_light":"front","display":{"gui":{"rotation":[22,-30,0],"translation":[0,0.4,0],"scale":[0.8,0.8,0.8]}}}

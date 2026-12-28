@@ -47,6 +47,11 @@ public final class CitySettle {
                 || s.is(ModCities.FRAGMENT_RUBBLE.get());
     }
 
+    /** Driftvine, as it grows from a ruin's broken ceilings. */
+    static boolean vine(BlockState s) {
+        return s.is(io.github.rowena151.endoverhaul.registry.ModChorus.DRIFTVINE.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModChorus.DRIFTVINE_PLANT.get());
+    }
+
     /** What a city is built of (its stone, lights, banners and ladders), as against the land it stands on. */
     public static boolean built(BlockState s) {
         return cosmetic(s) || s.is(net.minecraft.tags.BlockTags.BANNERS) || s.getBlock() instanceof net.minecraft.world.level.block.LadderBlock;

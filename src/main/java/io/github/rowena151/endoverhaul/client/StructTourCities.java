@@ -99,6 +99,70 @@ final class StructTourCities {
         }
     }
 
+    /** From where each of the city's own rooms is looked at, in its own coordinates: eye x, y, z and the spot looked at. */
+    private static double[][] views(io.github.rowena151.endoverhaul.city.CityRoomPiece.Room room) {
+        return switch (room) {
+            case HALL -> new double[][]{{10.5, 2.62, 11, 10.5, 3.5, 25}, {4.5, 2.62, 15.5, 14, 3, 24}, {12, 4.6, 24.5, 9, 3, 12}, {6, 2.62, 11, 12, 3, 5}, {-14, 24, 44, 10, 6, 16}, {34, -8, 34, 10, 2, 16}};
+            case WORKSHOP, GALLERY -> new double[][]{{4.5, 2.12, 4.5, 9, 3, 11}, {10.5, 2.62, 10, 3, 3, 3}, {2.5, 2.62, 10, 11, 4, 5}, {8.5, 2.62, 2.5, 5, 4, 11}, {-9, 9, 22, 7, 2, 7}, {24, 1, -8, 7, 2, 7}};
+            case LAMP -> new double[][]{{2.5, 2.62, 4.5, 8, 2.5, 2.5}, {3.5, 2.62, 9.5, 9, 2.5, 10}, {10, 2.62, 9, 9, 2.5, 3}, {-9, 7, 17, 6, 2, 6}, {18, -8, 16, 6, 1, 6}, {25, 1, -14, 6, 2, 6}};
+            case YARD -> new double[][]{{8, 2.62, 0.5, 8, 2, 14}, {8, 2.62, 13.5, 11, 2, 4}, {4.5, 2.62, 8, 12, 3, 8}, {12.5, 4.62, 5.5, 4, 1, 11}, {-9, 6, 30, 8, 2, 7}, {20, 1, 31, 8, 3, 8}};
+        };
+    }
+
+    /** The game's own pieces a room stands among in a city, so that it is seen as it is there. */
+    private static void around(ServerLevel the, io.github.rowena151.endoverhaul.city.CityRoomPiece piece) {
+        Object[][] of = switch (piece.room()) {
+            case HALL -> new Object[0][];
+            case WORKSHOP, GALLERY -> new Object[][]{{"third_roof", -1, 8, -1}};
+            case LAMP -> new Object[][]{{"tower_piece", 3, -4, 3}, {"tower_piece", 3, 4, 3}};
+            case YARD -> new Object[][]{{"base_floor", 3, 0, -10}, {"second_floor_1", 2, 0, -11}, {"base_roof", 2, 4, -11}};
+        };
+        for (Object[] o : of) {
+            var t = the.getStructureManager().getOrCreate(net.minecraft.resources.ResourceLocation.withDefaultNamespace("end_city/" + o[0]));
+            BlockPos at = piece.at(new BlockPos((int) o[1], (int) o[2], (int) o[3]));
+            var s = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings().addProcessor(net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor.STRUCTURE_AND_AIR);
+            t.placeInWorld(the, at, at, s, the.getRandom(), 2);
+        }
+    }
+
+    /**
+     * {@code st-ownrooms} (or {@code st-ownrooms-hall}): every one of the city's own rooms ({@code city/CityRoomPiece}), each way it is
+     * built, living and in ruins, hung in the sky by itself and looked at from a player's eyes and from outside.
+     */
+    static void ownRooms(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
+        ServerLevel the = server.getLevel(Level.END);
+        int n = 0;
+        for (var room : io.github.rowena151.endoverhaul.city.CityRoomPiece.Room.values())
+            for (int kind = 0; kind < room.kinds(); kind++)
+                for (var state : io.github.rowena151.endoverhaul.city.CityState.values()) {
+                    String name = "st-ownrooms-" + room.name().toLowerCase(java.util.Locale.ROOT) + "-" + kind + (state == io.github.rowena151.endoverhaul.city.CityState.DOMAIN ? "-living" : "-ruin");
+                    BlockPos corner = new BlockPos(3000 + 80 * n++, 200, 3000);
+                    if (onlys.stream().noneMatch(o -> name.startsWith(o))) continue;
+                    var piece = io.github.rowena151.endoverhaul.city.CityRoomPiece.alone(room, kind, corner, net.minecraft.world.level.block.Rotation.NONE, state);
+                    piece.endoverhaul$setSound();
+                    if (room == io.github.rowena151.endoverhaul.city.CityRoomPiece.Room.HALL) piece.endoverhaul$setHoldsAltar();
+                    server.submit(() -> {
+                        BoundingBox b = piece.getBoundingBox();
+                        for (int cx = b.minX() >> 4; cx <= b.maxX() >> 4; cx++)
+                            for (int cz = b.minZ() >> 4; cz <= b.maxZ() >> 4; cz++) {
+                                the.setChunkForced(cx, cz, true);
+                                the.getChunk(cx, cz);
+                            }
+                        for (int cx = b.minX() >> 4; cx <= b.maxX() >> 4; cx++)
+                            for (int cz = b.minZ() >> 4; cz <= b.maxZ() >> 4; cz++)
+                                piece.build(the, new BoundingBox(cx << 4, the.getMinBuildHeight(), cz << 4, (cx << 4) + 15, the.getMaxBuildHeight() - 1, (cz << 4) + 15), corner.below(60));
+                        around(the, piece);
+                    }).join();
+                    double[][] views = views(room);
+                    for (int v = 0; v < views.length; v++) {
+                        double[] w = views[v];
+                        double x = corner.getX(), y = corner.getY() - 1.62, z = corner.getZ();
+                        sink.add(name + "-" + (char) ('a' + v), List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", END + "tp @s " + (x + w[0]) + " " + (y + w[1]) + " " + (z + w[2])
+                                + " facing " + (x + w[3]) + " " + (corner.getY() + w[4]) + " " + (z + w[5])), v == 0 ? 160 : 50, null);
+                    }
+                }
+    }
+
     /** Inside up to {@code most} rooms of each kind, from two corners, eyes at a player's height ({@code city/CityRooms}). */
     private static void rooms(net.minecraft.world.level.levelgen.structure.StructureStart start, String name, int most, VisualPassTour.Sink sink) {
         java.util.Map<String, Integer> shown = new java.util.HashMap<>();

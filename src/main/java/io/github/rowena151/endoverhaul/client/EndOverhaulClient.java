@@ -382,6 +382,7 @@ public final class EndOverhaulClient {
         CloseFog.register(); // docs/14: our own fogs, kept under Distant Horizons and shader packs
         PackGlow.register();
         SharedLamps.register(); // the End's many glowing blocks, under packs that trace each one
+        ShaftBeams.register(); // the beams in an End City's towers
         DragonShade.register(); // Dec 23: a dragon's shadow, on the land: every sheet, veil and cloud below draws over it
         VoidSurface.register();
         TallCull.register();

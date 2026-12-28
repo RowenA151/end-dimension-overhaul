@@ -289,34 +289,39 @@ def shelf_crystal(ctx, kind):
     return mc.model({'c': tex}, els, display=disp(PLANT, gui(s=s)))
 
 
-UPFALL = ('6a4cc4', '9a7cff', 'cdbcff', 'ffffff')
+UP_PEARL, UP_LILAC, UP_SHADE = 'f4f0ff', '9c7bff', '9a82e2'
 
 
-def upfall_cluster(ctx):
-    """Tall violet crystals, slimmer and more pointed than the Shelf's, leaning out of one foot."""
-    tex = ctx.save_texture('upfall_crystal', crystal_texture(*UPFALL))
-    els = []
-    for x, z, w, h, tilt, tip in ((8, 8, 3.0, 11, None, 3.4), (5.4, 8.6, 2.4, 7.6, ('z', 22.5), 2.6), (10.6, 7.6, 2.4, 8.2, ('z', -22.5), 2.8),
-                                  (8.6, 5.4, 2.2, 6.6, ('x', -22.5), 2.4), (7.4, 10.6, 2.2, 5.6, ('x', 22.5), 2.2),
-                                  (3.8, 7.2, 1.7, 3.6, ('z', 45), 1.6), (12.2, 9.4, 1.7, 3.6, ('z', -45), 1.6)):
-        els += prism('c', (x, 0.5, z), w, h, tilt, point=tip)
-    return mc.model({'c': tex}, els, display=disp(PLANT, gui(s=0.98)))
+def upfall_texture():
+    """Pearl with the lilac core showing through it (scripts/upfall-crystal.py): a face as narrow as a crystal's takes the
+    leftmost columns, so those hold a white edge, a pearl facet, the core and the far edge; it deepens to lilac at the foot."""
+    im = Image.new('RGBA', (16, 16))
+    pearl, lilac, shade, white = (hexrgb(c) for c in (UP_PEARL, UP_LILAC, UP_SHADE, 'ffffff'))
+    for y in range(16):
+        for x in range(16):
+            c = [white, pearl, mix(pearl, lilac, 0.62), mix(pearl, shade, 0.45), mix(pearl, shade, 0.75)][min(x, 4)]
+            if (x * 2 + y) % 7 == 0:
+                c = mix(c, white, 0.7)
+            if y > 8:
+                c = mix(c, lilac, (y - 8) / 7 * 0.75)
+            im.putpixel((x, y), tuple(int(v) for v in c) + (255,))
+    return im
 
 
 def upfall_shard(ctx):
     """One long splinter off a cluster with a stub of its neighbour still on it."""
-    tex = ctx.save_texture('upfall_crystal', crystal_texture(*UPFALL))
+    tex = ctx.save_texture('upfall_crystal', upfall_texture())
     els = prism('c', (7.6, 2.4, 8), 4.2, 7.6, ('z', -22.5), point=4.6, d=3.4)
     els += prism('c', (6.6, 2.0, 8.8), 2.4, 3.6, ('z', 22.5), point=2.2)
     els += prism('c', (8.6, 2.2, 6.6), 1.8, 2.6, ('x', -22.5), point=1.6)
     els.append(cube('f', 0, (7.7, 2.4, 8), 3.4, v=(10, 16), sy=1.8, sz=3.7))
-    foot = ctx.save_texture('upfall_shard_foot', band_texture([(UPFALL[1], UPFALL[0])]))
+    foot = ctx.save_texture('upfall_shard_foot', band_texture([(UP_LILAC, '6f4ed8')]))
     return mc.model({'c': tex, 'f': foot}, els, display=disp(mc.DISPLAY_ITEM, gui(rx=20, ry=-30, s=1.05)))
 
 
 def gravity_crystal(ctx):
     """An Upfall crystal rooted in a clod of the End's dark rock, with star-gold flecks."""
-    tex = ctx.save_texture('upfall_crystal', crystal_texture(*UPFALL))
+    tex = ctx.save_texture('upfall_crystal', upfall_texture())
     rock = Image.new('RGBA', (16, 16))
     for y in range(16):
         for x in range(16):
@@ -891,7 +896,6 @@ MODELS = {
     'domain_coral_fan': lambda c: coral_fan(c, 'domain_coral_fan'),
     'bleached_domain_coral_fan': lambda c: coral_fan(c, 'bleached_domain_coral_fan'),
     'drift_crystal': drift_crystal,
-    'upfall_cluster': upfall_cluster,
     'upfall_shard': upfall_shard,
     'gravity_crystal': gravity_crystal,
     'pulse_pod': pulse_pod,

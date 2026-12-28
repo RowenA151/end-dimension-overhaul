@@ -27,7 +27,7 @@ public final class CityClimb {
     private CityClimb() {}
 
     /** The corner of a fat tower's shaft its ladder runs up, against the wall to its west: the same column in its base and middles, two in on its top. */
-    private static final BlockPos SHAFT = new BlockPos(3, 0, 3), SHAFT_TOP = new BlockPos(5, 0, 5);
+    static final BlockPos SHAFT = new BlockPos(3, 0, 3), SHAFT_TOP = new BlockPos(5, 0, 5);
     /** By z, how far a fat tower's shaft reaches: from this x to 12 less it. 13: solid. */
     private static final int[] SHAFT_FROM = {13, 13, 5, 3, 3, 2, 2, 2, 3, 3, 5, 13, 13};
 
@@ -122,7 +122,7 @@ public final class CityClimb {
     }
 
     /** Whether decay left nothing to stand on: not what it put in a floor's place on purpose (a pool, the First's stone, moss). */
-    private static boolean gone(BlockState s) {
+    static boolean gone(BlockState s) {
         return !s.blocksMotion() && s.getFluidState().isEmpty();
     }
 

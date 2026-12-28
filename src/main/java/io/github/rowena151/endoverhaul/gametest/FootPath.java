@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import io.github.rowena151.endoverhaul.gravity.Shaft;
+import io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -18,7 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
- * Where a player on foot can get to with nothing but walking, jumping and ladders: for checks and for the tour's climber.
+ * Where a player on foot can get to with nothing but walking, jumping, ladders and the beams in towers' shafts: for checks and for the tour's climber.
  * A path is a list of {@link Spot}s, each one move from the last. Dev only.
  */
 public final class FootPath {
@@ -40,8 +42,43 @@ public final class FootPath {
     private final BlockGetter level;
     private final Map<Long, List<AABB>> shapes = new HashMap<>();
 
+    /** The beams in towers' shafts one can ride, by their column, and the floors each sets riders down at. */
+    private final Map<Long, double[]> shafts = new HashMap<>();
+
     public FootPath(BlockGetter level) {
+        this(level, List.of());
+    }
+
+    /** {@code crystals}: of the beams that may be ridden ({@link Shaft}); one no longer there is left out. */
+    public FootPath(BlockGetter level, List<BlockPos> crystals) {
         this.level = level;
+        for (BlockPos c : crystals) {
+            BlockState s = level.getBlockState(c);
+            if (s.is(io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CLUSTER.get()) && io.github.rowena151.endoverhaul.gravity.Push.shaft(s))
+                shafts.put(BlockPos.asLong(c.getX(), 0, c.getZ()), Shaft.stops(level, c, s.getValue(UpfallClusterBlock.SPAN) * UpfallClusterBlock.SPAN_STEP));
+        }
+    }
+
+    /** Whether the move from one spot to the next is a ride in a beam. */
+    public static boolean ride(Spot from, Spot to) {
+        return from.x == to.x && from.z == to.z && !from.ladder && !to.ladder && Math.abs(from.y - to.y) > 2.1;
+    }
+
+    /** Into a beam from beside it, and from one floor of it to the next. */
+    private void rides(Spot s, List<Spot> out) {
+        if (shafts.isEmpty() || s.ladder) return;
+        double[] mine = shafts.get(BlockPos.asLong(s.x, 0, s.z));
+        if (mine != null)
+            for (int i = 0; i < mine.length; i++) {
+                if (s.y < mine[i] - 0.1 || s.y > mine[i] + (i == 0 ? 1 : 0.1)) continue;
+                if (i + 1 < mine.length) out.add(new Spot(s.x, mine[i + 1], s.z, false));
+                if (i > 0) out.add(new Spot(s.x, mine[i - 1] + (i == 1 ? 13 / 16.0 : 0), s.z, false)); // down to the crystal, one stands on it
+            }
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            int x = s.x + d.getStepX(), z = s.z + d.getStepZ();
+            double[] beside = shafts.get(BlockPos.asLong(x, 0, z));
+            if (beside != null) for (double y : beside) if (Math.abs(s.y - y) < 0.1) out.add(new Spot(x, y, z, false));
+        }
     }
 
     private List<AABB> shape(BlockPos q) {
@@ -72,6 +109,7 @@ public final class FootPath {
 
     private List<Spot> next(Spot s) {
         List<Spot> out = new ArrayList<>();
+        rides(s, out);
         double top = s.y + TALL;
         if (ladder(s.x, s.y, s.z)) {
             double up = Math.floor(s.y + 0.01) + 1, down = Math.ceil(s.y - 0.01) - 1;
@@ -106,6 +144,9 @@ public final class FootPath {
                     if (dx != 0 && dz != 0 && (!free(s.x + 0.5 + dx, high, high + TALL, s.z + 0.5) || !free(s.x + 0.5, high, high + TALL, s.z + 0.5 + dz))) continue;
                     out.add(new Spot(x, y, z, false));
                 }
+                // off a floor into the ladder that comes up through it, which holds whoever steps over it
+                double under = Math.floor(s.y + 0.01) - 1;
+                if (!s.ladder && (dx == 0 || dz == 0) && ladder(x, under, z) && !ladder(x, under + 1, z) && free(x + 0.5, under, s.y + TALL, z + 0.5)) out.add(new Spot(x, under, z, true));
                 if (dx == 0 || dz == 0 || free(s.x + 0.5 + dx * 0.5, s.y + 0.6, s.y + 0.6 + TALL, s.z + 0.5 + dz * 0.5))
                     for (double y : new double[] {Math.floor(s.y + 0.01), Math.floor(s.y + 0.01) + 1})
                         if (ladder(x, y, z) && y <= s.y + (jumps ? JUMP : 0.1) && free(x + 0.5, y, Math.max(y, s.y) + TALL, z + 0.5)) out.add(new Spot(x, y, z, true));

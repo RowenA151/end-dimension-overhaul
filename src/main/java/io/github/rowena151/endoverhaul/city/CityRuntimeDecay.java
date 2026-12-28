@@ -87,13 +87,21 @@ public final class CityRuntimeDecay {
             io.github.rowena151.endoverhaul.block.PendingBlockEntities.settle(end, chunk.getPos());
             var standing = CityTops.sound(start.getPieces(), false);
             var tower = CityTops.sound(start.getPieces(), true);
+            // the beams first: what they leave wears with the towers they stood in
+            for (StructurePiece piece : start.getPieces()) if (piece instanceof CityBeamPiece beam && beam.getBoundingBox().intersects(inChunk)) changed += beam.fall(end, inChunk);
             for (StructurePiece piece : start.getPieces()) {
                 BoundingBox box = piece.getBoundingBox();
-                if (!box.intersects(inChunk) || piece instanceof io.github.rowena151.endoverhaul.structure.CityUndercroftPiece) continue; // the hall below keeps standing
+                if (!box.intersects(inChunk) || piece instanceof io.github.rowena151.endoverhaul.structure.CityUndercroftPiece || piece instanceof CityBeamPiece) continue; // the hall below keeps standing
+                if (piece instanceof CityRoomPiece room) changed += room.fall(end, inChunk);
                 boolean ship = piece instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t && "ship".equals(templateOf(t));
                 changed += decayBox(end, intersection(box, inChunk), ship, standing, tower, held(end, intersection(box, inChunk)), start.getPieces().get(0).getBoundingBox().minY());
+                if (piece instanceof CityRoomPiece room) changed += room.drop(end, inChunk, held(end, intersection(box, inChunk.inflatedBy(1))));
                 if (piece instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t && CityTerraces.has(templateOf(t))) changed += CityTerraces.fall(end, t, templateOf(t), inChunk, start.getPieces());
             }
+            // Last, once everything that touches it has worn: a crumb left with nothing round it.
+            for (StructurePiece piece : start.getPieces())
+                if (piece.getBoundingBox().intersects(inChunk) && !(piece instanceof io.github.rowena151.endoverhaul.structure.CityUndercroftPiece) && !(piece instanceof CityBeamPiece))
+                    changed += crumbs(end, intersection(piece.getBoundingBox(), inChunk.inflatedBy(1)), tower);
         }
         if (!pending) chunk.setData(ModCities.CITY_DECAYED.get(), true);
         return changed;
@@ -126,6 +134,31 @@ public final class CityRuntimeDecay {
             out.add(q.relative(s.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).getOpposite()));
         }
         return out;
+    }
+
+    /** A few blocks of the city's stone, or a lamp, that hang in the air with nothing on any side go; not what something hangs on,
+     * nor in the altar's tower: its winding steps pass the open doors of its bridges touching nothing. A Driftvine goes when what it hung from has. */
+    private static int crumbs(ServerLevel end, BoundingBox box, java.util.List<BoundingBox> tower) {
+        java.util.Set<BlockPos> held = null;
+        int n = 0;
+        for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+            if (!end.isLoaded(q)) continue;
+            BlockState s = end.getBlockState(q);
+            if (CitySettle.vine(s) && !s.canSurvive(end, q)) {
+                for (BlockPos.MutableBlockPos v = q.mutable(); CitySettle.vine(end.getBlockState(v)); v.move(net.minecraft.core.Direction.DOWN), n++)
+                    end.setBlock(v, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                continue;
+            }
+            if (CityTops.in(tower, q)) continue;
+            if (!s.is(Blocks.END_ROD) && !CitySettle.built(s)) continue;
+            var crumb = CityRoomPiece.adrift(end, q.immutable());
+            if (crumb.isEmpty()) continue;
+            if (held == null) held = held(end, box);
+            if (!java.util.Collections.disjoint(crumb, held)) continue;
+            for (BlockPos c : crumb) end.setBlock(c, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            n += crumb.size();
+        }
+        return n;
     }
 
     /** A Guarded Vault left in a decaying city becomes a Cracked Vault that opens by hand; who already looted it stays looted. */

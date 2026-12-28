@@ -8,10 +8,13 @@ import io.github.rowena151.endoverhaul.registry.ModChorus;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.registry.ModGravity;
 import io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock;
+import io.github.rowena151.endoverhaul.gravity.UpfallCrystalBlock;
 import io.github.rowena151.endoverhaul.worldgen.InvertedShelfRule;
 import io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.stray.StrayDoors;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -235,7 +238,12 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
             for (int y = c.getY() + 3; y >= c.getY() - 3; y--) {
                 if (!level.isEmptyBlock(m.set(x, y, z)) || !rock(level.getBlockState(m.set(x, y + 1, z)))) continue;
                 int len = 1 + r.nextInt(InvertedShelfConfig.crystalStubLength());
-                for (int i = 0; i < len && level.isEmptyBlock(m.set(x, y - i, z)); i++) level.setBlock(m, crystal, Block.UPDATE_CLIENTS);
+                List<BlockPos> hung = new ArrayList<>();
+                for (int i = 0; i < len && level.isEmptyBlock(m.set(x, y - i, z)); i++) {
+                    level.setBlock(m, crystal, Block.UPDATE_CLIENTS);
+                    hung.add(m.immutable());
+                }
+                UpfallCrystalBlock.fit(level, hung);
                 break;
             }
         }
@@ -316,8 +324,8 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
 
     /**
      * The Upfall Chandelier: one per {@code chandelierCell}, in the chunk {@link #chandelierChunk} picks (the deepest
-     * underside in the cell), its core at the chunk's middle so its prisms stay in the chunk: a 2x2 core prism
-     * {@code prismMaxLength} long and a ring of {@code chandelierPrismsMin..Max} shorter ones, each tipped with an Upfall
+     * underside in the cell), its core at the chunk's middle so its prisms stay in the chunk: a bundle of four core
+     * prisms, the longest {@code prismMaxLength} long and each other {@code prismCoreStep} shorter, and a ring of {@code chandelierPrismsMin..Max} shorter ones, each tipped with an Upfall
      * Cluster (the chandelier's big field); the two shortest carry long Driftvine instead. A ring prism with no rock over
      * its first spot tries others round the core, so the ring is always full where the underside is.
      */
@@ -331,7 +339,7 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
         int coreLen = Math.max(minLen, maxLen - r.nextInt(3));
         boolean any = false;
         for (int dx = 0; dx <= 1; dx++)
-            for (int dz = 0; dz <= 1; dz++) any |= prism(level, cx + dx, cz + dz, coreLen - (dx + dz == 1 ? 1 : 0), dx == 0 && dz == 0, g, r, false) > 0;
+            for (int dz = 0; dz <= 1; dz++) any |= prism(level, cx + dx, cz + dz, Math.max(minLen, coreLen - (dx + 2 * dz) * InvertedShelfConfig.prismCoreStep()), dx == 0 && dz == 0, g, r, false) > 0;
         if (!any) return false;
         int n = InvertedShelfConfig.chandelierPrismsMin() - 1 + r.nextInt(InvertedShelfConfig.chandelierPrismsMax() - InvertedShelfConfig.chandelierPrismsMin() + 1);
         int vines = 0;
@@ -371,15 +379,18 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
             }
         if (rock == Integer.MIN_VALUE || rock <= floor || !shelfAt(level, EndLattice.forSeed(level.getSeed()), m, x, rock - 1, z)) return 0;
         int k = 0;
+        List<BlockPos> all = new ArrayList<>();
         BlockState crystal = ModGravity.UPFALL_CRYSTAL.get().defaultBlockState();
         while (k < len && rock - k - 1 > floor && level.isEmptyBlock(m.set(x, rock - k - 1, z))) {
             level.setBlock(m, crystal, Block.UPDATE_CLIENTS);
+            all.add(m.immutable());
             k++;
         }
         if (k == 0) return 0;
         BlockPos end = new BlockPos(x, rock - k, z);
         if (vine) hang(level, r, end, 32, g.ageMin(), g.ageMax(), Math.max(g.berries(), 0.15));
         else if (tip && level.isEmptyBlock(end.below()) && !StrayDoors.pulls(EndLattice.forSeed(level.getSeed()), x, end.getY() - 1, z, true)) level.setBlock(end.below(), upfall(), Block.UPDATE_CLIENTS);
+        UpfallCrystalBlock.fit(level, all);
         return k;
     }
 

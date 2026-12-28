@@ -1,10 +1,13 @@
 package io.github.rowena151.endoverhaul.sling;
 
 import io.github.rowena151.endoverhaul.brewer.PotionClumpItem;
+import io.github.rowena151.endoverhaul.config.ShellConfig;
 import io.github.rowena151.endoverhaul.config.SlingConfig;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
 import io.github.rowena151.endoverhaul.registry.ModMotes;
+import io.github.rowena151.endoverhaul.registry.ModShells;
 import io.github.rowena151.endoverhaul.registry.ModSling;
+import io.github.rowena151.endoverhaul.shell.SeekingBullet;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -25,18 +28,19 @@ import net.minecraft.world.phys.Vec3;
 /**
  * What a slingshot shoots, and as what. A thing that can be thrown flies as itself, so whatever it does by hand (a pearl
  * carries you, a potion splashes) it does twice as far off: this holds for other mods' throwables too, as long as a dispenser
- * could shoot them. Things nobody throws (flint, Potion Clumps, chorus fruit, Moth Dust) fly as a {@link SlingPellet}.
+ * could shoot them. Things nobody throws (flint, Potion Clumps, chorus fruit, Moth Dust) fly as a {@link SlingPellet}; a Shulker Bullet finds its own way ({@link SeekingBullet}).
  */
 public final class SlingAmmo {
     private SlingAmmo() {}
 
     public static boolean shoots(ItemStack s) {
         if (s.isEmpty() || s.is(ModSling.NOT_AMMO) || s.isDamageableItem()) return false; // a Trident would come back unworn, shot after shot
-        return s.is(ModSling.PELLETS) || s.is(Items.ENDER_PEARL) || s.is(ModMotes.BOTTLED_VOID_MOTE.get()) || s.getItem() instanceof ProjectileItem;
+        return s.is(ModSling.PELLETS) || s.is(ModShells.SHULKER_BULLET.get()) || s.is(Items.ENDER_PEARL) || s.is(ModMotes.BOTTLED_VOID_MOTE.get()) || s.getItem() instanceof ProjectileItem;
     }
 
     /** Full-draw speed, blocks a tick: bottles are heavy. */
     public static double speed(ItemStack s) {
+        if (s.is(ModShells.SHULKER_BULLET.get())) return ShellConfig.bulletSpeed();
         return s.getItem() instanceof ThrowablePotionItem || s.getItem() instanceof ExperienceBottleItem || s.is(ModMotes.BOTTLED_VOID_MOTE.get())
                 || PotionClumpItem.splash(s) ? SlingConfig.bottleSpeed() : SlingConfig.speed();
     }
@@ -51,6 +55,7 @@ public final class SlingAmmo {
             potion.setItem(one);
             shot = potion;
         } else if (one.is(ModSling.PELLETS)) shot = new SlingPellet(level, one, draw);
+        else if (one.is(ModShells.SHULKER_BULLET.get())) shot = new SeekingBullet(level, draw);
         else if (one.is(Items.ENDER_PEARL)) {
             var pearl = new ThrownEnderpearl(level, p);
             pearl.setItem(one);
@@ -87,6 +92,7 @@ public final class SlingAmmo {
         if (s.is(Items.FIRE_CHARGE)) return 0x5C3A22;
         if (s.is(Items.EXPERIENCE_BOTTLE)) return 0xBFE36B;
         if (s.is(ModMotes.BOTTLED_VOID_MOTE.get())) return 0x3FE6D2;
+        if (s.is(ModShells.SHULKER_BULLET.get())) return 0xD9B8F0;
         if (s.is(ModBrewer.POTION_CLUMP.get())) return 0x9FD8FF;
         return 0xA77FA7; // chorus fruit, Moth Dust, and whatever else
     }

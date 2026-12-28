@@ -597,6 +597,39 @@ final class JadeLines {
         }
     }
 
+    /** A Shell Lift: shut, or for how long it lifts on the signal it has. Told from the redstone the client sees too. */
+    enum ShellLiftInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            int signal = a.getLevel().getBestNeighborSignal(a.getPosition());
+            if (signal <= 0) grey(t, "shell_lift.shut");
+            else grey(t, "shell_lift.open", String.format(java.util.Locale.ROOT, "%.1f", io.github.rowena151.endoverhaul.shell.ShellLiftBlock.ticks(signal, io.github.rowena151.endoverhaul.config.ShellConfig.liftTicks()) / 20.0));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("shell_lift");
+        }
+    }
+
+    /** How far a big crystal and those round it lighten: the same on either side, so nothing is asked of the server. */
+    enum LightnessInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            double reach = io.github.rowena151.endoverhaul.gravity.Lightness.reachOf(a.getLevel(), a.getPosition());
+            if (reach > 0) grey(t, "lightness", (int) Math.round(reach));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("lightness");
+        }
+    }
+
     /** A Lift Pad: what powers it (the domain, or how much stored XP) and how tall its column is. */
     enum LiftInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;

@@ -48,7 +48,7 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   (seagrass, sea pickles). What grows there is the End's own: Void Tendrils, Abyss Moss, Driftvines, Domain Coral.
 - **Biomes never give effects.** Effects come from items, blocks or a domain's live state (Destabilised,
   Chain Post grounding), never from which biome a spot is. Gravity changes are bounded fields round a block
-  (Drift or Upfall crystals), never biome-wide.
+  (Drift, Shelf or Upfall crystals), never biome-wide.
 - **What a place does comes from the things in it** (Rowen 2026-12-23: "making the effects less based on the biome and more based on
   the things in the biome results in the player having more active choice"). Breath, drafts, gravity, light, mist, drifting motes and the
   like need a source a player can mine, move and use elsewhere; take the source away and the effect stops, set it down somewhere else

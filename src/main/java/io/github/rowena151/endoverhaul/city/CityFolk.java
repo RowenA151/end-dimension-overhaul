@@ -46,10 +46,10 @@ public final class CityFolk {
 
     private static final Map<StructureTemplate, List<BlockPos>> CHESTS = Collections.synchronizedMap(new WeakHashMap<>());
 
-    /** {@code cityAt}: where the whole city stands, which decides whose it is; its outer rooms can lie past the domain's edge. */
-    public static void place(WorldGenLevel level, String name, StructureTemplate template, BlockPos at, BlockPos cityAt, StructurePlaceSettings settings, CityState state) {
+    /** {@code cityAt}: where the whole city stands, which decides whose it is; its outer rooms can lie past the domain's edge. {@code yard}: it has one for its Yoked ({@link CityYard}). */
+    public static void place(WorldGenLevel level, String name, StructureTemplate template, BlockPos at, BlockPos cityAt, StructurePlaceSettings settings, CityState state, boolean yard) {
         // A city's houses up on its bridges stand on a base floor too; only the first, in the chunk it starts from, is its foot.
-        if (name.equals("base_floor") && at.getX() >> 4 == cityAt.getX() >> 4 && at.getZ() >> 4 == cityAt.getZ() >> 4) atItsFoot(level, template, at, cityAt, settings, state);
+        if (!yard && name.equals("base_floor") && at.getX() >> 4 == cityAt.getX() >> 4 && at.getZ() >> 4 == cityAt.getZ() >> 4) atItsFoot(level, template, at, cityAt, settings, state);
         byTheTreasure(level, name, template, at, settings);
         if (!ROOMS.contains(name)) return;
         long seed = level.getSeed();
@@ -134,8 +134,17 @@ public final class CityFolk {
         int x = at.getX(), y = at.getY(), z = at.getZ();
         if (chests.isEmpty() || CityState.roll(seed, x, y, z, WARD) >= chance) return;
         BlockPos chest = at.offset(StructureTemplate.calculateRelativePosition(settings, chests.get((int) (CityState.roll(seed, x, y, z, WARD_CHEST) * chests.size()))));
-        // Decided where the chest stands, from its own cell and the ones touching it: generation may read those from any chunk.
         if (settings.getBoundingBox() != null && !settings.getBoundingBox().isInside(chest)) return;
+        byTheVault(level, chest);
+    }
+
+    /** One by the vault of a room of the city's own, by the same chance. In the chunk that holds the vault. */
+    static void keepVault(WorldGenLevel level, BlockPos room, BlockPos vault) {
+        if (CityState.roll(level.getSeed(), room.getX(), room.getY(), room.getZ(), WARD) < io.github.rowena151.endoverhaul.config.EndFolkConfig.wardCity()) byTheVault(level, vault);
+    }
+
+    /** The same by the vault at {@code chest}, in the chunk being placed: from its own cell and the ones touching it, which generation may read from any chunk. */
+    private static void byTheVault(WorldGenLevel level, BlockPos chest) {
         if (!level.getBlockState(chest).is(io.github.rowena151.endoverhaul.endfolk.ShulkerKin.MINDS)) return; // a vault stands there now, or time took it
         BlockPos best = null;
         int most = -1;
@@ -157,6 +166,60 @@ public final class CityFolk {
                 if (level.getBlockState(best.relative(d.getOpposite())).isSolidRender(level, best.relative(d.getOpposite()))) break;
             }
         io.github.rowena151.endoverhaul.entity.Shellward.place(level, best, out);
+    }
+
+    /** Puts somebody where a room of the city's own has them ({@link CityPlan#folk}), in the chunk that holds their spot. */
+    static void settle(WorldGenLevel level, CityPlan.Someone one, BlockPos spot, net.minecraft.world.level.block.Rotation turn, BlockPos cityAt, CityState state, net.minecraft.world.level.levelgen.structure.BoundingBox chunk) {
+        if (!chunk.isInside(spot)) return;
+        long seed = level.getSeed();
+        boolean decaying = state == CityState.DECAYING;
+        if (one.who() == CityPlan.Who.SENTRY) {
+            if (!level.getBlockState(spot).isAir()) return;
+            if (decaying) {
+                EndCities.decayingMarker("Sentry", spot, level, net.minecraft.util.RandomSource.create(seed ^ spot.asLong()), chunk, new StructurePlaceSettings());
+                return;
+            }
+            var shulker = net.minecraft.world.entity.EntityType.SHULKER.create(level.getLevel());
+            if (shulker == null) return;
+            shulker.setPos(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5); // as the game's own markers do
+            level.addFreshEntity(shulker);
+            return;
+        }
+        if (!level.getBlockState(spot.below()).isFaceSturdy(level, spot.below(), Direction.UP)) return;
+        for (int i = 0; i < 3; i++) if (!level.getBlockState(spot.above(i)).getCollisionShape(level, spot.above(i)).isEmpty()) return;
+        long keeper = EndCities.nearestKey(seed, cityAt.getX(), cityAt.getZ());
+        PathfinderMob who;
+        switch (one.who()) {
+            case STILLED -> {
+                Stilled s = ModCityFolk.STILLED.get().create(level.getLevel());
+                if (s == null) return;
+                s.setHome(spot);
+                if (decaying) s.setFree();
+                else {
+                    s.setDomainKey(keeper);
+                    if (CityState.roll(seed, spot.getX(), spot.getY(), spot.getZ(), LADEN) < LADEN_SHARE) s.setCarrying(true);
+                }
+                who = s;
+            }
+            case WICK -> {
+                Wick w = ModCityFolk.WICK.get().create(level.getLevel());
+                if (w == null) return;
+                w.setHome(spot);
+                if (decaying) w.setOpen();
+                else w.setDomainKey(keeper);
+                who = w;
+            }
+            default -> {
+                Yoked k = ModCityFolk.YOKED.get().create(level.getLevel());
+                if (k == null) return;
+                k.setHome(spot);
+                if (decaying) k.setOpen();
+                else k.setDomainKey(keeper);
+                who = k;
+            }
+        }
+        who.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, one.yaw() + turn.ordinal() * 90, 0);
+        level.addFreshEntity(who);
     }
 
     /** Where a template's treasure chests stand, in its own coordinates. */
@@ -194,6 +257,8 @@ public final class CityFolk {
      * the base floor's middle, kept open for what a city holds under it.
      */
     private static boolean stairwell(String room, int x, int z) {
+        // where a tower on the house has the crystal of its beam (CityBeamPiece): any house may carry one
+        if (x >= 4 && x <= 7 && z >= 4 && z <= 7) return true;
         if (room.equals("base_floor")) return x >= 3 && x <= 5 && z >= 3 && z <= 5 || z == 2 && (x == 3 || x == 6 || x == 7) || x == 7 && (z == 3 || z == 4) || x == 6 && z == 4;
         return room.startsWith("second_floor") && z == 9 && x >= 2 && x <= 8;
     }

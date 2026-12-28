@@ -38,7 +38,7 @@ public final class ModGravity {
                     .requiresCorrectToolForDrops().pushReaction(PushReaction.DESTROY)));
     /** The pearl prisms of an Upfall Chandelier. */
     public static final DeferredBlock<UpfallCrystalBlock> UPFALL_CRYSTAL = BLOCKS.register("upfall_crystal",
-            () -> new UpfallCrystalBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(1.5F, 6.0F)
+            () -> new UpfallCrystalBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(1.5F, 6.0F).noOcclusion()
                     .sound(SoundType.AMETHYST).lightLevel(s -> 10).requiresCorrectToolForDrops()));
 
     /** End Stone with a cluster's veins in it, which carry its field further. */

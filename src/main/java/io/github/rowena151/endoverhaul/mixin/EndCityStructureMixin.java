@@ -49,11 +49,24 @@ public abstract class EndCityStructureMixin {
     @WrapOperation(method = "generatePieces", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/levelgen/structure/structures/EndCityPieces;startHouseTower(Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/Rotation;Ljava/util/List;Lnet/minecraft/util/RandomSource;)V"))
     private void endoverhaul$withinReach(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates, BlockPos start, Rotation rotation,
-            java.util.List<net.minecraft.world.level.levelgen.structure.StructurePiece> pieces, net.minecraft.util.RandomSource random, Operation<Void> original) {
+            java.util.List<net.minecraft.world.level.levelgen.structure.StructurePiece> pieces, net.minecraft.util.RandomSource random, Operation<Void> original,
+            @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) Structure.GenerationContext context) {
+        if (!(context.chunkGenerator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource)) { // a pack's city somewhere else stays the game's own
+            original.call(templates, start, rotation, pieces, random);
+            return;
+        }
+        java.util.List<net.minecraft.world.level.levelgen.structure.StructurePiece> next = null;
         for (int tries = EndOverhaulConfig.cityLayoutTries(); tries > 0; tries--) {
             pieces.clear();
             original.call(templates, start, rotation, pieces, random);
-            if (EndCities.withinReach(new net.minecraft.world.level.ChunkPos(start), pieces)) return;
+            // the city's own rooms go in too: one that has no place for its hall is no better than one cut off
+            boolean whole = io.github.rowena151.endoverhaul.city.CityLayout.furnish(pieces, templates, context.seed(), EndCities.LAYING_OUT.get());
+            if (whole && EndCities.withinReach(new net.minecraft.world.level.ChunkPos(start), pieces)) return;
+            if (next == null && EndCities.withinReach(new net.minecraft.world.level.ChunkPos(start), pieces)) next = java.util.List.copyOf(pieces);
+        }
+        if (next != null) { // none had it all: rather one without its hall than one cut off
+            pieces.clear();
+            pieces.addAll(next);
         }
     }
 
@@ -75,11 +88,16 @@ public abstract class EndCityStructureMixin {
         // Some cities have a small dungeon under them: after the city, so its stair is cut through the finished base floor.
         var under = io.github.rowena151.endoverhaul.structure.CityUndercroft.plan(start, rotation, EndCities.LAYING_OUT.get(), context, builder::addPiece);
         if (under != null && pieces.get(0) instanceof io.github.rowena151.endoverhaul.city.CityPiece first) first.endoverhaul$setStairHead(under.head());
-        // Last, clear of everything that stands, leans or lies there.
+        boolean ours = context.chunkGenerator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource;
         var state = EndCities.LAYING_OUT.get();
+        // The rooms that hang on its towers and lie before its door.
+        if (ours && state != null) io.github.rowena151.endoverhaul.city.CityLayout.add(new java.util.ArrayList<>(((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces()), state, context, builder::addPiece);
+        // Last, clear of everything that stands, leans or lies there.
         if (state != null) io.github.rowena151.endoverhaul.city.CityLiftPiece.plan(new java.util.ArrayList<>(((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces()), state, context, builder::addPiece);
-        // Nor does one stand where any of it, its fallen tops and undercroft too, would reach onto a rift outpost.
-        if (io.github.rowena151.endoverhaul.rift.RiftExtraGates.meets(context.seed(), pieces.stream().map(p -> p.getBoundingBox()).toList())) builder.clear();
+        // And the beams in its towers' shafts, over everything else that stands in them.
+        if (ours && state != null) io.github.rowena151.endoverhaul.city.CityBeamPiece.plan(new java.util.ArrayList<>(((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces()), state, context.seed(), builder::addPiece);
+        // Nor does one stand where any of it, its yard, fallen tops and undercroft too, would reach onto a rift outpost or into a Cathedral.
+        if (io.github.rowena151.endoverhaul.shelf.CathedralSites.meets(context.seed(), pieces) || io.github.rowena151.endoverhaul.rift.RiftExtraGates.meets(context.seed(), pieces.stream().map(p -> p.getBoundingBox()).toList())) builder.clear();
         EndCities.LAYING_OUT.remove();
     }
 }

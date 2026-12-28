@@ -57,11 +57,18 @@ public final class Upfall {
     private record Field(BlockPos pos, Direction way, double radius, double length, double behind, boolean pushes) {
         /** Whether {@code at} lies in the field grown by {@code reach} blocks every way. */
         boolean by(Vec3 at, double reach) {
+            if (shaft()) return Math.hypot(at.x - pos.getX() - 0.5, at.z - pos.getZ() - 0.5) <= radius + reach && at.y >= pos.getY() - 0.1 - reach && at.y <= pos.getY() + 0.6 + length + reach;
             return FlipMath.inField(at.x - pos.getX() - 0.5, at.y - pos.getY() - 0.5, at.z - pos.getZ() - 0.5,
                     way.getStepX(), way.getStepY(), way.getStepZ(), radius + reach, length + reach, reach);
         }
 
+        /** Whether it is the beam in a tower's shaft ({@link Shaft}). */
+        boolean shaft() {
+            return pushes && way == Direction.UP;
+        }
+
         boolean holds(Vec3 at, boolean behindToo) {
+            if (shaft()) return by(at, 0);
             return FlipMath.inField(at.x - pos.getX() - 0.5, at.y - pos.getY() - 0.5, at.z - pos.getZ() - 0.5,
                     way.getStepX(), way.getStepY(), way.getStepZ(), radius, length, behindToo ? behind : 0);
         }
@@ -72,6 +79,8 @@ public final class Upfall {
         boolean flipped;
         /** Whether a beam on its side carries it ({@link Push}). */
         boolean pushed;
+        /** Whether the beam that last carried it stands in a tower's shaft: that one sets it down itself. */
+        boolean shaft;
         /** The fields that may reach it soon, and where, when and at which {@link #changes} they were looked up. */
         List<Field> near = List.of();
         Vec3 lookedAt;
@@ -102,6 +111,7 @@ public final class Upfall {
         NeoForge.EVENT_BUS.addListener(Upfall::onTick);
         NeoForge.EVENT_BUS.addListener(Upfall::onSize);
         NeoForge.EVENT_BUS.addListener(Upfall::onFall);
+        Lightness.register();
         // a respawned player keeps its entity id, and would find the dead one's state
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone e) -> STATES.remove(e.getOriginal()));
     }
@@ -134,7 +144,7 @@ public final class Upfall {
     /** The field's {radius, length} in front of the cluster at {@code p}: a chandelier tip's, a grown cluster's or a placed one's, and more with veins round it. */
     public static double[] size(Level level, BlockPos p, BlockState s) {
         int span = s.getValue(UpfallClusterBlock.SPAN);
-        if (span > 0) return new double[] {GravityConfig.beamFieldWidth(), span * UpfallClusterBlock.SPAN_STEP};
+        if (span > 0) return new double[] {Push.shaft(s) ? GravityConfig.shaftFieldWidth() : GravityConfig.beamFieldWidth(), span * UpfallClusterBlock.SPAN_STEP};
         double veins = UpfallVeins.scale(level, p, s.getValue(UpfallClusterBlock.FACING));
         if (!s.getValue(UpfallClusterBlock.NATURAL)) return new double[] {GravityConfig.placedFieldWidth() * veins, GravityConfig.placedFieldLength() * veins};
         boolean prism = level.getBlockState(p.relative(s.getValue(UpfallClusterBlock.FACING).getOpposite())).is(ModGravity.UPFALL_CRYSTAL.get());
@@ -176,8 +186,8 @@ public final class Upfall {
         return out;
     }
 
-    /** Whether a field holds {@code ent} now, looking its nearby fields up again when it has moved, time has passed or a crystal changed. */
-    private static boolean held(ServerLevel level, Entity ent, State st) {
+    /** Looks the fields near {@code ent} up again when it has moved, time has passed or a crystal changed. */
+    private static void lookUp(ServerLevel level, Entity ent, State st) {
         Vec3 at = ent.position();
         long now = level.getGameTime();
         if (st.lookedAt == null || st.lookedIn != level || st.lookedChanges != changes || now - st.lookedWhen >= GravityConfig.searchTicks()
@@ -188,6 +198,12 @@ public final class Upfall {
             st.lookedWhen = now;
             st.lookedChanges = changes;
         }
+    }
+
+    /** Whether a field holds {@code ent} now. */
+    private static boolean held(ServerLevel level, Entity ent, State st) {
+        lookUp(level, ent, st);
+        Vec3 at = ent.position();
         boolean roof = false, asked = false;
         for (Field f : st.near) {
             if (f.pushes()) continue;
@@ -203,16 +219,17 @@ public final class Upfall {
         return false;
     }
 
-    /** Whether a beam on its side carries {@code p} now; its client is told of the one it is near. */
+    /** Whether a beam that carries players has {@code p} now; its client is told of those it is near. */
     private static boolean pushed(net.minecraft.server.level.ServerPlayer p, State st) {
-        Push.Beam near = null;
+        List<Push.Beam> near = List.of();
         boolean in = false;
         if (st.lookedIn == p.level()) for (Field f : st.near) {
-            if (!f.pushes() || !f.by(p.position(), Push.tellWithin())) continue;
-            boolean here = f.holds(p.position(), false);
-            if (near != null && !here) continue;
-            near = new Push.Beam(f.pos(), f.way(), (float) f.radius(), (float) f.length());
-            in |= here;
+            if (!f.pushes() || !f.by(p.position(), Push.tellWithin(f.shaft()))) continue;
+            if (near.isEmpty()) near = new ArrayList<>(2);
+            if (near.size() < 16) near.add(new Push.Beam(f.pos(), f.way(), (float) f.radius(), (float) f.length()));
+            if (!f.holds(p.position(), false)) continue;
+            in = true;
+            st.shaft = f.shaft();
         }
         Push.tell(p, near);
         return in && Push.takes(p);
@@ -270,7 +287,7 @@ public final class Upfall {
             if (ent instanceof Player p && crystalOn(p)) GravityCrystalItem.release(level, p);
             if (ent instanceof net.minecraft.server.level.ServerPlayer p && STATES.get(p) instanceof State st && st.pushed) { // whoever mounts in a beam leaves it
                 st.pushed = false;
-                Push.tell(p, null);
+                Push.tell(p, List.of());
             }
             return;
         }
@@ -300,8 +317,9 @@ public final class Upfall {
         boolean crystal = player && crystalOn((Player) ent);
         boolean flip = !immune && (player || ridden) && (crystal || held(level, ent, st)) && now >= st.refusedUntil;
         if (ent instanceof net.minecraft.server.level.ServerPlayer p) {
+            lookUp(level, p, st); // who flies past a beam sees it too
             boolean pushed = pushed(p, st);
-            if (st.pushed && !pushed && !flip) soften(level, p, GravityConfig.leaveSlowFall());
+            if (st.pushed && !pushed && !flip) soften(level, p, st.shaft ? 0 : GravityConfig.leaveSlowFall());
             st.pushed = pushed;
             if (pushed) {
                 flip = false; // where a beam up meets one on its side, the one on its side takes over
@@ -425,6 +443,7 @@ public final class Upfall {
     /** One tick of {@code e}'s own motion, on the side that moves it (a player's client): a field lifts only so fast, and catches a fast faller. */
     public static void steady(LivingEntity e) {
         if (Push.carry(e)) return;
+        Lightness.steady(e);
         if (!e.isControlledByLocalInstance() || !headDown(e) || !hasModifier(e)) return;
         Vec3 v = e.getDeltaMovement();
         double y = FlipMath.speed(v.y, GravityConfig.riseSpeed(), GravityConfig.fallBrake());

@@ -163,4 +163,26 @@ class FlipMathTest {
         assertEquals(8.5, y, 1e-9);
         assertEquals(0.75, 11 - (y + 1.75), 1e-9, "the rider's feet, at the top of its box, from the ceiling");
     }
+
+    @Test
+    void moreCrystalLightensFurtherUpToItsMost() {
+        assertEquals(0, FlipMath.lightReach(0, 3, 8, 24), 1e-9);
+        assertEquals(3, FlipMath.lightReach(1, 3, 8, 24), 1e-9);
+        assertEquals(8, FlipMath.lightReach(24, 3, 8, 24), 1e-9);
+        assertEquals(8, FlipMath.lightReach(900, 3, 8, 24), 1e-9);
+        double last = 0;
+        for (int n = 1; n < 30; n++) {
+            double r = FlipMath.lightReach(n, 3, 8, 24);
+            org.junit.jupiter.api.Assertions.assertTrue(r >= last, "a crystal more reaches less");
+            last = r;
+        }
+        assertEquals(5, FlipMath.lightReach(9, 5, 2, 24), 1e-9, "the most is never less than one's own reach");
+    }
+
+    @Test
+    void theWayToABlockIsToItsNearestSide() {
+        assertEquals(0, FlipMath.toBlock(0.5, 0.5, 0.5, 0, 0, 0), 1e-9);
+        assertEquals(4, FlipMath.toBlock(3, 0.5, 0.5, 0, 0, 0), 1e-9);
+        assertEquals(1 + 9, FlipMath.toBlock(-1, 4, 0.5, 0, 0, 0), 1e-9);
+    }
 }

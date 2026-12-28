@@ -18,7 +18,7 @@ public final class InvertedShelfConfig {
     static final int VINE_MAX_DEFAULT = 9, VINE_MIN_DEFAULT = 2, VINE_AGE_MIN_DEFAULT = 14, VINE_AGE_MAX_DEFAULT = 21, MOTE_RANGE_DEFAULT = 24;
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue BIOME_FLOOR, BIOME_ABOVE, CRYSTAL_CELL, VEINS_MIN, VEINS_MAX, STUBS, STUB_LEN, GUARD_VINE, CLUSTER_MIN_RADIUS, PRISMS_MIN, PRISMS_MAX, PRISM_MIN_LEN, PRISM_MAX_LEN, VINES_PER, VINE_REACH, CHANDELIER_CELL, SCALE, JAG_SCALE, CELL, SHELF_EVERY, VINE_MAX, VINE_MIN, VINE_AGE_MIN, VINE_AGE_MAX, MOTE_RANGE;
+    private static ModConfigSpec.IntValue BIOME_FLOOR, BIOME_ABOVE, CRYSTAL_CELL, VEINS_MIN, VEINS_MAX, STUBS, STUB_LEN, GUARD_VINE, CLUSTER_MIN_RADIUS, PRISMS_MIN, PRISMS_MAX, PRISM_MIN_LEN, PRISM_MAX_LEN, PRISM_CORE_STEP, VINES_PER, VINE_REACH, CHANDELIER_CELL, SCALE, JAG_SCALE, CELL, SHELF_EVERY, VINE_MAX, VINE_MIN, VINE_AGE_MIN, VINE_AGE_MAX, MOTE_RANGE;
     private static ModConfigSpec.DoubleValue COVER_INNER, COVER_OUTER, COVER_RAMP, INNER_LIMIT, INNER_RAMP, CLEAR_RAMP, COVER_DOMAIN, DOMAIN_BAND, EDGE_RAMP, MIN_R, FULL_R, RIM_F, BASE_MAX, BASE_STEP,
             SPIRE_CHANCE, SPIRE_MIN_R, SPIRE_MAX_R, SPIRE_MIN_LEN, SPIRE_MAX_LEN, TIER_H, SHELF_CHANCE, SHELF_OUT, SHELF_THICK, FLOOR,
             THICK_EXP, THIN_DEPTH, JAG_SHARE, THIN_SPIRE, FADE_RADIUS, REACH_UP, SHELF_TAPER, INNER_F,
@@ -108,10 +108,11 @@ public final class InvertedShelfConfig {
         VINE_REACH = b.comment("Blocks round a cluster its guaranteed Driftvine hang within.").defineInRange("vineReach", 4, 1, 8);
         CHANDELIER_CELL = b.comment("Grid, blocks, that may hold one Upfall Chandelier (its centre is the deepest underside near the cell's pick).").defineInRange("chandelierCell", 96, 32, 1024);
         CLUSTER_MIN_RADIUS = b.comment("Islands smaller than this (radius, blocks) hang no Upfall Chandelier.").defineInRange("chandelierMinIslandRadius", 40, 0, 500);
-        PRISMS_MIN = b.comment("Fewest pearl prisms in an Upfall Chandelier (with a 2x2 core prism).").defineInRange("chandelierPrismsMin", 6, 1, 16);
+        PRISMS_MIN = b.comment("Fewest pearl prisms in an Upfall Chandelier (the four core prisms count as one).").defineInRange("chandelierPrismsMin", 6, 1, 16);
         PRISMS_MAX = b.comment("Most pearl prisms in an Upfall Chandelier.").defineInRange("chandelierPrismsMax", 9, 1, 16);
         PRISM_MIN_LEN = b.comment("Shortest chandelier prism, blocks.").defineInRange("prismMinLength", 10, 1, 48);
         PRISM_MAX_LEN = b.comment("Longest chandelier prism (the core), blocks.").defineInRange("prismMaxLength", 24, 1, 48);
+        PRISM_CORE_STEP = b.comment("Blocks each of the four core prisms is shorter than the one before it (0: all as long as the core).").defineInRange("prismCoreStep", 3, 0, 16);
         MOTES = b.comment("Glowing motes falling upward to the Upfall Crystals hanging over you per tick at full live life (client).").defineInRange("upfallMotes", MOTES_DEFAULT, 0.0, 50.0);
         DUST = b.comment("Grey dust drifting slowly up to them per tick where life is 0 (client); it gives way to motes as life rises.")
                 .defineInRange("upfallDust", DUST_DEFAULT, 0.0, 50.0);
@@ -165,6 +166,7 @@ public final class InvertedShelfConfig {
     public static int chandelierPrismsMax() { return Math.max(chandelierPrismsMin(), i(PRISMS_MAX, 9)); }
     public static int prismMinLength() { return i(PRISM_MIN_LEN, 10); }
     public static int prismMaxLength() { return Math.max(prismMinLength(), i(PRISM_MAX_LEN, 24)); }
+    public static int prismCoreStep() { return i(PRISM_CORE_STEP, 3); }
 
     public static double vineQuiet() { return v(VINE_QUIET, VINE_QUIET_DEFAULT); }
     public static double vineAlive() { return v(VINE_ALIVE, VINE_ALIVE_DEFAULT); }

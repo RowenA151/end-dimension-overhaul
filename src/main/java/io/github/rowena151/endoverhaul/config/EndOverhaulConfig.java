@@ -2336,6 +2336,7 @@ public final class EndOverhaulConfig {
         UndercroftConfig.define(b); // 2026-12-22: undercroft
         RaspConfig.define(b);
         WickConfig.define(b); // 2026-12-22: wick
+        CityRoomsConfig.define(b); // 2026-12-28: cityRooms
         KnuckleboneConfig.define(b); // 2026-12-22: knucklebone
         BossConfig.define(b); // 2026-12-25: summonedBosses
         VariantConfig.define(b); // 2026-12-23: variants
@@ -2357,6 +2358,7 @@ public final class EndOverhaulConfig {
         GearConfig.define(b); // 2026-12-22: chained arrows, chain crossbow, rebound
         ThrownConfig.define(b);
         SlingConfig.define(b); // 2026-12-22: slingshot
+        ShellConfig.define(b); // 2026-12-28: shells
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
         SkyConfig.define(b); // docs/22: skyLayer
         SkySpawnConfig.define(b);

@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "endoverhaul:block/upfall_cluster"
-  }
-}
+{"parent":"endoverhaul:block/upfall_cluster","gui_light":"front","display":{"gui":{"rotation":[22,-30,0],"translation":[0,0.2,0],"scale":[0.9,0.9,0.9]}}}
