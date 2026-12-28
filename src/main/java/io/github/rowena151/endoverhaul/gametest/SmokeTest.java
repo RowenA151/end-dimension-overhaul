@@ -2185,8 +2185,9 @@ public final class SmokeTest {
                 for (var piece : start.getPieces()) {
                     if (!(piece instanceof io.github.rowena151.endoverhaul.city.CityRoomPiece)) continue;
                     var b = piece.getBoundingBox();
+                    var held = io.github.rowena151.endoverhaul.city.CityRuntimeDecay.held(end, b); // what a Shulker or a frame sits on stays, whatever falls round it
                     for (BlockPos q : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()))
-                        if (!end.getBlockState(q).isAir()) require(java.util.Arrays.stream(net.minecraft.core.Direction.values()).anyMatch(d -> !end.getBlockState(q.relative(d)).isAir()), end.getBlockState(q) + " at " + q.toShortString() + " hangs in the air after its city decayed");
+                        if (!end.getBlockState(q).isAir() && !held.contains(q)) require(java.util.Arrays.stream(net.minecraft.core.Direction.values()).anyMatch(d -> !end.getBlockState(q.relative(d)).isAir()), end.getBlockState(q) + " at " + q.toShortString() + " hangs in the air after its city decayed");
                 }
                 for (var ch : chunks) again += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
                 require(cocoons.getAsInt() == wings, "a ship's cocoon fell as its city decayed");

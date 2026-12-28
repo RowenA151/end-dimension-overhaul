@@ -80,6 +80,13 @@ public final class CityTops {
         return out;
     }
 
+    /** The boxes of the towers on the way to the altar, with their winding steps. */
+    static List<BoundingBox> shafts(List<StructurePiece> pieces) {
+        List<BoundingBox> out = new ArrayList<>();
+        for (StructurePiece p : pieces) if (p instanceof CityPiece cp && cp.endoverhaul$sound() && name(p).contains("tower_")) out.add(p.getBoundingBox());
+        return out;
+    }
+
     static boolean in(List<BoundingBox> boxes, BlockPos q) {
         for (BoundingBox b : boxes) if (b.isInside(q)) return true;
         return false;
