@@ -242,7 +242,7 @@ public class ChainShot extends Entity {
             hold = ChainConfig.bindTicks();
             d.bindTo(fixedTo, hold);
         } else if (e instanceof ServerPlayer p) {
-            if (damage > 0) p.hurt(server.damageSources().magic(), damage);
+            if (damage > 0) p.hurt(io.github.rowena151.endoverhaul.entity.DeathLines.nobodys(server, "chain"), damage);
             // over a void gap a post's chain draws the player toward the post; a crystal's or the dragon's toward where it was thrown from
             io.github.rowena151.endoverhaul.domain.Grounding.chainGround(p, fixedTo != null ? fixedTo : BlockPos.containing(origin()), foldTicks, growl);
             hold = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragTicks();

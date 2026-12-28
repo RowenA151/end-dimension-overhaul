@@ -420,7 +420,7 @@ public final class DungeonHazards {
             double dx = p.getX() - s.at.x, dz = p.getZ() - s.at.z, d = Math.hypot(dx, dz);
             if (d < from - 0.3 || d > to + 0.3 || Math.abs(p.getY() - s.at.y) > 5 || !grounded(sl, p, DungeonConfig.pulseHeight())) continue;
             hit.add(p.getUUID());
-            p.hurt(sl.damageSources().magic(), (float) DungeonConfig.pulseDamage());
+            p.hurt(io.github.rowena151.endoverhaul.entity.DeathLines.nobodys(sl, "trial_floor"), (float) DungeonConfig.pulseDamage());
             if (d > 0.01) p.push(dx / d * DungeonConfig.pulsePush(), DungeonConfig.pulseToss(), dz / d * DungeonConfig.pulsePush());
             p.hurtMarked = true;
         }

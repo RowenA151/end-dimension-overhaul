@@ -359,6 +359,7 @@ public final class MobCombatGameTests {
         for (EntityType<?> dragon : List.of(ModDragon.CLUSTER_DRAGON.get(), BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "sky_dragon"))))
             line(h, h.getLevel().damageSources().indirectMagic(new AreaEffectCloud(h.getLevel(), 0, 0, 0), dragon.create(h.getLevel())), victim, "death.endoverhaul.breath");
         line(h, h.getLevel().damageSources().mobAttack(EntityType.ZOMBIE.create(h.getLevel())), victim, "death.attack.mob");
+        for (String name : List.of("trial_floor", "chain")) line(h, DeathLines.nobodys(h.getLevel(), name), victim, "death.endoverhaul." + name);
         h.succeed();
     }
 
