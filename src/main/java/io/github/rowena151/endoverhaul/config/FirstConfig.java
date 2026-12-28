@@ -50,7 +50,7 @@ public final class FirstConfig {
         CLUSTERS_PER_DAY = b.comment("Shelf Crystal Clusters one well takes in a day; more float back (0: none taken). Clusters grow from XP in a placed",
                 "Drift field, so this keeps a crystal bed from flooding motes and Drifting Ender Eyes.").defineInRange("clustersPerDay", 6, 0, 64);
         CRYSTAL_RARE = b.comment("End Crystal: chance of the rarer answer (a Sealed First Liquid) instead of First Liquid.").defineInRange("endCrystalRareChance", 0.2, 0.0, 1.0);
-        EYE_RARE = b.comment("Eye of Ender: chance it comes back a Drifting Ender Eye (else it is taken for nothing).").defineInRange("enderEyeRareChance", 0.15, 0.0, 1.0);
+        EYE_RARE = b.comment("Eye of Ender: chance it brings a Drifting Ender Eye besides the Ender Pearl it always leaves.").defineInRange("enderEyeRareChance", 0.15, 0.0, 1.0);
         HORN_RANGE = b.comment("A goat horn, note block or jukebox within this many blocks of a well's heart is heard by its First (0: none).")
                 .defineInRange("musicRange", 24, 0, 128);
         HARSH_HORNS = b.comment("Goat horns the First flicker back from, by instrument id (they turn and listen to any other).")
