@@ -15379,5 +15379,39 @@
       "endoverhaul:entity/bellfish/pop2",
       "endoverhaul:entity/bellfish/pop3"
     ]
+  },
+  "entity.cluster_dragon.crash": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.crash",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/slam1",
+      "endoverhaul:entity/cluster_dragon/slam2",
+      "endoverhaul:entity/cluster_dragon/slam3"
+    ]
+  },
+  "block.shelf_crystal.ring": {
+    "subtitle": "subtitles.endoverhaul.block.shelf_crystal.ring",
+    "sounds": [
+      "endoverhaul:block/shelf_crystal/break1",
+      "endoverhaul:block/shelf_crystal/break2",
+      "endoverhaul:block/shelf_crystal/break3",
+      "endoverhaul:block/shelf_crystal/break4"
+    ]
+  },
+  "block.shell.knock": {
+    "subtitle": "subtitles.endoverhaul.block.shell.knock",
+    "sounds": [
+      "endoverhaul:entity/shellward/hurt_shut1",
+      "endoverhaul:entity/shellward/hurt_shut2",
+      "endoverhaul:entity/shellward/hurt_shut3",
+      "endoverhaul:entity/shellward/hurt_shut4"
+    ]
+  },
+  "entity.wild_dragon.crash": {
+    "subtitle": "subtitles.endoverhaul.entity.wild_dragon.crash",
+    "sounds": [
+      "endoverhaul:entity/wild_dragon/slam1",
+      "endoverhaul:entity/wild_dragon/slam2",
+      "endoverhaul:entity/wild_dragon/slam3"
+    ]
   }
 }

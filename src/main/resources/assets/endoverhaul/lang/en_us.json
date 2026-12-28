@@ -2978,5 +2978,9 @@
   "subtitles.endoverhaul.entity.true_wyrm.dive": "True Wyrm falls out of the sky",
   "subtitles.endoverhaul.block.void_tears.drip": "Tears drip into a cauldron",
   "subtitles.endoverhaul.block.void_tears.land": "Tears drip",
-  "subtitles.endoverhaul.entity.bellfish.pop": "Bubble pops"
+  "subtitles.endoverhaul.entity.bellfish.pop": "Bubble pops",
+  "subtitles.endoverhaul.entity.cluster_dragon.crash": "Dragon crashes",
+  "subtitles.endoverhaul.block.shelf_crystal.ring": "Crystals ring in the wind",
+  "subtitles.endoverhaul.block.shell.knock": "A shell knocks",
+  "subtitles.endoverhaul.entity.wild_dragon.crash": "Ragwing crashes"
 }

@@ -3319,6 +3319,8 @@ SAME = {
     "chorus_crawler.squeak": ("chorus_crawler.hurt", "Chorus Crawler squeaks"),
     "seam_crawler.yelp": ("seam_crawler.hurt", "Seam Crawler starts back"),
     "shardmole.squeak": ("shardmole.hurt", "Shardmole squeaks"),
+    "cluster_dragon.crash": ("cluster_dragon.slam", "Dragon crashes"),
+    "wild_dragon.crash": ("wild_dragon.slam", "Ragwing crashes"),
     "stilled.flinch": ("stilled.hurt", "Stilled flinches"),
     "shellward.knock": ("shellward.hurt_shut", "Shellward's shell knocks"),
     "knucklebone.yelp": ("knucklebone.hurt", "Knucklebone starts back"),
