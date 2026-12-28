@@ -136,16 +136,25 @@ public final class LithManager {
         for (var e : l.getPassengers()) l.positionRider(e);
     }
 
-    /**
-     * A rider who logs out on a wanderer someone else still rides is saved without it, in the open sky: they wait at its
-     * nearest island instead. (A lone rider is saved with the Lith.)
-     */
     public static void onLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) {
-        var p = e.getEntity();
-        if (!(p.getVehicle() instanceof Lith l) || l.getPassengers().size() < 2 || !(l.level() instanceof ServerLevel sl)) return;
-        LithLanes.Lane lane = LithLanes.get(sl).lane(l.laneId());
-        if (lane == null || !lane.wanders()) return;
-        Vec3 at = Lith.shoreNearer(lane, l.position(), sl.getGameTime());
+        if (e.getEntity() instanceof ServerPlayer p) ashore(p);
+    }
+
+    /** A server that stops saves everybody before it sends them away. */
+    public static void onStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent e) {
+        for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) ashore(p);
+    }
+
+    /**
+     * Who leaves the game standing on a Lith, or riding one that someone else rides too, is saved without it, in the open
+     * air: they wait on the nearer shore instead. (A lone rider is saved with the Lith.) Public for tests.
+     */
+    public static void ashore(ServerPlayer p) {
+        Lith l = p.getVehicle() instanceof Lith under ? under.getPassengers().size() < 2 ? null : under : LithCarry.under(p);
+        if (l == null) return;
+        LithLanes.Lane lane = LithLanes.get(p.serverLevel()).lane(l.laneId());
+        if (lane == null) return;
+        Vec3 at = Lith.shoreNearer(lane, l.position(), p.serverLevel().getGameTime());
         p.stopRiding();
         p.setPos(at);
         p.resetFallDistance();

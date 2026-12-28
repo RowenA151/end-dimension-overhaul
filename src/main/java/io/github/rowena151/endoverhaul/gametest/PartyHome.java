@@ -143,10 +143,11 @@ final class PartyHome {
 
     private static void lith() {
         long now = on(() -> over().getGameTime());
-        LithLanes.Lane lane = on(() -> LithLanes.get(over()).add(deckAt(0, 30), deckAt(0, 90), LithVariant.BARE, 60, now - Lith.GROW_TICKS));
+        LithLanes.Lane lane = on(() -> LithLanes.get(over()).add(deckAt(0, 27.5), deckAt(0, 90), LithVariant.BARE, 60, now - Lith.GROW_TICKS));
         Lith l = on(() -> LithManager.spawn(over(), lane, now, false));
         at(A, over(), deckAt(0, 22));
         until("a Lith comes to the shore", 180, () -> Lith.state(lane, over().getGameTime()).dock() == io.github.rowena151.endoverhaul.lith.LithPath.Dock.A, () -> l.position());
+        for (String n : NAMES) run(() -> p(n).setHealth(20));
         for (String n : NAMES) at(n, over(), on(() -> l.position().add(0, l.getBbHeight() + 0.5, 0)));
         pause(1);
         tell(A, "use " + on(l::getId));
@@ -167,9 +168,13 @@ final class PartyHome {
         leave(B, 3);
         until("one leaves the game in mid air", 10, () -> p(B) == null, () -> "");
         check("the other sits on", on(() -> p(A).getVehicle() == l), "");
-        until("and comes back alive", 60, () -> p(B) != null && p(B).isAlive(), () -> "");
-        pause(3);
-        note("{} came back at {}, the Lith is at {}", B, on(() -> p(B).position() + " riding " + p(B).getVehicle() + " health " + p(B).getHealth()), on(l::position));
+        leave(C, 3);
+        until("and so does the one standing on it", 10, () -> p(C) == null, () -> "");
+        for (String n : List.of(B, C)) {
+            until(n + " comes back on the shore, not in the air", 60, () -> p(n) != null && p(n).onGround() && p(n).position().distanceTo(deckAt(0, 24)) < 4, () -> p(n) == null ? "away" : p(n).position());
+            check(n + " is unhurt", on(() -> p(n).getHealth()) >= 20, on(() -> p(n).getHealth()));
+        }
+        for (String n : NAMES) at(n, over(), deckAt(0, 0));
         run(() -> {
             LithLanes.get(over()).removeLane(lane.id);
             l.discard();
@@ -188,7 +193,7 @@ final class PartyHome {
         until("everybody sees the Drifter", 20, () -> agree(d, 1.5), () -> apart(d));
         for (String n : List.of(A, B)) {
             run(() -> p(n).getInventory().clearContent());
-            tell(n, "use " + on(d::getId));
+            mount(n, d);
             until(n + " gets on", 5, () -> p(n).getVehicle() == d, () -> d.getPassengers().size());
         }
         command("item replace entity " + A + " hotbar.0 with splash_potion[potion_contents={potion:'endoverhaul:dimensional_phase'}]");

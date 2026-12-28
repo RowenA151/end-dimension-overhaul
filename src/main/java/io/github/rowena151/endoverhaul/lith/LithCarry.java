@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.lith;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -108,6 +109,15 @@ public final class LithCarry {
             }
             e.resetFallDistance();
         }
+    }
+
+    /** The Lith on whose back {@code p} stands, or null. */
+    @Nullable
+    static Lith under(Player p) {
+        if (p.isPassenger() || p.isSpectator() || p.getAbilities().flying) return null;
+        for (Lith l : p.level().getEntitiesOfClass(Lith.class, p.getBoundingBox().inflate(4, 1, 4)))
+            if (standsOnLoosely(p, partBoxes(l, l.position(), l.getYRot()))) return l;
+        return null;
     }
 
     private static boolean standsOnLoosely(Entity e, List<AABB> parts) {

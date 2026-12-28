@@ -212,6 +212,28 @@ public class LithGameTests {
         h.succeed();
     }
 
+    /** The Lith goes on without who leaves the game, so they are saved on the shore: two riders, and one standing on its back. */
+    @GameTest(template = "empty5", batch = "lith_mooring")
+    public static void whoLeavesTheGameOnALithWaitsOnTheShore(GameTestHelper h) {
+        LithLanes.Lane lane = lane(h); // halfway across
+        long now = h.getLevel().getGameTime();
+        Lith lith = LithManager.spawn(h.getLevel(), lane, now, false);
+        ServerPlayer one = survivor(h), two = survivor(h), stands = survivor(h);
+        one.startRiding(lith, true);
+        LithManager.ashore(one);
+        h.assertTrue(one.getVehicle() == lith, "a lone rider is saved with the Lith");
+        two.startRiding(lith, true);
+        stands.moveTo(lith.getX(), lith.getY() + lith.getBbHeight(), lith.getZ());
+        Vec3 shore = Lith.shoreNearer(lane, lith.position(), now);
+        for (ServerPlayer p : java.util.List.of(two, stands)) {
+            LithManager.ashore(p);
+            h.assertTrue(p.getVehicle() == null && p.position().distanceTo(shore) < 0.1, (p == two ? "the second rider" : "the one standing") + " is saved at " + p.position() + ", the shore is " + shore);
+        }
+        h.assertTrue(one.getVehicle() == lith, "the other rider fell off");
+        lith.discard();
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "lith_mooring")
     public static void aLithMustBeDockedToBeRetargeted(GameTestHelper h) {
         LithLanes.Lane lane = lane(h); // halfway across

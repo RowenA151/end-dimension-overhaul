@@ -98,7 +98,7 @@ final class PartyMeetings {
     // ---------------------------------------------------------------- mounts
 
     /** Beside the Drifter and up on it at once: tears on a bed lift whoever stands in them. */
-    private static void mount(String n, VoidDrifter d) {
+    static void mount(String n, VoidDrifter d) {
         at(n, over(), on(() -> d.position().add(1.8, 0.6, 0)));
         pause(0.25);
         tell(n, "use " + on(d::getId));
