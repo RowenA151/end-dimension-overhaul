@@ -258,12 +258,12 @@ public final class DragonAttackGameTests {
     public static void itStaysLevelWithAThickTowersClimber(GameTestHelper h) {
         for (BlockPos p : BlockPos.betweenClosed(18, 1, 18, 26, 22, 26)) if (Math.hypot(p.getX() - 22, p.getZ() - 22) <= 4.1) h.setBlock(p.immutable(), Blocks.OBSIDIAN);
         var crystal = new net.minecraft.world.entity.boss.enderdragon.EndCrystal(h.getLevel(), 0, 0, 0);
-        Vec3 top = h.absoluteVec(new Vec3(22.5, 23, 22.5)), up = h.absoluteVec(new Vec3(18.9, 11, 18.9));
+        Vec3 top = h.absoluteVec(new Vec3(22.5, 23, 22.5)), up = h.absoluteVec(new Vec3(18.9, 9.2, 18.9));
         crystal.moveTo(top.x, top.y, top.z);
         h.getLevel().addFreshEntity(crystal);
-        ClusterDragon d = dragon(h, new Vec3(12.6, 12, 12.6)); // corner to corner, the only way its whole length fits in the room
+        ClusterDragon d = dragon(h, new Vec3(12.6, 10.2, 12.6)); // corner to corner, the only way its whole length fits in the room, its raised head under the ceiling
         d.setYRot(135);
-        ServerPlayer p = player(h, new Vec3(18.9, 11, 18.9));
+        ServerPlayer p = player(h, new Vec3(18.9, 9.2, 18.9));
         p.setNoGravity(true);
         h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.TOWER_SWEEP, p), "no sweep");
         d.setNoAi(false);

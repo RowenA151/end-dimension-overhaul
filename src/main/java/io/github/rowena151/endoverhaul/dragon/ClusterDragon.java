@@ -333,7 +333,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     /** Curled up on its perch while no one is near (synced; the client plays lie_down then rest_curled). */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> RESTING =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
-    /** Client: ticks of wake_up still to play after resting ends. Server: ticks no player has been near. */
+    /** Ticks of wake_up still to play after resting ends. Server: ticks no player has been near. */
     private int wakeTicks, aloneTicks;
     /** wake_up's length (3.4 s): it stays sitting while it wakes, then roars. */
     private static final int WAKE_TICKS = 68;
@@ -428,19 +428,83 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         // vanilla dragon attributes), and must stay so while this swap is how the type is set.
         ((io.github.rowena151.endoverhaul.mixin.EntityTypeFieldAccessor) this).endoverhaul$setType(type);
         refreshDimensions();
+        growLegs();
     }
 
-    /** Client: how far the model is lowered (blocks), eased between flight (the flight animations lift the body) and
+    /** Vanilla's dragon has no box for a leg: ours has four, after vanilla's eight, so a blow or an arrow at a leg is one at its body. */
+    private void growLegs() {
+        var parts = java.util.Arrays.copyOf(getSubEntities(), DragonBoxes.Part.values().length);
+        for (int i = DragonBoxes.VANILLA; i < parts.length; i++) parts[i] = new net.minecraft.world.entity.boss.EnderDragonPart(this, "leg", 2.0F, 3.0F);
+        ((EnderDragonAccessor) this).endoverhaul$setSubEntities(parts);
+        setId(ENTITY_COUNTER.getAndAdd(parts.length + 1) + 1); // the parts' ids follow its own
+    }
+
+    /** Where its boxes are in its pose, on both sides (null while its constructor runs), and for which of the two dragons. */
+    @org.jetbrains.annotations.Nullable
+    private DragonBoxes boxes;
+    private boolean boxesWild;
+    /** Degrees its head is turned to its right and down. */
+    private float[] look = new float[2];
+
+    /** Both sides, once a tick as vanilla places its parts: every box on what is drawn of it. */
+    public void layParts() {
+        if (boxes == null || boxesWild != isWild()) boxes = new DragonBoxes(boxesWild = isWild());
+        boxes.tick(stance(), look[0], look[1]);
+        float heading = (float) getLatencyPos(7, 1.0F)[0], roll = roll(1), tip = tip(1), low = renderDrop(1), scale = renderScale();
+        var parts = getSubEntities();
+        for (var p : DragonBoxes.Part.values()) {
+            var part = parts[p.ordinal()];
+            // sized anew only once it shows: a pose changes a little every tick
+            if (Math.abs(part.getBbWidth() - boxes.width(p) * scale) > SIZED || Math.abs(part.getBbHeight() - boxes.height(p) * scale) > SIZED) part.refreshDimensions();
+            double[] at = boxes.at(p, heading, roll, tip, low, scale);
+            part.setPos(getX() + at[0], getY() + at[1], getZ() + at[2]);
+        }
+    }
+
+    /** Blocks a box may be too large or too small before it is made to fit. */
+    private static final float SIZED = 0.08F;
+
+    /** How large {@code part} is now, or null before its boxes are laid. */
+    @org.jetbrains.annotations.Nullable
+    public net.minecraft.world.entity.EntityDimensions partSize(net.minecraft.world.entity.boss.EnderDragonPart part) {
+        if (boxes == null) return null;
+        var parts = getSubEntities();
+        for (int i = 0; i < parts.length; i++) if (parts[i] == part) {
+            var p = DragonBoxes.Part.values()[i];
+            return net.minecraft.world.entity.EntityDimensions.scalable(boxes.width(p) * renderScale(), boxes.height(p) * renderScale());
+        }
+        return null;
+    }
+
+    /** Whether its head or its neck, as drawn, touches {@code e}. */
+    public boolean touches(net.minecraft.world.entity.Entity e) {
+        var parts = getSubEntities();
+        return e.getBoundingBox().intersects(parts[DragonBoxes.Part.HEAD.ordinal()].getBoundingBox()) || e.getBoundingBox().intersects(parts[DragonBoxes.Part.NECK.ordinal()].getBoundingBox());
+    }
+
+    /** Degrees it banks into its turns: rolled by how fast its heading is swinging (as vanilla's renderer does, by -1.5x the heading swing). */
+    public float roll(float partial) {
+        float turn = net.minecraft.util.Mth.wrapDegrees((float) (getLatencyPos(5, partial)[0] - getLatencyPos(10, partial)[0]));
+        return net.minecraft.util.Mth.clamp(-turn * 1.5F, -25.0F, 25.0F) * renderDrop(partial) / DROP;
+    }
+
+    /** Degrees its body is tipped by its climb; it leans into one by itself, and rears where it hangs (DragonMotion), so little is left. */
+    public float tip(float partial) {
+        float climb = (float) (getLatencyPos(5, partial)[1] - getLatencyPos(10, partial)[1]);
+        return net.minecraft.util.Mth.clamp(climb * 0.7F, -3.2F, 2.4F) * levelling(partial) * 10.0F * renderDrop(partial) / DROP;
+    }
+
+    /** How far the model is lowered (blocks), eased between flight (the flight animations lift the body) and
      *  standing poses so a phase change never jumps. */
     private float drop, dropO;
-    /** Client: how much the renderer pitches it by its climb: little where it hangs, or it would tip onto its back. */
+    /** How much the renderer pitches it by its climb: little where it hangs, or it would tip onto its back. */
     private float levelling = 1, levellingO = 1;
 
     public float levelling(float partial) {
         return net.minecraft.util.Mth.lerp(partial, levellingO, levelling);
     }
 
-    /** Client: ticks into its takeoff. */
+    /** Ticks into its takeoff. */
     private int springing;
     /** Blocks the standing model is lowered in flight, so its body (lifted by the flight animations) meets the hitbox. */
     public static final float DROP = 4.5F;
@@ -834,17 +898,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     @Override
     public void tick() {
         super.tick();
+        settle();
         if (level().isClientSide) {
-            dropO = drop;
-            levellingO = levelling;
-            levelling += ((stance() == DragonMotion.Stance.HANG ? 0.25F : 1) - levelling) * 0.12F;
-            float target = flyingPose() ? DROP : 0.0F;
-            // up with the spring of takeoff (0.6 s in), down in time for land's feet to take the ground
-            boolean crouched = stance() == DragonMotion.Stance.TAKEOFF && ++springing < 11;
-            if (stance() != DragonMotion.Stance.TAKEOFF) springing = 0;
             int posed = entityData.get(ATTACK_POSE);
-            if (posed == DragonAttacks.POSE_CRASH) drop += ((float) DragonAttacks.CRASH_HEIGHT / Math.max(0.1F, renderScale()) - drop) * 0.6F; // its feet on the ground at once
-            else if (!crouched) drop += (target - drop) * (target == 0 ? 0.2F : 0.12F);
             if (posed != poseWas) {
                 if (posed == DragonAttacks.POSE_ROAR) call("roar_air");
                 else if (posed == DragonAttacks.POSE_BREATH) call("breath_air");
@@ -863,11 +919,10 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (!level().isClientSide && dragonDeathTime == 0) lastBlowTick();
         bodyTick();
         gatherTick();
-        if (level().isClientSide) {
-            if (resting && !entityData.get(RESTING)) wakeTicks = WAKE_TICKS;
-            else if (wakeTicks > 0) wakeTicks--;
-            resting = entityData.get(RESTING);
-        } else if (dragonDeathTime == 0 && rebornTicks() >= REBORN_TICKS) {
+        if (resting && !entityData.get(RESTING)) wakeTicks = WAKE_TICKS;
+        else if (wakeTicks > 0) wakeTicks--;
+        resting = entityData.get(RESTING);
+        if (!level().isClientSide && dragonDeathTime == 0 && rebornTicks() >= REBORN_TICKS) {
             if (level() instanceof ServerLevel server) {
                 if (tickCount % io.github.rowena151.endoverhaul.config.YoungDragonConfig.ageCheckTicks() == 1) refreshAge(server);
                 if (tickCount % 20 == 0) huntTick(server);
@@ -878,8 +933,26 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             yHeadRot = getYRot(); // vanilla's takeoff and fireball read where its head points
         }
         // its body is drawn at the heading it had a moment ago, and a dragon's heading points out behind it
-        if (level().isClientSide && !isDeadOrDying()) Gaze.turn(this, entityData.get(WATCHING),
-                     (float) getLatencyPos(7, 1.0F)[0] + 180.0F, head.position().with(net.minecraft.core.Direction.Axis.Y, flyingPose() ? head.getY(0.5) : getY() + Gaze.STANDING * (entityData.get(RESTING) ? 0.5 : 1) * renderScale()));
+        if (isDeadOrDying()) return;
+        look = Gaze.look(this, entityData.get(WATCHING), (float) getLatencyPos(7, 1.0F)[0] + 180.0F, new net.minecraft.world.phys.Vec3(head.getX(), head.getY(0.5), head.getZ()), Math.abs(look[0]) > 0.01F);
+        if (!level().isClientSide) return;
+        yHeadRot = yBodyRot + look[0];
+        setXRot(look[1]);
+    }
+
+    /** Both sides, each tick: how low its body is carried and how level, for what is drawn and for its boxes. */
+    private void settle() {
+        dropO = drop;
+        levellingO = levelling;
+        var stance = stance();
+        levelling += ((stance == DragonMotion.Stance.HANG ? 0.25F : 1) - levelling) * 0.12F;
+        float target = flyingPose() ? DROP : 0.0F;
+        // up with the spring of takeoff (0.6 s in), down in time for land's feet to take the ground
+        boolean crouched = stance == DragonMotion.Stance.TAKEOFF && ++springing < 11;
+        if (stance != DragonMotion.Stance.TAKEOFF) springing = 0;
+        if (entityData.get(ATTACK_POSE) == DragonAttacks.POSE_CRASH) drop += ((float) DragonAttacks.CRASH_HEIGHT / Math.max(0.1F, renderScale()) - drop) * 0.6F; // its feet on the ground at once
+        else if (tickCount <= 1) dropO = drop = target; // come upon already flying
+        else if (!crouched) drop += (target - drop) * (target == 0 ? 0.2F : 0.12F);
     }
 
     /** True while it hangs in the air winding up a charge. */
@@ -1248,7 +1321,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         calmTurnAt = Math.max(1, level().getGameTime());
     }
 
-    /** Client: whether it was resting last tick. */
+    /** Whether it was resting last tick. */
     private boolean resting;
 
     /**

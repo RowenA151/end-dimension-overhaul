@@ -11,11 +11,11 @@ import java.util.List;
 import java.util.Map;
 
 /** Reads a creature's clips as the game does, without the game. */
-final class ClipFile {
+public final class ClipFile {
     private ClipFile() {}
 
     /** Every clip of {@code model} into {@code clips}, and the bones they move into {@code bones}. */
-    static void read(String model, List<String> bones, Map<String, MotionClip> clips) throws Exception {
+    public static void read(String model, List<String> bones, Map<String, MotionClip> clips) throws Exception {
         JsonObject all;
         try (InputStream in = ClipFile.class.getResourceAsStream("/assets/endoverhaul/animations/" + model + ".animation.json")) {
             all = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("animations");

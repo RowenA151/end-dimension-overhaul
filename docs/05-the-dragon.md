@@ -64,6 +64,10 @@ Crystal tempering (an item in a pillar-top cradle, raised one enchantment level 
 | XP | Vanilla's pattern: a large sum for a cluster's first kill (`kill.firstKillXp` 12000), a small one on repeats (`kill.repeatKillXp` 500). A wild dragon pays less than a repeat kill (`wildDragons.xp` 400, was 1500, which paid more for the lesser fight). Either grows with the fighters (see Fighting fair) | Built (2026-12-19) |
 | Every link lit | All Eyrie portals unlock in sequence as the chains snap | Accepted |
 
+## Hit boxes (playtest 2026-12-27)
+
+A blow lands on what is drawn. Vanilla gives a dragon eight boxes at the places a flying vanilla dragon has them, so on its feet ours was struck at its empty ankles while its body stood two blocks over the box, and its legs had none. Both dragons now have twelve: vanilla's eight and one for each leg (`dragon/DragonBoxes`). Where each lies in every stance, moment by moment, is measured from the model and its clips into `dragon_boxes/<model>.txt` (`DragonBoxesTest`, which also walks both dragons through every stance and fails if a leg, the body, the neck or the head is drawn outside the boxes); the server and each client lay them by the stance, the bank, the climb and the look they already know, so nothing is sent. A leg counts as the body does (only the head takes full damage). Touching its head or neck in flight still hurts, but only a touch: vanilla's extra block round them is gone, for its boxes are now as large as the parts. After changing a clip or the model: `WRITE_DRAGON_BOXES=1 ./gradlew test --rerun --tests '*DragonBoxesTest'`, then once more without it. To see them: `scripts/tour.sh dragon-model,dragon-boxes`.
+
 ## Fighting fair (2026-12-19, audit 2b ticket A)
 
 Rowen does not love boss fights, so this adds no phase and no bar: it closes the sleeping-kill exploit and makes co-op count. Config `dragonCombat` (`config.DragonCombatConfig`); pure sums in `dragon.DragonCombatRules` (unit test `DragonCombatRulesTest`), blame in `dragon.DragonCombat`.
