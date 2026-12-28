@@ -148,6 +148,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.fen.FenLife.register(); // docs/20: no spawns in a dead Breath Fen
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> EndOverhaulCommands.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.dragonwing.DragonwingRepair::onAnvil);
+        NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity::onConvert);
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Gatherer::onJoin);
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Gatherer::onDeath);
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {

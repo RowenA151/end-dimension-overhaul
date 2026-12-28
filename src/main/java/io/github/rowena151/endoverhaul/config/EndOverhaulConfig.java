@@ -121,6 +121,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
     private static final ModConfigSpec.BooleanValue CITY_ALTARS, CITY_TOP_VAULT;
     private static final ModConfigSpec.IntValue CITY_RUNTIME_INTERVAL, CITY_RUNTIME_CHUNKS, CITY_RUNTIME_RADIUS;
+    private static final ModConfigSpec.DoubleValue CITY_GUARD_SHARE;
+    private static final ModConfigSpec.IntValue CITY_GUARD_SPARE, CITY_GUARD_SPARE_MANY, CITY_GUARD_MANY;
     private static final ModConfigSpec.DoubleValue CITY_RUBBLE, CITY_TEAR_POOLS, CITY_GUARD_RADIUS;
 
     /** The First's wells (1.0.0): sites, cairns and totems, crops, rites, hunting. */
@@ -1006,7 +1008,12 @@ public final class EndOverhaulConfig {
         CITY_SHIP_LIFTS = b.comment("Chance the bridge an End Ship lies off, in a Domain City, ends in a gravity lift that carries you out to the ship.").defineInRange("shipLifts", 0.6, 0.0, 1.0);
         CITY_TOP_VAULT = b.comment("A Domain City's fat tower keeps its top vault in its top room: the best table and a guaranteed Void Enchantment, chained while its guards live.").define("topVault", true);
         CITY_ELYTRA_SPREAD = b.comment("How far the durability left varies either way, as a share of the average.").defineInRange("elytraSpread", 0.5, 0.0, 1.0);
-        CITY_GUARD_RADIUS = b.comment("A Domain City's Guarded Vault stays chained while a shulker lives this close to it (shellless ones count).").defineInRange("vaultGuardRadius", 12.0, 2.0, 48.0);
+        CITY_GUARD_RADIUS = b.comment("A Domain City's Guarded Vault stays chained while the shulkers that began this close to it live (shellless ones count).").defineInRange("vaultGuardRadius", 12.0, 2.0, 48.0);
+        CITY_GUARD_SHARE = b.comment("Its chains fall once this share of the guards it began with are gone (1: all of them, unless the next settings spare some).",
+                "Shulkers that drift in later don't count.").defineInRange("vaultGuardShare", 0.8, 0.0, 1.0);
+        CITY_GUARD_SPARE = b.comment("They also fall once no more than this many are left, if at least one is gone.").defineInRange("vaultGuardsSpared", 1, 0, 64);
+        CITY_GUARD_SPARE_MANY = b.comment("The same for a vault that began with vaultGuardsMany guards or more.").defineInRange("vaultGuardsSparedOfMany", 2, 0, 64);
+        CITY_GUARD_MANY = b.comment("From how many guards on that applies.").defineInRange("vaultGuardsMany", 6, 1, 256);
         CITY_RUBBLE = b.comment("Chance each open spot on a Decaying City floor holds Fragment Rubble, which breaks into the city's leftovers.").defineInRange("rubble", 0.01, 0.0, 1.0);
         CITY_RUNTIME_INTERVAL = b.comment("Ticks between checks for standing Domain Cities whose domain has been dead decayDays, near players (0 turns runtime decay off).").defineInRange("runtimeInterval", 200, 0, 72000);
         CITY_RUNTIME_CHUNKS = b.comment("Chunks of such a city decayed per check.").defineInRange("runtimeChunks", 2, 1, 64);
@@ -3267,6 +3274,10 @@ public final class EndOverhaulConfig {
     public static int latticeHoldTicks() { return (int) Math.round(20 * safeD(LATTICE_HOLD, 2.0)); }
     public static double cityElytraSpread() { return safeD(CITY_ELYTRA_SPREAD, 0.5); }
     public static double cityRubble() { return safeD(CITY_RUBBLE, 0.01); }
+    /** When a Guarded Vault's chains fall. */
+    public static io.github.rowena151.endoverhaul.block.VaultGuards vaultGuards() {
+        return new io.github.rowena151.endoverhaul.block.VaultGuards(safeD(CITY_GUARD_SHARE, 0.8), safe(CITY_GUARD_SPARE, 1), safe(CITY_GUARD_SPARE_MANY, 2), safe(CITY_GUARD_MANY, 6));
+    }
     public static double vaultGuardRadius() { return safeD(CITY_GUARD_RADIUS, 12.0); }
     public static int cityRuntimeInterval() { return safe(CITY_RUNTIME_INTERVAL, 200); }
     public static int cityRuntimeChunks() { return safe(CITY_RUNTIME_CHUNKS, 2); }

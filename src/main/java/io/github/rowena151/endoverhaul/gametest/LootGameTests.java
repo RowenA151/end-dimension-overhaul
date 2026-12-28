@@ -138,6 +138,49 @@ public class LootGameTests {
         h.succeed();
     }
 
+    /** Plan 2026-12-28: the vault keeps the names of its first guards; strangers don't count, a shed one still does, and the last one can't hold it. */
+    @GameTest(template = "empty5", batch = "guarded_vault_roster", timeoutTicks = 400)
+    public static void aGuardedVaultForgivesItsLastGuardAndIgnoresStrangers(GameTestHelper h) {
+        TestChunks.force(h, (int) io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardRadius() + 1);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity.guards(h.getLevel(), h.absolutePos(new BlockPos(2, 1, 2))) >= 0,
+                "the creatures round the vault are not loaded")).thenExecute(() -> {
+            var l = h.getLevel();
+            BlockPos at = new BlockPos(2, 1, 2);
+            var abs = h.absolutePos(at);
+            for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity.guardArea(abs),
+                    io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity::isGuard)) e.discard();
+            java.util.List<net.minecraft.world.entity.monster.Shulker> guards = new java.util.ArrayList<>();
+            for (BlockPos p : new BlockPos[] {new BlockPos(0, 1, 0), new BlockPos(4, 1, 0), new BlockPos(0, 1, 4), new BlockPos(4, 1, 4)}) guards.add(guard(h, p));
+            h.setBlock(at, ModEnchanting.GUARDED_VAULT.get());
+            var v = (io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity) h.getBlockEntity(at);
+            h.assertTrue(v.check(l) && v.guardsAtMost() == 4, "it began with " + v.guardsAtMost() + " guards, not 4");
+            // Two strangers drift in from the next room: they change nothing.
+            var stranger = guard(h, new BlockPos(2, 1, 0));
+            var other = guard(h, new BlockPos(2, 1, 4));
+            h.assertTrue(v.guardCount(l) == 4, "strangers count as guards: " + v.guardCount(l));
+            guards.get(0).kill();
+            h.assertTrue(v.check(l), "it opened with three of four left");
+            // One sheds its shell: the same guard, and the vault still waits for it after being saved.
+            var shed = io.github.rowena151.endoverhaul.shellless.Shedding.shed(l, guards.get(1));
+            h.assertTrue(shed != null && v.guardCount(l) == 3, "a guard that shed its shell is not counted: " + v.guardCount(l));
+            v.loadWithComponents(v.saveWithoutMetadata(l.registryAccess()), l.registryAccess());
+            h.assertTrue(v.guardsAtMost() == 4 && v.guardCount(l) == 3, "saving lost its guards");
+            shed.kill();
+            h.assertTrue(v.check(l), "it opened with two of four left");
+            guards.get(2).kill();
+            h.assertFalse(v.check(l), "the last of four guards (and two strangers) held it shut");
+            h.assertFalse(l.getBlockState(abs).getValue(io.github.rowena151.endoverhaul.block.GuardedVaultBlock.SEALED), "the chains are still on");
+            for (var e : new net.minecraft.world.entity.Entity[] {guards.get(3), stranger, other}) e.discard();
+        }).thenSucceed();
+    }
+
+    private static net.minecraft.world.entity.monster.Shulker guard(GameTestHelper h, BlockPos at) {
+        var s = h.spawn(net.minecraft.world.entity.EntityType.SHULKER, at);
+        s.setPersistenceRequired();
+        s.setNoAi(true);
+        return s;
+    }
+
     private static net.minecraft.server.level.ServerPlayer tester(GameTestHelper h, String name) {
         return net.neoforged.neoforge.common.util.FakePlayerFactory.get(h.getLevel(), new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name));
     }

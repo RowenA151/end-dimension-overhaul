@@ -175,7 +175,7 @@ The earlier Custodian was a construct of purpur and shulker shells standing besi
 
 **Not a boss.** Rowen does not love boss fights, and this still is not one: no boss bar, no phases, no arena, no music change. It has 80 health (`custodian.health`) and one rule.
 
-**Reward.** The top vault opens for each player once its Custodian is dead. Unlike an ordinary Guarded Vault, which counts the guards near it, the top vault reads a flag saved with the city, so luring the Custodian away opens nothing. The city's best table and a guaranteed Void Enchantment, as before. The Custodian itself drops only XP. Killed, it stays dead.
+**Reward.** The top vault opens for each player once its Custodian is dead. An ordinary Guarded Vault takes down the names of the shulkers near it when it is first loaded and opens once 80% of them are gone, or once one is left (two where there were six or more; config `cities.vaultGuard*`, 2026-12-28), so one hiding in the next room no longer holds it. The top vault reads a flag saved with the city, so luring the Custodian away opens nothing. The city's best table and a guaranteed Void Enchantment, as before. The Custodian itself drops only XP. Killed, it stays dead.
 
 **When the domain dies.** A construct would crumble. A creature gets a better end. Without the dragon holding space still, the Custodian starts to come loose: over the city's ten days of decay its plates fall away, and at the end of them it walks out of the tower as a Peeled. The top vault cracks open with the city's other vaults, as already planned. And a Peeled can be led to a Void Well, where it steps in and a First steps out.
 
