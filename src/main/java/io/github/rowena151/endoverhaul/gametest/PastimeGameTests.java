@@ -32,7 +32,7 @@ public class PastimeGameTests {
         for (EntityType<?> type : Antics.potterers()) {
             if (GreatPastimeGameTests.KINDS.contains(type)) continue; // on ground of their own
             String id = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
-            int ticks = Pastimes.of(type).stream().mapToInt(p -> p.ticks() + 260).sum() + 200;
+            int ticks = Pastimes.of(type).stream().mapToInt(p -> p.ticks() + 260).sum() + 1000; // a drifter looks for a floe only now and then, and swims there first
             out.add(new TestFunction("past_" + id, "past_" + id, EndOverhaul.MODID + ":empty5", Rotation.NONE, ticks, 0, true, h -> busy(h, type)));
         }
         return out;
@@ -59,7 +59,7 @@ public class PastimeGameTests {
                 left.removeFirst();
                 PastimeYard.remove(h.getLevel(), it[0]);
                 it[0] = null;
-            } else if (Pastimes.at(it[0]) == null && it[0].tickCount > 160) { // wandered off, and won't find the place any more
+            } else if (Pastimes.at(it[0]) == null && it[0].tickCount > (clip.equals("floe_sniff") ? 600 : 160)) { // wandered off, and won't find the place any more
                 PastimeYard.remove(h.getLevel(), it[0]);
                 it[0] = null;
             } else if (Pastimes.at(it[0]) == null && it[0].tickCount % 10 == 5) Pastimes.ask(it[0], clip);

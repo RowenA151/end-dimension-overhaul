@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$PWD/run-party
-scenes=${*:-join trial keeper dragon away mounts knock first relays gates home guests}
+scenes=${*:-join trial keeper dragon away mounts knock first relays gates home guests wells}
 [ -d run-smoke/world ] || { echo "no smoke world: run ./gradlew runSmokeTest first" >&2; exit 1; }
 [ "${PARTY_KEEP_BUILD:-0}" = 1 ] || ./gradlew --no-daemon -q partyArgs
 mkdir -p "$root/views" "$root/server"

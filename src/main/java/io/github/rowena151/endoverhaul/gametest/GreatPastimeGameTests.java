@@ -92,8 +92,9 @@ public class GreatPastimeGameTests {
                 boolean brink = clip.endsWith("_peek") || clip.equals("mist_sip");
                 if (type != ModYoungDragons.YOUNG_DRAGON.get()) for (BlockPos p : BlockPos.betweenClosed(-10, UP - 1, -16, 14, UP - 1, 0)) h.setBlock(p, brink ? Blocks.AIR : Blocks.END_STONE);
             }
-            if (clip.equals(Pastimes.doing(it[0]))) {
-                left.removeFirst();
+            boolean did = clip.equals(Pastimes.doing(it[0]));
+            if (did || Pastimes.at(it[0]) == null && it[0].tickCount > 800) { // or it has gone too far off to find the place again: another one
+                if (did) left.removeFirst();
                 for (var e : h.getLevel().getEntities((net.minecraft.world.entity.Entity) null, it[0].getBoundingBox().inflate(40), e -> e.getType() == type)) e.discard();
                 it[0] = null;
             } else if (Pastimes.at(it[0]) == null && h.getTick() % 10 == 5) Pastimes.ask(it[0], clip);

@@ -219,7 +219,7 @@ public final class WellAskOffer {
         // The First build their totem up for the answers; at full height the reward rolls once more (Dec 21).
         if (io.github.rowena151.endoverhaul.config.MarginConfig.totemGrowsOnAnswer()) Cairns.get(sl).answered(sl, heart.getBlockPos(), f);
         Vec3 centre = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
-        for (ItemStack gift : reward(sl, heart, player)) FirstWell.giveOut(sl, centre, gift);
+        for (ItemStack gift : reward(sl, heart, player)) FirstWell.giveOut(sl, centre, gift, player);
         ModAdvancements.moment(player, Moment.WELL_ASK_ANSWERED);
         player.displayClientMessage(Component.translatable("message.endoverhaul.well_ask.answered"), true);
         f.playAction("offering");
