@@ -136,9 +136,15 @@ public final class CloseFog {
         return deep;
     }
 
-    /** How much night vision a shader pack is told of in the deep layer (not in a storm or the Starveil, which are to darken it), so that its unlit land is dim and not black. */
+    /**
+     * How much night vision a shader pack is told of in the deep layer and, less, over the Starveil, coming on as the eye
+     * climbs out of that (not in a storm, which is to darken it), so that land it leaves unlit there is dim and not black.
+     */
     public static float packLight() {
-        return Minecraft.getInstance().level == null ? 0 : deep * (float) EndOverhaulConfig.packDeepLight();
+        var mc = Minecraft.getInstance();
+        if (mc.level == null) return 0;
+        float sky = Starveil.over(mc.gameRenderer.getMainCamera().getPosition().y) * (1 - Mth.clamp(StormFog.drawn(), 0, 1));
+        return Math.max(deep * (float) EndOverhaulConfig.packDeepLight(), sky * (float) EndOverhaulConfig.packSkyLight());
     }
 
     private static void render(RenderLevelStageEvent e) {

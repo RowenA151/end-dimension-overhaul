@@ -8,8 +8,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * The deep layer under a shader pack: packs light the End by their own measure, and many leave land with no light on it
- * wholly black, where the game shows it dim. They all know night vision, so in our deep fog they are told of a little of it
+ * The deep layer and the sky biomes under a shader pack: packs light the End by their own measure, and many leave land with no light on it
+ * wholly black, where the game shows it dim. They all know night vision, so there they are told of a little of it
  * ({@link CloseFog#packLight}). Iris is not compiled against: with none, or one that works some other way, this does nothing.
  */
 @Pseudo
