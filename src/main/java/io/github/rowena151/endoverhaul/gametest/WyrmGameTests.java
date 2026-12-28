@@ -279,6 +279,8 @@ public class WyrmGameTests {
         var shadow = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_SHADOW.get().create(h.getLevel());
         h.assertTrue(wyrm.shouldRenderAtSqrDistance(120 * 120), "a Wyrm goes out 120 blocks off, where it still lives");
         h.assertTrue(shadow.shouldRenderAtSqrDistance(70 * 70), "a Wyrm Shadow goes out 70 blocks off");
+        var rasp = io.github.rowena151.endoverhaul.registry.ModMoult.RASP.get().create(h.getLevel());
+        h.assertTrue(rasp.shouldRenderAtSqrDistance(65 * 65), "a Rasp goes out 65 blocks off");
         h.assertFalse(wyrm.shouldRenderAtSqrDistance(300 * 300) || shadow.shouldRenderAtSqrDistance(300 * 300), "drawn from anywhere");
         h.succeed();
     }
