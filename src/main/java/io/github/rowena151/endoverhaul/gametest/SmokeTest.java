@@ -1680,6 +1680,19 @@ public final class SmokeTest {
                                 && Math.abs(n.x() - ey[0] - 0.5) < 1 && Math.abs(n.z() - ey[1] - 0.5) < 1),
                         "no Eyrie light at satellite " + s + "'s Eyrie half " + ey[0] + " " + ey[1]);
             }
+            // Every star whose other end shows is joined to it by a line (Rowen, 2026-12-28).
+            var sky = io.github.rowena151.endoverhaul.sky.SkyStars.of(g, 0, 6000);
+            java.util.Map<Long, Integer> star = new java.util.HashMap<>();
+            for (int i = 0; i < sky.stars().size(); i++) star.put(sky.stars().get(i).id(), i);
+            java.util.Set<Integer> joined = new java.util.HashSet<>();
+            for (int[] line : sky.lines()) for (int i : line) joined.add(i);
+            int bare = 0, single = 0;
+            for (int i = 0; i < sky.stars().size(); i++) {
+                if (sky.stars().get(i).partner() == 0) single++;
+                else if (star.containsKey(sky.stars().get(i).partner()) && !joined.contains(i)) bare++;
+            }
+            EndOverhaul.LOGGER.info("SMOKE stars: {}, {} lines, {} know no other end, {} show with it but have no line", sky.stars().size(), sky.lines().length, single, bare);
+            require(single == 0 && bare == 0, single + " stars know no other end, " + bare + " have no line to the one they show with");
             io.github.rowena151.endoverhaul.sky.SkySync.tick(server);
             require(!io.github.rowena151.endoverhaul.sky.SkySync.tick(server), "an unchanged graph was sent again");
             // A change is sent: a new pair placed, then taken away again.

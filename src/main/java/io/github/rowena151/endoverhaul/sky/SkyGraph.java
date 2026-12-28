@@ -41,8 +41,13 @@ public final class SkyGraph {
      * One light. {@code count} is how many gates it stands for (1 for a single gate; {@link SkyStars#merge} adds up gates
      * standing close together). {@code id} is the light's own: a gate half keeps it however often it is moved (its pair and side). Names (SkyNames, SkyLore) and visits hang on it.
      * {@code partner}: the id of the other half of this gate's pair (0: none known), the one real line the sky draws from it.
+     * {@code anyLength}: that line is drawn however far apart the two stand.
      */
-    public record Node(double x, double z, Kind kind, Tint tint, boolean flicker, long id, int count, long partner) {
+    public record Node(double x, double z, Kind kind, Tint tint, boolean flicker, long id, int count, long partner, boolean anyLength) {
+        public Node(double x, double z, Kind kind, Tint tint, boolean flicker, long id, int count, long partner) {
+            this(x, z, kind, tint, flicker, id, count, partner, false);
+        }
+
         /** A light standing for {@code count} gates, with no partner. */
         public Node(double x, double z, Kind kind, Tint tint, boolean flicker, long id, int count) {
             this(x, z, kind, tint, flicker, id, count, 0L);

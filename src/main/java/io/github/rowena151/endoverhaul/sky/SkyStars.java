@@ -9,7 +9,7 @@ import java.util.Map;
  * Rift Gates as stars (docs/06, The sky; 1.0.0): every gate is one star at its own place in End space, and gates
  * standing within {@code mergeBlocks} of each other are one star that is larger and brighter the more gates it holds.
  * Stars are joined into constellations by their real links: one line per pair of gates (each satellite to its own
- * Eyrie), none longer than {@code linkBlocks}. All of it is in world space, so it does not depend on where the viewer stands: worked out
+ * Eyrie), none longer than {@code linkBlocks} but those of gates that lead that far by design. All of it is in world space, so it does not depend on where the viewer stands: worked out
  * once per graph (the client caches it), and a spyglass that sees further only adds stars, never moves or splits one.
  * Pure Java.
  */
@@ -125,7 +125,7 @@ public final class SkyStars {
         List<SkyGraph.Node> out = new ArrayList<>(leads.size());
         for (int i = 0; i < leads.size(); i++) {
             SkyGraph.Node l = leads.get(i);
-            out.add(new SkyGraph.Node(l.x(), l.z(), l.kind(), tints[i], flickers[i], l.id(), counts[i], l.partner()));
+            out.add(new SkyGraph.Node(l.x(), l.z(), l.kind(), tints[i], flickers[i], l.id(), counts[i], l.partner(), l.anyLength()));
         }
         return new Merged(List.copyOf(out), starOf);
     }
@@ -165,7 +165,7 @@ public final class SkyStars {
     /**
      * The constellations: one line per real pair (Rowen, 2026-12-21): each gate is joined to the other half of its own
      * pair ({@link SkyGraph.Node#partner}), from the star it is part of to the star its partner is part of. Two halves in
-     * one star draw nothing; a pair further apart than {@code linkBlocks} (End blocks; 0: no lines) draws no line but still
+     * one star draw nothing; a pair further apart than {@code linkBlocks} (End blocks; 0: no lines at all) draws no line, unless a gate's line may be any length, but still
      * counts as a link. Each line once, however many pairs share it. A partner not in the graph (past the cap) still counts.
      */
     private static Sky constellations(List<SkyGraph.Node> gates, Merged m, double linkBlocks) {
@@ -184,7 +184,7 @@ public final class SkyStars {
             links[i]++;
             if (j == null || linkBlocks <= 0) continue;
             SkyGraph.Node a = stars.get(i), b = stars.get(j);
-            if (Math.hypot(a.x() - b.x(), a.z() - b.z()) > linkBlocks) continue;
+            if (!n.anyLength() && Math.hypot(a.x() - b.x(), a.z() - b.z()) > linkBlocks) continue;
             int lo = Math.min(i, j), hi = Math.max(i, j);
             if (seen.add((long) lo << 32 | hi)) lines.add(new int[] {lo, hi});
         }

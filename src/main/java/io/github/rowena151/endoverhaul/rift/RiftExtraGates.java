@@ -414,6 +414,12 @@ public final class RiftExtraGates {
 
     // ---- the sky ----
 
+    /** One half of an extra gate, joined to the other. A gate to a Keeper's hall or a well finds its far end on first use, wherever that is: its line may be any length. */
+    private static SkyGraph.Placed star(String dimension, int x, int z, UUID pair, int side, @javax.annotation.Nullable RiftExtras.Extra extra) {
+        return SkySync.gateStar(dimension, x, z, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, SkyGraph.halfId(pair, side), SkyGraph.halfId(pair, 1 - side),
+                extra != null && extra.kind().setOnUse());
+    }
+
     /**
      * Every registered extra gate as a star: each pair's halves where they stand (or, untouched, where generation put
      * them). A target or Well gate's far half shows once it has been set. The planned ones nobody has touched are
@@ -430,10 +436,10 @@ public final class RiftExtraGates {
             RiftExtras.Extra x = fromRef(l, p.extra());
             for (int side = 0; side < 2; side++) {
                 RiftNetwork.Place at = p.half(side).placed();
-                if (at != null) out.add(SkySync.gateStar(at.dimension(), at.x(), at.z(), SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, SkyGraph.halfId(p.id(), side)));
+                if (at != null) out.add(star(at.dimension(), at.x(), at.z(), p.id(), side, x));
                 else if (!p.half(side).moved() && x != null && !(side == 1 && x.kind().setOnUse())) {
                     int[] xz = x.half(side);
-                    out.add(SkySync.gateStar(DimensionScale.END, xz[0], xz[1], SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, SkyGraph.halfId(p.id(), side)));
+                    out.add(star(DimensionScale.END, xz[0], xz[1], p.id(), side, x));
                 }
             }
         }
@@ -461,7 +467,7 @@ public final class RiftExtraGates {
                     for (int side = 0; side < 2; side++) {
                         if (side == 1 && x.kind().setOnUse()) continue;
                         int[] xz = x.half(side);
-                        out.add(SkySync.gateStar(DimensionScale.END, xz[0], xz[1], SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, SkyGraph.halfId(id, side)));
+                        out.add(star(DimensionScale.END, xz[0], xz[1], id, side, x));
                     }
                 }
         out.removeIf(java.util.Objects::isNull);

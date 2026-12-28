@@ -66,7 +66,7 @@ public final class SkySync {
                 // Floats: a light millions of blocks out moves by a few blocks at most, far below a pixel of sky.
                 buf.writeFloat((float) n.x());
                 buf.writeFloat((float) n.z());
-                buf.writeByte(n.kind().ordinal() | n.tint().ordinal() << 2 | (n.flicker() ? 0x20 : 0));
+                buf.writeByte(n.kind().ordinal() | n.tint().ordinal() << 2 | (n.flicker() ? 0x20 : 0) | (n.anyLength() ? 0x40 : 0));
                 buf.writeLong(n.id());
                 buf.writeLong(n.partner());
             }
@@ -82,7 +82,7 @@ public final class SkySync {
                 double x = buf.readFloat(), z = buf.readFloat();
                 int b = buf.readByte();
                 long id = buf.readLong(), partner = buf.readLong();
-                nodes.add(new SkyGraph.Node(x, z, kinds[(b & 3) % kinds.length], tints[(b >> 2 & 7) % tints.length], (b & 0x20) != 0, id, 1, partner));
+                nodes.add(new SkyGraph.Node(x, z, kinds[(b & 3) % kinds.length], tints[(b >> 2 & 7) % tints.length], (b & 0x20) != 0, id, 1, partner, (b & 0x40) != 0));
             }
             return new Graph(List.copyOf(nodes), scale, halfway, eye, glass, amethyst, fade, merge, link, nameSeed);
         });
@@ -137,14 +137,15 @@ public final class SkySync {
     }
 
     /**
-     * One gate in {@code dimension} at block (x, z) as a sky node, at its place in End space (Overworld x8, Nether x64);
+     * One gate in {@code dimension} at block (x, z) as a sky node, at its place in End space (Overworld x8, Nether x64),
+     * joined to the light {@code partner}, the other half of its pair (0: none), however far that is with {@code anyLength};
      * null if the dimension has no place in End space.
      */
     @javax.annotation.Nullable
-    public static SkyGraph.Placed gateStar(String dimension, int x, int z, SkyGraph.Kind kind, SkyGraph.Tint tint, long id) {
+    public static SkyGraph.Placed gateStar(String dimension, int x, int z, SkyGraph.Kind kind, SkyGraph.Tint tint, long id, long partner, boolean anyLength) {
         double[] end = EndOverhaulConfig.scale().scale(dimension, io.github.rowena151.endoverhaul.scale.DimensionScale.END, x + 0.5, z + 0.5).orElse(null);
         if (end == null) return null;
-        return new SkyGraph.Placed(new SkyGraph.Node(end[0], end[1], kind, tint, false, id), dimension, x + 0.5, z + 0.5);
+        return new SkyGraph.Placed(new SkyGraph.Node(end[0], end[1], kind, tint, false, id, 1, partner, anyLength), dimension, x + 0.5, z + 0.5);
     }
 
     public static void register(IEventBus modBus) {
