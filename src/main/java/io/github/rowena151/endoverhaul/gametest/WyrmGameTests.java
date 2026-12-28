@@ -251,4 +251,24 @@ public class WyrmGameTests {
             then.run();
         });
     }
+
+    /** Vanilla takes a phantom away by chance from 32 blocks on: not the shadow somebody is looking at. */
+    @GameTest(template = "empty27", timeoutTicks = 100, batch = "shadow_in_sight")
+    public static void nobodySeesAWyrmShadowVanish(GameTestHelper h) {
+        h.setBlock(new BlockPos(4, 1, 13), net.minecraft.world.level.block.Blocks.END_STONE);
+        var p = TestPlayers.survivor(h, new Vec3(4.5, 2, 13.5));
+        var watched = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_SHADOW.get().create(h.getLevel());
+        var never = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_SHADOW.get().create(h.getLevel());
+        for (var s : java.util.List.of(watched, never)) {
+            s.moveTo(h.absoluteVec(new Vec3(20.5, 5, 13.5)));
+            s.setNoAi(true);
+            h.getLevel().addFreshEntity(s);
+        }
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, watched.getBoundingBox().getCenter());
+        h.assertFalse(watched.removeWhenFarAway(40 * 40), "it would vanish before their eyes");
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition().scale(2).subtract(watched.getBoundingBox().getCenter()));
+        h.assertFalse(watched.removeWhenFarAway(40 * 40), "gone as they glanced aside");
+        h.assertTrue(never.removeWhenFarAway(40 * 40), "one nobody ever looked at stays for good");
+        h.succeed();
+    }
 }

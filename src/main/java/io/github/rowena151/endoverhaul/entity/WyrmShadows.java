@@ -54,7 +54,9 @@ public final class WyrmShadows {
         List<Wyrm> wyrms = level.getEntitiesOfClass(Wyrm.class, p.getBoundingBox().inflate(range),
                 w -> w.isAlive() && !w.isFalling() && io.github.rowena151.endoverhaul.skylife.SkyHold.holds(level, w.position()));
         if (wyrms.isEmpty()) return null;
-        long shadows = level.getEntitiesOfClass(Phantom.class, p.getBoundingBox().inflate(range), ph -> ph.getTags().contains(TAG)).size();
+        // Counted as far out as a watched one stays (InSight), or new ones would keep joining those.
+        int counted = Math.max(range, io.github.rowena151.endoverhaul.config.HomesConfig.seenRange());
+        long shadows = level.getEntitiesOfClass(Phantom.class, p.getBoundingBox().inflate(counted), ph -> ph.getTags().contains(TAG)).size();
         if (shadows >= EndOverhaulConfig.shadowCap()) return null;
         Wyrm w = wyrms.get(level.random.nextInt(wyrms.size()));
         Vec3 at = w.position().add(level.random.nextInt(9) - 4, 2 + level.random.nextInt(4), level.random.nextInt(9) - 4);
