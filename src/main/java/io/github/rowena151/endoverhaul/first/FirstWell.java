@@ -19,7 +19,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The exchange (docs/07): an item in a Void Well is answered by the First nearby (pure table: {@link Offerings}).
+ * The exchange (docs/07), one rule (Rowen, 2026-12-28): give to the well, get something back. An item in a Void Well is answered by
+ * any of the First nearby: what the well asks today ({@link WellAskOffer}), or what the table pays ({@link Offerings}), at the same odds always.
  * Only an item a player threw is an offering. One item of a stack is taken at a time; whatever is not taken, and whatever the well gives, floats back up and is
  * never offered again by lying there. Nothing is ever drawn from a player's inventory.
  */
@@ -28,15 +29,11 @@ public final class FirstWell {
 
     /** Persistent tag on an item entity the well has already answered: it is pushed out, not offered again. */
     public static final String ANSWERED = "endoverhaul_well_answered";
-    /** Bleached coral: welcome. Living coral and Breathblooms: they recoil (item tags, so the blocks' own PRs can add to them). */
+    /** Bleached coral: they bow to it. Living coral and Breathblooms: they recoil. Either floats back (item tags, so the blocks' own PRs can add to them). */
     public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> WELCOME = net.minecraft.tags.TagKey.create(
             net.minecraft.core.registries.Registries.ITEM, io.github.rowena151.endoverhaul.EndOverhaul.id("first_welcome_offerings"));
     public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> RECOIL = net.minecraft.tags.TagKey.create(
             net.minecraft.core.registries.Registries.ITEM, io.github.rowena151.endoverhaul.EndOverhaul.id("first_recoil_offerings"));
-    /** Small End gifts (ticket A): taken, they warm the well for a while, and now and then bring a mote back. */
-    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> SMALL = net.minecraft.tags.TagKey.create(
-            net.minecraft.core.registries.Registries.ITEM, io.github.rowena151.endoverhaul.EndOverhaul.id("first_small_offerings"));
-
     /** Persistent tags on an item the well holds up: since when, and the tick it was last held (it may touch two blocks at once). */
     private static final String HELD_SINCE = "endoverhaul_well_held", HELD_LAST = "endoverhaul_well_held_last";
 
@@ -49,7 +46,7 @@ public final class FirstWell {
         int hold = io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringHoldTicks();
         var data = item.getPersistentData();
         long now = level.getGameTime();
-        if (hold <= 0 || isAnswered(item) || !(item.getOwner() instanceof net.minecraft.world.entity.player.Player) || !exchanged(item.getItem())) {
+        if (hold <= 0 || isAnswered(item) || !(item.getOwner() instanceof net.minecraft.world.entity.player.Player) || !exchanged(level, pos, item)) {
             offer(level, pos, item);
             return;
         }
@@ -89,9 +86,10 @@ public final class FirstWell {
         }
     }
 
-    /** Whether the First have an answer to {@code stack} worth waiting for (living coral they recoil from at once). */
-    private static boolean exchanged(ItemStack stack) {
-        return stack.is(WELCOME) || stack.is(SMALL) || stack.is(ModFirst.ARCHITECTURAL_FRAGMENT.get())
+    /** Whether the First have an answer to {@code item} worth waiting for: what the well asks of its thrower, or a row of the table (living coral they recoil from at once). */
+    private static boolean exchanged(ServerLevel level, BlockPos pos, ItemEntity item) {
+        ItemStack stack = item.getItem();
+        return stack.is(WELCOME) || WellAskOffer.wants(level, io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.near(level, pos), item, level.getGameTime())
                 || Offerings.row(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), EndOverhaulConfig.offerings()) != null;
     }
 
@@ -124,96 +122,6 @@ public final class FirstWell {
             first = new java.util.ArrayList<>(first);
             for (TheFirst f : heart.first(level)) if (heart.keeper().equals(f.getUUID()) && f.watchingNow()) first.add(f);
         }
-        boolean xp = stack.is(net.minecraft.world.item.Items.EXPERIENCE_BOTTLE);
-        // A well that answered a Bottle o' Enchanting with First Liquid lately takes no more: they float back, unspent.
-        if (xp && heart != null && heart.bottleCooling(level.getGameTime())) {
-            floatOut(level, pos, item);
-            return;
-        }
-        // Coral and blooms: bleached coral is welcome (a domain died, their space came back); living coral or a
-        // Breathbloom, the domains' own life, makes them recoil. Neither has an exchange rate: no gift either way.
-        if (!first.isEmpty() && (stack.is(WELCOME) || stack.is(RECOIL))) {
-            boolean heardHere = heart == null || heart.heard(level.getGameTime(), first);
-            if (!heardHere) {
-                floatOut(level, pos, item);
-                return;
-            }
-            Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
-            if (stack.is(WELCOME)) {
-                gesture(first, pos);
-                io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
-                if (heart != null) heart.pleased(item.getOwner(), level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringRegard());
-                stack.shrink(1);
-                if (stack.isEmpty()) item.discard();
-                else {
-                    item.setItem(stack.copy());
-                    floatOut(level, pos, item);
-                }
-                if (heart != null) heart.welcomed(level.getGameTime());
-                level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.3, c.z, 6, 0.3, 0.2, 0.3, 0.02);
-                level.sendParticles(ParticleTypes.WHITE_ASH, c.x, c.y + 0.3, c.z, 12, 0.5, 0.3, 0.5, 0.0);
-                level.playSound(null, pos, ModSounds.WELL_ANSWER.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
-                first.stream().min(Comparator.comparingDouble(f -> f.distanceToSqr(c))).ifPresent(TheFirst::speak);
-            } else {
-                // They recoil: each draws back out of phase, the gift floats back, and the village is cool for a while.
-                for (TheFirst f : first) {
-                    f.playAction("flicker");
-                    Vec3 away = f.position().subtract(c).multiply(1, 0, 1);
-                    away = away.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : away.normalize();
-                    double x = f.getX() + away.x * 4, z = f.getZ() + away.z * 4;
-                    if (!io.github.rowena151.endoverhaul.domain.Domains.isActive(level, x, z)) f.phaseTo(x, f.getY(), z);
-                }
-                if (heart != null) heart.recoiled(level.getGameTime());
-                level.playSound(null, pos, ModSounds.THE_FIRST_RECOIL.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
-                floatOut(level, pos, item);
-            }
-            return;
-        }
-        if (!first.isEmpty() && stack.is(ModFirst.ARCHITECTURAL_FRAGMENT.get())) {
-            // A fragment of their own stone, given back: no price, the First warmer for a while, a rare trinket. A well
-            // takes only so many a day; the rest float back.
-            long now = level.getGameTime();
-            if (heart != null && (!heart.heard(now, first) || !heart.takeFragment(now))) {
-                floatOut(level, pos, item);
-                return;
-            }
-            Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
-            gesture(first, pos);
-            io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
-            if (heart != null) heart.pleased(item.getOwner(), level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringRegard());
-            take(level, pos, item, stack);
-            if (heart != null) heart.fragmentGiven(now);
-            Offerings.Response r = Offerings.fragment(level.random.nextDouble(), io.github.rowena151.endoverhaul.config.FirstConfig.fragmentTrinketChance());
-            giveOut(level, c, gift(r));
-            level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.3, c.z, 4, 0.3, 0.2, 0.3, 0.02);
-            level.playSound(null, pos, ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.6F, 1.1F);
-            if (r == Offerings.Response.TRINKET) level.playSound(null, pos, ModSounds.WELL_ANSWER.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-            return;
-        }
-        if (!first.isEmpty() && stack.is(SMALL)) {
-            // A small gift: no exchange rate, but the First are warmer for a while, and now and then a mote comes back.
-            if (heart != null && !heart.heard(level.getGameTime(), first)) {
-                floatOut(level, pos, item);
-                return;
-            }
-            Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
-            gesture(first, pos);
-            io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
-            if (heart != null) heart.pleased(item.getOwner(), level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringRegard());
-            take(level, pos, item, stack);
-            if (heart != null) heart.smallGift(level.getGameTime());
-            Offerings.Response r = Offerings.small(level.random.nextDouble(), io.github.rowena151.endoverhaul.config.FirstConfig.smallGiftMoteChance());
-            giveOut(level, c, gift(r));
-            level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.3, c.z, 4, 0.3, 0.2, 0.3, 0.02);
-            level.playSound(null, pos, ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.6F, 1.3F);
-            return;
-        }
-        boolean scale = stack.is(ModItems.DRAGON_SCALE.get());
-        // A well buries only so many Dragon Scales a day; the rest float back for tomorrow.
-        if (scale && !first.isEmpty() && heart != null && heart.heard(level.getGameTime(), first) && !heart.takeScale(level.getGameTime())) {
-            floatOut(level, pos, item);
-            return;
-        }
         boolean hoard = stack.is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL_ITEM.get());
         // A part-spent Hoard Crystal (drawn as a battery) is no offering: it floats back, so its XP isn't paid twice.
         if (hoard) {
@@ -224,6 +132,46 @@ public final class FirstWell {
                 return;
             }
         }
+        // What the well asks today comes first; an ask uses up none of the day's limits below.
+        if (heart != null && !first.isEmpty() && heart.heard(level.getGameTime(), first) && WellAskOffer.take(level, pos, heart, item, level.getGameTime())) return;
+        boolean xp = stack.is(net.minecraft.world.item.Items.EXPERIENCE_BOTTLE);
+        // A well that answered a Bottle o' Enchanting with First Liquid lately takes no more: they float back, unspent.
+        if (xp && heart != null && heart.bottleCooling(level.getGameTime())) {
+            floatOut(level, pos, item);
+            return;
+        }
+        // Coral and blooms: they bow to bleached coral (a domain died, their space came back) and recoil from living coral or a
+        // Breathbloom, the domains' own life. Neither is an exchange: it floats back.
+        if (!first.isEmpty() && (stack.is(WELCOME) || stack.is(RECOIL))) {
+            boolean heardHere = heart == null || heart.heard(level.getGameTime(), first);
+            boolean welcome = stack.is(WELCOME);
+            floatOut(level, pos, item);
+            if (!heardHere) return;
+            Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
+            if (welcome) {
+                gesture(first, pos);
+                level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.3, c.z, 6, 0.3, 0.2, 0.3, 0.02);
+                level.sendParticles(ParticleTypes.WHITE_ASH, c.x, c.y + 0.3, c.z, 12, 0.5, 0.3, 0.5, 0.0);
+                level.playSound(null, pos, ModSounds.WELL_ANSWER.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+                first.stream().min(Comparator.comparingDouble(f -> f.distanceToSqr(c))).ifPresent(TheFirst::speak);
+            } else {
+                for (TheFirst f : first) { // each draws back out of phase
+                    f.playAction("flicker");
+                    Vec3 away = f.position().subtract(c).multiply(1, 0, 1);
+                    away = away.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : away.normalize();
+                    double x = f.getX() + away.x * 4, z = f.getZ() + away.z * 4;
+                    if (!io.github.rowena151.endoverhaul.domain.Domains.isActive(level, x, z)) f.phaseTo(x, f.getY(), z);
+                }
+                level.playSound(null, pos, ModSounds.THE_FIRST_RECOIL.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+            }
+            return;
+        }
+        boolean scale = stack.is(ModItems.DRAGON_SCALE.get());
+        // A well buries only so many Dragon Scales a day; the rest float back for tomorrow.
+        if (scale && !first.isEmpty() && heart != null && heart.heard(level.getGameTime(), first) && !heart.takeScale(level.getGameTime())) {
+            floatOut(level, pos, item);
+            return;
+        }
         // A well drinks only so many Hoard Crystals and Shelf Crystal Clusters a day (both can be made from XP: steeped
         // End Stone, buds grown in a fed Drift field); the rest float back for tomorrow. Bottles o' Enchanting have
         // their own cooldown (first.bottleCooldownTicks); this closes the same loop for the crystals.
@@ -233,10 +181,9 @@ public final class FirstWell {
             floatOut(level, pos, item);
             return;
         }
-        double g = generosityFor(level, heart, item);
-        // With a Wellkeeper, offerings count only while it is at the well, and never while the well mourns one.
+        // Any of the First near will do; a well that mourns its Wellkeeper answers nothing.
         boolean heard = !first.isEmpty() && (heart == null || heart.heard(level.getGameTime(), first));
-        Offerings.Response r = Offerings.respond(id, level.random.nextDouble(), level.random.nextDouble(), g, heard,
+        Offerings.Response r = Offerings.respond(id, level.random.nextDouble(), level.random.nextDouble(), heard,
                 EndOverhaulConfig.offerings(), io.github.rowena151.endoverhaul.config.FirstConfig.endOdds());
         Vec3 centre = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
         if (xp && r == Offerings.Response.FIRST_LIQUID && heart != null) heart.bottleAnswered(level.getGameTime());
@@ -267,24 +214,6 @@ public final class FirstWell {
         }
     }
 
-    /**
-     * How kind the First at a well are to this offering: the hour and moon, the well's drains, mood and motes, an Elder,
-     * small gifts, horns, note blocks and a jukebox lately heard, an Aberrant laid to rest, a vigil being held, how they
-     * regard the player who threw it ({@link Regard}), and a First Trinket that player carries. Unclamped ({@link Offerings#respond} clamps).
-     */
-    public static double generosityFor(ServerLevel level, @javax.annotation.Nullable io.github.rowena151.endoverhaul.block.WellHeartBlockEntity heart, ItemEntity item) {
-        return generosity(level) - (heart == null ? 0 : heart.drains() * EndOverhaulConfig.wellDrainGenerosity())
-                + (heart == null ? 0 : heart.mood(level.getGameTime()))
-                + (heart == null ? 0 : heart.moteGenerosity(level.getGameTime()))
-                + (heart != null && heart.hasElder(level) ? EndOverhaulConfig.elderGenerosity() : 0) // an Elder: one step kinder
-                + (heart == null ? 0 : heart.tableGenerosity(level.getGameTime())) // small gifts, horns, notes, a jukebox, an Aberrant laid to rest
-                + (heart == null ? 0 : Offerings.ageGenerosity(heart.age(level), io.github.rowena151.endoverhaul.config.WellAgeConfig.oldGenerosity())) // an old well
-                + (heart != null && FirstDays.phase(level, heart.getBlockPos()) == FirstDay.Phase.VIGIL ? io.github.rowena151.endoverhaul.config.FirstDaysConfig.vigilGenerosity() : 0)
-                + (heart != null && item.getOwner() instanceof net.minecraft.world.entity.player.Player by // how they hold the one who threw it
-                        ? io.github.rowena151.endoverhaul.config.FirstDaysConfig.generosity(heart.regard(by.getUUID(), level.getGameTime())) : 0)
-                + (item.getOwner() instanceof net.minecraft.world.entity.player.Player thrower && carriesTrinket(thrower) ? EndOverhaulConfig.trinketGenerosity() : 0);
-    }
-
     /** What the well gives for an answer. The anchor comes uncharged. */
     public static ItemStack gift(Offerings.Response r) {
         return switch (r) {
@@ -300,26 +229,14 @@ public final class FirstWell {
         };
     }
 
-    /**
-     * How kind the First are now, in [-1, 1]: kinder at night and under a full moon (the Overworld's sky; the End has
-     * none of its own). Horns, music, gifts and a drained well are the well's own terms ({@link #generosityFor}).
-     */
-    public static double generosity(ServerLevel level) {
-        ServerLevel ow = level.getServer().overworld();
-        long t = ow.getDayTime() % 24000L;
-        double g = (t >= 13000 && t < 23000) ? EndOverhaulConfig.firstNightGenerosity() : 0;
-        g += (ow.getMoonBrightness() - 0.5) * 2 * EndOverhaulConfig.firstMoonGenerosity();
-        return Math.max(-1, Math.min(1, g));
-    }
-
-    /** A First Trinket anywhere in a player's inventory: the First are kinder to their offerings (a keepsake of a rite they shared). */
-    public static boolean carriesTrinket(net.minecraft.world.entity.player.Player p) {
-        return p.getInventory().hasAnyMatching(s -> s.is(ModFirst.FIRST_TRINKET.get()));
-    }
-
     /** One of the stack is taken; the rest floats back. */
     private static void take(ServerLevel level, BlockPos pos, ItemEntity item, ItemStack stack) {
-        stack.shrink(1);
+        take(level, pos, item, stack, 1);
+    }
+
+    /** {@code n} of the stack are taken; the rest floats back. */
+    static void take(ServerLevel level, BlockPos pos, ItemEntity item, ItemStack stack, int n) {
+        stack.shrink(n);
         if (stack.isEmpty()) item.discard();
         else {
             item.setItem(stack.copy());
@@ -328,7 +245,7 @@ public final class FirstWell {
     }
 
     /** The well's answer rises out of it (nothing for an empty stack), never to be offered again. */
-    private static void giveOut(ServerLevel level, Vec3 centre, ItemStack gift) {
+    static void giveOut(ServerLevel level, Vec3 centre, ItemStack gift) {
         if (gift.isEmpty()) return;
         ItemEntity out = new ItemEntity(level, centre.x, centre.y + 0.4, centre.z, gift);
         answered(out);
@@ -346,7 +263,7 @@ public final class FirstWell {
     }
 
     /** Up and out over the rim. */
-    private static void floatOut(ServerLevel level, BlockPos pos, ItemEntity item) {
+    static void floatOut(ServerLevel level, BlockPos pos, ItemEntity item) {
         boolean first = !isAnswered(item); // the splash once per answer, not at every re-launch of a stuck item
         answered(item);
         if (item.getDeltaMovement().y > 0.05) return;

@@ -8,7 +8,6 @@ import io.github.rowena151.endoverhaul.fluid.VoidTearsBlock;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.patchbiome.SporePuffBlock;
 import io.github.rowena151.endoverhaul.skylayer.SkySolid;
-import io.github.rowena151.endoverhaul.tear.DimensionalTearBlock;
 import io.github.rowena151.endoverhaul.under.TearspoutBlock;
 import io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource;
 import java.util.ArrayList;
@@ -356,7 +355,7 @@ public final class Landing {
     /** What hurts, holds, throws or carries off whoever arrives in it or on it. */
     private static boolean harmful(BlockState s) {
         Block b = s.getBlock();
-        if (b instanceof Portal || b instanceof RiftGateBlock || b instanceof VoidWellBlock || b instanceof DimensionalTearBlock
+        if (b instanceof Portal || b instanceof RiftGateBlock || b instanceof VoidWellBlock
                 || b instanceof TearspoutBlock || b instanceof VoidTearsBlock || b instanceof SporePuffBlock) return true;
         return s.is(BlockTags.FIRE) || s.is(BlockTags.CAMPFIRES) || s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.CACTUS) || s.is(Blocks.LAVA)
                 || s.is(Blocks.SWEET_BERRY_BUSH) || s.is(Blocks.WITHER_ROSE) || s.is(Blocks.POWDER_SNOW) || s.is(Blocks.COBWEB);

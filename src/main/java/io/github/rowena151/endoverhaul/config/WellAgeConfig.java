@@ -17,7 +17,7 @@ public final class WellAgeConfig {
     private WellAgeConfig() {}
 
     private static ModConfigSpec.BooleanValue ON, PLINTH;
-    private static ModConfigSpec.DoubleValue BORDER_PAST, OLD_PAST, JITTER, RIM_LOSS, PAVING, SCULK, OLD_GENEROSITY, BORDER_REFILL;
+    private static ModConfigSpec.DoubleValue BORDER_PAST, OLD_PAST, JITTER, RIM_LOSS, PAVING, SCULK, BORDER_REFILL;
     private static ModConfigSpec.IntValue RUBBLE_MIN, RUBBLE_MAX, COLUMNS_MIN, COLUMNS_MAX, COLUMN_R_MIN,
             COLUMN_R_MAX, VAULT_R;
     private static ModConfigSpec.ConfigValue<String> LOOT;
@@ -47,7 +47,6 @@ public final class WellAgeConfig {
         VAULT_R = b.comment("An old well's reliquary niche (its Cracked Vault) stands this many blocks from its Heart.").defineInRange("oldVaultRadius", 10, 6, 12);
         LOOT = b.comment("Loot table of an old well's Cracked Vault (opens once for each player; empty: no vault).")
                 .define("oldVaultLoot", "endoverhaul:vault/first_well_old", o -> o instanceof String s && (s.isEmpty() || ResourceLocation.tryParse(s) != null));
-        OLD_GENEROSITY = b.comment("Added to the First's generosity for an offering at an old well (one step kinder).").defineInRange("oldGenerosity", 0.1, -1.0, 1.0);
         BORDER_REFILL = b.comment("A border well's refill time, as a multiple of first.wellRefillTicks (1: as any well; more: a failing well is slower).")
                 .defineInRange("borderRefillFactor", 1.0, 0.1, 10.0);
         b.pop();
@@ -85,7 +84,6 @@ public final class WellAgeConfig {
     public static int oldColumnRadiusMin() { return Math.min(get(COLUMN_R_MIN, 11), get(COLUMN_R_MAX, 12)); }
     public static int oldColumnRadiusMax() { return Math.max(get(COLUMN_R_MIN, 11), get(COLUMN_R_MAX, 12)); }
     public static int oldVaultRadius() { return get(VAULT_R, 10); }
-    public static double oldGenerosity() { return get(OLD_GENEROSITY, 0.1); }
     public static double borderRefillFactor() { return get(BORDER_REFILL, 1.0); }
 
     /** The old well vault's loot table, or null for no vault. */

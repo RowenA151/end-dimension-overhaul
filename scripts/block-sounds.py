@@ -86,8 +86,6 @@ blocks("stormglass", [("window_break", 0.8, 0.7, 0.3, 0), ("sing_glass", 0.8, 0.
        [("glass_pane_b", 1.6, 0.7, 0.2, 0), ("beaker", 0.65, 0.35, 0.18, 0)], (-21, -26), (9000, 6500), 100)
 blocks("lattice_glass", [("glass_pane_a", 0.8, 0.9, 0.5, 0), ("window_break", 0.6, 0.5, 0.35, 0.01), ("wine_glass", 0.6, 0.3, 0.6, 0)],
        [("glass_pane_a", 0.9, 0.8, 0.3, 0), ("glass_pane_b", 1.1, 0.5, 0.2, 0)], (-21, -25.5), (8000, 5500), 50)
-blocks("dimensional_tear", [("sing_glass", 0.55, 0.7, 0.7, 0), ("cloth_rip", 0.8, 0.7, 0.35, 0)],
-       [("sing_glass", 0.7, 0.8, 0.35, 0), ("cloth_rip", 0.7, 0.3, 0.14, 0)], (-23, -27), (7000, 5000), 100)
 blocks("mote_light", [("tiny_chimes_b", 1.2, 0.8, 0.5, 0), ("wine_knock", 2.0, 0.4, 0.15, 0)],
        [("wine_knock", 1.9, 0.7, 0.15, 0), ("tiny_chimes_b", 1.3, 0.3, 0.3, 0.01)], (-25, -29), (12000, 9000), 300)
 blocks("void_froglight", [("slime", 0.9, 0.8, 0.26, 0), ("wet_glass", 0.7, 0.35, 0.3, 0), ("foam_cup", 0.8, 0.35, 0.2, 0.02)],

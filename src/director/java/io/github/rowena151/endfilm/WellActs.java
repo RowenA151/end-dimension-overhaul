@@ -38,7 +38,7 @@ final class WellActs {
     /**
      * {@code well}: the well whose Heart is at {@code pos} is full, and the First about it are its own, the Wellkeeper among them its keeper;
      * {@code throw}: {@code item} flies from the actor's hand to {@code to}, thrown by a player, so that a well takes it for an offering;
-     * {@code asked}: the actor holds what that well's Wellkeeper asks for today, {@code answer}: and hands all of it over;
+     * {@code asked}: the actor holds what that well's Wellkeeper asks for today, {@code answer}: and gives all of it;
      * {@code swallow}: the well has taken the actor (its liquid gone with them), {@code surface}: the actor comes out beside one.
      */
     static void act(ServerLevel level, Understudy u, String does, JsonObject o) {
@@ -85,9 +85,9 @@ final class WellActs {
                 u.swing(InteractionHand.MAIN_HAND, true);
                 u.setItemSlot(EquipmentSlot.MAINHAND, net.minecraft.world.item.ItemStack.EMPTY);
                 try {
-                    var m = WellAskOffer.class.getDeclaredMethod("answer", ServerLevel.class, TheFirst.class, WellHeartBlockEntity.class, Player.class, long.class);
+                    var m = WellAskOffer.class.getDeclaredMethod("answer", ServerLevel.class, TheFirst.class, WellHeartBlockEntity.class, Player.class, long.class, BlockPos.class);
                     m.setAccessible(true);
-                    m.invoke(null, level, keeper, heart, u, level.getGameTime());
+                    m.invoke(null, level, keeper, heart, u, level.getGameTime(), pos.north());
                 } catch (ReflectiveOperationException e) {
                     throw new IllegalStateException(e);
                 }

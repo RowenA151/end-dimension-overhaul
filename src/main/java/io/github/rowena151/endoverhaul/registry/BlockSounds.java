@@ -46,7 +46,6 @@ public final class BlockSounds {
         set(ModSounds.DRAGON_SLOUGH, "dragon_slough", "slough_tatters");
         set(ModSounds.STORMGLASS, "stormglass", "fixed_star");
         set(ModSounds.LATTICE_GLASS, "threshold_frame", "threshold_portal", "dead_portal", "stray_door");
-        set(ModSounds.DIMENSIONAL_TEAR, "dimensional_tear");
         set(ModSounds.VOID_FROGLIGHT, "violet_void_froglight", "teal_void_froglight", "pale_void_froglight");
         set(ModSounds.CHORUS_LITTER_BRICKS, "chorus_litter_brick*", "stable_chorus_litter_brick*", "unstable_chorus_litter_brick*");
         set(ModSounds.CHORUS_LITTER_BLOCK, "chorus_litter_block", "stable_chorus_litter_block", "unstable_chorus_litter_block", "chorus_bale");
