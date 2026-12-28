@@ -182,15 +182,17 @@ public final class YokedGameTests {
         });
     }
 
-    /** Struck, it draws itself in, and then a blow is worth less; it never strikes back. */
+    /** Badly hurt it draws itself in, and then a blow is worth less; it no longer means to fight. */
     @GameTest(template = "empty27", batch = "yoked", timeoutTicks = 200)
-    public static void aStruckYokedDrawsItselfIn(GameTestHelper h) {
+    public static void aBadlyHurtYokedDrawsItselfIn(GameTestHelper h) {
         floor(h);
         Yoked y = yoked(h);
         var husk = h.spawn(EntityType.HUSK, new BlockPos(8, 2, 12));
         husk.setNoAi(true);
+        y.setHealth((float) (YokedConfig.hunkerBelow() * y.getMaxHealth()) + 5);
+        float whole = y.getHealth();
         y.hurt(h.getLevel().damageSources().mobAttack(husk), 10);
-        float first = y.getMaxHealth() - y.getHealth(), left = y.getHealth();
+        float first = whole - y.getHealth();
         h.assertTrue(y.isHunkered() && y.getTarget() == null, "it does not draw itself in, or means to fight");
         h.runAfterDelay(25, () -> {
             float before = y.getHealth();
@@ -200,6 +202,68 @@ public final class YokedGameTests {
         });
         h.runAfterDelay(30 + YokedConfig.hunkerTicks(), () -> {
             h.assertFalse(y.isHunkered(), "it never gets up again");
+            h.succeed();
+        });
+    }
+
+    /** Struck in its irons, it swings its load at whoever did it and throws them back with a stamp, and stays on its chain. */
+    @GameTest(template = "empty27", batch = "yoked", timeoutTicks = 400)
+    public static void aYokedInIronsHitsBackAsFarAsItsChainLetsIt(GameTestHelper h) {
+        floor(h);
+        Yoked y = yoked(h);
+        Vec3 home = y.position();
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(8.5, 2, 12));
+        p.setHealth(p.getMaxHealth());
+        y.hurt(h.getLevel().damageSources().playerAttack(p), 2);
+        h.assertTrue(y.getTarget() == p && !y.isHunkered(), "struck in its irons it lets it be");
+        float[] most = {0};
+        double[] far = {0};
+        h.onEachTick(() -> {
+            most[0] = Math.max(most[0], p.getMaxHealth() - p.getHealth());
+            far[0] = Math.max(far[0], y.position().distanceTo(home));
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(most[0] >= 4, "it has taken " + most[0] + " health off whoever struck it");
+            h.assertTrue(far[0] <= YokedConfig.chainLength() + 3, "it went " + far[0] + " blocks on a chain of " + YokedConfig.chainLength());
+        });
+    }
+
+    /** Out of its reach it does nothing about it, and after a while it has forgotten. */
+    @GameTest(template = "empty27", batch = "yoked", timeoutTicks = 400)
+    public static void aYokedDoesNotFollowOffItsChainAndCalmsDown(GameTestHelper h) {
+        floor(h);
+        Yoked y = yoked(h);
+        Vec3 home = y.position();
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(24.5, 2, 24.5));
+        y.hurt(h.getLevel().damageSources().playerAttack(p), 2);
+        h.assertTrue(y.getTarget() == p, "it does not mind being shot at");
+        h.runAfterDelay(YokedConfig.angerTicks() + 20, () -> {
+            h.assertTrue(y.getTarget() == null, "it never forgives");
+            h.assertTrue(y.position().distanceTo(home) <= YokedConfig.chainLength() + 1.5, "it broke its chain to get at someone");
+            h.assertTrue(p.getHealth() == p.getMaxHealth(), "it hurt someone out of its reach");
+            h.succeed();
+        });
+    }
+
+    /** Its irons broken while it is angry with you, it is your friend all the same, and no blow of anybody's makes it fight again. */
+    @GameTest(template = "empty27", batch = "yoked", timeoutTicks = 260)
+    public static void aFreedYokedNeverTurnsOnAnyone(GameTestHelper h) {
+        floor(h);
+        Yoked y = yoked(h);
+        ServerPlayer p = TestPlayers.survivor(h, new Vec3(8.5, 2, 12)), other = TestPlayers.survivor(h, new Vec3(12, 2, 8.5));
+        y.hurt(h.getLevel().damageSources().playerAttack(p), 2);
+        h.assertTrue(y.getTarget() == p, "struck in its irons it lets it be");
+        y.open(p);
+        h.assertTrue(y.getTarget() == null, "freed, it is still after whoever freed it");
+        y.setTarget(p);
+        h.assertTrue(y.getTarget() == null && !y.canAttack(p), "something can turn it on its friend");
+        h.runAfterDelay(140, () -> {
+            y.hurt(h.getLevel().damageSources().playerAttack(p), 2);
+            y.hurt(h.getLevel().damageSources().playerAttack(other), 2);
+            h.assertTrue(y.getTarget() == null && y.isHunkered(), "a free one struck means to fight, or does not draw itself in");
+        });
+        h.runAfterDelay(240, () -> {
+            h.assertTrue(p.getHealth() == p.getMaxHealth() && other.getHealth() == other.getMaxHealth(), "a free one hurt somebody");
             h.succeed();
         });
     }

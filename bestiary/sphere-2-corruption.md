@@ -133,13 +133,14 @@ _Creature (a First set rigid) · Hostile, not a boss · **Built** (2026-12-19)_ 
 
 **Habitat.** One in the tallest tower of each living Domain End City, placed with the top vault and saved with the city. Decaying cities have none. Never made, only found.
 
-**Field notes.** Walks its upper floors on a slow round, tends fallen purpur, stops at the windows. Ignores players in the streets and lower floors; turns on one who comes onto its floors or opens anything in its tower, and never leaves the tower. Shulkers do not hurt it; Endermen keep off its floor.
+**Field notes.** Asleep by its vault; now and then it makes a slow round of its room, tends fallen purpur, stops at a window. Wakes, and takes a moment to, when a player enters its room, strikes it or tries its vault. Never leaves the tower. Shulkers do not hurt it; Endermen keep off its floor.
 
 **Behaviours**
 - Watched (a crosshair on it within 32 blocks): slow, plates shut, takes 30% damage.
 - Unwatched: its plates glow, it blinks beside you limbs first, stands open for 1.5 s taking full damage, then swings.
 - Pinned, or in a Pinstone field: never blinks, never opens.
-- Heals while whoever is hurting it is off its floors or out of its reach.
+- Heals nothing in a fight; mends once its room has been empty for ten seconds.
+- Killed, its plates drop one by one with violet light out of the gaps, it kneels and breaks apart, and the plates lie there a while.
 - When its domain dies its plates fall over the city's ten days of decay, and it walks out as a Peeled.
 
 | Input | Response |
@@ -168,7 +169,7 @@ _Creature (an Enderman come to rest) · Neutral · **Built** (2026-12-22)_ — A
 - Pays players no mind, stares included.
 - Remembers city blocks broken near it, and puts them back.
 - Struck, it turns on you with every other one in earshot: a shove, and a slow two-fisted slam that cracks the floor before it.
-- Never leaves its part of the city.
+- Angry, it comes up to 32 blocks from its place, a little faster than you walk, until 20 seconds after your last blow.
 - Its domain's dragon dies: the irons fall off, and it is free.
 
 | Input | Response |
@@ -230,7 +231,7 @@ _Creature (a crab of the deep) · Neutral · **Built** (2026-12-22)_ — A crab 
 | Found by a wolf | Tugged at like any bone, until it gets up and clacks |
 
 ## The Yoked
-_Creature (Enderman-kin, bent to a beast of burden) · Passive · **Built** (2026-12-22)_ — It carried the End Cities' stone up the towers, block by block, until it went down on all fours and stayed there.
+_Creature (Enderman-kin, bent to a beast of burden) · Neutral in its irons, passive once free · **Built** (2026-12-22)_ — It carried the End Cities' stone up the towers, block by block, until it went down on all fours and stayed there.
 
 **Look.** As big as a wagon. A hump of shoulders, ribs showing, big pale hands for forefeet. A yoke of its own bone has grown out over its neck with a basket on either end. Muzzle, leash and four shackles of iron; a stack of purpur strapped on its back.
 
@@ -242,7 +243,8 @@ _Creature (Enderman-kin, bent to a beast of burden) · Passive · **Built** (202
 - Follows whoever breaks its irons and carries what they give it.
 - Picks up what lies about if it already carries some.
 - Kneels beside a chest and puts its whole load away.
-- Never fights: struck, it draws itself in under its load.
+- Struck in its irons, it swings its load at whoever did it, or stamps and throws them back, as far as its chain reaches. Badly hurt, it draws itself in under its load.
+- Free, it never fights: struck, it draws itself in.
 
 | Input | Response |
 | --- | --- |

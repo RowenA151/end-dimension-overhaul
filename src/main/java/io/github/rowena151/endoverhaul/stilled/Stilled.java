@@ -53,6 +53,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -83,7 +85,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>
  * It pays no one any mind. Break a city block near it and it remembers, and in a while comes to put it back. Strike it
  * and it, and every other within {@code stilled.rouseRange}, puts its load down and turns on you: a shove, and a slam of
- * both chained fists, hauled up overhead first, that cracks the floor where it falls. It never follows far out of its rooms.
+ * both chained fists, hauled up overhead first, that cracks the floor where it falls. Angry it is quicker on its feet, and it comes
+ * after you for {@code stilled.angerTicks} after your last blow, but never further than {@code stilled.chaseRange} from its place.
  * <p>
  * The day its domain's dragon dies its irons fall off. It stands up straight, looks at its hands, then at the sky. A
  * free one owes nobody anything, but it can be led; wherever you let it off its lead it stays, and makes any crumbled
@@ -98,6 +101,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
     /** Which irons it still wears, a bit each by {@link CastOff.Part}. */
     private static final EntityDataAccessor<Byte> WORN = SynchedEntityData.defineId(Stilled.class, EntityDataSerializers.BYTE);
     private static final byte ALL_WORN = 0b1111;
+    private static final ResourceLocation ANGRY = EndOverhaul.id("stilled_angry");
     /** When each falls once it is freed, in ticks from then: before it lifts its hands to look at them. */
     private static final int[] FALLS = {2, 9, 16, 23};
     private static final EntityDataAccessor<Boolean> CARRYING = SynchedEntityData.defineId(Stilled.class, EntityDataSerializers.BOOLEAN);
@@ -145,6 +149,8 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
     private final BlockPos[] cracked = new BlockPos[CRACKS];
     private int cracksLeft;
     private long restUntil;
+    /** Ticks for which it is still angry with its target. */
+    private int angerLeft;
     private final FolkCompany company = new FolkCompany(this);
     /** Whether it is about its work. */
     private boolean working;
@@ -158,6 +164,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
             getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(StilledConfig.movementSpeed());
             getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(StilledConfig.attackDamage());
             getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(StilledConfig.attackKnockback());
+            getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(Math.max(24, StilledConfig.chaseRange() + 8)); // it has to find its way that far
             setHealth(getMaxHealth());
         }
     }
@@ -285,7 +292,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
     /** Whether something (a boat, a gate) has carried it off from its place, further than it goes by itself. */
     private boolean carriedOff() {
         if (home == null) return false;
-        double r = 2 * (StilledConfig.homeRadius() + StilledConfig.chaseBeyond());
+        double r = 2 * StilledConfig.chaseRange();
         return level().dimension() != homeDimension || home.distSqr(blockPosition()) > r * r;
     }
 
@@ -314,7 +321,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
     @Override
     public boolean isWithinRestriction(BlockPos pos) {
         if (getTarget() == null || home == null || carriedOff()) return super.isWithinRestriction(pos);
-        double r = StilledConfig.homeRadius() + StilledConfig.chaseBeyond();
+        double r = StilledConfig.chaseRange();
         return home.distSqr(pos) < r * r;
     }
 
@@ -330,7 +337,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
         if (cracksLeft > 0 && --cracksLeft == 0) healCracks(sl);
         led();
         LivingEntity t = getTarget();
-        if (t != null && (!t.isAlive() || t.isRemoved() || t.level() != sl || !canAttack(t) || !isWithinRestrictionInAnger(t.blockPosition()))) setTarget(null);
+        if (t != null && (!t.isAlive() || t.isRemoved() || t.level() != sl || !canAttack(t) || !isWithinRestrictionInAnger(t.blockPosition()) || calmsDown())) setTarget(null);
         if (!isFree() && (tickCount + getId()) % StilledConfig.checkTicks() == 0 && !held(sl)) release(sl);
     }
 
@@ -520,6 +527,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
             if (!WindUp.of(this)) playAction(isCarrying() ? "load_hurt" : isFree() ? "free_hurt" : "hurt");
             if (source.getEntity() instanceof LivingEntity a && !(a instanceof Stilled) && canAttack(a)) {
                 if (getTarget() == null || a instanceof Player && getTarget() instanceof Mob) setTarget(a); // you before any creature
+                if (getTarget() == a) angerLeft = StilledConfig.angerTicks();
                 if (!getTags().contains(TrialCoreBlockEntity.MOB_TAG)) rouse(sl, a); // one fought in a trial brings no others down from the city
             }
         }
@@ -542,12 +550,29 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
     @Override
     public void setTarget(@Nullable LivingEntity target) {
         if (target != null && (freedLeft > 0 || !isWithinRestrictionInAnger(target.blockPosition()))) return;
+        LivingEntity before = getTarget();
         super.setTarget(target);
-        if (target != null && isCarrying() && !level().isClientSide) dropLoad();
+        if (level().isClientSide) return;
+        if (getTarget() != null && getTarget() != before) angerLeft = StilledConfig.angerTicks();
+        hurry(getTarget() != null);
+        if (target != null && isCarrying()) dropLoad();
+    }
+
+    /** Whether it has had enough. One fought in a trial never has. */
+    private boolean calmsDown() {
+        return !getTags().contains(TrialCoreBlockEntity.MOB_TAG) && --angerLeft <= 0;
+    }
+
+    /** Anger puts some life in its legs. */
+    private void hurry(boolean angry) {
+        AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null || speed.hasModifier(ANGRY) == angry) return;
+        if (angry) speed.addTransientModifier(new AttributeModifier(ANGRY, StilledConfig.angrySpeed() - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        else speed.removeModifier(ANGRY);
     }
 
     private boolean isWithinRestrictionInAnger(BlockPos at) {
-        double r = StilledConfig.homeRadius() + StilledConfig.chaseBeyond();
+        double r = StilledConfig.chaseRange();
         return home == null || carriedOff() || home.distSqr(at) < r * r;
     }
 
