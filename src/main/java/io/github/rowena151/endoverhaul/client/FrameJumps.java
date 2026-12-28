@@ -61,18 +61,26 @@ final class FrameJumps {
         });
     }
 
-    private static void move(ClientTickEvent.Pre e) {
+    private static void move(ClientTickEvent.Post e) {
         var player = Minecraft.getInstance().player;
         if (tick < 0 || player == null) return;
-        View v = from.toward(to, Math.clamp((tick - REST) / (double) FLIGHT, 0, 1));
-        double feet = v.y - player.getEyeHeight();
+        View was = at(tick - 1), v = at(tick);
         player.setDeltaMovement(0, 0, 0);
-        if (tick == 0) player.moveTo(v.x, feet, v.z, (float) v.yaw, (float) v.pitch);
-        else player.setPos(v.x, feet, v.z);
+        player.moveTo(v.x, v.y - player.getEyeHeight(), v.z, (float) v.yaw, (float) v.pitch);
+        // after the tick, with where it was a tick ago: the frames until the next one lie evenly between the two
+        player.xo = player.xOld = was.x;
+        player.yo = player.yOld = was.y - player.getEyeHeight();
+        player.zo = player.zOld = was.z;
+        player.yRotO = (float) was.yaw;
+        player.xRotO = (float) was.pitch;
         if (++tick > REST + FLIGHT) {
             tick = -1;
             report();
         }
+    }
+
+    private static View at(int tick) {
+        return from.toward(to, Math.clamp((tick - REST) / (double) FLIGHT, 0, 1));
     }
 
     private static void look(RenderLevelStageEvent e) {
