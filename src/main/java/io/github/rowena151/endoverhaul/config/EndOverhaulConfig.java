@@ -1187,7 +1187,7 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("The First and their wells (docs/07).").push("first");
-        OFFER_BOTTLE = b.comment("Chance a Bottle o' Enchanting brings First Liquid rather than nothing.").defineInRange("bottleChance", 0.25, 0.0, 1.0);
+        OFFER_BOTTLE = b.comment("Chance a Bottle o' Enchanting brings First Liquid besides the Glass Bottle it always leaves.").defineInRange("bottleChance", 0.25, 0.0, 1.0);
         FIRST_SCULK_GROUND = b.comment("Of the sculk a First leaves, the share that turns End Stone to Sculk rather than a vein.").defineInRange("sculkGroundShare", 0.3, 0.0, 1.0);
         SCULK_RECEDE = b.comment("Chance per random tick that a sculk vein inside a resummoned domain loses one face (the First Margin recedes; 1 = every tick).").defineInRange("sculkRecedeChance", 1.0, 0.0, 1.0);
         FIRST_REACH_SPEED = b.comment("Speed multiplier through the reach of a stride.").defineInRange("reachSpeed", 0.3, 0.01, 10.0);
@@ -1227,7 +1227,7 @@ public final class EndOverhaulConfig {
         FIRST_OFFER_RADIUS = b.comment("A well answers only with a First this close.").defineInRange("offerRadius", 24, 1, 128);
         FIRST_BOTTLE_COOLDOWN = b.comment("Ticks a well refuses Bottles o' Enchanting after one has been answered with First Liquid (refused bottles float back): XP farms can't make First Liquid without limit. 0 turns it off.").defineInRange("bottleCooldownTicks", 24000, 0, 7200000);
         FIRST_MOURN = b.comment("Ticks the First stand mourning after an Echo Shard is offered.").defineInRange("mournTicks", 200, 1, 24000);
-        OFFER_NOTHING = b.comment("Chance an accepted offering brings nothing back.").defineInRange("nothingChance", 0.05, 0.0, 1.0);
+        OFFER_NOTHING = b.comment("Chance an accepted offering brings no gift (an Eye of Ender still leaves its Ender Pearl, a Bottle o' Enchanting its Glass Bottle).").defineInRange("nothingChance", 0.05, 0.0, 1.0);
         OFFER_SOMETIMES = b.comment("Chance of an offering's rarer answer.").defineInRange("sometimesChance", 0.2, 0.0, 1.0);
         WELLKEEPER_RADIUS = b.comment("A Wellkeeper keeps within this many blocks of its well.").defineInRange("wellkeeperRadius", 5, 1, 128);
         KEEPER_QUIET = b.comment("Ticks a well stays quiet (offerings float back) after its Wellkeeper dies or turns Aberrant, before another First takes the role.")

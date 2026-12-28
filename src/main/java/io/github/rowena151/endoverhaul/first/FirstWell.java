@@ -205,6 +205,7 @@ public final class FirstWell {
                 take(level, pos, item, stack);
                 ItemStack gift = gift(r);
                 giveOut(level, centre, gift, item.getOwner());
+                giveOut(level, centre, leftover(id), item.getOwner());
                 io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.shine(level, pos);
                 level.sendParticles(ParticleTypes.SCULK_SOUL, centre.x, centre.y + 0.3, centre.z, 10, 0.3, 0.2, 0.3, 0.02);
                 level.playSound(null, pos, gift.isEmpty() ? ModSounds.WELL_STIR.get() : ModSounds.WELL_ANSWER.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -215,6 +216,18 @@ public final class FirstWell {
                 });
             }
         }
+    }
+
+    /**
+     * What is left of an offering once the First have drunk what was in it, given back whatever the answer (Rowen, 2026-12-28): the
+     * two they usually answer with nothing are never given for nothing.
+     */
+    private static ItemStack leftover(String offered) {
+        return switch (offered) {
+            case "minecraft:ender_eye" -> new ItemStack(net.minecraft.world.item.Items.ENDER_PEARL);
+            case "minecraft:experience_bottle" -> new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE);
+            default -> ItemStack.EMPTY;
+        };
     }
 
     /** What the well gives for an answer. The anchor comes uncharged. */
