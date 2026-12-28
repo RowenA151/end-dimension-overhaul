@@ -904,11 +904,9 @@ public final class ClientTour {
             theEnd.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.dragon.ClusterDragon.class), d -> true, dragons);
             if (!dragons.isEmpty()) dragons.get(0).restNow();
         }));
-        // Its hit boxes over it (the Sovereign, then as a Ragwing): on its perch from the side and from in front, and in the air.
+        // Its hit boxes over it (the Sovereign, then as a Ragwing) in the air; on its feet: scripts/film.sh dragonblows, the takes called boxes.
         for (boolean wild : new boolean[] {false, true}) {
             String who = wild ? "ragwing" : "sovereign";
-            STOPS.add(new Stop("dragon-boxes-" + who + "-perched", List.of(), 100, () -> boxView(perch, -13, 2, -3, true, wild)));
-            STOPS.add(new Stop("dragon-boxes-" + who + "-front", List.of(), 60, () -> boxView(perch, -7, 2, -12, true, wild)));
             STOPS.add(new Stop("dragon-boxes-" + who + "-air", List.of(), 80, () -> boxView(perch, -18, 0, 0, false, wild)));
         }
         STOPS.add(new Stop("dragon-boxes-done", List.of(), 5, () -> Minecraft.getInstance().getEntityRenderDispatcher().setRenderHitBoxes(false)));

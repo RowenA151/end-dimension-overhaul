@@ -30,9 +30,11 @@ class DragonBoxesTest {
     private static final double MOST = 1.1;
     private static final List<Part> HIT = List.of(Part.HEAD, Part.NECK, Part.BODY, Part.FORE_RIGHT, Part.FORE_LEFT, Part.HIND_RIGHT, Part.HIND_LEFT);
     /** Stances that play a clip once: how long, and measured all the way through. */
-    private static final Map<Stance, Float> ONCE = new EnumMap<>(Map.ofEntries(Map.entry(Stance.LAND, 2.6F), Map.entry(Stance.TAKEOFF, 3.4F), Map.entry(Stance.WAKE, 3.4F), Map.entry(Stance.REST, 4.8F), Map.entry(Stance.CRASH, 2.0F), Map.entry(Stance.REBORN, 4.0F), Map.entry(Stance.BREATH, 3.6F), Map.entry(Stance.ROAR, 2.6F), Map.entry(Stance.HANG, 2.0F), Map.entry(Stance.FLY, 1.6F)));
+    private static final Map<Stance, Float> ONCE = new EnumMap<>(Map.ofEntries(Map.entry(Stance.LAND, 2.6F), Map.entry(Stance.TAKEOFF, 3.4F), Map.entry(Stance.WAKE, 3.4F), Map.entry(Stance.REST, 4.8F), Map.entry(Stance.CRASH, 2.0F), Map.entry(Stance.REBORN, 4.0F), Map.entry(Stance.BREATH, 3.6F), Map.entry(Stance.ROAR, 2.6F), Map.entry(Stance.HANG, 2.0F), Map.entry(Stance.FLY, 1.6F),
+            Map.entry(Stance.MAUL, 1.8F), Map.entry(Stance.SLAP, 2.2F), Map.entry(Stance.BUFFET, 2.0F)));
     /** Those that go round in a clip from their first moment (or once they are through the other): which. */
-    private static final Map<Stance, String> ROUND = new EnumMap<>(Map.ofEntries(Map.entry(Stance.PERCH, "perch_idle"), Map.entry(Stance.LAND, "perch_idle"), Map.entry(Stance.CRASH, "alert"), Map.entry(Stance.WAKE, "perch_idle"), Map.entry(Stance.WATCH, "perch_idle"), Map.entry(Stance.ALERT, "alert"), Map.entry(Stance.WARN, "warn"), Map.entry(Stance.REST_WATCH, "rest_watch"), Map.entry(Stance.BREATH, "breath_hold")));
+    private static final Map<Stance, String> ROUND = new EnumMap<>(Map.ofEntries(Map.entry(Stance.PERCH, "perch_idle"), Map.entry(Stance.LAND, "perch_idle"), Map.entry(Stance.CRASH, "alert"), Map.entry(Stance.WAKE, "perch_idle"), Map.entry(Stance.WATCH, "perch_idle"), Map.entry(Stance.ALERT, "alert"), Map.entry(Stance.WARN, "warn"), Map.entry(Stance.REST_WATCH, "rest_watch"), Map.entry(Stance.BREATH, "breath_hold"),
+            Map.entry(Stance.MAUL, "alert"), Map.entry(Stance.SLAP, "alert"), Map.entry(Stance.BUFFET, "alert")));
 
     private static DragonMotion.Now now(float t, Stance s, float in) {
         float speed = switch (s) { case FLY -> 14; case CHARGE -> 20; case RAKE -> 24; case HANG -> 1; default -> 0; };
@@ -48,6 +50,7 @@ class DragonBoxesTest {
             case LAND, CRASH, REBORN, FLY, CHARGE, RAKE -> Stance.HANG;
             case HANG -> Stance.FLY;
             case WAKE -> Stance.REST;
+            case MAUL, SLAP, BUFFET -> Stance.ALERT;
             default -> Stance.PERCH;
         };
     }

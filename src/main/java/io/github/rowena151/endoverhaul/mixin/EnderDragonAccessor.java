@@ -17,6 +17,10 @@ public interface EnderDragonAccessor {
     @Accessor("subEntities")
     void endoverhaul$setSubEntities(EnderDragonPart[] parts);
 
+    /** What it has been hurt for since it last sat down: past a quarter of its health vanilla makes it take off. */
+    @Accessor("sittingDamageReceived")
+    void endoverhaul$setSittingDamage(float damage);
+
     @Accessor("nodeAdjacency")
     int[] endoverhaul$nodeAdjacency();
 }

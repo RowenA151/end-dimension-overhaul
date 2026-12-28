@@ -108,6 +108,37 @@ public final class DragonAttackConfig {
     public static final Num WILD_DAMAGE = d("", "wildDamageScale", 0.75, 0.0, 4.0, "A wild dragon's attacks do this share of their damage.");
     public static final Num WILD_COOLDOWN = d("", "wildCooldownScale", 1.2, 0.1, 10.0, "A wild dragon's cooldowns are this long.");
 
+    public static final Num HEALTH = d("", "health", 300.0, 1.0, 1024.0, "An Eyrie dragon's health for one fighter (vanilla's has 200): it comes within reach far more often than vanilla's. A wild dragon's is wildDragons.health.");
+    // ---- down on open ground (dragon.DragonGround), in reach of swords ----
+    public static final Num GROUND_STAY = t("ground", "stayTicks", 120, 0, 2400, "Its towers down (and a wild dragon always), it lands on open ground by a fighter after each string of attacks and stays this long. 0: never.");
+    public static final Num GROUND_HURT = d("ground", "leaveHurtShare", 0.1, 0.01, 1.0, "It is up again as soon as it has lost this share of its health there.");
+    public static final Num GROUND_TOWERS = t("ground", "towersEveryTicks", 1200, 0, 72000, "While its towers stand it comes down like that only this often, and only if someone is on the ground. 0: never.");
+    public static final Num GROUND_PERCH = t("ground", "perchFallbackTicks", 400, 0, 72000, "With no safe ground near anyone it uses its perch instead, if it last sat there at least this long ago.");
+    public static final Num GROUND_NEAR = d("ground", "nearest", 9.0, 0.0, 64.0, "It lands no nearer to them than this, blocks.");
+    public static final Num GROUND_FAR = d("ground", "farthest", 24.0, 1.0, 96.0, "And no farther.");
+    public static final Num GROUND_ROOM = d("ground", "roomRadius", 5.0, 1.0, 16.0, "The ground must be whole and flat this far round it (a full-sized dragon).");
+    public static final Num GROUND_UNEVEN = t("ground", "unevenness", 2, 0, 8, "Flat: no more than this many blocks between its highest and its lowest.");
+    public static final Num GROUND_HEIGHT = d("ground", "heightApart", 8.0, 0.0, 64.0, "And no more than this over or under whoever it lands by, so never on a roof or a tower.");
+    public static final Num GROUND_NEST = d("ground", "nestClear", 18.0, 0.0, 64.0, "It keeps this far off its nest.");
+    public static final Num GROUND_TOWER = d("ground", "towerClear", 11.0, 0.0, 64.0, "And off a standing tower's crystal.");
+    public static final Num GROUND_TURN = d("ground", "turnSpeed", 2.5, 0.0, 20.0, "Degrees a tick it turns after whoever is near while it stands.");
+    public static final Num GROUND_FIRST = t("ground", "firstBlowTicks", 15, 0, 1200, "Ticks on its feet before its first blow.");
+    public static final Num BLOW_REST = t("ground", "blowRestTicks", 24, 0, 1200, "Ticks between two blows.");
+    public static final Num BLOW_LOCK = t("ground", "blowLockTicks", 7, 0, 100, "Its bite follows whom it is for until this many ticks before it lands.");
+    public static final Num BITE_DAMAGE = d("ground", "biteDamage", 9.0, 0.0, 100.0, "Its jaws, before it: its neck draws back for a second first.");
+    public static final Num BITE_REACH = d("ground", "biteReach", 10.0, 1.0, 32.0, "How far ahead of it they reach (a full-sized dragon, from its middle).");
+    public static final Num BITE_PUSH = d("ground", "bitePush", 0.4, 0.0, 4.0, "How hard they throw.");
+    public static final Num TAIL_DAMAGE = d("ground", "tailDamage", 8.0, 0.0, 100.0, "Its tail, behind it: lifted high, then slapped down flat.");
+    public static final Num TAIL_REACH = d("ground", "tailReach", 12.0, 1.0, 32.0, "How far behind it reaches.");
+    public static final Num TAIL_PUSH = d("ground", "tailPush", 0.6, 0.0, 4.0, "How hard it throws.");
+    public static final Num WING_DAMAGE = d("ground", "wingDamage", 5.0, 0.0, 100.0, "Its wings, beside it and under it: hauled up, then beaten down together.");
+    public static final Num WING_REACH = d("ground", "wingReach", 8.0, 1.0, 32.0, "How far round it they reach.");
+    public static final Num WING_PUSH = d("ground", "wingPush", 1.1, 0.0, 4.0, "How hard they throw.");
+    // ---- on its perch ----
+    public static final Num PERCH_WAIT = t("perch", "waitTicks", 240, 0, 2400, "In a fight it waits this long on its perch for someone to come before it leaves.");
+    public static final Num PERCH_DOWN_MIN = t("perch", "towersDownEveryMin", 1200, 200, 72000, "Its towers down, it lands on its perch at least this often (dragon.perchEveryMin while they stand) ...");
+    public static final Num PERCH_DOWN_MAX = t("perch", "towersDownEveryMax", 1800, 200, 72000, "... or as seldom as this.");
+
     // ---- phase 1, Tower Watch ----
     public static final Num STRAFE_CD = t("breathStrafe", "cooldown", 100, 0, 12000, "Ticks before it is picked again (vanilla's strafe and fireball, with the strafe telegraph).");
     public static final Num STORM_TELE = t("stormCall", "telegraphTicks", 40, 1, 400, "Static gathers on each strike spot this long before the first bolt falls: the ground creeps up and spits sparks.");
@@ -155,6 +186,7 @@ public final class DragonAttackConfig {
     public static final Num RAKE_SPEED = d("talonRake", "passSpeed", 1.2, 0.2, 4.0, "Its speed on the pass, blocks a tick.");
     public static final Num RAKE_SECOND = d("talonRake", "secondPassHealth", 0.6, 0.0, 1.0, "At or under this share of its health it turns and rakes again, across the first pass. 0: never.");
     public static final Num RAKE_SECOND_TELE = t("talonRake", "secondTelegraphTicks", 24, 1, 400, "The second pass's warning.");
+    public static final Num RAKE_DOWN = t("talonRake", "downTicks", 60, 0, 1200, "Its last pass ends with it on the ground for this long, where that is flat and open. 0: it flies on.");
     public static final Num RAKE_CD = t("talonRake", "cooldown", 240, 0, 12000, "Ticks before it is picked again.");
     public static final Num DD_TELE = t("downdraft", "telegraphTicks", 30, 1, 400, "Wings rise and hold, sucking the dust up under it; it rises again before each beat.");
     public static final Num DD_BEATS = t("downdraft", "beats", 3, 1, 16, "Wing beats.");
@@ -164,7 +196,7 @@ public final class DragonAttackConfig {
     public static final Num DD_PUSH = d("downdraft", "push", 3.0, 0.0, 8.0, "How hard a beat pushes outward.");
     public static final Num DD_CROUCH = d("downdraft", "crouchPushShare", 0.2, 0.0, 1.0, "Share of the push someone crouching takes.");
     public static final Num DD_HEIGHT = d("downdraft", "hoverHeight", 8.0, 2.0, 32.0, "It hovers this high while it beats.");
-    public static final Num DD_LOW = t("downdraft", "lowHoverTicks", 40, 0, 400, "Afterwards it hangs low this long: an opening for arrows.");
+    public static final Num DD_LOW = t("downdraft", "lowHoverTicks", 80, 0, 400, "Afterwards it hangs low this long: an opening for arrows, and its legs are in reach of swords.");
     public static final Num DD_CD = t("downdraft", "cooldown", 360, 0, 12000, "Ticks before it is picked again.");
     public static final Num GC_TELE = t("groundingChain", "telegraphTicks", 20, 1, 400, "Its chin glows pale gold and a chain rattles before it spits.");
     public static final Num GC_DAMAGE = d("groundingChain", "damage", 2.0, 0.0, 100.0, "Damage of the chain when it catches (never fall damage).");
@@ -190,7 +222,7 @@ public final class DragonAttackConfig {
     public static final Num DIVE_OUTER = d("starfallDive", "outerDamage", 7.0, 0.0, 100.0, "Damage of the shock to anyone standing on the ground as it passes.");
     public static final Num DIVE_OUTER_R = d("starfallDive", "outerRadius", 10.0, 1.0, 32.0, "The outer radius.");
     public static final Num DIVE_SPEED = d("starfallDive", "diveSpeed", 2.5, 0.5, 6.0, "Its speed in the dive, blocks a tick.");
-    public static final Num DIVE_RECOVER = t("starfallDive", "recoverTicks", 40, 0, 400, "It stays down this long after landing: in reach of swords.");
+    public static final Num DIVE_RECOVER = t("starfallDive", "recoverTicks", 100, 0, 400, "It stays down this long after landing: in reach of swords.");
     public static final Num DIVE_STAGGER = t("starfallDive", "staggerTicks", 80, 0, 400, "A dive into a tower staggers it this long.");
     public static final Num DIVE_CD = t("starfallDive", "cooldown", 320, 0, 12000, "Ticks before it is picked again.");
     public static final Num BAR_HEIGHT = d("abyssBarrage", "hoverHeight", 30.0, 4.0, 96.0, "It circles this high while it throws.");

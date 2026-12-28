@@ -343,6 +343,7 @@ public final class WildDragonGameTests {
             d.setPersistenceRequired();
             d.setFightOrigin(h.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2)));
             if (i == 1) d.setWild(1);
+            d.provoke(); // on its feet: a calm one may lie down
             d.neverStirForTests();
             d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING);
         }
@@ -361,7 +362,7 @@ public final class WildDragonGameTests {
                 for (int i = 8; i < 12; i++) {
                     var leg = parts[i].getBoundingBox();
                     h.assertTrue(Math.abs(leg.minY - d.getY()) < 0.4 && leg.maxY > body.minY, who + "'s leg " + i + " goes from " + (leg.minY - d.getY()) + " to " + (leg.maxY - d.getY())
-                            + " up, its body from " + (body.minY - d.getY()));
+                            + " up, its body from " + (body.minY - d.getY()) + ", " + d.stance() + " in " + d.getPhaseManager().getCurrentPhase().getPhase() + (d.calm() ? ", calm" : ", fighting"));
                 }
                 h.assertTrue(parts[0].getY(0.5) - d.getY() > 1.2 * s, who + "'s head box is " + (parts[0].getY(0.5) - d.getY()) + " up");
                 // a leg is struck as the body is

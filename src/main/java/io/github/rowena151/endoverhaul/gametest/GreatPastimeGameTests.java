@@ -95,12 +95,12 @@ public class GreatPastimeGameTests {
             boolean did = clip.equals(Pastimes.doing(it[0]));
             if (did || Pastimes.at(it[0]) == null && it[0].tickCount > 800) { // or it has gone too far off to find the place again: another one
                 if (did) left.removeFirst();
-                for (var e : h.getLevel().getEntities((net.minecraft.world.entity.Entity) null, it[0].getBoundingBox().inflate(40), e -> e.getType() == type)) e.discard();
+                for (var e : h.getLevel().getEntities((net.minecraft.world.entity.Entity) null, it[0].getBoundingBox().inflate(40), e -> e instanceof Mob && e.getType() == type)) e.discard();
                 it[0] = null;
             } else if (Pastimes.at(it[0]) == null && h.getTick() % 10 == 5) Pastimes.ask(it[0], clip);
         });
         h.succeedWhen(() -> {
-            h.assertTrue(left.isEmpty(), "never did " + left + "; " + h.getLevel().getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(2, UP, 2))).inflate(48), e -> e.getType() == type).stream()
+            h.assertTrue(left.isEmpty(), "never did " + left + "; " + h.getLevel().getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(2, UP, 2))).inflate(48), e -> e instanceof Mob && e.getType() == type).stream()
                     .map(e -> (Mob) e).map(m -> h.relativeVec(m.position()) + " " + m.tickCount + " ticks old, at " + Pastimes.at(m) + ", shows " + Antics.at(m) + (m instanceof SkyDragon d ? ", mode " + d.mode() + (d.isWarning() ? " warns" : "") + ", sees " + h.getLevel().getEntitiesOfClass(SkyDragon.class, d.getBoundingBox().inflate(30), o -> o != d && d.hasLineOfSight(o)).size() : "")).toList());
             if (flies) HeartRegistry.get(h.getLevel().getServer()).remove(here, heart);
         });
