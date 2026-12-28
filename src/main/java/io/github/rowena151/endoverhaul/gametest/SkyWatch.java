@@ -197,7 +197,7 @@ final class SkyWatch {
             var e = it.next();
             Mob m = e.getKey();
             if (m.isAlive() && !m.isRemoved()) continue;
-            left.merge(e.getValue() + " " + (m.isDeadOrDying() ? "died of " + deaths.get(m) : m.getRemovalReason() + (m.distanceTo(watcher) < 100 ? " in plain sight" : " far off")), 1, Integer::sum);
+            left.merge(e.getValue() + " " + (m.isDeadOrDying() ? "died of " + deaths.get(m) : m.getRemovalReason() + (io.github.rowena151.endoverhaul.entity.InSight.of(m) ? " in plain sight" : m.distanceTo(watcher) < 100 ? " near by, unseen" : " far off")), 1, Integer::sum);
             it.remove();
         }
     }

@@ -192,7 +192,7 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   a neighbour, if that one is dead) circles high over the empty perch while a player is within `range` 112 of it. It is kin come to look, never a rival and never an avenger: every `callInterval` 700 ticks it
   comes lower and calls, and gets no answer. It leaves everyone alone who leaves it alone, and fights as ever if hurt. When its days are over, a new dragon sits there or nobody is about any more, it goes back up. Check: `-PsmokeOnly=mournwatch`.
 - **Wyrms** come in skeins of up to `wyrmSkein` 3 and swim through the open air (`wyrmSkySpeed`), fed as in a living
-  domain: they shed, never starve or fall, and Wyrm Shadows gather by them. A Wyrm in the sky is never Destabilised.
+  domain: they shed, never starve or fall, and Wyrm Shadows gather by them (one somebody looks at never vanishes by chance). A Wyrm in the sky is never Destabilised.
   **Strike one and its kin come too** (`skylife/Skein`): the nearest within `wyrmKinRange` 32, `wyrmKin` 3 after you at once, snaking at you fast through the open air (`wyrmSkyRush`, `wyrmSkyWeave`). After a kill no more come to you for `wyrmKillCooldown` (2 minutes): no shooting gallery.
   Now and then (`wyrmChaseChance`) one chases a skyfish through its school, for play: it never gets it.
 - **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too. They take Coral Dust from their rider up there as they do in breath. A wild

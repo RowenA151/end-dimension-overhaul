@@ -34,7 +34,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * A Wyrm's shadow (see {@link WyrmShadows}): a phantom in every rule, with its own type so clients can draw it as the
  * shadow it is (a vanilla phantom's tags never reach the client).
  */
-public class WyrmShadow extends Phantom implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public class WyrmShadow extends Phantom implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, InSight.Kept {
     private static final String MODEL = "wyrm_shadow";
     /** Its glide and the glide's variations (it never perches: its idles are in the air). */
     private static final Anims.Idles GLIDES = Anims.idles(MODEL, "glide", "glide_ripple", "glide_roll", "glide_snap", "glide_soar", "glide_fold", "glide_wake");
@@ -130,6 +130,12 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
         if (!player.getItemInHand(hand).is(Items.GLASS_BOTTLE) || isGuard() || !isAlive()) return super.mobInteract(player, hand);
         if (level().isClientSide) return InteractionResult.SUCCESS;
         return bottle(player, hand) ? InteractionResult.SUCCESS : super.mobInteract(player, hand);
+    }
+
+    /** Never out of clear air before a player's eyes. Nobody looking, it may go: {@link WyrmShadows} counts those near by only. */
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return super.removeWhenFarAway(distance) && !InSight.lately(this);
     }
 
     @Override
