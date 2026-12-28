@@ -67,6 +67,26 @@ class ChainPostMotionTest {
     }
 
     @Test
+    void nothingThatTurnsSnapsWhenTheFlierComesOrIsGone() {
+        ChainPostMotion m = new ChainPostMotion(3F);
+        float yaw = m.yaw, spin = m.spin, glass = m.glass;
+        for (int f = 0; f < 60 * 60; f++) {
+            boolean flier = f / 300 % 2 == 1; // five seconds each, long enough for every angle to come round
+            m.advance(FRAME, 1F, 0F, flier ? 1F : 0F, false, false, flier ? 3.4F : Float.NaN);
+            assertTrue(apart(m.spin, spin) < 0.12F && apart(m.glass, glass) < 0.12F, "the crystal snapped at frame " + f);
+            assertTrue(apart(m.yaw, yaw) < (flier ? 0.05F : 0.001F), "the crown swung at frame " + f);
+            yaw = m.yaw;
+            spin = m.spin;
+            glass = m.glass;
+        }
+    }
+
+    private static float apart(float a, float b) {
+        float d = a - b;
+        return Math.abs(d - Math.round(d / 6.2831855F) * 6.2831855F);
+    }
+
+    @Test
     void itStaysSoundAtAnyFrameRateAndOverALongGap() {
         for (float dt : new float[] {1F / 240F, 1F / 20F, 0.25F, 50F}) {
             ChainPostMotion m = new ChainPostMotion(0F);

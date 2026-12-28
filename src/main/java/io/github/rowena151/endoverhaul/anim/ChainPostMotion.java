@@ -23,8 +23,8 @@ public final class ChainPostMotion {
 
     /** How each jaw stands now. */
     public final float[] lower = new float[JAWS], upper = new float[JAWS];
-    /** Which way the crown faces (0 is +z), how high the crystal hangs, how far its two parts have turned. */
-    public float yaw, heart = HEART_REST, spin;
+    /** Which way the crown faces (0 is +z), how high the crystal hangs, how far it and the glass round it have turned. */
+    public float yaw, heart = HEART_REST, spin, glass;
     /** 0..1: how lit the crystal is, how gold everything is, how near a player is, how hard the post strains. */
     public float beat, gold, near, strain;
 
@@ -38,7 +38,7 @@ public final class ChainPostMotion {
         drift = phase * 0.7F;
         pulse = phase / TAU;
         yaw = phase;
-        spin = phase;
+        spin = glass = phase;
         for (int i = 0; i < JAWS; i++) {
             lower[i] = LOWER_SHUT;
             upper[i] = UPPER_SHUT;
@@ -52,7 +52,7 @@ public final class ChainPostMotion {
      * @param nearTo   0..1, how close a player is
      * @param strainTo 0..1, whether there is a flier to catch
      * @param shot     whether its chain is out, and {@code hauling} whether that chain holds somebody
-     * @param toward   the direction of whoever it minds (0 is +z, a quarter turn is +x)
+     * @param toward   the direction of whoever it minds (0 is +z, a quarter turn is +x); NaN for nobody: it stays as it faces
      */
     public void advance(float dt, float sway, float nearTo, float strainTo, boolean shot, boolean hauling, float toward) {
         if (!(dt > 0)) return;
@@ -72,9 +72,11 @@ public final class ChainPostMotion {
         shake = wrap(shake + dt * (hauling ? 24F : 38F));
         pulse += dt * (0.42F + 0.35F * near + 1.1F * strain);
         pulse -= (float) Math.floor(pulse);
-        spin = wrap(spin + dt * (0.5F + near + 5F * strain));
+        float turning = dt * (0.5F + near + 5F * strain);
+        spin = wrap(spin + turning);
+        glass = wrap(glass - 0.7F * turning); // the other way: its own angle, or it would snap whenever the spin comes round
         beat = Math.max(bump(pulse, 0.12F), Math.max(0.7F * bump(pulse, 0.32F), 0.85F * strain));
-        float turn = toward - yaw;
+        float turn = Float.isNaN(toward) ? 0F : toward - yaw;
         turn -= Math.round(turn / TAU) * TAU;
         yaw = wrap(yaw + turn * ease(dt, 6F * mind) + (1F - mind) * sway * 0.012F * (float) Math.cos(drift) * dt);
 

@@ -38,11 +38,14 @@ public class ChainPostRenderer implements BlockEntityRenderer<ChainPostBlockEnti
     /** The crystal's edge, its glass's, and what stands it on its corner. */
     private static final float CRYSTAL = 4.6F, GLASS = 6.9F, TIP = (float) Math.atan(Math.sqrt(0.5));
 
+    /** How a post stands while {@code postAnimate} is off. */
+    private static final ChainPostMotion STILL = new ChainPostMotion(0F);
+
     public ChainPostRenderer(BlockEntityRendererProvider.Context ctx) {}
 
     @Override
     public void render(ChainPostBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        ChainPostMotion m = be.motion;
+        ChainPostMotion m = motion(be);
         move(be, partialTick);
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         TextureAtlasSprite iron = atlas.apply(IRON), sheet = atlas.apply(SHEET);
@@ -69,7 +72,7 @@ public class ChainPostRenderer implements BlockEntityRenderer<ChainPostBlockEnti
         crystal(c, pose, sheet, m.heart, m.spin, CRYSTAL, 16F, lit, overlay);
         pose.popPose();
 
-        if (m.heart > 15.5F) { // risen: the chain it hangs on shows
+        if (m.heart > 11F) { // the chain it hangs on: hidden by the shut jaws, long once it has risen
             pose.pushPose();
             pose.translate(0.5F, 0F, 0.5F);
             ChainShotRenderer.links(pose.last(), buffers, List.of(new Vec3(0, 8.8 / 16, 0), new Vec3(0, (m.heart - 2.2) / 16, 0)), 0.7F,
@@ -81,9 +84,13 @@ public class ChainPostRenderer implements BlockEntityRenderer<ChainPostBlockEnti
         pose.pushPose();
         pose.translate(0.5F, 0F, 0.5F);
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
-        crystal(buffers.getBuffer(RenderType.entityTranslucentCull(InventoryMenu.BLOCK_ATLAS)), pose, sheet, m.heart, -0.7F * m.spin, GLASS, 24F,
+        crystal(buffers.getBuffer(RenderType.entityTranslucentCull(InventoryMenu.BLOCK_ATLAS)), pose, sheet, m.heart, m.glass, GLASS, 24F,
                 FastColor.ARGB32.color(Math.round(255 * (0.4F + 0.5F * m.beat)), hue), overlay);
         pose.popPose();
+    }
+
+    private static ChainPostMotion motion(ChainPostBlockEntity be) {
+        return EndOverhaulConfig.postAnimate() ? be.motion : STILL;
     }
 
     /** Moves the post on to this frame, by what the player here and its own chain are doing. */
@@ -117,14 +124,16 @@ public class ChainPostRenderer implements BlockEntityRenderer<ChainPostBlockEnti
             toZ = be.shotZ;
         }
         // An eighth of a turn on: a gap between two jaws faces them, so they see the crystal and its chain comes out there.
-        be.motion.advance(dt, (float) EndOverhaulConfig.postSway(), near, strain, shot, be.hauling(tick),
-                (float) Mth.atan2(toX - pos.getX() - 0.5, toZ - pos.getZ() - 0.5) + Mth.PI / 4F);
+        // Nobody to mind, or right overhead (as a chain is when it starts): no bearing.
+        double dx = toX - pos.getX() - 0.5, dz = toZ - pos.getZ() - 0.5;
+        float toward = dx * dx + dz * dz < 0.25 ? Float.NaN : (float) Mth.atan2(dx, dz) + Mth.PI / 4F;
+        be.motion.advance(dt, (float) EndOverhaulConfig.postSway(), near, strain, shot, be.hauling(tick), toward);
     }
 
     /** Where the chain of the post at {@code origin} (where a shot is fixed) is drawn from: its crystal, wherever that is now. */
     static Vec3 mouth(Level level, Vec3 origin) {
         BlockPos at = BlockPos.containing(origin.x, origin.y - 0.6, origin.z);
-        return level.getBlockEntity(at) instanceof ChainPostBlockEntity be ? new Vec3(origin.x, at.getY() + be.motion.heart / 16.0, origin.z) : origin;
+        return level.getBlockEntity(at) instanceof ChainPostBlockEntity be ? new Vec3(origin.x, at.getY() + motion(be).heart / 16.0, origin.z) : origin;
     }
 
     private static int shade(int argb, float k) {
