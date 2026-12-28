@@ -2723,7 +2723,7 @@ public final class SmokeTest {
         add.accept(new Check("Waymark Arches: collars, a lamp hung clear in the opening, an arrow in the paving, a seat and its urn", () -> WaymarkArchSmoke.check(end, l)));
         add.accept(new Check("Crystal Cathedrals on their land: crown, urn, and a way on foot from the ground outside to both", () -> CathedralSmoke.check(end, l)));
         add.accept(new Check("the First's causeways: every span is laid and no block of one hangs alone", () -> CausewaySmoke.check(end, l)));
-        add.accept(new Check("wells of three ages: the nearest old well to the origin has its Cracked Vault and columns, the nearest border well its full basin and rubble, and no Dimensional Tear stands by either", () -> {
+        add.accept(new Check("wells of three ages: the nearest old well to the origin has its Cracked Vault and columns and the nearest border well its full basin and rubble", () -> {
             var sites = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed());
             var ages = io.github.rowena151.endoverhaul.config.WellAgeConfig.ages();
             if (!io.github.rowena151.endoverhaul.config.WellAgeConfig.enabled()) return;
@@ -2752,10 +2752,9 @@ public final class SmokeTest {
                         "the well at " + heart + " is not built as " + want);
                 var piece = (io.github.rowena151.endoverhaul.structure.FirstWellPiece) start.getPieces().get(0);
                 var plan = piece.layout();
-                int tears = 0, rubble = 0, rods = 0;
+                int rubble = 0, rods = 0;
                 for (BlockPos q : BlockPos.betweenClosed(heart.offset(-14, -4, -14), heart.offset(14, 8, 14))) {
                     var bs = end.getBlockState(q);
-                    if (bs.is(io.github.rowena151.endoverhaul.registry.ModTear.DIMENSIONAL_TEAR.get())) tears++;
                     if (bs.is(io.github.rowena151.endoverhaul.registry.ModCities.FRAGMENT_RUBBLE.get())) rubble++;
                     if (bs.is(net.minecraft.world.level.block.Blocks.END_ROD) && end.getBlockState(q.below()).is(net.minecraft.world.level.block.Blocks.PURPUR_PILLAR)) rods++;
                 }
@@ -2765,7 +2764,6 @@ public final class SmokeTest {
                             && c.loot().equals(io.github.rowena151.endoverhaul.config.WellAgeConfig.oldVaultLoot()), "the old well at " + heart + " has no vault at " + v);
                     require(rods >= 2, "the old well at " + heart + " stands " + rods + " of its " + plan.columns().size() + " columns");
                 } else require(rubble >= 1, "the border well at " + heart + " has no rubble");
-                require(tears == 0, "the " + want + " well at " + heart + " has " + tears + " Dimensional Tear blocks near it");
                 EndOverhaul.LOGGER.info("SMOKE {} well at {} ({} blocks from the origin): {} columns, {} rubble, vault {}", want, heart,
                         (int) Math.hypot(heart.getX(), heart.getZ()), rods, rubble, piece.vaultPos());
             }

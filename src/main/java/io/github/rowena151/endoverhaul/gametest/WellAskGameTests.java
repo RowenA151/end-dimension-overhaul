@@ -5,25 +5,29 @@ import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
 import io.github.rowena151.endoverhaul.config.FirstConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.first.FirstRole;
+import io.github.rowena151.endoverhaul.first.FirstWell;
 import io.github.rowena151.endoverhaul.first.WellAskOffer;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Wellkeeper asks (w6 audit, ticket B; docs/07): the Wellkeeper holds what its well asks today; the whole count
- * handed over brings a reward and warms the well; each player answers a well once a day, alone (no splitting), and only
- * so many asks a day in all; a machine's fake player and a First that is not the Wellkeeper are not asked.
+ * thrown into the well brings a reward; each player answers a well once a day, alone (no splitting), and only
+ * so many asks a day in all; a machine's fake player is not asked.
  */
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
@@ -58,42 +62,77 @@ public final class WellAskGameTests {
         return p;
     }
 
-    private static int rewards(Player p) {
-        int n = 0;
-        for (var i : java.util.List.of(ModFirst.FIRST_LIQUID.get(), ModFirst.SEALED_FIRST_LIQUID.get(), ModFirst.ARCHITECTURAL_FRAGMENT.get(), ModFirst.FIRST_TRINKET.get(),
-                io.github.rowena151.endoverhaul.registry.ModItems.DRIFTING_ENDER_EYE.get(), io.github.rowena151.endoverhaul.registry.ModMotes.BOTTLED_VOID_MOTE.get()))
-            n += p.getInventory().countItem(i);
-        return n;
+    /** {@code p} throws {@code s} into the well at {@code now}; what is left of the stack (0: all taken). */
+    private static int give(GameTestHelper h, TheFirst f, Player p, ItemStack s, long now) {
+        BlockPos well = h.absolutePos(WELL);
+        var e = new ItemEntity(h.getLevel(), well.getX() + 0.5, well.getY() + 0.2, well.getZ() + 0.5, s);
+        e.setThrower(p);
+        h.getLevel().addFreshEntity(e);
+        if (!WellAskOffer.take(h.getLevel(), well, f.heart(), e, now)) {
+            e.discard();
+            return -1;
+        }
+        int left = e.isAlive() ? e.getItem().getCount() : 0;
+        h.assertTrue(left == 0 || FirstWell.isAnswered(e), "what is over the count does not float back");
+        e.discard();
+        return left;
+    }
+
+    /** What rose out of the well. */
+    private static List<ItemEntity> rewards(GameTestHelper h) {
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(WELL)).inflate(3), FirstWell::isAnswered);
     }
 
     @GameTest(template = "empty5", batch = "well_ask")
-    public static void theWellkeeperHoldsTheDaysAskAndTheWholeCountIsAnswered(GameTestHelper h) {
+    public static void theWellkeeperHoldsTheDaysAskAndTheWholeCountInTheWellIsAnswered(GameTestHelper h) {
         TheFirst f = keeper(h);
         long now = h.getLevel().getGameTime();
         var t = today(h, f, now);
         WellAskOffer.dress(h.getLevel(), f.heart());
         h.assertTrue(f.getMainHandItem().is(t.item()), "the Wellkeeper holds " + f.getMainHandItem() + ", the well asks " + t.item());
         Player p = player(h);
-        // Something else passes (to the trinket, the Mender...).
+        h.assertTrue(give(h, f, p, new ItemStack(Items.DIRT), now) == -1, "dirt went toward the ask");
+        // By hand it takes nothing; anything else passes (to the trinket, a gate to mend...).
+        p.setItemInHand(HAND, new ItemStack(t.item(), 1));
+        h.assertTrue(WellAskOffer.hint(f, p, HAND) == InteractionResult.SUCCESS && p.getItemInHand(HAND).getCount() == 1, "the Wellkeeper took the ask by hand");
         p.setItemInHand(HAND, new ItemStack(Items.DIRT));
-        h.assertTrue(WellAskOffer.offer(f, p, HAND, now) == InteractionResult.PASS, "dirt did not pass");
-        double before = f.heart().tableGenerosity(now);
+        h.assertTrue(WellAskOffer.hint(f, p, HAND) == InteractionResult.PASS, "dirt did not pass");
         if (t.count() > 1) {
-            p.setItemInHand(HAND, new ItemStack(t.item(), t.count() - 1));
-            h.assertTrue(WellAskOffer.offer(f, p, HAND, now) == InteractionResult.SUCCESS, "a part of the ask was refused");
-            h.assertTrue(p.getItemInHand(HAND).isEmpty() && rewards(p) == 0, "a part of the ask was rewarded");
+            h.assertTrue(give(h, f, p, new ItemStack(t.item(), t.count() - 1), now) == 0, "a part of the ask was refused");
+            h.assertTrue(rewards(h).isEmpty(), "a part of the ask was rewarded");
         }
-        p.setItemInHand(HAND, new ItemStack(t.item(), 5));
-        h.assertTrue(WellAskOffer.offer(f, p, HAND, now) == InteractionResult.SUCCESS, "the rest of the ask was refused");
-        int want = t.count() > 1 ? 4 : 5 - t.count();
-        h.assertTrue(p.getItemInHand(HAND).getCount() == want, "took more than was asked: " + p.getItemInHand(HAND).getCount() + " left of 5");
-        h.assertTrue(rewards(p) > 0 || FirstConfig.askRewardLoot() == null, "an answered ask brought nothing");
-        h.assertTrue(f.heart().tableGenerosity(now) >= before + FirstConfig.askFavourGenerosity() - 1e-9, "an answered ask did not warm the well");
-        // Answered: the same player is not asked again today, and keeps what is in hand.
-        int got = rewards(p);
-        h.assertTrue(WellAskOffer.offer(f, p, HAND, now) == InteractionResult.FAIL && p.getItemInHand(HAND).getCount() == want && rewards(p) == got,
-                "the same player answered one well twice in a day");
+        int want = t.count() > 1 ? 4 : 5 - t.count(), left = give(h, f, p, new ItemStack(t.item(), 5), now);
+        h.assertTrue(left == want, "took more or less than was asked: " + left + " left of 5");
+        h.assertTrue(!rewards(h).isEmpty() || FirstConfig.askRewardLoot() == null, "an answered ask brought nothing");
+        h.assertTrue(f.heart().regard(p.getUUID(), now) != io.github.rowena151.endoverhaul.first.Regard.Tier.STRANGER
+                || io.github.rowena151.endoverhaul.config.FirstDaysConfig.askRegard() < io.github.rowena151.endoverhaul.config.FirstDaysConfig.knownAt(), "they do not know who answered them");
+        // Answered: the same player is not asked again today.
+        int got = rewards(h).size();
+        h.assertTrue(give(h, f, p, new ItemStack(t.item(), 5), now) == -1 && rewards(h).size() == got, "the same player answered one well twice in a day");
+        rewards(h).forEach(ItemEntity::discard);
         h.succeed();
+    }
+
+    /** Through the well itself: the asked thing is held up like any offering, then taken whole. */
+    @SuppressWarnings("removal")
+    @GameTest(template = "empty5", batch = "well_ask", timeoutTicks = 200)
+    public static void theAskThrownIntoTheWellIsHeldUpThenTaken(GameTestHelper h) {
+        TheFirst f = keeper(h);
+        var t = today(h, f, h.getLevel().getGameTime());
+        var p = h.makeMockServerPlayerInLevel();
+        BlockPos well = h.absolutePos(WELL);
+        var e = new ItemEntity(h.getLevel(), well.getX() + 0.5, well.getY() + 0.6, well.getZ() + 0.5, new ItemStack(t.item(), t.count()));
+        e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        e.setThrower(p);
+        h.getLevel().addFreshEntity(e);
+        int hold = io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringHoldTicks();
+        if (hold > 10) h.runAfterDelay(hold / 2, () -> h.assertTrue(e.isAlive() && !FirstWell.isAnswered(e), "the ask was not held up first"));
+        h.succeedWhen(() -> {
+            h.assertTrue(!e.isAlive(), "the ask was never taken: " + e.getItem() + " at " + h.relativeVec(e.position()));
+            h.assertTrue(f.heart().askAnswered(p.getUUID()), "the whole count did not answer the ask");
+            rewards(h).forEach(ItemEntity::discard);
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
     }
 
     @GameTest(template = "empty5", batch = "well_ask")
@@ -103,24 +142,12 @@ public final class WellAskGameTests {
         var t = today(h, f, now);
         Player a = player(h), b = player(h);
         if (t.count() > 1) {
-            a.setItemInHand(HAND, new ItemStack(t.item(), t.count() - 1));
-            WellAskOffer.offer(f, a, HAND, now);
-            b.setItemInHand(HAND, new ItemStack(t.item(), 1));
-            WellAskOffer.offer(f, b, HAND, now);
-            h.assertTrue(rewards(b) == 0 && rewards(a) == 0, "one item finished another player's ask");
+            give(h, f, a, new ItemStack(t.item(), t.count() - 1), now);
+            give(h, f, b, new ItemStack(t.item(), 1), now);
+            h.assertTrue(rewards(h).isEmpty(), "one item finished another player's ask");
             h.assertTrue(f.heart().askGiven(b.getUUID()) == 1 && f.heart().askGiven(a.getUUID()) == t.count() - 1, "the players' counts were shared");
         }
-        var fake = FakePlayerFactory.getMinecraft(h.getLevel());
-        fake.setItemInHand(HAND, new ItemStack(t.item(), 64));
-        h.assertTrue(WellAskOffer.offer(f, fake, HAND, now) == InteractionResult.FAIL && fake.getItemInHand(HAND).getCount() == 64, "a fake player was asked");
-        fake.setItemInHand(HAND, ItemStack.EMPTY);
-        // A First that is not the Wellkeeper asks nothing.
-        TheFirst other = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(4, 1, 4));
-        other.setNoAi(true);
-        other.setPersistenceRequired();
-        f.heart().join(h.getLevel(), other);
-        a.setItemInHand(HAND, new ItemStack(t.item(), 64));
-        h.assertTrue(other.role() == FirstRole.WELLKEEPER || WellAskOffer.offer(other, a, HAND, now) == InteractionResult.PASS, "a First that is not the Wellkeeper took the ask");
+        h.assertTrue(give(h, f, FakePlayerFactory.getMinecraft(h.getLevel()), new ItemStack(t.item(), 64), now) == -1, "a fake player was asked");
         // A new ask-day forgets yesterday's part-counts.
         long later = now + FirstConfig.askDayTicks();
         f.heart().askDay(today(h, f, later).day());
@@ -139,17 +166,15 @@ public final class WellAskGameTests {
         d.putLong("endoverhaul_asks_start", now);
         d.putInt("endoverhaul_asks_taken", FirstConfig.askPerPlayerPerDay());
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, d);
-        p.setItemInHand(HAND, new ItemStack(t.item(), 64));
-        h.assertTrue(WellAskOffer.offer(f, p, HAND, now) == InteractionResult.FAIL && p.getItemInHand(HAND).getCount() == 64 && rewards(p) == 0,
-                "a player answered more than firstAsks.perPlayerPerDay asks in a day");
+        h.assertTrue(give(h, f, p, new ItemStack(t.item(), 64), now) == -1 && rewards(h).isEmpty(), "a player answered more than firstAsks.perPlayerPerDay asks in a day");
         h.assertTrue(WellAskOffer.spent(p, now), "the tally is not kept where death keeps it");
         // A day on, they are asked again (whatever the well asks then).
         long later = now + Math.max(FirstConfig.askDayTicks(), 24000);
         var t2 = today(h, f, later);
-        p.setItemInHand(HAND, new ItemStack(t2.item(), 64));
-        h.assertTrue(WellAskOffer.offer(f, p, HAND, later) == InteractionResult.SUCCESS && p.getItemInHand(HAND).getCount() == 64 - t2.count(),
-                "a new day did not ask the player again");
+        int left = give(h, f, p, new ItemStack(t2.item(), 64), later);
+        h.assertTrue(left == 64 - t2.count(), "a new day did not ask the player again: " + left + " left of 64");
         h.assertTrue(WellAskOffer.tally(p).taken() == 1, "the new day's tally is " + WellAskOffer.tally(p).taken());
+        rewards(h).forEach(ItemEntity::discard);
         h.succeed();
     }
 }

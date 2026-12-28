@@ -21,8 +21,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Wayfinder (research/end-ecosystem-blocks-v2-2026-12-15.md, "The First: roles"; 1.0.0: wells, not gates): give
- * it a Bottled Void Mote and it walks you to the next First well within {@code firstWells.wayfinderRange}, waiting when
+ * Being led (research/end-ecosystem-blocks-v2-2026-12-15.md, "The First: roles"; 1.0.0: wells, not gates): give any of
+ * the First a Bottled Void Mote and one walks you to the next First well within {@code firstWells.wayfinderRange}, waiting when
  * you fall behind and phasing across the void where there is no ground to walk, then phases home to its own well.
  */
 public final class Wayfinder {
@@ -42,14 +42,15 @@ public final class Wayfinder {
                 .map(w -> new BlockPos(w.x(), (int) f.getY(), w.z())).orElse(null);
     }
 
-    /** A player used something on a Wayfinder: PASS unless it is a Bottled Void Mote. */
-    public static InteractionResult offer(TheFirst f, Player player, InteractionHand hand) {
+    /** A player used something on one of the First: PASS unless it is a Bottled Void Mote, in the End. */
+    public static InteractionResult offer(TheFirst asked, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!stack.is(ModMotes.BOTTLED_VOID_MOTE.get())) return InteractionResult.PASS;
-        if (f.mourning()) return InteractionResult.FAIL;
-        if (!(f.level() instanceof ServerLevel sl)) return InteractionResult.SUCCESS;
+        if (!Level.END.equals(asked.level().dimension())) return InteractionResult.PASS;
+        if (!(asked.level() instanceof ServerLevel sl)) return InteractionResult.SUCCESS; // before any refusal: a client told FAIL goes on to throw the mote
+        if (asked.mourning()) return InteractionResult.FAIL;
+        TheFirst f = guide(sl, asked);
         if (f.escorting()) return InteractionResult.FAIL;
-        if (!Level.END.equals(sl.dimension())) return InteractionResult.FAIL;
         BlockPos next = target(sl, f);
         if (next == null) {
             player.displayClientMessage(Component.translatable("message.endoverhaul.wayfinder.none"), true);
@@ -67,6 +68,15 @@ public final class Wayfinder {
         f.speak();
         sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), f.getX(), f.getY() + 1.5, f.getZ(), 20, 0.3, 0.5, 0.3, 0.02);
         return InteractionResult.SUCCESS;
+    }
+
+    /** Who sets off when {@code asked} is given a mote: itself, but for a Wellkeeper, who stays by its well, another of its First if one is free. */
+    public static TheFirst guide(ServerLevel sl, TheFirst asked) {
+        var heart = asked.role() == FirstRole.WELLKEEPER ? asked.heart() : null;
+        if (heart == null) return asked;
+        return heart.first(sl).stream().filter(k -> k != asked && k.isAlive() && !k.mourning() && !k.escorting())
+                .min(java.util.Comparator.<TheFirst>comparingInt(k -> k.distanceToSqr(asked) > 12 * 12 ? 2 : k.role() == FirstRole.WAYFINDER ? 0 : 1).thenComparingDouble(k -> k.distanceToSqr(asked)))
+                .orElse(asked);
     }
 
     /** Where to stand next on the way: up to {@code step} blocks toward the target, on top of the ground there; null over the void or in an active domain. */

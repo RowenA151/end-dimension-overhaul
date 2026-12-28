@@ -3,12 +3,14 @@ package io.github.rowena151.endoverhaul.first;
 import io.github.rowena151.endoverhaul.ModAdvancements;
 import io.github.rowena151.endoverhaul.advancement.Moment;
 import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.FirstConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -19,6 +21,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -31,14 +34,14 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
  * The Wellkeeper asks (w6 audit, ticket B; docs/07). Every well with a Wellkeeper asks one of the End's everyday drops a
- * day ({@link WellAsks}); the Wellkeeper holds one of it, and that is the whole of the telling (with a Jade line). Using
- * the asked item on the Wellkeeper hands it over, up to what is still asked; the whole count answers the ask, and the
- * reward table ({@code firstAsks.rewardLoot}) rolls into the player's hands.
+ * day ({@link WellAsks}); the Wellkeeper holds one of it, and that is the whole of the telling (with a Jade line). It goes
+ * into the well like everything else (Rowen, 2026-12-28), as much of the thrown stack as is still asked; the whole count
+ * answers the ask, and the reward table ({@code firstAsks.rewardLoot}) rises out of the well.
  *
  * <p>Bounds: each player answers each well's ask once a day and counts toward it alone (two players never split one),
  * and answers at most {@code firstAsks.perPlayerPerDay} asks a day in all, kept in the player's persisted data so death
- * does not reset it. A machine's fake player is refused. What is handed over is gone at once (nothing to take back), and
- * what is over the count stays in the hand. The ask never goes through the well, so it is never also an offering.
+ * does not reset it. A machine's fake player is refused. What is over the count floats back, and once a player has
+ * answered, the same thing is an ordinary offering again.
  */
 public final class WellAskOffer {
     private WellAskOffer() {}
@@ -129,71 +132,103 @@ public final class WellAskOffer {
         return tally(p).full(now, FirstConfig.askPerPlayerPerDay());
     }
 
-    /** A player used something on one of the First: PASS unless it is a Wellkeeper and the thing is what its well asks today. */
-    public static InteractionResult offer(TheFirst f, Player player, InteractionHand hand) {
-        return offer(f, player, hand, f.level().getGameTime());
+    /** Whether {@code item} is what the well at {@code heart} asks today, and its thrower may still give it. */
+    public static boolean wants(ServerLevel sl, @Nullable WellHeartBlockEntity heart, ItemEntity item, long now) {
+        if (heart == null || !(item.getOwner() instanceof Player player) || !may(player)) return false;
+        Today t = today(sl, heart, now);
+        if (t == null || !item.getItem().is(t.item())) return false;
+        TheFirst f = keeper(sl, heart);
+        if (f == null || f.mourning()) return false;
+        heart.askDay(t.day());
+        return whyNot(player, heart, now) == null;
     }
 
-    /** {@link #offer(TheFirst, Player, InteractionHand)} at the game time {@code now}, for tests. */
-    public static InteractionResult offer(TheFirst f, Player player, InteractionHand hand, long now) {
-        if (f.role() != FirstRole.WELLKEEPER || f.pilgrim()) return InteractionResult.PASS;
-        ItemStack stack = player.getItemInHand(hand);
-        if (stack.isEmpty()) return InteractionResult.PASS;
-        if (!(f.level() instanceof ServerLevel sl)) {
-            // The client sees only the held item (synced): the arm swings when it matches.
-            return f.getMainHandItem().is(stack.getItem()) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+    private static boolean may(Player player) {
+        return !(player instanceof FakePlayer) && !player.isSpectator();
+    }
+
+    /**
+     * A thrown stack lies in the well's block at {@code pos}: what the well asks today is taken from it, up to what its thrower still
+     * owes, and the rest floats back. False if the well asks nothing of the kind from them; then it is an ordinary offering.
+     */
+    public static boolean take(ServerLevel sl, BlockPos pos, WellHeartBlockEntity heart, ItemEntity item, long now) {
+        if (!(item.getOwner() instanceof Player player) || !may(player)) return false;
+        ItemStack stack = item.getItem();
+        if (!wants(sl, heart, item, now)) {
+            Today t = today(sl, heart, now);
+            if (t != null && stack.is(t.item()) && keeper(sl, heart) != null) refuse(player, heart, stack, now);
+            return false;
         }
-        WellHeartBlockEntity heart = f.heart();
-        if (heart == null || !f.getUUID().equals(heart.keeper())) return InteractionResult.PASS;
         Today t = today(sl, heart, now);
-        if (t == null || !stack.is(t.item())) return InteractionResult.PASS;
-        if (player instanceof FakePlayer || player.isSpectator() || f.mourning()) return InteractionResult.FAIL;
-        heart.askDay(t.day());
-        if (heart.askAnswered(player.getUUID())) {
-            player.displayClientMessage(Component.translatable("message.endoverhaul.well_ask.already"), true);
-            return InteractionResult.FAIL;
-        }
-        if (spent(player, now)) {
-            player.displayClientMessage(Component.translatable("message.endoverhaul.well_ask.spent"), true);
-            f.playAction("flicker");
-            return InteractionResult.FAIL;
-        }
+        TheFirst f = keeper(sl, heart);
         int given = heart.askGiven(player.getUUID());
         int n = WellAsks.taken(t.count(), given, stack.getCount());
-        if (n <= 0) return InteractionResult.FAIL;
-        stack.consume(n, player);
+        if (n <= 0) return false;
+        ModAdvancements.offering(player, stack.copyWithCount(1));
+        FirstWell.take(sl, pos, item, stack, n);
         heart.askGive(player.getUUID(), n);
         f.getNavigation().stop();
         f.getLookControl().setLookAt(player);
         int left = t.count() - given - n;
         if (left > 0) {
             player.displayClientMessage(Component.translatable("message.endoverhaul.well_ask.more", left, t.item().getDescription()), true);
-            sl.playSound(null, f.blockPosition(), ModSounds.WELL_STIR.get(), SoundSource.NEUTRAL, 0.8F, 1.0F);
-            return InteractionResult.SUCCESS;
+            sl.sendParticles(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, 4, 0.3, 0.2, 0.3, 0.02);
+            sl.playSound(null, pos, ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.6F, 1.1F);
+            return true;
         }
-        answer(sl, f, heart, player, now);
+        answer(sl, f, heart, player, now, pos);
+        return true;
+    }
+
+    /** Why {@code player} can give no more toward today's ask: "already" (they answered it), "spent" (no more asks today), or null if they can. */
+    @Nullable
+    private static String whyNot(Player player, WellHeartBlockEntity heart, long now) {
+        return heart.askAnswered(player.getUUID()) ? "already" : spent(player, now) ? "spent" : null;
+    }
+
+    /** Says why the well takes no more of what it asks, where the thing has no answer of its own. */
+    private static void refuse(Player player, WellHeartBlockEntity heart, ItemStack stack, long now) {
+        if (Offerings.row(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), EndOverhaulConfig.offerings()) != null) return;
+        String why = whyNot(player, heart, now);
+        if (why != null) player.displayClientMessage(Component.translatable("message.endoverhaul.well_ask." + why), true);
+    }
+
+    /** A player used the asked thing on the Wellkeeper itself: it takes nothing by hand, and they are told where it goes. PASS for anything else. */
+    public static InteractionResult hint(TheFirst f, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        // What it holds up is synced, so both sides agree.
+        if (f.role() != FirstRole.WELLKEEPER || f.pilgrim() || stack.isEmpty() || !f.getMainHandItem().is(stack.getItem())) return InteractionResult.PASS;
+        if (f.level().isClientSide) return InteractionResult.SUCCESS;
+        if (f.well() != null) f.getLookControl().setLookAt(Vec3.atCenterOf(f.well()));
+        WellHeartBlockEntity heart = f.heart();
+        long now = f.level().getGameTime();
+        Today t = heart == null ? null : today((ServerLevel) f.level(), heart, now);
+        if (t != null) heart.askDay(t.day()); // yesterday's answers are forgotten
+        String why = heart == null ? null : whyNot(player, heart, now);
+        player.displayClientMessage(Component.translatable("message.endoverhaul.well_ask." + (why == null ? "throw" : why)), true);
         return InteractionResult.SUCCESS;
     }
 
-    /** The whole count is in: the player's tally counts it, the well warms, and the reward rolls into the player's hands. */
-    private static void answer(ServerLevel sl, TheFirst f, WellHeartBlockEntity heart, Player player, long now) {
+    /** The whole count is in: the player's tally counts it, the First remember it, and the reward rises out of the well at {@code pos}. */
+    private static void answer(ServerLevel sl, TheFirst f, WellHeartBlockEntity heart, Player player, long now, BlockPos pos) {
         DailyTally tally = tally(player);
         tally.take(now, FirstConfig.askPerPlayerPerDay());
         save(player, tally);
-        heart.askAnswer(player.getUUID(), now);
+        heart.askAnswer(player.getUUID());
         heart.pleased(player, now, io.github.rowena151.endoverhaul.config.FirstDaysConfig.askRegard());
         // The First build their totem up for the answers; at full height the reward rolls once more (Dec 21).
         if (io.github.rowena151.endoverhaul.config.MarginConfig.totemGrowsOnAnswer()) Cairns.get(sl).answered(sl, heart.getBlockPos(), f);
-        for (ItemStack gift : reward(sl, heart, player)) if (!player.getInventory().add(gift)) player.drop(gift, false);
+        Vec3 centre = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
+        for (ItemStack gift : reward(sl, heart, player)) FirstWell.giveOut(sl, centre, gift);
         ModAdvancements.moment(player, Moment.WELL_ASK_ANSWERED);
         player.displayClientMessage(Component.translatable("message.endoverhaul.well_ask.answered"), true);
         f.playAction("offering");
         f.speak();
-        Vec3 at = player.position();
+        WellHeartBlockEntity.shine(sl, pos);
         sl.sendParticles(ParticleTypes.SCULK_SOUL, f.getX(), f.getY() + 1.4, f.getZ(), 8, 0.3, 0.2, 0.3, 0.02);
-        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), at.x, at.y + 1.0, at.z, 16, 0.3, 0.3, 0.3, 0.02);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), centre.x, centre.y + 0.6, centre.z, 16, 0.3, 0.3, 0.3, 0.02);
         sl.playSound(null, f.blockPosition(), ModSounds.FIRST_BLESS.get(), SoundSource.NEUTRAL, 1.2F, 1.0F);
-        sl.playSound(null, heart.getBlockPos(), ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+        sl.playSound(null, pos, ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
     }
 
     /** What an answered ask brings: {@code firstAsks.rewardLoot} rolled once, or {@code oldRewardRolls} times at an old well, and {@code margin.totemBonusRolls} more where the totem stands full. */

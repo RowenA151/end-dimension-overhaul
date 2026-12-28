@@ -110,7 +110,6 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Ender Dragon (per cluster) | 3 | Patrols, perches, trails XP, sheds scales, replants posts; see The dragon | Core |
 | Threshold Keeper | Overworld | Satellite miniboss construct; drops the Threshold Key | Core |
 | Chain Post | Feature | The grounding object; breakable; replanted by the dragon | Core |
-| Dimensional Tear | Block | Vertical slash. Its spawns were cut by Rowen 2026-12-25: nothing in the world makes one, only a command does | Cut |
 | Well Heart | Feature | Refills the well over a day; drops nothing if mined; retaliates | Committed |
 | Domain Coral | Flora | Bioluminescent domain health indicator; bleaches on clearance | Committed |
 | Stabilised Chorus | Flora | Directed teleport fruit; Anchoring ingredient; not heritable | Committed |
@@ -129,7 +128,7 @@ Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Frogli
   - **Skyfin** (the same food and tags): Skyray, Skylance 1.
   - **Shellmeat** (rabbit's food, eaten in half the time; `#minecraft:meat`): every Scutter (it was Chorus Fruit).
   - **Knucklebone Claw** (`#minecraft:meat`; 2 hunger raw, 6 cooked): both Knucklebones, beside their Bones.
-  - All plus Looting, cooked if it died burning; furnace, smoker, campfire, and twice as fast in an End Furnace. The First take them raw as small gifts and wells ask for them cooked. Textures `scripts/creature-meat-textures.py`.
+  - All plus Looting, cooked if it died burning; furnace, smoker, campfire, and twice as fast in an End Furnace. Wells ask for them cooked. Textures `scripts/creature-meat-textures.py`.
   - **Bone Meal** at 25% (+10% a level of Looting): all of the fish above, the Moonfish, the Void Drifter, the Breath Grazer and the Rasp. **Bones** from the big fliers: Veilwing 2-4, Eyas 0-2 (Wyrms had them already).
   - None from what is hollow or no flesh: Moonfish (all air, so no meat), Puffwisp, Deepwisp, Onlooker, Lith, Tear Cube, Vaulter (a husk), Chorus Moth, the shadows, the constructs and everything that was once a First. The Shardmole keeps its crystals, the Tear Frog, like vanilla's frog, leaves nothing. Game tests `CreatureDropGameTests`.
 - Moths in a Lantern Hollow (2026-12-22, `under/RoostLife`, config `under.lanternHollow`): while a player is within `mothCompanyRange` 64 the roosts keep `mothsOutAlive` 18 moths fluttering in the dome day and night (`mothsOutQuiet` 5 in a quiet one), each out for `mothStayTicks` 2400 to twice that. By day a roost makes up for a moth that strayed about every `roostRestockTicks` 600 (one killed or taken: a day, below): up to 3 where `Domains.life` is at least `alivePotential` or a chorus flower stands below it, one moth in `quietRoostShare` of the roosts elsewhere. Under a roof a moth flutters up to `mothCaveHeight` 12 over the floor. Crawler Sacs sit in the walls: `quietSacs` 5, `aliveSacs` 2.

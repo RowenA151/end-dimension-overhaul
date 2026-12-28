@@ -24,7 +24,7 @@ final class TextureTour {
                     "endoverhaul:ender_relay", "endoverhaul:fixed_star", "minecraft:crying_obsidian"),
             List.of("endoverhaul:ashen_moss", "endoverhaul:heartvein", "endoverhaul:heartvein[spent=true]", "endoverhaul:well_heart",
                     "endoverhaul:stripped_chorus_pith", "minecraft:stripped_birch_log", "endoverhaul:chorus_pith"),
-            List.of("minecraft:red_mushroom_block", "endoverhaul:duskcap", "endoverhaul:duskcap[lit=true]", "endoverhaul:dimensional_tear", "endoverhaul:moth_roost",
+            List.of("minecraft:red_mushroom_block", "endoverhaul:duskcap", "endoverhaul:duskcap[lit=true]", "endoverhaul:moth_roost",
                     "endoverhaul:moth_roost[moths=2]", "minecraft:bee_nest"),
             List.of("minecraft:deepslate", "endoverhaul:void_slate", "endoverhaul:cobbled_void_slate", "endoverhaul:polished_void_slate",
                     "endoverhaul:void_slate_bricks", "endoverhaul:void_slate_tiles", "minecraft:deepslate_tiles"),

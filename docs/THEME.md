@@ -64,8 +64,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   part of the End, not a mob-free zone.
 - The Wastes biomes (End Wastes, Obsidian, Ribbons) together cover about 40-50% of the End (Rowen
   2026-12-20). Void and emptiness are part of the look.
-- Sky layer biomes (where dragons come from) are built, at Rowen's ask (2026-12-20): see `docs/22-sky-layer.md`. Same palette, same rules; the sky stays shut until a player's first dragon kill,
-  or until they wear a Dragonwing Elytra (Rowen 2026-12-22). Everyone still in the fight when it dies has the kill (built that way, not Rowen's ruling).
+- Sky layer biomes (where dragons come from) are built, at Rowen's ask (2026-12-20): see `docs/22-sky-layer.md`. Same palette, same rules; the sky's chain lets a player go at their first dragon kill,
+  or while they wear a Dragonwing Elytra (Rowen 2026-12-22): the kill is the easiest way, never the only one. Everyone still in the fight when it dies has the kill (built that way, not Rowen's ruling).
 
 ## Everything built was built by someone
 Rowen, 2026-12-23: "these are dungeons for a player with vaults. But these are not dungeons for the things that made and or lived in them ...
@@ -103,7 +103,7 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   mod adds or generates opens a screen (players may still place vanilla screen blocks). The one exception is the guide book; new info pages go in `guide.json`.
 - **Anything can be broken, not everything can be taken** (Rowen 2026-12-22: "anything can be broken just not
   everthing taken"). Every block mines in survival. Special ones (vaults, Trial Cores, altars, frames, found Relays)
-  take as long as vanilla's vault (`registry/Sturdy`) and drop nothing. Only portal films and tears, which are no blocks,
+  take as long as vanilla's vault (`registry/Sturdy`) and drop nothing. Only portal films, which are no blocks,
   stay out of reach.
 - **What a creature drops is its own** (Rowen 2026-12-23). One with real flesh drops an End meat, shared by its kin (Voidfish, Skyfin, Shellmeat,
   Knucklebone Claw, Grazer Flank, Drifter Fillet), never a vanilla animal's; fish and many fliers sometimes drop Bone Meal; hollow or esoteric ones drop no meat.
@@ -153,7 +153,10 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   (`family/`), never as another creature. The made, the dead and the possessed have none, and the First are never young. A dragon's young is raised at
   its Brood Heart, never bred between two dragons.
 - **Creatures do not eat a biome away** (Rowen, 2026-12-23, of the Onlookers and sculk): what one feeds on stays or grows back; feeding never thins the ground.
-- The First are neutral to players. All roles are still called "the First"; roles show in looks and builds.
+- The First are neutral to players. All roles are still called "the First"; roles show in looks, builds and what they do with their day.
+- **The First follow one rule: give to the well, get something back** (Rowen, 2026-12-28: "a bit more similar to a piglin/villager which is good").
+  Everything goes in by throwing it into the well, what the Wellkeeper asks for too. What a thing pays is always at the same odds: no time of day, music, mood, carried item, standing or
+  role shifts them. What pays nothing floats back. Standing changes only how they greet you; any of them does what one of them does for a player.
 - All dungeons share one timed, repeatable system (key, timer, waves, per-player cooldown), themed per place.
 
 ## Scope and compatibility
@@ -178,8 +181,11 @@ general guideline when designing, polishing and reviewing. Don't build hard lock
 - **The deep layer opens through exploration.** Players find their way down through natural entry points:
   caves and Deep Breaches, the Inverted Shelf, vines, creatures, and jumping. Each way in should feel
   earned and be hinted at from above. The deep layer does NOT unlock the sky.
-- **The sky is the finale.** The dragon's chain holds players down, so they can't elytra up to the sky
-  early. The dragon's death breaks the chain and opens the sky.
+- **The sky is the finale.** The dragon's chain holds players down, so they can't elytra up to the sky early.
+- **A dragon never has to be killed** (Rowen, 2026-12-28: "part of the goal was to make them a creature you don't have to kill. Killing
+  them though IS the easiest way to get to the sky"). Its death breaks the chain, and that is the easiest way up, not the only one: a Dragonwing
+  Elytra, a tamed Elder Wyrm and a Lift Pad pass it with the dragon alive. Never write or build it as "the dragon's death unlocks the sky", and never put anything behind
+  a dragon's death that has no other way to it.
 - **The sky is the dragons' own** (Rowen, 2026-12-22). Dragons and Wyrms dominate every sky biome: anyone up there should
   soon see one. Other sky life is their prey, or keeps out of their way.
 - Every system should feed this path where it naturally can. Polish rounds aim at it.

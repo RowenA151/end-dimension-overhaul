@@ -1811,3 +1811,12 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
 - "can we cut ... the spawn of those like portals just in general?": the one block wide, three blocks tall tears that shifted whoever walked through sideways.
 - Gone: the world gen feature in all seven biomes that had it, the one or two beside every border well, and their config (`tears.chunkChance`, `wellAges.borderTears*`). Nothing depended on them: no item, recipe, advancement or guide page.
 - Kept: the block itself, for commands, with what it does when one is set; the wells, the First, Rift Gates and void tears (the liquid). Motes still gather at every well.
+
+## Rowen, 2026-12-28: a simpler First, no Dimensional Tear, and dragons you need not kill
+- "The first might be way too complex for a player to understand"; on the proposal: "Lets simplify the first with your suggestion, that is a bit more similar to a piglin/villager which is good." One rule: give to the well, get something back.
+- What the well asks goes into the well too, and its reward rises out of it. The payout table, its odds and its daily limits stay as they were: Rowen tailors the drop tables next.
+- Gone: generosity and everything that moved it (night, moon, horns, notes, jukebox, small gifts, fragments, coral, motes, an Elder, an old well, the vigil, standing, a carried trinket, drainings), and the roles' own services. Any of the First hears an offering, mends a Rift Gate for First Liquid and leads the way for a Bottled Void Mote. A Mender or Gatherer at a well no longer speeds anything.
+- Claude's calls: small gifts and Architectural Fragments only bought warmth, so they float back now (fragments joined the asks); coral floats back too; standing stays, for how they greet a player.
+- "Remove the dimensional tear.": the block, its sounds, texture and config are gone.
+- "Dragons aren't really supposed to unlock the sky above entirely, part of the goal was to make them a creature you don't have to kill. Killing them though IS the easiest way to get to the sky." In the theme bible; the guide's road and sky chapters say so.
+- Waiting: simpler travel (the Lattice, First-sight, stars): "I am really torn. Lets wait on this a bit". Kept: the Chorus Litter building sets and the Seared Grazer Flank.

@@ -38,7 +38,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The First's table (gameplay audit 2026-12-19, ticket A): End offerings, small gifts, horns, note blocks and a jukebox,
+ * The First's table (gameplay audit 2026-12-19, ticket A): End offerings, horns, note blocks and a jukebox,
  * an Aberrant laid to rest, a worn Rift Gate mended beside a well, and the Peeled's drop from config.
  */
 @GameTestHolder(EndOverhaul.MODID)
@@ -157,96 +157,49 @@ public final class FirstTableGameTests {
         h.succeed();
     }
 
+    /** What the well pays nothing for it does not take: scraps, a fragment of their own stone and coral all float back whole. */
     @GameTest(template = "empty5", batch = "first_table")
-    public static void aSmallEndGiftIsTakenAndWarmsTheWell(GameTestHelper h) {
+    public static void whatTheWellHasNoAnswerForFloatsBackWhole(GameTestHelper h) {
         WellHeartBlockEntity heart = well(h);
         @SuppressWarnings("removal")
         var p = h.makeMockServerPlayerInLevel();
-        long now = h.getLevel().getGameTime();
-        h.assertTrue(heart.tableGenerosity(now) == 0, "a new well is already swayed");
-        ItemEntity scale = thrown(h, new ItemStack(ModMaterials.WYRM_SCALE.get(), 2), p);
-        FirstWell.offer(h.getLevel(), h.absolutePos(WELL), scale);
-        h.assertTrue(scale.getItem().getCount() == 1, "one Wyrm Scale was not taken");
-        h.assertTrue(Math.abs(heart.tableGenerosity(now) - FirstConfig.smallGiftGenerosity()) < 1e-9, "a small gift did not warm the well");
-        h.assertTrue(heart.tableGenerosity(now + FirstConfig.smallGiftTicks()) == 0, "a small gift's warmth never fades");
-        // Dirt is still no gift.
-        ItemEntity dirt = thrown(h, new ItemStack(Items.DIRT), p);
-        FirstWell.offer(h.getLevel(), h.absolutePos(WELL), dirt);
-        h.assertTrue(dirt.isAlive() && dirt.getItem().getCount() == 1, "dirt was taken");
-        h.getLevel().getServer().getPlayerList().remove(p);
-        h.succeed();
-    }
-
-    /** Architectural Fragments go back into a well: taken (a day's handful), warming it for a while, now and then a trinket. */
-    @GameTest(template = "empty5", batch = "first_table")
-    public static void aFragmentIsTakenBackAndWarmsTheWell(GameTestHelper h) {
-        WellHeartBlockEntity heart = well(h);
-        @SuppressWarnings("removal")
-        var p = h.makeMockServerPlayerInLevel();
-        long now = h.getLevel().getGameTime();
-        ItemEntity one = thrown(h, new ItemStack(ModFirst.ARCHITECTURAL_FRAGMENT.get(), 2), p);
-        FirstWell.offer(h.getLevel(), h.absolutePos(WELL), one);
-        h.assertTrue(one.getItem().getCount() == 1, "one fragment was not taken");
-        h.assertTrue(Math.abs(heart.tableGenerosity(now) - FirstConfig.fragmentGenerosity()) < 1e-9, "a fragment did not warm the well");
-        h.assertTrue(heart.tableGenerosity(now + FirstConfig.fragmentTicks()) == 0, "a fragment's warmth never fades");
-        h.assertTrue(gifts(h, ModFirst.ARCHITECTURAL_FRAGMENT.get()).stream().allMatch(i -> i == one), "a fragment came back as a fragment");
-        one.discard();
-        // Past the day's cap the rest float back.
-        int cap = FirstConfig.fragmentsPerDay();
-        int taken = 1 + offer(h, ModFirst.ARCHITECTURAL_FRAGMENT.get(), cap + 3, p);
-        h.assertTrue(taken == cap, "the well took " + taken + " fragments, its cap is " + cap);
-        h.assertTrue(heart.takeFragment(h.getLevel().getGameTime() + 24000), "the fragment count never resets");
+        for (Item i : List.of(ModMaterials.WYRM_SCALE.get(), ModFirst.ARCHITECTURAL_FRAGMENT.get(), Items.DIRT,
+                io.github.rowena151.endoverhaul.registry.ModCoral.BLEACHED_DOMAIN_CORAL_ITEM.get(), io.github.rowena151.endoverhaul.registry.ModCoral.DOMAIN_CORAL_ITEM.get())) {
+            ItemEntity e = thrown(h, new ItemStack(i, 2), p);
+            FirstWell.offer(h.getLevel(), h.absolutePos(WELL), e);
+            h.assertTrue(e.isAlive() && e.getItem().getCount() == 2 && FirstWell.isAnswered(e), i + " was taken for nothing");
+            e.discard();
+        }
+        h.assertTrue(heart.regard(p.getUUID(), h.getLevel().getGameTime()) == io.github.rowena151.endoverhaul.first.Regard.Tier.STRANGER, "what floated back counted as a gift");
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
 
     @GameTest(template = "empty5", batch = "first_table")
-    public static void hornsSwayTheFirstByVariantAndTheyListen(GameTestHelper h) {
+    public static void theFirstTurnToAHornAndToNotesAndAJukebox(GameTestHelper h) {
         WellHeartBlockEntity heart = well(h);
         var level = h.getLevel();
-        long now = level.getGameTime();
-        BlockPos at = h.absolutePos(new BlockPos(4, 1, 4));
-        h.assertTrue(WellListening.hornHeard(level, at, "minecraft:dream_goat_horn") == heart, "the well did not hear the horn");
-        double dream = FirstConfig.hornTable().get("minecraft:dream_goat_horn");
-        h.assertTrue(dream > 0 && Math.abs(heart.tableGenerosity(now) - dream) < 1e-9, "a Dream horn added " + heart.tableGenerosity(now));
         TheFirst f = heart.first(level).get(0);
+        BlockPos at = h.absolutePos(new BlockPos(4, 1, 4)), nb = h.absolutePos(new BlockPos(0, 1, 4));
+        h.assertTrue(WellListening.hornHeard(level, at, "minecraft:dream_goat_horn") == heart, "the well did not hear the horn");
         h.assertTrue(f.listeningNow(), "the First did not stop to listen");
-        WellListening.hornHeard(level, at, "minecraft:call_goat_horn");
-        h.assertTrue(heart.tableGenerosity(now) < 0, "a Call horn did not cool them (the last horn counts)");
-        h.assertTrue(heart.tableGenerosity(now + FirstConfig.hornTicks()) == 0, "a horn's sway never fades");
         // Out of range: no well hears it. Straight up, out of reach: sideways, another test's well in the grid may hear it.
         h.assertTrue(WellListening.hornHeard(level, at.offset(0, FirstConfig.musicRange() + 40, 0), "minecraft:dream_goat_horn") == null, "a far horn was heard");
-        h.succeed();
-    }
-
-    @GameTest(template = "empty5", batch = "first_table")
-    public static void noteBlocksInTuneAndAJukeboxWarmTheWell(GameTestHelper h) {
-        WellHeartBlockEntity heart = well(h);
-        var level = h.getLevel();
-        BlockPos nb = new BlockPos(0, 1, 4);
-        h.setBlock(nb, Blocks.NOTE_BLOCK.defaultBlockState().setValue(NoteBlock.NOTE, 7)); // C#: the fifth over F#
-        long now = level.getGameTime();
+        // Another, who has heard nothing yet.
+        TheFirst g = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(1, 1, 0));
+        g.setNoAi(true);
+        g.setPersistenceRequired();
+        heart.adopt(g);
         // The real game event, as a note block playing sends it.
-        for (int i = 0; i < 3; i++) level.gameEvent(GameEvent.NOTE_BLOCK_PLAY, h.absolutePos(nb), GameEvent.Context.of(level.getBlockState(h.absolutePos(nb))));
-        double tuned = heart.tableGenerosity(now);
-        h.assertTrue(Math.abs(tuned - 3 * FirstConfig.noteStep()) < 1e-9, "three fifths gave " + tuned);
-        h.setBlock(nb, Blocks.NOTE_BLOCK.defaultBlockState().setValue(NoteBlock.NOTE, 6)); // the tritone
-        level.gameEvent(GameEvent.NOTE_BLOCK_PLAY, h.absolutePos(nb), GameEvent.Context.of(level.getBlockState(h.absolutePos(nb))));
-        h.assertTrue(heart.tableGenerosity(now) < tuned, "a tritone did not sour them");
-        h.assertTrue(heart.tableGenerosity(now + FirstConfig.noteTicks()) == 0, "the notes are never forgotten");
-        double notes = heart.tableGenerosity(now);
-        WellListening.jukeboxHeard(level, h.absolutePos(nb), new ItemStack(ModItems.MUSIC_DISC_LATTICE.get()));
-        double g = heart.tableGenerosity(now) - notes;
-        h.assertTrue(Math.abs(g - FirstConfig.jukeboxLatticeGenerosity()) < 1e-9, "the disc Lattice gave " + g);
-        WellListening.jukeboxHeard(level, h.absolutePos(nb), new ItemStack(Items.MUSIC_DISC_CAT));
-        g = heart.tableGenerosity(now) - notes;
-        h.assertTrue(Math.abs(g - FirstConfig.jukeboxGenerosity()) < 1e-9, "another disc gave " + g);
-        h.assertTrue(heart.tableGenerosity(now + FirstConfig.noteTicks() + FirstConfig.jukeboxLingerTicks()) == 0, "the jukebox's sway never fades");
+        level.setBlockAndUpdate(nb, Blocks.NOTE_BLOCK.defaultBlockState().setValue(NoteBlock.NOTE, 7));
+        level.gameEvent(GameEvent.NOTE_BLOCK_PLAY, nb, GameEvent.Context.of(level.getBlockState(nb)));
+        h.assertTrue(g.listeningNow(), "the First did not hear a note");
+        h.assertTrue(WellListening.jukeboxHeard(level, nb) == heart, "the well did not hear a jukebox");
         h.succeed();
     }
 
     @GameTest(template = "empty5", batch = "first_table", timeoutTicks = 60)
-    public static void anAberrantLaidToRestEarnsTheWellsCredit(GameTestHelper h) {
+    public static void anAberrantLaidToRestEarnsTheirRegard(GameTestHelper h) {
         WellHeartBlockEntity heart = well(h);
         var level = h.getLevel();
         var a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(3, 1, 0));
@@ -257,13 +210,14 @@ public final class FirstTableGameTests {
         long now = level.getGameTime();
         Set<WellHeartBlockEntity> credited = WellListening.laidToRest(level, a, p);
         h.assertTrue(credited.contains(heart), "the First's well was not credited");
-        h.assertTrue(Math.abs(heart.tableGenerosity(now) - FirstConfig.aberrantGenerosity()) < 1e-9, "the credit is " + heart.tableGenerosity(now));
-        h.assertTrue(heart.tableGenerosity(now + FirstConfig.aberrantCreditTicks()) == 0, "the credit never ends");
-        // The real death, through the event: the credit is given again.
-        heart.aberrantLaidToRest(-1);
-        a.hurt(level.damageSources().playerAttack(p), 10000);
+        h.assertTrue(heart.regard(p.getUUID(), now) == io.github.rowena151.endoverhaul.first.Regard.Tier.KNOWN, "it earned no regard");
+        // The real death, through the event, by someone else.
+        @SuppressWarnings("removal")
+        var q = h.makeMockServerPlayerInLevel();
+        a.hurt(level.damageSources().playerAttack(q), 10000);
         h.assertTrue(a.isDeadOrDying(), "the Aberrant did not die");
-        h.assertTrue(heart.tableGenerosity(level.getGameTime()) >= FirstConfig.aberrantGenerosity() - 1e-9, "a player's kill earned no credit");
+        h.assertTrue(heart.regard(q.getUUID(), level.getGameTime()) == io.github.rowena151.endoverhaul.first.Regard.Tier.KNOWN, "a player's kill earned no regard");
+        h.getLevel().getServer().getPlayerList().remove(q);
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
