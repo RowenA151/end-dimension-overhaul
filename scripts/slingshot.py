@@ -134,9 +134,10 @@ def hand(angle, loaded):
     return out
 
 
+# The pouch is drawn along +z. In every hand that is back towards whoever holds it: never turn a slot round.
 DISPLAY = {
-    "thirdperson_righthand": {"rotation": [0, 180, 0], "translation": [0, 1.5, 1.5], "scale": [0.8, 0.8, 0.8]},
-    "thirdperson_lefthand": {"rotation": [0, 180, 0], "translation": [0, 1.5, 1.5], "scale": [0.8, 0.8, 0.8]},
+    "thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 1.5, 1.5], "scale": [0.8, 0.8, 0.8]},
+    "thirdperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 1.5, 1.5], "scale": [0.8, 0.8, 0.8]},
     "firstperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.62, 0.62, 0.62]},
     "firstperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.62, 0.62, 0.62]},
 }
