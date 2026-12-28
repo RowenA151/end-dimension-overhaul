@@ -24,8 +24,8 @@ public final class SkySpawnConfig {
         b.comment("Skyfish keep up with a player who flies on: tried for more often, mostly ahead of them, and a school left behind no longer takes up the room of the next.").push("moving");
         MOVING_FROM = b.comment("A player counts as flying on from this speed, blocks a tick sideways.").defineInRange("from", 0.3, 0.01, 10.0);
         MOVING_FULL = b.comment("The speed at which they get the most tries (a plain glide is about 1.2).").defineInRange("fullSpeed", 1.2, 0.05, 10.0);
-        MOVING_TRIES = b.comment("How many times as often a school is tried for at that speed (1: no more often).").defineInRange("tries", 4.0, 1.0, 20.0);
-        MOVING_AHEAD = b.comment("Share of those tries made ahead of them (the rest all round).").defineInRange("ahead", 0.8, 0.0, 1.0);
+        MOVING_TRIES = b.comment("How many times as often a school is tried for at that speed (1: no more often).").defineInRange("tries", 2.0, 1.0, 20.0);
+        MOVING_AHEAD = b.comment("Share of those tries made ahead of them (the rest all round).").defineInRange("ahead", 0.65, 0.0, 1.0);
         MOVING_SPREAD = b.comment("Degrees to either side of their way that count as ahead for that.").defineInRange("aheadDegrees", 50.0, 0.0, 180.0);
         MOVING_NEAR = b.comment("Schools farther behind them than this many blocks no longer count toward the cap.").defineInRange("behindFrom", 48, 0, 512);
         BEHIND = b.comment("But with this many times the cap about, wherever they are, no more come.").defineInRange("mostAbout", 2.0, 1.0, 10.0);
@@ -51,7 +51,7 @@ public final class SkySpawnConfig {
     }
 
     public static Heading.Params flight() {
-        return new Heading.Params(safeD(MOVING_FROM, 0.3), safeD(MOVING_FULL, 1.2), safeD(MOVING_TRIES, 4.0), safeD(MOVING_AHEAD, 0.8), safeD(MOVING_SPREAD, 50.0), safe(MOVING_NEAR, 48));
+        return new Heading.Params(safeD(MOVING_FROM, 0.3), safeD(MOVING_FULL, 1.2), safeD(MOVING_TRIES, 2.0), safeD(MOVING_AHEAD, 0.65), safeD(MOVING_SPREAD, 50.0), safe(MOVING_NEAR, 48));
     }
 
     public static double jump() { return safeD(MOVING_JUMP, 10.0); }
