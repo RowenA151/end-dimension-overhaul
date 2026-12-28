@@ -309,12 +309,17 @@ final class PartyMeetings {
                 p(n).getInventory().setItem(0, new ItemStack(ask.item(), Math.min(64, ask.count() + 3)));
             });
             tell(n, "slot 0");
-            beside(n, k);
-            tell(n, "use " + on(k::getId));
+            run(() -> { // thrown into the well, as its drop key would
+                var e = p(n).drop(p(n).getInventory().removeItemNoUpdate(0), false, true);
+                e.setDeltaMovement(Vec3.ZERO);
+                e.moveTo(well.getX() + 1.5, well.getY() + 0.6, well.getZ() + 0.5);
+            });
             until(n + " answers the ask alone", 5, () -> heart.askAnswered(p(n).getUUID()), () -> heart.askGiven(p(n).getUUID()) + " given");
-            int had = Math.min(64, ask.count() + 3), kept = count(n, ask.item()), others = on(() -> p(n).getInventory().items.stream().filter(i -> !i.isEmpty() && !i.is(ask.item())).mapToInt(ItemStack::getCount).sum());
-            check("only what was asked is taken, and there is a reward", kept == had - ask.count() && others > 0 || others == 0 && kept > had - ask.count(), // or more of the same
-                    on(() -> p(n).getInventory().items.stream().filter(i -> !i.isEmpty()).toList()));
+            int had = Math.min(64, ask.count() + 3);
+            var out = on(() -> end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(well).inflate(6)).stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).toList());
+            int kept = out.stream().filter(i -> i.is(ask.item())).mapToInt(ItemStack::getCount).sum(), others = out.stream().filter(i -> !i.is(ask.item())).mapToInt(ItemStack::getCount).sum();
+            check("only what was asked is taken, and a reward rises out of the well", kept == had - ask.count() && others > 0 || others == 0 && kept > had - ask.count(), out); // or more of the same
+            run(() -> end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(well).inflate(6)).forEach(net.minecraft.world.entity.Entity::discard));
         }
         run(() -> p(C).getInventory().setItem(0, new ItemStack(ask.item(), 64)));
         check("one who gave nothing has answered nothing", !on(() -> heart.askAnswered(p(C).getUUID())), "");

@@ -220,7 +220,7 @@ public final class EndOverhaulConfig {
             CRAWLER_WEAVE_TICKS, CRAWLER_TEND_RANGE, CRAWLER_STUCK_TICKS, CRAWLER_STUCK_LAST, POND_MITE_XP, TEAR_POOL_DEPTH;
     private static final ModConfigSpec.DoubleValue CRAWLER_TELEPORT_GAP, CRAWLER_STUCK_RISE, CRAWLER_CLIMB_SPEED, CRAWLER_TRUNK_NEST, TEAR_POOL_GROVE, TEAR_POOL_WASTES;
     private static final ModConfigSpec.DoubleValue CRAWLER_NEST_GROVE, CRAWLER_NEST_WASTES, CRAWLER_LITTER;
-    private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_SWING, FIRST_NIGHT, FIRST_MOON, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS, WELL_DRAIN_GENEROSITY;
+    private static final ModConfigSpec.DoubleValue FIRST_TRAIL, OFFER_NOTHING, OFFER_SOMETIMES, OFFER_BOTTLE, FIRST_SCULK_GROUND, FIRST_REACH_SPEED, FIRST_FOLLOW_SPEED, CLOUD_RADIUS;
     private static final ModConfigSpec.IntValue RELAY_COMMUNAL_ITEMS, RELAY_PERSONAL_ITEMS;
     private static final ModConfigSpec.DoubleValue SCULK_RECEDE;
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
@@ -235,12 +235,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SW_HEALTH, SW_ARMOR, SW_SHUT_DAMAGE, SW_BASH, SW_GLARE_RANGE, SW_GLARE_DAMAGE, SW_WAKE, SW_RELEASE;
     private static final ModConfigSpec.IntValue SW_GLARE_WINDUP, SW_GLARE_COOLDOWN, SW_OPEN_AFTER, SW_COUNT, SW_LEASH, SW_REST;
     private static final ModConfigSpec.IntValue BUNDLE_STACKS;
-    private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_RECEPTIVE, MOTE_SENSE,
+    private static final ModConfigSpec.IntValue MOTE_INTERVAL, MOTE_CAP, MOTE_RANGE, MOTE_LIFETIME, MOTE_SENSE,
             MOTE_CAP_RADIUS, MOTE_RELEASE_RANGE, MOTE_SHAKE_COOLDOWN;
     private static final ModConfigSpec.IntValue HOLLOW_INTERVAL, HOLLOW_DEEP, HOLLOW_FADE, HOLLOW_WINDOW, HOLLOW_WELL_DISTANCE, HOLLOW_RESTORE, HOLLOW_WITNESS, HOLLOW_STEADY_RANGE;
     private static final ModConfigSpec.DoubleValue HOLLOW_CHANCE, HOLLOW_AFTER_CHANCE, HOLLOW_AFTER_DAYS, HOLLOW_DRIFT, HOLLOW_FOLLOW, PEELED_CHANCE, PEELED_DOMAIN_CHANCE, PEELED_OVERWORLD;
-    private static final ModConfigSpec.DoubleValue TEAR_SKIP;
-    private static final ModConfigSpec.IntValue TEAR_CORRECT;
     private static final ModConfigSpec.BooleanValue VISITS_ON;
     private static final ModConfigSpec.DoubleValue VISITS_CHANCE, VISITS_WALK_SPEED, VISITS_PATCH_SHARE;
     private static final ModConfigSpec.IntValue VISITS_ROLL, VISITS_CITY_RANGE, VISITS_PORTAL_RANGE, VISITS_RELAY_RANGE, VISITS_ALONE, VISITS_STAY,
@@ -264,21 +262,19 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue COLONY_DAYS, COLONY_INTERVAL, COLONY_CAP, COLONY_RADIUS, COLONY_DOMAIN_CAP, COLONY_MIN_DISTANCE;
     /** The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md). */
     private static final ModConfigSpec.IntValue WELLKEEPER_RADIUS, MOURNER_LEAD_RANGE, KEEPER_QUIET, ELDER_MIN_POPULATION;
-    private static final ModConfigSpec.DoubleValue ELDER_CHANCE, ELDER_GENEROSITY, TRINKET_GENEROSITY;
+    private static final ModConfigSpec.DoubleValue ELDER_CHANCE;
     private static final ModConfigSpec.IntValue SEALED_LIQUID_YIELD, TRINKET_GIFT_COOLDOWN, SKY_LOCK_MINUTES;
     private static final ModConfigSpec.DoubleValue SEALED_DRINK_IGNORE;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> TRINKET_GIFTS;
     private static final List<String> DEFAULT_TRINKET_GIFTS = List.of("minecraft:diamond=3", "minecraft:emerald*4=5", "minecraft:ender_pearl*4=5",
             "minecraft:golden_apple=4", "minecraft:experience_bottle*4=5", "minecraft:end_rod*4=4", "endoverhaul:sealed_first_liquid=3",
             "endoverhaul:architectural_fragment=4");
-    private static final ModConfigSpec.IntValue WAYFINDER_ESCORT, GATHERER_RADIUS, GATHERER_ORB_AGE, CORAL_WELCOME_TICKS, RECOIL_TICKS;
-    private static final ModConfigSpec.DoubleValue CORAL_WELCOME, RECOIL_COOLING;
-    private static final ModConfigSpec.DoubleValue COLONY_CHANCE, FIRST_TEAR_PULL, DRAGONWING_MEMBRANE, DRAGONWING_SCALE, ANCHORED_RISE, ANCHORED_DRAG;
+    private static final ModConfigSpec.IntValue WAYFINDER_ESCORT, GATHERER_RADIUS, GATHERER_ORB_AGE;
+    private static final ModConfigSpec.DoubleValue COLONY_CHANCE, DRAGONWING_MEMBRANE, DRAGONWING_SCALE, ANCHORED_RISE, ANCHORED_DRAG;
     private static final ModConfigSpec.IntValue ANCHORED_LIFE;
     private static final ModConfigSpec.IntValue DRAGONWING_DURABILITY, DRAGONWING_BURN;
-    private static final ModConfigSpec.IntValue FIRST_TEAR_RANGE;
     private static final ModConfigSpec.DoubleValue SHELLLESS_WASTES_CHANCE, SHULKER_MISS, DECAYING_SHELLLESS;
-    private static final ModConfigSpec.DoubleValue MOTE_ROAM, MOTE_GENEROSITY;
+    private static final ModConfigSpec.DoubleValue MOTE_ROAM;
     private static final ModConfigSpec.IntValue BIOME_EYRIE_CLEAR, GROVE_SCALE, SHELF_SCALE, KELP_SCALE;
     private static final ModConfigSpec.DoubleValue GROVE_COVER, MARGIN_WOBBLE, SHELF_COVER, KELP_COVER, QUIET_GROVE_SPAWNS;
     private static final ModConfigSpec.IntValue SHELF_RADIUS, SHELF_HEART_CRYSTALS;
@@ -1203,7 +1199,6 @@ public final class EndOverhaulConfig {
         WELL_DRAIN_MEMORY = b.comment("Ticks after which the First forget one draining.").defineInRange("drainMemoryTicks", 72000, 20, 10000000);
         WELL_INSISTENT = b.comment("Drainings remembered at once that make the First drift toward a nearby player.").defineInRange("insistentDrains", 2, 1, 100);
         WELL_SHRINK = b.comment("Drainings remembered at once from which each further draining costs the well one First for good.").defineInRange("shrinkDrains", 4, 1, 100);
-        WELL_DRAIN_GENEROSITY = b.comment("Generosity lost for each draining remembered.").defineInRange("drainGenerosity", 0.15, 0.0, 1.0);
         SHRIEK_DARKNESS = b.comment("Ticks of Darkness the shriek gives an attacker.").defineInRange("shriekDarknessTicks", 200, 0, 12000);
         SHRIEK_DISTANCE = b.comment("The shriek phases an attacker about this far from the well.").defineInRange("shriekDistance", 32, 0, 256);
         CLOUD_RADIUS = b.comment("Radius of the thin cloud around a well.").defineInRange("cloudRadius", 5.0, 1.0, 32.0);
@@ -1215,8 +1210,6 @@ public final class EndOverhaulConfig {
         FIRST_DOMAIN_CHECK = b.comment("Ticks between a First checking it has not ended up inside an active domain.").defineInRange("domainCheckTicks", 100, 1, 24000);
         FIRST_CAUGHT = b.comment("Domain checks in a row a First can spend held inside an active domain (leashed, or with nowhere to go) before it becomes an Aberrant Enderman.").defineInRange("caughtChecks", 3, 1, 100);
         FIRST_ABERRANT_MOURN = b.comment("Ticks the First stand in silence on first seeing an Aberrant, before they hunt it.").defineInRange("aberrantMournTicks", 100, 0, 1200);
-        FIRST_TEAR_PULL = b.comment("Chance that a First's wander heads to a Dimensional Tear in range instead of anywhere (0 turns the pull off).").defineInRange("tearPull", 0.3, 0.0, 1.0);
-        FIRST_TEAR_RANGE = b.comment("Blocks within which a First notices a Dimensional Tear.").defineInRange("tearRange", 32, 1, 128);
         COLONY_DAYS = b.comment("Days (24000 ticks) after a domain dies before the First begin to colonise it.").defineInRange("colonyDays", 3, 0, 1000);
         COLONY_INTERVAL = b.comment("Ticks between colonist rolls per player standing in a dead domain.").defineInRange("colonyInterval", 2400, 20, 240000);
         COLONY_CHANCE = b.comment("Chance per roll that a colonist First arrives (0 turns colonising off).").defineInRange("colonyChance", 0.5, 0.0, 1.0);
@@ -1234,10 +1227,7 @@ public final class EndOverhaulConfig {
         FIRST_BOTTLE_COOLDOWN = b.comment("Ticks a well refuses Bottles o' Enchanting after one has been answered with First Liquid (refused bottles float back): XP farms can't make First Liquid without limit. 0 turns it off.").defineInRange("bottleCooldownTicks", 24000, 0, 7200000);
         FIRST_MOURN = b.comment("Ticks the First stand mourning after an Echo Shard is offered.").defineInRange("mournTicks", 200, 1, 24000);
         OFFER_NOTHING = b.comment("Chance an accepted offering brings nothing back.").defineInRange("nothingChance", 0.05, 0.0, 1.0);
-        OFFER_SOMETIMES = b.comment("Base chance of an offering's rarer answer.").defineInRange("sometimesChance", 0.2, 0.0, 1.0);
-        OFFER_SWING = b.comment("How far generosity moves the rarer answer's chance.").defineInRange("generositySwing", 0.15, 0.0, 1.0);
-        FIRST_NIGHT = b.comment("Generosity added at night (Overworld time).").defineInRange("nightGenerosity", 0.3, -1.0, 1.0);
-        FIRST_MOON = b.comment("Generosity from the moon: full adds this much, new takes it away.").defineInRange("moonGenerosity", 0.2, 0.0, 1.0);
+        OFFER_SOMETIMES = b.comment("Chance of an offering's rarer answer.").defineInRange("sometimesChance", 0.2, 0.0, 1.0);
         WELLKEEPER_RADIUS = b.comment("A Wellkeeper keeps within this many blocks of its well.").defineInRange("wellkeeperRadius", 5, 1, 128);
         KEEPER_QUIET = b.comment("Ticks a well stays quiet (offerings float back) after its Wellkeeper dies or turns Aberrant, before another First takes the role.")
                 .defineInRange("keeperQuietTicks", 24000, 0, 7200000);
@@ -1246,14 +1236,7 @@ public final class EndOverhaulConfig {
         WAYFINDER_ESCORT = b.comment("Most ticks a Wayfinder spends walking a player to the next First well before it gives up and goes home.").defineInRange("wayfinderEscortTicks", 48000, 20, 1000000);
         GATHERER_RADIUS = b.comment("A Gatherer gathers stray XP orbs within this many blocks of its well.").defineInRange("gathererRadius", 32, 1, 128);
         GATHERER_ORB_AGE = b.comment("Ticks an XP orb must have lain before a Gatherer takes it as stray (orbs vanish at 6000).").defineInRange("gathererOrbAge", 2400, 0, 6000);
-        CORAL_WELCOME = b.comment("Generosity bleached coral in a well adds while the First are pleased (a domain died; their space came back).").defineInRange("bleachedCoralGenerosity", 0.25, 0.0, 1.0);
-        CORAL_WELCOME_TICKS = b.comment("Ticks the First stay pleased after bleached coral is offered.").defineInRange("bleachedCoralTicks", 12000, 0, 1000000);
-        RECOIL_COOLING = b.comment("Generosity lost while the First are cool after recoiling from living coral or a Breathbloom.").defineInRange("recoilGenerosity", 0.4, 0.0, 2.0);
-        RECOIL_TICKS = b.comment("Ticks a well stays cool after recoiling from living coral or a Breathbloom.").defineInRange("recoilTicks", 12000, 0, 1000000);
         ELDER_CHANCE = b.comment("Chance a well with enough First has an Elder.").defineInRange("elderChance", 0.4, 0.0, 1.0);
-        ELDER_GENEROSITY = b.comment("Generosity an Elder adds to its well's offerings (one step kinder).").defineInRange("elderGenerosity", 0.3, 0.0, 2.0);
-        TRINKET_GENEROSITY = b.comment("Generosity a First Trinket adds to the offerings of the player who carries it (anywhere in their inventory).")
-                .defineInRange("trinketGenerosity", 0.5, 0.0, 2.0);
         SEALED_LIQUID_YIELD = b.comment("Bottles of First Liquid a Sealed First Liquid gives when unsealed (sneak-use; used on an End Respawn Anchor it charges it fully instead).")
                 .defineInRange("sealedLiquidYield", 4, 1, 16);
         SEALED_DRINK_IGNORE = b.comment("A Sealed First Liquid drunk in the End with no star locked carries you through the Lattice to the nearest First well at least this many blocks away (so not the one you stand at).")
@@ -1381,10 +1364,8 @@ public final class EndOverhaulConfig {
         MOTE_RANGE = b.comment("Blocks from a player within which a Void Well can gather motes.").defineInRange("spawnRange", 48, 8, 128);
         MOTE_LIFETIME = b.comment("Ticks a mote drifts before it fades (unless bottled).").defineInRange("lifetime", 6000, 200, 240000);
         MOTE_ROAM = b.comment("How far a mote drifts from where it appeared, blocks.").defineInRange("roam", 6.0, 1.0, 32.0);
-        MOTE_GENEROSITY = b.comment("Generosity a mote released by a well adds to its offerings while the First are receptive.").defineInRange("releaseGenerosity", 0.25, 0.0, 1.0);
-        MOTE_RECEPTIVE = b.comment("Ticks the First stay receptive after a mote is released by their well.").defineInRange("receptiveTicks", 2400, 0, 72000);
         MOTE_SENSE = b.comment("Blocks a shaken Bottled Void Mote can sense the nearest Void Well.").defineInRange("senseRange", 256, 16, 1024);
-        MOTE_RELEASE_RANGE = b.comment("Blocks from a Void Well within which a released mote makes its First receptive.").defineInRange("releaseRange", 16, 1, 64);
+        MOTE_RELEASE_RANGE = b.comment("Blocks from a Void Well within which its First watch a mote let out of its bottle.").defineInRange("releaseRange", 16, 1, 64);
         MOTE_SHAKE_COOLDOWN = b.comment("Ticks between shakes of a Bottled Void Mote.").defineInRange("shakeCooldown", 20, 0, 1200);
         b.pop();
         b.comment("The Hollow (bestiary sphere 1): a First that lost its well, fading").push("hollow");
@@ -1512,10 +1493,6 @@ public final class EndOverhaulConfig {
         SHELLLESS_LODGED_LEAVE = b.comment("Damage (after the pit's protection) that knocks a lodged Shellless Shulker out of its pit.").defineInRange("lodgedLeaveDamage", 4.0, 0.0, 100.0);
         SHELLLESS_LODGED_REACH = b.comment("Extra horizontal reach, blocks, of a lodged Shellless Shulker's bite (it can't step closer).").defineInRange("lodgedReach", 1.0, 0.0, 4.0);
         SHELLLESS_RELODGE = b.comment("Ticks a Shellless Shulker that left a Lith's pit (knocked out, or put ashore) waits before it makes for a Lith again.").defineInRange("relodgeCooldown", 200, 0, 24000);
-        b.pop();
-        b.comment("Dimensional Tears: the world makes none, so this is for tears set by command").push("tears");
-        TEAR_SKIP = b.comment("Most blocks a tear shifts a player who walks through it.").defineInRange("skipBlocks", 2.0, 0.0, 8.0);
-        TEAR_CORRECT = b.comment("Ticks before a shifted player is put right.").defineInRange("correctTicks", 8, 1, 200);
         b.pop();
         b.comment("Void Drifters (bestiary sphere 2): the End's fish, spawned in the void-tear ocean near players").push("drifters");
         DRIFTER_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 40, 1, 72000);
@@ -3045,14 +3022,10 @@ public final class EndOverhaulConfig {
     public static int moteRange() { return safe(MOTE_RANGE, 48); }
     public static int moteLifetime() { return safe(MOTE_LIFETIME, 6000); }
     public static double moteRoam() { return safeD(MOTE_ROAM, 6.0); }
-    public static double moteGenerosity() { return safeD(MOTE_GENEROSITY, 0.25); }
-    public static int moteReceptiveTicks() { return safe(MOTE_RECEPTIVE, 2400); }
     public static int moteSense() { return safe(MOTE_SENSE, 256); }
     public static int moteCapRadius() { return safe(MOTE_CAP_RADIUS, 32); }
     public static int moteReleaseRange() { return safe(MOTE_RELEASE_RANGE, 16); }
     public static int moteShakeCooldown() { return safe(MOTE_SHAKE_COOLDOWN, 20); }
-    public static double tearSkip() { return safeD(TEAR_SKIP, 2.0); }
-    public static int tearCorrectTicks() { return safe(TEAR_CORRECT, 8); }
     public static int peeledInterval() { return safe(PEELED_INTERVAL, 1200); }
     public static double peeledChance() { return safeD(PEELED_CHANCE, 0.12); }
     public static double peeledDomainChance() { return safeD(PEELED_DOMAIN_CHANCE, 0.02); }
@@ -3123,8 +3096,6 @@ public final class EndOverhaulConfig {
     public static boolean custodianAnyWatcherShuts() { return safeB(CUSTODIAN_ANY_WATCHER, false); }
     public static double custodianHealthPerFighter() { return safeD(CUSTODIAN_PER_FIGHTER, 0.5); }
     public static int custodianMaxFighters() { return safe(CUSTODIAN_MAX_FIGHTERS, 4); }
-    public static double firstTearPull() { return safeD(FIRST_TEAR_PULL, 0.3); }
-    public static int firstTearRange() { return safe(FIRST_TEAR_RANGE, 32); }
     public static int dragonwingDurability() { return safe(DRAGONWING_DURABILITY, 864); }
     public static int dragonwingDomainBurn() { return safe(DRAGONWING_BURN, 4); }
     public static double dragonwingMembraneRepair() { return safeD(DRAGONWING_MEMBRANE, 0.5); }
@@ -3187,13 +3158,7 @@ public final class EndOverhaulConfig {
     public static int wayfinderEscortTicks() { return safe(WAYFINDER_ESCORT, 48000); }
     public static int gathererRadius() { return safe(GATHERER_RADIUS, 32); }
     public static int gathererOrbAge() { return safe(GATHERER_ORB_AGE, 2400); }
-    public static double bleachedCoralGenerosity() { return safeD(CORAL_WELCOME, 0.25); }
-    public static int bleachedCoralTicks() { return safe(CORAL_WELCOME_TICKS, 12000); }
-    public static double recoilGenerosity() { return safeD(RECOIL_COOLING, 0.4); }
-    public static int recoilTicks() { return safe(RECOIL_TICKS, 12000); }
     public static double elderChance() { return safeD(ELDER_CHANCE, 0.4); }
-    public static double elderGenerosity() { return safeD(ELDER_GENEROSITY, 0.3); }
-    public static double trinketGenerosity() { return safeD(TRINKET_GENEROSITY, 0.5); }
     public static int sealedLiquidYield() { return safe(SEALED_LIQUID_YIELD, 4); }
     public static double sealedDrinkIgnoreWithin() { return safeD(SEALED_DRINK_IGNORE, 128.0); }
     public static int skyLockMinutes() { return safe(SKY_LOCK_MINUTES, 10); }
@@ -3231,7 +3196,6 @@ public final class EndOverhaulConfig {
     public static int wellDrainMemoryTicks() { return safe(WELL_DRAIN_MEMORY, 72000); }
     public static int wellInsistentDrains() { return safe(WELL_INSISTENT, 2); }
     public static int wellShrinkDrains() { return safe(WELL_SHRINK, 4); }
-    public static double wellDrainGenerosity() { return safeD(WELL_DRAIN_GENEROSITY, 0.15); }
     public static int shriekDarknessTicks() { return safe(SHRIEK_DARKNESS, 200); }
     public static int shriekDistance() { return safe(SHRIEK_DISTANCE, 32); }
     public static double wellCloudRadius() { return safeD(CLOUD_RADIUS, 5.0); }
@@ -3289,10 +3253,8 @@ public final class EndOverhaulConfig {
     public static int wellCloudCooldown() { return safe(CLOUD_COOLDOWN, 20); }
     public static int firstBottleCooldown() { return safe(FIRST_BOTTLE_COOLDOWN, 24000); }
     public static int firstMournTicks() { return safe(FIRST_MOURN, 200); }
-    public static double firstNightGenerosity() { return safeD(FIRST_NIGHT, 0.3); }
-    public static double firstMoonGenerosity() { return safeD(FIRST_MOON, 0.2); }
     public static io.github.rowena151.endoverhaul.first.Offerings.Params offerings() {
-        return new io.github.rowena151.endoverhaul.first.Offerings.Params(safeD(OFFER_NOTHING, 0.05), safeD(OFFER_SOMETIMES, 0.2), safeD(OFFER_SWING, 0.15), safeD(OFFER_BOTTLE, 0.25));
+        return new io.github.rowena151.endoverhaul.first.Offerings.Params(safeD(OFFER_NOTHING, 0.05), safeD(OFFER_SOMETIMES, 0.2), safeD(OFFER_BOTTLE, 0.25));
     }
     public static int latticeLeaveTicks() { return safe(LATTICE_LEAVE_TICKS, 60); }
     /** How long a guided flight lasts, in ticks (holding still first not included). */

@@ -18,14 +18,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * The Mender (research/end-ecosystem-blocks-v2-2026-12-15.md, "The First: roles"): a second place to repair a Broken
- * Rift Gate (or a worn half), besides the XP Altar. Hand it the gate with a bottle of First Liquid in your inventory:
+ * Mending (research/end-ecosystem-blocks-v2-2026-12-15.md, "The First: roles"): a second place to repair a Broken
+ * Rift Gate (or a worn half), besides the XP Altar. Hand any of the First the gate with a bottle of First Liquid in your inventory:
  * the bottle is spent, the wear cleared, the same repair the altar makes for its eight sculk.
  */
 public final class Mender {
     private Mender() {}
 
-    /** A player used {@code stack} on a Mender: PASS if it isn't a Rift Gate half. */
+    /** A player used {@code stack} on one of the First: PASS if it isn't a Rift Gate half. */
     public static InteractionResult mend(TheFirst mender, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         RiftHalfData d = stack.get(ModRift.RIFT_HALF.get());

@@ -10,7 +10,6 @@ import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
-import io.github.rowena151.endoverhaul.registry.ModTear;
 import io.github.rowena151.endoverhaul.sky.StarLock;
 import io.github.rowena151.endoverhaul.structure.FirstWellPiece;
 import java.util.ArrayList;
@@ -121,7 +120,7 @@ public final class FirstWellAgeGameTests {
         var level = h.getLevel();
         var piece = build(level, heart, FirstWellSites.Age.COMMON);
         assertBasin(h, level, heart, FirstWellSites.Age.COMMON);
-        h.assertTrue(count(level, heart, ModEnchanting.CRACKED_VAULT.get()) == 0 && count(level, heart, ModTear.DIMENSIONAL_TEAR.get()) == 0
+        h.assertTrue(count(level, heart, ModEnchanting.CRACKED_VAULT.get()) == 0
                 && count(level, heart, ModCities.FRAGMENT_RUBBLE.get()) == 0, "a common well has an old or a border well's things");
         h.assertTrue(piece.layout().columns().isEmpty() && piece.layout().vault() == null, "a common well plans an age's things");
         h.succeed();
@@ -162,11 +161,11 @@ public final class FirstWellAgeGameTests {
     }
 
     /**
-     * A border well has its rubble and its basin, and no Dimensional Tear (cut 2026-12-25). Its layout is seeded by its seed and its
+     * A border well has its rubble and its basin. Its layout is seeded by its seed and its
      * position, so it is built with several seeds at the test's spot: a clash between its parts shows whatever the batch's position.
      */
     @GameTest(template = "empty27", timeoutTicks = 200)
-    public static void aBorderWellHasRubbleAndItsBasinAndNoTears(GameTestHelper h) {
+    public static void aBorderWellHasRubbleAndItsBasin(GameTestHelper h) {
         BlockPos heart = h.absolutePos(CENTRE);
         var level = h.getLevel();
         for (long k = 0; k < BORDER_SEEDS; k++) {
@@ -178,8 +177,7 @@ public final class FirstWellAgeGameTests {
             var piece = new FirstWellPiece(heart, seed, false, FirstWellSites.Age.BORDER);
             piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), piece.getBoundingBox(), new ChunkPos(heart), heart);
             assertBasin(h, level, heart, FirstWellSites.Age.BORDER);
-            int tearBlocks = count(level, heart, ModTear.DIMENSIONAL_TEAR.get()), rubble = count(level, heart, ModCities.FRAGMENT_RUBBLE.get());
-            h.assertTrue(tearBlocks == 0, "a border well has " + tearBlocks + " Dimensional Tear blocks (seed " + seed + ")");
+            int rubble = count(level, heart, ModCities.FRAGMENT_RUBBLE.get());
             h.assertTrue(rubble >= WellAgeConfig.borderRubbleMin() && rubble <= WellAgeConfig.borderRubbleMax(), "a border well has " + rubble + " heaps of rubble (seed " + seed + ")");
             h.assertTrue(count(level, heart, ModEnchanting.CRACKED_VAULT.get()) == 0, "a border well has a vault (seed " + seed + ")");
             int rim = 0;
@@ -191,7 +189,7 @@ public final class FirstWellAgeGameTests {
         h.succeed();
     }
 
-    /** Seeds {@link #aBorderWellHasRubbleAndItsBasinAndNoTears} builds a border well with. */
+    /** Seeds {@link #aBorderWellHasRubbleAndItsBasin} builds a border well with. */
     private static final int BORDER_SEEDS = 64;
 
     /** A border well, half-ruined, still takes a player in: built in the End, a player in its basin sinks. */

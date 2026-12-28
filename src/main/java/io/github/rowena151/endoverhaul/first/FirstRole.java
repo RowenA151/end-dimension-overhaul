@@ -4,22 +4,23 @@ import java.util.List;
 
 /**
  * The First's roles (research/end-ecosystem-blocks-v2-2026-12-15.md, "The First: roles"). One body for all of them;
- * the role shows in what it wears (its own pieces on the model), its markings, posture and size, and Jade names it. Pure: which role a village's next First takes.
+ * the role shows in what it wears (its own pieces on the model), its markings, posture, size and what it does with its day, and
+ * Jade names it. No role changes what a well gives or whom a player must ask (Rowen, 2026-12-28). Pure: which role a village's next First takes.
  */
 public enum FirstRole {
     /** No village role: a colonist, or a First from before roles. */
     NONE("none"),
-    /** One per village: stands at the well; offerings only count while it is there. */
+    /** One per village: stands at the well and holds up what it asks for. */
     WELLKEEPER("wellkeeper"),
-    /** Repairs a Broken Rift Gate for one bottle of First Liquid. */
+    /** Mends its hurt kin. */
     MENDER("mender"),
-    /** Carries stray XP orbs to the well: the well's Bottle o' Enchanting cooldown is halved. */
+    /** Carries stray XP orbs to the well. */
     GATHERER("gatherer"),
-    /** Walks to the edge of the well's ground; given a Bottled Void Mote it walks you to the nearest other well. */
+    /** Walks to the edge of the well's ground and looks out. */
     WAYFINDER("wayfinder"),
     /** Leads the hunt when an Aberrant appears; the others follow. */
     MOURNER("mourner"),
-    /** Rare, big villages only: offerings in its village roll one step more generous. */
+    /** Rare, big villages only: leads the rites. */
     ELDER("elder");
 
     private final String id;

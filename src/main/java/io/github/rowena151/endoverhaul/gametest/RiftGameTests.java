@@ -261,7 +261,7 @@ public final class RiftGameTests {
     }
 
     @GameTest(template = "empty5")
-    public static void aMenderMendsABrokenGateForABottleOfFirstLiquid(GameTestHelper h) {
+    public static void anyOfTheFirstMendsABrokenGateForABottleOfFirstLiquid(GameTestHelper h) {
         floor(h);
         tunedPair(h);
         ServerPlayer p = player(h, new BlockPos(2, 1, 2));
@@ -283,16 +283,13 @@ public final class RiftGameTests {
         mender.setRole(io.github.rowena151.endoverhaul.first.FirstRole.MENDER);
         // No First Liquid: it waits.
         mender.interact(p, InteractionHand.MAIN_HAND);
-        h.assertTrue(p.getMainHandItem().is(ModItems.BROKEN_RIFT_GATE.get()), "the Mender mended it for nothing");
+        h.assertTrue(p.getMainHandItem().is(ModItems.BROKEN_RIFT_GATE.get()), "it was mended for nothing");
         p.getInventory().add(new ItemStack(io.github.rowena151.endoverhaul.registry.ModFirst.FIRST_LIQUID.get(), 2));
-        // Another role does not mend.
+        // Its role makes no difference.
         mender.setRole(io.github.rowena151.endoverhaul.first.FirstRole.GATHERER);
         mender.interact(p, InteractionHand.MAIN_HAND);
-        h.assertTrue(p.getMainHandItem().is(ModItems.BROKEN_RIFT_GATE.get()), "a Gatherer mended a gate");
-        mender.setRole(io.github.rowena151.endoverhaul.first.FirstRole.MENDER);
-        mender.interact(p, InteractionHand.MAIN_HAND);
         ItemStack mended = p.getMainHandItem();
-        h.assertTrue(mended.is(ModItems.RIFT_TETHER.get()), "the Mender did not mend it: " + mended);
+        h.assertTrue(mended.is(ModItems.RIFT_TETHER.get()), "a Gatherer did not mend it: " + mended);
         h.assertTrue(mended.get(ModRift.RIFT_HALF.get()).moves() == 0, "wear not cleared");
         h.assertTrue(p.getInventory().countItem(io.github.rowena151.endoverhaul.registry.ModFirst.FIRST_LIQUID.get()) == 1, "not one bottle spent");
         h.assertTrue(p.getInventory().countItem(Items.GLASS_BOTTLE) >= 1, "the empty bottle was not given back");

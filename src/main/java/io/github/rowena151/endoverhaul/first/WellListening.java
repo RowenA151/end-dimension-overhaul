@@ -4,7 +4,6 @@ import io.github.rowena151.endoverhaul.aberrant.Aberrant;
 import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
 import io.github.rowena151.endoverhaul.config.FirstConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
-import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -30,10 +29,9 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
- * What the First hear near their well (docs/07, Offerings; ticket A, 2026-12-19): a goat horn sways them by its variant,
- * note blocks by how their notes sit with the First's F#, a jukebox while it plays (the disc Lattice most); they stand
- * and face what they hear, and flicker back from a harsh horn or a sour note. And an Aberrant a player lays to rest
- * where the First saw it earns their well's credit for a day, and may leave an Echo Shard. Pure rules: {@link WellMusic}.
+ * What the First hear near their well (docs/07, Offerings; ticket A, 2026-12-19): a goat horn, a note block or a
+ * jukebox. They stand and face what they hear, and flicker back from a harsh horn or a sour note; it changes nothing the
+ * well gives. And an Aberrant a player lays to rest where the First saw it earns their regard, and may leave an Echo Shard. Pure rules: {@link WellMusic}.
  */
 public final class WellListening {
     private WellListening() {}
@@ -61,7 +59,7 @@ public final class WellListening {
             if (s.hasProperty(NoteBlock.NOTE)) noteHeard(level, pos, s.getValue(NoteBlock.NOTE));
         } else if (e.getVanillaEvent().is(GameEvent.JUKEBOX_PLAY)) {
             BlockPos pos = BlockPos.containing(e.getEventPosition());
-            if (level.getBlockEntity(pos) instanceof JukeboxBlockEntity j) jukeboxHeard(level, pos, j.getTheItem());
+            if (level.getBlockEntity(pos) instanceof JukeboxBlockEntity j) jukeboxHeard(level, pos);
         }
     }
 
@@ -84,9 +82,7 @@ public final class WellListening {
     public static WellHeartBlockEntity hornHeard(ServerLevel level, BlockPos pos, String instrument) {
         WellHeartBlockEntity heart = wellNear(level, pos);
         if (heart == null) return null;
-        double v = WellMusic.horn(instrument, FirstConfig.hornTable());
-        heart.hornHeard(level.getGameTime(), v);
-        react(level, heart, Vec3.atCenterOf(pos), v);
+        react(level, heart, Vec3.atCenterOf(pos), FirstConfig.harshHorns().contains(instrument));
         return heart;
     }
 
@@ -95,33 +91,30 @@ public final class WellListening {
     public static WellHeartBlockEntity noteHeard(ServerLevel level, BlockPos pos, int note) {
         WellHeartBlockEntity heart = wellNear(level, pos);
         if (heart == null) return null;
-        heart.noteHeard(level.getGameTime(), note);
-        react(level, heart, Vec3.atCenterOf(pos), WellMusic.consonance(note));
+        react(level, heart, Vec3.atCenterOf(pos), WellMusic.sour(note));
         return heart;
     }
 
-    /** A jukebox at {@code pos} is playing {@code disc}; returns the well that heard it, or null. */
+    /** A jukebox at {@code pos} is playing; returns the well that heard it, or null. */
     @Nullable
-    public static WellHeartBlockEntity jukeboxHeard(ServerLevel level, BlockPos pos, ItemStack disc) {
+    public static WellHeartBlockEntity jukeboxHeard(ServerLevel level, BlockPos pos) {
         WellHeartBlockEntity heart = wellNear(level, pos);
         if (heart == null) return null;
-        boolean own = disc.is(ModItems.MUSIC_DISC_LATTICE.get());
-        heart.jukeboxHeard(level.getGameTime(), own ? FirstConfig.jukeboxLatticeGenerosity() : FirstConfig.jukeboxGenerosity());
-        react(level, heart, Vec3.atCenterOf(pos), 1);
+        react(level, heart, Vec3.atCenterOf(pos), false);
         return heart;
     }
 
     /** The well's First turn to the sound and stand; a harsh one makes them flicker back out of phase. */
-    private static void react(ServerLevel level, WellHeartBlockEntity heart, Vec3 from, double sway) {
+    private static void react(ServerLevel level, WellHeartBlockEntity heart, Vec3 from, boolean harsh) {
         for (TheFirst f : heart.first(level)) {
             f.listen(FirstConfig.listenTicks(), from);
-            if (sway < 0) f.playAction("flicker");
+            if (harsh) f.playAction("flicker");
         }
     }
 
     /**
      * {@code killer} killed Aberrant {@code a}: if any of the First stand within {@code firstTable.aberrantCreditRadius}
-     * of it, each of their wells is kinder for a day, they bow toward it, and it may leave an Echo Shard (what a First
+     * of it, each of their wells remembers it well of the killer, they bow toward it, and it may leave an Echo Shard (what a First
      * leaves when it finally fades). Returns the wells credited.
      */
     public static Set<WellHeartBlockEntity> laidToRest(ServerLevel level, Aberrant a, Player killer) {
@@ -136,7 +129,6 @@ public final class WellListening {
         for (TheFirst f : near) {
             var heart = f.heart();
             if (heart != null && wells.add(heart)) {
-                heart.aberrantLaidToRest(now);
                 heart.pleased(killer, now, io.github.rowena151.endoverhaul.config.FirstDaysConfig.aberrantRegard());
             }
             if (f.getTarget() == a) f.setTarget(null);

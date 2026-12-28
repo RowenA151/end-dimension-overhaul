@@ -842,7 +842,6 @@ public final class ModSounds {
     public static final SoundType DRAGON_SLOUGH = blockSet("dragon_slough");
     public static final SoundType STORMGLASS = blockSet("stormglass");
     public static final SoundType LATTICE_GLASS = blockSet("lattice_glass");
-    public static final SoundType DIMENSIONAL_TEAR = blockSet("dimensional_tear");
     public static final SoundType VOID_FROGLIGHT = blockSet("void_froglight");
     public static final SoundType CHORUS_WOOD = blockSet("chorus_wood");
     public static final SoundType CHORUS_FRONDS = blockSet("chorus_fronds");

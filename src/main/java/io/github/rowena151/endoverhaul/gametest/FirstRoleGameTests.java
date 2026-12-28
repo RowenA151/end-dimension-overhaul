@@ -46,16 +46,16 @@ public class FirstRoleGameTests {
     }
 
     @GameTest(template = "empty5")
-    public static void offeringsCountOnlyWithTheWellkeeperAndTheWellMournsIt(GameTestHelper h) {
+    public static void anyOfTheFirstHearAnOfferingButTheWellMournsItsWellkeeper(GameTestHelper h) {
         WellHeartBlockEntity be = village(h);
         List<TheFirst> fs = be.first(h.getLevel());
         long now = h.getLevel().getGameTime();
         TheFirst keeper = fs.stream().filter(f -> f.role() == FirstRole.WELLKEEPER).findFirst().orElseThrow();
-        h.assertTrue(be.heard(now, fs), "the well does not hear with its Wellkeeper there");
         List<TheFirst> without = fs.stream().filter(f -> f != keeper).toList();
-        h.assertFalse(be.heard(now, without), "the well heard an offering without its Wellkeeper");
+        h.assertTrue(be.heard(now, fs) && be.heard(now, without) == !without.isEmpty() && !be.heard(now, List.of()), "the well does not hear with any of its First there");
         keeper.kill();
         h.assertTrue(be.quiet(h.getLevel().getGameTime()) && be.keeper() == null, "the well is not quiet after its Wellkeeper died");
+        h.assertFalse(be.heard(h.getLevel().getGameTime(), without), "a mourning well heard an offering");
         be.promote(h.getLevel());
         h.assertTrue(be.keeper() == null, "a successor came while the well was quiet");
         be.rewind(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperQuietTicks());
@@ -120,7 +120,7 @@ public class FirstRoleGameTests {
     }
 
     @GameTest(template = "empty5", batch = "gatherer", timeoutTicks = 600)
-    public static void aGathererCarriesStrayOrbsToTheWellAndHalvesItsRest(GameTestHelper h) {
+    public static void aGathererCarriesStrayOrbsToTheWell(GameTestHelper h) {
         for (int x = 0; x <= 4; x++)
             for (int z = 0; z <= 4; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
         WellHeartBlockEntity be = village(h);
@@ -130,11 +130,6 @@ public class FirstRoleGameTests {
         g.setPersistenceRequired();
         be.adopt(g);
         g.setRole(FirstRole.GATHERER);
-        long now = h.getLevel().getGameTime();
-        be.bottleAnswered(now);
-        int cooldown = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.firstBottleCooldown();
-        h.assertFalse(be.bottleCooling(now + cooldown / 2 + 1), "a village with a Gatherer still rests the full time");
-        h.assertTrue(be.bottleCooling(now + cooldown / 2 - 1), "the rest is gone altogether");
         // A stray orb (old enough, no player near), and a death drop that is never taken.
         var orb = new net.minecraft.world.entity.ExperienceOrb(h.getLevel(), h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 1, 0.5)).x,
                 h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 1, 0.5)).y, h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 1, 0.5)).z, 7);
@@ -158,33 +153,40 @@ public class FirstRoleGameTests {
 
     @SuppressWarnings("removal")
     @GameTest(template = "empty5", batch = "well_coral")
-    public static void bleachedCoralIsWelcomeAndLivingCoralMakesThemRecoil(GameTestHelper h) {
-        WellHeartBlockEntity be = village(h);
+    public static void bleachedCoralAndLivingCoralBothFloatBack(GameTestHelper h) {
+        village(h);
         var l = h.getLevel();
         var thrower = h.makeMockServerPlayerInLevel();
         BlockPos well = h.absolutePos(HEART.east());
-        long now = l.getGameTime();
-        double calm = be.mood(now);
         var bleached = new net.minecraft.world.entity.item.ItemEntity(l, well.getX() + 0.5, well.getY() + 0.5, well.getZ() + 0.5,
                 new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModCoral.BLEACHED_DOMAIN_CORAL_ITEM.get()));
         bleached.setThrower(thrower);
         l.addFreshEntity(bleached);
         io.github.rowena151.endoverhaul.first.FirstWell.offer(l, well, bleached);
-        h.assertTrue(!bleached.isAlive() || bleached.getItem().isEmpty(), "bleached coral was not taken");
-        h.assertTrue(be.mood(now) > calm, "bleached coral did not please the First");
-        int before = (int) l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(well).inflate(4)).size();
-        h.assertTrue(before == 0, "bleached coral brought a gift back");
+        h.assertTrue(bleached.isAlive() && bleached.getItem().getCount() == 1 && io.github.rowena151.endoverhaul.first.FirstWell.isAnswered(bleached), "bleached coral was taken");
+        bleached.discard();
         var living = new net.minecraft.world.entity.item.ItemEntity(l, well.getX() + 0.5, well.getY() + 0.5, well.getZ() + 0.5,
                 new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModCoral.DOMAIN_CORAL_ITEM.get()));
         living.setThrower(thrower);
         l.addFreshEntity(living);
-        double pleased = be.mood(now);
         io.github.rowena151.endoverhaul.first.FirstWell.offer(l, well, living);
         h.assertTrue(living.isAlive() && living.getItem().getCount() == 1 && io.github.rowena151.endoverhaul.first.FirstWell.isAnswered(living),
                 "living coral was not refused");
-        h.assertTrue(be.mood(now) < pleased, "living coral did not cool the village");
         living.discard();
         l.getServer().getPlayerList().remove(thrower);
+        h.succeed();
+    }
+
+    /** A mote given to the Wellkeeper: another of its First sets off, the Wayfinder before the rest, and it stays by its well. */
+    @GameTest(template = "empty5", batch = "wayfinder")
+    public static void theWellkeeperSendsAnotherToLeadTheWay(GameTestHelper h) {
+        WellHeartBlockEntity be = village(h);
+        List<TheFirst> fs = be.first(h.getLevel());
+        TheFirst keeper = fs.stream().filter(f -> f.role() == FirstRole.WELLKEEPER).findFirst().orElseThrow();
+        TheFirst sent = io.github.rowena151.endoverhaul.first.Wayfinder.guide(h.getLevel(), keeper);
+        h.assertTrue(fs.size() == 1 || sent != keeper, "the Wellkeeper would leave its well");
+        h.assertTrue(fs.stream().noneMatch(f -> f.role() == FirstRole.WAYFINDER) || sent.role() == FirstRole.WAYFINDER, "a Wayfinder was passed over for a " + sent.role());
+        for (TheFirst f : fs) h.assertTrue(f == keeper || io.github.rowena151.endoverhaul.first.Wayfinder.guide(h.getLevel(), f) == f, "a " + f.role() + " sent someone else");
         h.succeed();
     }
 }

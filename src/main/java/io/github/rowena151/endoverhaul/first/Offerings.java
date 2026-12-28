@@ -1,11 +1,8 @@
 package io.github.rowena151.endoverhaul.first;
 
-import java.util.Map;
-
 /**
  * What the First give back for an item thrown into a Void Well (docs/07, "Offerings"), pure. Each energy-dense item
- * has a usual answer and a rarer one; generosity (time of day, horns, music, small gifts, an Aberrant laid to rest and
- * how the well has been treated) shifts the odds toward the rarer one, and there is always a small chance of nothing.
+ * has a usual answer and a rarer one, at odds nothing shifts (Rowen, 2026-12-28), and there is a small chance of nothing.
  * The End's own riches count too (ticket A, 2026-12-19): a Dragon Scale, a Hoard Crystal, a Shelf Crystal Cluster, an
  * End Crystal, an Eye of Ender. Items with no energy in them float back. There is no exchange rate shown anywhere:
  * the pattern is only here.
@@ -29,7 +26,7 @@ public final class Offerings {
         ANCHOR,
         /** A First Trinket (the Dragon Scale's rarer answer). */
         TRINKET,
-        /** A Bottled Void Mote (light for light: a Shelf Crystal Cluster, sometimes a small gift). */
+        /** A Bottled Void Mote (light for light: a Shelf Crystal Cluster). */
         MOTE
     }
 
@@ -37,8 +34,8 @@ public final class Offerings {
     public record Row(Response usual, Response sometimes, double chance) {}
 
     /** Odds that shape every answer (config {@code first.*}); {@code bottle} is the Bottle o' Enchanting's rarer chance. */
-    public record Params(double nothing, double sometimes, double swing, double bottle) {
-        public static final Params DEFAULT = new Params(0.05, 0.2, 0.15, 0.25);
+    public record Params(double nothing, double sometimes, double bottle) {
+        public static final Params DEFAULT = new Params(0.05, 0.2, 0.25);
     }
 
     /** The rarer chances of the End rows (config {@code firstTable.*RareChance}). */
@@ -73,43 +70,17 @@ public final class Offerings {
         };
     }
 
-    /**
-     * The answer to {@code item}, from two uniform rolls in [0, 1) and a generosity in [-1, 1] (positive is kinder).
-     * With no First at the well every item floats back.
-     */
-    public static Response respond(String item, double nothingRoll, double rarerRoll, double generosity, boolean firstPresent, Params p) {
-        return respond(item, nothingRoll, rarerRoll, generosity, firstPresent, p, EndOdds.DEFAULT);
+    /** The answer to {@code item}, from two uniform rolls in [0, 1). With no First at the well every item floats back. */
+    public static Response respond(String item, double nothingRoll, double rarerRoll, boolean firstPresent, Params p) {
+        return respond(item, nothingRoll, rarerRoll, firstPresent, p, EndOdds.DEFAULT);
     }
 
-    /** As {@link #respond(String, double, double, double, boolean, Params)}, with the End rows' odds. */
-    public static Response respond(String item, double nothingRoll, double rarerRoll, double generosity, boolean firstPresent, Params p, EndOdds e) {
+    /** As {@link #respond(String, double, double, boolean, Params)}, with the End rows' odds. */
+    public static Response respond(String item, double nothingRoll, double rarerRoll, boolean firstPresent, Params p, EndOdds e) {
         Row r = row(item, p, e);
         if (r == null || !firstPresent) return Response.FLOAT_BACK;
         if (r.usual() == Response.MOURN) return Response.MOURN;
-        double g = Math.max(-1, Math.min(1, generosity));
-        if (nothingRoll < Math.max(0, p.nothing() * (1 - 0.5 * g))) return Response.NOTHING;
-        double chance = Math.max(0, Math.min(1, r.chance() + p.swing() * g));
-        return rarerRoll < chance ? r.sometimes() : r.usual();
-    }
-
-    /**
-     * An Architectural Fragment given back (gates-say-what-they-are, 2026-12-19): the First's own stone, taken without a
-     * price; now and then answered with a First Trinket. Its warmth is the well's (config {@code firstTable.fragment*}).
-     */
-    public static Response fragment(double roll, double trinketChance) {
-        return roll < trinketChance ? Response.TRINKET : Response.NOTHING;
-    }
-
-    /**
-     * What a well's age adds to the First's generosity (w5 ticket C): an old well's First are kinder by
-     * {@code wellAges.oldGenerosity}; a border or common well's add nothing.
-     */
-    public static double ageGenerosity(io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age age, double oldGenerosity) {
-        return age == io.github.rowena151.endoverhaul.lattice.FirstWellSites.Age.OLD ? oldGenerosity : 0;
-    }
-
-    /** A small End gift (a tag, not this table): taken, and now and then answered with a mote. */
-    public static Response small(double roll, double moteChance) {
-        return roll < moteChance ? Response.MOTE : Response.NOTHING;
+        if (nothingRoll < p.nothing()) return Response.NOTHING;
+        return rarerRoll < r.chance() ? r.sometimes() : r.usual();
     }
 }

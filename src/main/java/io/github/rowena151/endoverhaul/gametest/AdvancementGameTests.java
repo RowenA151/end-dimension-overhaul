@@ -186,13 +186,12 @@ public final class AdvancementGameTests {
         FirstWell.offer(h.getLevel(), h.absolutePos(well), dirt);
         h.assertFalse(done(h, p, "something_given"), "dirt that floated back earned Something Given");
         dirt.discard();
-        // A Wyrm Scale (a small gift) is taken.
-        ItemEntity small = new ItemEntity(h.getLevel(), at.x, at.y, at.z, new ItemStack(ModMaterials.WYRM_SCALE.get()));
-        small.setThrower(p);
-        h.getLevel().addFreshEntity(small);
-        FirstWell.offer(h.getLevel(), h.absolutePos(well), small);
-        h.assertTrue(done(h, p, "something_given"), "a small gift taken did not earn Something Given");
-        h.assertFalse(done(h, p, "a_scale_for_the_well"), "a Wyrm Scale earned A Scale for the Well");
+        ItemEntity star = new ItemEntity(h.getLevel(), at.x, at.y, at.z, new ItemStack(Items.NETHER_STAR));
+        star.setThrower(p);
+        h.getLevel().addFreshEntity(star);
+        FirstWell.offer(h.getLevel(), h.absolutePos(well), star);
+        h.assertTrue(done(h, p, "something_given"), "a Nether Star taken did not earn Something Given");
+        h.assertFalse(done(h, p, "a_scale_for_the_well"), "a Nether Star earned A Scale for the Well");
         ItemEntity scale = new ItemEntity(h.getLevel(), at.x, at.y, at.z, new ItemStack(ModItems.DRAGON_SCALE.get()));
         scale.setThrower(p);
         h.getLevel().addFreshEntity(scale);
