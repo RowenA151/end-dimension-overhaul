@@ -20,6 +20,8 @@
   "death.endoverhaul.wyrm_shadow": "%1$s was carried off by %2$s",
   "death.endoverhaul.tear_cube": "%1$s was drowned in tears by %2$s",
   "death.endoverhaul.onlooker": "%1$s was stared down by %2$s",
+  "death.endoverhaul.trial_floor": "%1$s was broken by the heaving floor of a trial",
+  "death.endoverhaul.chain": "%1$s was dragged down by a chain",
   "block.endoverhaul.threshold_frame": "Threshold Frame",
   "block.endoverhaul.threshold_portal": "Threshold Portal",
   "block.endoverhaul.void_tears": "Void Tears",
