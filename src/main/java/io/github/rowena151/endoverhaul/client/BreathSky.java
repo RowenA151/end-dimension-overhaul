@@ -361,8 +361,24 @@ public final class BreathSky {
         for (int i = 0; i < ground.length; i++) ground[i] = surfaceOver(mc, hearts.get(i));
         return new StormBoxes.Scene(cam, time, cx, cz, radius, view, fast, p, deck, hearts, ground, strength(mc.level),
                 BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude), BreathDeck.mix(DomainSync.clientLayerX, DomainSync.clientLayerZ),
-                RenderSystem.getShaderFogEnd(), RenderSystem.getShaderFogColor().clone(), mc.gameRenderer.getDepthFar(), Starveil.over(cam.y), sky(), StormGround.strikes(),
+                reach(cam, view), RenderSystem.getShaderFogEnd(), RenderSystem.getShaderFogColor().clone(), mc.gameRenderer.getDepthFar(), Starveil.over(cam.y), sky(), StormGround.strikes(),
                 mc.level.getGameTime(), key, margin);
+    }
+
+    /** How far the last build drew, when and from where. */
+    private static float lastReach;
+    private static long reachNanos;
+    private static Vec3 reachFrom = Vec3.ZERO;
+
+    /** How far the next build draws: eased in time, but at once after a pause or a jump. */
+    private static float reach(Vec3 cam, float view) {
+        float want = StormBoxes.reach(view, RenderSystem.getShaderFogEnd(), EndOverhaulConfig.deckFogNear(), Starveil.over(cam.y));
+        long now = System.nanoTime();
+        double seconds = (now - reachNanos) / 1.0E9;
+        lastReach = lastReach <= 0 || seconds > 1 || cam.distanceToSqr(reachFrom) > 48 * 48 ? want : StormBoxes.ease(lastReach, want, seconds);
+        reachNanos = now;
+        reachFrom = cam;
+        return lastReach;
     }
 
     /** Starts working out {@code scene}'s boxes; gives the nanoseconds it took. */

@@ -1546,6 +1546,11 @@ final class SkyLayerTour {
             // from a satellite island's height under the main crag, looking up at where it hangs: the veil hides it
             eye(m.x() + 60, 120, m.z() + 40, m.x(), m.top(), m.z());
         });
+        for (double y : new double[] {303.6, 297, 268}) sink.add("skyx-veil-dive-" + (int) y, List.of(), 60, () -> {
+            SkyLayout.Crag m = mainCrag();
+            load(m.x(), m.z(), 96);
+            eye(m.x() + 45, y, m.z() + 30, m.x() + 5, y - 28, m.z() + 5);
+        });
         for (double y : new double[] {258, 275, 299}) sink.add("skyx-veil-rise-" + (int) y, List.of(), 160, () -> {
             SkyLayout.Crag m = mainCrag();
             load(m.x(), m.z(), 96);

@@ -268,7 +268,8 @@ islands overhead neither thin the ground's spawns nor get any (the sky has its o
   haze colour (`veilAirHaze` 0.8), so it has no rim; the islands below show dimly. Under a shader pack it thins into the pack's own sky instead.
 - The storm deck from over the veil lies under it (`Starveil.registerOver` draws the sheet after the deck): clouds within
   `veilCloudClear` 40 of the sheet, and far wall masses near the horizon, thin away, the rest show as one violet glow at
-  `veilStormShow` 0.55. From below the deck looks as it always did.
+  `veilStormShow` 0.55. From below the deck looks as it always did. In the band it draws in toward the eye with the fog and opens again
+  under it by degrees (`StormBoxes.reach`; tour `skyx-veil-dive`), as it does in any close fog.
 
 ## The drifting storm (`domain/SkyBanks`, `client/SkyStorms`)
 Rowen, 2026-12-22: the dragon domain's clouds in the sky biomes too, at random, moving through all of the layers.
