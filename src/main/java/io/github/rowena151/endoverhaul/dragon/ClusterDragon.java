@@ -421,13 +421,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     private long crystalsCountedAt = Long.MIN_VALUE / 2;
 
     public ClusterDragon(EntityType<? extends EnderDragon> type, Level level) {
-        super(type, level);
-        // EnderDragon's constructor hands EntityType.ENDER_DRAGON to Entity whatever type it is given: put ours back,
-        // or the dragon saves as minecraft:ender_dragon and every client builds (and renders) a vanilla dragon.
-        // Size and attributes were built from ENDER_DRAGON: the cluster type is registered with the same (16 x 8,
-        // vanilla dragon attributes), and must stay so while this swap is how the type is set.
-        ((io.github.rowena151.endoverhaul.mixin.EntityTypeFieldAccessor) this).endoverhaul$setType(type);
-        refreshDimensions();
+        super(type, level); // it keeps this type only by EnderDragonTypeMixin: vanilla's constructor passes on its own
     }
 
     /** Client: how far the model is lowered (blocks), eased between flight (the flight animations lift the body) and
