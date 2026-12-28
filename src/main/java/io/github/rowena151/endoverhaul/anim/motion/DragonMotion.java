@@ -16,7 +16,9 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
         /** Low over the ground with its claws in it. */
         RAKE,
         /** Come down on its mark from high up. */
-        CRASH }
+        CRASH,
+        /** On its feet and striking: its jaws, its tail, its wings (dragon/DragonGround). */
+        MAUL, SLAP, BUFFET }
 
     /**
      * One frame's facts.
@@ -180,13 +182,16 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
             case ALERT -> call("notice");
             case WAKE -> overlays.began("wake_up", in);
             case LAND -> overlays.began("land", 0);
+            case MAUL -> call("maul");
+            case SLAP -> call("tail_slap");
+            case BUFFET -> call("buffet");
             default -> {}
         }
     }
 
     /** On its feet and awake, one way or another: what it does about somebody goes on when it only thinks differently of them. */
     private static boolean stands(Stance s) {
-        return s == Stance.PERCH || s == Stance.WATCH || s == Stance.ALERT || s == Stance.WARN;
+        return s == Stance.PERCH || s == Stance.WATCH || s == Stance.ALERT || s == Stance.WARN || s == Stance.MAUL || s == Stance.SLAP || s == Stance.BUFFET;
     }
 
     /** Its speed, climb and turn, smoothed as a body that heavy would. */
@@ -271,7 +276,7 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
             case REST -> into("lie_down", "rest_curled");
             case WAKE -> into("wake_up", "perch_idle");
             case REST_WATCH -> held("rest_watch");
-            case ALERT -> held("alert");
+            case ALERT, MAUL, SLAP, BUFFET -> held("alert");
             case WARN -> held("warn");
             case WALK -> {
                 show("walk");

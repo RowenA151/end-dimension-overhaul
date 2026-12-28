@@ -393,7 +393,7 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("Wild dragons: smaller dragons on their own nests out past a cluster's domain, each with a domain of its own.").push("wildDragons");
-        WILD_HEALTH = b.comment("A wild dragon's health (the portal dragon has 200).").defineInRange("health", 120.0, 1.0, 1024.0);
+        WILD_HEALTH = b.comment("A wild dragon's health (the portal dragon: dragonAttacks.health).").defineInRange("health", 120.0, 1.0, 1024.0);
         WILD_SCALE = b.comment("How big a wild dragon is drawn, as a share of the portal dragon (client).").defineInRange("renderScale", 0.6, 0.1, 1.0);
         WILD_SCALES_MIN = b.comment("Fewest Dragon Scales a wild dragon drops.").defineInRange("scalesMin", 1, 0, 64);
         WILD_SCALES_MAX = b.comment("Most Dragon Scales a wild dragon drops.").defineInRange("scalesMax", 3, 0, 64);

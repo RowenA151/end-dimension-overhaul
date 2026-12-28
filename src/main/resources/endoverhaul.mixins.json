@@ -38,6 +38,7 @@
     "VaultServerDataInvoker",
     "EnderDragonAccessor",
     "DragonPartScaleMixin",
+    "DragonContactMixin",
     "DragonPartSizeMixin",
     "SittingScanningAccessor",
     "DragonPhaseOriginMixin",

@@ -158,6 +158,34 @@ final class FilmBlows {
                 EndOverhaul.LOGGER.info("FILM blow {} started {}", b.attack(), star.attacks().startForTests(end, b.attack(), target));
             });
         }
+        // down on open ground (dragon/DragonGround): it lands by its target, which then stands before it, behind it and beside it; once more with its hit boxes shown
+        for (String how : List.of("ground", "boxes")) {
+            String f = n + "-" + how;
+            sink.add(f, List.of(at(24, 4)), 24, () -> {
+                for (BlockPos p : BlockPos.betweenClosed(X - 5, Y, Z - 5, X + 5, Y + 24, Z + 5)) end.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                stage(end, new Vec3(0, 14, 24), wild);
+                star.setFightOrigin(BlockPos.containing(SPOT).offset(0, 0, 200));
+                FilmTour.fixed = SPOT.add(0, 4, 8);
+                boxes(how.equals("boxes"));
+            });
+            for (int i = 0; i < 3; i++) {
+                int k = i;
+                sink.add(f + "-go-" + i, List.of(), i == 0 ? 170 : 150, () -> {
+                    label(how + " " + List.of("ahead", "behind", "beside").get(k));
+                    if (k == 0) EndOverhaul.LOGGER.info("FILM blow {} started {}", how, star.attacks().restForTests(end, target));
+                    else if (!star.attacks().downForTests()) { // it has sprung up already: down again where it was
+                        star.moveTo(star.getX(), SPOT.y + io.github.rowena151.endoverhaul.dragon.DragonAttacks.CRASH_HEIGHT, star.getZ(), star.getYRot(), 0);
+                        star.attacks().standForTests(target);
+                    }
+                    double[] ahead = io.github.rowena151.endoverhaul.dragon.DragonHull.forward(star.getYRot()), right = io.github.rowena151.endoverhaul.dragon.DragonHull.right(star.getYRot());
+                    double on = k == 1 ? -9 : 1, by = k == 2 ? 6 : 0;
+                    if (k == 0) return;
+                    target.moveTo(star.getX() + (ahead[0] * on + right[0] * by) * star.renderScale(), SPOT.y, star.getZ() + (ahead[1] * on + right[1] * by) * star.renderScale(), 0, 0);
+                    for (var e : end.getAllEntities()) if (e instanceof net.minecraft.world.entity.decoration.ArmorStand) e.moveTo(target.getX(), SPOT.y, target.getZ(), 0, 0);
+                });
+            }
+        }
+        sink.add(n + "-boxes-off", List.of(), 5, () -> boxes(false));
         if (!wild) {
             sink.add(n + "-thrash", List.of(at(24, 6)), 20, () -> {
                 for (BlockPos p : BlockPos.betweenClosed(X - 5, Y, Z - 5, X + 5, Y + 24, Z + 5)) end.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
@@ -179,6 +207,10 @@ final class FilmBlows {
 
     private static String at(double off, double up) {
         return FilmTour.END + "tp @s " + (SPOT.x - off) + " " + (Y + up) + " " + SPOT.z + " -90 0";
+    }
+
+    private static void boxes(boolean shown) {
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().getEntityRenderDispatcher().setRenderHitBoxes(shown));
     }
 
     private static void label(String what) {

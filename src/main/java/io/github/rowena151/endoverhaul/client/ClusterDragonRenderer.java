@@ -54,16 +54,10 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> impl
     @Override
     protected void applyRotations(ClusterDragon dragon, PoseStack pose, float ageInTicks, float rotationYaw, float partialTick, float nativeScale) {
         float heading = (float) dragon.getLatencyPos(7, partialTick)[0];
-        float climb = (float) (dragon.getLatencyPos(5, partialTick)[1] - dragon.getLatencyPos(10, partialTick)[1]);
         pose.mulPose(Axis.YP.rotationDegrees(-heading));
-        // Eased with the flight pose (see ClusterDragon.renderDrop), so landing and takeoff never jump.
-        float flight = dragon.renderDrop(partialTick) / ClusterDragon.DROP;
-        // Banks into its turns: rolled by how fast its heading is swinging (as vanilla's renderer does, by -1.5x the heading swing).
-        float turn = net.minecraft.util.Mth.wrapDegrees((float) (dragon.getLatencyPos(5, partialTick)[0] - dragon.getLatencyPos(10, partialTick)[0]));
-        pose.mulPose(Axis.ZP.rotationDegrees(net.minecraft.util.Mth.clamp(-turn * 1.5F, -25.0F, 25.0F) * flight));
-        // Its body leans into a climb by itself, and rears where it hangs (DragonMotion): less is left to do here.
-        climb = Mth.clamp(climb * 0.7F, -3.2F, 2.4F) * dragon.levelling(partialTick);
-        pose.mulPose(Axis.XP.rotationDegrees(climb * 10.0F * flight));
+        // Eased with the flight pose (see ClusterDragon.renderDrop), so landing and takeoff never jump. Its hit boxes are turned the same way (DragonBoxes).
+        pose.mulPose(Axis.ZP.rotationDegrees(dragon.roll(partialTick)));
+        pose.mulPose(Axis.XP.rotationDegrees(dragon.tip(partialTick)));
         // A wild dragon (V1-A) has its own model on the same rig, drawn smaller; its drop into the hitbox shrinks with it.
         float s = dragon.renderScale();
         if (s != 1.0F) pose.scale(s, s, s);

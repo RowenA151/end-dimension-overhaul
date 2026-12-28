@@ -132,7 +132,8 @@ final class DragonFightSmoke {
             SmokeTest.require(opened == Attack.STARFALL_DIVE, "phase 3 opened with " + opened);
             SmokeTest.require(attacks >= 20 && seen.size() >= 7, attacks + " attacks of " + seen + " in six minutes");
             SmokeTest.require(hits.size() >= 3, "a player " + (onStair ? "on the stair" : "at the nest") + " is hurt only by " + hits);
-            SmokeTest.require(slowest <= DragonAttackConfig.FLIGHT.i() + 100, "something went on for " + slowest + " ticks: " + score);
+            // the longest is a flight of its own, or a dive with its time on the ground after it and its spring up again
+            SmokeTest.require(slowest <= DragonAttackConfig.FLIGHT.i() + 90 + DragonAttackConfig.DIVE_RECOVER.i(), "something went on for " + slowest + " ticks: " + score);
             SmokeTest.require(longest <= DragonAttackConfig.STRING[2].i(), "a string of " + longest);
         } finally {
             clock.setGameTime(was);

@@ -89,15 +89,18 @@ public final class Gaze {
      * yaw its body is drawn at; {@code head}: where its head is. With nothing to look at it looks straight ahead.
      */
     public static void turn(LivingEntity self, int id, float facing, Vec3 head) {
+        float[] look = look(self, id, facing, head, Math.abs(Mth.wrapDegrees(self.yHeadRotO - self.yBodyRotO)) > 0.01F);
+        self.yHeadRot = self.yBodyRot + look[0];
+        self.setXRot(look[1]);
+    }
+
+    /** Degrees its head turns to its right and down to look at the entity {@code id} ({@code had}: it already does); the same on both sides. */
+    static float[] look(LivingEntity self, int id, float facing, Vec3 head, boolean had) {
         Entity e = id == NOTHING ? null : self.level().getEntity(id);
-        float off = 0, tip = 0;
-        if (e != null) {
-            Vec3 to = e.getEyePosition();
-            off = side(facing, yaw(head, to), Math.abs(Mth.wrapDegrees(self.yHeadRotO - self.yBodyRotO)) > 0.01F);
-            if (off != 0) tip = pitch(head, to);
-        }
-        self.yHeadRot = self.yBodyRot + off;
-        self.setXRot(tip);
+        if (e == null) return new float[2];
+        Vec3 to = e.getEyePosition();
+        float off = side(facing, yaw(head, to), had);
+        return new float[] {off, off == 0 ? 0 : pitch(head, to)};
     }
 
     /** A dragon's body keeps to its own heading: a mob's usual control would swing it round after its head. */

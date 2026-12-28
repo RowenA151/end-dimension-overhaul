@@ -242,6 +242,13 @@ public final class ClientTour {
                 io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.MOUTHS.size(), io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES.size(), io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES);
     }
 
+    private static void boxView(int[] perch, double dx, double dy, double dz, boolean perched, boolean wild) {
+        Minecraft.getInstance().getEntityRenderDispatcher().setRenderHitBoxes(true);
+        for (var d : Minecraft.getInstance().getSingleplayerServer().getLevel(net.minecraft.world.level.Level.END).getEntities(
+                net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.dragon.ClusterDragon.class), d -> true)) if (d.isWild() != wild) d.setWild(wild ? 1 : 0);
+        dragonView(perch, dx, dy, dz, perched);
+    }
+
     private static void dragonView(int[] perch, double dx, double dy, double dz, boolean perched) {
         var end = Minecraft.getInstance().getSingleplayerServer().getLevel(net.minecraft.world.level.Level.END);
         var dragons = new ArrayList<io.github.rowena151.endoverhaul.dragon.ClusterDragon>();
@@ -927,6 +934,12 @@ public final class ClientTour {
             theEnd.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.dragon.ClusterDragon.class), d -> true, dragons);
             if (!dragons.isEmpty()) dragons.get(0).restNow();
         }));
+        // Its hit boxes over it (the Sovereign, then as a Ragwing) in the air; on its feet: scripts/film.sh dragonblows, the takes called boxes.
+        for (boolean wild : new boolean[] {false, true}) {
+            String who = wild ? "ragwing" : "sovereign";
+            STOPS.add(new Stop("dragon-boxes-" + who + "-air", List.of(), 80, () -> boxView(perch, -18, 0, 0, false, wild)));
+        }
+        STOPS.add(new Stop("dragon-boxes-done", List.of(), 5, () -> Minecraft.getInstance().getEntityRenderDispatcher().setRenderHitBoxes(false)));
         // A First well's well court and role sites, from above and from the ground.
         {
             var theEnd = server.getLevel(net.minecraft.world.level.Level.END);
