@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.config.FenConfig;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -71,10 +72,32 @@ public final class VoidTearsLift {
         return true;
     }
 
+    /**
+     * Whether the column of tears through {@code pos} comes out of a spring shut in on every side, as the Weep's in its horn.
+     * Only somebody who steers gets off such a lift: anything else would lie in the spring for good.
+     */
+    public static boolean shutAbove(Level level, BlockPos pos) {
+        BlockPos.MutableBlockPos p = pos.mutable();
+        int top = level.getMaxBuildHeight();
+        while (p.getY() < top && tears(level.getBlockState(p))) p.move(0, 1, 0);
+        if (!level.getBlockState(p).isCollisionShapeFullBlock(level, p)) return false;
+        p.move(0, -1, 0);
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            BlockPos side = p.relative(d);
+            if (!level.getBlockState(side).isCollisionShapeFullBlock(level, side)) return false;
+        }
+        return true;
+    }
+
+    private static boolean steers(Entity e) {
+        return e instanceof Player || e.getControllingPassenger() instanceof Player;
+    }
+
     /** Lifts {@code e} in the sealed tears column at {@code pos}, if it is a tall enough fall; true if it did (or let it sink). */
     public static boolean lift(Level level, BlockPos pos, Entity e) {
         double speed = FenConfig.tearLiftSpeed();
         if (speed <= 0 || !fall(level, pos, FenConfig.tearLiftColumn())) return false;
+        if (!steers(e) && shutAbove(level, pos)) return false;
         Vec3 v = e.getDeltaMovement();
         double vy = e.isShiftKeyDown() ? Math.max(-speed * 0.5, v.y - 0.03) : Math.min(speed, v.y + 0.1);
         e.setDeltaMovement(v.x, vy, v.z);

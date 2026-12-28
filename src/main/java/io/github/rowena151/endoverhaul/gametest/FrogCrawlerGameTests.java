@@ -5,10 +5,12 @@ import io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.crawler.ChorusHiveBlockEntity;
 import io.github.rowena151.endoverhaul.crawler.ChorusNestFeature;
+import io.github.rowena151.endoverhaul.fen.VoidTearsLift;
 import io.github.rowena151.endoverhaul.pond.TearFrog;
 import io.github.rowena151.endoverhaul.pond.TearPondSpawner;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
+import io.github.rowena151.endoverhaul.registry.ModFluids;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.worldgen.TearPoolFeature;
 import net.minecraft.core.BlockPos;
@@ -54,6 +56,35 @@ public final class FrogCrawlerGameTests {
             h.getLevel().getEntitiesOfClass(ItemEntity.class, box).forEach(ItemEntity::discard);
             h.getLevel().getEntitiesOfClass(ExperienceOrb.class, box).forEach(o -> o.discard());
             h.succeed();
+        });
+    }
+
+    /** Tears fall from a spring shut in by a roof into a pool: a frog and a dropped item put into the fall come down it and don't end in the spring. */
+    @GameTest(template = "empty27", batch = "frog_fall", timeoutTicks = 700)
+    public static void aFallFromAShutSpringLiftsNoFrogOrItem(GameTestHelper h) {
+        BlockPos pool = new BlockPos(8, 2, 8), spring = pool.above(10);
+        for (int x = -1; x <= 1; x++)
+            for (int z = -1; z <= 1; z++) {
+                h.setBlock(pool.offset(x, -1, z), Blocks.STONE);
+                h.setBlock(pool.offset(x, 0, z), x == 0 && z == 0 ? ModFluids.VOID_TEARS_BLOCK.get() : Blocks.STONE);
+                h.setBlock(spring.offset(x, 0, z), x == 0 && z == 0 ? ModFluids.VOID_TEARS_BLOCK.get() : Blocks.STONE);
+                h.setBlock(spring.offset(x, 1, z), Blocks.STONE);
+                if (x != 0 || z != 0) for (int y = 1; y < 10; y++) h.setBlock(pool.offset(x, y, z), Blocks.GLASS); // it can't step out of the fall
+            }
+        h.runAfterDelay(300, () -> { // tears run slowly
+            BlockPos mid = h.absolutePos(pool.above(6));
+            h.assertTrue(h.getLevel().getFluidState(mid).getFluidType() == ModFluids.VOID_TEARS_TYPE.get(), "the tears did not fall");
+            TearFrog frog = h.spawn(ModTearPond.TEAR_FROG.get(), pool.above(6));
+            ItemEntity item = h.spawnItem(net.minecraft.world.item.Items.ENDER_PEARL, pool.above(4).getCenter());
+            h.runAfterDelay(300, () -> {
+                for (var e : java.util.List.of(frog, item)) {
+                    double up = e.getY() - h.absolutePos(pool).getY();
+                    h.assertTrue(up < 2, e.getType() + " is " + up + " above the bottom of the pool");
+                }
+                var player = TestPlayers.survivor(h, net.minecraft.world.phys.Vec3.atBottomCenterOf(pool.above(4)));
+                h.assertTrue(VoidTearsLift.lift(h.getLevel(), h.absolutePos(pool.above(4)), player), "the fall no longer lifts a player");
+                h.succeed();
+            });
         });
     }
 
