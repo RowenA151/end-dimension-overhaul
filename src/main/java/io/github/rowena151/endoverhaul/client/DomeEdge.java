@@ -30,6 +30,8 @@ public final class DomeEdge {
 
     /** Arc length of one wall segment, and height of one row, in blocks. */
     private static final double SEG = 8.0, ROW = 8.0;
+    /** Over how many blocks, half of them on either side, it changes from how it looks from inside to how it does from outside. */
+    private static final double CROSSING = 24;
     /** Rows of the inward curve over the breath layer. */
     private static final int CAP_ROWS = 6;
 
@@ -53,8 +55,8 @@ public final class DomeEdge {
         double dist = Math.hypot(cam.x - cx, cam.z - cz);
         float view = Math.min(mc.options.getEffectiveRenderDistance() * 16.0F, 512.0F);
         if (Math.abs(dist - radius) > view) return;
-        boolean outside = dist > radius;
-        float side = outside ? 1.0F : (float) EndOverhaulConfig.domeInside();
+        // on the way through it the one strength goes over into the other, so the whole wall doesn't dim in one frame
+        float side = (float) Mth.clampedLerp(EndOverhaulConfig.domeInside(), 1, 0.5 + (dist - radius) / CROSSING);
         if (side <= 0) return;
 
         float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
