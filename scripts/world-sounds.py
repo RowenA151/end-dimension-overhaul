@@ -321,7 +321,7 @@ def _(R, v):  # everything here goes the wrong way
     return far(R, rec(pick(v, "glass_a", "glass_b"), 0.0, 2.2, 0.55, fade=(0.004, 0.8)), 2)[::-1]
 
 
-@sound("ambient.grotto.additions", -38, 6, "Water drips")
+@sound("ambient.grotto.additions", -38, 6, "Drops echo")
 def _(R, v):
     if v < 5:
         return cave(R, mix(*[(rec("plop", 0.0, 0.3, R.uniform(1.1, 1.9)), t, g) for t, g in ((0, 1), (R.uniform(0.35, 0.9), 0.5))][: 1 + v % 2]), 2.2, 0.8)
