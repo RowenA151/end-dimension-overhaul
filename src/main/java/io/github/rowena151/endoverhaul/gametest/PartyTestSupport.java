@@ -35,7 +35,7 @@ final class PartyTestSupport {
     static int passed, failed;
 
     static <T> T on(Supplier<T> what) {
-        return server.submit(what).join();
+        return server.isSameThread() ? what.get() : server.submit(what).join();
     }
 
     static void run(Runnable what) {

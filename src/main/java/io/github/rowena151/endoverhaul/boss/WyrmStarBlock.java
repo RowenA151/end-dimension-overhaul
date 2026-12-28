@@ -38,6 +38,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.NotNull;
 
@@ -78,9 +79,12 @@ public class WyrmStarBlock extends BossBlock {
             });
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) leaves(p);
             LIFTED.remove(e.getEntity().getUUID());
             FALLING.remove(e.getEntity().getUUID());
         });
+        // a server that stops saves everybody before it sends them away
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> e.getServer().getPlayerList().getPlayers().forEach(WyrmStarBlock::leaves));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             LIFTED.clear();
             FALLING.clear();
@@ -150,6 +154,11 @@ public class WyrmStarBlock extends BossBlock {
         slow(p);
         FALLING.add(p.getUUID());
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.WYRM_STAR_LEAVE.get(), SoundSource.BLOCKS, 0.6F, 1);
+    }
+
+    /** Leaves the game while it lifts them: they come back in mid-air and not flying, so the Slow Falling is saved with them. Public for tests. */
+    public static void leaves(ServerPlayer p) {
+        if (lifts(p) && p.getAbilities().flying && !p.isCreative() && !p.isSpectator()) slow(p);
     }
 
     private static void slow(ServerPlayer p) {
