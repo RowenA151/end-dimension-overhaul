@@ -249,8 +249,13 @@ public class TrueWyrmGameTests {
         TrueWyrm w = wyrm(h);
         ServerPlayer p = tough(h, MID);
         h.runAfterDelay(20, () -> p.moveTo(w.top(30, 0.5, 0).add(0, -0.1, 0))); // no client lets them fall onto it
-        double[] got = {0}; // where they got on, a tick or two later
-        h.runAfterDelay(30, () -> got[0] = w.locate(p.position())[0]);
+        // Where they got on, and where they are at the end. Whether the test looks before or after they are carried along changes
+        // from tick to tick, and it is six tenths of a block farther back before: so the nearest of eight looks.
+        double[] got = {99, 99};
+        for (int t = 0; t < 8; t++) {
+            h.runAfterDelay(30 + t, () -> got[0] = Math.min(got[0], w.locate(p.position())[0]));
+            h.runAfterDelay(137 + t, () -> got[1] = Math.min(got[1], w.locate(p.position())[0]));
+        }
         for (int t = 40; t <= 144; t += 8) h.runAfterDelay(t, () -> {
             for (double b = 5; b < 70; b += 2.5) for (double s = -1; s <= 1; s++) {
                 if (w.spot(b).uy < 0.4 || w.rollAt(b, 1) != 0) continue; // on its side there
@@ -262,7 +267,7 @@ public class TrueWyrmGameTests {
         });
         h.runAfterDelay(145, () -> { // before it shakes itself
             double[] at = w.locate(p.position());
-            h.assertTrue(Math.abs(at[0] - got[0]) < 1 && Math.abs(at[1] - 0.5) < 0.5, "they slid from " + got[0] + " to " + at[0] + " behind its head, from 0.5 to " + at[1] + " aside");
+            h.assertTrue(Math.abs(got[1] - got[0]) < 0.5 && Math.abs(at[1] - 0.5) < 0.5, "they slid from " + got[0] + " to " + got[1] + " behind its head, from 0.5 to " + at[1] + " aside");
             w.discard();
             h.succeed();
         });

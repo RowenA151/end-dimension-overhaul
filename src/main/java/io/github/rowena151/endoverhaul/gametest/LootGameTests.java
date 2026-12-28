@@ -96,6 +96,7 @@ public class LootGameTests {
     @GameTest(template = "empty5", batch = "guarded_vault")
     public static void aGuardedVaultOpensWhenItsGuardsAreDead(GameTestHelper h) {
         var l = h.getLevel();
+        TestChunks.force(h, (int) io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardRadius() + 1); // it tells nothing while part of its watch isn't loaded
         BlockPos at = new BlockPos(2, 1, 2);
         h.setBlock(at, ModEnchanting.GUARDED_VAULT.get());
         var abs = h.absolutePos(at);

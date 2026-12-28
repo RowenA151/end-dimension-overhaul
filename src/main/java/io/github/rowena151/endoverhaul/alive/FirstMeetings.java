@@ -34,8 +34,9 @@ final class FirstMeetings {
         return a != b && ((Manners.Mannered) a).calm() && ((Manners.Mannered) b).calm() && Math.abs(b.getY() - a.getY()) < 1.2;
     }
 
+    /** Not one of its own crew: that one has just got out of it in a fight, and runs. */
     static boolean bare(PathfinderMob a, LivingEntity b) {
-        return ((ThresholdKeeper) a).calm() && !b.isPassenger() && b.onGround() && Math.abs(b.getY() - a.getY()) < 1.2;
+        return ((ThresholdKeeper) a).calm() && !(b instanceof io.github.rowena151.endoverhaul.shellless.ShelllessShulker s && s.ofCrew()) && !b.isPassenger() && b.onGround() && Math.abs(b.getY() - a.getY()) < 1.2;
     }
 
     static boolean leisure(PathfinderMob a, LivingEntity b) {

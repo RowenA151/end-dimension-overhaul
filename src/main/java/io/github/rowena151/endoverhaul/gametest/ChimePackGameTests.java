@@ -186,7 +186,8 @@ public final class ChimePackGameTests {
             EndOverhaul.LOGGER.info("CHIMEPACK ring: {}", told);
             for (int i = 0; i < 4; i++) if (round[i] < 360 || near[i] < 20 || out[i] < 150) throw wrong(h, "one of them doesn't take part: " + told);
             if (most[0] > io.github.rowena151.endoverhaul.config.CrawlerCombatConfig.biters()) throw wrong(h, "too many go in at once: " + told);
-            if (bunched[0] > 100) throw wrong(h, "they are all on one side of it: " + told);
+            // of 500 ticks: over 100 in 3 of 600 runs, by chance, and never over 160
+            if (bunched[0] > 180) throw wrong(h, "they are all on one side of it: " + told);
             if (most[1] > 90) throw wrong(h, "one of them is stuck: " + told);
         });
     }
