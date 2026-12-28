@@ -132,6 +132,13 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
         return bottle(player, hand) ? InteractionResult.SUCCESS : super.mobInteract(player, hand);
     }
 
+    /** Its box is much smaller than its wings: by that it would go out at 37 blocks. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        double far = io.github.rowena151.endoverhaul.config.SkyLifeConfig.shadowSeenFrom() * getViewScale();
+        return distance < far * far;
+    }
+
     /** Never out of clear air before a player's eyes. Nobody looking, it may go, or they would pile up. */
     @Override
     public boolean removeWhenFarAway(double distance) {

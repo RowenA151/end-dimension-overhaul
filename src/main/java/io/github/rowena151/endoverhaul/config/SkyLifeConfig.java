@@ -18,7 +18,7 @@ public final class SkyLifeConfig {
             ESCORT_RADIUS, WARY, NOTICE, SNAP, AGGRO, ATTACK_EVERY, BREATHS, INHALE, REAR, STOOP_LOCK, MISS_TICKS, FURY_GAP, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HOME_FOLLOW, HOME_LEAD, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN, WARN;
     private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, STOOP_REACH, FURY, MISS_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, HOME_CHANCE, HOME_SHED, HOME_SPEED, ESCORT_CHANCE, SHED, WYRM_SPEED;
 
-    private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS, ELDER_ODDS, SLIP_EVERY, SLIP_RANGE, BREATH_TICKS, SLIP_TICKS, GIVE_UP, ROUND_RANGE, KIN, KIN_RANGE, WYRM_COOLDOWN;
+    private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS, ELDER_ODDS, SLIP_EVERY, SLIP_RANGE, BREATH_TICKS, SLIP_TICKS, GIVE_UP, ROUND_RANGE, KIN, KIN_RANGE, WYRM_COOLDOWN, WYRM_SEEN, SHADOW_SEEN;
     private static ModConfigSpec.DoubleValue BREATH_SPREAD, RUSH, WEAVE;
     private static ModConfigSpec.IntValue FEED_RANGE, FEED_TICKS, CARRY, MARK_TICKS, PAIR_RANGE, PAIR_TICKS, SLEEP_TICKS;
     private static ModConfigSpec.DoubleValue TOSS, PAIR_GAP, PAIR_OVER, DRAGON_CHANCE, COUPLE, BROOD_DRAW, FEED, PAIR, SLEEP, WYRM_CHASE, WYRM_REST, ELDER_TRAIN, VISIT_OFF, VISIT_MOVE, VISIT_STARTLE;
@@ -41,6 +41,8 @@ public final class SkyLifeConfig {
         DRAGON_MAX = b.comment("Farthest a sky dragon appears from a player, blocks (the farthest ticking spot is tried first).").defineInRange("dragonSpawnMax", 144, 16, 512);
         WYRM_MIN = b.comment("Nearest sky Wyrms appear to a player, blocks.").defineInRange("wyrmSpawnMin", 24, 4, 256);
         WYRM_MAX = b.comment("Farthest sky Wyrms appear from a player, blocks.").defineInRange("wyrmSpawnMax", 64, 8, 256);
+        WYRM_SEEN = b.comment("Client: blocks from which a Wyrm is drawn (times the entity distance setting).").defineInRange("wyrmSeenFrom", 128, 16, 256);
+        SHADOW_SEEN = b.comment("Client: blocks from which a Wyrm Shadow is drawn (times the entity distance setting).").defineInRange("wyrmShadowSeenFrom", 80, 16, 256);
         WYRM_SKEIN = b.comment("Most Wyrms that appear together.").defineInRange("wyrmSkein", 3, 1, 16);
         ELDER_MIN = b.comment("Nearest a sky Elder Wyrm appears to a player, blocks.").defineInRange("elderWyrmSpawnMin", 32, 4, 256);
         ELDER_MAX = b.comment("Farthest a sky Elder Wyrm appears from a player, blocks.").defineInRange("elderWyrmSpawnMax", 80, 8, 256);
@@ -172,6 +174,8 @@ public final class SkyLifeConfig {
     public static int dragonSpawnMax() { return Math.max(dragonSpawnMin(), i(DRAGON_MAX, 144)); }
     public static int wyrmSpawnMin() { return i(WYRM_MIN, 24); }
     public static int wyrmSpawnMax() { return Math.max(wyrmSpawnMin(), i(WYRM_MAX, 64)); }
+    public static int wyrmSeenFrom() { return i(WYRM_SEEN, 128); }
+    public static int shadowSeenFrom() { return i(SHADOW_SEEN, 80); }
     public static int wyrmSkein() { return i(WYRM_SKEIN, 3); }
     public static int elderSpawnMin() { return i(ELDER_MIN, 32); }
     public static int elderSpawnMax() { return Math.max(elderSpawnMin(), i(ELDER_MAX, 80)); }

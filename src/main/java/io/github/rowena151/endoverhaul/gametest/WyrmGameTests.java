@@ -271,4 +271,15 @@ public class WyrmGameTests {
         h.assertTrue(never.removeWhenFarAway(40 * 40), "one nobody ever looked at stays for good");
         h.succeed();
     }
+
+    /** Both are far bigger than their boxes, by which the game would stop drawing them in plain sight. */
+    @GameTest(template = "empty27")
+    public static void wyrmsAndShadowsAreDrawnFromAfar(GameTestHelper h) {
+        var wyrm = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get().create(h.getLevel());
+        var shadow = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_SHADOW.get().create(h.getLevel());
+        h.assertTrue(wyrm.shouldRenderAtSqrDistance(120 * 120), "a Wyrm goes out 120 blocks off, where it still lives");
+        h.assertTrue(shadow.shouldRenderAtSqrDistance(70 * 70), "a Wyrm Shadow goes out 70 blocks off");
+        h.assertFalse(wyrm.shouldRenderAtSqrDistance(300 * 300) || shadow.shouldRenderAtSqrDistance(300 * 300), "drawn from anywhere");
+        h.succeed();
+    }
 }
