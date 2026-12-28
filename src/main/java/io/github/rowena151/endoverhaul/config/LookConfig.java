@@ -190,6 +190,14 @@ public final class LookConfig {
     // ---- the dragon's ground marks (server) ----
     public static final Num MARK_SCALE = d("marks", "scale", 1.6, 0.2, 6.0, "A glowing mote's size (a chain's gold), times the attack's own.");
 
+    // ---- attacks that are beams, breath or waves (fx/Ray) ----
+    public static final Num RAY_RANGE = d("rays", "range", 160.0, 16.0, 512.0, "A beam, a breath or a wave is shown to players within this many blocks of it.");
+    public static final Num RAY_HOLD = t("rays", "glareTicks", 10, 1, 200, "Ticks an Eye's beam stands whole after it burns (the Shellward's and the Threshold Keeper's).");
+    public static final Num RAY_FADE = t("rays", "fadeTicks", 5, 0, 200, "Ticks a beam or a breath takes to thin out.");
+    public static final Num RAY_SHELLWARD = d("rays", "shellwardWidth", 0.09, 0.01, 2.0, "Half the width of the solid middle of the Shellward's beam, blocks.");
+    public static final Num RAY_KEEPER = d("rays", "keeperWidth", 0.2, 0.01, 2.0, "Half the width of the solid middle of the Threshold Keeper's.");
+    public static final Num RAY_BRIGHT = d("rays", "brightness", 1.0, 0.0, 2.0, "Client: how strongly beams, breath and waves glow round their solid parts.");
+
     // ---- what a creature's power does to the ground and air (fx/Stir) ----
     public static final Num STIR_RANGE = d("stir", "range", 128.0, 16.0, 512.0, "Stirred ground and drawn-in breath are sent to players within this many blocks.");
     public static final Num STIR_DENSITY = d("stir", "density", 0.28, 0.0, 2.0, "Client: bits of ground each burst lifts from a square block at full power.");

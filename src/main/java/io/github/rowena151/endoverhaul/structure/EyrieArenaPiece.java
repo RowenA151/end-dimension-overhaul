@@ -548,8 +548,8 @@ public class EyrieArenaPiece extends BuildPiece {
                 if (y == Integer.MIN_VALUE) continue;
                 switch (i % 6) {
                     case 0, 2 -> {
-                        set(x, y + 1, z, crystal());
-                        if (i % 6 == 0) set(x, y + 2, z, crystal());
+                        set(x, y + 1, z, crystal(x, y + 1, z));
+                        if (i % 6 == 0) set(x, y + 2, z, crystal(x, y + 2, z));
                     }
                     case 1 -> urn(x, y + 1, z);
                     case 3 -> {
@@ -564,8 +564,8 @@ public class EyrieArenaPiece extends BuildPiece {
             }
     }
 
-    private static BlockState crystal() {
-        return io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
+    private BlockState crystal(int x, int y, int z) {
+        return io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.natural(seed, origin.getX() + x, y, origin.getZ() + z);
     }
 
     private void urn(int x, int y, int z) {

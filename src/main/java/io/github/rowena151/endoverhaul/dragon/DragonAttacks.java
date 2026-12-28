@@ -8,6 +8,8 @@ import io.github.rowena151.endoverhaul.chain.ChainWard;
 import io.github.rowena151.endoverhaul.config.DragonAttackConfig;
 import io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Attack;
 import io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Phase;
+import io.github.rowena151.endoverhaul.fx.Ray;
+import io.github.rowena151.endoverhaul.fx.RayMath;
 import io.github.rowena151.endoverhaul.fx.Stir;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -1068,6 +1070,7 @@ public final class DragonAttacks {
     /** Over: played out ({@code whole}), or cut short by a stagger or a chain. */
     private void end(boolean whole) {
         Attack done = current;
+        if (!whole && (done == Attack.SPIRAL_BREATH || done == Attack.LAST_BREATH) && d.level() instanceof ServerLevel level) Ray.end(level, d);
         boolean roared = beat == Beat.ROAR;
         current = null;
         boolean rested = beat == Beat.DOWN;
@@ -1544,10 +1547,13 @@ public final class DragonAttacks {
             end(true);
             return;
         }
-        double ang = angle0 + turn * SP_SPEED.get() * s / 20.0;
+        double ang = RayMath.angle(angle0, turn * SP_SPEED.get() / 20.0, s);
+        if (s == 0) for (int i = 0; i < arms; i++) // whole and unbroken for as long as they burn
+            new Ray(Ray.Kind.ARM, d.getId(), -1, spot, spot.add(dir(ang + 360.0 * i / arms).scale(r)), (float) w, (float) clear, (float) (turn * SP_SPEED.get() / 20.0),
+                    SP_TICKS.i(), LookConfig.RAY_FADE.i()).send(level);
         look = spot.add(dir(ang).scale(10));
         if (s % 2 == 0) for (int i = 0; i < arms; i++)
-            stream(level, spot, ang + 360.0 * i / arms, clear, r, w / 3.0, 3);
+            stream(level, spot, ang + 360.0 * i / arms, clear, r, w / 3.0, 1); // loose breath off the arms
         if (s % 20 == 0) sound(level, ModSounds.CLUSTER_DRAGON_SHOOT.get(), 4.0F, 0.75F);
         for (ServerPlayer p : near(level, spot, r + 2))
             if (Math.abs(p.getY() - groundY) < 5 && DragonFightPlan.onArm(p.getX(), p.getZ(), spot.x, spot.z, ang, arms, w, clear, r) && every(p, SP_REHIT.i()))
@@ -1568,7 +1574,7 @@ public final class DragonAttacks {
             Vec3 in = mouth();
             Stir.inhale(level, in, 14, 1.0 + 2.0 * stageT / tele, in);
             if (stageT % 2 == 0) for (ServerPlayer p : near(level, in, LB_RANGE.get()))
-                if (DragonFightPlan.exposed(solidBetween(level, in, p.getEyePosition(), LB_COVER.i()), LB_COVER.i()))
+                if (Ray.stopped(level, in, p.getEyePosition(), LB_COVER.i()) == null)
                     Stir.inhale(level, p.position().add(0, p.getBbHeight() * 0.7, 0), 1.0, 1.0 + stageT / (double) tele, in);
             if (stageT == 0) sound(level, ModSounds.CLUSTER_DRAGON_LAST_BREATH.get(), 12.0F, ChargeSounds.pitch(ModSounds.CLUSTER_DRAGON_LAST_BREATH.get(), tele));
             int chime = Math.max(1, tele / 5);
@@ -1581,7 +1587,7 @@ public final class DragonAttacks {
             }
             return;
         }
-        if (stageT >= 10) end(true);
+        if (stageT >= Math.max(10, LB_SHOW.i())) end(true);
     }
 
     private void breathe(ServerLevel level) {
@@ -1591,26 +1597,16 @@ public final class DragonAttacks {
         send(level, ABYSS, from.x, from.y, from.z, 120, 3, 2, 3, 0.1);
         for (ServerPlayer p : near(level, from, LB_RANGE.get())) {
             Vec3 eye = p.getEyePosition();
-            if (!DragonFightPlan.exposed(solidBetween(level, from, eye, LB_COVER.i()), LB_COVER.i())) continue;
+            // one torrent for each: it reaches them, or breaks on what they stand behind
+            Vec3 cover = Ray.stopped(level, from, eye, LB_COVER.i());
+            new Ray(Ray.Kind.BREATH, d.getId(), cover == null ? p.getId() : -1, from, cover == null ? eye : cover, (float) rad(LB_WIDTH.get()) / 2, p.getEyeHeight() / p.getBbHeight(),
+                    LB_COVER.i(), LB_SHOW.i(), LookConfig.RAY_FADE.i()).send(level);
+            if (cover != null) continue;
             strike(p, dmg(LB_DAMAGE.get()), d.damageSources().dragonBreath());
-            Vec3 way = eye.subtract(from).normalize(); // a torrent that spreads as it comes, not a ray
+            Vec3 way = eye.subtract(from).normalize(); // loose breath along with it, spreading as it comes
             for (int i = 0; i < 24; i++) puff(level, from, way, 1, eye.distanceTo(from) / BREATH_RUN * (0.4 + 0.8 * d.getRandom().nextDouble()));
             puff(level, eye, way, 10, 0.4);
         }
-    }
-
-    /** Solid blocks along the line (each counted once), stopping once {@code enough} are found. */
-    private static int solidBetween(ServerLevel level, Vec3 from, Vec3 to, int enough) {
-        Vec3 v = to.subtract(from);
-        double len = v.length();
-        if (len < 1.0E-3) return 0;
-        Set<BlockPos> seen = new HashSet<>();
-        int solid = 0;
-        for (double s = 0; s < len; s += 0.4) {
-            BlockPos bp = BlockPos.containing(from.add(v.scale(s / len)));
-            if (seen.add(bp) && !level.getBlockState(bp).getCollisionShape(level, bp).isEmpty() && ++solid >= enough) return solid;
-        }
-        return solid;
     }
 
     // ---- anchored: the thrash ----
@@ -1674,16 +1670,8 @@ public final class DragonAttacks {
 
     // ---- helpers ----
 
-    /**
-     * Its mouth: the head part's centre, or (a dragon with no AI, whose parts never move) a point ahead of its body
-     * where the head would be.
-     */
     private Vec3 mouth() {
-        Vec3 h = new Vec3(d.head.getX(), d.head.getY(0.5), d.head.getZ());
-        double s = d.renderScale();
-        if (h.distanceToSqr(d.position()) < 400.0 * s * s) return h;
-        double yaw = Math.toRadians(d.getYRot());
-        return d.position().add(Math.sin(yaw) * 7.0 * s, 1.0 * s, -Math.cos(yaw) * 7.0 * s);
+        return d.raySource(1.0F);
     }
 
     void hold(Vec3 at, double speed) {

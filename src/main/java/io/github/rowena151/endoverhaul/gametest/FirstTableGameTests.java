@@ -138,10 +138,8 @@ public final class FirstTableGameTests {
         int hoardCap = Math.min(6, FirstConfig.hoardsPerDay());
         int hoards = offer(h, ModHoard.HOARD_CRYSTAL_ITEM.get(), hoardCap, p);
         h.assertTrue(hoards == hoardCap, "the well took " + hoards + " of " + hoardCap + " Hoard Crystals");
-        // One drawn on as an XP battery (Silk Touch keeps its drawn state) floats back: its XP isn't paid twice.
-        ItemStack spent = new ItemStack(ModHoard.HOARD_CRYSTAL_ITEM.get());
-        spent.set(net.minecraft.core.component.DataComponents.BLOCK_STATE, net.minecraft.world.item.component.BlockItemStateProperties.EMPTY
-                .with(io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.DRAWN, 1));
+        // One with too little left in it (drawn on as a battery, or a poor natural one) floats back.
+        ItemStack spent = io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.stack(FirstConfig.hoardLeastCharges() - 1);
         ItemEntity spentItem = thrown(h, spent, p);
         FirstWell.offer(h.getLevel(), h.absolutePos(WELL), spentItem);
         h.assertTrue(spentItem.isAlive(), "the well took a part-spent Hoard Crystal");

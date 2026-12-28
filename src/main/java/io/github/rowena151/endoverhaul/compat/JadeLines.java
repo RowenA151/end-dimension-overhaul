@@ -696,7 +696,7 @@ final class JadeLines {
         @Override
         public void appendServerData(CompoundTag data, BlockAccessor a) {
             if (a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlockEntity be) data.putInt("Points", be.points());
-            data.putInt("Need", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalSteepXp());
+            data.putInt("Need", io.github.rowena151.endoverhaul.hoard.HoardSteeping.need());
         }
 
         @Override
@@ -717,7 +717,7 @@ final class JadeLines {
         }
     }
 
-    /** A Hoard Crystal: what mining it gives (the server's config) and how many battery charges it has left. */
+    /** A Hoard Crystal: what mining it gives (the server's config) and how many charges it holds. */
     enum HoardInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;
 
@@ -725,16 +725,15 @@ final class JadeLines {
         public void appendServerData(CompoundTag data, BlockAccessor a) {
             data.putInt("Min", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalXpMin());
             data.putInt("Max", io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalXpMax());
-            data.putInt("Charges", io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.chargesLeft(a.getBlockState()));
-            data.putInt("Of", io.github.rowena151.endoverhaul.config.ShelfHomeConfig.batteryCharges());
         }
 
         @Override
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
             CompoundTag d = a.getServerData();
             if (!d.contains("Max")) return;
-            grey(t, "hoard.xp", d.getInt("Min"), d.getInt("Max"));
-            if (d.contains("Charges")) grey(t, "hoard.charges", d.getInt("Charges"), d.getInt("Of"));
+            int charges = a.getBlockState().getValue(io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.CHARGES);
+            grey(t, "hoard.charges", charges, io.github.rowena151.endoverhaul.hoard.HoardCharges.MAX);
+            grey(t, "hoard.xp", charges * d.getInt("Min"), charges * d.getInt("Max"));
         }
 
         @Override

@@ -219,7 +219,7 @@ public final class SmokeTest {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
             // Grove flora per land column in rings of chunks: inside near the centre, inside near the edge, and just outside.
             double[] at = {0.3, 0.85, 1.15};
-            int[] land = new int[3], cover = new int[3], chorus = new int[3], soil = new int[3], slate = new int[3], hoard = new int[3], pinstone = new int[3];
+            int[] land = new int[3], cover = new int[3], chorus = new int[3], soil = new int[3], slate = new int[3], hoard = new int[3], charges = new int[17], pinstone = new int[3];
             var tops0 = new java.util.TreeMap<String, Integer>();
             String[] outsideAt = {""};
             int[] deepGrove = {0}; // land columns near the centre deep in a Grove pocket (V1-D: the soil lies in pockets)
@@ -256,7 +256,10 @@ public final class SmokeTest {
                                 if (ch.getBlockState(new BlockPos(wx, y, wz)).is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get())) { slate[ring]++; break; }
                             for (int y = top - 4; y > end.getMinBuildHeight(); y--) {
                                 var bs = ch.getBlockState(new BlockPos(wx, y, wz));
-                                if (bs.is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get())) hoard[ring]++;
+                                if (bs.is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get())) {
+                                    hoard[ring]++;
+                                    charges[bs.getValue(io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.CHARGES)]++;
+                                }
                                 else if (bs.is(io.github.rowena151.endoverhaul.registry.ModPinstone.PINSTONE.get())) pinstone[ring]++;
                             }
                         }
@@ -277,7 +280,9 @@ public final class SmokeTest {
             if (deepGrove[0] > 1500) require(soil[0] > 0, "no Chorus Loam, Pebbled Loam or Crusted End Stone near the Eyrie (" + deepGrove[0] + " land columns deep in a Grove pocket)");
             require(soil[2] == 0, soil[2] + " grove soil columns outside the domain, away from every Grove pocket");
             require(slate[0] + slate[1] + slate[2] > 0, "no Void Slate under any island looked at");
-            EndOverhaul.LOGGER.info("SMOKE ground: hoard crystal blocks {} {} {}", hoard[0], hoard[1], hoard[2]);
+            EndOverhaul.LOGGER.info("SMOKE ground: hoard crystal blocks {} {} {}, by charges {}", hoard[0], hoard[1], hoard[2], java.util.Arrays.toString(charges));
+            // how many have which charge is HoardChargesTest's; here only that world gen asks for it at each place
+            require(hoard[0] + hoard[1] + hoard[2] < 8 || java.util.Arrays.stream(charges).filter(n -> n > 0).count() > 1, "every natural Hoard Crystal has the same charges");
             EndOverhaul.LOGGER.info("SMOKE ground: pinstone blocks {} {} {} (centre, edge, outside); {} placed by world gen so far in all chunks",
                     pinstone[0], pinstone[1], pinstone[2], io.github.rowena151.endoverhaul.pinstone.PinstoneFeature.PLACED.get());
             // Veins are thickest under the dragon's island: a domain with slate under it and no Pinstone at all means the pass is off.
@@ -429,7 +434,13 @@ public final class SmokeTest {
             }
             int ox = s.x() - io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.FRAME_X, oy = y - 1,
                     oz = s.z() - io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.FRAME_Z;
-            BlockPos chest = new BlockPos(ox, oy, oz).offset(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.CHEST);
+            var strongholdStart = ow.getChunk(s.x() >> 4, s.z() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(server.registryAccess()
+                    .registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdStructure.KEY));
+            require(strongholdStart != null && strongholdStart.isValid(), "no Threshold Stronghold start at the satellite point");
+            var mainPiece = strongholdStart.getPieces().stream().filter(p -> p instanceof io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece)
+                    .map(p -> (io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece) p).findFirst();
+            require(mainPiece.isPresent(), "the stronghold has no main piece");
+            BlockPos chest = new BlockPos(ox, oy, oz).offset(mainPiece.get().chest());
             ow.getChunk(chest.getX() >> 4, chest.getZ() >> 4, ChunkStatus.FULL, true);
             require(ow.getBlockEntity(chest) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c
                     && io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.CHEST_LOOT.equals(c.getLootTable()), "no chart chest at " + chest + ": " + ow.getBlockState(chest));
@@ -439,36 +450,31 @@ public final class SmokeTest {
                             .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST));
             require(loot.stream().anyMatch(i -> i.is(net.minecraft.world.item.Items.FILLED_MAP)), "stronghold chest has no Cluster Chart: " + loot);
             // Structure audit ticket D: the storeroom's barrels roll supplies. No book with text stands in it (plan 2026-12-28): the library's table bears candles.
-            BlockPos barrel = new BlockPos(ox + 8, oy + 1, oz + 33), table = new BlockPos(ox + 11, oy + 1, oz + 26);
+            var kind = mainPiece.get().kind();
+            boolean study = kind == io.github.rowena151.endoverhaul.structure.StrongholdKind.STUDY;
+            BlockPos barrel = chest.offset(0, 0, -2), table = new BlockPos(ox + 11, oy + 1, oz + 26);
             ow.getChunk(barrel.getX() >> 4, barrel.getZ() >> 4, ChunkStatus.FULL, true);
             ow.getChunk(table.getX() >> 4, table.getZ() >> 4, ChunkStatus.FULL, true);
             require(ow.getBlockEntity(barrel) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity br
-                    && java.util.Objects.equals(io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies(), br.getLootTable()), "storeroom barrel has no loot table at " + barrel);
-            require(ow.getBlockState(table).is(net.minecraft.world.level.block.Blocks.SPRUCE_SLAB), "no reading table in the library at " + table + ": " + ow.getBlockState(table));
+                    && java.util.Objects.equals(study ? io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdStudy()
+                            : io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies(), br.getLootTable()), "storeroom barrel has no loot table at " + barrel);
+            require(study || ow.getBlockState(table).is(net.minecraft.world.level.block.Blocks.SPRUCE_SLAB), "no reading table in the library at " + table + ": " + ow.getBlockState(table));
             for (BlockPos q : BlockPos.betweenClosed(ox, oy, oz + 20, ox + 34, oy + 8, oz + 44))
                 require(!ow.getBlockState(q).is(net.minecraft.world.level.block.Blocks.LECTERN), "a lectern in the Threshold Stronghold at " + q);
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.ruinOverchargeAltarChance() >= 1) {
-                BlockPos altar = new BlockPos(ox, oy, oz).offset(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.ALTAR);
+                BlockPos altar = new BlockPos(ox, oy, oz).offset(mainPiece.get().altar());
                 boolean found = false;
                 for (BlockPos q : BlockPos.betweenClosed(altar.offset(-2, 0, -2), altar.offset(2, 0, 2))) found |= spentWholeAltar(ow, q);
                 require(found, "no spent full-strength Void Altar in the stronghold's storeroom near " + altar);
             }
-            var strongholdStart = ow.getChunk(s.x() >> 4, s.z() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(server.registryAccess()
-                    .registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdStructure.KEY));
-            require(strongholdStart != null && strongholdStart.isValid(), "no Threshold Stronghold start at the satellite point");
-            var mainPiece = strongholdStart.getPieces().stream().filter(p -> p instanceof io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece)
-                    .map(p -> (io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece) p).findFirst();
-            require(mainPiece.isPresent(), "the stronghold has no main piece");
-            boolean deep = mainPiece.get().deep();
+            boolean deep = kind == io.github.rowena151.endoverhaul.structure.StrongholdKind.SEALED;
             var keepBox = mainPiece.get().getBoundingBox();
             for (int cx = keepBox.minX() >> 4; cx <= keepBox.maxX() >> 4; cx++)
                 for (int cz = keepBox.minZ() >> 4; cz <= keepBox.maxZ() >> 4; cz++) ow.getChunk(cx, cz, ChunkStatus.FULL, true);
-            // Every offshoot's passage is open.
-            for (BlockPos q : io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.PASSAGES) {
-                BlockPos w = new BlockPos(ox, oy, oz).offset(q);
-                require(ow.getBlockState(w).getCollisionShape(ow, w).isEmpty(), "stronghold passage blocked at " + w + ": " + ow.getBlockState(w));
-            }
-            var inside = ow.getEntitiesOfClass(net.minecraft.world.entity.monster.Pillager.class, net.minecraft.world.phys.AABB.of(keepBox));
+            // Every way on foot is open: to the frame, the chart and each side room.
+            var faults = StrongholdWalk.faults(ow, new BlockPos(ox, oy, oz), mainPiece.get());
+            require(faults.isEmpty(), String.join("; ", faults));
+            var inside = StrongholdWalk.inside(ow, new BlockPos(ox, oy, oz));
             // The stair (or its shaft) must open to the surface, not end under the ground; a deep one is sealed.
             int ex = s.x() - 1, ez = oz;
             ow.getChunk(ex >> 4, ez >> 4, ChunkStatus.FULL, true);
@@ -476,19 +482,17 @@ public final class SmokeTest {
             while (ow.getBlockState(new BlockPos(ex, open, ez)).isAir() && open < ow.getMaxBuildHeight()) open++;
             int ground = ow.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ex, ez);
             if (deep) {
-                require(open < ground - 8, "deep stronghold at " + ex + "," + ez + " opens near the surface: air to y " + open + ", ground at " + ground);
+                require(open < ground - 8, "sealed stronghold at " + ex + "," + ez + " opens near the surface: air to y " + open + ", ground at " + ground);
                 require(strongholdStart.getPieces().stream().noneMatch(p -> p instanceof io.github.rowena151.endoverhaul.structure.StrongholdCampPiece),
-                        "a deep stronghold has a camp");
-                require(inside.isEmpty(), inside.size() + " pillagers in a deep stronghold");
-                EndOverhaul.LOGGER.info("SMOKE deep stronghold at {} {} {} (ground {})", ox, oy, oz, ground);
+                        "a sealed stronghold has a camp");
+                require(inside.isEmpty(), inside.size() + " illagers in a sealed stronghold");
+                EndOverhaul.LOGGER.info("SMOKE sealed stronghold at {} {} {} (ground {})", ox, oy, oz, ground);
                 return;
             }
             require(open >= ground, "stronghold entrance at " + ex + "," + ez + " is buried: air stops at y " + open + " ("
                     + ow.getBlockState(new BlockPos(ex, open, ez)) + "), ground at " + ground);
-            int wantInside = Math.min(2, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdInsidePillagers());
-            require(inside.stream().filter(p -> p.getY() < oy + io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.DEPTH).count() >= wantInside,
-                    "too few pillagers inside the stronghold at " + ox + "," + oy + "," + oz + ": " + inside.size());
-            require(inside.stream().allMatch(p -> p.isPersistenceRequired()), "a pillager inside the stronghold would despawn");
+            require(inside.size() == mainPiece.get().garrison(), inside.size() + " illagers inside the " + kind + " at " + ox + "," + oy + "," + oz + ", not " + mainPiece.get().garrison());
+            for (var m : inside) require(StrongholdWalk.trouble(m) == null, kind + ": " + StrongholdWalk.trouble(m));
             // The pillagers' camp: persistent pillagers round the stair's mouth (or on the nearest dry ground when water
             // lies there), on dry ground, no Keeper anywhere in the Overworld one.
             var campPiece = strongholdStart.getPieces().stream().filter(p -> p instanceof io.github.rowena151.endoverhaul.structure.StrongholdCampPiece)
@@ -502,7 +506,7 @@ public final class SmokeTest {
                 for (int cz = (campBox.minZ() >> 4) - 1; cz <= (campBox.maxZ() >> 4) + 1; cz++) ow.getChunk(cx, cz, ChunkStatus.FULL, true);
             var camp = net.minecraft.world.phys.AABB.of(campBox).inflate(4, 10, 4);
             var pillagers = ow.getEntitiesOfClass(net.minecraft.world.entity.monster.Pillager.class, camp);
-            int want = Math.min(2, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdPillagers());
+            int want = Math.min(2, campPiece.get().camp().pillagers());
             // A stronghold out at sea with no dry, level ground within stronghold.campSearch: no post to stand on, so no
             // camp pillagers (none left in the water); the inside ones still guard it (Dec 21, seed 4: a sea stronghold).
             if (campPiece.get().atSea() && !campPiece.get().moved()) {
@@ -541,9 +545,11 @@ public final class SmokeTest {
             int banners = 0;
             for (BlockPos q : BlockPos.betweenClosed(campBox.minX(), campBox.minY(), campBox.minZ(), campBox.maxX(), campBox.maxY(), campBox.maxZ()))
                 if (ow.getBlockState(q).is(net.minecraft.world.level.block.Blocks.WHITE_BANNER)) banners++;
-            require(banners >= 1, "no Illager banner at the camp");
+            require(banners >= 1 || study, "no Illager banner at the camp");
             EndOverhaul.LOGGER.info("SMOKE stronghold camp at {} {} {}: {} pillagers, {} banners, camp {}{}", ox, oy, oz, pillagers.size(), banners, campBox, campPiece.get().moved() ? " (moved to dry ground)" : "");
         }));
+        add.accept(new Check("each kind of satellite stronghold on its land: who holds it, and a way on foot to its frame, its chart and every room",
+                () -> StrongholdSmoke.check(ow, l)));
         add.accept(new Check("arrival room with a lit return frame on the satellite island; frames land inside it", () -> {
             Satellite s = l.nearestSatellite(0, 0);
             int x = s.x() * e, z = s.z() * e;
@@ -4306,6 +4312,7 @@ public final class SmokeTest {
         add.accept(new Check("Deep: Bone Shoals (2026-12-22): a dragon's skeleton lies whole on its broken ground, with its find, plumes and breath", () -> BoneShoalsSmoke.check(end, l)));
         add.accept(new Check("Deep: Hushed Shoals (2026-12-22): sculk covers a shoal in their biome", () -> HushedShoalsSmoke.check(end, l)));
         add.accept(new Check("crystal beds (2026-12-23): the Onlookers find room for one beside most First wells, and sculk to feed on", () -> CrystalBedSmoke.check(end)));
+        add.accept(new Check("crystal beds (2026-12-28): an Onlooker with gathered XP flies out of a living domain, any other fades", () -> CrystalBedSmoke.flyOut(end, spawn.centerX() * e, spawn.centerZ() * e)));
         add.accept(new Check("Deep: fallen crags lie on the shoals, whole, with chorus, urns or crystal", () -> DeepLayerSmoke.crags(end, l)));
         add.accept(new Check("Deep: the Peeled and Tear Frogs come to the shoals", () -> DeepLayerSmoke.life(end, l)));
         add.accept(new Check("Deep layer (plan Dec 21): a Void Slate slab stands where the maths puts it, in a biome of the deep, and a spout rises through its hole", () -> DeepLayerSmoke.check(end, l)));

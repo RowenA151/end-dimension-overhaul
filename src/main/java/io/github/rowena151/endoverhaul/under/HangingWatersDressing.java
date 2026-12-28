@@ -8,7 +8,7 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.life.LifeRules;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
-import io.github.rowena151.endoverhaul.registry.ModHoard;
+import io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.registry.ModWorldgen;
@@ -103,7 +103,7 @@ public final class HangingWatersDressing {
                 // cut through one noise that turns with height, so walls get patches too
                 boolean mossy = (reef ? noise.reefMoss() : noise.moss()).mossed(x + y, z - y, 0);
                 if (roll < HangingWatersConfig.froglightChance()) level.setBlock(m, ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-                else if (reef && below && !above && r.nextDouble() < HangingWatersConfig.reefHoardChance()) level.setBlock(m, ModHoard.HOARD_CRYSTAL.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                else if (reef && below && !above && r.nextDouble() < HangingWatersConfig.reefHoardChance()) level.setBlock(m, HoardCrystalBlock.natural(level.getSeed(), m), Block.UPDATE_CLIENTS);
                 else if (mossy) level.setBlock(m, moss, Block.UPDATE_CLIENTS);
             }
             if (above && level.getBlockState(n.set(x, y + 1, z)).is(Blocks.WATER)) plant(level, noise, x, y, z, top, r);
@@ -141,7 +141,7 @@ public final class HangingWatersDressing {
             if (!over && !wall && !out && y != b.air() - 1) continue;
             BlockState st = null;
             if (over && (x == b.x() && z == b.z() || r.nextDouble() < HangingWatersConfig.bellGlowChance())) st = ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState();
-            else if (over && r.nextDouble() < HangingWatersConfig.reefHoardChance() * 2) st = ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
+            else if (over && r.nextDouble() < HangingWatersConfig.reefHoardChance() * 2) st = HoardCrystalBlock.natural(level.getSeed(), x, y, z);
             else if (noise.reefMoss().mossed(x + y, z - y, 0)) st = moss;
             // the lamp over the door, for whoever swims by
             if (y == b.air() - 1 && c.bellD > b.r() - 2.5 && Math.abs(Math.IEEEremainder(Math.atan2(z - b.z(), x - b.x()) - b.door(), Math.PI * 2)) < 0.1)

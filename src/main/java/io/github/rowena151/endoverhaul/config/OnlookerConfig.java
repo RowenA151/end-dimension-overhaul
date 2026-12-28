@@ -12,6 +12,7 @@ public final class OnlookerConfig {
     private static ModConfigSpec.IntValue CAP, DEEP_CAP, DEATH_RANGE, WARN_RANGE, STRAY_RANGE, STRAY_CLEAR, STRAY_MAX, STRAY_CHECK, BLINK_RANGE, WATCH_RANGE, HOLLOW_RANGE, KEEP_MIN, KEEP_MAX, CRUISE_MIN,
             CRUISE_MAX, SPAWN_INTERVAL, SPAWN_RANGE, SPAWN_MIN, SPAWN_MAX, WELL_DISTANCE, DEEP_GROUP_MIN, DEEP_GROUP_MAX, ENDERMAN_RANGE,
             ENDERMAN_CHECK, DESPAWN_RANGE,
+            CROWD_MOST, CROWD_RANGE, CROWD_CHECK, BED_TRIP,
             MAKERS, MAKER_RETURN, BED_WAKE, BED_NEAR, BED_FAR, BED_RISE, BED_RADIUS, BED_START, BED_MOST, BED_WATCH, BED_FEED, FIRST_WALK, FEED_RANGE, FEED_TICKS, SCULK_XP, SCULK_RECOVER, WILD_FEED, FULL_XP, POUR_XP, CARRIER_RANGE, KEEP_REACH, GUARD_RANGE, BEAM_RANGE, BEAM_AIM, BEAM_TICKS, BEAM_REST, BEAM_HIT, ANGER;
     private static ModConfigSpec.DoubleValue SPILL, SPAWN_CHANCE, HEALTH, SPEED, BEAM_STEP, BEAM_DAMAGE, CARRIER_CHANCE;
 
@@ -45,7 +46,11 @@ public final class OnlookerConfig {
         DEEP_GROUP_MAX = b.comment("Most Onlookers that drift in together in the deep Wastes.").defineInRange("deepGroupMax", 3, 1, 8);
         ENDERMAN_RANGE = b.comment("Blocks round an Onlooker within which an Enderman it sees turns and walks away (0: off).").defineInRange("endermanRange", 16, 0, 64);
         ENDERMAN_CHECK = b.comment("Ticks between an Onlooker's looks for Endermen.").defineInRange("endermanCheckTicks", 20, 1, 400);
-        DESPAWN_RANGE = b.comment("A wild Onlooker (not of a crystal bed, not named) farther than this from every player fades away.").defineInRange("despawnRange", 160, 32, 512);
+        DESPAWN_RANGE = b.comment("A wild Onlooker (not of a crystal bed, not named, no XP of its own gathering in it) farther than this from every player fades away.").defineInRange("despawnRange", 160, 32, 512);
+        CROWD_MOST = b.comment("Most wild Onlookers that stay for the XP they gathered within crowdRange of each other. Past that the one with the least sets its XP into a",
+                "stone on the ground, or gives it to the others over the void, and may fade again.").defineInRange("crowdMost", 4, 1, 64);
+        CROWD_RANGE = b.comment("Blocks within which those count.").defineInRange("crowdRange", 128, 16, 256);
+        CROWD_CHECK = b.comment("Ticks between an Onlooker's counts of those.").defineInRange("crowdCheckTicks", 200, 20, 24000);
         HEALTH = b.comment("An Onlooker's health.").defineInRange("health", 20.0, 1.0, 1024.0);
         SPEED = b.comment("An Onlooker's cruising speed, blocks a tick (twice this when far behind what it watches).").defineInRange("flyingSpeed", 0.12, 0.005, 1.0);
         MAKERS = b.comment("Onlookers that belong to each First well's crystal bed (0: no beds).").defineInRange("makers", 3, 0, 8);
@@ -56,7 +61,8 @@ public final class OnlookerConfig {
         BED_RISE = b.comment("Most blocks a crystal bed lies above or below its well: the islets round a well hang at every height.").defineInRange("bedRise", 26, 0, 64);
         BED_RADIUS = b.comment("Blocks from its middle a crystal bed reaches.").defineInRange("bedRadius", 3, 1, 8);
         BED_START = b.comment("Crystals already in a bed when a player first comes to it.").defineInRange("bedStart", 3, 0, 32);
-        BED_MOST = b.comment("Most crystals in a bed; its Onlookers make no more until some are mined.").defineInRange("bedMost", 7, 1, 64);
+        BED_MOST = b.comment("Most crystals in a bed. With that many its Onlookers make no more, but go on adding charges to those there.").defineInRange("bedMost", 7, 1, 64);
+        BED_TRIP = b.comment("Most charges a full bed's Onlookers add to its crystals after one trip to the sculk, for hoardCrystalChargeXp each.").defineInRange("bedTripCharges", 4, 0, 16);
         BED_WATCH = b.comment("Ticks a bed's Onlookers hang over it between trips to the sculk.").defineInRange("bedWatchTicks", 2400, 20, 2400000);
         BED_FEED = b.comment("Most ticks one trip down to the sculk takes.").defineInRange("bedFeedTicks", 700, 20, 24000);
         FIRST_WALK = b.comment("Ticks a First has to walk to the stone it picked before an Onlooker starts to fill it.").defineInRange("firstWalkTicks", 160, 0, 2400);
@@ -125,6 +131,10 @@ public final class OnlookerConfig {
     public static int endermanRange() { return safe(ENDERMAN_RANGE, 16); }
     public static int endermanCheckTicks() { return safe(ENDERMAN_CHECK, 20); }
     public static int despawnRange() { return safe(DESPAWN_RANGE, 160); }
+    public static int crowdMost() { return safe(CROWD_MOST, 4); }
+    public static int crowdRange() { return safe(CROWD_RANGE, 128); }
+    public static int crowdCheckTicks() { return safe(CROWD_CHECK, 200); }
+    public static int bedTripCharges() { return safe(BED_TRIP, 4); }
     public static double health() { return safeD(HEALTH, 20.0); }
     public static double flyingSpeed() { return safeD(SPEED, 0.12); }
     public static int makers() { return safe(MAKERS, 3); }

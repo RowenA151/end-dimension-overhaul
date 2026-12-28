@@ -1,12 +1,14 @@
 package io.github.rowena151.endoverhaul.hoard;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.onlooker.KeptXp;
 import io.github.rowena151.endoverhaul.registry.ModHoard;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -21,8 +23,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * Making a Hoard Crystal by hand (Rowen 2026-12-18: "created by funneling a ton of EXP into end stone"). Crouch-use End
  * Stone with an empty hand, the same move that feeds a Drift Crystal: it takes about one of your levels and the stone
  * turns to Steeped End Stone, which keeps the points. Once {@code hoardCrystalSteepXp} points are in (160, about ten levels from
- * zero) it sets into a Hoard Crystal; any points over that go back to you. Nothing is lost on the way: breaking Steeped
- * End Stone gives back what it holds.
+ * zero) it sets into a Hoard Crystal with the charges they paid for ({@link HoardCharges#steeped}); any points over that go
+ * back to you. Nothing is lost on the way: breaking Steeped End Stone gives back what it holds. The same move on a Hoard
+ * Crystal adds a charge for {@code hoardCrystalChargeXp} ({@link #charge}).
  */
 public final class HoardSteeping {
     private HoardSteeping() {}
@@ -73,7 +76,7 @@ public final class HoardSteeping {
         boolean steeped = state.is(ModHoard.STEEPED_END_STONE.get());
         if (!steeped && !state.is(Blocks.END_STONE) || steeped && state.getValue(SteepedEndStoneBlock.STAGE) == SteepedEndStoneBlock.KEPT) return false;
         if (!mayPour(level, pos, player)) return false;
-        int need = EndOverhaulConfig.hoardCrystalSteepXp();
+        int need = need();
         int held = steeped && level.getBlockEntity(pos) instanceof SteepedEndStoneBlockEntity be ? be.points() : 0;
         if (player.getAbilities().instabuild) {
             if (level.getBlockEntity(pos) instanceof SteepedEndStoneBlockEntity be) be.setPoints(0);
@@ -108,7 +111,7 @@ public final class HoardSteeping {
     }
 
     private static void set(Level level, BlockPos pos, Player player) {
-        level.setBlock(pos, ModHoard.HOARD_CRYSTAL.get().defaultBlockState(), 3);
+        level.setBlock(pos, made(), 3);
         level.playSound(null, pos, ModSounds.HOARD_CRYSTAL_FORM.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         if (level instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.6);
         player.displayClientMessage(Component.translatable("message.endoverhaul.hoard_crystal.set"), true);
@@ -118,6 +121,45 @@ public final class HoardSteeping {
     }
 
     public static void report(Player player, int points) {
-        player.displayClientMessage(Component.translatable("message.endoverhaul.hoard_crystal.steeped", points, EndOverhaulConfig.hoardCrystalSteepXp()), true);
+        player.displayClientMessage(Component.translatable("message.endoverhaul.hoard_crystal.steeped", points, need()), true);
+    }
+
+    /** XP it takes to set End Stone into a crystal. */
+    public static int need() {
+        return HoardCharges.steepCost(EndOverhaulConfig.hoardCrystalSteepXp(), EndOverhaulConfig.hoardCrystalChargeXp());
+    }
+
+    /** The crystal {@link #need} makes. */
+    public static BlockState made() {
+        return HoardCrystalBlock.with(HoardCharges.steeped(EndOverhaulConfig.hoardCrystalSteepXp(), EndOverhaulConfig.hoardCrystalChargeXp()));
+    }
+
+    /**
+     * Pours one charge into the Hoard Crystal at {@code pos}: the player pays {@code hoardCrystalChargeXp} exactly, or
+     * nothing happens. Free in creative. True if it went in.
+     */
+    public static boolean charge(Level level, BlockPos pos, Player player) {
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof HoardCrystalBlock) || !(player instanceof ServerPlayer p) || !mayPour(level, pos, player)) return false;
+        int charges = state.getValue(HoardCrystalBlock.CHARGES), cost = EndOverhaulConfig.hoardCrystalChargeXp();
+        if (charges >= HoardCharges.MAX) {
+            player.displayClientMessage(Component.translatable("message.endoverhaul.hoard_crystal.full"), true);
+            return false;
+        }
+        boolean free = player.getAbilities().instabuild;
+        long have = KeptXp.points(player);
+        if (!free && have < cost) {
+            player.displayClientMessage(Component.translatable("message.endoverhaul.hoard_crystal.too_little", cost), true);
+            return false;
+        }
+        if (!HoardCrystalBlock.addCharge(level, pos)) return false;
+        if (!free) KeptXp.setPoints(p, have - cost);
+        if (level instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 8 + charges, 0.3, 0.2, 0.3, 0.4);
+        reportCharges(player, charges + 1);
+        return true;
+    }
+
+    static void reportCharges(Player player, int charges) {
+        player.displayClientMessage(Component.translatable("message.endoverhaul.hoard_crystal.charges", charges, HoardCharges.MAX), true);
     }
 }

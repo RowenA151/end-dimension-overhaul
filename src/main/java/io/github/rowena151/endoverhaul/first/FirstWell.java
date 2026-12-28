@@ -126,14 +126,10 @@ public final class FirstWell {
             for (TheFirst f : heart.first(level)) if (heart.keeper().equals(f.getUUID()) && f.watchingNow()) first.add(f);
         }
         boolean hoard = stack.is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL_ITEM.get());
-        // A part-spent Hoard Crystal (drawn as a battery) is no offering: it floats back, so its XP isn't paid twice.
-        if (hoard) {
-            var kept = stack.get(net.minecraft.core.component.DataComponents.BLOCK_STATE);
-            Integer drawn = kept == null ? null : kept.get(io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.DRAWN);
-            if (drawn != null && drawn > 0) {
-                floatOut(level, pos, item);
-                return;
-            }
+        // A Hoard Crystal with little left in it is no offering: it floats back, so First Liquid never costs less XP than one makes a crystal of.
+        if (hoard && io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.charges(stack) < io.github.rowena151.endoverhaul.config.FirstConfig.hoardLeastCharges()) {
+            floatOut(level, pos, item);
+            return;
         }
         // What the well asks today comes first; an ask uses up none of the day's limits below.
         if (heart != null && !first.isEmpty() && heart.heard(level.getGameTime(), first) && WellAskOffer.take(level, pos, heart, item, level.getGameTime())) return;

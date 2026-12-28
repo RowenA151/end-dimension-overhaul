@@ -9,7 +9,6 @@ import io.github.rowena151.endoverhaul.config.EndFolkConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
-import io.github.rowena151.endoverhaul.registry.ModWeather;
 import io.github.rowena151.endoverhaul.shellless.ShelllessShulker;
 import io.github.rowena151.endoverhaul.telegraph.Stirred;
 import java.util.EnumSet;
@@ -51,15 +50,15 @@ import software.bernie.geckolib.animation.RawAnimation;
  * <ul>
  * <li>Shut, it takes only {@code shutDamageTaken} of any damage.
  * <li>To attack at range it opens its lid and its Eye charges a small Glare ({@code glareWindup} ticks: air streams into
- *     it, faster and faster, and its seams flicker) that only lands if the target is still in sight when it fires: the hall's pillars are
- *     the answer, as with the Keeper's own Glare. It stays open {@code openAfterGlare} ticks after; open, it takes full
+ *     it, faster and faster, and its seams flicker), then lets it go as one beam (fx/Glare) that stops at the first thing it meets: the hall's
+ *     pillars are the answer, as with the Keeper's own Glare. It stays open {@code openAfterGlare} ticks after; open, it takes full
  *     damage.
  * <li>Up close it shoves with its shell (a heavy knockback).
  * </ul>
  * When it breaks, the Shellless inside crawls out at {@code releaseChance}; the Keeper's death breaks every Shellward of
  * its hall ({@link KeeperCompanions}).
  */
-public class Shellward extends Monster implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered, KeeperAlly {
+public class Shellward extends Monster implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered, KeeperAlly, io.github.rowena151.endoverhaul.fx.Ray.Source {
     private static final EntityDataAccessor<Boolean> DATA_OPEN = SynchedEntityData.defineId(Shellward.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_AWAKE = SynchedEntityData.defineId(Shellward.class, EntityDataSerializers.BOOLEAN);
     /** Charging a Glare (synced: the model braces and its Eye swells, the seams brighten). */
@@ -491,28 +490,16 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             getLookControl().setLookAt(aim, 30.0F, 30.0F);
             if (--glareWindup >= 0) return;
             playAction("fire");
-            if (hasLineOfSight(aim) && distanceTo(aim) <= EndOverhaulConfig.shellwardGlareRange()) {
-                // the first in the light takes it
-                LivingEntity first = io.github.rowena151.endoverhaul.fray.Strays.between(Shellward.this, eyeAt(), aim), struck = first != null ? first : aim;
-                if (level() instanceof ServerLevel sl) breatheOut(sl, struck);
-                struck.hurt(damageSources().indirectMagic(Shellward.this, Shellward.this), (float) EndOverhaulConfig.shellwardGlareDamage());
+            // the first in the light takes it; cover takes it too
+            LivingEntity struck = level() instanceof ServerLevel sl ? io.github.rowena151.endoverhaul.fx.Glare.fire(sl, Shellward.this, eyeAt(), aim, EndOverhaulConfig.shellwardGlareRange(),
+                    (float) EndOverhaulConfig.shellwardGlareDamage(), io.github.rowena151.endoverhaul.config.LookConfig.RAY_SHELLWARD.f()) : null;
+            if (struck != null) {
                 level().playSound(null, struck.blockPosition(), ModSounds.SHELLWARD_GLARE_HIT.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
             } else {
                 level().playSound(null, blockPosition(), ModSounds.SHELLWARD_GLARE_MISS.get(), SoundSource.HOSTILE, 0.8F, 1.0F);
             }
             glareCooldown = EndOverhaulConfig.shellwardGlareCooldown();
             openFor = EndOverhaulConfig.shellwardOpenAfter();
-        }
-    }
-
-    /** What its Eye drew in goes out again, loose, all the way to whoever it burns (as with the Keeper's own Glare). */
-    private void breatheOut(ServerLevel level, LivingEntity struck) {
-        Vec3 from = eyeAt();
-        double wide = struck.getBbWidth(), tall = struck.getBbHeight();
-        for (int i = 0; i < 22; i++) { // each to a spot of its own on the body, or they would draw a line
-            Vec3 to = struck.position().add((random.nextDouble() - 0.5) * wide, tall * (0.2 + 0.7 * random.nextDouble()), (random.nextDouble() - 0.5) * wide);
-            Vec3 at = from.lerp(to, random.nextDouble() * 0.9).offsetRandom(random, 1.4F), left = to.subtract(at);
-            level.sendParticles(ModWeather.DRAWN_AIR.get(), at.x, at.y, at.z, 0, left.x, left.y, left.z, 1.0);
         }
     }
 
@@ -547,6 +534,11 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
     /** Where the Eye looks out from with the lid up. */
     private Vec3 eyeAt() {
         return position().add(0, getBbHeight() * 0.95, 0);
+    }
+
+    @Override
+    public Vec3 raySource(float partialTick) {
+        return getPosition(partialTick).add(0, getBbHeight() * 0.95, 0);
     }
 
     @Override

@@ -19,6 +19,34 @@ final class CrystalBedSmoke {
 
     private static final int WELLS = 6;
 
+    /** In a living dragon's domain a wild eye fades, but one that gathered XP flies out with it (Rowen 2026-12-28). */
+    static void flyOut(ServerLevel end, int cx, int cz) {
+        int x = cx + 40, z = cz, y = 200;
+        for (int dx = -2; dx <= 14; dx++) for (int dz = -4; dz <= 4; dz++) end.getChunk((x >> 4) + dx, (z >> 4) + dz, ChunkStatus.FULL, true);
+        if (!io.github.rowena151.endoverhaul.domain.Domains.isActive(end, x, z)) throw new AssertionError("no living domain at " + x + "," + z);
+        Onlooker[] eyes = new Onlooker[2];
+        for (int i = 0; i < 2; i++) {
+            Onlooker o = eyes[i] = io.github.rowena151.endoverhaul.registry.ModOnlookers.ONLOOKER.get().create(end);
+            o.moveTo(x + 0.5, y, z + 0.5 + i * 6, 0, 0);
+            if (i == 0) o.gather(50);
+            else o.setStray(50);
+            end.addFreshEntity(o);
+            for (int t = 0; t < 400 && !o.isRemoved(); t++) {
+                o.tickCount++; // as the level does before it ticks one
+                o.tick();
+            }
+        }
+        double far = eyes[0].getX() - x;
+        EndOverhaul.LOGGER.info("SMOKE onlooker in a living domain: the one with gathered XP is {} blocks farther out with {} XP, the other is {}", far, eyes[0].stray(), eyes[1].isRemoved() ? "gone" : "still there");
+        try {
+            if (eyes[0].isRemoved() || eyes[0].stray() != 50) throw new AssertionError("an Onlooker that gathered XP vanished in a living domain");
+            if (far < 10) throw new AssertionError("an Onlooker with gathered XP does not fly out of a living domain: " + far + " blocks in 400 ticks");
+            if (!eyes[1].isRemoved()) throw new AssertionError("an Onlooker that only came full stays in a living domain");
+        } finally {
+            for (Onlooker o : eyes) o.discard();
+        }
+    }
+
     static void check(ServerLevel end) {
         List<FirstWellSites.Site> sites = EndLattice.wells(end.getSeed()).near(0, 0, 12000).stream().filter(s -> Wells.stands(end, s)).limit(WELLS).toList();
         if (sites.size() < 3) throw new AssertionError("only " + sites.size() + " wells within reach of the origin");

@@ -20,7 +20,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
- * Wild creatures of ours that were left behind in memory. Wyrms, Onlookers, Grazers and their like are never saved
+ * Wild creatures of ours that were left behind in memory. Wyrms, most Onlookers, Grazers and their like are never saved
  * ({@code shouldBeSaved}). When a chunk unloads the game writes its creatures down and lets those go; the ones it is told
  * not to save it forgets about, and they stay in memory until the server stops: 1,400 Wyrms after five hours of play. This
  * looks for them now and then ({@link StrandedConfig}) and lets them go as the game does the rest.

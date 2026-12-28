@@ -1,5 +1,52 @@
 {
   "variants": {
-    "": { "model": "endoverhaul:block/hoard_crystal" }
+    "charges=1": {
+      "model": "endoverhaul:block/hoard_crystal/1"
+    },
+    "charges=2": {
+      "model": "endoverhaul:block/hoard_crystal/2"
+    },
+    "charges=3": {
+      "model": "endoverhaul:block/hoard_crystal/3"
+    },
+    "charges=4": {
+      "model": "endoverhaul:block/hoard_crystal/4"
+    },
+    "charges=5": {
+      "model": "endoverhaul:block/hoard_crystal/5"
+    },
+    "charges=6": {
+      "model": "endoverhaul:block/hoard_crystal/6"
+    },
+    "charges=7": {
+      "model": "endoverhaul:block/hoard_crystal/7"
+    },
+    "charges=8": {
+      "model": "endoverhaul:block/hoard_crystal/8"
+    },
+    "charges=9": {
+      "model": "endoverhaul:block/hoard_crystal/9"
+    },
+    "charges=10": {
+      "model": "endoverhaul:block/hoard_crystal/10"
+    },
+    "charges=11": {
+      "model": "endoverhaul:block/hoard_crystal/11"
+    },
+    "charges=12": {
+      "model": "endoverhaul:block/hoard_crystal/12"
+    },
+    "charges=13": {
+      "model": "endoverhaul:block/hoard_crystal/13"
+    },
+    "charges=14": {
+      "model": "endoverhaul:block/hoard_crystal/14"
+    },
+    "charges=15": {
+      "model": "endoverhaul:block/hoard_crystal/15"
+    },
+    "charges=16": {
+      "model": "endoverhaul:block/hoard_crystal/16"
+    }
   }
 }

@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModHoard;
+import io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.config.InvertedShelfConfig;
 import io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock;
@@ -89,7 +90,6 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         any |= HangingWatersDressing.dress(level, l, x0, z0, r);
         any |= io.github.rowena151.endoverhaul.boneshoals.BoneShoals.dress(level, l, x0, z0, r);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        BlockState hoard = ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
         for (int t = 0; t < UnderConfig.hoardVeinTries(); t++) {
             int x = x0 + r.nextInt(16), z = z0 + r.nextInt(16);
             boolean roll = r.nextDouble() < UnderConfig.hoardVeinChance();
@@ -102,7 +102,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                     int n = 1 + r.nextInt(3);
                     for (int k = 0; k < n; k++) {
                         m.set(x, y, z).move(open.getOpposite(), k);
-                        if ((m.getX() >> 4) == chunkX && (m.getZ() >> 4) == chunkZ && slate(level.getBlockState(m))) level.setBlock(m, hoard, Block.UPDATE_CLIENTS);
+                        if ((m.getX() >> 4) == chunkX && (m.getZ() >> 4) == chunkZ && slate(level.getBlockState(m))) level.setBlock(m, HoardCrystalBlock.natural(level.getSeed(), m), Block.UPDATE_CLIENTS);
                     }
                     any = true;
                 }
@@ -279,7 +279,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                             if (Math.abs(col.hi[i] - h.floor()) > 2.5) continue;
                             int y = (int) Math.ceil(col.hi[i]), high = (int) Math.min(Math.floor(h.height() - 3), Math.round(2.4 * (1 - d) + r.nextDouble() * 0.8)); // room to step over it
                             for (int k = 0; k < high && (level.getBlockState(m.set(x, y + k, z)).isAir() || level.getBlockState(m).is(Blocks.WATER)); k++) {
-                                level.setBlock(m, (r.nextDouble() < share ? ModHoard.HOARD_CRYSTAL : ModGround.COBBLED_VOID_SLATE).get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                                level.setBlock(m, r.nextDouble() < share ? HoardCrystalBlock.natural(level.getSeed(), m) : ModGround.COBBLED_VOID_SLATE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
                                 any = true;
                             }
                             break;

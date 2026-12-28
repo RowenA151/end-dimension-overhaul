@@ -74,6 +74,12 @@ public class AnticGameTests {
             Vec3 at = mob.position();
             h.onEachTick(() -> mob.setPos(at));
         }
+        if (mob instanceof io.github.rowena151.endoverhaul.onlooker.Onlooker) { // it keeps away from wells, also from one an earlier test left near this plot
+            Vec3 at = mob.position();
+            h.onEachTick(() -> {
+                if (Antics.at(mob) == null && mob.position().distanceTo(at) > 6) mob.setPos(at);
+            });
+        }
         if (mob instanceof io.github.rowena151.endoverhaul.boss.TrueWyrm) p.setGameMode(net.minecraft.world.level.GameType.CREATIVE); // it fights whoever can be fought
         List<Antic> left = new ArrayList<>(Antics.of(type));
         String[] seen = {"nothing"};

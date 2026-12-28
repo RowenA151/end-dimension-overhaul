@@ -36,7 +36,7 @@ import org.joml.Vector3f;
 public class ChainShot extends Entity {
     /** What fired it: decides what a catch does. */
     public enum Kind {
-        POST, CRYSTAL, DRAGON, ANCHOR, KEEPER;
+        POST, CRYSTAL, DRAGON, ANCHOR, KEEPER, CRAWLER;
 
         static Kind byId(int id) {
             Kind[] all = values();
@@ -49,6 +49,8 @@ public class ChainShot extends Entity {
     /** The entity it has caught and holds (-1: still flying): synced, so the chain stays drawn to it while it pulls. */
     private static final EntityDataAccessor<Integer> HELD = SynchedEntityData.defineId(ChainShot.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> KIND = SynchedEntityData.defineId(ChainShot.class, EntityDataSerializers.BYTE);
+    /** The Crawler whose back it hangs from (-1: none), so that it stays there as it walks. */
+    private static final EntityDataAccessor<Integer> BEARER = SynchedEntityData.defineId(ChainShot.class, EntityDataSerializers.INT);
 
     /** Ticks a thrown chain takes to come home, and after which one nobody hauls in goes. */
     private static final int HAUL = 7, LEFT_LYING = 200;
@@ -65,6 +67,9 @@ public class ChainShot extends Entity {
     @Nullable private Entity by;
     @Nullable private Vec3 thrownTo;
     private int out, age;
+    /** Whom a Crawler's is after, and whether something solid is in the way. */
+    @Nullable private Entity after;
+    private boolean blocked;
     private boolean home;
     /** Tests: whether it has caught anything. */
     private boolean caught;
@@ -112,6 +117,37 @@ public class ChainShot extends Entity {
         return c;
     }
 
+    /** The Chainbound Crawler's: out of its back at {@code after} in {@code out} ticks, following them on its way; a wall stops it short. */
+    public static ChainShot lash(ServerLevel level, io.github.rowena151.endoverhaul.crawler.ChainboundCrawler by, Entity after, int out) {
+        ChainShot c = cast(level, by, by.chainRoot(1.0F), aim(after), out);
+        c.entityData.set(KIND, (byte) Kind.CRAWLER.ordinal());
+        c.entityData.set(BEARER, by.getId());
+        c.after = after;
+        c.follow();
+        return c;
+    }
+
+    /** Where it is bound for now, and whether something solid is in its way. */
+    private void follow() {
+        if (after == null || by == null) return;
+        Vec3 from = by.position().add(0, by.getBbHeight() * 0.9, 0), to = aim(after);
+        var hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, by));
+        blocked = hit.getType() != HitResult.Type.MISS;
+        thrownTo = blocked ? hit.getLocation() : to;
+    }
+
+    /** A wall is between a Crawler and whom its chain is after. */
+    public boolean blocked() {
+        return blocked;
+    }
+
+    /** Client and server: whose back it hangs from, or null. */
+    @Nullable
+    public io.github.rowena151.endoverhaul.crawler.ChainboundCrawler bearer() {
+        int id = entityData.get(BEARER);
+        return id >= 0 && level().getEntity(id) instanceof io.github.rowena151.endoverhaul.crawler.ChainboundCrawler c ? c : null;
+    }
+
     /** Draws a {@link #cast} chain back in, with {@code e} on it (null: empty). */
     public void haul(@Nullable Entity e) {
         if (!(level() instanceof ServerLevel) || home) return;
@@ -125,8 +161,10 @@ public class ChainShot extends Entity {
 
     /** Out, taut where it landed, then home hand over hand; never left behind if whoever threw it is gone. */
     private void castTick(ServerLevel server) {
+        if (by instanceof io.github.rowena151.endoverhaul.crawler.ChainboundCrawler c) entityData.set(ORIGIN, c.chainRoot(1.0F).toVector3f());
         Vec3 from = origin();
         if (!home) {
+            follow();
             if (by == null || !by.isAlive() || ++age > LEFT_LYING) retract(server);
             else setPos(from.lerp(thrownTo, Math.min(1.0, (double) age / out)));
             return;
@@ -164,6 +202,7 @@ public class ChainShot extends Entity {
         builder.define(ORIGIN, new Vector3f());
         builder.define(HELD, -1);
         builder.define(KIND, (byte) 0);
+        builder.define(BEARER, -1);
     }
 
     public Vec3 origin() {
@@ -194,6 +233,8 @@ public class ChainShot extends Entity {
             if (kind() == Kind.POST && level().getBlockEntity(BlockPos.containing(origin().subtract(0, 0.6, 0)))
                     instanceof io.github.rowena151.endoverhaul.block.ChainPostBlockEntity post)
                 post.chainOut(level().getGameTime(), getX(), getZ(), entityData.get(HELD) >= 0);
+            var crawler = bearer();
+            if (crawler != null) crawler.chainIsOut();
             return;
         }
         Entity held = held();

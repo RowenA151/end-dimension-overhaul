@@ -179,7 +179,7 @@ Three hands, never blurred (materials and rooms: docs/23).
 | The dragon egg | The small end of a dragon: it holds ground, so on a Heart it brings a domain back |
 | End crystals | A dragon's wells |
 | End gateways | Replaced by the Eyrie's links |
-| Silverfish in strongholds, and the pillagers this mod adds | What got in after they were shut; people who have seen the charts and want what is on them |
+| Silverfish in strongholds, and the illagers this mod adds | What got in after they were shut; people who have seen the charts and want what is on them, others who want the place, and one who wants to know how a living thing is shut up in stone |
 | The End Poem | Not shown. It speaks to a player who has finished, and here a kill finishes nothing |
 
 ## Left open on purpose

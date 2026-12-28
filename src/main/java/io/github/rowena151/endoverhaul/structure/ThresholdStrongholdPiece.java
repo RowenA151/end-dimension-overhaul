@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.block.ThresholdFrameBlock;
 import io.github.rowena151.endoverhaul.compat.EndRemastered;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.StrongholdConfig;
 import io.github.rowena151.endoverhaul.registry.ModBlocks;
 import io.github.rowena151.endoverhaul.registry.ModStructures;
 import java.util.ArrayList;
@@ -40,18 +41,26 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * at ({@link #FRAME_X}, 1, {@link #FRAME_Z}). Stone bricks mossy and cracked in patches, cobwebs and roots, one of the
  * builders' End-stone murals over the frame. The pillagers' camp outside is {@link StrongholdCampPiece}.
  *
- * <p>Four rooms branch off the main line: a guardroom west of the corridor, a cistern west of the library, a map room
+ * <p>Up to four rooms branch off the main line, as drawn: a guardroom west of the corridor, a cistern west of the library, a map room
  * east of it and a block of cells east of the storeroom. Pillagers have got in and hold the place (some of them
- * inside, kept in it). A {@link #deep} stronghold is one they never found: sunk far below the surface with no way out
- * (its stair caved in at the top), unlit, cracked, part-fallen and infested, with no camp and no pillagers.
+ * inside, kept in it).
+ *
+ * <p>That is a {@link StrongholdKind#CAMP}; three other {@link StrongholdKind}s share the plan. A sealed one nobody ever
+ * found: sunk far below the surface with no way out (its stair caved in at the top), unlit, cracked, part-fallen and
+ * infested. A hold is Vindicators': its doors broken in, its shelves torn out for barricades, its guardroom a barracks.
+ * A study is an Evoker's: a stone body on chains in the cleared library, as the builders made their Keepers, and Allays
+ * in the cells to shut up in it.
+ *
+ * <p>Which of the side rooms there are, and where, is a {@link StrongholdPlan}. Each is written here at one place and
+ * built {@link #in} its own.
  */
 public class ThresholdStrongholdPiece extends RuinBuild {
     public static final int DEPTH = 15;
     public static final int FRAME_X = 11, FRAME_Z = 42;
-    /** The storeroom chest (piece-local), holding the cluster's chart. */
-    public static final BlockPos CHEST = new BlockPos(8, 1, 35);
-    /** The storeroom's spent Void Altar (piece-local). */
-    public static final BlockPos ALTAR = new BlockPos(14, 1, 33);
+    /** The storeroom chest as drawn, holding the cluster's chart ({@link #chest}: where it stands). */
+    private static final BlockPos CHEST = new BlockPos(8, 1, 35);
+    /** The storeroom's spent Void Altar as drawn ({@link #altar}: where it stands). */
+    private static final BlockPos ALTAR = new BlockPos(14, 1, 33);
     public static final ResourceKey<LootTable> CHEST_LOOT =
             ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("chests/threshold_stronghold"));
 
@@ -61,58 +70,158 @@ public class ThresholdStrongholdPiece extends RuinBuild {
     static final BlockState CHISELED = Blocks.CHISELED_STONE_BRICKS.defaultBlockState();
     private static final BlockState CHAIN = Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, Direction.Axis.Y);
 
-    /** Where pillagers stand inside the stronghold (x, z on the floor, y 1), in the order they're used. */
-    static final int[][] INSIDE_POSTS = {{8, 24}, {28, 25}, {-4, 17}, {27, 34}, {11, 34}, {14, 29}, {-11, 23}, {11, 17}};
+    /** A place somebody stands in: x, z on the floor (y 1), as drawn in that side room, or in the hall itself. */
+    private record Post(@javax.annotation.Nullable StrongholdPlan.Room room, int x, int z) {}
+
+    /** Where the camp's pillagers stand inside, in the order they're used (a room that isn't there is passed over). */
+    private static final List<Post> CAMP_POSTS = List.of(new Post(null, 8, 24), new Post(StrongholdPlan.Room.MAP_ROOM, 28, 25),
+            new Post(StrongholdPlan.Room.GUARDROOM, -4, 17), new Post(StrongholdPlan.Room.CELLS, 27, 34), new Post(null, 11, 34),
+            new Post(null, 14, 29), new Post(StrongholdPlan.Room.CISTERN, -11, 23), new Post(null, 11, 17));
+    /** The hold's Vindicators: in the barracks, behind the library's barricade, before the frame. */
+    private static final List<Post> HOLD_POSTS = List.of(new Post(StrongholdPlan.Room.GUARDROOM, -4, 17), new Post(null, 7, 27),
+            new Post(null, 14, 38), new Post(StrongholdPlan.Room.GUARDROOM, 1, 17), new Post(null, 11, 34));
+    /** The study: the Evoker at its work, its guards at the library's door and by the cells. */
+    private static final List<Post> EVOKER_POSTS = List.of(new Post(null, 11, 29), new Post(null, 14, 29));
+    private static final List<Post> GUARD_POSTS = List.of(new Post(null, 7, 24), new Post(StrongholdPlan.Room.CELLS, 27, 34), new Post(null, 11, 34), new Post(null, 11, 17));
     /** The middle of the stronghold, where its own pillagers are kept to (piece-local). */
     public static final BlockPos KEEP = new BlockPos(11, 1, 28);
-    /** A floor cell in the middle of each offshoot's passage (piece-local), all open. */
-    public static final List<BlockPos> PASSAGES = List.of(new BlockPos(6, 1, 16), new BlockPos(1, 1, 24), new BlockPos(20, 1, 28), new BlockPos(18, 1, 34));
-
-    private static final List<BoundingBox> INTERIORS = List.of(
+    /** The main hall's open spaces. */
+    private static final List<BoundingBox> HALL = List.of(
             new BoundingBox(10, 1, -1, 12, 40, 14), // the stair and its shaft
             new BoundingBox(10, 1, 15, 12, 4, 21), // the corridor and its door into the library
             new BoundingBox(4, 1, 22, 18, 6, 30), // the survey library
             new BoundingBox(10, 1, 31, 12, 3, 31), new BoundingBox(10, 1, 37, 12, 3, 37), // doorways
             new BoundingBox(7, 1, 32, 15, 4, 36), // the storeroom
-            new BoundingBox(5, 1, 38, 17, 8, 48), // the portal room
-            new BoundingBox(-8, 1, 13, 2, 5, 19), new BoundingBox(3, 1, 16, 9, 3, 16), // the guardroom and its passage
-            new BoundingBox(-12, -2, 22, -2, 5, 30), new BoundingBox(-1, 1, 24, 4, 3, 24), // the cistern and its passage
-            new BoundingBox(24, 1, 22, 32, 5, 30), new BoundingBox(18, 1, 28, 23, 3, 28), // the map room and its passage
-            new BoundingBox(22, 1, 32, 32, 4, 42), new BoundingBox(15, 1, 34, 21, 3, 34)); // the cells and their passage
+            new BoundingBox(5, 1, 38, 17, 8, 48)); // the portal room
 
     /** Extra height of the entrance shaft when the ground at the stair top is higher than the stair. */
     private final int shaft;
-    /** Sunk deep, sealed and long abandoned: no pillagers ever reached it. */
-    private final boolean deep;
+    private final StrongholdKind kind;
+    /** The side rooms there are and where they stand. Saved: the config may change before every chunk is built. */
+    private final List<StrongholdPlan.Placed> rooms;
+    private final List<BoundingBox> interiors;
+    /** The room this thread is building, drawn at one place and built at another (null: the hall, where it is drawn). Per thread, like the level. */
+    private static final ThreadLocal<StrongholdPlan.Frame> FRAME = new ThreadLocal<>();
 
-    public ThresholdStrongholdPiece(BlockPos origin, long seed, int shaft, boolean deep) {
+    public ThresholdStrongholdPiece(BlockPos origin, long seed, int shaft, StrongholdKind kind) {
+        this(origin, seed, shaft, kind, StrongholdPlan.of(seed ^ origin.asLong() * 0x9E3779B97F4A7C15L, kind, StrongholdConfig.roomChance(), StrongholdConfig.roomsLeast()));
+    }
+
+    /** One with these side rooms (tests build each plan they want). */
+    public ThresholdStrongholdPiece(BlockPos origin, long seed, int shaft, StrongholdKind kind, List<StrongholdPlan.Placed> rooms) {
         super(ModStructures.THRESHOLD_STRONGHOLD_PIECE.get(), origin, seed,
-                new BoundingBox(origin.getX() - 14, origin.getY() - 4, origin.getZ() - 4, origin.getX() + 35, origin.getY() + DEPTH + 1 + shaft, origin.getZ() + 50));
+                new BoundingBox(origin.getX() - 15, origin.getY() - 4, origin.getZ() - 4, origin.getX() + 37, origin.getY() + DEPTH + 1 + shaft, origin.getZ() + 50));
         this.shaft = shaft;
-        this.deep = deep;
+        this.kind = kind;
+        this.rooms = rooms;
+        this.interiors = interiorsOf(rooms);
     }
 
     public ThresholdStrongholdPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModStructures.THRESHOLD_STRONGHOLD_PIECE.get(), tag);
         this.shaft = tag.getInt("shaft");
-        this.deep = tag.getBoolean("deep");
+        this.kind = StrongholdKind.of(tag.getString("kind"));
+        this.rooms = StrongholdPlan.load(tag.getIntArray("rooms"));
+        this.interiors = interiorsOf(rooms);
     }
 
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super.addAdditionalSaveData(ctx, tag);
         tag.putInt("shaft", shaft);
-        tag.putBoolean("deep", deep);
+        tag.putString("kind", kind.id());
+        tag.putIntArray("rooms", StrongholdPlan.save(rooms));
     }
 
-    /** Whether this is the deep, sealed kind that no pillager reached. */
-    public boolean deep() {
-        return deep;
+    public StrongholdKind kind() {
+        return kind;
+    }
+
+    public List<StrongholdPlan.Placed> rooms() {
+        return rooms;
+    }
+
+    /** The chart's chest (piece-local). */
+    public BlockPos chest() {
+        return stored(CHEST);
+    }
+
+    /** The spent Void Altar (piece-local). */
+    public BlockPos altar() {
+        return stored(ALTAR);
+    }
+
+    /** The storeroom's stores stand along the side its passage doesn't open to. */
+    private BlockPos stored(BlockPos drawn) {
+        return storesEast() ? new BlockPos(StrongholdPlan.MIRROR.x(drawn.getX()), drawn.getY(), drawn.getZ()) : drawn;
+    }
+
+    private boolean storesEast() {
+        return rooms.stream().anyMatch(p -> p.slot() == StrongholdPlan.Slot.STOREROOM && !p.east());
+    }
+
+    /** How many Vindicators, Pillagers and Evokers live inside (the camp has its own). */
+    public int garrison() {
+        return switch (kind) {
+            case CAMP -> Math.min(standing(CAMP_POSTS), EndOverhaulConfig.strongholdInsidePillagers());
+            case SEALED -> 0;
+            case HOLD -> Math.min(standing(HOLD_POSTS), StrongholdConfig.holdVindicators(rand(720)));
+            case STUDY -> Math.min(standing(EVOKER_POSTS), StrongholdConfig.studyEvokers()) + Math.min(standing(GUARD_POSTS), StrongholdConfig.studyVindicators());
+        };
+    }
+
+    private int standing(List<Post> posts) {
+        return (int) posts.stream().filter(p -> p.room == null || placed(p.room) != null).count();
+    }
+
+    @javax.annotation.Nullable
+    private StrongholdPlan.Placed placed(StrongholdPlan.Room room) {
+        for (StrongholdPlan.Placed p : rooms) if (p.room() == room) return p;
+        return null;
+    }
+
+    private static List<BoundingBox> interiorsOf(List<StrongholdPlan.Placed> rooms) {
+        List<BoundingBox> all = new ArrayList<>(HALL);
+        for (StrongholdPlan.Placed p : rooms) {
+            int[] w = p.walls(), way = p.passage();
+            all.add(new BoundingBox(w[0] + 1, w[1] + 1, w[2] + 1, w[3] - 1, w[4] - 1, w[5] - 1));
+            all.add(new BoundingBox(way[0], 1, p.door(), way[1], 3, p.door()));
+        }
+        return List.copyOf(all);
+    }
+
+    /** Runs {@code build} with everything it draws moved to {@code frame}'s place. */
+    private void in(@javax.annotation.Nullable StrongholdPlan.Frame frame, Runnable build) {
+        StrongholdPlan.Frame outer = FRAME.get();
+        FRAME.set(frame);
+        try {
+            build.run();
+        } finally {
+            if (outer == null) FRAME.remove();
+            else FRAME.set(outer);
+        }
+    }
+
+    @Override
+    protected BlockPos at(int x, int y, int z) {
+        StrongholdPlan.Frame f = FRAME.get();
+        return f == null ? super.at(x, y, z) : super.at(f.x(x), y, f.z(z));
+    }
+
+    @Override
+    protected void set(int x, int y, int z, BlockState state) {
+        StrongholdPlan.Frame f = FRAME.get();
+        if (f != null) {
+            if (!inClip(x, y, z)) return;
+            if (f.mirrored()) state = state.mirror(net.minecraft.world.level.block.Mirror.FRONT_BACK);
+            if (f.turned()) state = state.mirror(net.minecraft.world.level.block.Mirror.LEFT_RIGHT);
+        }
+        super.set(x, y, z, state);
     }
 
     @Override
     protected List<BoundingBox> interiors() {
-        return INTERIORS;
+        return interiors;
     }
 
     // ---- the stronghold's palette: stone bricks, worn ----
@@ -120,7 +229,7 @@ public class ThresholdStrongholdPiece extends RuinBuild {
     @Override
     protected BlockState wall(int x, int y, int z) {
         double r = patch(x, y, z, 11);
-        if (deep) {
+        if (sealed()) {
             // Far gone: mostly cracked, crumbled to cobble in patches, and silverfish in the walls.
             if (roll(x, y, z, 77) < 0.04) return Blocks.INFESTED_CRACKED_STONE_BRICKS.defaultBlockState();
             if (r < 0.08) return MOSSY;
@@ -173,44 +282,50 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         encase(3, 0, 21, 19, 7, 31);
         encase(6, 0, 31, 16, 5, 37);
         encase(4, -1, 37, 18, 9, 49);
-        encase(-9, 0, 12, 3, 6, 20);
-        encase(3, 0, 15, 9, 4, 17);
-        encase(-13, -3, 21, -1, 6, 31);
-        encase(-1, 0, 23, 4, 4, 25);
-        encase(23, 0, 21, 34, 6, 31);
-        encase(18, 0, 27, 23, 4, 29);
-        encase(21, 0, 31, 33, 5, 43);
-        encase(16, 0, 33, 21, 4, 35);
+        for (StrongholdPlan.Placed p : rooms) {
+            int[] w = p.walls(), way = p.passage();
+            int mural = p.room() == StrongholdPlan.Room.MAP_ROOM ? 1 : 0; // set back into the rock behind the far wall
+            encase(w[0] - (p.east() ? 0 : mural), w[1], w[2], w[3] + (p.east() ? mural : 0), w[4], w[5]);
+            encase(way[0], 0, p.door() - 1, way[1], 4, p.door() + 1);
+        }
         // The offshoots first: the main rooms' walls then stand over their passages' ends, and the openings are cut last.
-        shell(3, 0, 15, 9, 4, 17);
-        shell(-1, 0, 23, 4, 4, 25);
-        shell(18, 0, 27, 23, 4, 29);
-        shell(16, 0, 33, 21, 4, 35);
-        guardroom();
-        cistern();
-        mapRoom();
-        cells();
+        for (StrongholdPlan.Placed p : rooms) shell(p.passage()[0], 0, p.door() - 1, p.passage()[1], 4, p.door() + 1);
+        for (StrongholdPlan.Placed p : rooms)
+            in(p, switch (p.room()) {
+                case GUARDROOM -> this::guardroom;
+                case CISTERN -> this::cistern;
+                case MAP_ROOM -> this::mapRoom;
+                case CELLS -> this::cells;
+            });
         stair();
         corridor();
         library();
-        storeroom();
+        in(storesEast() ? StrongholdPlan.MIRROR : null, this::storeroom);
         portalRoom();
-        fill(3, 1, 16, 9, 3, 16, AIR);
-        fill(-1, 1, 24, 4, 3, 24, AIR);
-        fill(18, 1, 28, 23, 3, 28, AIR);
-        fill(16, 1, 34, 21, 3, 34, AIR);
-        if (deep) decay();
-        else insidePillagers();
+        for (StrongholdPlan.Placed p : rooms) {
+            int[] way = p.passage();
+            // The library's shelves stand a block out from its walls: a passage goes through them too.
+            int out = p.slot() == StrongholdPlan.Slot.LIBRARY ? 1 : 0;
+            fill(way[0] - (p.east() ? out : 0), 1, p.door(), way[1] + (p.east() ? 0 : out), 3, p.door(), AIR);
+        }
+        if (kind == StrongholdKind.HOLD) barricades();
+        if (sealed()) decay();
+        else garrisoned();
+    }
+
+    /** Sunk deep and long abandoned: nobody ever reached it. */
+    private boolean sealed() {
+        return kind == StrongholdKind.SEALED;
     }
 
     /** Cobweb density: thick where nobody has been. */
     private double webs() {
-        return deep ? 2.5 : 1;
+        return sealed() ? 2.5 : 1;
     }
 
-    /** A light the pillagers keep going; none in a deep stronghold, and its lanterns have mostly come down. */
+    /** A light the pillagers keep going; none in a sealed stronghold, and its lanterns have mostly come down. */
     private void lit(int x, int y, int z, BlockState s) {
-        if (!deep || (s.is(Blocks.LANTERN) && roll(x, y, z, 79) < 0.25)) set(x, y, z, s);
+        if (!sealed() || (s.is(Blocks.LANTERN) && roll(x, y, z, 79) < 0.25)) set(x, y, z, s);
     }
 
     private BlockState torch(Direction facing) {
@@ -254,7 +369,7 @@ public class ThresholdStrongholdPiece extends RuinBuild {
                 set(12, f + 4, z, stair(Blocks.STONE_BRICK_STAIRS, Direction.EAST, true));
             } else if (z % 4 == 3 && z > 2) lit(10, f + 3, z, torch(Direction.EAST));
         }
-        if (deep) {
+        if (sealed()) {
             // Never dug out: the top of the stair has fallen in and the mouth is rock.
             for (int x = 9; x <= 13; x++)
                 for (int y = DEPTH - 2; y <= DEPTH + 5; y++) set(x, y, -1, rock(x, y, -1));
@@ -277,7 +392,11 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         if (top > DEPTH + 1) {
             for (int x = 9; x <= 13; x++)
                 for (int y = DEPTH; y <= top; y++)
-                    for (int z = -1; z <= 2; z++) set(x, y, z, wall(x, y, z));
+                    for (int z = -1; z <= 2; z++) {
+                        // the shaft's front wall stands over the stair, with the stair's own headroom under it: else nobody gets down
+                        boolean head = z == 2 && y <= DEPTH + 1 && x > 9 && x < 13;
+                        if (!head) set(x, y, z, wall(x, y, z));
+                    }
             fill(10, DEPTH, 0, 12, top, 1, AIR);
             BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH);
             for (int y = DEPTH + 1; y <= top; y++) set(11, y, 0, ladder);
@@ -359,6 +478,64 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         doorway(21);
     }
 
+    // ---- the Vindicators' work ----
+
+    /** Doors hacked off their hinges, and what they put up against whoever comes down the stair next: never right across a room. */
+    private void barricades() {
+        for (int z : new int[] {21, 31, 37}) {
+            BlockState leaf = Blocks.SPRUCE_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, Direction.SOUTH)
+                    .setValue(net.minecraft.world.level.block.DoorBlock.HINGE, net.minecraft.world.level.block.state.properties.DoorHingeSide.RIGHT)
+                    .setValue(net.minecraft.world.level.block.DoorBlock.OPEN, true);
+            set(10, 1, z, leaf);
+            set(10, 2, z, leaf.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+            // the other leaf lies where it fell
+            set(12, 1, z + 1, Blocks.SPRUCE_TRAPDOOR.defaultBlockState());
+        }
+        // The corridor: one on the left, one on the right, so nobody comes down it at a run.
+        heap(12, 15, 2);
+        heap(10, 19, 2);
+        heap(11, 19, 1);
+        for (int x : new int[] {7, 8, 9, 13, 14, 15}) heap(x, 24, roll(x, 1, 24, 91) < 0.6 ? 2 : 1);
+        for (int x : new int[] {8, 9, 15}) heap(x, 38, 1);
+    }
+
+    /** One column of a barricade: a shelf, a plank or a barrel stave wall, with a fence or a sill on top when it is two high. */
+    private void heap(int x, int z, int high) {
+        double r = roll(x, 0, z, 92);
+        set(x, 1, z, r < 0.35 ? Blocks.BOOKSHELF.defaultBlockState() : r < 0.75 ? Blocks.SPRUCE_PLANKS.defaultBlockState() : Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
+        if (high > 1) set(x, 2, z, r < 0.5 ? Blocks.SPRUCE_FENCE.defaultBlockState() : Blocks.SPRUCE_SLAB.defaultBlockState());
+    }
+
+    // ---- the Evoker's work ----
+
+    /**
+     * The library cleared for it: a body of the builders' End stone on a block, as they made their Keepers, hung by its
+     * arms from the ceiling with nothing in it yet, and candles round it on a ring of darker stone.
+     */
+    private void study() {
+        for (int x = 7; x <= 15; x++)
+            for (int z = 22; z <= 30; z++) {
+                double d = Math.hypot(x - 11, z - 26);
+                if (d > 2.6 && d < 3.7) set(x, 0, z, Blocks.DEEPSLATE_TILES.defaultBlockState());
+            }
+        set(11, 0, 26, CHISELED);
+        set(11, 1, 26, Blocks.SMOOTH_STONE.defaultBlockState());
+        set(11, 2, 26, BRICKS);
+        set(11, 3, 26, BRICKS);
+        set(11, 4, 26, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        for (int x : new int[] {10, 12}) {
+            set(x, 3, 26, stair(Blocks.END_STONE_BRICK_STAIRS, x == 10 ? Direction.EAST : Direction.WEST, true));
+            set(x, 2, 26, Blocks.END_STONE_BRICK_WALL.defaultBlockState()); // its hands
+            fill(x, 4, 26, x, 6, 26, CHAIN);
+        }
+        for (int[] c : new int[][] {{8, 25, 3}, {8, 27, 4}, {14, 25, 4}, {14, 27, 2}, {9, 28, 3}, {13, 28, 3}, {9, 24, 2}, {13, 24, 4}})
+            set(c[0], 1, c[1], candles(c[2]));
+        // What he needs by him: his notes' shelf, a brewing stand, a cauldron.
+        set(17, 1, 29, Blocks.CAULDRON.defaultBlockState());
+        set(5, 1, 29, Blocks.SPRUCE_PLANKS.defaultBlockState());
+        set(5, 2, 29, Blocks.BREWING_STAND.defaultBlockState());
+    }
+
     // ---- the survey library: where the builders kept their charts ----
 
     private void library() {
@@ -378,11 +555,29 @@ public class ThresholdStrongholdPiece extends RuinBuild {
                     continue;
                 }
                 for (int y = 1; y <= 3; y++) {
-                    double r = roll(x, y, z, 61), gone = deep ? 0.3 : 0.12, webbed = deep ? 0.45 : 0.2;
+                    double r = roll(x, y, z, 61), gone = sealed() ? 0.3 : kind == StrongholdKind.HOLD ? 0.6 : 0.12, webbed = sealed() ? 0.45 : gone + 0.08;
                     set(x, y, z, r < gone ? AIR : r < webbed ? Blocks.COBWEB.defaultBlockState() : Blocks.BOOKSHELF.defaultBlockState());
                 }
                 set(x + (x == 4 ? 1 : -1), 4, z, slab(Blocks.STONE_BRICK_SLAB, true));
             }
+        if (kind == StrongholdKind.STUDY) study();
+        else readingTable();
+        for (int[] c : new int[][] {{7, 23}, {15, 23}, {7, 29}, {15, 29}}) {
+            fill(c[0], 6, c[1], c[0], 6, c[1], CHAIN);
+            // The Evoker works by candles and a colder light.
+            if (kind == StrongholdKind.STUDY) set(c[0], 5, c[1], Blocks.SOUL_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+            else lantern(c[0], 5, c[1]);
+        }
+        corbels(4, 22, 18, 30, 6);
+        cobwebs(5, 23, 17, 29, 6, 0.08 * webs());
+        if (!sealed()) {
+            roots(5, 23, 17, 29, 6, 0.04);
+            // Whoever holds it has hung their banner over the way in.
+            illagerBanner(7, 4, 22, Direction.SOUTH);
+        }
+    }
+
+    private void readingTable() {
         // The middle: a long reading table of planks, candles burnt down on it, the pillagers' interest; a chandelier over it.
         for (int x = 9; x <= 13; x++) set(x, 1, 26, Blocks.SPRUCE_SLAB.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP));
@@ -391,17 +586,6 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         set(13, 1, 27, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.NORTH));
         fill(11, 5, 26, 11, 6, 26, CHAIN);
         lantern(11, 4, 26);
-        for (int[] c : new int[][] {{7, 23}, {15, 23}, {7, 29}, {15, 29}}) {
-            fill(c[0], 6, c[1], c[0], 6, c[1], CHAIN);
-            lantern(c[0], 5, c[1]);
-        }
-        corbels(4, 22, 18, 30, 6);
-        cobwebs(5, 23, 17, 29, 6, 0.08 * webs());
-        if (!deep) {
-            roots(5, 23, 17, 29, 6, 0.04);
-            // The pillagers have hung their banner over the way in.
-            illagerBanner(7, 4, 22, Direction.SOUTH);
-        }
     }
 
     // ---- the storeroom ----
@@ -416,11 +600,13 @@ public class ThresholdStrongholdPiece extends RuinBuild {
             set(CHEST.getX(), CHEST.getY(), CHEST.getZ(), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.EAST));
             net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ origin.asLong()), at(CHEST.getX(), CHEST.getY(), CHEST.getZ()), CHEST_LOOT);
         }
-        barrel(8, 1, 33, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies());
-        barrel(8, 2, 33, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies());
-        barrel(8, 1, 34, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies());
-        barrel(14, 1, 36, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies());
-        set(14, 1, 35, Blocks.COBWEB.defaultBlockState());
+        ResourceKey<LootTable> stores = kind == StrongholdKind.STUDY ? io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdStudy()
+                : io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies();
+        barrel(8, 1, 33, stores);
+        barrel(8, 2, 33, stores);
+        barrel(8, 1, 34, stores);
+        barrel(14, 1, 36, stores);
+        set(15, 1, 32, Blocks.COBWEB.defaultBlockState());
         lit(8, 3, 32, torch(Direction.SOUTH));
         lit(14, 3, 36, torch(Direction.NORTH));
         cobwebs(7, 32, 15, 36, 4, 0.1 * webs());
@@ -522,7 +708,7 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         shell(-9, 0, 12, 3, 6, 20);
         floor(-8, 13, 2, 19, 0);
         for (int x : new int[] {-7, -4, -1}) {
-            if (deep && roll(x, 1, 13, 85) < 0.7) { // the bedding long rotted away
+            if (sealed() && roll(x, 1, 13, 85) < 0.7) { // the bedding long rotted away
                 set(x, 1, 13, Blocks.BROWN_CARPET.defaultBlockState());
                 continue;
             }
@@ -540,8 +726,10 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         barrel(-6, 1, 19, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdGuardroom());
         barrel(-7, 2, 19, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdGuardroom());
         set(-3, 1, 19, Blocks.SMITHING_TABLE.defaultBlockState());
-        if (!deep) {
-            set(0, 1, 19, Blocks.FLETCHING_TABLE.defaultBlockState());
+        if (!sealed()) {
+            set(0, 1, 19, (kind == StrongholdKind.HOLD ? Blocks.GRINDSTONE.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.GrindstoneBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR) : Blocks.FLETCHING_TABLE.defaultBlockState()));
+            if (kind == StrongholdKind.HOLD) barracks();
             illagerBanner(-1, 3, 19, Direction.NORTH);
         }
         lit(2, 3, 14, torch(Direction.WEST));
@@ -551,7 +739,19 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         cobwebs(-7, 14, 1, 18, 5, 0.06 * webs());
     }
 
-    /** The cistern, west of the library: a sunken pool round a column, a walk of stone round it. Dry and full of bones when deep. */
+    /** What the Vindicators added to the guardroom: bedrolls for those without a bunk, and a dummy to swing at. */
+    private void barracks() {
+        for (int[] b : new int[][] {{-8, 17}, {-5, 18}, {-2, 18}}) {
+            set(b[0], 1, b[1], Blocks.GRAY_CARPET.defaultBlockState());
+            set(b[0], 1, b[1] + 1, b[0] == -8 ? Blocks.GRAY_CARPET.defaultBlockState() : Blocks.WHITE_CARPET.defaultBlockState());
+        }
+        set(2, 1, 19, Blocks.SPRUCE_FENCE.defaultBlockState());
+        set(2, 2, 19, Blocks.HAY_BLOCK.defaultBlockState());
+        set(2, 3, 19, Blocks.CARVED_PUMPKIN.defaultBlockState().setValue(net.minecraft.world.level.block.CarvedPumpkinBlock.FACING, Direction.NORTH));
+        set(-8, 1, 13, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
+    }
+
+    /** The cistern, west of the library: a sunken pool round a column, a walk of stone round it. Dry and full of bones when sealed. */
     private void cistern() {
         shell(-13, -3, 21, -1, 6, 31);
         for (int x = -12; x <= -2; x++)
@@ -562,7 +762,7 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         floor(-12, 22, -2, 30, 0);
         for (int x = -9; x <= -5; x++)
             for (int z = 24; z <= 28; z++) {
-                if (deep) {
+                if (sealed()) {
                     set(x, -1, z, roll(x, -1, z, 87) < 0.2 ? Blocks.BONE_BLOCK.defaultBlockState() : Blocks.GRAVEL.defaultBlockState());
                     set(x, 0, z, roll(x, 0, z, 88) < 0.15 ? Blocks.COBWEB.defaultBlockState() : AIR);
                 } else {
@@ -583,7 +783,7 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         }
         corbels(-12, 22, -2, 30, 5);
         cobwebs(-11, 23, -3, 29, 5, 0.06 * webs());
-        if (!deep) roots(-11, 23, -3, 29, 5, 0.05);
+        if (!sealed()) roots(-11, 23, -3, 29, 5, 0.05);
     }
 
     /** The map room, east of the library: the builders' compass in the floor, a mural of the cluster; the pillagers' charts. */
@@ -596,20 +796,20 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         mural(33, 5, 24, Direction.EAST, 2, 5, 3);
         for (int x = 26; x <= 30; x++) set(x, 1, 29, Blocks.SPRUCE_SLAB.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP));
-        // A writing stand and its chair. When deep they are aside from where the map room's ceiling came down ({@link #decay}).
-        int stand = deep ? 25 : 28;
+        // A writing stand and its chair. When sealed they are aside from where the map room's ceiling came down ({@link #decay}).
+        int stand = sealed() ? 25 : 28;
         set(stand, 1, 23, Blocks.SPRUCE_FENCE.defaultBlockState());
         set(stand, 2, 23, Blocks.SPRUCE_PRESSURE_PLATE.defaultBlockState());
         set(stand, 1, 22, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.NORTH));
         fill(28, 5, 26, 28, 5, 26, CHAIN);
         lantern(28, 4, 26);
-        if (!deep) {
+        if (!sealed()) {
             set(25, 1, 22, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
             set(31, 1, 22, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
         }
-        // The survey's own barrels: paper and maps, now and then a compass or a spyglass (deep ones too).
+        // The survey's own barrels: paper and maps, now and then a compass or a spyglass (sealed ones too).
         for (int x : new int[] {24, 32}) barrel(x, 1, 30, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSurvey());
-        if (!deep) {
+        if (!sealed()) {
             illagerBanner(28, 3, 30, Direction.NORTH);
         }
         lit(24, 3, 25, torch(Direction.EAST));
@@ -618,10 +818,10 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         cobwebs(24, 22, 32, 30, 5, 0.06 * webs());
     }
 
-    /** Candles on a table: lit where the pillagers keep the place, burnt out when deep. */
+    /** Candles on a table: lit where the pillagers keep the place, burnt out when sealed. */
     private BlockState candles(int count) {
         return Blocks.CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, count)
-                .setValue(net.minecraft.world.level.block.CandleBlock.LIT, !deep);
+                .setValue(net.minecraft.world.level.block.CandleBlock.LIT, !sealed());
     }
 
     /** A barrel rolling {@code table} when opened (none: an empty barrel). Sets only the table and seed: thread safe. */
@@ -644,27 +844,49 @@ public class ThresholdStrongholdPiece extends RuinBuild {
                 set(25, y, z, wall(25, y, z));
                 set(29, y, z, wall(29, y, z));
             }
-        // One door broken open (two when deep, the bars rusted through).
-        fill(23, 1, 36, 23, 2, 36, AIR);
-        if (deep) fill(31, 1, 36, 31, 2, 36, AIR);
+        // One door broken open (two when sealed, the bars rusted through); in use, two shut and the third stands empty.
+        if (kind != StrongholdKind.STUDY) fill(23, 1, 36, 23, 2, 36, AIR);
+        else {
+            cellDoor(24, 25);
+            cellDoor(28, 29);
+        }
+        if (sealed() || kind == StrongholdKind.STUDY) fill(31, 1, 36, 31, 2, 36, AIR);
         set(22, 1, 42, Blocks.BONE_BLOCK.defaultBlockState());
         set(24, 1, 41, Blocks.COBWEB.defaultBlockState());
         fill(31, 3, 41, 31, 4, 41, CHAIN);
-        set(32, 1, 42, deep ? Blocks.SKELETON_SKULL.defaultBlockState() : Blocks.HAY_BLOCK.defaultBlockState());
+        set(32, 1, 42, sealed() ? Blocks.SKELETON_SKULL.defaultBlockState() : Blocks.HAY_BLOCK.defaultBlockState());
         barrel(32, 1, 32, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSupplies());
         set(31, 1, 32, Blocks.CRAFTING_TABLE.defaultBlockState());
         lit(22, 3, 33, torch(Direction.EAST));
         lit(32, 3, 34, torch(Direction.WEST));
         cobwebs(22, 32, 32, 42, 4, 0.06 * webs());
-        if (!deep && inClip(27, 1, 40)) {
-            var allay = EntityType.ALLAY.create(level().getLevel());
-            if (allay != null) {
-                BlockPos at = at(27, 1, 40);
-                allay.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
-                allay.setPersistenceRequired();
-                level().addFreshEntityWithPassengers(allay);
-            }
+        if (kind == StrongholdKind.CAMP) allay(27, 40);
+        if (kind == StrongholdKind.STUDY) {
+            int n = StrongholdConfig.studyAllays();
+            if (n > 0) allay(23, 40);
+            if (n > 1) allay(27, 40);
         }
+    }
+
+    /** An iron door in the cells' bars at {@code x}, a lever on the pillar beside it ({@code pillar}), on the aisle's side. */
+    private void cellDoor(int x, int pillar) {
+        BlockState door = Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, Direction.SOUTH);
+        set(x, 1, 36, door);
+        set(x, 2, 36, door.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        // A jamb on its other side: bars don't hold on to a door, and an Allay fits through what is left open beside them.
+        for (int y = 1; y <= 2; y++) set(2 * x - pillar, y, 36, wall(2 * x - pillar, y, 36));
+        set(pillar, 2, 35, Blocks.LEVER.defaultBlockState().setValue(net.minecraft.world.level.block.LeverBlock.FACING, Direction.NORTH)
+                .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.WALL));
+    }
+
+    private void allay(int x, int z) {
+        if (!inClip(x, 1, z)) return;
+        var allay = EntityType.ALLAY.create(level().getLevel());
+        if (allay == null) return;
+        BlockPos at = at(x, 1, z);
+        allay.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        allay.setPersistenceRequired();
+        level().addFreshEntityWithPassengers(allay);
     }
 
     /** An Illager banner on a wall: {@code facing} is the way it faces, out from the wall. */
@@ -674,37 +896,64 @@ public class ThresholdStrongholdPiece extends RuinBuild {
             be.fromItem(net.minecraft.world.entity.raid.Raid.getLeaderBannerInstance(level().holderLookup(Registries.BANNER_PATTERN)), net.minecraft.world.item.DyeColor.WHITE);
     }
 
-    /** The pillagers inside, kept to the stronghold (persistent, home saved like the camp's). */
-    private void insidePillagers() {
-        int n = Math.min(INSIDE_POSTS.length, EndOverhaulConfig.strongholdInsidePillagers());
-        int radius = EndOverhaulConfig.strongholdInsideRadius();
-        BlockPos keep = at(KEEP.getX(), KEEP.getY(), KEEP.getZ());
-        for (int i = 0; i < n; i++) {
-            int x = INSIDE_POSTS[i][0], z = INSIDE_POSTS[i][1];
-            if (!inClip(x, 1, z)) continue; // spawned from its own chunk only
-            BlockPos at = at(x, 1, z);
-            if (!level().getBlockState(at).getCollisionShape(level(), at).isEmpty()
-                    || !level().getBlockState(at.above()).getCollisionShape(level(), at.above()).isEmpty()) continue;
-            var p = EntityType.PILLAGER.create(level().getLevel());
-            if (p == null) continue;
-            p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, (float) (rand(700 + i) * 360), 0);
-            p.finalizeSpawn(level(), level().getCurrentDifficultyAt(at), net.minecraft.world.entity.MobSpawnType.STRUCTURE, null);
-            p.setPersistenceRequired();
-            p.restrictTo(keep, radius);
-            p.getPersistentData().putIntArray(StrongholdCampPiece.HOME_KEY, new int[] {keep.getX(), keep.getY(), keep.getZ(), radius});
-            level().addFreshEntityWithPassengers(p);
+    /** Whoever holds it, inside: kept to the stronghold (persistent, home saved like the camp's). */
+    private void garrisoned() {
+        switch (kind) {
+            case CAMP -> post(EntityType.PILLAGER, CAMP_POSTS, EndOverhaulConfig.strongholdInsidePillagers(), 700);
+            case HOLD -> post(EntityType.VINDICATOR, HOLD_POSTS, StrongholdConfig.holdVindicators(rand(720)), 730);
+            case STUDY -> {
+                post(EntityType.EVOKER, EVOKER_POSTS, StrongholdConfig.studyEvokers(), 740);
+                post(EntityType.VINDICATOR, GUARD_POSTS, StrongholdConfig.studyVindicators(), 750);
+            }
+            case SEALED -> {
+            }
         }
     }
 
-    /** Time's work on a deep stronghold: ceilings down in the bigger rooms, floors broken to gravel, sculk crept in below y 0. */
+    private void post(EntityType<? extends net.minecraft.world.entity.monster.AbstractIllager> who, List<Post> posts, int n, int salt) {
+        int put = 0;
+        for (Post p : posts) {
+            StrongholdPlan.Placed room = p.room == null ? null : placed(p.room);
+            if (p.room != null && room == null) continue;
+            if (put++ >= n) return;
+            float yaw = (float) (rand(salt + put) * 360);
+            in(room, () -> stand(who, p.x, p.z, yaw));
+        }
+    }
+
+    private void stand(EntityType<? extends net.minecraft.world.entity.monster.AbstractIllager> who, int x, int z, float yaw) {
+        if (!inClip(x, 1, z)) return; // spawned from its own chunk only
+        BlockPos at = at(x, 1, z);
+        if (!level().getBlockState(at).getCollisionShape(level(), at).isEmpty()
+                || !level().getBlockState(at.above()).getCollisionShape(level(), at.above()).isEmpty()) return;
+        var p = who.create(level().getLevel());
+        if (p == null) return;
+        int radius = EndOverhaulConfig.strongholdInsideRadius();
+        BlockPos keep = origin.offset(KEEP);
+        p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0);
+        p.finalizeSpawn(level(), level().getCurrentDifficultyAt(at), net.minecraft.world.entity.MobSpawnType.STRUCTURE, null);
+        p.setPersistenceRequired();
+        p.setCanJoinRaid(false); // a raid on a village near by would call it out of here
+        p.restrictTo(keep, radius);
+        p.getPersistentData().putIntArray(StrongholdCampPiece.HOME_KEY, new int[] {keep.getX(), keep.getY(), keep.getZ(), radius});
+        level().addFreshEntityWithPassengers(p);
+    }
+
+    /** Time's work on a sealed stronghold: ceilings down in the bigger rooms, floors broken to gravel, sculk crept in below y 0. */
     private void decay() {
-        caveIn(7, 28, 0, 7, 2); // the library
-        caveIn(-5, 15, 0, 6, 2); // the guardroom
-        caveIn(30, 24, 0, 6, 2); // the map room
+        // The library, on its west side: clear of the passage there, if it has one.
+        boolean south = rooms.stream().noneMatch(p -> p.slot() == StrongholdPlan.Slot.LIBRARY && !p.east() && p.door() > 26);
+        caveIn(7, south ? 28 : 24, 0, 7, 2);
         caveIn(11, 18, 0, 5, 1); // the corridor
-        caveIn(31, 33, 0, 5, 1); // the cells' aisle
-        caveIn(-11, 29, 0, 6, 1); // the cistern's walk
-        for (BoundingBox b : INTERIORS)
+        fill(10, 2, 17, 10, 3, 19, AIR); // it is narrow: one side of the heap stays low enough to climb
+        for (StrongholdPlan.Placed p : rooms)
+            in(p, switch (p.room()) {
+                case GUARDROOM -> () -> caveIn(-5, 15, 0, 6, 2);
+                case CISTERN -> () -> caveIn(-11, 29, 0, 6, 1); // its walk
+                case MAP_ROOM -> () -> caveIn(30, 24, 0, 6, 2);
+                case CELLS -> () -> caveIn(31, 33, 0, 5, 1); // their aisle
+            });
+        for (BoundingBox b : interiors)
             for (int x = b.minX(); x <= b.maxX(); x++)
                 for (int z = b.minZ(); z <= b.maxZ(); z++) {
                     int y = b.minY() - 1;

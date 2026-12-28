@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.StrongholdConfig;
 import io.github.rowena151.endoverhaul.registry.ModStructures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,6 +40,9 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * piece's coordinates (same origin; the stair's mouth is at x 11, z 0). No terrain adaptation: the camp sits on the
  * grass, it isn't buried with the stronghold. Where water lies under the camp (a river or lake over the stair), it moves
  * to the nearest dry ground within {@code stronghold.campSearch} ({@link #site}).
+ *
+ * <p>The Vindicators' camp is smaller ({@link Look#SMALL}: one tent, few Pillagers, the others sleep below). Before an
+ * Evoker's study it has been {@link Look#LEFT}: the fire out, the crates empty, nobody there.
  */
 public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neoforge.common.world.PieceBeardifierModifier {
     /**
@@ -76,9 +80,27 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
     private final int[] grounds;
     /** Whether the camp was moved off the stair to dry ground. */
     private final boolean moved;
+    private final Camp camp;
+
+    /** How much of a camp there is. */
+    public enum Look {FULL, SMALL, LEFT}
+
+    /** What camp a stronghold has: its look and how many pillagers. */
+    public record Camp(Look look, int pillagers) {
+        /** The camp over a stronghold of {@code kind} at {@code origin} (a sealed one has none: null). */
+        @javax.annotation.Nullable
+        public static Camp of(StrongholdKind kind, long seed, BlockPos origin) {
+            return switch (kind) {
+                case CAMP -> new Camp(Look.FULL, EndOverhaulConfig.strongholdPillagers());
+                case SEALED -> null;
+                case HOLD -> new Camp(Look.SMALL, StrongholdConfig.holdPillagers(new java.util.SplittableRandom(seed ^ origin.asLong() * 0xD1B54A32D192ED03L).nextDouble()));
+                case STUDY -> new Camp(Look.LEFT, 0);
+            };
+        }
+    }
 
     /** Where a camp stands: its origin (the stronghold's, or moved), its reference ground and the ground at each sample. */
-    public record Site(BlockPos origin, int ground, int[] grounds, boolean moved) {}
+    public record Site(BlockPos origin, int ground, int[] grounds, boolean moved, Camp camp) {}
 
     public StrongholdCampPiece(Site site, long seed) {
         super(ModStructures.STRONGHOLD_CAMP_PIECE.get(), site.origin(), seed,
@@ -87,6 +109,7 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         this.ground = site.ground();
         this.grounds = site.grounds().clone();
         this.moved = site.moved();
+        this.camp = site.camp();
     }
 
     public StrongholdCampPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
@@ -99,6 +122,7 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         }
         this.grounds = g;
         this.moved = tag.getBoolean("moved");
+        this.camp = new Camp(Look.values()[tag.getInt("look")], tag.getInt("pillagers"));
     }
 
     /** The camp's origin, reference ground and the ground at each pillager post (smoke-test diagnostics). */
@@ -115,6 +139,10 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         return true;
     }
 
+    public Camp camp() {
+        return camp;
+    }
+
     /** Whether this camp was moved off the stair to dry ground. */
     public boolean moved() {
         return moved;
@@ -126,6 +154,8 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         tag.putInt("ground", ground);
         tag.putIntArray("grounds", grounds);
         tag.putBoolean("moved", moved);
+        tag.putInt("look", camp.look().ordinal());
+        tag.putInt("pillagers", camp.pillagers());
     }
 
     /**
@@ -142,14 +172,14 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
      * A camp round the stair at {@code origin}, its ground read from the live level's heightmaps: for
      * {@code /endoverhaul spawn} only (server thread; it loads the chunks it reads). Never from world generation.
      */
-    public static Site liveSite(BlockPos origin, int stairGround, net.minecraft.world.level.LevelReader level) {
+    public static Site liveSite(BlockPos origin, int stairGround, Camp camp, net.minecraft.world.level.LevelReader level) {
         int[] out = new int[SAMPLES.length];
         for (int i = 0; i < SAMPLES.length; i++) {
             int x = origin.getX() + SAMPLES[i][0], z = origin.getZ() + SAMPLES[i][1];
             int floor = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.OCEAN_FLOOR, x, z), surface = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z);
             out[i] = surface > floor ? Integer.MIN_VALUE : floor;
         }
-        return new Site(origin, stairGround, out, false);
+        return new Site(origin, stairGround, out, false, camp);
     }
 
     /** The noise ground at sample {@code i} of a camp at {@code origin}, MIN_VALUE under water. Thread safe. */
@@ -167,9 +197,9 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
      * camp's middle), clear of the stair's mouth; failing that, round the stair as it is (whatever is dry). Called once
      * from the structure's generation point (thread safe; no level).
      */
-    public static Site site(BlockPos origin, int stairGround, net.minecraft.world.level.levelgen.structure.Structure.GenerationContext ctx) {
+    public static Site site(BlockPos origin, int stairGround, Camp camp, net.minecraft.world.level.levelgen.structure.Structure.GenerationContext ctx) {
         int[] here = surveyGround(origin, ctx);
-        if (dry(stairGround, i -> here[i])) return new Site(origin, stairGround, here, false);
+        if (dry(camp, stairGround, i -> here[i])) return new Site(origin, stairGround, here, false, camp);
         int search = EndOverhaulConfig.strongholdCampSearch(), step = EndOverhaulConfig.strongholdCampStep();
         for (int r = step; r <= search; r += step) {
             java.util.List<int[]> ring = new java.util.ArrayList<>();
@@ -185,17 +215,18 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
                 java.util.Arrays.fill(seen, Integer.MAX_VALUE);
                 seen[HOME] = home;
                 // Posts first, one at a time, so a wet spot is given up on after a sample or two.
-                if (!dry(home, i -> seen[i] != Integer.MAX_VALUE ? seen[i] : (seen[i] = groundOf(at, i, ctx)))) continue;
+                if (!dry(camp, home, i -> seen[i] != Integer.MAX_VALUE ? seen[i] : (seen[i] = groundOf(at, i, ctx)))) continue;
                 int[] all = surveyGround(at, ctx);
-                return new Site(at, home, all, true);
+                return new Site(at, home, all, true, camp);
             }
         }
-        return new Site(origin, stairGround, here, false);
+        return new Site(origin, stairGround, here, false, camp);
     }
 
-    /** Whether the camp's middle and every pillager post that will be used are dry and within {@link #STEP} of {@code ref}. */
-    private static boolean dry(int ref, java.util.function.IntUnaryOperator ground) {
-        int n = Math.min(POSTS.length, EndOverhaulConfig.strongholdPillagers());
+    /** Whether the camp's middle and the pillager posts of a whole camp are dry and within {@link #STEP} of {@code ref}. */
+    private static boolean dry(Camp camp, int ref, java.util.function.IntUnaryOperator ground) {
+        // A small camp, or one with nobody left in it, wants as much dry ground as a whole one: its things stand there too.
+        int n = Math.min(POSTS.length, Math.max(camp.pillagers(), EndOverhaulConfig.strongholdPillagers()));
         for (int k = -1; k < n; k++) {
             int g = ground.applyAsInt(k < 0 ? HOME : FIRST_POST + k);
             if (g == Integer.MIN_VALUE || Math.abs(g - ref) > STEP) return false;
@@ -256,17 +287,20 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
     protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         boolean mirror = rand(500) < 0.5; // which side the big tent is on
-        tent(mirror ? 17 : 0, -12, 5, 5, DyeColor.WHITE);
-        tent(mirror ? 1 : 17, -10, 5, 4, DyeColor.LIGHT_GRAY);
-        campfire(11, -9);
-        crates(mirror ? 5 : 16, -3);
-        crates(mirror ? 18 : 3, -16);
-        put(8, -5, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
-        put(14, -16, Blocks.FLETCHING_TABLE.defaultBlockState());
+        boolean full = camp.look() == Look.FULL, left = camp.look() == Look.LEFT;
+        if (!left) tent(mirror ? 17 : 0, -12, 5, 5, DyeColor.WHITE);
+        if (full || left) tent(mirror ? 1 : 17, -10, 5, 4, DyeColor.LIGHT_GRAY);
+        campfire(11, -9, !left);
+        crates(mirror ? 5 : 16, -3, !left);
+        if (!left) put(14, -16, full ? Blocks.FLETCHING_TABLE.defaultBlockState() : Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState());
         put(mirror ? 15 : 7, -7, Blocks.HAY_BLOCK.defaultBlockState());
-        banner(4, -4, 6);
-        banner(18, -4, 10);
-        banner(11, -19, 0);
+        if (!left) banner(4, -4, 6);
+        if (full) {
+            crates(mirror ? 18 : 3, -16, true);
+            put(8, -5, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
+            banner(18, -4, 10);
+            banner(11, -19, 0);
+        }
         pillagers();
     }
 
@@ -309,8 +343,8 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
     private static final BlockState AIR_OPEN = Blocks.AIR.defaultBlockState();
 
     /** A campfire with stripped-log benches round it. */
-    private void campfire(int x, int z) {
-        put(x, z, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
+    private void campfire(int x, int z, boolean burning) {
+        put(x, z, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, burning));
         BlockState alongX = Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
         BlockState alongZ = Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z);
         put(x - 1, z - 2, alongX);
@@ -320,10 +354,17 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
         put(x - 2, z - 1, alongZ);
     }
 
-    /** A stack of crates: barrels, one with the outpost's loot, and a chest. */
-    private void crates(int x, int z) {
+    /** A stack of crates: barrels, one with the outpost's loot; a camp that was left keeps two, on their sides, and nothing in them. */
+    private void crates(int x, int z, boolean loot) {
         int g = groundAt(x, z);
         if (g == Integer.MIN_VALUE) return;
+        if (!loot) {
+            BlockState side = Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.SOUTH)
+                    .setValue(net.minecraft.world.level.block.BarrelBlock.OPEN, true);
+            set(x, g, z, side);
+            put(x, z - 1, side.setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.EAST));
+            return;
+        }
         set(x, g, z, Blocks.BARREL.defaultBlockState());
         set(x + 1, g, z, Blocks.BARREL.defaultBlockState());
         set(x, g + 1, z, Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.NORTH));
@@ -341,6 +382,9 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
             be.fromItem(Raid.getLeaderBannerInstance(level().holderLookup(Registries.BANNER_PATTERN)), DyeColor.WHITE);
     }
 
+    /** Before strolling (8), after every way of fighting. */
+    private static final int HOMEWARD = 7;
+
     /** Puts a camp pillager's home back when it loads (restrictTo isn't saved with the mob). */
     public static void register() {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(StrongholdCampPiece::onJoin);
@@ -349,7 +393,11 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
     private static void onJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
         if (e.getLevel().isClientSide || !(e.getEntity() instanceof net.minecraft.world.entity.Mob m)) return;
         int[] h = m.getPersistentData().getIntArray(HOME_KEY);
-        if (h.length == 4) m.restrictTo(new BlockPos(h[0], h[1], h[2]), h[3]);
+        if (h.length != 4) return;
+        m.restrictTo(new BlockPos(h[0], h[1], h[2]), h[3]);
+        // One that chased somebody out of its place walks back once it has nobody to fight; no illager does by itself.
+        if (m instanceof net.minecraft.world.entity.PathfinderMob p)
+            p.goalSelector.addGoal(HOMEWARD, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(p, 0.8));
     }
 
     /** Pillager {@code i}'s column (x, z, ground relative to the origin), or null where the camp has no dry column left. */
@@ -368,7 +416,7 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
     }
 
     private void pillagers() {
-        int n = Math.min(POSTS.length, EndOverhaulConfig.strongholdPillagers());
+        int n = Math.min(POSTS.length, camp.pillagers());
         java.util.Set<Integer> taken = new java.util.HashSet<>();
         // the posts their own pillagers can stand at are not given to another
         for (int i = 0; i < n; i++) if (groundAt(POSTS[i][0], POSTS[i][1]) != Integer.MIN_VALUE) taken.add(FIRST_POST + i);
@@ -387,6 +435,7 @@ public class StrongholdCampPiece extends RuinBuild implements net.neoforged.neof
             p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, (float) (rand(600 + i) * 360), 0);
             p.finalizeSpawn(level(), level().getCurrentDifficultyAt(at), MobSpawnType.STRUCTURE, null);
             p.setPersistenceRequired();
+            p.setCanJoinRaid(false); // a raid on a village near by would call it away
             int home = groundAt(11, -8);
             BlockPos centre = at(11, home == Integer.MIN_VALUE ? g : home, -8);
             int radius = EndOverhaulConfig.strongholdCampRadius();

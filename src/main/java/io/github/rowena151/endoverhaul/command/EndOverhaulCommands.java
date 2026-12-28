@@ -15,6 +15,7 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.Satellite;
 import io.github.rowena151.endoverhaul.scale.DimensionScale;
+import io.github.rowena151.endoverhaul.structure.ThresholdStrongholdStructure;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -165,7 +166,8 @@ public final class EndOverhaulCommands {
             sb.append("In the Wastes, outside every domain\n");
         }
         Satellite s = lattice.nearestSatellite(ow[0], ow[1]);
-        sb.append(String.format("Nearest satellite %s #%d at %d, %d / End %d, %d", s.cell(), s.index(), s.x(), s.z(), s.x() * e, s.z() * e));
+        sb.append(String.format("Nearest satellite %s #%d at %d, %d / End %d, %d: %s", s.cell(), s.index(), s.x(), s.z(), s.x() * e, s.z() * e,
+                ThresholdStrongholdStructure.kind(lattice.seed(), s.x(), s.z()).title()));
         String text = sb.toString();
         src.sendSuccess(() -> Component.literal(text), false);
         return 1;
@@ -188,7 +190,8 @@ public final class EndOverhaulCommands {
             sb.append(String.format("%s | %d %d | %d %d | %d/%d | %s |", cl.cell(), cl.centerX(), cl.centerZ(), cl.centerX() * e,
                     cl.centerZ() * e, cl.domainRadius(), cl.domainRadius() * e, entry == null ? "active (untouched)" : entry.state().id()));
             for (Satellite s : cl.satellites())
-                sb.append(String.format(" #%d %d %d -> %d %d;", s.index(), s.x(), s.z(), s.x() * e, s.z() * e));
+                sb.append(String.format(" #%d %d %d -> %d %d %s;", s.index(), s.x(), s.z(), s.x() * e, s.z() * e,
+                        ThresholdStrongholdStructure.kind(lattice.seed(), s.x(), s.z()).id()));
             for (var w : cl.wild()) {
                 DomainRegistry.Entry we = reg.peek(w);
                 sb.append(String.format(" wild%d nest %d %d -> %d %d radius %d/%d %s;", w.wild(), w.centerX(), w.centerZ(), w.centerX() * e,

@@ -46,11 +46,21 @@ public class ChainShotRenderer extends EntityRenderer<ChainShot> {
         Vec3 here = shot.getPosition(partialTick);
         Entity held = shot.held();
         Vec3 end = held != null ? held.getPosition(partialTick).add(0, held.getBbHeight() * 0.5, 0) : here;
+        var crawler = shot.bearer();
+        if (crawler != null) { // up off its tail end, over its back and away
+            Vec3 root = crawler.chainRoot(partialTick), over = crawler.getPosition(partialTick).add(0, crawler.getBbHeight() * 1.9, 0).lerp(end, 0.08);
+            links(pose.last(), buffers, java.util.List.of(root.subtract(here), over.subtract(here), end.subtract(here)), 0.8F, lit(light));
+            return;
+        }
         Vec3 fixed = shot.kind() == ChainShot.Kind.POST ? ChainPostRenderer.mouth(shot.level(), shot.origin()) : shot.origin();
         Vec3 from = fixed.subtract(here), to = end.subtract(here);
         if (to.distanceToSqr(from) < 0.05 * 0.05) return;
-        links(pose.last(), buffers, java.util.List.of(from, to), 1F, LightTexture.pack(Math.max(LightTexture.block(light), 10), LightTexture.sky(light)));
+        links(pose.last(), buffers, java.util.List.of(from, to), 1F, lit(light));
         super.render(shot, yaw, partialTick, pose, buffers, light);
+    }
+
+    private static int lit(int light) {
+        return LightTexture.pack(Math.max(LightTexture.block(light), 10), LightTexture.sky(light));
     }
 
     /** Draws a chain of links through {@code points} (relative to the pose), {@code thick} times the thrown chain's size. */

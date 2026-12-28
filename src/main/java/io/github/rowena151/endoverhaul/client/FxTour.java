@@ -30,6 +30,8 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  * dragon's body against the sky, the land and the void at 40, 80 and 120 blocks. {@code fx-mob[-name]}: the
  * creatures' attacks, as the wind-up starts, just before the hit and at the hit. {@code fx-glow}: the void's blocks and bursts.
  * {@code fx-tr}: what the films show round dragons, End Crystals and creatures that go ({@link DragonShade}, {@link CrystalHalo}, {@link PartingView}).
+ * {@code fx-ray[-name]}: every beam, breath, chain and wave ({@link RayView}, the Crawler's {@code ChainShot}) a few ticks after it is let go,
+ * from beside it, from behind who sends it, and from whoever it is meant for.
  * {@code fx-air}: what creatures do to the world round them ({@link CreatureAir}), and the light over a well that answers.
  */
 final class FxTour {
@@ -93,6 +95,7 @@ final class FxTour {
         sink.add("fx-stage", List.of(), 60, FxTour::stage);
         if (onlys.stream().anyMatch(o -> "fx-atk".startsWith(o) || o.startsWith("fx-atk"))) attacks(onlys, sink);
         if (onlys.stream().anyMatch(o -> "fx-mob".startsWith(o) || o.startsWith("fx-mob"))) mobs(onlys, sink);
+        if (onlys.stream().anyMatch(o -> "fx-ray".startsWith(o) || o.startsWith("fx-ray"))) rays(onlys, sink);
         if (onlys.stream().anyMatch("fx-far"::startsWith)) far(sink);
         if (onlys.stream().anyMatch("fx-glow"::startsWith)) glows(sink);
         if (onlys.stream().anyMatch("fx-air"::startsWith)) air(sink);
@@ -270,6 +273,144 @@ final class FxTour {
             sink.add(n + "-up", List.of(), 12, () -> see(SPOT.add(-5, 5, -5), SPOT.add(0, 0, 0)));
         }
         sink.add("fx-mob-end", List.of("tick unfreeze", END + "kill @e[tag=fx]"), 5, () -> actor = null);
+    }
+
+    /** One attack that is a beam, a chain or a wave: how to set it up, how to let it go, and the ticks after that it is stopped at. */
+    private record Let(String name, Runnable set, Runnable go, int stop, Vec3 eye, Vec3 at) {}
+
+    private static <T extends Mob> T stand(String id, Vec3 from, Vec3 toward) {
+        @SuppressWarnings("unchecked") T mob = (T) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(EndOverhaul.id(id)).create(end());
+        mob.addTag("fx");
+        mob.setPersistenceRequired();
+        mob.setNoAi(true);
+        Vec3 at = SPOT.add(from), l = toward.subtract(from);
+        float yaw = (float) (Math.toDegrees(Math.atan2(l.z, l.x)) - 90);
+        mob.moveTo(at.x, at.y, at.z, yaw, 0);
+        mob.setYBodyRot(yaw);
+        mob.setYHeadRot(yaw);
+        end().addFreshEntity(mob);
+        actorOf = mob;
+        return mob;
+    }
+
+    private static Mob actorOf;
+
+    private static void glare(net.minecraft.world.entity.LivingEntity aim, boolean keeper) {
+        var by = (io.github.rowena151.endoverhaul.fx.Ray.Source) actorOf;
+        var hit = io.github.rowena151.endoverhaul.fx.Glare.fire(end(), actorOf, by.raySource(1), aim, 24, 0,
+                (keeper ? io.github.rowena151.endoverhaul.config.LookConfig.RAY_KEEPER : io.github.rowena151.endoverhaul.config.LookConfig.RAY_SHELLWARD).f());
+        EndOverhaul.LOGGER.info("TOUR fx glare struck {}", hit);
+    }
+
+    private static void rays(List<String> onlys, VisualPassTour.Sink sink) {
+        Vec3 none = Vec3.ZERO, ward = new Vec3(1, 0, 13), beside = new Vec3(-6, 1.62, 3), mid = new Vec3(0, 1, 6);
+        Runnable pillar = () -> {
+            for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(SPOT.add(-1, 0, 4)), BlockPos.containing(SPOT.add(1, 3, 4)))) end().setBlock(p, Blocks.OBSIDIAN.defaultBlockState(), 2);
+        };
+        Runnable shellward = () -> ((io.github.rowena151.endoverhaul.entity.Shellward) FxTour.<Mob>stand("shellward", ward, none)).holdOpen(400);
+        java.util.function.Supplier<ServerPlayer> me = () -> server.getPlayerList().getPlayers().get(0);
+        Runnable crowd = () -> FxTour.<Mob>stand("peeled", new Vec3(0.5, 0, 6), ward);
+        Runnable cast = () -> cast(new Shot(Attack.SPIRAL_BREATH, new Vec3(0, 14, 0), 1, 1));
+        List<Let> all = List.of(
+                new Let("shellward", shellward, () -> glare(fake, false), 4, beside, mid),
+                new Let("shellward-thin", shellward, () -> glare(fake, false), 13, beside, mid),
+                new Let("shellward-behind", shellward, () -> glare(fake, false), 4, new Vec3(3, 1.9, 17), none.add(0, 1, 0)),
+                new Let("shellward-cover", () -> {
+                    pillar.run();
+                    shellward.run();
+                }, () -> glare(fake, false), 4, new Vec3(-3, 1.62, 0.5), new Vec3(0, 1.4, 8)),
+                new Let("shellward-first", () -> {
+                    crowd.run();
+                    shellward.run();
+                }, () -> glare(fake, false), 4, beside, mid),
+                new Let("shellward-me", shellward, () -> glare(me.get(), false), 4, new Vec3(0, 1.62, 0), new Vec3(1, 1.1, 13)),
+                new Let("shellward-unseen", shellward, () -> glare(fake, false), 4, new Vec3(3, 1.62, 6), new Vec3(-1, 1, -3)),
+                new Let("shellward-pillar", () -> {
+                    pillar.run();
+                    shellward.run();
+                }, () -> glare(fake, false), 4, new Vec3(-6, 1.62, 9), new Vec3(0, 1.4, 6)),
+                new Let("keeper", () -> stand("threshold_keeper", ward, none), () -> glare(fake, true), 4, beside, mid),
+                new Let("keeper-me", () -> stand("threshold_keeper", ward, none), () -> glare(me.get(), true), 4, new Vec3(0, 1.62, 0), new Vec3(1, 2.2, 13)),
+                new Let("keeper-cover", () -> {
+                    pillar.run();
+                    stand("threshold_keeper", ward, none);
+                }, () -> glare(fake, true), 4, new Vec3(-3, 1.62, 0.5), new Vec3(0, 1.6, 8)),
+                new Let("gust", () -> {}, () -> io.github.rowena151.endoverhaul.dungeon.DungeonHazards.fire(end(), new io.github.rowena151.endoverhaul.dungeon.DungeonHazards.Beam(SPOT.add(-14, 0, 4), SPOT.add(14, 0, 4), 0), List.of()), 2,
+                        new Vec3(-7, 1.62, -6), new Vec3(1, 1, 4)),
+                new Let("gust-thin", () -> {}, () -> io.github.rowena151.endoverhaul.dungeon.DungeonHazards.fire(end(), new io.github.rowena151.endoverhaul.dungeon.DungeonHazards.Beam(SPOT.add(-14, 0, 4), SPOT.add(14, 0, 4), 0), List.of()), 8,
+                        new Vec3(-7, 1.62, -6), new Vec3(1, 1, 4)),
+                new Let("gust-in", () -> {}, () -> io.github.rowena151.endoverhaul.dungeon.DungeonHazards.fire(end(), new io.github.rowena151.endoverhaul.dungeon.DungeonHazards.Beam(SPOT.add(-14, 0, 4), SPOT.add(14, 0, 4), 0), List.of()), 2,
+                        new Vec3(8, 1.62, 4.4), new Vec3(-10, 1.2, 4)),
+                new Let("pulse", () -> {}, FxTour::pulse, 10, new Vec3(-9, 1.62, -7), new Vec3(0, 0.5, 0)),
+                new Let("pulse-far", () -> {}, FxTour::pulse, 20, new Vec3(-9, 1.62, -7), new Vec3(0, 0.5, 0)),
+                new Let("lash-out", () -> stand("chainbound_crawler", new Vec3(0, 0, 6), none), () -> chain(false), 3, new Vec3(-4, 1.62, 2), new Vec3(0, 0.5, 3.4)),
+                new Let("lash-held", () -> stand("chainbound_crawler", new Vec3(0, 0, 6), none), () -> chain(true), 3, new Vec3(-4, 1.62, 2), new Vec3(0, 0.5, 3.4)),
+                new Let("lash-me", () -> stand("chainbound_crawler", new Vec3(0, 0, 6), none), () -> chain(true), 3, new Vec3(-2.2, 1.62, 1), new Vec3(0, 0.6, 6)),
+                new Let("spiral", cast, () -> arms(20), 20, new Vec3(-15, 1.62, -9), new Vec3(0, 3, 0)),
+                new Let("spiral-in", cast, () -> arms(20), 26, new Vec3(-8, 1.62, 6), new Vec3(0, 3, 0)),
+                new Let("spiral-up", cast, () -> arms(20), 20, new Vec3(-24, 15, -20), none),
+                new Let("last", FxTour::overhead, () -> torrent(fake), 6, new Vec3(-18, 1.62, -18), new Vec3(0, 12, 0)),
+                new Let("last-me", FxTour::overhead, () -> torrent(me.get()), 6, new Vec3(-4, 1.62, -14), new Vec3(0, 24, -2)),
+                new Let("last-cover", () -> {
+                    overhead();
+                    for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(SPOT.add(-2, 4, -2)), BlockPos.containing(SPOT.add(2, 5, 2)))) end().setBlock(p, Blocks.OBSIDIAN.defaultBlockState(), 2);
+                }, () -> torrent(fake), 6, new Vec3(-9, 1.62, -9), new Vec3(0, 6, 0)));
+        sink.add("fx-ray-go", List.of(), 100, null);
+        for (Let l : all) {
+            String n = "fx-ray-" + l.name();
+            if (onlys.stream().noneMatch(o -> n.startsWith(o) || o.startsWith(n))) continue;
+            sink.add(n + "-set", List.of(), 50, () -> {
+                server.tickRateManager().setFrozen(false); // by hand: the command writes in the chat
+                clear();
+                stage();
+                target();
+                if (l.name().endsWith("-me")) for (Entity e : end().getAllEntities()) if (e instanceof net.minecraft.world.entity.decoration.ArmorStand && e.getTags().contains("fx")) e.moveTo(SPOT.x - 3, SPOT.y, SPOT.z + 1);
+                l.set().run();
+                see(SPOT.add(l.eye()), SPOT.add(l.at()));
+            });
+            sink.add(n + "-run", List.of(), l.stop() + 12, () -> {
+                l.go().run();
+                freezeIn = l.stop();
+            });
+            sink.add(n + "-eye", List.of(), 12, null);
+        }
+        sink.add("fx-ray-end", List.of("tick unfreeze", END + "kill @e[tag=fx]"), 5, FxTour::stage);
+    }
+
+    /** An arena's pulse, its core at the spot. */
+    private static void pulse() {
+        var hz = new io.github.rowena151.endoverhaul.dungeon.DungeonHazards();
+        BlockPos c = BlockPos.containing(SPOT);
+        hz.lay(end(), c, new io.github.rowena151.endoverhaul.dungeon.ThemeTable.Hazards(0, 0, 1, 0, 0, "minecraft:purpur_block"), () -> c.above());
+        hz.mark(end(), io.github.rowena151.endoverhaul.dungeon.DungeonHazards.Kind.PULSE, SPOT, 0);
+        each = () -> hz.tick(end(), c, List.of(), List.of(), (x, z) -> new BlockPos(x, c.getY(), z), false);
+    }
+
+    private static void chain(boolean caught) {
+        var c = (io.github.rowena151.endoverhaul.crawler.ChainboundCrawler) actorOf;
+        for (Entity e : end().getAllEntities()) if (e instanceof net.minecraft.world.entity.decoration.ArmorStand s && s.getTags().contains("fx")) {
+            if (caught) c.lash(s);
+            else io.github.rowena151.endoverhaul.chain.ChainShot.lash(end(), c, s, 5);
+        }
+    }
+
+    /** The two arms as the Spiral Breath pours them out, from a dragon that hangs over the spot. */
+    private static void arms(int hold) {
+        ClusterDragon d = dragon();
+        if (d == null) return;
+        for (int i = 0; i < 2; i++) new io.github.rowena151.endoverhaul.fx.Ray(io.github.rowena151.endoverhaul.fx.Ray.Kind.ARM, d.getId(), -1, SPOT, SPOT.add(i == 0 ? 27 : -27, 0, 0), 2.5F, 3, 4.5F, 80, 5).send(end());
+    }
+
+    private static void overhead() {
+        ClusterDragon d = stand("cluster_dragon", new Vec3(0, io.github.rowena151.endoverhaul.config.DragonAttackConfig.LB_HEIGHT.get(), 0), new Vec3(0, 0, -20));
+        d.setYRot(0); // a dragon faces away from its yaw
+    }
+
+    private static void torrent(net.minecraft.world.entity.LivingEntity at) {
+        ClusterDragon d = dragon();
+        if (d == null) return;
+        Vec3 from = d.raySource(1), cover = io.github.rowena151.endoverhaul.fx.Ray.stopped(end(), from, at.getEyePosition(), 2);
+        new io.github.rowena151.endoverhaul.fx.Ray(io.github.rowena151.endoverhaul.fx.Ray.Kind.BREATH, d.getId(), cover == null ? at.getId() : -1, from, cover == null ? at.position().add(0, 1.1, 0) : cover, 1.3F, 0.6F, 2, 14, 5).send(end());
     }
 
     private static ClusterDragon dragon() {

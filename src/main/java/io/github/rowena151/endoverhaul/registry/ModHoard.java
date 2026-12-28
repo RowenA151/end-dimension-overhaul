@@ -1,11 +1,13 @@
 package io.github.rowena151.endoverhaul.registry;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.hoard.HoardCharges;
 import io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock;
+import io.github.rowena151.endoverhaul.hoard.HoardCrystalItem;
 import io.github.rowena151.endoverhaul.hoard.HoardSteeping;
 import io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlock;
 import io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlockEntity;
-import io.github.rowena151.endoverhaul.item.TooltipBlockItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -33,9 +35,10 @@ public final class ModHoard {
 
     public static final DeferredBlock<HoardCrystalBlock> HOARD_CRYSTAL = BLOCKS.register("hoard_crystal",
             () -> new HoardCrystalBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.END_STONE).mapColor(MapColor.COLOR_LIGHT_GREEN)
-                    .strength(4.5F, 9.0F).requiresCorrectToolForDrops().sound(SoundType.AMETHYST).lightLevel(s -> io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalLight())));
+                    .strength(4.5F, 9.0F).requiresCorrectToolForDrops().sound(SoundType.AMETHYST).lightLevel(s -> HoardCharges.light(s.getValue(HoardCrystalBlock.CHARGES),
+                            EndOverhaulConfig.hoardCrystalLight(), EndOverhaulConfig.hoardCrystalFullLight()))));
     public static final DeferredItem<BlockItem> HOARD_CRYSTAL_ITEM = ITEMS.register("hoard_crystal",
-            () -> new TooltipBlockItem(HOARD_CRYSTAL.get(), new Item.Properties()));
+            () -> new HoardCrystalItem(HOARD_CRYSTAL.get(), new Item.Properties()));
 
     /** End Stone part way to a Hoard Crystal; no item. */
     public static final DeferredBlock<SteepedEndStoneBlock> STEEPED_END_STONE = BLOCKS.register("steeped_end_stone",
