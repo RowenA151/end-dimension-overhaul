@@ -16,7 +16,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.entity.PartEntity;
 
 /**
- * A level's body parts (a Lith is 21 of them, a dragon 8, a Grazer 3), with their boxes kept by body in plain arrays.
+ * A level's body parts (a Lith is 21 of them, a dragon 12, a Grazer 3), with their boxes kept by body in plain arrays.
  * Whatever moves, is pushed or looks round asks the level what is near, and NeoForge then goes through every part in the
  * level: with some Liths about, that was an eighth of the server's work in a crowd. Here a search asks each body's outline
  * first and looks at the parts of the few it touches: the same parts, found in a fraction of the time. Each part writes its

@@ -91,9 +91,9 @@ public final class LookConfig {
     public static final Num SKY_TEXTURE = d("endSky", "textureStrength", 0.55, 0.0, 1.0,
             "How much the End sky's grain shows over its colour (0: flat colour, 1: full grain).");
     public static final Num STORM_MOTTLE = d("endSky", "stormTexture", 0.8, 0.0, 2.0,
-            "How much of the same grain shows in the violet sky of a breath storm (0: one flat colour).");
+            "How much of the same grain shows in the violet sky seen from inside a storm's clouds (0: one flat colour).");
     public static final Num STORM_DARK = d("endSky", "stormZenith", 0.2, 0.0, 1.0,
-            "How much darker a breath storm's sky is straight up than at the horizon.");
+            "How much darker that sky is straight up than at the horizon.");
     public static final Num HORIZON = d("endSky", "horizonGlow", 0.85, 0.0, 1.0,
             "How strongly the sky melts into the fog colour at the horizon.");
     public static final Num HORIZON_UP = d("endSky", "horizonHeightDeg", 28.0, 1.0, 90.0, "How high over the horizon the glow reaches, degrees.");
@@ -157,6 +157,7 @@ public final class LookConfig {
     public static final Num DRAGON_FLARE = d("glow", "skyDragonFlare", 0.6, 0.0, 6.0, "How much a Sky Dragon's glow gains as it draws breath or rears to stoop.");
     public static final Num GLOW_GATHER = d("glow", "gather", 2.5, 0.0, 6.0, "Extra strength the dragon's glow builds up to as it gathers an attack.");
     public static final Num GLOW_SLAB = d("glow", "custodianSlab", 1.1, 0.0, 6.0, "How brightly the seams of a Custodian's slab shine when it is about to fall (past 1 is brighter still).");
+    public static final Num GLOW_GAPS = d("glow", "custodianGaps", 0.8, 0.0, 1.0, "How bright the light is that pours from the gaps of a dying Custodian (0: none).");
     public static final Num GLOW_PACK = d("glow", "packBoost", 1.0, 1.0, 4.0, "How many times as strong the glows are drawn under a shader pack (each whole step is one more pass). Some packs dim them (Complementary: 2 looks as without a pack), others light them up themselves (BSL: leave it at 1).");
     public static final Num GLOW_BSL = d("glow", "underBsl", 0.6, 0.0, 1.0, "How much of the glows' strength is drawn under BSL, which makes them stronger itself: at all of it a Void Drifter was one flat block of light.");
     public static final Num GLOW_SOLAS = d("glow", "underSolas", 0.5, 0.0, 1.0, "The same under Solas.");
@@ -259,9 +260,24 @@ public final class LookConfig {
     public static final Num BREATH_SIZE = d("breath", "puffSize", 0.6, 0.05, 4.0, "A billow of the dragon's burning breath: its size, blocks.");
     public static final Num BREATH_TICKS = t("breath", "puffTicks", 18, 2, 200, "How long such a billow lasts, ticks, give or take a third.");
     public static final Num HAZE_COLOUR = t("wellHaze", "colour", 0x12454C, 0, 0xFFFFFF, "The haze over a First's well, and the dark an Aberrant shrieks: its colour.");
-    public static final Num HAZE_SIZE = d("wellHaze", "size", 0.9, 0.05, 4.0, "The haze over a First's well: the size of a puff, blocks.");
+    public static final Num HAZE_SIZE = d("wellHaze", "size", 0.6, 0.05, 4.0, "The haze over a First's well: the size of a puff, blocks.");
+    public static final Num HAZE_THROWN = d("wellHaze", "thrownSize", 0.9, 0.05, 4.0, "The size of the puffs an Aberrant shrieks, blocks.");
+    public static final Num HAZE_PUFFS = t("wellHaze", "puffs", 9, 0, 64, "Puffs over a well each time the game looks at it (0: none).");
+    public static final Num HAZE_CLEAR = d("wellHaze", "clearNearCamera", 4.0, 0.0, 16.0, "They thin out closer to your eyes than this many blocks and are gone at a third of it (0: never).");
     public static final Num HAZE_TICKS = t("wellHaze", "ticks", 70, 2, 400, "How long such a puff hangs, ticks, give or take a third.");
-    public static final Num HAZE_ALPHA = d("wellHaze", "opacity", 0.25, 0.0, 1.0, "How solid such a puff is at its thickest.");
+    public static final Num HAZE_ALPHA = d("wellHaze", "opacity", 0.5, 0.0, 1.0, "How solid such a puff is at its thickest. The game draws nothing fainter than a tenth, so a low value leaves only specks.");
+    public static final Num SPARKLE_CLEAR = d("endRodSparkles", "clearNearCamera", 1.5, 0.0, 16.0, "In the End, End Rod sparkles thin out closer to your eyes than this many blocks and are gone at a third of it (0: never).");
+
+    // ---- the mist a slain dragon's breath storm leaves (client/StormMist; how deep, wide and long: kill.breathStormMist*) ----
+    public static final Num MIST_COLOUR = t("stormMist", "colour", 0x6B4A9E, 0, 0xFFFFFF, "Its colour.");
+    public static final Num MIST_PUFFS = t("stormMist", "puffs", 20, 0, 200, "Puffs of it that form each tick over the whole Eyrie, at its thickest (those out of sight are left out).");
+    public static final Num MIST_SIZE = d("stormMist", "size", 2.7, 0.1, 8.0, "The size of a puff, blocks.");
+    public static final Num MIST_TICKS = t("stormMist", "ticks", 110, 2, 1200, "How long a puff hangs, ticks, give or take a third.");
+    public static final Num MIST_ALPHA = d("stormMist", "opacity", 0.4, 0.0, 1.0, "How solid a puff is at its thickest.");
+    public static final Num MIST_CLEAR = d("stormMist", "clearNearCamera", 6.0, 0.0, 32.0, "Puffs thin out closer to your eyes than this many blocks and are gone at a third of it (0: never).");
+    public static final Num MIST_SEEN = d("stormMist", "seenFrom", 72.0, 8.0, 256.0, "It is seen from this far, blocks.");
+    public static final Num MIST_STEP = d("stormMist", "groundStep", 20.0, 1.0, 128.0, "Ground this many blocks higher or lower than the perch's foot has none.");
+    public static final Num MIST_DRIFT = d("stormMist", "drift", 0.015, 0.0, 1.0, "Blocks a tick it runs outward from the perch.");
     public static final Num BREATH_ALPHA = d("breath", "puffOpacity", 0.7, 0.0, 1.0, "How solid such a billow is.");
     public static final Num BREATH_CLEAR = d("breath", "clearNearCamera", 3.5, 0.0, 16.0, "Client: burning breath closer to your eyes than this many blocks thins out, so you can see what breathes it (0: never).");
 

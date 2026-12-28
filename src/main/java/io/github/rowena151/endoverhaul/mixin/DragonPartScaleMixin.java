@@ -9,19 +9,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * A smaller cluster dragon (a wild one, {@code wildDragons.renderScale}) places its part hit boxes (head, neck, body,
- * tail, wings) at vanilla's offsets times its scale, about its own position, as its model is drawn scaled about that
- * point; the parts' sizes follow in {@link DragonPartSizeMixin}. Runs on both sides, so hits and knockback match what
- * is drawn.
+ * A cluster dragon's part hit boxes (head, neck, body, legs, tail, wings) lie on what is drawn of it in the pose it is in
+ * ({@link io.github.rowena151.endoverhaul.dragon.DragonBoxes}), not at vanilla's offsets, which are a flying vanilla
+ * dragon's in every pose. Their sizes follow in {@link DragonPartSizeMixin}. Runs on both sides.
  */
 @Mixin(EnderDragon.class)
 public abstract class DragonPartScaleMixin {
     @Inject(method = "tickPart", at = @At("HEAD"), cancellable = true)
-    private void endoverhaul$scalePart(EnderDragonPart part, double dx, double dy, double dz, CallbackInfo ci) {
+    private void endoverhaul$layPart(EnderDragonPart part, double dx, double dy, double dz, CallbackInfo ci) {
         if (!((Object) this instanceof ClusterDragon d)) return;
-        float s = d.renderScale();
-        if (s == 1.0F) return;
-        part.setPos(d.getX() + dx * s, d.getY() + dy * s, d.getZ() + dz * s);
+        if (part == d.getSubEntities()[io.github.rowena151.endoverhaul.dragon.DragonBoxes.Part.BODY.ordinal()]) d.layParts(); // the first of a tick
         ci.cancel();
     }
 }

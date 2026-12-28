@@ -101,6 +101,9 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   material still tells which enhancement it is (Rowen, 2026-12-24). Players read "enhancement", never "upgrade".
 - **Tooltips, never UI.** Items get a one-line tooltip saying what they do (no lore, no numbers), 60 characters at most; a Jade line 42 (Rowen, 2026-12-24: they ran off the page; `LangKeysTest`). Nothing the
   mod adds or generates opens a screen (players may still place vanilla screen blocks). The one exception is the guide book; new info pages go in `guide.json`.
+- **No books with text but the guide** (Rowen 2026-12-28: "No books in the mod that have text aside from the guide book"). No written book,
+  journal, letter or note as an item, in loot, on a lectern or in a creature's hands. Blank books are fine. What a player needs to know goes in the guide or a
+  tooltip; what the builders were is shown by what they left.
 - **Anything can be broken, not everything can be taken** (Rowen 2026-12-22: "anything can be broken just not
   everthing taken"). Every block mines in survival. Special ones (vaults, Trial Cores, altars, frames, found Relays)
   take as long as vanilla's vault (`registry/Sturdy`) and drop nothing. Only portal films, which are no blocks,
@@ -135,11 +138,14 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   follow-through, parts moving in their own time, small idles, and no change of pose that snaps (`anim/motion` plays the dragons;
   `scripts/models/dragon_stage.py` writes their clips).
 - **An attack's effects belong to the creature** (Rowen 2026-12-22: "effects should appear as if they are part of the
-  mobs ability rather than some drawn attack breaking the like immersion"). Never draw a ring, disc, lane, arrow or
-  aiming line to show where a blow will land. The warning is what the creature does or causes: its pose and wind-up, glow gathering in its
+  mobs ability rather than some drawn attack breaking the like immersion"). Never draw a circle, ring, disc, lane, arrow or
+  aiming line to show where a blow will land: warnings are never drawn. The warning is what the creature does or causes: its pose and wind-up, glow gathering in its
   body, breath, spit or sparks coming off it, air and dust dragged toward it, ground that shakes, lifts or cracks,
   and its sound. The fight must stay readable and fair with that alone: if you can't tell what is coming, make the wind-up
   bigger, longer or louder. Colours still say what it is: cyan is breath, gold is a chain.
+  **But when the attack is a beam, a chain or a wave, it is shown as one**, whole and unbroken, from the moment it fires until it ends
+  (Rowen 2026-12-28: "I meant remove like drawn indicator effects. The beam is the attac"). It runs from the body that sends it to what it
+  hits, and nothing of it is seen before it fires.
   This holds inside dungeons too: a creature's blow gets no floor mark. A trap that is part of the room (a blink well, a beam's vent)
   may keep a glow of its own on the block that makes it.
 - Ambient End life is computed from the world, appears when observed and is never saved. Only what players
@@ -194,5 +200,5 @@ general guideline when designing, polishing and reviewing. Don't build hard lock
 
 ## For reviewers
 Check each PR for: anything that reads as a village (houses, streets, lamps, plots) in the End; a structure or room nobody would have made (no maker, no use, no sign of who is there now); a new item or mob with no clear use; a biome that applies an effect, or an effect with no block, creature or dragon behind it; vanilla kelp or seagrass in an End biome; whole-biome ground
-cover; red/orange in new art; a creature borrowing a vanilla sound; an attack marked by a drawn shape instead of by what the creature does; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
+cover; red/orange in new art; a creature borrowing a vanilla sound; an attack warned of by a drawn shape instead of by what the creature does; a beam, chain or wave that isn't seen as one while it strikes; a book with text that isn't the guide; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
 worlds; a recipe missing from JEI/REI/EMI or a block missing a Jade line where it shows state.

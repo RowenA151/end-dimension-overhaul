@@ -2,19 +2,17 @@ package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.SkyStormConfig;
-import io.github.rowena151.endoverhaul.domain.BreathStormFog;
 import io.github.rowena151.endoverhaul.domain.StormFogCurve;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * The breath storm's violet fog, drawn only inside a storm the server announced ({@link BreathStormFog}) and only while
- * it hangs: it gathers and clears with the storm and thins out at its edge, so it never lingers anywhere else. The same
- * fog, thinner, hangs inside the cloud deck of a living domain's storm ({@link BreathSky}).
+ * The violet fog inside a storm's clouds: the deck of a living domain's storm ({@link BreathSky}) and the storm banks of the
+ * sky layer ({@link SkyStorms}), so that a cloud is never seen from within. Outside them there is none: what a slain dragon's
+ * storm leaves on the ground is a mist you see over ({@link StormMist}).
  */
 public final class StormFog {
     private StormFog() {}
@@ -44,7 +42,6 @@ public final class StormFog {
             e.setGreen(e.getGreen() + (VIOLET_G - e.getGreen()) * s);
             e.setBlue(e.getBlue() + (VIOLET_B - e.getBlue()) * s);
         });
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> BreathStormFog.clientStorms = java.util.List.of());
     }
 
     private record Thick(float strength, float far) {}
@@ -80,10 +77,7 @@ public final class StormFog {
     /** The storm that hides the most at the camera, or null when none reaches it (or not in the End). */
     private static Thick raw(net.minecraft.world.phys.Vec3 eye) {
         var level = Minecraft.getInstance().level;
-        var storms = BreathStormFog.clientStorms;
-        // the player's own config can turn the fog off for them (kill.breathStormFog in their copy of the file)
-        if (level == null || level.dimension() != Level.END || !EndOverhaulConfig.breathStormFog()) return null;
-        long now = level.getGameTime();
+        if (level == null || level.dimension() != Level.END) return null;
         Thick best = null;
         float bestFar = Float.MAX_VALUE;
         // Inside the living storm's deck (BreathSky) the same violet haze closes in, so a body is never seen from within.
@@ -99,15 +93,6 @@ public final class StormFog {
             if (far < bestFar) {
                 bestFar = far;
                 best = new Thick(bank, SkyStormConfig.fogDistance());
-            }
-        }
-        for (BreathStormFog.ClientStorm s : storms) {
-            float k = s.strength(eye.x, eye.y, eye.z, now);
-            if (k <= 0.001F) continue;
-            float far = StormFogCurve.blend(1024.0F, s.far(), k);
-            if (far < bestFar) {
-                bestFar = far;
-                best = new Thick(k, s.far());
             }
         }
         return best;

@@ -158,6 +158,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBosses.TRUE_WYRM.get(), TrueWyrmRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.STILLED.get(), StilledRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.CAST_OFF.get(), CastOffRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCustodian.FALLEN_PLATE.get(), FallenPlateRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModMoult.RASP.get(), RaspRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.WICK.get(), WickRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBoneShoals.KNUCKLEBONE.get(), KnuckleboneRenderer::new);
@@ -285,7 +286,11 @@ public final class EndOverhaulClient {
                     return (o, level, x, y, z, vx, vy, vz) -> Billow.breath(level, x, y, z, vx, vy, vz);
                 });
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WELL_HAZE.get(),
-                sprites -> (o, level, x, y, z, vx, vy, vz) -> Billow.haze(level, x, y, z, vx, vy, vz, sprites));
+                sprites -> {
+                    Haze.shapes = sprites;
+                    return (o, level, x, y, z, vx, vy, vz) -> Haze.well(level, x, y, z, vx, vy, vz);
+                });
+        e.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.END_ROD, sprites -> (o, level, x, y, z, vx, vy, vz) -> new ClearSparkle(level, x, y, z, vx, vy, vz, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STIR.get(), sprites -> (o, level, x, y, z, vx, vy, vz) -> {
             StirFx.spawn(level, x, y, z, o, sprites);
             return null; // it is only the bits it breaks into
@@ -332,6 +337,7 @@ public final class EndOverhaulClient {
         BlockAir.register(); // before everything that asks it which blocks are near
         GroveFog.register();
         StormFog.register();
+        StormMist.register();
         WeatherClient.register();
         WeatherSounds.register();
         DeepSounds.register();

@@ -185,4 +185,15 @@ class SkyStarsTest {
             sky = next;
         }
     }
+
+    /** A gate to a Keeper's hall or a well finds its far end wherever that is: its line has no longest length, a player's own pair does. */
+    @Test
+    void aLineOfAnyLengthOutlastsTheLimit() {
+        var near = new SkyGraph.Node(0, 0, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false, 1L, 1, 2L, true);
+        var far = new SkyGraph.Node(9000, 0, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false, 2L, 1, 1L, true);
+        assertEquals(1, SkyStars.of(List.of(near, far), 256, 6000).lines().length);
+        assertEquals(0, SkyStars.of(List.of(near, far), 256, 0).lines().length, "0: no lines at all");
+        assertEquals(0, SkyStars.of(List.of(SkyGraph.Node.paired(0, 0, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false, 1L, 2L),
+                SkyGraph.Node.paired(9000, 0, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false, 2L, 1L)), 256, 6000).lines().length);
+    }
 }

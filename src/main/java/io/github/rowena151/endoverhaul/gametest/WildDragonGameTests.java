@@ -280,9 +280,9 @@ public final class WildDragonGameTests {
     }
 
     /**
-     * A wild dragon's hit boxes are its model's size: its own box and every part (head, neck, body, tail, wings) are
-     * vanilla's times {@code wildDragons.renderScale}, and in flight the parts sit at vanilla's offsets times it, so
-     * melee and arrows hit what is drawn. The portal dragon keeps vanilla's.
+     * A wild dragon's hit boxes are its model's size: its own box and every part (head, neck, body, legs, tail, wings) are
+     * its model's times {@code wildDragons.renderScale}, and in flight its wings sit at vanilla's offsets times it, so
+     * melee and arrows hit what is drawn. Where each box lies in each pose, DragonBoxesTest checks.
      */
     @GameTest(template = "empty5", timeoutTicks = 100)
     public static void aWildDragonsHitBoxesAreScaledToItsModel(GameTestHelper h) {
@@ -302,9 +302,11 @@ public final class WildDragonGameTests {
         h.runAfterDelay(3, () -> {
             var wp = wild.getSubEntities();
             var ep = eyrie.getSubEntities();
+            // each dragon's boxes are measured from its own model, so they differ a little besides the scale
             for (int i = 0; i < wp.length; i++) {
-                h.assertTrue(Math.abs(wp[i].getBbWidth() - ep[i].getBbWidth() * s) < 1e-3F && Math.abs(wp[i].getBbHeight() - ep[i].getBbHeight() * s) < 1e-3F,
-                        "the wild " + wp[i].name + " is " + wp[i].getBbWidth() + " x " + wp[i].getBbHeight() + ", not " + s + " of " + ep[i].getBbWidth() + " x " + ep[i].getBbHeight());
+                double w = wp[i].getBbWidth() / (ep[i].getBbWidth() * s), t = wp[i].getBbHeight() / (ep[i].getBbHeight() * s);
+                h.assertTrue(w > 0.6 && w < 1.6 && t > 0.6 && t < 1.6,
+                        "the wild " + wp[i].name + " " + i + " is " + wp[i].getBbWidth() + " x " + wp[i].getBbHeight() + ", far from " + s + " of " + ep[i].getBbWidth() + " x " + ep[i].getBbHeight());
             }
             // Vanilla's wings sit 4.5 blocks out to either side and 2 up, whatever the heading.
             for (var w : new net.minecraft.world.entity.boss.EnderDragonPart[] {wp[6], wp[7]}) {
@@ -313,7 +315,7 @@ public final class WildDragonGameTests {
             }
             double eout = Math.hypot(ep[6].getX() - eyrie.getX(), ep[6].getZ() - eyrie.getZ());
             h.assertTrue(Math.abs(eout - 4.5) < 0.05, "the portal dragon's wing sits " + eout + " out");
-            // Nothing of the wild dragon reaches past its scaled span: no part box pokes out further than vanilla's times the scale.
+            // Nothing of the wild dragon reaches past its scaled span: no part box pokes out further than a full-sized dragon's times the scale.
             double reach = 0;
             for (var part : wp) reach = Math.max(reach, part.getBoundingBox().getCenter().subtract(wild.position()).horizontalDistance());
             h.assertTrue(reach <= 9.0 * s + 0.1, "a wild part sits " + reach + " blocks out");
@@ -325,6 +327,55 @@ public final class WildDragonGameTests {
             h.assertTrue(wild.getHealth() < hp, "a hit on its scaled body did not hurt it");
             wild.discard();
             eyrie.discard();
+            h.succeed();
+        });
+    }
+
+    /**
+     * Both dragons have a box for each leg, and it is a blow at the body to strike one; standing, the legs' boxes reach from the ground up to the
+     * body's and the head's is well over them (playtest 2026-12-27: its hitbox missed the legs). The boxes' ids follow its own, so clients hit the same ones.
+     */
+    @GameTest(template = "empty5", timeoutTicks = 160)
+    public static void aStandingDragonsLegsCanBeHit(GameTestHelper h) {
+        ClusterDragon[] two = new ClusterDragon[2];
+        for (int i = 0; i < 2; i++) {
+            ClusterDragon d = two[i] = h.spawn(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(), new net.minecraft.core.BlockPos(2, 40 + 30 * i, 2));
+            d.setPersistenceRequired();
+            d.setFightOrigin(h.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2)));
+            if (i == 1) d.setWild(1);
+            d.provoke(); // on its feet: a calm one may lie down
+            d.neverStirForTests();
+            d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING);
+        }
+        h.runAfterDelay(40, () -> {
+            var p = h.makeMockServerPlayerInLevel();
+            for (ClusterDragon d : two) {
+                String who = d.isWild() ? "the Ragwing" : "the Sovereign";
+                float s = d.renderScale();
+                var parts = d.getSubEntities();
+                h.assertTrue(parts.length == io.github.rowena151.endoverhaul.dragon.DragonBoxes.Part.values().length, who + " has " + parts.length + " boxes");
+                for (int i = 0; i < parts.length; i++) {
+                    h.assertTrue(parts[i].getId() == d.getId() + 1 + i, who + "'s box " + i + " has the id " + parts[i].getId() + ", itself " + d.getId());
+                    h.assertTrue(h.getLevel().getPartEntities().contains(parts[i]), who + "'s box " + i + " is not in the level");
+                }
+                var body = parts[2].getBoundingBox();
+                for (int i = 8; i < 12; i++) {
+                    var leg = parts[i].getBoundingBox();
+                    h.assertTrue(Math.abs(leg.minY - d.getY()) < 0.4 && leg.maxY > body.minY, who + "'s leg " + i + " goes from " + (leg.minY - d.getY()) + " to " + (leg.maxY - d.getY())
+                            + " up, its body from " + (body.minY - d.getY()) + ", " + d.stance() + " in " + d.getPhaseManager().getCurrentPhase().getPhase() + (d.calm() ? ", calm" : ", fighting"));
+                }
+                h.assertTrue(parts[0].getY(0.5) - d.getY() > 1.2 * s, who + "'s head box is " + (parts[0].getY(0.5) - d.getY()) + " up");
+                // a leg is struck as the body is
+                float hp = d.getHealth();
+                parts[9].hurt(d.damageSources().playerAttack(p), 8.0F);
+                float leg = hp - d.getHealth();
+                d.invulnerableTime = 0;
+                hp = d.getHealth();
+                parts[2].hurt(d.damageSources().playerAttack(p), 8.0F);
+                h.assertTrue(leg > 0 && Math.abs(leg - (hp - d.getHealth())) < 0.01F, who + " lost " + leg + " by its leg and " + (hp - d.getHealth()) + " by its body");
+                d.discard();
+            }
+            h.getLevel().getServer().getPlayerList().remove(p);
             h.succeed();
         });
     }

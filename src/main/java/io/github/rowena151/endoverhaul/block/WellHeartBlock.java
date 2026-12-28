@@ -74,7 +74,7 @@ public class WellHeartBlock extends BaseEntityBlock {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         double r = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wellCloudRadius();
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < io.github.rowena151.endoverhaul.config.LookConfig.HAZE_PUFFS.i(); i++) {
             double a = random.nextDouble() * Math.PI * 2, d = Math.sqrt(random.nextDouble()) * r;
             level.addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.WELL_HAZE.get(), pos.getX() + 0.5 + Math.cos(a) * d, pos.getY() + 1.2 + random.nextDouble() * 1.5,
                     pos.getZ() + 0.5 + Math.sin(a) * d, 0, 0.005, 0);

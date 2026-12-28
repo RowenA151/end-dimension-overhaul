@@ -242,6 +242,13 @@ public final class ClientTour {
                 io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.MOUTHS.size(), io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES.size(), io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES);
     }
 
+    private static void boxView(int[] perch, double dx, double dy, double dz, boolean perched, boolean wild) {
+        Minecraft.getInstance().getEntityRenderDispatcher().setRenderHitBoxes(true);
+        for (var d : Minecraft.getInstance().getSingleplayerServer().getLevel(net.minecraft.world.level.Level.END).getEntities(
+                net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.dragon.ClusterDragon.class), d -> true)) if (d.isWild() != wild) d.setWild(wild ? 1 : 0);
+        dragonView(perch, dx, dy, dz, perched);
+    }
+
     private static void dragonView(int[] perch, double dx, double dy, double dz, boolean perched) {
         var end = Minecraft.getInstance().getSingleplayerServer().getLevel(net.minecraft.world.level.Level.END);
         var dragons = new ArrayList<io.github.rowena151.endoverhaul.dragon.ClusterDragon>();
@@ -383,8 +390,8 @@ public final class ClientTour {
         STOPS.add(new Stop("stronghold-storeroom", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 80));
         STOPS.add(new Stop("stronghold-frame", List.of(ow1 + "tp @s " + (ox + 12) + " " + (oy + 3.2) + " " + (oz + 39.8) + " facing "
                 + (ox + 12) + " " + (oy + 1.5) + " " + (oz + 43)), 80));
-        // Nothing generated is empty (structure audit ticket D): the lectern's survey book, the map room, what its barrels hold, the book open.
-        STOPS.add(new Stop("stronghold-lectern", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.4) + " " + (oz + 24.2) + " facing "
+        // Nothing generated is empty (structure audit ticket D): the reading table, the map room, what its barrels hold.
+        STOPS.add(new Stop("stronghold-table", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.4) + " " + (oz + 24.2) + " facing "
                 + (ox + 11.5) + " " + (oy + 1.6) + " " + (oz + 26.5)), 60));
         STOPS.add(new Stop("stronghold-maproom", List.of(ow1 + "tp @s " + (ox + 28.5) + " " + (oy + 3.2) + " " + (oz + 29.3) + " facing "
                 + (ox + 28.5) + " " + (oy + 1.2) + " " + (oz + 23.5)), 80));
@@ -393,10 +400,7 @@ public final class ClientTour {
                 ow1 + "loot spawn " + (ox + 29.5) + " " + (oy + 1.2) + " " + (oz + 26.5) + " loot endoverhaul:chests/threshold_survey",
                 ow1 + "loot spawn " + (ox + 28.5) + " " + (oy + 1.2) + " " + (oz + 27.5) + " loot endoverhaul:chests/threshold_supplies",
                 ow1 + "tp @s " + (ox + 28.5) + " " + (oy + 3.4) + " " + (oz + 29.3) + " facing " + (ox + 28.5) + " " + (oy + 1) + " " + (oz + 26.5)), 60));
-        STOPS.add(new Stop("stronghold-book", List.of(ow1 + "execute as @e[type=item,distance=..40] run kill @s"), 40,
-                () -> mc.execute(() -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.BookViewScreen(
-                        net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(io.github.rowena151.endoverhaul.structure.ThresholdLore.book(1)))))));
-        STOPS.add(new Stop("stronghold-book-close", List.of(), 10, () -> mc.execute(() -> mc.setScreen(null))));
+        STOPS.add(new Stop("stronghold-maproom-clear", List.of(ow1 + "execute as @e[type=item,distance=..40] run kill @s"), 20));
         StructTourKeeper.keeperStops(server, "keeper", (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         STOPS.add(new Stop("keeper-back", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 60));
         // Overcharge (T16): the shimmer on a held tool, an overcharged potion, worn armour, and the vault room's spent altar.
@@ -768,21 +772,54 @@ public final class ClientTour {
         STOPS.add(new Stop("dragon-near-2", List.of(wake, face), 60));
         // T13: the Eyrie Spire, from across the Eyrie, its forecourt, the break and lift, the vault pod, and from the perch.
         int[] sp = io.github.rowena151.endoverhaul.dragon.EyrieLayout.spire(ex, ez, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spireOffset());
+        // held, or they are gone again before their heights are read
+        endLevel.getServer().submit(() -> {
+            for (int cx = perch[0] - 48 >> 4; cx <= perch[0] + 48 >> 4; cx++) for (int cz = perch[1] - 48 >> 4; cz <= perch[1] + 48 >> 4; cz++) endLevel.setChunkForced(cx, cz, true);
+            endLevel.setChunkForced(sp[0] >> 4, (sp[1] - 11) >> 4, true);
+        }).join();
+        for (int cx = perch[0] - 48 >> 4; cx <= perch[0] + 48 >> 4; cx++) for (int cz = perch[1] - 48 >> 4; cz <= perch[1] + 48 >> 4; cz++) endLevel.getChunk(cx, cz, ChunkStatus.FULL, true);
         endLevel.getChunk(sp[0] >> 4, (sp[1] - 11) >> 4, ChunkStatus.FULL, true);
         int spy = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(endLevel, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, sp[0], sp[1] - 11);
         String spireSetup = "gamemode spectator @s";
         STOPS.add(new Stop("spire-far", List.of(spireSetup, "effect give @s minecraft:night_vision infinite 0 true", "time set noon",
                 end + "tp @s " + (sp[0] - 44.5) + " " + (spy + 22) + " " + (sp[1] - 30.5) + " facing " + sp[0] + " " + (spy + 20) + " " + sp[1]), 300));
-        // The storm a killed dragon leaves over its Eyrie: the Spire must sink into it, not stand as a flat shape on a clear sky.
+        // The storm a killed dragon leaves over its Eyrie: a low mist, with the Spire and the sky clear over it.
         BlockPos stormAt = new BlockPos(perch[0], io.github.rowena151.endoverhaul.skylayer.SkyGround.height(endLevel, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, perch[0] + 6, perch[1]), perch[1]);
         STOPS.add(new Stop("spire-storm", List.of("effect clear @s", end + "tp @s " + (perch[0] + 8.5) + " " + (stormAt.getY() + 16) + " " + (perch[1] + 0.5) + " facing " + sp[0] + " " + (spy + 24) + " " + sp[1]), 340,
                 () -> {
-                    // its clouds first: the fog clears without them
+                    // its clouds first: the mist goes with them
                     io.github.rowena151.endoverhaul.domain.Breath.storm(endLevel, stormAt, 12, 2400);
-                    io.github.rowena151.endoverhaul.domain.BreathStormFog.begin(endLevel, stormAt, 0);
+                    io.github.rowena151.endoverhaul.domain.BreathStormMist.begin(endLevel, stormAt, 0);
                 }));
+        // Then as a player who won stands in it, over the ground and up at the storm it breaks open, and near its end.
+        int[] stood = null;
+        double steepest = Double.MAX_VALUE;
+        for (int out = 8; out <= 24; out += 4)
+            for (int turn = 0; turn < 24; turn++) {
+                // the most level place that sees the Spire over the mist
+                int sx = perch[0] + (int) Math.round(Math.cos(turn * Math.PI / 12) * out), sz = perch[1] + (int) Math.round(Math.sin(turn * Math.PI / 12) * out);
+                int own = groundAt(endLevel, sx, sz);
+                double far = Math.hypot(sp[0] - sx, sp[1] - sz), cost = 0;
+                for (int t = 1; t <= 16; t++) {
+                    int rise = groundAt(endLevel, sx + (int) Math.round((sp[0] - sx) / far * t), sz + (int) Math.round((sp[1] - sz) / far * t)) - own;
+                    cost += rise > 0 ? 4 * rise : -rise;
+                }
+                for (int side = 0; side < 8; side++) cost += 2 * Math.abs(groundAt(endLevel, sx + (int) Math.round(Math.cos(side * Math.PI / 4) * 3), sz + (int) Math.round(Math.sin(side * Math.PI / 4) * 3)) - own);
+                if (cost < steepest) {
+                    steepest = cost;
+                    stood = new int[] {sx, sz};
+                }
+            }
+        int stands = groundAt(endLevel, stood[0], stood[1]);
+        EndOverhaul.LOGGER.info("TOUR storm mist: perch {} {} {}, stands at {} {} {}", perch[0], stormAt.getY(), perch[1], stood[0], stands, stood[1]);
+        String eye = end + "tp @s " + (stood[0] + 0.5) + " " + stands + " " + (stood[1] + 0.5) + " ";
+        STOPS.add(new Stop("spire-storm-eye", List.of("gamemode creative @s", eye + "facing " + sp[0] + " " + (stands + 5) + " " + sp[1]), 60));
+        STOPS.add(new Stop("spire-storm-up", List.of(eye + "facing " + perch[0] + " " + (stormAt.getY() + 40) + " " + perch[1]), 20));
+        STOPS.add(new Stop("spire-storm-late", List.of(eye + "facing " + sp[0] + " " + (stands + 5) + " " + sp[1]), 640));
+        // End Rod sparkles that drift past the eyes.
+        STOPS.add(new Stop("spire-storm-sparkle", List.of(eye + "facing " + sp[0] + " " + (stands + 5) + " " + sp[1], "particle minecraft:end_rod ^ ^1.62 ^0.8 0.35 0.3 0.35 0.002 30 force @s", "particle minecraft:end_rod ^ ^1.62 ^5 1.5 1 1.5 0.002 30 force @s"), 6));
         STOPS.add(new Stop("spire-storm-end", List.of("effect give @s minecraft:night_vision infinite 0 true"), 5,
-                () -> io.github.rowena151.endoverhaul.domain.BreathStormFog.end(endLevel, stormAt)));
+                () -> io.github.rowena151.endoverhaul.domain.BreathStormMist.end(endLevel, stormAt)));
         STOPS.add(new Stop("spire-court", List.of(spireSetup,
                 end + "tp @s " + (sp[0] + 6.5) + " " + (spy + 3) + " " + (sp[1] - 24.5) + " facing " + sp[0] + " " + (spy + 8) + " " + (sp[1] - 4)), 160));
         STOPS.add(new Stop("spire-break", List.of(spireSetup,
@@ -897,6 +934,12 @@ public final class ClientTour {
             theEnd.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.dragon.ClusterDragon.class), d -> true, dragons);
             if (!dragons.isEmpty()) dragons.get(0).restNow();
         }));
+        // Its hit boxes over it (the Sovereign, then as a Ragwing) in the air; on its feet: scripts/film.sh dragonblows, the takes called boxes.
+        for (boolean wild : new boolean[] {false, true}) {
+            String who = wild ? "ragwing" : "sovereign";
+            STOPS.add(new Stop("dragon-boxes-" + who + "-air", List.of(), 80, () -> boxView(perch, -18, 0, 0, false, wild)));
+        }
+        STOPS.add(new Stop("dragon-boxes-done", List.of(), 5, () -> Minecraft.getInstance().getEntityRenderDispatcher().setRenderHitBoxes(false)));
         // A First well's well court and role sites, from above and from the ground.
         {
             var theEnd = server.getLevel(net.minecraft.world.level.Level.END);
@@ -2015,5 +2058,9 @@ public final class ClientTour {
         STOPS.add(new Stop(stop + "-go", cmds, 100, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
         STOPS.add(new Stop(stop, List.of(), 40));
         STOPS.add(new Stop(stop + "-night", List.of("time set midnight"), 40));
+    }
+
+    private static int groundAt(net.minecraft.server.level.ServerLevel level, int x, int z) {
+        return io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
     }
 }

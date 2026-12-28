@@ -115,6 +115,9 @@ final class PlayTour {
     /** Which way it steps out of a dive's line (0: none comes), and how long a Glare has been charging. */
     private static int aside, glared;
     private static int threatTicks;
+    /** The perch whose towers' crystals are gone from the start (fight2, fight3); whether its dragon still has to be brought down to its last third (fight3). */
+    private static int[] felled;
+    private static boolean worn;
     /** For a careful bot in a dragon fight: where the dragon is while one of its attacks goes on; null if none does. */
     private static volatile Vec3 dodge;
     private static int dodgeTicks, side;
@@ -171,8 +174,8 @@ final class PlayTour {
                 // the dragon's three phases: its towers standing, its towers down, and down to its last quarter
                 case "fight", "fight2", "fight3" -> scene(sink, scene, () -> {
                     arena(perch);
-                    if (!name.equals("fight")) for (Entity x : near(EndCrystal.class, perch)) x.discard();
-                    if (name.equals("fight3")) for (ClusterDragon d : near(ClusterDragon.class, perch)) d.setHealth(d.getMaxHealth() * 0.3F);
+                    felled = name.equals("fight") ? null : perch;
+                    worn = name.equals("fight3");
                 }, 3600, Bot.FIGHT);
                 // for the attacks only a player off the ground meets: up a tower by its crystal, and gliding with the towers down
                 case "fighttower" -> scene(sink, scene, () -> {
@@ -919,11 +922,25 @@ final class PlayTour {
         if (ds.isEmpty()) return;
         ClusterDragon d = ds.get(0);
         ServerPlayer p = player();
+        // (a tower's crystal, or the dragon, can come out of its chunk's file only a while after the bot stands there)
+        if (bot == Bot.FIGHT && felled != null) for (Entity x : near(EndCrystal.class, felled)) x.discard();
+        if (bot == Bot.FIGHT && worn && d.tickCount > 20) {
+            worn = false;
+            d.setHealth(d.getMaxHealth() * 0.3F);
+        }
         // up there the bot doesn't fight, and a dragon nobody troubles goes back to sleep
         if ((bot == Bot.CLIMB || bot == Bot.GLIDE) && end.getGameTime() % 200 == 0) d.provoke();
+        // its towers down before it began, it lies in its nest where the bot's arrows can't always reach it: the fight is on all the same
+        if (bot == Bot.FIGHT && end.getGameTime() % 100 == 0 && d.crystalsAlive() == 0 && d.calm()) d.provoke();
         String now = d.fightPhase() + " " + d.getPhaseManager().getCurrentPhase().getPhase() + " attack " + d.attacks().playing() + " crystals " + d.crystalsAlive();
         if (!now.equals(lastDragon) || end.getGameTime() % 100 == 0) note("DRAGON", now + String.format(" at %.0f %.0f %.0f, %.0f from the player", d.getX(), d.getY(), d.getZ(), d.distanceTo(p)));
         lastDragon = now;
+        // how much of a fight is within reach: to its middle, and to the nearest of its boxes
+        if (end.getGameTime() % 10 == 0 && d.isAlive()) {
+            double box = 1e9;
+            for (var part : d.getParts()) box = Math.min(box, Math.sqrt(part.getBoundingBox().distanceToSqr(p.getEyePosition())));
+            note("REACH", String.format("%.1f %.1f %d %.3f %s", d.distanceTo(p), box, d.crystalsAlive(), d.getHealth() / d.getMaxHealth(), d.attacks().beat()));
+        }
         var attack = d.isAlive() ? d.attacks().playing() : null;
         // a strafe is answered by shooting on, as the plain bot does
         dodgeTicks = careful && attack != null && attack != DragonFightPlan.Attack.BREATH_STRAFE ? dodgeTicks + 1 : 0;

@@ -126,6 +126,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_TIP = reg("entity.yoked.tip");
     public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_KNEEL = reg("entity.yoked.kneel");
     public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_HUNKER = reg("entity.yoked.hunker");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_WINDUP = reg("entity.yoked.windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_SWING = reg("entity.yoked.swing");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_STAMP = reg("entity.yoked.stamp");
     public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_BLINK = reg("entity.yoked.blink");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_AMBIENT = reg("entity.custodian.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_CRACK = reg("entity.custodian.crack");
@@ -134,6 +137,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_ATTACK = reg("entity.custodian.attack");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_HURT = reg("entity.custodian.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_DEATH = reg("entity.custodian.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_WAKE = reg("entity.custodian.wake");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_PLATE = reg("entity.custodian.plate");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_LOOSEN = reg("entity.custodian.loosen");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_AMBIENT = reg("entity.aberrant.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_SCREAM = reg("entity.aberrant.scream");

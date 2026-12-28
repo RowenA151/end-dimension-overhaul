@@ -7,21 +7,21 @@ import org.junit.jupiter.api.Test;
 
 class StormFogCurveTest {
     @Test
-    void olderDomainsCollapseIntoThickerFog() {
-        assertEquals(48, StormFogCurve.farPlane(48, 2.0, 16, 0));
-        assertEquals(38, StormFogCurve.farPlane(48, 2.0, 16, 5));
-        assertEquals(16, StormFogCurve.farPlane(48, 2.0, 16, 400));
+    void olderDomainsLeaveDeeperMist() {
+        assertEquals(2.5F, StormFogCurve.depth(2.5, 0.05, 5, 0));
+        assertEquals(3.0F, StormFogCurve.depth(2.5, 0.05, 5, 10), 1e-6F);
+        assertEquals(5.0F, StormFogCurve.depth(2.5, 0.05, 5, 400));
     }
 
+    /** Rowen, 2026-12-28: a low mist that thins out over about a minute, not five minutes of fog. */
     @Test
-    void theFogGathersAndClearsWithTheStorm() {
-        assertEquals(0.0F, StormFogCurve.life(-1, 6000, 200));
-        assertEquals(0.0F, StormFogCurve.life(0, 6000, 200));
-        assertTrue(StormFogCurve.life(100, 6000, 200) > 0.2F && StormFogCurve.life(100, 6000, 200) < 0.8F);
-        assertEquals(1.0F, StormFogCurve.life(3000, 6000, 200));
-        assertTrue(StormFogCurve.life(5950, 6000, 200) < 0.2F);
-        assertEquals(0.0F, StormFogCurve.life(6000, 6000, 200), "never outlasts the storm");
-        assertEquals(1.0F, StormFogCurve.life(50, 100, 200), 1e-6F); // a fade longer than half the storm peaks mid-storm
+    void theMistGathersAtOnceAndThenOnlyThins() {
+        assertEquals(0.0F, StormFogCurve.settle(-1, 1300, 60));
+        assertEquals(0.0F, StormFogCurve.settle(0, 1300, 60));
+        assertEquals(1.0F, StormFogCurve.settle(60, 1300, 60));
+        for (int t = 61; t < 1300; t++) assertTrue(StormFogCurve.settle(t, 1300, 60) <= StormFogCurve.settle(t - 1, 1300, 60), "thicker again at " + t);
+        assertTrue(StormFogCurve.settle(680, 1300, 60) < 0.55F, "half gone after half a minute");
+        assertEquals(0.0F, StormFogCurve.settle(1300, 1300, 60));
     }
 
     @Test

@@ -27,7 +27,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue VOID_STARS, VOID_STAR_RANGE, VOID_SURFACE_REACH, DECK_MAX_PUFFS;
     private static final ModConfigSpec.DoubleValue DECK_BUILD_HEADROOM;
     private static final ModConfigSpec.DoubleValue GROVE_EASE, GROVE_SPREAD, STORM_FOG_EASE;
-    private static final ModConfigSpec.BooleanValue DECK, DECK_CACHED_MESH, DECK_OFF_THREAD, DECK_TIMING_LOG, PACK_POST_EFFECTS;
+    private static final ModConfigSpec.BooleanValue DECK, FOLLOW_CLOUDS, DECK_CACHED_MESH, DECK_OFF_THREAD, DECK_TIMING_LOG, PACK_POST_EFFECTS;
     private static final ModConfigSpec.IntValue DECK_FOG_NEAR, DECK_SWIRL_CORE;
     private static final ModConfigSpec.IntValue DECK_MAX_CELLS, DECK_CYCLE, DECK_EYE, DECK_EYE_FADE, DECK_RIM_FADE, DECK_VIEW, DECK_REBUILD, DECK_FOG;
     private static final ModConfigSpec.IntValue DECK_WALL_INNER, DECK_WALL_REACH, DECK_WALL_SPACING, DECK_WALL_HEIGHT, DECK_WALL_HEAP_IN;
@@ -90,10 +90,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue HEAL_SPILL_XP, HEAL_SPILL_INTERVAL, WILD_RETURN_CHECK;
     private static final ModConfigSpec.DoubleValue HEAL_SPILL_RADIUS, WILD_RETURN_DAYS;
     private static final ModConfigSpec.BooleanValue WILD_RETURNS;
-    private static final ModConfigSpec.BooleanValue DRAGON_PATROL, STORM_FOG;
+    private static final ModConfigSpec.BooleanValue DRAGON_PATROL, STORM_MIST;
     private static final ModConfigSpec.IntValue PATROL_MIN, PATROL_MAX, PATROL_RADIUS_MIN, PATROL_RADIUS_MAX, PATROL_WAYPOINTS, PATROL_HEIGHT,
-            PATROL_MARGIN, PATROL_MAX_TICKS, DRAGON_REPLANT_REACH, DRAGON_REPLANT_INTERVAL, DRAGON_REPLANT_RETRY, STORM_FOG_DISTANCE, STORM_FOG_MIN, STORM_FOG_BAND, STORM_FOG_FADE;
-    private static final ModConfigSpec.DoubleValue STORM_FOG_PER_DAY;
+            PATROL_MARGIN, PATROL_MAX_TICKS, DRAGON_REPLANT_REACH, DRAGON_REPLANT_INTERVAL, DRAGON_REPLANT_RETRY, STORM_MIST_TICKS, STORM_MIST_GATHER, STORM_MIST_BAND;
+    private static final ModConfigSpec.DoubleValue STORM_MIST_DEPTH, STORM_MIST_PER_DAY, STORM_MIST_MAX;
     private static final ModConfigSpec.IntValue CITY_EYRIE_CLEAR, CITY_MIN_SURFACE, CITY_SAT_CLEAR;
     private static final ModConfigSpec.IntValue ARRIVAL_HEIGHT, ARRIVAL_WATCH, ARRIVAL_CLOUD, GLIDE_CLEARANCE, OVERHANG_REACH, LIFT_OFF, DEATH_FLIGHT;
     private static final ModConfigSpec.DoubleValue ARRIVAL_RADIUS, ARRIVAL_SPEED, SETTLE_SPEED;
@@ -121,7 +121,9 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
     private static final ModConfigSpec.BooleanValue CITY_ALTARS, CITY_TOP_VAULT;
     private static final ModConfigSpec.IntValue CITY_RUNTIME_INTERVAL, CITY_RUNTIME_CHUNKS, CITY_RUNTIME_RADIUS;
-    private static final ModConfigSpec.DoubleValue CITY_RUBBLE, CITY_TEAR_POOLS, CITY_GUARD_RADIUS;
+    private static final ModConfigSpec.DoubleValue CITY_GUARD_SHARE;
+    private static final ModConfigSpec.IntValue CITY_GUARD_SPARE, CITY_GUARD_SPARE_MANY, CITY_GUARD_MANY;
+    private static final ModConfigSpec.DoubleValue CITY_RUBBLE, CITY_TEAR_POOLS, CITY_GUARD_RADIUS, CITY_GUARD_STRAY;
 
     /** The First's wells (1.0.0): sites, cairns and totems, crops, rites, hunting. */
     private static final ModConfigSpec.IntValue WELL_REGION, WELL_MARGIN, WELL_ISLET_Y, WELL_STARTERS, WELL_FRAGMENTS, WELL_MARKERS,
@@ -251,8 +253,8 @@ public final class EndOverhaulConfig {
     /** The Custodian (docs/19): a First its End City set rigid, keeping the top vault. */
     private static final ModConfigSpec.BooleanValue CUSTODIAN_ON;
     private static final ModConfigSpec.IntValue CUSTODIAN_WATCH_RANGE, CUSTODIAN_ATTACK_COOLDOWN, CUSTODIAN_WINDUP, CUSTODIAN_OPEN, CUSTODIAN_BLINK_COOLDOWN,
-            CUSTODIAN_HOME_RADIUS, CUSTODIAN_HOME_BELOW, CUSTODIAN_HOME_ABOVE, CUSTODIAN_TOWER_DEPTH, CUSTODIAN_LEASH, CUSTODIAN_XP, CUSTODIAN_CHECK,
-            CUSTODIAN_REACH_CHECK, CUSTODIAN_TEND, CUSTODIAN_MAX_FIGHTERS, CUSTODIAN_SWING;
+            CUSTODIAN_HOME_RADIUS, CUSTODIAN_HOME_ABOVE, CUSTODIAN_TOWER_DEPTH, CUSTODIAN_LEASH, CUSTODIAN_XP, CUSTODIAN_CHECK,
+            CUSTODIAN_HEAL_AFTER, CUSTODIAN_WAKE, CUSTODIAN_PLATES, CUSTODIAN_TEND, CUSTODIAN_MAX_FIGHTERS, CUSTODIAN_SWING;
     private static final ModConfigSpec.DoubleValue CUSTODIAN_TEND_VOLUME;
     private static final ModConfigSpec.BooleanValue CUSTODIAN_ANY_WATCHER;
     private static final ModConfigSpec.DoubleValue CUSTODIAN_PER_FIGHTER;
@@ -391,7 +393,7 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("Wild dragons: smaller dragons on their own nests out past a cluster's domain, each with a domain of its own.").push("wildDragons");
-        WILD_HEALTH = b.comment("A wild dragon's health (the portal dragon has 200).").defineInRange("health", 120.0, 1.0, 1024.0);
+        WILD_HEALTH = b.comment("A wild dragon's health (the portal dragon: dragonAttacks.health).").defineInRange("health", 120.0, 1.0, 1024.0);
         WILD_SCALE = b.comment("How big a wild dragon is drawn, as a share of the portal dragon (client).").defineInRange("renderScale", 0.6, 0.1, 1.0);
         WILD_SCALES_MIN = b.comment("Fewest Dragon Scales a wild dragon drops.").defineInRange("scalesMin", 1, 0, 64);
         WILD_SCALES_MAX = b.comment("Most Dragon Scales a wild dragon drops.").defineInRange("scalesMax", 3, 0, 64);
@@ -803,8 +805,10 @@ public final class EndOverhaulConfig {
                 .defineInRange("postClink", 0.04, 0.0, 1.0);
         POST_RENDER_DISTANCE = b.comment("Chain Posts' jaws and heart crystal are drawn within this many blocks (client side).")
                 .defineInRange("postRenderDistance", 96, 16, 256);
-        DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them (not with Distant Horizons, which turns it Off by itself: use this), Fast draws fewer.")
+        DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). With the vanilla Clouds setting on Fast fewer are drawn.")
                 .define("deck", true);
+        FOLLOW_CLOUDS = b.comment("Every cloud of the End (the storm, storm banks in the sky, a Dragon Heart's breath) hides when the vanilla Clouds setting is Off, as the Overworld's do. False: the End's stay (client side; no effect with Distant Horizons, which turns that setting Off by itself).")
+                .define("followCloudsSetting", false);
         DECK_SPACING = b.comment("Blocks between the storm's cells in a full storm (their number is the domain's area over this squared).").defineInRange("deckSpacing", 56.0, 24.0, 512.0);
         DECK_MAX_CELLS = b.comment("Most storm cells over one domain (only those near you are worked out each time).").defineInRange("deckMaxCells", 80000, 0, 400000);
         DECK_CYCLE = b.comment("Ticks a storm cell takes to drift from the domain's rim to its centre (renamed from deckCycle when it slowed down).").defineInRange("deckDriftTicks", 72000, 200, 480000);
@@ -851,7 +855,7 @@ public final class EndOverhaulConfig {
         DECK_WALL_RISE = b.comment("How much taller than its true height the far wall stands where it is pulled in from past the drawing distance: 0 true height, 1 as tall on screen as at the deck's edge (client).").defineInRange("deckWallTowering", 0.45, 0.0, 1.0);
         DECK_WALL_FLASH = b.comment("Chance every two seconds that a patch of the far wall lights from inside, in the strongest storm (0: never; client).").defineInRange("deckWallFlashChance", 0.12, 0.0, 1.0);
         DECK_WALL_HAZE = b.comment("How far the farthest part of the wall fades toward the sky's colour (0: not at all; client).").defineInRange("deckWallHaze", 0.35, 0.0, 1.0);
-        STORM_FOG_EASE = b.comment("Seconds the storm's fog takes to settle as you move in or out of it (eased every frame).").defineInRange("stormFogEaseSeconds", 1.5, 0.0, 30.0);
+        STORM_FOG_EASE = b.comment("Seconds the fog inside a storm's clouds takes to settle as you move in or out of it (eased every frame).").defineInRange("stormFogEaseSeconds", 1.5, 0.0, 30.0);
         DECK_FOG = b.comment("How far you can see inside the storm's deck in the strongest storm, blocks (0: no haze inside it).").defineInRange("deckFogDistance", 96, 0, 1024);
         b.pop();
 
@@ -893,14 +897,14 @@ public final class EndOverhaulConfig {
         STORM_CLOUDS_MAX = b.comment("Most breath-storm clouds.").defineInRange("breathStormCloudsMax", 40, 0, 256);
         STORM_DURATION = b.comment("Ticks the breath storm's clouds hang.").defineInRange("breathStormDuration", 6000, 200, 72000);
         STORM_SPREAD = b.comment("The breath storm's clouds settle this far around the perch.").defineInRange("breathStormSpread", 32, 4, 96);
-        STORM_FOG = b.comment("While the breath storm hangs, players inside it see a thick violet fog (only there, only then). On a client, false",
-                "hides the fog for that player even where the server sends it.").define("breathStormFog", true);
-        STORM_FOG_DISTANCE = b.comment("How far you can see in a young domain's breath storm (blocks).").defineInRange("breathStormFogDistance", 48, 8, 512);
-        STORM_FOG_PER_DAY = b.comment("Blocks less visibility per in-game day the domain lived: older domains collapse harder.")
-                .defineInRange("breathStormFogPerDay", 2.0, 0.0, 64.0);
-        STORM_FOG_MIN = b.comment("The thickest the storm's fog gets (blocks of visibility).").defineInRange("breathStormFogMin", 16, 4, 512);
-        STORM_FOG_BAND = b.comment("The fog thins to nothing over this many blocks beyond the storm's spread.").defineInRange("breathStormFogBand", 24, 1, 256);
-        STORM_FOG_FADE = b.comment("Ticks the fog takes to gather at the storm's start and to clear at its end.").defineInRange("breathStormFogFade", 200, 1, 6000);
+        STORM_MIST = b.comment("When the breath storm falls, a low violet mist lies round the perch for a while. On a client, false hides it for that player",
+                "(its look: look.stormMist).").define("breathStormMist", true);
+        STORM_MIST_TICKS = b.comment("Ticks until the mist is gone (the breath clouds stay for breathStormDuration).").defineInRange("breathStormMistTicks", 1300, 20, 72000);
+        STORM_MIST_GATHER = b.comment("Ticks it takes to gather; from then on it only thins.").defineInRange("breathStormMistGather", 60, 1, 6000);
+        STORM_MIST_DEPTH = b.comment("How deep it lies when a young domain dies, blocks.").defineInRange("breathStormMistDepth", 2.5, 0.0, 32.0);
+        STORM_MIST_PER_DAY = b.comment("Blocks deeper for each in-game day the domain lived: older domains collapse harder.").defineInRange("breathStormMistDepthPerDay", 0.05, 0.0, 8.0);
+        STORM_MIST_MAX = b.comment("The deepest it lies, blocks.").defineInRange("breathStormMistDepthMax", 5.0, 0.0, 32.0);
+        STORM_MIST_BAND = b.comment("It thins to nothing over this many blocks beyond the storm's spread.").defineInRange("breathStormMistBand", 12, 1, 256);
         KILL_MEMBRANES = b.comment("Wing Membranes dropped by a kill.").defineInRange("wingMembranes", 2, 0, 16);
         VAULT_REACH = b.comment("A vault this close to a perch is that cluster's Eyrie Vault, sealed while its dragon lives.")
                 .defineInRange("vaultReach", 16, 4, 64);
@@ -963,7 +967,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("nakedEyeBrightness", 0.22, 0.0, 1.0);
         SKY_STAR_MERGE = b.comment("Every Rift Gate is one star. Gates within this many End blocks of each other (Overworld gates at x8) are one star, larger and brighter the more it holds (0: every gate its own star).")
                 .defineInRange("starMergeBlocks", 256.0, 0.0, 100000.0);
-        SKY_CONSTELLATION = b.comment("Constellation lines: one faint line per real pair of gates (each satellite to its own Eyrie), drawn when its two stars stand within this many End blocks of each other (0: no lines).")
+        SKY_CONSTELLATION = b.comment("Constellation lines: one faint line per real pair of gates, drawn when its two stars stand within this many End blocks of each other (0: no lines). A gate that leads to a Threshold Keeper's hall or a First's well has its line however far off that is.")
                 .defineInRange("constellationBlocks", 6000.0, 0.0, 1000000.0);
         SKY_STAR_GROWTH = b.comment("How much larger and brighter a star grows each time the number of gates it holds doubles.").defineInRange("starGrowth", 0.3, 0.0, 2.0);
         SKY_STAR_GROWTH_MAX = b.comment("A star stops growing past this many gates.").defineInRange("starGrowthMaxGates", 32, 1, 4096);
@@ -1006,7 +1010,13 @@ public final class EndOverhaulConfig {
         CITY_SHIP_LIFTS = b.comment("Chance the bridge an End Ship lies off, in a Domain City, ends in a gravity lift that carries you out to the ship.").defineInRange("shipLifts", 0.6, 0.0, 1.0);
         CITY_TOP_VAULT = b.comment("A Domain City's fat tower keeps its top vault in its top room: the best table and a guaranteed Void Enchantment, chained while its guards live.").define("topVault", true);
         CITY_ELYTRA_SPREAD = b.comment("How far the durability left varies either way, as a share of the average.").defineInRange("elytraSpread", 0.5, 0.0, 1.0);
-        CITY_GUARD_RADIUS = b.comment("A Domain City's Guarded Vault stays chained while a shulker lives this close to it (shellless ones count).").defineInRange("vaultGuardRadius", 12.0, 2.0, 48.0);
+        CITY_GUARD_RADIUS = b.comment("A Domain City's Guarded Vault stays chained while the shulkers that began this close to it live (shellless ones count).").defineInRange("vaultGuardRadius", 12.0, 2.0, 48.0);
+        CITY_GUARD_STRAY = b.comment("How many blocks past that a guard may slip or be led off and still count as there.").defineInRange("vaultGuardStray", 16.0, 0.0, 48.0);
+        CITY_GUARD_SHARE = b.comment("Its chains fall once this share of the guards it began with are gone (1: all of them, unless the next settings spare some).",
+                "Shulkers that drift in later don't count.").defineInRange("vaultGuardShare", 0.8, 0.0, 1.0);
+        CITY_GUARD_SPARE = b.comment("They also fall once no more than this many are left, if at least one is gone.").defineInRange("vaultGuardsSpared", 1, 0, 64);
+        CITY_GUARD_SPARE_MANY = b.comment("The same for a vault that began with vaultGuardsMany guards or more.").defineInRange("vaultGuardsSparedOfMany", 2, 0, 64);
+        CITY_GUARD_MANY = b.comment("From how many guards on that applies.").defineInRange("vaultGuardsMany", 6, 1, 256);
         CITY_RUBBLE = b.comment("Chance each open spot on a Decaying City floor holds Fragment Rubble, which breaks into the city's leftovers.").defineInRange("rubble", 0.01, 0.0, 1.0);
         CITY_RUNTIME_INTERVAL = b.comment("Ticks between checks for standing Domain Cities whose domain has been dead decayDays, near players (0 turns runtime decay off).").defineInRange("runtimeInterval", 200, 0, 72000);
         CITY_RUNTIME_CHUNKS = b.comment("Chunks of such a city decayed per check.").defineInRange("runtimeChunks", 2, 1, 64);
@@ -1416,7 +1426,7 @@ public final class EndOverhaulConfig {
         CUSTODIAN_SPEED = b.comment("Its walking speed (movement speed attribute) when nobody is watching it.").defineInRange("speed", 0.28, 0.0, 2.0);
         CUSTODIAN_WATCHED_SPEED = b.comment("Its speed while watched, as a share of its walking speed: the slow walk.").defineInRange("watchedSpeed", 0.35, 0.0, 1.0);
         CUSTODIAN_WATCH_RANGE = b.comment("Blocks within which a player's crosshair on it (with a clear line) counts as watching it.").defineInRange("watchRange", 32, 1, 128);
-        CUSTODIAN_SHUT_DAMAGE = b.comment("Share of damage it takes while its plates are shut (watched, Pinned, or healing); open after a blink it takes it all.").defineInRange("shutDamage", 0.3, 0.0, 1.0);
+        CUSTODIAN_SHUT_DAMAGE = b.comment("Share of damage it takes while its plates are shut (watched, Pinned, or waking); open after a blink it takes it all.").defineInRange("shutDamage", 0.3, 0.0, 1.0);
         CUSTODIAN_DAMAGE = b.comment("Damage of a hit from its slab arm.").defineInRange("attackDamage", 11.0, 0.0, 200.0);
         CUSTODIAN_KNOCKBACK = b.comment("How far its slab throws you back (its attack knockback attribute, capped at 5).").defineInRange("knockback", 1.4, 0.0, 5.0);
         CUSTODIAN_SWING = b.comment("Ticks its slab is raised before the blow lands, on whoever is still in reach.").defineInRange("swingWindup", 16, 0, 100);
@@ -1426,20 +1436,21 @@ public final class EndOverhaulConfig {
         CUSTODIAN_OPEN = b.comment("Ticks its plates stand open after it lands from a blink (it takes full damage), before they shut and it swings.").defineInRange("openTicks", 30, 1, 400);
         CUSTODIAN_BLINK_COOLDOWN = b.comment("Fewest ticks between two blinks.").defineInRange("blinkCooldownTicks", 60, 0, 1200);
         CUSTODIAN_BLINK_MIN = b.comment("It blinks only to a target at least this many blocks away; nearer, it walks.").defineInRange("blinkMinDistance", 3.5, 0.0, 32.0);
-        CUSTODIAN_HOME_RADIUS = b.comment("Blocks round the top vault, across, that are its floors.").defineInRange("homeRadius", 11, 2, 64);
-        CUSTODIAN_HOME_BELOW = b.comment("Blocks below the top vault that are still its floors (the tower's upper floors).").defineInRange("homeBelow", 14, 0, 128);
-        CUSTODIAN_HOME_ABOVE = b.comment("Blocks above the top vault that are still its floors.").defineInRange("homeAbove", 8, 0, 64);
-        CUSTODIAN_TOWER_DEPTH = b.comment("Blocks below the top vault that are its tower: opening anything there angers it.").defineInRange("towerDepth", 48, 0, 256);
-        CUSTODIAN_LEASH = b.comment("Blocks past its floors it follows anyone before it lets them go and goes back (it never leaves the city).").defineInRange("leashMargin", 4, 0, 64);
-        CUSTODIAN_HEAL = b.comment("Health a second it heals while whoever hurts it is off its floors or out of its reach (its plates stay shut).").defineInRange("healPerSecond", 4.0, 0.0, 100.0);
-        CUSTODIAN_REACH_CHECK = b.comment("Ticks between its checks that it can still reach whoever is hurting it.").defineInRange("reachCheckTicks", 20, 1, 400);
+        CUSTODIAN_HOME_RADIUS = b.comment("Farthest its room is taken to reach from the top vault, across: its room is what can be walked to from the vault without going through a wall or a door.").defineInRange("homeRadius", 11, 2, 64);
+        CUSTODIAN_HOME_ABOVE = b.comment("Farthest its room is taken to reach above the top vault (less where a ceiling is in the way).").defineInRange("homeAbove", 8, 0, 64);
+        CUSTODIAN_TOWER_DEPTH = b.comment("Blocks below its room that it follows one down who struck it from there.").defineInRange("towerDepth", 48, 0, 256);
+        CUSTODIAN_LEASH = b.comment("Blocks past its room it follows anyone before it lets them go and goes back.").defineInRange("leashMargin", 4, 0, 64);
+        CUSTODIAN_HEAL = b.comment("Health a second it mends once it has been left alone.").defineInRange("healPerSecond", 4.0, 0.0, 100.0);
+        CUSTODIAN_HEAL_AFTER = b.comment("Ticks nobody may have struck it, faced it or stood in its room before it mends, and stands as if asleep again. In a fight it never heals.").defineInRange("healAfterTicks", 200, 0, 72000);
+        CUSTODIAN_WAKE = b.comment("Ticks it takes to wake, for all to see, before it does anything to whoever came into its room, struck it or tried its vault.").defineInRange("wakeTicks", 32, 0, 200);
+        CUSTODIAN_PLATES = b.comment("Ticks the plates that fell off it lie about (0: none are left).").defineInRange("plateTicks", 1200, 0, 72000);
         CUSTODIAN_CHECK = b.comment("Ticks between its slower checks: Endermen on its floor, and how far its city's decay has come.").defineInRange("checkTicks", 20, 1, 1200);
         CUSTODIAN_TEND = b.comment("Ticks between its stops on its round (the top vault, a window, fallen purpur put back).").defineInRange("roundTicks", 240, 20, 12000);
         CUSTODIAN_TEND_VOLUME = b.comment("How loud it is as it presses a piece back into a wall: heard 16 blocks off at 1, 32 at 2 (0: silent).").defineInRange("tendVolume", 2.0, 0.0, 8.0);
         CUSTODIAN_XP = b.comment("XP it drops. It drops nothing else.").defineInRange("xp", 40, 0, 10000);
         CUSTODIAN_ANY_WATCHER = b.comment("Whether any player's crosshair keeps its plates shut (the old rule: in a group it almost never opens). Off: only the player it",
                 "is after holds it shut by watching, so one player can bait a blink while another strikes its open plates.").define("anyWatcherShuts", false);
-        CUSTODIAN_PER_FIGHTER = b.comment("Co-op: its health is multiplied by 1 + this x (players - 1), counting the players on its floors when it turns on someone",
+        CUSTODIAN_PER_FIGHTER = b.comment("Co-op: its health is multiplied by 1 + this x (players - 1), counting the players in its room when it turns on someone",
                 "and anyone who hurts it later (it keeps its share of health; the count resets only once it is whole again with nobody to keep). 0: no scaling.")
                 .defineInRange("healthPerFighter", 0.5, 0.0, 4.0);
         CUSTODIAN_MAX_FIGHTERS = b.comment("Most players its co-op health counts.").defineInRange("maxFighters", 4, 1, 32);
@@ -2882,6 +2893,7 @@ public final class EndOverhaulConfig {
     public static int domeBottom() { return safe(DOME_BOTTOM, 0); }
     public static int domeCurve() { return safe(DOME_CURVE, 48); }
     public static boolean deck() { return safeB(DECK, true); }
+    public static boolean followCloudsSetting() { return safeB(FOLLOW_CLOUDS, false); }
     public static boolean deckCachedMesh() { return safeB(DECK_CACHED_MESH, true); }
     public static boolean deckTimingLog() { return safeB(DECK_TIMING_LOG, false); }
     public static double packDeepHush() { return safeD(PACK_DEEP_HUSH, 0.9); }
@@ -2919,12 +2931,13 @@ public final class EndOverhaulConfig {
     public static int dragonReplantReach() { return safe(DRAGON_REPLANT_REACH, 32); }
     public static int dragonReplantInterval() { return safe(DRAGON_REPLANT_INTERVAL, 2400); }
     public static int dragonReplantRetry() { return safe(DRAGON_REPLANT_RETRY, 200); }
-    public static boolean breathStormFog() { return safeB(STORM_FOG, true); }
-    public static int breathStormFogDistance() { return safe(STORM_FOG_DISTANCE, 48); }
-    public static double breathStormFogPerDay() { return safeD(STORM_FOG_PER_DAY, 2.0); }
-    public static int breathStormFogMin() { return safe(STORM_FOG_MIN, 16); }
-    public static int breathStormFogBand() { return safe(STORM_FOG_BAND, 24); }
-    public static int breathStormFogFade() { return safe(STORM_FOG_FADE, 200); }
+    public static boolean breathStormMist() { return safeB(STORM_MIST, true); }
+    public static int breathStormMistTicks() { return safe(STORM_MIST_TICKS, 1300); }
+    public static int breathStormMistGather() { return safe(STORM_MIST_GATHER, 60); }
+    public static double breathStormMistDepth() { return safeD(STORM_MIST_DEPTH, 2.5); }
+    public static double breathStormMistPerDay() { return safeD(STORM_MIST_PER_DAY, 0.05); }
+    public static double breathStormMistMax() { return safeD(STORM_MIST_MAX, 5.0); }
+    public static int breathStormMistBand() { return safe(STORM_MIST_BAND, 12); }
     public static int cloudMean() { return safe(CLOUD_MEAN, 160); }
     public static int tideAmplitude() { return safe(TIDE_AMPLITUDE, 16); }
     public static int layerViewDistance() { return safe(LAYER_VIEW, 2048); }
@@ -3085,12 +3098,13 @@ public final class EndOverhaulConfig {
     public static int custodianBlinkCooldown() { return safe(CUSTODIAN_BLINK_COOLDOWN, 60); }
     public static double custodianBlinkMinDistance() { return safeD(CUSTODIAN_BLINK_MIN, 3.5); }
     public static int custodianHomeRadius() { return safe(CUSTODIAN_HOME_RADIUS, 11); }
-    public static int custodianHomeBelow() { return safe(CUSTODIAN_HOME_BELOW, 14); }
     public static int custodianHomeAbove() { return safe(CUSTODIAN_HOME_ABOVE, 8); }
     public static int custodianTowerDepth() { return safe(CUSTODIAN_TOWER_DEPTH, 48); }
     public static int custodianLeashMargin() { return safe(CUSTODIAN_LEASH, 4); }
     public static double custodianHealPerSecond() { return safeD(CUSTODIAN_HEAL, 4.0); }
-    public static int custodianReachCheckTicks() { return safe(CUSTODIAN_REACH_CHECK, 20); }
+    public static int custodianHealAfterTicks() { return safe(CUSTODIAN_HEAL_AFTER, 200); }
+    public static int custodianWakeTicks() { return safe(CUSTODIAN_WAKE, 32); }
+    public static int custodianPlateTicks() { return safe(CUSTODIAN_PLATES, 1200); }
     public static int custodianCheckTicks() { return safe(CUSTODIAN_CHECK, 20); }
     public static double custodianTendVolume() { return safeD(CUSTODIAN_TEND_VOLUME, 2.0); }
     public static int custodianRoundTicks() { return safe(CUSTODIAN_TEND, 240); }
@@ -3267,6 +3281,11 @@ public final class EndOverhaulConfig {
     public static int latticeHoldTicks() { return (int) Math.round(20 * safeD(LATTICE_HOLD, 2.0)); }
     public static double cityElytraSpread() { return safeD(CITY_ELYTRA_SPREAD, 0.5); }
     public static double cityRubble() { return safeD(CITY_RUBBLE, 0.01); }
+    /** When a Guarded Vault's chains fall. */
+    public static io.github.rowena151.endoverhaul.block.VaultGuards vaultGuards() {
+        return new io.github.rowena151.endoverhaul.block.VaultGuards(safeD(CITY_GUARD_SHARE, 0.8), safe(CITY_GUARD_SPARE, 1), safe(CITY_GUARD_SPARE_MANY, 2), safe(CITY_GUARD_MANY, 6));
+    }
+    public static double vaultGuardStray() { return safeD(CITY_GUARD_STRAY, 16.0); }
     public static double vaultGuardRadius() { return safeD(CITY_GUARD_RADIUS, 12.0); }
     public static int cityRuntimeInterval() { return safe(CITY_RUNTIME_INTERVAL, 200); }
     public static int cityRuntimeChunks() { return safe(CITY_RUNTIME_CHUNKS, 2); }

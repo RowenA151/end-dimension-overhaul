@@ -8,15 +8,12 @@ import io.github.rowena151.endoverhaul.registry.ModEnchanting;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.rift.RiftExtras;
 import io.github.rowena151.endoverhaul.structure.RiftCryptPiece;
-import io.github.rowena151.endoverhaul.structure.ThresholdLore;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -41,7 +38,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * Nothing generated is empty (structure audit 2026-12-19, ticket D): the Rift crypt's reliquary vault, the Threshold
  * Stronghold's barrel tables and survey books, and the Fragment recipe for the Drifting Ender Eye. The real stronghold's
- * barrels and lecterns are checked by the smoke test.
+ * barrels are checked by the smoke test.
  */
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
@@ -106,44 +103,7 @@ public final class StructureLootGameTests {
         List<ItemStack> survey = roll(level, "chests/threshold_survey", 60, false);
         h.assertTrue(survey.stream().anyMatch(s -> s.is(Items.COMPASS)), "no compass in 60 survey barrels");
         h.assertTrue(survey.stream().anyMatch(s -> s.is(Items.SPYGLASS)), "no spyglass in 60 survey barrels");
-        h.assertTrue(survey.stream().anyMatch(s -> s.is(Items.WRITTEN_BOOK)), "no survey book in 60 survey barrels");
-        com.google.gson.JsonObject lang;
-        try (var in = EndOverhaul.class.getResourceAsStream("/assets/endoverhaul/lang/en_us.json")) {
-            lang = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
-        } catch (Exception e) {
-            throw new IllegalStateException("no en_us.json", e);
-        }
-        for (int n = 0; n < ThresholdLore.volumes(); n++) {
-            ItemStack book = ThresholdLore.book(n);
-            var content = book.get(DataComponents.WRITTEN_BOOK_CONTENT);
-            h.assertTrue(content != null && !content.pages().isEmpty(), "survey book " + n + " has no pages");
-            for (var page : content.pages())
-                h.assertTrue(page.raw().getContents() instanceof TranslatableContents t
-                        && lang.has(t.getKey()), "survey book " + n + " has an untranslated page: " + page.raw());
-        }
-        h.succeed();
-    }
-
-    /** Change plan 2026-12-21: the ender chest's origin (survey volume 5) is a found note in End City vaults. */
-    @GameTest(template = "empty5", timeoutTicks = 200)
-    public static void cityVaultsHoldTheEnderChestNote(GameTestHelper h) {
-        for (String id : new String[] {"vault/end_city", "vault/decaying_city"}) {
-            var table = h.getLevel().getServer().reloadableRegistries().getLootTable(
-                    net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, EndOverhaul.id(id)));
-            boolean found = false;
-            for (int i = 0; i < 300 && !found; i++) {
-                var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(h.getLevel())
-                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(net.minecraft.core.BlockPos.ZERO)))
-                        .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.VAULT);
-                for (ItemStack s : table.getRandomItems(params)) {
-                    var c = s.get(DataComponents.WRITTEN_BOOK_CONTENT);
-                    if (c == null) continue;
-                    h.assertTrue("The First Ender Chest".equals(c.title().raw()), id + " gave the wrong survey book: " + c.title().raw());
-                    found = true;
-                }
-            }
-            h.assertTrue(found, id + " never gave the ender chest note in 300 rolls");
-        }
+        h.assertTrue(survey.stream().noneMatch(s -> s.is(Items.WRITTEN_BOOK)), "a book with text in a survey barrel");
         h.succeed();
     }
 

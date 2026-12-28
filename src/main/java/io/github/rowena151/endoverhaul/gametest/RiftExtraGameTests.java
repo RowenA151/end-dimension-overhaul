@@ -107,6 +107,8 @@ public final class RiftExtraGameTests {
             long id0 = SkyGraph.halfId(pair, 0), id1 = SkyGraph.halfId(pair, 1);
             h.assertTrue(stars.stream().anyMatch(s -> s.node().id() == id0) && stars.stream().anyMatch(s -> s.node().id() == id1),
                     "the extra gate's halves are not stars");
+            for (var s : stars) if (s.node().id() == id0 || s.node().id() == id1)
+                h.assertTrue(s.node().partner() == (s.node().id() == id0 ? id1 : id0), "the star of half " + (s.node().id() == id0 ? 0 : 1) + " does not know its other end");
             // The network's own lights leave it to the extra gates' source: no star twice.
             h.assertTrue(io.github.rowena151.endoverhaul.sky.SkySync.placed(level.getServer()).stream().filter(s -> s.node().id() == id0).count() == 1,
                     "an extra gate shows twice in the sky");

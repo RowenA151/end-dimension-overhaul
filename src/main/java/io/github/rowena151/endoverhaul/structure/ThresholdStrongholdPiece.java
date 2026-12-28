@@ -383,10 +383,10 @@ public class ThresholdStrongholdPiece extends RuinBuild {
                 }
                 set(x + (x == 4 ? 1 : -1), 4, z, slab(Blocks.STONE_BRICK_SLAB, true));
             }
-        // The middle: a reading table of planks and a lectern, the pillagers' interest; a chandelier over it.
-        for (int x = 9; x <= 13; x++) if (x != 11) set(x, 1, 26, Blocks.SPRUCE_SLAB.defaultBlockState()
+        // The middle: a long reading table of planks, candles burnt down on it, the pillagers' interest; a chandelier over it.
+        for (int x = 9; x <= 13; x++) set(x, 1, 26, Blocks.SPRUCE_SLAB.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP));
-        lectern(11, 1, 26, Direction.NORTH, 1);
+        set(11, 2, 26, candles(3));
         set(9, 1, 25, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.SOUTH));
         set(13, 1, 27, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.NORTH));
         fill(11, 5, 26, 11, 6, 26, CHAIN);
@@ -596,15 +596,18 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         mural(33, 5, 24, Direction.EAST, 2, 5, 3);
         for (int x = 26; x <= 30; x++) set(x, 1, 29, Blocks.SPRUCE_SLAB.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP));
-        // When deep, the lectern stands aside from where the map room's ceiling came down ({@link #decay}), so the book survives.
-        lectern(deep ? 25 : 28, 1, 23, Direction.SOUTH, 2);
+        // A writing stand and its chair. When deep they are aside from where the map room's ceiling came down ({@link #decay}).
+        int stand = deep ? 25 : 28;
+        set(stand, 1, 23, Blocks.SPRUCE_FENCE.defaultBlockState());
+        set(stand, 2, 23, Blocks.SPRUCE_PRESSURE_PLATE.defaultBlockState());
+        set(stand, 1, 22, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.NORTH));
         fill(28, 5, 26, 28, 5, 26, CHAIN);
         lantern(28, 4, 26);
         if (!deep) {
             set(25, 1, 22, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
             set(31, 1, 22, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
         }
-        // The survey's own barrels: paper and maps, now and then a compass, a spyglass or a survey book (deep ones too).
+        // The survey's own barrels: paper and maps, now and then a compass or a spyglass (deep ones too).
         for (int x : new int[] {24, 32}) barrel(x, 1, 30, io.github.rowena151.endoverhaul.config.StructureLootConfig.strongholdSurvey());
         if (!deep) {
             illagerBanner(28, 3, 30, Direction.NORTH);
@@ -615,23 +618,17 @@ public class ThresholdStrongholdPiece extends RuinBuild {
         cobwebs(24, 22, 32, 30, 5, 0.06 * webs());
     }
 
+    /** Candles on a table: lit where the pillagers keep the place, burnt out when deep. */
+    private BlockState candles(int count) {
+        return Blocks.CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, count)
+                .setValue(net.minecraft.world.level.block.CandleBlock.LIT, !deep);
+    }
+
     /** A barrel rolling {@code table} when opened (none: an empty barrel). Sets only the table and seed: thread safe. */
     private void barrel(int x, int y, int z, ResourceKey<LootTable> table) {
         set(x, y, z, Blocks.BARREL.defaultBlockState());
         if (table != null && inClip(x, y, z))
             net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ at(x, y, z).asLong()), at(x, y, z), table);
-    }
-
-    /**
-     * A lectern holding one of the builders' survey books ({@link ThresholdLore}) at {@code structureLoot.lecternBookChance};
-     * which one is picked from the stronghold's seed, offset by {@code salt} so its two lecterns tend to differ.
-     */
-    private void lectern(int x, int y, int z, Direction facing, int salt) {
-        BlockState lectern = Blocks.LECTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LecternBlock.FACING, facing);
-        boolean book = rand(300 + salt) < io.github.rowena151.endoverhaul.config.StructureLootConfig.lecternBookChance();
-        set(x, y, z, book ? lectern.setValue(net.minecraft.world.level.block.LecternBlock.HAS_BOOK, true) : lectern);
-        if (book && inClip(x, y, z) && level().getBlockEntity(at(x, y, z)) instanceof net.minecraft.world.level.block.entity.LecternBlockEntity l)
-            l.setBook(ThresholdLore.book((int) (rand(310) * ThresholdLore.volumes()) + salt));
     }
 
     /** The cells, east of the storeroom: an aisle, three barred cells; the pillagers keep an allay in one. */

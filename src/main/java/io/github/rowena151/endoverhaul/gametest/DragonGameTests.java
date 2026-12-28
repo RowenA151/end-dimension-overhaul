@@ -368,39 +368,33 @@ public final class DragonGameTests {
         h.succeed();
     }
 
-    /**
-     * The breath storm's fog: thicker for older domains, only inside the storm, gathering and clearing with it, and
-     * gone as soon as the storm's clouds are.
-     */
+    /** The mist a breath storm leaves: deeper for older domains, over in about a minute while the clouds stay, and gone with them if they go first. */
     @GameTest(template = "empty5")
-    public static void theStormFogStaysInTheStorm(GameTestHelper h) {
+    public static void theStormsMistIsShortAndGoesWithItsClouds(GameTestHelper h) {
         var level = h.getLevel();
         BlockPos at = h.absolutePos(new BlockPos(2, 1, 2));
-        var young = io.github.rowena151.endoverhaul.domain.BreathStormFog.begin(level, at, 0);
-        h.assertTrue(young != null && io.github.rowena151.endoverhaul.domain.BreathStormFog.active(level).contains(young), "no storm fog recorded");
-        var old = io.github.rowena151.endoverhaul.domain.BreathStormFog.begin(level, at, 400);
-        h.assertTrue(old.far() < young.far(), "an old domain's fog (" + old.far() + ") is not thicker than a young one's (" + young.far() + ")");
-        h.assertFalse(io.github.rowena151.endoverhaul.domain.BreathStormFog.active(level).contains(young), "the same storm counted twice");
-        long mid = old.start() + old.duration() / 2;
-        h.assertTrue(old.strength(at.getX(), at.getY() + 2, at.getZ(), mid) == 1.0F, "no full fog at the storm's heart");
-        h.assertTrue(old.strength(at.getX(), at.getY() + 2, at.getZ(), old.start()) == 0.0F, "the fog did not ease in");
-        h.assertTrue(old.strength(at.getX(), at.getY() + 2, at.getZ(), old.start() + old.duration()) == 0.0F, "the fog outlasted the storm");
-        h.assertTrue(old.strength(at.getX() + 200, at.getY(), at.getZ(), mid) == 0.0F, "fog 200 blocks from the storm");
-        // the fog is the clouds': it lasts while they hang and goes when they are gone. The clouds settle on ground
+        var young = io.github.rowena151.endoverhaul.domain.BreathStormMist.begin(level, at, 0);
+        h.assertTrue(young != null && io.github.rowena151.endoverhaul.domain.BreathStormMist.active(level).contains(young), "no mist recorded");
+        var old = io.github.rowena151.endoverhaul.domain.BreathStormMist.begin(level, at, 400);
+        h.assertTrue(old.depth() > young.depth(), "an old domain's mist (" + old.depth() + ") is not deeper than a young one's (" + young.depth() + ")");
+        h.assertFalse(io.github.rowena151.endoverhaul.domain.BreathStormMist.active(level).contains(young), "the same storm counted twice");
+        h.assertTrue(old.duration() <= 1600 && old.duration() < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathStormDuration(),
+                "the mist lies " + old.duration() + " ticks, not about a minute");
+        // it is the clouds': it goes when they are gone. The clouds settle on ground
         // above the world's floor (the superflat ground is too low to count), so the test lays its own and keeps the
         // storm on it: spread over the configured 32 blocks they landed only by luck, on a neighbouring test's blocks.
         // (a block up: the clouds keep off ground within 5 of the bottom of the world, as over the void)
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.END_STONE);
         int made = io.github.rowena151.endoverhaul.domain.Breath.storm(level, at, 4, 6000, 2);
         h.assertTrue(made > 0, "no storm clouds settled");
-        io.github.rowena151.endoverhaul.domain.BreathStormFog.checkClouds(level);
-        h.assertTrue(io.github.rowena151.endoverhaul.domain.BreathStormFog.active(level).contains(old), "the fog cleared while its clouds hung");
+        io.github.rowena151.endoverhaul.domain.BreathStormMist.checkClouds(level);
+        h.assertTrue(io.github.rowena151.endoverhaul.domain.BreathStormMist.active(level).contains(old), "the mist went while its clouds hung");
         // as far round as checkClouds looks
         int spread = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathStormSpread() + 3;
         level.getEntitiesOfClass(net.minecraft.world.entity.AreaEffectCloud.class, new net.minecraft.world.phys.AABB(at).inflate(spread, 64, spread),
                 c -> c.getTags().contains(io.github.rowena151.endoverhaul.domain.Breath.STORM_TAG)).forEach(net.minecraft.world.entity.Entity::discard);
-        io.github.rowena151.endoverhaul.domain.BreathStormFog.checkClouds(level);
-        h.assertFalse(io.github.rowena151.endoverhaul.domain.BreathStormFog.active(level).contains(old), "the fog outlasted its clouds");
+        io.github.rowena151.endoverhaul.domain.BreathStormMist.checkClouds(level);
+        h.assertFalse(io.github.rowena151.endoverhaul.domain.BreathStormMist.active(level).contains(old), "the mist outlasted its clouds");
         h.succeed();
     }
 

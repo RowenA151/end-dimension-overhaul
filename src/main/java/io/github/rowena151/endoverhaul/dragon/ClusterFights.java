@@ -543,7 +543,7 @@ public final class ClusterFights {
             return false;
         }
         for (EndCrystal x : placed) x.discard();
-        io.github.rowena151.endoverhaul.domain.BreathStormFog.end(end, floor); // the risen dragon draws its storm back in
+        io.github.rowena151.endoverhaul.domain.BreathStormMist.end(end, floor); // the risen dragon draws its storm back in
         for (BlockPos top : tops) {
             BlockPos at = top.above();
             if (!end.getBlockState(at).isAir() && !end.getBlockState(at).is(Blocks.FIRE)) continue;

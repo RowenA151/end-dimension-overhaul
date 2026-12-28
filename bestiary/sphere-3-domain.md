@@ -134,6 +134,7 @@ _New entity on the vanilla model · Boss · **Core**_ — One per cluster. An en
 
 **Behaviours**
 - Patrol and perch cycle over the Eyrie and its satellites.
+- In a fight it lands on open ground near a fighter between its runs of attacks, often once its towers are down, and strikes back there: jaws ahead, tail behind, wings to its sides.
 - Replants broken Chain Posts slowly.
 - Roars when a player deploys elytra inside the domain.
 - On death: domain clears, every Eyrie link unlocks in sequence, gateways do not spawn.
