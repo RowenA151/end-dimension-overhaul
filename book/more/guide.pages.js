@@ -136,9 +136,9 @@ const REEL = {
   folk_city: ['/_blob/b2905cc6037f416fc257b588d5c91e03', '/_blob/5fdf41872f64ac2625cfa86947d6dd39'],
   folk_deep: ['/_blob/ae550292f40508d0e2761b9efb9750cd', '/_blob/d24668ff627cc7edea46dc2bd26ccf5d'],
   folk_dodge: ['/_blob/d7c7cbc97549e46b89816b646049b442', '/_blob/69009bb01ea22e37a026144871494227'],
-  boss_crab: ['/_blob/c462e5046958d2719380bf239b696ae5', '/_blob/d836c7745550a00f148f22839456bef1'],
-  boss_gathered: ['/_blob/8da62c0354bf42209e15d86a68470098', '/_blob/a288a03b1a4b6ecfad4b3c1d94f1077d'],
-  boss_wyrm: ['/_blob/fd5afdbdb07082172da83d1a77b397f0', '/_blob/697edc383612078d10770685be5088ab'],
+  boss_crab: ['/_blob/63ee6a9e4accac926987301e747f5d02', '/_blob/d836c7745550a00f148f22839456bef1'],
+  boss_gathered: ['/_blob/998a8c11741f09687b1269682447cebd', '/_blob/a288a03b1a4b6ecfad4b3c1d94f1077d'],
+  boss_wyrm: ['/_blob/6430b92661a6b069aa86b3a698c0b4e9', '/_blob/697edc383612078d10770685be5088ab'],
   hearts: ['/_blob/b4f71122d5b05bfe498d8561fb2b3a7b', '/_blob/f07adb8c98c303c4d7bf20315c8418a3'],
 };
 // short films of what creatures do by themselves, at the foot of their pages; one film shows several of them
