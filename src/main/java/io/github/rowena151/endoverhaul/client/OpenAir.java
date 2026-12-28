@@ -81,10 +81,10 @@ public final class OpenAir {
         BlockPos at = BlockPos.containing(px, py, pz);
         double wind = Math.toRadians(OpenLandConfig.windDegrees()), wx = Math.cos(wind), wz = Math.sin(wind);
         double here = WindLift.exposure(level, at), gust = here <= 0 ? 0 : here * gust(level, px, pz);
-        // out of the wind under rock: a cave or an island's lee side is still
-        if (gust > 0 && py < SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) - 24) gust *= 0.25;
+        // out of the wind under rock: a cave or an island's lee side is still, and one closed over silent
+        if (gust > 0 && py < SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) - 24) gust *= 0.25 * WeatherSounds.open();
         blowing += (float) (gust - blowing) * 0.04F;
-        howling += (float) ((level.getBiome(at).is(RIBBONS) ? 0 : gust) - howling) * 0.04F;
+        howling += (float) ((level.getBiome(at).is(RIBBONS) ? 0 : gust * WeatherSounds.share()) - howling) * 0.04F;
         if (howling > 0.03F && level.getGameTime() % 20 == 0 && OpenLandConfig.gustVolume() > 0 && (howl == null || howl.isStopped() || !mc.getSoundManager().isActive(howl))) {
             howl = new Howl();
             mc.getSoundManager().play(howl);
