@@ -42,6 +42,10 @@ public final class WeatherSounds {
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.isPaused()) return;
+        if (mc.level.dimension() == Level.END) { // also with these sounds switched off: the wind (OpenAir) goes by it
+            if (mc.level.getGameTime() % 10 == 0) openNow = openness(mc.level, mc.player.blockPosition());
+            open += Mth.clamp(openNow - open, -0.05F, 0.05F);
+        }
         boolean on = EndOverhaulConfig.weatherSounds() && mc.level.dimension() == Level.END;
         float storm = on ? WeatherClient.factor(WeatherKind.DRAGON_STORM) : 0;
         // (Re)start the bed if there is none, or if the engine dropped it; a second's wait between tries.
@@ -54,8 +58,6 @@ public final class WeatherSounds {
             hushHeard = false;
             return;
         }
-        if (mc.level.getGameTime() % 10 == 0) openNow = openness(mc.level, mc.player.blockPosition());
-        open += Mth.clamp(openNow - open, -0.05F, 0.05F);
         RandomSource r = mc.level.random;
         if (r.nextDouble() < EndOverhaulConfig.stormRumbleChance() * storm) play(ModSounds.WEATHER_STORM_RUMBLE.get(), storm * share(), r);
         float ember = WeatherClient.factor(WeatherKind.EMBER_FALL) * open;
