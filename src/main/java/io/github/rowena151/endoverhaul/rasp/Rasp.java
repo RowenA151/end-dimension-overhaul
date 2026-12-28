@@ -1135,6 +1135,13 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         }
     }
 
+    /** Its box is a third of its length: by that it would go out at 35 blocks. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        double far = io.github.rowena151.endoverhaul.config.SkyLifeConfig.raspSeenFrom() * getViewScale();
+        return distance < far * far;
+    }
+
     @Override
     public boolean removeWhenFarAway(double d) {
         return d > 128 * 128 && friend() == null && !hasCustomName();

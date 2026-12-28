@@ -1246,6 +1246,13 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         return hatchling || super.requiresCustomPersistence();
     }
 
+    /** Its box is its shoulders' only: by that it would go out, six blocks long, at 96 blocks in a clear sky. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        double far = io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSeenFrom() * getViewScale();
+        return distance < far * far;
+    }
+
     /**
      * In the sky only once it is far off: vanilla's chance to go from 32 blocks on would take it out of clear air before a player's
      * eyes. Over the ground that chance stays: {@link WyrmSpawner} counts those near by only, and they would pile up.

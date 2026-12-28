@@ -198,6 +198,7 @@ public final class SkyShapes {
             if (t > (c.main() ? 0.72 : 0.2) && t < 0.85 && SkyLayout.unit(bh) < 0.012) {
                 sink.set(x, top + 1, z, Mat.END_STONE);
                 if (SkyLayout.unit(SkyLayout.mix(bh + 1)) < 0.35) sink.set(x, top + 2, z, Mat.END_STONE);
+                return; // no Stormglass in the same spot: a boulder's upper half would hang on its tip
             }
             // Stormglass on the windward rim: small clusters, 1-3 tall
             if (t > 0.7 && t < 0.9) {
