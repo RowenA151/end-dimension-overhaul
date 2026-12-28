@@ -568,13 +568,6 @@ function postModel(){
   g.userData.anim(0);
   return g;
 }
-// A Dimensional Tear: three tear blocks standing a block above the ground (none spawn since 2026-12-25), with portal motes.
-function tearModel(){
-  const g = new TH.Group(), ms = [1.5,2.5,3.5].map(y => blk(g, 'dimensional_tear', 0, y, 0, {ry:Math.PI/2}));
-  const fx = pfx(g, 'portal', {n:18, r:1.1, size:.16, seed:9}); fx.position.y = 2.5; fx.scale.set(.4,1.6,1);
-  g.userData.anim = t => { fx.rotation.y = t*.3; fx.userData.parts.forEach((p,i) => { p.position.y = ((p.userData.v.y + t*.25 + i*.13) % 1.1) - .55; }); };
-  return g;
-}
 // A First's Void Well: the rim of end stone bricks (cracked, mossy, plain end stone), void well blocks inside, the Well
 // Heart in the middle, as FirstWellPiece lays it (the heart beats).
 function wellHeartModel(){
@@ -663,7 +656,7 @@ const BEASTS = {
   wild:['Ragwing', () => { const g = mobG('wild-dragon', {clip:'perch_idle'}); g.scale.setScalar(.6); return g; }],
   young:['Eyas', () => { const g = mobG('young-dragon', {clip:'perch_idle'}); g.scale.setScalar(.25); return g; }], keeper:['Threshold Keeper', keeperModel], shellward:['Shellward', shellwardModel], chainbound:['Chainbound Crawler', chainboundModel],
   scutter:['Scutter', scutterModel], moth:['Chorus Moth', mothModel], shardmole:['Shardmole', shardmoleModel],
-  post:['Chain Post', postModel], tear:['Dimensional Tear', tearModel], wellheart:['Well Heart', wellHeartModel], coral:['Coral and Chorus', coralModel],
+  post:['Chain Post', postModel], wellheart:['Well Heart', wellHeartModel], coral:['Coral and Chorus', coralModel],
   tearfrog:['Tear Frog', () => tearFrogModel()], tearcube:['Tear Cube', () => tearCubeModel(1)], crawlerseam:['Seam Crawler', seamCrawlerModel], vaulter:['Vaulter', vaulterModel], puffwisp:['Puffwisp', puffwispModel], custodian:['The Custodian', custodianModel], onlooker:['The Onlooker', onlookerModel], lith:['The Lith', () => lithModel()], cagedbrewer:['Caged End Brewer', cagedBrewer], ingestor:['The Ingestor', ingestorModel]
 };
 // an item with a real model (items3d.js: our 3D item pack), its 16-pixel cube centred on the origin; s: the size of a pixel, as for itemModel
@@ -1157,7 +1150,7 @@ window.WORLD = {thumb,
   }
 };
 // The scene kit for extension files in more/: they add scenes to WK.SC (and creatures to WK.BEASTS); boot.js mounts.
-window.WK = {NEED:{}, relight, gl2:R.capabilities.isWebGL2, side3:R.capabilities.isWebGL2 ? R.getContext().getParameter(R.getContext().MAX_3D_TEXTURE_SIZE) : 0, burstKind, isBlk, bcol, btex, bcanvas, bgeo, blk, tiledBox, pfx, TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, tearModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild, mobG, mobsReady, scutterModel, mothModel, shardmoleModel, ingestorModel, chainboundModel, shellwardModel, puffwispModel};
+window.WK = {NEED:{}, relight, gl2:R.capabilities.isWebGL2, side3:R.capabilities.isWebGL2 ? R.getContext().getParameter(R.getContext().MAX_3D_TEXTURE_SIZE) : 0, burstKind, isBlk, bcol, btex, bcanvas, bgeo, blk, tiledBox, pfx, TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild, mobG, mobsReady, scutterModel, mothModel, shardmoleModel, ingestorModel, chainboundModel, shellwardModel, puffwispModel};
 Object.assign(window.WK, {CVB, chorusGrow, pithTree, wellTop, voidWell, tearSea});
 document.documentElement.classList.add('w3d');
 }

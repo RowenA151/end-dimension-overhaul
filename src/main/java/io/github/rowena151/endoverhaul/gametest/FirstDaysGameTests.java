@@ -242,7 +242,7 @@ public class FirstDaysGameTests {
         p.moveTo(far.x, far.y, far.z);
         Vec3 at = h.absoluteVec(new Vec3(14.5, 2.2, 13.5));
         var item = new net.minecraft.world.entity.item.ItemEntity(h.getLevel(), at.x, at.y, at.z,
-                new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModCoral.BLEACHED_DOMAIN_CORAL_ITEM.get()));
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHER_STAR));
         item.setDeltaMovement(Vec3.ZERO);
         item.setThrower(p);
         h.getLevel().addFreshEntity(item);

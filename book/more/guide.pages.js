@@ -39,13 +39,13 @@ Weather rolls through as well. A Dragon Storm’s wind always blows toward the E
 
 When the dragon dies, the domain fades over days. A Dragon Heart set down shelters what is near it.`,
   dragon_fight:`Watch the dragon, not the floor. Its lines blaze as it gathers a blow. Cyan is breath, and breath burns.`,
-  the_first:`They lived in the End before anyone, and they live there without houses. A few of them stay round each Void Well in the Wastes, far from living dragons. They don’t trade, but they answer what you throw into the well.
+  the_first:`They lived in the End before anyone, and they live there without houses. A few of them stay round each Void Well in the Wastes, far from living dragons. Give to their well and something comes back.
 
-They remember you. Gifts over a few days make you a friend: they bow, and answer kinder. Strike one and they turn their backs, until gifts or a few days win them over.
+They remember you. Give for a few days and they bow to you as a friend. Strike one and they turn their backs, until gifts or a few days win them over. It changes how they greet you, never what the well gives.
 
-Each day the Wellkeeper holds up what the well asks for. Hand over the full count for a reward, once a day at each well.
+Each day the Wellkeeper holds up what the well asks for. Throw the full count in for a reward, once a day at each well.
 
-They work, then stand a vigil round the well, then rest. The vigil is the best time to bring something.`,
+They work, then stand a vigil round the well, then rest. The well answers at any hour, as long as one of them is near.`,
   cities_and_vaults:`There are no chests out here. Vaults hold the loot, once for each player, End Brewers do the brewing and Ender Relays store your things.
 
 A Domain City stands whole while its dragon lives, with shulkers, chained vaults and a ship. After the dragon dies it becomes a Decaying City, like the ones that lie broken in the Wastes: easier to rob, and poorer company.
@@ -379,7 +379,7 @@ const CH = [
 ['first', 'The First', () => [
   one("the_first", {title:'Who the First are', reel:['pl_well', 'At a well, with the First who keep it', 'well-near', 'A well and the First who keep it'], who:['The First','The Hollow','Void Mote','Aberrant Enderman','The Peeled']}),
   {title:'Six roles at a well', html:window.BOOK.pages.find(p => p.title === 'Six roles at a well').html},
-  filmed('fi-well', 'At the well', `<p>Stand by a well while one of the First is near, and throw something in. If they want it, the well answers. What they don’t want floats back to you.</p><p>They like a goat horn, a note block tuned to F♯, and a jukebox, best of all with the disc Lattice. Music only tilts the odds of the rarer answer.</p>`),
+  filmed('fi-well', 'At the well', `<p>Stand by a well while one of the First is near, and throw something in. If they want it, the well answers. What they don’t want floats back to you.</p><p>They turn to a goat horn, a note block and a jukebox, and flicker back from a harsh horn or a sour note. It is only for company: music never changes what the well gives.</p>`),
   page('What to throw in', `${tb(['Give','Usually','Sometimes'],[
     ['Nether Star','Three First Liquid','End Respawn Anchor'],['Hoard Crystal','Three First Liquid','Sealed First Liquid'],['End Crystal','First Liquid','Sealed First Liquid'],['Ancient Debris','First Liquid','Drifting Ender Eye'],['Heart of the Sea','Sealed First Liquid','Drifting Ender Eye'],['Netherite','Architectural Fragment','Drifting Ender Eye'],['Wither Skeleton Skull','Architectural Fragment','First Liquid'],['Dragon Scale','Architectural Fragment','First Trinket'],['Shelf Crystal Cluster','Bottled Void Mote','Drifting Ender Eye'],['Eye of Ender','Nothing','Drifting Ender Eye'],['Bottle o’ Enchanting','Nothing','First Liquid']])}<p>An <b>Echo Shard</b> is what is left of one of them. They stop, mourn, and give it back. Bleached coral pleases them for half a day. Living coral or a Breathbloom makes them recoil.</p>`),
   filmed('fi-drain', 'Draining a well', `<p>One glass bottle takes the whole well, and it needs a day to fill again. The First gather round and put back what they carry. Until then the cloud over the well holds two bottles for you, and gathers another every half day.</p><p>They forget one draining for every three days you leave the well alone. From the fourth they still remember, each one costs the well a First for good.</p>`),

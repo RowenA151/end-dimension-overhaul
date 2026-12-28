@@ -132,15 +132,9 @@ public class WellHeartBlockEntity extends BlockEntity {
         return now < quietUntil;
     }
 
-    /**
-     * Whether the well hears an offering with these First near it: never while quiet; with a Wellkeeper, only while it
-     * is among them; in a village with none (from before roles) any First will do.
-     */
+    /** Whether the well hears an offering with these First near it: any of them will do, but none while the well is quiet. */
     public boolean heard(long now, List<TheFirst> near) {
-        if (quiet(now)) return false;
-        if (keeper == null) return !near.isEmpty();
-        for (TheFirst f : near) if (keeper.equals(f.getUUID())) return true;
-        return false;
+        return !quiet(now) && !near.isEmpty();
     }
 
     /** Whether one of this village's First is its Elder. */
@@ -153,28 +147,7 @@ public class WellHeartBlockEntity extends BlockEntity {
         return false;
     }
 
-    /** When bleached coral last pleased the First here, and when living coral or a Breathbloom last made them recoil (-1: never). */
-    private long welcomedAt = -1, recoiledAt = -1;
-
-    public void welcomed(long now) {
-        welcomedAt = now;
-        setChanged();
-    }
-
-    public void recoiled(long now) {
-        recoiledAt = now;
-        setChanged();
-    }
-
-    /** What recent coral and blooms do to the First's receptivity now: kinder after bleached coral, cooler after a recoil. */
-    public double mood(long now) {
-        double g = 0;
-        if (welcomedAt >= 0 && now - welcomedAt < EndOverhaulConfig.bleachedCoralTicks()) g += EndOverhaulConfig.bleachedCoralGenerosity();
-        if (recoiledAt >= 0 && now - recoiledAt < EndOverhaulConfig.recoilTicks()) g -= EndOverhaulConfig.recoilGenerosity();
-        return g;
-    }
-
-    /** XP its Gatherers have poured into the well, all told (a count for Jade and tests; the halved rest is the gift). */
+    /** XP its Gatherers have poured into the well, all told (a count for tests). */
     private long gathered;
 
     public void gathered(int xp) {
@@ -512,8 +485,6 @@ public class WellHeartBlockEntity extends BlockEntity {
     public boolean bottleCooling(long now) {
         if (supercharged(now)) return false;
         int cooldown = EndOverhaulConfig.firstBottleCooldown();
-        // A Gatherer brings the well XP of its own: it rests half as long.
-        if (level instanceof ServerLevel sl && hasRole(sl, io.github.rowena151.endoverhaul.first.FirstRole.GATHERER)) cooldown /= 2;
         return cooldown > 0 && bottleAnsweredAt >= 0 && now - bottleAnsweredAt < cooldown;
     }
 
@@ -546,12 +517,10 @@ public class WellHeartBlockEntity extends BlockEntity {
         return overflow;
     }
 
-    // ---- the First's table (ticket A, 2026-12-19): small gifts, horns, notes, a jukebox, an Aberrant laid to rest, scales ----
+    // ---- the First's table (ticket A, 2026-12-19): what the well takes in a day ----
 
-    private long smallGiftAt = -1, hornAt = -1, noteAt = -1, jukeboxAt = -1, aberrantAt = -1, scaleDayStart = -1, lastMend = -1, fragmentAt = -1,
-            fragmentDayStart = -1;
-    private double hornValue, noteSway, jukeboxValue;
-    private int scalesTaken, fragmentsTaken;
+    private long scaleDayStart = -1, lastMend = -1;
+    private int scalesTaken;
     /** Hoard Crystals and Shelf Crystal Clusters taken today (firstTable.hoardsPerDay, clustersPerDay). */
     private final io.github.rowena151.endoverhaul.first.DailyTally hoardsToday = new io.github.rowena151.endoverhaul.first.DailyTally(),
             clustersToday = new io.github.rowena151.endoverhaul.first.DailyTally();
@@ -570,82 +539,10 @@ public class WellHeartBlockEntity extends BlockEntity {
         return ok;
     }
 
-    /** An Architectural Fragment was given back: the First are a little warmer for a while. */
-    public void fragmentGiven(long now) {
-        fragmentAt = now;
-        setChanged();
-    }
-
-    /** Whether the well takes one more Architectural Fragment today; counts it if so. */
-    public boolean takeFragment(long now) {
-        int cap = io.github.rowena151.endoverhaul.config.FirstConfig.fragmentsPerDay();
-        if (fragmentDayStart < 0 || now < fragmentDayStart || now - fragmentDayStart >= 24000L) {
-            fragmentDayStart = now;
-            fragmentsTaken = 0;
-        }
-        if (fragmentsTaken >= cap) return false;
-        fragmentsTaken++;
-        setChanged();
-        return true;
-    }
-
-    /** A small End gift was taken: the First are warmer for a while. */
-    public void smallGift(long now) {
-        smallGiftAt = now;
-        setChanged();
-    }
-
-    /** A goat horn worth {@code value} was heard: it replaces any earlier horn's sway. */
-    public void hornHeard(long now, double value) {
-        hornAt = now;
-        hornValue = value;
-        setChanged();
-    }
-
-    /** A note block played {@code note} near the well; returns the notes' sway now. */
-    public double noteHeard(long now, int note) {
-        boolean fresh = noteAt >= 0 && now - noteAt < io.github.rowena151.endoverhaul.config.FirstConfig.noteTicks();
-        noteSway = io.github.rowena151.endoverhaul.first.WellMusic.addNote(noteSway, fresh, note, io.github.rowena151.endoverhaul.config.FirstConfig.noteStep(),
-                io.github.rowena151.endoverhaul.config.FirstConfig.noteMax());
-        noteAt = now;
-        setChanged();
-        return noteSway;
-    }
-
-    /** A jukebox near the well is playing (a pulse each second): {@code value} while it plays. */
-    public void jukeboxHeard(long now, double value) {
-        jukeboxAt = now;
-        jukeboxValue = value;
-        setChanged();
-    }
-
-    /** An Aberrant the First here saw was laid to rest by a player. */
-    public void aberrantLaidToRest(long now) {
-        aberrantAt = now;
-        setChanged();
-    }
-
-    private static boolean within(long at, long now, long ticks) {
-        return at >= 0 && now >= at && now - at < ticks;
-    }
-
-    /** What small gifts, horns, notes, a jukebox and an Aberrant laid to rest add to offerings at this well now. */
-    public double tableGenerosity(long now) {
-        double g = 0;
-        if (within(smallGiftAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.smallGiftTicks())) g += io.github.rowena151.endoverhaul.config.FirstConfig.smallGiftGenerosity();
-        if (within(fragmentAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.fragmentTicks())) g += io.github.rowena151.endoverhaul.config.FirstConfig.fragmentGenerosity();
-        if (within(hornAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.hornTicks())) g += hornValue;
-        if (within(noteAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.noteTicks())) g += noteSway;
-        if (within(jukeboxAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.jukeboxLingerTicks())) g += jukeboxValue;
-        if (within(aberrantAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.aberrantCreditTicks())) g += io.github.rowena151.endoverhaul.config.FirstConfig.aberrantGenerosity();
-        if (within(askedAt, now, io.github.rowena151.endoverhaul.config.FirstConfig.askFavourTicks())) g += io.github.rowena151.endoverhaul.config.FirstConfig.askFavourGenerosity();
-        return g;
-    }
-
     // ---- the Wellkeeper asks (w6 ticket B): what each player has handed over toward today's ask ----
 
-    /** The ask-day the counts below belong to (-1: none yet), and when an ask here was last answered (-1: never). */
-    private long askDay = -1, askedAt = -1;
+    /** The ask-day the counts below belong to (-1: none yet). */
+    private long askDay = -1;
     /** How many of today's asked item each player has handed over, and who has answered it today. */
     private final java.util.Map<java.util.UUID, Integer> askGiven = new java.util.HashMap<>();
     private final java.util.Set<java.util.UUID> askAnswered = new java.util.HashSet<>();
@@ -673,11 +570,10 @@ public class WellHeartBlockEntity extends BlockEntity {
         setChanged();
     }
 
-    /** {@code player} answered today's ask: the well is warmer for {@code firstAsks.favourTicks}. */
-    public void askAnswer(java.util.UUID player, long now) {
+    /** {@code player} answered today's ask. */
+    public void askAnswer(java.util.UUID player) {
         askAnswered.add(player);
         askGiven.remove(player);
-        askedAt = now;
         setChanged();
     }
 
@@ -745,7 +641,7 @@ public class WellHeartBlockEntity extends BlockEntity {
 
     /**
      * The First mend a worn Rift Gate half placed near their well (bestiary sphere 1, "passive repair"): every
-     * {@code firstTable.gateMendTicks} (half with a Mender), one move of wear off each placed half within
+     * {@code firstTable.gateMendTicks}, one move of wear off each placed half within
      * {@code gateMendRadius}, while the well is heard (not quiet, not emptied by a shriek) and its First are about.
      * Returns how many halves were mended.
      */
@@ -755,7 +651,6 @@ public class WellHeartBlockEntity extends BlockEntity {
         long now = level.getGameTime();
         List<TheFirst> fs = first(level);
         if (fs.isEmpty() || quiet(now) || hidden(now)) return 0;
-        if (fs.stream().anyMatch(f -> f.role() == io.github.rowena151.endoverhaul.first.FirstRole.MENDER)) every = Math.max(1, every / 2);
         if (lastMend < 0 || now < lastMend) {
             lastMend = now;
             setChanged();
@@ -803,20 +698,6 @@ public class WellHeartBlockEntity extends BlockEntity {
         return mended;
     }
 
-
-    /** When a Bottled Void Mote was last released by the well (-1: never). */
-    private long moteReleasedAt = -1;
-
-    /** A mote was set free by the well: the First here are more receptive for a while. */
-    public void moteReleased(long now) {
-        moteReleasedAt = now;
-        setChanged();
-    }
-
-    /** The receptivity a recent mote release adds to offerings at this well (0 when none). */
-    public double moteGenerosity(long now) {
-        return moteReleasedAt >= 0 && now - moteReleasedAt < EndOverhaulConfig.moteReceptiveTicks() ? EndOverhaulConfig.moteGenerosity() : 0;
-    }
 
     /** A Bottle o' Enchanting was answered with First Liquid: the well takes no more for a while. */
     public void bottleAnswered(long now) {
@@ -923,7 +804,6 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.putLong("DrainDecay", lastDrainDecay);
         tag.putInt("Population", population);
         tag.putLong("BottleAnsweredAt", bottleAnsweredAt);
-        tag.putLong("MoteReleasedAt", moteReleasedAt);
         tag.putLong("SuperchargedUntil", superchargedUntil);
         tag.putInt("Overflow", overflow);
         tag.putInt("PendingFirst", pendingFirst);
@@ -937,28 +817,14 @@ public class WellHeartBlockEntity extends BlockEntity {
         if (keeper != null) tag.putUUID("Keeper", keeper);
         tag.putLong("QuietUntil", quietUntil);
         tag.putLong("Gathered", gathered);
-        tag.putLong("WelcomedAt", welcomedAt);
-        tag.putLong("RecoiledAt", recoiledAt);
-        tag.putLong("SmallGiftAt", smallGiftAt);
-        tag.putLong("HornAt", hornAt);
-        tag.putDouble("HornValue", hornValue);
-        tag.putLong("NoteAt", noteAt);
-        tag.putDouble("NoteSway", noteSway);
-        tag.putLong("JukeboxAt", jukeboxAt);
-        tag.putDouble("JukeboxValue", jukeboxValue);
-        tag.putLong("AberrantAt", aberrantAt);
         tag.putLong("ScaleDayStart", scaleDayStart);
         tag.putInt("ScalesTaken", scalesTaken);
-        tag.putLong("FragmentAt", fragmentAt);
-        tag.putLong("FragmentDayStart", fragmentDayStart);
-        tag.putInt("FragmentsTaken", fragmentsTaken);
         tag.putLong("HoardDayStart", hoardsToday.start());
         tag.putInt("HoardsTaken", hoardsToday.taken());
         tag.putLong("ClusterDayStart", clustersToday.start());
         tag.putInt("ClustersTaken", clustersToday.taken());
         tag.putLong("LastMend", lastMend);
         tag.putLong("AskDay", askDay);
-        tag.putLong("AskedAt", askedAt);
         net.minecraft.nbt.ListTag given = new net.minecraft.nbt.ListTag();
         askGiven.forEach((id, n) -> {
             CompoundTag e = new CompoundTag();
@@ -993,7 +859,6 @@ public class WellHeartBlockEntity extends BlockEntity {
         lastDrainDecay = tag.getLong("DrainDecay");
         population = tag.contains("Population") ? tag.getInt("Population") : -1;
         bottleAnsweredAt = tag.contains("BottleAnsweredAt") ? tag.getLong("BottleAnsweredAt") : -1;
-        moteReleasedAt = tag.contains("MoteReleasedAt") ? tag.getLong("MoteReleasedAt") : -1;
         superchargedUntil = tag.contains("SuperchargedUntil") ? tag.getLong("SuperchargedUntil") : -1;
         overflow = tag.getInt("Overflow");
         pendingFirst = tag.getInt("PendingFirst");
@@ -1006,26 +871,12 @@ public class WellHeartBlockEntity extends BlockEntity {
         keeper = tag.hasUUID("Keeper") ? tag.getUUID("Keeper") : null;
         quietUntil = tag.getLong("QuietUntil");
         gathered = tag.getLong("Gathered");
-        welcomedAt = tag.contains("WelcomedAt") ? tag.getLong("WelcomedAt") : -1;
-        recoiledAt = tag.contains("RecoiledAt") ? tag.getLong("RecoiledAt") : -1;
-        smallGiftAt = tag.contains("SmallGiftAt") ? tag.getLong("SmallGiftAt") : -1;
-        hornAt = tag.contains("HornAt") ? tag.getLong("HornAt") : -1;
-        hornValue = tag.getDouble("HornValue");
-        noteAt = tag.contains("NoteAt") ? tag.getLong("NoteAt") : -1;
-        noteSway = tag.getDouble("NoteSway");
-        jukeboxAt = tag.contains("JukeboxAt") ? tag.getLong("JukeboxAt") : -1;
-        jukeboxValue = tag.getDouble("JukeboxValue");
-        aberrantAt = tag.contains("AberrantAt") ? tag.getLong("AberrantAt") : -1;
         scaleDayStart = tag.contains("ScaleDayStart") ? tag.getLong("ScaleDayStart") : -1;
         scalesTaken = tag.getInt("ScalesTaken");
-        fragmentAt = tag.contains("FragmentAt") ? tag.getLong("FragmentAt") : -1;
-        fragmentDayStart = tag.contains("FragmentDayStart") ? tag.getLong("FragmentDayStart") : -1;
-        fragmentsTaken = tag.getInt("FragmentsTaken");
         hoardsToday.load(tag.contains("HoardDayStart") ? tag.getLong("HoardDayStart") : -1, tag.getInt("HoardsTaken"));
         clustersToday.load(tag.contains("ClusterDayStart") ? tag.getLong("ClusterDayStart") : -1, tag.getInt("ClustersTaken"));
         lastMend = tag.contains("LastMend") ? tag.getLong("LastMend") : -1;
         askDay = tag.contains("AskDay") ? tag.getLong("AskDay") : -1;
-        askedAt = tag.contains("AskedAt") ? tag.getLong("AskedAt") : -1;
         askGiven.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("AskGiven", net.minecraft.nbt.Tag.TAG_COMPOUND))
             if (t instanceof CompoundTag e && e.hasUUID("Id")) askGiven.put(e.getUUID("Id"), e.getInt("N"));

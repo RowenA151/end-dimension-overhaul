@@ -137,22 +137,6 @@ final class JadeLines {
         }
     }
 
-    /** A Dimensional Tear: what it does to whoever walks through, and what it is waiting for (a frame, then a Rift Gate). */
-    enum TearInfo implements IBlockComponentProvider {
-        INSTANCE;
-
-        @Override
-        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
-            JadeText.add(t, Component.translatable("jade.endoverhaul.tear.skip").withStyle(ChatFormatting.GRAY));
-            JadeText.add(t, Component.translatable(io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.hintKey(a.getLevel(), a.getPosition())).withStyle(ChatFormatting.GRAY));
-        }
-
-        @Override
-        public ResourceLocation getUid() {
-            return EndOverhaul.id("dimensional_tear");
-        }
-    }
-
     /** A Chorus Nest or Hive: how many Crawlers are inside, of how many it holds (both the server's to tell). */
     enum HiveInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;

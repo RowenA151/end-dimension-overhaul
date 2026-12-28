@@ -60,6 +60,7 @@ sonic_boom flash flame soul_fire_flame smoke large_smoke cloud poof explosion cr
 bubble bubble_pop dripping_water falling_water ash white_ash spore_blossom_air warped_spore electric_spark
 note heart angry_villager happy_villager totem_of_undying firework'''.split()
 MOD_PARTICLES = ['ember_mote_0', 'swarm_mote']
+BIOME_PARTICLES = ['star_mote', 'drift_mote', 'tear_drip']  # by their own particle files: what our biomes' air is full of
 
 def jload(ns, kind, name):
     p = os.path.join(ASSETS[ns], kind, name + '.json')
@@ -219,6 +220,9 @@ for p in PARTICLES:
         particles[p] = [use_tex('minecraft:particle/' + split(t)[1]) for t in texs]
     except FileNotFoundError as e: missing.append('particle %s (%s)' % (p, e.filename))
 for p in MOD_PARTICLES: particles[p] = [use_tex('endoverhaul:particle/' + p)]
+for p in BIOME_PARTICLES:
+    with open(os.path.join(ASSETS['endoverhaul'], 'particles', p + '.json')) as f: texs = json.load(f)['textures']
+    particles[p] = [use_tex('%s:particle/%s' % split(t)) for t in texs]
 particles['slough_flake'] = [use_tex('endoverhaul:particle/slough_flake_%d' % k) for k in range(3)]
 
 # blocks that give off light get an emissive glow in the book (vanilla list by hand, mod list from the registry code)

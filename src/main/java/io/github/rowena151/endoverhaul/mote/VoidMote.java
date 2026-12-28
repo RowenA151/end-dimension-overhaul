@@ -36,7 +36,7 @@ public class VoidMote extends AmbientCreature implements io.github.rowena151.end
     private BlockPos home = BlockPos.ZERO;
     private Vec3 target;
     private int age;
-    /** Set free from a bottle: it can't be caught again, so one bottle can't be reused to keep a well receptive. */
+    /** Set free from a bottle: by a well: it can't be caught again. */
     private boolean released;
     /** Out of a bottle just now, whether or not it can be caught again: it rises out of it (not saved). */
     private boolean rises;

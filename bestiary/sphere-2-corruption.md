@@ -96,7 +96,7 @@ _Vanilla variant (Enderman) · Hostile · **Core**_ — What a First becomes whe
 | Input | Response |
 | --- | --- |
 | Approached by the First | They gather in silence, then attack it |
-| Killed by a player within `firstTable.aberrantCreditRadius` (32) of any of the First | Each of their wells is kinder for a day (`aberrantGenerosity`, 0.4); they bow toward it, the Mourner longest (built 2026-12-19, `first.WellListening`) |
+| Killed by a player within `firstTable.aberrantCreditRadius` (32) of any of the First | Each of their wells holds the player in better regard (`firstRegard.aberrant`); they bow toward it, the Mourner longest (built 2026-12-19, `first.WellListening`) |
 
 **Drops.** Standard Enderman drops; laid to rest where the First saw it, an Echo Shard at `firstTable.aberrantShardChance` (0.5), what a First leaves when it fades.
 

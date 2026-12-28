@@ -687,14 +687,6 @@ def moth_roost_models():
     write(os.path.join(ASSETS, 'blockstates/moth_roost.json'), {'multipart': parts})
 
 
-def dimensional_tear():
-    """A rip with nothing behind it but dark; the left lip catches the light. Tears stack, so it tiles."""
-    rows = ['....qpwkkkpq....', '....qpwkkkkpq...', '.....qpwkkkkpq..', '......qpwkkkpq..', '.......pwkkkpp..', '......qpwkkkpq..',
-            '.....qpwkkkkpq..', '....qpwkkkkpq...', '...qpwkkkkkpq...', '...pwkkkkkpq....', '..qpwkkkkpq.....', '..qpwkkkpq......',
-            '..ppwk*kpq......', '...pwkkkkpq.....', '...qpwkkkkpq....', '....qpwkkkpq....']
-    save(art(canvas(), rows, {'q': '4b2390', 'p': '9646dc', 'w': 'e0b4ff', 'k': '0c0416', '*': '3d2a78'}), 'block/dimensional_tear')
-
-
 SLATE = ['16151f', '211f30', '2c2a41', '373451', '444163', '555179']  # blue-black, a little violet; brighter reads as a blue floor
 
 
@@ -949,7 +941,6 @@ if __name__ == '__main__':
     duskcap_stem()
     duskcap_sprouts()
     moth_roost()
-    dimensional_tear()
     void_slate()
     slate_cut()
     cobbled_void_slate()

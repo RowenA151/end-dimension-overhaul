@@ -75,12 +75,9 @@ public class MoteGameTests {
     }
 
     @GameTest(template = "empty5", batch = "motes")
-    public static void releasingAMoteByAWellMakesTheFirstReceptive(GameTestHelper h) {
+    public static void aMoteReleasedByAWellIsNotCaughtAgain(GameTestHelper h) {
         h.setBlock(WELL, ModFirst.VOID_WELL.get());
         h.setBlock(WELL.east(), ModFirst.WELL_HEART.get());
-        WellHeartBlockEntity heart = (WellHeartBlockEntity) h.getBlockEntity(WELL.east());
-        long now = h.getLevel().getGameTime();
-        h.assertTrue(heart.moteGenerosity(now) == 0, "receptive before any mote");
         ServerPlayer p = survivor(h);
         // Through the real use path: it is thrown at the ground by the well, and what comes of it happens where it breaks.
         p.setXRot(80);
@@ -94,9 +91,6 @@ public class MoteGameTests {
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE));
             p.interactOn(freed.get(0), InteractionHand.MAIN_HAND);
             h.assertTrue(freed.get(0).isAlive() && p.getMainHandItem().is(Items.GLASS_BOTTLE), "a mote given to a well was caught again");
-            long then = h.getLevel().getGameTime();
-            h.assertTrue(heart.moteGenerosity(then) == EndOverhaulConfig.moteGenerosity(), "the well is not receptive after a release");
-            h.assertTrue(heart.moteGenerosity(then + EndOverhaulConfig.moteReceptiveTicks()) == 0, "receptivity does not wear off");
             freed.forEach(VoidMote::discard);
         });
     }

@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A Bottled Void Mote. Use: throw it. Where the bottle breaks the mote flares, dazzling monsters that see it, and goes free
- * (by a First well, the First there are more receptive for a while). Crouch + use:
+ * (by a First well, the First there turn and watch it go). Crouch + use:
  * shake it, and its light leans toward the nearest Void Well. Use on the top of a block: set it down there as a small
  * light (T14: a caught mote becomes a light; breaking it gives the bottle back). It is also the low-efficiency End
  * Respawn Anchor fuel.
@@ -73,8 +73,8 @@ public class BottledVoidMoteItem extends TooltipItem {
     }
 
     /**
-     * Frees the mote at {@code at}, where its bottle broke; a well within range makes its First receptive, and that one
-     * can't be caught again (one mote could keep a well so for ever). Returns the mote.
+     * Frees the mote at {@code at}, where its bottle broke; the First of a well within range watch it go, and that one
+     * can't be caught again. Returns the mote.
      */
     @javax.annotation.Nullable
     public static VoidMote release(ServerLevel level, @javax.annotation.Nullable Entity by, Vec3 at) {
@@ -95,7 +95,6 @@ public class BottledVoidMoteItem extends TooltipItem {
         well.ifPresent(w -> {
             WellHeartBlockEntity heart = WellHeartBlockEntity.near(level, w);
             if (heart != null) {
-                heart.moteReleased(level.getGameTime());
                 if (m != null && m.isAddedToLevel()) io.github.rowena151.endoverhaul.first.FirstDays.moteFreed(level, heart, m);
             }
             level.sendParticles(ParticleTypes.SCULK_SOUL, w.getX() + 0.5, w.getY() + 1.2, w.getZ() + 0.5, 6, 0.3, 0.2, 0.3, 0.01);

@@ -11,8 +11,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * {@code endoverhaul:well_offering}: a well took something the player threw in (an exchange, a small gift or bleached
- * coral; not what floated back). Optional {@code item}: an item predicate on what was taken.
+ * {@code endoverhaul:well_offering}: a well took something the player threw in (an exchange or part of
+ * what it asks; not what floated back). Optional {@code item}: an item predicate on what was taken.
  */
 public final class WellOfferingTrigger extends SimpleCriterionTrigger<WellOfferingTrigger.Instance> {
     @Override

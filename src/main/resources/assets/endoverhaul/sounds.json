@@ -5285,53 +5285,6 @@
       "endoverhaul:block/lattice_glass/step5"
     ]
   },
-  "block.dimensional_tear.break": {
-    "sounds": [
-      "endoverhaul:block/dimensional_tear/break1",
-      "endoverhaul:block/dimensional_tear/break2",
-      "endoverhaul:block/dimensional_tear/break3",
-      "endoverhaul:block/dimensional_tear/break4"
-    ],
-    "subtitle": "subtitles.block.generic.break"
-  },
-  "block.dimensional_tear.step": {
-    "sounds": [
-      "endoverhaul:block/dimensional_tear/step1",
-      "endoverhaul:block/dimensional_tear/step2",
-      "endoverhaul:block/dimensional_tear/step3",
-      "endoverhaul:block/dimensional_tear/step4",
-      "endoverhaul:block/dimensional_tear/step5"
-    ],
-    "subtitle": "subtitles.block.generic.footsteps"
-  },
-  "block.dimensional_tear.place": {
-    "sounds": [
-      "endoverhaul:block/dimensional_tear/break1",
-      "endoverhaul:block/dimensional_tear/break2",
-      "endoverhaul:block/dimensional_tear/break3",
-      "endoverhaul:block/dimensional_tear/break4"
-    ],
-    "subtitle": "subtitles.block.generic.place"
-  },
-  "block.dimensional_tear.hit": {
-    "sounds": [
-      "endoverhaul:block/dimensional_tear/step1",
-      "endoverhaul:block/dimensional_tear/step2",
-      "endoverhaul:block/dimensional_tear/step3",
-      "endoverhaul:block/dimensional_tear/step4",
-      "endoverhaul:block/dimensional_tear/step5"
-    ],
-    "subtitle": "subtitles.block.generic.hit"
-  },
-  "block.dimensional_tear.fall": {
-    "sounds": [
-      "endoverhaul:block/dimensional_tear/step1",
-      "endoverhaul:block/dimensional_tear/step2",
-      "endoverhaul:block/dimensional_tear/step3",
-      "endoverhaul:block/dimensional_tear/step4",
-      "endoverhaul:block/dimensional_tear/step5"
-    ]
-  },
   "block.void_froglight.break": {
     "sounds": [
       "endoverhaul:block/void_froglight/break1",

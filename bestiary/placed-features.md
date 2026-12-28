@@ -27,27 +27,6 @@ _Placed feature · Inert · **Core**_ — The thing that grounds you. Breakable,
 - Decision 2026-09-27: suppression comes from placed objects with a real animation, sculk-sensor-like.
 - Range and density are the two balance numbers; both in config.
 
-## Dimensional Tear
-_Block · Inert · **Spawns cut 2026-12-25 (Rowen)**: nothing in the world makes one any more, only a command does_ — A vertical slash in reality that points toward the First.
-
-**Habitat.** None. (Until 2026-12-25: the open biomes, over void-tear pools and beside border wells.)
-
-**Field notes.** Faintly shows something on the other side. Does not move or react. Walking through shifts the player's coordinates slightly before correcting. The First are drawn to them.
-
-**Behaviours**
-- Static; faint view of the other side.
-- Brief coordinate skip on walkthrough.
-- Attracts the First and Void Motes. (Built: motes gather at tears; the First wander to them, 37p.)
-
-| Input | Response |
-| --- | --- |
-| Portal frame built around a Tear | Nothing: tear pockets were cut on 2026-12-19 (the Dead Lattice opens from Ancient City First frames) |
-
-**Drops.** None.
-
-**Design notes**
-- Cheap: a block entity with a shader-ish render and a proximity rule.
-
 ## Well Heart
 _Placed feature · Conditional · **Committed**_ — The block that refills a Void Well, and defends it.
 
