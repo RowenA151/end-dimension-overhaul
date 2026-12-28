@@ -200,7 +200,7 @@ public final class ShulkerKin {
             if (--rock <= 0 && !WindUp.of(s)) { // or it would wipe the warning of a snap
                 rock = 30 + s.getRandom().nextInt(40);
                 Gestures.play(s, Gesture.THUMP, 10);
-                s.playSound(SoundEvents.SHULKER_HURT_CLOSED, 0.4F, 1.5F);
+                s.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SHELL_KNOCK.get(), 0.4F, 1.5F);
             }
             if (ShelllessShulker.ofCrew(tag)) return; // out of a Keeper (entity/KeeperCrew), it came to stay
             if (t < EndFolkConfig.shelterTicks() && health < ShelllessShulker.HEALTH) return;

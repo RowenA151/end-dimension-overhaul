@@ -120,7 +120,7 @@ public final class OpenAir {
             hush = OpenLandConfig.ringGap() + r.nextInt(OpenLandConfig.ringGap() + 1);
             int tall = 1;
             while (tall < 16 && level.getBlockState(m.move(Direction.DOWN)).is(ModShelf.SHELF_CRYSTAL.get())) tall++;
-            level.playLocalSound(x, y, z, ModSounds.SHELF_CRYSTAL.getPlaceSound(), SoundSource.AMBIENT, (float) OpenLandConfig.ringVolume(),
+            level.playLocalSound(x, y, z, ModSounds.SHELF_CRYSTAL_RING.get(), SoundSource.AMBIENT, (float) OpenLandConfig.ringVolume(),
                     1.6F - 0.055F * tall + 0.06F * r.nextFloat(), false);
         }
     }
