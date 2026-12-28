@@ -540,7 +540,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
             shownSize = Math.abs(size - shownSize) < 0.01F ? size : Mth.lerp(0.25F, shownSize, size);
         }
         if (level().isClientSide || !isAlive()) return;
-        if (getFluidTypeHeight(ModFluids.VOID_TEARS_TYPE.get()) > 0.1) {
+        if (getFluidTypeHeight(ModFluids.VOID_TEARS_TYPE.get()) > 0.1 && !io.github.rowena151.endoverhaul.fen.VoidTearsLift.carriedDown(this)) {
             Vec3 v = getDeltaMovement();
             setDeltaMovement(v.x, Math.max(v.y, 0.08), v.z);
         }
