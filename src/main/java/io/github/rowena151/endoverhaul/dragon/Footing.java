@@ -67,22 +67,29 @@ public final class Footing {
     public enum Blow { MAUL, SLAP, BUFFET }
 
     /**
-     * What reaches someone {@code ahead} of it and {@code right} (blocks, for a full-sized dragon), or null: its jaws before it, its tail
-     * behind it, its wings beside it and under it.
+     * What its blows reach, in blocks for a full-sized dragon from its middle: how far its {@code jaws}, {@code tail} and {@code wings}
+     * go, how far to either side of its middle line jaws and tail strike, how far {@code behind} it its wings still do, and the degrees
+     * off its nose within which it bites, and beyond which it uses its tail.
      */
-    public static Blow blow(double ahead, double right, double jaws, double tail, double wings) {
-        double off = Math.hypot(ahead, right), angle = Math.toDegrees(Math.atan2(Math.abs(right), ahead));
-        if (ahead > 3 && angle < 40 && off <= jaws) return Blow.MAUL;
-        if (ahead < -3 && angle > 130 && off <= tail) return Blow.SLAP;
-        return off <= wings ? Blow.BUFFET : null;
+    public record Reach(double jaws, double tail, double wings, double jawsWide, double tailWide, double behind, double biteAngle, double tailAngle) {
+        /** What reaches someone {@code ahead} of it and {@code right}, or null: its jaws before it, its tail behind it, its wings beside it and under it. */
+        public Blow blow(double ahead, double right) {
+            double off = Math.hypot(ahead, right), angle = Math.toDegrees(Math.atan2(Math.abs(right), ahead));
+            if (ahead > BODY && angle < biteAngle && off <= jaws) return Blow.MAUL;
+            if (ahead < -BODY && angle > tailAngle && off <= tail) return Blow.SLAP;
+            return off <= wings ? Blow.BUFFET : null;
+        }
+
+        /** Whether {@code b} strikes someone there: a narrow place each, so a step aside is enough. */
+        public boolean struck(Blow b, double ahead, double right) {
+            return switch (b) {
+                case MAUL -> ahead > BODY - 0.5 && ahead <= jaws && Math.abs(right) <= jawsWide;
+                case SLAP -> ahead < 0.5 - BODY && -ahead <= tail && Math.abs(right) <= tailWide;
+                case BUFFET -> ahead > -behind && Math.hypot(ahead, right) <= wings;
+            };
+        }
     }
 
-    /** Whether {@code b} strikes someone there: a narrow place each, so a step aside is enough. */
-    public static boolean struck(Blow b, double ahead, double right, double jaws, double tail, double wings) {
-        return switch (b) {
-            case MAUL -> ahead > 2.5 && ahead <= jaws && Math.abs(right) <= 2.2;
-            case SLAP -> ahead < -2.5 && -ahead <= tail && Math.abs(right) <= 2.4;
-            case BUFFET -> ahead > -4 && Math.hypot(ahead, right) <= wings;
-        };
-    }
+    /** Half its body's length: what is nearer its middle is under it, not before or behind it. */
+    private static final double BODY = 3;
 }

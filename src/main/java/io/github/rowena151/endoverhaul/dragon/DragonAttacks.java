@@ -349,7 +349,14 @@ public final class DragonAttacks {
             restDue = false;
             groundAt = gameTime + GROUND_TOWERS.i();
             perched(level);
-        } else waited = 0;
+        } else {
+            waited = 0;
+            struckHere = false;
+            if (!busy() && ground.striking()) { // it took off in the middle of a blow (vanilla's rule for a hurt one on its perch)
+                ground.drop();
+                pose(POSE_NONE);
+            }
+        }
         long now = gameTime;
         watchKills(level, now);
         // someone up its towers is no peace, however long they take to reach a crystal: it would calm down and rest under them
@@ -462,10 +469,10 @@ public final class DragonAttacks {
             if (groundAt == 0) groundAt = now + GROUND_TOWERS.i();
             if (now < groundAt || now % 10 != 0) return false;
         } else if (!restDue) return false;
-        restDue = false;
         List<ServerPlayer> foes = targets(level);
         foes.removeIf(p -> flier(level, p) || tower(level, p) != null);
         if (foes.isEmpty()) return false; // nobody on the ground: it looks again soon
+        restDue = false;
         foes.sort(java.util.Comparator.comparingDouble(p -> p.distanceToSqr(d)));
         groundAt = now + GROUND_TOWERS.i();
         for (ServerPlayer p : foes) if (restBy(level, p)) return true;
@@ -976,8 +983,14 @@ public final class DragonAttacks {
 
     private void beat(ServerLevel level) {
         if (beat == Beat.DOWN) {
+            if (ground.flying()) climbOver();
+            else climb = 0;
             steer();
-            if (!ground.tick(level, foes(level))) end(true);
+            if (!ground.tick(level, foes(level))) {
+                boolean missed = ground.flying(); // something was in its way: it tries again after its next attacks
+                end(true);
+                if (missed) restDue = true;
+            }
             return;
         }
         steer();
@@ -1429,8 +1442,9 @@ public final class DragonAttacks {
         if (stage == 2) {
             shock(level);
             if (stageT < Math.max(DIVE_UP, DIVE_WAVE_DELAY.i() + DIVE_WAVE.i() + 1)) return;
+            int left = Math.max(0, DIVE_RECOVER.i() - stageT); // before next(), which starts the count again
             next(); // on its feet again: in reach of swords, and they of its jaws
-            ground.stand(new Vec3(d.getX(), groundY, d.getZ()), Math.max(0, DIVE_RECOVER.i() - stageT));
+            ground.stand(new Vec3(d.getX(), groundY, d.getZ()), left);
         } else if (!ground.tick(level, foes(level))) end(true);
     }
 

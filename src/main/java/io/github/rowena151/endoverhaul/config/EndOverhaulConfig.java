@@ -123,7 +123,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CITY_RUNTIME_INTERVAL, CITY_RUNTIME_CHUNKS, CITY_RUNTIME_RADIUS;
     private static final ModConfigSpec.DoubleValue CITY_GUARD_SHARE;
     private static final ModConfigSpec.IntValue CITY_GUARD_SPARE, CITY_GUARD_SPARE_MANY, CITY_GUARD_MANY;
-    private static final ModConfigSpec.DoubleValue CITY_RUBBLE, CITY_TEAR_POOLS, CITY_GUARD_RADIUS;
+    private static final ModConfigSpec.DoubleValue CITY_RUBBLE, CITY_TEAR_POOLS, CITY_GUARD_RADIUS, CITY_GUARD_STRAY;
 
     /** The First's wells (1.0.0): sites, cairns and totems, crops, rites, hunting. */
     private static final ModConfigSpec.IntValue WELL_REGION, WELL_MARGIN, WELL_ISLET_Y, WELL_STARTERS, WELL_FRAGMENTS, WELL_MARKERS,
@@ -1011,6 +1011,7 @@ public final class EndOverhaulConfig {
         CITY_TOP_VAULT = b.comment("A Domain City's fat tower keeps its top vault in its top room: the best table and a guaranteed Void Enchantment, chained while its guards live.").define("topVault", true);
         CITY_ELYTRA_SPREAD = b.comment("How far the durability left varies either way, as a share of the average.").defineInRange("elytraSpread", 0.5, 0.0, 1.0);
         CITY_GUARD_RADIUS = b.comment("A Domain City's Guarded Vault stays chained while the shulkers that began this close to it live (shellless ones count).").defineInRange("vaultGuardRadius", 12.0, 2.0, 48.0);
+        CITY_GUARD_STRAY = b.comment("How many blocks past that a guard may slip or be led off and still count as there.").defineInRange("vaultGuardStray", 16.0, 0.0, 48.0);
         CITY_GUARD_SHARE = b.comment("Its chains fall once this share of the guards it began with are gone (1: all of them, unless the next settings spare some).",
                 "Shulkers that drift in later don't count.").defineInRange("vaultGuardShare", 0.8, 0.0, 1.0);
         CITY_GUARD_SPARE = b.comment("They also fall once no more than this many are left, if at least one is gone.").defineInRange("vaultGuardsSpared", 1, 0, 64);
@@ -3284,6 +3285,7 @@ public final class EndOverhaulConfig {
     public static io.github.rowena151.endoverhaul.block.VaultGuards vaultGuards() {
         return new io.github.rowena151.endoverhaul.block.VaultGuards(safeD(CITY_GUARD_SHARE, 0.8), safe(CITY_GUARD_SPARE, 1), safe(CITY_GUARD_SPARE_MANY, 2), safe(CITY_GUARD_MANY, 6));
     }
+    public static double vaultGuardStray() { return safeD(CITY_GUARD_STRAY, 16.0); }
     public static double vaultGuardRadius() { return safeD(CITY_GUARD_RADIUS, 12.0); }
     public static int cityRuntimeInterval() { return safe(CITY_RUNTIME_INTERVAL, 200); }
     public static int cityRuntimeChunks() { return safe(CITY_RUNTIME_CHUNKS, 2); }

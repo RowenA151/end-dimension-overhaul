@@ -95,7 +95,7 @@ public class LootGameTests {
 
     @GameTest(template = "empty5", batch = "guarded_vault", timeoutTicks = 400)
     public static void aGuardedVaultOpensWhenItsGuardsAreDead(GameTestHelper h) {
-        TestChunks.force(h, (int) io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardRadius() + 1);
+        TestChunks.force(h, (int) io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardRadius() + (int) io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardStray() + 1);
         // it tells nothing until the creatures of all its watch are loaded, some ticks after the chunks
         h.startSequence().thenWaitUntil(() -> h.assertTrue(io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity.guards(h.getLevel(), h.absolutePos(new BlockPos(2, 1, 2))) >= 0,
                 "the creatures round the vault are not loaded")).thenExecute(() -> guardsThenOpens(h));
@@ -141,7 +141,7 @@ public class LootGameTests {
     /** Plan 2026-12-28: the vault keeps the names of its first guards; strangers don't count, a shed one still does, and the last one can't hold it. */
     @GameTest(template = "empty5", batch = "guarded_vault_roster", timeoutTicks = 400)
     public static void aGuardedVaultForgivesItsLastGuardAndIgnoresStrangers(GameTestHelper h) {
-        TestChunks.force(h, (int) io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardRadius() + 1);
+        TestChunks.force(h, (int) io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardRadius() + (int) io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardStray() + 1);
         h.startSequence().thenWaitUntil(() -> h.assertTrue(io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity.guards(h.getLevel(), h.absolutePos(new BlockPos(2, 1, 2))) >= 0,
                 "the creatures round the vault are not loaded")).thenExecute(() -> {
             var l = h.getLevel();
@@ -158,6 +158,9 @@ public class LootGameTests {
             var stranger = guard(h, new BlockPos(2, 1, 0));
             var other = guard(h, new BlockPos(2, 1, 4));
             h.assertTrue(v.guardCount(l) == 4, "strangers count as guards: " + v.guardCount(l));
+            // one led into the next room is no dead one
+            guards.get(3).setPos(guards.get(3).position().add(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardRadius() + 4, 0, 0));
+            h.assertTrue(v.guardCount(l) == 4, "a guard led off a little no longer counts: " + v.guardCount(l));
             guards.get(0).kill();
             h.assertTrue(v.check(l), "it opened with three of four left");
             // One sheds its shell: the same guard, and the vault still waits for it after being saved.

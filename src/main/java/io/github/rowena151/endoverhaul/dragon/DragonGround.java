@@ -121,6 +121,11 @@ final class DragonGround {
         at = null;
     }
 
+    /** Whether it still is on its way down to its place. */
+    boolean flying() {
+        return stage == Stage.FLY;
+    }
+
     /** Whether its feet are down. */
     boolean standing() {
         return stage == Stage.STAND;
@@ -207,7 +212,7 @@ final class DragonGround {
             if (at == null) return;
             if (rest-- <= 0) {
                 double[] f = frame(at);
-                Blow b = Math.abs(at.getY() - floor) > 5 * d.renderScale() ? null : Footing.blow(f[0], f[1], BITE_REACH.get(), TAIL_REACH.get(), WING_REACH.get());
+                Blow b = Math.abs(at.getY() - floor) > BLOW_HEIGHT.get() * d.renderScale() ? null : reach().blow(f[0], f[1]);
                 if (b != null) {
                     blow = b;
                     blowT = 0;
@@ -247,11 +252,15 @@ final class DragonGround {
         }
         for (ServerPlayer p : foes) {
             double[] at = frame(p);
-            if (Math.abs(p.getY() - floor) > 4 * s || !Footing.struck(blow, at[0], at[1], BITE_REACH.get(), TAIL_REACH.get(), WING_REACH.get())) continue;
+            if (Math.abs(p.getY() - floor) > BLOW_HEIGHT.get() * s || !reach().struck(blow, at[0], at[1])) continue;
             a.strike(p, a.dmg((switch (blow) { case MAUL -> BITE_DAMAGE; case SLAP -> TAIL_DAMAGE; case BUFFET -> WING_DAMAGE; }).get()), d.damageSources().mobAttack(d));
             double push = (switch (blow) { case MAUL -> BITE_PUSH; case SLAP -> TAIL_PUSH; case BUFFET -> WING_PUSH; }).get();
             if (push > 0) DragonAttacks.fling(p, blow == Blow.SLAP ? p.position().add(ahead) : here, push, 0.3);
         }
+    }
+
+    private static Footing.Reach reach() {
+        return new Footing.Reach(BITE_REACH.get(), TAIL_REACH.get(), WING_REACH.get(), BITE_WIDTH.get(), TAIL_WIDTH.get(), WING_BEHIND.get(), BITE_ANGLE.get(), TAIL_ANGLE.get());
     }
 
     /** Where {@code p} is from it: ahead and to its right, in blocks for a full-sized dragon. */

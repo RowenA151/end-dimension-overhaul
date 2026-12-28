@@ -18,8 +18,8 @@ import net.minecraft.world.phys.AABB;
  * A Guarded Vault's state: sealed while its guards live. The guards are the city's shulkers (shellless ones count: a
  * shulker that sheds is still a guard) within {@code cities.vaultGuardRadius} of it. The first time all of them are
  * loaded it takes their names, and only those count from then on: one that drifts in from another room later is none of
- * its business. When the chains fall is {@link VaultGuards}' to say. A guard gone any other way, out of reach, unloaded
- * or despawned, simply isn't there any more, so a vault never stays sealed for good. Once open it stays open and gives
+ * its business. When the chains fall is {@link VaultGuards}' to say. One that slips or is led into the next room still
+ * counts, out to {@code cities.vaultGuardStray}. A guard gone any other way, farther off, unloaded or despawned, simply isn't there any more, so a vault never stays sealed for good. Once open it stays open and gives
  * each player one roll, like a Cracked Vault.
  */
 public class GuardedVaultBlockEntity extends CrackedVaultBlockEntity {
@@ -43,8 +43,8 @@ public class GuardedVaultBlockEntity extends CrackedVaultBlockEntity {
 
     /** This vault's guards that are still there, or -1 if part of its area isn't loaded. */
     public int guardCount(ServerLevel level) {
-        AABB area = guardArea(worldPosition);
-        if (!loaded(level, area)) return -1;
+        AABB area = guardArea(worldPosition), stray = area.inflate(EndOverhaulConfig.vaultGuardStray());
+        if (!loaded(level, stray)) return -1;
         if (roster == null) {
             var found = new java.util.LinkedHashSet<java.util.UUID>();
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, area, this::keeps)) {
@@ -56,7 +56,7 @@ public class GuardedVaultBlockEntity extends CrackedVaultBlockEntity {
         }
         int left = 0;
         for (java.util.UUID id : roster)
-            if (level.getEntity(id) instanceof LivingEntity e && keeps(e) && area.intersects(e.getBoundingBox())) left++;
+            if (level.getEntity(id) instanceof LivingEntity e && keeps(e) && stray.intersects(e.getBoundingBox())) left++;
         return left;
     }
 
@@ -130,7 +130,7 @@ public class GuardedVaultBlockEntity extends CrackedVaultBlockEntity {
     /** Living guards around {@code pos}, or -1 if part of the area's entities are not loaded (nothing can be told). */
     public static int guards(ServerLevel level, BlockPos pos) {
         AABB area = guardArea(pos);
-        return loaded(level, area) ? level.getEntitiesOfClass(LivingEntity.class, area, GuardedVaultBlockEntity::isGuard).size() : -1;
+        return loaded(level, area.inflate(EndOverhaulConfig.vaultGuardStray())) ? level.getEntitiesOfClass(LivingEntity.class, area, GuardedVaultBlockEntity::isGuard).size() : -1;
     }
 
     /** Whether the creatures of all of {@code area} are loaded. */

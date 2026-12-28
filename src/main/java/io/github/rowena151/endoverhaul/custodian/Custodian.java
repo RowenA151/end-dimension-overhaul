@@ -814,9 +814,11 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         if (hit && isAlive()) {
             if (!isSwinging()) playAction("hurt"); // a flinch would wipe the raised slab that warns you
             if (source.getEntity() instanceof Player p && getTarget() != null) count(p);
-            if (source.getEntity() instanceof Player p && !p.getAbilities().instabuild && !p.isSpectator() && getTarget() == null)
+            // from where it can never follow them it stands still and mends: it can't be worn down through a window
+            boolean beyond = source.getEntity() instanceof Player far && !inRoom(far.position(), EndOverhaulConfig.custodianLeashMargin()) && !inTower(far.position());
+            if (!beyond && source.getEntity() instanceof Player p && !p.getAbilities().instabuild && !p.isSpectator() && getTarget() == null)
                 provoke(p, !inRoom(p.position(), EndOverhaulConfig.custodianLeashMargin()));
-            if (source.getEntity() != null) lastBusy = level().getGameTime(); // last: struck in its sleep it wakes first
+            if (source.getEntity() != null && !beyond) lastBusy = level().getGameTime(); // last: struck in its sleep it wakes first
         }
         return hit;
     }

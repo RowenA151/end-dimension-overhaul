@@ -368,6 +368,7 @@ public class CustodianGameTests {
         p.setNoGravity(true);
         c.setHealth(40);
         int after = EndOverhaulConfig.custodianHealAfterTicks();
+        float[] shot = new float[1];
         h.startSequence().thenExecuteAfter(120, () -> {
             h.assertTrue(c.getTarget() == p, "it did not turn on whoever stood in its room");
             h.assertTrue(c.getHealth() == 40, "it healed in a fight: " + c.getHealth());
@@ -375,6 +376,12 @@ public class CustodianGameTests {
         }).thenExecuteAfter(after - 20, () -> h.assertTrue(c.getTarget() == null && c.getHealth() == 40, "it healed before it had been left alone long enough: " + c.getHealth()))
                 .thenExecuteAfter(80, () -> {
                     h.assertTrue(c.getHealth() > 45, "left alone it does not mend: " + c.getHealth());
+                    // shot at from where it can never follow, it goes on mending: nobody wears it down through a window
+                    c.hurt(h.getLevel().damageSources().playerAttack(p), 4);
+                    shot[0] = c.getHealth();
+                    h.assertTrue(c.getTarget() == null, "it goes for someone it can never reach");
+                }).thenExecuteAfter(30, () -> {
+                    h.assertTrue(c.getHealth() > shot[0], "a shot from outside stopped its mending: " + c.getHealth());
                     done(h, p, c);
                 });
     }

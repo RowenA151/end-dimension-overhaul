@@ -53,8 +53,10 @@ class FootingTest {
         assertTrue(Math.hypot(at[0] - 12, at[2]) >= 18);
     }
 
+    private static final Footing.Reach REACH = new Footing.Reach(10, 12, 8, 2.2, 2.4, 4, 40, 130);
+
     private static Blow blow(double ahead, double right) {
-        return Footing.blow(ahead, right, 10, 12, 8);
+        return REACH.blow(ahead, right);
     }
 
     @Test
@@ -71,12 +73,12 @@ class FootingTest {
     /** Whoever it draws itself up for is struck if they stay, and a few steps are enough not to be. */
     @Test
     void aStepAsideIsEnough() {
-        assertTrue(Footing.struck(Blow.MAUL, 8, 0, 10, 12, 8));
-        assertFalse(Footing.struck(Blow.MAUL, 8, 3, 10, 12, 8));
-        assertTrue(Footing.struck(Blow.SLAP, -9, 1, 10, 12, 8));
-        assertFalse(Footing.struck(Blow.SLAP, -9, 3, 10, 12, 8));
+        assertTrue(REACH.struck(Blow.MAUL, 8, 0));
+        assertFalse(REACH.struck(Blow.MAUL, 8, 3));
+        assertTrue(REACH.struck(Blow.SLAP, -9, 1));
+        assertFalse(REACH.struck(Blow.SLAP, -9, 3));
         for (double[] at : new double[][] {{0, 5}, {1, 0}, {-3, 6}, {5, 5}})
-            if (blow(at[0], at[1]) == Blow.BUFFET) assertTrue(Footing.struck(Blow.BUFFET, at[0], at[1], 10, 12, 8), at[0] + " " + at[1]);
-        assertFalse(Footing.struck(Blow.BUFFET, 0, 9, 10, 12, 8));
+            if (blow(at[0], at[1]) == Blow.BUFFET) assertTrue(REACH.struck(Blow.BUFFET, at[0], at[1]), at[0] + " " + at[1]);
+        assertFalse(REACH.struck(Blow.BUFFET, 0, 9));
     }
 }

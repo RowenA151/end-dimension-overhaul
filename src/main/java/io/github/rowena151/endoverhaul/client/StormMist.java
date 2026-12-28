@@ -40,7 +40,12 @@ final class StormMist {
         double seen = LookConfig.MIST_SEEN.get(), reach = s.radius() + s.band();
         if (now <= 0.01F || Math.hypot(eye.x - s.x(), eye.z - s.z()) > reach + seen) return;
         RandomSource r = level.random;
-        for (int i = 0; i < LookConfig.MIST_PUFFS.i(); i++) {
+        int most = switch (mc.options.particles().get()) { // it is laid by hand, so it asks the game's Particles setting itself
+            case ALL -> LookConfig.MIST_PUFFS.i();
+            case DECREASED -> (LookConfig.MIST_PUFFS.i() + 1) / 2;
+            case MINIMAL -> (LookConfig.MIST_PUFFS.i() + 3) / 4;
+        };
+        for (int i = 0; i < most; i++) {
             // Drawn over the whole mist: standing at its edge you see as much of it as there is there.
             double a = r.nextDouble() * Math.PI * 2, d = Math.sqrt(r.nextDouble()) * reach, x = s.x() + 0.5 + Math.cos(a) * d, z = s.z() + 0.5 + Math.sin(a) * d;
             float here = now * s.edge(d);

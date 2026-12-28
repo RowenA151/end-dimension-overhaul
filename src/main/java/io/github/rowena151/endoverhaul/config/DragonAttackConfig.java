@@ -127,6 +127,12 @@ public final class DragonAttackConfig {
     public static final Num BLOW_LOCK = t("ground", "blowLockTicks", 7, 0, 100, "Its bite follows whom it is for until this many ticks before it lands.");
     public static final Num BITE_DAMAGE = d("ground", "biteDamage", 9.0, 0.0, 100.0, "Its jaws, before it: its neck draws back for a second first.");
     public static final Num BITE_REACH = d("ground", "biteReach", 10.0, 1.0, 32.0, "How far ahead of it they reach (a full-sized dragon, from its middle).");
+    public static final Num BITE_WIDTH = d("ground", "biteWidth", 2.2, 0.1, 16.0, "How far to either side of its middle line they strike: a step aside is enough.");
+    public static final Num BITE_ANGLE = d("ground", "biteAngle", 40.0, 1.0, 90.0, "Degrees off its nose within which it bites.");
+    public static final Num TAIL_WIDTH = d("ground", "tailWidth", 2.4, 0.1, 16.0, "How far to either side of its middle line its tail strikes.");
+    public static final Num TAIL_ANGLE = d("ground", "tailAngle", 130.0, 90.0, 179.0, "Degrees off its nose beyond which it uses its tail.");
+    public static final Num WING_BEHIND = d("ground", "wingBehind", 4.0, 0.0, 32.0, "How far behind its middle its wings still strike.");
+    public static final Num BLOW_HEIGHT = d("ground", "blowHeight", 4.0, 0.5, 32.0, "How far over or under its feet it strikes at anybody.");
     public static final Num BITE_PUSH = d("ground", "bitePush", 0.4, 0.0, 4.0, "How hard they throw.");
     public static final Num TAIL_DAMAGE = d("ground", "tailDamage", 8.0, 0.0, 100.0, "Its tail, behind it: lifted high, then slapped down flat.");
     public static final Num TAIL_REACH = d("ground", "tailReach", 12.0, 1.0, 32.0, "How far behind it reaches.");
