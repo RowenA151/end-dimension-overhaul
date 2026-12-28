@@ -115,24 +115,31 @@ public final class WellAskGameTests {
 
     /** Through the well itself: the asked thing is held up like any offering, then taken whole. */
     @SuppressWarnings("removal")
-    @GameTest(template = "empty5", batch = "well_ask", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "well_ask", timeoutTicks = 600)
     public static void theAskThrownIntoTheWellIsHeldUpThenTaken(GameTestHelper h) {
         TheFirst f = keeper(h);
-        var t = today(h, f, h.getLevel().getGameTime());
-        var p = h.makeMockServerPlayerInLevel();
         BlockPos well = h.absolutePos(WELL);
-        var e = new ItemEntity(h.getLevel(), well.getX() + 0.5, well.getY() + 0.6, well.getZ() + 0.5, new ItemStack(t.item(), t.count()));
-        e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-        e.setThrower(p);
-        h.getLevel().addFreshEntity(e);
-        int hold = io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringHoldTicks();
-        if (hold > 10) h.runAfterDelay(hold / 2, () -> h.assertTrue(e.isAlive() && !FirstWell.isAnswered(e), "the ask was not held up first"));
-        h.succeedWhen(() -> {
-            h.assertTrue(!e.isAlive(), "the ask was never taken: " + e.getItem() + " at " + h.relativeVec(e.position()));
+        ItemEntity[] thrown = new ItemEntity[1];
+        var p = h.makeMockServerPlayerInLevel();
+        h.startSequence().thenWaitUntil(() -> { // not over the turn of the well's day, when it begins to ask for something else
+            long now = h.getLevel().getGameTime();
+            h.assertTrue(today(h, f, now).day() == today(h, f, now + 200).day(), "the ask is about to change");
+        }).thenExecute(() -> {
+            var t = today(h, f, h.getLevel().getGameTime());
+            var e = thrown[0] = new ItemEntity(h.getLevel(), well.getX() + 0.5, well.getY() + 0.6, well.getZ() + 0.5, new ItemStack(t.item(), t.count()));
+            e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            e.setThrower(p);
+            h.getLevel().addFreshEntity(e);
+        }).thenExecuteAfter(io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringHoldTicks() / 2, () -> {
+            if (io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringHoldTicks() > 10)
+                h.assertTrue(thrown[0].isAlive() && !FirstWell.isAnswered(thrown[0]), "the ask was not held up first");
+        }).thenWaitUntil(() -> {
+            h.assertTrue(!thrown[0].isAlive(), "the ask was never taken: " + thrown[0].getItem() + " at " + h.relativeVec(thrown[0].position()));
             h.assertTrue(f.heart().askAnswered(p.getUUID()), "the whole count did not answer the ask");
+        }).thenExecute(() -> {
             rewards(h).forEach(ItemEntity::discard);
             h.getLevel().getServer().getPlayerList().remove(p);
-        });
+        }).thenSucceed();
     }
 
     @GameTest(template = "empty5", batch = "well_ask")

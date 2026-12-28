@@ -217,6 +217,12 @@ public final class SystemsCheckGameTests {
     /** A Guarded Vault stays shut to a right-click while its guard lives and opens to one when it is dead. */
     @GameTest(template = "empty5", batch = "systems_guarded")
     public static void aGuardedVaultOpensToARightClickOnceItsGuardIsDead(GameTestHelper h) {
+        // How far its guards may stray reaches past the test's own chunks, whose creatures load a little later: until then it can't tell (-1).
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(io.github.rowena151.endoverhaul.block.GuardedVaultBlockEntity.guards(h.getLevel(), h.absolutePos(new BlockPos(2, 1, 2))) >= 0,
+                "the creatures round the vault never loaded")).thenExecute(() -> guardedVault(h)).thenSucceed();
+    }
+
+    private static void guardedVault(GameTestHelper h) {
         var l = h.getLevel();
         BlockPos at = new BlockPos(2, 1, 2);
         h.setBlock(at, ModEnchanting.GUARDED_VAULT.get());
@@ -240,7 +246,6 @@ public final class SystemsCheckGameTests {
         } finally {
             done(h, p);
         }
-        h.succeed();
     }
 
     // ---- the void (docs/08) ----

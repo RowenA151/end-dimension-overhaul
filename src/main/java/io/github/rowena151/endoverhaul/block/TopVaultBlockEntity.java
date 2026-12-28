@@ -37,7 +37,7 @@ public class TopVaultBlockEntity extends GuardedVaultBlockEntity {
     /** Living top-vault guards around {@code pos}, or -1 if part of the area's entities are not loaded. */
     public static int topGuards(ServerLevel level, BlockPos pos) {
         AABB area = guardArea(pos);
-        return loaded(level, area) ? level.getEntitiesOfClass(LivingEntity.class, area, TopVaultBlockEntity::isTopGuard).size() : -1;
+        return loaded(level, area.inflate(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardStray())) ? level.getEntitiesOfClass(LivingEntity.class, area, TopVaultBlockEntity::isTopGuard).size() : -1;
     }
 
     /** The Custodian that keeps this vault; null if it is guarded the old way, by the creatures round it. */
