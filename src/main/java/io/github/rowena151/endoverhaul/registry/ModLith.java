@@ -58,5 +58,6 @@ public final class ModLith {
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(LITH.get(), Lith.createAttributes().build()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(LithManager::onLevelTick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(LithManager::onLogout);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(LithManager::onStopping);
     }
 }
