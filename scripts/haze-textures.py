@@ -30,6 +30,6 @@ for k in range(4):
         for x in range(N):
             d = math.hypot(x + 0.5 - N / 2, y + 0.5 - N / 2) / (N / 2)
             round_ = max(0.0, 1 - d * d) ** 2  # nothing left at the rim
-            a = round_ * (0.35 + 0.75 * broad(x + 0.5, y + 0.5) + 0.25 * (fine(x + 0.5, y + 0.5) - 0.5))
+            a = round_ * (0.75 + 0.5 * broad(x + 0.5, y + 0.5) + 0.25 * (fine(x + 0.5, y + 0.5) - 0.5))
             im.putpixel((x, y), (255, 255, 255, round(255 * min(1, max(0, a)))))
     im.save(OUT % k)

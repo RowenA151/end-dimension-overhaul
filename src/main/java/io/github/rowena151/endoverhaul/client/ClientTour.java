@@ -768,6 +768,12 @@ public final class ClientTour {
         STOPS.add(new Stop("dragon-near-2", List.of(wake, face), 60));
         // T13: the Eyrie Spire, from across the Eyrie, its forecourt, the break and lift, the vault pod, and from the perch.
         int[] sp = io.github.rowena151.endoverhaul.dragon.EyrieLayout.spire(ex, ez, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.spireOffset());
+        // held, or they are gone again before their heights are read
+        endLevel.getServer().submit(() -> {
+            for (int cx = perch[0] - 48 >> 4; cx <= perch[0] + 48 >> 4; cx++) for (int cz = perch[1] - 48 >> 4; cz <= perch[1] + 48 >> 4; cz++) endLevel.setChunkForced(cx, cz, true);
+            endLevel.setChunkForced(sp[0] >> 4, (sp[1] - 11) >> 4, true);
+        }).join();
+        for (int cx = perch[0] - 48 >> 4; cx <= perch[0] + 48 >> 4; cx++) for (int cz = perch[1] - 48 >> 4; cz <= perch[1] + 48 >> 4; cz++) endLevel.getChunk(cx, cz, ChunkStatus.FULL, true);
         endLevel.getChunk(sp[0] >> 4, (sp[1] - 11) >> 4, ChunkStatus.FULL, true);
         int spy = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(endLevel, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, sp[0], sp[1] - 11);
         String spireSetup = "gamemode spectator @s";
@@ -782,14 +788,32 @@ public final class ClientTour {
                     io.github.rowena151.endoverhaul.domain.BreathStormMist.begin(endLevel, stormAt, 0);
                 }));
         // Then as a player who won stands in it, over the ground and up at the storm it breaks open, and near its end.
-        int[] stood = {perch[0] + 16, perch[1] - 12};
-        int stands = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(endLevel, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, stood[0], stood[1]);
+        int[] stood = null;
+        double steepest = Double.MAX_VALUE;
+        for (int out = 8; out <= 24; out += 4)
+            for (int turn = 0; turn < 24; turn++) {
+                // the most level place that sees the Spire over the mist
+                int sx = perch[0] + (int) Math.round(Math.cos(turn * Math.PI / 12) * out), sz = perch[1] + (int) Math.round(Math.sin(turn * Math.PI / 12) * out);
+                int own = groundAt(endLevel, sx, sz);
+                double far = Math.hypot(sp[0] - sx, sp[1] - sz), cost = 0;
+                for (int t = 1; t <= 16; t++) {
+                    int rise = groundAt(endLevel, sx + (int) Math.round((sp[0] - sx) / far * t), sz + (int) Math.round((sp[1] - sz) / far * t)) - own;
+                    cost += rise > 0 ? 4 * rise : -rise;
+                }
+                for (int side = 0; side < 8; side++) cost += 2 * Math.abs(groundAt(endLevel, sx + (int) Math.round(Math.cos(side * Math.PI / 4) * 3), sz + (int) Math.round(Math.sin(side * Math.PI / 4) * 3)) - own);
+                if (cost < steepest) {
+                    steepest = cost;
+                    stood = new int[] {sx, sz};
+                }
+            }
+        int stands = groundAt(endLevel, stood[0], stood[1]);
+        EndOverhaul.LOGGER.info("TOUR storm mist: perch {} {} {}, stands at {} {} {}", perch[0], stormAt.getY(), perch[1], stood[0], stands, stood[1]);
         String eye = end + "tp @s " + (stood[0] + 0.5) + " " + stands + " " + (stood[1] + 0.5) + " ";
-        STOPS.add(new Stop("spire-storm-eye", List.of("gamemode creative @s", eye + "facing " + perch[0] + " " + (stormAt.getY() + 4) + " " + perch[1]), 60));
+        STOPS.add(new Stop("spire-storm-eye", List.of("gamemode creative @s", eye + "facing " + sp[0] + " " + (stands + 5) + " " + sp[1]), 60));
         STOPS.add(new Stop("spire-storm-up", List.of(eye + "facing " + perch[0] + " " + (stormAt.getY() + 40) + " " + perch[1]), 20));
-        STOPS.add(new Stop("spire-storm-late", List.of(eye + "facing " + perch[0] + " " + (stormAt.getY() + 4) + " " + perch[1]), 640));
+        STOPS.add(new Stop("spire-storm-late", List.of(eye + "facing " + sp[0] + " " + (stands + 5) + " " + sp[1]), 640));
         // End Rod sparkles that drift past the eyes.
-        STOPS.add(new Stop("spire-storm-sparkle", List.of(eye + "0 0", "particle minecraft:end_rod ^ ^1.62 ^0.8 0.35 0.3 0.35 0.002 30 force @s", "particle minecraft:end_rod ^ ^1.62 ^5 1.5 1 1.5 0.002 30 force @s"), 6));
+        STOPS.add(new Stop("spire-storm-sparkle", List.of(eye + "facing " + sp[0] + " " + (stands + 5) + " " + sp[1], "particle minecraft:end_rod ^ ^1.62 ^0.8 0.35 0.3 0.35 0.002 30 force @s", "particle minecraft:end_rod ^ ^1.62 ^5 1.5 1 1.5 0.002 30 force @s"), 6));
         STOPS.add(new Stop("spire-storm-end", List.of("effect give @s minecraft:night_vision infinite 0 true"), 5,
                 () -> io.github.rowena151.endoverhaul.domain.BreathStormMist.end(endLevel, stormAt)));
         STOPS.add(new Stop("spire-court", List.of(spireSetup,
@@ -2024,5 +2048,9 @@ public final class ClientTour {
         STOPS.add(new Stop(stop + "-go", cmds, 100, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true)));
         STOPS.add(new Stop(stop, List.of(), 40));
         STOPS.add(new Stop(stop + "-night", List.of("time set midnight"), 40));
+    }
+
+    private static int groundAt(net.minecraft.server.level.ServerLevel level, int x, int z) {
+        return io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
     }
 }
