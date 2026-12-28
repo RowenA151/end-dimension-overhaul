@@ -55,16 +55,19 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * Custodian is one that locked; it is still keeping the vault. One stands in each Domain City's tallest tower, placed
  * with the top vault (which remembers it) and saved with the city; it never fades and is never replaced.
  * <p>
- * It walks a slow round of the tower's upper floors (its "floors": a box round the top vault) and ignores players
- * anywhere else, until one comes onto its floors or opens anything in its tower. Then it has one rule: watched (a
- * player's crosshair on it within {@code custodian.watchRange}, with a clear line) it walks slowly with its plates shut
- * and takes {@code custodian.shutDamage} of every hit; unwatched it leaks violet light for a moment and blinks beside its
- * target, limbs first, and for {@code custodian.openTicks} its plates stand open and it takes full damage, then they
- * shut and it swings its slab. Pinned, or standing in a Pinstone field, it cannot blink and never opens. It follows
- * nobody out of its city, and while whoever is hurting it is off its floors or beyond its reach it heals.
+ * It walks a slow round of its room ({@link CustodianRoom}: whatever hall its vault stands in) and minds nobody else's
+ * business, until someone comes into that room, strikes it or tries its vault. Then it wakes, for {@code custodian.wakeTicks}
+ * in which it does nothing but be seen to, and has one rule: watched (a player's crosshair on it within
+ * {@code custodian.watchRange}, with a clear line) it walks slowly with its plates shut and takes
+ * {@code custodian.shutDamage} of every hit; unwatched it leaks violet light for a moment and blinks beside its target,
+ * limbs first, and for {@code custodian.openTicks} its plates stand open and it takes full damage, then they shut and it
+ * swings its slab. Pinned, or standing in a Pinstone field, it cannot blink and never opens. It follows nobody out of its
+ * city. It mends nothing in a fight, only once everybody has been gone for {@code custodian.healAfterTicks}. Under a
+ * ceiling too low for it it stoops; walls do it no harm.
  * <p>
  * When its domain dies it comes loose over the city's days of decay ({@code cities.decayDays}): its plates fall one by one
- * and at the end it walks out a Peeled. Killed, it drops only XP, and its top vault opens.
+ * and at the end it walks out a Peeled. Killed, its plates drop one by one off the light under them,
+ * it kneels and breaks apart; it drops only XP, and its top vault opens.
  */
 public class Custodian extends Monster implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered {
     public static final String MODEL = "custodian";
@@ -73,12 +76,16 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             "plate_shoulder_left", "plate_shoulder_right", "plate_chest_left", "plate_chest_right", "plate_head"};
 
     /** What it is doing, as the clients see it. */
-    public enum Phase { STILL, WINDUP, OPEN }
+    public enum Phase { STILL, WINDUP, OPEN, WAKE }
 
     private static final EntityDataAccessor<Boolean> WATCHED = SynchedEntityData.defineId(Custodian.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> PHASE = SynchedEntityData.defineId(Custodian.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> RAISED = SynchedEntityData.defineId(Custodian.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> SHED = SynchedEntityData.defineId(Custodian.class, EntityDataSerializers.INT);
+    /** It stands under a ceiling too low for it, bowed. */
+    private static final EntityDataAccessor<Boolean> STOOPED = SynchedEntityData.defineId(Custodian.class, EntityDataSerializers.BOOLEAN);
+    /** How high it stands bowed, and its eyes: a room three blocks high is just enough. */
+    private static final float BOWED = 2.9F, BOWED_EYES = 2.4F;
     private static final ResourceLocation SLOW = io.github.rowena151.endoverhaul.EndOverhaul.id("custodian_watched");
     private static final ResourceLocation COOP_HEALTH = io.github.rowena151.endoverhaul.EndOverhaul.id("custodian_coop_health");
     private static final DustParticleOptions VIOLET = new DustParticleOptions(new Vector3f(0.78F, 0.45F, 1.0F), 1.2F);
@@ -88,7 +95,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     /** Blocks a second its walk clip's feet are planted at: stride 20 px over 0.55 of 2.4 s (custodian_anims.py). */
     private static final double WALK_SPEED = 20 / (0.55 * 2.4) / 16;
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), STANCE = Anims.loop(MODEL, "idle") /* no small habits between its blows */,
-            WINDUP = Anims.loop(MODEL, "windup"), OPEN = Anims.loop(MODEL, "open"), DEATH = Anims.hold(MODEL, "death");
+            WINDUP = Anims.loop(MODEL, "windup"), OPEN = Anims.loop(MODEL, "open"), WAKE = Anims.hold(MODEL, "wake"), DEATH = Anims.hold(MODEL, "death");
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
@@ -98,20 +105,26 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     /** The registry key of the domain whose death loosens it; computed once, in the End, from its home. */
     private long domainKey = UNKNOWN;
     private static final long UNKNOWN = Long.MAX_VALUE;
-    /** The player who opened something in its tower: it follows them down the whole tower (never out of the city). */
+    /** The room it keeps; null until it has been measured. */
+    @Nullable
+    private BoundingBox room;
+    /** The player who struck it from outside its room: it follows them down the whole tower (never out of the city). */
     @Nullable
     private UUID angeredBy;
-    private int windupLeft, openLeft, attackCooldown, reachCheck;
+    private int windupLeft, openLeft, wakeLeft, attackCooldown;
+    /** Game time at which somebody last had to do with it: it mends, and falls asleep again, only long after. */
+    private long lastBusy = Long.MIN_VALUE / 2;
     /** Ticks until its raised slab lands (-1: it is not raised), and on whom. */
     private int swingLeft = -1;
     @Nullable
     private LivingEntity swingAt;
     /** Client: how far its raised slab has lit up, 0..1, this tick and last. */
     private float slabLit, slabLitBefore;
+    /** Client: how far it is bowed, 0..1, this tick and last. */
+    private float bowed, bowedBefore;
     /** Client: game time at which it was last not watched. */
     private long watchedSince;
     private long lastBlink = -100000;
-    private boolean reachable = true;
     /** Players its co-op health counts this fight: those on its floors when it turned on someone, and anyone who hurt it. */
     private final java.util.Set<UUID> fighters = new java.util.HashSet<>();
 
@@ -141,6 +154,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         b.define(PHASE, (byte) 0);
         b.define(RAISED, false);
         b.define(SHED, 0);
+        b.define(STOOPED, false);
     }
 
     @Override
@@ -182,10 +196,55 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         return home;
     }
 
-    /** Gives it its place: the top vault it keeps. Its round stays on the floors round it. */
+    /** Gives it its place: the top vault it keeps. Its round stays in the room round it, measured anew. */
     public void setHome(BlockPos vault) {
         home = vault.immutable();
+        room = null;
         restrictTo(home, EndOverhaulConfig.custodianHomeRadius());
+    }
+
+    /** The room it keeps, if its builder knows it better than {@link CustodianRoom} could tell; after {@link #setHome}. */
+    public void setRoom(BoundingBox hall) {
+        room = hall;
+    }
+
+    /** The room it keeps; null while it can't be told, its land not being loaded. */
+    @Nullable
+    public BoundingBox room() {
+        if (room == null && home != null && !level().isClientSide)
+            room = CustodianRoom.measure(level(), home, EndOverhaulConfig.custodianHomeRadius(), EndOverhaulConfig.custodianHomeAbove());
+        return room;
+    }
+
+    /** Whether it is bowed under a low ceiling. */
+    public boolean isStooped() {
+        return entityData.get(STOOPED);
+    }
+
+    @Override
+    public net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        var full = super.getDefaultDimensions(pose);
+        return isStooped() ? net.minecraft.world.entity.EntityDimensions.scalable(full.width(), BOWED).withEyeHeight(BOWED_EYES) : full;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (STOOPED.equals(key)) refreshDimensions();
+    }
+
+    /** Bows under a ceiling too low for it, over it or a step from it, and rises where there is room again. */
+    private void stoop() {
+        boolean low = false;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -1; dx <= 1 && !low; dx++) for (int dz = -1; dz <= 1 && !low; dz++) low = lowOver(p.setWithOffset(blockPosition(), dx, 0, dz));
+        if (low != isStooped()) entityData.set(STOOPED, low);
+    }
+
+    /** Whether one can stand at {@code foot} bowed, but not upright: the fourth block up is stone. */
+    private boolean lowOver(BlockPos foot) {
+        for (int y = 0; y < 3; y++) if (!level().getBlockState(foot.above(y)).getCollisionShape(level(), foot.above(y)).isEmpty()) return false;
+        return !level().getBlockState(foot.above(3)).getCollisionShape(level(), foot.above(3)).isEmpty();
     }
 
     /** For tests and commands: the domain whose death loosens it (by registry key), instead of the one its city is in. */
@@ -198,18 +257,24 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         return io.github.rowena151.endoverhaul.enhance.WornEffects.held(this);
     }
 
-    /** Whether {@code at} is on its floors, widened by {@code margin}. Anywhere, if it has no place yet. */
-    public boolean onFloors(Vec3 at, double margin) {
+    /** Whether {@code at} is in its room, widened by {@code margin}. Anywhere, if it has no place yet; nowhere, while its room can't be told. */
+    public boolean inRoom(Vec3 at, double margin) {
         if (home == null) return true;
-        return CustodianRules.onFloors(at.x - (home.getX() + 0.5), at.y - home.getY(), at.z - (home.getZ() + 0.5),
-                EndOverhaulConfig.custodianHomeRadius(), EndOverhaulConfig.custodianHomeBelow(), EndOverhaulConfig.custodianHomeAbove(), margin);
+        BoundingBox b = room();
+        return b != null && CustodianRules.within(at.x, at.y, at.z, b.minX(), b.minY(), b.minZ(), b.maxX() + 1, b.maxY() + 1, b.maxZ() + 1, margin);
     }
 
-    /** Whether {@code at} is in its tower: its floors and every floor below them, down {@code custodian.towerDepth}. */
+    /** Whether {@code at} is in its tower: its room and every floor below it, down {@code custodian.towerDepth}. */
     public boolean inTower(Vec3 at) {
         if (home == null) return false;
-        return CustodianRules.onFloors(at.x - (home.getX() + 0.5), at.y - home.getY(), at.z - (home.getZ() + 0.5),
-                EndOverhaulConfig.custodianHomeRadius(), EndOverhaulConfig.custodianTowerDepth(), EndOverhaulConfig.custodianHomeAbove(), 0);
+        BoundingBox b = room();
+        return b != null && CustodianRules.within(at.x, at.y, at.z, b.minX(), b.minY() - EndOverhaulConfig.custodianTowerDepth(), b.minZ(), b.maxX() + 1, b.maxY() + 1, b.maxZ() + 1,
+                EndOverhaulConfig.custodianLeashMargin());
+    }
+
+    /** Whether it may go to {@code at} after {@code t}: in its room or a step past it; down its tower too after one who struck it from there. */
+    private boolean mayFollow(LivingEntity t, Vec3 at) {
+        return inRoom(at, EndOverhaulConfig.custodianLeashMargin()) || t.getUUID().equals(angeredBy) && inTower(at);
     }
 
     /**
@@ -263,6 +328,9 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         if (level().isClientSide) {
             if (!isWatched()) watchedSince = level().getGameTime();
             slabLitBefore = slabLit;
+            if (tickCount <= 1) bowed = isStooped() ? 1 : 0;
+            bowedBefore = bowed;
+            bowed = net.minecraft.util.Mth.clamp(bowed + (isStooped() && isAlive() ? 0.12F : -0.06F), 0, 1);
             boolean up = entityData.get(RAISED) && isAlive();
             slabLit = net.minecraft.util.Mth.clamp(slabLit + (up ? 1.0F / Math.max(1, EndOverhaulConfig.custodianSwingWindup()) : -0.25F), 0, 1);
         }
@@ -272,11 +340,12 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         keepTarget(sl); // first, so a target who died or logged out this tick is let go before its gaze is read
         boolean watched = held(), pinned = isPinned();
         entityData.set(WATCHED, watched);
+        if (tickCount % 5 == 1) stoop();
         manners.tick(sl);
         pressing(sl);
         speed(watched, pinned);
         fight(sl, watched, pinned);
-        heal();
+        heal(sl);
         // The fight is over once it is whole again with nobody to keep: its co-op count starts afresh.
         if (getTarget() == null && !fighters.isEmpty() && getHealth() >= getMaxHealth()) {
             fighters.clear();
@@ -358,7 +427,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         }
     }
 
-    /** Takes a player who comes onto its floors; lets go of one who leaves its city (its floors, or its tower if angered). */
+    /** Takes a player who comes into its room; lets go of one who leaves it (or its tower, if they struck it from there). */
     private void keepTarget(ServerLevel sl) {
         LivingEntity t = getTarget();
         if (sl.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) { // on Peaceful it keeps its round and turns on nobody
@@ -371,9 +440,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             return;
         }
         if (t != null) {
-            boolean angered = t.getUUID().equals(angeredBy);
-            double margin = EndOverhaulConfig.custodianLeashMargin();
-            boolean inReach = angered ? inTower(t.position()) || onFloors(t.position(), margin) : onFloors(t.position(), margin);
+            boolean angered = t.getUUID().equals(angeredBy), inReach = mayFollow(t, t.position());
             if (!t.isAlive() || t.isRemoved() || t.level() != sl || !inReach || (t instanceof Player p && (p.isSpectator() || p.getAbilities().instabuild))) {
                 io.github.rowena151.endoverhaul.fray.Frays.forget(this);
                 setTarget(null);
@@ -383,10 +450,11 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             return;
         }
         if (tickCount % 10 != 0) return;
+        if (home != null && sl.getGameTime() - lastBusy > 40 && !inRoom(position(), 1) && getNavigation().isDone()) goHome(sl);
         Player nearest = null;
         double best = Double.MAX_VALUE;
         for (Player p : sl.players()) {
-            if (p.isSpectator() || p.getAbilities().instabuild || !p.isAlive() || !onFloors(p.position(), 0)) continue;
+            if (p.isSpectator() || p.getAbilities().instabuild || !p.isAlive() || !inRoom(p.position(), 0)) continue;
             double d = p.distanceToSqr(this);
             if (d < best) {
                 best = d;
@@ -396,25 +464,39 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         if (nearest != null) provoke(nearest, false);
     }
 
-    /** Turns on {@code p}: they came onto its floors, or opened something in its tower ({@code angered}). */
-    public void provoke(Player p, boolean angered) {
-        if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
-        if (angered) angeredBy = p.getUUID();
-        if (getTarget() != p) {
-            boolean fresh = getTarget() == null;
-            setTarget(p);
-            playSound(ModSounds.CUSTODIAN_CRACK.get(), 1.2F, 0.8F);
-            if (fresh) countFighters();
-            count(p);
-        }
+    /**
+     * Turns on {@code p}: they came into its room, struck it or tried its vault. {@code outside}: also down its tower.
+     * Undisturbed until now it first wakes, for all to see.
+     */
+    public void provoke(Player p, boolean outside) {
+        if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL || !isAlive()) return;
+        if (outside) angeredBy = p.getUUID();
+        if (getTarget() == p) return;
+        boolean fresh = getTarget() == null, asleep = !roused();
+        setTarget(p);
+        if (getTarget() != p) return;
+        lastBusy = level().getGameTime();
+        if (asleep && fresh && phase() == Phase.STILL && EndOverhaulConfig.custodianWakeTicks() > 0) {
+            wakeLeft = EndOverhaulConfig.custodianWakeTicks();
+            getNavigation().stop();
+            setPhase(Phase.WAKE);
+            playSound(ModSounds.CUSTODIAN_WAKE.get(), 1.4F, 1.0F);
+        } else playSound(ModSounds.CUSTODIAN_CRACK.get(), 1.2F, 0.8F);
+        if (fresh) countFighters();
+        count(p);
     }
 
-    /** As it turns on someone: every player on its floors (or at their edge) counts toward its co-op health. */
+    /** Whether it still is on its guard from the last time somebody had to do with it. */
+    public boolean roused() {
+        return getTarget() != null || level().getGameTime() - lastBusy < EndOverhaulConfig.custodianHealAfterTicks();
+    }
+
+    /** As it turns on someone: every player in its room (or at its door) counts toward its co-op health. */
     private void countFighters() {
         if (!(level() instanceof ServerLevel sl)) return;
         double margin = EndOverhaulConfig.custodianLeashMargin();
         for (Player q : sl.players())
-            if (!q.isSpectator() && !q.getAbilities().instabuild && q.isAlive() && onFloors(q.position(), margin)) fighters.add(q.getUUID());
+            if (!q.isSpectator() && !q.getAbilities().instabuild && q.isAlive() && inRoom(q.position(), margin)) fighters.add(q.getUUID());
         rescale();
     }
 
@@ -451,6 +533,21 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         LivingEntity t = getTarget();
         long now = sl.getGameTime();
         switch (phase()) {
+            case WAKE -> {
+                getNavigation().stop();
+                if (t != null) {
+                    getLookControl().setLookAt(t, 8F, 30F);
+                    setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), yawTo(t), 6F));
+                    yBodyRot = getYRot();
+                }
+                // the light under its plates comes up with it
+                if (tickCount % 2 == 0) sl.sendParticles(VIOLET, getX(), getY() + 0.55 * getBbHeight(), getZ(), 1 + 4 * (EndOverhaulConfig.custodianWakeTicks() - wakeLeft) / EndOverhaulConfig.custodianWakeTicks(), 0.35, 0.8, 0.35, 0.0);
+                if (t == null || --wakeLeft <= 0) {
+                    setPhase(Phase.STILL);
+                    lastBlink = now - EndOverhaulConfig.custodianBlinkCooldown();
+                    playSound(ModSounds.CUSTODIAN_CRACK.get(), 1.2F, 0.8F);
+                }
+            }
             case WINDUP -> {
                 if (t == null || watched || pinned) { // looked back at in time, or pinned: it stays put
                     setPhase(Phase.STILL);
@@ -492,6 +589,10 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         }
     }
 
+    private float yawTo(Entity t) {
+        return (float) (net.minecraft.util.Mth.atan2(t.getZ() - getZ(), t.getX() - getX()) * net.minecraft.util.Mth.RAD_TO_DEG) - 90F;
+    }
+
     /** Its slab is raised and about to come down. */
     public boolean isSwinging() {
         return swingLeft >= 0;
@@ -530,6 +631,12 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         io.github.rowena151.endoverhaul.combat.Effort.gather(sl, random, slab, 1.6, 1 + Math.round(2 * near));
     }
 
+    /** Client: how far it is bowed under a low ceiling, 0..1. */
+    public float stooped(float partial) {
+        float k = net.minecraft.util.Mth.lerp(partial, bowedBefore, bowed);
+        return k * k * (3 - 2 * k);
+    }
+
     /** Client: how brightly the seams of its raised slab shine, 0..1. */
     public float slabLit(float partial) {
         return net.minecraft.util.Mth.lerp(partial, slabLitBefore, slabLit);
@@ -556,7 +663,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     }
 
     /**
-     * The blink: to open ground beside {@code t} (never into or out of a Pinstone field, never off its floors), limbs
+     * The blink: to open ground beside {@code t} (never into or out of a Pinstone field, never out of its room), limbs
      * first. Returns whether it went. Public for tests.
      */
     public boolean blinkTo(ServerLevel sl, LivingEntity t) {
@@ -573,51 +680,72 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
                 if (!sl.hasChunkAt(at)) continue; // never load a chunk to look for a landing
                 if (!sl.getBlockState(at.below()).isFaceSturdy(sl, at.below(), Direction.UP)) continue;
                 Vec3 to = new Vec3(x, at.getY(), z);
-                if (!onFloors(to, EndOverhaulConfig.custodianLeashMargin())) continue;
-                if (!sl.noCollision(this, getDimensions(getPose()).makeBoundingBox(to))) continue;
+                if (!mayFollow(t, to) || !fits(sl, to)) continue;
                 if (io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(sl, to)) continue;
-                sl.sendParticles(VIOLET, from.x, from.y + 1.5, from.z, 30, 0.3, 1.2, 0.3, 0.0);
-                sl.sendParticles(ModWeather.VOID_SPARK.get(), from.x, from.y + 1.5, from.z, 20, 0.3, 1.0, 0.3, 0.05);
-                sl.playSound(null, from.x, from.y, from.z, ModSounds.CUSTODIAN_BLINK.get(), getSoundSource(), 1.0F, 1.0F);
-                io.github.rowena151.endoverhaul.anim.Parting.leave(this, "blink_out", 9); // it folds up where it stood
-                teleportTo(to.x, to.y, to.z);
-                getNavigation().stop();
+                step(sl, to);
                 lookAt(t, 360F, 360F);
                 setYBodyRot(getYRot());
                 setYHeadRot(getYRot());
-                playAction("arrive");
                 sl.playSound(null, to.x, to.y, to.z, ModSounds.CUSTODIAN_OPEN.get(), getSoundSource(), 1.2F, 1.0F);
-                sl.sendParticles(VIOLET, to.x, to.y + 1.5, to.z, 30, 0.6, 1.0, 0.6, 0.0);
                 return true;
             }
         }
         return false;
     }
 
-    /** It heals while whoever hurts it is off its floors or out of its reach (or nobody is at it at all). */
-    private void heal() {
-        if (getHealth() >= getMaxHealth()) return;
-        LivingEntity a = getLastHurtByMob() != null && tickCount - getLastHurtByMobTimestamp() < 100 ? getLastHurtByMob() : getTarget();
-        if (a != null && --reachCheck <= 0) {
-            reachCheck = EndOverhaulConfig.custodianReachCheckTicks();
-            var path = getNavigation().createPath(a, 1);
-            reachable = inReach(a) || (path != null && path.canReach());
-        }
-        if (a == null || !a.isAlive() || !onFloors(a.position(), 0) || !reachable)
-            heal((float) (EndOverhaulConfig.custodianHealPerSecond() / 20.0));
+    /** Whether there is room for it at {@code to}, bowed if need be. */
+    private boolean fits(net.minecraft.world.level.LevelReader level, Vec3 to) {
+        double half = getBbWidth() / 2;
+        return level.noCollision(this, new AABB(to.x - half, to.y, to.z - half, to.x + half, to.y + BOWED * getScale(), to.z + half));
     }
 
-    /** Endermen in the city keep off its floor: one that strays onto it goes elsewhere. */
+    /** The blink itself: gone here, there there, limbs first. */
+    private void step(ServerLevel sl, Vec3 to) {
+        Vec3 from = position();
+        sl.sendParticles(VIOLET, from.x, from.y + 1.5, from.z, 30, 0.3, 1.2, 0.3, 0.0);
+        sl.sendParticles(ModWeather.VOID_SPARK.get(), from.x, from.y + 1.5, from.z, 20, 0.3, 1.0, 0.3, 0.05);
+        sl.playSound(null, from.x, from.y, from.z, ModSounds.CUSTODIAN_BLINK.get(), getSoundSource(), 1.0F, 1.0F);
+        io.github.rowena151.endoverhaul.anim.Parting.leave(this, "blink_out", 9); // it folds up where it stood
+        teleportTo(to.x, to.y, to.z);
+        stoop();
+        getNavigation().stop();
+        playAction("arrive");
+        sl.sendParticles(VIOLET, to.x, to.y + 1.5, to.z, 30, 0.6, 1.0, 0.6, 0.0);
+    }
+
+    /** It followed someone out and nobody is left there: on foot if there is a way, else it blinks back to its vault. */
+    private void goHome(ServerLevel sl) {
+        if (home == null || !sl.isLoaded(home)) return;
+        var way = getNavigation().createPath(home, 2);
+        if (way != null && way.canReach() && getNavigation().moveTo(way, 1.0)) return;
+        if (isPinned() || phase() != Phase.STILL) return;
+        BlockPos at = stand(sl, home, Direction.NORTH, null);
+        if (at != null && !io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(sl, at.getBottomCenter())) step(sl, at.getBottomCenter());
+    }
+
+    /** It mends nothing while anybody is about: only once nobody has struck it, faced it or stood in its room for a while. */
+    private void heal(ServerLevel sl) {
+        if (tickCount % 10 != 0) return;
+        long now = sl.getGameTime();
+        if (getTarget() != null || anyoneIn(sl)) lastBusy = now;
+        if (getHealth() < getMaxHealth() && CustodianRules.mends(now - lastBusy, EndOverhaulConfig.custodianHealAfterTicks()))
+            heal((float) (EndOverhaulConfig.custodianHealPerSecond() / 2));
+    }
+
+    private boolean anyoneIn(ServerLevel sl) {
+        for (Player p : sl.players()) if (!p.isSpectator() && !p.getAbilities().instabuild && p.isAlive() && inRoom(p.position(), 0)) return true;
+        return false;
+    }
+
+    /** Endermen in the city keep out of its room: one that strays into it goes elsewhere. */
     private void keepEndermenOff(ServerLevel sl) {
-        if (home == null) return;
+        if (home == null || room() == null) return;
         int r = EndOverhaulConfig.custodianHomeRadius();
-        AABB floors = new AABB(home).inflate(r, 0, r).expandTowards(0, EndOverhaulConfig.custodianHomeAbove(), 0)
-                .expandTowards(0, -EndOverhaulConfig.custodianHomeBelow(), 0);
-        for (EnderMan e : sl.getEntitiesOfClass(EnderMan.class, floors, e -> e.isAlive() && e != getTarget() && !(e instanceof io.github.rowena151.endoverhaul.peeled.Peeled))) {
+        for (EnderMan e : sl.getEntitiesOfClass(EnderMan.class, AABB.of(room()), e -> e.isAlive() && e != getTarget() && !(e instanceof io.github.rowena151.endoverhaul.peeled.Peeled))) {
             boolean gone = false;
             for (int i = 0; i < 16 && !gone; i++) {
                 double a = random.nextDouble() * Math.PI * 2, d = r + 6 + random.nextDouble() * 10;
-                gone = e.randomTeleport(home.getX() + 0.5 + Math.cos(a) * d, home.getY() - EndOverhaulConfig.custodianHomeBelow() - random.nextInt(16),
+                gone = e.randomTeleport(home.getX() + 0.5 + Math.cos(a) * d, room().minY() - random.nextInt(1 + EndOverhaulConfig.custodianTowerDepth() / 2),
                         home.getZ() + 0.5 + Math.sin(a) * d, true);
             }
             if (!gone) e.getNavigation().moveTo(e.getX() + (e.getX() - home.getX()), e.getY(), e.getZ() + (e.getZ() - home.getZ()), 1.0);
@@ -646,6 +774,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         double k = loosening(sl);
         int shed = CustodianRules.platesShed(k, PLATES.length);
         if (shed > shed()) {
+            for (int i = shed(); i < shed; i++) FallenPlate.drop(this, i, 0);
             entityData.set(SHED, shed);
             playSound(ModSounds.CUSTODIAN_LOOSEN.get(), 1.0F, 1.0F);
             sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.PURPUR_BLOCK.defaultBlockState()),
@@ -675,12 +804,19 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             amount *= (float) CustodianRules.damageShare(isOpen(), EndOverhaulConfig.custodianShutDamage());
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive()) {
+            if (source.getEntity() != null) lastBusy = level().getGameTime();
             if (!isSwinging()) playAction("hurt"); // a flinch would wipe the raised slab that warns you
             if (source.getEntity() instanceof Player p && getTarget() != null) count(p);
-            if (source.getEntity() instanceof Player p && !p.getAbilities().instabuild && getTarget() == null && onFloors(p.position(), EndOverhaulConfig.custodianLeashMargin()))
-                provoke(p, false);
+            if (source.getEntity() instanceof Player p && !p.getAbilities().instabuild && !p.isSpectator() && getTarget() == null)
+                provoke(p, !inRoom(p.position(), EndOverhaulConfig.custodianLeashMargin()));
         }
         return hit;
+    }
+
+    /** Stone does not choke in stone: a wall or a low ceiling does it no harm. */
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) || super.isInvulnerableTo(source);
     }
 
     @Override
@@ -733,6 +869,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         if (domainKey != UNKNOWN) tag.putLong("Domain", domainKey);
         tag.putInt("Shed", shed());
         if (angeredBy != null) tag.putUUID("AngeredBy", angeredBy);
+        if (room != null) tag.putIntArray("Room", new int[] {room.minX(), room.minY(), room.minZ(), room.maxX(), room.maxY(), room.maxZ()});
         var list = new net.minecraft.nbt.ListTag();
         for (UUID u : fighters) list.add(NbtUtils.createUUID(u));
         tag.put("Fighters", list);
@@ -742,6 +879,8 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         NbtUtils.readBlockPos(tag, "Home").ifPresent(this::setHome);
+        int[] b = tag.getIntArray("Room");
+        if (b.length == 6) room = new BoundingBox(b[0], b[1], b[2], b[3], b[4], b[5]);
         if (tag.contains("Domain")) domainKey = tag.getLong("Domain");
         entityData.set(SHED, Math.max(0, Math.min(PLATES.length, tag.getInt("Shed"))));
         angeredBy = tag.hasUUID("AngeredBy") ? tag.getUUID("AngeredBy") : null;
@@ -752,24 +891,14 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     // ---------------------------------------------------------------- world gen
     /**
      * Stands a Custodian by a Domain City's top vault as the city is placed, and binds the vault to it. It stands on
-     * open floor in front of the vault (else beside it, else on top of it), always inside the chunk being placed.
+     * open floor in front of the vault (else beside it, else on top of it), where it can stand upright if there is such a
+     * place, always inside the chunk being placed.
      * World gen: the level is the generating region, never the live server level.
      */
     public static void placeAtVault(ServerLevelAccessor level, BlockPos vault, Direction facing, BoundingBox box) {
         Custodian c = io.github.rowena151.endoverhaul.registry.ModCustodian.CUSTODIAN.get().create(level.getLevel());
         if (c == null) return;
-        BlockPos at = null;
-        Direction[] order = {facing, facing.getClockWise(), facing.getCounterClockWise(), facing.getOpposite()};
-        search:
-        for (int d : new int[] {2, 1, 3}) {
-            for (Direction dir : order) {
-                BlockPos q = vault.relative(dir, d);
-                if (box.isInside(q) && standable(level, q)) {
-                    at = q;
-                    break search;
-                }
-            }
-        }
+        BlockPos at = stand(level, vault, facing, box);
         if (at == null) at = vault.above();
         c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, facing.toYRot(), 0);
         c.setYHeadRot(facing.toYRot());
@@ -779,13 +908,27 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         if (level.getBlockEntity(vault) instanceof io.github.rowena151.endoverhaul.block.TopVaultBlockEntity v) v.bindCustodian(c.getUUID());
     }
 
-    private static boolean standable(ServerLevelAccessor level, BlockPos q) {
-        return level.getBlockState(q).isAir() && level.getBlockState(q.above()).isAir() && level.getBlockState(q.above(2)).isAir()
-                && level.getBlockState(q.below()).isFaceSturdy(level, q.below(), Direction.UP);
+    /** A place to stand by {@code vault}, before it if it can be: with its full height over it, else at least its height bowed. Null: none. */
+    @Nullable
+    private static BlockPos stand(net.minecraft.world.level.LevelReader level, BlockPos vault, Direction facing, @Nullable BoundingBox box) {
+        Direction[] order = {facing, facing.getClockWise(), facing.getCounterClockWise(), facing.getOpposite()};
+        for (float height : new float[] {io.github.rowena151.endoverhaul.registry.ModCustodian.CUSTODIAN.get().getHeight(), BOWED})
+            for (int d : new int[] {2, 1, 3})
+                for (Direction dir : order)
+                    for (int down = 0; down <= 1; down++) { // the vault may stand on a step
+                        BlockPos q = vault.relative(dir, d).below(down);
+                        if ((box == null || box.isInside(q)) && standable(level, q, net.minecraft.util.Mth.ceil(height))) return q;
+                    }
+        return null;
+    }
+
+    private static boolean standable(net.minecraft.world.level.LevelReader level, BlockPos q, int height) {
+        for (int y = 0; y < height; y++) if (!level.getBlockState(q.above(y)).isAir()) return false;
+        return level.getBlockState(q.below()).isFaceSturdy(level, q.below(), Direction.UP);
     }
 
     // ---------------------------------------------------------------- goals
-    /** While it winds up or stands open: it does not move. */
+    /** While it wakes, winds up or stands open: it does not move. */
     private final class HoldGoal extends Goal {
         HoldGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
@@ -878,6 +1021,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         String tour = Anims.tourPose(this);
         if (tour != null) return Anims.loopOrHold(MODEL, tour);
         return switch (phase()) {
+            case WAKE -> WAKE;
             case WINDUP -> WINDUP;
             case OPEN -> OPEN;
             default -> moving ? WALK : isWatched() ? WATCHED_IDLES.pick(this, EndOverhaulConfig.animIdleSlotTicks(), EndOverhaulConfig.animIdleMainShare(), watchedSince) : isAggressive() ? STANCE : IDLES.pick(this);
@@ -893,15 +1037,42 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         return geoCache;
     }
 
-    /** Ticks it lies dying: its fall takes its death animation's length. */
-    private static final int DEATH_TICKS = 50;
+    /** Its death, in ticks: its plates drop off one by one from the first, it is down on its knees at the second, and it breaks apart at the end (custodian_anims.py). */
+    private static final int DEATH_TICKS = 90, FIRST_PLATE = 8, PLATE_EVERY = 5, KNEEL = 36, KNELT = 50;
+    /** How far its body has sunk once it kneels, blocks. */
+    private static final double SUNK = 0.66;
 
     @Override
     protected void tickDeath() {
-        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
-            level().broadcastEntityEvent(this, (byte) 60);
-            remove(RemovalReason.KILLED);
+        deathTime++;
+        if (!(level() instanceof ServerLevel sl)) return;
+        double low = SUNK * net.minecraft.util.Mth.clamp((deathTime - KNEEL) / (double) (KNELT - KNEEL), 0, 1);
+        if (deathTime >= FIRST_PLATE && (deathTime - FIRST_PLATE) % PLATE_EVERY == 0 && shed() < PLATES.length) {
+            int plate = shed();
+            FallenPlate.drop(this, plate, low);
+            entityData.set(SHED, plate + 1);
+            playSound(ModSounds.CUSTODIAN_CRACK.get(), 1.0F, 0.75F + 0.04F * plate);
+            Vec3 gap = position().add(FallenPlate.seat(this, plate, 1.2)).add(0, -low, 0);
+            sl.sendParticles(ModWeather.VOID_SPARK.get(), gap.x, gap.y, gap.z, 10, 0.12, 0.15, 0.12, 0.08);
         }
+        // what was under the plates runs out of every gap
+        for (int i = 0; i < shed(); i++) {
+            if (random.nextInt(4) != 0) continue;
+            Vec3 gap = position().add(FallenPlate.seat(this, i, 1.3)).add(0, -low, 0);
+            sl.sendParticles(VIOLET, gap.x, gap.y, gap.z, 1, 0.08, 0.12, 0.08, 0.0);
+        }
+        if (deathTime < DEATH_TICKS || isRemoved()) return;
+        Vec3 heap = position().add(0, 0.5, 0);
+        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.PURPUR_BLOCK.defaultBlockState()), heap.x, heap.y, heap.z, 60, 0.5, 0.3, 0.5, 0.12);
+        sl.sendParticles(ModWeather.VOID_SPARK.get(), heap.x, heap.y, heap.z, 40, 0.4, 0.3, 0.4, 0.12);
+        io.github.rowena151.endoverhaul.fx.Stir.burst(sl, position(), 0, 1.8, 0.6);
+        remove(RemovalReason.KILLED);
+    }
+
+    /** Client: how bright the light out of its gaps stands as it dies, 0..1. */
+    public float deathLight(float partial) {
+        float t = deathTime + partial;
+        return deathTime <= 0 ? 0 : net.minecraft.util.Mth.clamp(t / 20F, 0, 1) * net.minecraft.util.Mth.clamp((DEATH_TICKS - t) / 14F, 0, 1);
     }
 
     @Override

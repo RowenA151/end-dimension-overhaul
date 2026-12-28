@@ -11,10 +11,11 @@ whole frame to look out, since its neck is set), idle_crown (pushes a sunk shard
 what its arm has become), idle_remember (sways like a First, then catches), watched_strain and watched_level (what it
 manages while your eyes hold it), walk (the reach, then the crack), windup (violet light leaks from its
 seams before it blinks), blink_out (it thins to nothing), arrive (limbs first, then the body), open (plates stand open on
-the violet), attack (the slab), hurt, death (topples like a statue, plates bursting).
-Usage: python3 scripts/models/custodian_anims.py   (after scripts/models/custodian.py)
+the violet), attack (the slab), hurt, wake (it cracks loose for whoever came in),
+death (its plates drop one by one, it kneels, it breaks apart).
+Usage: python3 scripts/models/custodian_anims.py [clip ...]   (after scripts/models/custodian.py)
 """
-import json, math, os
+import json, math, os, sys
 
 from animlib import ROOT, write
 from posekit import (TAU, arrive, check_loop, clip, foot_path, leg_ik, loop_noise, merge, mirror, pos, rot, scl, settle,
@@ -407,18 +408,98 @@ def hurt(t):
     return merge(p, tremor(t, 7.0 * math.exp(-6 * t), 51))
 
 
+def wake(t):
+    """Somebody is in its room. It hangs in its stance, then something draws breath under the stone: the plates part a
+    finger's breadth on the violet, the shoulders sink, and joint by joint it cracks loose (0.45, 0.8, 1.1 s), the tipped
+    head last; at 1.35 it stands braced on both feet with its slab off the floor and its plates snap shut. The clip's end
+    is the custodian.wakeTicks (32) it is given."""
+    p = merge(STANCE)
+    draw = sst(0.0, 0.5, t) * (1 - crack(t, 1.35))
+    a, b, c, up = crack(t, 0.45), crack(t, 0.8), crack(t, 1.1), crack(t, 1.35)
+    jar = settle(t, 1.38, 1.0, 5.0, 9.0)
+    p = merge(p, plates_open(0.32 * draw + 0.1 * draw * math.sin(TAU * t / 0.2)))
+    rot(p, "torso", 9 * draw + 4 * a * (1 - up) - 5 * up + 3 * jar, 4 * (a - b), -5 * a * (1 - c) + 3 * b * (1 - up))
+    rot(p, "chest", 8 * draw - 5 * up, 5 * (b - c), 4 * b * (1 - up))
+    rot(p, "neck", 10 * draw * (1 - c) - 5 * up, 0, 6 * a * (1 - c))
+    rot(p, "head", 12 * draw * (1 - c) - 6 * up, 10 * a * (1 - b) - 8 * b * (1 - c), 14 * c)
+    rot(p, "upper_arm_left", 8 * draw - 14 * up, 0, -6 * a - 8 * up)
+    rot(p, "forearm_left", -12 * a - 22 * up, 0, 0)
+    rot(p, "hand_left", -14 * b + 26 * up, 0, 0)
+    rot(p, "upper_arm_right", 6 * draw - 16 * b - 12 * up + 5 * jar, 0, 5 * up)
+    rot(p, "forearm_right", -8 * b - 18 * up, 0, 0)
+    dip = 1.2 * draw + 1.6 * up + 1.2 * max(0.0, jar)
+    pos(p, "pelvis", 0, -dip, 0)
+    for side, fwd in (("left", 3.0 * up), ("right", -3.0 * up)):  # it braces: a foot forward, a foot back
+        th, sh = leg_ik(fwd, 1.6 * window(t, 1.28, 1.32, 1.34, 1.38), HIP + 2 - dip, THIGH, SHIN)
+        rot(p, "thigh_" + side, th, 0, 0)
+        rot(p, "shin_" + side, sh, 0, 0)
+        rot(p, "foot_" + side, -(th + sh), 0, 0)
+    for i, h in enumerate(HALOS):
+        pos(p, h, 0, 1.6 * draw + (1.2 - 0.2 * i) * settle(t, 1.38 + 0.03 * i, 1.0, 5.0, 5.0), 0)
+    return merge(p, tremor(t, 1.0 + 3.0 * draw + 5.0 * window(t, 1.34, 1.36, 1.44, 1.6), 71))
+
+
+# When its plates go, in the game (custodian/Custodian.tickDeath): from the 8th tick, one every 5.
+DROPS = [0.4 + 0.25 * i for i in range(11)]
+
+
 def death(t):
-    """Death: the plates burst open, the violet flares and dies, and it topples like a statue, rigid, forward onto
-    its face from the feet; a last jolt as it lands."""
-    p = merge(STANCE, plates_open(sst(0.0, 0.3, t) * (1 - 0.6 * sst(1.6, 2.4, t))))
-    fall = sst(0.6, 1.5, t) ** 1.6
-    land = settle(t, 1.5, 1.0, 5.0, 8.0)
-    rot(p, "root", 84 * fall + 3 * land, 0, 4 * fall)
-    rot(p, "upper_arm_left", -20 * fall, 0, -10 * fall)
-    rot(p, "upper_arm_right", -10 * fall, 0, 6 * fall)
-    for h in HALOS:
-        pos(p, h, 0, 2.0 * land, 0)
-    return merge(p, tremor(t, 4.0 * sst(1.5, 1.6, t) * math.exp(-3 * max(0, t - 1.5)), 61))
+    """Death (4.5 s, Custodian.DEATH_TICKS). Its plates are let go one by one (the game drops them, and the light pours
+    out of the gaps): each leaves with a wrench of the whole frame, which grows softer as less stone holds it. From 1.8 s
+    its knees give, and at 2.5 it is down on both, bowed over the slab like one of its own before a well. There it stays
+    a moment, lighter than it ever stood; and from 3.5 the stone that is left lets go of itself: the slab arm drops off
+    the shoulder, the other after it, the back folds, the head rolls."""
+    p = merge(STANCE)
+    hit = settle(t, 0.0, 1.0, 4.0, 6.0)
+    soft = sst(0.4, 3.0, t)
+    for i, at in enumerate(DROPS):
+        w = settle(t, at, 1.0, 4.5, 9.0) * (1 - 0.65 * i / len(DROPS))
+        s = 1 if i % 2 else -1
+        rot(p, "torso", -5 * w, 7 * s * w, 4 * s * w)
+        rot(p, "chest", 0, 5 * s * w, 3 * s * w)
+        rot(p, "head", 6 * w, -6 * s * w, 0)
+        rot(p, "upper_arm_left", 10 * w, 0, -8 * w)
+        rot(p, "upper_arm_right", 6 * w, 0, 6 * w)
+    rot(p, "torso", -10 * hit, 0, 0)
+    kneel = sst(1.8, 2.5, t) ** 1.4
+    land = settle(t, 2.5, 1.0, 5.0, 8.0)
+    apart = sst(3.5, 4.4, t)
+    # on both knees: the shins lie back along the floor
+    hip = HIP + 2 - 10.4 * kneel - 0.6 * max(0.0, land)
+    pos(p, "pelvis", 0, -10.4 * kneel - 0.6 * max(0.0, land), 2.0 * kneel)
+    for side, late in (("left", 0.0), ("right", 0.12)):
+        k = sst(1.8 + late, 2.5, t) ** 1.4
+        rot(p, "thigh_" + side, -14 * math.sin(math.pi * min(1.0, k)) - 6 * k, 0, (3 if side == "left" else -3) * k)
+        rot(p, "shin_" + side, 92 * k + 12 * math.sin(math.pi * min(1.0, k)), 0, 0)
+        rot(p, "foot_" + side, -30 * k + 60 * k, 0, 0)
+    bow = 20 * soft + 14 * kneel + 5 * land
+    rot(p, "torso", 0.5 * bow, 0, 0)
+    rot(p, "chest", 0.55 * bow, 0, 0)
+    rot(p, "neck", 10 * soft + 6 * kneel, 0, 0)
+    rot(p, "head", 14 * soft + 6 * kneel - 5 * land, 0, 0)
+    for s, sg in (("right", 1), ("left", -1)):  # the arms hang plumb from the bowed shoulders
+        rot(p, "upper_arm_" + s, -0.8 * bow - 6 * kneel, 0, sg * 5 * kneel)
+        rot(p, "forearm_" + s, -14 * kneel, 0, 0)
+    # apart: from the shoulders down, each piece falling faster as it goes
+    a = sst(3.5, 3.85, t) ** 2
+    b = sst(3.65, 4.05, t) ** 2
+    c = sst(3.8, 4.25, t) ** 2
+    d = sst(3.95, 4.4, t) ** 2
+    pos(p, "upper_arm_right", -3.0 * a, -11.0 * a, -5.0 * a)
+    rot(p, "upper_arm_right", 30 * a, 0, 58 * a)
+    pos(p, "upper_arm_left", 3.5 * b, -11.0 * b, -4.0 * b)
+    rot(p, "upper_arm_left", 20 * b, 0, -64 * b)
+    rot(p, "torso", 34 * c, 0, 0)
+    pos(p, "torso", 0, -5.5 * d, 1.0 * d)
+    rot(p, "chest", 30 * c, 5 * c, 6 * c)
+    pos(p, "chest", 0, -1.5 * d, -2.0 * d)
+    pos(p, "head", 1.5 * d, -3.0 * d, -4.5 * d)
+    rot(p, "head", 40 * d, 20 * d, 34 * d)
+    pos(p, "pelvis", 0, -4.0 * d, 0)
+    for i, h in enumerate(HALOS):  # the crown goes last, a shard at a time, straight down
+        k = sst(3.6 + 0.12 * i, 4.0 + 0.12 * i, t) ** 2
+        pos(p, h, (1 if i % 2 else -1) * 3.0 * k, 1.5 * soft * (1 - k) - 12.0 * k, 0)
+    return merge(p, tremor(t, 3.0 * math.exp(-3 * t) + 1.6 * soft * (1 - apart), 61))
 
 
 def main():
@@ -443,7 +524,11 @@ def main():
     c["open"] = clip(1.5, open_pose, fps=20)
     c["attack"] = clip(1.5, attack, loop=False, fps=30)
     c["hurt"] = clip(0.5, hurt, loop=False, fps=40)
-    c["death"] = clip(3.0, death, loop="hold", fps=20)
+    c["wake"] = clip(1.6, wake, loop="hold", fps=30)
+    c["death"] = clip(4.5, death, loop="hold", fps=20)
+    only = sys.argv[1:]  # names of clips: write these and leave the rest of the file alone
+    if only:
+        c = {n: cl for n, cl in c.items() if n in only}
     for n, cl in c.items():
         check_loop(n, cl, tol=0.3)
     write(M, c)

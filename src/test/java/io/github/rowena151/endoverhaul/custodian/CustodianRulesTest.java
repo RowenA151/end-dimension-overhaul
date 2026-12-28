@@ -32,13 +32,18 @@ class CustodianRulesTest {
     }
 
     @Test
-    void itsFloorsAreABoxRoundTheVault() {
-        assertTrue(CustodianRules.onFloors(0, 0, 0, 11, 14, 8, 0));
-        assertTrue(CustodianRules.onFloors(11, -14, -11, 11, 14, 8, 0));
-        assertFalse(CustodianRules.onFloors(12, 0, 0, 11, 14, 8, 0), "too far across");
-        assertFalse(CustodianRules.onFloors(0, -15, 0, 11, 14, 8, 0), "a lower floor");
-        assertTrue(CustodianRules.onFloors(0, -15, 0, 11, 14, 8, 4), "within the margin it follows to");
-        assertFalse(CustodianRules.onFloors(0, 9, 0, 11, 14, 8, 0), "above its tower");
+    void itsRoomIsABoxAndNothingBeyondItIsItsBusiness() {
+        assertTrue(CustodianRules.within(0, 1, 0, -4, 0, -4, 5, 4, 5, 0));
+        assertFalse(CustodianRules.within(0, -0.1, 0, -4, 0, -4, 5, 4, 5, 0), "the floor below");
+        assertFalse(CustodianRules.within(5.5, 1, 0, -4, 0, -4, 5, 4, 5, 0), "behind the wall");
+        assertTrue(CustodianRules.within(5.5, 1, 0, -4, 0, -4, 5, 4, 5, 4), "within the margin it follows to");
+    }
+
+    @Test
+    void itMendsOnlyLongAfterTheLastOfThem() {
+        assertFalse(CustodianRules.mends(0, 200));
+        assertFalse(CustodianRules.mends(199, 200));
+        assertTrue(CustodianRules.mends(200, 200));
     }
 
     @Test

@@ -15366,5 +15366,45 @@
       "endoverhaul:entity/wild_dragon/slam2",
       "endoverhaul:entity/wild_dragon/slam3"
     ]
+  },
+  "entity.custodian.wake": {
+    "subtitle": "subtitles.endoverhaul.entity.custodian.wake",
+    "sounds": [
+      "endoverhaul:entity/custodian/wake1",
+      "endoverhaul:entity/custodian/wake2"
+    ]
+  },
+  "entity.custodian.plate": {
+    "subtitle": "subtitles.endoverhaul.entity.custodian.plate",
+    "sounds": [
+      "endoverhaul:entity/custodian/plate1",
+      "endoverhaul:entity/custodian/plate2",
+      "endoverhaul:entity/custodian/plate3",
+      "endoverhaul:entity/custodian/plate4"
+    ]
+  },
+  "entity.yoked.windup": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.windup",
+    "sounds": [
+      "endoverhaul:entity/yoked/windup1",
+      "endoverhaul:entity/yoked/windup2",
+      "endoverhaul:entity/yoked/windup3"
+    ]
+  },
+  "entity.yoked.swing": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.swing",
+    "sounds": [
+      "endoverhaul:entity/yoked/swing1",
+      "endoverhaul:entity/yoked/swing2",
+      "endoverhaul:entity/yoked/swing3"
+    ]
+  },
+  "entity.yoked.stamp": {
+    "subtitle": "subtitles.endoverhaul.entity.yoked.stamp",
+    "sounds": [
+      "endoverhaul:entity/yoked/stamp1",
+      "endoverhaul:entity/yoked/stamp2",
+      "endoverhaul:entity/yoked/stamp3"
+    ]
   }
 }

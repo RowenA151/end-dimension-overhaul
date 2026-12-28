@@ -1683,6 +1683,7 @@
   "message.endoverhaul.true_wyrm.dark": "It wants a light: an End Crystal by the jaws",
   "message.endoverhaul.true_wyrm.here": "It is here already",
   "entity.endoverhaul.stilled_cast_off": "Fallen Irons",
+  "entity.endoverhaul.custodian_plate": "Fallen Plate",
   "entity.endoverhaul.stilled": "Stilled",
   "item.endoverhaul.stilled_spawn_egg": "Stilled Spawn Egg",
   "tooltip.endoverhaul.stilled_spawn_egg": "Spawns a Stilled, an Enderman chained to an End City",
@@ -2963,5 +2964,10 @@
   "subtitles.endoverhaul.entity.cluster_dragon.crash": "Dragon crashes",
   "subtitles.endoverhaul.block.shelf_crystal.ring": "Crystals ring in the wind",
   "subtitles.endoverhaul.block.shell.knock": "A shell knocks",
-  "subtitles.endoverhaul.entity.wild_dragon.crash": "Ragwing crashes"
+  "subtitles.endoverhaul.entity.wild_dragon.crash": "Ragwing crashes",
+  "subtitles.endoverhaul.entity.custodian.wake": "Custodian wakes",
+  "subtitles.endoverhaul.entity.custodian.plate": "Plate falls",
+  "subtitles.endoverhaul.entity.yoked.windup": "Yoked heaves its load back",
+  "subtitles.endoverhaul.entity.yoked.swing": "Yoked swings its load",
+  "subtitles.endoverhaul.entity.yoked.stamp": "Yoked stamps"
 }

@@ -17,7 +17,7 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Custodian's round of the floors it keeps: every {@code custodian.roundTicks} or so it goes to a wall of the city it
+ * The Custodian's round of the room it keeps: every {@code custodian.roundTicks} or so it goes to a wall of the city it
  * built and puts a piece back, to a window and looks out, or to its vault, where for a few breaths the First in it comes
  * back (2026-12-24; it did these wherever it stood). Where none of them is to be found it walks somewhere. A look from
  * anyone stops it: you hear it more than you see it.
@@ -82,12 +82,15 @@ final class CustodianRound extends Goal {
         return false;
     }
 
-    /** Looks along the floors for a window, or for a wall of the city's stone. */
+    /** Looks along its room for a window, or for a wall of the city's stone. */
     private boolean seek(BlockPos home, boolean window) {
-        int r = EndOverhaulConfig.custodianHomeRadius(), below = EndOverhaulConfig.custodianHomeBelow();
+        int r = EndOverhaulConfig.custodianHomeRadius();
+        var room = me.room();
+        if (room == null) return false;
         for (int i = 0; i < LOOKS; i++) {
             BlockPos p = new BlockPos(home.getX() + me.getRandom().nextInt(2 * r + 1) - r, me.getBlockY(), home.getZ() + me.getRandom().nextInt(2 * r + 1) - r);
-            if (i % 2 == 1) p = p.atY(home.getY() - me.getRandom().nextInt(below + 1));
+            if (i % 2 == 1) p = p.atY(room.minY());
+            if (!room.isInside(p)) continue;
             if (!open(p)) continue;
             Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(me.getRandom());
             for (int j = 0; j < ALONG && open(p.relative(d)); j++) p = p.relative(d);
@@ -118,7 +121,7 @@ final class CustodianRound extends Goal {
     }
 
     private boolean stands(BlockPos p) {
-        return open(p) && me.level().isEmptyBlock(p.above(2)) && me.level().isEmptyBlock(p.above(3)) && me.level().getBlockState(p.below()).isFaceSturdy(me.level(), p.below(), Direction.UP);
+        return open(p) && me.level().isEmptyBlock(p.above(2)) && (me.isStooped() || me.level().isEmptyBlock(p.above(3))) && me.level().getBlockState(p.below()).isFaceSturdy(me.level(), p.below(), Direction.UP);
     }
 
     @Override

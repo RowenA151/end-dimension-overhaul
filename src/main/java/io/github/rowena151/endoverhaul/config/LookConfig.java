@@ -157,6 +157,7 @@ public final class LookConfig {
     public static final Num DRAGON_FLARE = d("glow", "skyDragonFlare", 0.6, 0.0, 6.0, "How much a Sky Dragon's glow gains as it draws breath or rears to stoop.");
     public static final Num GLOW_GATHER = d("glow", "gather", 2.5, 0.0, 6.0, "Extra strength the dragon's glow builds up to as it gathers an attack.");
     public static final Num GLOW_SLAB = d("glow", "custodianSlab", 1.1, 0.0, 6.0, "How brightly the seams of a Custodian's slab shine when it is about to fall (past 1 is brighter still).");
+    public static final Num GLOW_GAPS = d("glow", "custodianGaps", 0.8, 0.0, 1.0, "How bright the light is that pours from the gaps of a dying Custodian (0: none).");
     public static final Num GLOW_PACK = d("glow", "packBoost", 1.0, 1.0, 4.0, "How many times as strong the glows are drawn under a shader pack (each whole step is one more pass). Some packs dim them (Complementary: 2 looks as without a pack), others light them up themselves (BSL: leave it at 1).");
     public static final Num GLOW_BSL = d("glow", "underBsl", 0.6, 0.0, 1.0, "How much of the glows' strength is drawn under BSL, which makes them stronger itself: at all of it a Void Drifter was one flat block of light.");
     public static final Num GLOW_SOLAS = d("glow", "underSolas", 0.5, 0.0, 1.0, "The same under Solas.");
