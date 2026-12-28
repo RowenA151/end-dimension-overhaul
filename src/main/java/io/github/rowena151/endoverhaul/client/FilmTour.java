@@ -125,6 +125,7 @@ final class FilmTour {
         FilmCity.stops(end, onlys, sink);
         FilmVariants.stops(end, onlys, sink);
         FilmGoods.stops(end, onlys, sink);
+        FilmPost.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
         if (onlys.stream().anyMatch(o -> "film-grazerpack-".startsWith(o))) grazerPack(end, sink);
         if (onlys.stream().anyMatch(o -> "film-blink-".startsWith(o))) blink(end, sink);

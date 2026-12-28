@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -20,13 +21,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * ground (see {@code domain.Grounding}). Posts are breakable; clear an area of them and it is free to fly in. They
  * only work inside an active domain.
  *
- * <p>The block model is the anchor alone; its chains and heart crystal are drawn by {@code client.ChainPostRenderer}
- * through a stateless block entity, so they can sway and react. Here: drifting portal motes and, now and then, a
+ * <p>The block model is the anchor alone; its four jaws and the heart crystal in them are drawn by
+ * {@code client.ChainPostRenderer} through a stateless block entity, so they can move. Here: drifting motes and, now and then, a
  * quiet chain clink (config {@code domain.postMotes}, {@code domain.postClink}).
  */
 public class ChainPostBlock extends Block implements EntityBlock {
     public static final MapCodec<ChainPostBlock> CODEC = simpleCodec(ChainPostBlock::new);
-    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 12.5, 15);
+    /** What one bumps into, and what one aims at: the anchor with the jaws shut on it. */
+    private static final VoxelShape SOLID = Block.box(1, 0, 1, 15, 12.5, 15);
+    private static final VoxelShape SHAPE = Shapes.or(Block.box(1, 0, 1, 15, 9, 15), Block.box(2, 9, 2, 14, 17, 14));
 
     public ChainPostBlock(Properties props) {
         super(props);
@@ -45,11 +48,12 @@ public class ChainPostBlock extends Block implements EntityBlock {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
         if (EndOverhaulConfig.postMotes()) {
-            // A mote leaves the heart or the top of a chain and drifts up.
-            boolean heart = r.nextBoolean();
-            double x = pos.getX() + 0.5 + (heart ? 0 : (r.nextBoolean() ? 0.55 : -0.55)) + r.nextGaussian() * 0.08;
-            double z = pos.getZ() + 0.5 + (heart ? 0 : (r.nextBoolean() ? 0.55 : -0.55)) + r.nextGaussian() * 0.08;
-            double y = pos.getY() + (heart ? 0.95 : 1.6 + r.nextDouble() * 0.5);
+            // A mote slips out between the jaws, or off the crystal through their top, and drifts up.
+            boolean top = r.nextBoolean();
+            double turn = r.nextDouble() * Math.PI * 2, out = top ? 0.08 : 0.42;
+            double x = pos.getX() + 0.5 + Math.cos(turn) * out;
+            double z = pos.getZ() + 0.5 + Math.sin(turn) * out;
+            double y = pos.getY() + (top ? 1.35 : 0.75 + r.nextDouble() * 0.4);
             level.addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), x, y, z, 0, 0.02 + r.nextDouble() * 0.02, 0);
         }
         double clink = EndOverhaulConfig.postClink();
@@ -61,6 +65,11 @@ public class ChainPostBlock extends Block implements EntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return SHAPE;
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return SOLID;
     }
 
     @Override

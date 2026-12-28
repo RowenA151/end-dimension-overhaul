@@ -791,17 +791,17 @@ public final class EndOverhaulConfig {
         DOME_INSIDE = b.comment("How strong the dome looks from inside the domain, as a share of domeStrength.").defineInRange("domeInside", 0.4, 0.0, 1.0);
         DOME_BOTTOM = b.comment("Height the dome's wall rises from (it fades in over the first 48 blocks).").defineInRange("domeBottom", 0, -64, 256);
         DOME_CURVE = b.comment("How far over the breath layer the dome curves inward, blocks.").defineInRange("domeCurve", 48, 0, 256);
-        POST_ANIMATE = b.comment("Chain Posts' chains sway, pulse with light and the heart crystal beats (client side; off: they hang still).")
+        POST_ANIMATE = b.comment("Chain Posts' jaws breathe and open and the heart crystal in them beats (client side; off: they stay shut and still).")
                 .define("postAnimate", true);
-        POST_SWAY = b.comment("How far a Chain Post's chains sway at rest (1 = default, 0 = still; client side).").defineInRange("postSway", 1.0, 0.0, 3.0);
-        POST_STIR = b.comment("A Chain Post's chains perk up and lean toward a player who comes near (client side).").define("postStir", true);
+        POST_SWAY = b.comment("How much a Chain Post's jaws breathe at rest (1 = default, 0 = still; client side).").defineInRange("postSway", 1.0, 0.0, 3.0);
+        POST_STIR = b.comment("A Chain Post's jaws part and turn after a player who comes near (client side).").define("postStir", true);
         POST_STIR_RANGE = b.comment("How close (blocks) a player comes before a Chain Post stirs (client side).").defineInRange("postStirRange", 10, 1, 32);
-        POST_STRAIN = b.comment("A Chain Post's chains strain toward a player fall-flying within its reach (domain.postRange), every link lit: the warning",
+        POST_STRAIN = b.comment("A Chain Post's jaws throw themselves open, all gold, for a player fall-flying within its reach (domain.postRange): the warning",
                 "before grounding (client side).").define("postStrain", true);
         POST_MOTES = b.comment("Portal motes drift up from Chain Posts (client side).").define("postMotes", true);
         POST_CLINK = b.comment("Chance per ambient tick of a quiet chain clink from a Chain Post (0 = never; the default is about once a minute nearby; client side).")
                 .defineInRange("postClink", 0.04, 0.0, 1.0);
-        POST_RENDER_DISTANCE = b.comment("Chain Posts' chains and heart crystal are drawn within this many blocks (client side).")
+        POST_RENDER_DISTANCE = b.comment("Chain Posts' jaws and heart crystal are drawn within this many blocks (client side).")
                 .defineInRange("postRenderDistance", 96, 16, 256);
         DECK = b.comment("Draw the breath storm over a living domain as bodies of cloud drifting in to its centre (client side). The vanilla Clouds setting also applies: Off hides them (not with Distant Horizons, which turns it Off by itself: use this), Fast draws fewer.")
                 .define("deck", true);
