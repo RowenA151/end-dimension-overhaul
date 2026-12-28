@@ -49,6 +49,7 @@ public final class Starveil {
             if (e.getMode() != FogRenderer.FogMode.FOG_TERRAIN) return;
             fallbackFog(e);
             float k = band(e.getCamera());
+            besideVeil = k > 0 ? e.getFarPlaneDistance() : Float.NaN;
             if (k <= 0) return;
             float far = Mth.lerp(k, e.getFarPlaneDistance(), Math.min(e.getFarPlaneDistance(), SkyConfig.bandFogEnd()));
             e.setFarPlaneDistance(far);
@@ -98,6 +99,14 @@ public final class Starveil {
         if (y <= lo || y >= hi) return 0;
         double t = y < mid ? (y - lo) / Math.max(1, mid - lo) : (hi - y) / Math.max(1, hi - mid);
         return (float) Mth.clamp(t * CLOSING, 0, 1);
+    }
+
+    /** Where the fog would end this frame without the band's own; NaN outside it. */
+    private static float besideVeil = Float.NaN;
+
+    /** Where this frame's fog ends without the veil's own, for the storm: that goes behind the veil as a whole ({@link BreathSky}). */
+    static float fogWithout() {
+        return Float.isNaN(besideVeil) ? RenderSystem.getShaderFogEnd() : besideVeil;
     }
 
     /** How much sooner than at the sheet the band's fog is at its thickest. */

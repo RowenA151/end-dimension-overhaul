@@ -80,7 +80,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "moult", "shoal", "veil", "thermal", "life", "fly", "carry", "migrate", "storms", "dress", "forms", "deeds", "film", "aerie", "ruins", "ship", "observatory", "great", "stair", "survey")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "moult", "shoal", "veil", "thermal", "life", "fly", "carry", "migrate", "storms", "dress", "forms", "deeds", "film", "aerie", "ruins", "ship", "observatory", "great", "stair", "survey", "jump")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -109,6 +109,7 @@ final class SkyLayerTour {
                 case "great" -> great(sink);
                 case "stair" -> stair(sink);
                 case "survey" -> survey(sink);
+                case "jump" -> jumps(sink);
                 default -> {}
             }
         }
@@ -1524,18 +1525,67 @@ final class SkyLayerTour {
         });
     }
 
+    /** The fullest storm bank high up near crag {@code m}, or null. */
+    private static SkyBanks.Bank fullest(SkyLayout.Crag m) {
+        SkyBanks.Bank most = null;
+        for (SkyBanks.Bank b : SkyBanks.near(m.x(), m.z(), 900, end.getGameTime(), SkyStormConfig.params()))
+            if (b.y() > 345 && (most == null || b.weight() * b.lobes() > most.weight() * most.lobes())) most = b;
+        return most;
+    }
+
     /** The fullest storm bank near the Roost, from {@code out} blocks beside it and {@code up} over its foot. */
     private static void bank(VisualPassTour.Sink sink, String name, double out, double up) {
         sink.add("skyx-storms-" + name, List.of(), 100, () -> {
             SkyLayout.Crag m = mainCrag();
-            SkyBanks.Bank most = null;
-            for (SkyBanks.Bank b : SkyBanks.near(m.x(), m.z(), 900, end.getGameTime(), SkyStormConfig.params()))
-                if (b.y() > 345 && (most == null || b.weight() * b.lobes() > most.weight() * most.lobes())) most = b;
+            SkyBanks.Bank most = fullest(m);
             if (most == null) return;
             double a = most.bearing() + 1.2;
             EndOverhaul.LOGGER.info("TOUR skyx bank {}", most);
             eye(most.x() + Math.cos(a) * out, most.y() + up, most.z() + Math.sin(a) * out, most.x() + (out == 0 ? 20 : 0), most.y() + 8, most.z());
         });
+    }
+
+    /** Flights on which every frame is compared with the one before ({@link FrameJumps}): through the veil both ways, the storm, a bank, a domain's rim, over each biome and down from it. */
+    private static void jumps(VisualPassTour.Sink sink) {
+        for (String n : List.of("veil-down", "veil-up", "deck", "bank", "roost", "rim", "skyrim", "halo", "cradle", "moult", "shoal", "halo-down", "shoal-down", "moult-down"))
+            sink.add("skyx-jump-" + n, List.of(), FrameJumps.REST + FrameJumps.FLIGHT + 40, () -> {
+                FrameJumps.View[] way = flight(n);
+                if (way == null) return;
+                load(way[0].x(), way[0].z(), 160);
+                FrameJumps.fly(n, way[0], way[1]);
+            });
+    }
+
+    /** The two ends of flight {@code n}; null if there is nothing to fly to. */
+    private static FrameJumps.View[] flight(String n) {
+        SkyLayout.Crag m = mainCrag();
+        switch (n) {
+            case "veil-down" -> { return along(m.x() + 45, 330, m.z() + 30, 0, -100, 0, 120, 25); }
+            case "veil-up" -> { return along(m.x() + 45, 235, m.z() + 30, 0, 100, 0, 120, -35); }
+            case "deck" -> { return along(m.x() + 45, 240, m.z() + 30, 0, -110, 0, 120, 15); }
+            case "roost" -> { return along(m.x() + 130, m.top() + 20, m.z() + 60, -190, 0, -90, 115, 10); }
+            case "bank" -> {
+                SkyBanks.Bank b = fullest(m);
+                return b == null ? null : along(b.x() - 110, b.y() + 10, b.z(), 220, 0, 0, -90, 0);
+            }
+            case "rim", "skyrim" -> {
+                var c = lat.cluster(0, 0);
+                int e = lat.settings().endScale();
+                boolean sky = n.equals("skyrim");
+                return along((c.centerX() + c.domainRadius()) * e + 90, sky ? 340 : 200, c.centerZ() * e, -180, 0, 0, 90, sky ? 20 : 0);
+            }
+            default -> {
+                boolean down = n.endsWith("-down");
+                double[] s = lifeSpot(down ? n.substring(0, n.length() - 5) : n);
+                double dx = s[3] - s[0], dz = s[5] - s[2], far = Math.max(1, Math.hypot(dx, dz)), yaw = Math.toDegrees(Math.atan2(-dx, dz));
+                if (down) return along(s[0], s[1] + 10, s[2], 0, -140, 0, yaw, 25);
+                return along(s[0] - dx / far * 70, s[1] + 12, s[2] - dz / far * 70, dx / far * 150, 0, dz / far * 150, yaw, 8);
+            }
+        }
+    }
+
+    private static FrameJumps.View[] along(double x, double y, double z, double dx, double dy, double dz, double yaw, double pitch) {
+        return new FrameJumps.View[] {new FrameJumps.View(x, y, z, yaw, pitch), new FrameJumps.View(x + dx, y + dy, z + dz, yaw, pitch)};
     }
 
     private static void veil(VisualPassTour.Sink sink) {
@@ -1545,6 +1595,11 @@ final class SkyLayerTour {
             load(m.x(), m.z(), 96);
             // from a satellite island's height under the main crag, looking up at where it hangs: the veil hides it
             eye(m.x() + 60, 120, m.z() + 40, m.x(), m.top(), m.z());
+        });
+        for (double y : new double[] {303.6, 297, 268}) sink.add("skyx-veil-dive-" + (int) y, List.of(), 60, () -> {
+            SkyLayout.Crag m = mainCrag();
+            load(m.x(), m.z(), 96);
+            eye(m.x() + 45, y, m.z() + 30, m.x() + 5, y - 28, m.z() + 5);
         });
         for (double y : new double[] {258, 275, 299}) sink.add("skyx-veil-rise-" + (int) y, List.of(), 160, () -> {
             SkyLayout.Crag m = mainCrag();

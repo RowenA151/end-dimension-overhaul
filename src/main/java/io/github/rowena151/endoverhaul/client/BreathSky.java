@@ -285,6 +285,7 @@ public final class BreathSky {
             if (!EndOverhaulConfig.deckOffThread()) take();
         }
         if (puffCount == 0 || deep && shown.scene.deck()) return; // on the way down the domain's clouds never flash back while the Heart's alone are worked out
+        if (throughVeil(mc, cam.y) <= 0) return; // in the thick of the veil; the boxes are still worked out, to be there on the way out
         // Between builds every puff glides with the drift where the camera is: the cells in view all move very
         // nearly that way, and a build is never more than a few ticks old.
         double[] drift = deck ? BreathDeck.drift(cam.x - cx, cam.z - cz, radius, p) : new double[] {0, 0};
@@ -331,8 +332,18 @@ public final class BreathSky {
             }
         }
         // Nothing drawn: laid at no opacity, only putting the target and the state back.
-        float op = (float) (EndOverhaulConfig.deckCloudOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())) * left);
+        float op = (float) (EndOverhaulConfig.deckCloudOpacity() * throughVeil(mc, cam.y) * left);
         layLayer(mc, target, drawn ? op : 0.0F);
+    }
+
+    /**
+     * How much of the storm the Starveil lets through: dimmed from over it, nothing in the thick of its band. By the eye's height, so it
+     * changes with every frame; the boxes are only worked out every few ticks, and coming nearer by those it stood there in jerks. The breath of
+     * Hearts alone, set down that high, is not behind the veil but in it.
+     */
+    private static double throughVeil(Minecraft mc, double y) {
+        return (1 - Starveil.over(y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())) 
+                * (shown.scene != null && shown.scene.deck() ? 1 - Starveil.band(mc.gameRenderer.getMainCamera()) : 1);
     }
 
     /** Whether the shown boxes can be drawn from here now: they hold every face the camera may see within a short move. */
@@ -361,8 +372,24 @@ public final class BreathSky {
         for (int i = 0; i < ground.length; i++) ground[i] = surfaceOver(mc, hearts.get(i));
         return new StormBoxes.Scene(cam, time, cx, cz, radius, view, fast, p, deck, hearts, ground, strength(mc.level),
                 BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude), BreathDeck.mix(DomainSync.clientLayerX, DomainSync.clientLayerZ),
-                RenderSystem.getShaderFogEnd(), RenderSystem.getShaderFogColor().clone(), mc.gameRenderer.getDepthFar(), Starveil.over(cam.y), sky(), StormGround.strikes(),
+                reach(cam, view), Starveil.fogWithout(), RenderSystem.getShaderFogColor().clone(), mc.gameRenderer.getDepthFar(), Starveil.over(cam.y), sky(), StormGround.strikes(),
                 mc.level.getGameTime(), key, margin);
+    }
+
+    /** How far the last build drew, when and from where. */
+    private static float lastReach;
+    private static long reachNanos;
+    private static Vec3 reachFrom = Vec3.ZERO;
+
+    /** How far the next build draws: eased in time, but at once after a pause or a jump. */
+    private static float reach(Vec3 cam, float view) {
+        float want = StormBoxes.reach(view, Starveil.fogWithout(), EndOverhaulConfig.deckFogNear(), Starveil.over(cam.y));
+        long now = System.nanoTime();
+        double seconds = (now - reachNanos) / 1.0E9;
+        lastReach = lastReach <= 0 || seconds > 1 || cam.distanceToSqr(reachFrom) > 48 * 48 ? want : StormBoxes.ease(lastReach, want, seconds);
+        reachNanos = now;
+        reachFrom = cam;
+        return lastReach;
     }
 
     /** Starts working out {@code scene}'s boxes; gives the nanoseconds it took. */
@@ -506,7 +533,7 @@ public final class BreathSky {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, PLAIN);
         long g0 = System.nanoTime();
-        alphaScale = (float) (EndOverhaulConfig.deckCloudOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())) * left);
+        alphaScale = (float) (EndOverhaulConfig.deckCloudOpacity() * throughVeil(mc, cam.y) * left);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         try {
             for (int i = 0; i < puffCount; i++) {
