@@ -82,6 +82,11 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     @Nullable private Direction ledge;
     /** Stood on something last tick. */
     private boolean footing;
+    /** Ticks it has pushed up a wall under a roof without getting any higher, and how high it was. */
+    private int pressed;
+    private double pressedAt;
+    /** On its way down from under a roof. */
+    private boolean offRoof;
 
     public SeamCrawler(EntityType<? extends SeamCrawler> type, Level level) {
         super(type, level);
@@ -656,6 +661,35 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         if (ledge != null) setDeltaMovement(0, -speed / 20, 0);
     }
 
+    /** Ticks pressed up under a roof before it climbs down again. */
+    private static final int PRESSED = 30;
+
+    /**
+     * Up a wall that stands between it and where it wants to go it would push on under the roof for good: paths start from
+     * the ground only, and without one a climber heads straight for its prey. So it runs down that wall, and goes round.
+     */
+    private void leaveRoof() {
+        if (offRoof && ledge == null) {
+            offRoof = false;
+            if (onGround()) { // down: a path at once, before it heads straight for its prey and up again
+                getNavigation().stop();
+                LivingEntity t = getTarget();
+                if (t != null) getNavigation().moveTo(t, 1);
+            }
+        }
+        if (!isClimbing() || onGround() || hanging || ledge != null || isInWater() || Math.abs(getY() - pressedAt) > 0.3) {
+            pressed = 0;
+            pressedAt = getY();
+            return;
+        }
+        double speed = EndOverhaulConfig.crawlerLedgeSpeed();
+        if (++pressed < PRESSED || speed <= 0) return;
+        pressed = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) if (faces(d, 0.4)) ledge = d;
+        offRoof = ledge != null;
+        if (offRoof) setDeltaMovement(0, -speed / 20, 0);
+    }
+
     /** Whether a wall stands at its feet on side {@code d}, within half a block, {@code below} blocks under it at the lowest. */
     private boolean faces(Direction d, double below) {
         AABB b = getBoundingBox();
@@ -707,7 +741,10 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide) takeLedge();
+        if (!level().isClientSide) {
+            takeLedge();
+            leaveRoof();
+        }
         if (wallUntil > 0 && tickCount >= wallUntil) clingHere(false);
         if (hanging && !level().isClientSide) setClimbing(true); // the spider only counts as climbing while it pushes at the wall
     }

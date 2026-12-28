@@ -93,4 +93,31 @@ public final class CrawlerLedgeGameTests {
             h.assertTrue(c.getX() > h.absoluteVec(new Vec3(8, 0, 0)).x, "the shove did not move it: " + c.position());
         });
     }
+
+    /** Up a wall under a roof, with its prey behind that wall, it comes down and goes round. */
+    @GameTest(template = "empty27", batch = "crawler_ledge_roof", timeoutTicks = 400)
+    public static void aCrawlerUnderARoofComesDownAndGoesRound(GameTestHelper h) {
+        for (int x = 0; x <= 14; x++)
+            for (int z = 0; z <= 14; z++)
+                for (int y = 0; y <= 8; y++) if (y == 0 || y == 8 || x == 7 && z >= 4 && z <= 10) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        var c = h.spawn(ModUnder.CHIME_CRAWLER.get(), new Vec3(6.3, 6, 7.5));
+        c.setPersistenceRequired();
+        c.addTag(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG); // no fear of the light
+        var prey = h.spawnWithNoFreeWill(EntityType.COW, new Vec3(11.5, 1, 7.5));
+        double roof = h.absoluteVec(new Vec3(0, 7, 0)).y;
+        boolean[] up = {false};
+        h.onEachTick(() -> {
+            c.setTarget(prey);
+            if (up[0]) return;
+            c.holdWall(2, 0.2);
+            if (c.getY() > roof) {
+                up[0] = true;
+                c.getNavigation().moveTo(prey, 1); // no path from up there: it heads straight for it
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(up[0], "it never was up under the roof: " + h.relativeVec(c.position()));
+            h.assertTrue(c.distanceTo(prey) < 3, "it is still at " + h.relativeVec(c.position()) + " after " + c.tickCount + (c.isClimbing() ? ", up the wall" : ""));
+        });
+    }
 }
