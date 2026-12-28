@@ -47,8 +47,8 @@ public final class Wayfinder {
         ItemStack stack = player.getItemInHand(hand);
         if (!stack.is(ModMotes.BOTTLED_VOID_MOTE.get())) return InteractionResult.PASS;
         if (!Level.END.equals(asked.level().dimension())) return InteractionResult.PASS;
+        if (!(asked.level() instanceof ServerLevel sl)) return InteractionResult.SUCCESS; // before any refusal: a client told FAIL goes on to throw the mote
         if (asked.mourning()) return InteractionResult.FAIL;
-        if (!(asked.level() instanceof ServerLevel sl)) return InteractionResult.SUCCESS;
         TheFirst f = guide(sl, asked);
         if (f.escorting()) return InteractionResult.FAIL;
         BlockPos next = target(sl, f);
@@ -75,7 +75,7 @@ public final class Wayfinder {
         var heart = asked.role() == FirstRole.WELLKEEPER ? asked.heart() : null;
         if (heart == null) return asked;
         return heart.first(sl).stream().filter(k -> k != asked && k.isAlive() && !k.mourning() && !k.escorting())
-                .min(java.util.Comparator.<TheFirst>comparingInt(k -> k.role() == FirstRole.WAYFINDER ? 0 : 1).thenComparingDouble(k -> k.distanceToSqr(asked)))
+                .min(java.util.Comparator.<TheFirst>comparingInt(k -> k.distanceToSqr(asked) > 12 * 12 ? 2 : k.role() == FirstRole.WAYFINDER ? 0 : 1).thenComparingDouble(k -> k.distanceToSqr(asked)))
                 .orElse(asked);
     }
 

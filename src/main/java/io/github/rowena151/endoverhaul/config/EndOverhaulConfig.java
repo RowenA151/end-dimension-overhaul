@@ -1233,7 +1233,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("keeperQuietTicks", 24000, 0, 7200000);
         MOURNER_LEAD_RANGE = b.comment("With a Mourner this close, the other First wait for it to start the hunt of an Aberrant.").defineInRange("mournerLeadRange", 24, 0, 128);
         ELDER_MIN_POPULATION = b.comment("Only wells with at least this many First may have an Elder.").defineInRange("elderMinPopulation", 5, 1, 64);
-        WAYFINDER_ESCORT = b.comment("Most ticks a Wayfinder spends walking a player to the next First well before it gives up and goes home.").defineInRange("wayfinderEscortTicks", 48000, 20, 1000000);
+        WAYFINDER_ESCORT = b.comment("Most ticks one of the First spends walking a player to the next First well before it gives up and goes home.").defineInRange("wayfinderEscortTicks", 48000, 20, 1000000);
         GATHERER_RADIUS = b.comment("A Gatherer gathers stray XP orbs within this many blocks of its well.").defineInRange("gathererRadius", 32, 1, 128);
         GATHERER_ORB_AGE = b.comment("Ticks an XP orb must have lain before a Gatherer takes it as stray (orbs vanish at 6000).").defineInRange("gathererOrbAge", 2400, 0, 6000);
         ELDER_CHANCE = b.comment("Chance a well with enough First has an Elder.").defineInRange("elderChance", 0.4, 0.0, 1.0);

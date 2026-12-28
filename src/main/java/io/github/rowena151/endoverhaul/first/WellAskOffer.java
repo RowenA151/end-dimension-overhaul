@@ -200,7 +200,11 @@ public final class WellAskOffer {
         if (f.role() != FirstRole.WELLKEEPER || f.pilgrim() || stack.isEmpty() || !f.getMainHandItem().is(stack.getItem())) return InteractionResult.PASS;
         if (f.level().isClientSide) return InteractionResult.SUCCESS;
         if (f.well() != null) f.getLookControl().setLookAt(Vec3.atCenterOf(f.well()));
-        String why = f.heart() == null ? null : whyNot(player, f.heart(), f.level().getGameTime());
+        WellHeartBlockEntity heart = f.heart();
+        long now = f.level().getGameTime();
+        Today t = heart == null ? null : today((ServerLevel) f.level(), heart, now);
+        if (t != null) heart.askDay(t.day()); // yesterday's answers are forgotten
+        String why = heart == null ? null : whyNot(player, heart, now);
         player.displayClientMessage(Component.translatable("message.endoverhaul.well_ask." + (why == null ? "throw" : why)), true);
         return InteractionResult.SUCCESS;
     }

@@ -12,7 +12,7 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 **Behaviours**
 - Stretch-phase movement: limbs first, body follows, brief out-of-phase flicker at rest.
 - Long standing periods, as if considering something.
-- Passively mend a worn Rift Gate placed near their well: one move of wear every `firstTable.gateMendTicks` (6000; half with a Mender), within `gateMendRadius` (12), while the well is heard (built 2026-12-19, `WellHeartBlockEntity.mendGates`).
+- Passively mend a worn Rift Gate placed near their well: one move of wear every `firstTable.gateMendTicks` (6000), within `gateMendRadius` (12), while the well is heard (built 2026-12-19, `WellHeartBlockEntity.mendGates`).
 - Leave a trail of End Sculk and Sculk Vein while walking (high XP on harvest).
 - Retreat from active domains; slowly colonise a former domain over days once it clears (built: first/Colonies).
 - Mourn a converted kin (gather in silence), then hunt it. This is their only hostility; they never attack players.
@@ -22,12 +22,12 @@ _Creature · Passive · **Core**_ — The original inhabitants of the End. Tall,
 | --- | --- |
 | Item thrown into the Void Well | The offering. Response varies by item; no exchange rate to learn |
 | Ancient Debris offered | Strong recognition; reliably yields First Liquid or a hub-locating item |
-| Goat Horn played | Receptivity changes per horn variant (Dream, Yearn and Sing kindest; Call and Admire cool them); horns sound different in End air |
-| Note block / jukebox | Stand still and face the source; notes in tune with F# (unison, fifth) improve generosity, a semitone or the tritone sours it and they flicker back; a jukebox warms them while it plays, the disc Lattice most |
+| Goat Horn played | Turn to it and listen; a harsh one (Call, Admire) makes them flicker back. Horns sound different in End air |
+| Note block / jukebox | Stand still and face the source; a semitone or the tritone against F# makes them flicker back |
 | Dragon Scale, Hoard Crystal, Shelf Crystal Cluster, End Crystal, Eye of Ender offered | Rows of their own in the table (docs/07) |
-| Small End things offered (Wyrm Scale, Breath Gel, a fillet, a shell...) | Taken as gifts: kinder for a while, now and then a Bottled Void Mote |
-| A player kills an Aberrant they saw | Their well is kinder for a day; they bow; sometimes an Echo Shard |
-| Bottled Void Motes released | Improved receptivity |
+| What the well asks today thrown in | Taken toward the day's reward; other things they have no use for float back |
+| A player kills an Aberrant they saw | They remember it well of that player; they bow; sometimes an Echo Shard |
+| Bottled Void Motes released | Turn, watch it go, and one nods |
 | The Peeled brought to the well | Well supercharge: excess First Liquid for a short window |
 | Worn Rift Gate placed near the well | Mended a move at a time |
 
@@ -52,7 +52,7 @@ _Creature · Passive · **Core**_ — Tiny drifting lights that mark First terri
 | Input | Response |
 | --- | --- |
 | Glass bottle | Catches one (Bottled Void Mote) |
-| Bottled Mote released near the First | Improved receptivity |
+| Bottled Mote released near the First | They turn and watch it go |
 | Bottled Mote shaken | Its light leans toward the nearest Void Well |
 | Bottled Mote as fuel | Low-efficiency End Respawn Anchor fuel |
 | Bottled Mote released near a Hollow | It steadies for a while and follows the one who let it go |
@@ -79,7 +79,7 @@ _Creature · Passive · **Core**_ — A First that lost its well and has not yet
 
 | Input | Response |
 | --- | --- |
-| Bottled Void Motes released nearby | Steadied for a while; follows the one who let it go |
+| Bottled Void Motes released | Turn, watch it go, and one nods |
 | Stabilised Hollow reaches a Void Well | Restored to First |
 | Natural decay witnessed | Echo Shard drops when fully faded |
 | Killing it | Nothing |
