@@ -177,4 +177,26 @@ public final class WellAskGameTests {
         rewards(h).forEach(ItemEntity::discard);
         h.succeed();
     }
+
+    /** Vanilla makes one stack of equal things that lie together, and it would all count for one of the two. */
+    @GameTest(template = "empty5", batch = "well_ask_two", timeoutTicks = 300)
+    public static void twoWhoGiveTheSameAtOnceAreEachAnswered(GameTestHelper h) {
+        TheFirst f = keeper(h);
+        var t = today(h, f, h.getLevel().getGameTime());
+        BlockPos well = h.absolutePos(WELL);
+        List<net.minecraft.server.level.ServerPlayer> both = List.of(TestPlayers.survivor(h, new net.minecraft.world.phys.Vec3(0.5, 1, 4.5)), TestPlayers.survivor(h, new net.minecraft.world.phys.Vec3(4.5, 1, 4.5)));
+        for (int i = 0; i < 2; i++) {
+            var e = new ItemEntity(h.getLevel(), well.getX() + 0.3 + 0.4 * i, well.getY() + 0.6, well.getZ() + 0.5, new ItemStack(t.item(), t.count()));
+            e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            e.setThrower(both.get(i));
+            h.getLevel().addFreshEntity(e);
+        }
+        h.succeedWhen(() -> {
+            for (var p : both) {
+                h.assertTrue(f.heart().askAnswered(p.getUUID()), "one of them is not answered");
+                h.assertTrue(FirstConfig.askRewardLoot() == null || rewards(h).stream().anyMatch(e -> p.getUUID().equals(e.getTarget())), "nothing rose for one of them");
+            }
+            rewards(h).forEach(ItemEntity::discard);
+        });
+    }
 }
