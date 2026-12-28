@@ -41,10 +41,15 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * {@code -PsmokeJvmArgs=-Dendoverhaul.skyStay=N} for N ticks a place). A player hangs in the air by an island of each sky
  * biome, on a server that runs as fast as it can, and the log tells for every kind how soon it was in sight, how much of the
  * time, how many and how near, what they were doing, and how each one left; and how far the nest of the Veilwing there lies.
- * Fails if a sky biome shows no Veilwing or no Wyrm.
+ * Fails if a sky biome shows no Veilwing or no Wyrm. {@code -Dendoverhaul.skyFly=1.2} flies them instead, at so many blocks a
+ * tick round a ring of {@code skyRing} (260) blocks: the {@code SKYWATCH FISH} lines then say how much of a glider's time has a
+ * school in it. {@code -Dendoverhaul.skyOnly=HALO,MOULT} watches only those biomes.
  */
 final class SkyWatch {
-    private static final int STAY = Integer.getInteger("endoverhaul.skyStay", 6000), LOOK = 40, LOAD = 200, SIGHT = 160;
+    private static final int STAY = Integer.getInteger("endoverhaul.skyStay", 6000), LOOK = 40, SIGHT = 160, NEAR = 72;
+    private static final double FLY = Double.parseDouble(System.getProperty("endoverhaul.skyFly", "0")), RING = Integer.getInteger("endoverhaul.skyRing", 260);
+    /** Ticks before the look begins; a flier goes round once, to have the land made. */
+    private static final int LOAD = FLY > 0 ? (int) (2 * Math.PI * RING / FLY) : 200;
     private static final String[] MODES = {"soars", "looks over", "lands", "perched", "hunts", "stoops", "feeds", "in a pair", "asleep", "rears", "labours", "flies home"};
 
     private final MinecraftServer server;
@@ -54,7 +59,8 @@ final class SkyWatch {
     private final Runnable passed;
     private final Map<SkyLayout.Biome, Vec3> spots;
     private final List<SkyLayout.Biome> order;
-    private int spot = -1, at, looks;
+    private int spot = -1, at, looks, fishLooks, fishNear, held;
+    private double way;
     private long began;
     private final Map<String, Kind> kinds = new TreeMap<>();
     private final Map<Mob, String> seen = new HashMap<>();
@@ -74,7 +80,8 @@ final class SkyWatch {
         this.passed = passed;
         end = server.getLevel(Level.END);
         spots = spots(end);
-        order = List.copyOf(spots.keySet());
+        List<String> only = List.of(System.getProperty("endoverhaul.skyOnly", "").split(","));
+        order = spots.keySet().stream().filter(b -> only.contains("") || only.contains(b.name())).toList();
         flyer = player(server, end, "sky_watcher");
         watcher = flyer.player();
         next();
@@ -152,7 +159,10 @@ final class SkyWatch {
     private void next() {
         spot++;
         at = -LOAD;
-        looks = 0;
+        looks = fishLooks = fishNear = held = 0;
+        way = 0;
+        for (var c : land) end.getChunkSource().removeRegionTicket(RING_LAND, c, 0, c);
+        land.clear();
         kinds.clear();
         left.clear();
         seen.clear();
@@ -165,6 +175,10 @@ final class SkyWatch {
     private void tick() {
         if (over) return;
         flyer.tick();
+        if (FLY > 0 && !fly()) {
+            if (at >= 0) held++;
+            return;
+        }
         if (at == 0 && !ticks(end, watcher.position(), 120)) return; // until the air round the watcher ticks
         if (at == 0) began = System.nanoTime();
         if (++at < 0 || at % LOOK != 0) return;
@@ -175,8 +189,35 @@ final class SkyWatch {
         if (spot >= order.size()) finish();
     }
 
+    private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> RING_LAND =
+            net.minecraft.server.level.TicketType.create("endoverhaul_skywatch", java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong));
+    /** The ring's chunks, kept made but not running, so that a flier never waits for land once round. */
+    private final Set<net.minecraft.world.level.ChunkPos> land = new java.util.HashSet<>();
+
+    /** On along the ring, its first point the biome's spot; false while the land ahead is not there yet. */
+    private boolean fly() {
+        Vec3 s = spots.get(order.get(spot));
+        double next = way + FLY / RING;
+        Vec3 to = new Vec3(s.x - RING + Math.cos(next) * RING, s.y, s.z + Math.sin(next) * RING);
+        var here = new net.minecraft.world.level.ChunkPos(BlockPos.containing(to));
+        for (int i = -10; i <= 10; i++)
+            for (int j = -10; j <= 10; j++) {
+                var c = new net.minecraft.world.level.ChunkPos(here.x + i, here.z + j);
+                if (land.add(c)) end.getChunkSource().addRegionTicket(RING_LAND, c, 0, c);
+            }
+        if (!ticks(end, to, 90)) return false;
+        way = next;
+        watcher.setPos(to.x, to.y, to.z);
+        watcher.connection.resetPosition();
+        end.getChunkSource().move(watcher);
+        return true;
+    }
+
     private void look() {
         looks++;
+        int fish = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.skylife.Skyfish.class, watcher.getBoundingBox().inflate(NEAR), m -> m.isAlive() && m.distanceTo(watcher) < NEAR).size();
+        fishNear += fish;
+        if (fish > 0) fishLooks++;
         Map<String, Integer> now = new HashMap<>();
         for (Mob m : end.getEntitiesOfClass(Mob.class, new AABB(watcher.blockPosition()).inflate(SIGHT, 96, SIGHT), m -> m.isAlive() && SkyHold.inSky(end, m.position()))) {
             String id = EntityType.getKey(m.getType()).getPath();
@@ -228,6 +269,10 @@ final class SkyWatch {
         var home = SkyHomes.veilwing(end, p.getX(), p.getZ());
         EndOverhaul.LOGGER.info("SKYWATCH {} at {}: left by {}; the Veilwing's nest {}; {} ms a tick", b, p.toShortString(), left,
                 nestOff(home.key, p), String.format("%.1f", (System.nanoTime() - began) / 1e6 / STAY));
+        int all = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.skylife.Skyfish.class, new AABB(watcher.blockPosition()).inflate(400), Mob::isAlive).size();
+        EndOverhaul.LOGGER.info("SKYWATCH FISH {}: within {} blocks {}% of the time, {} on average; {} alive in all at the end; held up {} ticks", b, NEAR,
+                100 * fishLooks / looks, String.format("%.1f", fishNear / (double) looks), all, held);
+        if (FLY > 0) return; // who lives there is for the one who stays to say
         elder(b);
         for (String id : List.of("sky_dragon", "wyrm")) if (!kinds.containsKey(id)) wrong.add("no " + id + " in " + b);
     }
@@ -256,7 +301,7 @@ final class SkyWatch {
 
     private void finish() {
         over = true;
-        for (SkyLayout.Biome b : SkyLayout.Biome.values()) if (!spots.containsKey(b)) wrong.add("found no " + b);
+        for (SkyLayout.Biome b : SkyLayout.Biome.values()) if (order.size() == spots.size() && !spots.containsKey(b)) wrong.add("found no " + b);
         if (wrong.isEmpty()) {
             passed.run();
             EndOverhaul.LOGGER.info("SMOKE PASS: skywatch");

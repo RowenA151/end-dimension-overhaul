@@ -35,7 +35,7 @@ public final class SkyStormConfig {
         OPACITY = b.comment("Client: how solid the banks are over what is behind them.").defineInRange("bankCloudOpacity", 0.92, 0.0, 1.0);
         TOWERS = b.comment("Client: share of a full storm's cells in a bank that raise a tower (the domain's deck: deckTowerShare).").defineInRange("bankTowerShare", 0.6, 0.0, 1.0);
         GREEN = b.comment("Client: how green a bank's lit crowns are, as a share of the domain deck's (deckCrownGreen).").defineInRange("bankGreen", 1.0, 0.0, 2.0);
-        FOG = b.comment("Client: how far you see from deep inside a bank, blocks (0: no fog in them; kill.breathStormFog off turns it off too).").defineInRange("bankFogDistance", 88, 0, 1024);
+        FOG = b.comment("Client: how far you see from deep inside a bank, blocks (0: no fog in them).").defineInRange("bankFogDistance", 88, 0, 1024);
         CLEAR = b.comment("Client: a bank's boxes this far from the eye or farther are whole, nearer ones thin and those within a quarter of it are gone, so no cloud stands", "as a flat wall before the islands (blocks; 0: only the box you are in thins).").defineInRange("bankClearing", 64, 0, 512);
         SHOWS = b.comment("Client: islands and creatures up to half this many blocks off show through the banks before them, and less so out to the whole of it", "(0: only those look.clouds.nearLand shows; needs look.clouds.light 1).").defineInRange("bankLandShows", 280, 0, 2048);
         LAND_LEFT = b.comment("Client: how much of a bank is left before such an island.").defineInRange("bankLandLeft", 0.4, 0.0, 1.0);

@@ -56,9 +56,9 @@ public final class SkyFlyersConfig {
     }
 
     // capShoals, capHalo, capCradle, capRoost, interval, min, max, countMin, countMax, radius, height, lap, capMoult
-    public static final Spawns SKYRAYS = new Spawns(0.6, 32, 16, 18, 16, 200, 40, 80, 12, 16, 40, 14, 55, 16);
-    public static final Spawns MOONFISH = new Spawns(0.5, 18, 20, 12, 8, 180, 32, 72, 7, 12, 26, 12, 90, 0);
-    public static final Spawns SKYLANCES = new Spawns(0.4, 9, 7, 12, 14, 260, 40, 80, 5, 8, 34, 24, 40, 9);
+    public static final Spawns SKYRAYS = new Spawns(0.6, 48, 24, 27, 24, 200, 40, 80, 12, 16, 40, 14, 55, 24);
+    public static final Spawns MOONFISH = new Spawns(0.5, 27, 30, 18, 12, 180, 32, 72, 7, 12, 26, 12, 90, 0);
+    public static final Spawns SKYLANCES = new Spawns(0.4, 14, 11, 18, 21, 260, 40, 80, 5, 8, 34, 24, 40, 14);
     public static final Spawns ONLOOKERS = new Spawns(0.35, 6, 6, 4, 3, 240, 40, 80, 3, 5, 24, 10, 80, 8);
     public static final Spawns PUFFWISPS = new Spawns(0.6, 20, 14, 12, 10, 160, 32, 72, 6, 10, 30, 14, 120, 0);
 

@@ -57,7 +57,7 @@ public final class SkySpawner {
         final Map<SkyLayout.Biome, IntSupplier> caps = new EnumMap<>(SkyLayout.Biome.class);
         IntSupplier interval = () -> 200, min = () -> 24, max = () -> 64, countMin = () -> 1, countMax = () -> 1;
         DoubleSupplier chance = () -> 1, halfWidth = () -> 1, halfHeight = () -> 1;
-        boolean farFirst, clearOfPerch;
+        boolean farFirst, clearOfPerch, keepsUp;
         Placer placer;
         java.util.function.Predicate<Mob> counts = m -> true;
         java.util.function.BiPredicate<ServerLevel, ServerPlayer> shuns = (level, p) -> false;
@@ -137,6 +137,12 @@ public final class SkySpawner {
             return this;
         }
 
+        /** It keeps up with a flyer ({@link Heading}): tried more often the faster they go, mostly ahead of them, and those left behind no longer take up its room. */
+        public Kind keepingUp() {
+            this.keepsUp = true;
+            return this;
+        }
+
         /** Its own way of placing a group; by default each is added at the spot, spread through the clear air. */
         public Kind placedBy(Placer p) {
             this.placer = p;
@@ -171,14 +177,41 @@ public final class SkySpawner {
     public static void onLevelTick(LevelTickEvent.Post e) {
         if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
         long t = level.getGameTime();
+        Heading.Params flight = SkySpawnConfig.flight();
+        follow(level);
+        int parts = Math.max(1, (int) Math.ceil(flight.tries()));
         for (int i = 0; i < KINDS.size(); i++) {
             Kind k = KINDS.get(i);
             int every = k.interval.getAsInt();
             // Each kind on its own tick, so they never all search at once.
-            if (every <= 0 || (t + i * 7L) % every != 0 || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) continue;
+            // For one on the move, more tries between those everybody gets.
+            boolean mine = every > 0 && (t + i * 7L) % every == 0, more = k.keepsUp && !mine && every > 0 && (t + i * 7L) % Math.max(1, every / parts) == 0;
+            if (!mine && !more || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) continue;
             for (ServerPlayer p : List.copyOf(level.players()))
-                if (!p.isSpectator() && inSky(p.getY()) && !k.shuns.test(level, p) && level.random.nextDouble() < k.chance.getAsDouble()) trySpawnNear(level, k, p);
+                if (!p.isSpectator() && inSky(p.getY()) && !k.shuns.test(level, p) && level.random.nextDouble() < k.chance.getAsDouble()
+                        * (mine ? 1 : (heading(p).tries(flight) - 1) / Math.max(1, parts - 1))) trySpawnNear(level, k, p);
         }
+    }
+
+    private record Flight(Vec3 at, Heading way) {}
+
+    /** How each player in the End moves, by id: only those who are there now. */
+    private static Map<java.util.UUID, Flight> flights = Map.of();
+
+    /** Once a tick: a client moves its own player, so the server knows the way only by where they were. */
+    private static void follow(ServerLevel level) {
+        Map<java.util.UUID, Flight> now = new java.util.HashMap<>();
+        for (ServerPlayer p : level.players()) {
+            Flight was = flights.get(p.getUUID());
+            Vec3 at = p.position();
+            now.put(p.getUUID(), new Flight(at, was == null ? Heading.STILL : was.way.step(at.x - was.at.x, at.z - was.at.z, SkySpawnConfig.jump())));
+        }
+        flights = now;
+    }
+
+    static Heading heading(ServerPlayer p) {
+        Flight f = flights.get(p.getUUID());
+        return f == null ? Heading.STILL : f.way;
     }
 
     /** Whether a player at height {@code y} is up in the sky layer (or just under it, coming through the veil). */
@@ -197,19 +230,27 @@ public final class SkySpawner {
 
     /** One group of {@code k} near {@code p} if a spot fits and the biome there has room under the cap. No chance roll. */
     public static List<? extends Mob> trySpawnNear(ServerLevel level, Kind k, ServerPlayer p) {
+        return trySpawnNear(level, k, p, k.keepsUp ? heading(p) : Heading.STILL);
+    }
+
+    /** As above for a player who goes {@code way}. Public for tests. */
+    public static List<? extends Mob> trySpawnNear(ServerLevel level, Kind k, ServerPlayer p, Heading way) {
+        Heading.Params flight = SkySpawnConfig.flight();
         int range = k.countRange != null ? k.countRange.getAsInt() : SkySpawnConfig.capRange();
         AABB box = new AABB(p.getX() - range, SkyConfig.biomeBottom() - 16, p.getZ() - range, p.getX() + range, level.getMaxBuildHeight() + 16, p.getZ() + range);
-        int near = level.getEntities(k.type.get(), box, m -> m.isAlive() && k.counts.test(m) && (k.countRange != null || level.isPositionEntityTicking(m.blockPosition()))).size();
+        List<? extends Mob> about = level.getEntities(k.type.get(), box, m -> m.isAlive() && k.counts.test(m) && (k.countRange != null || level.isPositionEntityTicking(m.blockPosition())));
+        int near = (int) about.stream().filter(m -> way.counts(flight, m.getX() - p.getX(), m.getZ() - p.getZ())).count();
         int most = 0;
         for (SkyLayout.Biome b : k.caps.keySet()) most = Math.max(most, k.cap(b));
-        if (near >= most) return List.of();
+        // Those left behind count again once there are many: flying in rings never fills the sky.
+        if (near >= most || about.size() >= most * SkySpawnConfig.behind()) return List.of();
         RandomSource r = level.random;
         double lo = k.min.getAsInt(), hi = Math.max(lo, k.max.getAsInt());
         double[] dist = new double[SkySpawnConfig.tries()];
         for (int i = 0; i < dist.length; i++) dist[i] = lo + r.nextDouble() * (hi - lo);
         if (k.farFirst) Arrays.sort(dist);
         for (int i = dist.length - 1; i >= 0; i--) {
-            double a = r.nextDouble() * Math.PI * 2;
+            double a = way.bearing(flight, r.nextDouble(), r.nextDouble());
             Vec3 at = new Vec3(p.getX() + Math.cos(a) * dist[i], height(level, k, p.getY(), r), p.getZ() + Math.sin(a) * dist[i]);
             SkyLayout.Biome b = fits(level, k, at);
             if (b == null) continue;

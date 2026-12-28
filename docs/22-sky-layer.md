@@ -301,6 +301,9 @@ anyway. Not built.
 ## Life in the open air (`skylife`, Rowen 2026-12-22)
 Creatures that need no land, each group in its own patch of air (`SkyHome`). `SkySpawner` places them near players over the
 veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder Perch. Every number is in `SkyFlyersConfig`.
+Schools keep up with a player who flies on (Rowen, 2026-12-28; `skySpawns.moving`, `Heading`): at a glide they are tried for four times as often, four
+in five of those tries ahead, and a school more than 48 blocks behind no longer counts toward the cap (never more than twice the cap about in all).
+Look at it with `-PsmokeOnly=skywatch -PsmokeJvmArgs=-Dendoverhaul.skyFly=1.2`: the `SKYWATCH FISH` lines.
 - **Skyray** (`Skyfish`, `School`): a small manta, in packs of 12 to 16 that fly as one V, `skyraySpacing` apart: each follows the path the first one took, so a turn runs back through the pack; the V narrows where islands crowd it and closes up when one is lost. **Moonfish**: a see-through bubble with a small
   fish in it, in round clouds. A school swims a loop of its patch, turns from islands, and scatters from anything in
   `#endoverhaul:skyfish_flee` (dragons, Wyrms) or when one is hit. These and the Skylance are in `#endoverhaul:sky_prey`. Raw Skyfin (not the Moonfish, which is all air); Bone Meal or a Phantom Membrane, sometimes.
