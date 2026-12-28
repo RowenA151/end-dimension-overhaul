@@ -189,7 +189,13 @@ public class ChainShot extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel server)) return;
+        if (!(level() instanceof ServerLevel server)) {
+            // the post it is fixed to shows it: thrown open while it flies, clenched while it holds
+            if (kind() == Kind.POST && level().getBlockEntity(BlockPos.containing(origin().subtract(0, 0.6, 0)))
+                    instanceof io.github.rowena151.endoverhaul.block.ChainPostBlockEntity post)
+                post.chainOut(level().getGameTime(), getX(), getZ(), entityData.get(HELD) >= 0);
+            return;
+        }
         Entity held = held();
         if (entityData.get(HELD) >= 0) {
             // holding: it rides on what it caught, drawn taut back to where it is fixed, until the pull is over

@@ -5,6 +5,7 @@
 # How the creatures of the sky meet (FilmSky): sky-shelter, sky-bow, sky-mob.
 # The Veilwing's great moments (FilmDragon): veil-hunt, veil-meal (the same from near its head), veil-pair, veil-glide (somebody glides beside it).
 # What only the variants do (FilmVariants): variant-gale, variant-under, variant-storm, variant-egg, variant-alarm.
+# A Chain Post, in an old world (FilmPost): post-walk (somebody walks up), post-glide (somebody is pulled down).
 # What the common goods do (FilmGoods): common-lift, common-scutter, common-hive, common-cake; their lineup: scripts/tour.sh film-go,goods-lineup,film-done.
 # Peaceful creatures that strike back (FilmFightBack): back-vaulter, back-dodge, back-calf, back-lances, back-stuck, back-reed, back-ray, back-elder, back-pod.
 # Videos land in run-tour/film/<mob>.mp4 (30 fps, game speed), with a contact sheet <mob>.png (5 frames a second).

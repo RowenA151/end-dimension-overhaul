@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Chain Post redesign (2026-12-17): textures and the block/item models.
+"""Chain Post (jaws, Rowen's pick 2026-12-28): textures and the block/item models.
 
 The post is the dragon's anchor: a squat Void Slate plinth, a dark anchor stone with violet veins that breathe (an
-animated full-bright overlay), an iron band and collar, four heavy iron corner bosses the chains run from, and four
-prongs cradling a heart crystal. The chains and the crystal are not in the block model: ChainPostRenderer draws them so
-they can sway, perk up when a player comes close and strain toward a flier (see anim/ChainPostPose).
-The item model is the block plus a still version of the chains and crystal, so the post reads in the inventory.
+animated full-bright overlay) and an iron lid. Four iron jaws stand on the lid, shut over a heart crystal; they are not
+in the block model: ChainPostRenderer draws them so they can move (see anim/ChainPostMotion). The item model is the
+block with the jaws shut.
 
 Usage: python3 scripts/chain-post-visuals.py [assets-dir]   (default src/main/resources/assets/endoverhaul)
 Writes textures/block/chain_post_*.png (+ the vein overlay's .mcmeta), models/block/chain_post.json and
@@ -106,7 +105,7 @@ def top():
 
 def chain():
     """Chain strips (u 0..3 face-on links, u 3..6 the crossed plane, offset half a link) over v 0..24, the heart crystal
-    face at u 8..16 v 0..8 and its glass shell at u 8..16 v 8..16. 16x32 on the block atlas."""
+    face at u 8..16 v 0..8 and its glass shell at u 8..16 v 8..16, both again in grey at v 16..32. 16x32 on the block atlas."""
     img = Image.new("RGBA", (16, 32), (0, 0, 0, 0))
     dark, mid, hi = hexc(0x4a3e66), hexc(0x7d6da6), hexc(0xbcaee0)
 
@@ -153,6 +152,13 @@ def chain():
         for u in range(8):
             edge = u in (0, 7) or v in (0, 7)
             img.putpixel((8 + u, 8 + v), hexc(0xe9c8ff, 210) if edge else hexc(0xc98cff, 46))
+    # both again without their colour (v 16..32), for the renderer to tint: violet at rest, gold after a flier
+    for v in range(8):
+        for u in range(8):
+            r, g, b, _ = img.getpixel((8 + u, v))
+            l = min(255, int((r * 0.3 + g * 0.5 + b * 0.2) * 1.25 + 40))
+            img.putpixel((8 + u, 16 + v), (l, l, l, 255))
+            img.putpixel((8 + u, 24 + v), (255, 255, 255, img.getpixel((8 + u, 8 + v))[3]))
     return img
 
 
@@ -177,47 +183,47 @@ def anchor_elements():
         **{d: face([1, 13, 15, 16], "#plinth") for d in ("north", "east", "south", "west")},
         "up": face([1, 1, 15, 15], "#plinth"), "down": face([1, 1, 15, 15], "#plinth", "down")}))
     # the anchor stone
-    els.append(box([2, 3, 2], [14, 10, 14], {
-        "north": face([2, 6, 14, 13], "#stone"), "east": face([1, 7, 13, 14], "#stone"),
-        "south": face([3, 5, 15, 12], "#stone"), "west": face([2, 8, 14, 15], "#stone"),
+    els.append(box([2, 3, 2], [14, 8, 14], {
+        "north": face([2, 8, 14, 13], "#stone"), "east": face([1, 9, 13, 14], "#stone"),
+        "south": face([3, 8, 15, 13], "#stone"), "west": face([2, 10, 14, 15], "#stone"),
         "up": face([2, 2, 14, 14], "#stone")}))
     # its veins, full-bright, breathing (animated texture), just proud of the stone
-    els.append(box([1.98, 3, 1.98], [14.02, 10, 14.02], {
-        "north": face([2, 6, 14, 13], "#vein"), "east": face([1, 7, 13, 14], "#vein"),
-        "south": face([3, 5, 15, 12], "#vein"), "west": face([2, 8, 14, 15], "#vein")}, shade=False, neoforge_data=dict(LIGHT)))
-    # iron band round the stone
-    els.append(box([1.5, 5.5, 1.5], [14.5, 7, 14.5], {
-        **{d: face([0, 4, 16, 5.5], "#iron") for d in ("north", "east", "south", "west")},
-        "up": face([1.5, 1.5, 14.5, 14.5], "#iron"), "down": face([1.5, 1.5, 14.5, 14.5], "#iron")}))
-    # collar
-    els.append(box([3, 10, 3], [13, 12, 13], {
-        **{d: face([3, 0, 13, 2], "#iron") for d in ("north", "east", "south", "west")},
-        "up": face([3, 3, 13, 13], "#top")}))
-    # corner bosses: the chains run from these
-    for x in (2, 11):
-        for z in (2, 11):
-            els.append(box([x, 9, z], [x + 3, 12.5, z + 3], {
-                **{d: face([0, 0, 3, 3.5], "#iron") for d in ("north", "east", "south", "west")},
-                "up": face([6, 6, 9, 9], "#iron"), "down": face([6, 6, 9, 9], "#iron")}))
-    # four prongs round the socket, cradling the heart
-    for (x, z) in ((7.5, 4.5), (7.5, 10.5), (4.5, 7.5), (10.5, 7.5)):
-        els.append(box([x, 12, z], [x + 1, 14.5, z + 1], {
-            **{d: face([7, 0, 8, 2.5], "#iron") for d in ("north", "east", "south", "west")},
-            "up": face([7, 0, 8, 1], "#iron")}))
+    els.append(box([1.98, 3, 1.98], [14.02, 8, 14.02], {
+        "north": face([2, 8, 14, 13], "#vein"), "east": face([1, 9, 13, 14], "#vein"),
+        "south": face([3, 8, 15, 13], "#vein"), "west": face([2, 10, 14, 15], "#vein")}, shade=False, neoforge_data=dict(LIGHT)))
+    # the lid the jaws stand on, with the socket they close over
+    els.append(box([1.5, 7.5, 1.5], [14.5, 9, 14.5], {
+        **{d: face([1.5, 4, 14.5, 5.5], "#iron") for d in ("north", "east", "south", "west")},
+        "up": face([1.5, 1.5, 14.5, 14.5], "#top"), "down": face([1.5, 1.5, 14.5, 14.5], "#iron")}))
     return els
 
 
-def still_chains():
-    """The item's chains: still, upright from each boss, two crossed planes each (as vanilla's chain)."""
+def still_jaws():
+    """The item's jaws, shut: sizes and places are ChainPostRenderer's; a model turns at most 45 degrees, which is about it."""
     els = []
-    for x in (3.5, 12.5):
-        for z in (3.5, 12.5):
-            for ang, u in ((45, 0), (-45, 3)):
-                els.append(box([x - 2, 12.5, z], [x + 2, 24.5, z], {
-                    "north": face([u, 0, u + 3, 12], "#chain"), "south": face([u, 0, u + 3, 12], "#chain")},
-                    rotation={"origin": [x, 12.5, z], "axis": "y", "angle": ang}, shade=False))
-    els.append(box([6.5, 13, 6.5], [9.5, 16, 9.5], {d: face([8, 0, 16, 8], "#chain") for d in ("north", "east", "south", "west", "up", "down")},
-                   rotation={"origin": [8, 14.5, 8], "axis": "y", "angle": 45}, shade=False, neoforge_data=dict(LIGHT)))
+
+    def part(side, w, y0, y1, r0, r1, u, v, tex, turn=None, **kw):
+        # one box of a jaw: w wide, from y0 to y1, r0 to r1 out from the middle, on the side it stands
+        lo, hi = 8 - w / 2, 8 + w / 2
+        a, b = (8 + r0, 8 + r1) if side in "se" else (8 - r1, 8 - r0)
+        z = side in "ns"
+        faces = {d: face([u, v, u + (w if (d in ("north", "south")) == z else r1 - r0), v + y1 - y0], tex) for d in ("north", "east", "south", "west")}
+        faces["up"] = faces["down"] = face([u, v, u + (w if z else r1 - r0), v + (r1 - r0 if z else w)], tex)
+        e = box([lo, y0, a] if z else [a, y0, lo], [hi, y1, b] if z else [b, y1, hi], faces, **kw)
+        if turn:
+            o = 8 + 4.8 if side in "se" else 8 - 4.8
+            e["rotation"] = {"origin": [8, 16.2, o] if z else [o, 16.2, 8], "axis": "x" if z else "z", "angle": turn if side in "ne" else -turn}
+        els.append(e)
+
+    for side in "nesw":
+        part(side, 7.6, 9.2, 16.2, 3.8, 5.8, 0, 4, "#iron")
+        part(side, 9, 8.4, 10, 3.5, 6.1, 0, 0, "#iron")
+        part(side, 1.2, 11.1, 15.1, 5.67, 5.97, 10, 1, "#chain", shade=False, neoforge_data=dict(LIGHT))
+        part(side, 6.4, 16.2, 22.2, 3.8, 5.8, 0, 0, "#iron", turn=45)
+        part(side, 3, 22.2, 24.6, 3.8, 5.8, 2, 0, "#iron", turn=45)
+    # the crystal, seen through the gaps
+    els.append(box([5.5, 11, 5.5], [10.5, 16, 10.5], {d: face([8, 0, 16, 4], "#chain") for d in ("north", "east", "south", "west", "up", "down")},
+                   rotation={"origin": [8, 13.5, 8], "axis": "y", "angle": 45}, shade=False, neoforge_data=dict(LIGHT)))
     return els
 
 
@@ -233,7 +239,7 @@ def main():
     stone().save(os.path.join(TEX, "chain_post_stone.png"))
     veins().save(os.path.join(TEX, "chain_post_vein.png"))
     with open(os.path.join(TEX, "chain_post_vein.png.mcmeta"), "w") as f:
-        # A slow breath, not a flicker: ~3.5 s round, never in step with the chains' pulses.
+        # A slow breath, not a flicker: ~3.5 s round, never in step with the heart's beat.
         json.dump({"animation": {"interpolate": True, "frames": [
             {"index": 0, "time": 22}, {"index": 1, "time": 14}, {"index": 2, "time": 12}, {"index": 3, "time": 22}]}}, f, indent=2)
         f.write("\n")
@@ -249,8 +255,8 @@ def main():
     write_json(os.path.join(ITEM, "chain_post.json"), {
         "credit": credit, "parent": "minecraft:block/block", "render_type": "minecraft:cutout",
         "textures": {**textures, "chain": "endoverhaul:block/chain_post_chain"},
-        "elements": anchor_elements() + still_chains(),
-        "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, -2.5, 0], "scale": [0.5, 0.5, 0.5]},
+        "elements": anchor_elements() + still_jaws(),
+        "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, -2, 0], "scale": [0.55, 0.55, 0.55]},
                     "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.25, 0.25, 0.25]},
                     "fixed": {"rotation": [0, 0, 0], "translation": [0, -2, 0], "scale": [0.45, 0.45, 0.45]}}})
     print("written under", OUT)

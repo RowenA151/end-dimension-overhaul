@@ -46,7 +46,8 @@ public class ChainShotRenderer extends EntityRenderer<ChainShot> {
         Vec3 here = shot.getPosition(partialTick);
         Entity held = shot.held();
         Vec3 end = held != null ? held.getPosition(partialTick).add(0, held.getBbHeight() * 0.5, 0) : here;
-        Vec3 from = shot.origin().subtract(here), to = end.subtract(here);
+        Vec3 fixed = shot.kind() == ChainShot.Kind.POST ? ChainPostRenderer.mouth(shot.level(), shot.origin()) : shot.origin();
+        Vec3 from = fixed.subtract(here), to = end.subtract(here);
         if (to.distanceToSqr(from) < 0.05 * 0.05) return;
         links(pose.last(), buffers, java.util.List.of(from, to), 1F, LightTexture.pack(Math.max(LightTexture.block(light), 10), LightTexture.sky(light)));
         super.render(shot, yaw, partialTick, pose, buffers, light);

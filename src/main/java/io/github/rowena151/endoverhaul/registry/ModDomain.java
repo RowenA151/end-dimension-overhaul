@@ -36,7 +36,7 @@ public final class ModDomain {
 
     public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EndOverhaul.MODID);
-    /** Client-drawn chains and heart crystal (see client.ChainPostRenderer); stores nothing. */
+    /** Client-drawn jaws and heart crystal (see client.ChainPostRenderer); stores nothing. */
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
             net.minecraft.world.level.block.entity.BlockEntityType<io.github.rowena151.endoverhaul.block.ChainPostBlockEntity>> CHAIN_POST_BE =
             BLOCK_ENTITIES.register("chain_post", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder

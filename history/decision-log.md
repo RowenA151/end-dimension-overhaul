@@ -1820,3 +1820,8 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
 - "Remove the dimensional tear.": the block, its sounds, texture and config are gone.
 - "Dragons aren't really supposed to unlock the sky above entirely, part of the goal was to make them a creature you don't have to kill. Killing them though IS the easiest way to get to the sky." In the theme bible; the guide's road and sky chapters say so.
 - Waiting: simpler travel (the Lattice, First-sight, stars): "I am really torn. Lets wait on this a bit". Kept: the Chorus Litter building sets and the Seared Grazer Flank.
+
+## Rowen, 2026-12-28: Chain Posts are jaws
+- "These chain posts still loo terrible in game and they like bug out a ton. Mock up a few animations"; of four mock-ups (held heart, jaws, coil, winch): "jaws for visuals". Only the look and the motion changed; whom a post catches and how it pulls is as before.
+- The bug: angles were the world's age times a speed that changed as a player came near, so from a few minutes of play on they jumped every frame. New worlds hid it. Motion with a changing speed must be added up frame by frame.
+- Claude's calls: a gap between two jaws faces whoever the post minds, so the crystal shows; the chain is drawn from the crystal; the outline you point at takes in the jaws, the box you bump into is as it was.

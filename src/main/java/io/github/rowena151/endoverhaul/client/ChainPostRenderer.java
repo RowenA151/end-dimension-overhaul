@@ -4,9 +4,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.rowena151.endoverhaul.EndOverhaul;
-import io.github.rowena151.endoverhaul.anim.ChainPostPose;
+import io.github.rowena151.endoverhaul.anim.ChainPostMotion;
 import io.github.rowena151.endoverhaul.block.ChainPostBlockEntity;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
@@ -14,199 +15,174 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 
 /**
- * Draws a Chain Post's four chains and its heart crystal, alive (see {@link ChainPostPose}): the chains sway, a glow
- * climbs them, the crystal spins and beats; they perk up toward a player close by and strain toward one fall-flying in
- * the post's reach. Each chain is a strip of segments drawn as two crossed planes, like vanilla's chain block, joined
- * at the joints so the strip bends without gaps. Lit links get block light from the glow; the crystal is full-bright.
- * Chain normals point up: the planes are seen from both sides (no culling), and entity lighting on a side-facing or
- * back-facing normal would draw them near black.
+ * Draws a Chain Post's four iron jaws and the heart crystal in them; {@link ChainPostMotion} moves them. Boxes are in
+ * pixels, a texel to the pixel, as the block model under them is. The crystal and the slits of light in the jaws are
+ * full-bright, violet at rest and star-gold when the post is after a flier.
  */
 public class ChainPostRenderer implements BlockEntityRenderer<ChainPostBlockEntity> {
-    private static final ResourceLocation TEXTURE = EndOverhaul.id("block/chain_post_chain");
-    /** Half a chain's width (2 px: the 3 px links drawn a little heavy), the crystal's half size (1.6 px) and its glass shell's (2.6 px). */
-    private static final float HALF_W = 2F / 16F, CRYSTAL = 1.6F / 16F, SHELL = 2.6F / 16F, HEART_Y = 14.6F / 16F;
-    private static final int S = ChainPostPose.SEGMENTS;
-    /** Scratch pose: rendering happens on the render thread only. */
-    private static final float[][][] JOINTS = new float[ChainPostPose.CHAINS][S + 1][3];
-    private static final float[][] A1 = new float[S + 1][3], A2 = new float[S + 1][3];
-    private static final float[] D = new float[3], SHADES = new float[S + 1];
-    private static final int[] LIGHTS = new int[S + 1];
+    private static final ResourceLocation IRON = EndOverhaul.id("block/chain_post_iron"), SHEET = EndOverhaul.id("block/chain_post_chain");
+    private static final int VIOLET = 0xFFB98CF5, GOLD = 0xFFFFE9A8, LINK = 0xFFFFFFFF, LINK_GOLD = 0xFFE8DFAE;
+    /** The jaws' lower hinges: pixels from the middle, and up. */
+    private static final float HINGE_OUT = 4.8F, HINGE_UP = 9.2F, HALF = 7F;
+    /** The crystal's edge, its glass's, and what stands it on its corner. */
+    private static final float CRYSTAL = 4.6F, GLASS = 6.9F, TIP = (float) Math.atan(Math.sqrt(0.5));
+
+    /** How a post stands while {@code postAnimate} is off. */
+    private static final ChainPostMotion STILL = new ChainPostMotion(0F);
 
     public ChainPostRenderer(BlockEntityRendererProvider.Context ctx) {}
 
     @Override
     public void render(ChainPostBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        ChainPostMotion m = motion(be);
+        move(be, partialTick);
+        var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
+        TextureAtlasSprite iron = atlas.apply(IRON), sheet = atlas.apply(SHEET);
+        int hue = FastColor.ARGB32.lerp(m.gold, VIOLET, GOLD), lit = shade(hue, 0.72F + 0.28F * m.beat);
+
+        pose.pushPose();
+        pose.translate(0.5F, 0F, 0.5F);
+        pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
+        VertexConsumer c = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
+        for (int i = 0; i < ChainPostMotion.JAWS; i++) {
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotation(m.yaw + i * Mth.HALF_PI));
+            pose.translate(0F, HINGE_UP, HINGE_OUT);
+            pose.mulPose(Axis.XP.rotation(m.lower[i]));
+            box(c, pose, iron, 0F, 3.5F, 0F, 7.6F, 7F, 2F, 0F, 4F, -1, light, overlay);
+            box(c, pose, iron, 0F, 0F, 0F, 9F, 1.6F, 2.6F, 0F, 0F, -1, light, overlay);
+            box(c, pose, sheet, 0F, 3.9F, 1.02F, 1.2F, 4F, 0.3F, 10F, 18F, lit, LightTexture.FULL_BRIGHT, overlay);
+            pose.translate(0F, HALF, 0F);
+            pose.mulPose(Axis.XP.rotation(m.upper[i]));
+            box(c, pose, iron, 0F, 3F, 0F, 6.4F, 6F, 2F, 0F, 0F, -1, light, overlay);
+            box(c, pose, iron, 0F, 7.2F, 0F, 3F, 2.4F, 2F, 2F, 0F, -1, light, overlay);
+            pose.popPose();
+        }
+        crystal(c, pose, sheet, m.heart, m.spin, CRYSTAL, 16F, lit, overlay);
+        pose.popPose();
+
+        if (m.heart > 11F) { // the chain it hangs on: hidden by the shut jaws, long once it has risen
+            pose.pushPose();
+            pose.translate(0.5F, 0F, 0.5F);
+            ChainShotRenderer.links(pose.last(), buffers, List.of(new Vec3(0, 8.8 / 16, 0), new Vec3(0, (m.heart - 2.2) / 16, 0)), 0.7F,
+                    LightTexture.pack(Math.max(LightTexture.block(light), Math.round(12 * m.gold)), LightTexture.sky(light)), SHEET,
+                    FastColor.ARGB32.lerp(m.gold, LINK, LINK_GOLD));
+            pose.popPose();
+        }
+        // The glass last: it is see-through.
+        pose.pushPose();
+        pose.translate(0.5F, 0F, 0.5F);
+        pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
+        crystal(buffers.getBuffer(RenderType.entityTranslucentCull(InventoryMenu.BLOCK_ATLAS)), pose, sheet, m.heart, m.glass, GLASS, 24F,
+                FastColor.ARGB32.color(Math.round(255 * (0.4F + 0.5F * m.beat)), hue), overlay);
+        pose.popPose();
+    }
+
+    private static ChainPostMotion motion(ChainPostBlockEntity be) {
+        return EndOverhaulConfig.postAnimate() ? be.motion : STILL;
+    }
+
+    /** Moves the post on to this frame, by what the player here and its own chain are doing. */
+    private static void move(ChainPostBlockEntity be, float partialTick) {
         Level level = be.getLevel();
+        if (level == null || !EndOverhaulConfig.postAnimate()) return;
         BlockPos pos = be.getBlockPos();
-        boolean animate = EndOverhaulConfig.postAnimate();
-        float time = level == null || !animate ? 0F : ((level.getGameTime() % 480_000L) + partialTick) / 20F;
-        float phase = ChainPostPose.phaseOf(pos.getX(), pos.getY(), pos.getZ());
-        float[] toward = react(be, pos, time, partialTick, animate);
-        float stir = be.stir, strain = be.strain;
-
-        ChainPostPose.pose(time, phase, animate ? (float) EndOverhaulConfig.postSway() : 0F, stir, strain,
-                toward[0], toward[1], toward[2], JOINTS);
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(TEXTURE);
-        VertexConsumer c = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
-        PoseStack.Pose last = pose.last();
-        for (int ch = 0; ch < ChainPostPose.CHAINS; ch++)
-            chain(c, last, sprite, ch, time, phase, stir, strain, light, overlay);
-
-        // Heart crystal: spins, bobs, beats; a glass shell turns the other way round it.
-        float beat = ChainPostPose.heart(time, phase, stir, strain);
-        float spin = time * (0.6F + 1.4F * strain) + phase;
-        pose.pushPose();
-        pose.translate(0.5F, HEART_Y + (float) Math.sin(time * 1.3F + phase) * (0.45F / 16F), 0.5F);
-        pose.pushPose();
-        pose.mulPose(Axis.YP.rotation(spin));
-        pose.mulPose(Axis.XP.rotationDegrees(35.26F));
-        pose.mulPose(Axis.ZP.rotationDegrees(45F));
-        cube(c, pose.last(), sprite, CRYSTAL, 0, beat, 1F, LightTexture.FULL_BRIGHT, overlay);
-        pose.popPose();
-        pose.mulPose(Axis.YP.rotation(-spin * 0.7F));
-        pose.mulPose(Axis.XP.rotationDegrees(35.26F));
-        pose.mulPose(Axis.ZP.rotationDegrees(45F));
-        cube(buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS)), pose.last(), sprite, SHELL, 8, 1F,
-                0.35F + 0.4F * (beat - 0.55F) / 0.45F, LightTexture.FULL_BRIGHT, overlay);
-        pose.popPose();
-    }
-
-    /** Updates the post's smoothed stir and strain from the local player; returns the point the chains lean toward. */
-    private static float[] react(ChainPostBlockEntity be, BlockPos pos, float time, float partialTick, boolean animate) {
-        float dt = Float.isNaN(be.lastTime) ? 0F : Math.max(0F, Math.min(0.25F, time - be.lastTime));
-        be.lastTime = time;
-        float stirTo = 0F, strainTo = 0F;
-        float[] toward = {0.5F, 3F, 0.5F};
+        long tick = level.getGameTime();
+        double time = (tick + (double) partialTick) / 20.0;
+        float dt = Double.isNaN(be.lastTime) ? 0F : (float) (time - be.lastTime);
+        be.lastTime = time; // drawn twice in a frame (a shader's shadows) or the clock set back: no time has gone by
+        if (dt <= 0F) return;
+        float near = 0F, strain = 0F;
+        double toX = pos.getX() + 0.5, toZ = pos.getZ() + 0.5;
         LocalPlayer p = Minecraft.getInstance().player;
-        if (animate && p != null && !p.isSpectator()) {
+        if (p != null && !p.isSpectator()) {
             Vec3 at = p.getPosition(partialTick);
-            float tx = (float) (at.x - pos.getX()), ty = (float) (at.y + 1.0 - pos.getY()), tz = (float) (at.z - pos.getZ());
-            toward[0] = tx;
-            toward[1] = ty;
-            toward[2] = tz;
-            double dx = tx - 0.5, dz = tz - 0.5, dy = ty - 1.0;
-            double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            int range = EndOverhaulConfig.postStirRange();
-            if (EndOverhaulConfig.postStir() && dist < range) {
-                float k = 1F - (float) (dist / range);
-                stirTo = k * k * (3 - 2 * k);
-            }
-            int reach = EndOverhaulConfig.postRange();
-            if (EndOverhaulConfig.postStrain() && p.isFallFlying() && dx * dx + dz * dz <= (double) reach * reach) {
-                strainTo = 1F;
-                stirTo = 1F;
+            double dx = at.x - toX, dz = at.z - toZ, dy = at.y - pos.getY(), dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            int range = EndOverhaulConfig.postStirRange(), reach = EndOverhaulConfig.postRange();
+            if (EndOverhaulConfig.postStir() && dist < range) near = (float) Mth.smoothstep(Math.min(1.0, 1.4 * (1 - dist / range)));
+            if (EndOverhaulConfig.postStrain() && p.isFallFlying() && dx * dx + dz * dz <= (double) reach * reach) strain = 1F;
+            if (near > 0F || strain > 0F) {
+                toX = at.x;
+                toZ = at.z;
             }
         }
-        be.stir += (stirTo - be.stir) * (1F - (float) Math.exp(-dt * 2.5F));
-        // Strain snaps taut quickly and lets go slowly.
-        be.strain += (strainTo - be.strain) * (1F - (float) Math.exp(-dt * (strainTo > be.strain ? 5F : 1.2F)));
-        return toward;
-    }
-
-    private static void chain(VertexConsumer c, PoseStack.Pose pose, TextureAtlasSprite sprite, int ch, float time, float phase,
-            float stir, float strain, int light, int overlay) {
-        float[][] j = JOINTS[ch];
-        float sx = (ch & 1) == 0 ? -1 : 1, sz = (ch & 2) == 0 ? -1 : 1;
-        float qx = -sz, qz = sx; // across the chain's diagonal (unnormalised; only its direction matters)
-        float[][] a1 = A1, a2 = A2;
-        float[] d = D;
-        for (int i = 0; i <= S; i++) {
-            d[0] = d[1] = d[2] = 0F;
-            if (i > 0) add(d, j[i], j[i - 1], 1);
-            if (i < S) add(d, j[i + 1], j[i], 1);
-            norm(d);
-            // a1 = d x q, a2 = d x a1
-            float[] x1 = a1[i], x2 = a2[i];
-            x1[0] = d[1] * qz;
-            x1[1] = d[2] * qx - d[0] * qz;
-            x1[2] = -d[1] * qx;
-            norm(x1);
-            x2[0] = d[1] * x1[2] - d[2] * x1[1];
-            x2[1] = d[2] * x1[0] - d[0] * x1[2];
-            x2[2] = d[0] * x1[1] - d[1] * x1[0];
-            norm(x2);
+        boolean shot = be.shot(tick);
+        if (shot) { // whoever it is after, everybody sees it
+            strain = 1F;
+            toX = be.shotX;
+            toZ = be.shotZ;
         }
-        int bl = LightTexture.block(light), sl = LightTexture.sky(light);
-        int[] lights = LIGHTS;
-        float[] shades = SHADES;
-        for (int i = 0; i <= S; i++) {
-            float g = ChainPostPose.glow(time, phase, ch, i, stir, strain);
-            int lit = Math.round(15 * g);
-            lights[i] = LightTexture.pack(Math.max(bl, lit), Math.max(sl, lit));
-            shades[i] = g;
-        }
-        for (int i = 0; i < S; i++) {
-            float v0 = sprite.getV(i * 4 / 32F), v1 = sprite.getV((i + 1) * 4 / 32F);
-            plane(c, pose, j[i], j[i + 1], a1[i], a1[i + 1], sprite.getU(0F), sprite.getU(3 / 16F), v0, v1, lights[i], lights[i + 1],
-                    shades[i], shades[i + 1], overlay);
-            plane(c, pose, j[i], j[i + 1], a2[i], a2[i + 1], sprite.getU(3 / 16F), sprite.getU(6 / 16F), v0, v1, lights[i], lights[i + 1],
-                    shades[i], shades[i + 1], overlay);
-        }
+        // An eighth of a turn on: a gap between two jaws faces them, so they see the crystal and its chain comes out there.
+        // Nobody to mind, or right overhead (as a chain is when it starts): no bearing.
+        double dx = toX - pos.getX() - 0.5, dz = toZ - pos.getZ() - 0.5;
+        float toward = dx * dx + dz * dz < 0.25 ? Float.NaN : (float) Mth.atan2(dx, dz) + Mth.PI / 4F;
+        be.motion.advance(dt, (float) EndOverhaulConfig.postSway(), near, strain, shot, be.hauling(tick), toward);
     }
 
-    private static void plane(VertexConsumer c, PoseStack.Pose pose, float[] p0, float[] p1, float[] w0, float[] w1,
-            float u0, float u1, float v0, float v1, int l0, int l1, float g0, float g1, int overlay) {
-        vertex(c, pose, p0, w0, -1, u0, v0, l0, g0, overlay);
-        vertex(c, pose, p0, w0, 1, u1, v0, l0, g0, overlay);
-        vertex(c, pose, p1, w1, 1, u1, v1, l1, g1, overlay);
-        vertex(c, pose, p1, w1, -1, u0, v1, l1, g1, overlay);
+    /** Where the chain of the post at {@code origin} (where a shot is fixed) is drawn from: its crystal, wherever that is now. */
+    static Vec3 mouth(Level level, Vec3 origin) {
+        BlockPos at = BlockPos.containing(origin.x, origin.y - 0.6, origin.z);
+        return level.getBlockEntity(at) instanceof ChainPostBlockEntity be ? new Vec3(origin.x, at.getY() + motion(be).heart / 16.0, origin.z) : origin;
     }
 
-    private static void vertex(VertexConsumer c, PoseStack.Pose pose, float[] p, float[] w, float side, float u, float v, int light,
-            float glow, int overlay) {
-        float k = 0.66F + 0.34F * glow;
-        c.addVertex(pose, p[0] + w[0] * HALF_W * side, p[1] + w[1] * HALF_W * side, p[2] + w[2] * HALF_W * side)
-                .setColor(k, k * (1F - 0.1F * glow), k, 1F).setUv(u, v).setOverlay(overlay).setLight(light)
-                .setNormal(pose, 0F, 1F, 0F);
+    private static int shade(int argb, float k) {
+        return FastColor.ARGB32.color(255, Math.round(FastColor.ARGB32.red(argb) * k), Math.round(FastColor.ARGB32.green(argb) * k),
+                Math.round(FastColor.ARGB32.blue(argb) * k));
     }
 
-    /** A cube of half size {@code h} round the pose origin, every face the 8x8 texture region at u 8, v {@code v}. */
-    private static void cube(VertexConsumer c, PoseStack.Pose pose, TextureAtlasSprite sprite, float h, int v, float bright, float alpha,
-            int light, int overlay) {
-        float u0 = sprite.getU(8 / 16F), u1 = sprite.getU(1F), v0 = sprite.getV(v / 32F), v1 = sprite.getV((v + 8) / 32F);
-        Matrix4f m = pose.pose();
-        float[][] f = {
-                {-h, -h, h, h, -h, h, h, h, h, -h, h, h, 0, 0, 1},
-                {h, -h, -h, -h, -h, -h, -h, h, -h, h, h, -h, 0, 0, -1},
-                {h, -h, h, h, -h, -h, h, h, -h, h, h, h, 1, 0, 0},
-                {-h, -h, -h, -h, -h, h, -h, h, h, -h, h, -h, -1, 0, 0},
-                {-h, h, h, h, h, h, h, h, -h, -h, h, -h, 0, 1, 0},
-                {-h, -h, -h, h, -h, -h, h, -h, h, -h, -h, h, 0, -1, 0}};
-        float[][] uv = {{u0, v1}, {u1, v1}, {u1, v0}, {u0, v0}};
-        for (float[] q : f)
-            for (int k = 0; k < 4; k++)
-                c.addVertex(m, q[k * 3], q[k * 3 + 1], q[k * 3 + 2]).setColor(bright, bright, bright, alpha).setUv(uv[k][0], uv[k][1])
-                        .setOverlay(overlay).setLight(light).setNormal(pose, q[12], q[13], q[14]);
+    /** A cube standing on its corner, every face the 8x8 texels at u 8, v {@code v} of the sheet. */
+    private static void crystal(VertexConsumer c, PoseStack pose, TextureAtlasSprite sheet, float up, float turn, float size, float v, int tint, int overlay) {
+        pose.pushPose();
+        pose.translate(0F, up, 0F);
+        pose.mulPose(Axis.YP.rotation(turn));
+        pose.mulPose(Axis.XP.rotation(TIP));
+        pose.mulPose(Axis.ZP.rotation(Mth.PI / 4F));
+        pose.scale(size / 8F, size / 8F, size / 8F);
+        float u0 = sheet.getU(8 / 16F), u1 = sheet.getU(1F), v0 = sheet.getV(v / 32F), v1 = sheet.getV((v + 8) / 32F);
+        float[] uv = {u0, v0, u1, v1};
+        faces(c, pose, 0F, 0F, 0F, 8F, 8F, 8F, new float[][] {uv, uv, uv}, tint, LightTexture.FULL_BRIGHT, overlay);
+        pose.popPose();
     }
 
-    private static void add(float[] d, float[] a, float[] b, float s) {
-        d[0] += (a[0] - b[0]) * s;
-        d[1] += (a[1] - b[1]) * s;
-        d[2] += (a[2] - b[2]) * s;
+    /** A box round (x, y, z), textured from texel (u, v) on, a texel to the pixel. */
+    private static void box(VertexConsumer c, PoseStack pose, TextureAtlasSprite s, float x, float y, float z, float w, float h, float d, float u, float v,
+            int tint, int light, int overlay) {
+        float tall = s.contents().height();
+        faces(c, pose, x, y, z, w, h, d, new float[][] {uv(s, tall, u, v, d, h), uv(s, tall, u, v, w, d), uv(s, tall, u, v, w, h)}, tint, light, overlay);
     }
 
-    private static void norm(float[] d) {
-        float l = (float) Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-        if (l < 1e-6F) {
-            d[0] = 0;
-            d[1] = 1;
-            d[2] = 0;
-            return;
-        }
-        d[0] /= l;
-        d[1] /= l;
-        d[2] /= l;
+    private static float[] uv(TextureAtlasSprite s, float tall, float u, float v, float w, float h) {
+        return new float[] {s.getU(u / 16F), s.getV(v / tall), s.getU((u + w) / 16F), s.getV((v + h) / tall)};
+    }
+
+    /** The six faces of a box; {@code uv}: the patches of its sides along x, y and z. */
+    private static void faces(VertexConsumer c, PoseStack pose, float x, float y, float z, float w, float h, float d, float[][] uv, int tint, int light, int overlay) {
+        float x0 = x - w / 2, x1 = x + w / 2, y0 = y - h / 2, y1 = y + h / 2, z0 = z - d / 2, z1 = z + d / 2;
+        PoseStack.Pose p = pose.last();
+        face(c, p, uv[0], tint, light, overlay, 1, 0, 0, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0);
+        face(c, p, uv[0], tint, light, overlay, -1, 0, 0, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1);
+        face(c, p, uv[1], tint, light, overlay, 0, 1, 0, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0);
+        face(c, p, uv[1], tint, light, overlay, 0, -1, 0, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1);
+        face(c, p, uv[2], tint, light, overlay, 0, 0, 1, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1);
+        face(c, p, uv[2], tint, light, overlay, 0, 0, -1, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0);
+    }
+
+    /** Four corners: top left, bottom left, bottom right, top right, seen from outside. */
+    private static void face(VertexConsumer c, PoseStack.Pose p, float[] uv, int tint, int light, int overlay, float nx, float ny, float nz, float... q) {
+        for (int k = 0; k < 4; k++)
+            c.addVertex(p, q[k * 3], q[k * 3 + 1], q[k * 3 + 2]).setColor(tint).setUv(uv[k < 2 ? 0 : 2], uv[k == 0 || k == 3 ? 1 : 3])
+                    .setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
     }
 
     @Override
@@ -217,6 +193,6 @@ public class ChainPostRenderer implements BlockEntityRenderer<ChainPostBlockEnti
     @Override
     public AABB getRenderBoundingBox(ChainPostBlockEntity be) {
         BlockPos p = be.getBlockPos();
-        return new AABB(p.getX() - 1.5, p.getY() - 0.75, p.getZ() - 1.5, p.getX() + 2.5, p.getY() + 2.6, p.getZ() + 2.5);
+        return new AABB(p.getX() - 0.75, p.getY(), p.getZ() - 0.75, p.getX() + 1.75, p.getY() + 2.2, p.getZ() + 1.75);
     }
 }

@@ -7,7 +7,7 @@ _Placed feature · Inert · **Core**_ — The thing that grounds you. Breakable,
 
 **Habitat.** Scattered through every active domain, densest near the Eyrie and along the dragon's routes. Absent once a domain clears.
 
-**Field notes.** Grounding is not a field; it comes from these. When a player fall-flies below the cloud layer within range of a post, its chains animate out and drag the player down. Destroy every post in an area and you can fly there, until the dragon replants them. This gives players a middle path between "kill the dragon" and "walk", and gives the dragon a job.
+**Field notes.** Grounding is not a field; it comes from these. When a player fall-flies below the cloud layer within range of a post, its jaws fly open and its chain shoots out to drag the player down. Destroy every post in an area and you can fly there, until the dragon replants them. This gives players a middle path between "kill the dragon" and "walk", and gives the dragon a job.
 
 **Behaviours**
 - Detects fall-flying players below the cloud layer in range.
