@@ -497,8 +497,8 @@ def death(t):
     rot(p, "head", 40 * d, 20 * d, 34 * d)
     pos(p, "pelvis", 0, -4.0 * d, 0)
     for i, h in enumerate(HALOS):  # the crown goes last, a shard at a time, straight down
-        k = sst(3.6 + 0.12 * i, 4.0 + 0.12 * i, t) ** 2
-        pos(p, h, (1 if i % 2 else -1) * 3.0 * k, 1.5 * soft * (1 - k) - 12.0 * k, 0)
+        k = sst(3.2 + 0.12 * i, 4.0 + 0.12 * i, t) ** 2
+        pos(p, h, (1 if i % 2 else -1) * 3.0 * k, 1.5 * soft * (1 - k) - 50.0 * k, 0)
     return merge(p, tremor(t, 3.0 * math.exp(-3 * t) + 1.6 * soft * (1 - apart), 61))
 
 

@@ -28,6 +28,7 @@ final class FilmCityFights {
     private static Mob foe(ServerLevel end, double x, double z) {
         Mob f = FilmTour.bring(end, "minecraft:husk", ",NoAI:1b,Silent:1b", x, z, 180);
         f.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400);
+        f.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
         f.setHealth(400);
         return f;
     }
@@ -54,7 +55,7 @@ final class FilmCityFights {
         });
         sink.add(n + "-asleep", List.of(), 40, () -> FilmTour.roll("custodian-hall"));
         sink.add(n + "-wake", List.of(), 170, () -> {
-            LivingEntity f = foe(end, X + 2.5, Z - 2.5);
+            LivingEntity f = foe(end, X - 2.5, Z + 2.5);
             c[0].hurt(end.damageSources().mobAttack(f), 1);
         });
         sink.add(n + "-cut", List.of("tick rate 20"), 5, FilmTour::cut);

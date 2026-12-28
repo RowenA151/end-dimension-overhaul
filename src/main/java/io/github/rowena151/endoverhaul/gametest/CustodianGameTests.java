@@ -330,6 +330,27 @@ public class CustodianGameTests {
                 });
     }
 
+    /** Struck in its sleep, by whatever it was, it wakes for all to see before it does anything about it. */
+    @GameTest(template = "empty27", batch = "custodian_struck", timeoutTicks = 100)
+    public static void struckInItsSleepItWakesFirst(GameTestHelper h) {
+        BlockPos vault = hall(h, 6);
+        Custodian c = custodian(h, new BlockPos(13, 1, 15));
+        c.setHome(h.absolutePos(vault));
+        var husk = h.spawn(net.minecraft.world.entity.EntityType.HUSK, new BlockPos(11, 1, 10));
+        husk.setNoAi(true);
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(c.phase() == Custodian.Phase.STILL, "it does not sleep");
+            c.hurt(h.getLevel().damageSources().mobAttack(husk), 2);
+            h.assertTrue(c.getTarget() == husk && c.phase() == Custodian.Phase.WAKE, "struck it goes for them out of its sleep: " + c.phase());
+        });
+        h.runAfterDelay(20 + EndOverhaulConfig.custodianWakeTicks() + 4, () -> {
+            h.assertTrue(c.phase() != Custodian.Phase.WAKE && c.getTarget() == husk, "it never finished waking");
+            husk.discard();
+            c.discard();
+            h.succeed();
+        });
+    }
+
     /** Plan 2026-12-28: no healing in a fight, however long nobody can get at each other; it mends once left alone for long enough. */
     @GameTest(template = "empty27", batch = "custodian_mends", timeoutTicks = 700)
     public static void itMendsOnlyLongAfterEveryoneIsGone(GameTestHelper h) {

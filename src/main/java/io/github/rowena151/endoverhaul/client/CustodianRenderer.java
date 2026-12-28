@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.custodian.Custodian;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
@@ -63,6 +64,12 @@ public class CustodianRenderer extends GeoEntityRenderer<Custodian> implements Q
             getGeoModel().getBone(Custodian.PLATES[i]).ifPresent(b -> b.setHidden(gone));
         }
         super.preRender(pose, c, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
+    }
+
+    /** Red for as long as a blow makes anything red, not for all of its long death: the light in it is violet. */
+    @Override
+    public int getPackedOverlay(Custodian c, float u, float partialTick) {
+        return OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(c.hurtTime > 0));
     }
 
     /** It falls by its own death animation (it kneels and breaks apart), not vanilla's sideways tip. */

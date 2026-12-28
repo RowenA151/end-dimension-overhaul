@@ -54,7 +54,7 @@ class GapLightLayer extends GeoRenderLayer<Custodian> {
         Vector3f from = new Vector3f((float) at.x / -16F, (float) at.y / 16F, (float) at.z / 16F);
         Vector3f side = new Vector3f(to).cross(0, 1, 0).normalize().mul(0.09F * length), up = new Vector3f(to).cross(side).normalize().mul(0.09F * length);
         Vector3f end = new Vector3f(to).mul(length).add(from);
-        int near = (int) (150 * Math.min(1, shine)) << 24 | 0xD9A6FF, far = 0x00B060FF;
+        int near = (int) (150 * Math.min(1, shine)) << 24 | 0xC060FF, far = 0x008020FF;
         for (int j = 0; j < 3; j++) {
             float a = j * Mth.TWO_PI / 3, b = (j + 1) * Mth.TWO_PI / 3;
             Vector3f p = new Vector3f(side).mul(Mth.cos(a)).add(new Vector3f(up).mul(Mth.sin(a))).add(end), q = new Vector3f(side).mul(Mth.cos(b)).add(new Vector3f(up).mul(Mth.sin(b))).add(end);

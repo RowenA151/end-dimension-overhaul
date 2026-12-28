@@ -7,7 +7,7 @@ import copy
 import json
 
 GEO = "src/main/resources/assets/endoverhaul/geo/"
-# How each lies: tipped forward (its front face down turned up), tipped back, or as it was (the pauldrons and the crown).
+# How each lies: tipped forward (its front face down turned up), tipped back, or rolled over on its side (the pauldrons and the crown).
 FRONT = ("plate_shin_left", "plate_shin_right", "plate_tabard", "plate_hip_left", "plate_hip_right", "plate_chest_left", "plate_chest_right")
 BACK = ("plate_back",)
 
@@ -24,9 +24,9 @@ for bone in geo["bones"]:
     hi = [max(c["origin"][i] + c["size"][i] for c in b["cubes"]) for i in range(3)]
     mid = [(a + z) / 2 for a, z in zip(lo, hi)]
     # the point of it that comes to lie on the origin: the middle of its inner face, or of its underside
-    at = [mid[0], mid[1], hi[2]] if name in FRONT else [mid[0], mid[1], lo[2]] if name in BACK else [mid[0], lo[1], mid[2]]
+    at = [mid[0], mid[1], hi[2]] if name in FRONT else [mid[0], mid[1], lo[2]] if name in BACK else [hi[0], mid[1], mid[2]]
     b["pivot"] = [0, 0, 0]
-    b["rotation"] = [90, 0, 0] if name in FRONT else [-90, 0, 0] if name in BACK else [0, 0, 0]
+    b["rotation"] = [90, 0, 0] if name in FRONT else [-90, 0, 0] if name in BACK else [0, 0, 90]
     for c in b["cubes"]:
         c["origin"] = [round(p - a, 3) for p, a in zip(c["origin"], at)]
         if "pivot" in c:

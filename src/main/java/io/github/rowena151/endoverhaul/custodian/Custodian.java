@@ -472,18 +472,26 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL || !isAlive()) return;
         if (outside) angeredBy = p.getUUID();
         if (getTarget() == p) return;
-        boolean fresh = getTarget() == null, asleep = !roused();
+        boolean fresh = getTarget() == null;
         setTarget(p);
         if (getTarget() != p) return;
-        lastBusy = level().getGameTime();
-        if (asleep && fresh && phase() == Phase.STILL && EndOverhaulConfig.custodianWakeTicks() > 0) {
-            wakeLeft = EndOverhaulConfig.custodianWakeTicks();
-            getNavigation().stop();
-            setPhase(Phase.WAKE);
-            playSound(ModSounds.CUSTODIAN_WAKE.get(), 1.4F, 1.0F);
-        } else playSound(ModSounds.CUSTODIAN_CRACK.get(), 1.2F, 0.8F);
+        if (phase() != Phase.WAKE) playSound(ModSounds.CUSTODIAN_CRACK.get(), 1.2F, 0.8F);
         if (fresh) countFighters();
         count(p);
+    }
+
+    /** Undisturbed until now it first wakes, whoever or whatever it is that disturbs it. */
+    @Override
+    public void setTarget(@Nullable LivingEntity t) {
+        boolean asleep = !roused();
+        super.setTarget(t);
+        if (getTarget() == null || level().isClientSide) return;
+        lastBusy = level().getGameTime();
+        if (!asleep || phase() != Phase.STILL || EndOverhaulConfig.custodianWakeTicks() <= 0) return;
+        wakeLeft = EndOverhaulConfig.custodianWakeTicks();
+        getNavigation().stop();
+        setPhase(Phase.WAKE);
+        playSound(ModSounds.CUSTODIAN_WAKE.get(), 1.4F, 1.0F);
     }
 
     /** Whether it still is on its guard from the last time somebody had to do with it. */
@@ -804,11 +812,11 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             amount *= (float) CustodianRules.damageShare(isOpen(), EndOverhaulConfig.custodianShutDamage());
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive()) {
-            if (source.getEntity() != null) lastBusy = level().getGameTime();
             if (!isSwinging()) playAction("hurt"); // a flinch would wipe the raised slab that warns you
             if (source.getEntity() instanceof Player p && getTarget() != null) count(p);
             if (source.getEntity() instanceof Player p && !p.getAbilities().instabuild && !p.isSpectator() && getTarget() == null)
                 provoke(p, !inRoom(p.position(), EndOverhaulConfig.custodianLeashMargin()));
+            if (source.getEntity() != null) lastBusy = level().getGameTime(); // last: struck in its sleep it wakes first
         }
         return hit;
     }
