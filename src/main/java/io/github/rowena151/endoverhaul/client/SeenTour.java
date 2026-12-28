@@ -289,6 +289,18 @@ final class SeenTour {
         sink.add("seen-hoard-room-dark", room, 80, () -> gui(false));
         sink.add("seen-hoard-room-nv", List.of(NV), 30, null);
         sink.add("seen-hoard-room-close", List.of(END + "tp @s " + (x + 5.5) + " " + ((y + 2.0) - EYE) + " " + (z - 0.8) + " facing " + (x + 6.5) + " " + (y + 1.5) + " " + (z + 1.5)), 40, null);
+        // Every charge, 1 to 8 over 9 to 16, by their own light; then few, half and full in the hand.
+        List<String> all = new ArrayList<>(List.of("effect clear @s", END + "fill " + (x - 3) + " " + (y + 1) + " " + (z + 1) + " " + (x + 7) + " " + (y + 4) + " " + (z + 3) + " minecraft:air"));
+        for (int c = 1; c <= 16; c++)
+            all.add(END + "setblock " + (x + 6 - (c - 1) % 8) + " " + (y + (c > 8 ? 1 : 3)) + " " + (z + 2) + " endoverhaul:hoard_crystal[charges=" + c + "]");
+        all.add(END + "tp @s " + (x + 3) + " " + ((y + 2.9) - EYE) + " " + (z - 3.0) + " facing " + (x + 3) + " " + (y + 2.5) + " " + (z + 2.5));
+        sink.add("seen-hoard-room-charges", all, 60, null);
+        sink.add("seen-hoard-room-charges-nv", List.of(NV), 30, null);
+        for (int c : new int[] {1, 8, 16})
+            sink.add("seen-hoard-room-hand-" + c, List.of("effect clear @s", "gamemode creative @s", END + "fill " + (x - 3) + " " + (y + 1) + " " + (z - 5) + " " + (x + 7) + " " + (y + 4) + " " + (z + 3) + " minecraft:air",
+                    END + "tp @s " + (x + 3) + " " + (y + 1) + " " + (z - 3.0) + " 0 10",
+                    "item replace entity @s weapon.mainhand with endoverhaul:hoard_crystal[minecraft:block_state={charges:\"" + c + "\"}]"), 40, () -> gui(true));
+        sink.add("seen-hoard-room-hand-away", List.of("clear @s", "gamemode spectator @s"), 5, () -> gui(false));
         // Pouring XP by hand: survival, ten levels, crouch-use one End Stone block with an empty hand, two pours a shot.
         // The block poured into is the deck block in front of the player's feet, looked down on.
         int px = x + 3, py = y + 1, pz = z - 2;

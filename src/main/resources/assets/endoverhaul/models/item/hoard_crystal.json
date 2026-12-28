@@ -1,3 +1,101 @@
 {
-  "parent": "endoverhaul:block/hoard_crystal"
+  "parent": "endoverhaul:block/hoard_crystal/4",
+  "overrides": [
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.0625
+      },
+      "model": "endoverhaul:block/hoard_crystal/1"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.125
+      },
+      "model": "endoverhaul:block/hoard_crystal/2"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.1875
+      },
+      "model": "endoverhaul:block/hoard_crystal/3"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.25
+      },
+      "model": "endoverhaul:block/hoard_crystal/4"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.3125
+      },
+      "model": "endoverhaul:block/hoard_crystal/5"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.375
+      },
+      "model": "endoverhaul:block/hoard_crystal/6"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.4375
+      },
+      "model": "endoverhaul:block/hoard_crystal/7"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.5
+      },
+      "model": "endoverhaul:block/hoard_crystal/8"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.5625
+      },
+      "model": "endoverhaul:block/hoard_crystal/9"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.625
+      },
+      "model": "endoverhaul:block/hoard_crystal/10"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.6875
+      },
+      "model": "endoverhaul:block/hoard_crystal/11"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.75
+      },
+      "model": "endoverhaul:block/hoard_crystal/12"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.8125
+      },
+      "model": "endoverhaul:block/hoard_crystal/13"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.875
+      },
+      "model": "endoverhaul:block/hoard_crystal/14"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 0.9375
+      },
+      "model": "endoverhaul:block/hoard_crystal/15"
+    },
+    {
+      "predicate": {
+        "endoverhaul:charges": 1.0
+      },
+      "model": "endoverhaul:block/hoard_crystal/16"
+    }
+  ]
 }

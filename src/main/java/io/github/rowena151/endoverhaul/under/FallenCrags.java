@@ -5,7 +5,7 @@ import io.github.rowena151.endoverhaul.config.CragConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
-import io.github.rowena151.endoverhaul.registry.ModHoard;
+import io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock;
 import io.github.rowena151.endoverhaul.terrain.Crag;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
 import io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity;
@@ -210,7 +210,7 @@ public final class FallenCrags {
             level.setBlock(m, switch (part) {
                 case BRICK -> (s.crag.hash(x, k + 50, z) & 3) == 0 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState();
                 case TRIM -> ModGround.POLISHED_VOID_SLATE.get().defaultBlockState();
-                case CRYSTAL -> ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
+                case CRYSTAL -> HoardCrystalBlock.natural(level.getSeed(), m);
                 case SEAM -> ModEndStone.END_COBBLESTONE.get().defaultBlockState();
                 case TURF -> ((s.crag.hash(x, k + 51, z) & 7) < 5 ? ModGround.CHORUS_LOAM : ModGround.CRUSTED_END_STONE).get().defaultBlockState();
                 default -> Blocks.END_STONE.defaultBlockState();

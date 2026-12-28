@@ -29,6 +29,7 @@ import io.github.rowena151.endoverhaul.structure.ObsidianQuarryPiece;
 import io.github.rowena151.endoverhaul.structure.RiftCryptPiece;
 import io.github.rowena151.endoverhaul.structure.RiftWaystonePiece;
 import io.github.rowena151.endoverhaul.structure.StrongholdCampPiece;
+import io.github.rowena151.endoverhaul.structure.StrongholdKind;
 import io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece;
 import io.github.rowena151.endoverhaul.structure.XpAltarPiece;
 import java.nio.charset.StandardCharsets;
@@ -194,8 +195,9 @@ public final class SpawnStructures {
         add("obsidian_quarry", "obsidian_quarry", "A First quarry: the terraced pit cut down from your feet, its rim at your level.", List.of(),
                 j -> new Plan(List.of(new ObsidianQuarryPiece(j.pos.below(), j.seed)), ""));
         add("threshold_stronghold", "threshold_stronghold", "A Threshold Stronghold buried under you, its stair's mouth at your feet: "
-                + "camp (default: the pillagers' camp round the stair), bare (no camp) or deep (far down, sealed, no camp).",
-                List.of("camp", "bare", "deep"), SpawnStructures::stronghold);
+                + "camp (default: a survey camp's), bare (the same without its camp), sealed (far down, no way in), hold (Vindicators') or study "
+                + "(an Evoker's). Its side rooms come from the spot.",
+                List.of("camp", "bare", "sealed", "hold", "study"), SpawnStructures::stronghold);
         add("arrival_room", "arrival_room", "An arrival room, its floor under your feet: a satellite's ruin (default) or the Eyrie's landing "
                 + "(its gate halves are left out: they stand round a real Eyrie).", List.of("satellite", "eyrie"), j -> {
                     String v = j.variant == null ? "satellite" : j.variant;
@@ -255,19 +257,20 @@ public final class SpawnStructures {
 
     private static Plan stronghold(Job j) throws CommandSyntaxException {
         String v = j.variant == null ? "camp" : j.variant;
-        boolean deep = v.equals("deep");
-        int floor = j.pos.getY() - (deep ? EndOverhaulConfig.strongholdDeepDepth() : ThresholdStrongholdPiece.DEPTH);
+        StrongholdKind kind = StrongholdKind.of(v); // bare: a survey camp's stronghold
+        int floor = j.pos.getY() - (kind == StrongholdKind.SEALED ? EndOverhaulConfig.strongholdDeepDepth() : ThresholdStrongholdPiece.DEPTH);
         // The stair's mouth (piece-local x 11, z 0) at your feet.
         BlockPos origin = new BlockPos(j.pos.getX() - 11, floor, j.pos.getZ());
         List<StructurePiece> pieces = new ArrayList<>();
-        ThresholdStrongholdPiece main = new ThresholdStrongholdPiece(origin, j.seed, 0, deep);
+        ThresholdStrongholdPiece main = new ThresholdStrongholdPiece(origin, j.seed, 0, kind);
         pieces.add(main);
         j.reserve(main.getBoundingBox());
-        if (v.equals("camp")) {
+        StrongholdCampPiece.Camp camp = v.equals("bare") ? null : StrongholdCampPiece.Camp.of(kind, j.seed, origin);
+        if (camp != null) {
             int ground = floor + ThresholdStrongholdPiece.DEPTH + 1;
             // The camp's box first (it depends on its ground level only), so the cap is checked before its ground is read.
-            j.reserve(new StrongholdCampPiece(new StrongholdCampPiece.Site(origin, ground, new int[0], false), j.seed).getBoundingBox());
-            pieces.add(new StrongholdCampPiece(StrongholdCampPiece.liveSite(origin, ground, j.level), j.seed));
+            j.reserve(new StrongholdCampPiece(new StrongholdCampPiece.Site(origin, ground, new int[0], false, camp), j.seed).getBoundingBox());
+            pieces.add(new StrongholdCampPiece(StrongholdCampPiece.liveSite(origin, ground, camp, j.level), j.seed));
         }
         return new Plan(pieces, v);
     }

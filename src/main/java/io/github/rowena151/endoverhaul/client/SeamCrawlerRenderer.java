@@ -30,7 +30,16 @@ public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRendere
     }
 
     public static SeamCrawlerRenderer<ChainboundCrawler> chainbound(EntityRendererProvider.Context ctx) {
-        return new SeamCrawlerRenderer<>(ctx, "chainbound_crawler");
+        return new SeamCrawlerRenderer<>(ctx, new NamedGeoModel<ChainboundCrawler>("chainbound_crawler") {
+            @Override
+            public void setCustomAnimations(ChainboundCrawler c, long instanceId, software.bernie.geckolib.animation.AnimationState<ChainboundCrawler> state) {
+                super.setCustomAnimations(c, instanceId, state);
+                getBone("chain_2").ifPresent(b -> { // thrown, it is out there (chain/ChainShot): only its first link stays on it
+                    b.setHidden(c.chainOut());
+                    b.setChildrenHidden(c.chainOut());
+                });
+            }
+        });
     }
 
     public static SeamCrawlerRenderer<io.github.rowena151.endoverhaul.under.ChimeCrawler> chime(EntityRendererProvider.Context ctx) {

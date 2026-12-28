@@ -11,12 +11,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class ShelfHomeConfig {
     private ShelfHomeConfig() {}
 
-    /** The most charges a Hoard Crystal can be configured to hold (its block state counts the ones drawn, 0 to 15). */
-    public static final int MAX_CHARGES = 16;
-
     private static ModConfigSpec.BooleanValue HOLDS_STONE;
     private static ModConfigSpec.DoubleValue BUD_GROWTH;
-    private static ModConfigSpec.IntValue BUD_XP, BATTERY_XP, BATTERY_LOW, BATTERY_CHARGES, BATTERY_TICKS;
+    private static ModConfigSpec.IntValue BUD_XP, BATTERY_XP, BATTERY_LOW, BATTERY_TICKS;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -29,12 +26,10 @@ public final class ShelfHomeConfig {
                 .defineInRange("placedBudGrowth", 0.25, 0.0, 1.0);
         BUD_XP = b.comment("XP points a placed Drift Crystal pays from its store for each stage a bud in its field grows; with too little stored the bud waits (0: free).")
                 .defineInRange("budXp", 5, 0, 10000);
-        BATTERY_XP = b.comment("XP points a Hoard Crystal touching a placed Drift Crystal or a Lift Pad feeds it each time its store runs low (0 turns the battery off).",
+        BATTERY_XP = b.comment("XP points a Hoard Crystal touching a placed Drift Crystal or a Lift Pad feeds it each time its store runs low, for one of its charges (0 turns the battery off).",
                 "XP a Hoard Crystal fed in runs the pad or crystal but never spills back out when it is broken.").defineInRange("batteryXp", 30, 0, 10000);
         BATTERY_LOW = b.comment("A placed Drift Crystal's or Lift Pad's store counts as low (and draws from a touching Hoard Crystal) under this many XP points,",
                 "so the Hoard keeps its charge while the store has XP.").defineInRange("batteryLowXp", 10, 1, 10000);
-        BATTERY_CHARGES = b.comment("Times a Hoard Crystal feeds before it is spent and turns back to End Stone (mined part spent, it gives that share of its XP).")
-                .defineInRange("batteryCharges", 4, 1, MAX_CHARGES);
         BATTERY_TICKS = b.comment("Ticks between a placed Drift Crystal's or Lift Pad's looks for a touching Hoard Crystal to draw from (a slow battery).")
                 .defineInRange("batteryTicks", 200, 1, 72000);
         b.pop();
@@ -52,7 +47,6 @@ public final class ShelfHomeConfig {
     public static int budXp() { return safe(BUD_XP, 5); }
     public static int batteryXp() { return safe(BATTERY_XP, 30); }
     public static int batteryLowXp() { return safe(BATTERY_LOW, 10); }
-    public static int batteryCharges() { return safe(BATTERY_CHARGES, 4); }
     public static int batteryTicks() { return safe(BATTERY_TICKS, 200); }
 
     private static int safe(ModConfigSpec.IntValue v, int fallback) {

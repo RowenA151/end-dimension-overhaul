@@ -100,12 +100,13 @@ _Creature · Neutral · **Built** (2026-12-19, rebuilt 2026-12-23)_ — A drifti
 
 **Behaviours**
 - Goes down to sculk and draws the XP out. The sculk stays, and has XP again after half a day.
-- With a First, fills a stone by the well until it sets into a Hoard Crystal.
+- With a First, fills a stone by the well until it sets into a Hoard Crystal. In a full bed it adds charges to the crystals there.
 - Full and wild, it makes for the nearest well: follow it.
 - Watches the nearest player; looks past them at a threat within 16 blocks of them instead (the warning).
 - A wild one shadows a Hollow ahead of any player.
 - Endermen it sees turn and walk away.
 - Draws in stray orbs with no player within 8 blocks.
+- One that has gathered XP stays in the world until that is out of it. Where more than four of those meet, the one with the least sets its XP into a stone.
 
 | Input | Response |
 | --- | --- |

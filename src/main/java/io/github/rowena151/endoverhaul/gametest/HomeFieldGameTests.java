@@ -176,19 +176,18 @@ public class HomeFieldGameTests {
 
     @GameTest(template = "empty5", batch = "hoard_battery", timeoutTicks = 60)
     public static void aHoardCrystalFeedsAPlacedDriftCrystalWhenItRunsLowAndItsXpNeverSpills(GameTestHelper h) {
-        int xp = ShelfHomeConfig.batteryXp(), charges = ShelfHomeConfig.batteryCharges();
+        int xp = ShelfHomeConfig.batteryXp();
         if (xp <= 0 || xp < ShelfHomeConfig.batteryLowXp() || xp > EndOverhaulConfig.driftMaxStoredXp()) { h.succeed(); return; }
         h.setBlock(CRYSTAL.below(), Blocks.END_STONE);
         h.setBlock(CRYSTAL, ModShelf.DRIFT_CRYSTAL.get());
         var be = (DriftCrystalBlockEntity) h.getBlockEntity(CRYSTAL);
         BlockPos hoard = CRYSTAL.east();
-        h.setBlock(hoard, ModHoard.HOARD_CRYSTAL.get());
+        h.setBlock(hoard, HoardCrystalBlock.with(16));
         be.recheckBattery();
         h.runAfterDelay(3, () -> {
             h.assertTrue(be.storedXp() >= xp - 1 && be.storedXp() <= xp, "the Hoard Crystal fed " + be.storedXp() + ", not " + xp);
             h.assertTrue(be.hoardXp() == be.storedXp() && be.spillableXp() == 0, "Hoard XP counted as the player's");
-            if (charges > 1) h.assertTrue(h.getBlockState(hoard).getValue(HoardCrystalBlock.DRAWN) == 1, "the Hoard Crystal lost no charge");
-            else h.assertBlockPresent(Blocks.END_STONE, hoard);
+            h.assertTrue(h.getBlockState(hoard).getValue(HoardCrystalBlock.CHARGES) == 15, "the Hoard Crystal paid " + (16 - h.getBlockState(hoard).getValue(HoardCrystalBlock.CHARGES)) + " charges, not one");
             h.assertTrue(h.getBlockState(CRYSTAL).getValue(DriftCrystalBlock.FUELED), "a Hoard-fed crystal holds no field");
             // Not low: no draw.
             int before = be.storedXp();
@@ -196,8 +195,7 @@ public class HomeFieldGameTests {
             h.runAfterDelay(2, () -> {
                 h.assertTrue(be.storedXp() <= before, "a store that wasn't low drew again");
                 // The last charge spent turns it back to End Stone.
-                if (h.getBlockState(hoard).is(ModHoard.HOARD_CRYSTAL.get()))
-                    h.setBlock(hoard, ModHoard.HOARD_CRYSTAL.get().defaultBlockState().setValue(HoardCrystalBlock.DRAWN, charges - 1));
+                h.setBlock(hoard, HoardCrystalBlock.with(1));
                 be.setStoredXp(0);
                 be.recheckBattery();
                 h.runAfterDelay(2, () -> {
@@ -237,29 +235,5 @@ public class HomeFieldGameTests {
                 h.succeed();
             });
         });
-    }
-
-    @GameTest(template = "empty5", batch = "hoard")
-    public static void aPartSpentHoardCrystalKeepsItsChargeUnderSilkTouchAndMinesForItsShare(GameTestHelper h) {
-        int charges = ShelfHomeConfig.batteryCharges();
-        if (charges < 2) { h.succeed(); return; }
-        var level = h.getLevel();
-        BlockPos at = new BlockPos(2, 1, 2), abs = h.absolutePos(at);
-        BlockState half = ModHoard.HOARD_CRYSTAL.get().defaultBlockState().setValue(HoardCrystalBlock.DRAWN, charges / 2);
-        h.setBlock(at, half);
-        ItemStack silk = new ItemStack(Items.IRON_PICKAXE), plain = new ItemStack(Items.IRON_PICKAXE);
-        silk.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
-        var drops = Block.getDrops(half, level, abs, null, null, silk);
-        h.assertTrue(drops.size() == 1 && drops.get(0).is(ModHoard.HOARD_CRYSTAL_ITEM.get()), "Silk Touch dropped " + drops);
-        var kept = drops.get(0).get(DataComponents.BLOCK_STATE);
-        h.assertTrue(kept != null && kept.apply(ModHoard.HOARD_CRYSTAL.get().defaultBlockState()).getValue(HoardCrystalBlock.DRAWN) == charges / 2,
-                "Silk Touch lost the drawn charges: " + kept);
-        int left = HoardCrystalBlock.chargesLeft(half);
-        int lo = (int) Math.ceil((double) EndOverhaulConfig.hoardCrystalXpMin() * left / charges), hi = (int) Math.ceil((double) EndOverhaulConfig.hoardCrystalXpMax() * left / charges);
-        for (int i = 0; i < 20; i++) {
-            int got = half.getExpDrop(level, abs, null, null, plain);
-            h.assertTrue(got >= lo && got <= hi, "a half-spent crystal mined for " + got + " XP, not " + lo + " to " + hi);
-        }
-        h.succeed();
     }
 }

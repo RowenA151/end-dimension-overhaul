@@ -1,6 +1,8 @@
 package io.github.rowena151.endoverhaul.dungeon;
 
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
+import io.github.rowena151.endoverhaul.fx.Ray;
+import io.github.rowena151.endoverhaul.fx.RayMath;
 import io.github.rowena151.endoverhaul.fx.Stir;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
@@ -17,7 +19,8 @@ import net.minecraft.world.phys.Vec3;
  * An arena's traps while a run is fought, for themes with {@link ThemeTable.Hazards} (plan, Chorus Grove 23:51Z: the
  * quiet Hollow Pith keeps a few blink traps, plus pushing beams that shove players into something hard to escape).
  *
- * <p>They are things the room does, never marks drawn on it (docs/THEME.md): each warns by what it moves.
+ * <p>They are things the room does, never marks drawn on it (docs/THEME.md): each warns by what it moves. A beam and a pulse are
+ * seen whole from the moment they are let go ({@link Ray}).
  *
  * <ul>
  *   <li><b>Blink traps</b>: holes worn through the floor with the void showing in them. A player who steps on one sets it
@@ -25,9 +28,9 @@ import net.minecraft.world.phys.Vec3;
  *       still stands on it then is blinked away like a chorus fruit (up to {@code dungeons.blinkRange}), often out of the
  *       fight or next to a waiting creature. The hole then closes for {@code dungeons.blinkRearmSeconds}.</li>
  *   <li><b>Pushing beams</b>: breath gathers at the arena's rim and a wind rises across the floor, its dust running the
- *       way it will blow ({@code dungeons.beamWarnTicks}); then the gust comes, and every player within
+ *       way it will blow ({@code dungeons.beamWarnTicks}); then the beam fires, and every player within
  *       {@code dungeons.beamWidth} of its line is swept along with it, toward the rim and the drop past it.</li>
- *   <li><b>Pulses</b>: the core drags the floor's grit to it, then slams, and the floor heaves outward from it; whoever has
+ *   <li><b>Pulses</b>: the core drags the floor's grit to it, then slams, and a low wall of light runs outward from it over the heaving floor; whoever has
  *       their feet on the ground as it passes is hurt and knocked outward. Jump it.</li>
  *   <li><b>Falls</b>: a loose block of the arena shakes over a fighter, crumbs trickling off it onto the ground it will
  *       hit, and comes down on players and creatures alike.</li>
@@ -74,7 +77,7 @@ public final class DungeonHazards {
     public record Strike(Kind kind, Vec3 at, long marked, long lands, double hang) {
         /** How far from the core a pulse's front is at {@code now} (under 0 before it leaves). */
         public double front(double now) {
-            return now < lands ? -1 : PULSE_START + (now - lands) * DungeonConfig.pulseSpeed();
+            return now < lands ? -1 : RayMath.front(PULSE_START, DungeonConfig.pulseSpeed(), now - lands);
         }
     }
 
@@ -413,7 +416,11 @@ public final class DungeonHazards {
             double turn = (i + sl.random.nextDouble()) * Math.PI * 2 / n, cx = Math.cos(turn), cz = Math.sin(turn);
             sl.sendParticles(i % 2 == 0 ? ModWeather.BILLOW.get() : ModWeather.ABYSS_BREATH.get(), s.at.x + cx * to, ground(sl, s.at.add(cx * to, 0, cz * to)) + 0.25, s.at.z + cz * to, 0, cx, 0.02, cz, DungeonConfig.pulseSpeed());
         }
-        if (before < s.lands) sl.playSound(null, BlockPos.containing(s.at), ModSounds.HAZARD_SLAM.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        if (before < s.lands) {
+            sl.playSound(null, BlockPos.containing(s.at), ModSounds.HAZARD_SLAM.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+            // the wall to jump: as high as it catches, and where it catches
+            new Ray(Ray.Kind.WAVE, -1, -1, s.at, s.at.add(rim, 0, 0), (float) DungeonConfig.pulseSpeed(), (float) DungeonConfig.pulseHeight(), (float) to, (int) Math.ceil((rim - to) / DungeonConfig.pulseSpeed()), 4).send(sl);
+        }
         java.util.Set<java.util.UUID> hit = caught.computeIfAbsent(s, x -> new java.util.HashSet<>());
         for (ServerPlayer p : players) {
             if (!hazardous(p) || hit.contains(p.getUUID())) continue;
@@ -501,6 +508,9 @@ public final class DungeonHazards {
     public static int fire(ServerLevel sl, Beam b, List<ServerPlayer> players) {
         sl.playSound(null, BlockPos.containing(b.a().add(b.b()).scale(0.5)), ModSounds.HAZARD_GUST.get(), SoundSource.BLOCKS, 1.4F, 1.0F);
         double w = DungeonConfig.beamWidth();
+        // whole as it shoves, then thinning away
+        int show = DungeonConfig.beamShowTicks(), whole = Math.min(3, show);
+        new Ray(Ray.Kind.GUST, -1, -1, b.a(), b.b(), (float) w * 2, (float) DungeonConfig.beamHeight(), 0, whole, show - whole).send(sl);
         int hit = 0;
         for (ServerPlayer p : players) {
             if (!hazardous(p)) continue;

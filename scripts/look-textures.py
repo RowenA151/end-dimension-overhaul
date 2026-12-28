@@ -6,6 +6,7 @@ membranes. Run from the repo root: python3 scripts/look-textures.py, then script
   particle/well_light.png          plain white, for the light over a well that answers
   effect/crystal_chain.png         16x32: a chain of pale-cyan links in navy outline (left half one plane's links, right half the other's, half a link along)
   effect/crystal_chain_glow.png    the soft light round it
+  effect/breath_flow.png           32x32, tiles both ways: heaps of breath, for a stream of it (client/RayView lays it along the stream and runs it)
   entity/void_drifter.png          its shell and fins refilled as a veined, see-through membrane (the rest is untouched)
 """
 import json, math, os, random, sys
@@ -23,6 +24,24 @@ def mix(a, b, t):
 
 def well_light():
     Image.new('RGBA', (16, 16), (255, 255, 255, 255)).save(TEX + 'particle/well_light.png')
+
+
+def breath_flow():
+    """Round heaps in five tones, longer along the stream (down the picture) than across it."""
+    r = random.Random(28)
+    n = 32
+    heaps = [(r.random() * n, r.random() * n, 3.0 + 4.5 * r.random(), 0.35 + 0.65 * r.random()) for _ in range(30)]
+    tones = [((0x17, 0x86, 0x92), 176), ((0x25, 0xB4, 0xB4), 208), (CYAN, 232), (mix(CYAN, PALE, 0.5), 246), (PALE, 255)]
+    im = Image.new('RGBA', (n, n))
+    for y in range(n):
+        for x in range(n):
+            v = 0.0
+            for hx, hy, size, tall in heaps:
+                dx, dy = min(abs(x - hx), n - abs(x - hx)), min(abs(y - hy), n - abs(y - hy)) / 1.7
+                v = max(v, tall * max(0.0, 1 - (dx * dx + dy * dy) / (size * size)))
+            c, a = tones[min(4, int(v * 5.2))]
+            im.putpixel((x, y), c + (a,))
+    im.save(TEX + 'effect/breath_flow.png')
 
 
 LINK = [  # one link, face on: 8 wide, 16 long, half hidden under the next
@@ -95,4 +114,5 @@ def drifter():
 if __name__ == '__main__':
     well_light()
     chain()
+    breath_flow()
     drifter()

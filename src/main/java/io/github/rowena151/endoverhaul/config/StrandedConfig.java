@@ -10,7 +10,7 @@ public final class StrandedConfig {
 
     static void define(ModConfigSpec.Builder b) {
         b.push("strandedCreatures");
-        EVERY = b.comment("Wild Wyrms, Onlookers, Grazers and the like are never saved, and the game keeps what it won't save in memory when its land unloads.",
+        EVERY = b.comment("Wild Wyrms, Grazers, Onlookers that gathered no XP and the like are never saved, and the game keeps what it won't save in memory when its land unloads.",
                         "Every this many ticks those in the End that were already left behind the last time are let go. 0: never.")
                 .defineInRange("sweepEvery", 1200, 0, 72000);
         b.pop();

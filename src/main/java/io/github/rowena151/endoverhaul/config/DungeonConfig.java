@@ -169,7 +169,7 @@ public final class DungeonConfig {
                 .defineInRange("wildFromCentre", 1200, 0, 20000);
         BLINK_WINDUP = b.comment("Ticks between a player stepping on a blink trap and the blink: it gapes and hums meanwhile, and stepping off in time",
                 "saves them (0: at once).").defineInRange("blinkWindupTicks", 14, 0, 100);
-        BEAM_SHOW = b.comment("Ticks a pushing beam's gust goes on blowing after it fires (it shoves only as it fires).").defineInRange("beamShowTicks", 10, 1, 60);
+        BEAM_SHOW = b.comment("Ticks a pushing beam is seen after it fires, thinning from the fourth on, and its gust blows (it shoves only as it fires).").defineInRange("beamShowTicks", 10, 1, 60);
         RENDER_DISTANCE = b.comment("Blocks away a Trial Core's and Trial Vault's moving, glowing parts are drawn (client side; past it only their stone shows).")
                 .defineInRange("trialRenderDistance", 96, 16, 256);
         PRIZES_SHOWN = b.comment("A Trial Vault shows the prizes it may hold, one after another: at most this many (0: only its crystal).").defineInRange("prizesShown", 8, 0, 32);

@@ -1,5 +1,7 @@
 package io.github.rowena151.endoverhaul.client;
 
+import io.github.rowena151.endoverhaul.gametest.StrongholdSmoke;
+import io.github.rowena151.endoverhaul.structure.ThresholdStrongholdStructure;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.command.LocateStructures;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
@@ -24,8 +26,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /**
  * Dev-only stops for the Threshold Stronghold and the Keeper's dungeon. {@code ENDOVERHAUL_TOUR_ONLY=st-strong}: the
- * strongholds under satellites of clusters no smoke check touches (fresh with the current code): the pillagers' camp
- * from above and on the ground, the stair, corridor, library, storeroom and portal room. {@code st-keeper}: the
+ * nearest stronghold of each kind: its camp from above and on the ground, the stair, the hall and every side room. {@code st-keeper}: the
  * nearest dungeons past the spawn domain: the shaft's mouth on the island, the corridor and spawner alcove, the hall
  * with its Keeper (lit and as it is), the reward room. {@code st-main}: the spawn cluster's main stronghold.
  */
@@ -35,54 +36,80 @@ final class StructTourKeeper {
     private static final String OW = "execute in minecraft:overworld run ";
     private static final String END = "execute in minecraft:the_end run ";
 
-    static void strongholdStops(MinecraftServer server, ClusterLattice l, Cluster spawn, VisualPassTour.Sink sink) {
+    /**
+     * The nearest stronghold of each kind ({@code st-strong}; {@code st-strong-hold} and so on for one,
+     * {@code -PtourJvmArgs=-Dendoverhaul.strongholdsPerKind=2} for more of each): its camp and mouth, the hall, every side room.
+     */
+    static void strongholdStops(MinecraftServer server, ClusterLattice l, List<String> onlys, VisualPassTour.Sink sink) {
         ServerLevel ow = server.overworld();
-        List<Satellite> picks = new ArrayList<>();
-        for (int[] d : new int[][] {{2, 0}, {0, 2}, {-2, 1}}) {
-            var c = l.cluster(spawn.cell().i() + d[0], spawn.cell().j() + d[1]);
-            if (!c.satellites().isEmpty()) picks.add(c.satellites().get(0));
-        }
         List<String> base = List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear",
                 "effect give @s minecraft:night_vision infinite 0 true");
-        int n = 0;
-        for (Satellite s : picks) {
-            ow.getChunk(s.x() >> 4, s.z() >> 4, ChunkStatus.FULL, true);
-            int fy = -999;
-            for (int y = ow.getMinBuildHeight(); y < ow.getMaxBuildHeight(); y++)
-                if (ow.getBlockState(new BlockPos(s.x() - 1, y, s.z())).is(ModBlocks.THRESHOLD_FRAME.get())) {
-                    fy = y;
-                    break;
+        var structure = ow.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getOrThrow(ThresholdStrongholdStructure.KEY);
+        for (var e : StrongholdSmoke.nearest(l, Integer.getInteger("endoverhaul.strongholdsPerKind", 1)).entrySet()) {
+            int n = 0;
+            for (Satellite s : e.getValue()) {
+                String name = "st-strong-" + e.getKey().id() + (n++ == 0 ? "" : "-" + n);
+                if (onlys.stream().noneMatch(o -> name.startsWith(o) || o.startsWith(name))) continue;
+                var start = ow.getChunk(s.x() >> 4, s.z() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(structure);
+                if (start == null || !(start.getPieces().getFirst() instanceof ThresholdStrongholdPiece main)) continue;
+                int ox = s.x() - ThresholdStrongholdPiece.FRAME_X, oy = main.getBoundingBox().minY() + 4, oz = s.z() - ThresholdStrongholdPiece.FRAME_Z;
+                BlockPos o = new BlockPos(ox, oy, oz);
+                for (int cx = -2; cx <= 2; cx++)
+                    for (int cz = -2; cz <= 3; cz++) ow.getChunk(((ox + 11) >> 4) + cx, (oz >> 4) + cz, ChunkStatus.FULL, true);
+                EndOverhaul.LOGGER.info("TOUR {}: stronghold origin {}, rooms {}", name, o.toShortString(), main.rooms());
+                sink.add(name + "-go", concat(base, look(o, 11.5, 40, -24.5, 11, 14, -6)), 400, null);
+                for (var p : start.getPieces()) {
+                    if (!(p instanceof io.github.rowena151.endoverhaul.structure.StrongholdCampPiece camp)) continue;
+                    // The camp may have moved to dry ground: from its own box.
+                    BlockPos c = camp.getBoundingBox().getCenter();
+                    ow.getChunk(c.getX() >> 4, c.getZ() >> 4, ChunkStatus.FULL, true);
+                    int g = ow.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ());
+                    BlockPos at = new BlockPos(c.getX(), g, c.getZ());
+                    sink.add(name + "-camp-high", look(at, 0.5, 13, -15, 0.5, 0, 0), 60, null);
+                    sink.add(name + "-camp", look(at, 10.5, 4, -8, 0, 1, 0), 60, null);
+                    sink.add(name + "-camp2", look(at, -9.5, 4, 7, 1, 1, 0), 60, null);
                 }
-            if (fy == -999) continue;
-            int ox = s.x() - ThresholdStrongholdPiece.FRAME_X, oy = fy - 1, oz = s.z() - ThresholdStrongholdPiece.FRAME_Z;
-            for (int cx = -2; cx <= 2; cx++)
-                for (int cz = -2; cz <= 3; cz++) ow.getChunk(((ox + 11) >> 4) + cx, (oz >> 4) + cz, ChunkStatus.FULL, true);
-            int ground = ow.getMaxBuildHeight() - 1;
-            while (ground > ow.getMinBuildHeight() && !ow.getBlockState(new BlockPos(ox + 11, ground, oz - 8)).blocksMotion()) ground--;
-            ground++;
-            String name = "st-strong-" + (++n);
-            EndOverhaul.LOGGER.info("TOUR {}: stronghold origin {} {} {}, camp ground {}", name, ox, oy, oz, ground);
-            List<String> go = new ArrayList<>(base);
-            go.add(OW + "tp @s " + (ox + 11.5) + " " + (ground + 20) + " " + (oz - 34.5) + " facing " + (ox + 11) + " " + ground + " " + (oz - 6));
-            sink.add(name + "-camp-high", go, n == 1 ? 400 : 300, null);
-            sink.add(name + "-camp", List.of(OW + "tp @s " + (ox + 27.5) + " " + (ground + 3) + " " + (oz - 21.5) + " facing " + (ox + 10) + " " + (ground + 1) + " " + (oz - 6)), 60, null);
-            sink.add(name + "-camp2", List.of(OW + "tp @s " + (ox - 5.5) + " " + (ground + 4) + " " + (oz - 2.5) + " facing " + (ox + 12) + " " + (ground + 1) + " " + (oz - 12)), 60, null);
-            sink.add(name + "-mouth", List.of(OW + "tp @s " + (ox + 11.5) + " " + (ground + 4) + " " + (oz - 7.5) + " facing " + (ox + 11) + " " + (ground - 3) + " " + (oz + 3)), 60, null);
-            sink.add(name + "-stair", List.of(OW + "tp @s " + (ox + 11.5) + " " + (oy + 12.5) + " " + (oz + 2.5) + " 0 30"), 80, null);
-            sink.add(name + "-corridor", List.of(OW + "tp @s " + (ox + 11.5) + " " + (oy + 2.2) + " " + (oz + 15.5) + " 0 5"), 60, null);
-            sink.add(name + "-library", List.of(OW + "tp @s " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 22.5) + " facing " + (ox + 11) + " " + (oy + 1) + " " + (oz + 29)), 60, null);
-            sink.add(name + "-library2", List.of(OW + "tp @s " + (ox + 17.5) + " " + (oy + 5) + " " + (oz + 29.5) + " facing " + (ox + 6) + " " + (oy + 1) + " " + (oz + 23)), 60, null);
-            sink.add(name + "-storeroom", List.of(OW + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 20"), 60, null);
-            sink.add(name + "-portal", List.of(OW + "tp @s " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 38.5) + " facing " + (ox + 12) + " " + (oy + 1) + " " + (oz + 44)), 60, null);
-            sink.add(name + "-portal2", List.of(OW + "tp @s " + (ox + 16.5) + " " + (oy + 6) + " " + (oz + 47.5) + " facing " + (ox + 10) + " " + (oy + 1) + " " + (oz + 40)), 60, null);
-            sink.add(name + "-guardroom", List.of(OW + "tp @s " + (ox + 1.5) + " " + (oy + 4) + " " + (oz + 18.5) + " facing " + (ox - 6) + " " + (oy + 1) + " " + (oz + 13)), 60, null);
-            sink.add(name + "-cistern", List.of(OW + "tp @s " + (ox - 2.5) + " " + (oy + 4) + " " + (oz + 29.5) + " facing " + (ox - 8) + " " + oy + " " + (oz + 25)), 60, null);
-            sink.add(name + "-maproom", List.of(OW + "tp @s " + (ox + 24.5) + " " + (oy + 3) + " " + (oz + 22.5) + " facing " + (ox + 31) + " " + (oy + 1) + " " + (oz + 29)), 60, null);
-            sink.add(name + "-cells", List.of(OW + "tp @s " + (ox + 22.5) + " " + (oy + 3) + " " + (oz + 32.5) + " facing " + (ox + 30) + " " + (oy + 1) + " " + (oz + 40)), 60, null);
-            sink.add(name + "-portal-dark", List.of("effect clear @s minecraft:night_vision"), 60, null);
-            sink.add(name + "-nv", List.of("effect give @s minecraft:night_vision infinite 0 true"), 5, null);
-            if (n >= 2) break;
+                if (main.kind() != io.github.rowena151.endoverhaul.structure.StrongholdKind.SEALED) {
+                    ow.getChunk((ox + 11) >> 4, (oz - 6) >> 4, ChunkStatus.FULL, true);
+                    int g = ow.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ox + 11, oz - 6);
+                    sink.add(name + "-mouth", List.of(OW + "tp @s " + (ox + 11.5) + " " + (g + 3) + " " + (oz - 7.5) + " facing " + (ox + 11.5) + " " + (g - 2) + " " + (oz + 2)), 60, null);
+                    sink.add(name + "-stair", look(o, 11.5, 15.6, 2.5, 11.5, 5, 14), 60, null);
+                }
+                sink.add(name + "-corridor", look(o, 11.5, 2.6, 13.5, 11.5, 2, 21), 60, null);
+                sink.add(name + "-library", look(o, 11.5, 2.6, 21.5, 11.5, 2, 30), 60, null);
+                sink.add(name + "-library2", look(o, 17.2, 4.4, 29.6, 6, 1, 23), 60, null);
+                sink.add(name + "-storeroom", look(o, 11.5, 2.6, 31.5, 11.5, 1.5, 37), 60, null);
+                sink.add(name + "-portal", look(o, 11.5, 3.2, 37.5, 12, 1.5, 44), 60, null);
+                for (var p : main.rooms()) {
+                    double[] v = switch (p.room()) { // from its door's side to the far corner, as drawn: x, y, z, then what is looked at
+                        case GUARDROOM -> new double[] {-7.5, 3.6, 17.5, 1, 1, 17};
+                        case CISTERN -> new double[] {-2.5, 3.6, 29, -9, 0, 24};
+                        case MAP_ROOM -> new double[] {24.8, 3.6, 22.8, 31, 1, 29};
+                        case CELLS -> new double[] {22.8, 3, 32.8, 28, 1.2, 39};
+                    };
+                    sink.add(name + "-" + p.room().name().toLowerCase(java.util.Locale.ROOT).replace("_", ""), look(o, moved(p, v[0], true), v[1], moved(p, v[2], false),
+                            moved(p, v[3], true), v[4], moved(p, v[5], false)), 60, null);
+                }
+                sink.add(name + "-library-dark", concat(List.of("effect clear @s minecraft:night_vision"), look(o, 11.5, 2.6, 21.5, 11.5, 2, 30)), 60, null);
+            }
         }
+    }
+
+    private static double moved(io.github.rowena151.endoverhaul.structure.StrongholdPlan.Placed p, double v, boolean x) {
+        int b = (int) Math.floor(v);
+        double f = v - b;
+        return x ? p.x(b) + (p.mirrored() ? 1 - f : f) : p.z(b) + (p.turned() ? 1 - f : f);
+    }
+
+    /** The command that stands the camera at (x, y, z) from {@code o}, looking at (tx, ty, tz) from it. */
+    private static List<String> look(BlockPos o, double x, double y, double z, double tx, double ty, double tz) {
+        return List.of(OW + "tp @s " + (o.getX() + x) + " " + (o.getY() + y - 1.62) + " " + (o.getZ() + z) + " facing " + (o.getX() + tx) + " " + (o.getY() + ty) + " " + (o.getZ() + tz));
+    }
+
+    private static List<String> concat(List<String> a, List<String> b) {
+        List<String> all = new ArrayList<>(a);
+        all.addAll(b);
+        return all;
     }
 
     /** {@code st-main}: the main stronghold's portal room (ours, or an overhaul mod's in its place) from its corners, and its Rift Gate chest. */

@@ -7,7 +7,6 @@ import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
-import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.EnumSet;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -31,8 +30,8 @@ import net.minecraft.world.phys.Vec3;
  * riveted to its back, a collar and a trailing chain, one green Eye among its slits. They hatch from the Bound Cocoon
  * in the Keeper's dungeon. Unlike a Seam Crawler it is past fearing light (so it follows a player into the Keeper's lit hall) and it moves
  * steadily, with no bursts and freezes; plated, it has armour. At {@code lashMinRange}–{@code lashMaxRange} blocks it
- * lashes its chain at a target in sight: a yank toward it and a moment of Slowness, a small copy of the Keeper's chain
- * pull. Its plates turn projectiles from the front, except while it rears to lash ({@code crawlerCombat.chainbound}).
+ * throws its chain at a target in sight ({@code chain/ChainShot}): a yank toward it and a moment of Slowness, a small copy of the Keeper's
+ * chain pull. Its plates turn projectiles from the front, except while it rears to lash ({@code crawlerCombat.chainbound}).
  * Those near a Threshold Keeper turn on whoever hurts it ({@link io.github.rowena151.endoverhaul.entity.KeeperCompanions}).
  */
 public class ChainboundCrawler extends SeamCrawler implements io.github.rowena151.endoverhaul.entity.KeeperAlly {
@@ -149,10 +148,46 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         return d >= EndOverhaulConfig.chainboundLashMin() && d <= EndOverhaulConfig.chainboundLashMax() + slack && hasLineOfSight(t);
     }
 
-    /** The lash: a yank toward it and a moment of Slowness; the chain shows as a line of portal motes. */
+    /** Its chain while it is out. */
+    @javax.annotation.Nullable
+    private io.github.rowena151.endoverhaul.chain.ChainShot chain;
+    /** Client: until when (its own ticks) its chain is out there and not on its back. */
+    private int chainOutUntil;
+
+    /** Where its chain is fixed: the end of its body, over the ground. */
+    public Vec3 chainRoot(float partialTick) {
+        return getPosition(partialTick).add(Vec3.directionFromRotation(0, net.minecraft.util.Mth.rotLerp(partialTick, yBodyRotO, yBodyRot)).scale(-0.75 * getScale())).add(0, 0.45 * getScale(), 0);
+    }
+
+    /** Client: its chain is out this tick. */
+    public void chainIsOut() {
+        chainOutUntil = tickCount + 2;
+    }
+
+    public boolean chainOut() {
+        return tickCount < chainOutUntil;
+    }
+
+    /** It whips its chain at {@code t}, who has it round them {@code out} ticks on. */
+    private void throwChain(ServerLevel level, LivingEntity t, int out) {
+        dropChain();
+        playAction("lash");
+        playSound(ModSounds.CHAINBOUND_CLANK.get(), 1.0F, 1.2F);
+        chain = io.github.rowena151.endoverhaul.chain.ChainShot.lash(level, this, t, out);
+    }
+
+    /** It comes back empty, if it is still out. */
+    private void dropChain() {
+        if (chain != null) chain.haul(null);
+        chain = null;
+    }
+
+    /** The lash lands: its chain is round {@code t}, who is yanked toward it and slowed for a moment. */
     public void lash(LivingEntity t) {
         lashCooldown = EndOverhaulConfig.chainboundLashCooldown();
-        playAction("lash");
+        if (chain == null && level() instanceof ServerLevel sl) throwChain(sl, t, 1);
+        if (chain != null) chain.haul(t);
+        chain = null;
         Vec3 dir = position().subtract(t.position());
         double h = Math.max(1.0E-4, dir.horizontalDistance());
         double pull = EndOverhaulConfig.chainboundLashPull();
@@ -161,18 +196,12 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         int slow = EndOverhaulConfig.chainboundLashSlow();
         if (slow > 0) t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slow, 0), this);
         level().playSound(null, blockPosition(), ModSounds.CHAINBOUND_LASH.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
-        if (level() instanceof ServerLevel sl) {
-            for (int i = 0; i <= 8; i++) {
-                Vec3 p = position().add(0, 0.4, 0).lerp(t.position().add(0, t.getBbHeight() * 0.5, 0), i / 8.0);
-                sl.sendParticles(ModWeather.VOID_SPARK.get(), p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0);
-            }
-        }
     }
 
     /**
-     * It rears and swings its chain up over its back ({@code lashWindup} ticks), then lashes if it may still lash the same
-     * target (range with {@code lashReachSlack}, sight, not creative or spectator); otherwise the swing misses and it waits
-     * {@code lashMissCooldown}. A change of target during the wind-up drops the swing.
+     * It rears and swings its chain up over its back ({@code lashWindup} ticks) and throws it in the last {@code lashThrowTicks} of them;
+     * it catches if it may still lash the same target (range with {@code lashReachSlack}, sight, nothing solid in the chain's way, not creative
+     * or spectator); otherwise the chain comes back empty and it waits {@code lashMissCooldown}. A change of target during the wind-up drops the swing.
      */
     static final class LashGoal extends Goal implements WindUp {
         private final ChainboundCrawler crawler;
@@ -214,6 +243,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         @Override
         public void stop() {
             if (aim != null) AttackTurns.release(crawler, aim);
+            crawler.dropChain();
             aim = null;
             windup = -1;
         }
@@ -226,10 +256,15 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         @Override
         public void tick() {
             crawler.getLookControl().setLookAt(aim, 30.0F, 30.0F);
+            if (windup == Math.min(CrawlerCombatConfig.lashThrow(), EndOverhaulConfig.chainboundLashWindup()) && windup > 0 && crawler.level() instanceof ServerLevel sl)
+                crawler.throwChain(sl, aim, Math.max(1, windup - 1)); // round them a tick before it bites
             if (--windup >= 0) return;
             // the same target, still lashable (a little past max reach: it is already swinging): the lash lands
-            if (crawler.getTarget() == aim && crawler.canLash(aim, EndOverhaulConfig.chainboundLashReachSlack())) crawler.lash(aim);
-            else crawler.setLashCooldown(EndOverhaulConfig.chainboundLashMissCooldown());
+            if (crawler.getTarget() == aim && (crawler.chain == null || !crawler.chain.blocked()) && crawler.canLash(aim, EndOverhaulConfig.chainboundLashReachSlack())) crawler.lash(aim);
+            else {
+                crawler.dropChain();
+                crawler.setLashCooldown(EndOverhaulConfig.chainboundLashMissCooldown());
+            }
         }
     }
 
@@ -252,7 +287,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         c.triggerableAnim("lash", software.bernie.geckolib.animation.RawAnimation.begin()
                 .thenPlay(io.github.rowena151.endoverhaul.anim.Anims.name(MODEL, "lash"))
                 .thenPlay(io.github.rowena151.endoverhaul.anim.Anims.name(MODEL, "yank")));
-        c.atOnce("lash"); // you are pulled as it whips
+        c.atOnce("lash"); // the chain is out as it whips
         return c;
     }
 

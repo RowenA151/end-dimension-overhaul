@@ -61,7 +61,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * that instead (the warning). Endermen it sees turn and walk away. Stray orbs with no player near drift up into it; hit,
  * it spills a quarter and blinks away; killed, the rest pours out. A wild one shadows a Hollow ahead of any player.</li>
  * </ul>
- * Ethereal: a wild one is not saved; one of a bed, a named one, a leashed one, or one made to persist is.
+ * Ethereal: a wild one is not saved and fades when nobody is near. One of a bed, a named or leashed one, one made to persist,
+ * and any that has gathered XP ({@link #keepsXp}) is saved and stays, until that XP is out of it again. So that those do not
+ * pile up, the one with the least of a crowd puts its XP into a stone ({@link #crowd}).
  */
 public class Onlooker extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered {
     /** What it is doing, synced for its clips. */
@@ -580,14 +582,13 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         }
         if (takenTo == null || !KeptXp.add(level, takenTo, take)) {
             takenTo = KeptXp.keep(level, b != null && b.centre != null ? b.centre : p.blockPosition(), take);
-            if (takenTo == null) { // over the void: it carries what it can, and stays in the world with it
+            if (takenTo == null) { // over the void: it carries what it can, and stays in the world with it (keepsXp)
                 take = Math.min(take, OnlookerConfig.strayMax() - stray);
                 if (take <= 0) {
                     p.hurt(beam, (float) OnlookerConfig.beamDamage());
                     return;
                 }
-                setStray(stray + (int) take);
-                setPersistenceRequired();
+                gather((int) take);
             } else if (b != null) {
                 b.stones.add(takenTo);
                 beds.setDirty();
@@ -633,6 +634,9 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     @Nullable
     private Vec3 seeking;
     private boolean sought;
+
+    /** Ticks a full one that found no room waits before it looks for a well again. */
+    private static final int SEEK_AGAIN = 6000;
 
     void setBed(BlockPos well) {
         bed = well.immutable();
@@ -692,6 +696,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
                 }
                 case FILL -> {
                     sculk = null;
+                    if (b.filling == null || !b.charging) poured = 0;
                     if (getUUID().equals(b.filler)) pour(level, b);
                 }
                 case WATCH -> sculk = null;
@@ -702,6 +707,10 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         if (!full()) {
             sought = false;
             seeking = null;
+            if (escape != null) { // it has a domain to leave first
+                sculk = null;
+                return;
+            }
             if (sculk != null) draw(level, new java.util.ArrayList<>());
             else if (--nextLook <= 0) {
                 nextLook = OnlookerConfig.wildFeedInterval() / 2 + random.nextInt(OnlookerConfig.wildFeedInterval());
@@ -720,8 +729,11 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             BlockPos heart = BottledVoidMoteItem.nearestWell(level, blockPosition(), 64).orElse(null);
             CrystalBeds.Bed to = CrystalBeds.get(level).bedIfAny(heart);
             if (to != null && to.centre != null && to.eyes.size() < OnlookerConfig.makers() + 2) CrystalBeds.join(level, to, this);
-            else if (heart != null) seeking = null; // no room for it there
-        }
+            else if (heart != null) { // no room for it there: it asks again later, or goes where another well is nearer by then
+                seeking = null;
+                nextLook = SEEK_AGAIN;
+            }
+        } else if (seeking == null && nextLook > 0 && --nextLook == 0) sought = false;
     }
 
     /** Draws on the sculk under it, spot after spot ({@code from} the bed's list, or what it finds itself). */
@@ -746,7 +758,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         busy(DRAW, 4, at);
         if (tickCount % 3 == 0) stream(level, at, getEyePosition(), 1);
         if (++drawnFor < OnlookerConfig.feedTicks()) return;
-        setStray(Math.min(OnlookerConfig.strayMax(), stray + CrystalBeds.drain(level, sculk)));
+        gather(CrystalBeds.drain(level, sculk));
         KeptXp.sound(level, this, true);
         drawnFor = 0;
         BlockPos was = sculk;
@@ -784,6 +796,9 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         return null;
     }
 
+    /** How much of a charge it has let out over the crystal it fills; still its own until the charge is in. */
+    private int poured;
+
     private void pour(ServerLevel level, CrystalBeds.Bed b) {
         if (b.filling == null || stray <= 0) return;
         Vec3 at = b.filling.getCenter().add(0, 0.5, 0);
@@ -794,7 +809,17 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         busy(PAY, 4, at);
         if (tickCount % 2 == 0) stream(level, getEyePosition(), at, 1);
         if (tickCount % 20 == 0) KeptXp.sound(level, this, false);
-        setStray(stray - CrystalBeds.pour(level, b, Math.min(stray, OnlookerConfig.pourXp())));
+        if (!b.charging) {
+            setStray(stray - CrystalBeds.pour(level, b, Math.min(stray, OnlookerConfig.pourXp())));
+            return;
+        }
+        // A crystal takes a charge whole: it pours for as long as one lasts, and pays when it goes in, so nothing is lost if the crystal is mined meanwhile.
+        int cost = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.hoardCrystalChargeXp();
+        if (stray < cost) return;
+        poured += OnlookerConfig.pourXp();
+        if (poured < cost) return;
+        poured = 0;
+        if (CrystalBeds.charge(level, b)) setStray(stray - cost);
     }
 
     /** Where its work or its anger wants it; null when neither says. */
@@ -842,27 +867,29 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         return bed == null && super.canChangeDimensions(from, to);
     }
 
-    /** Ethereal: a wild eye is not saved; one of a crystal bed, one named, leashed or made to persist, is. */
+    /** Ethereal: a wild eye is not saved; one of a crystal bed, one with XP it gathered, one named, leashed or made to persist, is. */
     @Override
     public boolean shouldBeSaved() {
-        return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName() || isLeashed() || bed != null);
+        return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName() || isLeashed() || bed != null || keepsXp());
     }
 
     @Override
     public boolean requiresCustomPersistence() {
-        return bed != null || super.requiresCustomPersistence();
+        return bed != null || keepsXp() || super.requiresCustomPersistence();
     }
 
     /** High up, it is far above the players below: no chance despawn within despawnRange, only past it. */
     @Override
     public boolean removeWhenFarAway(double distance) {
         int r = OnlookerConfig.despawnRange();
-        return bed == null && !hasCustomName() && !isLeashed() && distance > (double) r * r;
+        return bed == null && !keepsXp() && !hasCustomName() && !isLeashed() && distance > (double) r * r;
     }
 
     // ---- stray XP ----
 
     private int stray;
+    /** Some of what it carries it gathered itself (sculk, orbs, a player's levels), and did not come with. */
+    private boolean gathered;
 
     public int stray() {
         return stray;
@@ -870,7 +897,73 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
 
     public void setStray(int points) {
         stray = Math.max(0, points);
+        if (stray == 0) gathered = false;
         entityData.set(FULL, stray >= OnlookerConfig.fullXp());
+    }
+
+    /** Takes in XP it came by, as much as it can hold. From now on it stays in the world, until all of it is out again. */
+    public void gather(int points) {
+        if (points <= 0 || stray >= OnlookerConfig.strayMax()) return;
+        gathered = true;
+        setStray((int) Math.min(OnlookerConfig.strayMax(), (long) stray + points));
+    }
+
+    /**
+     * Whether it carries XP it gathered (Rowen 2026-12-28: those "might need to be persistent"): then it is saved, never
+     * fades, and flies out of a dragon's domain. One that only came full, to show the way to a well, may still fade.
+     */
+    public boolean keepsXp() {
+        return gathered && stray > 0;
+    }
+
+    /** It is here for nothing but that XP: no bed, no name, no lead, nobody asked it to stay. */
+    private boolean staysForXp() {
+        return bed == null && keepsXp() && !isPersistenceRequired() && !hasCustomName() && !isLeashed();
+    }
+
+    /**
+     * Those that stay must not pile up: with more than {@code onlooker.crowdMost} of them within {@code crowdRange}, the one
+     * with the least lets go of its XP. It sets it into a stone on the ground under it, or over the void gives it to the
+     * others, as much as they can hold. Then it is an ordinary wild one again. True if it let go. Public for tests.
+     */
+    public boolean crowd(ServerLevel level) {
+        if (!staysForXp() || angry()) return false;
+        double r = OnlookerConfig.crowdRange();
+        List<Onlooker> others = level.getEntitiesOfClass(Onlooker.class, getBoundingBox().inflate(r), o -> o != this && o.isAlive() && o.staysForXp() && o.distanceToSqr(this) <= r * r);
+        if (others.size() < OnlookerConfig.crowdMost()) return false;
+        for (Onlooker o : others) if (o.stray < stray || o.stray == stray && o.getUUID().compareTo(getUUID()) < 0) return false;
+        BlockPos under = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING) ? groundUnder(level) : null;
+        BlockPos stone = under == null ? null : KeptXp.keep(level, under, stray);
+        if (stone != null) {
+            setStray(0);
+            Vec3 at = Vec3.atCenterOf(stone);
+            busy(PAY, 40, at);
+            stream(level, getEyePosition(), at, 16);
+            KeptXp.sound(level, this, false);
+            return true;
+        }
+        int before = stray;
+        others.sort(java.util.Comparator.comparingDouble(o -> o.distanceToSqr(this)));
+        for (Onlooker o : others) {
+            int give = Math.min(stray, OnlookerConfig.strayMax() - o.stray);
+            if (give <= 0) continue;
+            o.gather(give);
+            setStray(stray - give);
+            busy(PAY, 40, o.getEyePosition());
+            stream(level, getEyePosition(), o.getEyePosition(), 16);
+            KeptXp.sound(level, o, true);
+            if (stray <= 0) break;
+        }
+        return stray < before;
+    }
+
+    /** The first thing under it that is not air, no farther down than it ever drifts over the ground; null over the void. */
+    @Nullable
+    private BlockPos groundUnder(ServerLevel level) {
+        BlockPos.MutableBlockPos p = blockPosition().mutable();
+        for (int i = OnlookerConfig.cruiseMax() + OnlookerConfig.keepReach(); i > 0 && !level.isOutsideBuildHeight(p); i--, p.move(0, -1, 0))
+            if (!level.getBlockState(p).isAir()) return p.immutable();
+        return null;
     }
 
     /** Orbs in its view with no player near drift up into the eye; those that reach it join its own pool. */
@@ -886,8 +979,10 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             Vec3 to = eye.subtract(orb.position());
             if (to.lengthSqr() < 1.6 * 1.6) {
                 int worth = orb.getValue() * Math.max(1, ((io.github.rowena151.endoverhaul.mixin.ExperienceOrbAccessor) orb).endoverhaul$count());
-                setStray(Math.min(max, stray + worth));
+                int rest = worth - Math.max(0, max - stray); // more than it can hold stays an orb
+                gather(worth);
                 orb.discard();
+                if (rest > 0) ExperienceOrb.award(level, orb.position(), rest);
                 level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), eye.x, eye.y, eye.z, 4, 0.3, 0.3, 0.3, 0.02);
                 if (stray >= max) return;
             } else {
@@ -1007,6 +1102,18 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
 
     // ---- where it drifts ----
 
+    /** The way it flies, level and one block long, to leave a living domain it was caught in: kept until it is out, whatever other domain lies there. */
+    @Nullable
+    private Vec3 escape;
+
+    /** Straight away from the middle of the living domain it is in. */
+    private Vec3 wayOut(ServerLevel level) {
+        var d = Domains.livingAt(level, getX(), getZ());
+        int e = io.github.rowena151.endoverhaul.lattice.EndLattice.get(level.getServer()).settings().endScale();
+        Vec3 out = d == null ? Vec3.ZERO : new Vec3(getX() - d.centerX() * (double) e, 0, getZ() - d.centerZ() * (double) e);
+        return out.lengthSqr() < 1 ? new Vec3(1, 0, 0) : out.normalize();
+    }
+
     @Nullable
     private Vec3 wanted;
     private int nextSteer, wellCheck;
@@ -1018,12 +1125,16 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
         if (!fight(sl)) work(sl);
-        // Never inside a living domain: a wild eye caught in one (a dragon called back round it) fades.
+        // Never inside a living domain: a wild eye caught in one (a dragon called back round it) fades, or flies out if it carries XP it gathered.
         if (skyHome == null && bed == null && seeking == null && sl.dimension() == Level.END && (tickCount + getId()) % 40 == 0 && !isPersistenceRequired() && !hasCustomName()
                 && Domains.isActive(sl, getX(), getZ()) && !inShoals(sl)) {
-            discard();
-            return;
-        }
+            if (!keepsXp()) {
+                discard();
+                return;
+            }
+            if (escape == null) escape = wayOut(sl);
+        } else if (escape != null && (tickCount + getId()) % 40 == 0) escape = null; // out of it, or something else wants it now
+        if ((tickCount + getId()) % OnlookerConfig.crowdCheckTicks() == 0) crowd(sl);
         if (--wellCheck <= 0) {
             wellCheck = 100;
             int d = OnlookerConfig.wellDistance();
@@ -1067,6 +1178,10 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         }
         Vec3 job = post(level);
         if (job != null) return job;
+        if (escape != null) {
+            out = pos.add(escape.scale(24));
+            return new Vec3(out.x, cruiseY(level, Mth.floor(out.x), Mth.floor(out.z), getY(), 0.5), out.z);
+        }
         if (wellNear != null) {
             Vec3 away = pos.subtract(Vec3.atCenterOf(wellNear));
             away = new Vec3(away.x, 0, away.z);
@@ -1117,9 +1232,13 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Stray", stray);
+        tag.putBoolean("Gathered", gathered);
         if (skyHome != null) {
             tag.put("SkyHome", skyHome.save());
             tag.putDouble("SkyPhase", skyPhase);
+            tag.putDouble("SkyX", skyOffset.x);
+            tag.putDouble("SkyY", skyOffset.y);
+            tag.putDouble("SkyZ", skyOffset.z);
         }
         if (bed != null) tag.putLong("Bed", bed.asLong());
     }
@@ -1127,8 +1246,10 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        gathered = tag.getBoolean("Gathered");
         setStray(tag.getInt("Stray"));
-        if (tag.contains("SkyHome")) setSkyHome(io.github.rowena151.endoverhaul.skylife.SkyHome.load(tag.getCompound("SkyHome")), tag.getDouble("SkyPhase"), Vec3.ZERO);
+        if (tag.contains("SkyHome")) setSkyHome(io.github.rowena151.endoverhaul.skylife.SkyHome.load(tag.getCompound("SkyHome")), tag.getDouble("SkyPhase"),
+                new Vec3(tag.getDouble("SkyX"), tag.getDouble("SkyY"), tag.getDouble("SkyZ")));
         if (tag.contains("Bed")) bed = BlockPos.of(tag.getLong("Bed"));
     }
 

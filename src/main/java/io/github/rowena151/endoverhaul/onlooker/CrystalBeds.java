@@ -3,6 +3,9 @@ package io.github.rowena151.endoverhaul.onlooker;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.OnlookerConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
+import io.github.rowena151.endoverhaul.hoard.HoardCharges;
+import io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock;
+import io.github.rowena151.endoverhaul.hoard.HoardSteeping;
 import io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlock;
 import io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlockEntity;
 import io.github.rowena151.endoverhaul.registry.ModHoard;
@@ -45,7 +48,8 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 /**
  * The crystal beds the Onlookers make by the First's wells (docs/19, Rowen's pick 2026-12-23): a few eyes belong to each.
  * They hang over their bed; now and then all of them go down to the sculk round the well and draw XP out of it; then a
- * First picks a stone and an eye fills it until it sets into a Hoard Crystal. Whoever mines the bed in their sight is
+ * First picks a stone and an eye fills it until it sets into a Hoard Crystal. Once the bed has all its crystals they go on
+ * adding charges to those, so a bed left alone grows richer and brighter. Whoever mines the bed in their sight is
  * fired on ({@link Onlooker#provoke}); while they feed they see nothing.
  *
  * <p>Drawing XP out of sculk never changes a block (Rowen 2026-12-23): the spot has nothing to give for
@@ -77,7 +81,11 @@ public final class CrystalBeds extends SavedData {
         public BlockPos filling;
         @Nullable
         public UUID filler;
+        /** The stone being filled is a crystal already, and gets more charges. */
+        public boolean charging;
         public long fillFrom;
+        /** Charges poured into crystals already there since the last trip to the sculk. */
+        public int added;
         /** The sculk within reach, as last looked for. */
         public final List<BlockPos> sculk = new ArrayList<>();
 
@@ -247,7 +255,7 @@ public final class CrystalBeds extends SavedData {
         for (int i = 0; i < OnlookerConfig.bedStart(); i++) {
             BlockPos s = pick(level, bed);
             if (s == null) break;
-            level.setBlock(s, ModHoard.HOARD_CRYSTAL.get().defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(s, HoardSteeping.made(), Block.UPDATE_ALL);
             bed.stones.add(s);
         }
         for (int i = 0; i < OnlookerConfig.makers(); i++) arrive(level, bed, 6);
@@ -352,9 +360,10 @@ public final class CrystalBeds extends SavedData {
                 if (eyes.stream().mapToInt(Onlooker::stray).sum() <= 0 || !fill(level, bed, eyes)) watch(level, bed, OnlookerConfig.bedWatchTicks());
             }
             case FILL -> {
-                boolean set = bed.filling == null || level.getBlockState(bed.filling).is(ModHoard.HOARD_CRYSTAL.get());
-                if (!set && now < bed.until && eyes.stream().anyMatch(o -> o.stray() > 0)) {
-                    if (!(level.getEntity(bed.filler) instanceof Onlooker f) || !f.isAlive() || f.stray() <= 0) bed.filler = fullest(eyes).getUUID();
+                int least = bed.charging ? EndOverhaulConfig.hoardCrystalChargeXp() : 1; // a charge goes in whole
+                boolean set = bed.filling == null || (bed.charging ? !chargeable(level, bed, bed.filling) : level.getBlockState(bed.filling).is(ModHoard.HOARD_CRYSTAL.get()));
+                if (!set && now < bed.until && eyes.stream().anyMatch(o -> o.stray() >= least)) {
+                    if (!(level.getEntity(bed.filler) instanceof Onlooker f) || !f.isAlive() || f.stray() < least) bed.filler = fullest(eyes).getUUID();
                     return;
                 }
                 watch(level, bed, OnlookerConfig.bedWatchTicks());
@@ -371,6 +380,20 @@ public final class CrystalBeds extends SavedData {
         bed.until = level.getGameTime() + ticks;
         bed.filling = null;
         bed.filler = null;
+        bed.charging = false;
+    }
+
+    /** A crystal that still takes a charge on this trip. */
+    private static boolean chargeable(ServerLevel level, Bed bed, BlockPos at) {
+        BlockState s = level.getBlockState(at);
+        return bed.added < OnlookerConfig.bedTripCharges() && s.is(ModHoard.HOARD_CRYSTAL.get()) && s.getValue(HoardCrystalBlock.CHARGES) < HoardCharges.MAX;
+    }
+
+    /** The crystal of a full bed that has the least in it; null if all are full, or none of the eyes carries a charge's worth. */
+    @Nullable
+    private static BlockPos poorest(ServerLevel level, Bed bed, List<Onlooker> eyes) {
+        if (fullest(eyes).stray() < EndOverhaulConfig.hoardCrystalChargeXp()) return null;
+        return bed.stones.stream().filter(s -> chargeable(level, bed, s)).min(Comparator.comparingInt(s -> level.getBlockState(s).getValue(HoardCrystalBlock.CHARGES))).orElse(null);
     }
 
     /** All of them go down to the sculk at once, and leave the bed alone. Public for tests. */
@@ -384,18 +407,21 @@ public final class CrystalBeds extends SavedData {
         bed.until = level.getGameTime() + OnlookerConfig.bedFeedTicks();
     }
 
-    /** A stone is picked and a First goes to it; false when the bed is full. */
+    /** A stone is picked and a First goes to it: a new one, or in a full bed the crystal with the least in it. False when there is nothing to fill. */
     private static boolean fill(ServerLevel level, Bed bed, List<Onlooker> eyes) {
         if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return false;
+        bed.added = 0;
         BlockPos at = bed.stones.stream().filter(s -> level.getBlockState(s).is(ModHoard.STEEPED_END_STONE.get()) && !KeptXp.kept(level, s)).findFirst().orElse(null);
         if (at == null) {
             long crystals = bed.stones.stream().filter(s -> level.getBlockState(s).is(ModHoard.HOARD_CRYSTAL.get())).count();
             at = crystals >= OnlookerConfig.bedMost() ? null : pick(level, bed);
+            if (at == null) at = poorest(level, bed, eyes);
         }
         if (at == null) return false;
         long now = level.getGameTime();
         bed.phase = Phase.FILL;
         bed.filling = at;
+        bed.charging = level.getBlockState(at).is(ModHoard.HOARD_CRYSTAL.get());
         bed.filler = fullest(eyes).getUUID();
         bed.until = now + 1200;
         bed.fillFrom = now + (first(level, bed, at) ? OnlookerConfig.firstWalkTicks() : 40);
@@ -417,6 +443,15 @@ public final class CrystalBeds extends SavedData {
         return true;
     }
 
+    /** Another charge for the crystal being filled, for an eye that has paid {@code hoardCrystalChargeXp}; false if it takes none. */
+    public static boolean charge(ServerLevel level, Bed bed) {
+        BlockPos at = bed.filling;
+        if (at == null || !chargeable(level, bed, at) || !HoardCrystalBlock.addCharge(level, at)) return false;
+        bed.added++;
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.getX() + 0.5, at.getY() + 1.1, at.getZ() + 0.5, 8, 0.4, 0.2, 0.4, 0);
+        return true;
+    }
+
     /** Pours {@code points} into the stone being filled; once it holds enough it sets. Returns the points it took. */
     public static int pour(ServerLevel level, Bed bed, int points) {
         BlockPos at = bed.filling;
@@ -431,14 +466,14 @@ public final class CrystalBeds extends SavedData {
             bed.filling = null;
             return 0;
         }
-        int need = EndOverhaulConfig.hoardCrystalSteepXp();
+        int need = HoardSteeping.need();
         int held = steeped && level.getBlockEntity(at) instanceof SteepedEndStoneBlockEntity be ? be.points() : 0;
         int took = Math.min(points, need - held);
         if (!bed.stones.contains(at)) bed.stones.add(at);
         get(level).setDirty();
         if (held + took >= need) {
             if (level.getBlockEntity(at) instanceof SteepedEndStoneBlockEntity be) be.setPoints(0); // spent: nothing spills
-            level.setBlock(at, ModHoard.HOARD_CRYSTAL.get().defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(at, HoardSteeping.made(), Block.UPDATE_ALL);
             level.playSound(null, at, ModSounds.HOARD_CRYSTAL_FORM.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.getX() + 0.5, at.getY() + 1.1, at.getZ() + 0.5, 20, 0.4, 0.2, 0.4, 0);
         } else {

@@ -9,7 +9,7 @@ import io.github.rowena151.endoverhaul.patchbiome.BladeFan;
 import io.github.rowena151.endoverhaul.patchbiome.PatchLand;
 import io.github.rowena151.endoverhaul.registry.ModFen;
 import io.github.rowena151.endoverhaul.registry.ModGround;
-import io.github.rowena151.endoverhaul.registry.ModHoard;
+import io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.shelf.CathedralSites;
 import io.github.rowena151.endoverhaul.shelf.CrystalCathedralFeature;
@@ -163,7 +163,7 @@ public class IsletFeature extends Feature<NoneFeatureConfiguration> {
                     if (part == SplitStone.Part.AIR || level.isOutsideBuildHeight(o.getY() + dy)) continue;
                     if (!level.getBlockState(m.set(o.getX() + dx, o.getY() + dy, o.getZ() + dz)).isAir()) continue;
                     BlockState s = part == SplitStone.Part.ROCK ? Blocks.END_STONE.defaultBlockState()
-                            : part == SplitStone.Part.HEART && r.nextDouble() < OpenLandConfig.isletSplitHoard() ? ModHoard.HOARD_CRYSTAL.get().defaultBlockState()
+                            : part == SplitStone.Part.HEART && r.nextDouble() < OpenLandConfig.isletSplitHoard() ? HoardCrystalBlock.natural(level.getSeed(), m)
                             : glass(r, part == SplitStone.Part.HEART ? OpenLandConfig.isletSplitGlow() : OpenLandConfig.isletSplitGlow() / 3);
                     level.setBlock(m, s, Block.UPDATE_CLIENTS);
                     placed = true;

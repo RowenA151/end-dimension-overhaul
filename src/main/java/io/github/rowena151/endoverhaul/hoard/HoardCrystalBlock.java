@@ -2,7 +2,18 @@ package io.github.rowena151.endoverhaul.hoard;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.ShelfHomeConfig;
+import io.github.rowena151.endoverhaul.ground.GroundMath;
+import io.github.rowena151.endoverhaul.registry.ModHoard;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import java.util.List;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.component.BlockItemStateProperties;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
@@ -24,24 +35,89 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Hoard Crystal: experience set into crystal in End Stone. Dragons have trailed XP over the islands for ages and some of
- * it sank into the rock; deep in the island cores it set. Mined it drops only XP ({@code hoardCrystalXpMin..Max}, plus
- * {@code hoardCrystalFortuneXp} per Fortune level); Silk Touch keeps the block (its loot table) and, as for every ore,
- * drops no XP. No item, no ingot, no gear tier (Rowen 2026-12-18). Players make one by pouring XP into End Stone
- * ({@link HoardSteeping}). Set touching a placed Drift Crystal or a Lift Pad it is a slow XP battery ({@link #feed}): it
- * feeds {@code shelfHome.batteryXp} a time, {@code shelfHome.batteryCharges} times, then turns back to End Stone.
+ * it sank into the rock; deep in the island cores it set. It holds 1 to 16 {@link #CHARGES} (Rowen 2026-12-28), and glows
+ * more with each: most natural ones have a few, a full one is rare ({@link #natural}). Mined it drops only XP, for each
+ * charge ({@link #xpFor}); Silk Touch keeps the block with its charges and, as for every ore, drops no XP. No item, no
+ * ingot, no gear tier (Rowen 2026-12-18). Players make one by pouring XP into End Stone ({@link HoardSteeping}) and add
+ * charges the same way. Set touching a placed Drift Crystal or a Lift Pad it is a slow XP battery ({@link #feed}): it
+ * feeds {@code shelfHome.batteryXp} for a charge, and with the last one gone it turns back to End Stone.
  */
 public class HoardCrystalBlock extends io.github.rowena151.endoverhaul.block.TooltipBlock {
-    /** Battery charges already drawn (0: full; world gen and steeping make full ones). Silk Touch keeps it on the item. */
-    public static final IntegerProperty DRAWN = IntegerProperty.create("drawn", 0, ShelfHomeConfig.MAX_CHARGES - 1);
+    /** What it holds. Silk Touch keeps it on the item; an item that says nothing has {@code hoardCrystalFoundCharges}. */
+    public static final IntegerProperty CHARGES = IntegerProperty.create("charges", 1, HoardCharges.MAX);
 
     public HoardCrystalBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(DRAWN, 0));
+        registerDefaultState(stateDefinition.any().setValue(CHARGES, EndOverhaulConfig.hoardCrystalFoundCharges()));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(DRAWN);
+        b.add(CHARGES);
+    }
+
+    /** A crystal with {@code charges}. */
+    public static BlockState with(int charges) {
+        return ModHoard.HOARD_CRYSTAL.get().defaultBlockState().setValue(CHARGES, Math.clamp(charges, 1, HoardCharges.MAX));
+    }
+
+    /** The crystal the world has at (x, y, z). Asks nothing but the seed and the place, so any world gen thread may, in any order. */
+    public static BlockState natural(long seed, int x, int y, int z) {
+        return with(HoardCharges.natural(GroundMath.unit(seed ^ 0x2C6F8A1D93B5E047L, x, y, z), EndOverhaulConfig.hoardCrystalShareMid(),
+                EndOverhaulConfig.hoardCrystalShareHigh(), EndOverhaulConfig.hoardCrystalShareFull()));
+    }
+
+    public static BlockState natural(long seed, BlockPos pos) {
+        return natural(seed, pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    /** The charges of a crystal carried as an item. */
+    public static int charges(ItemStack stack) {
+        var kept = stack.get(DataComponents.BLOCK_STATE);
+        Integer n = kept == null ? null : kept.get(CHARGES);
+        return n != null ? n : EndOverhaulConfig.hoardCrystalFoundCharges();
+    }
+
+    /** A crystal with {@code charges} as an item; one with as many as a found one says nothing, so it stacks with those. */
+    public static ItemStack stack(int charges) {
+        ItemStack s = new ItemStack(ModHoard.HOARD_CRYSTAL_ITEM.get());
+        if (charges != EndOverhaulConfig.hoardCrystalFoundCharges()) s.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(CHARGES, charges));
+        return s;
+    }
+
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        List<ItemStack> out = super.getDrops(state, params);
+        for (ItemStack s : out)
+            if (s.is(ModHoard.HOARD_CRYSTAL_ITEM.get()) && charges(s) == EndOverhaulConfig.hoardCrystalFoundCharges()) s.remove(DataComponents.BLOCK_STATE);
+        return out;
+    }
+
+    /** Picked in creative it comes as it is. */
+    @Override
+    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+        return stack(state.getValue(CHARGES));
+    }
+
+    /** With empty hands: sneaking pours in another charge, else it tells how many there are. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()) return InteractionResult.PASS;
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (player.isSecondaryUseActive()) HoardSteeping.charge(level, pos, player);
+        else HoardSteeping.reportCharges(player, state.getValue(CHARGES));
+        return InteractionResult.CONSUME;
+    }
+
+    /** One more charge for the crystal at {@code pos}, paid for by the caller; false if it is full, or none. */
+    public static boolean addCharge(Level level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        if (!(s.getBlock() instanceof HoardCrystalBlock) || s.getValue(CHARGES) >= HoardCharges.MAX) return false;
+        int now = s.getValue(CHARGES) + 1;
+        level.setBlock(pos, s.setValue(CHARGES, now), Block.UPDATE_ALL);
+        // it rings higher the fuller it is
+        level.playSound(null, pos, ModSounds.CRYSTAL_RING.get(), SoundSource.BLOCKS, 0.7F, 0.8F + 0.6F * now / HoardCharges.MAX);
+        return true;
     }
 
     /**
@@ -65,11 +141,6 @@ public class HoardCrystalBlock extends io.github.rowena151.endoverhaul.block.Too
             io.github.rowena151.endoverhaul.ModAdvancements.moment(placer, io.github.rowena151.endoverhaul.advancement.Moment.HOARD_BATTERY);
     }
 
-    /** Charges a Hoard Crystal in this state still holds (of {@code shelfHome.batteryCharges}). */
-    public static int chargesLeft(BlockState state) {
-        return Math.max(0, ShelfHomeConfig.batteryCharges() - state.getValue(DRAWN));
-    }
-
     /**
      * A slow XP battery: once the store of {@code consumer} (a placed Drift Crystal or a Lift Pad) runs low (under
      * {@code shelfHome.batteryLowXp}) and has room, a Hoard Crystal touching it feeds it that many points and draws one
@@ -84,13 +155,8 @@ public class HoardCrystalBlock extends io.github.rowena151.endoverhaul.block.Too
             if (!level.isLoaded(p)) continue;
             BlockState s = level.getBlockState(p);
             if (!(s.getBlock() instanceof HoardCrystalBlock)) continue;
-            int left = chargesLeft(s);
-            if (left <= 0) { // spent already (batteryCharges lowered since it was drawn): no more XP
-                level.setBlock(p, net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState(), Block.UPDATE_ALL);
-                continue;
-            }
-            if (left <= 1) level.setBlock(p, net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState(), Block.UPDATE_ALL);
-            else level.setBlock(p, s.setValue(DRAWN, s.getValue(DRAWN) + 1), Block.UPDATE_ALL);
+            int left = s.getValue(CHARGES);
+            level.setBlock(p, left <= 1 ? net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState() : s.setValue(CHARGES, left - 1), Block.UPDATE_ALL);
             level.playSound(null, p, ModSounds.CRYSTAL_RING.get(), SoundSource.BLOCKS, 0.7F, left <= 1 ? 0.7F : 1.3F);
             // A stream of glyphs from the Hoard Crystal into what it feeds.
             double dx = consumer.getX() - p.getX(), dy = consumer.getY() - p.getY(), dz = consumer.getZ() - p.getZ();
@@ -101,13 +167,13 @@ public class HoardCrystalBlock extends io.github.rowena151.endoverhaul.block.Too
     }
 
     /**
-     * XP one block gives with {@code fortune} levels of Fortune (before Silk Touch, which NeoForge applies after). Never
-     * more than steeping one costs, so no config or Fortune level turns pour-and-mine into an XP farm.
+     * XP {@code charges} give with {@code fortune} levels of Fortune (before Silk Touch, which NeoForge applies after).
+     * Fortune moves each charge toward the most it can give, never past it, and that is never more than pouring it in
+     * costs: no config and no Fortune level, vanilla's or another mod's, turns pour-and-mine into an XP farm.
      */
-    public static int xpFor(RandomSource random, int fortune) {
-        int lo = EndOverhaulConfig.hoardCrystalXpMin(), hi = Math.max(lo, EndOverhaulConfig.hoardCrystalXpMax());
-        int xp = lo + random.nextInt(hi - lo + 1) + Math.max(0, fortune) * EndOverhaulConfig.hoardCrystalFortuneXp();
-        return Math.min(xp, EndOverhaulConfig.hoardCrystalSteepXp());
+    public static int xpFor(RandomSource random, int charges, int fortune) {
+        return HoardCharges.mined(charges, fortune, EndOverhaulConfig.hoardCrystalFortuneFull(), EndOverhaulConfig.hoardCrystalXpMin(), EndOverhaulConfig.hoardCrystalXpMax(),
+                EndOverhaulConfig.hoardCrystalChargeXp(), random::nextDouble);
     }
 
     @Override
@@ -117,15 +183,16 @@ public class HoardCrystalBlock extends io.github.rowena151.endoverhaul.block.Too
             var fortuneHolder = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Enchantments.FORTUNE);
             if (fortuneHolder.isPresent()) fortune = tool.getEnchantmentLevel(fortuneHolder.get());
         }
-        // A part-spent battery breaks into its share of the XP.
-        int full = xpFor(level.getRandom(), fortune), charges = ShelfHomeConfig.batteryCharges();
-        return state.getValue(DRAWN) == 0 ? full : (int) Math.ceil((double) full * chargesLeft(state) / charges);
+        return xpFor(level.getRandom(), state.getValue(CHARGES), fortune);
     }
 
-    /** Now and then a glyph lifts off an open face, like the ones an enchanting table draws in. */
+    /** Glyphs lift off its open faces, like the ones an enchanting table draws in: one now and then, from a full one a steady stream. */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(4) != 0) return;
+        for (int i = 0; i < 4; i++) if (random.nextInt(HoardCharges.MAX * 2) < state.getValue(CHARGES)) glyph(level, pos, random);
+    }
+
+    private static void glyph(Level level, BlockPos pos, RandomSource random) {
         Direction d = Direction.getRandom(random);
         BlockPos side = pos.relative(d);
         if (level.getBlockState(side).isSolidRender(level, side)) return;

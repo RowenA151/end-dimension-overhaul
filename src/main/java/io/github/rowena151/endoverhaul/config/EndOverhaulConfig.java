@@ -204,8 +204,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue GROVE_LUSH_EDGE, GROVE_MOSS_PATCHES, GROVE_SPROUTS;
     private static final ModConfigSpec.IntValue GROVE_MOSS_SIZE, BREATH_MOSS_LIGHT;
     private static final ModConfigSpec.BooleanValue VOID_SLATE;
-    private static final ModConfigSpec.IntValue HOARD_CELL, HOARD_LIGHT, HOARD_XP_MIN, HOARD_XP_MAX, HOARD_FORTUNE_XP, HOARD_STEEP_XP;
-    private static final ModConfigSpec.DoubleValue HOARD_CHANCE, HOARD_RADIUS, HOARD_FILL;
+    private static final ModConfigSpec.IntValue HOARD_CELL, HOARD_LIGHT, HOARD_FULL_LIGHT, HOARD_XP_MIN, HOARD_XP_MAX, HOARD_FORTUNE_FULL, HOARD_STEEP_XP, HOARD_CHARGE_XP, HOARD_FOUND;
+    private static final ModConfigSpec.DoubleValue HOARD_CHANCE, HOARD_RADIUS, HOARD_FILL, HOARD_MID, HOARD_HIGH, HOARD_FULL;
     private static final ModConfigSpec.IntValue SLATE_DEPTH, SLATE_JITTER, SOIL_PATCH_SCALE, LOAM_DEPTH,
             MOSS_MEAL_RADIUS, MOSS_MEAL_TRIES, MOSS_CORAL_RANGE;
     private static final ModConfigSpec.DoubleValue SOIL_RAMP, SOIL_COVER, FIREBALL_SCORCH, MOSS_SPREAD, MOSS_CORAL_BOOST,
@@ -229,7 +229,6 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue RELAY_SATELLITE_CLEARANCE;
     private static final ModConfigSpec.IntValue KEEPER_DUNGEON_SPACING, KEEPER_DUNGEON_DOMAIN_DISTANCE, KEEPER_DUNGEON_WELL_CLEARANCE, KEEPER_DUNGEON_COVER, STRONGHOLD_PILLAGERS, STRONGHOLD_CAMP_RADIUS,
             STRONGHOLD_CAMP_SEARCH, STRONGHOLD_CAMP_STEP, STRONGHOLD_INSIDE_PILLAGERS, STRONGHOLD_INSIDE_RADIUS, STRONGHOLD_DEEP_DEPTH, STRONGHOLD_ENDREM_EMPTY;
-    private static final ModConfigSpec.DoubleValue STRONGHOLD_DEEP_CHANCE;
     private static final ModConfigSpec.BooleanValue KEEPER_DUNGEON_SPAWNER, STRONGHOLD_CAPTAIN, STRONGHOLD_SILVERFISH;
     private static final ModConfigSpec.ConfigValue<String> KEEPER_DUNGEON_SPAWNER_MOB;
     private static final ModConfigSpec.DoubleValue CB_HEALTH, CB_DAMAGE, CB_SPEED, CB_ARMOR, CB_LASH_MIN, CB_LASH_MAX, CB_LASH_PULL, CB_LASH_SLACK, CB_ASSIST, SW_SPEED, SW_GLARE_MIN;
@@ -609,21 +608,20 @@ public final class EndOverhaulConfig {
         b.pop();
         b.pop();
         b.comment("The Threshold Stronghold: the Overworld satellite entrance, and the pillagers camped at it.").push("stronghold");
-        STRONGHOLD_PILLAGERS = b.comment("Pillagers spawned with each stronghold's camp (persistent).").defineInRange("pillagers", 4, 0, 8);
+        STRONGHOLD_PILLAGERS = b.comment("Pillagers spawned with each survey camp (persistent; a hold's camp has its own numbers).").defineInRange("pillagers", 4, 0, 8);
         STRONGHOLD_CAPTAIN = b.comment("Whether one of them is a captain carrying the Illager banner.").define("captain", true);
         STRONGHOLD_CAMP_RADIUS = b.comment("How far the camp's pillagers stray from the camp.").defineInRange("campRadius", 20, 4, 128);
         STRONGHOLD_CAMP_SEARCH = b.comment("How far the camp may move from the stair's mouth to find dry ground (the nearest shore), when water lies",
                 "where it would stand. It never moves more than 7 chunks from the satellite point's chunk.").defineInRange("campSearch", 96, 0, 112);
         STRONGHOLD_CAMP_STEP = b.comment("Grid step of that search, blocks.").defineInRange("campSearchStep", 8, 2, 32);
         STRONGHOLD_SILVERFISH = b.comment("Whether the portal room has a silverfish spawner, as old strongholds do.").define("silverfishSpawner", true);
-        STRONGHOLD_INSIDE_PILLAGERS = b.comment("Pillagers spawned inside each stronghold's rooms (persistent), besides the camp's.").defineInRange("insidePillagers", 4, 0, 8);
-        STRONGHOLD_INSIDE_RADIUS = b.comment("How far the pillagers inside stray from the stronghold's middle.").defineInRange("insideRadius", 32, 4, 128);
-        STRONGHOLD_DEEP_CHANCE = b.comment("Chance a stronghold is the deep kind the pillagers never found: sealed far underground, unlit and decayed,",
-                "with no camp and no pillagers.").defineInRange("deepChance", 0.25, 0.0, 1.0);
-        STRONGHOLD_DEEP_DEPTH = b.comment("How far below the surface a deep stronghold's floor lies (blocks; never below the world's floor + 8).")
+        STRONGHOLD_INSIDE_PILLAGERS = b.comment("Pillagers spawned inside a survey camp's stronghold (persistent), besides the camp's.").defineInRange("insidePillagers", 4, 0, 8);
+        STRONGHOLD_INSIDE_RADIUS = b.comment("How far the illagers inside stray from the stronghold's middle.").defineInRange("insideRadius", 32, 4, 128);
+        STRONGHOLD_DEEP_DEPTH = b.comment("How far below the surface a sealed stronghold's floor lies (blocks; never below the world's floor + 8).")
                 .defineInRange("deepDepth", 56, 24, 256);
         STRONGHOLD_ENDREM_EMPTY = b.comment("With End Remastered installed: how many of the 2x2 frame's sockets are left empty for the player. The rest",
                 "hold random eyes of that mod, each a different one (world gen).").defineInRange("endRemasteredEmpty", 1, 1, 4);
+        StrongholdConfig.define(b);
         b.pop();
 
         b.comment("Rift Gates (player portal pairs) and the XP Altar.").push("rift");
@@ -1821,11 +1819,18 @@ public final class EndOverhaulConfig {
         HOARD_CELL = b.comment("Hoard Crystal: size in blocks of the cubes veins are spread over (world gen; bigger is rarer).").defineInRange("hoardCrystalCell", 16, 5, 256);
         HOARD_RADIUS = b.comment("Hoard Crystal: largest radius of a vein in blocks (each is 1 to this; world gen).").defineInRange("hoardCrystalVeinRadius", 1.5, 1.0, 4.0);
         HOARD_FILL = b.comment("Hoard Crystal: share of a vein's blocks that are crystal (its centre always is; world gen).").defineInRange("hoardCrystalVeinFill", 0.6, 0.0, 1.0);
-        HOARD_LIGHT = b.comment("Hoard Crystal: its light level.").defineInRange("hoardCrystalLight", 3, 0, 15);
-        HOARD_XP_MIN = b.comment("Hoard Crystal: least XP one block drops when mined without Silk Touch.").defineInRange("hoardCrystalXpMin", 20, 0, 1000);
-        HOARD_XP_MAX = b.comment("Hoard Crystal: most XP one block drops when mined without Silk Touch (before Fortune).").defineInRange("hoardCrystalXpMax", 40, 0, 1000);
-        HOARD_FORTUNE_XP = b.comment("Hoard Crystal: extra XP for each level of Fortune on the pickaxe. The total never passes hoardCrystalSteepXp, so making and mining one can't gain XP.").defineInRange("hoardCrystalFortuneXp", 8, 0, 1000);
-        HOARD_STEEP_XP = b.comment("Hoard Crystal: XP points poured into End Stone (crouch-use with an empty hand, a level at a time) to set it into a Hoard Crystal. 160 is about ten levels from zero.").defineInRange("hoardCrystalSteepXp", 160, 1, 100000);
+        HOARD_MID = b.comment("Hoard Crystal: share of natural ones with 5 to 8 of their 16 charges (what the three shares leave has 1 to 4; world gen).").defineInRange("hoardCrystalShareMid", 0.22, 0.0, 1.0);
+        HOARD_HIGH = b.comment("Hoard Crystal: share of natural ones with 9 to 15 charges (world gen).").defineInRange("hoardCrystalShareHigh", 0.07, 0.0, 1.0);
+        HOARD_FULL = b.comment("Hoard Crystal: share of natural ones with all 16 charges (world gen).").defineInRange("hoardCrystalShareFull", 0.01, 0.0, 1.0);
+        HOARD_FOUND = b.comment("Hoard Crystal: charges of one found in a vault, chest or urn.").defineInRange("hoardCrystalFoundCharges", 4, 1, 16);
+        HOARD_LIGHT = b.comment("Hoard Crystal: its light level with one charge. It grows evenly to hoardCrystalFullLight.").defineInRange("hoardCrystalLight", 1, 0, 15);
+        HOARD_FULL_LIGHT = b.comment("Hoard Crystal: its light level with all 16 charges.").defineInRange("hoardCrystalFullLight", 15, 0, 15);
+        HOARD_XP_MIN = b.comment("Hoard Crystal: least XP each charge gives when it is mined without Silk Touch.").defineInRange("hoardCrystalXpMin", 20, 0, 1000);
+        HOARD_XP_MAX = b.comment("Hoard Crystal: most XP each charge gives, whatever the Fortune. More than hoardCrystalChargeXp counts as that much, so pouring and mining can't gain XP.").defineInRange("hoardCrystalXpMax", 40, 0, 1000);
+        HOARD_FORTUNE_FULL = b.comment("Hoard Crystal: the level of Fortune with which every charge gives hoardCrystalXpMax. Lower ones raise the least it gives toward that.").defineInRange("hoardCrystalFortuneFull", 3, 1, 255);
+        HOARD_STEEP_XP = b.comment("Hoard Crystal: XP points poured into End Stone (crouch-use with an empty hand, a level at a time) to set it into a Hoard Crystal. 160 is about ten levels from zero.",
+                "It starts with one charge for each hoardCrystalChargeXp in this, and never costs less than one.").defineInRange("hoardCrystalSteepXp", 160, 1, 100000);
+        HOARD_CHARGE_XP = b.comment("Hoard Crystal: XP points one more charge costs (crouch-use the crystal with an empty hand; the Onlookers pay the same).").defineInRange("hoardCrystalChargeXp", 40, 1, 100000);
         SOIL_RAMP = b.comment("End blocks into a Chorus Grove pocket (from its edge) over which its soil patches grow from none to their full share (world gen).").defineInRange("groveSoilRamp", 48.0, 1.0, 100000.0);
         SOIL_COVER = b.comment("Share of a Chorus Grove's open ground in soil patches (Crusted rim, Pebbled ring, Chorus Loam core) once past the ramp; the rest stays End Stone (world gen).").defineInRange("groveSoilCover", 0.15, 0.0, 1.0);
         SOIL_PATCH_SCALE = b.comment("Rough size in blocks of the Grove's soil patches (the patch field's grid; patches are smaller than this).").defineInRange("groveSoilPatchScale", 14, 2, 512);
@@ -2679,7 +2684,6 @@ public final class EndOverhaulConfig {
     public static boolean strongholdSilverfishSpawner() { return safeB(STRONGHOLD_SILVERFISH, true); }
     public static int strongholdInsidePillagers() { return safe(STRONGHOLD_INSIDE_PILLAGERS, 4); }
     public static int strongholdInsideRadius() { return safe(STRONGHOLD_INSIDE_RADIUS, 32); }
-    public static double strongholdDeepChance() { return safeD(STRONGHOLD_DEEP_CHANCE, 0.25); }
     public static int strongholdEndRemasteredEmpty() { return safe(STRONGHOLD_ENDREM_EMPTY, 1); }
     public static int strongholdDeepDepth() { return safe(STRONGHOLD_DEEP_DEPTH, 56); }
     public static double keeperPullMin() { return safeD(KEEPER_PULL_MIN, 6.0); }
@@ -3701,11 +3705,17 @@ public final class EndOverhaulConfig {
     public static int hoardCrystalCell() { return safe(HOARD_CELL, 16); }
     public static double hoardCrystalVeinRadius() { return safeD(HOARD_RADIUS, 1.5); }
     public static double hoardCrystalVeinFill() { return safeD(HOARD_FILL, 0.6); }
-    public static int hoardCrystalLight() { return safe(HOARD_LIGHT, 3); }
+    public static double hoardCrystalShareMid() { return safeD(HOARD_MID, 0.22); }
+    public static double hoardCrystalShareHigh() { return safeD(HOARD_HIGH, 0.07); }
+    public static double hoardCrystalShareFull() { return safeD(HOARD_FULL, 0.01); }
+    public static int hoardCrystalFoundCharges() { return safe(HOARD_FOUND, 4); }
+    public static int hoardCrystalLight() { return safe(HOARD_LIGHT, 1); }
+    public static int hoardCrystalFullLight() { return safe(HOARD_FULL_LIGHT, 15); }
     public static int hoardCrystalXpMin() { return safe(HOARD_XP_MIN, 20); }
     public static int hoardCrystalXpMax() { return safe(HOARD_XP_MAX, 40); }
-    public static int hoardCrystalFortuneXp() { return safe(HOARD_FORTUNE_XP, 8); }
+    public static int hoardCrystalFortuneFull() { return safe(HOARD_FORTUNE_FULL, 3); }
     public static int hoardCrystalSteepXp() { return safe(HOARD_STEEP_XP, 160); }
+    public static int hoardCrystalChargeXp() { return safe(HOARD_CHARGE_XP, 40); }
     public static double groveSoilRamp() { return safeD(SOIL_RAMP, 48.0); }
     public static double groveSoilCover() { return safeD(SOIL_COVER, 0.15); }
     public static int groveSoilPatchScale() { return safe(SOIL_PATCH_SCALE, 14); }

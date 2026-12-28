@@ -43,7 +43,6 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
         ClusterLattice lattice = EndOverhaulConfig.bigSpires() ? EndLattice.forSeed(seed) : null;
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
         // Hoard Crystal veins (Rowen 2026-12-18): only where the rock is deep enough to be slate, so only in island cores.
-        BlockState hoard = io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
         double hoardChance = EndOverhaulConfig.hoardCrystalChance();
         int hoardCell = EndOverhaulConfig.hoardCrystalCell();
         double hoardRadius = EndOverhaulConfig.hoardCrystalVeinRadius(), hoardFill = EndOverhaulConfig.hoardCrystalVeinFill();
@@ -120,7 +119,7 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
                     if (y < hangTop) continue;
                     if (y >= stackFloor && Math.abs(lx - 8) <= 7 && Math.abs(lz - 8) <= 7) continue;
                     if (!features.isEmpty() && io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.inFeature(tt, features, x, y, z)) continue;
-                    if (GroundMath.hoardVein(seed, x, y, z, hoardCell, hoardChance, hoardRadius, hoardFill)) chunk.setBlockState(m.set(x, y, z), hoard, false);
+                    if (GroundMath.hoardVein(seed, x, y, z, hoardCell, hoardChance, hoardRadius, hoardFill)) chunk.setBlockState(m.set(x, y, z), io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.natural(seed, x, y, z), false);
                     // Slate for End Stone changes no height map and no light, so it skips the chunk's own bookkeeping for both.
                     else if (fresh) section.setBlockState(lx, y & 15, lz, slate);
                     else chunk.setBlockState(m.set(x, y, z), slate, false);

@@ -90,7 +90,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                     living(level, p, m);
                     return;
                 }
-                level.setBlock(p, state(m), 2);
+                level.setBlock(p, m == SkyShapes.Mat.HOARD ? io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.natural(level.getSeed(), p) : state(m), 2);
                 // world gen places a block without its onPlace, which starts an egg's clock: a fresh egg starts it on its first tick
                 if (m == SkyShapes.Mat.WYRM_EGG)
                     level.scheduleTick(p.immutable(), io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get(), 0);

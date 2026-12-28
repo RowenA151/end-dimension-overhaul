@@ -265,6 +265,8 @@ public final class DragonAttackConfig {
     public static final Num LB_HEIGHT = d("lastBreath", "height", 40.0, 8.0, 128.0, "It hangs this high over its perch.");
     public static final Num LB_CHARGE = t("lastBreath", "chargeTicks", 100, 20, 1200, "Its throat glows this long, five rising chimes, before it breathes.");
     public static final Num LB_DAMAGE = d("lastBreath", "damageInSight", 14.0, 0.0, 100.0, "Damage to anyone it can see when it breathes.");
+    public static final Num LB_WIDTH = d("lastBreath", "width", 2.6, 0.2, 16.0, "How wide its torrent is, blocks.");
+    public static final Num LB_SHOW = t("lastBreath", "breathTicks", 14, 1, 200, "Ticks it goes on breathing: the torrent hurts as it comes, and is seen this long.");
     public static final Num LB_COVER = t("lastBreath", "coverBlocks", 2, 1, 16, "This many solid blocks between its head and you is cover.");
     public static final Num LB_RANGE = d("lastBreath", "range", 96.0, 8.0, 512.0, "Its reach.");
     public static final Num LB_CD = t("lastBreath", "cooldown", 1200, 0, 24000, "Ticks before it is used again.");

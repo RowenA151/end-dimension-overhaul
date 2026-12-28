@@ -15,7 +15,7 @@ public final class StructureLootConfig {
     private StructureLootConfig() {}
 
     private static ModConfigSpec.BooleanValue CRYPT_VAULT;
-    private static ModConfigSpec.ConfigValue<String> SUPPLIES, GUARDROOM, SURVEY;
+    private static ModConfigSpec.ConfigValue<String> SUPPLIES, GUARDROOM, SURVEY, STUDY;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -29,6 +29,8 @@ public final class StructureLootConfig {
                 .define("strongholdGuardroom", "endoverhaul:chests/threshold_guardroom", StructureLootConfig::validTable);
         SURVEY = b.comment("Loot table of the Threshold map room's barrels: paper, maps, a compass or spyglass now and then (empty: none).")
                 .define("strongholdSurvey", "endoverhaul:chests/threshold_survey", StructureLootConfig::validTable);
+        STUDY = b.comment("Loot table of the storeroom's barrels in an Evoker's study: what it gathered for its work (empty: none).")
+                .define("strongholdStudy", "endoverhaul:chests/threshold_study", StructureLootConfig::validTable);
         b.pop();
     }
 
@@ -55,4 +57,5 @@ public final class StructureLootConfig {
     public static ResourceKey<LootTable> strongholdSupplies() { return table(SUPPLIES, "endoverhaul:chests/threshold_supplies"); }
     public static ResourceKey<LootTable> strongholdGuardroom() { return table(GUARDROOM, "endoverhaul:chests/threshold_guardroom"); }
     public static ResourceKey<LootTable> strongholdSurvey() { return table(SURVEY, "endoverhaul:chests/threshold_survey"); }
+    public static ResourceKey<LootTable> strongholdStudy() { return table(STUDY, "endoverhaul:chests/threshold_study"); }
 }

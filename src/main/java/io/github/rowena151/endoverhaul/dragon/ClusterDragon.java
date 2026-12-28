@@ -28,7 +28,7 @@ import software.bernie.geckolib.animation.RawAnimation;
  * the fight around it. Its animations follow the synced fight phase; one-shots (hurt, a shed scale, the resummon) are
  * triggered from the server.
  */
-public class ClusterDragon extends EnderDragon implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public class ClusterDragon extends EnderDragon implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.fx.Ray.Source {
     private static final String ACTION = "action";
 
     /** The one-shots the server can trigger. */
@@ -462,6 +462,25 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             double[] at = boxes.at(p, heading, roll, tip, low, scale);
             part.setPos(getX() + at[0], getY() + at[1], getZ() + at[2]);
         }
+    }
+
+    /**
+     * Its jaws, on both sides: ahead of the head part, or (a dragon with no AI, whose parts never move) a point ahead of its body
+     * where the head would be.
+     */
+    @Override
+    public Vec3 raySource(float partialTick) {
+        Vec3 h = new Vec3(net.minecraft.util.Mth.lerp(partialTick, head.xo, head.getX()), net.minecraft.util.Mth.lerp(partialTick, head.yo, head.getY()) + head.getBbHeight() * 0.5,
+                net.minecraft.util.Mth.lerp(partialTick, head.zo, head.getZ())), at = getPosition(partialTick);
+        double s = renderScale();
+        if (h.distanceToSqr(at) < 400.0 * s * s) {
+            // out of its jaws, ahead of the head's box the way the neck holds it, not out of the skull's middle
+            var neck = getSubEntities()[1];
+            Vec3 way = new Vec3(head.getX() - neck.getX(), head.getY(0.5) - neck.getY(0.5), head.getZ() - neck.getZ());
+            return way.lengthSqr() < 1.0E-4 ? h : h.add(way.normalize().scale(head.getBbWidth() * 0.6));
+        }
+        double yaw = Math.toRadians(getYRot());
+        return at.add(Math.sin(yaw) * 7.0 * s, 1.0 * s, -Math.cos(yaw) * 7.0 * s);
     }
 
     /** Blocks a box may be too large or too small before it is made to fit. */

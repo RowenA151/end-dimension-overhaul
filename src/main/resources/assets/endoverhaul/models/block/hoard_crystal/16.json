@@ -1,0 +1,6 @@
+{
+  "parent": "endoverhaul:block/hoard_crystal",
+  "textures": {
+    "glow": "endoverhaul:block/hoard_crystal/glow_16"
+  }
+}

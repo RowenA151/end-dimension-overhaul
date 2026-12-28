@@ -390,17 +390,15 @@ public final class ClientTour {
         STOPS.add(new Stop("stronghold-storeroom", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 80));
         STOPS.add(new Stop("stronghold-frame", List.of(ow1 + "tp @s " + (ox + 12) + " " + (oy + 3.2) + " " + (oz + 39.8) + " facing "
                 + (ox + 12) + " " + (oy + 1.5) + " " + (oz + 43)), 80));
-        // Nothing generated is empty (structure audit ticket D): the reading table, the map room, what its barrels hold.
+        // Nothing generated is empty (structure audit ticket D): the reading table, what the map room's barrels hold.
         STOPS.add(new Stop("stronghold-table", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.4) + " " + (oz + 24.2) + " facing "
                 + (ox + 11.5) + " " + (oy + 1.6) + " " + (oz + 26.5)), 60));
-        STOPS.add(new Stop("stronghold-maproom", List.of(ow1 + "tp @s " + (ox + 28.5) + " " + (oy + 3.2) + " " + (oz + 29.3) + " facing "
-                + (ox + 28.5) + " " + (oy + 1.2) + " " + (oz + 23.5)), 80));
-        STOPS.add(new Stop("stronghold-maproom-loot", List.of(
-                ow1 + "loot spawn " + (ox + 27.5) + " " + (oy + 1.2) + " " + (oz + 26.5) + " loot endoverhaul:chests/threshold_survey",
-                ow1 + "loot spawn " + (ox + 29.5) + " " + (oy + 1.2) + " " + (oz + 26.5) + " loot endoverhaul:chests/threshold_survey",
-                ow1 + "loot spawn " + (ox + 28.5) + " " + (oy + 1.2) + " " + (oz + 27.5) + " loot endoverhaul:chests/threshold_supplies",
-                ow1 + "tp @s " + (ox + 28.5) + " " + (oy + 3.4) + " " + (oz + 29.3) + " facing " + (ox + 28.5) + " " + (oy + 1) + " " + (oz + 26.5)), 60));
-        STOPS.add(new Stop("stronghold-maproom-clear", List.of(ow1 + "execute as @e[type=item,distance=..40] run kill @s"), 20));
+        STOPS.add(new Stop("stronghold-loot", List.of( // the map room's barrels, on the library's floor (the rooms themselves: st-strong)
+                ow1 + "loot spawn " + (ox + 10.5) + " " + (oy + 1.2) + " " + (oz + 28.5) + " loot endoverhaul:chests/threshold_survey",
+                ow1 + "loot spawn " + (ox + 12.5) + " " + (oy + 1.2) + " " + (oz + 28.5) + " loot endoverhaul:chests/threshold_survey",
+                ow1 + "loot spawn " + (ox + 11.5) + " " + (oy + 1.2) + " " + (oz + 29.5) + " loot endoverhaul:chests/threshold_supplies",
+                ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 1.4) + " " + (oz + 26.5) + " facing " + (ox + 11.5) + " " + (oy + 1) + " " + (oz + 29.5)), 60));
+        STOPS.add(new Stop("stronghold-loot-clear", List.of(ow1 + "execute as @e[type=item,distance=..40] run kill @s"), 20));
         StructTourKeeper.keeperStops(server, "keeper", (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         STOPS.add(new Stop("keeper-back", List.of(ow1 + "tp @s " + (ox + 11.5) + " " + (oy + 2.6) + " " + (oz + 32.5) + " 0 15"), 60));
         // Overcharge (T16): the shimmer on a held tool, an overcharged potion, worn armour, and the vault room's spent altar.
@@ -1424,7 +1422,7 @@ public final class ClientTour {
         if (has(onlys, "st-roof")) StructTourCities.roofs(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-ship")) StructTourCities.ships(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-cities")) StructTourCities.stops(server, l, c, false, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
-        if (has(onlys, "st-strong")) StructTourKeeper.strongholdStops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-strong")) StructTourKeeper.strongholdStops(server, l, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-main")) StructTourKeeper.mainStrongholdStops(server, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-keeper")) StructTourKeeper.keeperStops(server, "st-keeper", (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-well")) StructTourWell.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));

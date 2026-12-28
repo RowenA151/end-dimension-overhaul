@@ -10,7 +10,7 @@ import io.github.rowena151.endoverhaul.pond.TearFrog;
 import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
 import io.github.rowena151.endoverhaul.registry.ModGround;
-import io.github.rowena151.endoverhaul.registry.ModHoard;
+import io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
@@ -439,18 +439,17 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
     /** Hoard Crystal veins in the shaft's slate walls, {@code hoardVeinMultiplier} times the island cores' chance. */
     private static void hoard(WorldGenLevel level, CaveSites.Site s, int x0, int z0, RandomSource r, BlockPos.MutableBlockPos m) {
         double chance = EndOverhaulConfig.hoardCrystalChance() * UnderConfig.breachHoardMultiplier();
-        BlockState crystal = ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
         int tries = UnderConfig.breachHoardTries(), hi = s.kind().breach().mouthFromY(); // not in the cracks and fangs round the mouth
         for (int i = 0; i < tries; i++) {
             int x = x0 + r.nextInt(16), z = z0 + r.nextInt(16), y = s.floor() + r.nextInt(Math.max(1, hi - s.floor()));
             if (r.nextDouble() >= chance) continue;
             if (!CaveSites.inShaft(s, x, y, z, 3) && !CaveSites.inThroat(s, x, y, z, 3)) continue;
             if (!level.getBlockState(m.set(x, y, z)).is(ModGround.VOID_SLATE.get())) continue;
-            level.setBlock(m, crystal, Block.UPDATE_CLIENTS);
+            level.setBlock(m, HoardCrystalBlock.natural(level.getSeed(), m), Block.UPDATE_CLIENTS);
             for (Direction d : Direction.values()) {
                 BlockPos q = m.relative(d);
                 if (in(q.getX(), q.getZ(), x0, z0) && r.nextDouble() < 0.4 && level.getBlockState(q).is(ModGround.VOID_SLATE.get()))
-                    level.setBlock(q, crystal, Block.UPDATE_CLIENTS);
+                    level.setBlock(q, HoardCrystalBlock.natural(level.getSeed(), q), Block.UPDATE_CLIENTS);
             }
         }
     }

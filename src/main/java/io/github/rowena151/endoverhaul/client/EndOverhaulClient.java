@@ -33,6 +33,9 @@ public final class EndOverhaulClient {
     static void itemProperties(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) {
         e.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(io.github.rowena151.endoverhaul.registry.ModEnhance.BREATH_HORN.get(),
                 net.minecraft.resources.ResourceLocation.withDefaultNamespace("tooting"), (stack, level, holder, seed) -> holder != null && holder.isUsingItem() && holder.getUseItem() == stack ? 1 : 0));
+        // a Hoard Crystal glows in the hand as it does in the world (scripts/hoard-crystal-textures.py)
+        e.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL_ITEM.get(),
+                EndOverhaul.id("charges"), (stack, level, holder, seed) -> io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.charges(stack) / (float) io.github.rowena151.endoverhaul.hoard.HoardCharges.MAX));
         e.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(io.github.rowena151.endoverhaul.registry.ModItems.DRAGONWING_ELYTRA.get(),
                 ResourceLocation.withDefaultNamespace("broken"), (stack, level, entity, seed) -> net.minecraft.world.item.ElytraItem.isFlyEnabled(stack) ? 0.0F : 1.0F));
     }
@@ -400,6 +403,7 @@ public final class EndOverhaulClient {
         CarryView.register(); // docs/22: what it looks like to be carried by skyfish
         MigrationView.register(); // docs/22: the migration routes' currents
         StarfallView.register(); // docs/11: Starfall
+        RayView.register(); // 2026-12-28: beams, breath and waves
         WaitingLight.register(); // a Wyrm's lit jaws and an Onlooker's beam, under a shader pack: after the clouds, which then hide what is behind them
         CrystalHalo.register(); // Dec 23: the light round End Crystals
         PartingView.register(); // Dec 23: creatures seen to go

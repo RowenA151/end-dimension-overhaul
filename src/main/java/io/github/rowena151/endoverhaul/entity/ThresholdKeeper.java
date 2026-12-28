@@ -60,7 +60,7 @@ import net.minecraft.world.phys.Vec3;
  * Projectiles do reduced damage except while it is exposed, so the fight is fought in the hall. With no target for a
  * while it walks home and heals to the top of its current phase (phases never reset). Drops a Trial Key for each player who fought it.
  */
-public class ThresholdKeeper extends IronGolem implements net.minecraft.world.entity.monster.Enemy, io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered, KeeperAlly {
+public class ThresholdKeeper extends IronGolem implements net.minecraft.world.entity.monster.Enemy, io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered, KeeperAlly, io.github.rowena151.endoverhaul.fx.Ray.Source {
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
             io.github.rowena151.endoverhaul.EndOverhaul.id("entities/threshold_keeper"));
     private static final ResourceLocation BARED_SPEED = io.github.rowena151.endoverhaul.EndOverhaul.id("bared_eye_speed");
@@ -329,7 +329,12 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
     /** The Eye in its visor. */
     private Vec3 eye() {
-        return position().add(0, 2.4, 0).add(getViewVector(1.0F).scale(0.85));
+        return raySource(1.0F);
+    }
+
+    @Override
+    public Vec3 raySource(float partialTick) {
+        return getPosition(partialTick).add(0, 2.4, 0).add(getViewVector(partialTick).scale(0.85));
     }
 
     /** Where its throwing hand lets go of the chain. */
@@ -1145,17 +1150,10 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             getNavigation().stop();
             getLookControl().setLookAt(aim, 30.0F, 30.0F);
             if (--glareWindup >= 0) return;
-            if (hasLineOfSight(aim) && distanceTo(aim) <= EndOverhaulConfig.keeperGlareRange() + 2) {
-                if (level() instanceof ServerLevel sl) { // what it drew in goes out again, all the way to whoever it stares at
-                    Vec3 from = eye(), to = aim.position().add(0, aim.getBbHeight() * 0.6, 0);
-                    for (int i = 0; i < 26; i++) {
-                        double far = random.nextDouble();
-                        Vec3 at = from.lerp(to, far).offsetRandom(random, (float) (0.9 - 0.6 * far)), left = to.subtract(at);
-                        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_AIR.get(), at.x, at.y, at.z, 0, left.x, left.y, left.z, 1.0);
-                    }
-                }
-                aim.hurt(damageSources().indirectMagic(ThresholdKeeper.this, ThresholdKeeper.this), (float) EndOverhaulConfig.keeperGlareDamage());
-                level().playSound(null, aim.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE_HIT.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
+            LivingEntity struck = level() instanceof ServerLevel sl ? io.github.rowena151.endoverhaul.fx.Glare.fire(sl, ThresholdKeeper.this, eye(), aim, EndOverhaulConfig.keeperGlareRange() + 2,
+                    (float) EndOverhaulConfig.keeperGlareDamage(), io.github.rowena151.endoverhaul.config.LookConfig.RAY_KEEPER.f()) : null;
+            if (struck != null) {
+                level().playSound(null, struck.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE_HIT.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
             } else {
                 level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE_MISS.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
             }

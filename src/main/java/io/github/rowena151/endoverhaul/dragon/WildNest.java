@@ -68,7 +68,7 @@ public final class WildNest {
             int top = ground.get(RagwingNest.key(c.x(), 0, c.z()));
             if (Math.abs(top - y) > DIP) continue; // off the island's edge or up a slope: leave it
             BlockPos at = new BlockPos(x + c.x(), (c.stands() ? top : y + (int) Math.round(lean[0] * c.x() + lean[1] * c.z() + lean[2])) + c.y(), z + c.z());
-            BlockState state = sky && c.kind() == RagwingNest.Kind.LITTER ? ModGround.BREATH_MOSS_CARPET.get().defaultBlockState() : state(c);
+            BlockState state = sky && c.kind() == RagwingNest.Kind.LITTER ? ModGround.BREATH_MOSS_CARPET.get().defaultBlockState() : state(c, end.getSeed(), at);
             if (!end.getBlockState(at).isAir() || !state.canSurvive(end, at)) continue;
             end.setBlock(at, state, Block.UPDATE_CLIENTS);
             if (c.kind() == RagwingNest.Kind.URN) RandomizableContainer.setBlockEntityLootTable(end, RandomSource.create(end.getSeed() ^ at.asLong()), at, URN_LOOT);
@@ -123,7 +123,7 @@ public final class WildNest {
         return RagwingNest.way(key(seed, x, z));
     }
 
-    private static BlockState state(RagwingNest.Cell c) {
+    private static BlockState state(RagwingNest.Cell c, long seed, BlockPos at) {
         return switch (c.kind()) {
             case BOUGH -> ModChorusWood.CHORUS_WOOD.get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis(c));
             case BONE -> Blocks.BONE_BLOCK.defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis(c));
@@ -131,7 +131,7 @@ public final class WildNest {
             case LAMP -> Blocks.END_ROD.defaultBlockState();
             case LITTER -> ModChorusWood.CHORUS_LITTER.get().defaultBlockState();
             case SCALES -> ModDragon.SCALE_PILE.get().defaultBlockState();
-            case HOARD -> ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
+            case HOARD -> io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.natural(seed, at);
             case URN -> ModEndStone.FIRST_URN.get().defaultBlockState();
         };
     }

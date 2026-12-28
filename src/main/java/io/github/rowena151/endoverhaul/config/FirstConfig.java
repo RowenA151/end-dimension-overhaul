@@ -12,7 +12,7 @@ public final class FirstConfig {
     private FirstConfig() {}
 
     private static ModConfigSpec.DoubleValue SCALE_RARE, HOARD_RARE, CLUSTER_RARE, CRYSTAL_RARE, EYE_RARE, ABERRANT_SHARD;
-    private static ModConfigSpec.IntValue SCALES_PER_DAY, HOARDS_PER_DAY, CLUSTERS_PER_DAY, HOARD_CHARGE, HORN_RANGE, LISTEN_TICKS, ABERRANT_RADIUS,
+    private static ModConfigSpec.IntValue SCALES_PER_DAY, HOARDS_PER_DAY, HOARD_LEAST, CLUSTERS_PER_DAY, HOARD_CHARGE, HORN_RANGE, LISTEN_TICKS, ABERRANT_RADIUS,
             MEND_TICKS, MEND_RADIUS, PEELED_XP;
     private static ModConfigSpec.ConfigValue<List<? extends String>> HARSH_HORNS, ASK_TABLE;
     private static ModConfigSpec.BooleanValue ASKS_ON;
@@ -44,6 +44,7 @@ public final class FirstConfig {
         HOARD_RARE = b.comment("Hoard Crystal: chance of the rarer answer (a Sealed First Liquid) instead of three First Liquid.").defineInRange("hoardRareChance", 0.25, 0.0, 1.0);
         HOARDS_PER_DAY = b.comment("Hoard Crystals one well takes in a day (24000 ticks from the first); more float back (0: none taken). A Hoard Crystal",
                 "can be steeped from any XP, so this is what keeps an XP farm from pouring out First Liquid without limit.").defineInRange("hoardsPerDay", 3, 0, 64);
+        HOARD_LEAST = b.comment("Charges a Hoard Crystal must hold for a well to take it (one just made has 4); one with fewer floats back.").defineInRange("hoardLeastCharges", 4, 1, 16);
         HOARD_CHARGE = b.comment("Sculk charge an offered Hoard Crystal gives the well's catalyst (the XP in it spent).").defineInRange("hoardCatalystCharge", 40, 0, 1000);
         CLUSTER_RARE = b.comment("Shelf Crystal Cluster: chance of the rarer answer (a Drifting Ender Eye) instead of a Bottled Void Mote.")
                 .defineInRange("clusterRareChance", 0.15, 0.0, 1.0);
@@ -103,6 +104,7 @@ public final class FirstConfig {
     public static int scalesPerDay() { return safe(SCALES_PER_DAY, 4); }
     public static double hoardRareChance() { return safeD(HOARD_RARE, 0.25); }
     public static int hoardsPerDay() { return safe(HOARDS_PER_DAY, 3); }
+    public static int hoardLeastCharges() { return safe(HOARD_LEAST, 4); }
     public static int clustersPerDay() { return safe(CLUSTERS_PER_DAY, 6); }
     public static int hoardCatalystCharge() { return safe(HOARD_CHARGE, 40); }
     public static double clusterRareChance() { return safeD(CLUSTER_RARE, 0.15); }

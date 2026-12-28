@@ -92,14 +92,15 @@ public final class StructureLootGameTests {
     }
 
     /**
-     * The Threshold barrels' tables roll End-trip supplies, and the map room's turns up a compass, a spyglass and a survey
-     * book in 60 rolls; every survey book has translated pages.
+     * The Threshold barrels' tables roll End-trip supplies and an Evoker's own stores, and the map room's turns up a compass
+     * and a spyglass in 60 rolls and never a book with text.
      */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void thresholdBarrelsHoldSomething(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         h.assertTrue(roll(level, "chests/threshold_supplies", 40, false).size() >= 30, "storeroom barrels are mostly empty");
         h.assertTrue(roll(level, "chests/threshold_guardroom", 40, false).size() >= 30, "guardroom barrels are mostly empty");
+        h.assertTrue(roll(level, "chests/threshold_study", 40, false).size() >= 80, "the study's barrels are mostly empty");
         List<ItemStack> survey = roll(level, "chests/threshold_survey", 60, false);
         h.assertTrue(survey.stream().anyMatch(s -> s.is(Items.COMPASS)), "no compass in 60 survey barrels");
         h.assertTrue(survey.stream().anyMatch(s -> s.is(Items.SPYGLASS)), "no spyglass in 60 survey barrels");
