@@ -287,6 +287,30 @@ public class TrueWyrmGameTests {
         });
     }
 
+    /** They are back in mid-air and no longer flying: a hard fall, from a beacon's reach a deadly one. */
+    @GameTest(template = "empty27", batch = "wyrm_star_quit", timeoutTicks = 100)
+    public static void whoLeavesTheGameFlyingByAWyrmStarComesBackFallingSlowly(GameTestHelper h) {
+        ServerPlayer p = TestPlayers.survivor(h, MID.add(0, 8, 0));
+        BlockPos at = new BlockPos(4, 1, 4);
+        h.setBlock(at, ModBosses.WYRM_STAR.get());
+        h.runAfterDelay(20, () -> {
+            WyrmStarBlock.leaves(p);
+            h.assertFalse(p.hasEffect(MobEffects.SLOW_FALLING), "who doesn't fly needs none");
+            p.getAbilities().flying = true;
+            WyrmStarBlock.leaves(p);
+            h.assertTrue(p.hasEffect(MobEffects.SLOW_FALLING), "they will fall");
+            p.getAbilities().flying = false; // as they come back
+            h.setBlock(at, Blocks.AIR);
+            nearlyOver(p);
+            WyrmStarBlock.returns(p);
+        });
+        h.runAfterDelay(35, () -> {
+            var left = p.getEffect(MobEffects.SLOW_FALLING);
+            h.assertTrue(left != null && !left.endsWithin(100), "it runs out on the way down");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty27", batch = "wyrm_star_high", timeoutTicks = 200)
     public static void whoLeavesAWyrmStarHighUpComesDownSoftlyAllTheWay(GameTestHelper h) {
         ServerPlayer p = TestPlayers.survivor(h, MID.add(0, 8, 0));
