@@ -27,6 +27,8 @@ final class CityYard {
     static final int STONE = 0, STORES = 1, LAST = 2, KINDS = 3;
     /** The dock along the east side. */
     private static final int DOCK = 11, EAVES = 6;
+    /** The steps up to the dock and its near half: no hole may open in it. */
+    static final net.minecraft.world.level.levelgen.structure.BoundingBox CLIMB = new net.minecraft.world.level.levelgen.structure.BoundingBox(DOCK, 1, 3, DOCK + 1, 2, 8);
     private static final int LOAD = 180, WEAR = 181, WHO = 182, SIDE = 183;
 
     /** How a yard sits on its ground, in the one number its piece keeps. {@code end}: how high its ramp ends, over (or under) the floor; {@code under}: how deep the footing goes. */
@@ -55,6 +57,7 @@ final class CityYard {
         if (!p.worn || p.roll(WHO) < YokedConfig.decayedCityChance()) p.folk.add(new Someone(Who.YOKED, new BlockPos(8, 1, 9), 0));
         if (p.worn) fallen(p);
         for (int x = 5; x <= 10; x++) for (int z = 0; z <= 14; z++) p.way.add(new BlockPos(x, 0, z));
+        p.way(CLIMB);
     }
 
     private static void ground(CityPlan p, int end, int under) {

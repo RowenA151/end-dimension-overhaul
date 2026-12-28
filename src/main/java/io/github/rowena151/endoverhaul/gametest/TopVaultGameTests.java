@@ -25,10 +25,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
 public class TopVaultGameTests {
-    @GameTest(template = "empty5", batch = "top_vault")
+    @GameTest(template = "empty5", batch = "top_vault", timeoutTicks = 400)
     public static void theTopVaultWaitsOnItsGuardsAndAlwaysGivesAVoidEnchantment(GameTestHelper h) {
-        // Its guards' area reaches past the test's own chunks, whose creatures load a little later: until then it can't tell (-1).
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(TopVaultBlockEntity.topGuards(h.getLevel(), h.absolutePos(new BlockPos(2, 1, 2))) >= 0,
+        TestChunks.force(h, (int) io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardRadius() + (int) io.github.rowena151.endoverhaul.config.EndOverhaulConfig.vaultGuardStray() + 1);
+        // Its guards' area, and how far they may stray from it, reaches past the test's own chunks, whose creatures load a little later: until then it can't tell (-1).
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(GuardedVaultBlockEntity.guards(h.getLevel(), h.absolutePos(new BlockPos(2, 1, 2))) >= 0,
                 "the creatures round the top vault never loaded")).thenExecute(() -> topVaultGuards(h)).thenSucceed();
     }
 

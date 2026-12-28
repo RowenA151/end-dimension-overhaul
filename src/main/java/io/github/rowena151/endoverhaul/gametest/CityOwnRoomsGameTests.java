@@ -58,7 +58,8 @@ public final class CityOwnRoomsGameTests {
             piece.build(level, new BoundingBox(cut, all.minY(), all.minZ(), all.maxX(), all.maxY(), all.maxZ()), all.getCenter());
             piece.build(level, new BoundingBox(all.minX(), all.minY(), all.minZ(), cut - 1, all.maxY(), all.maxZ()), all.getCenter());
             Map<BlockPos, BlockState> halves = read(level, all);
-            for (var e : whole.entrySet()) h.assertTrue(e.getValue().getBlock() == halves.get(e.getKey()).getBlock(), what + ": made in two halves " + e.getValue() + " at " + e.getKey() + " is " + halves.get(e.getKey()));
+            // litter blows in by what lies there already: the one thing that may differ by which chunk came first
+            for (var e : whole.entrySet()) h.assertTrue(e.getValue().getBlock() == halves.get(e.getKey()).getBlock() || litter(e.getValue()) || litter(halves.get(e.getKey())), what + ": made in two halves " + e.getValue() + " at " + e.getKey() + " is " + halves.get(e.getKey()));
             holds(h, level, piece, what);
             // the living one's city falls about it
             if (piece.endoverhaul$cityState() == CityState.DOMAIN) {
@@ -74,6 +75,10 @@ public final class CityOwnRoomsGameTests {
             }
         });
         h.succeed();
+    }
+
+    private static boolean litter(BlockState s) {
+        return s.is(io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_LITTER.get());
     }
 
     /** Nothing in it hangs in the air or cannot stay where it is. */

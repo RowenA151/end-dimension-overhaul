@@ -98,10 +98,11 @@ public final class CityRuntimeDecay {
                 if (piece instanceof CityRoomPiece room) changed += room.drop(end, inChunk, held(end, intersection(box, inChunk.inflatedBy(1))));
                 if (piece instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t && CityTerraces.has(templateOf(t))) changed += CityTerraces.fall(end, t, templateOf(t), inChunk, start.getPieces());
             }
+            var shafts = CityTops.shafts(start.getPieces());
             // Last, once everything that touches it has worn: a crumb left with nothing round it.
             for (StructurePiece piece : start.getPieces())
                 if (piece.getBoundingBox().intersects(inChunk) && !(piece instanceof io.github.rowena151.endoverhaul.structure.CityUndercroftPiece) && !(piece instanceof CityBeamPiece))
-                    changed += crumbs(end, intersection(piece.getBoundingBox(), inChunk.inflatedBy(1)), tower);
+                    changed += crumbs(end, intersection(piece.getBoundingBox(), inChunk.inflatedBy(1)), shafts);
         }
         if (!pending) chunk.setData(ModCities.CITY_DECAYED.get(), true);
         return changed;
@@ -137,8 +138,8 @@ public final class CityRuntimeDecay {
     }
 
     /** A few blocks of the city's stone, or a lamp, that hang in the air with nothing on any side go; not what something hangs on,
-     * nor in the altar's tower: its winding steps pass the open doors of its bridges touching nothing. A Driftvine goes when what it hung from has. */
-    private static int crumbs(ServerLevel end, BoundingBox box, java.util.List<BoundingBox> tower) {
+     * nor a step in the altar's towers ({@code shafts}): the winding steps pass the open doors of its bridges touching nothing. A Driftvine goes when what it hung from has. */
+    private static int crumbs(ServerLevel end, BoundingBox box, java.util.List<BoundingBox> shafts) {
         java.util.Set<BlockPos> held = null;
         int n = 0;
         for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
@@ -149,7 +150,7 @@ public final class CityRuntimeDecay {
                     end.setBlock(v, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                 continue;
             }
-            if (CityTops.in(tower, q)) continue;
+            if ((s.getBlock() instanceof net.minecraft.world.level.block.SlabBlock || s.getBlock() instanceof net.minecraft.world.level.block.StairBlock) && CityTops.in(shafts, q)) continue;
             if (!s.is(Blocks.END_ROD) && !CitySettle.built(s)) continue;
             var crumb = CityRoomPiece.adrift(end, q.immutable());
             if (crumb.isEmpty()) continue;

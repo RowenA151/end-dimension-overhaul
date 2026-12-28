@@ -69,6 +69,11 @@ public final class CityPlan {
         return cells.get(new BlockPos(x, y, z));
     }
 
+    /** All that stands in {@code b} belongs to the way through the room. */
+    void way(net.minecraft.world.level.levelgen.structure.BoundingBox b) {
+        for (BlockPos q : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) if (solid(q.getX(), q.getY(), q.getZ())) way.add(q.immutable());
+    }
+
     boolean solid(int x, int y, int z) {
         BlockState s = at(x, y, z);
         return s != null && !s.isAir();

@@ -265,6 +265,9 @@ public class CityRoomPiece extends StructurePiece implements CityPiece {
             BlockState c = ModCities.crumbledShape(was);
             out.put(at, c == null ? was : c);
         }
+        // nothing fell where somebody stands (a Shulker sits in a niche of its own), nor on the climb to a gallery's vault or a yard's dock
+        for (var one : p.folk) if (one.who() != CityPlan.Who.SENTRY) sweep(p, out, one.at().offset(-1, 0, -1), one.at().offset(1, 2, 1));
+        for (BoundingBox b : climb()) sweep(p, out, new BlockPos(b.minX(), b.minY(), b.minZ()), new BlockPos(b.maxX(), b.maxY() + 2, b.maxZ()));
         Set<BlockPos> small = new LinkedHashSet<>();
         // held by what is beside it, so asked with its blocks turned as they will stand
         out.forEach((q, s) -> {
@@ -272,6 +275,14 @@ public class CityRoomPiece extends StructurePiece implements CityPiece {
         });
         for (BlockPos q : CityPlan.loose(small, q -> out.containsKey(q) ? out.get(q).rotate(turn) : Blocks.STONE.defaultBlockState())) out.put(q, Blocks.AIR.defaultBlockState());
         return out;
+    }
+
+    /** Takes out what age put where the drawing has air, but for what hangs there without being in the way. */
+    private void sweep(CityPlan p, Map<BlockPos, BlockState> out, BlockPos from, BlockPos to) {
+        for (BlockPos q : BlockPos.betweenClosed(from, to)) {
+            BlockState was = p.cells().get(q), is = out.get(at(q));
+            if ((was == null || was.isAir()) && is != null && !CitySettle.vine(is)) out.put(at(q), Blocks.AIR.defaultBlockState());
+        }
     }
 
     /** What a block of the drawing becomes once it stands: a chest a vault, an urn one with something in it. */
@@ -306,15 +317,32 @@ public class CityRoomPiece extends StructurePiece implements CityPiece {
         };
     }
 
+    /** Where one climbs to what the room holds, in its own coordinates. */
+    private List<BoundingBox> climb() {
+        return switch (room) {
+            case GALLERY -> CityHouse.vaultWay(kind);
+            case YARD -> List.of(CityYard.CLIMB);
+            default -> List.of();
+        };
+    }
+
+    private BoundingBox turned(BoundingBox b) {
+        return BoundingBox.fromCorners(at(new BlockPos(b.minX(), b.minY(), b.minZ())), at(new BlockPos(b.maxX(), b.maxY(), b.maxZ())));
+    }
+
     /** The boxes of it no hole may open in once its city decays: the way through it. */
     List<BoundingBox> wayBoxes() {
         return switch (room) {
             case HALL -> List.of(BoundingBox.fromCorners(at(new BlockPos(4, 0, 2)), at(new BlockPos(16, CityHall.ROOF, 12))), BoundingBox.fromCorners(at(new BlockPos(8, 0, 13)), at(new BlockPos(12, 1, 26))));
             // the floor from the stair to under the tower and the tower's own pillar, and the head of the stair
-            case WORKSHOP, GALLERY -> List.of(BoundingBox.fromCorners(at(new BlockPos(2, 0, 2)), at(new BlockPos(8, 0, 9))), BoundingBox.fromCorners(at(new BlockPos(5, -3, 3)), at(new BlockPos(9, 0, 6))),
-                    BoundingBox.fromCorners(at(CityHouse.post(fit)), at(CityHouse.post(fit).offset(0, CityHouse.HIGH - 1, 2))));
+            case WORKSHOP, GALLERY -> {
+                List<BoundingBox> way = new ArrayList<>(List.of(BoundingBox.fromCorners(at(new BlockPos(2, 0, 2)), at(new BlockPos(8, 0, 9))), BoundingBox.fromCorners(at(new BlockPos(5, -3, 3)), at(new BlockPos(9, 0, 6))),
+                    BoundingBox.fromCorners(at(CityHouse.post(fit)), at(CityHouse.post(fit).offset(0, CityHouse.HIGH - 1, 2)))));
+                for (BoundingBox b : climb()) way.add(turned(b));
+                yield way;
+            }
             case LAMP -> List.of(BoundingBox.fromCorners(at(new BlockPos(3, 0, 3)), at(new BlockPos(9, 0, 9))));
-            case YARD -> List.of(BoundingBox.fromCorners(at(new BlockPos(5, 0, 0)), at(new BlockPos(10, 0, 14))));
+            case YARD -> List.of(BoundingBox.fromCorners(at(new BlockPos(5, 0, 0)), at(new BlockPos(10, 0, 14))), turned(CityYard.CLIMB));
         };
     }
 

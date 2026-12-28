@@ -55,6 +55,7 @@ final class CityHouse {
         }
         if (p.worn) fallen(p);
         way(p, post);
+        for (var b : vaultWay(kind)) p.way(b);
     }
 
     // ---- what both have ----
@@ -256,6 +257,15 @@ final class CityHouse {
     /** A shelf of floor along a wall, its edge a slab, eaves under its lip. */
     private static void ledge(CityPlan p, int x0, int z0, int x1, int z1, int y) {
         p.fill(x0, y, z0, x1, y, z1, PURPUR);
+    }
+
+    /** Where one climbs to the gallery's vault, in its own coordinates: no hole may open in it. */
+    static java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> vaultWay(int kind) {
+        return switch (kind) {
+            case STEPS -> java.util.List.of(new net.minecraft.world.level.levelgen.structure.BoundingBox(2, 1, 3, 3, 2, 11), new net.minecraft.world.level.levelgen.structure.BoundingBox(4, 2, 10, 11, 4, 11));
+            case NICHES -> java.util.List.of(new net.minecraft.world.level.levelgen.structure.BoundingBox(5, 1, 9, 9, 2, 11));
+            default -> java.util.List.of();
+        };
     }
 
     /** Ledges that climb round the walls, stair by stair, to the vault over the way in. */

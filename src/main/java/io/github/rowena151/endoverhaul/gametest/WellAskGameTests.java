@@ -113,26 +113,36 @@ public final class WellAskGameTests {
         h.succeed();
     }
 
+    /** Not over the turn of the well's day, when it begins to ask for something else. */
+    private static void sameDay(GameTestHelper h, TheFirst f) {
+        long now = h.getLevel().getGameTime();
+        h.assertTrue(today(h, f, now).day() == today(h, f, now + 200).day(), "the ask is about to change");
+    }
+
     /** Through the well itself: the asked thing is held up like any offering, then taken whole. */
     @SuppressWarnings("removal")
-    @GameTest(template = "empty5", batch = "well_ask", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "well_ask", timeoutTicks = 600)
     public static void theAskThrownIntoTheWellIsHeldUpThenTaken(GameTestHelper h) {
         TheFirst f = keeper(h);
-        var t = today(h, f, h.getLevel().getGameTime());
-        var p = h.makeMockServerPlayerInLevel();
         BlockPos well = h.absolutePos(WELL);
-        var e = new ItemEntity(h.getLevel(), well.getX() + 0.5, well.getY() + 0.6, well.getZ() + 0.5, new ItemStack(t.item(), t.count()));
-        e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-        e.setThrower(p);
-        h.getLevel().addFreshEntity(e);
-        int hold = io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringHoldTicks();
-        if (hold > 10) h.runAfterDelay(hold / 2, () -> h.assertTrue(e.isAlive() && !FirstWell.isAnswered(e), "the ask was not held up first"));
-        h.succeedWhen(() -> {
-            h.assertTrue(!e.isAlive(), "the ask was never taken: " + e.getItem() + " at " + h.relativeVec(e.position()));
+        ItemEntity[] thrown = new ItemEntity[1];
+        var p = h.makeMockServerPlayerInLevel();
+        h.startSequence().thenWaitUntil(() -> sameDay(h, f)).thenExecute(() -> {
+            var t = today(h, f, h.getLevel().getGameTime());
+            var e = thrown[0] = new ItemEntity(h.getLevel(), well.getX() + 0.5, well.getY() + 0.6, well.getZ() + 0.5, new ItemStack(t.item(), t.count()));
+            e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            e.setThrower(p);
+            h.getLevel().addFreshEntity(e);
+        }).thenExecuteAfter(io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringHoldTicks() / 2, () -> {
+            if (io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringHoldTicks() > 10)
+                h.assertTrue(thrown[0].isAlive() && !FirstWell.isAnswered(thrown[0]), "the ask was not held up first");
+        }).thenWaitUntil(() -> {
+            h.assertTrue(!thrown[0].isAlive(), "the ask was never taken: " + thrown[0].getItem() + " at " + h.relativeVec(thrown[0].position()));
             h.assertTrue(f.heart().askAnswered(p.getUUID()), "the whole count did not answer the ask");
+        }).thenExecute(() -> {
             rewards(h).forEach(ItemEntity::discard);
             h.getLevel().getServer().getPlayerList().remove(p);
-        });
+        }).thenSucceed();
     }
 
     @GameTest(template = "empty5", batch = "well_ask")
@@ -179,24 +189,24 @@ public final class WellAskGameTests {
     }
 
     /** Vanilla makes one stack of equal things that lie together, and it would all count for one of the two. */
-    @GameTest(template = "empty5", batch = "well_ask_two", timeoutTicks = 300)
+    @GameTest(template = "empty5", batch = "well_ask_two", timeoutTicks = 600)
     public static void twoWhoGiveTheSameAtOnceAreEachAnswered(GameTestHelper h) {
         TheFirst f = keeper(h);
-        var t = today(h, f, h.getLevel().getGameTime());
         BlockPos well = h.absolutePos(WELL);
         List<net.minecraft.server.level.ServerPlayer> both = List.of(TestPlayers.survivor(h, new net.minecraft.world.phys.Vec3(0.5, 1, 4.5)), TestPlayers.survivor(h, new net.minecraft.world.phys.Vec3(4.5, 1, 4.5)));
-        for (int i = 0; i < 2; i++) {
-            var e = new ItemEntity(h.getLevel(), well.getX() + 0.3 + 0.4 * i, well.getY() + 0.6, well.getZ() + 0.5, new ItemStack(t.item(), t.count()));
-            e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-            e.setThrower(both.get(i));
-            h.getLevel().addFreshEntity(e);
-        }
-        h.succeedWhen(() -> {
+        h.startSequence().thenWaitUntil(() -> sameDay(h, f)).thenExecute(() -> {
+            var t = today(h, f, h.getLevel().getGameTime());
+            for (int i = 0; i < 2; i++) {
+                var e = new ItemEntity(h.getLevel(), well.getX() + 0.3 + 0.4 * i, well.getY() + 0.6, well.getZ() + 0.5, new ItemStack(t.item(), t.count()));
+                e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                e.setThrower(both.get(i));
+                h.getLevel().addFreshEntity(e);
+            }
+        }).thenWaitUntil(() -> {
             for (var p : both) {
                 h.assertTrue(f.heart().askAnswered(p.getUUID()), "one of them is not answered");
                 h.assertTrue(FirstConfig.askRewardLoot() == null || rewards(h).stream().anyMatch(e -> p.getUUID().equals(e.getTarget())), "nothing rose for one of them");
             }
-            rewards(h).forEach(ItemEntity::discard);
-        });
+        }).thenExecute(() -> rewards(h).forEach(ItemEntity::discard)).thenSucceed();
     }
 }
