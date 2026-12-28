@@ -46,7 +46,10 @@ public final class FirstWell {
         int hold = io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringHoldTicks();
         var data = item.getPersistentData();
         long now = level.getGameTime();
-        if (hold <= 0 || isAnswered(item) || !(item.getOwner() instanceof net.minecraft.world.entity.player.Player) || !exchanged(level, pos, item)) {
+        boolean exchanged = !isAnswered(item) && item.getOwner() instanceof net.minecraft.world.entity.player.Player && exchanged(level, pos, item);
+        // It stays its thrower's: two who give the same at once would find it made one stack, counted for one of them.
+        if (exchanged) keepFor(item, item.getOwner());
+        if (hold <= 0 || !exchanged) {
             offer(level, pos, item);
             return;
         }
@@ -201,7 +204,7 @@ public final class FirstWell {
                 if (heart != null) heart.pleased(item.getOwner(), level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringRegard());
                 take(level, pos, item, stack);
                 ItemStack gift = gift(r);
-                giveOut(level, centre, gift);
+                giveOut(level, centre, gift, item.getOwner());
                 io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.shine(level, pos);
                 level.sendParticles(ParticleTypes.SCULK_SOUL, centre.x, centre.y + 0.3, centre.z, 10, 0.3, 0.2, 0.3, 0.02);
                 level.playSound(null, pos, gift.isEmpty() ? ModSounds.WELL_STIR.get() : ModSounds.WELL_ANSWER.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -244,14 +247,20 @@ public final class FirstWell {
         }
     }
 
-    /** The well's answer rises out of it (nothing for an empty stack), never to be offered again. */
-    static void giveOut(ServerLevel level, Vec3 centre, ItemStack gift) {
+    /** The well's answer rises out of it (nothing for an empty stack), never to be offered again, for {@code giver} alone to pick up. */
+    static void giveOut(ServerLevel level, Vec3 centre, ItemStack gift, @javax.annotation.Nullable net.minecraft.world.entity.Entity giver) {
         if (gift.isEmpty()) return;
         ItemEntity out = new ItemEntity(level, centre.x, centre.y + 0.4, centre.z, gift);
         answered(out);
+        keepFor(out, giver);
         out.setDeltaMovement((level.random.nextDouble() - 0.5) * 0.1, 0.35, (level.random.nextDouble() - 0.5) * 0.1);
         out.hasImpulse = true;
         level.addFreshEntity(out);
+    }
+
+    /** Only {@code giver} can pick it up; what a machine gave stays anybody's. */
+    private static void keepFor(ItemEntity item, @javax.annotation.Nullable net.minecraft.world.entity.Entity giver) {
+        if (giver instanceof net.minecraft.world.entity.player.Player && !(giver instanceof net.neoforged.neoforge.common.util.FakePlayer)) item.setTarget(giver.getUUID());
     }
 
     public static void answered(ItemEntity item) {

@@ -286,8 +286,9 @@ final class PartyMeetings {
 
     // ---------------------------------------------------------------- the First
 
-    static void first() {
-        BlockPos well = on(() -> {
+    /** The Heart of the well nearest the middle of the End. */
+    static BlockPos well() {
+        return on(() -> {
             var holder = end.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.<Structure>create(Registries.STRUCTURE, io.github.rowena151.endoverhaul.EndOverhaul.id("first_well")));
             var hits = io.github.rowena151.endoverhaul.command.LocateStructures.nearest(end, holder, new BlockPos(0, 64, 0), 1, 24000);
             if (hits.isEmpty()) throw new IllegalStateException("no well near");
@@ -296,6 +297,10 @@ final class PartyMeetings {
                 if (end.getBlockState(q).is(ModFirst.WELL_HEART.get())) return q.immutable();
             throw new IllegalStateException("no well heart at " + h);
         });
+    }
+
+    static void first() {
+        BlockPos well = well();
         WellHeartBlockEntity heart = on(() -> (WellHeartBlockEntity) end.getBlockEntity(well));
         for (int i = 0; i < 3; i++) at(NAMES.get(i), end, spot(end, well, 6, i));
         until("the Wellkeeper is by its well", 90, () -> WellAskOffer.keeper(end, heart) != null, () -> heart.first(end).size() + " of the First, keeper " + heart.keeper());

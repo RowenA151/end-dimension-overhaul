@@ -51,6 +51,7 @@ final class PartyScenes {
             case "gates" -> PartyMeetings.gates();
             case "home" -> PartyHome.home();
             case "guests" -> PartyHome.guests();
+            case "wells" -> PartyWells.wells();
             default -> throw new IllegalArgumentException("no such scene: " + scene);
         }
         command("kill @e[type=item]");
