@@ -121,6 +121,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue CITY_DECAY_DAYS;
     private static final ModConfigSpec.BooleanValue CITY_ALTARS, CITY_TOP_VAULT;
     private static final ModConfigSpec.IntValue CITY_RUNTIME_INTERVAL, CITY_RUNTIME_CHUNKS, CITY_RUNTIME_RADIUS;
+    private static final ModConfigSpec.DoubleValue CITY_GUARD_SHARE;
+    private static final ModConfigSpec.IntValue CITY_GUARD_SPARE, CITY_GUARD_SPARE_MANY, CITY_GUARD_MANY;
     private static final ModConfigSpec.DoubleValue CITY_RUBBLE, CITY_TEAR_POOLS, CITY_GUARD_RADIUS;
 
     /** The First's wells (1.0.0): sites, cairns and totems, crops, rites, hunting. */
@@ -251,8 +253,8 @@ public final class EndOverhaulConfig {
     /** The Custodian (docs/19): a First its End City set rigid, keeping the top vault. */
     private static final ModConfigSpec.BooleanValue CUSTODIAN_ON;
     private static final ModConfigSpec.IntValue CUSTODIAN_WATCH_RANGE, CUSTODIAN_ATTACK_COOLDOWN, CUSTODIAN_WINDUP, CUSTODIAN_OPEN, CUSTODIAN_BLINK_COOLDOWN,
-            CUSTODIAN_HOME_RADIUS, CUSTODIAN_HOME_BELOW, CUSTODIAN_HOME_ABOVE, CUSTODIAN_TOWER_DEPTH, CUSTODIAN_LEASH, CUSTODIAN_XP, CUSTODIAN_CHECK,
-            CUSTODIAN_REACH_CHECK, CUSTODIAN_TEND, CUSTODIAN_MAX_FIGHTERS, CUSTODIAN_SWING;
+            CUSTODIAN_HOME_RADIUS, CUSTODIAN_HOME_ABOVE, CUSTODIAN_TOWER_DEPTH, CUSTODIAN_LEASH, CUSTODIAN_XP, CUSTODIAN_CHECK,
+            CUSTODIAN_HEAL_AFTER, CUSTODIAN_WAKE, CUSTODIAN_PLATES, CUSTODIAN_TEND, CUSTODIAN_MAX_FIGHTERS, CUSTODIAN_SWING;
     private static final ModConfigSpec.DoubleValue CUSTODIAN_TEND_VOLUME;
     private static final ModConfigSpec.BooleanValue CUSTODIAN_ANY_WATCHER;
     private static final ModConfigSpec.DoubleValue CUSTODIAN_PER_FIGHTER;
@@ -1008,7 +1010,12 @@ public final class EndOverhaulConfig {
         CITY_SHIP_LIFTS = b.comment("Chance the bridge an End Ship lies off, in a Domain City, ends in a gravity lift that carries you out to the ship.").defineInRange("shipLifts", 0.6, 0.0, 1.0);
         CITY_TOP_VAULT = b.comment("A Domain City's fat tower keeps its top vault in its top room: the best table and a guaranteed Void Enchantment, chained while its guards live.").define("topVault", true);
         CITY_ELYTRA_SPREAD = b.comment("How far the durability left varies either way, as a share of the average.").defineInRange("elytraSpread", 0.5, 0.0, 1.0);
-        CITY_GUARD_RADIUS = b.comment("A Domain City's Guarded Vault stays chained while a shulker lives this close to it (shellless ones count).").defineInRange("vaultGuardRadius", 12.0, 2.0, 48.0);
+        CITY_GUARD_RADIUS = b.comment("A Domain City's Guarded Vault stays chained while the shulkers that began this close to it live (shellless ones count).").defineInRange("vaultGuardRadius", 12.0, 2.0, 48.0);
+        CITY_GUARD_SHARE = b.comment("Its chains fall once this share of the guards it began with are gone (1: all of them, unless the next settings spare some).",
+                "Shulkers that drift in later don't count.").defineInRange("vaultGuardShare", 0.8, 0.0, 1.0);
+        CITY_GUARD_SPARE = b.comment("They also fall once no more than this many are left, if at least one is gone.").defineInRange("vaultGuardsSpared", 1, 0, 64);
+        CITY_GUARD_SPARE_MANY = b.comment("The same for a vault that began with vaultGuardsMany guards or more.").defineInRange("vaultGuardsSparedOfMany", 2, 0, 64);
+        CITY_GUARD_MANY = b.comment("From how many guards on that applies.").defineInRange("vaultGuardsMany", 6, 1, 256);
         CITY_RUBBLE = b.comment("Chance each open spot on a Decaying City floor holds Fragment Rubble, which breaks into the city's leftovers.").defineInRange("rubble", 0.01, 0.0, 1.0);
         CITY_RUNTIME_INTERVAL = b.comment("Ticks between checks for standing Domain Cities whose domain has been dead decayDays, near players (0 turns runtime decay off).").defineInRange("runtimeInterval", 200, 0, 72000);
         CITY_RUNTIME_CHUNKS = b.comment("Chunks of such a city decayed per check.").defineInRange("runtimeChunks", 2, 1, 64);
@@ -1418,7 +1425,7 @@ public final class EndOverhaulConfig {
         CUSTODIAN_SPEED = b.comment("Its walking speed (movement speed attribute) when nobody is watching it.").defineInRange("speed", 0.28, 0.0, 2.0);
         CUSTODIAN_WATCHED_SPEED = b.comment("Its speed while watched, as a share of its walking speed: the slow walk.").defineInRange("watchedSpeed", 0.35, 0.0, 1.0);
         CUSTODIAN_WATCH_RANGE = b.comment("Blocks within which a player's crosshair on it (with a clear line) counts as watching it.").defineInRange("watchRange", 32, 1, 128);
-        CUSTODIAN_SHUT_DAMAGE = b.comment("Share of damage it takes while its plates are shut (watched, Pinned, or healing); open after a blink it takes it all.").defineInRange("shutDamage", 0.3, 0.0, 1.0);
+        CUSTODIAN_SHUT_DAMAGE = b.comment("Share of damage it takes while its plates are shut (watched, Pinned, or waking); open after a blink it takes it all.").defineInRange("shutDamage", 0.3, 0.0, 1.0);
         CUSTODIAN_DAMAGE = b.comment("Damage of a hit from its slab arm.").defineInRange("attackDamage", 11.0, 0.0, 200.0);
         CUSTODIAN_KNOCKBACK = b.comment("How far its slab throws you back (its attack knockback attribute, capped at 5).").defineInRange("knockback", 1.4, 0.0, 5.0);
         CUSTODIAN_SWING = b.comment("Ticks its slab is raised before the blow lands, on whoever is still in reach.").defineInRange("swingWindup", 16, 0, 100);
@@ -1428,20 +1435,21 @@ public final class EndOverhaulConfig {
         CUSTODIAN_OPEN = b.comment("Ticks its plates stand open after it lands from a blink (it takes full damage), before they shut and it swings.").defineInRange("openTicks", 30, 1, 400);
         CUSTODIAN_BLINK_COOLDOWN = b.comment("Fewest ticks between two blinks.").defineInRange("blinkCooldownTicks", 60, 0, 1200);
         CUSTODIAN_BLINK_MIN = b.comment("It blinks only to a target at least this many blocks away; nearer, it walks.").defineInRange("blinkMinDistance", 3.5, 0.0, 32.0);
-        CUSTODIAN_HOME_RADIUS = b.comment("Blocks round the top vault, across, that are its floors.").defineInRange("homeRadius", 11, 2, 64);
-        CUSTODIAN_HOME_BELOW = b.comment("Blocks below the top vault that are still its floors (the tower's upper floors).").defineInRange("homeBelow", 14, 0, 128);
-        CUSTODIAN_HOME_ABOVE = b.comment("Blocks above the top vault that are still its floors.").defineInRange("homeAbove", 8, 0, 64);
-        CUSTODIAN_TOWER_DEPTH = b.comment("Blocks below the top vault that are its tower: opening anything there angers it.").defineInRange("towerDepth", 48, 0, 256);
-        CUSTODIAN_LEASH = b.comment("Blocks past its floors it follows anyone before it lets them go and goes back (it never leaves the city).").defineInRange("leashMargin", 4, 0, 64);
-        CUSTODIAN_HEAL = b.comment("Health a second it heals while whoever hurts it is off its floors or out of its reach (its plates stay shut).").defineInRange("healPerSecond", 4.0, 0.0, 100.0);
-        CUSTODIAN_REACH_CHECK = b.comment("Ticks between its checks that it can still reach whoever is hurting it.").defineInRange("reachCheckTicks", 20, 1, 400);
+        CUSTODIAN_HOME_RADIUS = b.comment("Farthest its room is taken to reach from the top vault, across: its room is what can be walked to from the vault without going through a wall or a door.").defineInRange("homeRadius", 11, 2, 64);
+        CUSTODIAN_HOME_ABOVE = b.comment("Farthest its room is taken to reach above the top vault (less where a ceiling is in the way).").defineInRange("homeAbove", 8, 0, 64);
+        CUSTODIAN_TOWER_DEPTH = b.comment("Blocks below its room that it follows one down who struck it from there.").defineInRange("towerDepth", 48, 0, 256);
+        CUSTODIAN_LEASH = b.comment("Blocks past its room it follows anyone before it lets them go and goes back.").defineInRange("leashMargin", 4, 0, 64);
+        CUSTODIAN_HEAL = b.comment("Health a second it mends once it has been left alone.").defineInRange("healPerSecond", 4.0, 0.0, 100.0);
+        CUSTODIAN_HEAL_AFTER = b.comment("Ticks nobody may have struck it, faced it or stood in its room before it mends, and stands as if asleep again. In a fight it never heals.").defineInRange("healAfterTicks", 200, 0, 72000);
+        CUSTODIAN_WAKE = b.comment("Ticks it takes to wake, for all to see, before it does anything to whoever came into its room, struck it or tried its vault.").defineInRange("wakeTicks", 32, 0, 200);
+        CUSTODIAN_PLATES = b.comment("Ticks the plates that fell off it lie about (0: none are left).").defineInRange("plateTicks", 1200, 0, 72000);
         CUSTODIAN_CHECK = b.comment("Ticks between its slower checks: Endermen on its floor, and how far its city's decay has come.").defineInRange("checkTicks", 20, 1, 1200);
         CUSTODIAN_TEND = b.comment("Ticks between its stops on its round (the top vault, a window, fallen purpur put back).").defineInRange("roundTicks", 240, 20, 12000);
         CUSTODIAN_TEND_VOLUME = b.comment("How loud it is as it presses a piece back into a wall: heard 16 blocks off at 1, 32 at 2 (0: silent).").defineInRange("tendVolume", 2.0, 0.0, 8.0);
         CUSTODIAN_XP = b.comment("XP it drops. It drops nothing else.").defineInRange("xp", 40, 0, 10000);
         CUSTODIAN_ANY_WATCHER = b.comment("Whether any player's crosshair keeps its plates shut (the old rule: in a group it almost never opens). Off: only the player it",
                 "is after holds it shut by watching, so one player can bait a blink while another strikes its open plates.").define("anyWatcherShuts", false);
-        CUSTODIAN_PER_FIGHTER = b.comment("Co-op: its health is multiplied by 1 + this x (players - 1), counting the players on its floors when it turns on someone",
+        CUSTODIAN_PER_FIGHTER = b.comment("Co-op: its health is multiplied by 1 + this x (players - 1), counting the players in its room when it turns on someone",
                 "and anyone who hurts it later (it keeps its share of health; the count resets only once it is whole again with nobody to keep). 0: no scaling.")
                 .defineInRange("healthPerFighter", 0.5, 0.0, 4.0);
         CUSTODIAN_MAX_FIGHTERS = b.comment("Most players its co-op health counts.").defineInRange("maxFighters", 4, 1, 32);
@@ -3089,12 +3097,13 @@ public final class EndOverhaulConfig {
     public static int custodianBlinkCooldown() { return safe(CUSTODIAN_BLINK_COOLDOWN, 60); }
     public static double custodianBlinkMinDistance() { return safeD(CUSTODIAN_BLINK_MIN, 3.5); }
     public static int custodianHomeRadius() { return safe(CUSTODIAN_HOME_RADIUS, 11); }
-    public static int custodianHomeBelow() { return safe(CUSTODIAN_HOME_BELOW, 14); }
     public static int custodianHomeAbove() { return safe(CUSTODIAN_HOME_ABOVE, 8); }
     public static int custodianTowerDepth() { return safe(CUSTODIAN_TOWER_DEPTH, 48); }
     public static int custodianLeashMargin() { return safe(CUSTODIAN_LEASH, 4); }
     public static double custodianHealPerSecond() { return safeD(CUSTODIAN_HEAL, 4.0); }
-    public static int custodianReachCheckTicks() { return safe(CUSTODIAN_REACH_CHECK, 20); }
+    public static int custodianHealAfterTicks() { return safe(CUSTODIAN_HEAL_AFTER, 200); }
+    public static int custodianWakeTicks() { return safe(CUSTODIAN_WAKE, 32); }
+    public static int custodianPlateTicks() { return safe(CUSTODIAN_PLATES, 1200); }
     public static int custodianCheckTicks() { return safe(CUSTODIAN_CHECK, 20); }
     public static double custodianTendVolume() { return safeD(CUSTODIAN_TEND_VOLUME, 2.0); }
     public static int custodianRoundTicks() { return safe(CUSTODIAN_TEND, 240); }
@@ -3271,6 +3280,10 @@ public final class EndOverhaulConfig {
     public static int latticeHoldTicks() { return (int) Math.round(20 * safeD(LATTICE_HOLD, 2.0)); }
     public static double cityElytraSpread() { return safeD(CITY_ELYTRA_SPREAD, 0.5); }
     public static double cityRubble() { return safeD(CITY_RUBBLE, 0.01); }
+    /** When a Guarded Vault's chains fall. */
+    public static io.github.rowena151.endoverhaul.block.VaultGuards vaultGuards() {
+        return new io.github.rowena151.endoverhaul.block.VaultGuards(safeD(CITY_GUARD_SHARE, 0.8), safe(CITY_GUARD_SPARE, 1), safe(CITY_GUARD_SPARE_MANY, 2), safe(CITY_GUARD_MANY, 6));
+    }
     public static double vaultGuardRadius() { return safeD(CITY_GUARD_RADIUS, 12.0); }
     public static int cityRuntimeInterval() { return safe(CITY_RUNTIME_INTERVAL, 200); }
     public static int cityRuntimeChunks() { return safe(CITY_RUNTIME_CHUNKS, 2); }

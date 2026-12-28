@@ -1174,8 +1174,29 @@ def _(R, v):
 
 @sound("custodian.death", -12, 1, "Custodian crumbles")
 def _(R, v):
-    boulders = mix(*[(hit("rocks", i * 3, 0.5, k), t, g) for i, (k, t, g) in enumerate([(0.42, 0.7, 0.8), (0.36, 1.05, 1), (0.4, 1.6, 0.9), (0.5, 1.95, 0.6), (0.55, 2.5, 0.4)])])
-    return space(R, mix((rec("cow_b", 0.2, 1.1, [(0, 0.5), (1, 0.3)], fade=(0.05, 1.5)), 0, 0.8), (boulders, 0, 1.2), (rec("debris", 0.5, 2.4, 0.8, fade=(0.1, 1.5)), 0.6, 0.6), (rec("rocks", 0.3, 2.5, 0.8, fade=(0.1, 1.2)), 0.7, 0.6)), 1.4, 0.27, 2000)
+    # 4.5 s: a groan let go as its plates begin to drop (they sound by themselves), on its knees at 2.5, apart at 3.6 to 4.4
+    knees = mix((hit("rocks", 3, 0.5, 0.42), 0, 1), (unit(thump(R, 48, 0.35)), 0, 0.9), (rec("rock_scrape", 0.1, 0.6, 0.5, fade=(0.02, 0.4)), 0.05, 0.4))
+    apart = mix(*[(hit("rocks", i * 3, 0.5, k), t, g) for i, (k, t, g) in enumerate([(0.5, 0, 0.7), (0.42, 0.25, 0.9), (0.36, 0.55, 1), (0.42, 0.8, 0.7)])])
+    light = rec("sing_glass", 0.3, 2.6, [(0, 0.45), (0.8, 0.6), (1, 0.4)], fade=(0.9, 0.6))
+    return space(R, mix((rec("cow_b", 0.2, 1.1, [(0, 0.5), (1, 0.3)], fade=(0.05, 1.5)), 0, 0.8), (light, 0.5, 0.3), (knees, 2.45, 1), (apart, 3.6, 1.2),
+                        (rec("debris", 0.5, 1.6, 0.8, fade=(0.1, 1.0)), 3.6, 0.6), (rec("rocks", 0.3, 1.4, 0.8, fade=(0.1, 0.9)), 4.0, 0.6)), 1.4, 0.27, 2000)
+
+
+@sound("custodian.wake", -15, 2, "Custodian wakes")
+def _(R, v):
+    # 1.6 s: something draws breath under the stone, its joints crack loose at 0.45, 0.8 and 1.1, and it is up at 1.35
+    p = [1, 0.94][v]
+    breath = rec("long_breath", 0.4 + 0.8 * v, 1.0, 0.55 * p, back=True, fade=(0.5, 0.15))
+    cracks = mix(*[(rec("ice_b", [2.45, 0.0, 1.25][i], 0.4, (0.62 + 0.06 * i) * p), t, 0.6 + 0.15 * i) for i, t in enumerate((0.45, 0.8, 1.1))])
+    up = mix((hit("rocks", 4 * v + 1, 0.4, 0.45 * p), 0, 1), (unit(thump(R, 46, 0.35)), 0, 0.8), (hits(R, "pebbles", 7, 0.06, 0.12, 0.8), 0.05, 0.5))
+    return space(R, mix((breath, 0, 0.7), (rec("sing_glass", 0.4, 1.2, [(0, 0.4 * p), (1, 0.7 * p)], fade=(0.7, 0.1)), 0.15, 0.3), (cracks, 0, 0.9), (rec("rock_scrape", 0.1 + 0.4 * v, 0.8, 0.5 * p, fade=(0.2, 0.2)), 0.5, 0.6), (up, 1.35, 1.1)), 0.9, 0.25, 2100)
+
+
+@sound("custodian.plate", -20, 4, "Plate falls")
+def _(R, v):
+    # lands at 0 s: a slab of purpur on stone, rocking once
+    p = [1, 0.92, 1.08, 1.15][v]
+    return space(R, mix((rec(["ceramic_a", "ceramic_c", "ceramic_d", "ceramic_e"][v], 0.0, 0.5, 0.55 * p, fade=(0.001, 0.3)), 0, 0.8), (hit("rocks", 3 * v, 0.35, 0.6 * p), 0, 1), (hit("rocks", 3 * v + 1, 0.25, 0.85 * p), 0.17, 0.45), (hits(R, "pebbles", 4, 0.05, 0.1, 0.9), 0.2, 0.3)), 0.5, 0.2, 2600)
 
 
 @sound("custodian.loosen", -21, 3, "Custodian comes loose")
@@ -2631,6 +2652,27 @@ def _(R, v):  # joints, a grunt, and both baskets touching the ground at 0.5 s
 def _(R, v):
     p = [1, 0.93, 1.06][v]
     return space(R, mix((rec("slow_growl", 0.1 + 0.3 * v, 0.5, [(0, 0.62 * p), (1, 0.45 * p)], fade=(0.05, 0.4)), 0, 1), (rec("creak_b", 0.1 + 0.2 * v, 0.5, 0.6 * p), 0.06, 0.4), (rec("rock_scrape", 0.1 + 0.2 * v, 0.5, 0.5, fade=(0.06, 0.2)), 0.1, 0.4)), 0.6, 0.22, 1800)
+
+
+@sound("yoked.windup", -18, 3, "Yoked heaves its load back")
+def _(R, v):  # 1.1 s: the irons go taut, the baskets groan on their yoke, and a low that climbs
+    p = [1, 0.94, 1.06][v]
+    low = rec(["cow_b", "cow_a", "cow_b"][v], 0.1, 0.9, [(0, 0.42 * p), (1, 0.66 * p)], fade=(0.2, 0.08))
+    return space(R, mix((rec("chain_up", 0.02, 0.5, 0.7 * p), 0, 0.7), (rec("creak_a", 0.2 + 0.4 * v, 0.9, [(0, 0.55 * p), (1, 0.75 * p)], fade=(0.1, 0.15)), 0.1, 0.8), (low, 0.15, 0.9), (rec("chain_drop", 0, 0.4, 0.75 * p), 0.7, 0.4)), 0.6, 0.22, 2000)
+
+
+@sound("yoked.swing", -13, 3, "Yoked swings its load")
+def _(R, v):  # lands 0.2 s in: a basket of purpur as heavy as a man
+    p = [1, 0.94, 1.06][v]
+    blow = mix((unit(thump(R, 55 * p, 0.35)), 0, 1), (rec("rocks", 0.05 + 0.3 * v, 0.5, 0.75 * p, fade=(0.002, 0.3)), 0, 0.8), (rec("bamboo_chimes", 2.0, 0.5, 0.55 * p, fade=(0.002, 0.25)), 0.01, 0.4), (rec("chain_down", 0, 0.6, 0.75 * p), 0.02, 0.6))
+    return space(R, mix((rec("low_woosh", 0.03, 0.45, 0.8 * p, fade=(0.08, 0.05)), 0, 0.9), (rec("angry_growl", 0.1 + 0.2 * v, 0.35, 0.5 * p), 0, 0.4), (blow, 0.2, 1)), 0.7, 0.23, 2200)
+
+
+@sound("yoked.stamp", -12, 3, "Yoked stamps")
+def _(R, v):  # lands 0.2 s in: both hands and all it carries
+    p = [1, 0.94, 1.06][v]
+    blow = mix((unit(thump(R, 38 * p, 0.5)), 0, 1.1), (rec("stones_a", 0.02, 0.8, 0.6 * p), 0, 0.7), (rec("debris", 0.05, 0.8, 0.75 * p, fade=(0.002, 0.5)), 0.02, 0.5), (rec("chain_down", 0, 0.7, 0.65 * p), 0.02, 0.6))
+    return space(R, mix((rec("low_woosh", 0.05, 0.35, 0.65 * p, fade=(0.08, 0.05)), 0, 0.6), (blow, 0.2, 1)), 0.9, 0.26, 2000)
 
 
 @sound("yoked.blink", -19, 3, "Yoked blinks")

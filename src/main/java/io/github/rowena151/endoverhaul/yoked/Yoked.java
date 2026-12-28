@@ -4,7 +4,13 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.anim.GaitController;
 import io.github.rowena151.endoverhaul.city.CityKin;
+import io.github.rowena151.endoverhaul.combat.Effort;
+import io.github.rowena151.endoverhaul.combat.Swing;
+import io.github.rowena151.endoverhaul.combat.SwingGoal;
+import io.github.rowena151.endoverhaul.combat.WindUp;
+import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.config.YokedConfig;
+import io.github.rowena151.endoverhaul.fx.Stir;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
@@ -47,6 +53,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
@@ -59,7 +66,10 @@ import software.bernie.geckolib.animation.RawAnimation;
  * <p>
  * Break them with a pickaxe and it lets the dragons' load slide off its back and carries yours. Give it what you hold; ask
  * for a stack back. It goes where you go and picks up what you drop of the kinds it already has. Tell it to kneel
- * beside a chest and it puts everything away. It never fights: struck, it draws itself in under its load.
+ * beside a chest and it puts everything away.
+ * <p>
+ * Struck while it is in its irons, it swings its load at whoever did it, or stamps and throws them back, as far as its
+ * chain lets it. Badly hurt it draws itself in under its load instead. One that is free never fights, whoever strikes it.
  */
 public class Yoked extends CityKin {
     public static final String MODEL = "yoked";
@@ -80,14 +90,19 @@ public class Yoked extends CityKin {
     /** Blocks a second its clips' feet are planted at (yoked_anims.py prints them), and the speed from which it trots. */
     private static final double WALK_SPEED = 0.668, TROT_SPEED = 3.603, TROTS_FROM = 1.6;
     /** Paces, times its movement speed: hauling, beside someone walking, and catching up. */
-    private static final double HAULING = 0.36, STEADY = 0.9, HURRY = 1.15;
+    private static final double HAULING = 0.36, ANGRY = 0.5, STEADY = 0.9, HURRY = 1.15;
     /** Ticks of the {@code freed} clip, and when in it the irons and the load lie on the ground. */
     private static final int FREED_TICKS = 120, IRONS_DOWN = 35, LOAD_DOWN = 51, DEATH_TICKS = 52;
     /** Ticks between two strokes at its irons that count. */
     private static final int STRIKE_GAP = 8;
+    private static final String STAMP = "stamp";
+    /** Blocks past its chain at which its load still finds someone. */
+    private static final double CHAIN_GIVES = 2.5;
 
     private final SimpleContainer pack = new SimpleContainer(YokedConfig.packSlots());
     private int struck, strikeWait, hunkerLeft;
+    /** Ticks for which it is still angry with its target. */
+    private int angerLeft;
 
     public Yoked(EntityType<? extends Yoked> type, Level level) {
         super(type, level);
@@ -96,12 +111,14 @@ public class Yoked extends CityKin {
         if (!level.isClientSide) {
             getAttribute(Attributes.MAX_HEALTH).setBaseValue(YokedConfig.health());
             getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(YokedConfig.movementSpeed());
+            getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(YokedConfig.attackDamage());
+            getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(YokedConfig.attackKnockback());
             setHealth(getMaxHealth());
         }
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 60.0).add(Attributes.MOVEMENT_SPEED, 0.35).add(Attributes.FOLLOW_RANGE, 40.0)
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 60.0).add(Attributes.MOVEMENT_SPEED, 0.35).add(Attributes.FOLLOW_RANGE, 40.0).add(Attributes.ATTACK_DAMAGE, 8.0).add(Attributes.ATTACK_KNOCKBACK, 1.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0).add(Attributes.STEP_HEIGHT, 1.1);
     }
 
@@ -120,6 +137,7 @@ public class Yoked extends CityKin {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new StandGoal(() -> openedLeft > 0, false));
         goalSelector.addGoal(2, new StandGoal(this::isHunkered, false));
+        goalSelector.addGoal(3, new AnswerGoal());
         goalSelector.addGoal(3, new StandGoal(this::isKneeling, true));
         goalSelector.addGoal(4, new StandGoal(() -> company().holding(), false));
         goalSelector.addGoal(5, new FollowGoal());
@@ -148,7 +166,7 @@ public class Yoked extends CityKin {
 
     @Override
     public boolean calm() {
-        return !isHunkered() && openedLeft <= 0 && !leftBehind();
+        return getTarget() == null && !isHunkered() && openedLeft <= 0 && !leftBehind();
     }
 
     @Override
@@ -182,6 +200,7 @@ public class Yoked extends CityKin {
     protected void onOpened() {
         hunkerLeft = 0;
         entityData.set(HUNKERED, false);
+        setTarget(null); // whatever was between you is over
         playAction("freed");
         playSound(ModSounds.YOKED_FREED.get(), 1.8F, 1.0F);
     }
@@ -292,6 +311,8 @@ public class Yoked extends CityKin {
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
         if (strikeWait > 0) strikeWait--;
         if (hunkerLeft > 0 && --hunkerLeft == 0) entityData.set(HUNKERED, false);
+        LivingEntity foe = getTarget();
+        if (foe != null && (--angerLeft <= 0 || isHunkered() || !foe.isAlive() || foe.isRemoved() || foe.level() != sl || !canAttack(foe))) setTarget(null);
         if (openedLeft > 0) {
             if (openedLeft == FREED_TICKS - IRONS_DOWN) entityData.set(IRONS, false);
             if (openedLeft == FREED_TICKS - LOAD_DOWN) dropLoad(sl);
@@ -434,8 +455,11 @@ public class Yoked extends CityKin {
         boolean covered = isHunkered() && !source.is(DamageTypeTags.BYPASSES_ARMOR);
         boolean hit = super.hurt(source, covered ? amount * (float) YokedConfig.hunkerDamage() : amount);
         if (hit && isAlive() && !level().isClientSide && openedLeft <= 0) {
-            boolean draws = YokedConfig.hunkerTicks() > 0 && source.getEntity() instanceof LivingEntity;
-            playAction(draws || isHunkered() ? "hunker_hurt" : isOpen() ? "free_hurt" : "hurt");
+            boolean draws = YokedConfig.hunkerTicks() > 0 && source.getEntity() instanceof LivingEntity && (isOpen() || isHunkered() || getHealth() < YokedConfig.hunkerBelow() * getMaxHealth());
+            if (draws || isHunkered()) playAction("hunker_hurt");
+            else if (!WindUp.of(this)) playAction(isOpen() ? "free_hurt" : "hurt");
+            if (draws) setTarget(null);
+            else if (source.getEntity() instanceof LivingEntity a) anger(a);
             if (draws) {
                 if (!isHunkered()) playSound(ModSounds.YOKED_HUNKER.get(), 1.2F, getVoicePitch());
                 hunkerLeft = YokedConfig.hunkerTicks();
@@ -443,6 +467,74 @@ public class Yoked extends CityKin {
             }
         }
         return hit;
+    }
+
+    /** It is in irons and has been struck: {@code a} had better keep out of reach of its chain. */
+    private void anger(LivingEntity a) {
+        if (YokedConfig.angerTicks() <= 0 || !canAttack(a)) return;
+        if (getTarget() == null || a instanceof Player && !(getTarget() instanceof Player)) setTarget(a); // you before any creature
+        if (getTarget() == a) angerLeft = YokedConfig.angerTicks();
+    }
+
+    /** Free, it means nobody any harm, least of all whoever freed it; nor does it turn on others the dragons keep. */
+    @Override
+    public boolean canAttack(LivingEntity a) {
+        return !isOpen() && !(a instanceof CityKin) && !isFriend(a) && super.canAttack(a);
+    }
+
+    private boolean isFriend(LivingEntity a) {
+        return a.getUUID().equals(friend);
+    }
+
+    @Override
+    public void setTarget(@Nullable LivingEntity a) {
+        if (a == null || canAttack(a)) super.setTarget(a);
+    }
+
+    /** Angry it pulls its chain taut, and no more: its load reaches further than it does. */
+    @Override
+    public boolean isWithinRestriction(BlockPos at) {
+        if (getTarget() == null || !hasRestriction()) return super.isWithinRestriction(at);
+        double r = chainLength() + CHAIN_GIVES;
+        return getRestrictCenter().distSqr(at) < r * r;
+    }
+
+    /** It swings its load at whoever struck it, or stamps, if they are where its chain lets it get at them. */
+    private final class AnswerGoal extends SwingGoal {
+        AnswerGoal() {
+            super(Yoked.this, ANGRY,
+                    Swing.of(MobCombatConfig.YOKED_SWING, "swing_windup", "swing", "swing_miss", 4, ModSounds.YOKED_WINDUP, ModSounds.YOKED_SWING),
+                    Swing.of(MobCombatConfig.YOKED_STAMP, "stamp_windup", STAMP, "stamp_miss", 4, ModSounds.YOKED_HUNKER, ModSounds.YOKED_STAMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity t = getTarget();
+            return t != null && maySwing() && isWithinRestriction(t.blockPosition()) && super.canUse();
+        }
+
+        @Override
+        protected boolean maySwing() {
+            return !isHunkered() && !isOpen();
+        }
+
+        /** Too heavy to dance about: it stands and waits for you. */
+        @Override
+        protected boolean mayProwlTo(Vec3 at) {
+            return false;
+        }
+
+        @Override
+        protected void cameDown(Swing s) {
+            if (!STAMP.equals(s.strikeClip()) || !(level() instanceof ServerLevel sl)) return;
+            Effort.thump(sl, Yoked.this, 70);
+            Stir.shake(sl, position(), 7, 0.5);
+            LivingEntity t = getTarget();
+            double by = YokedConfig.stampThrow();
+            if (by <= 0 || t == null || !canAttack(t) || gap(Yoked.this, t) > s.blow().get().reach()) return;
+            t.knockback(by, getX() - t.getX(), getZ() - t.getZ());
+            t.hurtMarked = true;
+        }
     }
 
     /** Off the edge of the world with its friend's things on its back: it goes to them while it can. */
@@ -470,7 +562,8 @@ public class Yoked extends CityKin {
             return state.setAndContinue(pose);
         }));
         controllers.add(Anims.folkMoods(this, MODEL, Yoked::isHunkered, Yoked::waiting, "glad", "kneel_glad"));
-        controllers.add(Anims.fightActions(this, MODEL, "freed", "stow", "tip", "kneel_stow", "kneel_tip", "hurt", "free_hurt", "hunker_hurt"));
+        controllers.add(Anims.fightActions(this, MODEL, "freed", "stow", "tip", "kneel_stow", "kneel_tip", "hurt", "free_hurt", "hunker_hurt",
+                "swing_windup", "swing", "swing_miss", "stamp_windup", STAMP, "stamp_miss"));
     }
 
     private RawAnimation basePose(boolean moving) {

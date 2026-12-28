@@ -320,7 +320,7 @@ public final class Frays {
             z.provoke(a);
             return false;
         }
-        if (v instanceof Custodian c && !c.onFloors(a.position(), 0)) return false;
+        if (v instanceof Custodian c && !c.inRoom(a.position(), 0)) return false;
         int hurt = v.hurtTime;
         v.hurtTime = Math.max(hurt, 10); // struck, or as good as: it wakes, and one asleep sees no one
         v.setTarget(a);

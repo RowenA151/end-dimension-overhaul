@@ -123,6 +123,7 @@ final class FilmTour {
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
         FilmCity.stops(end, onlys, sink);
+        FilmCityFights.stops(end, onlys, sink);
         FilmVariants.stops(end, onlys, sink);
         FilmGoods.stops(end, onlys, sink);
         FilmPost.stops(end, onlys, sink);
@@ -208,7 +209,7 @@ final class FilmTour {
                     .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).findFirst().orElse(null)));
         }
         sink.add(n + "-hurt", List.of(), 30, () -> actor.hurt(end.damageSources().generic(), 1));
-        sink.add(n + "-death", List.of(), f.type().endsWith("wyrm") ? 100 : 50, () -> actor.hurt(end.damageSources().genericKill(), 1.0E6F));
+        sink.add(n + "-death", List.of(), f.type().endsWith("wyrm") || f.type().endsWith("custodian") ? 110 : 50, () -> actor.hurt(end.damageSources().genericKill(), 1.0E6F));
         sink.add(n + "-cut", List.of("tick rate 20"), 5, () -> {
             EndOverhaul.LOGGER.info("FILM {}: {} ended {} ({})", f.mob(), actor, actor.position(), actor.getRemovalReason());
             cut();

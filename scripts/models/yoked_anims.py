@@ -7,12 +7,14 @@ comes up level with its shoulders, and it goes where its friend goes at a rollin
 
 Base: idle, idle_hitch (it heaves the load up its back), idle_nod (it falls asleep on its feet, and catches itself), walk,
 free_idle, free_scent (nose up into the wind, a long look round), free_walk, trot, kneel (down on its elbows, both baskets
-on the ground), hunker (it draws itself in under its load), death. Actions: freed, stow, tip, hurt.
-Usage: python3 scripts/models/yoked_anims.py   (after yoked.py)
+on the ground), hunker (it draws itself in under its load), death. Actions: freed, stow, tip, hurt; struck in its irons:
+swing_windup, swing, swing_miss (its load swung at you), stamp_windup, stamp, stamp_miss (both forefeet).
+Usage: python3 scripts/models/yoked_anims.py [clip ...]   (after yoked.py; no clip named: all of them)
 """
 import json
 import math
 import os
+import sys
 
 from animlib import ROOT, hand_over, write
 from posekit import TAU, arrive, check_loop, clip, foot_path, leg_ik, loop_noise, merge, pos, rot, scl, settle, sst, window
@@ -335,6 +337,134 @@ def death(t):
     return baskets(p)
 
 
+def lifted(p):
+    """`p` without its legs, for legs() to set anew: poses add up."""
+    for b in [b for b in p if b.startswith(("thigh", "shin", "foot", "upper", "forearm", "hand"))]:
+        p.pop(b)
+    p.get("pelvis", {}).pop("position", None)
+    return p
+
+
+def heave(k, r=0.0):
+    """Its shoulders hauled round `k` of the way to one side, the load swung out behind them, its eyes on whoever it means.
+    Below zero they have gone through to the other side. `r`: how far it has reared under them."""
+    p = head_up({}, 0.45)
+    rot(p, "pelvis", 0, 7 * k, -3 * k)
+    rot(p, "chest", 1.5 - 3 * r, 21 * k, -8 * k)
+    legs(p, 2.6 + 1.0 * abs(k), {"left": (2.2, 0), "right": (-2.4, 0)}, {"left": (1.6, 0), "right": (-1.4, 0)}, 1.6 * k)
+    rot(p, "yoke", 0, 15 * k, -7 * k)
+    rot(p, "neck", 4, -17 * k)
+    rot(p, "head", -6, -20 * k, 5 * k)
+    pos(p, "load", 1.0 * k, 0, 0)
+    return baskets(p)
+
+
+def flung(p, out, on):
+    """Both baskets fly: `out` degrees away from its body, `on` along the way they are swung."""
+    for s, sg in SIDES:
+        rot(p, "basket_" + s, sg * on, 0, sg * out)
+    rot(p, "leash_1", 0.3 * on, 0, 0.6 * out)
+    return p
+
+
+def swing_windup(t):
+    """Slowly round to one side, the baskets dragged after it, until it is wound up like a spring; it holds, straining."""
+    k = arrive(t, 0.05, 0.85, 0.04, 1.4, 4)
+    p = heave(k, k)
+    sh = math.sin(TAU * 7 * t) * sst(0.8, 1.1, t)
+    late = arrive(t, 0.2, 1.0, 0.1, 1.2, 3)
+    flung(p, 12 * late, -20 * late)
+    rot(p, "chest", 0, 0, 0.7 * sh)
+    rot(p, "head", 0, 0, 1.0 * sh)
+    rot(p, "jaw", 10 * sst(0.7, 1.0, t))
+    return p
+
+
+def swing(t):
+    """Round (lands at 0.2 s): shoulders, yoke and a basket of purpur on the end of it all, and the weight carries it on."""
+    k = sst(0.0, 0.24, t) ** 1.2
+    over = settle(t, 0.24, 1.0, 1.3, 3.2)
+    back = sst(0.55, 1.15, t)
+    p = merge(heave(1 - 2 * k), standing(0, 8.0, 1.0), weights=[1 - back, back])
+    fly = window(t, 0.02, 0.17, 0.3, 0.85)
+    flung(p, 12 * (1 - k) + 58 * fly + 8 * over, -20 * (1 - k) + 46 * fly * (1 if t < 0.5 else 0.6) + 14 * over)
+    pos(p, "load", -1.6 * window(t, 0.1, 0.26, 0.4, 0.9), 0.5 * over, 0)
+    rot(p, "load", 0, 0, 6 * window(t, 0.1, 0.26, 0.4, 0.9))
+    rot(p, "jaw", 10 * (1 - sst(0.3, 0.6, t)) + 14 * window(t, 0.0, 0.12, 0.3, 0.6))
+    return p
+
+
+def swing_miss(t, L=2.0):
+    """Nothing there to stop it: its own load drags it round, it staggers wide on its feet and has to gather itself."""
+    out = 1 - sst(1.1, 1.9, t)
+    reel = settle(t, 0.0, 1.0, 0.9, 1.4)
+    p = merge(heave(-1.0 - 0.35 * reel), standing(0, 8.0, 1.0), weights=[out, 1 - out])
+    legs(lifted(p), 1.1 + 4.2 * out * sst(0.0, 0.3, t) + 1.2 * out, {"left": (0.6 + 3 * out, 0), "right": (-0.9 - 3 * out, 0)},
+         {"left": (-0.6 + 4 * out, 0), "right": (1.2 - 5 * out, 0)}, -2.6 * out)
+    flung(p, 26 * reel * out + 6 * out, 24 * reel)
+    rot(p, "neck", 12 * out, 0, 0)
+    rot(p, "head", 8 * out, 9 * math.sin(TAU * 1.6 * (t - 1.1)) * window(t, 1.1, 1.25, 1.6, 1.9))
+    shut(p, window(t, 0.05, 0.2, 0.7, 1.0))
+    return p
+
+
+def rear(k, tuck=1.0):
+    """Up on its hind legs, `k` of the way, load and all; its forefeet hang."""
+    p = head_up({}, 1 - k)
+    rot(p, "pelvis", -19 * k)
+    rot(p, "chest", 1.5 - 10 * k)
+    legs(p, 1.1 + 1.6 * k, {"left": (0.6 + 1.5 * k, 0), "right": (-0.9 + 1.5 * k, 0)},
+         {"left": (-0.6 - 2.5 * k, 13.5 * k * tuck), "right": (1.2 - 3 * k, 11.0 * k * tuck)})
+    rot(p, "neck", 10 * k)
+    rot(p, "head", 12 * k)
+    pos(p, "load", 0, 0, 0.8 * k)
+    return baskets(p)
+
+
+def stamp_windup(t):
+    """It sinks back on its haunches and heaves its front up off the ground, and hangs there."""
+    dip = window(t, 0.0, 0.2, 0.25, 0.5)
+    k = arrive(t, 0.2, 0.75, 0.05, 1.3, 4)
+    p = rear(k)
+    rot(p, "neck", 8 * dip)
+    paw = math.sin(TAU * 1.8 * t) * sst(0.6, 0.8, t)
+    for s, sg in SIDES:
+        rot(p, "forearm_" + s, 5 * sg * paw)
+        rot(p, "basket_" + s, 6 * settle(t, 0.7, 1.0, 1.3, 2))
+    rot(p, "jaw", 14 * sst(0.4, 0.7, t))
+    return p
+
+
+def stamp(t):
+    """Down (lands at 0.2 s) with everything it carries; the whole beast gives at the knees, and then the load lands on it too."""
+    k = 1 - sst(0.02, 0.2, t) ** 1.6
+    j = settle(t, 0.2, 1.0, 1.5, 3.4)
+    p = rear(k)
+    legs(lifted(p), 1.1 + 1.6 * k + 4.0 * window(t, 0.16, 0.27, 0.4, 0.95), {"left": (0.6 + 1.5 * k, 0), "right": (-0.9 + 1.5 * k, 0)},
+         {"left": (-0.6 - 2.5 * k, 13.5 * k), "right": (1.2 - 3 * k, 11.0 * k)})
+    rot(p, "neck", -14 * j)
+    rot(p, "head", -10 * j)
+    rot(p, "jaw", 14 * (1 - sst(0.3, 0.6, t)))
+    pos(p, "load", 0, 2.0 * window(t, 0.12, 0.24, 0.26, 0.38) + 0.6 * j, 0)
+    for s, sg in SIDES:
+        rot(p, "basket_" + s, 16 * j, 0, 12 * sg * abs(j))
+    return p
+
+
+def stamp_miss(t):
+    """It came down on nothing but the ground, and felt it to the hips: it stands, head low, and gets its breath."""
+    k = window(t, 0.0, 0.15, 0.8, 1.45)
+    p = standing(0, 8.0, 1.0)
+    legs(lifted(p), 1.1 + 2.6 * k)
+    b = math.sin(TAU * 1.5 * t)
+    rot(p, "chest", (4 + 1.5 * b) * k)
+    rot(p, "neck", (10 + 2 * b) * k)
+    rot(p, "head", 8 * k, 14 * math.sin(TAU * 2.4 * (t - 0.8)) * window(t, 0.8, 0.95, 1.2, 1.4))
+    rot(p, "jaw", 10 * k)
+    shut(p, window(t, 0.1, 0.25, 0.6, 0.8))
+    return baskets(p, t, 1.5, 1, 6 * k)
+
+
 def main():
     path = os.path.join(ROOT, M + ".animation.json")
     if not os.path.exists(path):
@@ -358,9 +488,16 @@ def main():
     c["tip"] = clip(1.6, tip, loop=False, fps=20)
     c["hurt"] = clip(0.6, hurt, loop=False, fps=40)
     c["death"] = clip(2.6, death, loop="hold", fps=20)
+    c["swing_windup"] = clip(2.0, swing_windup, loop="hold", fps=30)
+    c["swing"] = clip(1.2, swing, loop=False, fps=40)
+    c["swing_miss"] = clip(2.0, swing_miss, loop=False, fps=24)
+    c["stamp_windup"] = clip(1.8, stamp_windup, loop="hold", fps=30)
+    c["stamp"] = clip(1.0, stamp, loop=False, fps=40)
+    c["stamp_miss"] = clip(1.5, stamp_miss, loop=False, fps=24)
     for n, cl in c.items():
         check_loop(n, cl, tol=0.3)
-    write(M, c)
+    only = sys.argv[1:]
+    write(M, {n: cl for n, cl in c.items() if not only or n in only})
     for n, g in (("WALK", WALK), ("TROT", TROT)):
         print(n, "%.3f blocks/s" % (g["step"] / (g["share"] * g["L"]) / 16))
 

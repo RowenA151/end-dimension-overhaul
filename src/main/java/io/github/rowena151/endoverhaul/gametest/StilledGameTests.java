@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.StilledConfig;
 import io.github.rowena151.endoverhaul.domain.DomainRegistry;
 import io.github.rowena151.endoverhaul.domain.DomainState;
 import io.github.rowena151.endoverhaul.registry.ModCities;
@@ -14,7 +15,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.level.block.Blocks;
@@ -105,6 +108,30 @@ public final class StilledGameTests {
         h.runAfterDelay(3, () -> {
             h.assertTrue(s.getTarget() == null, "it still hunts something 60 blocks from its place");
             pig.discard();
+            h.succeed();
+        });
+    }
+
+    /** Struck from the other end of the hall it still comes, quicker than it works, for as long as it is angry and no longer. */
+    @GameTest(template = "empty27", batch = "stilled", timeoutTicks = 600)
+    public static void struckFromAfarItComesUntilItsAngerIsSpent(GameTestHelper h) {
+        for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.PURPUR_BLOCK);
+        Stilled a = stilled(h, new BlockPos(2, 1, 2)), b = stilled(h, new BlockPos(2, 1, 6));
+        double calm = a.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        ServerPlayer you = TestPlayers.survivor(h, new Vec3(24.5, 1, 20.5));
+        you.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        you.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        you.setHealth(1000);
+        double far = a.distanceTo(you);
+        h.assertTrue(far > 25, "too near to tell: " + far);
+        a.hurt(h.getLevel().damageSources().playerAttack(you), 1);
+        h.assertTrue(a.getTarget() == you && b.getTarget() == you, "one struck from " + (int) far + " blocks off, and the one beside it, let it be");
+        h.assertTrue(a.getAttributeValue(Attributes.MOVEMENT_SPEED) > calm, "anger does not make it quicker");
+        double[] near = {far};
+        h.onEachTick(() -> near[0] = Math.min(near[0], a.distanceTo(you)));
+        h.runAfterDelay(StilledConfig.angerTicks() + 20, () -> {
+            h.assertTrue(near[0] < 4, "it never got nearer than " + near[0]);
+            h.assertTrue(a.getTarget() == null && a.getAttributeValue(Attributes.MOVEMENT_SPEED) == calm, "it is still angry");
             h.succeed();
         });
     }

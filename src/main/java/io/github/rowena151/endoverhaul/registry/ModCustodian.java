@@ -23,6 +23,9 @@ public final class ModCustodian {
     // MISC: never spawned naturally; the city places one with its top vault.
     public static final DeferredHolder<EntityType<?>, EntityType<Custodian>> CUSTODIAN = ENTITIES.register("custodian",
             () -> EntityType.Builder.of(Custodian::new, MobCategory.MISC).sized(0.9F, 3.4F).eyeHeight(3.0F).fireImmune().clientTrackingRange(10).build("custodian"));
+    /** A plate that came off one; it has no egg, being no creature. */
+    public static final DeferredHolder<EntityType<?>, EntityType<io.github.rowena151.endoverhaul.custodian.FallenPlate>> FALLEN_PLATE = ENTITIES.register("custodian_plate",
+            () -> EntityType.Builder.of(io.github.rowena151.endoverhaul.custodian.FallenPlate::new, MobCategory.MISC).sized(0.5F, 0.25F).clientTrackingRange(6).noSave().noSummon().fireImmune().build("custodian_plate"));
     public static final DeferredItem<DeferredSpawnEggItem> CUSTODIAN_SPAWN_EGG = ITEMS.register("custodian_spawn_egg",
             () -> new DeferredSpawnEggItem(CUSTODIAN, 0xA97CA9, 0xDEDEA8, new net.minecraft.world.item.Item.Properties()) {
                 @Override

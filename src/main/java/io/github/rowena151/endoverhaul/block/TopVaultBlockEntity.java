@@ -9,7 +9,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
@@ -38,10 +37,7 @@ public class TopVaultBlockEntity extends GuardedVaultBlockEntity {
     /** Living top-vault guards around {@code pos}, or -1 if part of the area's entities are not loaded. */
     public static int topGuards(ServerLevel level, BlockPos pos) {
         AABB area = guardArea(pos);
-        for (int cx = ((int) Math.floor(area.minX)) >> 4; cx <= ((int) Math.floor(area.maxX)) >> 4; cx++)
-            for (int cz = ((int) Math.floor(area.minZ)) >> 4; cz <= ((int) Math.floor(area.maxZ)) >> 4; cz++)
-                if (!level.areEntitiesLoaded(ChunkPos.asLong(cx, cz))) return -1;
-        return level.getEntitiesOfClass(LivingEntity.class, area, TopVaultBlockEntity::isTopGuard).size();
+        return loaded(level, area) ? level.getEntitiesOfClass(LivingEntity.class, area, TopVaultBlockEntity::isTopGuard).size() : -1;
     }
 
     /** The Custodian that keeps this vault; null if it is guarded the old way, by the creatures round it. */
@@ -62,7 +58,18 @@ public class TopVaultBlockEntity extends GuardedVaultBlockEntity {
     @Override
     public int guardCount(ServerLevel level) {
         if (custodian != null) return io.github.rowena151.endoverhaul.custodian.CustodianRecord.get(level.getServer()).slain(custodian) ? 0 : 1;
-        return topGuards(level, worldPosition);
+        return super.guardCount(level);
+    }
+
+    @Override
+    protected boolean keeps(LivingEntity e) {
+        return isTopGuard(e);
+    }
+
+    /** Its Custodian alone holds it, to the death. */
+    @Override
+    protected boolean holds(int left) {
+        return custodian != null ? left != 0 : super.holds(left);
     }
 
     @Override

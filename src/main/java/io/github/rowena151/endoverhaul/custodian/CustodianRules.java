@@ -2,7 +2,7 @@ package io.github.rowena151.endoverhaul.custodian;
 
 /**
  * The Custodian's one rule and its end, as plain maths (docs/19): watched, it is slow and its plates are shut; unwatched,
- * it blinks and lands open; Pinned or in a Pinstone field it never blinks; its floors are a box round the top vault; and
+ * it blinks and lands open; Pinned or in a Pinstone field it never blinks; it keeps one room and mends only when long left alone; and
  * over its city's days of decay its plates fall away until it walks out a Peeled. Pure Java, unit tested.
  */
 public final class CustodianRules {
@@ -41,13 +41,14 @@ public final class CustodianRules {
         return watched || pinned ? Math.max(0, Math.min(1, watchedShare)) : 1.0;
     }
 
-    /**
-     * Whether an offset (dx, dy, dz) from the top vault is on its floors: within {@code radius} across, from
-     * {@code below} blocks under the vault to {@code above} over it, widened by {@code margin} on every side.
-     */
-    public static boolean onFloors(double dx, double dy, double dz, int radius, int below, int above, double margin) {
-        double r = radius + margin;
-        return Math.abs(dx) <= r && Math.abs(dz) <= r && dy >= -below - margin && dy <= above + margin;
+    /** Whether (x, y, z) is in the box from the first corner to the second, widened by {@code margin} on every side. */
+    public static boolean within(double x, double y, double z, double x0, double y0, double z0, double x1, double y1, double z1, double margin) {
+        return x >= x0 - margin && x <= x1 + margin && y >= y0 - margin && y <= y1 + margin && z >= z0 - margin && z <= z1 + margin;
+    }
+
+    /** Whether it mends: nobody has struck it, faced it or stood in its room for {@code after} ticks. */
+    public static boolean mends(long sinceBusy, int after) {
+        return sinceBusy >= after;
     }
 
     /**

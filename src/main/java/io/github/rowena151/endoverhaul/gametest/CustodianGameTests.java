@@ -5,7 +5,6 @@ import io.github.rowena151.endoverhaul.block.GuardedVaultBlock;
 import io.github.rowena151.endoverhaul.block.TopVaultBlockEntity;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.custodian.Custodian;
-import io.github.rowena151.endoverhaul.custodian.CustodianEvents;
 import io.github.rowena151.endoverhaul.custodian.CustodianRules;
 import io.github.rowena151.endoverhaul.domain.DomainRegistry;
 import io.github.rowena151.endoverhaul.domain.DomainState;
@@ -77,7 +76,7 @@ public class CustodianGameTests {
         ServerPlayer p = player(h);
         aim(h, p, c, true);
         boolean[] opened = {false};
-        h.onEachTick(() -> opened[0] |= c.phase() != Custodian.Phase.STILL);
+        h.onEachTick(() -> opened[0] |= c.phase() == Custodian.Phase.WINDUP || c.phase() == Custodian.Phase.OPEN);
         h.runAfterDelay(60, () -> {
             h.assertTrue(c.isWatched(), "a player's crosshair on it does not count as watching it");
             h.assertTrue(c.getTarget() == p, "it did not take the player on its floors");
@@ -150,8 +149,8 @@ public class CustodianGameTests {
         ServerPlayer p = player(h);
         aim(h, p, c, false);
         boolean[] moved = {false};
-        h.onEachTick(() -> moved[0] |= c.phase() != Custodian.Phase.STILL);
-        h.runAfterDelay(EndOverhaulConfig.custodianBlinkWindup() + 60, () -> {
+        h.onEachTick(() -> moved[0] |= c.phase() == Custodian.Phase.WINDUP || c.phase() == Custodian.Phase.OPEN);
+        h.runAfterDelay(EndOverhaulConfig.custodianWakeTicks() + EndOverhaulConfig.custodianBlinkWindup() + 60, () -> {
             h.assertTrue(c.isPinned(), "the Pinned effect does not pin it");
             h.assertFalse(moved[0], "a Pinned Custodian wound up or blinked");
             double want = EndOverhaulConfig.custodianSpeed() * EndOverhaulConfig.custodianWatchedSpeed();
@@ -173,9 +172,16 @@ public class CustodianGameTests {
         c.setHome(abs);
         v.bindCustodian(c.getUUID());
         h.assertTrue(v.check(l), "the top vault opened while its Custodian lives, away from it");
-        // Opening anything in its tower turns it on you.
+        // Trying its vault turns it on you; opening anything else in its tower (a barrel, a door) is none of its business (plan 2026-12-28).
         ServerPlayer p = player(h);
-        h.assertTrue(CustodianEvents.angerAt(l, p, Vec3.atCenterOf(abs)) == 1 && c.getTarget() == p, "using its vault did not anger it");
+        BlockPos barrel = new BlockPos(5, 1, 3);
+        h.setBlock(barrel, Blocks.BARREL);
+        net.neoforged.neoforge.common.CommonHooks.onRightClickBlock(p, net.minecraft.world.InteractionHand.MAIN_HAND, h.absolutePos(barrel),
+                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(h.absolutePos(barrel)), net.minecraft.core.Direction.UP, h.absolutePos(barrel), false));
+        h.assertTrue(c.getTarget() == null, "opening a barrel angered it");
+        net.neoforged.neoforge.common.CommonHooks.onRightClickBlock(p, net.minecraft.world.InteractionHand.MAIN_HAND, abs,
+                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(abs), net.minecraft.core.Direction.UP, abs, false));
+        h.assertTrue(c.getTarget() == p && c.phase() == Custodian.Phase.WAKE, "trying its vault did not wake it");
         c.kill();
         h.assertFalse(v.check(l), "the top vault stayed chained after its Custodian died");
         h.assertFalse(l.getBlockState(abs).getValue(GuardedVaultBlock.SEALED), "the chains did not fall");
@@ -283,6 +289,143 @@ public class CustodianGameTests {
             h.assertTrue(none, "on Peaceful it took the player on its floors, or is gone");
             done(h, p, c);
         });
+    }
+
+    /** A walled room, 9 by 9 inside, {@code high} blocks to its ceiling, a vault in its middle, a passage along its east wall. */
+    private static BlockPos hall(GameTestHelper h, int high) {
+        floor(h);
+        for (int x = 8; x <= 18; x++)
+            for (int z = 8; z <= 18; z++)
+                for (int y = 1; y <= high + 1; y++)
+                    if (x == 8 || x == 18 || z == 8 || z == 18 || y == high + 1) h.setBlock(new BlockPos(x, y, z), Blocks.PURPUR_BLOCK);
+        BlockPos vault = new BlockPos(13, 1, 13);
+        h.setBlock(vault, ModEnchanting.TOP_VAULT.get());
+        return vault;
+    }
+
+    /** Plan 2026-12-28: it minds only who comes into its room, whatever its size; not who passes behind a wall. It wakes first, for all to see. */
+    @GameTest(template = "empty27", batch = "custodian_room", timeoutTicks = 200)
+    public static void itWakesOnlyForWhoeverComesIntoItsRoom(GameTestHelper h) {
+        BlockPos vault = hall(h, 6);
+        h.setBlock(new BlockPos(13, 1, 8), Blocks.IRON_DOOR); // shut: a door is a wall to it
+        h.setBlock(new BlockPos(13, 2, 8), Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        Custodian c = custodian(h, new BlockPos(13, 1, 15));
+        c.setHome(h.absolutePos(vault));
+        ServerPlayer p = player(h);
+        aim(h, p, c, true);
+        Vec3 out = h.absoluteVec(new Vec3(20.5, 1, 13.5)), in = h.absoluteVec(new Vec3(10.5, 1, 10.5));
+        p.moveTo(out.x, out.y, out.z);
+        BlockPos low = h.absolutePos(new BlockPos(9, 1, 9)), high = h.absolutePos(new BlockPos(17, 6, 17));
+        float[] health = {0};
+        h.startSequence().thenExecuteAfter(40, () -> {
+            var room = c.room();
+            h.assertTrue(room != null && room.equals(net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(low, high)), "its room is " + room + ", not " + low + " to " + high);
+            h.assertTrue(c.getTarget() == null, "someone behind the wall, " + c.distanceTo(p) + " blocks off, woke it");
+            p.moveTo(in.x, in.y, in.z);
+        }).thenWaitUntil(() -> h.assertTrue(c.phase() == Custodian.Phase.WAKE, "someone in its room did not wake it")).thenExecute(() -> health[0] = p.getHealth())
+                .thenExecuteAfter(EndOverhaulConfig.custodianWakeTicks() - 2, () -> h.assertTrue(c.phase() == Custodian.Phase.WAKE && p.getHealth() == health[0] && !c.isSwinging(),
+                        "it struck before it was awake")).thenExecuteAfter(4, () -> {
+                    h.assertTrue(c.phase() != Custodian.Phase.WAKE && c.getTarget() == p, "it never finished waking");
+                    done(h, p, c);
+                });
+    }
+
+    /** Struck in its sleep, by whatever it was, it wakes for all to see before it does anything about it. */
+    @GameTest(template = "empty27", batch = "custodian_struck", timeoutTicks = 100)
+    public static void struckInItsSleepItWakesFirst(GameTestHelper h) {
+        BlockPos vault = hall(h, 6);
+        Custodian c = custodian(h, new BlockPos(13, 1, 15));
+        c.setHome(h.absolutePos(vault));
+        var husk = h.spawn(net.minecraft.world.entity.EntityType.HUSK, new BlockPos(11, 1, 10));
+        husk.setNoAi(true);
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(c.phase() == Custodian.Phase.STILL, "it does not sleep");
+            c.hurt(h.getLevel().damageSources().mobAttack(husk), 2);
+            h.assertTrue(c.getTarget() == husk && c.phase() == Custodian.Phase.WAKE, "struck it goes for them out of its sleep: " + c.phase());
+        });
+        h.runAfterDelay(20 + EndOverhaulConfig.custodianWakeTicks() + 4, () -> {
+            h.assertTrue(c.phase() != Custodian.Phase.WAKE && c.getTarget() == husk, "it never finished waking");
+            husk.discard();
+            c.discard();
+            h.succeed();
+        });
+    }
+
+    /** Plan 2026-12-28: no healing in a fight, however long nobody can get at each other; it mends once left alone for long enough. */
+    @GameTest(template = "empty27", batch = "custodian_mends", timeoutTicks = 700)
+    public static void itMendsOnlyLongAfterEveryoneIsGone(GameTestHelper h) {
+        BlockPos vault = hall(h, 6);
+        Custodian c = custodian(h, new BlockPos(13, 1, 15));
+        c.setHome(h.absolutePos(vault));
+        c.addEffect(new MobEffectInstance(io.github.rowena151.endoverhaul.registry.ModOvercharge.PINNED, 400));
+        ServerPlayer p = player(h);
+        aim(h, p, c, true);
+        // out of its reach on a pillar of its own room, as from where it used to heal 4 a second
+        BlockPos perch = new BlockPos(9, 3, 9);
+        h.setBlock(perch, Blocks.PURPUR_BLOCK);
+        Vec3 on = h.absoluteVec(new Vec3(9.5, 4, 9.5)), away = h.absoluteVec(new Vec3(24.5, 1, 24.5));
+        p.moveTo(on.x, on.y, on.z);
+        p.setNoGravity(true);
+        c.setHealth(40);
+        int after = EndOverhaulConfig.custodianHealAfterTicks();
+        h.startSequence().thenExecuteAfter(120, () -> {
+            h.assertTrue(c.getTarget() == p, "it did not turn on whoever stood in its room");
+            h.assertTrue(c.getHealth() == 40, "it healed in a fight: " + c.getHealth());
+            p.moveTo(away.x, away.y, away.z);
+        }).thenExecuteAfter(after - 20, () -> h.assertTrue(c.getTarget() == null && c.getHealth() == 40, "it healed before it had been left alone long enough: " + c.getHealth()))
+                .thenExecuteAfter(80, () -> {
+                    h.assertTrue(c.getHealth() > 45, "left alone it does not mend: " + c.getHealth());
+                    done(h, p, c);
+                });
+    }
+
+    /** Plan 2026-12-28: the vanilla top room is three high and it is 3.4: it used to choke in the ceiling and could neither walk nor blink. */
+    @GameTest(template = "empty27", batch = "custodian_low", timeoutTicks = 500)
+    public static void inALowRoomItStoopsAndStillFights(GameTestHelper h) {
+        BlockPos vault = hall(h, 3);
+        var l = h.getLevel();
+        Custodian.placeAtVault(l, h.absolutePos(vault), net.minecraft.core.Direction.SOUTH,
+                net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(26, 10, 26))));
+        Custodian c = l.getEntitiesOfClass(Custodian.class, new AABB(h.absolutePos(vault)).inflate(4)).getFirst();
+        float full = c.getHealth();
+        ServerPlayer p = player(h);
+        p.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 600, 4));
+        Vec3 in = h.absoluteVec(new Vec3(9.6, 1, 9.6));
+        Vec3 was = c.position();
+        h.startSequence().thenExecuteAfter(40, () -> {
+            h.assertTrue(c.isStooped() && l.noCollision(c), "it stands in the ceiling: " + c.getBoundingBox());
+            h.assertTrue(c.getHealth() == full, "the ceiling hurt it: " + c.getHealth());
+            h.assertFalse(c.hurt(l.damageSources().inWall(), 5), "a wall hurts it");
+            p.moveTo(in.x, in.y, in.z);
+            aim(h, p, c, false);
+        }).thenWaitUntil(() -> h.assertTrue(c.phase() == Custodian.Phase.OPEN, "in a low room it never blinks, so its plates never open")).thenExecute(() -> {
+            h.assertTrue(l.noCollision(c) && c.position().distanceTo(was) > 1, "it blinked into the stone, or nowhere: " + c.position());
+            done(h, p, c);
+        });
+    }
+
+    /** Plan 2026-12-28: its death takes its plates off one by one, and they lie there a while. */
+    @GameTest(template = "empty27", batch = "custodian_death", timeoutTicks = 200)
+    public static void itsPlatesFallOneByOneAsItDies(GameTestHelper h) {
+        floor(h);
+        var l = h.getLevel();
+        Custodian c = custodian(h, AT);
+        c.setNoAi(true);
+        AABB round = c.getBoundingBox().inflate(4);
+        c.kill();
+        int[] most = {0};
+        h.onEachTick(() -> {
+            if (c.isRemoved()) return;
+            h.assertTrue(c.shed() <= most[0] + 1, "more than one plate fell at once");
+            most[0] = c.shed();
+        });
+        h.startSequence().thenExecuteAfter(30, () -> h.assertTrue(!c.isRemoved() && c.shed() > 2 && c.shed() < Custodian.PLATES.length, "after 30 ticks " + c.shed() + " plates are off"))
+                .thenWaitUntil(() -> h.assertTrue(c.isRemoved(), "it never broke apart")).thenExecute(() -> {
+                    var plates = l.getEntitiesOfClass(io.github.rowena151.endoverhaul.custodian.FallenPlate.class, round);
+                    h.assertTrue(plates.size() == Custodian.PLATES.length, plates.size() + " plates lie there, not " + Custodian.PLATES.length);
+                    h.assertTrue(plates.stream().map(io.github.rowena151.endoverhaul.custodian.FallenPlate::bone).distinct().count() == plates.size(), "a plate fell twice");
+                    plates.forEach(net.minecraft.world.entity.Entity::discard);
+                }).thenSucceed();
     }
 
     /** Its round: at a wall it puts a piece back, at a window it looks out, by its vault it remembers. */
