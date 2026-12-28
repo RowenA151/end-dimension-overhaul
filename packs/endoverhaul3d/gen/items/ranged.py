@@ -58,8 +58,36 @@ def slingshot(ctx):
     return mc.model(base['textures'], copy.deepcopy(base['elements']), display={**slots, **base['display']})
 
 
+def shulker_bullet(ctx):
+    """A pearl in two halves of a shell, light showing between them (scripts/shulker-shells.py)."""
+    cols = {'d': (0x4A, 0x2E, 0x4C), 'm': (0x8E, 0x61, 0x8E), 'l': (0xB4, 0x87, 0xB4), 'p': (0xE0, 0xC9, 0xE4), 'w': (0xF4, 0xF0, 0xFF), 'g': (0xB4, 0x92, 0xF4)}
+    keys = list(cols)
+    from PIL import Image
+    pal = Image.new('RGBA', (16, 16))
+    for i, k in enumerate(keys):
+        for x in range(2):
+            for y in range(16):
+                pal.putpixel((i * 2 + x, y), cols[k] + (255,))
+    T = ctx.save_texture('shulker_bullet', pal)
+    uv = lambda k: (keys.index(k) * 2 + 0.25, 1, keys.index(k) * 2 + 1.75, 3)
+    els = []
+
+    def box(lo, hi, k, **own):
+        els.append(mc.solid(lo, hi, 'b', {f: uv(own.get(f, k)) for f in mc.FACES}, rotation=((8, 8, 8), 'z', -45)))
+    box((4.0, 7.0, 4.0), (12.0, 9.0, 12.0), 'w')                                  # the light between
+    box((6.6, 7.0, 3.8), (9.4, 9.0, 12.2), 'g')
+    box((3.8, 7.0, 6.6), (12.2, 9.0, 9.4), 'g')
+    for up in (True, False):
+        y = lambda a, b: (8 + a, 8 + b) if up else (8 - b, 8 - a)
+        for lo, hi, half, k, cap in ((1.0, 1.9, 4.6, 'p', 'p'), (1.9, 3.4, 4.2, 'm', 'l'), (3.4, 4.5, 3.1, 'l', 'm'), (4.5, 5.2, 1.7, 'm', 'l')):
+            a, b = y(lo, hi)
+            box((8 - half, a, 8 - half), (8 + half, b, 8 + half), k, **{'up' if up else 'down': cap, 'down' if up else 'up': 'd'})
+    return mc.model({'b': T}, els, display=disp(mc.DISPLAY_ITEM, gui={'rotation': [10, 14, 0], 'translation': [0, 0, 0], 'scale': [1.15, 1.15, 1.15]}))
+
+
 MODELS = {
     'chained_arrow': chained_arrow,
+    'shulker_bullet': shulker_bullet,
 }
 for sling in ('slingshot', 'pith_slingshot'):
     MODELS[sling] = slingshot

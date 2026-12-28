@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModGravity;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.rift.RiftExtras;
@@ -266,14 +267,19 @@ public class DungeonIslandPiece extends BuildPiece {
         return new int[] {(int) Math.round(-gateX / len * 4), (int) Math.round(-gateZ / len * 4)};
     }
 
-    /** World gen tells no neighbours: gives the hive's and the geode's crystal in this chunk its part in the columns it stands in. */
+    /** World gen tells no neighbours: gives the hive's, the geode's and the Upturned's crystal in this chunk its part in the columns it stands in. */
     private void fitCrystal(WorldGenLevel level, BoundingBox box) {
         BoundingBox mine = getBoundingBox();
-        List<BlockPos> crystal = new ArrayList<>();
+        List<BlockPos> crystal = new ArrayList<>(), pearl = new ArrayList<>();
         for (BlockPos q : BlockPos.betweenClosed(Math.max(mine.minX(), box.minX()), Math.max(mine.minY(), box.minY()), Math.max(mine.minZ(), box.minZ()),
                 Math.min(mine.maxX(), box.maxX()), Math.min(mine.maxY(), box.maxY()), Math.min(mine.maxZ(), box.maxZ())))
-            if (level.getBlockState(q).is(ModShelf.SHELF_CRYSTAL.get())) crystal.add(q.immutable());
+        {
+            BlockState s = level.getBlockState(q);
+            if (s.is(ModShelf.SHELF_CRYSTAL.get())) crystal.add(q.immutable());
+            else if (s.is(ModGravity.UPFALL_CRYSTAL.get())) pearl.add(q.immutable());
+        }
         CrystalShelfFeature.fit(level, crystal);
+        io.github.rowena151.endoverhaul.gravity.UpfallCrystalBlock.fit(level, pearl);
     }
 
     @Override
@@ -401,7 +407,7 @@ public class DungeonIslandPiece extends BuildPiece {
             set(ex, look.lie(ex, ez) + 1, ez, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, out));
         }
         look.build();
-        if (style == ArenaStyle.HIVE_SPIRE) fitCrystal(level, box);
+        if (style == ArenaStyle.HIVE_SPIRE || style == ArenaStyle.UPTURNED) fitCrystal(level, box);
         // The dais and the Trial Core, told the ground its runs' themes come from.
         for (int x = -1; x <= 1; x++)
             for (int z = -1; z <= 1; z++) set(x, 0, z, accent);

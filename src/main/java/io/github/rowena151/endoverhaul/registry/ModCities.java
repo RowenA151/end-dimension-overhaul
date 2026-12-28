@@ -77,7 +77,13 @@ public final class ModCities {
     /** A gravity lift up the altar's tower, or out to the End Ship. */
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> LIFT_PIECE =
             PIECES.register("city_lift", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.city.CityLiftPiece::new);
+    /** A room of a city that is ours, not the game's. */
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> ROOM_PIECE =
+            PIECES.register("city_room", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.city.CityRoomPiece::new);
     /** The trial hall under some cities. */
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> BEAM_PIECE =
+            PIECES.register("city_beam", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.city.CityBeamPiece::new);
+
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> UNDERCROFT_PIECE =
             PIECES.register("city_undercroft", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.CityUndercroftPiece::new);
 

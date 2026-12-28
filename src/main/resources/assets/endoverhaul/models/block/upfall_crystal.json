@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "endoverhaul:block/upfall_crystal"
-  }
-}
+{"parent":"minecraft:block/block","render_type":"minecraft:cutout","ambientocclusion":true,"textures":{"all":"endoverhaul:block/upfall_crystal","seams":"endoverhaul:block/upfall_crystal_seams","particle":"endoverhaul:block/upfall_crystal"},"elements":[{"from":[0,0,0],"to":[16,16,16],"faces":{"down":{"uv":[0,0,16,16],"texture":"#all","cullface":"down"},"up":{"uv":[0,0,16,16],"texture":"#all","cullface":"up"},"north":{"uv":[0,0,16,16],"texture":"#all","cullface":"north"},"south":{"uv":[0,0,16,16],"texture":"#all","cullface":"south"},"west":{"uv":[0,0,16,16],"texture":"#all","cullface":"west"},"east":{"uv":[0,0,16,16],"texture":"#all","cullface":"east"}}},{"from":[0,0,0],"to":[16,16,16],"faces":{"down":{"uv":[0,0,16,16],"texture":"#seams","cullface":"down"},"up":{"uv":[0,0,16,16],"texture":"#seams","cullface":"up"},"north":{"uv":[0,0,16,16],"texture":"#seams","cullface":"north"},"south":{"uv":[0,0,16,16],"texture":"#seams","cullface":"south"},"west":{"uv":[0,0,16,16],"texture":"#seams","cullface":"west"},"east":{"uv":[0,0,16,16],"texture":"#seams","cullface":"east"}},"shade":false,"neoforge_data":{"block_light":15,"sky_light":15}}]}

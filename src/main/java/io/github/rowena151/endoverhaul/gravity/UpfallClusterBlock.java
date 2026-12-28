@@ -54,6 +54,8 @@ public class UpfallClusterBlock extends TooltipBlock {
     /** A narrow beam set by world gen beside something to climb: its length in {@link #SPAN_STEP}s of blocks (0: the usual field). */
     public static final IntegerProperty SPAN = IntegerProperty.create("span", 0, UpfallClusterBlock.SPAN_MAX);
     public static final int SPAN_STEP = 4;
+    /** The thin beam in an End City tower's shaft: it doesn't flip whoever is in it but sets them down at each floor ({@link Shaft}). */
+    public static final BooleanProperty SHAFT = BooleanProperty.create("shaft");
     private static final Map<Direction, VoxelShape> SHAPES = Map.of(
             Direction.UP, box(3, 0, 3, 13, 13, 13),
             Direction.DOWN, box(3, 3, 3, 13, 16, 13),
@@ -64,7 +66,7 @@ public class UpfallClusterBlock extends TooltipBlock {
 
     public UpfallClusterBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN).setValue(NATURAL, false).setValue(RIPE, false).setValue(SPAN, 0));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN).setValue(NATURAL, false).setValue(RIPE, false).setValue(SPAN, 0).setValue(SHAFT, false));
     }
 
     @Override
@@ -79,7 +81,7 @@ public class UpfallClusterBlock extends TooltipBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(FACING, NATURAL, RIPE, SPAN);
+        b.add(FACING, NATURAL, RIPE, SPAN, SHAFT);
     }
 
     @Override
@@ -172,7 +174,7 @@ public class UpfallClusterBlock extends TooltipBlock {
             double z = pos.getZ() + 0.5 + way.getStepZ() * along + (ax == Direction.Axis.Z ? 0 : v);
             if (Motes.room(level, x, y, z)) {
                 double drift = 0.05 + random.nextDouble() * 0.05;
-                if (pushes) level.addParticle(ParticleTypes.END_ROD, x, y, z, way.getStepX() * drift * 4, 0.0, way.getStepZ() * drift * 4);
+                if (pushes) level.addParticle(ParticleTypes.END_ROD, x, y, z, way.getStepX() * drift * 4, way.getStepY() * drift * 2, way.getStepZ() * drift * 4);
                 else level.addParticle(ParticleTypes.END_ROD, x, y, z, 0.0, drift, 0.0);
             }
         }

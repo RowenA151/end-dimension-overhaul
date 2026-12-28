@@ -79,6 +79,7 @@ public final class SlingClient {
     static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(ModSling.PELLET.get(), c -> new ThrownItemRenderer<>(c, 0.7F, false));
         e.registerEntityRenderer(ModSling.THROWN_MOTE.get(), c -> new ThrownItemRenderer<>(c, 1.0F, true));
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModShells.BULLET.get(), SeekingBulletRenderer::new);
         e.registerEntityRenderer(ModSling.SLUNG_MOB.get(), NoopRenderer::new); // what it carries is what you see
     }
 

@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "endoverhaul:sling_pellet",
+    "endoverhaul:shulker_bullet",
     "endoverhaul:thrown_void_mote"
   ]
 }

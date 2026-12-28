@@ -625,6 +625,21 @@ def _(R, v):  # something small, let into gel
     return mix((hit("slime", v, 0.3, 1.1), 0, 0.8), (hit("balloon", v, 0.2, 1.2), 0.1, 0.25))
 
 
+@sound("item.shulker_bullet.seek", -24, 3, "Shulker Bullet finds its mark")
+def _(R, v):  # a small hum, rising: it has seen you
+    return mix((rec("bowl_high", 0, 0.7, 1.15 + 0.06 * v, back=True, fade=(0.05, 0.2)), 0, 0.6), (hit("tiny_chimes_b", v, 0.5, 1.3), 0.25, 0.4))
+
+
+@sound("item.shulker_bullet.hit", -15, 4, "Shulker Bullet lifts")
+def _(R, v):  # the shell cracks, and what was in it goes up
+    return mix((knock("step_tile", v, 0.2, 0.9), 0, 0.8), (knock("stump_hit", v, 0.2, 1.0), 0, 0.5), (rec("bowl_mid", 0, 0.9, 1.1 + 0.05 * v, back=True, fade=(0.03, 0.3)), 0.03, 0.55), (core("swish_a", 0.4, 0.8 + 0.05 * v), 0.05, 0.5))
+
+
+@sound("item.shulker_bullet.break", -20, 3, "Shulker Bullet breaks")
+def _(R, v):
+    return mix((knock("step_tile", v + 1, 0.16, 1.15), 0, 0.8), (scatter(R, "eggshell", 4, 0.05, 0.12, 0.7), 0.03, 0.5), (hit("tiny_chimes_a", v, 0.5, 1.2), 0.04, 0.25))
+
+
 @sound("item.void_mote.burst", -14, 3, "Void Mote flares")
 def _(R, v):  # the bottle goes, and all its light at once
     return mix((hit("bottle_smash", v, 0.6, 1.15), 0, 0.7), (rec("crystal_bell", 0, 1.6, 1.3 + 0.06 * v, fade=(0.002, 1.0)), 0.01, 0.5), (rec("bowl_high", 0, 0.9, 1.3, back=True, fade=(0.02, 0.3)), 0.03, 0.4), (hit("tiny_chimes_a", v, 1.0, 1.1), 0.08, 0.4))
@@ -906,6 +921,12 @@ def _(R, v):
     return mix((rec("bowl_high", 0, 1.4, [(0, 0.9 * p), (1, 0.5 * p)], fade=(0.02, 1.0)), 0, 0.7), (rec("whoosh_long", 0.3, 0.8, [(0, 1.0 * p), (1, 0.6 * p)], fade=(0.1, 0.5)), 0, 0.7))
 
 
+@sound("block.upfall.shaft", -24, 3, "A beam carries someone")
+def _(R, v):  # short and airy: one hears it at every floor of a tower
+    p = pick(v, 0.94, 1.0, 1.07)
+    return mix((rec("bowl_high", 0, 0.9, [(0, 0.75 * p), (1, 1.0 * p)], fade=(0.06, 0.6)), 0, 0.5), (rec("whoosh_long", 0.3, 0.7, [(0, 0.9 * p), (1, 1.25 * p)], fade=(0.15, 0.4)), 0, 0.8))
+
+
 # ---- gates, relays, the Lattice
 
 @sound("rift.travel", -13, 2, "Something passes through a Rift Gate")
@@ -1126,6 +1147,21 @@ def _(R, v):
 @sound("block.shell.shed", -16, 2, "A shell comes loose")
 def _(R, v):
     return mix((knock("stump_hit", 0, 0.3, 0.8 + 0.08 * v), 0, 0.7), (knock("step_tile", v, 0.25, 0.6), 0.0, 0.5), (knock("step_tile", v + 1, 0.2, 0.7), 0.28, 0.4))
+
+
+@sound("block.shell_lift.open", -17, 3, "Shell Lift opens")
+def _(R, v):  # two shells parting, and the hum of what they kept in
+    return mix((knock("step_tile", v, 0.2, 0.65), 0, 0.6), (knock("rock_scrape", v, 0.28, 1.0), 0.02, 0.45), (knock("stump_hit", v, 0.25, 0.85), 0.2, 0.6), (rec("bowl_mid", 0, 1.0, 1.0 + 0.04 * v, back=True, fade=(0.05, 0.4)), 0.05, 0.4))
+
+
+@sound("block.shell_lift.close", -17, 3, "Shell Lift shuts")
+def _(R, v):
+    return mix((knock("rock_scrape", v + 1, 0.22, 0.9), 0, 0.4), (knock("stump_hit", v, 0.3, 0.7), 0.17, 0.9), (knock("step_tile", v + 2, 0.2, 0.55), 0.18, 0.6))
+
+
+@sound("block.shell_lift.lift", -16, 3, "Shell Lift lifts")
+def _(R, v):  # breath under the feet, and a note going up with it
+    return mix((core("swoosh", 0.7, 0.9 + 0.06 * v), 0, 0.7), (rec("bowl_mid", 0, 1.2, 1.2 + 0.05 * v, back=True, fade=(0.05, 0.4)), 0, 0.5), (hit("tiny_chimes_b", v, 0.8, 1.0), 0.15, 0.35))
 
 
 @sound("block.threshold_frame.eye", -17, 2, "An eye settles in its socket")

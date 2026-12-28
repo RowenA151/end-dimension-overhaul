@@ -66,7 +66,8 @@ public abstract class EndCityPlacementMixin {
         if (placed) EndCities.brewers(w, template, at, settings, city);
         if (placed) io.github.rowena151.endoverhaul.city.CityRooms.place(w, templateName, template, at, settings, city,
                 (Object) this instanceof io.github.rowena151.endoverhaul.city.CityPiece room ? room.endoverhaul$stairHead() : null);
-        if (placed) io.github.rowena151.endoverhaul.city.CityFolk.place(w, templateName, template, at, pivot, settings, city);
+        if (placed) io.github.rowena151.endoverhaul.city.CityFolk.place(w, templateName, template, at, pivot, settings, city,
+                (Object) this instanceof io.github.rowena151.endoverhaul.city.CityPiece first && first.endoverhaul$yard());
         return placed;
     }
 }

@@ -15406,5 +15406,109 @@
       "endoverhaul:entity/yoked/stamp2",
       "endoverhaul:entity/yoked/stamp3"
     ]
+  },
+  "block.upfall.shaft": {
+    "subtitle": "subtitles.endoverhaul.block.upfall.shaft",
+    "sounds": [
+      "endoverhaul:block/upfall/shaft1",
+      "endoverhaul:block/upfall/shaft2",
+      "endoverhaul:block/upfall/shaft3"
+    ]
+  },
+  "item.shulker_bullet.seek": {
+    "subtitle": "subtitles.endoverhaul.item.shulker_bullet.seek",
+    "sounds": [
+      "endoverhaul:item/shulker_bullet/seek1",
+      "endoverhaul:item/shulker_bullet/seek2",
+      "endoverhaul:item/shulker_bullet/seek3"
+    ]
+  },
+  "item.shulker_bullet.hit": {
+    "subtitle": "subtitles.endoverhaul.item.shulker_bullet.hit",
+    "sounds": [
+      "endoverhaul:item/shulker_bullet/hit1",
+      "endoverhaul:item/shulker_bullet/hit2",
+      "endoverhaul:item/shulker_bullet/hit3",
+      "endoverhaul:item/shulker_bullet/hit4"
+    ]
+  },
+  "item.shulker_bullet.break": {
+    "subtitle": "subtitles.endoverhaul.item.shulker_bullet.break",
+    "sounds": [
+      "endoverhaul:item/shulker_bullet/break1",
+      "endoverhaul:item/shulker_bullet/break2",
+      "endoverhaul:item/shulker_bullet/break3"
+    ]
+  },
+  "block.shell_lift.open": {
+    "subtitle": "subtitles.endoverhaul.block.shell_lift.open",
+    "sounds": [
+      "endoverhaul:block/shell_lift/open1",
+      "endoverhaul:block/shell_lift/open2",
+      "endoverhaul:block/shell_lift/open3"
+    ]
+  },
+  "block.shell_lift.close": {
+    "subtitle": "subtitles.endoverhaul.block.shell_lift.close",
+    "sounds": [
+      "endoverhaul:block/shell_lift/close1",
+      "endoverhaul:block/shell_lift/close2",
+      "endoverhaul:block/shell_lift/close3"
+    ]
+  },
+  "block.shell_lift.lift": {
+    "subtitle": "subtitles.endoverhaul.block.shell_lift.lift",
+    "sounds": [
+      "endoverhaul:block/shell_lift/lift1",
+      "endoverhaul:block/shell_lift/lift2",
+      "endoverhaul:block/shell_lift/lift3"
+    ]
+  },
+  "block.shell_lift.break": {
+    "sounds": [
+      "endoverhaul:block/shell_lift/break1",
+      "endoverhaul:block/shell_lift/break2",
+      "endoverhaul:block/shell_lift/break3",
+      "endoverhaul:block/shell_lift/break4"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.shell_lift.step": {
+    "sounds": [
+      "endoverhaul:block/shell_lift/step1",
+      "endoverhaul:block/shell_lift/step2",
+      "endoverhaul:block/shell_lift/step3",
+      "endoverhaul:block/shell_lift/step4",
+      "endoverhaul:block/shell_lift/step5"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.shell_lift.place": {
+    "sounds": [
+      "endoverhaul:block/shell_lift/break1",
+      "endoverhaul:block/shell_lift/break2",
+      "endoverhaul:block/shell_lift/break3",
+      "endoverhaul:block/shell_lift/break4"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.shell_lift.hit": {
+    "sounds": [
+      "endoverhaul:block/shell_lift/step1",
+      "endoverhaul:block/shell_lift/step2",
+      "endoverhaul:block/shell_lift/step3",
+      "endoverhaul:block/shell_lift/step4",
+      "endoverhaul:block/shell_lift/step5"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.shell_lift.fall": {
+    "sounds": [
+      "endoverhaul:block/shell_lift/step1",
+      "endoverhaul:block/shell_lift/step2",
+      "endoverhaul:block/shell_lift/step3",
+      "endoverhaul:block/shell_lift/step4",
+      "endoverhaul:block/shell_lift/step5"
+    ]
   }
 }

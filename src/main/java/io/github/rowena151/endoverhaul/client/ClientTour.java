@@ -1419,6 +1419,7 @@ public final class ClientTour {
         if (has(onlys, "st-lean")) StructTourLean.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-under")) StructTourUndercroft.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-cityrooms")) StructTourCities.stops(server, l, c, true, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-ownrooms")) StructTourCities.ownRooms(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-roof")) StructTourCities.roofs(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-ship")) StructTourCities.ships(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-cities")) StructTourCities.stops(server, l, c, false, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
@@ -1463,11 +1464,14 @@ public final class ClientTour {
         if (has(onlys, "deepwalk")) DeepWalkTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // random spots of the deep and the caves
         if (has(onlys, "starfall")) StarfallTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/11: Starfall
         if (has(onlys, "skyx")) SkyLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/22: the sky layer
+        if (has(onlys, "crystals")) CrystalTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Upfall and Shelf Crystal at play distance
+        if (has(onlys, "shells")) ShellTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Shell Lift, Shulker Bullets
         if (has(onlys, "inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "wfx")) WorldFixesTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Dec 21 world fixes
         if (has(onlys, "ctower")) TowerTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the crystal towers, one of each kind
         if (has(onlys, "citylift")) CityLiftTour.stops(server, l, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the crystal towers, one of each kind
         if (has(onlys, "cityclimb")) CityClimbTour.stops(server, l, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a player on foot from the ground floor to the altar
+        if (has(onlys, "cityown")) CityOwnRoomsTour.stops(server, l, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the cities' own rooms where world gen built them, and the Custodian met in its hall
         if (has(onlys, "sight")) FirstSightTour.stops(server, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20
         if (has(onlys, "pk")) IrisPackTour.stops(c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: under a real shader pack
         if (has(onlys, "seen")) SeenTour.stops(server, ax, az, c, e, first(onlys, "seen"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));

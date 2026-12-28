@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "endoverhaul:block/upfall_crystal"
-    }
-  }
-}
+{"variants":{"part=rough":{"model":"endoverhaul:block/upfall_crystal"},"part=shaft":[{"model":"endoverhaul:block/upfall_crystal_shaft","weight":4},{"model":"endoverhaul:block/upfall_crystal_shaft_spur","weight":1}],"part=foot":{"model":"endoverhaul:block/upfall_crystal_foot"},"part=head":{"model":"endoverhaul:block/upfall_crystal_head"},"part=tip":[{"model":"endoverhaul:block/upfall_crystal_tip","weight":3},{"model":"endoverhaul:block/upfall_crystal_tip_twin","weight":2}],"part=drop":[{"model":"endoverhaul:block/upfall_crystal_drop","weight":3},{"model":"endoverhaul:block/upfall_crystal_drop_twin","weight":2}],"part=broken":{"model":"endoverhaul:block/upfall_crystal_broken"},"part=broken_down":{"model":"endoverhaul:block/upfall_crystal_broken_down"},"part=stub":{"model":"endoverhaul:block/upfall_crystal_stub"},"part=stub_down":{"model":"endoverhaul:block/upfall_crystal_stub_down"}}}

@@ -269,7 +269,7 @@ made from XP (Hoard Crystals, crystal buds) can be spent, but not turned back in
 
 Rowen, 2026-12-22: End City mobs, "another enderman that has been further and further stabilized", "the people the dragons regressed and eventually enslaved". Endermen are what most of the First became when the dragons stilled the ground under them. The Stilled were held longest.
 
-- Where: at most one in each room of an End City (`stilled.roomChance`, 0.5), placed with the room; code `city/CityFolk`. In a Decaying City they are already free (`decayedRoomChance`). One may stand free among the watchers' niches of a Starward Observatory (docs/22). Another stands by every other Stranded Ship in the Shoals.
+- Where: two in a city's workshop (docs/10), and at most one in each of the game's rooms (`stilled.roomChance`, 0.5), placed with the room; code `city/CityFolk`. In a Decaying City they are already free (`decayedRoomChance`). One may stand free among the watchers' niches of a Starward Observatory (docs/22). Another stands by every other Stranded Ship in the Shoals.
 - What it does: it lifts a block of purpur, carries it to a wall, sets it, rests, and does it again. Break a city block near it (block tag `endoverhaul:stilled_mends`) and in half a minute it comes and puts that block back, the same shape and the same way round. That makes a slow source of purpur: at most `mendPerDay` (16) blocks a day each, and machines' breaks don't count. It needs the mobGriefing rule.
 - What falls off it (`stilled/CastOff`, from its trailer; model `scripts/models/stilled_irons.py`): struck, it lets the block in its hands fall; freed, its collar, hod and shackles drop off one after another. They lie on the floor for a minute (`castOffTicks`) and crumble. Only to look at. Film: `scripts/film.sh stilled-irons`.
 - Struck, it puts its load down, and every other one within 16 blocks (`rouseRange`) comes with it, also at somebody who shot from the far end of the hall. They come up to 32 blocks from their place (`chaseRange`), a third quicker than they are (`angrySpeed`, a little faster than you walk), until 20 seconds after your last blow (`angerTicks`). (2026-12-28; before, they minded nobody more than 19 blocks from their post, which most rooms' far ends are.)
@@ -279,7 +279,7 @@ Rowen, 2026-12-22: End City mobs, "another enderman that has been further and fu
 
 The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept light: leads the way"):
 
-- Where: a room the Stilled left empty (`wick.roomChance`, 0.18), chained by the foot, giving a dim light. In a Decaying City its cage is already open (`decayedRoomChance`). One is still at its lamp on top of every other Torn Tower in the sky (docs/22).
+- Where: a lamp room of its own on a slim tower (docs/10), or a room the Stilled left empty (`wick.roomChance`, 0.18), chained by the foot, giving a dim light. In a Decaying City its cage is already open (`decayedRoomChance`). One is still at its lamp on top of every other Torn Tower in the sky (docs/22).
 - Near a monster on the hunt it folds up over its lamp; the lamp dims and the light round it sinks to `cowerLight` (3). Film: `scripts/film.sh wick-cower`.
 - The latch is on the outside. Use it and the door falls; it is yours. Its domain's dragon dying opens it too, and then it takes the first person who uses it.
 - It walks about `leadBy` (3) blocks ahead of you with a real light round it: an invisible block, `wick_glow`, that moves with it and puts itself out if it is ever left behind.
@@ -290,7 +290,7 @@ The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept l
 
 The Yoked (Rowen picked it from the same three, 2026-12-22: "a beast of burden: carries your goods"):
 
-- Where: on level ground outside a city's lowest room, one at most (`yoked.cityChance`, 0.75; a Decaying City's is already free, `decayedCityChance`, 0.35). Chained, it paces within 5 blocks under its load. Another may stand in the haulers' yard of an Elder Aerie (docs/22).
+- Where: in the yard before a city's door (docs/10). A city without a yard may have one on level ground outside its lowest room (`yoked.cityChance`, 0.75; a Decaying City's is already free, `decayedCityChance`, 0.35). Chained, it paces within 5 blocks under its load. Another may stand in the haulers' yard of an Elder Aerie (docs/22).
 - Lore: its people hauled the cities' stone up the towers until they went down on all fours. The bone of its shoulders has grown into the yoke; that it cannot put down. The muzzle and shackles are only iron.
 - Three strokes of a pickaxe (`strikes`) break the irons, or its dragon's death does. The purpur slides off its back (`loadDrops`, 16 blocks) and it is yours.
 - It follows a few blocks behind. Use it with something in your hand and it takes the stack; crouch with an empty hand and it gives one back. No screen: the sacks on its back, one to three, and Jade show how full it is.
@@ -386,6 +386,7 @@ Code in `sling/`, config `slingshot`, game tests `SlingGameTests`, art `scripts/
 | Potion Clump | The whole potion on the one creature it hits; a miss can be picked up. A splash clump bursts as a splash potion |
 | Chorus Fruit, Unstable Chorus Fruit | Teleports what it hits, as if it had eaten it. The plain one settles an Overfull End Brewer and calms a feral one, as from the hand |
 | Moth Dust | Grows the chorus flower it hits, however high up |
+| Shulker Bullet (a Shulker Shell and a Popped Chorus Fruit make six; Rowen 2026-12-28, `shell/SeekingBullet`, config `shells.bullet*`) | Goes after whatever is nearest to the aim within `bulletSeekAngle` 35 degrees and `bulletSeekRange` 24 blocks, turning `bulletTurn` 14 degrees a tick; 2 damage and Levitation II for `bulletLiftTicks` 80. An Enderman steps aside and it comes round again. Never after its shooter, their pets or team; lifts no boss. Goes out after `bulletLife` 100 ticks or on a wall, and can be knocked out of the air |
 
 **Pith Slingshot** (a smithing table: Breath Gel, Slingshot, Pith Limb): the same, a little further, and its pouch holds one small creature (`#endoverhaul:slingshot_mobs`, of the cubes only the smallest; never another player's pet or a trial's mob). Crouch-use loads it, crouch-use on a block sets it down unharmed.
 
@@ -396,6 +397,10 @@ Code in `sling/`, config `slingshot`, game tests `SlingGameTests`, art `scripts/
 | Tiny Tear Cube | Bursts and soaks everything within 4 blocks: hurts Endermen and Blazes, puts out fires |
 | Tiny Slime, tiny Magma Cube | Slows; burns |
 | Knucklebone | Bites on from where it lands |
+
+## The Shell Lift (2026-12-28, Rowen: more uses for Shulker Shells)
+
+`shell/ShellLiftBlock`, config `shells.lift*`, two Shulker Shells, six Purpur Blocks and Redstone Dust. A redstone signal swings its two shells open, a step a tick (`stage`, four block models, so nothing is drawn every frame), and whoever stands on it gets Levitation II: `liftTicks` 90 at signal 15, about eight blocks, its share of that at a weaker one. Sneaking keeps you down; a boss or a dragon stays where it is. Nothing breaks the fall: step off at the top, or set an Upfall Crystal by it. It costs no XP, unlike a Lift Pad, and does not hold you up. Shut, it does nothing at all; open, it looks every `liftCheckTicks` 2. Art: `scripts/shulker-shells.py`; pictures: `scripts/tour.sh shells`; tests: `ShellGameTests`, `SeekTest`.
 
 ## Variants (2026-12-23, Rowen: "a tree of evolution for the sky", rather than more distinct creatures)
 Five of the End's creatures changed by where they live. Rowen picked all five from the mockups. Each extends its parent's class (package `variant`), plays its

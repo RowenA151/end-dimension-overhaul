@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.gravity.Push;
+import io.github.rowena151.endoverhaul.gravity.Shaft;
 import io.github.rowena151.endoverhaul.gravity.Upfall;
 import io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock;
 import io.github.rowena151.endoverhaul.lift.LiftPadBlock;
@@ -540,5 +541,83 @@ public final class GravityGameTests {
             h.assertTrue(ticks < 150 && off.length() < 0.3 && v.length() < 0.2, "going " + way + " it let go " + off + " off its end after " + ticks + " ticks at " + v);
         }
         h.succeed();
+    }
+
+    /** A shaft with floors at 5 and 10 over its crystal, each a ring round an opening of one block. */
+    private static BlockPos shaft(GameTestHelper h) {
+        BlockPos foot = new BlockPos(2, 2, 2);
+        h.setBlock(foot.below(), ModGravity.UPFALL_CRYSTAL.get());
+        h.setBlock(foot, ModGravity.UPFALL_CLUSTER.get().defaultBlockState().setValue(UpfallClusterBlock.FACING, Direction.UP).setValue(UpfallClusterBlock.NATURAL, true)
+                .setValue(UpfallClusterBlock.SPAN, 3).setValue(UpfallClusterBlock.SHAFT, true));
+        for (int up : new int[] {4, 9})
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (x != 0 || z != 0) h.setBlock(foot.offset(x, up, z), Blocks.PURPUR_BLOCK);
+        h.setBlock(foot.offset(1, 7, 0), Blocks.PURPUR_BLOCK); // one step on the wall is no floor
+        return h.absolutePos(foot);
+    }
+
+    @GameTest(template = "empty27")
+    public static void aShaftsBeamStopsAtItsFloors(GameTestHelper h) {
+        BlockPos foot = shaft(h);
+        int y = foot.getY();
+        double[] stops = Shaft.stops(h.getLevel(), foot, 12);
+        h.assertTrue(java.util.Arrays.equals(stops, new double[] {y, y + 5, y + 10}), "stops at " + java.util.Arrays.toString(stops) + ", the crystal at " + y);
+        h.setBlock(new BlockPos(2, 9, 2), Blocks.PURPUR_BLOCK);
+        stops = Shaft.stops(h.getLevel(), foot, 12);
+        h.assertTrue(stops.length == 2, "a floor over a block in the beam's way still counts: " + java.util.Arrays.toString(stops) + ", the crystal at " + y);
+        h.succeed();
+    }
+
+    /** Lets a rider's speed alone move them, as in an open shaft; {@code keys}: 1 Jump, -1 Sneak. */
+    private static Vec3 ride(Shaft.Rider r, Vec3 at, int keys, int ticks) {
+        Vec3 v = Vec3.ZERO;
+        for (int i = 0; i < ticks; i++) {
+            Vec3 w = r.step(at.x, at.y, at.z, v, keys > 0 && i == 0, keys < 0 && i == 0);
+            if (w == null) return at;
+            v = w;
+            at = at.add(v);
+        }
+        return at;
+    }
+
+    @GameTest(template = "empty5")
+    public static void aShaftsBeamSetsYouDownAtEachFloor(GameTestHelper h) {
+        Shaft.Rider r = new Shaft.Rider(BlockPos.ZERO, 12);
+        r.stops = new double[] {0, 5, 10};
+        Vec3 at = ride(r, new Vec3(0.6, 0, 0), 0, 60);
+        h.assertTrue(Math.abs(at.y - 5) < 0.1 && at.horizontalDistance() < 0.2 && r.stands(), "stepping in brings one to " + at);
+        at = ride(r, at, 0, 40);
+        h.assertTrue(Math.abs(at.y - 5) < 0.1, "it does not hold one at the floor: " + at);
+        at = ride(r, at, 1, 60);
+        h.assertTrue(Math.abs(at.y - 10) < 0.1, "Jump brings one to " + at);
+        at = ride(r, at, 1, 60);
+        h.assertTrue(Math.abs(at.y - 10) < 0.1, "Jump at the last floor brings one to " + at);
+        at = ride(r, at, -1, 60);
+        h.assertTrue(Math.abs(at.y - 5) < 0.1, "Sneak brings one to " + at);
+        at = ride(r, at, -1, 60);
+        h.assertTrue(at.y < 0.9 && !r.stands(), "Sneak at the first floor brings one to " + at);
+        h.assertTrue(ride(r, at, 0, 40).y < 0.9, "come down, one is lifted again at once");
+        Shaft.Rider falling = new Shaft.Rider(BlockPos.ZERO, 12);
+        falling.stops = r.stops;
+        at = ride(falling, new Vec3(0.3, 8, 0.3), 0, 60);
+        h.assertTrue(Math.abs(at.y - 5) < 0.1, "falling in brings one to " + at);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty27")
+    public static void aShaftsBeamGuardsWhoRidesAndFlipsNobody(GameTestHelper h) {
+        BlockPos foot = shaft(h);
+        var p = TestPlayers.survivor(h, h.relativeVec(Vec3.atBottomCenterOf(foot).add(0, 7, 0)));
+        h.runAfterDelay(10, () -> {
+            h.assertFalse(Upfall.flipped(p), "it flips gravity");
+            h.assertTrue(Upfall.carried(p), "the server does not know they are carried");
+            h.assertFalse(p.hasEffect(MobEffects.SLOW_FALLING), "Slow Falling in the beam");
+            var told = TestPlayers.sent(p, Push.Near.class);
+            h.assertTrue(!told.isEmpty() && told.get(told.size() - 1).beams().stream().anyMatch(b -> b.shaft() && b.pos().equals(foot)), "their client was not told of the beam: " + told);
+            p.moveTo(foot.getX() + 3.5, p.getY(), foot.getZ() + 0.5);
+        });
+        h.runAfterDelay(14, () -> {
+            h.assertFalse(p.hasEffect(MobEffects.SLOW_FALLING), "Slow Falling on stepping off");
+            h.succeed();
+        });
     }
 }

@@ -235,7 +235,7 @@ _Creature (Enderman-kin, bent to a beast of burden) · Neutral in its irons, pas
 
 **Look.** As big as a wagon. A hump of shoulders, ribs showing, big pale hands for forefeet. A yoke of its own bone has grown out over its neck with a basket on either end. Muzzle, leash and four shackles of iron; a stack of purpur strapped on its back.
 
-**Habitat.** Level ground at the foot of an End City, chained. Free in some Decaying ones.
+**Habitat.** The yard before an End City's door, or level ground at its foot, chained. Free in some Decaying ones.
 
 **Field notes.** Falls asleep on its feet and catches itself. Heaves its load higher up its back. Free, it puts its nose up into the wind.
 

@@ -1,7 +1,10 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.city.CityBeamPiece;
 import io.github.rowena151.endoverhaul.city.CityLiftPiece;
+import io.github.rowena151.endoverhaul.city.CityRoomPiece;
+import io.github.rowena151.endoverhaul.gravity.Shaft;
 import io.github.rowena151.endoverhaul.city.CityPiece;
 import io.github.rowena151.endoverhaul.city.CityState;
 import io.github.rowena151.endoverhaul.city.CityTops;
@@ -54,6 +57,9 @@ public final class CityLoadSmoke {
         } else {
             for (boolean ship : new boolean[] {true, false}) living.stream().filter(s -> lifts(s).stream().anyMatch(p -> p.toShip() == ship)).findFirst().filter(s -> !cities.contains(s)).ifPresent(cities::add);
         }
+        var kinds = new java.util.TreeMap<String, Integer>();
+        for (StructureStart s : living) for (var p : s.getPieces()) if (p instanceof CityRoomPiece r) kinds.merge(r.room() + " " + r.kind(), 1, Integer::sum);
+        EndOverhaul.LOGGER.info("SMOKE own rooms in the {} cities laid out: {}", living.size(), kinds);
         load(end, cities);
         Cluster dead = l.cluster(1, 2);
         var reg = DomainRegistry.get(end.getServer());
@@ -172,6 +178,7 @@ public final class CityLoadSmoke {
                 crystal(end, q, lift.way(), bad);
             }
         }
+        String rides = beams(end, pieces, bad) + "; " + ownRooms(end, pieces, bad);
         var spot = CityTops.find(pieces);
         String climb = "no altar";
         if (spot == null) bad.add("no altar in the city at " + at.toShortString());
@@ -179,7 +186,7 @@ public final class CityLoadSmoke {
             if (!end.getBlockState(spot.altar()).is(ModEnchanting.VOID_ALTAR.get())) bad.add("no altar at " + spot.altar().toShortString() + ": " + end.getBlockState(spot.altar()));
             climb = climb(end, pieces, spot.altar(), bad);
         }
-        EndOverhaul.LOGGER.info("SMOKE city load {} at {}: {} pieces, {} lifts, {} blocks, sum {}; {}", state, at.toShortString(), pieces.size(), lifts(s).size(), blocks, Long.toHexString(sum), climb);
+        EndOverhaul.LOGGER.info("SMOKE city load {} at {}: {} pieces, {} lifts, {} blocks, sum {}; {}; {}", state, at.toShortString(), pieces.size(), lifts(s).size(), blocks, Long.toHexString(sum), rides, climb);
     }
 
     /** Nothing solid stands within a block of the middle of a lift's long beam, where the rider goes: no tree's crown, no crystal, no post. */
@@ -208,27 +215,117 @@ public final class CityLoadSmoke {
         if (!b.is(ModGravity.UPFALL_CLUSTER.get()) || b.getValue(UpfallClusterBlock.FACING) != way || !b.canSurvive(end, q)) bad.add("a lift's crystal at " + q.toShortString() + " is " + b);
     }
 
-    /** On foot from the ground floor's middle to beside the altar. */
-    private static String climb(ServerLevel end, List<net.minecraft.world.level.levelgen.structure.StructurePiece> pieces, BlockPos altar, List<String> bad) {
-        FootPath feet = new FootPath(end);
+    /**
+     * Every beam in a tower's shaft is whole: it can be walked to from the ground floor, runs on to its tower's top room (or the roof) and sets riders
+     * down at every bridge's door on the way. A living city has one in every tower.
+     */
+    private static String beams(ServerLevel end, List<net.minecraft.world.level.levelgen.structure.StructurePiece> pieces, List<String> bad) {
+        int towers = 0, floors = 0;
+        for (var p : pieces) if (CityTops.name(p).equals("tower_base")) towers++;
+        List<BlockPos> all = CityBeamPiece.crystals(pieces);
+        FootPath feet = new FootPath(end, all);
+        FootPath.Spot from = feet.standing(floor(pieces), 4);
+        int beams = 0;
+        for (var p : pieces) {
+            if (!(p instanceof CityBeamPiece beam)) continue;
+            beams++;
+            BlockPos foot = beam.foot();
+            crystal(end, foot, Direction.UP, bad);
+            double[] stops = Shaft.stops(end, foot, beam.reach());
+            floors += stops.length - 1;
+            int top = Integer.MIN_VALUE;
+            Set<Integer> doors = new java.util.TreeSet<>();
+            for (var q : pieces) {
+                BoundingBox b = q.getBoundingBox();
+                String name = CityTops.name(q);
+                boolean here = stands(q, foot);
+                // a hall's box reaches down round its keel; its floor is its corner's height
+                if (here && (name.equals("tower_top") || name.equals("fat_tower_top") || name.equals("hall"))) top = Math.max(top, (q instanceof CityRoomPiece r ? r.corner().getY() : b.minY()) + 1);
+                if (name.equals("bridge_end") && q instanceof CityPiece c && c.endoverhaul$builtOn() instanceof net.minecraft.world.level.levelgen.structure.StructurePiece on
+                        && stands(on, foot)) doors.add(on.getBoundingBox().minY() + 1);
+                if (q instanceof CityRoomPiece r && r.room() == CityRoomPiece.Room.LAMP && r.endoverhaul$builtOn() instanceof net.minecraft.world.level.levelgen.structure.StructurePiece on && stands(on, foot)) doors.add(on.getBoundingBox().minY() + 1);
+            }
+            if (top == Integer.MIN_VALUE || stops[stops.length - 1] != top) bad.add("the beam at " + foot.toShortString() + " runs to " + java.util.Arrays.toString(stops) + ", its tower's top room is at " + top);
+            for (int y : doors) if (java.util.Arrays.stream(stops).noneMatch(s -> s == y)) bad.add("the beam at " + foot.toShortString() + " passes the bridge's door at " + y + ": " + java.util.Arrays.toString(stops));
+            if (beam.altarFoot() != null) {
+                crystal(end, beam.altarFoot(), Direction.UP, bad);
+                double[] out = Shaft.stops(end, beam.altarFoot(), 16);
+                BlockPos altar = CityTops.find(pieces).altar();
+                if (out.length != 2 || out[1] != altar.getY()) bad.add("the beam to the altar at " + altar.toShortString() + " runs to " + java.util.Arrays.toString(out));
+            }
+            for (BlockPos q : beam.altarFoot() == null ? List.of(foot) : List.of(foot, beam.altarFoot())) {
+                var way = from == null ? null : feet.find(from, q, f -> Math.abs(f.y() - q.getY()) < 1.1 && q.closerThan(f.block(), 1.5), 200_000);
+                if (way == null || way.path() == null) bad.add("no way to the beam at " + q.toShortString() + (way == null ? "" : ", got to " + way.best()));
+            }
+        }
+        if (beams < towers && ((CityPiece) pieces.get(0)).endoverhaul$cityState() == CityState.DOMAIN) bad.add("only " + beams + " of " + towers + " towers have a beam");
+        return beams + " beams in " + towers + " towers, " + floors + " floors";
+    }
+
+    /** One can walk, or ride, to and through every room of the city's own. */
+    private static String ownRooms(ServerLevel end, List<net.minecraft.world.level.levelgen.structure.StructurePiece> pieces, List<String> bad) {
+        FootPath feet = new FootPath(end, CityBeamPiece.crystals(pieces));
+        FootPath.Spot from = feet.standing(floor(pieces), 4);
+        List<String> out = new ArrayList<>();
+        for (var p : pieces) {
+            if (!(p instanceof CityRoomPiece r)) continue;
+            boolean must = r.endoverhaul$sound() || r.endoverhaul$cityState() == CityState.DOMAIN;
+            int reached = 0;
+            for (BlockPos q : r.walk()) {
+                var way = from == null ? null : feet.find(from, q, f -> Math.abs(f.y() - q.getY()) < 1.6 && q.closerThan(f.block(), 2.3), 200_000);
+                if (way != null && way.path() != null) reached++;
+                else if (must) bad.add("no way to " + q.toShortString() + " in the " + r.room() + " " + r.kind() + " at " + r.corner().toShortString() + " " + r.turn() + (way == null ? "" : ", got to " + way.best()));
+            }
+            out.add(r.room() + " " + r.kind() + " at " + r.corner().toShortString() + (reached < r.walk().size() ? " (" + reached + " of " + r.walk().size() + " reached)" : ""));
+        }
+        return "own rooms " + out;
+    }
+
+    /** Whether a piece is of the tower whose shaft has the crystal {@code foot} at its bottom. */
+    private static boolean stands(net.minecraft.world.level.levelgen.structure.StructurePiece piece, BlockPos foot) {
+        for (CityPiece c = piece instanceof CityPiece p ? p : null; c instanceof net.minecraft.world.level.levelgen.structure.StructurePiece q; c = c.endoverhaul$builtOn()) {
+            String name = CityTops.name(q);
+            if (name.equals("tower_base")) {
+                // over one of the city's high rooms the crystal stands on that room's floor
+                int over = q.getBoundingBox().minY() - foot.getY();
+                return q.getBoundingBox().isInside(foot.above(over)) && (over == 0 || over == 4);
+            }
+            if (!name.contains("tower_") && !name.equals("hall")) return false;
+        }
+        return false;
+    }
+
+    /** The middle of the ground floor. */
+    private static BlockPos floor(List<net.minecraft.world.level.levelgen.structure.StructurePiece> pieces) {
         BoundingBox base = pieces.get(0).getBoundingBox();
-        BlockPos door = new BlockPos(base.getCenter().getX(), base.minY() + 1, base.getCenter().getZ());
+        return new BlockPos(base.getCenter().getX(), base.minY() + 1, base.getCenter().getZ());
+    }
+
+    /** On foot and by beam from the ground floor's middle to beside the altar. */
+    static String climb(ServerLevel end, List<net.minecraft.world.level.levelgen.structure.StructurePiece> pieces, BlockPos altar, List<String> bad) {
+        FootPath feet = new FootPath(end, CityBeamPiece.crystals(pieces));
+        BlockPos door = floor(pieces);
         FootPath.Spot from = feet.standing(door, 4);
         if (from == null) {
             bad.add("nowhere to stand on the ground floor at " + door.toShortString());
             return "no footing";
         }
         var way = feet.find(from, altar, f -> Math.abs(f.y() - altar.getY()) < 1.1 && altar.closerThan(f.block(), 2.5), 200_000);
-        if (way.path() != null) return "climbed in " + way.path().size() + " moves";
+        if (way.path() != null) {
+            var back = feet.find(way.path().get(way.path().size() - 1), door, f -> Math.abs(f.y() - door.getY()) < 1.1 && door.closerThan(f.block(), 4), 200_000);
+            // a ruin's old ladders and steps may end in a drop deeper than a careful step
+            if (back.path() == null && ((CityPiece) pieces.get(0)).endoverhaul$cityState() == CityState.DOMAIN) bad.add("no way back down from the altar at " + altar.toShortString() + ": got to " + back.best());
+            return "climbed in " + way.path().size() + " moves" + (back.path() == null ? ", no careful way down" : ", down again in " + back.path().size());
+        }
         bad.add("no way on foot to the altar at " + altar.toShortString() + " from " + from + ": got to " + way.best() + " (" + way.seen().size() + " spots)");
         // the pieces of the way (each built onto the next) from the top down to the first one reached
         StringBuilder on = new StringBuilder();
         for (CityPiece p = (CityPiece) pieces.stream().filter(q -> q instanceof CityPiece c && c.endoverhaul$holdsAltar()).findFirst().orElseThrow(); p != null; p = p.endoverhaul$builtOn()) {
-            var piece = (net.minecraft.world.level.levelgen.structure.TemplateStructurePiece) p;
-            String name = ((io.github.rowena151.endoverhaul.mixin.TemplateStructurePieceAccessor) piece).endoverhaul$templateName();
+            var piece = (net.minecraft.world.level.levelgen.structure.StructurePiece) p;
+            String name = CityTops.name(piece);
             BoundingBox b = piece.getBoundingBox();
             boolean reached = way.seen().stream().anyMatch(f -> b.isInside(f.block()));
-            on.append(' ').append(name).append(reached ? "+" : "-").append(piece.templatePosition().toShortString().replace(" ", "")).append(',').append(piece.placeSettings().getRotation().name());
+            on.append(' ').append(name).append(reached ? "+" : "-").append(b);
             if (reached && on.toString().split("\\+").length > 3) break;
         }
         EndOverhaul.LOGGER.info("SMOKE city load way down from the altar:{}", on);

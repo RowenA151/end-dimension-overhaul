@@ -153,6 +153,9 @@ blocks("rift_gate", [("stump_hit", 0.5, 1, 0.3, 0), ("step_cave", 0.75, 0.8, 0.2
        [("step_cave", 0.85, 1, 0.22, 0), ("bowl_hit", 0.7, 0.1, 0.4, 0)], (-21.5, -25), (6500, 4500))
 blocks("lift_pad", [("stump_hit", 0.7, 1, 0.22, 0), ("step_cave", 1.0, 0.7, 0.2, 0), ("bowl_hit", 0.95, 0.25, 0.6, 0)],
        [("step_cave", 1.05, 1, 0.2, 0), ("bowl_hit", 1.05, 0.08, 0.35, 0)], (-22, -25), (7000, 5000))
+# Shulker shells: hard, hollow, a little like crockery.
+blocks("shell_lift", [("step_tile", 0.7, 0.8, 0.22, 0), ("stump_hit", 0.9, 0.9, 0.2, 0), ("clay_pot", 0.7, 0.3, 0.3, 0.01), ("ceramic_e", 0.6, 0.12, 0.16, 0.05, 3, 0.05)],
+       [("step_tile", 0.8, 1, 0.18, 0), ("stump_hit", 1.1, 0.4, 0.14, 0), ("clay_pot", 0.8, 0.12, 0.2, 0)], (-21.5, -25.5), (8000, 6000))
 blocks("well_sculk", [("squelch", 0.5, 0.8, 0.35, 0), ("sandpaper", 0.45, 0.4, 0.25, 0), ("whispers", 0.6, 0.3, 0.4, 0.02)],
        [("squelch", 0.55, 0.7, 0.24, 0), ("sandpaper", 0.45, 0.4, 0.2, 0)], (-25, -28), (4500, 3500))
 blocks("altar", [("stump_hit", 0.55, 1, 0.26, 0), ("step_cave", 0.8, 0.8, 0.24, 0), ("bowl_low", 1.2, 0.2, 0.6, 0)],

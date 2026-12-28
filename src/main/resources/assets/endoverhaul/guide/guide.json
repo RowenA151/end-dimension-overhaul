@@ -169,6 +169,9 @@
           "page": "lift_pad"
         },
         {
+          "page": "shell_lift"
+        },
+        {
           "page": "swingline",
           "picture": "swingline"
         },
@@ -177,6 +180,9 @@
         },
         {
           "page": "pith_slingshot"
+        },
+        {
+          "page": "shulker_bullet"
         },
         {
           "page": "suspended_end_stone"

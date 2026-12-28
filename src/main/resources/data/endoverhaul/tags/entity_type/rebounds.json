@@ -7,6 +7,7 @@
     "minecraft:wither_skull",
     "minecraft:llama_spit",
     "minecraft:snowball",
-    "endoverhaul:sling_pellet"
+    "endoverhaul:sling_pellet",
+    "endoverhaul:shulker_bullet"
   ]
 }

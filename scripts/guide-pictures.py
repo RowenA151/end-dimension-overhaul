@@ -41,9 +41,9 @@ PHOTOS = {
     'crystal_cathedral': ('cathedral/door.png', 0.50, 0.55, 0.85, 1.25),
     'kelp_bell': ('surface/09-void-kelp-from-the-side.png', 0.35, 0.60, 0.80, 1.6),
     'waypost': ('waypost/lit-upper.png', 0.52, 0.40, 0.72, 1.3),
-    'inverted_shelf': ('shots/gal-under-shelf-drifters.png', 0.55, 0.40, 0.95, 1.4),
-    'upfall_chandelier': ('caves/08-upfall-chandelier.png', 0.45, 0.45, 0.80, 1.5),
-    'upfall_cluster': ('caves/10-flipped-by-an-upfall-cluster.png', 0.50, 0.62, 0.85, 1.3),
+    'inverted_shelf': ('tour-3-crystals-upfall-far.png', 0.48, 0.36, 0.95, 1.35),  # scripts/tour.sh crystals
+    'upfall_chandelier': ('tour-4-crystals-upfall-near.png', 0.45, 0.47, 0.85, 1.12),
+    'upfall_cluster': ('tour-3-crystals-upfall-far.png', 0.28, 0.17, 0.42, 1.45),
     'deep_layer': ('deep/03-on-top-of-a-shoal.png', 0.50, 0.58, 0.95, 1.9),
     'hushed_shoals': ('deep/hush-top.png', 0.45, 0.62, 0.90, 1.6),
     'bone_shoals': ('bones/ribs.png', 0.5, 0.5, 0.98, 1.12),

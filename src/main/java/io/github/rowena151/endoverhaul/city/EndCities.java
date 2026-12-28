@@ -149,7 +149,7 @@ public final class EndCities {
     /** Whether a decaying city leaves out this whole piece (a tower's top, a span of bridge). */
     public static boolean dropsPiece(String template, long seed, BlockPos at) {
         double chance = switch (template) {
-            case "tower_top", "fat_tower_top" -> EndOverhaulConfig.cityTopsLost();
+            case "tower_top", "fat_tower_top", "hall" -> EndOverhaulConfig.cityTopsLost();
             case "bridge_piece" -> EndOverhaulConfig.cityBridgeGaps();
             default -> 0;
         };

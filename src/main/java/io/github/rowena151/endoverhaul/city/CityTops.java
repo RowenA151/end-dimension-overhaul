@@ -36,21 +36,29 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 public final class CityTops {
     private CityTops() {}
 
-    /** The ladder's foot in both tower tops (local to the template): against the room's wall, over solid floor. */
-    static final BlockPos LADDER_LOCAL = new BlockPos(3, 1, 3);
-    /** The tops' roof layer (local y); the hatch is cut through it. */
-    static final int ROOF = 4;
-    /** Height of the four posts round the altar, each with an end rod on it. */
-    private static final int POST = 3;
-    /** The same on a fat tower's wide roof, which hides more from below. */
-    private static final int FAT_POST = 5;
+    /**
+     * The roof of a tower's top, in the piece's own coordinates. {@code altar}: where the altar stands, on the roof. {@code ladder}:
+     * the foot of the ladder out through the hatch, against the room's wall and over solid floor. {@code column}: the tower's middle.
+     * {@code post}: the height of the four posts round the altar, each with an end rod on it; a wide roof hides more from below.
+     */
+    record Roof(BlockPos altar, BlockPos ladder, BlockPos column, int post) {
+        /** The roof's own layer; the hatch is cut through it. */
+        int y() {
+            return altar.getY() - 1;
+        }
+    }
 
-    /** Where the altar stands on a tower top's roof (local to the template), or null for a piece that is no tower's top. */
+    private static final Roof SLIM = new Roof(new BlockPos(4, 5, 4), new BlockPos(3, 1, 3), new BlockPos(4, 0, 4), 3),
+            WIDE = new Roof(new BlockPos(8, 5, 8), new BlockPos(3, 1, 3), new BlockPos(8, 0, 8), 5),
+            HALL = new Roof(new BlockPos(10, CityHall.ROOF + 1, 11), CityHall.LADDER, CityHall.COLUMN, 5);
+
+    /** The roof of a tower's top, or null for a piece that is no tower's top. */
     @javax.annotation.Nullable
-    static BlockPos altarLocal(String template) {
+    static Roof roof(String template) {
         return switch (template) {
-            case "tower_top" -> new BlockPos(4, ROOF + 1, 4);
-            case "fat_tower_top" -> new BlockPos(8, ROOF + 1, 8);
+            case "tower_top" -> SLIM;
+            case "fat_tower_top" -> WIDE;
+            case "hall" -> HALL;
             default -> null;
         };
     }
@@ -66,6 +74,7 @@ public final class CityTops {
         for (StructurePiece p : pieces) {
             if (!(p instanceof CityPiece cp) || !cp.endoverhaul$sound()) continue;
             if (!narrowOnly || narrow(name(p))) out.add(p.getBoundingBox());
+            else if (p instanceof CityRoomPiece room) out.addAll(room.wayBoxes());
             else if (CityClimb.house(name(p))) out.add(CityClimb.inside(p.getBoundingBox())); // its stairs
         }
         return out;
@@ -76,8 +85,22 @@ public final class CityTops {
         return false;
     }
 
-    private static String name(StructurePiece p) {
-        return p instanceof TemplateStructurePiece t ? ((TemplateStructurePieceAccessor) t).endoverhaul$templateName() : "";
+    /** What a piece of a city is called: the game's template, or one of the city's own rooms. */
+    public static String name(StructurePiece p) {
+        return p instanceof TemplateStructurePiece t ? ((TemplateStructurePieceAccessor) t).endoverhaul$templateName() : p instanceof CityRoomPiece r ? r.room().id : "";
+    }
+
+    static BlockPos corner(StructurePiece p) {
+        return p instanceof CityRoomPiece r ? r.corner() : ((TemplateStructurePiece) p).templatePosition();
+    }
+
+    static StructurePlaceSettings settings(StructurePiece p) {
+        return p instanceof CityRoomPiece r ? r.settings() : ((TemplateStructurePiece) p).placeSettings();
+    }
+
+    /** How high the roof of a tower's top lies, in the world. */
+    private static int height(StructurePiece p) {
+        return corner(p).getY() + roof(name(p)).y();
     }
 
     /** Picks the tallest tower's top to hold the altar, and marks the way to it from the city's foot as sound. */
@@ -85,7 +108,7 @@ public final class CityTops {
         if (!EndOverhaulConfig.cityAltars()) return;
         StructurePiece top = null;
         for (StructurePiece p : pieces)
-            if (p instanceof CityPiece && altarLocal(name(p)) != null && (top == null || p.getBoundingBox().minY() > top.getBoundingBox().minY())) top = p;
+            if (p instanceof CityPiece && roof(name(p)) != null && (top == null || height(p) > height(top))) top = p;
         if (top == null) return;
         ((CityPiece) top).endoverhaul$setHoldsAltar();
         for (CityPiece p = (CityPiece) top; p != null; p = p.endoverhaul$builtOn()) p.endoverhaul$setSound();
@@ -100,14 +123,15 @@ public final class CityTops {
      * allow-list (weighted, rolled from the seed and position); a Decaying City's rune is worn away.
      */
     public static void place(WorldGenLevel level, String template, BlockPos templatePos, StructurePlaceSettings settings, CityState state) {
-        BlockPos local = altarLocal(template);
-        if (local == null) return;
+        Roof roof = roof(template);
+        if (roof == null) return;
+        BlockPos local = roof.altar(), rung = roof.ladder();
         BlockState ladder = ModChorusWood.CHORUS_LADDER.get().defaultBlockState().setValue(LadderBlock.FACING, settings.getRotation().rotate(Direction.SOUTH));
-        for (int y = LADDER_LOCAL.getY(); y <= ROOF; y++) set(level, at(templatePos, settings, LADDER_LOCAL.atY(y)), settings, state, ladder);
+        for (int y = rung.getY(); y <= roof.y(); y++) set(level, at(templatePos, settings, rung.atY(y)), settings, state, ladder);
         // Moss that a ruin's roof grew before the hatch was cut would lie over it like a lid.
-        for (int y = ROOF + 1; y <= ROOF + 2; y++) set(level, at(templatePos, settings, LADDER_LOCAL.atY(y)), settings, state, Blocks.AIR.defaultBlockState());
+        for (int y = roof.y() + 1; y <= roof.y() + 2; y++) set(level, at(templatePos, settings, rung.atY(y)), settings, state, Blocks.AIR.defaultBlockState());
         boolean ruin = state == CityState.DECAYING;
-        int whole = template.startsWith("fat") ? FAT_POST : POST;
+        int whole = roof.post();
         // One post of a ruin's four always stands whole, lit, so the altar still shows from below.
         int kept = (int) (CityState.roll(level.getSeed(), templatePos.getX(), templatePos.getY(), templatePos.getZ(), 82) * 4), n = 0;
         for (int dx = -2; dx <= 2; dx += 4)
@@ -142,17 +166,18 @@ public final class CityTops {
         }
     }
 
-    /** A laid-out city's altar and the ladder up to it, from its foot to the hatch. For checks and tours. */
-    public record Spot(BlockPos altar, List<BlockPos> ladder, BoundingBox top) {}
+    /** A laid-out city's altar and the ladder up to it, from its foot to the hatch, and the tower's middle at the floor of its top. For checks and tours. */
+    public record Spot(BlockPos altar, List<BlockPos> ladder, BlockPos column, BoundingBox top) {}
 
     /** Where the city made of {@code pieces} has its altar, or null when it has none. */
     @javax.annotation.Nullable
     public static Spot find(List<StructurePiece> pieces) {
         for (StructurePiece p : pieces) {
-            if (!(p instanceof CityPiece cp) || !cp.endoverhaul$holdsAltar() || !(p instanceof TemplateStructurePiece t) || altarLocal(name(p)) == null) continue;
+            if (!(p instanceof CityPiece cp) || !cp.endoverhaul$holdsAltar() || roof(name(p)) == null) continue;
+            Roof roof = roof(name(p));
             List<BlockPos> ladder = new ArrayList<>();
-            for (int y = LADDER_LOCAL.getY(); y <= ROOF; y++) ladder.add(at(t.templatePosition(), t.placeSettings(), LADDER_LOCAL.atY(y)));
-            return new Spot(at(t.templatePosition(), t.placeSettings(), altarLocal(name(p))), ladder, p.getBoundingBox());
+            for (int y = roof.ladder().getY(); y <= roof.y(); y++) ladder.add(at(corner(p), settings(p), roof.ladder().atY(y)));
+            return new Spot(at(corner(p), settings(p), roof.altar()), ladder, at(corner(p), settings(p), roof.column()), p.getBoundingBox());
         }
         return null;
     }

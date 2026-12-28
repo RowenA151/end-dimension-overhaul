@@ -78,6 +78,19 @@ public final class FlipMath {
         return new double[] {x * 0.99, up, z * 0.99};
     }
 
+    /** How far {@code n} crystal blocks together lighten: {@code one} reaches {@code base} blocks, {@code full} of them {@code most}. */
+    public static double lightReach(int n, double base, double most, int full) {
+        if (n <= 0) return 0;
+        double share = full <= 1 ? 1 : Math.min(1, (n - 1) / (full - 1.0));
+        return base + (Math.max(base, most) - base) * share;
+    }
+
+    /** The way from a point to the nearest part of the block at (bx, by, bz), squared. */
+    public static double toBlock(double x, double y, double z, int bx, int by, int bz) {
+        double dx = Math.max(0, Math.max(bx - x, x - bx - 1)), dy = Math.max(0, Math.max(by - y, y - by - 1)), dz = Math.max(0, Math.max(bz - z, z - bz - 1));
+        return dx * dx + dy * dy + dz * dz;
+    }
+
     /** What counts as fast in a field whose lift is capped at {@code cap}. */
     private static double fast(double cap) {
         return Math.max(cap, 0.9);

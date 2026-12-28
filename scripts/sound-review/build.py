@@ -216,7 +216,7 @@ def creatures(out, args):
 
 FAMILY_GROUPS = dict(
     stone=("Stone", "void_slate polished_void_slate void_slate_bricks void_slate_tiles scorched_end_stone end_stone end_stone_bricks pinstone crumbled_purpur rift_gate altar trial_vault"),
-    crystal=("Crystal and glass", "shelf_crystal gravity_crystal hoard_crystal stormglass lattice_glass void_froglight mote_light lift_pad"),
+    crystal=("Crystal and glass", "shelf_crystal gravity_crystal hoard_crystal stormglass lattice_glass void_froglight mote_light lift_pad shell_lift"),
     plants=("Wood and plants", "chorus_wood chorus_fronds chorus_litter chorus_litter_block chorus_litter_bricks unstable_chorus grove_sprout chorus_nest duskcap heartvein breathbloom driftvine pith_joint domain_coral bleached_coral"))
 
 

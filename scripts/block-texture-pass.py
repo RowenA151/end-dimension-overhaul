@@ -15,7 +15,6 @@ ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../src/main/r
 TEXTURES = os.path.join(ASSETS, 'textures')
 SHELF = ['2f7f9f', '4dabc9', '7bcde2', 'b6ecf6', 'ffffff']  # the Shelf Crystal block's own ice
 PEARL = ['7a5bd6', '9c7bff', 'c0a9ff', 'e2d8ff', 'ffffff']
-PEARL_RIPE = ['9c7bff', 'c6b4ff', 'e0d5ff', 'f4f0ff', 'ffffff']
 GOLD = ['8a7440', 'b59c5c', 'd8c68a', 'e8dfae', 'fbf6d8']
 OBSIDIAN = ['000001', '06030b', '100c1c', '1c1530', '271e3d', '3b2754']
 
@@ -44,7 +43,6 @@ def crystal_set():
     crystals('medium_shelf_crystal_bud', SHELF, MEDIUM)
     crystals('small_shelf_crystal_bud', SHELF, SMALL)
     crystals('upfall_cluster', PEARL, CLUSTER)
-    crystals('upfall_cluster_ripe', PEARL_RIPE, CLUSTER)
 
 
 ICE = ['1d5878', '2f82a4', '4dabc9', '7bcde2', 'aee8f4', 'dcf9ff', 'ffffff']

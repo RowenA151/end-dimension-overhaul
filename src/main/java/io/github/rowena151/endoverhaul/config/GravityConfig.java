@@ -10,9 +10,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class GravityConfig {
     private GravityConfig() {}
 
-    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, PUSH, PUSH_CENTER, RISE, GLIDE_RISE, SLOW_RENEW, RENEW_REACH, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, TRIM_SAFE_FALL, TRIM_SET_FALL, RIPEN, QUIET_SCALE, VEIN_BOOST, VEIN_SPREAD;
+    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, PUSH, PUSH_CENTER, SHAFT_R, SHAFT_SPEED, RISE, GLIDE_RISE, SLOW_RENEW, RENEW_REACH, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, TRIM_SAFE_FALL, TRIM_SET_FALL, RIPEN, QUIET_SCALE, VEIN_BOOST, VEIN_SPREAD, LIGHT_G, LIGHT_R, LIGHT_MOST, LIGHT_SINK, LIGHT_BRAKE, LIGHT_MOTES;
     private static ModConfigSpec.IntValue GUARD, LAND, MOTES, EASE, ROLL, BREAK_SLOW, LEAVE_SLOW, CHECK, SHARD_MIN, SHARD_MAX, HARVEST_MIN, HARVEST_MAX,
-            CRYSTAL_CEILING, CRYSTAL_LEVELS, CRYSTAL_DRAIN, CRYSTAL_SLOW, CRYSTAL_COOLDOWN, VEIN_REACH, VEINS_FULL;
+            CRYSTAL_CEILING, CRYSTAL_LEVELS, CRYSTAL_DRAIN, CRYSTAL_SLOW, CRYSTAL_COOLDOWN, VEIN_REACH, VEINS_FULL, LIGHT_FULL, LIGHT_CHECK, LIGHT_CHECK_MOB;
     private static ModConfigSpec.BooleanValue PLACED_ANYWHERE, TURN_COSTS, BREATH;
     private static ModConfigSpec.IntValue FED_MAX, GRAZE_TICKS, DRY_OUT, EDGE_SEARCH;
     private static ModConfigSpec.DoubleValue GRAZE_REACH, FED_LEAP, LAND_LEAP, LAND_FORWARD, GLIDE_BLOCKS, GLIDE_RATIO, GLIDE_SPEED, PLAIN_RATIO, DIVE_SPEED, TUCK, SWOOP, AILERON, BRAKE_GLIDE, SURGE, CREEP;
@@ -22,6 +22,15 @@ public final class GravityConfig {
         b.comment("The gravity set: each Upfall Cluster flips gravity in a field that runs the way the crystal points (players, their mounts and what",
                 "they ride; never mobs, never Void Drifters). Gliders are pulled up too, and keep their speed. The biome never flips anything. The held Gravity Crystal flips you",
                 "for XP; Upfall Shards turn Lift Pads to face any way.").push("gravity");
+        LIGHT_G = b.comment("Gravity near Upfall Crystal and Shelf Crystal blocks (block tag endoverhaul:lightens), in any dimension, as a fraction of normal (1: they lighten nobody).").defineInRange("crystalGravity", 0.35, 0.05, 1.0);
+        LIGHT_R = b.comment("Blocks round a single one of them that it lightens.").defineInRange("crystalReach", 3.0, 0.0, 16.0);
+        LIGHT_MOST = b.comment("Blocks round them that many together lighten.").defineInRange("crystalReachMost", 8.0, 0.0, 16.0);
+        LIGHT_FULL = b.comment("How many near each other reach that far.").defineInRange("crystalReachFull", 24, 1, 4096);
+        LIGHT_SINK = b.comment("Fastest anything falls near them, blocks a tick (0: only as their gravity has it).").defineInRange("crystalSinkSpeed", 0.5, 0.0, 10.0);
+        LIGHT_BRAKE = b.comment("Share of its speed a faster faller loses each tick there.").defineInRange("crystalBrake", 0.35, 0.0, 1.0);
+        LIGHT_CHECK = b.comment("Ticks between two looks of a player at the blocks round them for crystals.").defineInRange("crystalCheckTicks", 5, 1, 200);
+        LIGHT_CHECK_MOB = b.comment("The same for every other creature.").defineInRange("crystalCheckTicksCreatures", 15, 1, 200);
+        LIGHT_MOTES = b.comment("Chance of a mote drifting up beside an Upfall Crystal each time the client looks at one (0: none).").defineInRange("crystalMotes", 0.12, 0.0, 1.0);
         PRISM_R = b.comment("Field radius in front of a grown Upfall Cluster at the tip of an Upfall Crystal prism (a chandelier), blocks.").defineInRange("prismFieldWidth", 20.0, 0.0, 64.0);
         PRISM_D = b.comment("Field length in front of a grown chandelier cluster, blocks.").defineInRange("prismFieldLength", 48.0, 0.0, 96.0);
         NATURAL_R = b.comment("Field radius in front of any other grown Upfall Cluster, blocks. Keep it over about 0.95 of invertedShelf.crystalCell, or the Shelf's ceiling has holes.")
@@ -39,6 +48,8 @@ public final class GravityConfig {
                 .defineInRange("pushSpeed", 0.8, 0.1, 3.0);
         PUSH_CENTER = b.comment("Share of their way off its middle such a beam draws someone back each tick.")
                 .defineInRange("pushCentering", 0.2, 0.0, 1.0);
+        SHAFT_R = b.comment("How far from its middle the thin beam in an End City tower's shaft takes hold of you, blocks.").defineInRange("shaftFieldWidth", 0.75, 0.3, 3.0);
+        SHAFT_SPEED = b.comment("How fast it carries you between two floors, blocks a tick; it slows down before each.").defineInRange("shaftSpeed", 0.6, 0.1, 2.0);
         GLIDE_RISE = b.comment("Fastest a field lifts someone gliding on an Elytra, blocks a tick (0: no limit). A glider who comes in rising faster keeps that speed.")
                 .defineInRange("glideRiseSpeed", 1.6, 0.0, 8.0);
         BRAKE = b.comment("Share of their speed someone falling fast into a field loses each tick, so it catches a long drop (0: none).")
@@ -105,6 +116,15 @@ public final class GravityConfig {
         b.pop();
     }
 
+    public static double lightGravity() { return d(LIGHT_G, 0.35); }
+    public static double lightReach() { return d(LIGHT_R, 3.0); }
+    public static double lightReachMost() { return Math.max(lightReach(), d(LIGHT_MOST, 8.0)); }
+    public static int lightFull() { return i(LIGHT_FULL, 24); }
+    public static double lightSinkSpeed() { return d(LIGHT_SINK, 0.5); }
+    public static double lightBrake() { return d(LIGHT_BRAKE, 0.35); }
+    public static int lightCheckTicksCreatures() { return i(LIGHT_CHECK_MOB, 15); }
+    public static int lightCheckTicks() { return i(LIGHT_CHECK, 5); }
+    public static double lightMotes() { return d(LIGHT_MOTES, 0.12); }
     public static double prismFieldWidth() { return d(PRISM_R, 20.0); }
     public static double prismFieldLength() { return d(PRISM_D, 48.0); }
     public static double clusterFieldWidth() { return d(NATURAL_R, 14.0); }
@@ -117,6 +137,8 @@ public final class GravityConfig {
     public static double ceilingReach() { return d(CEILING_REACH, 8.0); }
     public static double riseSpeed() { return d(RISE, 0.9); }
     public static double pushCentering() { return d(PUSH_CENTER, 0.2); }
+    public static double shaftFieldWidth() { return d(SHAFT_R, 0.75); }
+    public static double shaftSpeed() { return d(SHAFT_SPEED, 0.6); }
     public static double pushSpeed() { return d(PUSH, 0.8); }
     public static double glideRiseSpeed() { return d(GLIDE_RISE, 1.6); }
     public static double slowFallRenewAt() { return d(SLOW_RENEW, 0.5); }

@@ -37,6 +37,13 @@ public interface CityPiece {
 
     default void endoverhaul$setStairHead(net.minecraft.core.BlockPos head) {}
 
+    /** Whether the city has a yard before the door of this, its first room, where its Yoked is ({@link CityYard}). */
+    default boolean endoverhaul$yard() {
+        return false;
+    }
+
+    default void endoverhaul$setYard() {}
+
     /** No lean cut: the piece's tower stands, or breaks only where its quarter's ruin breaks it ({@link CityRuin}). */
     int NO_CUT = Integer.MIN_VALUE;
 

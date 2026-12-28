@@ -596,6 +596,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_STAR_HUM = reg("block.wyrm_star.hum");
     public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_STAR_LIFT = reg("block.wyrm_star.lift");
     public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_STAR_LEAVE = reg("block.wyrm_star.leave");
+    /** The beam in a tower's shaft sets off with a rider ({@link io.github.rowena151.endoverhaul.gravity.Shaft}). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHAFT_RIDE = reg("block.upfall.shaft");
     public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_FROG_JUMP = reg("entity.tear_frog.jump");
     public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_FROG_TONGUE = reg("entity.tear_frog.tongue");
     public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_FROG_EAT = reg("entity.tear_frog.eat");
@@ -756,6 +758,12 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SLINGSHOT_SHOOT = reg("item.slingshot.shoot");
     public static final DeferredHolder<SoundEvent, SoundEvent> SLINGSHOT_HIT = reg("item.slingshot.hit");
     public static final DeferredHolder<SoundEvent, SoundEvent> SLINGSHOT_LOAD = reg("item.slingshot.load");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHULKER_BULLET_SEEK = reg("item.shulker_bullet.seek");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHULKER_BULLET_HIT = reg("item.shulker_bullet.hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHULKER_BULLET_BREAK = reg("item.shulker_bullet.break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELL_LIFT_OPEN = reg("block.shell_lift.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELL_LIFT_CLOSE = reg("block.shell_lift.close");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELL_LIFT_LIFT = reg("block.shell_lift.lift");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_MOTE_BURST = reg("item.void_mote.burst");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_MOTE_RELEASE = reg("item.void_mote.release");
     public static final DeferredHolder<SoundEvent, SoundEvent> ALTAR_BIND = reg("block.altar.bind");
@@ -829,6 +837,7 @@ public final class ModSounds {
     public static final SoundType SCORCHED_END_STONE = blockSet("scorched_end_stone");
     public static final SoundType BREATH_GEL = blockSet("breath_gel");
     public static final SoundType LIFT_PAD = blockSet("lift_pad");
+    public static final SoundType SHELL_LIFT = blockSet("shell_lift");
     public static final SoundType PITH_JOINT = blockSet("pith_joint");
     public static final SoundType DRIFTVINE = blockSet("driftvine");
     public static final SoundType MOTE_LIGHT = blockSet("mote_light");
