@@ -7,13 +7,14 @@ public final class EndFolkConfig {
     private EndFolkConfig() {}
 
     private static ModConfigSpec.BooleanValue SWAP, COWER, THROWN_SHELL, ALARM;
-    private static ModConfigSpec.IntValue HURL_WINDUP, HURL_REST, BOW_PITCH, BOW_HOLD, PEACE, GIFT_REST, SNAP_WINDUP, SNAP_SHUT, SNAP_REST, WARD_PEEK_REST, SHELTER_MOST, SHELTER_HEAL, SHELL_RANGE, KIN_REST, KNOCK_REST, COMPANY, COMPANY_REST, GAZE, GAZERS;
+    private static ModConfigSpec.IntValue CROWD_SETTLE, HURL_WINDUP, HURL_REST, BOW_PITCH, BOW_HOLD, PEACE, GIFT_REST, SNAP_WINDUP, SNAP_SHUT, SNAP_REST, WARD_PEEK_REST, SHELTER_MOST, SHELTER_HEAL, SHELL_RANGE, KIN_REST, KNOCK_REST, COMPANY, COMPANY_REST, GAZE, GAZERS;
     private static ModConfigSpec.DoubleValue HURL_MIN, HURL_MAX, HURL_DAMAGE, HURL_SPEED, SNAP_REACH, SNAP_DAMAGE, SNAP_PUSH, SHELTER_RANGE, SHELTER_AT, KIN_RANGE, ALARM_RANGE, WARD_HEARS, WARD_CITY, WARD_PEEKS, CROWD_QUIET, CROWD_ALIVE, COMPANY_RANGE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("Vanilla's Endermen and Shulkers in the End, and the Shulkers' kin. Elsewhere, and in Trials, they are as in vanilla.").push("endFolk");
         CROWD_QUIET = b.comment("Endermen that spawn in the End, as a share of vanilla's cap of 70 to a player, where nothing lives. 1: as in vanilla.").defineInRange("endermanShareQuiet", 0.5, 0.0, 1.0);
         CROWD_ALIVE = b.comment("The same in the middle of a living dragon's domain, where the End's own creatures live. 1: as in vanilla.").defineInRange("endermanShareAlive", 0.25, 0.0, 1.0);
+        CROWD_SETTLE = b.comment("Ticks after a player comes to the End before any more Endermen spawn round them: those already there are still being loaded, and would come on top.").defineInRange("endermanSettleTicks", 100, 0, 1200);
         HURL_WINDUP = b.comment("Ticks an Enderman takes to tear a block out of the ground and lift it before it throws it at a foe it can't reach (0: it never throws).").defineInRange("hurlWindupTicks", 36, 0, 1200);
         HURL_REST = b.comment("Ticks before it throws again.").defineInRange("hurlCooldownTicks", 130, 0, 12000);
         HURL_MIN = b.comment("Blocks its foe is off at least...").defineInRange("hurlMin", 4.0, 0.0, 64.0);
@@ -56,6 +57,7 @@ public final class EndFolkConfig {
     }
 
     public static double endermanShareQuiet() { return CROWD_QUIET.get(); }
+    public static int endermanSettleTicks() { return CROWD_SETTLE.get(); }
     public static double endermanShareAlive() { return CROWD_ALIVE.get(); }
     public static int hurlWindup() { return HURL_WINDUP.get(); }
     public static int hurlCooldown() { return HURL_REST.get(); }

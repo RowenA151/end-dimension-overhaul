@@ -8,6 +8,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
@@ -28,6 +29,16 @@ public final class DeathLines {
             "hushed_peeled", "aberrant_enderman", "seam_crawler", "chime_crawler", "chainbound_crawler", "wyrm", "wyrm_shadow", "tear_cube", "onlooker", "great_crab", "the_gathered", "true_wyrm");
 
     private DeathLines() {}
+
+    /** Damage as vanilla's magic, by nobody, with the line {@code death.endoverhaul.<name>}. */
+    public static DamageSource nobodys(ServerLevel level, String name) {
+        return new DamageSource(level.damageSources().magic().typeHolder()) {
+            @Override
+            public Component getLocalizedDeathMessage(LivingEntity victim) {
+                return Component.translatable("death.endoverhaul." + name, victim.getDisplayName());
+            }
+        };
+    }
 
     /** The line for {@code victim} killed by {@code source}, or null for vanilla's own. */
     public static @Nullable Component of(DamageSource source, LivingEntity victim) {

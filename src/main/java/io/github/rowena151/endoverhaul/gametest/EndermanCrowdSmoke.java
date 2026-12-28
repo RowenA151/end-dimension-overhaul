@@ -73,6 +73,10 @@ final class EndermanCrowdSmoke {
                 g.player.teleportTo(end, at.getX() + 0.5, 200, at.getZ() + 0.5, 0, 0);
                 g.player.hasChangedDimension();
             }
+            if (offered(end, alive, EntityType.ENDERMAN)) throw new IllegalStateException("they spawn round one who has only just come, before those already there are loaded");
+            offered(end, alive, EntityType.ENDERMITE); // the first asking notes it as on offer
+            if (!offered(end, alive, EntityType.ENDERMITE)) throw new IllegalStateException("another mod's monsters wait with them");
+            for (FakeGuest g : guests) EndermanCrowd.settle(g.player);
             // some may live in the land the checks before this one made
             int here = EndermanCrowd.near(guests.get(0).player), there = EndermanCrowd.near(guests.get(1).player);
             int put = fill(end, alive, EntityType.ENDERMAN, set);

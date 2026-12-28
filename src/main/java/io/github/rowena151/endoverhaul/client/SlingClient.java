@@ -91,7 +91,7 @@ public final class SlingClient {
                 return who.isUsingItem() && who.getUsedItemHand() == hand ? HumanoidModel.ArmPose.BOW_AND_ARROW : null;
             }
 
-            /** First person: brought up before the eye as it is drawn, turned so that the pouch comes back to the eye, trembling a little once it is at its full stretch. */
+            /** First person: brought up before the eye as it is drawn and tipped so that you look down on the bands and see the pouch come back to you, trembling a little once it is at its full stretch. */
             @Override
             public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer p, HumanoidArm arm, ItemStack stack, float partial, float equip, float swing) {
                 if (!p.isUsingItem() || p.getUseItem() != stack) return false;
@@ -99,9 +99,10 @@ public final class SlingClient {
                 float ticks = p.getTicksUsingItem() + partial, draw = SlingshotItem.draw((int) ticks);
                 float up = Mth.clamp(ticks / 5, 0, 1);
                 up = up * up * (3 - 2 * up);
-                pose.translate(side * Mth.lerp(up, 0.56F, 0.3F), Mth.lerp(up, -0.52F, -0.44F), Mth.lerp(up, -0.72F, -0.8F));
+                pose.translate(side * Mth.lerp(up, 0.56F, 0.3F), Mth.lerp(up, -0.52F, -0.46F), Mth.lerp(up, -0.72F, -0.76F));
                 if (draw >= 1) pose.translate(0, Mth.sin(ticks * 1.3F) * 0.004F, 0);
                 pose.mulPose(Axis.YP.rotationDegrees(side * -16 * up));
+                pose.mulPose(Axis.XP.rotationDegrees(14 * up));
                 return true;
             }
         }, ModSling.SLINGSHOT.get(), ModSling.PITH_SLINGSHOT.get());

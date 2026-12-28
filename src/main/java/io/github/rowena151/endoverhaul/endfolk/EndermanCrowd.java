@@ -6,11 +6,11 @@ import io.github.rowena151.endoverhaul.domain.Domains;
 import io.github.rowena151.endoverhaul.prey.OwnLife;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.ToIntFunction;
+import java.util.function.ToIntBiFunction;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -56,7 +56,9 @@ public final class EndermanCrowd {
     }
 
     @Nullable private static ServerLevel of;
-    private static final Map<ServerPlayer, Near> NEAR = new HashMap<>();
+    private static final Map<ServerPlayer, Near> NEAR = new IdentityHashMap<>(); // one who died and is back is another player, though equal to the last
+    /** When each player in the End came to it, or came back from death (game time). */
+    private static final Map<ServerPlayer, Long> SINCE = new IdentityHashMap<>();
     /** The life of each chunk asked about, for a while. */
     private static final Long2FloatOpenHashMap LIFE = new Long2FloatOpenHashMap();
     /** The most of the others near a player, for each chunk that offered some; 0 where only Endermen were on offer. */
@@ -66,10 +68,26 @@ public final class EndermanCrowd {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(EndermanCrowd::onTick);
-        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> count(e.getLevel(), e.getEntity(), 1));
-        NeoForge.EVENT_BUS.addListener((EntityLeaveLevelEvent e) -> count(e.getLevel(), e.getEntity(), -1));
+        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> { if (!came(e.getLevel(), e.getEntity())) count(e.getLevel(), e.getEntity(), 1); });
+        NeoForge.EVENT_BUS.addListener((EntityLeaveLevelEvent e) -> { if (!left(e.getEntity())) count(e.getLevel(), e.getEntity(), -1); });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, EndermanCrowd::onList); // after other mods added theirs
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> forget(null));
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
+            forget(null);
+            SINCE.clear();
+        });
+    }
+
+    private static boolean came(Level level, Entity e) {
+        if (!(e instanceof ServerPlayer p)) return false;
+        if (level.dimension() == Level.END) SINCE.put(p, level.getGameTime());
+        return true;
+    }
+
+    private static boolean left(Entity e) {
+        if (!(e instanceof ServerPlayer p)) return false;
+        SINCE.remove(p);
+        NEAR.remove(p);
+        return true;
     }
 
     private static void forget(@Nullable ServerLevel now) {
@@ -92,12 +110,12 @@ public final class EndermanCrowd {
     }
 
     /** Whether every player near enough to bring creatures to {@code at} has {@code most} of them already. */
-    private static boolean full(ServerLevel level, ChunkPos at, int most, ToIntFunction<Near> which) {
+    private static boolean full(ServerLevel level, ChunkPos at, int most, ToIntBiFunction<ServerPlayer, Near> which) {
         look(level);
         boolean any = false;
         for (var e : NEAR.entrySet()) {
             if (!reaches(e.getKey(), at.getMiddleBlockX(), at.getMiddleBlockZ())) continue;
-            if (which.applyAsInt(e.getValue()) < most) return false;
+            if (which.applyAsInt(e.getKey(), e.getValue()) < most) return false;
             any = true;
         }
         return any;
@@ -107,8 +125,8 @@ public final class EndermanCrowd {
         double quiet = EndFolkConfig.endermanShareQuiet(), alive = EndFolkConfig.endermanShareAlive();
         int cap = MobCategory.MONSTER.getMaxInstancesPerChunk();
         if (quiet >= 1 && alive >= 1) return false;
-        if (!full(level, at, most(quiet < alive ? 0 : 1, cap, quiet, alive), n -> n.crowd)) return false; // the usual answer while they are few
-        return full(level, at, most(life(level, at), cap, quiet, alive), n -> n.crowd);
+        if (!full(level, at, most(quiet < alive ? 0 : 1, cap, quiet, alive), EndermanCrowd::crowd)) return false; // the usual answer while they are few
+        return full(level, at, most(life(level, at), cap, quiet, alive), EndermanCrowd::crowd);
     }
 
     /**
@@ -118,7 +136,7 @@ public final class EndermanCrowd {
     public static boolean nothingElse(ServerLevel level, LevelChunk chunk) {
         if (level.dimension() != Level.END || level.getGameTime() % RECOUNT == 0 || !full(level, chunk.getPos())) return false;
         int room = OTHERS.get(chunk.getPos().toLong());
-        return room == 0 || full(level, chunk.getPos(), room, n -> n.others);
+        return room == 0 || full(level, chunk.getPos(), room, (p, n) -> n.others);
     }
 
     /**
@@ -129,7 +147,7 @@ public final class EndermanCrowd {
         if (level.dimension() != Level.END) return false;
         ChunkPos at = new ChunkPos(pos);
         if (!full(level, at)) return false;
-        return type.is(CROWD) || full(level, at, OTHERS.get(at.toLong()), n -> n.others);
+        return type.is(CROWD) || full(level, at, OTHERS.get(at.toLong()), (p, n) -> n.others);
     }
 
     /** What the crowd takes for life: a dragon's, or the land's own. */
@@ -161,6 +179,16 @@ public final class EndermanCrowd {
         recount(p.serverLevel());
         Near n = NEAR.get(p);
         return n == null ? 0 : n.crowd;
+    }
+
+    /** The Endermen near a player; no end of them for one who has only just come, as those already there are still being read from disk. */
+    private static int crowd(ServerPlayer p, Near n) {
+        return p.serverLevel().getGameTime() - SINCE.getOrDefault(p, Long.MIN_VALUE / 2) < EndFolkConfig.endermanSettleTicks() ? Integer.MAX_VALUE : n.crowd;
+    }
+
+    /** Test hook: {@code p} counts as one who has been here for long. */
+    public static void settle(ServerPlayer p) {
+        SINCE.put(p, Long.MIN_VALUE / 2);
     }
 
     private static void recount(ServerLevel level) {
