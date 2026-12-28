@@ -430,7 +430,7 @@ final class StormBoxes {
         return Mth.clamp(overVeil * 2 - 1, 0, 1);
     }
 
-    /** A reach on its way from {@code was} to {@code want}, {@code seconds} on: a fall goes through the whole of the veil's fog in two seconds. */
+    /** A reach on its way from {@code was} to {@code want}, {@code seconds} on: a fog can open faster than that. */
     static float ease(float was, float want, double seconds) {
         float most = (float) Math.exp(REACH_SPEED * seconds);
         return Mth.clamp(want, was / most, was * most);
