@@ -121,6 +121,8 @@ public final class LookConfig {
     public static final Num LIGHT_ALIVE = t("light", "aliveColour", 0xA29792, 0, 0xFFFFFF, "The same where living dragons give the land life.");
     public static final Num LIGHT_FREE = d("light", "coverDepth", 3.0, 0.5, 64.0,
             "Under more than this many blocks of rock it starts to be a cave, whose light stays vanilla's; from twice this it is one.");
+    public static final Num LIGHT_MORE_DARKNESS = d("light", "moreDarkness", 0.4, 0.0, 1.0,
+            "With the More Darkness mod: how much of its darkness the End takes (0: none, the End keeps its own light; 1: all of it, black wherever no lamp shines).");
     public static final Num LIGHT_EASE = d("light", "easeSeconds", 1.5, 0.0, 30.0, "Seconds the light takes to follow you into a cave or out.");
     public static final Num LIGHT_SIDED = d("light", "sided", 1.0, 0.0, 1.0,
             "How much the light comes from one side, on blocks and creatures (0: vanilla's even light). Blocks follow a change after F3+A.");

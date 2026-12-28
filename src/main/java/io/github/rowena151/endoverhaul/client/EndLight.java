@@ -103,6 +103,12 @@ public final class EndLight {
         c.z = LightMath.ambient(c.z, B, (light & 255) / 255F, block, k);
     }
 
+    /** One entry of the lightmap that another mod darkened: the End takes only {@code look.light.moreDarkness} of that. */
+    public static int keep(int own, int darkened) {
+        Level level = Minecraft.getInstance().level;
+        return level == null || level.dimension() != Level.END ? darkened : FastColor.ARGB32.lerp(LookConfig.LIGHT_MORE_DARKNESS.f(), own, darkened);
+    }
+
     /** Whether the End's blocks take their shade from here. */
     public static boolean shades(Level level) {
         return on() && level.dimension() == Level.END && LookConfig.LIGHT_SIDED.get() > 0;
