@@ -5,7 +5,7 @@ dungeons for the things that made and or lived in them ... These aren't just box
 have made these and or still inhabits these."_
 
 Every dungeon answers four questions before it is built: **who made it, what for, what happened, who is there now**. Its rooms, its wear and its
-fight follow from the answers. None of it is told in the game: no sign, book or tooltip explains it (the strongholds' survey books excepted). A player who only
+fight follow from the answers. None of it is told in the game: no sign, book or tooltip explains it. A player who only
 looks should be able to say "they hung their lamps to dry here, and something else nests in it now". The history is [docs/13](13-lore.md);
 this page only says what each place adds to it. The deep layer's and the sky's dungeons have their own sections, written by whoever builds them.
 

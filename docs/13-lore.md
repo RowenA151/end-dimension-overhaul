@@ -3,7 +3,7 @@
 _Part of the [End Dimension Overhaul design](../README.md). This page is the canon: what happened, in one piece, for the surface, the sky and the deep. Rewritten 2026-12-24
 from everything the mod, the guide, the design book and the films already said. Lines marked **[R]** are Rowen's decisions; everything else is Claude's and open to change._
 
-Nothing in the game tells the End's story; players put it together from places. No tooltip, sign or guide page should explain it, though a creature's page may hint at what was done to it (the strongholds' survey books are the one exception, and they only know what their writers knew).
+Nothing in the game tells the End's story; players put it together from places. No tooltip, sign or guide page should explain it, though a creature's page may hint at what was done to it.
 Players read a place before they read anything else, so each place has to be true to this page. Who made which structure is in [docs/23](23-dungeon-makers.md). Outside the game
 the films "What Happened Here" tell it (`film/scenes/l01.js` to `l06.js`); the films and this page must agree.
 
