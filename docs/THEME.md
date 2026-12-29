@@ -149,8 +149,9 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   This holds inside dungeons too: a creature's blow gets no floor mark. A trap that is part of the room (a blink well, a beam's vent)
   may keep a glow of its own on the block that makes it.
 - Ambient End life is computed from the world, appears when observed and is never saved. Only what players
-  deliberately keep (leashed, tamed, named, fed, living in a nest they set down; the First) persists. The one exception is an Onlooker
-  that has gathered XP (Rowen, 2026-12-28): it stays until that XP is out of it, so nobody's XP vanishes with it.
+  deliberately keep (leashed, tamed, named, fed, living in a nest they set down; the First) persists. The exceptions: an Onlooker
+  that has gathered XP (Rowen, 2026-12-28) stays until that XP is out of it, so nobody's XP vanishes with it; a creature charging somebody's
+  material stays till it gives it back, and the Shellless Shulker a Shulker sheds into stays, as Shulkers do (Rowen, 2026-12-29).
 - **What has a nest comes back to it, until a player destroys it** (Rowen 2026-12-23: "continue to respawn when their nest", "but give players
   the ability to destroy that"). A wild nest makes up for its dead slowly, about one creature an in-game day; break it and that ends for good.
   A nest a player set down is a beehive: it keeps who lives there and never refills for free (`nest/Nests.KEPT`).

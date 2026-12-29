@@ -16,7 +16,7 @@ public final class MobUsesConfig {
     static void define(ModConfigSpec.Builder b) {
         b.comment("What creatures do for a player who takes them along: ore-finding Shardmoles, moths in a crop field, fish in a bucket.").push("mobUses");
         KEEP_LED = b.comment("Whether a creature of the mod that a player has put on a lead, that has ridden in a boat or minecart, or that was loaded into a Pith Slingshot, is kept from then on",
-                "(false: it despawns like a wild one once it is let go).").define("keepLed", true);
+                "(false: it despawns like a wild one once it is let go). A monster is kept only by a lead.").define("keepLed", true);
         ORE_RANGE = b.comment("Blocks to each side a Shardmole fed an Amethyst Shard feels for buried ore (0: it takes no shards).").defineInRange("shardmoleOreRange", 10, 0, 24);
         ORE_DEPTH = b.comment("Blocks below it feels (never above: it can only show what lies under it).").defineInRange("shardmoleOreDepth", 12, 1, 32);
         ORE_WALK = b.comment("Most ticks it takes to get to the ore before it gives up and spits the shard out.").defineInRange("shardmoleOreWalkTicks", 300, 20, 6000);

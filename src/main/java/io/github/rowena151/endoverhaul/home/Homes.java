@@ -43,6 +43,8 @@ public final class Homes extends SavedData {
         @Nullable UUID young;
         /** Beats in a row at which that Eyas was nowhere about; not saved. */
         int missed;
+        /** How far each owner has been tamed ({@link HomeTie.Dweller#trust}). */
+        final int[] trust;
         /** The owners now about; not saved. */
         final UUID[] out;
 
@@ -51,6 +53,7 @@ public final class Homes extends SavedData {
             this.kind = kind;
             this.state = state;
             this.out = new UUID[state.owners()];
+            this.trust = new int[state.owners()];
         }
 
         @Nullable public BlockPos nest() { return nest; }
@@ -149,7 +152,15 @@ public final class Homes extends SavedData {
 
     void lose(String key, int i, long now) {
         Home h = homes.get(key);
-        if (h != null && h.state.lose(i, now)) setDirty();
+        if (h == null || !h.state.lose(i, now)) return;
+        h.trust[i] = 0; // the next one doesn't know anybody
+        setDirty();
+    }
+
+    void trust(Home h, int i, int trust) {
+        if (!h.state.alive(i) || h.trust[i] == trust) return; // one still ridden after its nest lost it is not the next one
+        h.trust[i] = trust;
+        setDirty();
     }
 
     // ---- Ragwings: their domain says who lives ----
@@ -223,6 +234,7 @@ public final class Homes extends SavedData {
             if (h.restUntil > 0) t.putLong("rest", h.restUntil);
             if (h.young != null) t.putUUID("young", h.young);
             t.putLongArray("state", h.state.pack());
+            t.putIntArray("trust", h.trust);
             list.add(t);
         }
         tag.put("homes", list);
@@ -235,6 +247,8 @@ public final class Homes extends SavedData {
             CompoundTag t = (CompoundTag) raw;
             Home h = new Home(t.getString("key"), HomeKind.byId(t.getString("kind")), HomeState.unpack(t.getLongArray("state")));
             h.pick = t.getInt("pick");
+            int[] trust = t.getIntArray("trust");
+            System.arraycopy(trust, 0, h.trust, 0, Math.min(trust.length, h.trust.length));
             h.lentUntil = t.getLong("lent");
             h.fed = t.getInt("fed");
             h.due = t.getLong("due");

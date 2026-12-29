@@ -28,7 +28,7 @@ public final class ShelllessGameTests {
         int sheds = 200, shells = 0;
         for (int i = 0; i < sheds; i++) {
             var shulker = h.spawn(EntityType.SHULKER, new BlockPos(2, 1, 2));
-            shulker.setPersistenceRequired(); // as a city's shulker is
+            // not marked as kept: vanilla's own cities don't mark theirs either
             ShelllessShulker body = Shedding.shed(level, shulker);
             h.assertTrue(shulker.isRemoved(), "the shulker is still in its shell");
             h.assertTrue(body != null && body.isAlive(), "no Shellless Shulker was left");

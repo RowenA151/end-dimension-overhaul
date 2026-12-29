@@ -404,6 +404,23 @@ public final class EnhanceGameTests {
         Charging.begin(fish, new ItemStack(Enhancement.DRIFT.material()), p);
         h.assertTrue(fish.shouldBeSaved(), "a crystal goes with a fish that isn't saved");
         fish.discard();
+        // the others are wild ones, left alone by everybody: with a material they stay, without it they go
+        java.util.Map<EntityType<? extends Mob>, Enhancement> wild = java.util.Map.of(
+                io.github.rowena151.endoverhaul.registry.ModVariants.STORM_SHARDMOLE.get(), Enhancement.UPFALL,
+                io.github.rowena151.endoverhaul.registry.ModVariants.HUSHED_SCUTTER.get(), Enhancement.HUSHED,
+                io.github.rowena151.endoverhaul.registry.ModBoneShoals.KNUCKLEBONE.get(), Enhancement.REBOUND,
+                io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.CHAINBOUND_CRAWLER.get(), Enhancement.CHAINED);
+        wild.forEach((type, what) -> {
+            Mob m = type.create(h.getLevel());
+            Vec3 far = h.absoluteVec(new Vec3(2.5, 1, 2.5)).add(0, 3000, 0); // farther than any kind despawns at
+            m.moveTo(far.x, far.y, far.z);
+            Charging.begin(m, new ItemStack(what.material()), p);
+            m.checkDespawn();
+            h.assertFalse(m.isRemoved(), type + " despawned with somebody's " + what.material());
+            m.removeData(ModEnhance.CHARGE);
+            m.checkDespawn();
+            h.assertTrue(m.isRemoved(), type + " never despawns, so this shows nothing");
+        });
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }

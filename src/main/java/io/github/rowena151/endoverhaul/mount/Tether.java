@@ -61,7 +61,7 @@ public final class Tether {
     /** Ties {@code mob} to {@code holder} with a Tether Lead (server). */
     public static void tie(Mob mob, Entity holder) {
         mark(mob, true);
-        io.github.rowena151.endoverhaul.alive.Keeping.keep(mob);
+        io.github.rowena151.endoverhaul.alive.Keeping.led(mob);
         mob.setLeashedTo(holder, true);
     }
 

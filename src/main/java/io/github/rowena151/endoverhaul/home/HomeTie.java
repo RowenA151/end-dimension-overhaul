@@ -57,7 +57,7 @@ public final class HomeTie {
     }
 
     /**
-     * Each second: its nest remembers its wounds. Once it is someone's own (tamed, named, leashed, kept) the nest has lost
+     * Each second: its nest remembers its wounds, and how far somebody has come in taming it. Once it is someone's own (tamed, named, leashed, kept) the nest has lost
      * it and waits for another. One that was away in unloaded land while its nest sent it out anew is there twice: this one
      * goes, unless a player rides or borrowed it. False if it is gone.
      */
@@ -80,7 +80,10 @@ public final class HomeTie {
             return false;
         }
         if (!lent && owned(m)) lost(m);
-        else homes.wound(h.key, i, m.getHealth());
+        else {
+            homes.wound(h.key, i, m.getHealth());
+            if (m instanceof Dweller d) homes.trust(h, i, d.trust());
+        }
         return true;
     }
 
@@ -118,5 +121,12 @@ public final class HomeTie {
     public interface Dweller {
         /** Its nest's heart was broken by {@code by}: it goes for them. */
         void avenge(LivingEntity by);
+
+        /** How far somebody has come in taming it; its nest remembers it while it is away. */
+        default int trust() {
+            return 0;
+        }
+
+        default void setTrust(int trust) {}
     }
 }

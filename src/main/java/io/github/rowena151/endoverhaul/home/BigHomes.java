@@ -71,6 +71,7 @@ public final class BigHomes {
             T m = at == null ? null : SkySpawner.add(level, type, at);
             if (m == null) continue;
             if (h.state.health(i) < m.getHealth()) m.setHealth(h.state.health(i));
+            m.setTrust(h.trust[i]);
             HomeTie.tie(level, m, h, i);
             out.add(m);
         }
