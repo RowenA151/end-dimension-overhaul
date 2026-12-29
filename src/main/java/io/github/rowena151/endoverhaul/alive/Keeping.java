@@ -22,16 +22,25 @@ public final class Keeping {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> {
-            if (!e.getLevel().isClientSide && e.getItemStack().getItem() instanceof LeadItem && e.getTarget() instanceof Mob m && m.canBeLeashed() && !m.isLeashed()) keep(m);
+            if (!e.getLevel().isClientSide && e.getItemStack().getItem() instanceof LeadItem && e.getTarget() instanceof Mob m && m.canBeLeashed() && !m.isLeashed()) led(m);
         });
         NeoForge.EVENT_BUS.addListener((EntityMountEvent e) -> {
             if (!e.getLevel().isClientSide && e.isMounting() && (e.getEntityBeingMounted() instanceof Boat || e.getEntityBeingMounted() instanceof AbstractMinecart)) keep(e.getEntityMounting());
         });
     }
 
-    /** Somebody's from now on, if it is a peaceful creature of the mod. */
+    /** Put on a lead: somebody's from now on, a monster too. The few that take a lead at all (a Peeled, a tuned Chime Crawler) are led somewhere on purpose. */
+    public static void led(Mob m) {
+        stay(m);
+    }
+
+    /** Carried along: somebody's from now on, if it is a peaceful creature of the mod. */
     public static void keep(Entity e) {
-        if (MobUsesConfig.keepLed() && e instanceof Mob m && !(m instanceof Enemy) && m.isAlive()
+        if (!(e instanceof Enemy)) stay(e);
+    }
+
+    private static void stay(Entity e) {
+        if (MobUsesConfig.keepLed() && e instanceof Mob m && m.isAlive()
                 && BuiltInRegistries.ENTITY_TYPE.getKey(m.getType()).getNamespace().equals(EndOverhaul.MODID)) m.setPersistenceRequired();
     }
 }

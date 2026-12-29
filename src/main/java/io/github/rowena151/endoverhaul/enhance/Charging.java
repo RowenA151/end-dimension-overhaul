@@ -36,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.MobDespawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -53,7 +54,7 @@ import software.bernie.geckolib.animatable.GeoEntity;
  * <li>a Knucklebone tries a Shulker Shell on for a house, and knocks on it from inside,</li>
  * <li>a Hushed Scutter rolls in Moth Dust.</li>
  * </ul>
- * One that dies halfway drops what it was given.
+ * One that dies halfway drops what it was given, and none despawns with it.
  */
 public final class Charging {
     private Charging() {}
@@ -67,6 +68,9 @@ public final class Charging {
         NeoForge.EVENT_BUS.addListener(Charging::bitten);
         NeoForge.EVENT_BUS.addListener(Charging::works);
         NeoForge.EVENT_BUS.addListener(Charging::dies);
+        NeoForge.EVENT_BUS.addListener((MobDespawnEvent e) -> {
+            if (busy(e.getEntity())) e.setResult(MobDespawnEvent.Result.DENY); // it has somebody's material
+        });
     }
 
     /** What {@code e} is at work on; {@link Charge#NONE} for nothing. Known to clients. */

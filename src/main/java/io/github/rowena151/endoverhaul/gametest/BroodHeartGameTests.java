@@ -206,6 +206,18 @@ public class BroodHeartGameTests {
             p.stopRiding();
             h.assertTrue(HomeTie.keep(w) && home.state().lived() && !w.shouldBeSaved(), "a wild one that was ridden is lost to its nest, or kept for good");
 
+            // half tamed, it is gone when the player leaves: the one its nest sends next still knows
+            w.setTrust(2);
+            h.assertTrue(HomeTie.keep(w), "it is gone");
+            var reg = level.registryAccess();
+            var twice = Homes.load(homes.save(new net.minecraft.nbt.CompoundTag(), reg), reg).save(new net.minecraft.nbt.CompoundTag(), reg);
+            h.assertTrue(twice.getList("homes", net.minecraft.nbt.Tag.TAG_COMPOUND).stream().map(t -> (net.minecraft.nbt.CompoundTag) t)
+                    .anyMatch(t -> t.getString("key").equals(key) && t.getIntArray("trust")[0] == 2), "what it was fed is not saved with its nest");
+            w.discard();
+            w = BigHomes.bring(level, home, type, i -> up).get(0);
+            all.add(w);
+            h.assertTrue(w.trust() == 2, "its nest forgot the Coral Dust it was fed: " + w.trust());
+
             // borrowed: nobody else comes, also when it can't be found
             w.tame(p);
             HomeTie.lend(w, level.getGameTime() + 1000);
@@ -237,6 +249,7 @@ public class BroodHeartGameTests {
             var next = BigHomes.bring(level, home, type, i -> up.add(0, 20, 0));
             all.addAll(next);
             h.assertTrue(next.size() == 1, "with a tamed one about, no other ever comes");
+            h.assertTrue(next.get(0).trust() == 0, "a new one knows somebody already");
         } finally {
             p.stopRiding();
             all.forEach(Entity::discard);

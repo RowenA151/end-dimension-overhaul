@@ -181,6 +181,22 @@ public class MobUsesGameTests {
     }
 
     @GameTest(template = "empty5", batch = "mobuses")
+    public static void aLedPeeledStaysOnceItIsLetGo(GameTestHelper h) {
+        floor(h, Blocks.GRASS_BLOCK);
+        for (var type : java.util.List.of(io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), io.github.rowena151.endoverhaul.registry.ModVariants.HUSHED_PEELED.get()))
+            for (var lead : new net.minecraft.world.item.Item[] {Items.LEAD, io.github.rowena151.endoverhaul.registry.ModMounts.TETHER_LEAD.get()}) {
+                var m = wild(h, type, new Vec3(1.5, 1, 1.5));
+                h.assertFalse(m.isPersistenceRequired(), "a wild one is kept");
+                holding(h, new ItemStack(lead)).interactOn(m, InteractionHand.MAIN_HAND);
+                h.assertTrue(m.isLeashed(), m + " took no " + lead);
+                m.dropLeash(true, false);
+                h.assertTrue(m.isPersistenceRequired(), m + ", led by a " + lead + " and let go, would despawn");
+                m.discard();
+            }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses")
     public static void aLedCreatureStaysOnceItIsLetGo(GameTestHelper h) {
         floor(h, Blocks.GRASS_BLOCK);
         Shardmole m = wild(h, ModPrey.SHARDMOLE.get(), new Vec3(1.5, 1, 1.5));

@@ -631,6 +631,7 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
             level().broadcastEntityEvent(this, (byte) 7); // hearts
             player.displayClientMessage(Component.translatable("message.endoverhaul.elder_wyrm.tamed"), true);
         } else {
+            HomeTie.keep(this); // its nest remembers this meal, at once
             sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + getBbHeight(), getZ(), 6, 0.6, 0.3, 0.6, 0.02);
         }
         return true;
@@ -644,9 +645,15 @@ public class ElderWyrm extends TamableAnimal implements HomeTie.Dweller, FlyingA
         gameEvent(net.minecraft.world.level.gameevent.GameEvent.EAT, player);
     }
 
-    /** Coral Dust eaten toward its taming (tests). */
+    /** Coral Dust eaten toward its taming. */
+    @Override
     public int trust() {
         return trust;
+    }
+
+    @Override
+    public void setTrust(int trust) {
+        this.trust = trust;
     }
 
     @Override

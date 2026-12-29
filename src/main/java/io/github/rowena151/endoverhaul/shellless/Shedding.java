@@ -30,9 +30,9 @@ public final class Shedding {
         level.playSound(null, s.getX(), s.getY(), s.getZ(), ModSounds.SHELL_SHED.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         ShelllessShulker made = null;
         if (body) {
-            // convertTo copies persistence and name, so a city's shulker stays a city's creature.
             made = s.convertTo(ModShellless.SHELLLESS.get(), false);
             if (made != null) {
+                made.setPersistenceRequired(); // no shulker ever despawns, without being marked as kept: nor does what is left of one
                 net.neoforged.neoforge.event.EventHooks.onLivingConvert(s, made);
                 made.emerge();
             }
