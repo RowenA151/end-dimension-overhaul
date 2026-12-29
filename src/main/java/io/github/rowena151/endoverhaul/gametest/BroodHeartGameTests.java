@@ -245,6 +245,17 @@ public class BroodHeartGameTests {
             mine.setPersistenceRequired();
             h.assertTrue(HomeTie.keep(mine) && !mine.isRemoved() && !home.state().lived() && HomeTie.home(mine) == null, "a tamed one still counts as its nest's");
             h.assertTrue(BigHomes.bring(level, home, type, i -> up).isEmpty(), "another came at once");
+            // one that was away in its rider's save the while is no reason for the next to know anybody
+            var late = type.create(level);
+            late.load(saved);
+            late.getPersistentData().remove(io.github.rowena151.endoverhaul.skylayer.SkyRuntime.LENT_TAG);
+            late.setTame(false, true);
+            all.add(late);
+            p.moveTo(up);
+            late.moveTo(up.x, up.y, up.z);
+            p.startRiding(late, true);
+            h.assertTrue(late.trust() == 2 && HomeTie.keep(late), "it lost its rider's trust, or left under them");
+            p.stopRiding();
             home.state().restart(level.getGameTime() - HomeKind.ELDER_WYRM.returnTicks());
             var next = BigHomes.bring(level, home, type, i -> up.add(0, 20, 0));
             all.addAll(next);

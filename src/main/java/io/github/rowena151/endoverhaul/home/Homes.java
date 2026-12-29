@@ -158,7 +158,7 @@ public final class Homes extends SavedData {
     }
 
     void trust(Home h, int i, int trust) {
-        if (h.trust[i] == trust) return;
+        if (!h.state.alive(i) || h.trust[i] == trust) return; // one still ridden after its nest lost it is not the next one
         h.trust[i] = trust;
         setDirty();
     }
