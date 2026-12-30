@@ -613,7 +613,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
             return;
         }
         // something under a wing or a foot holds it up right over its spot: it sits there
-        if (verticalCollisionBelow && to.horizontalDistance() < 0.75 && -to.y < APPROACH) {
+        if (verticalCollisionBelow && to.horizontalDistance() < 0.75 && Math.abs(to.y) < 2.1) {
             sit(between(YoungDragonConfig.perchMin(), YoungDragonConfig.perchMax()));
             return;
         }

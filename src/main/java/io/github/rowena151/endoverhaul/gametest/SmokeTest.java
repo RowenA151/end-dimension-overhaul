@@ -2428,9 +2428,7 @@ public final class SmokeTest {
                     }
                     var yoked = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.yoked.Yoked.class, net.minecraft.world.phys.AABB.of(box).inflate(20));
                     EndOverhaul.LOGGER.info("SMOKE {} Yoked at the foot of the {} City: {}", yoked.size(), alive ? "Domain" : "Decaying", yoked.stream().map(y -> y.blockPosition().toShortString()).toList());
-                    // a yard of the city's own has its own
-                    long afoot = yoked.stream().filter(y -> start.getPieces().stream().noneMatch(p -> p instanceof io.github.rowena151.endoverhaul.city.CityRoomPiece && p.getBoundingBox().isInside(y.blockPosition()))).count();
-                    require(afoot <= 1, afoot + " Yoked at the foot of one city");
+                    require(yoked.size() <= 1, yoked.size() + " Yoked at one city");
                     for (var y : yoked) {
                         y.settle(); // its first tick does this
                         require(y.isOpen() != alive && y.hasIrons() == alive && y.isPersistenceRequired(), "the Yoked at " + y.blockPosition() + " is " + (y.isOpen() ? "free" : "held") + ", or may despawn");
