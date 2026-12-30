@@ -1015,7 +1015,7 @@ public final class SmokeTest {
                         var named = io.github.rowena151.endoverhaul.structure.DungeonIslandPlan.beyond(end, x);
                         if (!halls.isEmpty() && halls.get(0).style() != named) bad.add(x.ref() + " says it leads to " + named + " and leads to " + halls.get(0).style());
                         var stand = io.github.rowena151.endoverhaul.rift.RiftGates.standNear(end, b);
-                        var pair = io.github.rowena151.endoverhaul.rift.RiftRegistry.edit(server, n -> n.ensureExtra(id, x.ref()));
+                        var pair = io.github.rowena151.endoverhaul.rift.RiftRegistry.edit(server, n -> n.ensureExtra(id, x.ref(), true));
                         var yaw = io.github.rowena151.endoverhaul.rift.ArrivalView.yaw(end, b, stand, pair, 1);
                         if (yaw.isEmpty()) bad.add(x.ref() + " turns nobody toward its dungeon");
                         else for (var room : halls) {
@@ -1053,6 +1053,8 @@ public final class SmokeTest {
             require(hop != null, "no extra gate with a far half to hop to");
             var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
             player.setPos(hopA.getX() + 0.5, hopA.getY() + 1, hopA.getZ() + 0.5);
+            require(!io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, hopA, player), "a sleeping waystone let somebody through");
+            require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, hopB, player), "the far end did not wake the gate");
             require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, hopA, player), "the waystone refused the hop");
             var pair = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server).pair(hop.pair(seed)).orElseThrow();
             require(pair.travelled(0) && !pair.chained() && hop.ref().equals(pair.extra()), "the hop was not recorded on a lit extra pair");
@@ -1084,6 +1086,7 @@ public final class SmokeTest {
             require("keeper".equals(io.github.rowena151.endoverhaul.rift.RiftGates.leads(server, t.ref(), 0)), "the Keeper's waystone does not say where it leads");
             var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
             player.setPos(a.getX() + 0.5, a.getY() + 1, a.getZ() + 0.5);
+            wakeFromAfar(end, a, player, id, t);
             require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "the target gate refused the hop");
             var at = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server).pair(id).orElseThrow().half(1).placed();
             require(at != null, "the far half was not set");
@@ -1123,6 +1126,7 @@ public final class SmokeTest {
             require("well".equals(io.github.rowena151.endoverhaul.rift.RiftGates.leads(server, w.ref(), 0)), "the Well waystone does not say where it leads");
             var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
             player.setPos(a.getX() + 0.5, a.getY() + 1, a.getZ() + 0.5);
+            wakeFromAfar(end, a, player, id, w);
             require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, a, player), "the Well gate refused the hop");
             var at = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server).pair(id).orElseThrow().half(1).placed();
             require(at != null, "the Well gate's far half was not set");
@@ -2834,8 +2838,13 @@ public final class SmokeTest {
             p.moveTo(heart.getX() + 1.5, heart.getY() + 0.25, heart.getZ() + 0.5);
             require(io.github.rowena151.endoverhaul.first.WellSink.basin(p) == be, "a player standing in the well at " + heart + " is not in its basin");
             io.github.rowena151.endoverhaul.sky.StarLock.clear(p);
-            var to = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p, heart.getX() + 0.5, heart.getZ() + 0.5, -90, true); // facing east: the well road
-            require(to.isPresent(), "the well at " + heart + " leads nowhere (no other standing well in reach)");
+            p.setYRot(-90); // facing east: a Sealed First Liquid's well road
+            var to = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p);
+            require(to.isPresent(), "a Sealed First Liquid drunk at the well at " + heart + " leads nowhere (no other standing well in reach)");
+            io.github.rowena151.endoverhaul.first.KnownWells.learn(p, heart.getX(), heart.getZ());
+            io.github.rowena151.endoverhaul.first.KnownWells.learn(p, to.get()[0], to.get()[1]);
+            require(io.github.rowena151.endoverhaul.first.WellSink.target(end, p, heart).map(x -> x[0] == to.get()[0] && x[1] == to.get()[1]).orElse(false),
+                    "the well does not lead to the one other well they know");
             int tx = to.get()[0], tz = to.get()[1];
             require(Math.hypot(tx - heart.getX(), tz - heart.getZ()) >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.sealedDrinkIgnoreWithin(), "the well leads to itself");
             BlockPos next = wellHeart(end, tx, tz);
@@ -4587,6 +4596,18 @@ public final class SmokeTest {
             from = y;
         }
         return col.length() == 0 ? "empty column" : col.toString();
+    }
+
+    /** Gets to the far end of Keeper's or Well gate {@code x} as a player would on their own, and wakes it there (docs/06, "Only where you have been"). */
+    private static void wakeFromAfar(ServerLevel end, BlockPos near, net.minecraft.server.level.ServerPlayer player, java.util.UUID id,
+            io.github.rowena151.endoverhaul.rift.RiftExtras.Extra x) {
+        var server = end.getServer();
+        require(!io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, near, player), "the sleeping gate " + x.ref() + " let somebody through");
+        String led = io.github.rowena151.endoverhaul.rift.RiftExtraGates.setAsReached(end, x);
+        require(led != null, "the gate " + x.ref() + " leads nowhere");
+        var at = io.github.rowena151.endoverhaul.rift.RiftRegistry.network(server).pair(id).orElseThrow().half(1).placed();
+        require(at != null, "the far half of " + x.ref() + " was not set as somebody got to " + led);
+        require(io.github.rowena151.endoverhaul.rift.RiftGates.travel(end, new BlockPos(at.x(), at.y(), at.z()), player), "the far end of " + x.ref() + " did not wake it");
     }
 
     /** The Rift Gate half of {@code pair} in the End column at (x, z), or null. */

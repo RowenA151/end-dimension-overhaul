@@ -214,7 +214,7 @@ public final class FirstWellAgeGameTests {
             p.setGameMode(GameType.SURVIVAL);
             p.getPersistentData().remove(WellSink.REST);
             p.getPersistentData().remove(WellSink.FROM);
-            StarLock.set(p, 4251L, -600, 800);
+            p.setData(io.github.rowena151.endoverhaul.registry.ModLattice.KNOWN_WELLS, io.github.rowena151.endoverhaul.first.KnownWells.NONE.with(-600, 800));
             p.teleportTo(end, heart.getX() + 1.5, heart.getY() + 0.25, heart.getZ() + 0.5, 0, 0);
             WellSink.forget(p);
             h.assertTrue(WellSink.basin(p) != null, "a player on the border well's liquid is not in its basin");
@@ -222,7 +222,6 @@ public final class FirstWellAgeGameTests {
                 h.assertTrue(WellSink.tick(p).kind() == WellSink.Kind.SINKING, "tick " + t + " in the border well: not sinking");
         } finally {
             WellSink.forget(p);
-            StarLock.clear(p);
             h.getLevel().getServer().getPlayerList().remove(p);
             for (BlockPos q : BlockPos.betweenClosed(heart.offset(-14, -14, -14), heart.offset(14, 10, 14)))
                 if (!end.getBlockState(q).isAir()) {

@@ -24,9 +24,9 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Aimed travel (Rowen, 2026-12-18): a star read through a First-sight spyglass is locked as a travel target; Dimensional
- * Phase from the Overworld lands at it, a Sealed First Liquid drunk in the End crosses the Lattice to it (or to the
- * nearest First well); unaimed, Phase shifts as it always did.
+ * Aiming and the long ways (Rowen, 2026-12-18; 2026-12-30): a star read through a First-sight spyglass is locked as its trip's target and
+ * nothing else's; Dimensional Phase shifts at the standard scale; a Sealed First Liquid drunk in the End crosses the Lattice to a First
+ * well the drinker has never been to.
  */
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
@@ -57,55 +57,43 @@ public final class AimedTravelGameTests {
         return glass;
     }
 
-    /** A star aimed at, then Phase drunk in the Overworld: the End, at the star's place; the lock is spent. */
-    @GameTest(template = "empty", timeoutTicks = 1200)
-    public static void phaseWithALockedStarLandsAtItInTheEnd(GameTestHelper h) {
-        h.assertTrue(h.getLevel().dimension() == Level.OVERWORLD, "the game-test level is not the Overworld");
+    /** A star aimed at is saved on the player and lapses after its time; Phase never minds it. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aLockedStarIsSavedAndLapses(GameTestHelper h) {
         ServerPlayer p = player(h);
-        // The lock a First-sight scan makes: the light's place in End space, saved on the player.
         SkyGraph.Node star = new SkyGraph.Node(700, -900, SkyGraph.Kind.SATELLITE, SkyGraph.Tint.NONE, false, 0x5EEDL);
         StarLock.aim(p, star);
         h.assertTrue(StarLock.of(p).map(l -> l.id() == star.id() && l.x() == 700 && l.z() == -900).orElse(false), "aiming did not lock the star");
-        var reg = h.getLevel().registryAccess();
         StarLock back = StarLock.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE,
                 StarLock.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, p.getData(ModLattice.STAR_LOCK)).getOrThrow()).getOrThrow();
         h.assertTrue(back.equals(p.getData(ModLattice.STAR_LOCK)), "the lock does not save");
-        // It lapses after sky.lockMinutes.
         h.assertFalse(back.holds(back.until()), "a lock holds past its time");
-        ModPotions.PHASE.get().applyInstantenousEffect(null, p, p, 0, 1.0);
-        h.assertTrue(StarLock.of(p).isEmpty(), "Phase did not spend the lock");
-        double r = EndOverhaulConfig.endLandingSearchRadius() * Math.sqrt(2) + 2; // the search walks square rings
-        h.succeedWhen(() -> {
-            h.assertTrue(p.level().dimension() == Level.END, "Phase with a locked star did not reach the End");
-            h.assertTrue(flat(p, 700, -900) <= r, "landed " + Math.round(flat(p, 700, -900)) + " blocks from the star");
-            h.getLevel().getServer().getPlayerList().remove(p);
-        });
+        done(h, p);
     }
 
-    /** No star aimed: Phase shifts Overworld to End at the standard scale, as before. */
+    /** Phase shifts Overworld to End at the standard scale, whatever star is aimed at. */
     @GameTest(template = "empty", timeoutTicks = 1200)
-    public static void unaimedPhaseStillShiftsAtTheStandardScale(GameTestHelper h) {
+    public static void phaseShiftsAtTheStandardScaleWhateverIsAimedAt(GameTestHelper h) {
         ServerPlayer p = player(h);
         double x = p.getX(), z = p.getZ();
         double f = EndOverhaulConfig.scale().factor(Level.OVERWORLD.location().toString(), Level.END.location().toString()).orElse(8.0);
-        // An expired lock counts for nothing.
-        p.setData(ModLattice.STAR_LOCK, new StarLock(true, 1, 5000, 5000, h.getLevel().getServer().overworld().getGameTime() - 1));
+        StarLock.set(p, 1L, 5000, 5000);
         ModPotions.PHASE.get().applyInstantenousEffect(null, p, p, 0, 1.0);
         double r = EndOverhaulConfig.endLandingSearchRadius() * Math.sqrt(2) + 2; // the search walks square rings
         h.succeedWhen(() -> {
-            h.assertTrue(p.level().dimension() == Level.END, "unaimed Phase did not reach the End");
+            h.assertTrue(p.level().dimension() == Level.END, "Phase did not reach the End");
             double d = Math.hypot(p.getX() - x * f, p.getZ() - z * f);
-            h.assertTrue(d <= r, "unaimed Phase landed " + Math.round(d) + " blocks from x" + f);
+            h.assertTrue(d <= r, "Phase landed " + Math.round(d) + " blocks from x" + f);
             h.getLevel().getServer().getPlayerList().remove(p);
         });
     }
 
     /**
-     * A Sealed First Liquid drunk in the End with a star locked: into the Lattice on a guided trip to the star, which
+     * A Sealed First Liquid drunk in the End: into the Lattice on a guided trip to a well the drinker has never been to, which
      * ends on the island surface there. Outside the End it is not drunk; sneak-used it unseals.
      */
     @GameTest(template = "empty", timeoutTicks = 1200)
-    public static void sealedFirstLiquidCarriesThroughTheLatticeToTheLockedStar(GameTestHelper h) {
+    public static void sealedFirstLiquidCarriesThroughTheLatticeToANewWell(GameTestHelper h) {
         ServerPlayer p = player(h);
         ItemStack sealed = new ItemStack(ModFirst.SEALED_FIRST_LIQUID.get(), 2);
         p.setItemInHand(InteractionHand.MAIN_HAND, sealed);
@@ -117,21 +105,22 @@ public final class AimedTravelGameTests {
         h.assertTrue(end != null, "no End");
         p.teleportTo(end, 400.5, 120, 400.5, 0, 0);
         h.assertTrue(p.level() == end, "the player is not in the End");
-        StarLock.set(p, 77L, -600, 800);
+        StarLock.set(p, 77L, -600, 800); // aiming means nothing to it
+        int[] bound = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p).orElseThrow();
+        h.assertTrue(bound[0] != -600 || bound[1] != 800, "the drink is bound for the aimed star");
         boolean lattice = h.getLevel().getServer().getLevel(ModLattice.LATTICE) != null;
         ItemStack after = p.getMainHandItem().finishUsingItem(end, p);
         if (lattice) {
             h.assertTrue(p.level().dimension() == ModLattice.LATTICE, "the drink did not open the Lattice");
             LatticeTrip trip = p.getData(ModLattice.TRIP);
-            h.assertTrue(trip.active() && trip.guided() && trip.targetX() == -600 && trip.targetZ() == 800,
-                    "the trip is not bound for the star: " + trip);
+            h.assertTrue(trip.active() && trip.guided() && trip.targetX() == bound[0] && trip.targetZ() == bound[1],
+                    "the trip is not bound for the new well: " + trip);
             h.assertTrue(trip.entryX() == 400 && trip.entryZ() == 400, "the trip does not start where it was drunk: " + trip);
-            h.assertTrue(StarLock.of(p).isEmpty(), "the drink did not spend the lock");
             h.assertTrue(after.getCount() == 1 && p.getInventory().countItem(Items.GLASS_BOTTLE) == 1, "the drink did not use one liquid for a bottle");
         } else {
             // The game-test world (a flat preset) has no Lattice dimension: the drink is refused and nothing is spent;
             // the trip itself is driven by hand below (LatticeTravel.tick never asks which level it is in).
-            h.assertTrue(after.getCount() == 2 && StarLock.of(p).isPresent(), "a drink with no Lattice to open spent something");
+            h.assertTrue(after.getCount() == 2, "a drink with no Lattice to open spent something");
             p.setData(ModLattice.TRIP, LatticeTrip.guided(new io.github.rowena151.endoverhaul.lattice.LatticeNav.State(400.5, 400.5, 0, 0, 0, false, 400, 400), 0, -600, 800));
             StarLock.clear(p);
         }
@@ -142,16 +131,6 @@ public final class AimedTravelGameTests {
         double r = EndOverhaulConfig.endLandingSearchRadius() * Math.sqrt(2) + 2; // the search walks square rings
         h.assertTrue(flat(p, -600, 800) <= r, "arrived " + Math.round(flat(p, -600, 800)) + " blocks from the star");
         h.assertFalse(p.getData(ModLattice.TRIP).active(), "the trip did not end on arrival");
-        // No star locked: bound along the well road the drinker faces (or, with none, the nearest First well; with none in reach, not drunk at all).
-        var well = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p);
-        boolean road = io.github.rowena151.endoverhaul.config.WellEntryConfig.road() && io.github.rowena151.endoverhaul.config.WellEntryConfig.roadForSealed();
-        var expect = road
-                ? io.github.rowena151.endoverhaul.first.Wells.road(end, p.getX(), p.getZ(), p.getYRot(), io.github.rowena151.endoverhaul.first.WellSink.lastFrom(p), EndOverhaulConfig.sealedDrinkIgnoreWithin()).map(s -> new int[] {s.x(), s.z()})
-                : io.github.rowena151.endoverhaul.first.Wells.nearest(end, p.getX(), p.getZ(), EndOverhaulConfig.sealedDrinkIgnoreWithin()).map(s -> new int[] {s.x(), s.z()});
-        if (expect.isEmpty()) // with neither, the nearest well out to firstWells.locateFar (w5)
-            expect = io.github.rowena151.endoverhaul.first.Wells.locateFar(end, p.getX(), p.getZ(), EndOverhaulConfig.sealedDrinkIgnoreWithin()).map(s -> new int[] {s.x(), s.z()});
-        h.assertTrue(well.isPresent() == expect.isPresent() && (expect.isEmpty() || well.get()[0] == expect.get()[0] && well.get()[1] == expect.get()[1]),
-                "unaimed, the drink is not bound along the well road");
         // The drink's chat line is measured from where it was drunk: 1,200 blocks east and 1,200 north reads northeast, about 1,700.
         var line = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.boundLine(100.5, 100.5, new int[] {1300, -1100});
         h.assertTrue(line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
@@ -259,25 +238,6 @@ public final class AimedTravelGameTests {
             level.setDayTime(day);
             level.setRainLevel(rain);
         }
-        done(h, p);
-    }
-
-    /** A locked star past the End's world border lands inside it, the same for Phase and the Sealed First Liquid. */
-    @GameTest(template = "empty")
-    public static void aLockedStarPastTheBorderIsKeptInside(GameTestHelper h) {
-        ServerPlayer p = player(h);
-        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
-        h.assertTrue(end != null, "no End");
-        var border = end.getWorldBorder();
-        double far = border.getCenterX() + border.getSize();
-        StarLock.set(p, 99L, far, -far);
-        p.teleportTo(end, 400.5, 120, 400.5, 0, 0);
-        var target = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p);
-        int[] at = StarLock.of(p).orElseThrow().endBlock(border);
-        h.assertTrue(target.isPresent() && target.get()[0] == at[0] && target.get()[1] == at[1], "the drink and Phase disagree on where the star is");
-        h.assertTrue(border.isWithinBounds(at[0], at[1]) && border.getDistanceToBorder(at[0] + 0.5, at[1] + 0.5) >= StarLock.BORDER_MARGIN - 1,
-                "the landing is not inside the border: " + at[0] + ", " + at[1]);
-        StarLock.clear(p);
         done(h, p);
     }
 }

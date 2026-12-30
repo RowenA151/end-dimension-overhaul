@@ -73,6 +73,36 @@ final class PartyWells {
         until("and pick their star up", 5, () -> p(A).getInventory().countItem(Items.NETHER_STAR) == 1, () -> items(well).stream().map(ItemEntity::getItem).toList());
     }
 
+    /** Two in one well: only the first knows another well; both ride there, and the friend knows it from then on. One on the rim stays. */
+    static void ride() {
+        BlockPos well = PartyMeetings.well();
+        WellHeartBlockEntity heart = on(() -> (WellHeartBlockEntity) end.getBlockEntity(well));
+        var far = on(() -> io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed()).near(well.getX(), well.getZ(), 6000).stream()
+                .filter(s -> s.distance(well.getX(), well.getZ()) > 768 && io.github.rowena151.endoverhaul.first.Wells.stands(end, s)).findFirst().orElseThrow());
+        for (int i = 0; i < 3; i++) stand(well, i);
+        pause(2);
+        for (String n : NAMES) check(n + " knows the well they stand at", on(() -> known(n).knows(well.getX(), well.getZ())), on(() -> known(n)));
+        run(() -> {
+            for (String n : NAMES) p(n).setData(io.github.rowena151.endoverhaul.registry.ModLattice.KNOWN_WELLS, io.github.rowena151.endoverhaul.first.KnownWells.NONE.with(well.getX(), well.getZ()));
+        });
+        Vec3 in = new Vec3(well.getX() + 1.4, well.getY() + 0.3, well.getZ() + 0.5);
+        at(B, end, in);
+        pause(3);
+        check("a well takes nobody who knows no other", on(() -> p(B).level() == end && heart.full()), on(() -> p(B).level().dimension().location()));
+        run(() -> io.github.rowena151.endoverhaul.first.KnownWells.learn(p(A), far.x(), far.z()));
+        at(A, end, in.add(-0.9, 0, 0.9));
+        until("both in the well go into the Lattice", 10, () -> List.of(A, B).stream().allMatch(n -> p(n).level().dimension() == io.github.rowena151.endoverhaul.registry.ModLattice.LATTICE),
+                () -> NAMES.stream().map(n -> n + " " + p(n).level().dimension().location()).toList());
+        check("the one on the rim stays", on(() -> p(C).level() == end), "");
+        until("both come out at the far well", 90, () -> List.of(A, B).stream().allMatch(n -> p(n).level() == end && far.distance(p(n).getX(), p(n).getZ()) < 12),
+                () -> List.of(A, B).stream().map(n -> n + " " + p(n).position()).toList());
+        until("the friend knows it now", 5, () -> known(B).knows(far.x(), far.z()), () -> known(B));
+    }
+
+    private static io.github.rowena151.endoverhaul.first.KnownWells known(String n) {
+        return io.github.rowena151.endoverhaul.first.KnownWells.of(p(n));
+    }
+
     private static int all(String n) {
         return on(() -> p(n).getInventory().items.stream().mapToInt(ItemStack::getCount).sum());
     }

@@ -41,6 +41,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class LatticeDivertGameTests {
     private LatticeDivertGameTests() {}
 
+    /** Whether a ride past the well at {@code s} shows it to {@code p}. */
+    private static boolean passes(ServerPlayer p, FirstWellSites.Site s) {
+        int x = s.x() - 200, z = s.z();
+        int[] seen = LatticeRoad.look(p, LatticeTrip.guided(new LatticeNav.State(x, z, 0, 0, 0, false, x - 3000, z), 0, x, z + 9000), x, z);
+        for (int i = 0; i + 1 < seen.length; i += 2) if (seen[i] == s.x() && seen[i + 1] == s.z()) return true;
+        return false;
+    }
+
     @SuppressWarnings("removal")
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aGazeAndAJumpTurnTheTripAsideToAPassingWell(GameTestHelper h) {
@@ -59,6 +67,9 @@ public final class LatticeDivertGameTests {
         p.setGameMode(GameType.SURVIVAL);
         StarLock.clear(p);
         // Bound well off to the side, so the passing well stands clear of the bound figure (one inside it can never be picked).
+        p.setData(ModLattice.KNOWN_WELLS, io.github.rowena151.endoverhaul.first.KnownWells.NONE);
+        h.assertTrue(!passes(p, s), "a well the traveller has never been to shows as a stop");
+        p.setData(ModLattice.KNOWN_WELLS, io.github.rowena151.endoverhaul.first.KnownWells.NONE.with(s.x(), s.z()));
         int ex = s.x() - 800, ez = s.z(), tx = s.x() + 200, tz = s.z() + 1400;
         try {
             p.teleportTo(end, ex + 0.5, 120, ez + 0.5, 0, 0);
@@ -119,7 +130,7 @@ public final class LatticeDivertGameTests {
 
     /**
      * The Lattice shows the Fixed Stars by a trip's way without being asked, and carries no one to them: a gaze and a jump
-     * does nothing while the sky is shut to the traveller, and once they have touched the star turns the trip to its Halo.
+     * does nothing until they have touched the star, and once they have touched the star turns the trip to its Halo.
      */
     @SuppressWarnings("removal")
     @GameTest(template = "empty", timeoutTicks = 400)

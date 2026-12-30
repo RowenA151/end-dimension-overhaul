@@ -78,6 +78,8 @@ public final class RiftNetwork {
         boolean portalKeyed;
         /** For a satellite's extra gates ({@link RiftExtras}): "i,j,k,n", else null. Never chained. */
         String extra;
+        /** An extra gate somebody has reached the far end of and woken there (docs/06, "Only where you have been"). */
+        boolean awake;
 
         Pair(UUID id) {
             this.id = id;
@@ -151,6 +153,14 @@ public final class RiftNetwork {
             return extra;
         }
 
+        /**
+         * An extra gate nobody has woken yet: from the arrival room (side 0) it carries no one, until somebody gets to its far
+         * end on their own and throws a pearl into that half.
+         */
+        public boolean asleep() {
+            return extra != null && !awake;
+        }
+
         /** Placed by world generation (a lattice link or an extra gate): its halves stand where generation put them until moved. */
         public boolean generated() {
             return lattice != null || extra != null;
@@ -161,7 +171,7 @@ public final class RiftNetwork {
     public record Loose(UUID pair, int side, int generation, int moves, boolean broken) {}
 
     public enum Refusal {
-        NONE, NO_SUCH_PAIR, SEVERED, ALREADY_PLACED, BROKEN, PARTNER_PLACED, NOT_PLACED, CHAINED, PARTNER_MISSING, NOT_TUNED, NOT_ORPHANS
+        NONE, NO_SUCH_PAIR, SEVERED, ALREADY_PLACED, BROKEN, PARTNER_PLACED, NOT_PLACED, CHAINED, PARTNER_MISSING, NOT_TUNED, NOT_ORPHANS, ASLEEP
     }
 
     public record Result<T>(T value, Refusal refusal) {
@@ -233,15 +243,24 @@ public final class RiftNetwork {
         });
     }
 
-    /** A satellite's extra gate pair (lit from the start), registered the first time either half is touched. */
-    public Pair ensureExtra(UUID id, String extraRef) {
+    /** A satellite's extra gate pair, registered the first time either half is touched; {@code asleep}: until its far half is woken. */
+    public Pair ensureExtra(UUID id, String extraRef, boolean asleep) {
         return pairs.computeIfAbsent(id, k -> {
             Pair p = new Pair(k);
             p.extra = extraRef;
+            p.awake = !asleep;
             p.halves[0].everPlaced = true;
             p.halves[1].everPlaced = true;
             return p;
         });
+    }
+
+    /** Wakes a sleeping extra gate for everyone, for good; false if it was awake (or is no such gate). */
+    public boolean wake(UUID id) {
+        Pair p = pairs.get(id);
+        if (p == null || !p.asleep()) return false;
+        p.awake = true;
+        return true;
     }
 
     /** Record where a pre-placed half was found (it was placed by world generation). */
@@ -298,6 +317,9 @@ public final class RiftNetwork {
         Half h = p.halves[side];
         if (h.placed == null) return Result.no(Refusal.NOT_PLACED);
         if (p.chained) return Result.no(Refusal.CHAINED);
+        // Its near half can't be carried off to skip the way there; whoever takes the far one has been there.
+        if (p.asleep() && side == SATELLITE_SIDE) return Result.no(Refusal.ASLEEP);
+        p.awake = true;
         h.placed = null;
         h.moved = true;
         if (p.lattice != null) p.taken = true;
@@ -321,6 +343,10 @@ public final class RiftNetwork {
         if (p.halves[anchorSide].placed == null) return Result.no(Refusal.NOT_PLACED);
         if (p.halves[1 - anchorSide].placed != null) return Result.no(Refusal.PARTNER_PLACED);
         if (p.chained) return Result.no(Refusal.CHAINED);
+        if (p.asleep() && anchorSide == SATELLITE_SIDE) return Result.no(Refusal.ASLEEP);
+        // A half nobody has touched yet is not in the registry, but still stands where world generation put it.
+        if (p.extra != null && !p.halves[1 - anchorSide].moved) return Result.no(Refusal.PARTNER_PLACED);
+        p.awake = true;
         p.generation++;
         return Result.ok(looseOf(p, 1 - anchorSide));
     }
@@ -366,7 +392,7 @@ public final class RiftNetwork {
         if (pa == null || pb == null || a.equals(b)) return Result.no(Refusal.NOT_ORPHANS);
         Half ha = pa.halves[sideA], hb = pb.halves[sideB];
         if (ha.placed == null || hb.placed == null || pa.halves[1 - sideA].placed != null || pb.halves[1 - sideB].placed != null
-                || pa.chained || pb.chained || !ha.placed.adjacentTo(hb.placed))
+                || pa.chained || pb.chained || pa.asleep() || pb.asleep() || !ha.placed.adjacentTo(hb.placed))
             return Result.no(Refusal.NOT_ORPHANS);
         Pair n = new Pair(newId);
         copy(ha, n.halves[0]);
@@ -431,6 +457,7 @@ public final class RiftNetwork {
         Half from = p.halves[side], to = p.halves[1 - side];
         if (from.placed == null) return Refusal.NOT_PLACED;
         if (p.lockedFrom(side)) return Refusal.CHAINED;
+        if (p.asleep() && side == SATELLITE_SIDE) return Refusal.ASLEEP;
         if (to.placed == null) return Refusal.PARTNER_MISSING;
         if (!reaches(p, from.placed.dimension()) || !reaches(p, to.placed.dimension())) return Refusal.NOT_TUNED;
         return Refusal.NONE;
@@ -440,6 +467,8 @@ public final class RiftNetwork {
     public enum Need {
         /** Chained on the dragon's side (an Eyrie half): a Trial Key (or its dragon's death) lights the link. */
         CHAINS,
+        /** Asleep: somebody has to reach its far end and wake it there. */
+        ASLEEP,
         /** Its partner is broken: mend it at an XP Altar, then place it. */
         PARTNER_BROKEN,
         /** Its partner was placed once and taken up again: place it back, or fuse this orphan with another. */
@@ -465,6 +494,7 @@ public final class RiftNetwork {
         if (p == null || p.halves[side].placed == null) return out;
         Half here = p.halves[side], there = p.halves[1 - side];
         if (p.lockedFrom(side)) out.add(new Missing(Need.CHAINS, null));
+        if (p.asleep() && side == SATELLITE_SIDE) out.add(new Missing(Need.ASLEEP, null));
         // A world-generated lattice half nobody has touched yet is not in the registry, but still stands where
         // generation put it (in the End), as SkyGraph.where reads it: it is there, not taken up.
         boolean untouchedLattice = there.placed == null && p.generated() && !there.moved && !there.broken;
@@ -508,7 +538,8 @@ public final class RiftNetwork {
         p.portalKeyed = portalKeyed;
     }
 
-    public static void restoreExtra(Pair p, String extra) {
+    public static void restoreExtra(Pair p, String extra, boolean awake) {
+        p.awake = awake;
         p.extra = extra;
     }
 

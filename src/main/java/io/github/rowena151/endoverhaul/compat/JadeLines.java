@@ -55,6 +55,7 @@ final class JadeLines {
                     if (a.getServerData().getBoolean("Sealed")) {}
                     else if (s.hasProperty(RiftGateBlock.CHAINED) && s.getValue(RiftGateBlock.CHAINED)) grey(t, "rift.chained");
                     else if (s.hasProperty(RiftGateBlock.BOUND) && s.getValue(RiftGateBlock.BOUND)) grey(t, "rift.one_way");
+                    if (s.hasProperty(RiftGateBlock.ASLEEP) && s.getValue(RiftGateBlock.ASLEEP)) grey(t, "rift.asleep");
                 }
                 case VOID_WELL -> {
                     if (s.hasProperty(VoidWellBlock.FULL)) grey(t, s.getValue(VoidWellBlock.FULL) ? "well.full" : "well.empty");

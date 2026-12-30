@@ -33,17 +33,19 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>{@link #CHAINED}: this half shows chains and will not send a traveller (a chained lattice link's Eyrie half, the
  * dragon's side). {@link #BOUND}: its pair is chained, so neither half can be mined yet; a chained link's satellite half
- * is bound but not chained, lit and open out to the Eyrie (w3-portals, 2026-12-20).
+ * is bound but not chained, lit and open out to the Eyrie (w3-portals, 2026-12-20). {@link #ASLEEP}: a satellite's extra
+ * gate nobody has woken from its far end yet: dark, and its near half carries no one.
  */
 public class RiftGateBlock extends BaseEntityBlock {
     public static final MapCodec<RiftGateBlock> CODEC = simpleCodec(RiftGateBlock::new);
     public static final IntegerProperty CRACKS = IntegerProperty.create("cracks", 0, 3);
     public static final BooleanProperty CHAINED = BooleanProperty.create("chained");
     public static final BooleanProperty BOUND = BooleanProperty.create("bound");
+    public static final BooleanProperty ASLEEP = BooleanProperty.create("asleep");
 
     public RiftGateBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(CRACKS, 0).setValue(CHAINED, false).setValue(BOUND, false));
+        registerDefaultState(stateDefinition.any().setValue(CRACKS, 0).setValue(CHAINED, false).setValue(BOUND, false).setValue(ASLEEP, false));
     }
 
     @Override
@@ -53,7 +55,7 @@ public class RiftGateBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(CRACKS, CHAINED, BOUND);
+        b.add(CRACKS, CHAINED, BOUND, ASLEEP);
     }
 
     @Override
@@ -72,7 +74,7 @@ public class RiftGateBlock extends BaseEntityBlock {
         if (!player.hasCorrectToolForDrops(state)) return 0.0F;
         // One its link still holds can be broken too, slowly, but not taken (RiftNetwork#mine refuses it): it drops
         // nothing, and only the other half, once freed, can call it back.
-        float held = state.getValue(CHAINED) || state.getValue(BOUND) ? io.github.rowena151.endoverhaul.registry.Sturdy.HELD_GATE_SPEED : 1.0F;
+        float held = state.getValue(CHAINED) || state.getValue(BOUND) || state.getValue(ASLEEP) ? io.github.rowena151.endoverhaul.registry.Sturdy.HELD_GATE_SPEED : 1.0F;
         return super.getDestroyProgress(state, player, level, pos) * held;
     }
 
@@ -120,7 +122,7 @@ public class RiftGateBlock extends BaseEntityBlock {
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity) {
         super.stepOn(level, pos, state, entity);
-        if (level instanceof ServerLevel sl && entity instanceof net.minecraft.world.entity.Mob mob && !state.getValue(CHAINED) && !state.getValue(BOUND))
+        if (level instanceof ServerLevel sl && entity instanceof net.minecraft.world.entity.Mob mob && !state.getValue(CHAINED) && !state.getValue(BOUND) && !state.getValue(ASLEEP))
             RiftGates.carryMob(sl, pos, mob);
     }
 

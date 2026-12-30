@@ -646,6 +646,8 @@ public final class EndOverhaulConfig {
         ALTAR_MEND = b.comment("Durability the XP Altar mends on a worn tool, weapon or armour piece used on it for each sculk block it absorbs (0: it mends only Rift Gates).").defineInRange("altarDurabilityPerSculk", 32, 0, 100000);
         b.pop();
 
+        TravelConfig.define(b); // teleports go only where you have been (2026-12-30): travel
+
         b.comment("A satellite's extra Rift Gates (V1-F): lit gates on waystones round its arrival room, each hopping straight to a small",
                 "shrine or crypt further out from the Eyrie, or now and then to the Keeper's dungeon or out to a First well. Distances are End blocks.").push("riftExtras");
         EXTRA_GATES = b.comment("Whether satellites send out extra gates at all (world gen).").define("enabled", true);

@@ -13,9 +13,8 @@ import net.minecraft.sounds.SoundSource;
 
 /**
  * A star a player has aimed at (Rowen, 2026-12-18): read through a spyglass carrying First-sight for the scan time, a
- * star is locked as their travel target, saved on the player. A Potion of Dimensional Phase drunk in the Overworld
- * then lands them at the star's place in the End, and a Sealed First Liquid drunk in the End carries them there
- * through the Lattice; either spends the lock. Locking another star replaces it; it lapses after
+ * star is locked as the target of their First-sight trip ({@link io.github.rowena151.endoverhaul.firstsight.FirstSightTrip}),
+ * saved on the player. Locking another star replaces it; it lapses after
  * {@code sky.lockMinutes}. {@code x, z}: the star's place in End space (its gate's place for a gate in the End).
  */
 public record StarLock(boolean active, long id, double x, double z, long until) {
@@ -52,14 +51,6 @@ public record StarLock(boolean active, long id, double x, double z, long until) 
 
     /** Blocks inside the End's world border a locked star's landing is kept (the border's own damage zone aside). */
     public static final double BORDER_MARGIN = 16;
-
-    /**
-     * Where this lock lands in the End, as a block column inside {@code border} (the End's): both ways of travelling
-     * to a star (Dimensional Phase, the Sealed First Liquid) go through this, so neither lands past the border.
-     */
-    public int[] endBlock(net.minecraft.world.level.border.WorldBorder border) {
-        return clamp(x, z, border.getCenterX(), border.getCenterZ(), border.getSize(), BORDER_MARGIN);
-    }
 
     /**
      * End (x, z) as a block column pulled inside a square border centred on (cx, cz), {@code size} wide, at least

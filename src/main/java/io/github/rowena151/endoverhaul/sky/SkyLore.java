@@ -64,6 +64,12 @@ public final class SkyLore extends SavedData {
         return s != null && s.contains(id);
     }
 
+    /** Whether any player has been to light {@code id}. */
+    public boolean visitedByAnyone(long id) {
+        for (LongSet s : visited.values()) if (s.contains(id)) return true;
+        return false;
+    }
+
     /** Records a visit; true if it was new. */
     public boolean visit(UUID player, long id) {
         boolean added = visited.computeIfAbsent(player, k -> new LongOpenHashSet()).add(id);

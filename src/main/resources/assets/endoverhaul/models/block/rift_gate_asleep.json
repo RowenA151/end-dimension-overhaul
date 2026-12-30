@@ -1,0 +1,86 @@
+{
+  "parent": "minecraft:block/block",
+  "credit": "End Overhaul (scripts/rift-gate-asleep.py)",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "s": "endoverhaul:block/rift_gate_core_side_asleep",
+    "t": "endoverhaul:block/rift_gate_core_top_asleep",
+    "particle": "endoverhaul:block/rift_gate_core_side_asleep"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#s",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#s",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#s",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#s",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#t",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

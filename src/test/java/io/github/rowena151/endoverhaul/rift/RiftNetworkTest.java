@@ -205,6 +205,30 @@ class RiftNetworkTest {
     }
 
     @Test
+    void anExtraGateSleepsUntilItsFarEndIsReached() {
+        RiftNetwork n = new RiftNetwork(6);
+        RiftNetwork.Pair p = n.ensureExtra(id(60), "0,0,1,1", true);
+        n.notePlaced(id(60), 0, A);
+        assertTrue(p.asleep());
+        assertEquals(RiftNetwork.Refusal.ASLEEP, n.mine(id(60), 0).refusal(), "its near half can't be carried off");
+        assertEquals(RiftNetwork.Refusal.ASLEEP, n.recall(id(60), 0).refusal());
+        assertTrue(n.missing(id(60), 0).stream().anyMatch(m -> m.need() == RiftNetwork.Need.ASLEEP));
+        n.notePlaced(id(60), 1, B);
+        assertEquals(RiftNetwork.Refusal.ASLEEP, n.canTravel(id(60), 0));
+        assertEquals(RiftNetwork.Refusal.NONE, n.canTravel(id(60), 1), "somebody at the far end may go");
+        assertTrue(n.wake(id(60)));
+        assertFalse(n.wake(id(60)), "only once");
+        assertEquals(RiftNetwork.Refusal.NONE, n.canTravel(id(60), 0));
+        // Taking the far half wakes another: whoever holds it has been there.
+        RiftNetwork.Pair q = n.ensureExtra(id(61), "0,0,1,2", true);
+        n.notePlaced(id(61), 1, B);
+        assertEquals(RiftNetwork.Refusal.PARTNER_PLACED, n.recall(id(61), 1).refusal(), "an untouched half still stands where it was made");
+        assertTrue(n.mine(id(61), 1).ok());
+        assertFalse(q.asleep());
+        assertFalse(n.ensureExtra(id(62), "0,0,1,3", false).asleep());
+    }
+
+    @Test
     void orphansStruckTogetherBecomeANewPair() {
         RiftNetwork n = new RiftNetwork(6);
         Loose lostA = n.create(id(7), A);
