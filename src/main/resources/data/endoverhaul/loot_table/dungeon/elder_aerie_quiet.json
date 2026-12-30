@@ -25,11 +25,6 @@
         },
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:sealed_first_liquid",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
           "name": "endoverhaul:wyrm_scale",
           "weight": 2,
           "functions": [

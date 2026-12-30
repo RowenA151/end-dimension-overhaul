@@ -120,10 +120,10 @@ public final class FirstTableGameTests {
         int hoardCap = FirstConfig.hoardsPerDay(), clusterCap = FirstConfig.clustersPerDay();
         int hoards = offer(h, ModHoard.HOARD_CRYSTAL_ITEM.get(), hoardCap + 3, p);
         h.assertTrue(hoards == hoardCap, "the well took " + hoards + " Hoard Crystals, its cap is " + hoardCap);
+        int liquid = count(h, ModFirst.FIRST_LIQUID.get()), found = count(h, ModItems.DRIFTING_ENDER_EYE.get());
+        h.assertTrue(liquid + found * 3 <= hoardCap * 3, "capped Hoard Crystals still brought " + liquid + " First Liquid and " + found + " eyes");
         int clusters = offer(h, ModShelf.SHELF_CRYSTAL_CLUSTER.get().asItem(), clusterCap + 3, p);
         h.assertTrue(clusters == clusterCap, "the well took " + clusters + " clusters, its cap is " + clusterCap);
-        int liquid = count(h, ModFirst.FIRST_LIQUID.get()), sealed = count(h, ModFirst.SEALED_FIRST_LIQUID.get());
-        h.assertTrue(liquid + sealed * 3 <= hoardCap * 3, "capped Hoard Crystals still brought " + liquid + " First Liquid and " + sealed + " sealed");
         long tomorrow = h.getLevel().getGameTime() + 24000;
         h.assertTrue(heart.takeHoard(tomorrow) && heart.takeCluster(tomorrow), "the daily count never resets");
         h.getLevel().getServer().getPlayerList().remove(p);
@@ -144,12 +144,12 @@ public final class FirstTableGameTests {
         FirstWell.offer(h.getLevel(), h.absolutePos(WELL), spentItem);
         h.assertTrue(spentItem.isAlive(), "the well took a part-spent Hoard Crystal");
         spentItem.discard();
-        int liquid = count(h, ModFirst.FIRST_LIQUID.get()), sealed = count(h, ModFirst.SEALED_FIRST_LIQUID.get());
-        h.assertTrue(liquid % 3 == 0 && liquid + sealed > 0, "Hoard Crystals brought " + liquid + " First Liquid and " + sealed + " sealed");
+        int liquid = count(h, ModFirst.FIRST_LIQUID.get()), found = count(h, ModItems.DRIFTING_ENDER_EYE.get());
+        h.assertTrue(liquid % 3 == 0 && liquid + found > 0, "Hoard Crystals brought " + liquid + " First Liquid and " + found + " eyes");
         int clusterCap = Math.min(6, FirstConfig.clustersPerDay());
         int clusters = offer(h, ModShelf.SHELF_CRYSTAL_CLUSTER.get().asItem(), clusterCap, p);
         h.assertTrue(clusters == clusterCap, "the well took " + clusters + " of " + clusterCap + " clusters");
-        int motes = count(h, ModMotes.BOTTLED_VOID_MOTE.get()), eyes = count(h, ModItems.DRIFTING_ENDER_EYE.get());
+        int motes = count(h, ModMotes.BOTTLED_VOID_MOTE.get()), eyes = count(h, ModItems.DRIFTING_ENDER_EYE.get()) - found;
         h.assertTrue(motes + eyes > 0 && motes + eyes <= 6, "clusters brought " + motes + " motes and " + eyes + " eyes");
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();

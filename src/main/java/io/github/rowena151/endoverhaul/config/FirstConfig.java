@@ -41,7 +41,7 @@ public final class FirstConfig {
         SCALE_RARE = b.comment("Dragon Scale: chance of the rarer answer (a First Trinket) instead of an Architectural Fragment.").defineInRange("scaleRareChance", 0.1, 0.0, 1.0);
         SCALES_PER_DAY = b.comment("Dragon Scales one well takes in a day (24000 ticks from the first); more float back (0: none taken).")
                 .defineInRange("scalesPerDay", 4, 0, 64);
-        HOARD_RARE = b.comment("Hoard Crystal: chance of the rarer answer (a Sealed First Liquid) instead of three First Liquid.").defineInRange("hoardRareChance", 0.25, 0.0, 1.0);
+        HOARD_RARE = b.comment("Hoard Crystal: chance of the rarer answer (a Drifting Ender Eye) instead of three First Liquid.").defineInRange("hoardRareChance", 0.25, 0.0, 1.0);
         HOARDS_PER_DAY = b.comment("Hoard Crystals one well takes in a day (24000 ticks from the first); more float back (0: none taken). A Hoard Crystal",
                 "can be steeped from any XP, so this is what keeps an XP farm from pouring out First Liquid without limit.").defineInRange("hoardsPerDay", 3, 0, 64);
         HOARD_LEAST = b.comment("Charges a Hoard Crystal must hold for a well to take it (one just made has 4); one with fewer floats back.").defineInRange("hoardLeastCharges", 4, 1, 16);
@@ -50,7 +50,7 @@ public final class FirstConfig {
                 .defineInRange("clusterRareChance", 0.15, 0.0, 1.0);
         CLUSTERS_PER_DAY = b.comment("Shelf Crystal Clusters one well takes in a day; more float back (0: none taken). Clusters grow from XP in a placed",
                 "Drift field, so this keeps a crystal bed from flooding motes and Drifting Ender Eyes.").defineInRange("clustersPerDay", 6, 0, 64);
-        CRYSTAL_RARE = b.comment("End Crystal: chance of the rarer answer (a Sealed First Liquid) instead of First Liquid.").defineInRange("endCrystalRareChance", 0.2, 0.0, 1.0);
+        CRYSTAL_RARE = b.comment("End Crystal: chance of the rarer answer (an Architectural Fragment) instead of First Liquid.").defineInRange("endCrystalRareChance", 0.2, 0.0, 1.0);
         EYE_RARE = b.comment("Eye of Ender: chance it brings a Drifting Ender Eye besides the Ender Pearl it always leaves.").defineInRange("enderEyeRareChance", 0.15, 0.0, 1.0);
         HORN_RANGE = b.comment("A goat horn, note block or jukebox within this many blocks of a well's heart is heard by its First (0: none).")
                 .defineInRange("musicRange", 24, 0, 128);

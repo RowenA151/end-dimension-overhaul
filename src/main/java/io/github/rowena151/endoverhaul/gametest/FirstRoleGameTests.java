@@ -141,7 +141,8 @@ public class FirstRoleGameTests {
         drop.load(old);
         drop.getPersistentData().putBoolean(io.github.rowena151.endoverhaul.first.Gatherer.DEATH_DROP, true);
         h.assertFalse(io.github.rowena151.endoverhaul.first.Gatherer.stray(h.getLevel(), drop), "a player's death drop counts as stray");
-        h.assertTrue(io.github.rowena151.endoverhaul.first.Gatherer.stray(h.getLevel(), orb), "an old orb with nobody near is not stray");
+        h.assertTrue(io.github.rowena151.endoverhaul.first.Gatherer.stray(h.getLevel(), orb), "an old orb with nobody near is not stray: age " + io.github.rowena151.endoverhaul.first.Gatherer.age(orb) + ", nearest player " + h.getLevel().getNearestPlayer(orb, 8)
+                + ", alive " + orb.isAlive() + ", its death drop " + orb.getPersistentData());
         long before = be.gatheredTotal();
         h.succeedWhen(() -> {
             h.assertTrue(orb.isRemoved(), "the Gatherer has not taken the orb yet: it is at " + h.relativeVec(g.position()) + ", the orb at " + h.relativeVec(orb.position()) + ", stray "

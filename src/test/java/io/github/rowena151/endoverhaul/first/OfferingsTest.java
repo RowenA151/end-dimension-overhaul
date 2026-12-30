@@ -40,7 +40,7 @@ class OfferingsTest {
         assertEquals(FRAGMENT, Offerings.respond("endoverhaul:dragon_scale", 0.9, 0.9, true, P, e));
         assertEquals(TRINKET, Offerings.respond("endoverhaul:dragon_scale", 0.9, 0.05, true, P, e));
         assertEquals(THREE_FIRST_LIQUID, Offerings.respond("endoverhaul:hoard_crystal", 0.9, 0.9, true, P, e));
-        assertEquals(SEALED_FIRST_LIQUID, Offerings.respond("endoverhaul:hoard_crystal", 0.9, 0.2, true, P, e));
+        assertEquals(LOCATOR, Offerings.respond("endoverhaul:hoard_crystal", 0.9, 0.2, true, P, e));
         assertEquals(MOTE, Offerings.respond("endoverhaul:shelf_crystal_cluster", 0.9, 0.9, true, P, e));
         assertEquals(LOCATOR, Offerings.respond("endoverhaul:shelf_crystal_cluster", 0.9, 0.1, true, P, e));
         assertEquals(FIRST_LIQUID, Offerings.respond("minecraft:end_crystal", 0.9, 0.9, true, P, e));

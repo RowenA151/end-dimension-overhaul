@@ -31,8 +31,8 @@ public final class WellEntryConfig {
         LAND = b.comment("A Lattice trip that ends at a well sets the traveller down this many blocks out from its Heart, on the rim (not in the liquid).")
                 .defineInRange("entryLandDistance", 4, 2, 12);
         SLOW = b.comment("Slowness level while sinking (0: none).").defineInRange("entrySinkSlowness", 2, 0, 10);
-        ROAD = b.comment("Well roads (lattice.WellRoute): unaimed, the way out of a well leads the way the traveller faces when the sinking begins,",
-                "to a far well (roadMinHop..roadMaxHop), not the nearest. Off: the nearest standing well past first.sealedDrinkIgnoreWithin, as before.").define("road", true);
+        ROAD = b.comment("Well roads (lattice.WellRoute): the way out of a well leads the way the traveller faces when the sinking begins,",
+                "to a far well (roadMinHop..roadMaxHop), not the nearest; with travel.onlyKnown, to the known well that way, however far. Off: the nearest.").define("road", true);
         ROAD_MIN = b.comment("A well road leads at least this many End blocks (a well nearer than this is taken only when no farther one is in reach).")
                 .defineInRange("roadMinHop", 768.0, 0.0, 100000.0);
         ROAD_MAX = b.comment("A well road leads at most this many End blocks (also how far the wells are looked for).")
@@ -43,7 +43,7 @@ public final class WellEntryConfig {
                 .define("roadSkipLast", true);
         ROAD_LEAN = b.comment("How strongly the sculk souls rising off a sinking traveller drift toward where the road leads (0: straight up).")
                 .defineInRange("roadParticleLean", 0.6, 0.0, 4.0);
-        ROAD_SEALED = b.comment("Whether an unaimed Sealed First Liquid follows the same road rule from where it is drunk (off: the nearest well).")
+        ROAD_SEALED = b.comment("Whether a Sealed First Liquid follows the same road rule from where it is drunk (off: the nearest well).")
                 .define("roadForSealed", true);
     }
 

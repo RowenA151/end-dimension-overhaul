@@ -30,11 +30,6 @@
     },
     {
       "rolls": 1,
-      "conditions": [{"condition": "minecraft:random_chance", "chance": 0.10}],
-      "entries": [{"type": "minecraft:item", "name": "endoverhaul:sealed_first_liquid"}]
-    },
-    {
-      "rolls": 1,
       "conditions": [{"condition": "minecraft:random_chance", "chance": 0.05}],
       "entries": [{"type": "minecraft:item", "name": "endoverhaul:void_enchantment",
         "functions": [{"function": "endoverhaul:void_enchantment"}]}]

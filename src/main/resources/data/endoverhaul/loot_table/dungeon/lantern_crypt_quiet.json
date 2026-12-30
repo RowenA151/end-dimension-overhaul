@@ -28,11 +28,6 @@
               }
             }
           ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "endoverhaul:sealed_first_liquid",
-          "weight": 2
         }
       ]
     },

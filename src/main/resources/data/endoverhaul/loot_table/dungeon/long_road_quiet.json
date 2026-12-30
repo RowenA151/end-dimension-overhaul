@@ -23,11 +23,6 @@
               }
             }
           ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "endoverhaul:sealed_first_liquid",
-          "weight": 3
         }
       ]
     },
@@ -67,11 +62,6 @@
               }
             }
           ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "endoverhaul:sealed_first_liquid",
-          "weight": 1
         }
       ]
     }
