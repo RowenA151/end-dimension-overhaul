@@ -612,6 +612,11 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
             setMode(PERCH_MODE, between(YoungDragonConfig.perchMin(), YoungDragonConfig.perchMax()));
             return;
         }
+        // something under a wing or a foot holds it up right over its spot: it sits there
+        if (verticalCollisionBelow && to.horizontalDistance() < 0.75 && -to.y < APPROACH) {
+            sit(between(YoungDragonConfig.perchMin(), YoungDragonConfig.perchMax()));
+            return;
+        }
         double speed = YoungDragonConfig.speed() * Math.min(1, 0.3 + to.length() / 16);
         double flat = to.horizontalDistance();
         if (flat > 0.75) {
@@ -621,7 +626,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
             int steps = Mth.ceil(half);
             double over = perchSpot.y;
             for (int i = 0; i <= LOOK_AHEAD && i < flat + 1; i++)
-                for (int w = -steps; w <= steps; w++) over = Math.max(over, surface(position().add(on.scale(i)).add(side.scale(half * w / steps))));
+                for (int w = -steps; w <= steps; w++) over = Math.max(over, inTheWay(position().add(on.scale(i)).add(side.scale(half * w / steps)), over));
             double climb = over + APPROACH - getY();
             if (climb > 1 && verticalCollision && !verticalCollisionBelow) backOut = BACK_OUT;
             // up before on: it must be over what is in its way by the time it gets there
@@ -630,6 +635,19 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
             to = new Vec3(on.x * go, climb, on.z * go);
         }
         steer(to.normalize().scale(speed), 0.12);
+    }
+
+    /**
+     * What it must get over at {@code at}, if that is higher than {@code low}: the ground, but not an island or a bough that
+     * hangs over its head with room under it. Taken for ground, that had it climb up against the underside and stay there.
+     */
+    private double inTheWay(Vec3 at, double low) {
+        double top = surface(at);
+        if (top <= at.y || top <= low) return top;
+        var p = BlockPos.containing(at).mutable();
+        for (int y = Mth.floor(at.y + getBbHeight()); y >= Mth.floor(low); y--)
+            if (level().getBlockState(p.setY(y)).blocksMotion()) return y >= Mth.floor(at.y) ? top : y + 1;
+        return low;
     }
 
     /** The top of the ground at {@code at}, or far down where there is none (or it is not loaded). */
