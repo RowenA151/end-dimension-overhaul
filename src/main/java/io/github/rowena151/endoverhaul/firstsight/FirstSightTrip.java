@@ -297,7 +297,14 @@ public final class FirstSightTrip {
     /** Whether {@code p} has been to {@code t}, so the glass will carry them there (docs/06). With visits off nobody could have been: all count then. */
     public static boolean been(ServerPlayer p, Target t) {
         if (!io.github.rowena151.endoverhaul.config.TravelConfig.onlyKnown() || t.kind() != Kind.WELL && EndOverhaulConfig.skyVisitRadius() <= 0) return true;
-        return SkyLore.get(p.server).hasVisited(p.getUUID(), t.id());
+        SkyLore lore = SkyLore.get(p.server);
+        if (lore.hasVisited(p.getUUID(), t.id())) return true;
+        if (t.kind() != Kind.GATE && t.kind() != Kind.EYRIE) return false;
+        // A star of the Overworld's sky holds every gate this near and goes by the name of one of them: having been to any of them will do.
+        double r = Math.max(0, EndOverhaulConfig.skyStarMergeBlocks());
+        for (SkyGraph.Node n : SkySync.shown())
+            if (Math.hypot(n.x() - t.x(), n.z() - t.z()) <= r && lore.hasVisited(p.getUUID(), n.id())) return true;
+        return false;
     }
 
     /** Works out where a lock on {@code t} lands and how far off a well that is; remembered for {@code p}. */

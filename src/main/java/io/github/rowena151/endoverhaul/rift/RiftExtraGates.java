@@ -354,15 +354,18 @@ public final class RiftExtraGates {
      */
     private static List<RiftNetwork.Pair> waiting(ServerLevel end, RiftExtras.Kind kind, double x, double z) {
         MinecraftServer server = end.getServer();
-        if (!EndOverhaulConfig.riftExtras() || !io.github.rowena151.endoverhaul.config.TravelConfig.onlyKnown()) return List.of();
+        if (!EndOverhaulConfig.riftExtras()) return List.of();
+        boolean rule = io.github.rowena151.endoverhaul.config.TravelConfig.onlyKnown(); // off, a gate sets its far half itself, on use
         ClusterLattice l = EndLattice.get(server);
         double e = l.settings().endScale();
         var lore = io.github.rowena151.endoverhaul.sky.SkyLore.get(server);
+        double reach = (kind == RiftExtras.Kind.WELL ? EndOverhaulConfig.riftExtraWellSearch() : EndOverhaulConfig.riftExtraTargetSearch()) + 256;
         List<RiftNetwork.Pair> out = new ArrayList<>();
-        for (Cluster c : l.clustersAround(x / e, z / e, 2))
+        for (Cluster c : l.clustersAround(x / e, z / e, 1))
             for (Satellite s : c.satellites())
                 for (RiftExtras.Extra g : plan(l, s)) {
-                    if (g.kind() != kind) continue;
+                    if (!rule || g.kind() != kind) continue;
+                    if (Math.hypot(g.farX() - x, g.farZ() - z) > reach) continue; // never this one: no lookup for it
                     UUID id = g.pair(l.seed());
                     RiftNetwork.Pair p = RiftRegistry.network(server).pair(id).orElse(null);
                     if (p != null && (p.half(1).placed() != null || p.half(1).moved())) continue;
@@ -401,13 +404,36 @@ public final class RiftExtraGates {
         MinecraftServer server = end.getServer();
         RiftExtras.Extra x = fromRef(EndLattice.get(server), p.extra());
         if (x == null) return;
+        RiftRegistry.Target t = target(end, x);
+        if (t.found() && t.structure().equals(structure) && t.chunkX() == cx && t.chunkZ() == cz) find(server, p, 1);
+    }
+
+    /** The hall or well Keeper's or Well gate {@code x} leads to: worked out once and saved, a miss looked for again only after {@code riftExtras.targetRetryTicks}. */
+    private static RiftRegistry.Target target(ServerLevel end, RiftExtras.Extra x) {
+        MinecraftServer server = end.getServer();
         RiftRegistry.Target t = RiftRegistry.target(server, x.ref());
         long now = end.getGameTime();
         if (t == null || !t.found() && now >= t.retryAt()) {
-            t = WELL_MARK.equals(structure) ? lookUpWell(EndLattice.get(server), x, now) : lookUpTarget(end, x, now);
+            t = x.kind() == RiftExtras.Kind.WELL ? lookUpWell(EndLattice.get(server), x, now) : lookUpTarget(end, x, now);
             RiftRegistry.noteTarget(server, x.ref(), t);
         }
-        if (t.found() && t.structure().equals(structure) && t.chunkX() == cx && t.chunkZ() == cz) find(server, p, 1);
+        return t;
+    }
+
+    /** Where {@code t} lies, End x and z: a well's Heart, or the middle of a hall's first chunk. */
+    private static int[] where(ClusterLattice l, RiftRegistry.Target t) {
+        if (WELL_MARK.equals(t.structure())) {
+            var site = EndLattice.wells(l.seed()).siteInChunk(t.chunkX(), t.chunkZ()).orElse(null);
+            if (site != null) return new int[] {site.x(), site.z()};
+        }
+        return new int[] {t.chunkX() * 16 + 8, t.chunkZ() * 16 + 8};
+    }
+
+    /** End x and z of what gate {@code x} leads to, looked up if need be ({@code look}; else only if it is known); null if there is nothing or nobody has asked. */
+    public static int[] leadsTo(ServerLevel end, RiftExtras.Extra x, boolean look) {
+        if (!x.kind().setOnUse()) return x.half(1);
+        RiftRegistry.Target t = look ? target(end, x) : RiftRegistry.target(end.getServer(), x.ref());
+        return t == null || !t.found() ? null : where(EndLattice.get(end.getServer()), t);
     }
 
     private static BlockPos giveUp(MinecraftServer server, RiftExtras.Extra x, String why, long now) {
@@ -489,7 +515,7 @@ public final class RiftExtraGates {
 
     /**
      * Every registered extra gate as a star: each pair's halves where they stand (or, untouched, where generation put
-     * them). A target or Well gate's far half shows once it has been set. The planned ones nobody has touched are
+     * them). A Keeper's or Well gate's far half shows once somebody has read the gate and it knows its hall or well. The planned ones nobody has touched are
      * {@link #planned}.
      */
     public static List<SkyGraph.Placed> stars(MinecraftServer server) {
@@ -504,9 +530,10 @@ public final class RiftExtraGates {
             for (int side = 0; side < 2; side++) {
                 RiftNetwork.Place at = p.half(side).placed();
                 if (at != null) out.add(star(at.dimension(), at.x(), at.z(), p.id(), side, x));
-                else if (!p.half(side).moved() && x != null && !(side == 1 && x.kind().setOnUse())) {
-                    int[] xz = x.half(side);
-                    out.add(star(DimensionScale.END, xz[0], xz[1], p.id(), side, x));
+                else if (!p.half(side).moved() && x != null) {
+                    ServerLevel end = server.getLevel(Level.END);
+                    int[] xz = side == 0 || end == null ? x.half(side) : leadsTo(end, x, false);
+                    if (xz != null) out.add(star(DimensionScale.END, xz[0], xz[1], p.id(), side, x));
                 }
             }
         }

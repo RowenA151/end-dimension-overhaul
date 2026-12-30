@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.block.RiftGateBlockEntity;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.WellRoute;
 import io.github.rowena151.endoverhaul.lattice.Satellite;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModRift;
@@ -54,8 +55,14 @@ public final class RiftGates {
             if (!(e.getProjectile() instanceof ThrownEnderpearl pearl) || !(e.getRayTraceResult() instanceof BlockHitResult hit)) return;
             if (!(pearl.level() instanceof ServerLevel level) || !(pearl.getOwner() instanceof ServerPlayer player)) return;
             if (!level.getBlockState(hit.getBlockPos()).is(ModRift.RIFT_GATE.get())) return;
+            boolean asleep = level.getBlockState(hit.getBlockPos()).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.ASLEEP);
             if (travel(level, hit.getBlockPos(), player)) {
                 e.setCanceled(true);
+                pearl.discard();
+            } else if (asleep) { // it sleeps: the pearl comes back
+                e.setCanceled(true);
+                if (!player.hasInfiniteMaterials() && !player.getInventory().add(pearl.getItem().copyWithCount(1)))
+                    net.minecraft.world.level.block.Block.popResource(level, hit.getBlockPos().relative(hit.getDirection()), pearl.getItem().copyWithCount(1));
                 pearl.discard();
             }
         });
@@ -84,6 +91,7 @@ public final class RiftGates {
             // A satellite's extra gate, asleep until somebody wakes it from its far end (RiftExtras).
             RiftRegistry.edit(level.getServer(), n -> {
                 n.ensureExtra(ref.pair(), be.extra(), io.github.rowena151.endoverhaul.config.TravelConfig.onlyKnown());
+                if (!io.github.rowena151.endoverhaul.config.TravelConfig.onlyKnown()) n.wake(ref.pair()); // the rule was turned off since
                 n.notePlaced(ref.pair(), ref.side(), RiftRegistry.place(level, pos));
                 return null;
             });
@@ -238,7 +246,16 @@ public final class RiftGates {
         RiftNetwork.Place at = RiftRegistry.network(server).pair(ref.pair()).map(p -> p.half(1 - ref.side()).placed()).orElse(null);
         ServerLevel l = at == null ? null : level(server, at.dimension());
         BlockPos p = at == null ? null : new BlockPos(at.x(), at.y(), at.z());
-        if (l != null && l.isLoaded(p)) syncChains(l, p, ref.pair());
+        if (at == null) { // never touched: where world generation put it
+            RiftNetwork.Pair pair = RiftRegistry.network(server).pair(ref.pair()).orElse(null);
+            var x = pair == null || pair.extra() == null || pair.half(1 - ref.side()).moved() ? null : RiftExtraGates.fromRef(EndLattice.get(server), pair.extra());
+            l = server.getLevel(Level.END);
+            if (x == null || l == null || ref.side() == 0 && x.kind().setOnUse()) return;
+            int[] xz = x.half(1 - ref.side());
+            if (!l.isLoaded(new BlockPos(xz[0], 64, xz[1]))) return;
+            p = scanColumn(l, xz[0], xz[1], ref.pair());
+        }
+        if (l != null && p != null && l.isLoaded(p)) syncChains(l, p, ref.pair());
     }
 
     public static void removed(ServerLevel level, BlockPos pos) {
@@ -295,10 +312,19 @@ public final class RiftGates {
             return;
         }
         if (pair != null && pair.asleep()) {
-            Component name = ref.get().side() == 0 ? dungeon(level.getServer(), ref.get()) : null;
+            var x = ref.get().side() == 1 || pair.extra() == null ? null : RiftExtraGates.fromRef(EndLattice.get(level.getServer()), pair.extra());
+            int[] to = x == null || level.dimension() != Level.END ? null : RiftExtraGates.leadsTo(level, x, true);
             String kind = leads(level.getServer(), ref.get());
-            if (name != null) say(player, "asleep.dungeon_named", name);
-            else say(player, ref.get().side() == 1 ? "asleep.far" : kind == null ? "asleep" : "asleep." + kind);
+            if (to == null || kind == null) {
+                say(player, ref.get().side() == 1 ? "asleep.far" : "asleep");
+                return;
+            }
+            double dx = to[0] - pos.getX(), dz = to[1] - pos.getZ();
+            Component way = Component.translatable("message.endoverhaul.well_entry.dir." + WellRoute.COMPASS[WellRoute.compass(dx, dz)]);
+            String far = String.format(java.util.Locale.ROOT, "%,d", Math.round(Math.hypot(dx, dz) / 10) * 10);
+            Component name = dungeon(level.getServer(), ref.get());
+            if (name != null) say(player, "asleep.dungeon_named", far, way, name);
+            else say(player, "asleep." + kind, far, way);
             return;
         }
         Refusal r = RiftRegistry.network(level.getServer()).canTravel(ref.get().pair(), ref.get().side());

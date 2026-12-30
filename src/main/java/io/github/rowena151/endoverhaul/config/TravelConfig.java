@@ -17,7 +17,7 @@ public final class TravelConfig {
         b.comment("Teleports go only where somebody has been: an arrival room's gates to a dungeon, a Keeper or a well sleep until woken from their",
                 "far end (then they work both ways for everyone), a First well leads to wells you have stood at, First-sight to places you have",
                 "been, and the Lattice stops at Fixed Stars you have touched. A Sealed First Liquid still goes to a well you have never seen.").push("travel");
-        ONLY_KNOWN = b.comment("Whether that rule holds. Off: they go to places nobody has seen yet, as they did before (gates already met keep their state).").define("onlyKnown", true);
+        ONLY_KNOWN = b.comment("Whether that rule holds. Off: they go to places nobody has seen yet, as they did before (a gate that still sleeps wakes as it is used).").define("onlyKnown", true);
         WELL_RADIUS = b.comment("Blocks from a First well's Heart at which you count as having been there.").defineInRange("wellRadius", 16, 2, 128);
         WELL_HEIGHT = b.comment("Most blocks above or below its ground for that: gliding high over a well is not standing at it.").defineInRange("wellHeight", 16, 2, 256);
         WAKE_RADIUS = b.comment("Blocks from a well at which the far halves of arrival rooms' gates that lead there are set on its rim,",
