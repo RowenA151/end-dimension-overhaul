@@ -70,7 +70,7 @@ Routes a fresh player takes (the same table is in the w3-portals PR):
 | Eyrie | that satellite | the Eyrie half of its link | yes, until the dragon dies (a Threshold Key frees it early) |
 | Eyrie | Overworld main stronghold | the Eyrie's lit 3x3 portal | no |
 | Overworld main stronghold | Eyrie | the stronghold's portal room | no |
-| Satellite | Keeper's hall / shrine / crypt and back | the waystone's extra gates (never chained) | no |
+| Satellite | its dungeon, now and then a Keeper's hall or a First well too, and back | the waystones' gates (never chained; asleep until somebody has been at the far end, docs/06), or on foot by the stone road | no |
 | Keeper's hall | the satellite's Keeper waystone | the far half of the Keeper gate | no |
 
 The arrival court (2026-12-19; docs/07): `arrivalCourt.distance` (30) End blocks out from a satellite's arrival room, on the first side whose ground is near the room's floor, stand the stones of the cut Lattice Gates: a ledge court in one of three forms, the old frame fallen flat into the paving, the First's standing stones, a Wayfinder stone whose rod already points at the nearest First well (within `arrivalCourt.wellSearch`, 12,288; with none, at the Eyrie, never up), and a builders' urn of Architectural Fragments (wells sometimes ask for them back: docs/07). It reads as the place the First once came back to from the Lattice. Nothing in it is a portal.
