@@ -1999,6 +1999,7 @@
   "jade.endoverhaul.trial_core.ready": "Ready: use it to start",
   "jade.endoverhaul.trial_core.fighting": "Trial running",
   "jade.endoverhaul.trial_core.done": "Done: ready for you again in %s min",
+  "jade.endoverhaul.trial_core.done_hours": "Done: ready for you again in %s hours",
   "jade.endoverhaul.trial_core.cleared": "Cleared: ready again in a moment",
   "jade.endoverhaul.trial_core.resting": "Resting after a failed trial",
   "jade.endoverhaul.trial_vault.locked": "Locked: clear the trial to open it",

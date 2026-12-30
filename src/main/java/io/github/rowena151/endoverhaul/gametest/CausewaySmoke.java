@@ -44,6 +44,23 @@ final class CausewaySmoke {
     }
 
     /** The longest stretch of open void on a road from stone to stone, by the land as the noise has it. */
+    /** The most the End's tall islands rise above the vanilla ground anywhere on the road's stones or between them. */
+    private static double mostLift(ClusterLattice l, WellCauseways.Link road) {
+        var ts = io.github.rowena151.endoverhaul.config.TerrainShapeConfig.tallTerrain();
+        var col = new io.github.rowena151.endoverhaul.terrain.TallTerrain.Column();
+        double most = 0, px = road.ax(), pz = road.az();
+        for (var s : road.stones()) {
+            if (s.pebble()) continue;
+            for (int t = 0; t < 4; t++) {
+                io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.column(l, ts, (int) (px + (s.x() - px) * t / 4), (int) (pz + (s.z() - pz) * t / 4), col);
+                most = Math.max(most, col.rise);
+            }
+            px = s.x();
+            pz = s.z();
+        }
+        return most;
+    }
+
     private static int widestGap(ClusterLattice l, WellCauseways.Link road) {
         List<double[]> way = new ArrayList<>();
         way.add(new double[] {road.ax(), road.az()});
@@ -67,16 +84,20 @@ final class CausewaySmoke {
         if (roads == null) return;
         List<Integer> gaps = new ArrayList<>();
         int stopless = 0, all = 0;
+        double cliff = 0;
         for (Cluster c : l.clustersAround(spawn.centerX(), spawn.centerZ(), 2))
             for (var r : roads.of(c.cell().i(), c.cell().j())) {
                 all++;
                 gaps.add(widestGap(l, r));
+                cliff = Math.max(cliff, mostLift(l, r));
                 if (java.util.Arrays.stream(r.stones()).noneMatch(s -> s.r() >= StoneRoadConfig.stopRadius())) stopless++;
             }
         gaps.sort(null);
         EndOverhaul.LOGGER.info("SMOKE stone roads: {} of them, {} with no stop, widest gaps {}", all, stopless, gaps);
         if (all == 0 || roads.of(spawn.cell().i(), spawn.cell().j()).length != spawn.satellites().size()) throw new IllegalStateException("a satellite of the spawn cluster has no road");
         if (gaps.get(gaps.size() / 2) > 40 || gaps.get(gaps.size() * 9 / 10) > 90) throw new IllegalStateException("gaps too wide on the stone roads: " + gaps);
+        EndOverhaul.LOGGER.info("SMOKE stone roads: the land on them is lifted by {} blocks at most", cliff);
+        if (cliff > 1) throw new IllegalStateException("a stone road runs into a lifted island " + cliff + " blocks high");
         if (stopless * 5 > all) throw new IllegalStateException(stopless + " of " + all + " roads have no stop");
         int stops = 0, whole = 0;
         for (var r : roads.of(spawn.cell().i(), spawn.cell().j())) {

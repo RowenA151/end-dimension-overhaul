@@ -11,7 +11,7 @@ class StoneRoadsTest {
     private static final int[] ENDS = {100, 50, 1400, 600};
 
     private static StoneRoads roads(long seed, WellCauseways.StoneFilter f) {
-        return new StoneRoads(seed, P, 15, (i, j) -> i == 0 && j == 0 ? List.of(ENDS) : List.of(), (x, z) -> List.of(new int[] {0, 0}), f);
+        return new StoneRoads(seed, P, 15, (i, j) -> i == 0 && j == 0 ? List.of(ENDS) : List.of(), (x, z) -> List.of(new int[] {0, 0}), (ax, az, x, z, q) -> f.allowed(x, z, q));
     }
 
     @Test
@@ -42,6 +42,14 @@ class StoneRoadsTest {
             blind += StoneRoads.widest(WellCauseways.chain(seed, new int[] {ENDS[0], ENDS[1]}, new int[] {ENDS[2], ENDS[3]}, 0, 0, P, hole)) / n;
         }
         assertTrue(wide < 70 && wide < blind, "widest gaps " + wide + ", with one course " + blind);
+    }
+
+    @Test
+    void theDistanceToARoadIsToItsLine() {
+        StoneRoads r = roads(3, (x, z, q) -> true);
+        for (WellCauseways.Stone s : r.of(0, 0)[0].stones()) if (!s.pebble()) assertEquals(0, r.distance(s.x(), s.z(), 60), 1e-6);
+        assertEquals(20, r.distance(ENDS[0], ENDS[1], 60) + 20, 1e-6);
+        assertEquals(60, r.distance(ENDS[0] - 5000, ENDS[1], 60), 1e-6, "far from every road");
     }
 
     @Test

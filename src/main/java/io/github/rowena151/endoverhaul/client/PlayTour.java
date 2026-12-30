@@ -494,7 +494,7 @@ final class PlayTour {
     private static void trial(ArenaStyle style, Cluster c) {
         var lat = EndLattice.get(server);
         double e = lat.settings().endScale();
-        for (var s : WildDungeonSites.near(lat, c.centerX() * e, c.centerZ() * e, 16_000)) {
+        for (var s : WildDungeonSites.near(lat, c.centerX() * e, c.centerZ() * e, 24_000)) {
             if (s.style() != style) continue;
             var rooms = io.github.rowena151.endoverhaul.structure.TrialHallsPiece.in(end, s.chunkX(), s.chunkZ());
             for (var room : rooms)

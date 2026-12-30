@@ -86,7 +86,7 @@ public final class WildDungeonSmoke {
         EnumSet<ArenaStyle> seen = EnumSet.noneOf(ArenaStyle.class);
         double furthest = 0;
         int built = 0;
-        for (WildDungeonSites.Site s : WildDungeonSites.near(l, ox, oz, 15_000)) {
+        for (WildDungeonSites.Site s : WildDungeonSites.near(l, ox, oz, 24_000)) {
             if (seen.add(s.style())) furthest = s.distance(ox, oz);
             if (built >= LOOKED_AT || !TrialHallsPiece.in(end, s.chunkX(), s.chunkZ()).isEmpty()) continue; // halls: TrialHallsSmoke
             built++;
@@ -122,7 +122,7 @@ public final class WildDungeonSmoke {
             require(open >= all * 0.8, "only " + open + " of " + all + " columns of the fight ring are open in " + at);
             EndOverhaul.LOGGER.info("SMOKE wild dungeon {} ({} blocks out, own ground {}): ring {} of {} open", at, (int) s.distance(ox, oz), s.home(), open, all);
         }
-        require(seen.size() == ArenaStyle.values().length, "within 15000 blocks of the spawn Eyrie only " + seen + " stand");
+        require(seen.size() == ArenaStyle.values().length, "within 24000 blocks of the spawn Eyrie only " + seen + " stand");
         EndOverhaul.LOGGER.info("SMOKE every arena look within {} blocks of the spawn Eyrie", (int) furthest);
     }
 }

@@ -44,6 +44,15 @@ public final class CausewayStones {
         return ROADS.computeIfAbsent(l, CausewayStones::makeRoads);
     }
 
+    /** How much the End's lift may change the land at End (x, z), for the stone roads' sake: 0 on a road, 1 well clear of them all. */
+    public static double roadClear(ClusterLattice l, double x, double z, double ramp) {
+        StoneRoads r = roads(l);
+        double clear = StoneRoadConfig.landClear();
+        if (r == null || clear <= 0) return 1;
+        double t = Math.max(0, Math.min(1, (r.distance(x, z, clear + ramp) - clear) / ramp));
+        return t * t * (3 - 2 * t);
+    }
+
     /** The spans of both, the First's causeways and the stone roads, whose stones' middles lie in the box. */
     public static List<WellCauseways.Span> spans(ClusterLattice l, int x0, int z0, int x1, int z1, int every) {
         WellCauseways c = of(l);
@@ -100,7 +109,8 @@ public final class CausewayStones {
         int cityClear = StoneRoadConfig.cityClear(), relayClear = StoneRoadConfig.relayClear(), room = StoneRoadConfig.roomClear(), well = StoneRoadConfig.wellClear();
         var gates = EndOverhaulConfig.riftExtraSettings();
         // the farthest a road's stones can lie from its cluster's middle
-        double far = l.settings().satelliteMaxDistance() * scale + (gates.distance() + gates.wobble()) * (1 + p.bow()) + Math.max(stop, p.radiusMax() * p.stretch()) * WellCauseways.EDGE_MAX + 64;
+        double far = l.settings().satelliteMaxDistance() * scale + (gates.distance() + gates.wobble()) * (1 + p.bow()) + Math.max(stop, p.radiusMax() * p.stretch()) * WellCauseways.EDGE_MAX + 64
+                + StoneRoadConfig.landClear() + io.github.rowena151.endoverhaul.config.TerrainShapeConfig.tallTerrain().clearRamp();
         FirstWellSites wells = FirstSites.wells(l);
         return new StoneRoads(seed, p, stop, (i, j) -> {
             List<int[]> out = new ArrayList<>();
@@ -112,14 +122,15 @@ public final class CausewayStones {
             for (Cluster c : l.clustersAround(x / scale, z / scale, 1))
                 if (Math.hypot(x - c.centerX() * scale, z - c.centerZ() * scale) < far) out.add(new int[] {c.cell().i(), c.cell().j()});
             return out;
-        }, (x, z, r) -> {
+        }, (ax, az, x, z, r) -> {
             int cx = (int) Math.floor(x) >> 4, cz = (int) Math.floor(z) >> 4;
             if (StructureSpots.nearEndCity(seed, cx, cz, cityClear) || StructureSpots.nearRelay(seed, cx, cz, relayClear)) return false;
             if (well > 0 && !wells.near((int) x, (int) z, well).isEmpty()) return false;
             Satellite s = l.nearestSatellite(x / scale, z / scale);
             double off = s == null ? Double.MAX_VALUE : Math.hypot(x - s.x() * scale, z - s.z() * scale);
-            // its own arrival room's court is kept clear by the gap at the road's end
-            return off > room || off > 15 + p.courtGap() + r;
+            if (off > room) return true;
+            // its own arrival room's stones keep only off the court
+            return s == l.nearestSatellite(ax / scale, az / scale) && off > gates.ring() + p.courtGap() + r;
         });
     }
 

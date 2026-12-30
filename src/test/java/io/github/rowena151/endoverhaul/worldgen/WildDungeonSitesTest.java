@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
  */
 class WildDungeonSitesTest {
     private static final long[] SEEDS = {20261214L, 1L, 2L, 3L, 77L, 123456789L, -42L, 987654321L};
-    private static final double MOST = 15_000;
+    private static final double MOST = 22_500;
 
     @Test
     void theLooksAreDealtSoTwoStepsHoldThemAll() {

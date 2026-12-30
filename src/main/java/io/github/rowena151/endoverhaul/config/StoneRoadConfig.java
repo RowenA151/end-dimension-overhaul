@@ -14,7 +14,7 @@ public final class StoneRoadConfig {
     private static final double STOP_R = 15;
     private static ModConfigSpec.BooleanValue ON;
     private static ModConfigSpec.DoubleValue SPACING, END_GAP, STRAY, BOW, R_MIN, R_MAX, GAP, STRETCH, PEBBLE, PEAK, STOP;
-    private static ModConfigSpec.IntValue CITY, RELAY, ROOM, WELL;
+    private static ModConfigSpec.IntValue CITY, RELAY, ROOM, WELL, LAND;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The builders' stone roads: a chain of stepping stones from the waystone of each arrival room's dungeon gate to that dungeon, so it can be",
@@ -35,6 +35,7 @@ public final class StoneRoadConfig {
         RELAY = b.comment("Chunks a stone keeps from an Ender Relay placement chunk.").defineInRange("relayClear", 2, 0, 32);
         ROOM = b.comment("Blocks a stone keeps from the centre of any other arrival room.").defineInRange("roomClear", 64, 0, 512);
         WELL = b.comment("Blocks a stone keeps from a First well's Heart.").defineInRange("wellClear", 64, 0, 512);
+        LAND = b.comment("Blocks either side of a road where the land is not lifted into tall islands, so it never runs into a cliff (0: no matter).").defineInRange("landClear", 24, 0, 512);
         b.pop();
     }
 
@@ -55,5 +56,6 @@ public final class StoneRoadConfig {
     public static int cityClear() { return get(CITY, 3); }
     public static int relayClear() { return get(RELAY, 2); }
     public static int roomClear() { return get(ROOM, 64); }
+    public static int landClear() { return get(LAND, 24); }
     public static int wellClear() { return get(WELL, 64); }
 }
