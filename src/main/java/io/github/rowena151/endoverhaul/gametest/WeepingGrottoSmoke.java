@@ -72,16 +72,20 @@ public final class WeepingGrottoSmoke {
         p.moveTo(s.x() + 0.5, s.floor() + 4, s.z() + 0.5);
         java.util.List<net.minecraft.world.entity.Mob> all = new java.util.ArrayList<>();
         int tries = 0;
+        // a frog in a chunk whose creatures are still hidden isn't counted, and then only more frogs come
+        int cx = s.x() >> 4, cz = s.z() >> 4;
+        TestChunks.force(end, cx - 2, cz - 2, cx + 2, cz + 2);
         // a cube comes up by chance: on until one does
         for (boolean cube = false; tries < 20000 && !cube; tries++)
             for (var m : io.github.rowena151.endoverhaul.pond.TearPondSpawner.trySpawnNear(end, p, false)) {
                 all.add(m);
                 cube |= m instanceof io.github.rowena151.endoverhaul.pond.TearCube;
             }
-        // the cap itself is tested on a ticking level (WeepingGrottoGameTests): before the server ticks, creatures in some of these chunks are hidden from it
+        // the cap itself is tested on a ticking level (WeepingGrottoGameTests)
         long cubes = all.stream().filter(m -> m instanceof io.github.rowena151.endoverhaul.pond.TearCube).count();
         EndOverhaul.LOGGER.info("SMOKE weeping grotto: {} came up in {} tries, {} of them cubes", all.size(), tries, cubes);
         all.forEach(net.minecraft.world.entity.Entity::discard);
+        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) end.setChunkForced(cx + i, cz + j, false);
         require(cubes > 0, "no Tear Cube came up in the grotto at " + s.x() + " " + s.z());
     }
 

@@ -321,8 +321,8 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
         if (c == null) return false;
         for (int up = 0; up <= 2; up++) {
             c.moveTo(x + 0.5, y + up, z + 0.5, r.nextFloat() * 360, 0);
-            if (level.getBlockState(c.blockPosition().below()).getCollisionShape(level, c.blockPosition().below()).isEmpty()) return false;
-            if (!level.noCollision(c)) continue;
+            // two blocks wide on a floor of steps: whichever step is highest under it bears it, not always the middle one
+            if (!level.noCollision(c) || level.noCollision(c, c.getBoundingBox().move(0, -0.1, 0))) continue;
             c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.STRUCTURE, null);
             c.setPersistenceRequired();
             SETTLED.addFirst(c.blockPosition());

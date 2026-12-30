@@ -267,11 +267,11 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
             for (int k = 2; k <= 5; k++) lay.set(x, y + k, z, k == 4 ? dark : brick);
             lay.set(x, y + 6, z, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
             lay.set(x, y + 7, z, Blocks.END_STONE_BRICK_SLAB.defaultBlockState());
-            // an arm over the road, with the lamp hung from it
+            // an arm over the road, with the lamp hung from it; a crystal of the Shelf may have grown there before
             int ax = x + in.getStepX(), az = z + in.getStepZ();
-            lay.fill(ax, y + 6, az, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, in.getOpposite()).setValue(StairBlock.HALF, Half.TOP));
-            lay.fill(ax, y + 5, az, Blocks.CHAIN.defaultBlockState());
-            lay.fill(ax, y + 4, az, LAMP.get().defaultBlockState());
+            lay.set(ax, y + 6, az, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, in.getOpposite()).setValue(StairBlock.HALF, Half.TOP));
+            lay.set(ax, y + 5, az, Blocks.CHAIN.defaultBlockState());
+            lay.set(ax, y + 4, az, LAMP.get().defaultBlockState());
             if (side == (roll.of(17, 0) < 0.5 ? -1 : 1)) left(lay, x, y, z, in, roll);
         }
     }
