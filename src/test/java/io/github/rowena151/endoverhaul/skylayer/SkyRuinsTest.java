@@ -33,8 +33,8 @@ class SkyRuinsTest {
         Map<SkyRuins.Kind, Integer> have = new EnumMap<>(SkyRuins.Kind.class);
         List<World> out = new ArrayList<>();
         for (long seed : new long[] {20261214L, 5, -77})
-            for (int i = -12; i <= 12; i++)
-                for (int j = -12; j <= 12; j++) {
+            for (int i = -24; i <= 24; i++)
+                for (int j = -24; j <= 24; j++) {
                     ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
                     SkyRuins.Ruin r = SkyRuins.ruin(l, P, i, j);
                     if (r != null && have.merge(r.kind(), 1, Integer::sum) <= 8) out.add(world(l, r, largest(l, i, j)));
@@ -65,7 +65,7 @@ class SkyRuinsTest {
         }
         double share = ruins / (double) cells;
         System.out.println("sky ruins: " + ruins + " in " + cells + " cells, " + towers + " towers, " + ships + " ships");
-        assertTrue(share > 0.06 && share < 0.2, ruins + " ruins in " + cells + " cells");
+        assertTrue(share > 0.015 && share < 0.05, ruins + " ruins in " + cells + " cells");
         assertTrue(towers > ruins * 0.22 && towers < ruins * 0.6, towers + " towers of " + ruins);
         assertTrue(ships > ruins * 0.15 && ships < ruins * 0.5, ships + " ships of " + ruins);
     }
@@ -75,8 +75,8 @@ class SkyRuinsTest {
     void theWayInIsClear() {
         int ruins = 0;
         for (long seed : new long[] {20261214L, 104729})
-            for (int i = -14; i <= 14; i++)
-                for (int j = -14; j <= 14; j++) {
+            for (int i = -28; i <= 28; i++)
+                for (int j = -28; j <= 28; j++) {
                     ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
                     SkyRuins.Ruin r = SkyRuins.ruin(l, P, i, j);
                     if (r == null) continue;

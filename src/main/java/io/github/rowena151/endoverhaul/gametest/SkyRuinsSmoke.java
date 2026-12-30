@@ -24,8 +24,8 @@ final class SkyRuinsSmoke {
 
     static void check(ServerLevel end, ClusterLattice l) {
         Map<SkyRuins.Kind, SkyRuins.Ruin> near = new EnumMap<>(SkyRuins.Kind.class);
-        for (int i = -14; i <= 14; i++)
-            for (int j = -14; j <= 14; j++) {
+        for (int i = -24; i <= 24; i++)
+            for (int j = -24; j <= 24; j++) {
                 SkyRuins.Ruin r = SkyRuins.ruin(l, SkyConfig.layout(), i, j);
                 if (r != null) near.merge(r.kind(), r, (a, b) -> Math.hypot(a.x(), a.z()) <= Math.hypot(b.x(), b.z()) ? a : b);
             }

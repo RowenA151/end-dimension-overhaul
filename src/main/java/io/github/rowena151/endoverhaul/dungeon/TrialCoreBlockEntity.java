@@ -176,7 +176,11 @@ public class TrialCoreBlockEntity extends BlockEntity {
             }
         }
         if (run.onCooldown(player.getUUID(), now))
-            return say(player, Component.translatable("message.endoverhaul.dungeon.cooldown", Math.max(1, (run.cooldownLeft(player.getUUID(), now) + 1199) / 1200)));
+            {
+            long minutes = Math.max(1, (run.cooldownLeft(player.getUUID(), now) + 1199) / 1200);
+            return say(player, minutes < 120 ? Component.translatable("message.endoverhaul.dungeon.cooldown", minutes)
+                    : Component.translatable("message.endoverhaul.dungeon.cooldown_hours", (minutes + 59) / 60));
+        }
         ThemeTable.Theme t = forced != null ? forced : pickTheme(sl, sl.random.nextDouble());
         if (t == null) return say(player, Component.translatable("message.endoverhaul.dungeon.no_theme"));
         boolean keyed = held.is(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get());

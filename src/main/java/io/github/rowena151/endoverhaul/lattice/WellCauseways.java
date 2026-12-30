@@ -188,13 +188,17 @@ public final class WellCauseways {
         int[] a = swap ? v : w, b = swap ? w : v;
         int ai = swap ? i : ri, aj = swap ? j : rj, bi = swap ? ri : i, bj = swap ? rj : j;
         long lk = mix(mix(seed ^ 0x6A09E667F3BCC909L) + CacheKeys.of(ai, aj) * 0x9E3779B97F4A7C15L + CacheKeys.of(bi, bj));
+        return chain(lk, a, b, ai, aj, p, filter);
+    }
+
+    /** The chain of stones from (End x, z) {@code a} to {@code b}, seeded by {@code lk}: a causeway, or a road ({@link StoneRoads}). Pure. */
+    static Link chain(long lk, int[] a, int[] b, int ai, int aj, Params p, StoneFilter filter) {
         double lx = b[0] - a[0], lz = b[1] - a[1], len = Math.hypot(lx, lz);
         double ux = lx / len, uz = lz / len, nx = -uz, nz = ux;
         int count = (int) Math.round(len / p.spacing());
         double step = len / Math.max(1, count);
         double bow = (unit(lk, 0, 0) * 2 - 1) * p.bow() * len;
         List<Stone> out = new ArrayList<>();
-        double minX = Double.MAX_VALUE, minZ = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
         for (int k = 1; k < count; k++) {
             if (unit(lk, k, 1) < p.gapChance()) continue;
             double t = k * step + (unit(lk, k, 2) - 0.5) * step * 0.4;
@@ -207,17 +211,22 @@ public final class WellCauseways {
             double ang = Math.atan2(uz, ux) + (unit(lk, k, 6) - 0.5) * Math.toRadians(100);
             double kk = Math.sqrt(1 + (p.stretch() - 1) * unit(lk, k, 7));
             float peak = (float) (p.peakMin() + (80 - p.peakMin()) * unit(lk, k, 8));
-            Stone st = fit(new Stone(x, z, r, Math.cos(ang), Math.sin(ang), kk, peak, false), a, b);
+            Stone st = fit(new Stone(x, z, r, Math.cos(ang), Math.sin(ang), kk, peak, false), a, b, p);
             if (st == null || !filter.allowed(st.x(), st.z(), st.r() * st.k())) continue;
             out.add(st);
             // a pebble beside it, off to one side and a little behind or ahead
             if (unit(lk, k, 9) < p.pebbleChance()) {
                 double pr = st.r() * (0.3 + 0.25 * unit(lk, k, 10));
                 double pa = unit(lk, k, 11) * Math.PI * 2, pd = st.r() * kk + pr * 0.6;
-                Stone pb = fit(new Stone(st.x() + Math.cos(pa) * pd, st.z() + Math.sin(pa) * pd, pr, 1, 0, 1, Math.max(st.peak() - 15, 30), true), a, b);
+                Stone pb = fit(new Stone(st.x() + Math.cos(pa) * pd, st.z() + Math.sin(pa) * pd, pr, 1, 0, 1, Math.max(st.peak() - 15, 30), true), a, b, p);
                 if (pb != null && pb.r() >= pr * 0.99 && filter.allowed(pb.x(), pb.z(), pb.r())) out.add(pb);
             }
         }
+        return link(a, b, ai, aj, out);
+    }
+
+    static Link link(int[] a, int[] b, int ai, int aj, List<Stone> out) {
+        double minX = Double.MAX_VALUE, minZ = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
         for (Stone st : out) {
             double e = st.reach();
             minX = Math.min(minX, st.x() - e);
@@ -229,7 +238,7 @@ public final class WellCauseways {
     }
 
     /** The stone shrunk so its ragged edge keeps {@code courtGap} off both Hearts, or null when that leaves it too small. */
-    private Stone fit(Stone s, int[] a, int[] b) {
+    private static Stone fit(Stone s, int[] a, int[] b, Params p) {
         double room = Math.min(Math.hypot(s.x() - a[0], s.z() - a[1]), Math.hypot(s.x() - b[0], s.z() - b[1])) - p.courtGap();
         double r = Math.min(s.r(), room / (EDGE_MAX * s.k()));
         if (r < Math.min(s.r(), p.radiusMin() * 0.5)) return null;
@@ -242,8 +251,13 @@ public final class WellCauseways {
      * stone raises it and {@code radius} is given, the stone's radius goes into {@code radius[0]}.
      */
     public float height(double x, double z, double edge, float floor, double[] radius) {
+        return raise(near.get(Math.floorDiv((int) Math.floor(x), TILE), Math.floorDiv((int) Math.floor(z), TILE)), x, z, edge, floor, radius);
+    }
+
+    /** {@link #height} over these stones. */
+    static float raise(Stone[] stones, double x, double z, double edge, float floor, double[] radius) {
         float f = floor;
-        for (Stone s : near.get(Math.floorDiv((int) Math.floor(x), TILE), Math.floorDiv((int) Math.floor(z), TILE))) {
+        for (Stone s : stones) {
             double dx = x - s.x(), dz = z - s.z();
             double reach = s.r() * s.k() * edge;
             if (dx * dx + dz * dz >= reach * reach) continue;
@@ -269,20 +283,26 @@ public final class WellCauseways {
                     // each link shows up at both its ends: take it at its first end, or at the second when the first is out of the scan
                     boolean atFirst = i == l.ai() && j == l.aj();
                     if (!atFirst && l.ai() >= r0 && l.ai() <= r1 && l.aj() >= q0 && l.aj() <= q1) continue;
-                    for (Stone s : l.stones()) {
-                        double dx = s.x() - Math.max(x0, Math.min(x1, s.x())), dz = s.z() - Math.max(z0, Math.min(z1, s.z())), e = s.reach();
-                        if (dx * dx + dz * dz < e * e) out.add(s);
-                    }
+                    reaching(l, x0, z0, x1, z1, out);
                 }
         return out.isEmpty() ? NO_STONES : out.toArray(NO_STONES);
+    }
+
+    /** Adds to {@code out} the stones of {@code l} whose ragged edge can reach the box. */
+    static void reaching(Link l, double x0, double z0, double x1, double z1, List<Stone> out) {
+        for (Stone s : l.stones()) {
+            double dx = s.x() - Math.max(x0, Math.min(x1, s.x())), dz = s.z() - Math.max(z0, Math.min(z1, s.z())), e = s.reach();
+            if (dx * dx + dz * dz < e * e) out.add(s);
+        }
     }
 
     /**
      * One piece of the First's road over a causeway: the stone it crosses, the way the road runs there (unit
      * {@code ux, uz}, from the stone before toward the one after), its number along the link and whether a milestone stands by it.
      * {@code back} and {@code ahead} are the blocks to the stone (or well) before and after it: a span keeps to its own half of each.
+     * {@code stop} is the resting place halfway along a road to a dungeon, {@code builders} whether the road is one of those ({@link StoneRoads}) and not the First's.
      */
-    public record Span(Stone stone, double ux, double uz, int k, boolean milestone, double back, double ahead) {}
+    public record Span(Stone stone, double ux, double uz, int k, boolean milestone, double back, double ahead, boolean stop, boolean builders) {}
 
     /**
      * The spans of road whose stone's centre lies in the box [x0, x1] x [z0, z1] (End blocks): one for each stone of a
@@ -296,20 +316,26 @@ public final class WellCauseways {
             for (int j = rj - columnReach; j <= rj + columnReach; j++)
                 for (Link l : links(i, j)) {
                     if (!ends.add(l.ax() + "," + l.az() + "," + l.bx() + "," + l.bz())) continue;
-                    if (l.maxX() < x0 || l.minX() > x1 || l.maxZ() < z0 || l.minZ() > z1) continue;
-                    List<Stone> st = new ArrayList<>();
-                    for (Stone s : l.stones()) if (!s.pebble()) st.add(s);
-                    for (int k = 0; k < st.size(); k++) {
-                        Stone s = st.get(k);
-                        if (s.x() < x0 || s.x() >= x1 + 1 || s.z() < z0 || s.z() >= z1 + 1) continue;
-                        double fx = k == 0 ? l.ax() : st.get(k - 1).x(), fz = k == 0 ? l.az() : st.get(k - 1).z();
-                        double tx = k == st.size() - 1 ? l.bx() : st.get(k + 1).x(), tz = k == st.size() - 1 ? l.bz() : st.get(k + 1).z();
-                        double len = Math.max(1e-6, Math.hypot(tx - fx, tz - fz));
-                        out.add(new Span(s, (tx - fx) / len, (tz - fz) / len, k, every > 0 && k % every == every - 1,
-                                Math.hypot(s.x() - fx, s.z() - fz), Math.hypot(tx - s.x(), tz - s.z())));
-                    }
+                    spans(l, x0, z0, x1, z1, every, Double.MAX_VALUE, out);
                 }
         return out;
+    }
+
+    /** Adds {@code l}'s spans whose stone's centre lies in the box to {@code out}; a stone of radius {@code stop} or more is the road's stop. */
+    static void spans(Link l, int x0, int z0, int x1, int z1, int every, double stop, List<Span> out) {
+        if (l.maxX() < x0 || l.minX() > x1 || l.maxZ() < z0 || l.minZ() > z1) return;
+        List<Stone> st = new ArrayList<>();
+        for (Stone s : l.stones()) if (!s.pebble()) st.add(s);
+        for (int k = 0; k < st.size(); k++) {
+            Stone s = st.get(k);
+            if (s.x() < x0 || s.x() >= x1 + 1 || s.z() < z0 || s.z() >= z1 + 1) continue;
+            double fx = k == 0 ? l.ax() : st.get(k - 1).x(), fz = k == 0 ? l.az() : st.get(k - 1).z();
+            double tx = k == st.size() - 1 ? l.bx() : st.get(k + 1).x(), tz = k == st.size() - 1 ? l.bz() : st.get(k + 1).z();
+            double len = Math.max(1e-6, Math.hypot(tx - fx, tz - fz));
+            boolean rest = s.r() >= stop;
+            out.add(new Span(s, (tx - fx) / len, (tz - fz) / len, k, !rest && every > 0 && k % every == every - 1,
+                    Math.hypot(s.x() - fx, s.z() - fz), Math.hypot(tx - s.x(), tz - s.z()), rest, stop < Double.MAX_VALUE));
+        }
     }
 
     /** The island profile of {@code ClusterIslandsDensity}: 80 plateau, zero at r, -100 beyond. */
@@ -317,11 +343,11 @@ public final class WellCauseways {
         return (float) Math.max(-100.0, Math.min(80.0, 100.0 - d * 100.0 / r));
     }
 
-    private static double unit(long h, long k, long salt) {
+    static double unit(long h, long k, long salt) {
         return (mix(h + k * 0xC2B2AE3D27D4EB4FL + salt * 0x165667B19E3779F9L) >>> 11) * 0x1.0p-53;
     }
 
-    private static long mix(long z) {
+    static long mix(long z) {
         z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
         z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
         return z ^ (z >>> 31);

@@ -9,13 +9,12 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The extra Rift Gates a satellite sends out (V1-F): each satellite island may hold 1 to 4 lit gates besides its own
- * chained one, each a pair whose near half stands on a waystone just outside the satellite's arrival room and whose far
- * half stands at a small structure further out from the Eyrie (more than one node from the dragon): a shrine or a
- * short crypt, alternating, or, for the farthest now and then (even a lone one), the nearest of the
- * {@code #endoverhaul:rift_gate_targets} structures (the Keeper's dungeon), or, where the farthest is no Keeper's, now
- * and then the rim of a First well out past the domain's edge (a Well gate, w5: the way out of the domain). The first is
- * likeliest and each further one rarer and further out.
+ * The extra Rift Gates a satellite sends out (V1-F; one dungeon each since Dec 30, 2026): besides its own chained gate a satellite
+ * has exactly one that leads to a dungeon of its own further out from the Eyrie, with a road of stones to it
+ * ({@link io.github.rowena151.endoverhaul.lattice.StoneRoads}), and now and then a second beside it: to the nearest of the
+ * {@code #endoverhaul:rift_gate_targets} structures (the Keeper's dungeon) or else to the rim of a First well out past the
+ * domain's edge (a Well gate). Each is a pair whose near half stands on a waystone just outside the satellite's arrival room.
+ * With the dungeons off the first leads to a small shrine or a short crypt.
  *
  * <p>Everything is a pure function of the world seed, the lattice and a land test, so world generation (on any thread),
  * the sky and the registry all agree on where every gate is without saving anything. No Minecraft types.
@@ -24,7 +23,7 @@ public final class RiftExtras {
     private RiftExtras() {}
 
     /** Most extra gates on one satellite. */
-    public static final int MAX = 4;
+    public static final int MAX = 2;
     /** Directions round the satellite's room a waystone may stand at (each 45 degrees). */
     public static final int SECTORS = 8;
 
@@ -55,32 +54,31 @@ public final class RiftExtras {
     /**
      * The planner's numbers (config {@code riftExtras.*}).
      *
-     * @param chances      chance of the 1st, 2nd, 3rd and 4th extra gate (each needs the one before it)
-     * @param distance     End blocks from the satellite to the first gate's far half
-     * @param step         End blocks further out for each gate after the first
+     * @param chance       chance that a satellite has its dungeon gate
+     * @param distance     End blocks from the satellite to that gate's far half
+     * @param wobble       End blocks between the nearest and the farthest it may stand round that distance
      * @param spread       how far (radians, either way) a far half may stray from straight out from the Eyrie
-     * @param targetChance chance a satellite's farthest gate (its only one included) leads to a {@code rift_gate_targets}
-     *                     structure instead
+     * @param targetChance chance a satellite has a second gate, to a {@code rift_gate_targets} structure
      * @param ring         End blocks from the satellite's centre to its waystones
      * @param clearance    a far half keeps at least this far (End blocks) from any satellite's or Eyrie's point
      * @param tries        sites tried for each far half (for island ground; with none, it hangs over the void)
      * @param targetBeyond Overworld blocks past the domain's edge a target gate's search starts (the Keeper's dungeons lie out there)
-     * @param wellChance   chance a satellite whose farthest gate is not a Keeper's makes that one a Well gate
+     * @param wellChance   chance a satellite with no Keeper's gate has a Well gate as its second
      * @param wellBeyond   Overworld blocks past the domain's edge a Well gate's planned far point lies (its well is looked for round it)
-     * @param dungeons     whether the gates that would lead to a shrine or crypt lead to a dungeon island instead
+     * @param dungeons     whether the first gate leads to a dungeon island (else to a shrine or crypt)
      */
-    public record Settings(double[] chances, int distance, int step, double spread, double targetChance, int ring, int clearance, int tries, int targetBeyond,
+    public record Settings(double chance, int distance, int wobble, double spread, double targetChance, int ring, int clearance, int tries, int targetBeyond,
             double wellChance, int wellBeyond, boolean dungeons) {
-        public static final Settings DEFAULT = new Settings(new double[] {1.0, 0.55, 0.3, 0.15}, 1000, 160, 0.8, 0.35, 15, 96, 24, 96, 0.5, 40, true);
+        public static final Settings DEFAULT = new Settings(1.0, 1400, 80, 0.8, 0.35, 15, 96, 24, 96, 0.5, 40, true);
 
         /** The shrine-and-crypt planner (before the dungeons): no dungeon islands. */
-        public Settings(double[] chances, int distance, int step, double spread, double targetChance, int ring, int clearance, int tries) {
-            this(chances, distance, step, spread, targetChance, ring, clearance, tries, 96, 0.5, 40, false);
+        public Settings(double chance, int distance, int wobble, double spread, double targetChance, int ring, int clearance, int tries) {
+            this(chance, distance, wobble, spread, targetChance, ring, clearance, tries, 96, 0.5, 40, false);
         }
 
-        public Settings(double[] chances, int distance, int step, double spread, double targetChance, int ring, int clearance, int tries, int targetBeyond,
+        public Settings(double chance, int distance, int wobble, double spread, double targetChance, int ring, int clearance, int tries, int targetBeyond,
                 double wellChance, int wellBeyond) {
-            this(chances, distance, step, spread, targetChance, ring, clearance, tries, targetBeyond, wellChance, wellBeyond, false);
+            this(chance, distance, wobble, spread, targetChance, ring, clearance, tries, targetBeyond, wellChance, wellBeyond, false);
         }
     }
 
@@ -157,20 +155,12 @@ public final class RiftExtras {
     }
 
     /**
-     * Satellite {@code s}'s extra gates, nearest first; none where {@code land} finds no ground at the satellite's own
-     * point. The count is rolled first (each further gate needs the one
-     * before it and its own chance); a gate whose far half finds no ground in {@code tries} sites is left out, and the
-     * ones after it keep their numbers.
+     * Satellite {@code s}'s extra gates: number 1 to its dungeon, number 2 (now and then) to a Keeper's hall or a well; none where
+     * {@code land} finds no ground at the satellite's own point. A dungeon whose far half finds no clear site in {@code tries} is left out.
      */
     public static List<Extra> plan(ClusterLattice l, Satellite s, Settings st, Land land, Clear clear) {
         List<Extra> out = new ArrayList<>();
         long seed = mix(mix(l.seed() ^ 0x5EED_E47A_6A7EL, s.cell().key()), s.index());
-        int count = 0;
-        for (int i = 0; i < Math.min(MAX, st.chances().length); i++) {
-            if (unit(seed, 100 + i) >= st.chances()[i]) break;
-            count++;
-        }
-        if (count == 0) return out;
         int e = l.settings().endScale();
         Cluster c = l.cluster(s.cell());
         double sx = (double) s.x() * e, sz = (double) s.z() * e;
@@ -178,16 +168,14 @@ public final class RiftExtras {
         // out no gates at all (never a far half with no waystone, nor a star for one).
         if (!land.at(s.x() * e, s.z() * e)) return out;
         double out0 = Math.atan2(s.z() - c.centerZ(), s.x() - c.centerX());
-        boolean crypt = unit(seed, 7) < 0.5; // which of the two the first one is; they alternate from there
-        // The farthest gate, a lone one included, may lead to a Keeper (gates-say-what-they-are, 2026-12-19: about a third of
-        // satellites, so the Trial Key's route is common enough to find).
+        // About a third of satellites have a way to a Keeper too (so the Trial Key's route is common enough to find).
         boolean target = unit(seed, 8) < st.targetChance();
-        // Else, now and then, the farthest leads out to a First well past the domain's edge (w5: the way out of the domain).
+        // Else, now and then, one out to a First well past the domain's edge (w5: the way out of the domain).
         boolean well = !target && unit(seed, 9) < st.wellChance();
         boolean[] used = new boolean[SECTORS];
-        for (int n = 1; n <= count; n++) {
-            Kind kind = n == count && target ? Kind.TARGET : n == count && well ? Kind.WELL
-                    : st.dungeons() ? Kind.DUNGEON : ((n % 2 == 1) == crypt ? Kind.CRYPT : Kind.SHRINE);
+        for (int n = 1; n <= MAX; n++) {
+            if (n == 1 ? unit(seed, 100) >= st.chance() : !target && !well) continue;
+            Kind kind = n == 2 ? target ? Kind.TARGET : Kind.WELL : st.dungeons() ? Kind.DUNGEON : unit(seed, 7) < 0.5 ? Kind.CRYPT : Kind.SHRINE;
             int fx = 0, fz = 0;
             if (kind.setOnUse()) {
                 // Only where its search starts (it needs no ground of its own): out past the domain's edge, where the
@@ -203,7 +191,7 @@ public final class RiftExtras {
                 for (int t = 0; t < Math.max(1, st.tries()) && !found; t++) {
                     long h = mix(seed, n * 1000L + t);
                     double a = out0 + (unit(h, 1) * 2 - 1) * st.spread();
-                    double d = st.distance() + (n - 1) * (double) st.step() + (unit(h, 2) - 0.5) * st.step() * 0.5;
+                    double d = st.distance() + (unit(h, 2) - 0.5) * st.wobble();
                     fx = (int) Math.floor(sx + Math.cos(a) * d);
                     fz = (int) Math.floor(sz + Math.sin(a) * d);
                     if (!clear.at(fx, fz) || !clearOfPoints(l, fx, fz, st.clearance())) continue;

@@ -304,11 +304,10 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.EnumValue<MobsPass> RIFT_MOBS_PASS;
     // V1-F: a satellite's extra Rift Gates, and Dragon Hearts breathing clouds.
     private static final ModConfigSpec.BooleanValue EXTRA_GATES, HEART_CLOUDS, EXTRA_DUNGEONS;
-    private static final ModConfigSpec.ConfigValue<List<? extends Double>> EXTRA_CHANCES;
-    private static final ModConfigSpec.IntValue EXTRA_DISTANCE, EXTRA_STEP, EXTRA_RING, EXTRA_CLEARANCE, EXTRA_TRIES, EXTRA_TARGET_SEARCH, EXTRA_SHULKERS,
+    private static final ModConfigSpec.IntValue EXTRA_DISTANCE, EXTRA_WOBBLE, EXTRA_RING, EXTRA_CLEARANCE, EXTRA_TRIES, EXTRA_TARGET_SEARCH, EXTRA_SHULKERS,
             EXTRA_MITES, EXTRA_TARGET_BEYOND, EXTRA_WELL_CLEARANCE, EXTRA_ARRIVAL_SPOTS, EXTRA_TARGET_CHECKS, EXTRA_TARGET_RETRY,
             EXTRA_HANG_Y, EXTRA_CRYPT_COVER, EXTRA_WELL_BEYOND, EXTRA_WELL_SEARCH, HEART_CLOUD_JOBS, DECK_JOBS, HEART_CLOUD_RADIUS, HEART_CLOUD_CELLS, HEART_CLOUD_HEIGHT, HEART_CLOUD_MAX, HEART_CLOUD_CYCLE;
-    private static final ModConfigSpec.DoubleValue EXTRA_SPREAD, EXTRA_TARGET_CHANCE, EXTRA_LAND_SOLID, HEART_CLOUD_DENSITY, HEART_CLOUD_FEED, EXTRA_SHRINE_ALTAR, EXTRA_WELL_CHANCE, WAYSTONE_URN, WAYSTONE_RUIN;
+    private static final ModConfigSpec.DoubleValue EXTRA_CHANCE, EXTRA_SPREAD, EXTRA_TARGET_CHANCE, EXTRA_LAND_SOLID, HEART_CLOUD_DENSITY, HEART_CLOUD_FEED, EXTRA_SHRINE_ALTAR, EXTRA_WELL_CHANCE, WAYSTONE_URN, WAYSTONE_RUIN;
     private static final ModConfigSpec.IntValue OC_CAP, OC_USES, OC_DEPTH, OC_PERMANENT_CAP;
     private static final ModConfigSpec.IntValue PW_AURA_TICKS, PW_AURA_AMP, PW_LEASH_AMP, PW_PULSE, PW_INTERVAL, PW_CAP, PW_RANGE,
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
@@ -648,18 +647,19 @@ public final class EndOverhaulConfig {
 
         TravelConfig.define(b); // teleports go only where you have been (2026-12-30): travel
 
-        b.comment("A satellite's extra Rift Gates (V1-F): gates on waystones round its arrival room, each asleep until somebody reaches its far end (travel.onlyKnown), to a small",
-                "shrine or crypt further out from the Eyrie, or now and then to the Keeper's dungeon or out to a First well. Distances are End blocks.").push("riftExtras");
+        StoneRoadConfig.define(b); // the road from an arrival room to its dungeon (2026-12-30): roads
+
+        b.comment("A satellite's extra Rift Gates (V1-F): on waystones round its arrival room, each asleep until somebody reaches its far end (travel.onlyKnown): one to a",
+                "dungeon further out from the Eyrie, and now and then a second, to the Keeper's dungeon or out to a First well. Distances are End blocks.").push("riftExtras");
         EXTRA_GATES = b.comment("Whether satellites send out extra gates at all (world gen).").define("enabled", true);
-        EXTRA_CHANCES = b.comment("Chance of a satellite's 1st, 2nd, 3rd and 4th extra gate; each needs the one before it (world gen).")
-                .defineListAllowEmpty("chances", List.of(1.0, 0.55, 0.3, 0.15), () -> 0.5, o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 1);
-        EXTRA_DISTANCE = b.comment("End blocks from the satellite to its first extra gate's far end (world gen).").defineInRange("distance", 1000, 64, 8192);
-        EXTRA_STEP = b.comment("End blocks further out for each extra gate after the first (world gen).").defineInRange("step", 160, 16, 8192);
-        EXTRA_DUNGEONS = b.comment("Whether the extra gates that would reach a small shrine or crypt reach a repeatable dungeon island instead (change plan,",
-                "Dec 21: an arena with a Trial Core and a Trial Vault; see the dungeons section; world gen).").define("dungeons", true);
+        EXTRA_CHANCE = b.comment("Chance that a satellite has its dungeon gate (world gen).").defineInRange("chance", 1.0, 0.0, 1.0);
+        EXTRA_DISTANCE = b.comment("End blocks from the satellite to its dungeon gate's far end (world gen).").defineInRange("distance", 1400, 64, 8192);
+        EXTRA_WOBBLE = b.comment("End blocks between the nearest and the farthest that far end may lie round that distance (world gen).").defineInRange("wobble", 80, 0, 4096);
+        EXTRA_DUNGEONS = b.comment("Whether that gate leads to a repeatable dungeon (an arena or halls with a Trial Core and a Trial Vault; see the dungeons",
+                "section). Off: to a small shrine or crypt (world gen).").define("dungeons", true);
         EXTRA_SPREAD = b.comment("How far (radians, either way) a far end may stray from straight out from the Eyrie (world gen).").defineInRange("spread", 0.8, 0.0, 3.14);
-        EXTRA_TARGET_CHANCE = b.comment("Chance that a satellite's farthest extra gate (a lone one too) leads to the nearest #endoverhaul:rift_gate_targets",
-                "structure (the Keeper's dungeon) instead of a shrine or crypt of its own; its waystone is the Keeper's, banded and lit blue.")
+        EXTRA_TARGET_CHANCE = b.comment("Chance that a satellite has a second extra gate, to the nearest #endoverhaul:rift_gate_targets structure (the Keeper's",
+                "dungeon); its waystone is the Keeper's, banded and lit blue.")
                 .defineInRange("targetChance", 0.35, 0.0, 1.0);
         EXTRA_TARGET_SEARCH = b.comment("How far from its planned far end such a gate looks for its target structure, End blocks (worked out once per gate",
                 "from the seed and the structure's placement, then saved).").defineInRange("targetSearch", 8192, 256, 65536);
@@ -670,7 +670,7 @@ public final class EndOverhaulConfig {
         EXTRA_ARRIVAL_SPOTS = b.comment("Spots beside a Keeper's dungeon arrival (west and east of it, stepping south) a target gate's far half may stand on.")
                 .defineInRange("arrivalSpots", 6, 1, 16);
         EXTRA_TARGET_BEYOND = b.comment("Overworld blocks past its domain's edge where such a gate starts looking (the Keeper's dungeons lie past every domain).").defineInRange("targetBeyond", 96, 0, 2048);
-        EXTRA_WELL_CHANCE = b.comment("Chance that a satellite whose farthest extra gate is not a Keeper's makes it a Well gate instead: its waystone has a sculk",
+        EXTRA_WELL_CHANCE = b.comment("Chance that a satellite without a Keeper's gate has a Well gate as its second instead: its waystone has a sculk",
                 "ring, a fragment cairn and an End Rod pointing out, and its far end is set on the rim of a First well out past the domain's edge",
                 "the first time it is used (world gen).").defineInRange("wellChance", 0.5, 0.0, 1.0);
         EXTRA_WELL_BEYOND = b.comment("Overworld blocks past its domain's edge where a Well gate's planned far end lies; its well is the standing one nearest there.")
@@ -4145,13 +4145,7 @@ public final class EndOverhaulConfig {
     public static double riftExtraShrineAltarChance() { return safeD(EXTRA_SHRINE_ALTAR, 0.3); }
     public static io.github.rowena151.endoverhaul.rift.RiftExtras.Settings riftExtraSettings() {
         io.github.rowena151.endoverhaul.rift.RiftExtras.Settings d = io.github.rowena151.endoverhaul.rift.RiftExtras.Settings.DEFAULT;
-        double[] chances;
-        try {
-            chances = EXTRA_CHANCES.get().stream().mapToDouble(Number::doubleValue).toArray();
-        } catch (IllegalStateException e) {
-            chances = d.chances();
-        }
-        return new io.github.rowena151.endoverhaul.rift.RiftExtras.Settings(chances, safe(EXTRA_DISTANCE, d.distance()), safe(EXTRA_STEP, d.step()),
+        return new io.github.rowena151.endoverhaul.rift.RiftExtras.Settings(safeD(EXTRA_CHANCE, d.chance()), safe(EXTRA_DISTANCE, d.distance()), safe(EXTRA_WOBBLE, d.wobble()),
                 safeD(EXTRA_SPREAD, d.spread()), safeD(EXTRA_TARGET_CHANCE, d.targetChance()), safe(EXTRA_RING, d.ring()),
                 safe(EXTRA_CLEARANCE, d.clearance()), safe(EXTRA_TRIES, d.tries()), safe(EXTRA_TARGET_BEYOND, d.targetBeyond()),
                 safeD(EXTRA_WELL_CHANCE, d.wellChance()), safe(EXTRA_WELL_BEYOND, d.wellBeyond()), safeB(EXTRA_DUNGEONS, d.dungeons()));

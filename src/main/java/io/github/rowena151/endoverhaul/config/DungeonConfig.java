@@ -37,7 +37,7 @@ public final class DungeonConfig {
         RUN_SECONDS = b.comment("Seconds a whole run has to clear every wave before it fails.").defineInRange("runSeconds", 360, 10, 7200);
         WAVE_DELAY = b.comment("Ticks between one wave falling and the next coming.").defineInRange("waveDelayTicks", 60, 0, 1200);
         COOLDOWN_MINUTES = b.comment("Minutes (game time) a player waits after clearing a dungeon before they can start it or be paid by its vault again.")
-                .defineInRange("cooldownMinutes", 30, 0, 10080);
+                .defineInRange("cooldownMinutes", 240, 0, 10080);
         CLEAR_REST = b.comment("Seconds a core rests after a cleared run before anyone (off cooldown) may start it again.").defineInRange("clearRestSeconds", 10, 0, 3600);
         FAIL_REST = b.comment("Seconds a core rests after a failed run.").defineInRange("failRestSeconds", 30, 0, 3600);
         ARENA = b.comment("Blocks round the core that count as its arena: players in it join the run; with none left a while the run fails.")
@@ -152,7 +152,7 @@ public final class DungeonConfig {
                 "that every one lies within about three squares of anywhere (world gen; /locate structure endoverhaul:wild_dungeon).").define("wild", true);
         WILD_KEYS = b.comment("Whether the vault of a free-standing dungeon, or of a gate dungeon's second chamber, may pay a Threshold Key (first clear or loot). Off: the key to the dragon is earned past the",
                 "satellites' gates, not at whatever arena is nearest.").define("wildPaysKeys", false);
-        WILD_SPACING = b.comment("One free-standing arena per square of this many End blocks (a whole number of chunks).").defineInRange("wildSpacing", 3200, 640, 20000);
+        WILD_SPACING = b.comment("One free-standing arena per square of this many End blocks (a whole number of chunks).").defineInRange("wildSpacing", 4800, 640, 20000);
         WILD_TRIES = b.comment("Spots tried in a square for one on the look's own ground (its biome); with none, any land it met is taken.")
                 .defineInRange("wildTries", 4000, 1, 20000);
         WILD_DEEP = b.comment("Island height (as minecraft's own islands measure it) looked for at such a spot and along one side of it, so there is rock for halls",
@@ -214,7 +214,7 @@ public final class DungeonConfig {
     public static boolean enabled() { return get(ON, true); }
     public static int runTicks() { return get(RUN_SECONDS, 360) * 20; }
     public static int waveDelayTicks() { return get(WAVE_DELAY, 60); }
-    public static int cooldownTicks() { return get(COOLDOWN_MINUTES, 30) * 60 * 20; }
+    public static int cooldownTicks() { return get(COOLDOWN_MINUTES, 240) * 60 * 20; }
     public static int clearRestTicks() { return get(CLEAR_REST, 10) * 20; }
     public static int failRestTicks() { return get(FAIL_REST, 30) * 20; }
     public static int arenaRadius() { return get(ARENA, 16); }
@@ -320,7 +320,7 @@ public final class DungeonConfig {
     public static boolean wildEnabled() { return get(WILD, true); }
     public static boolean wildPaysKeys() { return get(WILD_KEYS, false); }
     /** The free-standing arenas' square in whole chunks. */
-    public static int wildSpacingChunks() { return Math.max(40, get(WILD_SPACING, 3200) / 16); }
+    public static int wildSpacingChunks() { return Math.max(40, get(WILD_SPACING, 4800) / 16); }
     public static int wildTries() { return get(WILD_TRIES, 4000); }
     public static double wildDeepIsland() { return get(WILD_DEEP, 38.0); }
     public static int wildCaveCells() { return get(WILD_CAVE_CELLS, 160); }

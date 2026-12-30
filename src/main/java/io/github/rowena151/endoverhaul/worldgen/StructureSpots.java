@@ -65,8 +65,8 @@ public final class StructureSpots {
     }
 
     private static final ResourceLocation CITIES = ResourceLocation.withDefaultNamespace("end_cities");
-    private static final Spots DEFAULT = new Spots(new Spread(20, 11, 10387313, RandomSpreadType.TRIANGULAR),
-            new Spread(20, 8, 52817361, RandomSpreadType.LINEAR), 61803399, 74125963);
+    private static final Spots DEFAULT = new Spots(new Spread(28, 15, 10387313, RandomSpreadType.TRIANGULAR),
+            new Spread(28, 11, 52817361, RandomSpreadType.LINEAR), 61803399, 74125963);
 
     private static volatile Spots spots = DEFAULT;
 

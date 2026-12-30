@@ -8,13 +8,14 @@ public final class ReliquaryConfig {
 
     private static ModConfigSpec.BooleanValue ON;
     private static ModConfigSpec.IntValue SINK, BAYS_MIN, BAYS_MAX, RADIUS, SACS;
-    private static ModConfigSpec.DoubleValue MOSS, LIT, STONES, ROOF, SHELL;
+    private static ModConfigSpec.DoubleValue SHARE, MOSS, LIT, STONES, ROOF, SHELL;
 
     static void define(ModConfigSpec.Builder b) {
-        b.comment("The Drowned Reliquary at every breach's landing: the First who would not leave their sinking island built it round their well,",
+        b.comment("The Drowned Reliquary at about half of the breaches' landings: the First who would not leave their sinking island built it round their well,",
                 "with a niche and a light for each of them that faded. A gallery of niches, a carvers' room, the domed well hall where the",
                 "trial is fought, the room where the last of them sat, and the old front door. The breach broke in at the gallery's unfinished end.").push("reliquary");
-        ON = b.comment("Whether a Drowned Reliquary is built at each breach's landing.").define("enabled", true);
+        ON = b.comment("Whether Drowned Reliquaries are built at all.").define("enabled", true);
+        SHARE = b.comment("Share of the breaches with one at their landing; the others have only the landing.").defineInRange("share", 0.5, 0.0, 1.0);
         SINK = b.comment("Blocks its floor lies under the landing slab's top (rubble leads down to it).").defineInRange("sink", 3, 1, 5);
         BAYS_MIN = b.comment("Fewest bays of niches down the gallery, four blocks each.").defineInRange("galleryBaysMin", 5, 4, 8);
         BAYS_MAX = b.comment("Most bays of niches down the gallery.").defineInRange("galleryBaysMax", 7, 4, 8);
@@ -37,7 +38,7 @@ public final class ReliquaryConfig {
         }
     }
 
-    public static boolean on() { return get(ON, true); }
+    public static double share() { return get(ON, true) ? get(SHARE, 0.5) : 0; }
     public static int sink() { return get(SINK, 3); }
     public static int baysMin() { return get(BAYS_MIN, 5); }
     public static int baysMax() { return Math.max(baysMin(), get(BAYS_MAX, 7)); }

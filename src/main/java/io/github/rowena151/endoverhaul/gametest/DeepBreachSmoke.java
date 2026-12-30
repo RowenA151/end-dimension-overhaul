@@ -115,7 +115,7 @@ public final class DeepBreachSmoke {
     /** A reliquary with each kind of floor in its hall, the nearest of each to the spawn Eyrie. */
     public static void reliquaries(ServerLevel end, ClusterLattice l) {
         for (ReliquaryPlan.Ground g : ReliquaryPlan.Ground.values()) {
-            CaveSites.Site s = nearest(l, 24, q -> DrownedReliquary.plan(q).ground() == g);
+            CaveSites.Site s = nearest(l, 24, q -> DrownedReliquary.at(q) && DrownedReliquary.plan(q).ground() == g);
             require(s != null, "no Reliquary with " + g + " within 24 cells of the spawn Eyrie");
             reliquary(end, s);
         }

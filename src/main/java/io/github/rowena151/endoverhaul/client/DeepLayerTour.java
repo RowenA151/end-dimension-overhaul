@@ -443,7 +443,7 @@ final class DeepLayerTour {
 
     private static void relStop(VisualPassTour.Sink sink, String name, int wait, io.github.rowena151.endoverhaul.under.ReliquaryPlan.Ground ground, java.util.function.Function<io.github.rowena151.endoverhaul.under.ReliquaryPlan, double[]> view) {
         sink.add("deepx-rel-" + name, List.of(), wait, () -> {
-            var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(lat, 24, q -> ground == null || io.github.rowena151.endoverhaul.under.DrownedReliquary.plan(q).ground() == ground);
+            var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(lat, 24, q -> io.github.rowena151.endoverhaul.under.DrownedReliquary.at(q) && (ground == null || io.github.rowena151.endoverhaul.under.DrownedReliquary.plan(q).ground() == ground));
             if (s == null) return;
             var p = io.github.rowena151.endoverhaul.under.DrownedReliquary.plan(s);
             if (name.equals("pool") || name.startsWith("floor")) load(p.wx(0, p.hall()), p.wz(0, p.hall()), 72);
