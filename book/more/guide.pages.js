@@ -56,8 +56,8 @@ You will meet some who are not there by choice. A Wick in a cage lights your way
   far_travel:`Walking the End is slow. These are the shortcuts.
 
 A star: hold a First-sight spyglass on a light in the Overworld’s night sky, and Dimensional Phase lands you there.
-A well: stand in it, face the way you want to go, and it carries you 768 to 3,072 blocks.
-Sealed First Liquid: does what a well does, from anywhere in the End.
+A well: stand in it, face the way you want to go, and it carries you to a well you have already stood at.
+Sealed First Liquid: drink it anywhere in the End, and it carries you to a well you have never seen, the way you face.
 The sea: fall in, and you are in the Overworld at an eighth of your position.
 A Bottle of Void Tears: takes you to your spawn point.
 Close by: ride a Void Drifter or a Vaulter, use Lift Pads, or drink a Potion of Ascent.`,
@@ -383,7 +383,7 @@ const CH = [
   page('What to throw in', `${tb(['Give','Usually','Sometimes'],[
     ['Nether Star','Three First Liquid','End Respawn Anchor'],['Hoard Crystal','Three First Liquid','Sealed First Liquid'],['End Crystal','First Liquid','Sealed First Liquid'],['Ancient Debris','First Liquid','Drifting Ender Eye'],['Heart of the Sea','Sealed First Liquid','Drifting Ender Eye'],['Netherite','Architectural Fragment','Drifting Ender Eye'],['Wither Skeleton Skull','Architectural Fragment','First Liquid'],['Dragon Scale','Architectural Fragment','First Trinket'],['Shelf Crystal Cluster','Bottled Void Mote','Drifting Ender Eye'],['Eye of Ender','Nothing','Drifting Ender Eye'],['Bottle o’ Enchanting','Nothing','First Liquid']])}<p>An <b>Echo Shard</b> is what is left of one of them. They stop, mourn, and give it back. Bleached coral pleases them for half a day. Living coral or a Breathbloom makes them recoil.</p>`),
   filmed('fi-drain', 'Draining a well', `<p>One glass bottle takes the whole well, and it needs a day to fill again. The First gather round and put back what they carry. Until then the cloud over the well holds two bottles for you, and gathers another every half day.</p><p>They forget one draining for every three days you leave the well alone. From the fourth they still remember, each one costs the well a First for good.</p>`),
-  filmed('fi-travel', 'From well to well', `<p>Stand in the liquid, look the way you want to go, and it takes you to another well 768 to 3,072 blocks off. Crouch if you would rather stay. The well you leave runs dry for a day.</p>`),
+  filmed('fi-travel', 'From well to well', `<p>Stand in the liquid, look the way you want to go, and it takes you to a well you have been to before. Crouch if you would rather stay. The well you leave runs dry for a day.</p>`),
   page('Bringing them home', `<p>There are three ways to have more of the First at a well. None holds more than eight.</p>${tb(['',''],[
     ['A Peeled','An Enderman halfway back to what it was. Lead it to a well on a lead and it steps in. The well gives six bottles without emptying, and one of the First comes out.'],
     ['A Hollow','Free a Bottled Void Mote beside one to steady it, then lead it to a well.'],
