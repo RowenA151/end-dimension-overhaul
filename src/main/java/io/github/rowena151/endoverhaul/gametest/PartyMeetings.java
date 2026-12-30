@@ -456,7 +456,10 @@ final class PartyMeetings {
         until("and comes back", 60, () -> p(C) != null, () -> "");
         pause(2);
         check("to one side or the other, whole", on(() -> p(C).isAlive() && (p(C).blockPosition().closerThan(far, 8) || p(C).blockPosition().closerThan(near, 8))), on(() -> p(C).level().dimension().location() + " " + p(C).blockPosition()));
-        tell(A, "click " + where(far));
+        for (int i = 0; i < 8 && !on(() -> p(A).blockPosition().closerThan(near, 4)); i++) { // a click before the client has the land there meets only air
+            tell(A, "click " + where(far));
+            pause(2);
+        }
         until("and one goes home", 10, () -> p(A).blockPosition().closerThan(near, 4), () -> p(A).blockPosition());
     }
 }
