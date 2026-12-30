@@ -208,7 +208,7 @@ public final class SkyShipwreck {
         for (int x = 0; x <= 1; x++) for (int y = 6; y <= 8; y++) put(x, y, 20, y == 8 ? Mat.END_STONE_BRICKS : null);
         for (int x = -1; x <= 2; x++) put(x, 9, 19, null); // head room over the steps
         put(-3, 8, 18, Mat.PURPUR); // and up on the after deck
-        put(0, 6, 25, facing("SHIP_VAULT", 0, 1));
+        put(0, 6, 25, r.vault() ? facing("SHIP_VAULT", 0, 1) : Mat.RUIN_URN);
         put(-3, 6, 24, Mat.END_STONE_BRICKS);
         put(-3, 7, 24, Mat.END_ROD);
         put(-3, 6, 23, Mat.PURPUR_SLAB);

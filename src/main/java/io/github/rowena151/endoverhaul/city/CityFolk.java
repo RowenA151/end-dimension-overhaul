@@ -48,8 +48,8 @@ public final class CityFolk {
 
     /** {@code cityAt}: where the whole city stands, which decides whose it is; its outer rooms can lie past the domain's edge. {@code yard}: it has one for its Yoked ({@link CityYard}). */
     public static void place(WorldGenLevel level, String name, StructureTemplate template, BlockPos at, BlockPos cityAt, StructurePlaceSettings settings, CityState state, boolean yard) {
-        // A city's houses up on its bridges stand on a base floor too; only the first, in the chunk it starts from, is its foot.
-        if (!yard && name.equals("base_floor") && at.getX() >> 4 == cityAt.getX() >> 4 && at.getZ() >> 4 == cityAt.getZ() >> 4) atItsFoot(level, template, at, cityAt, settings, state);
+        // A city's houses up on its bridges stand on a base floor too, and one can stand right over the first: only that one is its foot.
+        if (!yard && name.equals("base_floor") && at.getY() == cityAt.getY() && at.getX() >> 4 == cityAt.getX() >> 4 && at.getZ() >> 4 == cityAt.getZ() >> 4) atItsFoot(level, template, at, cityAt, settings, state);
         byTheTreasure(level, name, template, at, settings);
         if (!ROOMS.contains(name)) return;
         long seed = level.getSeed();

@@ -41,6 +41,44 @@ final class StructTourCauseway {
         sink.add("causeway-done", List.of("effect clear @s"), 5, () -> gui(true));
     }
 
+    /** The same looks at the stone road from the spawn cluster's nearest arrival room to its dungeon, and at its stop halfway. */
+    static void roadStops(MinecraftServer server, VisualPassTour.Sink sink) {
+        sink.add("stoneroad-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear", "gamerule doDaylightCycle false"), 20, () -> {
+            gui(false);
+            server.execute(() -> {
+                ClusterLattice l = EndLattice.get(server);
+                var c = l.nearestCluster(0, 0);
+                for (var r : CausewayStones.roads(l).of(c.cell().i(), c.cell().j())) if (found == null || java.util.Arrays.stream(r.stones()).anyMatch(s -> s.r() >= 14) && r.stones().length > found.stones().length) found = r;
+                EndOverhaul.LOGGER.info("TOUR stone road from {} {} to {} {}", found.ax(), found.az(), found.bx(), found.bz());
+            });
+        });
+        sink.add("stoneroad-start", List.of(), 400, () -> look(server, -14, 9, 6, 0.1, 0));
+        sink.add("stoneroad-along", List.of(), 300, () -> look(server, 0.12, 14, 10, 0.4, 0));
+        sink.add("stoneroad-above", List.of(), 300, () -> look(server, 0.25, 130, 1, 0.27, 0));
+        sink.add("stoneroad-stop", List.of(), 300, () -> atStop(server, 13, 7));
+        sink.add("stoneroad-stop-near", List.of(), 100, () -> atStop(server, 6, 3));
+        sink.add("stoneroad-end", List.of(), 400, () -> look(server, 0.93, 16, 12, 1, 4));
+        sink.add("stoneroad-done", List.of(), 5, () -> {
+            found = null;
+            gui(true);
+        });
+    }
+
+    private static void atStop(MinecraftServer server, double back, double up) {
+        server.execute(() -> {
+            ServerLevel end = server.getLevel(Level.END);
+            WellCauseways.Link l = found;
+            if (end == null || l == null) return;
+            var s = java.util.Arrays.stream(l.stones()).max(java.util.Comparator.comparingDouble(WellCauseways.Stone::r)).orElseThrow();
+            int x = (int) Math.floor(s.x()), z = (int) Math.floor(s.z());
+            for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) end.getChunk((x >> 4) + i, (z >> 4) + j);
+            var p = end.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, new net.minecraft.core.BlockPos(x, 0, z));
+            double len = l.length(), ux = (l.bx() - l.ax()) / len, uz = (l.bz() - l.az()) / len, cx = x - ux * back + uz * 2, cz = z - uz * back - ux * 2;
+            float yaw = (float) (Math.toDegrees(Math.atan2(z - cz, x - cx)) - 90), pitch = (float) Math.toDegrees(Math.atan2(up - 2.5, back));
+            server.getPlayerList().getPlayers().get(0).teleportTo(end, cx, p.getY() + up, cz, yaw, pitch);
+        });
+    }
+
     /** Puts the camera {@code back} blocks off and {@code up} over the {@code n}-th stone counted on from the first milestone, looking at it. */
     private static void stone(MinecraftServer server, int n, double back, double up) {
         server.execute(() -> {

@@ -170,6 +170,9 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   Everything goes in by throwing it into the well, what the Wellkeeper asks for too. What a thing pays is always at the same odds: no time of day, music, mood, carried item, standing or
   role shifts them. What pays nothing floats back. Standing changes only how they greet you; any of them does what one of them does for a player.
 - All dungeons share one timed, repeatable system (key, timer, waves, per-player cooldown), themed per place.
+- Dungeons are few and far apart, and the first visit is a journey (Rowen, 2026-12-30: "spoonfed ... dungeons at a very high pace"). One dungeon
+  gate per arrival room, with a stone road to walk; about half as many cities, Relays and free-standing dungeons; one pays again after four hours.
+  A new large place takes the room of another, it does not come on top.
 
 ## Scope and compatibility
 - **New worlds only.** Old worlds are out of scope: don't build fixes for them.

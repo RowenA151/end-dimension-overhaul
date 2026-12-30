@@ -277,7 +277,7 @@ final class SkyLayerTour {
             var at = new java.util.concurrent.atomic.AtomicReference<SkyRuins.Ruin>();
             sink.add(n, List.of(), 520, () -> {
                 List<SkyRuins.Ruin> all = new java.util.ArrayList<>();
-                for (int i = -14; i <= 14; i++) for (int j = -14; j <= 14; j++) if (SkyRuins.ruin(lat, p, i, j) != null) all.add(SkyRuins.ruin(lat, p, i, j));
+                for (int i = -24; i <= 24; i++) for (int j = -24; j <= 24; j++) if (SkyRuins.ruin(lat, p, i, j) != null) all.add(SkyRuins.ruin(lat, p, i, j));
                 at.set(all.stream().filter(r -> r.kind() == kind).min(java.util.Comparator.comparingDouble(r -> Math.hypot(r.x(), r.z()))).orElseThrow());
                 load(at.get().x(), at.get().z(), 90);
                 see(at.get(), 26, 8, 10, 0, tower ? 7 : -6, 0);
@@ -318,7 +318,7 @@ final class SkyLayerTour {
             sink.add("skyx-ship" + names[k], List.of(), first ? 520 : 160, () -> {
                 if (first) {
                     List<SkyRuins.Ruin> all = new java.util.ArrayList<>();
-                    for (int i = -14; i <= 14; i++) for (int j = -14; j <= 14; j++) if (SkyRuins.ruin(lat, p, i, j) != null) all.add(SkyRuins.ruin(lat, p, i, j));
+                    for (int i = -24; i <= 24; i++) for (int j = -24; j <= 24; j++) if (SkyRuins.ruin(lat, p, i, j) != null) all.add(SkyRuins.ruin(lat, p, i, j));
                     at.set(all.stream().filter(r -> r.kind() == SkyRuins.Kind.STRANDED_SHIP).min(java.util.Comparator.comparingDouble(r -> Math.hypot(r.x(), r.z()))).orElseThrow());
                     load(at.get().x(), at.get().z(), 90);
                 }

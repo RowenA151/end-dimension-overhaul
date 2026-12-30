@@ -980,7 +980,7 @@ public final class SmokeTest {
             BlockPos hopA = null, hopB = null;
             for (Satellite s : spawn.satellites()) {
                 var xs = io.github.rowena151.endoverhaul.rift.RiftExtraGates.plan(l, s);
-                if (xs.isEmpty()) bad.add("satellite " + s.index() + " has no extra gate");
+                if (xs.stream().filter(x -> x.n() == 1).count() != 1 || xs.size() > 2) bad.add("satellite " + s.index() + " has the gates " + xs);
                 for (var x : xs) {
                     gates++;
                     java.util.UUID id = x.pair(seed);
@@ -1025,7 +1025,7 @@ public final class SmokeTest {
                         }
                         if (!core || !vault) bad.add(x.ref() + " dungeon at " + b + " has core " + core + ", vault " + vault);
                         double out = Math.hypot(x.farX() - s.x() * (double) e, x.farZ() - s.z() * (double) e);
-                        if (out < 900) bad.add(x.ref() + " dungeon only " + (int) out + " blocks from its satellite");
+                        if (out < 1300) bad.add(x.ref() + " dungeon only " + (int) out + " blocks from its satellite");
                         if (hop == null && a != null) {
                             hop = x;
                             hopA = a;
@@ -2777,6 +2777,7 @@ public final class SmokeTest {
         add.accept(new Check("Waymark Arches: collars, a lamp hung clear in the opening, an arrow in the paving, a seat and its urn", () -> WaymarkArchSmoke.check(end, l)));
         add.accept(new Check("Crystal Cathedrals on their land: crown, urn, and a way on foot from the ground outside to both", () -> CathedralSmoke.check(end, l)));
         add.accept(new Check("the First's causeways: every span is laid and no block of one hangs alone", () -> CausewaySmoke.check(end, l)));
+        add.accept(new Check("the stone roads from the arrival rooms to their dungeons: no gap too wide, and a lit stop with an urn halfway", () -> CausewaySmoke.roads(end, l, spawn)));
         add.accept(new Check("wells of three ages: the nearest old well to the origin has its Cracked Vault and columns and the nearest border well its full basin and rubble", () -> {
             var sites = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed());
             var ages = io.github.rowena151.endoverhaul.config.WellAgeConfig.ages();

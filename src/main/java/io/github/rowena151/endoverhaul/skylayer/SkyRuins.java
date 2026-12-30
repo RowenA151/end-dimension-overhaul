@@ -32,8 +32,8 @@ public final class SkyRuins {
     }
 
     /** What the layout is told of ruins (config {@code skyLayer.ruins}). */
-    public record Params(double chance, double tornTower, double slippedMooring, int shulkers, int urns, double wick, double turret, Ship ship) {
-        public static final Params DEFAULT = new Params(0.42, 1, 1, 2, 2, 0.5, 0.65, Ship.DEFAULT);
+    public record Params(double chance, double tornTower, double slippedMooring, int shulkers, int urns, double wick, double turret, double vault, Ship ship) {
+        public static final Params DEFAULT = new Params(0.105, 1, 1, 2, 2, 0.5, 0.65, 0.4, Ship.DEFAULT);
     }
 
     /** What the layout is told of the Stranded Ship: its weight beside the others, its Shulkers and Urns, and the chance somebody still mends it. */
@@ -41,8 +41,8 @@ public final class SkyRuins {
         public static final Ship DEFAULT = new Ship(1, 2, 2, 0.5);
     }
 
-    /** One ruin: its middle, the y of its ground, the way (radians) and distance to the islet it lies off, the way to the nearest fixed star, and what is in it; {@code resident}: whether one of the First is still there, a tower's Wick or a ship's Stilled. */
-    public record Ruin(Kind kind, int x, int z, int ground, double toward, int off, double star, int links, int shulkers, int urns, boolean resident, boolean turret, long seed) {
+    /** One ruin: its middle, the y of its ground, the way (radians) and distance to the islet it lies off, the way to the nearest fixed star, and what is in it; {@code resident}: whether one of the First is still there, a tower's Wick or a ship's Stilled; {@code vault}: whether its Cracked Vault is still there (else an urn stands in its place). */
+    public record Ruin(Kind kind, int x, int z, int ground, double toward, int off, double star, int links, int shulkers, int urns, boolean resident, boolean turret, boolean vault, long seed) {
         /** Where the way in stands, {x, y, z}: the ground on the side of its islet. */
         public int[] door() {
             int d = kind == Kind.SLIPPED_MOORING ? 9 : 7; // out past the mooring's leaning post
@@ -58,7 +58,7 @@ public final class SkyRuins {
     private static final int CRADLE_CLEAR = 8;
     /** The room a Torn Tower needs that has no turret beside it. */
     static final int ALONE = 13;
-    private static final Ruin NONE = new Ruin(Kind.TORN_TOWER, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, false, 0);
+    private static final Ruin NONE = new Ruin(Kind.TORN_TOWER, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, false, false, 0);
     private static final ConcurrentHashMap<Long, Ruin> SITES = new ConcurrentHashMap<>();
 
     /** The ruin of Starward Shoals cell (i, j), or null. */
@@ -107,7 +107,7 @@ public final class SkyRuins {
             if (SkyLayout.nearRoost(lattice, p, x, z, 24) || SkyLayout.haloAt(lattice, p, x, z, 24) != null || SkyMoult.at(lattice, p, x, z, reach + 4) != null || SkyGreat.at(lattice, p, x, z, reach + 4) != null) continue;
             if (edge + 1 + kind.tall >= p.cradleBottom() - CRADLE_CLEAR && SkyLayout.inDomain(lattice, x, z)) continue;
             for (SkyLayout.Rock o : others) if (Math.hypot(o.x() - x, o.z() - z) < reach + SkyShapes.farthest(o) + 2) continue next;
-            return new Ruin(kind, x, z, edge + 1, Math.atan2(by.z() - z, by.x() - x), off, SkyLayout.starward(lattice, p, x, z), links, ship ? q.ship().shulkers() : q.shulkers(), ship ? q.ship().urns() : q.urns(), SkyLayout.unit(SkyLayout.mix(h + 4)) < (ship ? q.ship().mender() : q.wick()), turret, SkyLayout.mix(h + 3));
+            return new Ruin(kind, x, z, edge + 1, Math.atan2(by.z() - z, by.x() - x), off, SkyLayout.starward(lattice, p, x, z), links, ship ? q.ship().shulkers() : q.shulkers(), ship ? q.ship().urns() : q.urns(), SkyLayout.unit(SkyLayout.mix(h + 4)) < (ship ? q.ship().mender() : q.wick()), turret, SkyLayout.unit(SkyLayout.mix(h + 6)) < q.vault(), SkyLayout.mix(h + 3));
         }
         return null;
     }
@@ -383,7 +383,7 @@ public final class SkyRuins {
             Mat face = ax > 0 ? Mat.CITY_VAULT_WEST : ax < 0 ? Mat.CITY_VAULT_EAST : az > 0 ? Mat.CITY_VAULT_NORTH : Mat.CITY_VAULT_SOUTH;
             for (int h = 0; h <= 3; h++) for (int c = -1; c <= 1; c++) put(5, top + h, c + o, h == 0 ? brick(5, top, c) : purpur(5, top + h, c));
             for (int c = -1; c <= 1; c++) floor(4, top, c + o);
-            put(4, top + 1, o, face);
+            put(4, top + 1, o, r.vault() ? face : Mat.RUIN_URN);
             put(4, top + 2, o, null);
             int[][] spots = {{2, STOREY, 0}, {0, top, -2 * side}, {0, 0, 0}, {-1, STOREY, -2 * side}};
             for (int k = 0; k < Math.min(r.shulkers(), spots.length); k++) {

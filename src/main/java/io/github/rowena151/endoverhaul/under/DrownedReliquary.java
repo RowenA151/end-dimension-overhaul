@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
- * The Drowned Reliquary, the deep layer's dungeon at every Deep Breach's landing: where the First who stayed on a sinking
+ * The Drowned Reliquary, the deep layer's dungeon at the landing of about every other Deep Breach: where the First who stayed on a sinking
  * island kept those of them that faded. Its history is in docs/23, its numbers in {@link ReliquaryPlan}, its rooms in
  * {@link ReliquaryBuild}. The core's run takes its theme from the biome under it, {@code dungeon_themes/drowned_reliquary}.
  *
@@ -42,6 +42,12 @@ public final class DrownedReliquary {
     }
 
     private static final ConcurrentHashMap<CaveSites.Site, ReliquaryBuild> BUILDS = new ConcurrentHashMap<>();
+
+    /** Whether the breach at {@code s} has a reliquary at its landing. */
+    public static boolean at(CaveSites.Site s) {
+        double share = ReliquaryConfig.share();
+        return share >= 1 || share > 0 && (io.github.rowena151.endoverhaul.ground.GroundMath.hash(s.seed() ^ 0x5BE0CD19137E2179L, s.x(), 0, s.z()) >>> 11) * 0x1.0p-53 < share;
+    }
 
     /** Forgets what is laid out ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
     public static void clearCaches() {
@@ -86,7 +92,7 @@ public final class DrownedReliquary {
 
     /** How near (x, z) comes to the reliquary of {@code s} with the rock it stands on; 0 or less inside it. */
     public static double outside(CaveSites.Site s, double x, double z) {
-        if (!ReliquaryConfig.on()) return Double.MAX_VALUE;
+        if (!at(s)) return Double.MAX_VALUE;
         ReliquaryPlan p = plan(s);
         int u = p.u((int) Math.floor(x), (int) Math.floor(z)), v = p.v((int) Math.floor(x), (int) Math.floor(z)), h = p.hall();
         double gallery = Math.hypot(Math.max(0, Math.abs(u - 3) - 14), Math.max(0, Math.abs(v - h / 2.0) - h / 2.0));
@@ -96,7 +102,7 @@ public final class DrownedReliquary {
 
     /** Whether a reliquary comes within {@code wide} blocks of (x, z) across, and lies less than {@code deep} under y. */
     public static boolean near(ClusterLattice l, int x, int y, int z, double wide, double deep) {
-        if (!ReliquaryConfig.on()) return false;
+        if (ReliquaryConfig.share() <= 0) return false;
         CaveSites sites = CaveBiomeDensity.sites(l);
         int k = CaveBiomeDensity.kindIndex(sites, UnderBiomes.DEEP_BREACH);
         if (k < 0) return false;
@@ -104,7 +110,7 @@ public final class DrownedReliquary {
         for (int i = Math.floorDiv(x - far, cell); i <= Math.floorDiv(x + far, cell); i++)
             for (int j = Math.floorDiv(z - far, cell); j <= Math.floorDiv(z + far, cell); j++) {
                 CaveSites.Site s = sites.site(k, i, j);
-                if (s == null || s.kind().breach() == null || Math.hypot(s.x() - x, s.z() - z) > far) continue;
+                if (s == null || s.kind().breach() == null || !at(s) || Math.hypot(s.x() - x, s.z() - z) > far) continue;
                 int up = y - plan(s).floor();
                 if (up < deep && up > ReliquaryPlan.DOWN && outside(s, x, z) < wide) return true;
             }
@@ -113,7 +119,7 @@ public final class DrownedReliquary {
 
     /** Circles {x, z, radius} that hold it and its rock, for what must keep off it. */
     public static double[][] circles(CaveSites.Site s) {
-        if (!ReliquaryConfig.on()) return new double[0][];
+        if (!at(s)) return new double[0][];
         ReliquaryPlan p = plan(s);
         int h = p.hall(), m = h / 3;
         return new double[][] {{p.wx(3, m) + 0.5, p.wz(3, m) + 0.5, m + 8}, {p.wx(0, h) + 0.5, p.wz(0, h) + 0.5, p.right() + 1}};
@@ -121,7 +127,7 @@ public final class DrownedReliquary {
 
     /** Whether a thing on the landing slab at (x, z), {@code wide} round its middle, would crowd its way in or its walls. */
     static boolean crowds(CaveSites.Site s, int x, int z, double wide) {
-        if (!ReliquaryConfig.on()) return false;
+        if (!at(s)) return false;
         ReliquaryPlan p = plan(s);
         int u = Math.abs(p.u(x, z)), v = p.v(x, z);
         return v > -wide && u < 7 + wide || v > ReliquaryPlan.BACK - 4 && u < 2.5 + wide;
@@ -129,7 +135,7 @@ public final class DrownedReliquary {
 
     /** This chunk's share of every reliquary that reaches into it (x0, z0 its corner), whichever cell its breach lies in. */
     static boolean place(WorldGenLevel level, ClusterLattice l, int x0, int z0) {
-        if (!ReliquaryConfig.on()) return false;
+        if (ReliquaryConfig.share() <= 0) return false;
         CaveSites sites = CaveBiomeDensity.sites(l);
         int k = CaveBiomeDensity.kindIndex(sites, UnderBiomes.DEEP_BREACH);
         if (k < 0) return false;
@@ -138,7 +144,7 @@ public final class DrownedReliquary {
         for (int i = Math.floorDiv(x0 - reach(), cell); i <= Math.floorDiv(x0 + 15 + reach(), cell); i++)
             for (int j = Math.floorDiv(z0 - reach(), cell); j <= Math.floorDiv(z0 + 15 + reach(), cell); j++) {
                 CaveSites.Site s = sites.site(k, i, j);
-                if (s == null || s.kind().breach() == null || Math.hypot(s.x() - x0 - 8, s.z() - z0 - 8) > reach() + 12) continue;
+                if (s == null || s.kind().breach() == null || !at(s) || Math.hypot(s.x() - x0 - 8, s.z() - z0 - 8) > reach() + 12) continue;
                 any |= build(level, s, x0, z0, EndBiomes.potential(l, s.x(), s.z()));
             }
         return any;

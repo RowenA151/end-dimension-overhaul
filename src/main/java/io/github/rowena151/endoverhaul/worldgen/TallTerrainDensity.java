@@ -544,8 +544,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
         if (CORNERS.size() > 65536) CORNERS.clear();
         return CORNERS.computeIfAbsent(new CornerKey(l.seed(), x, z, EndBiomes.inverted()), k -> {
             double clear = clearAt(l, ts, k.x(), k.z());
-            double m = clear <= 0 ? 0 : TallTerrain.mask(l, k.x(), k.z(), ts, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
-                    EndOverhaulConfig.wildIslandRadius());
+            double m = clear <= 0 ? 0 : latticeMask(l, ts, k.x(), k.z());
             InvertedShelf.Settings is = InvertedShelfConfig.shape();
             double inv = is.enabled() ? smooth(io.github.rowena151.endoverhaul.lattice.EndZones.invertedDepth(l, k.x(), k.z(), EndOverhaulConfig.biomeRules(),
                     FirstSites.of(l), k.inv()) / Math.max(1e-6, is.edgeRamp())) : 0;
@@ -565,10 +564,15 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
         return t * t * (3 - 2 * t);
     }
 
+    /** {@link TallTerrain#mask}, and 0 along the stone roads: they run level, so no lifted island stands across one. */
+    private static double latticeMask(ClusterLattice l, TallTerrain.Settings ts, double x, double z) {
+        double m = TallTerrain.mask(l, x, z, ts, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(), EndOverhaulConfig.wildIslandRadius());
+        return m <= 0 ? 0 : m * CausewayStones.roadClear(l, x, z, Math.max(1, ts.clearRamp()));
+    }
+
     /** The full clearance mask at End (x, z): the lattice's ({@link TallTerrain#mask}) times the structures' ({@link #clearAt}). */
     public static double maskAt(ClusterLattice l, TallTerrain.Settings ts, double x, double z) {
-        double m = TallTerrain.mask(l, x, z, ts, EndOverhaulConfig.eyrieRadius(), EndOverhaulConfig.satelliteIslandRadius(),
-                EndOverhaulConfig.wildIslandRadius());
+        double m = latticeMask(l, ts, x, z);
         if (m <= 0) return 0;
         return m * clearAt(l, ts, (int) x, (int) z);
     }

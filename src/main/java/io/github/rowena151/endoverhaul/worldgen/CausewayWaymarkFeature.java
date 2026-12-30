@@ -27,7 +27,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
- * What is left of the First's road along their causeways (Dec 21, rebuilt Dec 22): once one bridge ran from well to well;
+ * What is left of the roads: the builders' stone roads to the dungeons ({@link io.github.rowena151.endoverhaul.lattice.StoneRoads}), with a lit stop halfway,
+ * and the First's along their causeways (Dec 21, rebuilt Dec 22): once one bridge ran from well to well;
  * now each stepping stone carries a paved span of it, worn through in places, and at either end the foot of the arch that
  * once sprang to the next stone, snapped off over the void. A pair of pylons stands by the road on each stone, tops level,
  * some broken: from the side they are what makes one line of the chain. Every
@@ -38,6 +39,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
     /** Farthest a span reaches from its stone's middle: with its width it stays inside the next chunk. */
     static final int REACH = 14;
+    private static final net.neoforged.neoforge.registries.DeferredHolder<Block, ? extends Block> LAMP = io.github.rowena151.endoverhaul.registry.ModTearPond.TEAL_FROGLIGHT;
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> URN = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("pots/waystone"));
     /** The road's half width, and where its purpur kerb begins: the kerb is what shows the way on End Stone from afar. */
     private static final double HALF = 2.5, KERB = 1.5;
     /** Half the least gap left between two spans, in blocks. */
@@ -50,10 +53,8 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
-        var cw = CausewayStones.of(EndLattice.forSeed(level.getSeed()));
-        if (cw == null) return false;
         int cx = ctx.origin().getX() >> 4, cz = ctx.origin().getZ() >> 4, x0 = cx << 4, z0 = cz << 4;
-        var spans = cw.spans(x0 - REACH, z0 - REACH, x0 + 15 + REACH, z0 + 15 + REACH, MarginConfig.causewayWaymarkEvery());
+        var spans = CausewayStones.spans(EndLattice.forSeed(level.getSeed()), x0 - REACH, z0 - REACH, x0 + 15 + REACH, z0 + 15 + REACH, MarginConfig.causewayWaymarkEvery());
         if (spans.isEmpty()) return false;
         var built = PatchLand.built(level, cx, cz);
         if (LANDS.size() > 4096) LANDS.clear();
@@ -63,9 +64,10 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
             int y = lay.land(x, z);
             if (y == NONE || EyrieGen.onWildNest(level.getSeed(), x, z, REACH)) continue;
             Roll roll = new Roll(level.getSeed() ^ BlockPos.asLong(x, s.k(), z));
-            boolean paved = s.milestone() || roll.of(1, 0) < MarginConfig.causewayRoadShare();
+            boolean paved = s.stop() || s.milestone() || roll.of(1, 0) < MarginConfig.causewayRoadShare();
             if (paved) road(lay, s, x, y, z, roll);
-            if (s.milestone()) milestone(lay, s, x, z, roll);
+            if (s.stop()) stop(lay, s, x, z, roll);
+            else if (s.milestone()) milestone(lay, s, x, z, roll);
             else if (paved) pylons(lay, s, x, y, z, roll);
         }
         return lay.any;
@@ -135,6 +137,13 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
             return level.getBlockState(new BlockPos(x, y, z)).isAir() && !in(x, y, z);
         }
 
+        /** {@link #open}, or with only a small plant on it. */
+        boolean bare(int x, int y, int z) {
+            BlockPos q = new BlockPos(x, y, z);
+            BlockState s = level.getBlockState(q);
+            return s.getFluidState().isEmpty() && s.getCollisionShape(level, q).isEmpty() && !in(x, y, z);
+        }
+
         private boolean in(int x, int y, int z) {
             for (BoundingBox b : built) if (b.isInside(x, y, z)) return true;
             return false;
@@ -157,8 +166,17 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
         }
     }
 
+    /** What sets a road's kerb and posts off from its End Stone Brick: the First's purpur, or the dark slate of the builders who laid the roads to the dungeons. */
+    private record Look(Block block, Block slab, Block shaft, Block stairs) {
+        static Look of(WellCauseways.Span s) {
+            return s.builders() ? new Look(ModGround.VOID_SLATE_BRICKS.get(), ModGround.VOID_SLATE_BRICK_SLAB.get(), ModGround.VOID_SLATE_BRICKS.get(), ModGround.VOID_SLATE_BRICK_STAIRS.get())
+                    : new Look(Blocks.PURPUR_BLOCK, Blocks.PURPUR_SLAB, Blocks.PURPUR_PILLAR, Blocks.PURPUR_STAIRS);
+        }
+    }
+
     /** The paved span over one stone, level with its middle, and its two snapped ends out over the void. */
     private static void road(Lay lay, WellCauseways.Span s, int cx, int cy, int cz, Roll roll) {
+        Look look = Look.of(s);
         for (int way = -1; way <= 1; way += 2) {
             int over = (int) Math.round((0.5 + 0.5 * roll.of(2, way)) * MarginConfig.causewayRoadOverhang()), out = 0;
             // its own half of the way to the next stone and no more, so two spans never meet, whichever chunk comes first
@@ -177,14 +195,14 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
                     if (along < (way < 0 ? 0.01 : 0) || !paved(s, dx, dz, way, end, roll)) continue;
                     int y = lay.top(x, z);
                     boolean kerb = side > KERB;
-                    BlockState brick = kerb ? Blocks.PURPUR_BLOCK.defaultBlockState() : roll.of(5 + dx * 37, dz) < 0.25 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState();
+                    BlockState brick = kerb ? look.block.defaultBlockState() : roll.of(5 + dx * 37, dz) < 0.25 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState();
                     if (y != NONE && Math.abs(y - cy) <= 1) {
                         // on the stone: laid flush with the ground, worn through to it in patches
                         if (along <= 2 || roll.patch(dx, dz) <= 0.72) lay.set(x, y, z, brick);
                     } else if (along > out - 2 && lay.open(x, cy, z)) {
                         // past the stone's edge: a deck on the level of its middle, thick by the stone and thin at the tip
                         boolean thin = along > out + 2;
-                        lay.set(x, cy, z, thin ? (kerb ? Blocks.PURPUR_SLAB : Blocks.END_STONE_BRICK_SLAB).defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP) : brick);
+                        lay.set(x, cy, z, thin ? (kerb ? look.slab : Blocks.END_STONE_BRICK_SLAB).defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP) : brick);
                         // under it the foot of the arch, deep where it springs from the stone and thinning out to the break
                         double left = Math.min(1, Math.max(0, (end - along) / Math.max(1, end - out)));
                         int deep = (int) Math.round(MarginConfig.causewayArchDepth() * left * left);
@@ -217,8 +235,9 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
         return bx != 0 && paved(s, dx - bx, dz, way, end, roll) || bz != 0 && paved(s, dx, dz - bz, way, end, roll);
     }
 
-    /** Two purpur pylons facing each other over the road, their caps at one height whatever the ground does. */
+    /** Two pylons facing each other over the road, their caps at one height whatever the ground does. */
     private static void pylons(Lay lay, WellCauseways.Span s, int cx, int cy, int cz, Roll roll) {
+        Look look = Look.of(s);
         int high = MarginConfig.causewayPylonHeight();
         for (int side = -1; side <= 1 && high > 0; side += 2) {
             int x = cx + (int) Math.round(-s.uz() * 3.6 * side), z = cz + (int) Math.round(s.ux() * 3.6 * side), y = lay.land(x, z);
@@ -227,17 +246,83 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
             int to = broken ? y + 2 + (int) (roll.of(15, side) * 2) : cy + high;
             lay.footing(x, y, z);
             lay.fill(x, y + 1, z, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
-            for (int k = y + 2; k <= to; k++) lay.fill(x, k, z, Blocks.PURPUR_PILLAR.defaultBlockState());
+            for (int k = y + 2; k <= to; k++) lay.fill(x, k, z, look.shaft.defaultBlockState());
             if (broken) continue;
             // a cap that reaches in over the road, where the pair once held something between them
-            lay.fill(x, to + 1, z, Blocks.PURPUR_BLOCK.defaultBlockState());
+            lay.fill(x, to + 1, z, look.block.defaultBlockState());
             Direction in = Direction.getNearest(s.uz() * side, 0, -s.ux() * side);
-            lay.fill(x + in.getStepX(), to + 1, z + in.getStepZ(), Blocks.PURPUR_STAIRS.defaultBlockState().setValue(StairBlock.FACING, in.getOpposite()).setValue(StairBlock.HALF, Half.TOP));
+            lay.fill(x + in.getStepX(), to + 1, z + in.getStepZ(), look.stairs.defaultBlockState().setValue(StairBlock.FACING, in.getOpposite()).setValue(StairBlock.HALF, Half.TOP));
         }
     }
 
-    /** A milestone beside the road: a carved block on a stepped foot, a purpur shaft and an End Rod on its top. */
+    /**
+     * The stop halfway along a stone road: a lamp post either side of the road, and by one of them a bench of slabs and an urn that
+     * somebody who meant to come back this way left.
+     */
+    private static void stop(Lay lay, WellCauseways.Span s, int cx, int cz, Roll roll) {
+        BlockState brick = Blocks.END_STONE_BRICKS.defaultBlockState(), dark = ModGround.VOID_SLATE_BRICKS.get().defaultBlockState();
+        int seat = roll.of(17, 0) < 0.5 ? -1 : 1; // the side with the bench and the urn; the other where this one has no room
+        if (!seats(lay, s, cx, cz, seat)) seat = -seat;
+        for (int side = -1; side <= 1; side += 2) {
+            int x = cx + (int) Math.round(-s.uz() * 5 * side), z = cz + (int) Math.round(s.ux() * 5 * side), y = lay.land(x, z);
+            if (y == NONE) continue;
+            Direction in = Direction.getNearest(s.uz() * side, 0, -s.ux() * side);
+            lay.footing(x, y, z);
+            lay.set(x, y + 1, z, dark);
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                int fx = x + d.getStepX(), fz = z + d.getStepZ();
+                if (lay.own(fx, fz) && lay.top(fx, fz) == y) lay.fill(fx, y + 1, fz, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, d.getOpposite()));
+            }
+            for (int k = 2; k <= 5; k++) lay.set(x, y + k, z, k == 4 ? dark : brick);
+            lay.set(x, y + 6, z, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
+            lay.set(x, y + 7, z, Blocks.END_STONE_BRICK_SLAB.defaultBlockState());
+            // an arm over the road, with the lamp hung from it; a crystal of the Shelf may have grown there before
+            int ax = x + in.getStepX(), az = z + in.getStepZ();
+            lay.set(ax, y + 6, az, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, in.getOpposite()).setValue(StairBlock.HALF, Half.TOP));
+            lay.set(ax, y + 5, az, Blocks.CHAIN.defaultBlockState());
+            lay.set(ax, y + 4, az, LAMP.get().defaultBlockState());
+            if (side == seat) left(lay, x, y, z, in, roll);
+        }
+    }
+
+    /** Whether the stop's post on this side has level land beside it for {@link #left}. */
+    private static boolean seats(Lay lay, WellCauseways.Span s, int cx, int cz, int side) {
+        int x = cx + (int) Math.round(-s.uz() * 5 * side), z = cz + (int) Math.round(s.ux() * 5 * side), y = lay.land(x, z);
+        Direction in = Direction.getNearest(s.uz() * side, 0, -s.ux() * side);
+        return y != NONE && (beside(lay, x, y, z, in.getClockWise()) || beside(lay, x, y, z, in.getCounterClockWise()));
+    }
+
+    private static boolean beside(Lay lay, int x, int y, int z, Direction along) {
+        int far = lay.land(x + along.getStepX() * 4, z + along.getStepZ() * 4);
+        return far != NONE && Math.abs(far - y) <= 2;
+    }
+
+    /** The bench and the urn by the lamp post at (x, y, z), on whichever hand of it there is ground. */
+    private static void left(Lay lay, int x, int y, int z, Direction in, Roll roll) {
+        for (Direction along : new Direction[] {in.getClockWise(), in.getCounterClockWise()}) {
+            if (!beside(lay, x, y, z, along)) continue;
+            for (int n = 2; n <= 4; n++) {
+                int bx = x + along.getStepX() * n, bz = z + along.getStepZ() * n;
+                if (!lay.own(bx, bz)) continue;
+                BlockPos at = null; // the lowest free block over the ground as it now is, whatever grows on it
+                for (int k = y - 2; k <= y + 4 && at == null; k++) {
+                    BlockPos q = new BlockPos(bx, k, bz);
+                    if (lay.bare(bx, k, bz) && lay.level.getBlockState(q.below()).isFaceSturdy(lay.level, q.below(), Direction.UP)) at = q;
+                }
+                if (at == null) continue;
+                if (n < 4) lay.set(bx, at.getY(), bz, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, in.getOpposite()));
+                else {
+                    lay.set(bx, at.getY(), bz, ModEndStone.FIRST_URN.get().defaultBlockState());
+                    net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(lay.level, net.minecraft.util.RandomSource.create(roll.seed() + 1), at, URN);
+                }
+            }
+            return;
+        }
+    }
+
+    /** A milestone beside the road: a carved block on a stepped foot, a shaft and an End Rod on its top. */
     private static void milestone(Lay lay, WellCauseways.Span s, int cx, int cz, Roll roll) {
+        Look look = Look.of(s);
         for (int side : roll.of(11, 0) < 0.5 ? new int[] {-1, 1} : new int[] {1, -1})
             for (double off = 4; off <= 5; off++) {
                 int x = cx + (int) Math.round(-s.uz() * off * side), z = cz + (int) Math.round(s.ux() * off * side), y = lay.land(x, z);
@@ -248,7 +333,7 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
                     int fx = x + d.getStepX(), fz = z + d.getStepZ();
                     if (lay.own(fx, fz) && lay.top(fx, fz) == y) lay.fill(fx, y + 1, fz, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, d.getOpposite()));
                 }
-                for (int k = 2; k <= 4; k++) lay.set(x, y + k, z, Blocks.PURPUR_PILLAR.defaultBlockState());
+                for (int k = 2; k <= 4; k++) lay.set(x, y + k, z, look.shaft.defaultBlockState());
                 lay.set(x, y + 5, z, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
                 lay.set(x, y + 6, z, Blocks.END_ROD.defaultBlockState());
                 return;

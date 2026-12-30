@@ -33,9 +33,13 @@ final class TestChunks {
 
     /** The same for the chunks from ({@code x0}, {@code z0}) to ({@code x1}, {@code z1}), both included. */
     static void force(GameTestHelper h, int x0, int z0, int x1, int z1) {
+        force(h.getLevel(), x0, z0, x1, z1);
+    }
+
+    /** The same in a smoke check, which lets go of them itself (setChunkForced false). */
+    static void force(net.minecraft.server.level.ServerLevel level, int x0, int z0, int x1, int z1) {
         for (int x = x0; x <= x1; x++)
-            for (int z = z0; z <= z1; z++) h.getLevel().setChunkForced(x, z, true);
-        var level = h.getLevel();
+            for (int z = z0; z <= z1; z++) level.setChunkForced(x, z, true);
         var chunks = level.getChunkSource();
         long deadline = System.nanoTime() + 30_000_000_000L; // a backstop only: a chunk that never comes fails its test as before
         for (int x = x0; x <= x1; x++)

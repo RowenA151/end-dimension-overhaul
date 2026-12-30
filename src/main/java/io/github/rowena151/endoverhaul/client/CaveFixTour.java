@@ -640,7 +640,7 @@ final class CaveFixTour {
         Cluster c0 = lat.cluster(0, 0);
         double e = lat.settings().endScale(), ox = c0.centerX() * e, oz = c0.centerZ() * e;
         BlockPos out = null;
-        for (WildDungeonSites.Site s : WildDungeonSites.near(lat, ox, oz, 16_000)) {
+        for (WildDungeonSites.Site s : WildDungeonSites.near(lat, ox, oz, 24_000)) {
             if (s.style() != style) continue;
             load(s.x(), s.z(), 40);
             for (int cx = -1; cx <= 1 && out == null; cx++)

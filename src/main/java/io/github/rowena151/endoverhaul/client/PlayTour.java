@@ -494,7 +494,7 @@ final class PlayTour {
     private static void trial(ArenaStyle style, Cluster c) {
         var lat = EndLattice.get(server);
         double e = lat.settings().endScale();
-        for (var s : WildDungeonSites.near(lat, c.centerX() * e, c.centerZ() * e, 16_000)) {
+        for (var s : WildDungeonSites.near(lat, c.centerX() * e, c.centerZ() * e, 24_000)) {
             if (s.style() != style) continue;
             var rooms = io.github.rowena151.endoverhaul.structure.TrialHallsPiece.in(end, s.chunkX(), s.chunkZ());
             for (var room : rooms)
@@ -657,9 +657,9 @@ final class PlayTour {
 
     /** In the well hall of the Drowned Reliquary nearest the spawn Eyrie, a few steps from its Trial Core. */
     private static void reliquary() {
-        var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(EndLattice.get(server), 24);
+        var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(EndLattice.get(server), 24, io.github.rowena151.endoverhaul.under.DrownedReliquary::at);
         if (s == null) {
-            EndOverhaul.LOGGER.warn("PLAY no Deep Breach");
+            EndOverhaul.LOGGER.warn("PLAY no Drowned Reliquary");
             return;
         }
         BlockPos at = io.github.rowena151.endoverhaul.under.DrownedReliquary.core(s);
@@ -1073,8 +1073,8 @@ final class PlayTour {
         var lat = EndLattice.get(server);
         double e = lat.settings().endScale(), cx = c.centerX() * e, cz = c.centerZ() * e;
         io.github.rowena151.endoverhaul.skylayer.SkyRuins.Ruin r = null;
-        for (int i = -14; i <= 14; i++)
-            for (int j = -14; j <= 14; j++) {
+        for (int i = -24; i <= 24; i++)
+            for (int j = -24; j <= 24; j++) {
                 var q = io.github.rowena151.endoverhaul.skylayer.SkyRuins.ruin(lat, io.github.rowena151.endoverhaul.config.SkyConfig.layout(), i, j);
                 if (q != null && q.kind() == kind && (r == null || Math.hypot(q.x() - cx, q.z() - cz) < Math.hypot(r.x() - cx, r.z() - cz))) r = q;
             }

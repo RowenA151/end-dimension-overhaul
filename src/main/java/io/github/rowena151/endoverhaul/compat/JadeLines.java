@@ -245,7 +245,9 @@ final class JadeLines {
                     case READY -> grey(t, "trial_core.ready");
                     case FIGHTING -> grey(t, "trial_core.fighting");
                     case DONE -> {
-                        if (run.onCooldown(viewer, now)) grey(t, "trial_core.done", (run.cooldownLeft(viewer, now) + 1199) / 1200);
+                        long minutes = run.onCooldown(viewer, now) ? (run.cooldownLeft(viewer, now) + 1199) / 1200 : 0;
+                        if (minutes >= 120) grey(t, "trial_core.done_hours", (minutes + 59) / 60);
+                        else if (minutes > 0) grey(t, "trial_core.done", minutes);
                         else grey(t, "trial_core.cleared");
                     }
                     case RESTING -> grey(t, "trial_core.resting");

@@ -80,7 +80,7 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
     }
 
     /**
-     * {@link #height(ClusterLattice, int, int)} without the First's causeways ({@link CausewayStones}): for ground checks
+     * {@link #height(ClusterLattice, int, int)} without the First's causeways and the stone roads ({@link CausewayStones}): for ground checks
      * that must not take a small causeway stone for land (a Rift extra gate's far end).
      */
     public static float heightWithoutCauseways(ClusterLattice lattice, int x, int z) {
@@ -152,6 +152,14 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
             }
 
         boolean inDomain = c.inDomain(owX, owZ);
+        // The builders' stone roads, from each arrival room to its dungeon: in a domain and out of it.
+        if (causeways) {
+            var roads = CausewayStones.roads(lattice);
+            if (roads != null) {
+                f = roads.height(x, z, edge, f, radius);
+                if (f >= 80f) return f;
+            }
+        }
         // The First's causeways (w6 A): chains of small stones from well to well, only out in the Wastes.
         if (causeways && !inDomain) {
             io.github.rowena151.endoverhaul.lattice.WellCauseways cw = CausewayStones.of(lattice);

@@ -41,7 +41,8 @@ public final class CitySettle {
     /** What may go when it is left hanging in the air: the city's stone and its lights, never furniture. */
     private static boolean cosmetic(BlockState s) {
         return decayable(s) || s.is(Blocks.END_ROD) || s.is(Blocks.END_STONE_BRICKS) || s.is(Blocks.END_STONE_BRICK_STAIRS)
-                || s.is(Blocks.END_STONE_BRICK_SLAB) || s.is(Blocks.OBSIDIAN) || s.is(Blocks.CRYING_OBSIDIAN)
+                || s.is(Blocks.END_STONE_BRICK_SLAB) || s.is(io.github.rowena151.endoverhaul.registry.ModEndStone.CHISELED_END_STONE_BRICKS.get())
+                || s.is(Blocks.OBSIDIAN) || s.is(Blocks.CRYING_OBSIDIAN)
                 || s.is(Blocks.MAGENTA_STAINED_GLASS) || s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)
                 || s.is(Blocks.PURPLE_STAINED_GLASS) || s.is(Blocks.PURPLE_STAINED_GLASS_PANE) || s.is(Blocks.SCULK_VEIN)
                 || s.is(ModCities.FRAGMENT_RUBBLE.get());

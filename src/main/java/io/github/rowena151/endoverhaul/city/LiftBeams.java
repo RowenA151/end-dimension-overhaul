@@ -11,7 +11,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 /**
- * Keeps what grows out of the beams of a city's gravity lifts ({@link CityLiftPiece}): a Parasol's limbs once closed one
+ * Keeps what grows out of a city's own rooms ({@link CityRoomPiece}: a Parasol's fronds once closed a gallery's steps on seed 1)
+ * and out of the beams of its gravity lifts ({@link CityLiftPiece}): a Parasol's limbs once closed one
  * on seed 4, and a Shelf Crystal leaned into another, so a rider stuck halfway up; an islet
  * hung in a ship's on seed 20261214. The city is laid out before anything
  * grows, so growth asks here and roots elsewhere. Thread safe: reads the region's structure starts only.
@@ -19,7 +20,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 public final class LiftBeams {
     private LiftBeams() {}
 
-    /** The boxes of every lift beam (and a jetty's own) in chunk (cx, cz) or those round it: all that growth reaching up to 16 blocks out of the chunk's columns can meet. */
+    /** The boxes of every lift beam (and a jetty's own) and every room of the city's own in chunk (cx, cz) or those round it: all that growth reaching up to 16 blocks out of the chunk's columns can meet. */
     public static List<BoundingBox> near(WorldGenLevel level, int cx, int cz) {
         List<BoundingBox> out = new java.util.ArrayList<>(0);
         Set<StructureStart> seen = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -36,7 +37,7 @@ public final class LiftBeams {
                             if (piece instanceof CityLiftPiece lift) {
                                 out.add(lift.beam());
                                 out.add(lift.getBoundingBox());
-                            }
+                            } else if (piece instanceof CityRoomPiece) out.add(piece.getBoundingBox());
                     }
             }
         return out;

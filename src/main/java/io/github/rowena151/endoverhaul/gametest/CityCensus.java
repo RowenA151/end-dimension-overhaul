@@ -98,8 +98,8 @@ final class CityCensus {
         Map<String, Integer> clashes = clashes(end, sets, inside, spread);
         EndOverhaul.LOGGER.info("SMOKE city census: {} domain cities looked over, standing in another structure: {}", inside.size(), clashes);
         // Sparse Structures or a data pack may have thinned the set out: then fewer are due, too few of them to compare in with out.
-        double due = Math.min(1, Math.pow(20.0 / spread.spacing(), 2));
-        if (inPer < 0.5 * due || due == 1 && inPer < 1.5 * outPer) throw new IllegalStateException(String.format(java.util.Locale.ROOT, "End Cities per 1000x1000 blocks: %.2f in domains, %.2f outside", inPer, outPer));
+        double due = Math.min(1, Math.pow(28.0 / spread.spacing(), 2));
+        if (inPer < 0.25 * due || due == 1 && inPer < 1.5 * outPer) throw new IllegalStateException(String.format(java.util.Locale.ROOT, "End Cities per 1000x1000 blocks: %.2f in domains, %.2f outside", inPer, outPer));
         if (!cut.isEmpty()) throw new IllegalStateException("End Cities that will be cut off: " + cut);
         if (up == 0 || toShip == 0) throw new IllegalStateException("no city has a gravity lift " + (up == 0 ? "up its tower" : "to its ship"));
         if (!clashes.isEmpty()) throw new IllegalStateException("End Cities stand in other structures: " + clashes);
