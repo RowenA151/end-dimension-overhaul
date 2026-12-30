@@ -137,6 +137,13 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
             return level.getBlockState(new BlockPos(x, y, z)).isAir() && !in(x, y, z);
         }
 
+        /** {@link #open}, or with only a small plant on it. */
+        boolean bare(int x, int y, int z) {
+            BlockPos q = new BlockPos(x, y, z);
+            BlockState s = level.getBlockState(q);
+            return s.getFluidState().isEmpty() && s.getCollisionShape(level, q).isEmpty() && !in(x, y, z);
+        }
+
         private boolean in(int x, int y, int z) {
             for (BoundingBox b : built) if (b.isInside(x, y, z)) return true;
             return false;
@@ -254,6 +261,8 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
      */
     private static void stop(Lay lay, WellCauseways.Span s, int cx, int cz, Roll roll) {
         BlockState brick = Blocks.END_STONE_BRICKS.defaultBlockState(), dark = ModGround.VOID_SLATE_BRICKS.get().defaultBlockState();
+        int seat = roll.of(17, 0) < 0.5 ? -1 : 1; // the side with the bench and the urn; the other where this one has no room
+        if (!seats(lay, s, cx, cz, seat)) seat = -seat;
         for (int side = -1; side <= 1; side += 2) {
             int x = cx + (int) Math.round(-s.uz() * 5 * side), z = cz + (int) Math.round(s.ux() * 5 * side), y = lay.land(x, z);
             if (y == NONE) continue;
@@ -272,27 +281,38 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
             lay.set(ax, y + 6, az, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, in.getOpposite()).setValue(StairBlock.HALF, Half.TOP));
             lay.set(ax, y + 5, az, Blocks.CHAIN.defaultBlockState());
             lay.set(ax, y + 4, az, LAMP.get().defaultBlockState());
-            if (side == (roll.of(17, 0) < 0.5 ? -1 : 1)) left(lay, x, y, z, in, roll);
+            if (side == seat) left(lay, x, y, z, in, roll);
         }
+    }
+
+    /** Whether the stop's post on this side has level land beside it for {@link #left}. */
+    private static boolean seats(Lay lay, WellCauseways.Span s, int cx, int cz, int side) {
+        int x = cx + (int) Math.round(-s.uz() * 5 * side), z = cz + (int) Math.round(s.ux() * 5 * side), y = lay.land(x, z);
+        Direction in = Direction.getNearest(s.uz() * side, 0, -s.ux() * side);
+        return y != NONE && (beside(lay, x, y, z, in.getClockWise()) || beside(lay, x, y, z, in.getCounterClockWise()));
+    }
+
+    private static boolean beside(Lay lay, int x, int y, int z, Direction along) {
+        int far = lay.land(x + along.getStepX() * 4, z + along.getStepZ() * 4);
+        return far != NONE && Math.abs(far - y) <= 2;
     }
 
     /** The bench and the urn by the lamp post at (x, y, z), on whichever hand of it there is ground. */
     private static void left(Lay lay, int x, int y, int z, Direction in, Roll roll) {
         for (Direction along : new Direction[] {in.getClockWise(), in.getCounterClockWise()}) {
-            int ux = x + along.getStepX() * 4, uz = z + along.getStepZ() * 4, far = lay.land(ux, uz);
-            if (far == NONE || Math.abs(far - y) > 2) continue;
+            if (!beside(lay, x, y, z, along)) continue;
             for (int n = 2; n <= 4; n++) {
                 int bx = x + along.getStepX() * n, bz = z + along.getStepZ() * n;
                 if (!lay.own(bx, bz)) continue;
                 BlockPos at = null; // the lowest free block over the ground as it now is, whatever grows on it
                 for (int k = y - 2; k <= y + 4 && at == null; k++) {
                     BlockPos q = new BlockPos(bx, k, bz);
-                    if (lay.open(bx, k, bz) && lay.level.getBlockState(q.below()).isFaceSturdy(lay.level, q.below(), Direction.UP)) at = q;
+                    if (lay.bare(bx, k, bz) && lay.level.getBlockState(q.below()).isFaceSturdy(lay.level, q.below(), Direction.UP)) at = q;
                 }
                 if (at == null) continue;
-                if (n < 4) lay.fill(bx, at.getY(), bz, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, in.getOpposite()));
+                if (n < 4) lay.set(bx, at.getY(), bz, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, in.getOpposite()));
                 else {
-                    lay.fill(bx, at.getY(), bz, ModEndStone.FIRST_URN.get().defaultBlockState());
+                    lay.set(bx, at.getY(), bz, ModEndStone.FIRST_URN.get().defaultBlockState());
                     net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(lay.level, net.minecraft.util.RandomSource.create(roll.seed() + 1), at, URN);
                 }
             }
