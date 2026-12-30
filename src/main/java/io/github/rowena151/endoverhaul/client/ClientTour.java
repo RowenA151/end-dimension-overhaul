@@ -1853,6 +1853,8 @@ public final class ClientTour {
             EndOverhaul.LOGGER.warn("TOUR no well road from {} {}", from.x(), from.z());
             return;
         }
+        for (var s : io.github.rowena151.endoverhaul.worldgen.FirstSites.wells(l).near(from.x(), from.z(), 6000)) // as one who has been to them
+            if (io.github.rowena151.endoverhaul.first.Wells.stands(end, s)) io.github.rowena151.endoverhaul.first.KnownWells.learn(p, s.x(), s.z());
         p.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
         p.teleportTo(end, from.x() + 0.5, 200, from.z() + 0.5, yaw + 180, 0); // their back to it: the ride itself turns them
         int tx = to.get().x(), tz = to.get().z();

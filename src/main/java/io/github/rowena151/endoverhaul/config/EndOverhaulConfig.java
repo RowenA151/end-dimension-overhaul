@@ -268,7 +268,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SEALED_DRINK_IGNORE;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> TRINKET_GIFTS;
     private static final List<String> DEFAULT_TRINKET_GIFTS = List.of("minecraft:diamond=3", "minecraft:emerald*4=5", "minecraft:ender_pearl*4=5",
-            "minecraft:golden_apple=4", "minecraft:experience_bottle*4=5", "minecraft:end_rod*4=4", "endoverhaul:sealed_first_liquid=3",
+            "minecraft:golden_apple=4", "minecraft:experience_bottle*4=5", "minecraft:end_rod*4=4",
             "endoverhaul:architectural_fragment=4");
     private static final ModConfigSpec.IntValue WAYFINDER_ESCORT, GATHERER_RADIUS, GATHERER_ORB_AGE;
     private static final ModConfigSpec.DoubleValue COLONY_CHANCE, DRAGONWING_MEMBRANE, DRAGONWING_SCALE, ANCHORED_RISE, ANCHORED_DRAG;
@@ -646,7 +646,9 @@ public final class EndOverhaulConfig {
         ALTAR_MEND = b.comment("Durability the XP Altar mends on a worn tool, weapon or armour piece used on it for each sculk block it absorbs (0: it mends only Rift Gates).").defineInRange("altarDurabilityPerSculk", 32, 0, 100000);
         b.pop();
 
-        b.comment("A satellite's extra Rift Gates (V1-F): lit gates on waystones round its arrival room, each hopping straight to a small",
+        TravelConfig.define(b); // teleports go only where you have been (2026-12-30): travel
+
+        b.comment("A satellite's extra Rift Gates (V1-F): gates on waystones round its arrival room, each asleep until somebody reaches its far end (travel.onlyKnown), to a small",
                 "shrine or crypt further out from the Eyrie, or now and then to the Keeper's dungeon or out to a First well. Distances are End blocks.").push("riftExtras");
         EXTRA_GATES = b.comment("Whether satellites send out extra gates at all (world gen).").define("enabled", true);
         EXTRA_CHANCES = b.comment("Chance of a satellite's 1st, 2nd, 3rd and 4th extra gate; each needs the one before it (world gen).")
@@ -971,7 +973,7 @@ public final class EndOverhaulConfig {
         SKY_STAR_GROWTH_MAX = b.comment("A star stops growing past this many gates.").defineInRange("starGrowthMaxGates", 32, 1, 4096);
         SKY_SPYGLASS = b.comment("How close (degrees) a spyglass must hold on a light to name it.").defineInRange("spyglassDegrees", 1.5, 0.1, 10.0);
         SKY_SPYGLASS_TICKS = b.comment("Ticks a spyglass must hold on a light before it is named.").defineInRange("spyglassTicks", 20, 1, 200);
-        SKY_LOCK_MINUTES = b.comment("Minutes a star read through a First-sight spyglass stays locked as your travel target (a Potion of Dimensional Phase drunk in the Overworld, or a Sealed First Liquid drunk in the End, takes you there). Locking another replaces it.")
+        SKY_LOCK_MINUTES = b.comment("Minutes a star read through a First-sight spyglass stays locked as your travel target. Locking another replaces it.")
                 .defineInRange("lockMinutes", 10, 1, 1440);
         SKY_AMETHYST_TICKS = b.comment("Ticks an Amethyst Spyglass must hold on a light before it is named.").defineInRange("amethystSpyglassTicks", 10, 1, 200);
         SKY_VISIT_RADIUS = b.comment("Blocks from a light's place (in its own dimension) within which a player has visited it: its spyglass name then says what and where it is, not only its name (0: never).").defineInRange("visitRadius", 32.0, 0.0, 1024.0);
@@ -1248,7 +1250,7 @@ public final class EndOverhaulConfig {
         ELDER_CHANCE = b.comment("Chance a well with enough First has an Elder.").defineInRange("elderChance", 0.4, 0.0, 1.0);
         SEALED_LIQUID_YIELD = b.comment("Bottles of First Liquid a Sealed First Liquid gives when unsealed (sneak-use; used on an End Respawn Anchor it charges it fully instead).")
                 .defineInRange("sealedLiquidYield", 4, 1, 16);
-        SEALED_DRINK_IGNORE = b.comment("A Sealed First Liquid drunk in the End with no star locked carries you through the Lattice to the nearest First well at least this many blocks away (so not the one you stand at).")
+        SEALED_DRINK_IGNORE = b.comment("A Sealed First Liquid drunk in the End carries you through the Lattice to a First well at least this many blocks away (so not the one you stand at).")
                 .defineInRange("sealedDrinkIgnoreWithin", 128.0, 0.0, 100000.0);
         TRINKET_GIFTS = b.comment("What one of the First gives back for a First Trinket handed to it, id*count=weight (count optional, default 1).")
                 .defineListAllowEmpty("trinketGifts", DEFAULT_TRINKET_GIFTS, () -> "minecraft:item=1", o -> o instanceof String s && s.contains("="));
@@ -1270,7 +1272,7 @@ public final class EndOverhaulConfig {
         WELL_PATHS = b.comment("Whether a new well has worn footpaths from its rim out to its cairns and markers.").define("wornPaths", true);
         WELL_WAYFINDER_RANGE = b.comment("A Wayfinder (the First's, an End Rod on a Wayfinder stone, or a Drifting Ender Eye) points to the nearest well within this many End blocks.")
                 .defineInRange("wayfinderRange", 4096, 0, 100000);
-        WELL_LOCATE_FAR = b.comment("With no well within wayfinderRange, a Drifting Ender Eye and an unaimed Sealed First Liquid look on outward (in widening",
+        WELL_LOCATE_FAR = b.comment("With no well within wayfinderRange, a Drifting Ender Eye and a Sealed First Liquid look on outward (in widening",
                 "rings, seeded sites only) to this many End blocks, so the dragon's reward still finds the First from deep in a domain.",
                 "The End Rod Wayfinder keeps the short range, but for the arrival court's own stone.").defineInRange("locateFar", 12288, 0, 100000);
         WELL_RETURN_DISTANCE = b.comment("A First idle farther than this from its well walks back to it.").defineInRange("returnDistance", 10, 2, 128);

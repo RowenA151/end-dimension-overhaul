@@ -84,10 +84,9 @@ public final class WellEntryGameTests {
     }
 
     /**
-     * Standing in a full well: it sinks for entrySinkTicks, then opens the Lattice on a guided trip to the locked star
-     * (the lock spent, the well left dry); with no Lattice in the game-test world the way is refused and nothing is spent.
-     * Unaimed, the way leads where an unaimed Sealed drink at the Heart would: the nearest standing well past
-     * sealedDrinkIgnoreWithin.
+     * Standing in a full well: to somebody who knows no other well it does nothing; else it sinks them for entrySinkTicks, then opens the
+     * Lattice on a guided trip to the well they know (this one left dry); with no Lattice in the game-test world the way is refused and
+     * nothing is spent.
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void steppingIntoAFullWellStartsATripTowardTheNextWell(GameTestHelper h) {
@@ -97,34 +96,29 @@ public final class WellEntryGameTests {
         ServerPlayer p = player(h, end, at);
         try {
             h.assertTrue(WellSink.basin(p) == heart, "a player on the well's liquid is not in its basin");
-            var expect = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p, at.getX() + 0.5, at.getZ() + 0.5, p.getYRot(), true);
-            var road = io.github.rowena151.endoverhaul.first.Wells.road(end, at.getX() + 0.5, at.getZ() + 0.5, p.getYRot(), null, EndOverhaulConfig.sealedDrinkIgnoreWithin());
-            h.assertTrue(!WellEntryConfig.road() || road.isEmpty() || expect.isPresent() && expect.get()[0] == road.get().x() && expect.get()[1] == road.get().z(),
-                    "unaimed, the well's way is not its well road");
-            // With no well road (no other well near), the nearest standing well out to firstWells.locateFar (w5).
-            var far = io.github.rowena151.endoverhaul.first.Wells.locateFar(end, at.getX() + 0.5, at.getZ() + 0.5, EndOverhaulConfig.sealedDrinkIgnoreWithin());
-            h.assertTrue(!WellEntryConfig.road() || road.isPresent() || expect.isPresent() == far.isPresent() && (far.isEmpty() || expect.get()[0] == far.get().x() && expect.get()[1] == far.get().z()),
-                    "unaimed with no well road, the well's way is not the nearest well out to locateFar");
-            StarLock.set(p, 4242L, -600, 800);
+            // Somebody who has stood at no other well is taken nowhere (they stay, and nothing is spent).
+            p.setData(ModLattice.KNOWN_WELLS, io.github.rowena151.endoverhaul.first.KnownWells.NONE.with(at.getX(), at.getZ()));
+            h.assertTrue(WellSink.tick(p).kind() == WellSink.Kind.NOWHERE && heart.full(), "a well took somebody who knows no other");
+            WellSink.forget(p);
+            p.setData(ModLattice.KNOWN_WELLS, io.github.rowena151.endoverhaul.first.KnownWells.NONE.with(-600, 800));
             WellSink.Result r = null;
             for (int t = 1; t < WellEntryConfig.sinkTicks(); t++) {
                 r = WellSink.tick(p);
                 h.assertTrue(r.kind() == WellSink.Kind.SINKING, "tick " + t + " of standing in the well: " + r.kind());
             }
-            h.assertTrue(r != null && r.target().map(a -> a[0] == -600 && a[1] == 800).orElse(false), "the sinking does not lead to the locked star");
+            h.assertTrue(r != null && r.target().map(a -> a[0] == -600 && a[1] == 800).orElse(false), "the sinking does not lead to the well they know");
             r = WellSink.tick(p);
             boolean lattice = h.getLevel().getServer().getLevel(ModLattice.LATTICE) != null;
             if (lattice) {
                 h.assertTrue(r.kind() == WellSink.Kind.ENTERED, "the well did not take the player: " + r.kind());
                 h.assertTrue(p.level().dimension() == ModLattice.LATTICE, "the well did not open the Lattice");
                 LatticeTrip trip = p.getData(ModLattice.TRIP);
-                h.assertTrue(trip.active() && trip.guided() && trip.targetX() == -600 && trip.targetZ() == 800, "the trip is not bound for the star: " + trip);
-                h.assertTrue(StarLock.of(p).isEmpty(), "the well's way did not spend the lock");
+                h.assertTrue(trip.active() && trip.guided() && trip.targetX() == -600 && trip.targetZ() == 800, "the trip is not bound for the well they know: " + trip);
                 h.assertTrue(heart.full() != WellEntryConfig.empties(), "the liquid did not go with the traveller");
                 h.assertTrue(heart.drains() == 0 || WellEntryConfig.countsAsDrain(), "entering counted as a draining");
             } else {
                 h.assertTrue(r.kind() == WellSink.Kind.NO_LATTICE, "with no Lattice the well did something: " + r.kind());
-                h.assertTrue(heart.full() && StarLock.of(p).isPresent() && p.level() == end, "a well with no Lattice to open spent something");
+                h.assertTrue(heart.full() && p.level() == end, "a well with no Lattice to open spent something");
                 h.assertTrue(WellSink.tick(p).kind() == WellSink.Kind.NO_LATTICE, "a refused way began sinking again without stepping out");
             }
         } finally {
@@ -141,14 +135,14 @@ public final class WellEntryGameTests {
         WellHeartBlockEntity heart = heart(h, end, at);
         ServerPlayer p = player(h, end, at);
         try {
-            StarLock.set(p, 4243L, -600, 800);
+            p.setData(ModLattice.KNOWN_WELLS, io.github.rowena151.endoverhaul.first.KnownWells.NONE.with(-600, 800));
             heart.drain(end);
             h.assertFalse(heart.full(), "the bottle did not drain the well");
             // Dry, the surface is the floor it looks: the player is lifted back onto it (aWellGoingDryLiftsWhoStandsInIt), and still in the basin.
             p.teleportTo(at.getX() + 1.5, at.getY() + 0.5, at.getZ() + 0.5);
             for (int t = 0; t < WellEntryConfig.sinkTicks() * 2; t++)
                 h.assertTrue(WellSink.tick(p).kind() == WellSink.Kind.DRY, "a dry well began to take the player");
-            h.assertTrue(p.level() == end && StarLock.of(p).isPresent(), "a dry well spent something");
+            h.assertTrue(p.level() == end, "a dry well took the player");
             heart.rewind(EndOverhaulConfig.wellRefillTicks() + 20);
             heart.update(end);
             h.assertTrue(heart.full(), "the well did not refill");
@@ -182,7 +176,7 @@ public final class WellEntryGameTests {
         BlockPos at = well(end, 41400, 41000);
         ServerPlayer p = player(h, end, at);
         try {
-            StarLock.set(p, 4244L, -600, 800);
+            p.setData(ModLattice.KNOWN_WELLS, io.github.rowena151.endoverhaul.first.KnownWells.NONE.with(-600, 800));
             WellSink.rest(p);
             if (WellEntryConfig.cooldownTicks() > 0)
                 for (int t = 0; t < WellEntryConfig.sinkTicks() * 2; t++)
@@ -204,7 +198,7 @@ public final class WellEntryGameTests {
         WellHeartBlockEntity heart = heart(h, end, at);
         ServerPlayer p = player(h, end, at);
         try {
-            StarLock.set(p, 4245L, -600, 800);
+            p.setData(ModLattice.KNOWN_WELLS, io.github.rowena151.endoverhaul.first.KnownWells.NONE.with(-600, 800));
             int n = WellEntryConfig.sinkTicks();
             for (int t = 1; t < n; t++) WellSink.tick(p);
             p.setShiftKeyDown(true);
@@ -235,7 +229,7 @@ public final class WellEntryGameTests {
         ServerLevel end = end(h);
         BlockPos at = well(end, 42000, 41000);
         ServerPlayer p = player(h, end, at);
-        StarLock.set(p, 4246L, -600, 800);
+        p.setData(ModLattice.KNOWN_WELLS, io.github.rowena151.endoverhaul.first.KnownWells.NONE.with(-600, 800));
         int n = WellEntryConfig.sinkTicks();
         for (int t = 1; t < n; t++) WellSink.tick(p);
         BlockPos away = h.absolutePos(new BlockPos(1, 2, 1));
@@ -260,44 +254,68 @@ public final class WellEntryGameTests {
     }
 
     /**
-     * Well roads (w4 audit ticket A): a player facing east as the sinking begins is bound for a far well that way (within
-     * roadConeDegrees of east, roadMinHop..roadMaxHop out), and the sinking line names the way. The test well stands
-     * 1500 blocks due west of a seeded well, so at least one well lies dead ahead.
+     * Of the wells they have stood at, a well leads to the one nearest to where they face as the sinking begins, however far, and the line
+     * names the way; turning changes nothing until they step out. Somebody who steps in beside them goes the same way, whatever they know.
      */
+    @SuppressWarnings("removal")
     @GameTest(template = "empty", timeoutTicks = 400)
-    public static void facingEastTheWellLeadsEast(GameTestHelper h) {
+    public static void aWellLeadsToTheWellYouKnowThatWay(GameTestHelper h) {
         ServerLevel end = end(h);
-        if (!WellEntryConfig.road()) {
-            h.succeed();
-            return;
-        }
-        FirstWellSites.Site east = seededWell(end, 46000, 41000);
-        h.assertTrue(east != null, "no seeded well to aim at");
-        int hop = (int) Math.round(Math.min(Math.max(1500, WellEntryConfig.roadMinHop() + 64), WellEntryConfig.roadMaxHop() - 64));
-        BlockPos at = well(end, east.x() - hop, east.z());
-        ServerPlayer p = player(h, end, at);
+        BlockPos at = well(end, 44500, 41000);
+        ServerPlayer p = player(h, end, at), friend = player(h, end, at);
+        int[] east = {at.getX() + 9000, at.getZ() + 1500}, west = {at.getX() - 2000, at.getZ()}, close = {at.getX() + 300, at.getZ()};
         try {
+            p.setData(ModLattice.KNOWN_WELLS, io.github.rowena151.endoverhaul.first.KnownWells.NONE.with(at.getX(), at.getZ()).with(east[0], east[1])
+                    .with(west[0], west[1]).with(close[0], close[1]));
+            friend.setData(ModLattice.KNOWN_WELLS, io.github.rowena151.endoverhaul.first.KnownWells.NONE);
+            h.assertTrue(WellSink.tick(friend).kind() == WellSink.Kind.NOWHERE, "a well took somebody who knows none");
             p.setYRot(-90); // east
             WellSink.Result r = WellSink.tick(p);
-            h.assertTrue(r.kind() == WellSink.Kind.SINKING && r.target().isPresent(), "facing east the well did not begin to take the player: " + r.kind());
-            int[] to = r.target().get();
-            double dx = to[0] - at.getX(), dz = to[1] - at.getZ(), d = Math.hypot(dx, dz);
-            double off = Math.toDegrees(Math.acos(dx / d));
-            h.assertTrue(dx > 0 && off <= WellEntryConfig.roadConeDegrees() + 1.0E-6, "facing east the road leads " + Math.round(off) + " degrees off east, to " + to[0] + "," + to[1]);
-            h.assertTrue(d >= WellEntryConfig.roadMinHop() && d <= WellEntryConfig.roadMaxHop(), "the road east is " + Math.round(d) + " blocks");
-            // Turning while sinking does not change the way; stepping out and back in facing west picks again.
+            h.assertTrue(r.kind() == WellSink.Kind.SINKING && r.target().map(a -> a[0] == east[0] && a[1] == east[1]).orElse(false),
+                    "facing east the well does not lead to the far well known there: " + r.kind());
+            h.assertTrue(WellSink.tick(friend).target().map(a -> a[0] == east[0] && a[1] == east[1]).orElse(false), "a friend in the same well is not taken along");
             p.setYRot(90);
-            WellSink.Result held = WellSink.tick(p);
-            h.assertTrue(held.target().map(a -> a[0] == to[0] && a[1] == to[1]).orElse(false), "turning mid-sink changed the road");
+            h.assertTrue(WellSink.tick(p).target().map(a -> a[0] == east[0]).orElse(false), "turning mid-sink changed the way");
             p.teleportTo(at.getX() + 2.5, at.getY() + 1, at.getZ() + 0.5);
             WellSink.tick(p);
+            WellSink.forget(friend);
             p.teleportTo(at.getX() + 1.5, at.getY() + 0.25, at.getZ() + 0.5);
-            WellSink.Result west = WellSink.tick(p);
-            h.assertTrue(west.target().map(a -> a[0] < at.getX() || a[0] != to[0] || a[1] != to[1]).orElse(true), "facing west after stepping out the road still led east");
-            // The line names the way.
-            var line = WellSink.sinkingLine(at, to);
+            h.assertTrue(WellSink.tick(p).target().map(a -> a[0] == west[0] && a[1] == west[1]).orElse(false), "facing west after stepping out the well still led east");
+            var line = WellSink.sinkingLine(at, east);
             h.assertTrue(line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
                     && tc.getKey().equals("message.endoverhaul.well_entry.sinking_to"), "the sinking line names no way: " + line.getString());
+        } finally {
+            h.getLevel().getServer().getPlayerList().remove(friend);
+            clear(h, end, at, p);
+        }
+        h.succeed();
+    }
+
+    /** Standing by a seeded well makes it known (and its light one they have been to), gliding high over it does not. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void standingAtAWellMakesItKnown(GameTestHelper h) {
+        ServerLevel end = end(h);
+        FirstWellSites.Site s = seededWell(end, 47000, 43000);
+        h.assertTrue(s != null, "no seeded well to stand at");
+        BlockPos at = new BlockPos(s.x(), 200, s.z());
+        well(end, s.x(), s.z());
+        ServerPlayer p = player(h, end, at);
+        try {
+            p.setData(ModLattice.KNOWN_WELLS, io.github.rowena151.endoverhaul.first.KnownWells.NONE);
+            p.teleportTo(end, at.getX() + 5.5, at.getY() + 60, at.getZ() + 0.5, 0, 0);
+            io.github.rowena151.endoverhaul.travel.BeenThere.look(p);
+            h.assertFalse(io.github.rowena151.endoverhaul.first.KnownWells.of(p).knows(s.x(), s.z()), "gliding over a well made it known");
+            p.teleportTo(end, at.getX() + 5.5, at.getY() + 1, at.getZ() + 0.5, 0, 0);
+            io.github.rowena151.endoverhaul.travel.BeenThere.look(p);
+            h.assertTrue(io.github.rowena151.endoverhaul.first.KnownWells.of(p).knows(s.x(), s.z()), "standing at a well did not make it known");
+            h.assertTrue(io.github.rowena151.endoverhaul.sky.SkyLore.get(p.server).hasVisited(p.getUUID(), io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.wellId(s.x(), s.z())),
+                    "First-sight does not know they have been to the well");
+            // A Sealed First Liquid never goes to a well they know.
+            var to = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p);
+            h.assertTrue(to.isPresent(), "a Sealed First Liquid finds no well");
+            io.github.rowena151.endoverhaul.first.KnownWells.learn(p, to.get()[0], to.get()[1]);
+            var next = io.github.rowena151.endoverhaul.first.SealedFirstLiquidItem.target(end, p);
+            h.assertTrue(next.isPresent() && (next.get()[0] != to.get()[0] || next.get()[1] != to.get()[1]), "a Sealed First Liquid goes to a well they have been to");
         } finally {
             clear(h, end, at, p);
         }

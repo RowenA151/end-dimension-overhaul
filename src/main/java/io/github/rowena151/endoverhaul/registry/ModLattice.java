@@ -33,6 +33,11 @@ public final class ModLattice {
             () -> AttachmentType.builder(() -> io.github.rowena151.endoverhaul.skylayer.KnownStars.NONE)
                     .serialize(io.github.rowena151.endoverhaul.skylayer.KnownStars.CODEC).copyOnDeath().build());
 
+    /** The First wells a player has stood at: where a well may carry them (docs/07). Kept through death. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<io.github.rowena151.endoverhaul.first.KnownWells>> KNOWN_WELLS = ATTACHMENTS.register("known_wells",
+            () -> AttachmentType.builder(() -> io.github.rowena151.endoverhaul.first.KnownWells.NONE)
+                    .serialize(io.github.rowena151.endoverhaul.first.KnownWells.CODEC).copyOnDeath().build());
+
     /** Who threw a Drifting Ender Eye, so it comes back to them when its flight ends. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<java.util.UUID>> DRIFT_OWNER = ATTACHMENTS.register("drift_owner",
             () -> AttachmentType.builder(() -> new java.util.UUID(0L, 0L)).serialize(net.minecraft.core.UUIDUtil.CODEC).build());
@@ -43,6 +48,7 @@ public final class ModLattice {
                 .playToClient(io.github.rowena151.endoverhaul.travel.LatticeView.TYPE, io.github.rowena151.endoverhaul.travel.LatticeView.STREAM_CODEC,
                         (v, ctx) -> io.github.rowena151.endoverhaul.travel.LatticeView.receive(v, ctx.player().level().getGameTime())));
         LatticeTravel.register();
+        io.github.rowena151.endoverhaul.travel.BeenThere.register(); // teleports go only where you have been (2026-12-30)
         io.github.rowena151.endoverhaul.first.WellSink.register(); // into the well (2026-12-20)
     }
 }

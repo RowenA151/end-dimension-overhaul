@@ -54,10 +54,10 @@ public final class Offerings {
             // The dragons' own: a shed scale of the thing that drove them out is buried gladly.
             case "endoverhaul:dragon_scale" -> new Row(Response.FRAGMENT, Response.TRINKET, e.scale());
             // Ten levels of experience set into stone: the First drink it.
-            case "endoverhaul:hoard_crystal" -> new Row(Response.THREE_FIRST_LIQUID, Response.SEALED_FIRST_LIQUID, e.hoard());
+            case "endoverhaul:hoard_crystal" -> new Row(Response.THREE_FIRST_LIQUID, Response.LOCATOR, e.hoard());
             // Light for light.
             case "endoverhaul:shelf_crystal_cluster" -> new Row(Response.MOTE, Response.LOCATOR, e.cluster());
-            case "minecraft:end_crystal" -> new Row(Response.FIRST_LIQUID, Response.SEALED_FIRST_LIQUID, e.endCrystal());
+            case "minecraft:end_crystal" -> new Row(Response.FIRST_LIQUID, Response.FRAGMENT, e.endCrystal());
             case "minecraft:ender_eye" -> new Row(Response.NOTHING, Response.LOCATOR, e.enderEye());
             case "minecraft:ancient_debris" -> new Row(Response.FIRST_LIQUID, Response.LOCATOR, p.sometimes());
             case "minecraft:nether_star" -> new Row(Response.THREE_FIRST_LIQUID, Response.ANCHOR, p.sometimes());

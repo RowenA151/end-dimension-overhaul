@@ -45,7 +45,7 @@ public final class ModRift {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
     public static final DeferredBlock<RiftGateBlock> RIFT_GATE = BLOCKS.register("rift_gate",
             () -> new RiftGateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).requiresCorrectToolForDrops()
-                    .strength(30.0F, 3600000.0F).sound(SoundType.LODESTONE).lightLevel(s -> s.getValue(RiftGateBlock.CHAINED) ? 3 : 10)
+                    .strength(30.0F, 3600000.0F).sound(SoundType.LODESTONE).lightLevel(s -> s.getValue(RiftGateBlock.CHAINED) ? 3 : s.getValue(RiftGateBlock.ASLEEP) ? 0 : 10)
                     .noLootTable().pushReaction(PushReaction.BLOCK)));
     public static final DeferredBlock<XpAltarBlock> XP_ALTAR = BLOCKS.register("xp_altar",
             () -> new XpAltarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).requiresCorrectToolForDrops()

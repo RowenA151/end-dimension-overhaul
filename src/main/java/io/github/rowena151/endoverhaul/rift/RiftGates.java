@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.block.RiftGateBlockEntity;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.WellRoute;
 import io.github.rowena151.endoverhaul.lattice.Satellite;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModRift;
@@ -54,8 +55,14 @@ public final class RiftGates {
             if (!(e.getProjectile() instanceof ThrownEnderpearl pearl) || !(e.getRayTraceResult() instanceof BlockHitResult hit)) return;
             if (!(pearl.level() instanceof ServerLevel level) || !(pearl.getOwner() instanceof ServerPlayer player)) return;
             if (!level.getBlockState(hit.getBlockPos()).is(ModRift.RIFT_GATE.get())) return;
+            boolean asleep = level.getBlockState(hit.getBlockPos()).getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.ASLEEP);
             if (travel(level, hit.getBlockPos(), player)) {
                 e.setCanceled(true);
+                pearl.discard();
+            } else if (asleep) { // it sleeps: the pearl comes back
+                e.setCanceled(true);
+                if (!player.hasInfiniteMaterials() && !player.getInventory().add(pearl.getItem().copyWithCount(1)))
+                    net.minecraft.world.level.block.Block.popResource(level, hit.getBlockPos().relative(hit.getDirection()), pearl.getItem().copyWithCount(1));
                 pearl.discard();
             }
         });
@@ -81,18 +88,20 @@ public final class RiftGates {
             // time it is touched.
             syncChains(level, pos, ref.pair());
         } else if (be.extra() != null) {
-            // A satellite's extra gate, lit from the start (RiftExtras).
+            // A satellite's extra gate, asleep until somebody wakes it from its far end (RiftExtras).
             RiftRegistry.edit(level.getServer(), n -> {
-                n.ensureExtra(ref.pair(), be.extra());
+                n.ensureExtra(ref.pair(), be.extra(), io.github.rowena151.endoverhaul.config.TravelConfig.onlyKnown());
+                if (!io.github.rowena151.endoverhaul.config.TravelConfig.onlyKnown()) n.wake(ref.pair()); // the rule was turned off since
                 n.notePlaced(ref.pair(), ref.side(), RiftRegistry.place(level, pos));
                 return null;
             });
+            syncChains(level, pos, ref.pair()); // woken while this half was unloaded
         }
         return Optional.of(ref);
     }
 
     /**
-     * Makes the half at {@code pos} show its pair's chained state; returns whether it changed. Only the side the chains
+     * Makes the half at {@code pos} show its pair's state, chained or asleep; returns whether it changed. Only the side the chains
      * hold shows them ({@link RiftNetwork.Pair#lockedFrom}: a chained lattice link's Eyrie half); both halves are bound
      * (mined, they drop nothing) while the pair is chained.
      */
@@ -102,17 +111,17 @@ public final class RiftGates {
         RiftNetwork.Pair p = RiftRegistry.network(level.getServer()).pair(pair).orElse(null);
         if (p == null) return false;
         boolean chained = shut(p, be.side()), bound = p.chained(), was = st.getValue(RiftGateBlock.CHAINED);
-        if (was == chained && st.getValue(RiftGateBlock.BOUND) == bound) return false;
-        level.setBlock(pos, st.setValue(RiftGateBlock.CHAINED, chained).setValue(RiftGateBlock.BOUND, bound), Block.UPDATE_ALL);
+        if (was == chained && st.getValue(RiftGateBlock.BOUND) == bound && st.getValue(RiftGateBlock.ASLEEP) == p.asleep()) return false;
+        level.setBlock(pos, st.setValue(RiftGateBlock.CHAINED, chained).setValue(RiftGateBlock.BOUND, bound).setValue(RiftGateBlock.ASLEEP, p.asleep()), Block.UPDATE_ALL);
         if (chained && !was) hangChains(level, pos);
-        else if (!chained) dropChains(level, pos);
+        else if (!chained && was) dropChains(level, pos);
         return true;
     }
 
     /** Whether the half at {@code pos} shows what its pair says (its chains and its binding); false if it is no gate or pair. */
     public static boolean showsChains(BlockState st, RiftNetwork.Pair p, int side) {
         return st.is(ModRift.RIFT_GATE.get()) && st.getValue(RiftGateBlock.CHAINED) == shut(p, side)
-                && st.getValue(RiftGateBlock.BOUND) == p.chained();
+                && st.getValue(RiftGateBlock.BOUND) == p.chained() && st.getValue(RiftGateBlock.ASLEEP) == p.asleep();
     }
 
     /**
@@ -222,6 +231,7 @@ public final class RiftGates {
         if (ref.isEmpty()) return;
         var r = RiftRegistry.edit(level.getServer(), n -> n.mine(ref.get().pair(), ref.get().side()));
         if (!r.ok()) return;
+        syncOther(level.getServer(), ref.get()); // taking a sleeping gate's far half wakes the pair
         String tuning = RiftRegistry.network(level.getServer()).pair(ref.get().pair()).map(RiftNetwork.Pair::tuning).orElse(RiftNetwork.END);
         ItemStack drop = looseStack(r.value(), tuning);
         if (!player.getInventory().add(drop)) Block.popResource(level, pos, drop);
@@ -229,6 +239,23 @@ public final class RiftGates {
             level.playSound(null, pos, ModSounds.RIFT_CRACK.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             say(player, "broke");
         }
+    }
+
+    /** Has the other half of {@code ref}'s pair show its state now, if it stands in a loaded chunk (else it does once its chunk loads). */
+    private static void syncOther(MinecraftServer server, Ref ref) {
+        RiftNetwork.Place at = RiftRegistry.network(server).pair(ref.pair()).map(p -> p.half(1 - ref.side()).placed()).orElse(null);
+        ServerLevel l = at == null ? null : level(server, at.dimension());
+        BlockPos p = at == null ? null : new BlockPos(at.x(), at.y(), at.z());
+        if (at == null) { // never touched: where world generation put it
+            RiftNetwork.Pair pair = RiftRegistry.network(server).pair(ref.pair()).orElse(null);
+            var x = pair == null || pair.extra() == null || pair.half(1 - ref.side()).moved() ? null : RiftExtraGates.fromRef(EndLattice.get(server), pair.extra());
+            l = server.getLevel(Level.END);
+            if (x == null || l == null || ref.side() == 0 && x.kind().setOnUse()) return;
+            int[] xz = x.half(1 - ref.side());
+            if (!l.isLoaded(new BlockPos(xz[0], 64, xz[1]))) return;
+            p = scanColumn(l, xz[0], xz[1], ref.pair());
+        }
+        if (l != null && p != null && l.isLoaded(p)) syncChains(l, p, ref.pair());
     }
 
     public static void removed(ServerLevel level, BlockPos pos) {
@@ -256,6 +283,7 @@ public final class RiftGates {
             say(player, "refused." + r.refusal().name().toLowerCase(java.util.Locale.ROOT));
             return;
         }
+        syncChains(level, pos, ref.get().pair());
         String tuning = n.pair(ref.get().pair()).map(RiftNetwork.Pair::tuning).orElse(RiftNetwork.END);
         ItemStack t = looseStack(r.value(), tuning);
         if (!player.getInventory().add(t)) Block.popResource(level, pos.above(), t);
@@ -281,6 +309,22 @@ public final class RiftGates {
         RiftNetwork.Pair pair = RiftRegistry.network(level.getServer()).pair(ref.get().pair()).orElse(null);
         if (pair != null && sealed(pair, ref.get().side())) {
             say(player, "sealed");
+            return;
+        }
+        if (pair != null && pair.asleep()) {
+            var x = ref.get().side() == 1 || pair.extra() == null ? null : RiftExtraGates.fromRef(EndLattice.get(level.getServer()), pair.extra());
+            int[] to = x == null || level.dimension() != Level.END ? null : RiftExtraGates.leadsTo(level, x, true);
+            String kind = leads(level.getServer(), ref.get());
+            if (to == null || kind == null) {
+                say(player, ref.get().side() == 1 ? "asleep.far" : "asleep");
+                return;
+            }
+            double dx = to[0] - pos.getX(), dz = to[1] - pos.getZ();
+            Component way = Component.translatable("message.endoverhaul.well_entry.dir." + WellRoute.COMPASS[WellRoute.compass(dx, dz)]);
+            String far = String.format(java.util.Locale.ROOT, "%,d", Math.round(Math.hypot(dx, dz) / 10) * 10);
+            Component name = dungeon(level.getServer(), ref.get());
+            if (name != null) say(player, "asleep.dungeon_named", far, way, name);
+            else say(player, "asleep." + kind, far, way);
             return;
         }
         Refusal r = RiftRegistry.network(level.getServer()).canTravel(ref.get().pair(), ref.get().side());
@@ -423,7 +467,7 @@ public final class RiftGates {
         MinecraftServer server = level.getServer();
         RiftNetwork n = RiftRegistry.network(server);
         RiftNetwork.Pair pair = n.pair(ref.get().pair()).orElse(null);
-        if (pair == null || pair.chained() || n.canTravel(ref.get().pair(), ref.get().side()) != Refusal.NONE
+        if (pair == null || pair.chained() || pair.asleep() || n.canTravel(ref.get().pair(), ref.get().side()) != Refusal.NONE
                 || io.github.rowena151.endoverhaul.deadlattice.DeadLattice.DIM.equals(pair.tuning())) return false;
         if (RiftExtraGates.farTargetUnset(server, pair, 1 - ref.get().side())) {
             mob.setPortalCooldown(EndOverhaulConfig.riftMobCooldown()); // a target gate's far half waits for a player
@@ -466,6 +510,12 @@ public final class RiftGates {
             say(player, "sealed");
             return false;
         }
+        // Asleep: nothing goes from the arrival room until somebody has been at its far end (docs/06).
+        if (pair.asleep() && ref.get().side() == RiftNetwork.SATELLITE_SIDE) {
+            describe(level, pos, player);
+            level.playSound(null, pos, ModSounds.VOID_FIZZLE.get(), SoundSource.BLOCKS, 0.6F, 0.8F);
+            return false;
+        }
         ServerLevel[] out = new ServerLevel[1];
         Optional<BlockPos> other = halfPos(server, pair, 1 - ref.get().side(), out);
         Refusal r = n.canTravel(ref.get().pair(), ref.get().side());
@@ -474,6 +524,13 @@ public final class RiftGates {
             return false;
         }
         ServerLevel dest = out[0];
+        boolean woke = RiftRegistry.edit(server, net -> net.wake(ref.get().pair()));
+        if (woke) {
+            syncChains(level, pos, ref.get().pair());
+            syncChains(dest, other.get(), ref.get().pair());
+            level.playSound(null, pos, ModSounds.RIFT_WAKE.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
+            dest.playSound(null, other.get(), ModSounds.RIFT_WAKE.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
+        }
         Vec3 arrive = standNear(dest, other.get());
         // No mob crosses a chained link, not even on a lead: a pet led out to a living Eyrie could not come back with
         // its player through the Eyrie's portal.

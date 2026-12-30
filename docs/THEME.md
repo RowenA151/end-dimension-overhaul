@@ -80,6 +80,10 @@ These aren't just boxes to kill creatures. Something at some point in time must 
 - **The End is 8x the Overworld** (1 Nether : 8 Overworld : 64 End). Crossing it on foot is slow on purpose.
 - It is a shortcut only through infrastructure (Rift Gates, the First's wells and the Lattice, First-sight)
   or the Potion of Spatial Anchoring's one-time trip. Never make plain traversal fast.
+- **Teleports go only where you have been** (Rowen, 2026-12-30: the End felt like "being spoonfed dungeons"). The first trip to a place
+  is made on foot, on the wing or in the saddle; after it, gates, wells and the First-sight glass save you the way. A dungeon's gate sleeps until somebody
+  wakes it from its far end. Two exceptions: the Sealed First Liquid, the one rare leap to a well you have never seen, and the Eyrie's own links.
+  Nothing new may carry a player to a place nobody has found. Large places stand about half as thick as before 2026-12-30: don't add to them lightly.
 - **A Lattice ride shows only the sky** (Rowen 2026-12-25): first person, no HUD but the one jump line, no inventory or other menus (Esc stays), and hands
   that place, use and drop nothing. Anything new drawn over the game must stay out of it.
 - **Travel is chosen, never taken over** (Rowen 2026-12-22). Using a landmark adds a place you can pick; it never redirects your

@@ -2,12 +2,15 @@ package io.github.rowena151.endoverhaul.first;
 
 import io.github.rowena151.endoverhaul.advancement.Moment;
 import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.TravelConfig;
 import io.github.rowena151.endoverhaul.config.WellEntryConfig;
 import io.github.rowena151.endoverhaul.lattice.WellRoute;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
-import io.github.rowena151.endoverhaul.sky.StarLock;
 import io.github.rowena151.endoverhaul.travel.LatticeTravel;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,9 +37,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * Into the well (Rowen, 2026-12-20: "it was supposed to be walking into the first liquid"). The well is the First's
  * portal (docs/07): a player who stands in a well's First Liquid sinks into it for {@code firstWells.entrySinkTicks}
  * (sculk souls, the well's sound, held slow) and is then carried through the Lattice the way a Sealed First Liquid
- * carries them ({@link SealedFirstLiquidItem#target}, from the Heart: their locked star, else the well road they face
- * when the sinking begins, {@link Wells#road}: a far well that way, never straight back to the one they came from;
- * the action bar names the way and the distance, and the rising souls lean toward it),
+ * carries them, to the well they have stood at that lies nearest to where they face when the sinking begins
+ * ({@link #target}; the action bar names the way and the distance, and the rising souls lean toward it). To somebody who knows no other
+ * well it leads nowhere. Whoever else stands in the well as somebody sinks goes with them and so gets to know that well,
  * landing on the rim beside it. Crouching or stepping out cancels the sinking, so it is never an accident. A dry well
  * takes no one (a hint says it must refill); entering leaves the well dry ({@code entryEmpties}: it cannot sustain them
  * twice in a day), and no well takes the same player again for {@code entryCooldownTicks}. Players only, End only.
@@ -149,11 +152,12 @@ public final class WellSink {
         if (!heart.full()) return hold(p, h, Kind.DRY, hinted, "dry");
         if (resting(p)) return hold(p, h, Kind.COOLING, hinted, "cooling");
         if (p.isShiftKeyDown()) return hold(p, h, Kind.HELD, hinted, "held");
-        if (was != null && (was.hinted() == Kind.NOWHERE || was.hinted() == Kind.NO_LATTICE)) return Result.of(was.hinted()); // until they step out
+        int[] mate = mate(p, h, now);
+        if (mate == null && was != null && (was.hinted() == Kind.NOWHERE || was.hinted() == Kind.NO_LATTICE)) return Result.of(was.hinted()); // until they step out
         int[] target = was != null && was.ticks() > 0 ? was.target() : null;
         if (target == null) {
             // Picked from the facing at the first tick of the sinking and held; stepping out and turning picks again.
-            Optional<int[]> to = SealedFirstLiquidItem.target(level, p, h.getX() + 0.5, h.getZ() + 0.5, p.getYRot(), true);
+            Optional<int[]> to = Optional.ofNullable(mate).or(() -> target(level, p, h));
             if (to.isEmpty()) return hold(p, h, Kind.NOWHERE, hinted, "nowhere");
             target = to.get();
         }
@@ -182,12 +186,38 @@ public final class WellSink {
         return enter(p, heart, target);
     }
 
-    /** The sinking is done: into the Lattice toward {@code to}, the liquid going with them. */
+    /**
+     * Where the well with its Heart at {@code h} leads {@code p}: of the wells they have stood at, the one nearest to where they face
+     * ({@link Wells#known}); with {@code travel.onlyKnown} off, the well road they face ({@link Wells#road}).
+     */
+    public static Optional<int[]> target(ServerLevel level, ServerPlayer p, BlockPos h) {
+        double x = h.getX() + 0.5, z = h.getZ() + 0.5, ignore = EndOverhaulConfig.sealedDrinkIgnoreWithin();
+        if (TravelConfig.onlyKnown()) return Wells.known(p, x, z, p.getYRot()).map(s -> new int[] {s.x(), s.z()});
+        Optional<int[]> to = WellEntryConfig.road() ? Wells.road(level, x, z, p.getYRot(), lastFrom(p), ignore).map(s -> new int[] {s.x(), s.z()}) : Optional.empty();
+        return to.isPresent() ? to : Wells.locateFar(level, x, z, ignore).map(s -> new int[] {s.x(), s.z()});
+    }
+
+    /** Where somebody else sinking in the same well now is bound, or null: whoever steps in beside them goes along. */
+    private static int[] mate(ServerPlayer p, BlockPos h, long now) {
+        for (Map.Entry<UUID, Sink> e : SINKING.entrySet())
+            if (!e.getKey().equals(p.getUUID()) && sinking(e.getValue(), h, now)) return e.getValue().target();
+        return null;
+    }
+
+    private static boolean sinking(Sink s, BlockPos h, long now) {
+        return s.ticks() > 0 && s.target() != null && s.heart().equals(h) && s.seen() >= now - 1;
+    }
+
+    /** The sinking is done: into the Lattice toward {@code to}, everybody else sinking there and the liquid going with them. */
     private static Result enter(ServerPlayer p, WellHeartBlockEntity heart, int[] to) {
         ServerLevel level = p.serverLevel();
         BlockPos h = heart.getBlockPos();
         if (!heart.full()) return hold(p, h, Kind.DRY, Kind.NONE, "dry"); // drained under them by someone else
-        boolean locked = StarLock.of(p).isPresent();
+        long now = level.getGameTime();
+        List<ServerPlayer> along = new ArrayList<>();
+        SINKING.forEach((id, s) -> {
+            if (!id.equals(p.getUUID()) && sinking(s, h, now) && level.getPlayerByUUID(id) instanceof ServerPlayer other) along.add(other);
+        });
         double cx = p.getX(), cy = p.getY(), cz = p.getZ();
         if (!LatticeTravel.enterGuided(p, to[0], to[1])) {
             SINKING.put(p.getUUID(), new Sink(0, h, null, Kind.NO_LATTICE, level.getGameTime()));
@@ -195,13 +225,21 @@ public final class WellSink {
         }
         level.sendParticles(ParticleTypes.SCULK_SOUL, cx, cy + 0.6, cz, 14, 0.4, 0.5, 0.4, 0.03);
         level.playSound(null, cx, cy, cz, ModSounds.WELL_SWALLOW.get(), SoundSource.PLAYERS, 1.0F, 0.7F);
-        io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.debug("{} sank into the well at {}, bound for {} {}{}", p.getGameProfile().getName(), h, to[0], to[1], locked ? " (a locked star)" : "");
-        if (locked) StarLock.clear(p);
+        io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.debug("{} sank into the well at {}, bound for {} {}", p.getGameProfile().getName(), h, to[0], to[1]);
         markFrom(p, h.getX(), h.getZ());
         if (WellEntryConfig.empties()) heart.carry(level, WellEntryConfig.countsAsDrain());
+        entered(p);
+        for (ServerPlayer other : along)
+            if (LatticeTravel.enterGuided(other, to[0], to[1])) {
+                markFrom(other, h.getX(), h.getZ());
+                entered(other);
+            }
+        return new Result(Kind.ENTERED, Optional.of(to));
+    }
+
+    private static void entered(ServerPlayer p) {
         rest(p);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(p, Moment.WELL_ENTERED);
-        return new Result(Kind.ENTERED, Optional.of(to));
     }
 
     /**

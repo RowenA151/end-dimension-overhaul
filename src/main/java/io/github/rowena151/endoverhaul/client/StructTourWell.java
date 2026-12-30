@@ -68,7 +68,8 @@ final class StructTourWell {
                 var p = server.getPlayerList().getPlayers().get(0);
                 if (c == null || end == null) return;
                 p.getPersistentData().remove(io.github.rowena151.endoverhaul.first.WellSink.REST);
-                io.github.rowena151.endoverhaul.sky.StarLock.clear(p); // to the next well
+                for (var w : io.github.rowena151.endoverhaul.worldgen.FirstSites.wells(io.github.rowena151.endoverhaul.lattice.EndLattice.get(server)).near(c.getX(), c.getZ(), 3000)) // as one who has been to them
+                    if (io.github.rowena151.endoverhaul.first.Wells.stands(end, w)) io.github.rowena151.endoverhaul.first.KnownWells.learn(p, w.x(), w.z());
                 p.teleportTo(end, c.getX() + 1.5, c.getY() + 0.25, c.getZ() + 0.5, 90, 20);
             });
         });

@@ -21,6 +21,7 @@ public class RiftGateRenderer implements BlockEntityRenderer<RiftGateBlockEntity
 
     @Override
     public void render(RiftGateBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (be.getBlockState().getValue(io.github.rowena151.endoverhaul.block.RiftGateBlock.ASLEEP)) return; // no way through: its window stays dark
         StarField stars = StarField.on(buffers, pose.last());
         Level level = be.getLevel();
         BlockPos pos = be.getBlockPos();

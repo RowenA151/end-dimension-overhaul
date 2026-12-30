@@ -209,7 +209,8 @@ public final class FirstSight {
                 xz = other == 0 ? RiftLattice.satelliteHalf(s, e) : RiftLattice.eyrieHalf(l.cluster(s.cell()), s, e);
             } else if (extraRef != null) {
                 RiftExtras.Extra x = RiftExtraGates.fromRef(l, extraRef);
-                if (x != null) xz = x.half(other);
+                ServerLevel end = server.getLevel(Level.END);
+                if (x != null) xz = other == 0 || end == null ? x.half(other) : RiftExtraGates.leadsTo(end, x, true);
             }
         } catch (RuntimeException ex) {
             return null; // a ref from another lattice setting

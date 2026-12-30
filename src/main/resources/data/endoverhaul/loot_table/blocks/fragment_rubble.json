@@ -79,11 +79,6 @@
           "type": "minecraft:item",
           "name": "minecraft:dragon_breath",
           "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "endoverhaul:sealed_first_liquid",
-          "weight": 1
         }
       ],
       "conditions": [

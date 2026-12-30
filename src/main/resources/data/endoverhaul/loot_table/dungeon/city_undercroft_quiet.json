@@ -21,11 +21,6 @@
         },
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:sealed_first_liquid",
-          "weight": 3
-        },
-        {
-          "type": "minecraft:item",
           "name": "minecraft:spire_armor_trim_smithing_template",
           "weight": 2
         }

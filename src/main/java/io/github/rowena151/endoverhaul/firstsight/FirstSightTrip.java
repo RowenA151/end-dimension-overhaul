@@ -69,8 +69,8 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
  * domain: at its storm wall). Before launch, lowering the glass, moving, being hurt or losing the light cancels and
  * refunds; too little XP spends nothing. No charge within {@code tripCombatTicks} of being hurt; {@code tripCooldownTicks}
  * per player. A ridden mount and up to {@code tripLeashMax} leashed creatures come along (stashed on the player while the
- * trip lasts), and up to {@code tripCompanionMax} friends crouching close by join, each paying their share. Well
- * walk-ins, the Sealed First Liquid and Dimensional Phase with a lock are unchanged and free.
+ * trip lasts), and up to {@code tripCompanionMax} friends crouching close by join, each paying their share. The glass
+ * names every light, but carries only to places the player has been ({@link #been}); friends need not have been there.
  */
 public final class FirstSightTrip {
     private FirstSightTrip() {}
@@ -294,6 +294,19 @@ public final class FirstSightTrip {
         return true;
     }
 
+    /** Whether {@code p} has been to {@code t}, so the glass will carry them there (docs/06). With visits off nobody could have been: all count then. */
+    public static boolean been(ServerPlayer p, Target t) {
+        if (!io.github.rowena151.endoverhaul.config.TravelConfig.onlyKnown() || t.kind() != Kind.WELL && EndOverhaulConfig.skyVisitRadius() <= 0) return true;
+        SkyLore lore = SkyLore.get(p.server);
+        if (lore.hasVisited(p.getUUID(), t.id())) return true;
+        if (t.kind() != Kind.GATE && t.kind() != Kind.EYRIE) return false;
+        // A star of the Overworld's sky holds every gate this near and goes by the name of one of them: having been to any of them will do.
+        double r = Math.max(0, EndOverhaulConfig.skyStarMergeBlocks());
+        for (SkyGraph.Node n : SkySync.shown())
+            if (Math.hypot(n.x() - t.x(), n.z() - t.z()) <= r && lore.hasVisited(p.getUUID(), n.id())) return true;
+        return false;
+    }
+
     /** Works out where a lock on {@code t} lands and how far off a well that is; remembered for {@code p}. */
     public static Lock lock(ServerPlayer p, Target t) {
         double[] from = endPos(p);
@@ -380,7 +393,7 @@ public final class FirstSightTrip {
     private static void announce(ServerPlayer p, Lock l) {
         Quote q = quote(p, l);
         String dist = String.format(java.util.Locale.ROOT, "%,d", Math.round(q.distance()));
-        Component price = q.cost() <= 0 ? Component.translatable("trip.endoverhaul.free")
+        Component price = !been(p, l.target()) ? Component.translatable("trip.endoverhaul.not_been").withStyle(ChatFormatting.GRAY) : q.cost() <= 0 ? Component.translatable("trip.endoverhaul.free")
                 : p.experienceLevel < q.cost() ? Component.translatable("trip.endoverhaul.poor", q.cost(), p.experienceLevel).withStyle(ChatFormatting.GRAY)
                 : Component.translatable("trip.endoverhaul.levels", q.cost());
         p.displayClientMessage(Component.translatable("trip.endoverhaul.lock", StarLock.name(p, l.target().id()), kindName(l), dist, price)
@@ -415,7 +428,7 @@ public final class FirstSightTrip {
     }
 
     /** Why a charge did not start, or STARTED. */
-    public enum Start { STARTED, CHARGING, CANCELLED, OFF, NO_LOCK, NO_GLASS, COOLING, SHAKEN, POOR }
+    public enum Start { STARTED, CHARGING, CANCELLED, OFF, NO_LOCK, NO_GLASS, UNKNOWN, COOLING, SHAKEN, POOR }
 
     /**
      * The client says {@code p} still holds the glass on locked light {@code id}: starts the charge (if it may) or keeps
@@ -446,6 +459,10 @@ public final class FirstSightTrip {
         if (lock.isEmpty() || lock.get().target().id() != id) return Start.NO_LOCK;
         if (!SkyLore.canScan(p, hotkey)) return Start.NO_GLASS;
         Lock l = lock.get();
+        if (!been(p, l.target())) {
+            say(p, Component.translatable("trip.endoverhaul.unknown", StarLock.name(p, id)).withStyle(ChatFormatting.GRAY), true);
+            return Start.UNKNOWN;
+        }
         int cool = cooling(p);
         if (cool > 0) {
             say(p, Component.translatable("trip.endoverhaul.cooling", (cool + 19) / 20).withStyle(ChatFormatting.GRAY), false);

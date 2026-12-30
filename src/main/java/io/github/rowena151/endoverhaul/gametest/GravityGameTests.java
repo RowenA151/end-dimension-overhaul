@@ -188,6 +188,7 @@ public final class GravityGameTests {
         h.runAfterDelay(26, () -> {
             run(h, p, 1);
             h.assertTrue(p.getEffect(MobEffects.SLOW_FALLING).getDuration() == 8, "it started over with no crystal near");
+            h.getLevel().getServer().getPlayerList().remove(p); // or it stands by the orbs of a later test
             h.succeed();
         });
     }

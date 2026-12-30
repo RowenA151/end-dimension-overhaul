@@ -95,11 +95,19 @@ public final class RiftExtraGameTests {
             h.assertTrue(x.ref().equals(p.extra()) && !p.chained() && p.lattice() == null, "the pair did not join as an extra gate");
             // In the test's Overworld it must be tuned there (in the End it works as it stands).
             RiftRegistry.edit(level.getServer(), n -> n.tune(pair, Level.OVERWORLD.location().toString()));
-            h.assertTrue(RiftRegistry.network(level.getServer()).canTravel(pair, 0) == RiftNetwork.Refusal.NONE, "the link does not carry");
+            h.assertTrue(RiftRegistry.network(level.getServer()).canTravel(pair, 1) == RiftNetwork.Refusal.NONE, "the link does not carry");
             @SuppressWarnings("removal")
             ServerPlayer pl = h.makeMockServerPlayerInLevel();
             pl.setGameMode(GameType.SURVIVAL);
             pl.teleportTo(level, a.getX() + 0.5, a.getY() + 1, a.getZ() + 0.5, 0, 0);
+            // Asleep until somebody has got to its far end: the waystone carries no one, and its half can't be carried off.
+            h.assertTrue(p.asleep() && level.getBlockState(a).getValue(RiftGateBlock.ASLEEP) && level.getBlockState(b).getValue(RiftGateBlock.ASLEEP), "a new extra gate is not asleep");
+            h.assertFalse(RiftGates.travel(level, a, pl), "a sleeping gate carried a player to a place nobody has been");
+            h.assertTrue(RiftRegistry.network(level.getServer()).mine(pair, 0).refusal() == RiftNetwork.Refusal.ASLEEP, "a sleeping gate's near half was carried off");
+            pl.teleportTo(level, b.getX() + 0.5, b.getY() + 1, b.getZ() + 0.5, 0, 0);
+            h.assertTrue(RiftGates.travel(level, b, pl), "the far end did not wake the gate");
+            h.assertTrue(pl.position().distanceTo(Vec3.atCenterOf(a)) < 4, "waking the gate did not carry the player back: " + pl.position());
+            h.assertTrue(!p.asleep() && !level.getBlockState(a).getValue(RiftGateBlock.ASLEEP) && !level.getBlockState(b).getValue(RiftGateBlock.ASLEEP), "the woken gate still sleeps");
             h.assertTrue(RiftGates.travel(level, a, pl), "the waystone did not carry the player");
             h.assertTrue(pl.position().distanceTo(Vec3.atCenterOf(b)) < 4, "the player did not land at the crypt's gate: " + pl.position());
             level.getServer().getPlayerList().remove(pl);

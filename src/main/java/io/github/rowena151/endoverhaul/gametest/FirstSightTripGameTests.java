@@ -59,7 +59,23 @@ public final class FirstSightTripGameTests {
     /** A well target {@code d} blocks east of {@code p}, locked. */
     private static FirstSightTrip.Lock lockWell(ServerPlayer p, double d) {
         FirstSightTrip.Target t = new FirstSightTrip.Target(0x7121_0000L + nextId++, FirstSightTrip.Kind.WELL, p.getX() + d, p.getZ(), -1);
+        io.github.rowena151.endoverhaul.sky.SkyLore.get(p.server).visit(p.getUUID(), t.id());
         return FirstSightTrip.lockEnd(p, t);
+    }
+
+    /** The glass names a place its holder has never been to and says so, but starts no trip there; once they have been, it does. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theGlassCarriesOnlyWhereYouHaveBeen(GameTestHelper h) {
+        ServerPlayer p = traveller(h, 3_200.5, 3_000.5, 50);
+        FirstSightTrip.Target t = new FirstSightTrip.Target(0x7121_0000L + nextId++, FirstSightTrip.Kind.WELL, p.getX() + 900, p.getZ(), -1);
+        FirstSightTrip.lockEnd(p, t);
+        h.assertTrue(FirstSightTrip.locked(p).isPresent(), "a place they have never been to is not named");
+        h.assertTrue(FirstSightTrip.hold(p, t.id(), false) == FirstSightTrip.Start.UNKNOWN && !FirstSightTrip.charging(p) && p.experienceLevel == 50,
+                "the glass charges toward a place they have never been to");
+        io.github.rowena151.endoverhaul.sky.SkyLore.get(p.server).visit(p.getUUID(), t.id());
+        h.assertTrue(FirstSightTrip.hold(p, t.id(), false) == FirstSightTrip.Start.STARTED, "the glass does not charge toward a place they have been to");
+        gone(h, p);
+        h.succeed();
     }
 
     private static void gone(GameTestHelper h, ServerPlayer... ps) {

@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.travel;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.LatticeSkyConfig;
 import io.github.rowena151.endoverhaul.config.SkyConfig;
+import io.github.rowena151.endoverhaul.config.TravelConfig;
 import io.github.rowena151.endoverhaul.domain.Domains;
 import io.github.rowena151.endoverhaul.firstsight.FirstSightTrip;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
@@ -56,7 +57,7 @@ public final class LatticeRoad {
     /** Where a trip turns aside to: End (x, z), a Fixed Star's landing or a well. */
     public record Aside(int x, int z, boolean star) {}
 
-    /** Whether a traveller may come out at a Fixed Star: the sky is shut to them, they may, or it lies past what a First-sight trip paid for. */
+    /** Whether a traveller may come out at a Fixed Star: they have never touched it, they may, or it lies past what a First-sight trip paid for. */
     public static final int SHUT = 0, OPEN = 1, TOO_FAR = 2;
 
     private record Stars(int tx, int tz, int known, List<int[]> at) {}
@@ -82,7 +83,7 @@ public final class LatticeRoad {
         return p.server.getLevel(Level.END);
     }
 
-    /** The standing wells {@code p} passes at virtual (x, z) (End x, z pairs, nearest first), refreshed every wellRefreshTicks. */
+    /** The standing wells {@code p} has been to (docs/07) and passes at virtual (x, z) (End x, z pairs, nearest first), refreshed every wellRefreshTicks. */
     static int[] passing(ServerPlayer p, LatticeTrip trip, double x, double z) {
         Passing was = PASSING.get(p.getUUID());
         long now = p.serverLevel().getGameTime();
@@ -92,15 +93,17 @@ public final class LatticeRoad {
         return wells;
     }
 
-    private static int[] look(ServerPlayer p, LatticeTrip trip, double x, double z) {
+    /** The wells {@link #passing} finds, looked for now. */
+    public static int[] look(ServerPlayer p, LatticeTrip trip, double x, double z) {
         ServerLevel end = end(p);
         double range = LatticeSkyConfig.wellRange();
         int max = LatticeSkyConfig.maxWells();
         if (end == null || range <= 0 || max <= 0) return new int[0];
         ClusterLattice l = EndLattice.get(p.server);
         List<int[]> sites = new ArrayList<>();
+        var known = TravelConfig.onlyKnown() ? io.github.rowena151.endoverhaul.first.KnownWells.of(p) : null;
         for (FirstWellSites.Site s : FirstSites.wells(l).near(x, z, range))
-            if (FirstSites.standing(l, s.ri(), s.rj()).isPresent()) sites.add(new int[] {s.x(), s.z()});
+            if ((known == null || known.knows(s.x(), s.z())) && FirstSites.standing(l, s.ri(), s.rj()).isPresent()) sites.add(new int[] {s.x(), s.z()});
         List<int[]> out = LatticeGlimpse.passing(sites, x, z, range, Math.min(max, LatticeView.MAX_WELLS), LatticeSkyConfig.divertClear(),
                 List.of(new int[] {trip.entryX(), trip.entryZ()}, new int[] {trip.targetX(), trip.targetZ()}));
         int[] flat = new int[out.size() * 2];
@@ -115,7 +118,7 @@ public final class LatticeRoad {
      * The Fixed Stars of {@code p}'s sky, three ints each (End x, z, then {@link #SHUT}, {@link #OPEN} or {@link #TOO_FAR}): the nearest to the way
      * being flown, and every one they have touched however far. The same ones the whole way: picked once per leg. Left out:
      * the one the trip is bound for, and any past the End's border. A First-sight trip is priced by its way, so it turns
-     * only to a star nearer than where it is bound, as to a well. A star can be come out at once touched, or once the sky is open to them.
+     * only to a star nearer than where it is bound, as to a well. A star can be come out at once touched.
      */
     public static int[] stars(ServerPlayer p, LatticeTrip trip) {
         KnownStars known = KnownStars.of(p);
@@ -124,7 +127,7 @@ public final class LatticeRoad {
             was = new Stars(trip.targetX(), trip.targetZ(), known.stars().size(), lookStars(p, trip, known));
             STARS.put(p.getUUID(), was);
         }
-        boolean open = SkyRuntime.skyOpen(p), priced = FirstSightTrip.onTrip(p);
+        boolean open = !TravelConfig.onlyKnown() && SkyRuntime.skyOpen(p), priced = FirstSightTrip.onTrip(p);
         double left = Math.hypot(trip.targetX() + 0.5 - trip.x(), trip.targetZ() + 0.5 - trip.z());
         int[] flat = new int[was.at().size() * 3];
         for (int i = 0; i < was.at().size(); i++) {

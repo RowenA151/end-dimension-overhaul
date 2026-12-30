@@ -17,11 +17,6 @@
         {
           "type": "minecraft:item",
           "name": "endoverhaul:void_anchor"
-        },
-        {
-          "type": "minecraft:item",
-          "name": "endoverhaul:sealed_first_liquid",
-          "weight": 2
         }
       ]
     },

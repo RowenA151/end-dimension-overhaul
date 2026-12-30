@@ -8,8 +8,10 @@ import io.github.rowena151.endoverhaul.lattice.WellRoute;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructureSets;
 
 /**
@@ -27,8 +29,12 @@ public final class Wells {
 
     /** The nearest standing well to (x, z) within {@code firstWells.wayfinderRange}, at least {@code ignoreWithin} away. */
     public static Optional<FirstWellSites.Site> nearest(ServerLevel level, double x, double z, double ignoreWithin) {
+        return nearest(level, x, z, ignoreWithin, s -> true);
+    }
+
+    private static Optional<FirstWellSites.Site> nearest(ServerLevel level, double x, double z, double ignoreWithin, Predicate<FirstWellSites.Site> want) {
         for (FirstWellSites.Site s : EndLattice.wells(level.getSeed()).near(x, z, EndOverhaulConfig.wellWayfinderRange()))
-            if (s.distance(x, z) >= ignoreWithin && stands(level, s)) return Optional.of(s);
+            if (s.distance(x, z) >= ignoreWithin && want.test(s) && stands(level, s)) return Optional.of(s);
         return Optional.empty();
     }
 
@@ -49,7 +55,12 @@ public final class Wells {
      * generated, so it is safe on the server thread once per use.
      */
     public static Optional<FirstWellSites.Site> locateFar(ServerLevel level, double x, double z, double ignoreWithin) {
-        Optional<FirstWellSites.Site> near = nearest(level, x, z, ignoreWithin);
+        return locateFar(level, x, z, ignoreWithin, s -> true);
+    }
+
+    /** As {@link #locateFar(ServerLevel, double, double, double)}, among the wells {@code want} lets through. */
+    public static Optional<FirstWellSites.Site> locateFar(ServerLevel level, double x, double z, double ignoreWithin, Predicate<FirstWellSites.Site> want) {
+        Optional<FirstWellSites.Site> near = nearest(level, x, z, ignoreWithin, want);
         if (near.isPresent()) return near;
         double max = EndOverhaulConfig.wellLocateFar(), r = Math.max(64, EndOverhaulConfig.wellWayfinderRange());
         FirstWellSites wells = EndLattice.wells(level.getSeed());
@@ -59,7 +70,7 @@ public final class Wells {
             r = Math.min(max, r * 1.5);
             for (FirstWellSites.Site s : wells.near(x, z, r)) {
                 if (s.distance(x, z) < ignoreWithin || fallen.contains(s)) continue;
-                if (stands(level, s)) return Optional.of(s);
+                if (want.test(s) && stands(level, s)) return Optional.of(s);
                 fallen.add(s);
             }
         }
@@ -77,13 +88,30 @@ public final class Wells {
      * least {@code ignoreWithin} there) the nearest standing well within {@code firstWells.wayfinderRange}. Seeded sites only.
      */
     public static Optional<WellRoute.Point> road(ServerLevel level, double x, double z, double yaw, WellRoute.Point lastFrom, double ignoreWithin) {
+        return road(level, x, z, yaw, lastFrom, ignoreWithin, s -> true);
+    }
+
+    /** As {@link #road(ServerLevel, double, double, double, WellRoute.Point, double)}, among the wells {@code want} lets through. */
+    public static Optional<WellRoute.Point> road(ServerLevel level, double x, double z, double yaw, WellRoute.Point lastFrom, double ignoreWithin,
+            Predicate<FirstWellSites.Site> want) {
         List<WellRoute.Point> standing = new ArrayList<>();
         for (FirstWellSites.Site s : EndLattice.wells(level.getSeed()).near(x, z, WellEntryConfig.roadMaxHop()))
-            if (s.distance(x, z) >= ignoreWithin && stands(level, s)) standing.add(new WellRoute.Point(s.x(), s.z()));
+            if (s.distance(x, z) >= ignoreWithin && want.test(s) && stands(level, s)) standing.add(new WellRoute.Point(s.x(), s.z()));
         var cfg = new WellRoute.Settings(WellEntryConfig.roadMinHop(), WellEntryConfig.roadMaxHop(), WellEntryConfig.roadConeDegrees(),
                 WellEntryConfig.roadSkipLast(), ignoreWithin);
         Optional<WellRoute.Point> to = WellRoute.pick(standing, x, z, yaw, lastFrom, cfg);
         if (to.isPresent()) return to;
-        return nearest(level, x, z, Math.max(ignoreWithin, WellEntryConfig.roadMaxHop())).map(s -> new WellRoute.Point(s.x(), s.z()));
+        return nearest(level, x, z, Math.max(ignoreWithin, WellEntryConfig.roadMaxHop()), want).map(s -> new WellRoute.Point(s.x(), s.z()));
+    }
+
+    /**
+     * The well {@code p} has stood at that lies nearest to where they face from End (x, z), however far, at least
+     * {@code firstWells.roadMinHop} away if they know one so far (docs/07). Empty if they know no other well.
+     */
+    public static Optional<WellRoute.Point> known(ServerPlayer p, double x, double z, double yaw) {
+        List<WellRoute.Point> mine = new ArrayList<>();
+        for (int[] w : KnownWells.of(p).places()) mine.add(new WellRoute.Point(w[0], w[1]));
+        return WellRoute.pick(mine, x, z, yaw, null, new WellRoute.Settings(WellEntryConfig.roadMinHop(), Double.MAX_VALUE, 180, false,
+                EndOverhaulConfig.sealedDrinkIgnoreWithin()));
     }
 }

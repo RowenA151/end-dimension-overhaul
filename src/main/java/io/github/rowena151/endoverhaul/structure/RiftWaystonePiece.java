@@ -123,7 +123,7 @@ public class RiftWaystonePiece extends BuildPiece {
     static void gate(BuildPiece piece, int x, int y, int z, UUID pair, int side, String ref) {
         if (!piece.inClip(x, y, z)) return;
         BlockPos p = piece.at(x, y, z);
-        piece.level().setBlock(p, ModRift.RIFT_GATE.get().defaultBlockState().setValue(RiftGateBlock.CHAINED, false), 2);
+        piece.level().setBlock(p, io.github.rowena151.endoverhaul.rift.RiftExtraGates.asleep(), 2);
         if (piece.level().getBlockEntity(p) instanceof RiftGateBlockEntity be) {
             be.set(pair, side, null);
             be.setExtra(ref);
