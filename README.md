@@ -6,6 +6,10 @@ A planned Minecraft Java Edition mod that rebuilds the End as a dimension to liv
 >
 > **The full plan:** [docs/FULL-PLAN.md](docs/FULL-PLAN.md) is the complete design, unabridged, in one file (design doc v2 of 2026-10-01 plus the final decisions of 2026-12-14). The files below carry the same complete text split by feature area, not summaries. The [Bestiary](bestiary/README.md) and the [September review](history/design-review-2026-09-27-full.md) are in full too.
 
+## Download
+
+Get the newest zip from the [Releases page](https://github.com/RowenA151/end-dimension-overhaul/releases/latest).
+
 ## Building and testing
 
 - `./gradlew build` builds `build/libs/endoverhaul-<version>.jar` and runs the unit tests.
