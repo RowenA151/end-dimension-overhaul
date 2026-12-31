@@ -124,7 +124,11 @@ jobs:
           # GitHub can refuse this token a tag on a commit whose workflows differ from main's. The tag then sits on main
           # as it is now, and the text still names the right commit.
           target=$COMMIT
-          if ! gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$COMMIT" --silent; then
+          there=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha 2>/dev/null) || there=
+          if [ -n "$there" ]; then
+            echo "$TAG is already there, on $there"
+            [ "$there" = "$COMMIT" ] || { echo "::error::$TAG is on another commit than $COMMIT: delete the tag first"; exit 1; }
+          elif ! gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$COMMIT" --silent; then
             echo "::warning::$TAG could not be put on $COMMIT, so it is on $GITHUB_SHA"
             target=$GITHUB_SHA
           fi

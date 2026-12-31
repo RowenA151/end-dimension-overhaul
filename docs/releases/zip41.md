@@ -26,7 +26,7 @@ commit: 7ff5ba44779fba809cb6fc06bcee9621f67aec1f
 
 **Fewer large places, and they pay less often**
 
-- About half as many End Cities, dungeons, Ender Relays and Drowned Reliquaries, and a quarter as many sky ruins. Four in ten of their towers and ships have a full vault.
+- About half as many End Cities, dungeons, Ender Relays and Drowned Reliquaries, and a quarter as many sky ruins. Four in ten of the sky ruins' towers and ships have a full vault.
 - Trials and vaults pay again after 4 hours of game time, not 30 minutes.
 
 **Fixed**
