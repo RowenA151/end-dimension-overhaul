@@ -1,0 +1,131 @@
+name: Release
+
+# Puts every zip that has a text in docs/releases/ and no release yet on the Releases page (docs/releases/README.md):
+# builds the mod from the commit that text names, and packs it with the GeckoLib it was built with. Runs only by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish (without it the zips are only built, to try this out)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: release
+
+permissions:
+  contents: read
+
+jobs:
+  which:
+    name: find new zips
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      zips: ${{ steps.find.outputs.zips }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: docs/releases
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[].tag_name' > there.txt
+          latest=$(ls docs/releases | sed -nE 's/^zip([0-9]+)\.md$/\1/p' | sort -n | tail -1)
+          zips='[]'
+          for n in $(ls docs/releases | sed -nE 's/^zip([0-9]+)\.md$/\1/p' | sort -n); do
+            if grep -qE -- "-zip$n\$" there.txt; then continue; fi
+            commit=$(sed -nE '1s/^commit: ([0-9a-f]{40})$/\1/p' "docs/releases/zip$n.md")
+            [ -n "$commit" ] || { echo "::error::docs/releases/zip$n.md has no 'commit: <full hash>' on its first line"; exit 1; }
+            zips=$(jq -c --argjson n "$n" --arg c "$commit" --argjson l "$latest" '. + [{number: $n, commit: $c, latest: ($n == $l)}]' <<< "$zips")
+          done
+          echo "$zips"
+          echo "zips=$zips" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: zip ${{ matrix.zip.number }}
+    needs: which
+    if: needs.which.outputs.zips != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        zip: ${{ fromJSON(needs.which.outputs.zips) }}
+    env:
+      NUMBER: ${{ matrix.zip.number }}
+      COMMIT: ${{ matrix.zip.commit }}
+      LATEST: ${{ matrix.zip.latest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: docs/releases
+          path: texts
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.zip.commit }}
+          sparse-checkout: |
+            src
+            gradle
+            packs
+          filter: blob:none
+          path: mod
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      # The tests ran before the commit came to main.
+      - name: Build
+        working-directory: mod
+        run: timeout 20m ./gradlew assemble -Dorg.gradle.internal.repository.max.retries=8 -Dorg.gradle.internal.repository.initial.backoff=2000
+      - name: Pack
+        run: |
+          prop() { sed -nE "s/^$1=(.*)$/\1/p" mod/gradle.properties; }
+          version=$(prop mod_version)
+          gecko="geckolib-neoforge-$(prop minecraft_version)-$(prop geckolib_version).jar"
+          name="end-overhaul-$version-main-${COMMIT:0:7}"
+          mkdir -p "$name/mods"
+          cp "mod/build/libs/endoverhaul-$version.jar" "$name/mods/"
+          cp "$(find ~/.gradle/caches/modules-2 -name "$gecko" | head -1)" "$name/mods/"
+          tail -n +3 "texts/docs/releases/zip$NUMBER.md" > notes.md
+          { echo "End Dimension Overhaul $version, zip $NUMBER (commit ${COMMIT:0:7})"; echo; sed 's/^\*\*Download the zip under Assets below\.\*\* //' notes.md; } > "$name/README.txt"
+          printf '\nBuilt from commit %s.\n' "$COMMIT" >> notes.md
+          zip -qr "$name.zip" "$name"
+          unzip -l "$name.zip"
+          echo "ZIP=$name.zip" >> "$GITHUB_ENV"
+          echo "TAG=v$version-zip$NUMBER" >> "$GITHUB_ENV"
+          echo "TITLE=End Dimension Overhaul $version, zip $NUMBER" >> "$GITHUB_ENV"
+      - name: Keep the trial zip for a day
+        if: ${{ !inputs.publish }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.TAG }}
+          path: |
+            ${{ env.ZIP }}
+            notes.md
+          retention-days: 1
+          compression-level: 0
+      # gh uploads the file to a draft first, so nobody sees a release without its zip.
+      - name: Publish
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # GitHub can refuse this token a tag on a commit whose workflows differ from main's. The tag then sits on main
+          # as it is now, and the text still names the right commit.
+          target=$COMMIT
+          if ! gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$COMMIT" --silent; then
+            echo "::warning::$TAG could not be put on $COMMIT, so it is on $GITHUB_SHA"
+            target=$GITHUB_SHA
+          fi
+          gh release create "$TAG" "$ZIP" --target "$target" --title "$TITLE" --notes-file notes.md --latest="$LATEST"
